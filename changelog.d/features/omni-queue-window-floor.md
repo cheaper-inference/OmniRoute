@@ -1,1 +1,0 @@
-- **feat(merge-queue):** Keep the adaptive batch window at or above the new `batch.windowFloor` (shipped: 4), so consecutive red batches no longer shrink it to one or two PRs.

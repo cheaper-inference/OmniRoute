@@ -12,6 +12,7 @@ import {
   sanitizeBase,
 } from "./contracts.mjs";
 import { isManagedBase } from "./config.mjs";
+import { preflightStanding } from "./preflight.mjs";
 
 /**
  * @typedef {import("./contracts.mjs").Action} Action
@@ -86,6 +87,15 @@ import { isManagedBase } from "./config.mjs";
  *                                     or none, is ignored
  * @property {number} [batchSize]      selectBatch only: the batch size to fill and to wait for
  *                                     (currentBatchWindow); config.batch.maxSize when absent
+ * @property {boolean} [noWait]        selectBatch only: never wait for batch.maxWaitMinutes, take
+ *                                     the eligible PRs up to the batch size at once (a link of a
+ *                                     stacked chain); batch.minSize still applies
+ * @property {(line: string) => void} [note]  where the pre-admission rule logs that it failed
+ *                                     for a PR (preflightReasonOrNone); absent: not logged
+ * @property {string} [repoWeb]        the repository's web address ("https://github.com/o/r"):
+ *                                     the preflight-red comment links the commit's checks page
+ *                                     with it (preflightReason); without it the commit is named
+ *                                     without a link
  */
 
 /**
@@ -489,6 +499,126 @@ export function prGatesReason(pr, ctx) {
 }
 
 /**
+ * Inline code span for text that a PR's own CI printed (a check name, a conclusion, an error
+ * line): GitHub renders no mention, link or markdown inside one. One line, at most `max` chars.
+ */
+const ciSpan = (text, max = 200) =>
+  `\`${
+    String(text ?? "")
+      .replace(/[\`\r\n]+/g, "'")
+      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+      .trim()
+      .slice(0, max) || "?"
+  }\``;
+
+/** Most characters of a preflight's first error line shown in the preflight-red comment. */
+const PREFLIGHT_ERROR_CHARS = 300;
+
+/** The comment of a preflight-red: what failed on "base tip + this PR", and how to re-queue. */
+function preflightRedComment(pr, entry, ctx) {
+  const { config } = ctx;
+  const id = entry.batchId ? ` (${ciSpan(entry.batchId)})` : "";
+  const checksPage = ctx.repoWeb ? ` — ${ctx.repoWeb}/commit/${entry.candidateSha}/checks` : "";
+  const failed = (entry.failedChecks ?? []).map(
+    (check) =>
+      `  - ${check?.htmlUrl ? `[${ciSpan(check.name)}](${check.htmlUrl})` : ciSpan(check?.name)}` +
+      ` — ${ciSpan(check?.conclusion ?? "failed")}`
+  );
+  return [
+    `❌ **omni-queue** tested this PR alone on the tip of \`${safeRef(pr.baseRef)}\` before putting it`,
+    "in a batch. It fails there, so it was removed from the queue.",
+    "",
+    `- Head: \`${pr.headSha}\``,
+    `- Base tip: \`${entry.baseSha}\``,
+    `- Pre-admission commit: \`${entry.candidateSha}\`${id}${checksPage}`,
+    "- Failed checks:",
+    ...(failed.length ? failed : ["  - (not recorded; see the checks of the commit)"]),
+    entry.error ? `- First error: ${ciSpan(entry.error, PREFLIGHT_ERROR_CHARS)}` : null,
+    "",
+    `Fix the failure, push, and apply the \`${config.label}\` label again to re-queue it.`,
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+}
+
+/**
+ * The reason the pre-admission (config.preflight, state.preflight) gives labeled PR `pr`, with its
+ * actions, or null. Nothing unless config.preflight.enabled is exactly `true` (off and "shadow"
+ * change no eligibility), for a PR without the queue label (an entry belongs to an approval
+ * label), and for a PR in flight (prInFlight: its candidate is the verdict now, so a verdict that
+ * expires while it is tested changes nothing). Otherwise, by how the PR's entry stands for its
+ * current head (preflight.preflightStanding):
+ *  - green or infra (admitted without a verdict), or a status this version does not know: null;
+ *  - red under the approval label it ran under: "preflight-red". The queue label goes, with one
+ *    comment per head and base (key `preflight-red:<head12>:<base12>`, built from the entry);
+ *  - anything else (no entry for the head, queued, testing, or a red and a newer approval
+ *    label): "preflight-pending", no action: the PR waits for the tick, which bounds the wait
+ *    (config.preflight.maxPendingMinutes). Never for a PR in a lane (laneOf): a lane batch is
+ *    that PR alone on the same tip, so its candidate gives the same verdict at the same minute.
+ * Neither reason is stored. The rule reads no base tip: the tick expires the entries.
+ * @param {PrSnapshot} pr
+ * @param {EligibilityContext} ctx
+ * @param {Approval} approval  approvalFor(pr, ctx, "queue")
+ * @returns {{code: "preflight-pending"|"preflight-red", detail: string, actions: Action[]}|null}
+ */
+export function preflightReason(pr, ctx, approval) {
+  const { config } = ctx;
+  const preflight = config.preflight;
+  if (preflight?.enabled !== true || !hasLabel(pr.labels, config.label)) return null;
+  if (prInFlight(ctx.state, pr.number)) return null;
+  const entry = ctx.state?.preflight?.[String(pr.number)];
+  const standing = preflightStanding(entry, pr.headSha, approval?.labeledAt);
+  if (standing === "green" || standing === "infra" || standing === "unknown") return null;
+  if (standing === "red") {
+    const names = (entry.failedChecks ?? []).map((check) => check?.name).filter(Boolean);
+    const id = entry.batchId ? ` (${entry.batchId})` : "";
+    return {
+      code: "preflight-red",
+      detail: `${names.join(", ") || "preflight"} failed on base ${head12(entry.baseSha)}${id}`,
+      actions: [
+        { type: "removeLabel", pr: pr.number, label: config.label },
+        {
+          type: "comment",
+          pr: pr.number,
+          key: `preflight-red:${head12(pr.headSha)}:${head12(entry.baseSha)}`,
+          body: preflightRedComment(pr, entry, ctx),
+        },
+      ],
+    };
+  }
+  if (laneOf(pr, ctx) !== null) return null;
+  const checks = (preflight.checks ?? []).join(", ");
+  const detail =
+    standing === "testing"
+      ? `running since ${entry.startedAt ?? entry.since} (${entry.batchId ?? "preflight"})`
+      : "waiting for a slot";
+  return { code: "preflight-pending", detail: `${checks} on the base tip: ${detail}`, actions: [] };
+}
+
+/**
+ * preflightReason as evaluateEligibility applies it. The rule runs for every labeled PR of every
+ * tick, and the pre-admission fails open: whatever the rule throws (an entry or a config it
+ * cannot read) is "no preflight reason" for this PR, with one line to `ctx.note` when the caller
+ * gave one. It never fails the verdict of the PR, and every other rule still decides.
+ * @param {PrSnapshot} pr
+ * @param {EligibilityContext} ctx
+ * @param {Approval} approval
+ * @returns {{code: "preflight-pending"|"preflight-red", detail: string, actions: Action[]}|null}
+ */
+export function preflightReasonOrNone(pr, ctx, approval) {
+  try {
+    return preflightReason(pr, ctx, approval);
+  } catch (error) {
+    const why = String(error?.message ?? error)
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 200);
+    ctx.note?.(`#${pr.number}: the preflight rule failed (${why}); no preflight reason`);
+    return null;
+  }
+}
+
+/**
  * True when PR `n` is part of what the state has in flight: the candidate, its bisection
  * segments, a parallel round, a link of a stacked chain or a red batch waiting for its base check.
  */
@@ -791,6 +921,12 @@ export function evaluateEligibility(pr, ctx) {
   const gatesNotGreen = prGatesReason(pr, ctx);
   if (gatesNotGreen) reason(gatesNotGreen.code, gatesNotGreen.detail);
 
+  const preflight = preflightReasonOrNone(pr, ctx, approval);
+  if (preflight) {
+    reason(preflight.code, preflight.detail);
+    preflight.actions.forEach(act);
+  }
+
   if (config.mode === "shadow" && ctx.state?.shadow?.processed?.[String(n)] === pr.headSha) {
     reason("shadow-processed", `head ${h12} already processed in shadow mode`);
   }
@@ -804,7 +940,10 @@ export function evaluateEligibility(pr, ctx) {
  */
 export const WAIT_ACTORS = Object.freeze(["approver", "author"]);
 
-/** Reason codes whose way out is always the same actor's (the other codes are read in waitsOn). */
+/**
+ * Reason codes whose way out is always the same actor's, or nobody's (null: the reason settles by
+ * itself); the other codes are read in waitsOn.
+ */
 const REASON_ACTOR = Object.freeze({
   draft: "author",
   "base-mismatch": "author",
@@ -813,6 +952,8 @@ const REASON_ACTOR = Object.freeze({
   "base-frozen": "approver",
   "label-not-by-approver": "approver",
   "head-changed-after-label": "approver",
+  "preflight-pending": null,
+  "preflight-red": "author",
 });
 
 /**
@@ -999,8 +1140,8 @@ const GREEN_RANK = { success: 0, pending: 1, failure: 2 };
  * null/pending, then "failure" (FIFO inside each group). The batch size is ctx.batchSize (the
  * adaptive window, currentBatchWindow) or config.batch.maxSize when the context has none: it
  * takes at most that many, and waits (waiting=true, batch=[]) while fewer than that many are
- * eligible AND the oldest approval is younger than batch.maxWaitMinutes; never returns fewer than
- * batch.minSize.
+ * eligible AND the oldest approval is younger than batch.maxWaitMinutes (unless ctx.noWait: a link
+ * of a stacked chain takes them at once); never returns fewer than batch.minSize.
  * @param {{pr: PrSnapshot, eligibility: Eligibility}[]} candidates   eligible ones only
  * @param {EligibilityContext} ctx
  * @returns {{batch: PrRef[], waiting: boolean, reason: string}}
@@ -1032,7 +1173,7 @@ export function selectBatch(candidates, ctx) {
       reason: `${pool.length} eligible PR(s), below batch.minSize ${minSize}`,
     };
   }
-  if (pool.length < size) {
+  if (pool.length < size && !ctx.noWait) {
     const oldestMs = toMs(fifo[0].eligibility.approval.labeledAt);
     const nowMs = toMs(ctx.now);
     const waitedMinutes = nowMs === null ? Infinity : (nowMs - oldestMs) / 60000;

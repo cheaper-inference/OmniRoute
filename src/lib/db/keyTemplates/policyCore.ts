@@ -112,7 +112,15 @@ export const RELATED_TABLES = {
   tokenLimits: {
     table: "api_key_token_limits",
     keyColumn: "api_key_id",
-    config: ["scope_type", "scope_value", "token_limit", "reset_interval", "reset_time", "enabled"],
+    config: [
+      "scope_type",
+      "scope_value",
+      "metric",
+      "token_limit",
+      "reset_interval",
+      "reset_time",
+      "enabled",
+    ],
     ignored: ["id", "api_key_id", "created_at", "updated_at"],
   },
   autoCandidateOverrides: {
@@ -740,6 +748,7 @@ function captureRelated(
     tokenLimits: rows.tokenLimits.map((limit) => ({
       scopeType: String(limit.scope_type) as "global",
       scopeValue: typeof limit.scope_value === "string" ? limit.scope_value : "",
+      ...(limit.metric === "input" || limit.metric === "output" ? { metric: limit.metric } : {}),
       tokenLimit: relatedNumber(limit.token_limit, 0),
       resetInterval: (typeof limit.reset_interval === "string"
         ? limit.reset_interval
@@ -835,6 +844,7 @@ function serializeRelatedRows(policy: KeyTemplatePolicy): Omit<KeyPolicyInsertRo
     tokenLimits: related.tokenLimits.map((limit) => ({
       scope_type: limit.scopeType,
       scope_value: limit.scopeType === "global" ? "" : limit.scopeValue,
+      ...(limit.metric && limit.metric !== "total" ? { metric: limit.metric } : {}),
       token_limit: limit.tokenLimit,
       reset_interval: limit.resetInterval,
       reset_time: limit.resetTime,

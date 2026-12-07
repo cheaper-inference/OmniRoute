@@ -4,9 +4,9 @@
 
 ---
 
-> **Həqiqətin mənbəyi:** `electron/` iş sahəsi** Son yeniləmə:** 2026-06-28 — v3.8.40
+> **Həqiqətin mənbəyi:** `electron/` iş sahəsi
 
-OmniRoute üzərində qurulmuş çarpaz platformalı masaüstü proqramı (Windows / macOS / Linux) göndərir**Electron 41** +** elektron qurucusu 26.10** . İş masası proqramı Next.js müstəqil serverini uşaq proses kimi yaradır, ona `BrowserWindow` işarəsi verir və sistem tepsisi, avtomatik yeniləyici, IPC körpüsü və sıfır konfiqurasiyalı məxfi açılış kəməri əlavə edir.
+OmniRoute üzərində qurulmuş çarpaz platformalı masa üstü proqramı (Windows / macOS / Linux) göndərir**Electron 41** +** elektron qurucusu 26.10** . İş masası proqramı Next.js müstəqil serverini uşaq proses kimi yaradır, ona `BrowserWindow` işarəsi verir və sistem tepsisi, avtomatik yeniləyici, IPC körpüsü və sıfır konfiqurasiyalı gizli yükləmə xətti əlavə edir.
 
 ## Memarlıq
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - `before-quit` zərif SIGTERM (WAL yoxlama məntəqəsi) üçün 5 saniyəyə qədər gözləyir, sonra SIGKILL göndərir.
 - Tepsidəki port dəyişdiricisi (`20128`, `3000`, `8080`) serveri dayandırır və yenidən işə salır, sonra BrowserWindow ni yenidən yükləyir.
 
+### Növbəti pulsuz port (daxil olmaq)
+
+Varsayılan olaraq, quraşdırılmış server `20128` portunu tələb edir və orada dayanır. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (yenidən başladılmaq üçün tələb olunan funksiya bayrağı, defolt sönülü) ilə məşğul `20128` tətbiqi bir-bir `20129` -ni `20133`-yə sınamağa və bağlaya biləcəyi birincisini istifadə etməyə məcbur edir.
+
+- **Bayrağın oxunduğu yerdə.** Electron əsas prosesi CommonJS dir və serveri hər hansı verilənlər bazası və ya tablosundan əvvəl işə salır, ona görə də o, bayrağı öz mühitindən oxuyur: proses mühiti, `<DATA_DIR>/.env` və ya `<DATA_DIR>/server.env`. Bayrağın idarə panelinin ləğvi əsas proses tərəfindən oxunmur; mühit dəyişənini təyin edin və proqramı yenidən başladın. Paketlənmiş proqramın zoddan asılılığı yoxdur, ona görə də bayraq dəyəri və IPC hadisələri `electron/lib/localServerStartup.js` də əl ilə təsdiqlənir (ciddi tip, port diapazonu, məhdud kod, uyğun nişan).
+- **Yalnız təsdiqlənmiş bağlama sayılır.** Server sarğısı (`server-ws.mjs`) `listening` və ya qabığın ətraf mühitdən keçdiyi (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) hər cəhd nişanı ilə işarələnmiş şəxsi IPC kanalı üzərindən qabığa qulaq asma xətası haqqında məlumat verir. Qabıq yalnız aktiv uşaq tərəfindən bildirilən `EADDRINUSE` və həmin uşağın çıxışından sonra növbəti porta keçir. `20128` -də `200` cavab verən başqa bir proqram heç vaxt heç nəyə icazə vermir: pəncərə URL, tray, `port-changed`, `server-status`, `get-app-info` və serverin `PORT`/`OMNIROUTE_PORT` hamısı aktiv uşağın təsdiq etdiyi portu izləyir (və sağlamlıq yoxlamasından keçir).
+- **Əhatə dairəsi.** Yalnız standart port ilə yerli qrafik rejimi. Açıq `PORT` və ya `OMNIROUTE_PORT`, split `API_PORT`/`DASHBOARD_PORT`, uzaq server, inkişaf rejimi və başsız rejim tək portlu başlanğıcı saxlayır. Yenidən işə salınır və tray port dəyişdiricisi təsdiqlənmiş portdan istifadə etməyə davam edir və bir daha axtarmayın. Təsadüfi port geri dönüşü yoxdur.
+- **Hər liman məşğul olduqda** (və ya bağlama `EACCES` kimi başqa səbəbə görə uğursuz olur) proqram xəta qutusunu göstərir və pəncərəni açmaq əvəzinə dayanır.
+- **Köhnə paketlər.** `server-ws.mjs` bağlaması barədə məlumat verməyən paket (köhnə quruluşlar və ya çılpaq `server.js`) portu təsdiq edə bilməz, ona görə də axtarış dayandırılır və başlanğıc mirasdır.
+
 ## Sıfır konfiqurasiyalı Gizli Bootstrap
 
 İlk işə salındıqda, əsas proses çatışmayan sirləri avtomatik olaraq yaradır və saxlayır:
@@ -198,18 +208,24 @@ Tətbiq işə salındıqda proses mühiti ələ keçirilir, ona görə də proqr
 
 ## Avtomatik yeniləmə
 
-GitHub provayderi (`diegosouzapw/OmniRoute`) ilə `electron-updater` istifadə edir.
+GitHub provayderi (`cheaper-inference/OmniRoute`) ilə `electron-updater` istifadə edir.
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Tədbirlər `update-status` IPC vasitəsilə rendererə yönləndirildi: `checking`, `available`, `not-available`, `downloading` ( `percent` ilə), `downloaded`, `error`
 - `installUpdate()` serveri öldürür, sonra `autoUpdater.quitAndInstall()` çağırır
-- Dev rejimində atlandı (`!app.isPackaged`)
+- İnkişaf rejimində atlandı (`!app.isPackaged`)
 
 ## Boru kəməri tikmək
 
 1. `npm run build` → Next.js `.next/standalone` də müstəqil .
 2. `prepare-electron-standalone.mjs` → yenidən `.next/electron-standalone` -ə mərhələlərlə keçir və `server.js` + `required-server-files.json` daxilində mütləq yolları yenidən yazır, beləliklə paketin yerini dəyişdirmək olar.
 3. `electron-builder` paketləri `main.js`, `preload.js`, `node_modules` və `extraResources: { ../.next/electron-standalone → app }`.
+
+### Həyat dövrü skriptləri deaktiv edilməklə quraşdırın
+
+`npm ci --ignore-scripts` nı `electron/`-də işə salın. İş masası kilid faylında təsdiqlənmiş quraşdırma qarmaqları yoxdur. Buraxılış iş axını paylaşılan müstəqil və hər qaçışçı üçün ehtiyat üçün eyni skriptsiz kök quraşdırmadan istifadə edir, sonra qablaşdırmadan əvvəl platforma seçimlərini nəmləndirir.
+
+`prepare:bundle` ev sahibi üçün mərhələli `better-sqlite3` paketi və Node-API əvvəlcədən qurulmasını tələb edir. Çarpaz qablaşdırma üçün `ELECTRON_TARGET_PLATFORM` və `ELECTRON_TARGET_ARCHS` parametrlərini quraşdırıcı hədəflərinə uyğunlaşdırın. Linux buraxılışı hər iki glibc prebuildlərini yoxlamaq üçün `linux` və `x64,arm64` istifadə edir.
 
 ### Hədəflər qurun
 
@@ -273,7 +289,7 @@ Artefaktlar `electron/dist-electron/` enir:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Buraxılışlar GitHub Releases (`diegosouzapw/OmniRoute`) üzərində dərc olunur, bu da `electron-updater` yeni versiyaları yoxladığı yerdir.
+Buraxılışlar GitHub Releases-də (`cheaper-inference/OmniRoute`) dərc olunur, bu da `electron-updater` yeni versiyaları yoxladığı yerdir.
 
 ## Problemlərin aradan qaldırılması
 

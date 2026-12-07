@@ -2,7 +2,7 @@
  * radar.ts — Radar client local DB module
  *
  * Provides local cache + settings storage for the OmniRoute Radar client.
- * Nothing here talks to the network (that's the sync layer).
+ * Opt-out delegates removal of remote votes to the Radar feedback client.
  *
  * Tables (migration 136):
  *   - radar_feed_cache: single-row signed feed cache
@@ -28,8 +28,21 @@
  * provider connection credentials.
  */
 
+import { clearPromotionFeedback } from "@/lib/radar/promotionsFeedback";
 import { getDbInstance } from "./core";
 import { decrypt } from "./encryption";
+import { clearRadarStar } from "./radarStar";
+import { clearRadarVoterId, readRadarVoterId } from "./radarVoterId";
+
+export { clearRadarStar };
+export {
+  beginRadarStarVerification,
+  clearRadarStarPass,
+  getRadarStarState,
+  setRadarStarGithubToken,
+  setRadarStarUnlocked,
+  type RadarStarState,
+} from "./radarStar";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -49,6 +62,12 @@ export interface RadarSettings {
   optIn: boolean;
   supporterKey: string | null;
   updatedAt: string;
+}
+
+export interface RadarStarGateState {
+  mode: "off" | "enforce" | null;
+  enforceAfter: string | null;
+  lastGateResult: "ok" | "star_required" | null;
 }
 
 export interface RadarReferralsCache {
@@ -193,11 +212,14 @@ export function setRadarOptIn(optIn: boolean): void {
     db.prepare(
       "UPDATE radar_settings SET opt_in = ?, updated_at = datetime('now') WHERE id = 1"
     ).run(optIn ? 1 : 0);
-    if (!optIn) clearRadarFeedCaches();
+    if (!optIn) {
+      clearRadarFeedCaches();
+      clearRadarStar();
+    }
   })();
 }
 
-/** Clear the signed feeds while preserving local Radar model state. */
+/** Clear the signed feeds and voter ID while preserving local Radar model state. */
 export function clearRadarFeedCaches(): void {
   const db = getDbInstance();
   db.transaction(() => {
@@ -206,7 +228,41 @@ export function clearRadarFeedCaches(): void {
     db.prepare("DELETE FROM radar_offers_cache WHERE id = 1").run();
     db.prepare("DELETE FROM radar_promotions_cache WHERE id = 1").run();
     clearRadarIntelCache();
+    const voterId = readRadarVoterId();
+    if (voterId) {
+      void clearPromotionFeedback(voterId).catch(() => {});
+      clearRadarVoterId();
+    }
   })();
+}
+
+export function getRadarStarGateState(): RadarStarGateState {
+  return getDbInstance()
+    .prepare<RadarStarGateState>(
+      `
+      SELECT star_gate_mode AS mode, star_gate_enforce_after AS enforceAfter,
+        star_last_gate_result AS lastGateResult FROM radar_settings WHERE id = 1
+    `
+    )
+    .get()!;
+}
+
+export function setRadarStarGateFromHealth(
+  gate: { mode: "off" | "enforce"; enforceAfter: string | null } | null
+): void {
+  getDbInstance()
+    .prepare(
+      `
+      UPDATE radar_settings SET star_gate_mode = ?, star_gate_enforce_after = ? WHERE id = 1
+    `
+    )
+    .run(gate?.mode ?? null, gate?.enforceAfter ?? null);
+}
+
+export function setRadarStarLastGateResult(result: "ok" | "star_required"): void {
+  getDbInstance()
+    .prepare("UPDATE radar_settings SET star_last_gate_result = ? WHERE id = 1")
+    .run(result);
 }
 
 // ---------------------------------------------------------------------------

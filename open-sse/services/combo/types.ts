@@ -170,6 +170,8 @@ export type HandleComboChatOptions = {
   deferContextOverflowWhenCompressible?: boolean;
   /** Server-side compression exclusions (#8034) — used to check which targets can run compression. */
   compressionExclusions?: CompressionExclusions;
+  /** Direct dispatch owns compression when the caller supplies a key policy. */
+  disableFallbackCompression?: boolean;
   /**
    * #10503: request-shape facts (mirroring chatCore.ts's own resolution) threaded
    * down to getKnownContextOverflow so the deferral decision can be target-aware —

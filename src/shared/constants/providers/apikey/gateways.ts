@@ -6,6 +6,28 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   ...ainetcafeGateway,
   ...onomeoGateway,
   ...unificallyGateway,
+  martllm: {
+    id: "martllm",
+    alias: "mll",
+    name: "MartLLM",
+    icon: "hub",
+    color: "#2563EB",
+    textIcon: "ML",
+    website: "https://martllm.com",
+    serviceKinds: ["llm", "image"],
+    passthroughModels: true,
+  },
+  dothoosh: {
+    id: "dothoosh",
+    alias: "dh",
+    name: "DotHoosh",
+    icon: "tips_and_updates",
+    color: "#F4600C",
+    textIcon: "DH",
+    website: "https://gateway.dothoosh.com",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+  },
   uncloseai: {
     id: "uncloseai",
     alias: "unc",
@@ -155,10 +177,10 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "OP",
     passthroughModels: true,
     website: "https://opper.ai",
+    hasFree: true,
+    freeNote: "Free API models work without a card. Choose a free route for Gemma 4 or Laguna 2.1.",
     apiHint:
-      "Create an API key at https://platform.opper.ai, then paste it here as a Bearer token. " +
-      "OpenAI-compatible endpoint at https://api.opper.ai/v3/compat, with a live /v3/compat/models catalog. " +
-      "Model ids use provider/model format, e.g. anthropic/claude-sonnet-4-6 or openai/gpt-5.",
+      "Create a card-free API key at https://platform.opper.ai and use the full provider/model ID, such as gemini/gemma-4-31b, on the OpenAI-compatible API.",
   },
   requesty: {
     id: "requesty",
@@ -192,6 +214,16 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create a Zylo API key at https://zyloai.net and use https://api.zyloai.net/v1 with a free Basic model.",
   },
+  cloudgpu: {
+    id: "cloudgpu",
+    serviceKinds: ["llm"],
+    alias: "cgpu",
+    name: "CloudGPU",
+    icon: "cloud",
+    color: "#2563EB",
+    textIcon: "CG",
+    website: "https://cloudgpu.app/api",
+  },
   fastrouter: {
     id: "fastrouter",
     serviceKinds: ["llm"],
@@ -219,10 +251,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://anyapi.ai",
     hasFree: true,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     freeNote:
-      "Free plan: 100,000 ANY Tokens/day and 100 RPM for eligible Free/Basic models; no credit card required.",
+      "Select models cost zero anyTokens, with no card required. API calls are limited, and prompts go to undisclosed inference providers.",
     apiHint:
-      "Create and verify an AnyAPI account, then use https://api.anyapi.ai/v1 as the OpenAI-compatible base URL.",
+      "Create an AnyAPI key and use https://api.anyapi.ai/v1. Check the model's price and use one account per person or organization.",
   },
   electronhub: {
     id: "electronhub",
@@ -282,10 +316,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://llm.kiwi",
     hasFree: true,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     freeNote:
-      "Free plan exposes auto and hrLLM; the published 40 requests/hour limit applies to hrLLM.",
+      "The auto route is free without a card and subject to rate limits. LLM.Kiwi does not name its legal operator in its terms.",
     apiHint:
-      "Create a free LLM.Kiwi key, then use https://api.llm.kiwi/v1 as the OpenAI-compatible base URL.",
+      "Create a free LLM.Kiwi key and use https://api.llm.kiwi/v1 with model auto. Respect the limits returned by the API.",
   },
   literouter: {
     id: "literouter",
@@ -297,11 +333,13 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "LR",
     passthroughModels: true,
     website: "https://literouter.com",
-    hasFree: true,
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     freeNote:
-      "Free model variants use the :free suffix; daily credit limits vary by model and free input is capped at 5,000 tokens.",
+      "LiteRouter reserves free and credit-based models for interactive personal use. Eqlyx may limit accounts to pay-as-you-go models if they run scripted pipelines or share access.",
     apiHint:
-      "Create a LiteRouter API key, then use https://api.literouter.com/v1 as the OpenAI-compatible base URL.",
+      "Create a LiteRouter API key and use https://api.literouter.com/v1. The terms restrict scripted workloads to pay-as-you-go models.",
   },
   greenpt: {
     id: "greenpt",
@@ -413,9 +451,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://www.mixlayer.com",
     hasFree: true,
     freeNote:
-      "The qwen/qwen3.5-4b-free model is free for prototyping and rate-limited; no fixed public RPM or daily quota is confirmed.",
+      "Qwen 3.5 4B Free requires no prepaid credit. Rate limits vary by organization and model.",
     apiHint:
-      "Create a Mixlayer API key, then use https://models.mixlayer.ai/v1 as the OpenAI-compatible base URL.",
+      "Create a Mixlayer API key and use https://models.mixlayer.ai/v1. Select qwen/qwen3.5-4b-free for free inference.",
   },
   speka: {
     id: "speka",
@@ -570,11 +608,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "AU",
     passthroughModels: true,
     website: "https://www.auriko.ai",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free plan publishes 1,000 Platform RPM and 10,000 BYOK RPM. Platform inference still passes through provider cost; this is not a free-token pool or unlimited free inference.",
+      "The Free plan waives the platform fee. Hosted inference requires prepaid credits, and BYOK uses your own upstream account.",
     apiHint:
-      "Create an Auriko key with the ak_ prefix, then use https://api.auriko.ai/v1 as the OpenAI-compatible base URL. BYOK and platform credits have different cost semantics.",
+      "Create an Auriko key with the ak_ prefix and use https://api.auriko.ai/v1. Buy credits for hosted inference or connect your own upstream key.",
   },
   "poixe-ai": {
     id: "poixe-ai",
@@ -711,9 +749,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#1E3A5F",
     textIcon: "AF",
     website: "https://api.airforce",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "55 free tier models including Grok-3, Claude 3.7, Qwen3, Kimi-K2, Gemini 2.5 Flash, DeepSeek-V3",
+      "The Free plan is still advertised. Both advertised free models returned HTTP 402 paid_model_required with a Free key (tested 2026-12-03).",
     apiHint:
       "Get your API key from https://panel.api.airforce — OpenAI-compatible endpoint at https://api.airforce/v1",
   },
@@ -765,6 +803,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "KG",
     website: "https://kilo.ai",
     passthroughModels: true,
+    hasFree: true,
+    freeNote:
+      "Free routes share a limit of 200 requests per hour per IP. Availability changes with the live catalog.",
+    apiHint:
+      "Use a Kilo Gateway API key for paid routes. Free routes share a rate limit of 200 requests per hour per IP.",
   },
   wafer: {
     id: "wafer",
@@ -816,9 +859,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://inference.dahl.global",
     hasFree: true,
     freeNote:
-      "Free — MiniMax M2.7, Kimi K2.6. Click 'Add Account' to auto-generate a token, or add your own API key.",
+      "Dahl grants 100 million signup tokens per account, which expire after 7 days without a request on an unfunded account. Allocate them to your own API key.",
     authHint: "Click 'Add Account' to auto-generate a token, or add a manual API key.",
-    apiHint: "Auto-generate a token or paste your own API key.",
+    apiHint: "Generate a guest key or paste your own API key after allocating your signup tokens.",
     apiKeyUrl: "https://inference.dahl.global/tokens",
     passthroughModels: false,
     managedAccount: true,
@@ -1294,13 +1337,13 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#F59E0B",
     textIcon: "TK",
     website: "https://tokenrouter.com",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free tier includes the MiniMax 3 model. Get your API key at https://tokenrouter.com.",
+      "TokenRouter lists zero-priced models, but its published API limits start at a positive balance. Access without a top-up is unconfirmed.",
     authHint:
       "Use your TokenRouter API key in Authorization: Bearer <key>. Fully OpenAI-compatible. API base URL: https://api.tokenrouter.com/v1.",
     apiHint:
-      "TokenRouter exposes an OpenAI-compatible chat completions endpoint at https://api.tokenrouter.com/v1/chat/completions, plus a working /v1/models catalog. OmniRoute uses the OpenAI protocol.",
+      "Use a TokenRouter API key at https://api.tokenrouter.com/v1. Check the wallet balance and live model pricing before sending requests.",
   },
   "token-kiosk": {
     id: "token-kiosk",
@@ -1413,6 +1456,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     freeNote:
       "Selected :free model IDs listed at https://tokenharbor.ai/models?category=free use a personal rolling 7-day list-price allowance and never charge the wallet; free routes have 60 RPM and 1,800 requests/hour per account. Enable free routes first; prompts and responses may be retained after opting in. Model availability can change.",
   },
+  jembatanai: {
+    id: "jembatanai",
+    serviceKinds: ["llm"],
+    alias: "jai",
+    name: "JembatanAI",
+    icon: "hub",
+    color: "#047857",
+    textIcon: "JA",
+    website: "https://jembatanai.com",
+    passthroughModels: true,
+    authHint: "Get an API key from https://t.me/jembatanai_bot.",
+    apiHint:
+      "Use only Pay-per-use (PAYG), Token Plan, or Unlimited Reseller Gateway keys. " +
+      "Use the full vendor/model ID from your account's catalog at https://freeai.jembatanai.com/v1.",
+  },
   navy: {
     id: "navy",
     serviceKinds: ["llm"],
@@ -1423,9 +1481,10 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "NV",
     passthroughModels: true,
     website: "https://api.navy",
-    hasFree: false,
-    freeNote: "No free quota could be confirmed on the official pages (checked 2026-11-23).",
-    authHint: "Create an API key from the NavyAI dashboard, then paste it here as a Bearer token.",
+    hasFree: true,
+    freeNote:
+      "150,000 shared tokens per day on the Free plan. Sign in with Discord (checked 2026-12-01).",
+    authHint: "Sign in with Discord, create an API key in the NavyAI dashboard, and paste it here.",
     apiHint:
       "OpenAI-compatible endpoint at https://api.navy/v1 with a live /v1/models catalog that exposes " +
       "per-model token_multiplier and premium flags. Upstream requires an explicit User-Agent header.",
@@ -1527,9 +1586,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "RG",
     website: "https://regolo.ai",
     passthroughModels: true,
+    hasFree: true,
+    freeNote:
+      "The trial includes 1 million weighted tokens per day for 30 days and requires no card.",
     authHint: "Get your Regolo API key from regolo.ai, then paste it here as a Bearer token.",
     apiHint:
-      "OpenAI-compatible endpoint at https://api.regolo.ai/v1 with dynamic model discovery (19 models).",
+      "Create a trial API key without a card and use it at https://api.regolo.ai/v1. GPT OSS 120B uses one token of the daily allowance per token processed.",
   },
   "naga-ac": {
     id: "naga-ac",
@@ -1696,5 +1758,16 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiKeyUrl: "https://www.atlascloud.ai/console/api-keys",
     serviceKinds: ["llm"],
     passthroughModels: true,
+  },
+  llmtr: {
+    id: "llmtr",
+    serviceKinds: ["llm"],
+    alias: "lt",
+    name: "LLMTR",
+    icon: "hub",
+    color: "#121E40",
+    textIcon: "LT",
+    passthroughModels: true,
+    website: "https://llmtr.com",
   },
 };

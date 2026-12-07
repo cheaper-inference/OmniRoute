@@ -68,6 +68,7 @@ import {
 } from "../../config/constants.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
+import { captureQuotaFailureForCallLog } from "./quotaFailureLogging.ts";
 
 import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
 import { wasRefreshTokenRotated } from "@omniroute/open-sse/services/refreshSerializer.ts";
@@ -1156,7 +1157,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       (upstreamDiagnostic = relogFallbackDiagnostic(reqLogger, provider, diagnostic));
     // Rate limiter updated in applyProviderFailureClassification
 
-    const finishHttpFailure = (errorCode: string) => {
+    const finishHttpFailure = async (errorCode: string) => {
+      await captureQuotaFailureForCallLog(provider, statusCode, upstreamErrorBody);
       persistAttemptLogs({
         upstreamHttpSelection,
         status: statusCode,

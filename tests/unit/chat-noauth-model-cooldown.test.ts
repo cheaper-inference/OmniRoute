@@ -16,7 +16,8 @@ const {
   settingsDb,
 } = harness;
 
-const MODEL = "aphrodite/TheDrummer/Cydonia-24B-v4.3";
+// https://oai.aihorde.net/v1/models (2026-12-02) lists this anonymous route.
+const MODEL = "koboldcpp/Apertus-v1.5-8B";
 const originalFetch = globalThis.fetch;
 
 function chatBody(text: string) {

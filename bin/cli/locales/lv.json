@@ -941,7 +941,31 @@
   "radar": {
     "description": "Pārbaudīt un sinhronizēt lokālos Radar katalogu plūsmas",
     "status": "Rādīt lokālos Radar iestatījumus un plūsmas kešatmiņas statusu",
-    "sync": "Sinhronizēt katalogu, ieteikumus, piedāvājumus un Intel caur lokālo serveri"
+    "sync": "Sinhronizēt katalogu, ieteikumus, piedāvājumus un Intel caur lokālo serveri",
+    "star": {
+      "description": "Atbloķējiet ar GitHub",
+      "statusOption": "Rādīt vietējās radara zvaigznes statusu",
+      "forgetOption": "Notīrīt saglabāto radara zvaigznes autorizāciju",
+      "recheckOption": "Pārbaudiet zvaigznīti, izmantojot saglabāto GitHub pieteikumvārdu",
+      "jsonOption": "Drukājiet rezultātu kā JSON",
+      "prompt": "Atbloķējiet ar GitHub. Ievadiet {userCode} pie {verificationUri}.",
+      "unlocked": "Atbloķēts kā @{login}. Paldies par zvaigzni.",
+      "unlockedStatus": "Radars ir atslēgts.",
+      "locked": "Radars ir bloķēts. Palaidiet omniroute radara zvaigzni, lai to atbloķētu.",
+      "announced": "Radaram būs nepieciešama GitHub zvaigzne no {enforceAfter}.",
+      "notRequired": "Pašlaik radaram nav nepieciešama GitHub zvaigzne.",
+      "forgotten": "Radara zvaigznes autorizācija ir notīrīta.",
+      "not_starred": "Mēs vēl nevarējām atrast jūsu zvaigzni. Atzīmējiet repozitoriju ar zvaigznīti un pēc tam pārbaudiet vēlreiz.",
+      "recheckHint": "Apmeklējiet vietni https://github.com/cheaper-inference/OmniRoute, pēc tam palaidiet omniroute radar star --recheck.",
+      "expired": "GitHub pilnvaras termiņš ir beidzies. Palaidiet komandu vēlreiz.",
+      "denied": "GitHub atļauja tika liegta.",
+      "tryLater": "Radara zvaigznes verifikācija īslaicīgi nav pieejama. Vēlāk mēģiniet vēlreiz.",
+      "tokenInvalid": "Atkārtoti autorizējiet GitHub ar omniroute radara zvaigzni.",
+      "notConfigured": "GitHub pieteikšanās nav konfigurēta vietējā serverī.",
+      "loginRequired": "Palaidiet omniroute radar star, lai autorizētu GitHub.",
+      "conflictingOptions": "Izvēlieties tikai vienu no --status, --forget vai --recheck.",
+      "error": "Nevarēja pabeigt radara zvaigžņu atbloķēšanu."
+    }
   },
   "resilience": {
     "description": "Pārbaudīt un pārvaldīt noturības mehānismus",
@@ -1283,7 +1307,7 @@
     "scaffold": "Izveidot jauna spraudņa veidni"
   },
   "launch": {
-    "description": "Palaist Claude Code, norādot uz OmniRoute (vietējo vai attālinātu, ar --profile)",
+    "description": "Palaidiet AI programmēšanas rīku, kas izmanto OmniRoute: omniroute launch <tool> (Claude Code, ja rīks nav norādīts)",
     "token": "Tokens, ko Claude klients jānosūta (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nav sasniedzams pie {port}. Palaidiet to ar 'omniroute serve'.",
     "notFound": "'claude' CLI netika atrasts PATH.",

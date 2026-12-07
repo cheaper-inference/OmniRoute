@@ -10,7 +10,7 @@
   "batch": {
     "maxSize": 12,
     "minSize": 1,
-    "maxWaitMinutes": 10,
+    "maxWaitMinutes": 3,
     "adaptive": true,
     "startSize": 6,
     "windowFloor": 4,
@@ -67,8 +67,16 @@
     "prefixes": 3,
     "stacked": 2,
     "secondSignal": true,
-    "elimination": true,
-    "suspectFirst": true
+    "elimination": false,
+    "suspectFirst": true,
+    "stackReadMinutes": 5
+  },
+  "preflight": {
+    "enabled": false,
+    "checks": ["Lint", "Candidate Pre-flight (static)"],
+    "maxAgeMinutes": 60,
+    "maxPendingMinutes": 30,
+    "concurrency": 4
   },
   "protectedPaths": [
     "**/AGENTS.md",
@@ -93,6 +101,7 @@
     "scripts/release/derived-refresh-*",
     "config/quality/derived-paths/**",
     "scripts/check/check-pr-derived-paths.mjs",
+    "scripts/docs/freeTierProviderTable.mjs",
     "scripts/ci/select-v8-coverage.mjs",
     "scripts/ci/prepare-v8-coverage.mjs"
   ],

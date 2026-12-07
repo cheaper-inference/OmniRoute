@@ -167,7 +167,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2563EB",
     textIcon: "ZA",
     website: "https://z.ai/model-api",
-    apiHint: "Create an API key at https://z.ai/manage-apikey/apikey-list.",
+    hasFree: true,
+    freeNote:
+      "GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash are free on the standard API. Z.AI's terms allow model improvement using individual users' content and require explicit consent for API customers' content.",
+    apiHint:
+      "GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash use the standard API. Create a Standard API Key at https://z.ai/manage-apikey/apikey-list.",
   },
   alibaba: {
     id: "alibaba",
@@ -300,10 +304,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2932E1",
     textIcon: "BD",
     website: "https://ernie.baidu.com/",
-    hasFree: true,
-    freeNote: "Free ERNIE Speed/Lite models. China's #2 LLM.",
+    hasFree: false,
+    freeNote: "Qianfan bills online inference by usage.",
     passthroughModels: true,
     authHint: "Get API key at console.bce.baidu.com",
+    apiHint: "Create a Qianfan API key in the Baidu Cloud console.",
   },
   tencent: {
     id: "tencent",
@@ -328,11 +333,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#0066FF",
     textIcon: "IF",
     website: "https://xinghuo.xfyun.cn",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote:
-      "Spark Lite is free (2 QPS rate-limited), but iFlytek ToS §2.4(3) prohibits programmatic extraction and requires Chinese real-name auth — use with caution.",
+      "Spark Lite is free with an APIPassword. Use caution with automation. iFlytek's API terms prohibit automated extraction of data or outputs. Check the platform's real-name verification requirements.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
+    apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
   },
   baichuan: {
     id: "baichuan",
@@ -397,10 +405,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#3B82F6",
     textIcon: "CZ",
     website: "https://coze.com",
-    hasFree: true,
-    freeNote: "Free ByteDance agent platform. Bot building + LLM access.",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    hasFree: false,
+    freeNote: "Coze documents APIs for agents and workflows. The model chat route is unavailable.",
     passthroughModels: true,
     authHint: "Get API key at coze.com/open/api",
+    apiHint:
+      "Coze offers agent and workflow APIs. Its OpenAI-compatible chat route is unavailable.",
   },
   "360ai": {
     id: "360ai",
@@ -464,13 +476,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     website: "https://xinghuo.xfyun.cn",
     hasFree: true,
     freeNote:
-      "Spark Lite free (alias for iflytek), but ToS restricts to personal/non-commercial use and prohibits relaying access to third parties — use with caution.",
+      "Spark Lite is free with an APIPassword. New platform accounts require phone verification.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
+    apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
   },
   hcnsec: {
     id: "hcnsec",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "embedding", "tts"],
     alias: "hcnsec",
     name: "Huancheng Public API",
     icon: "security",
@@ -492,9 +505,12 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#10B981",
     textIcon: "AG",
     website: "https://agnes-ai.com",
-    hasFree: true,
-    freeNote: "Permanently free API - no credit card required.",
+    hasFree: false,
+    freeNote:
+      "Agnes 3.0 Flash has a trial price for default accounts. Agnes may use prompts for training unless you opt out where available.",
     authHint: "Get API key at agnes-ai.com",
+    apiHint:
+      "Use an API key issued for apihub.agnes-ai.com. Trial pricing depends on your account.",
   },
   "agnes-cn": {
     id: "agnes-cn",
@@ -505,9 +521,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#047857",
     textIcon: "AC",
     website: "https://api.agnes-ai.cn",
-    hasFree: true,
-    freeNote: "Permanently free, no API credit card required.",
+    hasFree: false,
+    freeNote:
+      "Agnes 3.0 Flash has a trial price for default accounts. Agnes may use prompts for training unless you opt out where available.",
     authHint: "Get API key from the Agnes CN site.",
+    apiHint: "Use an API key issued for api.agnes-ai.cn. Trial pricing depends on your account.",
   },
   sealion: {
     id: "sealion",
@@ -545,8 +563,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#4F46E5",
     textIcon: "IL",
     website: "https://internlm.intern-ai.org.cn/",
-    hasFree: true,
-    freeNote: "Free monthly quota ~1M input / 3M output tokens (~10 RPM)",
+    hasFree: false,
+    freeNote:
+      "The legacy InternLM API routes requests to Intern-S2 and retires on 2027-01-26. The replacement service handles its testing quota separately.",
+    apiHint: "Use a legacy InternLM API key for this endpoint before it retires on 2027-01-26.",
   },
   "ant-ling": {
     id: "ant-ling",
@@ -599,9 +619,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     textIcon: "TY",
     website: "https://docs.opentyphoon.ai",
     apiHint:
-      "Typhoon is OpenAI-compatible on /v1. Built by SCB 10X (Thailand); typhoon-v2.5-30b-a3b-instruct is a thai-first, multilingual model.",
+      "Create a free Typhoon API key and use typhoon-v2.5-30b-a3b-instruct. Typhoon uses API inputs to improve its models.",
     hasFree: true,
-    freeNote: "Free API key with a 5 req/s and 200 req/m rate limit.",
+    freeNote:
+      "The free research API allows 5 requests per second and 200 per minute. Typhoon uses inputs to improve the model.",
   },
   apmix: {
     id: "apmix",

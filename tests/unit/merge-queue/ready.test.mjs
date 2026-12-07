@@ -14,6 +14,7 @@ import { runCli } from "../../../scripts/merge-queue/cli.mjs";
 import { createGit } from "../../../scripts/merge-queue/gitexec.mjs";
 import { createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
 import {
+  CACHE_SCHEMA,
   RATE_FLOOR,
   READY_SCHEMA,
   checkChain,
@@ -22,6 +23,7 @@ import {
   defaultReadyDir,
   mergeTreeProbe,
   parseHolds,
+  reviewHeadState,
   reviewOf,
   touchesAgentSurface,
 } from "../../../scripts/merge-queue/ready.mjs";
@@ -30,9 +32,10 @@ import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 const BASE = "release/v3.8.55";
 const TIP = sha("tip");
 const NOW = "2026-11-29T18:00:00.000Z";
-// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
-// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+// protectedSurfaceFromBase pinned off (protectedPaths judged on the PR's own file list) for the
+// tests that are not about it; the landing-diff tests turn it on (landingConfig, the shipped rule).
 const config = { ...loadConfig(), protectedSurfaceFromBase: false };
+const landingConfig = { ...config, protectedSurfaceFromBase: true };
 const GATES = config.prChecksRequired;
 const MERGEABLE = { true: "MERGEABLE", false: "CONFLICTING" };
 
@@ -42,8 +45,11 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** GraphQL answers for the ready query, read from the fake's raw pulls, files and check runs. */
-function graphqlFrom(fake) {
+/**
+ * GraphQL answers for the ready query, read from the fake's raw pulls, files and check runs;
+ * `tipOf()` is the base tip the pages report.
+ */
+function graphqlFrom(fake, tipOf = () => TIP) {
   return ({ query, variables: v }) => {
     if (query.includes("OmniQueueMergeable")) return mergeableFrom(fake, query);
     const open = [...fake.pulls.values()]
@@ -91,7 +97,7 @@ function graphqlFrom(fake) {
       data: {
         rateLimit: { cost: 3, remaining: 4900 },
         repository: {
-          ref: { target: { oid: TIP } },
+          ref: { target: { oid: tipOf() } },
           pullRequests: {
             totalCount: open.length,
             pageInfo: { hasNextPage: end < open.length, endCursor: String(end) },
@@ -142,10 +148,11 @@ function fakeChain(fake, verdict = () => ({ clean: true, skipped: [] })) {
   };
 }
 
-async function setup(t, { sonar = {} } = {}) {
+async function setup(t, { sonar = {}, config: cliConfig = config } = {}) {
   const fake = await startFakeGitHub({ token: "ready-token" });
   t.after(() => fake.close());
-  const resolver = graphqlFrom(fake);
+  let tip = TIP;
+  const resolver = graphqlFrom(fake, () => tip);
   // Answers of GET /rate_limit, in order (the last one repeats).
   const rates = [{ core: 5000, graphql: 5000 }];
   // Statuses of the next GraphQL answers (null or nothing = answered normally), and the page sizes.
@@ -190,7 +197,7 @@ async function setup(t, { sonar = {} } = {}) {
     lines.err.length = 0;
     return runCli(argv, {
       gh,
-      config,
+      config: cliConfig,
       now: () => NOW,
       out: (l) => lines.out.push(l),
       err: (l) => lines.err.push(l),
@@ -218,6 +225,10 @@ async function setup(t, { sonar = {} } = {}) {
     chain,
     counter,
     setRates,
+    /** The base tip the next GraphQL pages report. */
+    setTip: (next) => {
+      tip = next;
+    },
     rateCalls: () => rateCalls,
     graphqlFailures,
     pageSizes,
@@ -258,6 +269,31 @@ const labelPosts = (fake) =>
     .map((r) => `${r.path.split("/")[2]}:${r.body.labels.join(",")}`);
 const fileReads = (fake) =>
   fake.requests.filter((r) => /^\/pulls\/\d+\/files$/.test(r.path)).map((r) => r.path);
+/** The landing diffs read so far (GET /compare/<tip>...<head>), in order. */
+const landingReads = (fake) =>
+  fake.requests.filter((r) => r.path.startsWith("/compare/")).map((r) => r.path);
+const landingPath = (n, tip = TIP) => `/compare/${tip}...${sha(`head-${n}`)}`;
+/**
+ * Answer the next read of PR `n`'s landing diff with `files` instead of the PR's own file list
+ * (what the fake answers by default), compared against `baseSha`.
+ */
+function landingDiff(fake, n, files, { baseSha = TIP } = {}) {
+  fake.inject({
+    method: "GET",
+    path: landingPath(n),
+    status: 200,
+    body: {
+      base_commit: { sha: baseSha },
+      merge_base_commit: { sha: baseSha },
+      files: files.map((filename) => ({ filename, status: "modified" })),
+    },
+  });
+}
+/** The labels approve applied to PR `n`, in order. */
+const labelsAppliedTo = (fake, n) =>
+  labelPosts(fake)
+    .filter((post) => post.startsWith(`${n}:`))
+    .map((post) => post.slice(`${n}:`.length));
 
 // ───────────────────────────── ready ─────────────────────────────
 
@@ -734,7 +770,272 @@ test("ready --external lists only external PRs that have a review plan, and coun
   });
   const md = readMd(outDir);
   assert.match(md, /#11 .*external; review merge-ready, 4 stars$/m);
-  assert.match(md, /^Without a review plan \(left out\): 1$/m);
+  assert.match(md, /^Without a review \(no plan, or a plan not analyzed yet; left out\): 1$/m);
+});
+
+/** A review plan of PR `n` in `dir` with these front matter lines. */
+function writePlan(dir, n, front) {
+  writeFileSync(
+    join(dir, `${n}-some-change.plan.md`),
+    ["---", ...front, "---", "# body"].join("\n")
+  );
+}
+
+/** The REST requests that name PR `n` or its head. */
+const restReadsOf = (fake, n) =>
+  fake.requests
+    .filter(
+      (r) =>
+        r.path.startsWith(`/pulls/${n}/`) ||
+        r.path === `/pulls/${n}` ||
+        r.path.includes(sha(`head-${n}`))
+    )
+    .map((r) => r.path);
+
+test("ready --external puts in the block only the PRs whose review plan says merge-ready", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  for (const n of [11, 12, 13]) readyPull(fake, n, { fork: true });
+  writePlan(plans, 11, ["kind: pr", "verdict: merge-ready", "stars: 4"]);
+  writePlan(plans, 12, ["kind: pr", "verdict: close-recommended", "stars: 2"]);
+  writePlan(plans, 13, ["kind: pr", "verdict: fix-in-place", "stars: 3"]);
+
+  assert.equal(
+    await run(["ready", "--base", BASE, "--external", "--plans", plans]),
+    0,
+    lines.err.join("\n")
+  );
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => [i.number, i.review.verdict]),
+    [[11, "merge-ready"]]
+  );
+  assert.equal(list.withoutReview, 0);
+  assert.deepEqual(list.held, []);
+  assert.deepEqual(
+    list.notReady.map((p) => [p.number, p.headSha, p.reasons]),
+    [
+      [12, sha("head-12"), [{ code: "review-verdict", detail: "review close-recommended" }]],
+      [13, sha("head-13"), [{ code: "review-verdict", detail: "review fix-in-place" }]],
+    ]
+  );
+  const md = readMd(outDir);
+  assert.match(md, /^## Ready \(1\)$/m);
+  assert.match(md, /^1\. #11 .*external; review merge-ready, 4 stars, head not recorded$/m);
+  assert.match(md, /^## Not ready \(2\)$/m);
+  assert.match(
+    md,
+    /^- #12 @ [0-9a-f]{12} feat: change 12: review-verdict: review close-recommended$/m
+  );
+  assert.match(md, /^- #13 @ [0-9a-f]{12} feat: change 13: review-verdict: review fix-in-place$/m);
+  // The verdict turns the PR away in the triage: no REST request names it or its head.
+  assert.ok(restReadsOf(fake, 11).includes("/pulls/11/files"), "the merge-ready PR is read");
+  assert.deepEqual(restReadsOf(fake, 12), []);
+  assert.deepEqual(restReadsOf(fake, 13), []);
+});
+
+test("ready --external counts a plan that is unanalyzed, or has no verdict, as no review", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  for (const n of [11, 14, 15, 16]) readyPull(fake, n, { fork: true });
+  writePlan(plans, 11, ["kind: pr", "verdict: merge-ready", `head: "${sha("head-11")}"`]);
+  writePlan(plans, 14, ["kind: pr", "verdict: unanalyzed"]);
+  writePlan(plans, 15, ["kind: pr", "stars: 5"]);
+
+  assert.equal(
+    await run(["ready", "--base", BASE, "--external", "--plans", plans]),
+    0,
+    lines.err.join("\n")
+  );
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [11]
+  );
+  assert.equal(list.withoutReview, 3, "#14 (unanalyzed), #15 (no verdict) and #16 (no plan)");
+  assert.deepEqual(list.notReady, []);
+  assert.deepEqual(list.held, []);
+  for (const n of [14, 15, 16]) assert.deepEqual(restReadsOf(fake, n), []);
+  const md = readMd(outDir);
+  assert.match(md, /^1\. #11 .*external; review merge-ready$/m);
+  assert.match(md, /^Without a review \(no plan, or a plan not analyzed yet; left out\): 3$/m);
+});
+
+/**
+ * `ready --external` over external PRs that each have a merge-ready, 4-star review plan:
+ * `headsOf` maps a PR number to the front matter lines that name the head its plan reviewed.
+ */
+async function externalReady(t, headsOf) {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  for (const [n, front] of Object.entries(headsOf)) {
+    readyPull(fake, Number(n), { fork: true });
+    writePlan(plans, n, ["kind: pr", "verdict: merge-ready", "stars: 4", ...front]);
+  }
+  assert.equal(
+    await run(["ready", "--base", BASE, "--external", "--plans", plans]),
+    0,
+    lines.err.join("\n")
+  );
+  return { fake, list: readList(outDir), md: readMd(outDir) };
+}
+
+/** The reason that keeps out PR `n`, reviewed at `reviewed` and pushed to since. */
+const olderHead = (n, reviewed) => ({
+  code: "review-older-head",
+  detail: `review at ${reviewed.slice(0, 12)}, head is ${sha(`head-${n}`).slice(0, 12)}`,
+});
+const blockOf = (list) => list.items.map((i) => i.number);
+const notReadyOf = (list) => list.notReady.map((p) => [p.number, p.reasons]);
+/** The line of the only item of the block ends with `flags`. */
+const blockLineEnds = (md, flags) =>
+  assert.match(md, new RegExp(`^1\\. #11 .*external; ${flags}$`, "m"));
+
+test("ready --external leaves out a PR whose review plan names another head in fixed_head", async (t) => {
+  const reviewed = sha("reviewed-11");
+  const { fake, list, md } = await externalReady(t, { 11: [`fixed_head: "${reviewed}"`] });
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [[11, [olderHead(11, reviewed)]]]);
+  assert.match(
+    list.notReady[0].reasons[0].detail,
+    /^review at [0-9a-f]{12}, head is [0-9a-f]{12}$/
+  );
+  assert.equal(list.notReady[0].headSha, sha("head-11"));
+  assert.equal(list.withoutReview, 0);
+  assert.deepEqual(list.held, []);
+  assert.match(md, /^## Ready \(0\)$/m);
+  assert.match(
+    md,
+    /^- #11 @ [0-9a-f]{12} feat: change 11: review-older-head: review at [0-9a-f]{12}, head is [0-9a-f]{12}$/m
+  );
+  // Turned away in the triage, as a verdict is: no REST request names the PR or its head.
+  assert.deepEqual(restReadsOf(fake, 11), []);
+});
+
+test("ready --external lists a PR whose review plan names the current head in fixed_head", async (t) => {
+  const { fake, list, md } = await externalReady(t, {
+    11: [`head: "${sha("first-11")}"`, `fixed_head: "${sha("head-11")}"`],
+  });
+  assert.deepEqual(blockOf(list), [11]);
+  assert.deepEqual(list.notReady, []);
+  assert.equal(list.items[0].review.reviewedHead, sha("head-11"));
+  blockLineEnds(md, "review merge-ready, 4 stars");
+  assert.ok(restReadsOf(fake, 11).includes("/pulls/11/files"), "the PR is read");
+});
+
+test("ready --external reads head_sha when the review plan names no other head: current", async (t) => {
+  const { list, md } = await externalReady(t, { 11: [`head_sha: ${sha("head-11")}`] });
+  assert.deepEqual(blockOf(list), [11]);
+  assert.deepEqual(list.notReady, []);
+  assert.equal(list.items[0].review.reviewedHead, sha("head-11"));
+  blockLineEnds(md, "review merge-ready, 4 stars");
+});
+
+test("ready --external reads head_sha when the review plan names no other head: older", async (t) => {
+  const reviewed = sha("reviewed-11");
+  const { fake, list } = await externalReady(t, { 11: [`head_sha: ${reviewed}`] });
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [[11, [olderHead(11, reviewed)]]]);
+  assert.deepEqual(restReadsOf(fake, 11), []);
+});
+
+test("ready --external: a branch name in head is no recorded head, and the PR is listed", async (t) => {
+  const { list, md } = await externalReady(t, { 11: ['head: "feat/some-branch"'] });
+  assert.deepEqual(blockOf(list), [11]);
+  assert.deepEqual(list.notReady, []);
+  assert.equal(list.items[0].review.reviewedHead, null);
+  blockLineEnds(md, "review merge-ready, 4 stars, head not recorded");
+});
+
+test("ready --external: a branch name in head is skipped and head_sha decides", async (t) => {
+  const reviewed = sha("reviewed-11");
+  const { fake, list } = await externalReady(t, {
+    11: ['head: "feat/some-branch"', `head_sha: "${reviewed}"`],
+  });
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [[11, [olderHead(11, reviewed)]]]);
+  assert.deepEqual(restReadsOf(fake, 11), []);
+});
+
+test("ready --external: an abbreviated sha is current when it starts the head, older when it does not", async (t) => {
+  const other = sha("reviewed-12").slice(0, 8);
+  const { fake, list, md } = await externalReady(t, {
+    11: [`fixed_head: ${sha("head-11").slice(0, 9)}`],
+    12: [`head: "${other}"`],
+  });
+  assert.deepEqual(blockOf(list), [11]);
+  assert.equal(list.items[0].review.reviewedHead, sha("head-11").slice(0, 9));
+  blockLineEnds(md, "review merge-ready, 4 stars");
+  assert.deepEqual(notReadyOf(list), [
+    [
+      12,
+      [
+        {
+          code: "review-older-head",
+          detail: `review at ${other}, head is ${sha("head-12").slice(0, 12)}`,
+        },
+      ],
+    ],
+  ]);
+  assert.deepEqual(restReadsOf(fake, 12), []);
+});
+
+test("ready --external lists a PR whose review plan names no head, and says so", async (t) => {
+  const { list, md } = await externalReady(t, { 11: [] });
+  assert.deepEqual(blockOf(list), [11]);
+  assert.deepEqual(list.notReady, []);
+  assert.equal(list.items[0].review.reviewedHead, null);
+  blockLineEnds(md, "review merge-ready, 4 stars, head not recorded");
+});
+
+test("the head a review plan names is read for external PRs only, and only with --external", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  readyPull(fake, 10);
+  writePlan(plans, 10, ["kind: pr", "verdict: merge-ready", `fixed_head: "${sha("reviewed-10")}"`]);
+
+  assert.equal(await run(["ready", "--base", BASE, "--plans", plans]), 0, lines.err.join("\n"));
+  const own = readList(outDir);
+  assert.equal(own.scope, "own");
+  assert.deepEqual(
+    own.items.map((i) => [i.number, "review" in i]),
+    [[10, false]]
+  );
+  assert.deepEqual(own.notReady, []);
+  assert.match(readMd(outDir), /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own$/m);
+
+  // With --external our own PR is out of scope: neither listed nor turned away for its plan.
+  const externalDir = tempDir(t, "omni-queue-ready-external-");
+  assert.equal(
+    await run(["ready", "--base", BASE, "--external", "--plans", plans, "--out", externalDir]),
+    0,
+    lines.err.join("\n")
+  );
+  const external = readList(externalDir);
+  assert.equal(external.scope, "external");
+  assert.deepEqual(external.items, []);
+  assert.deepEqual(external.notReady, []);
+  assert.equal(external.withoutReview, 0);
+});
+
+test("ready without --external does not read the review plans of our own PRs", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  readyPull(fake, 10);
+  readyPull(fake, 11, { fork: true });
+  writePlan(plans, 10, ["kind: pr", "verdict: close-recommended", "stars: 1"]);
+  writePlan(plans, 11, ["kind: pr", "verdict: merge-ready", "stars: 5"]);
+
+  assert.equal(await run(["ready", "--base", BASE, "--plans", plans]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.equal(list.scope, "own");
+  assert.deepEqual(
+    list.items.map((i) => [i.number, "review" in i]),
+    [[10, false]]
+  );
+  assert.equal(list.withoutReview, 0);
+  assert.deepEqual(list.notReady, []);
+  assert.match(readMd(outDir), /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own$/m);
 });
 
 test("ready holds the PRs of the holds file, with the reason, out of the block", async (t) => {
@@ -975,6 +1276,293 @@ test("approve counts the PRs it just labeled in the chain of the next items", as
   assert.deepEqual(second.steps, [{ n: 10, head: sha("head-10") }]);
 });
 
+test("approve: an item with protected false gets only the queue label", async (t) => {
+  const ctx = await setup(t, { config: landingConfig });
+  readyPull(ctx.fake, 22078, { files: ["README.md"] });
+  readyPull(ctx.fake, 22079, { files: [".github/workflows/ci.yml"] });
+  // Stacked on a landed PR: its own list still holds the queue's config, landing it does not.
+  readyPull(ctx.fake, 22080, { files: ["config/merge-queue/config.json", "src/a.ts"] });
+  landingDiff(ctx.fake, 22080, ["src/a.ts"]);
+  const list = await readyList(ctx);
+  assert.deepEqual(
+    readList(ctx.outDir).items.map((i) => i.protected),
+    [false, true, false]
+  );
+  const read = landingReads(ctx.fake).length;
+  landingDiff(ctx.fake, 22080, ["src/a.ts"]);
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 22078), ["omni-queue"]);
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 22079), ["protected-approved", "omni-queue"]);
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 22080), ["omni-queue"]);
+  // approve reads each landing diff again, never from the cache of the list.
+  assert.deepEqual(
+    landingReads(ctx.fake).slice(read),
+    [22078, 22079, 22080].map((n) => landingPath(n))
+  );
+});
+
+test("approve: a list written before the fix (protected true) gets only the queue label when the landing diff is unprotected", async (t) => {
+  const ctx = await setup(t, { config: landingConfig });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  readyPull(ctx.fake, 11, { files: [".github/workflows/ci.yml"] });
+  const listPath = await readyList(ctx);
+  // Before the fix ready wrote every item as protected, with no landingUnread.
+  const list = readList(ctx.outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.protected),
+    [false, true]
+  );
+  const preFix = { ...list, items: list.items.map((i) => ({ ...i, protected: true })) };
+  writeFileSync(listPath, `${JSON.stringify(preFix, null, 2)}\n`);
+  assert.equal(await ctx.run(["approve", "--list", listPath]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 10), [config.label]);
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 11), [config.protectedApprovalLabel, config.label]);
+  assert.ok(
+    ctx.lines.out.some((l) => /^#10 @ [0-9a-f]{12}: applied omni-queue$/.test(l)),
+    ctx.lines.out.join("\n")
+  );
+});
+
+test("approve: a landing diff it cannot read, or one that turned protected, stops the item (fail closed)", async (t) => {
+  const ctx = await setup(t, { config: landingConfig });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  readyPull(ctx.fake, 11, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  assert.deepEqual(
+    readList(ctx.outDir).items.map((i) => i.protected),
+    [false, false]
+  );
+  ctx.fake.inject({
+    method: "GET",
+    path: landingPath(10),
+    status: 404,
+    body: { message: "Not Found" },
+  });
+  assert.equal(await ctx.run(["approve", "--list", list, "--only", "1"]), 1);
+  assert.match(
+    ctx.lines.err[0],
+    /stopped at #10: needs protected-approved now, and the list did not say so \(landing diff not read: .*404/
+  );
+  // The base moved since the list: landing #11 now changes a protected file.
+  landingDiff(ctx.fake, 11, ["README.md", "scripts/merge-queue/ready.mjs"]);
+  assert.equal(await ctx.run(["approve", "--list", list, "--only", "2"]), 1);
+  assert.match(
+    ctx.lines.err[0],
+    /stopped at #11: needs protected-approved now, and the list did not say so$/
+  );
+  assert.deepEqual(labelPosts(ctx.fake), []);
+});
+
+// ───────────────────────────── protected surface: the landing diff ─────────────────────────────
+
+test("ready: a PR that changes only README.md is not protected", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  readyPull(fake, 22078, { files: ["README.md"] });
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [22078]
+  );
+  assert.equal(list.items[0].protected, false);
+  assert.equal(Object.hasOwn(list.items[0], "landingUnread"), false);
+  assert.doesNotMatch(readMd(outDir), /needs protected-approved/);
+  assert.deepEqual(landingReads(fake), [landingPath(22078)], "judged on the diff from the tip");
+});
+
+test("ready: a PR whose landing diff touches scripts/merge-queue is protected", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  readyPull(fake, 10, { files: ["scripts/merge-queue/tick.mjs"] });
+  // Stacked on a PR that landed: its own list holds only src/a.ts, yet landing it changes the
+  // protected file back.
+  readyPull(fake, 11, { files: ["src/a.ts"] });
+  landingDiff(fake, 11, ["config/merge-queue/config.json", "src/a.ts"]);
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => [i.number, i.protected]),
+    [
+      [10, true],
+      [11, true],
+    ]
+  );
+  assert.deepEqual(landingReads(fake), [landingPath(10), landingPath(11)]);
+  const md = readMd(outDir);
+  assert.match(md, /^1\. #10 .*: own; needs protected-approved$/m);
+  assert.match(md, /^2\. #11 .*: own; needs protected-approved$/m);
+});
+
+test("ready: a stacked PR is judged on what landing changes, not on its own file list", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  // The PR below changed the workflow and landed; GitHub still lists that file for this PR.
+  readyPull(fake, 10, { files: [".github/workflows/ci.yml", "src/a.ts"] });
+  landingDiff(fake, 10, ["src/a.ts"]);
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  assert.equal(readList(outDir).items[0].protected, false);
+  assert.doesNotMatch(readMd(outDir), /needs protected-approved/);
+});
+
+test("ready: an unreadable landing diff keeps the PR protected (fail closed)", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  // The read fails.
+  readyPull(fake, 31, { files: ["docs/a.md"] });
+  fake.inject({
+    method: "GET",
+    path: landingPath(31),
+    status: 404,
+    body: { message: "Not Found" },
+  });
+  // GitHub cuts the comparison short at its cap of 300 files.
+  readyPull(fake, 32, { files: Array.from({ length: 300 }, (_, i) => `docs/page-${i}.md`) });
+  // The comparison was made against another tip than the one the pages reported.
+  readyPull(fake, 33, { files: ["docs/b.md"] });
+  landingDiff(fake, 33, ["docs/b.md"], { baseSha: sha("tip-that-moved") });
+  // A diff that was read: the only PR the list calls unprotected.
+  readyPull(fake, 34, { files: ["README.md"] });
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => [i.number, i.protected]),
+    [
+      [31, true],
+      [32, true],
+      [33, true],
+      [34, false],
+    ]
+  );
+  const unread = Object.fromEntries(list.items.map((i) => [i.number, i.landingUnread]));
+  assert.match(unread[31], /404/);
+  assert.equal(unread[32], "GitHub listed 300 files, its cap");
+  assert.match(unread[33], /^compared against [0-9a-f]{12}, not the tip [0-9a-f]{12}$/);
+  assert.equal(unread[34], undefined);
+  const md = readMd(outDir);
+  assert.match(
+    md,
+    /^2\. #32 .*needs protected-approved \(landing diff not read: GitHub listed 300 files, its cap\)/m
+  );
+  assert.match(md, /^3\. #33 .*needs protected-approved \(landing diff not read: /m);
+  assert.match(md, /^4\. #34 @ [0-9a-f]{12} feat: change 34 \(diegosouzapw\): own$/m);
+  // A diff that was not read is not kept: the next run asks again.
+  const cache = JSON.parse(readFileSync(join(outDir, "cache.json"), "utf8"));
+  assert.deepEqual(Object.keys(cache.landing), ["34"]);
+});
+
+test("ready: without the base tip no landing diff is read, and the PR is not listed", async (t) => {
+  const { fake, run, lines, outDir, setTip } = await setup(t, { config: landingConfig });
+  readyPull(fake, 10, { files: ["README.md"] });
+  setTip(null);
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  // Nothing is compared against a guessed tip, and without a tip the chain cannot be checked.
+  assert.deepEqual(landingReads(fake), []);
+  const list = readList(outDir);
+  assert.deepEqual(list.items, []);
+  assert.deepEqual(
+    list.notReady.map((p) => [p.number, p.reasons.map((r) => r.code)]),
+    [[10, ["chain-error"]]]
+  );
+});
+
+for (const [name, offConfig] of [
+  ["false", config],
+  ["left out", (({ protectedSurfaceFromBase: _dropped, ...rest }) => rest)(config)],
+]) {
+  test(`ready and approve with protectedSurfaceFromBase ${name}: the PR's own file list, no landing diff`, async (t) => {
+    const ctx = await setup(t, { config: offConfig });
+    readyPull(ctx.fake, 10, { files: ["README.md"] });
+    readyPull(ctx.fake, 11, { files: ["scripts/merge-queue/tick.mjs"] });
+    const listPath = await readyList(ctx);
+    const list = readList(ctx.outDir);
+    assert.deepEqual(
+      list.items.map((i) => [i.number, i.protected]),
+      [
+        [10, false],
+        [11, true],
+      ]
+    );
+    const cache = JSON.parse(readFileSync(join(ctx.outDir, "cache.json"), "utf8"));
+    assert.deepEqual(cache.landing ?? {}, {}, "no landing diff is kept either");
+    assert.equal(await ctx.run(["approve", "--list", listPath]), 0, ctx.lines.err.join("\n"));
+    assert.deepEqual(labelsAppliedTo(ctx.fake, 10), [config.label]);
+    assert.deepEqual(labelsAppliedTo(ctx.fake, 11), [config.protectedApprovalLabel, config.label]);
+    assert.deepEqual(landingReads(ctx.fake), [], "no comparison is read with the option off");
+  });
+}
+
+test("ready reads one landing diff per PR past the cheap rules, kept per head and base tip", async (t) => {
+  const { fake, run, lines, outDir, counter, setTip } = await setup(t, { config: landingConfig });
+  for (const n of [10, 11, 12]) readyPull(fake, n);
+  readyPull(fake, 20, { gates: "failure" });
+  readyPull(fake, 21, { labels: ["hold"] });
+  readyPull(fake, 22, { mergeable: false, mergeable_state: "dirty" });
+  readyPull(fake, 30, { labels: [config.label] });
+  readyPull(fake, 31, { draft: true });
+  const runReady = async () => {
+    const before = { rest: counter.counts.rest, landing: landingReads(fake).length };
+    assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+    assert.equal(readList(outDir).items.length, 3);
+    return {
+      rest: counter.counts.rest - before.rest,
+      landing: landingReads(fake).slice(before.landing),
+    };
+  };
+  const first = await runReady();
+  assert.deepEqual(
+    first.landing,
+    [10, 11, 12].map((n) => landingPath(n))
+  );
+  const cache = JSON.parse(readFileSync(join(outDir, "cache.json"), "utf8"));
+  assert.deepEqual(cache.landing["10"], { head: sha("head-10"), tip: TIP, files: ["src/f10.ts"] });
+
+  const second = await runReady();
+  assert.deepEqual(second.landing, [], "same heads on the same tip: nothing compared again");
+  assert.equal(first.rest - second.rest, 6, "3 file lists and 3 landing diffs came from the cache");
+
+  // A push to one PR: only its diff is read again.
+  const pushed = sha("head-10-pushed");
+  fake.pulls.get(10).head.sha = pushed;
+  for (const name of GATES) fake.addCheckRun(pushed, { name, conclusion: "success" });
+  const third = await runReady();
+  assert.deepEqual(third.landing, [`/compare/${TIP}...${pushed}`]);
+
+  // The base moved (a landing): every diff is read again, against the new tip.
+  const moved = sha("tip-after-a-landing");
+  setTip(moved);
+  const fourth = await runReady();
+  assert.deepEqual(fourth.landing, [
+    `/compare/${moved}...${pushed}`,
+    landingPath(11, moved),
+    landingPath(12, moved),
+  ]);
+  t.diagnostic(
+    `REST requests per run, 3 PRs past the cheap rules: ${first.rest} cold, ${second.rest} cached`
+  );
+});
+
+test("ready: a cache.json written before the landing diff was read is reused and gains the diff", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  readyPull(fake, 10, { files: ["README.md"] });
+  // What the release before this one wrote: the schema and the file lists, no `landing` key.
+  const cachePath = join(outDir, "cache.json");
+  const old = {
+    schema: CACHE_SCHEMA,
+    files: { 10: { head: sha("head-10"), files: ["README.md"], listed: 1 } },
+  };
+  writeFileSync(cachePath, `${JSON.stringify(old)}\n`);
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => [i.number, i.protected]),
+    [[10, false]]
+  );
+  assert.equal(Object.hasOwn(list.items[0], "landingUnread"), false);
+  assert.deepEqual(fileReads(fake), [], "the file list of the old cache is still used");
+  assert.deepEqual(landingReads(fake), [landingPath(10)], "the landing diff is read");
+  assert.deepEqual(JSON.parse(readFileSync(cachePath, "utf8")), {
+    ...old,
+    landing: { 10: { head: sha("head-10"), tip: TIP, files: ["README.md"] } },
+  });
+});
+
 // ───────────────────────────── helpers ─────────────────────────────
 
 test("touchesAgentSurface, reviewOf and parseHolds", (t) => {
@@ -992,6 +1580,38 @@ test("touchesAgentSurface, reviewOf and parseHolds", (t) => {
       [42, "held"],
     ]
   );
+});
+
+test("reviewHeadState and the head reviewOf reads from a plan", (t) => {
+  const head = sha("head-1");
+  assert.equal(reviewHeadState({ reviewedHead: null }, head), "unrecorded");
+  assert.equal(reviewHeadState({ reviewedHead: head }, head), "current");
+  assert.equal(reviewHeadState({ reviewedHead: head.slice(0, 7) }, head), "current");
+  assert.equal(reviewHeadState({ reviewedHead: head }, head.toUpperCase()), "current");
+  assert.equal(reviewHeadState({ reviewedHead: sha("other") }, head), "older");
+  assert.equal(reviewHeadState({ reviewedHead: sha("other").slice(0, 7) }, head), "older");
+  assert.equal(reviewHeadState({ reviewedHead: head }, head.slice(0, 12)), "older");
+
+  const plans = tempDir(t, "omni-queue-plans-");
+  // Lowercased: a plan that records the sha in upper case still compares with the head.
+  writePlan(plans, 1, ["verdict: merge-ready", `fixed_head: ${head.toUpperCase()}`]);
+  assert.equal(reviewOf(plans, 1).reviewedHead, head);
+  assert.equal(reviewHeadState(reviewOf(plans, 1), head), "current");
+  // The first field whose value is a sha, in the order fixed_head, head, head_sha.
+  writePlan(plans, 2, [
+    "fixed_head: after the rebase",
+    'head: "feat/some-branch"',
+    `head_sha: "${head.slice(0, 9)}"`,
+  ]);
+  assert.equal(reviewOf(plans, 2).reviewedHead, head.slice(0, 9));
+  writePlan(plans, 3, [`head_sha: ${sha("c")}`, `head: ${sha("b")}`, `fixed_head: ${sha("a")}`]);
+  assert.equal(reviewOf(plans, 3).reviewedHead, sha("a"));
+  writePlan(plans, 4, [`head_sha: ${sha("c")}`, `head: ${sha("b")}`]);
+  assert.equal(reviewOf(plans, 4).reviewedHead, sha("b"));
+  // Not a sha: six hex digits, 41 of them, a sha with text around it.
+  writePlan(plans, 5, ["fixed_head: abc123", `head: ${head}0`, `head_sha: "fork:fix/x @ ${head}"`]);
+  assert.equal(reviewOf(plans, 5).reviewedHead, null);
+  assert.equal(reviewHeadState(reviewOf(plans, 5), head), "unrecorded");
 });
 
 // ───────────────────────────── git chain ─────────────────────────────
