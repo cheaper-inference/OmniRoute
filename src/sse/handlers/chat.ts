@@ -13,6 +13,7 @@ import {
   resolvePreviousResponseState,
   withStoredHistory,
 } from "@/lib/db/responsesContinuationStore";
+import { resolveItemReferences } from "@/lib/db/responsesOutputItems";
 import { normalizeResponsesPreviousResponseIdMode } from "@omniroute/open-sse/utils/responsesStatePolicy.ts";
 import { FORMATS } from "@omniroute/open-sse/translator/formats.ts";
 import { resolveRoutingModel, RoutingModelOps } from "./resolveRoutingModel";
@@ -860,6 +861,24 @@ async function handleAdmittedChat(
     // resume flag for the attempt store in handleChatCore (inherited downstream via body).
     (body as { _omniroutePreviousResponseResumed?: boolean })._omniroutePreviousResponseResumed =
       true;
+  }
+
+  // Opt-in (RESPONSES_ITEM_REFERENCE_RESOLVE): expand item_reference input items to the output
+  // items this API key was served before. Unknown ids stay and are dropped later, as before.
+  // Skipped in "preserve" mode, like the continuation above: the upstream resolves them itself.
+  if (
+    previousResponseIdMode !== "preserve" &&
+    sourceFormat === FORMATS.OPENAI_RESPONSES &&
+    Array.isArray((body as { input?: unknown }).input)
+  ) {
+    const referenced = resolveItemReferences((body as { input: unknown[] }).input, apiKeyInfo?.id);
+    if (referenced.resolved + referenced.unresolved > 0) {
+      body = { ...body, input: referenced.input };
+      log.info(
+        "CHAT",
+        `item_reference: ${referenced.resolved} expanded, ${referenced.unresolved} not found (dropped)`
+      );
+    }
   }
 
   // KEA-9162: a verified self-hop already passed the outer admission; skip the pressure fuse.
