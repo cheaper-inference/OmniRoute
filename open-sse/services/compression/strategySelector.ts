@@ -67,6 +67,7 @@ import {
 import { makeMemoKey, memoLookup, memoStore, isDeterministicMode } from "./resultMemo.ts";
 import { rtkRenderersMayRun, withRtkStructuralFlag } from "./engines/rtk/structuralFlag.ts";
 import { applyLossyRequestPolicy } from "./lossyRequestPolicy.ts";
+import { projectGeminiToolOutputs } from "./geminiToolOutputs.ts";
 export { resolveCacheAwareConfig } from "./cacheAwareConfig.ts";
 
 // The rate-limited fail-open notifier lives in its own module so the worker pool
@@ -318,7 +319,16 @@ export function applyCompression(
   }
 ): CompressionResult {
   const resolved = withStructuralDecision(mode, options);
-  return withCompressionEntrypointGuards(body, resolved, (b) => runCompression(b, mode, resolved));
+  const projected = projectGeminiToolOutputs(body);
+  if (!projected.adapted) {
+    return withCompressionEntrypointGuards(body, resolved, (b) =>
+      runCompression(b, mode, resolved)
+    );
+  }
+  const result = withCompressionEntrypointGuards(projected.body, resolved, (b) =>
+    runCompression(b, mode, resolved)
+  );
+  return { ...result, body: projected.restore(result.body) };
 }
 
 function runCompression(
@@ -538,9 +548,16 @@ export async function applyCompressionAsync(
   }
 ): Promise<CompressionResult> {
   const resolved = withStructuralDecision(mode, options);
-  return withCompressionEntrypointGuardsAsync(body, resolved, (b) =>
+  const projected = projectGeminiToolOutputs(body);
+  if (!projected.adapted) {
+    return withCompressionEntrypointGuardsAsync(body, resolved, (b) =>
+      runCompressionAsync(b, mode, resolved)
+    );
+  }
+  const result = await withCompressionEntrypointGuardsAsync(projected.body, resolved, (b) =>
     runCompressionAsync(b, mode, resolved)
   );
+  return { ...result, body: projected.restore(result.body) };
 }
 
 async function runCompressionAsync(

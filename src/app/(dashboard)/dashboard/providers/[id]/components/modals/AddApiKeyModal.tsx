@@ -1,9 +1,10 @@
 "use client";
 
-import Card from "@/shared/components/Card";
-import Icon from "@/shared/components/Icon";
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+
+import Card from "@/shared/components/Card";
+import Icon from "@/shared/components/Icon";
 import {
   Button,
   Badge,
@@ -19,6 +20,7 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
   providerAllowsOptionalApiKey,
@@ -116,6 +118,7 @@ export default function AddApiKeyModal({
   const usesBaseUrl = isBaseUrlConfigurableProvider(provider);
   const defaultBaseUrl = getProviderBaseUrlDefault(provider);
   const isVertex = provider === "vertex" || provider === "vertex-partner";
+  const isJamaiBase = provider === "jamaibase";
   const { defaultRegion, showsRegion } = ProviderRegion.getProviderRegionConfig(provider);
   const isModal = provider === "modal";
   const isGlm = isGlmProvider(provider);
@@ -161,7 +164,7 @@ export default function AddApiKeyModal({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [copiedCommandCodeField, setCopiedCommandCodeField] = useState<string | null>(null);
+  const { copied: copiedCommandCodeField, copy } = useCopyToClipboard(1500);
   const [mode, setMode] = useState<"single" | "bulk">("single");
   const [bulkText, setBulkText] = useState("");
   const [bulkValidateKeys, setBulkValidateKeys] = useState(false);
@@ -333,11 +336,7 @@ export default function AddApiKeyModal({
   };
   const copyCommandCodeValue = async (value: string | undefined, key: string) => {
     if (!value) return;
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedCommandCodeField(key);
-      window.setTimeout(() => setCopiedCommandCodeField(null), 1500);
-    } catch {
+    if (!(await copy(value, key))) {
       setSaveError("Copy failed. Select the text and copy it manually.");
     }
   };
@@ -435,6 +434,9 @@ export default function AddApiKeyModal({
       };
       if (isVertex && formData.vertexProjectId.trim()) {
         mergedProviderSpecificData.projectId = formData.vertexProjectId.trim();
+      }
+      if (isJamaiBase && formData.jamaibaseProjectId.trim()) {
+        mergedProviderSpecificData.projectId = formData.jamaibaseProjectId.trim();
       }
       assignM365RefreshToken(provider, formData, mergedProviderSpecificData);
 
@@ -843,6 +845,18 @@ export default function AddApiKeyModal({
                   </div>
                 );
               })()}
+            {isJamaiBase && (
+              <Input
+                label={providerText(t, "jamaibaseProjectIdLabel", "JamAI Base project ID")}
+                value={formData.jamaibaseProjectId}
+                onChange={(e) => setFormData({ ...formData, jamaibaseProjectId: e.target.value })}
+                hint={providerText(
+                  t,
+                  "jamaibaseProjectIdHint",
+                  "Leave blank if the PAT is linked to the project."
+                )}
+              />
+            )}
             {isVertex && (
               <Input
                 label={providerText(t, "vertexProjectIdLabel", "Google Cloud project ID")}

@@ -4,10 +4,9 @@
 
 ---
 
-> **Tushe:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Sabuntawa ta ƙarshe:** 2026-06-28 — v3.8.40
+> **Source:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, za, `src/app/api/v1/agents/`
 
-OmniRoute yana samar da ɓangarori uku daban-daban masu alaƙa da wakilai. Da farko suna iya kama da juna, amma suna magance matsaloli daban-daban. Yi amfani da wannan shafin don zaɓar wanda ya dace.
+OmniRoute yana fallasa abubuwa daban-daban guda uku masu alaƙa da wakili. Suna kama da kallon farko amma suna magance matsaloli daban-daban. Yi amfani da wannan shafin don zaɓar wanda ya dace.
 
 ## A Taƙaice
 

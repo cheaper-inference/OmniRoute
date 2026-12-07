@@ -1,1 +1,0 @@
-- **feat(quota):** The quota tracker shows a combined quota per provider. (thanks @Bonbocat)

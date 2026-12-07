@@ -1307,7 +1307,7 @@
     "scaffold": "បង្កើតគ្រោងកូដគំរូដំបូងសម្រាប់កម្មវិធីជំនួយថ្មី"
   },
   "launch": {
-    "description": "បើកដំណើរការ Claude Code ដោយភ្ជាប់ទៅ OmniRoute (ក្នុងមូលដ្ឋាន ឬពីចម្ងាយ ជាមួយ --profile)",
+    "description": "បើកដំណើរការឧបករណ៍សរសេរកូដ AI ដែលភ្ជាប់ទៅ OmniRoute៖ omniroute launch <tool> (Claude Code នៅពេលមិនបានបញ្ជាក់ឈ្មោះឧបករណ៍)",
     "token": "ថូខឹនដែលកម្មវិធី Claude គួរផ្ញើ (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "មិនអាចចូលដំណើរការ OmniRoute នៅ {port} បានទេ។ ចាប់ផ្ដើមវាដោយប្រើ 'omniroute serve'។",
     "notFound": "រកមិនឃើញ CLI 'claude' នៅក្នុង PATH ទេ។",

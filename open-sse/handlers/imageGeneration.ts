@@ -1284,8 +1284,7 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,
   };
-  applyAntigravityClientProfileHeaders(headers, credentialRecord, antigravityBody);
-  delete headers["x-goog-user-project"];
+  applyAntigravityClientProfileHeaders(headers, credentialRecord);
 
   if (log) {
     const promptPreview = promptText.slice(0, 60);

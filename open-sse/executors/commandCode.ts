@@ -502,9 +502,12 @@ function parseStreamLine(line: string): unknown | undefined {
   }
 }
 
-function mapFinishReason(reason: unknown): "stop" | "length" | "tool_calls" {
+type FinishReason = "stop" | "length" | "tool_calls" | "content_filter";
+
+function mapFinishReason(reason: unknown): FinishReason {
   if (reason === "tool-calls" || reason === "tool_calls" || reason === "toolUse")
     return "tool_calls";
+  if (reason === "content-filter" || reason === "content_filter") return "content_filter";
   if (
     reason === "length" ||
     reason === "max_tokens" ||
@@ -539,7 +542,8 @@ type AggregateState = {
   content: string;
   reasoning: string;
   toolCalls: JsonRecord[];
-  finishReason: "stop" | "length" | "tool_calls";
+  // null until the upstream sends its `finish` event.
+  finishReason: FinishReason | null;
   usage: JsonRecord | null;
 };
 
@@ -644,6 +648,14 @@ function applyEventToAggregateOrThrow(
   applyEventToAggregate(event, state, toolNameMap);
 }
 
+const STREAM_CUT_MESSAGE = "Command Code stream ended before a finish event";
+
+// A stream that ends with no finish event after sending output was cut. One that never sent
+// output (only start frames) keeps its legacy empty `stop` reply.
+function isCutAfterOutput(state: AggregateState): boolean {
+  return !state.finishReason && Boolean(state.content || state.reasoning || state.toolCalls.length);
+}
+
 function usageFromCommandCode(usage: JsonRecord | null) {
   if (!usage) return undefined;
   const inputDetails = firstRecord(usage, [
@@ -746,7 +758,7 @@ function createStreamResponse(
     content: "",
     reasoning: "",
     toolCalls: [],
-    finishReason: "stop",
+    finishReason: null,
     usage: null,
   };
 
@@ -860,12 +872,15 @@ function createStreamResponse(
           }
           if (buffer.trim()) emitEvent(parseStreamLine(buffer));
           if (!closed) {
+            if (isCutAfterOutput(state)) throw new Error(STREAM_CUT_MESSAGE);
             if (!sentRole)
               controller.enqueue(sse(chatCompletionChunk(id, model, { role: "assistant" })));
             if (!sentContent && state.reasoning && state.toolCalls.length === 0) {
               controller.enqueue(sse(chatCompletionChunk(id, model, { content: state.reasoning })));
             }
-            controller.enqueue(sse(chatCompletionChunk(id, model, {}, state.finishReason)));
+            controller.enqueue(
+              sse(chatCompletionChunk(id, model, {}, state.finishReason ?? "stop"))
+            );
             controller.enqueue(encoder.encode("data: [DONE]\n\n"));
             controller.close();
           }
@@ -913,7 +928,7 @@ async function createJsonResponse(
     content: "",
     reasoning: "",
     toolCalls: [],
-    finishReason: "stop",
+    finishReason: null,
     usage: null,
   };
 
@@ -935,6 +950,7 @@ async function createJsonResponse(
       const event = parseStreamLine(buffer);
       if (isRecord(event)) applyEventToAggregateOrThrow(event, state, toolNameMap);
     }
+    if (isCutAfterOutput(state)) throw new Error(STREAM_CUT_MESSAGE);
   } finally {
     try {
       await reader.cancel();
@@ -966,7 +982,7 @@ async function createJsonResponse(
     object: "chat.completion",
     created: Math.floor(Date.now() / 1000),
     model,
-    choices: [{ index: 0, message, finish_reason: state.finishReason }],
+    choices: [{ index: 0, message, finish_reason: state.finishReason ?? "stop" }],
   };
   const usage = usageFromCommandCode(state.usage);
   if (usage) payload.usage = usage;
