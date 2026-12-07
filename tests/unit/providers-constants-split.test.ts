@@ -82,7 +82,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // MartLLM adds one apikey/gateways entry (289 → 290).
 // W11 adds JamAI Base in apikey/coverage-jamaibase.ts (290 → 291).
 // Radar v2 plan 09 W01 adds seven API-key providers (291 → 298).
-const APIKEY_PROVIDER_COUNT = 298;
+// Plan 05 W19 adds nine registry-only API-key providers (298 → 307).
+const APIKEY_PROVIDER_COUNT = 307;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -127,6 +128,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["coverage-n2", "APIKEY_PROVIDERS_COVERAGE_N2"],
     ["coverage-inferbase", "APIKEY_PROVIDERS_COVERAGE_INFERBASE"],
     ["coverage-jamaibase", "APIKEY_PROVIDERS_COVERAGE_JAMAIBASE"],
+    ["coverage-c4", "APIKEY_PROVIDERS_COVERAGE_C4"],
     ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
   ];
   let famTotal = 0;
