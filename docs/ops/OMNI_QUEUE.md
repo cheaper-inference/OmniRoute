@@ -3068,23 +3068,22 @@ request after labeling` means the read found the label absent. This covers a POS
    For an item that reaches the first assessment with the same inputs and the same ordered chain,
    that assessment uses the algorithm of a run without rereads. With the same common inputs,
    chain results and client outcomes, an item that reaches the same labeling path makes the same
-   label calls to the REST client in the same order as a run without rereads. The rereads, the
-   second assessment and the base check at the pin can stop the item earlier. The rereads add
-   GraphQL POST requests, and their timing can change label POST and DELETE retries.
+   label calls to the REST client in the same order as a run without rereads. The rereads and the
+   second assessment can stop the item before the pin. Compared with `approve` before this
+   change, the pin also refuses an item whose base is unreadable or differs from the list. The
+   rereads add GraphQL POST requests, and their timing can change label POST and DELETE retries.
 
-   The rereads are extra requests, so the later reads of the run happen later than they would
-   without them and can return a different answer: a check that finished, a label someone
-   removed. The time the rereads take also weighs on retries. For a 403 or 429 with
-   `x-ratelimit-remaining: 0` and a valid absolute `x-ratelimit-reset`, the REST client computes
-   the wait from the clock unless a valid `Retry-After` takes precedence. With retries available,
-   it gives up if the computed wait exceeds 120 seconds. For the same response and reset, a later
-   arrival can shorten the wait enough to retry a label POST or DELETE. Different responses or
-   clock changes can lead to different retry decisions. If a label POST succeeds on retry, every
-   label POST call returns successfully, and the next read fails to confirm the listed head,
-   `approve` makes one removal call per attempted label. That can remove a `protected-approved`
-   already present at the pin read that `approve` would have left in place if the POST had
-   thrown. In live mode, the removal event can record a withdrawal on its own head SHA if the
-   label is still absent.
+   Later reads can therefore see a check that has finished or a label someone has removed. For a
+   403 or 429 with `x-ratelimit-remaining: 0` and a valid absolute `x-ratelimit-reset`, the REST
+   client computes the wait from the clock unless a valid `Retry-After` takes precedence. With
+   retries available, it gives up if the computed wait exceeds 120 seconds. For the same response
+   and reset, a later arrival can shorten the wait enough to retry a label POST or DELETE.
+   Different responses or clock changes can lead to different retry decisions. If a label POST
+   succeeds on retry, every label POST call returns successfully, and the next read fails to
+   confirm the listed head, `approve` makes one removal call per attempted label. That can remove a
+   `protected-approved` already present at the pin read that `approve` would have left in place if
+   the POST had thrown. In live mode, the removal event can record a withdrawal on its own head SHA
+   if the label is still absent.
 
    Entries of the initial read and of the labels this run confirmed stay recorded even if their
    PRs leave the queue, and nothing changes the head, the file paths or the place of a recorded
