@@ -798,6 +798,11 @@ function snapshotOf(pull, files, listed, prChecks, landing = null) {
   };
 }
 
+const alreadyLabeledReason = (label) => ({
+  code: "already-labeled",
+  detail: `label ${label} is applied`,
+});
+
 /** The rules over one snapshot: {reasons, protectedSurface}. */
 function judgeSnapshot(ctx, env, snapshot) {
   const { config, eligibility } = ctx;
@@ -812,7 +817,7 @@ function judgeSnapshot(ctx, env, snapshot) {
   const verdict = eligibility.evaluateEligibility(snapshot, lane ? { ...judge, lane } : judge);
   const reasons = (verdict.reasons ?? []).filter((r) => !IGNORED_REASONS.has(r.code));
   if (snapshot.labels.includes(config.label)) {
-    reasons.push({ code: "already-labeled", detail: `label ${config.label} is applied` });
+    reasons.push(alreadyLabeledReason(config.label));
   }
   const parked = eligibility.parkedReason(snapshot, judge);
   if (parked) reasons.push(parked);
@@ -1359,17 +1364,19 @@ function refusal(ctx, list, item, res) {
   return null;
 }
 
-/** The chain uses PRs in reread order and the file paths recorded for each head. */
+/** Compare PR numbers and heads in order, using the set of file paths for each PR. */
 function sameLabeledPulls(previous, fresh) {
   return (
     previous.length === fresh.length &&
     previous.every((pull, index) => {
       const next = fresh[index];
+      const paths = new Set(pull.files);
+      const nextPaths = new Set(next.files);
       return (
         pull.number === next.number &&
         pull.head === next.head &&
-        pull.files.length === next.files.length &&
-        pull.files.every((path, fileIndex) => path === next.files[fileIndex])
+        paths.size === nextPaths.size &&
+        next.files.every((path) => paths.has(path))
       );
     })
   );
@@ -1535,6 +1542,10 @@ export async function cmdApproveList(ctx) {
             `could not read every labeled open PR of ${list.base} again before labeling #${item.number} (${fresh.stopped})`
           );
         }
+        if (fresh.pulls.some((pull) => pull.number === item.number)) {
+          const { code, detail } = alreadyLabeledReason(config.label);
+          return stop(item, `${code}: ${detail}`);
+        }
         const pulls = [...fresh.pulls];
         const freshNumbers = new Set(pulls.map((p) => p.number));
         for (const [number, pull] of labeledHere) {
@@ -1550,7 +1561,14 @@ export async function cmdApproveList(ctx) {
           if (confirmed.labelsListed !== true || confirmed.headSha !== pull.head) {
             return stop(item, unconfirmed);
           }
-          if (confirmed.labels.includes(config.label)) pulls.push(pull);
+          if (
+            confirmed.labels.includes(config.label) &&
+            confirmed.state === "open" &&
+            confirmed.merged !== true &&
+            confirmed.baseRef === list.base
+          ) {
+            pulls.push(pull);
+          }
         }
         if (sameLabeledPulls(env.labeled, pulls)) break;
         if (attempt === 1) {

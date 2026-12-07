@@ -1271,7 +1271,7 @@ test("approve refuses a PR retargeted before the REST reassessment", async (t) =
   assert.equal(ctx.graphqlRequests.length - before, 2);
 });
 
-test("approve reassesses and refuses an item labeled by someone else before its reread", async (t) => {
+test("approve refuses an item labeled by someone else before its reread", async (t) => {
   const ctx = await setup(t);
   const item = readyPull(ctx.fake, 10);
   const list = await readyList(ctx);
@@ -1284,8 +1284,46 @@ test("approve reassesses and refuses an item labeled by someone else before its 
   assert.deepEqual({ status, posts: labelPosts(ctx.fake) }, { status: 1, posts: [] });
   assert.equal(
     ctx.lines.err[0],
-    `stopped at #10: approval-missing: label ${config.label} event not found in timeline; already-labeled: label ${config.label} is applied`
+    `stopped at #10: already-labeled: label ${config.label} is applied`
   );
+});
+
+test("approve stops when the labeled reread shows the item itself before REST does", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  const item = readyPull(ctx.fake, 11);
+  readyPull(ctx.fake, 12);
+  const list = await readyList(ctx);
+  const before = ctx.fake.requests.length;
+  const showItemInstead = (response) => {
+    // This view sees #11's new label and omits #10, whose label REST still sees.
+    const page = response.data.repository.pullRequests;
+    page.nodes = [
+      { number: 11, headRefOid: item.head.sha, files: { nodes: [{ path: "src/f11.ts" }] } },
+    ];
+    page.totalCount = 1;
+    return response;
+  };
+  ctx.graphqlFailures.push(null, null, showItemInstead, showItemInstead);
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual(
+    { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+    {
+      status: 1,
+      posts: [`10:${config.label}`],
+      errors: [`stopped at #11: already-labeled: label ${config.label} is applied`],
+    }
+  );
+  assert.deepEqual(
+    ctx.fake.requests
+      .slice(before)
+      .filter(({ method, path }) => method === "GET" && /^\/pulls\/\d+$/.test(path))
+      .map(({ path }) => path),
+    ["/pulls/10", "/pulls/10", "/pulls/10", "/pulls/11"],
+    "stop before confirming the omitted pull request or reading the item again"
+  );
+  assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: #10", "not attempted: #12"]);
 });
 
 for (const [name, failures, reason, sizes] of [
@@ -1504,33 +1542,37 @@ for (const confirmation of [
   });
 }
 
-for (const change of ["pull request order", "file paths", "file path order"]) {
+async function setupLabeledPathComparison(t) {
+  const ctx = await setup(t);
+  const files = ["src/shared.ts", "src/other.ts"];
+  readyPull(ctx.fake, 10, { files });
+  const list = await readyList(ctx);
+  const labels = [config.label];
+  readyPull(ctx.fake, 40, { files, labels });
+  readyPull(ctx.fake, 41, { files, labels });
+  return { ctx, list };
+}
+
+for (const [change, reassessedSteps] of [
+  ["pull request order", [41, 40]],
+  ["file paths", [41]],
+]) {
   test(`approve reassesses when the labeled reread changes only ${change}`, async (t) => {
-    const ctx = await setup(t);
-    const files = ["src/shared.ts", "src/other.ts"];
-    readyPull(ctx.fake, 10, { files });
-    const list = await readyList(ctx);
-    const labels = [config.label];
-    readyPull(ctx.fake, 40, { files, labels });
-    readyPull(ctx.fake, 41, { files, labels });
+    const { ctx, list } = await setupLabeledPathComparison(t);
     const beforeChecks = ctx.chain.calls.check.length;
     const beforeReads = ctx.graphqlRequests.length;
     const edit = (response) => {
       const { nodes } = response.data.repository.pullRequests;
       if (change === "pull request order") {
         nodes.reverse();
-      } else if (change === "file paths") {
-        nodes[0].files.nodes = [{ path: "src/elsewhere.ts" }, { path: "src/different.ts" }];
       } else {
-        nodes[0].files.nodes.reverse();
+        nodes[0].files.nodes = [{ path: "src/elsewhere.ts" }, { path: "src/different.ts" }];
       }
       return response;
     };
     ctx.graphqlFailures.push(null, edit, edit);
 
     assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
-    const reassessedSteps =
-      change === "pull request order" ? [41, 40] : change === "file paths" ? [41] : [40, 41];
     assert.deepEqual(
       ctx.chain.calls.check.slice(beforeChecks).map(({ steps }) => steps.map(({ n }) => n)),
       [[40, 41], reassessedSteps]
@@ -1539,6 +1581,25 @@ for (const change of ["pull request order", "file paths", "file path order"]) {
     assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
   });
 }
+
+test("approve uses one probe when the labeled reread changes only file path order", async (t) => {
+  const { ctx, list } = await setupLabeledPathComparison(t);
+  const beforeChecks = ctx.chain.calls.check.length;
+  const beforeReads = ctx.graphqlRequests.length;
+  const permutePaths = (response) => {
+    response.data.repository.pullRequests.nodes[0].files.nodes.reverse();
+    return response;
+  };
+  ctx.graphqlFailures.push(null, permutePaths, permutePaths);
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(
+    ctx.chain.calls.check.slice(beforeChecks).map(({ steps }) => steps.map(({ n }) => n)),
+    [[40, 41]]
+  );
+  assert.equal(ctx.graphqlRequests.length - beforeReads, 2);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
+});
 
 test("approve labels each listed head, protected-approved first, and skips agent surfaces by default", async (t) => {
   const ctx = await setup(t);
@@ -3412,7 +3473,7 @@ test("approve rebuilds the chain when a departing PR had masked a conflict", asy
   assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: #10", "not attempted: none"]);
 });
 
-test("approve rebuilds the chain when a PR it labeled loses the label and had masked a conflict", async (t) => {
+async function approveWhenMaskingPullLeavesQueue(t, leaveQueue) {
   const ctx = await setup(t);
   const repo = chainRepo(t);
   const sameEdit = repo.branch("same-edit", "f.txt", "one\nTWO-A\nthree\n");
@@ -3444,8 +3505,14 @@ test("approve rebuilds the chain when a PR it labeled loses the label and had ma
   const beforeRest = ctx.fake.requests.length;
   const rereads = [];
   ctx.graphqlFailures.push(
-    ...Array.from({ length: 5 }, () => (response) => {
-      rereads.push(response.data.repository.pullRequests.nodes.map(({ number }) => number));
+    ...Array.from({ length: 6 }, () => (response) => {
+      const page = response.data.repository.pullRequests;
+      // GraphQL omits a merged PR even when the REST fixture leaves its state open.
+      if (first.merged === true) {
+        page.nodes = page.nodes.filter(({ number }) => number !== first.number);
+        page.totalCount = page.nodes.length;
+      }
+      rereads.push(page.nodes.map(({ number }) => number));
       return response;
     })
   );
@@ -3462,16 +3529,36 @@ test("approve rebuilds the chain when a PR it labeled loses the label and had ma
     identity: { name: "p", email: "p@example.invalid" },
   });
   const lastItemVerdicts = [];
+  const lastItemSteps = [];
   ctx.chain.check = (input) => {
     const verdict = checkChain(gitProbe, input);
     if (input.candidate === sameEdit) {
       lastItemVerdicts.push(verdict);
-      first.labels.length = 0;
+      lastItemSteps.push(input.steps.map(({ n }) => n));
+      leaveQueue(first);
     }
     return verdict;
   };
 
   const status = await ctx.run(["approve", "--list", list]);
+  return {
+    ctx,
+    repo,
+    sameEdit,
+    status,
+    rereads,
+    beforePrepare,
+    beforeRest,
+    lastItemVerdicts,
+    lastItemSteps,
+  };
+}
+
+test("approve rebuilds the chain when a PR it labeled loses the label and had masked a conflict", async (t) => {
+  const { ctx, repo, sameEdit, status, rereads, beforePrepare, beforeRest, lastItemVerdicts } =
+    await approveWhenMaskingPullLeavesQueue(t, (pull) => {
+      pull.labels.length = 0;
+    });
   assert.deepEqual(
     { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
     {
@@ -3499,6 +3586,50 @@ test("approve rebuilds the chain when a PR it labeled loses the label and had ma
   );
   assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: #10 #20", "not attempted: none"]);
 });
+
+for (const [departure, leaveQueue] of [
+  [
+    "closed",
+    (pull) => {
+      pull.state = "closed";
+    },
+  ],
+  [
+    "merged",
+    (pull) => {
+      pull.merged = true;
+    },
+  ],
+  [
+    "retargeted",
+    (pull) => {
+      pull.base.ref = "release/v3.8.56";
+    },
+  ],
+]) {
+  test(`approve rebuilds the chain when a PR it labeled is ${departure} with the label still on it`, async (t) => {
+    const { ctx, repo, status, rereads, lastItemVerdicts, lastItemSteps } =
+      await approveWhenMaskingPullLeavesQueue(t, leaveQueue);
+
+    assert.deepEqual(
+      { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+      {
+        status: 1,
+        posts: [`10:${config.label}`, `20:${config.label}`],
+        errors: ["stopped at #11: chain-conflict: conflicts with the tip + labeled #40"],
+      }
+    );
+    const first = ctx.fake.pulls.get(10);
+    assert.deepEqual(first.labels, [{ name: config.label }]);
+    assert.equal(first.head.sha, repo.a);
+    assert.deepEqual(rereads.at(-1), [20, 40]);
+    assert.deepEqual(lastItemSteps, [[10, 40], [40]]);
+    assert.deepEqual(lastItemVerdicts, [
+      { clean: true, skipped: [40] },
+      { clean: false, conflictWith: 40, skipped: [] },
+    ]);
+  });
+}
 
 test("approve reports the first conflict by creation date after skipping an unmergeable step", async (t) => {
   const ctx = await setup(t);
