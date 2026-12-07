@@ -156,6 +156,29 @@ export function ocrDocumentInputKind(document: unknown): "url" | "data-url" | nu
   return url.startsWith("data:") ? "data-url" : "url";
 }
 
+function rejectUnsupportedDocumentInput(
+  document: unknown,
+  supportedInputs: OcrTransformation["documentInputs"]
+): Response | null {
+  if (!supportedInputs) return null;
+  const input = ocrDocumentInputKind(document);
+  if (!input || !supportedInputs.includes(input)) {
+    return errorResponse(400, "OCR provider does not support this document input");
+  }
+  return null;
+}
+
+async function resolveOcrSubmission(
+  transformation: OcrTransformation,
+  response: Response,
+  requestUrl: string
+): Promise<{ pollUrl: string | null | undefined; data: unknown }> {
+  const headerPollUrl = transformation.pollUrl?.(response);
+  const data: unknown = headerPollUrl ? undefined : await response.json();
+  const pollUrl = headerPollUrl || transformation.pollUrlFromBody?.(data, requestUrl);
+  return { pollUrl, data };
+}
+
 /**
  * Handle OCR request
  *
@@ -222,12 +245,11 @@ export async function handleOcr({
 
   try {
     const transformation = getOcrTransformation(providerId);
-    if (transformation.documentInputs) {
-      const input = ocrDocumentInputKind(body.document);
-      if (!input || !transformation.documentInputs.includes(input)) {
-        return errorResponse(400, "OCR provider does not support this document input");
-      }
-    }
+    const rejectedInput = rejectUnsupportedDocumentInput(
+      body.document,
+      transformation.documentInputs
+    );
+    if (rejectedInput) return rejectedInput;
     const { url, init } = transformation.buildRequest({ baseUrl, token, body, modelId });
     const res = await fetchImpl(url, init);
 
@@ -241,9 +263,8 @@ export async function handleOcr({
       });
     }
 
-    const headerPollUrl = transformation.pollUrl?.(res);
-    let data: unknown = headerPollUrl ? undefined : await res.json();
-    const pollUrl = headerPollUrl || transformation.pollUrlFromBody?.(data, url);
+    const { pollUrl, data: submissionData } = await resolveOcrSubmission(transformation, res, url);
+    let data = submissionData;
     if (pollUrl) {
       // The poll carries provider credentials, so only poll the origin that received the submit.
       if (!isSameOrigin(pollUrl, url)) {
