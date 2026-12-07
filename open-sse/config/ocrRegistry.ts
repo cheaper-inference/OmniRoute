@@ -42,6 +42,12 @@ export interface OcrTransformation {
   parseResponse(raw: unknown): OcrResponseShape;
   /** Async providers (Azure DI): return the poll URL from the first response, else null. */
   pollUrl?(res: Response): string | null;
+  pollUrlFromBody?(body: unknown, requestUrl: string): string | null;
+  pollState?(body: unknown): "succeeded" | "failed" | "running";
+  resultUrl?(pollBody: unknown, pollUrl: string): string | null;
+  documentInputs?: ReadonlyArray<"url" | "data-url">;
+  pollMaxAttempts?: number;
+  pollIntervalMs?: number;
 }
 
 export const MISTRAL_PASSTHROUGH: OcrTransformation = {

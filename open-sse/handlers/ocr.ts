@@ -12,6 +12,7 @@ import {
   OCR_PROVIDERS,
   VERTEX_DEEPSEEK_RETIRED_MODEL_ID,
   type OcrResponseShape,
+  type OcrTransformation,
 } from "../config/ocrRegistry.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
 import { isSameOrigin } from "../utils/sameOrigin.ts";
@@ -143,6 +144,18 @@ async function buildOcrSuccessResponse({
   return new Response(JSON.stringify(parsed), { status: 200, headers });
 }
 
+export function ocrDocumentInputKind(document: unknown): "url" | "data-url" | null {
+  let source = document;
+  if (typeof document === "object" && document !== null) {
+    const { document_url, image_url } = document as Record<string, unknown>;
+    source = typeof document_url === "string" ? document_url : image_url;
+  }
+  if (typeof source !== "string") return null;
+  const url = source.trim();
+  if (!url) return null;
+  return url.startsWith("data:") ? "data-url" : "url";
+}
+
 /**
  * Handle OCR request
  *
@@ -209,6 +222,12 @@ export async function handleOcr({
 
   try {
     const transformation = getOcrTransformation(providerId);
+    if (transformation.documentInputs) {
+      const input = ocrDocumentInputKind(body.document);
+      if (!input || !transformation.documentInputs.includes(input)) {
+        return errorResponse(400, "OCR provider does not support this document input");
+      }
+    }
     const { url, init } = transformation.buildRequest({ baseUrl, token, body, modelId });
     const res = await fetchImpl(url, init);
 
@@ -222,19 +241,24 @@ export async function handleOcr({
       });
     }
 
-    const pollUrl = transformation.pollUrl?.(res) ?? null;
-    let data: unknown;
+    const headerPollUrl = transformation.pollUrl?.(res);
+    let data: unknown = headerPollUrl ? undefined : await res.json();
+    const pollUrl = headerPollUrl || transformation.pollUrlFromBody?.(data, url);
     if (pollUrl) {
-      // Operation-Location comes from the response, and the poll carries the subscription key.
-      // Only poll the endpoint the request went to (Azure serves it from the same resource).
+      // The poll carries provider credentials, so only poll the origin that received the submit.
       if (!isSameOrigin(pollUrl, url)) {
         return errorResponse(502, "OCR provider returned a poll URL outside its endpoint");
       }
       const authHeader = buildAuthHeader(providerConfig.authHeader, token);
-      data = await pollOcrOperation({ pollUrl, authHeader, fetchImpl, sleepImpl });
+      data = await pollOcrOperation({
+        pollUrl,
+        requestUrl: url,
+        authHeader,
+        fetchImpl,
+        sleepImpl,
+        transformation,
+      });
       if (data instanceof Response) return data;
-    } else {
-      data = await res.json();
     }
 
     const parsed = transformation.parseResponse(data);
@@ -264,36 +288,58 @@ function buildAuthHeader(authHeader: string, token: string): Record<string, stri
   return { [authHeader]: token };
 }
 
-/**
- * Poll an async OCR operation (Azure Document Intelligence) until it succeeds or fails.
- *
- * @returns {Promise<unknown|Response>} the parsed JSON body on success, or an error Response
- */
-async function pollOcrOperation({ pollUrl, authHeader, fetchImpl, sleepImpl }) {
-  for (let attempt = 0; attempt < OCR_POLL_MAX_ATTEMPTS; attempt++) {
-    await sleepImpl(OCR_POLL_INTERVAL_MS);
-    // fetch() keeps custom headers such as Ocp-Apim-Subscription-Key across a cross-origin
-    // redirect, so a redirect is refused instead of followed.
-    const pollRes = await fetchImpl(pollUrl, {
-      method: "GET",
-      headers: authHeader,
-      redirect: "manual",
-    });
-    if (pollRes.status >= 300 && pollRes.status < 400) {
-      await pollRes.body?.cancel().catch(() => {});
-      return errorResponse(502, "OCR poll URL answered with a redirect");
+async function fetchOcrOperationJson(
+  url: string,
+  step: "poll" | "result",
+  authHeader: Record<string, string>,
+  fetchImpl: typeof fetch
+): Promise<unknown> {
+  // fetch() keeps custom auth headers across cross-origin redirects.
+  const response = await fetchImpl(url, { method: "GET", headers: authHeader, redirect: "manual" });
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    if (response.status >= 300 && response.status < 400) {
+      return errorResponse(502, `OCR ${step} URL answered with a redirect`);
     }
-    if (!pollRes.ok) {
-      await pollRes.body?.cancel().catch(() => {});
-      console.error("[OCR] poll error", pollRes.status);
+    console.error(`[OCR] ${step} error`, response.status);
+    return errorResponse(502, "OCR analysis failed");
+  }
+  return response.json();
+}
+
+async function pollOcrOperation({
+  pollUrl,
+  requestUrl,
+  authHeader,
+  fetchImpl,
+  sleepImpl,
+  transformation,
+}: {
+  pollUrl: string;
+  requestUrl: string;
+  authHeader: Record<string, string>;
+  fetchImpl: typeof fetch;
+  sleepImpl: typeof defaultSleep;
+  transformation: OcrTransformation;
+}): Promise<unknown> {
+  const { pollMaxAttempts = OCR_POLL_MAX_ATTEMPTS, pollIntervalMs = OCR_POLL_INTERVAL_MS } =
+    transformation;
+  for (let attempt = 0; attempt < pollMaxAttempts; attempt++) {
+    await sleepImpl(pollIntervalMs);
+    const json = await fetchOcrOperationJson(pollUrl, "poll", authHeader, fetchImpl);
+    if (json instanceof Response) return json;
+
+    const state = transformation.pollState?.(json) ?? (json as { status?: unknown }).status;
+    if (state === "failed") {
       return errorResponse(502, "OCR analysis failed");
     }
-    const json = await pollRes.json();
-    if (json.status === "succeeded") {
-      return json;
-    }
-    if (json.status === "failed") {
-      return errorResponse(502, "OCR analysis failed");
+    if (state === "succeeded") {
+      const resultUrl = transformation.resultUrl?.(json, pollUrl);
+      if (!resultUrl) return json;
+      if (!isSameOrigin(resultUrl, requestUrl)) {
+        return errorResponse(502, "OCR provider returned a result URL outside its endpoint");
+      }
+      return fetchOcrOperationJson(resultUrl, "result", authHeader, fetchImpl);
     }
   }
   return errorResponse(504, "OCR analysis timed out");
