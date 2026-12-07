@@ -69,12 +69,12 @@ export const METADATA_KEYS = new Set([
 ]);
 
 /**
- * Protocol metadata subtrees that must never be walked for text. `METADATA_KEYS` only skips a
- * direct string value; the generic walker still recursed into objects, so the nested
+ * TOP-LEVEL protocol metadata subtrees that must never be walked for text. `METADATA_KEYS` only
+ * skips a direct string value; the generic walker still recursed into objects, so the nested
  * `usage.usage_evidence.input.source` / `output.source` strings were buffered as content and
- * spliced into the next (or final) delta as `reportedreported…` (#22303). Tool input travels
- * as an `arguments` / `partial_json` string, so skipping these subtrees does not bypass
- * redaction of tool data.
+ * spliced into the next (or final) delta as `reportedreported…` (#22303). The skip is limited to
+ * the root: a structured tool argument may carry its own `usage` object whose strings still
+ * need credential redaction.
  */
 export const METADATA_OBJECT_KEYS = new Set(["usage", "usage_evidence"]);
 
@@ -431,7 +431,10 @@ export function createSseTextTransform(
                 obj[key] = processor(val, field, isStopSignal, compositeKey, isSnapshot, fieldName);
                 matched = true;
               } else if (typeof obj[key] === "object") {
-                if (METADATA_OBJECT_KEYS.has(key)) continue;
+                // Only the TOP-LEVEL usage metadata is opaque. A structured tool argument may
+                // itself contain a `usage`/`usage_evidence` object; those strings must still
+                // reach the credential processor (#22303 review).
+                if (parentKey === "" && METADATA_OBJECT_KEYS.has(key)) continue;
                 sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
               }
             }

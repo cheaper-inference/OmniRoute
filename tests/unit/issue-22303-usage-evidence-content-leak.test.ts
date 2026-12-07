@@ -115,3 +115,37 @@ test("#22303 a top-level usage_evidence object is ignored by the walker too", as
   const content = events.map((event) => event.choices?.[0]?.delta?.content ?? "").join("");
   assert.equal(content, "OK");
 });
+
+test("#22303 nested usage keys in structured tool arguments stay redacted", async () => {
+  const secret = "sk-ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv";
+  const chunk = {
+    id: "chatcmpl-test",
+    object: "chat.completion.chunk",
+    choices: [
+      {
+        index: 0,
+        delta: {
+          tool_calls: [
+            {
+              index: 0,
+              id: "call_1",
+              type: "function",
+              function: { name: "lookup", arguments: { usage: { token: secret } } },
+            },
+          ],
+        },
+        finish_reason: "tool_calls",
+      },
+    ],
+  };
+
+  const out = await run(createCredentialSseTransform(), [
+    `data: ${JSON.stringify(chunk)}\n\n`,
+    "data: [DONE]\n\n",
+  ]);
+
+  assert.ok(
+    !out.includes(secret),
+    "a usage object nested inside structured tool arguments must not bypass credential masking"
+  );
+});
