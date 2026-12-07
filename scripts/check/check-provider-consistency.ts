@@ -60,11 +60,11 @@ export const KNOWN_CATALOG_ONLY: Record<string, string> = {
   triton: "Local provider (Triton) roteado via baseUrl de conexão.",
   "docker-model-runner": "Local provider roteado via baseUrl de conexão.",
   xinference: "Local provider (XInference) roteado via baseUrl de conexão.",
-  jan: "Local provider (Jan) routed via the connection baseUrl.",
-  koboldcpp: "Local provider (KoboldCpp) routed via the connection baseUrl.",
-  gpt4all: "Local provider (GPT4All) routed via the connection baseUrl.",
-  sglang: "Local provider (SGLang) routed via the connection baseUrl.",
-  tabbyapi: "Local provider (TabbyAPI) routed via the connection baseUrl.",
+  jan: "Local provider (Jan) roteado via baseUrl de conexão.",
+  koboldcpp: "Local provider (KoboldCpp) roteado via baseUrl de conexão.",
+  gpt4all: "Local provider (GPT4All) roteado via baseUrl de conexão.",
+  sglang: "Local provider (SGLang) roteado via baseUrl de conexão.",
+  tabbyapi: "Local provider (TabbyAPI) roteado via baseUrl de conexão.",
   oobabooga: "Local provider (Oobabooga) roteado via baseUrl de conexão.",
 };
 
