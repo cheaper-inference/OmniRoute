@@ -184,12 +184,18 @@ export function generateToolCallId() {
   return `call_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-// Generate 9-char [a-zA-Z0-9] id for providers that require it (e.g. Mistral)
-function generateToolCallId9(): string {
+// Id for a call that arrived without one. Random ids made every request differ from the last
+// one from the first id-less call onward, so the upstream prompt cache never matched. The seed
+// is the call's position, name and arguments: the same history always gets the same ids.
+export function stableToolCallId(seed: string): string {
+  return `call_${createHash("sha256").update(seed).digest("hex").slice(0, 12)}`;
+}
+
+// 9-char [a-zA-Z0-9] id for providers that require it (e.g. Mistral), derived from the seed.
+function stableToolCallId9(seed: string): string {
+  const digest = createHash("sha256").update(seed).digest();
   let s = "";
-  for (let i = 0; i < 9; i++) {
-    s += ALPHANUM9[Math.floor(Math.random() * ALPHANUM9.length)];
-  }
+  for (let i = 0; i < 9; i++) s += ALPHANUM9[digest[i] % ALPHANUM9.length];
   return s;
 }
 
@@ -267,7 +273,7 @@ export function ensureToolCallIds<T extends ToolCallBody>(
     const pendingIds = new Set<string>();
     const remappedIds = new Map<string, string>();
 
-    for (const tc of calls) {
+    for (const [j, tc] of calls.entries()) {
       if (!tc.type) {
         tc.type = "function";
       }
@@ -278,14 +284,16 @@ export function ensureToolCallIds<T extends ToolCallBody>(
         tc.function.arguments = coerceToolCallArguments(tc.function.arguments);
       }
       const originalId = readToolId(tc.id);
+      const seed = `${i}:${j}:${originalId ?? ""}:${tc.function?.name}:${tc.function?.arguments}`;
       let id: string;
       if (use9CharId) {
+        let attempt = 0;
         do {
-          id = generateToolCallId9();
+          id = stableToolCallId9(`${seed}:${attempt++}`);
         } while (pendingIds.has(id));
         if (originalId !== undefined) remappedIds.set(originalId, id);
       } else {
-        id = originalId ?? generateToolCallId();
+        id = originalId ?? stableToolCallId(seed);
       }
       tc.id = id;
       pendingIds.add(id);
@@ -294,7 +302,9 @@ export function ensureToolCallIds<T extends ToolCallBody>(
     let ownedContent: ToolContentBlock[] | undefined;
     content.forEach((block, index) => {
       if (block?.type !== "tool_use") return;
-      const id = readToolId(block.id) ?? generateToolCallId();
+      const id =
+        readToolId(block.id) ??
+        stableToolCallId(`${i}:u${index}:${block.name}:${JSON.stringify(block.input)}`);
       pendingIds.add(id);
       if (block.id !== id) {
         ownedContent ??= [...content];
