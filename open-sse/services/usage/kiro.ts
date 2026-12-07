@@ -13,6 +13,7 @@
 
 import { toRecord, toNumber } from "./scalars.ts";
 import { type UsageQuota, parseResetTime } from "./quota.ts";
+import { buildKiroIdentityHeaders } from "../../shared/kiroIdentity.ts";
 import {
   discoverKiroProfileArnAcrossRegions,
   kiroRuntimeHost,
@@ -133,6 +134,7 @@ export async function discoverKiroProfileArn(
       "Content-Type": "application/x-amz-json-1.0",
       "x-amz-target": "AmazonCodeWhispererService.ListAvailableProfiles",
       Accept: "application/json",
+      ...buildKiroIdentityHeaders({ accessToken }),
     };
     if (isApiKey) {
       headers.tokentype = "API_KEY";
@@ -206,11 +208,7 @@ function buildKiroUsageAttempts(opts: {
       run: () =>
         fetch(`${CODEWHISPERER_BASE_URL}/getUsageLimits?${usageParams.toString()}`, {
           method: "GET",
-          headers: {
-            ...authHeaders,
-            "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE",
-            "user-agent": "aws-sdk-js/1.0.0 KiroIDE",
-          },
+          headers: authHeaders,
         }),
     },
     {
@@ -238,6 +236,7 @@ function buildKiroAuthHeaders(
   const authHeaders: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
     Accept: "application/json",
+    ...buildKiroIdentityHeaders({ accessToken, providerSpecificData }),
   };
   if (isApiKey) {
     authHeaders.tokentype = "API_KEY";

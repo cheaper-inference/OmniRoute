@@ -6,15 +6,24 @@
 
 Halaman ini menerangkan tingkah laku `.env` setempat projek dan cara mengendalikan fail persekitaran serta rahsia semasa membangunkan OmniRoute.
 
-## Tingkah laku postinstall .env
+## Persediaan pembayaran
 
-Projek mungkin menjana fail `.env` setempat semasa `npm install` / `postinstall` untuk kemudahan pembangun. Fail ini hanya bertujuan untuk pembangunan dan pengujian setempat dan tidak boleh sekali-kali dikomit kepada kawalan versi.
+Jalankan arahan ini dalam pembayaran dengan pepohon pergantungan sendiri.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Skrip persediaan menyediakan profil `root-dev`, mengesahkan kebergantungan yang dipasang, menyegerakkan `.env` daripada `.env.example`, dan memasang Husky. Jalankan `npm run env:sync` sekali lagi selepas menarik perubahan pada templat. Nilai sedia ada dikekalkan.
+
+CI memasang dengan `npm ci --ignore-scripts` dan menggunakan [dasar yang disemak](../config/quality/npm-install-scripts.json) untuk kerja yang memerlukan Bun atau OpenCode. Ia menjalankan semakan masa jalan asli dan menyegerakkan `.env` untuk kedua-dua pemasangan baharu dan cache pergantungan yang dipulihkan. Untuk melihat cangkuk yang dipilih oleh profil, jalankan `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Perkara utama:
 
-- `.gitignore` repositori sudah mengabaikan fail `.env*` (lihat entri `.gitignore`). Jangan alih keluar atau ubah peraturan tersebut melainkan anda sengaja mahu mengomit fail contoh tertentu dan mempunyai proses yang didokumenkan untuknya.
-- Jika rahsia sebenar terkomit secara tidak sengaja kepada repo, tukar/batalkan kelayakan tersebut dengan segera dan alih keluarnya daripada sejarah repositori (contohnya, menggunakan `git filter-repo` atau aliran kerja pemulihan yang setara). Hubungi pemilik keselamatan/hubungan jika anda memerlukan bantuan.
-- Untuk CI dan pengeluaran, gunakan rahsia CI atau pengurus rahsia (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, dsb.) dan bukannya mengomit rahsia ke dalam fail.
+- `.gitignore` repositori sudah mengabaikan fail `.env*` (lihat entri `.gitignore` ). Jangan alih keluar atau ubah peraturan itu melainkan anda sengaja berniat untuk membuat fail contoh tertentu dan mempunyai proses yang didokumenkan untuknya.
+- Jika rahsia sebenar dilakukan secara tidak sengaja pada repo, rotate/revoke bukti kelayakan itu dengan segera dan alih keluarnya daripada sejarah repositori (contohnya, menggunakan `git filter-repo` atau aliran kerja pemulihan yang setara). Hubungi pemilik security/contact jika anda memerlukan bantuan.
+- Untuk CI dan pengeluaran, gunakan rahsia CI atau pengurus rahsia (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, dsb.) daripada melakukan rahsia pada fail.
 
 ## Aliran kerja setempat yang disyorkan
 

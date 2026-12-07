@@ -6,15 +6,24 @@
 
 Deze pagina legt het lokale `.env`-gedrag van het project uit en beschrijft hoe je bij de ontwikkeling van OmniRoute moet omgaan met omgevingsbestanden en geheimen.
 
-## .env-gedrag tijdens postinstall
+## Afrekenen instellen
 
-Het project kan tijdens `npm install` / `postinstall` voor het gemak van ontwikkelaars een lokaal `.env`-bestand genereren. Dit bestand is uitsluitend bedoeld voor lokale ontwikkeling en tests en mag nooit aan versiebeheer worden toegevoegd.
+Voer deze opdrachten uit in een kassa met een eigen afhankelijkheidsboom.
 
-Belangrijke punten:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- De `.gitignore` van de repository negeert al `.env*`-bestanden (zie de vermelding in `.gitignore`). Verwijder of wijzig deze regel niet, tenzij je bewust een specifiek voorbeeldbestand wilt committen en hiervoor een gedocumenteerd proces hebt.
-- Als er per ongeluk een echt geheim aan de repository wordt toegevoegd, roteer of trek de referentiegegevens dan onmiddellijk in en verwijder ze uit de geschiedenis van de repository (bijvoorbeeld met `git filter-repo` of een gelijkwaardige herstelprocedure). Neem contact op met de verantwoordelijke voor beveiliging of het contactpunt als je hulp nodig hebt.
-- Gebruik voor CI en productie CI-geheimen of een geheimenbeheerder (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault enz.) in plaats van geheimen in bestanden op te slaan en te committen.
+Het installatiescript bereidt het `root-dev` profiel voor, verifieert de geïnstalleerde afhankelijkheden, synchroniseert `.env` vanuit `.env.example` en installeert Husky. Voer `npm run env:sync` opnieuw uit nadat u de wijzigingen in de sjabloon hebt opgehaald. Bestaande waarden blijven behouden.
+
+CI installeert met `npm ci --ignore-scripts` en gebruikt [het herziene beleid](../config/quality/npm-install-scripts.json) voor taken die Bun of OpenCode nodig hebben. Het voert de native runtime-controles uit en synchroniseert `.env` voor zowel nieuwe installaties als herstelde afhankelijkheidscaches. Om te zien welke hook een profiel selecteert, voer je `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run` uit.
+
+Belangrijkste punten:
+
+- De `.gitignore` van de repository negeert `.env*` bestanden al (zie het `.gitignore` item). Verwijder of wijzig deze regel niet, tenzij u opzettelijk van plan bent een specifiek voorbeeldbestand vast te leggen en daarvoor een gedocumenteerd proces hebt.
+- Als er per ongeluk een echt geheim in de repository wordt opgeslagen, rotate/revoke dan onmiddellijk de referentie en verwijder deze uit de geschiedenis van de repository (bijvoorbeeld met behulp van `git filter-repo` of een gelijkwaardige herstelworkflow). Neem contact op met de security/contact eigenaar als u hulp nodig heeft.
+- Voor CI en productie gebruikt u de CI geheimen of een geheimenmanager (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, enz.) in plaats van geheimen aan bestanden toe te voegen.
 
 ## Aanbevolen lokale werkwijze
 

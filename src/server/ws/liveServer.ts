@@ -650,6 +650,21 @@ function revalidateClient(clientId: string, client: ClientState): void {
     })
     .finally(() => {
       client.revalidating = false;
+    })
+    .catch((err: unknown) => {
+      if (clients.get(clientId) === client) clients.delete(clientId);
+      console.error(
+        "[LiveWS] Client revalidation failed: %s",
+        err instanceof Error ? err.name : "UnknownError"
+      );
+      try {
+        client.ws.terminate();
+      } catch (terminateError) {
+        console.error(
+          "[LiveWS] Failed to terminate client after revalidation: %s",
+          terminateError instanceof Error ? terminateError.name : "UnknownError"
+        );
+      }
     });
 }
 

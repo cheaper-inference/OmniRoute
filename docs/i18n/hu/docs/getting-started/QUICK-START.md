@@ -8,9 +8,9 @@
 
 ---
 
-## 1. lépés: Az OmniRoute telepítése
+## 1. lépés: Telepítse OmniRoute
 
-Válaszd ki az általad előnyben részesített módszert:
+Válassza ki a kívánt módszert:
 
 ### A lehetőség: npm (ajánlott)
 
@@ -24,12 +24,12 @@ npm install -g omniroute
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-A `:latest` a legmagasabb **közzétett**, stabil SemVer-verzió. Nem követi a git `main` ágát. GitOps használata esetén rögzítsd a `cheaperinference/omniroute:X.Y.Z` verziót. Lásd: [Képcímkék / Kiadási csatornák](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` a legmagasabb** közzétett** stabil SemVer. Ez igen** nem** track git `main`. A `cheaperinference/omniroute:X.Y.Z` rögzítése GitOps számára. Lásd: [Képcímkék/Kiadási csatornák](../guides/DOCKER_GUIDE.md#release-channels).
 
-### C lehetőség: Forráskódból
+### C lehetőség: Forrásból
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ A csatlakoztatott modellek listájának kell megjelennie.
 
 ---
 
-## 5. lépés: Az IDE vagy a CLI beállítása az OmniRoute használatára
+## 5. lépés: Irányítsa IDE vagy CLI jét OmniRoute
 
-Az IDE-ben vagy a CLI-eszközben állítsd be a következőket:
+IDE vagy CLI eszközben állítsa be:
 
 ```
-Alap URL:  http://localhost:20128/v1
-API-kulcs: [másold ki az irányítópult → Endpoints oldaláról]
-Modell:    auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Ennyi! Az IDE mostantól az OmniRoute-ot használja automatikus szolgáltatóválasztással.
+Ennyi! IDE mostantól OmniRoute használja automatikus szolgáltatóválasztással.
 
-### IDE-példa: VSCode/Continue.dev
+### IDE Példa: VSCode/Continue.dev
 
-1. Telepítsd a VSCode-ban a [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) bővítményt.
-2. Add hozzá a következő sorokat a `~/.continue/config.yaml` fájlhoz:
+1. A VSCode ban telepítse a [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) kiterjesztést.
+2. Frissítse `~/.continue/config.yaml` a következő sorok hozzáadásához:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ Ennyi! Az IDE mostantól az OmniRoute-ot használja automatikus szolgáltatóvá
     apiKey: <YOUR_KEY>
 ```
 
-3. A Continue.dev csevegőpaneljén válaszd az `OmniRoute - Auto` lehetőséget, és a kéréseket az OmniRoute-nak fogod elküldeni.
-4. (Nem kötelező) Gyakorlat az olvasónak: frissíttesd az IDE-vel a `config.yaml` fájlt az összes többi előre elkészített konfigurációval 😊
+3. A Continue.dev csevegőpanelen válassza `OmniRoute - Auto` lehetőséget, és kéréseket fog küldeni OmniRoute.
+4. (Opcionális) Gyakorlat az olvasó számára – kérje, hogy a IDE frissítse a `config.yaml` az összes többi előre beépített konfigurációval 😊
 
-### CLI-példa: Codex CLI
+### CLI Példa: Codex CLI
 
-1. Állítsd be tartósan a környezeti változót az operációs rendszeredben.
-   macOS/Linux esetén (add hozzá a `~/.bashrc` vagy `~/.zshrc` fájlhoz):
+1. Az operációs rendszerben állandóan állítsa be a környezeti változót. macOS/Linux esetén (adja hozzá `~/.bashrc` vagy `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Windows esetén (Parancssor):
+Windows (parancssor):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Most indítsuk el a Codexet az OmniRoute használatára konfigurálva. Futtasd:
+2. Most indítsuk Codex, de OmniRoute re konfigurálva. Fut:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Ezt manuálisan is megteheted a `codex` és a végpontot, illetve az API-kulcsot megadó parancssori paraméterek használatával, de a fenti paranccsal az OmniRoute mindent elintéz helyetted.
+Ezt manuálisan is megteheti `codex` és a parancssori paraméterekkel a végpont és az api kulcs megadásához, de a fenti paranccsal OmniRoute mindent elintéz helyetted.
 
-Ugyanez az egyparancsos indítás más CLI-k esetén is működik az általános indítón keresztül — az `omniroute run <target>` támogatja a `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` és `gemini` célokat (lásd: [CLI-integrációk](../guides/CLI-INTEGRATIONS.md)).
+Ugyanez az egyparancsos indítás más CLIs -knál is működik a — általános indítóin keresztül. `omniroute run <target>` támogatja `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` és `gemini` (lásd [CLI Integrációk](../guides/CLI-INTEGRATIONS.md) ).
 
-3. A CLI-nek most már az OmniRoute részére kell küldenie a kéréseket.
+3. A CLI most kéréseket kell küldenie a OmniRoute nek.
 
-### Ellenőrizd, hogy az eszközöd az OmniRoute-on keresztül irányítja-e a kéréseket
+### Győződjön meg arról, hogy a szerszám OmniRoute ra van irányítva
 
-A kérés részleteit a bal oldali oldalsáv [Monitoring/Logs](http://localhost:20128/dashboard/logs) elemére kattintva tekintheted meg. Továbblépve további részleteket láthatsz. Emellett azt is megtekintheted, hogy a kedvenc klienskörnyezeted milyen adatokat küld tovább. Ez oktatási és hibakeresési szempontból is hasznos.
+A kérés részleteit a bal oldalsáv [Monitoring/Logs](http://localhost:20128/dashboard/logs) elemére kattintva tekintheti meg. Ha rákattint, további részletek jelennek meg. Mellékes megjegyzésként megtekintheti, hogy milyen információkat küld el kedvenc hámja. Ez oktatási és hibakeresési szempontból hasznos.
 
 ---
 
@@ -161,8 +160,8 @@ Az OmniRoute automatikusan kihagyja a hibás szolgáltatókat, és megpróbálko
 
 ---
 
-## Segítségre van szükséged?
+## Segítségre van szüksége?
 
 - **[Hibaelhárítás](../guides/TROUBLESHOOTING.md)** — Gyakori problémák és javítások
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Közösségi támogatás
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Hibák bejelentése
+- **[Discord](https://discord.gg/U47eFqAXCn)** — közösségi támogatás
+- **[GitHub problémák](https://github.com/cheaper-inference/OmniRoute/issues)** — Hibák jelentése

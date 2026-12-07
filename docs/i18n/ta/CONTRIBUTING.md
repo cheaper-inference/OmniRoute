@@ -8,114 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## மேம்பாட்டு அமைப்பு
+## வளர்ச்சி அமைப்பு
 
-### முன்தேவைகள்
+### முன்நிபந்தனைகள்
 
-- **Node.js** `>=22.22.2 <23`, அல்லது `>=24.0.0 <27` (பரிந்துரைக்கப்படுகிறது: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`, அல்லது `>=24.0.0 <27` (பரிந்துரைக்கப்பட்டது: 24 LTS)
+- **npm** 10 +
 
-> **Node 24 உடன் Windows:** தற்போதைய 24 LTS patch வெளியீட்டை (குறைந்தது 24.20.0) பயன்படுத்தவும்.  
-> முந்தைய வெளியீடுகளில் `--test-force-exit` செயல்முறையை மூடிய பிறகு, வெற்றிகரமான சோதனைகளுக்குப் பின்னரும் செயல்முறை நிறுத்தப்படலாம். Node இன் [Windows libuv திருத்தம்](https://github.com/nodejs/node/pull/61999) இந்த runtime செயலிழப்பைத் தீர்க்கிறது; சோதனை assertions மற்றும் runner exit checks ஆகியவை இயக்கப்பட்ட நிலையிலேயே இருக்கட்டும்.
-
-> **npm v11+ பயனர்கள் (Node 24+):** `npm install` இயக்கிய பிறகு, native modules நிறுவப்பட்டுள்ளனவா என்பதைச் சரிபார்க்கவும்:  
-> `node -e "require('better-sqlite3')"` . இது `MODULE_NOT_FOUND` பிழையுடன் தோல்வியடைந்தால்,  
-> `npm approve-scripts better-sqlite3 && npm install` இயக்கவும்.  
-> [Troubleshooting](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module) பார்க்கவும்.
+> **முனை 24 உடன்Windows :** தற்போதைய 24 LTS பேட்ச் வெளியீட்டைப் பயன்படுத்தவும் (குறைந்தது 24.20.0). `--test-force-exit` செயல்முறையை மூடும் போது வெற்றிகரமான சோதனைகளுக்குப் பிறகு முந்தைய வெளியீடுகள் நிறுத்தப்படலாம். நோட்டின் [Windows libuv பிழைத்திருத்தம்](https://github.com/nodejs/node/pull/61999) இந்த இயக்க நேர செயலிழப்பைக் குறிக்கிறது; சோதனை உறுதிப்பாடுகள் மற்றும் ரன்னர் வெளியேறும் காசோலைகளை இயக்கத்தில் வைத்திருங்கள்.
 
 - **Git**
 
-### குளோன் செய்து நிறுவுதல்
+### குளோன் & நிறுவவும்
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### சூழல் மாறிகள்
+நிறுவலுக்கு அதன் சொந்த சார்பு மரத்துடன் செக்அவுட்டைப் பயன்படுத்தவும். CI இன் npm பதிப்பைப் பொருத்த, [config/ci/toolchain.json](config/ci/toolchain.json) இல் பின்னைப் பயன்படுத்தவும்.
+
+`setup:dev` பூட்டப்பட்ட Bun இயங்கக்கூடியதைத் தயாரிக்கிறது, நிறுவப்பட்ட நேட்டிவ் ரன்டைம்களை சரிபார்க்கிறது, `.env` ஒத்திசைக்கிறது மற்றும் ஹஸ்கி ஹூக்குகளை நிறுவுகிறது. உள்நாட்டில் ஒருங்கிணைப்பு தொகுப்பை இயக்கும் முன் OpenCode இயங்கக்கூடியதை தயார் செய்யவும்.
 
 ```bash
-# உங்கள் .env கோப்பை வார்ப்புருவிலிருந்து உருவாக்கவும்
-cp .env.example .env
-
-# தேவையான ரகசியங்களை உருவாக்கவும்
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-மேம்பாட்டிற்கான முக்கிய மாறிகள்:
+### சுற்றுச்சூழல் மாறிகள்
 
-| Variable               | Development Default      | Description                 |
-| ---------------------- | ------------------------ | --------------------------- |
-| `PORT`                 | `20128`                  | சேவையகப் போர்ட்             |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | frontend-க்கான அடிப்படை URL |
-| `JWT_SECRET`           | (மேலே உருவாக்கவும்)      | JWT கையொப்பமிடும் ரகசியம்   |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | முதல் உள்நுழைவு கடவுச்சொல்  |
-| `APP_LOG_LEVEL`        | `info`                   | பதிவு விரிவாக்க நிலை        |
+டெம்ப்ளேட்டிலிருந்து `.env` உருவாக்க அல்லது விடுபட்ட உள்ளீடுகளைச் சேர்க்க `npm run env:sync` இயக்கவும். இது ஒரு புதிய சூழலுக்கு இயந்திர ID உப்பை உருவாக்குகிறது மற்றும் ஏற்கனவே உள்ள மதிப்புகளைப் பாதுகாக்கிறது. சேவையகம் JWT மற்றும் API முக்கிய ரகசியங்களை முதல் தொடக்கத்தில் வழங்குகிறது.
 
-### Dashboard அமைப்புகள்
+வளர்ச்சிக்கான முக்கிய மாறிகள்:
 
-சூழல் மாறிகள் வழியாகவும் கட்டமைக்கக்கூடிய அம்சங்களுக்கான UI மாற்றிகளை dashboard வழங்குகிறது:
+| மாறி                   | வளர்ச்சி இயல்புநிலை             | விளக்கம்                    |
+| ---------------------- | ------------------------------- | --------------------------- |
+| `PORT`                 | `20128`                         | சர்வர் போர்ட்               |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`        | முன்பகுதிக்கான அடிப்படை URL |
+| `JWT_SECRET`           | (தொடக்கத்தில் உருவாக்கப்பட்டது) | JWT கையெழுத்திடும் ரகசியம்  |
+| `INITIAL_PASSWORD`     | `CHANGEME`                      | முதல் உள்நுழைவு கடவுச்சொல்  |
+| `APP_LOG_LEVEL`        | `info`                          | லாக் verbosity நிலை         |
 
-| Setting Location    | Toggle             | Description                              |
-| ------------------- | ------------------ | ---------------------------------------- |
-| Settings → Advanced | Debug Mode         | debug request பதிவுகளை இயக்கவும் (UI)    |
-| Settings → General  | Sidebar Visibility | sidebar பிரிவுகளைக் காட்டவும்/மறைக்கவும் |
+### டாஷ்போர்டு அமைப்புகள்
 
-இந்த அமைப்புகள் database-ல் சேமிக்கப்பட்டு, மறுதொடக்கங்களுக்குப் பிறகும் நிலைத்திருக்கும்; அமைக்கப்பட்டபோது env var இயல்புநிலைகளை மீறுகின்றன.
+டாஷ்போர்டு சூழல் மாறிகள் வழியாகவும் கட்டமைக்கக்கூடிய அம்சங்களுக்கான UI மாற்றங்களை வழங்குகிறது:
 
-### உள்ளூரில் இயக்குதல்
+| இருப்பிடத்தை அமைத்தல்   | நிலைமாற்று             | விளக்கம்                                    |
+| ----------------------- | ---------------------- | ------------------------------------------- |
+| அமைப்புகள் → மேம்பட்டது | பிழைத்திருத்த முறை     | பிழைத்திருத்த கோரிக்கை பதிவுகளை இயக்கு (UI) |
+| அமைப்புகள் → பொது       | பக்கப்பட்டி தெரிவுநிலை | Show/hide பக்கப்பட்டி பிரிவுகள்             |
+
+இந்த அமைப்புகள் தரவுத்தளத்தில் சேமிக்கப்பட்டு மறுதொடக்கம் முழுவதும் தொடர்ந்து இருக்கும், அமைக்கப்படும்போது env var இயல்புநிலைகளை மீறும்.
+
+### உள்ளூரில் இயங்குகிறது
 
 ```bash
-# மேம்பாட்டு முறை (hot reload)
+# Development mode (hot reload)
 npm run dev
 
 # Production build
-npm run build    # next build → .build/next/ பின்னர் assembleStandalone → dist/
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# பங்களிப்பாளர்களின் மாற்றங்களுக்கான விரைவான backend/API-only compile
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Release build (சுத்தமான rebuild + HEAD sentinel — deploy-க்கு தேவை)
-npm run build:release   # rm -rf .build dist பின்னர் build + dist/BUILD_SHA எழுதுகிறது
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# பொதுவான போர்ட் கட்டமைப்பு
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-பங்களிப்பாளர் build compile-only சரிபார்ப்பைச் செய்கிறது: இது standalone distribution-ஐ assemble செய்யாது அல்லது விருப்ப native packaging assets-ஐ build செய்யாது. deploy செய்யக்கூடிய bundle-ஐச் சரிபார்க்க வேண்டும்போது வழக்கமான production build-ஐப் பயன்படுத்தவும்.
+பங்களிப்பாளர் உருவாக்கமானது தொகுத்தல்-மட்டும் சரிபார்ப்பைச் செய்கிறது: இது தனித்த விநியோகத்தை ஒருங்கிணைக்காது அல்லது விருப்பமான சொந்த பேக்கேஜிங் சொத்துக்களை உருவாக்காது. நீங்கள் அனுப்பக்கூடிய மூட்டையை சரிபார்க்க வேண்டியிருக்கும் போது வழக்கமான உற்பத்தி கட்டமைப்பைப் பயன்படுத்தவும்.
 
-### Build வெளியீட்டு அமைப்பு
+### வெளியீட்டு தளவமைப்பை உருவாக்கவும்
 
-| Directory | Contents                                                                  | Tracked |
-| --------- | ------------------------------------------------------------------------- | ------- |
-| `src/`    | Application source (TypeScript / TSX)                                     | ஆம்     |
-| `.build/` | Intermediates — `next build` output (gitignored, `distDir = .build/next`) | இல்லை   |
-| `dist/`   | Shippable bundle — assembled by `assembleStandalone` (gitignored)         | இல்லை   |
+| அடைவு     | உள்ளடக்கம்                                                                           | கண்காணிக்கப்பட்டது |
+| --------- | ------------------------------------------------------------------------------------ | ------------------ |
+| `src/`    | விண்ணப்ப ஆதாரம் (TypeScript / TSX)                                                   | ஆம்                |
+| `.build/` | இடைநிலைகள் — `next build` வெளியீடு (gitignored, `distDir = .build/next`)             | இல்லை              |
+| `dist/`   | `assembleStandalone` ஆல் அசெம்பிள் செய்யப்பட்ட — அனுப்பக்கூடிய மூட்டை (ஜிடிஜினோர்டு) | இல்லை              |
 
-Build pipeline ஒரே கட்டமாகும்:
+பைப்லைன் கட்டுவது ஒற்றை பாஸ் ஆகும்:
 
 ```
 npm run build
   └─ next build → .build/next/standalone  (Next.js output)
-  └─ assembleStandalone()                 (standalone + static + public + native assets-ஐ நகலெடுக்கிறது)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` கூடுதலாக முதலில் இரு directories-ஐயும் சுத்தம் செய்து, deploy integrity sentinel ஆக  
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) எழுதுகிறது.
+`npm run build:release` கூடுதலாக இரண்டு கோப்பகங்களையும் முதலில் சுத்தம் செய்கிறது மற்றும் `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ஒரு வரிசைப்படுத்தல் ஒருமைப்பாடு செண்டினலாக எழுதுகிறது.
 
-`npm run build:contributor` backend-only build profile-ஐப் பயன்படுத்துகிறது. Build செய்யும்போது dashboard UI கோப்புகளைத் தற்காலிகமாக stub செய்து, API route handlers-ஐ வைத்திருந்து, build முடிந்ததும் அசல் கோப்புகளை மீட்டமைக்கிறது. Dashboard UI-ஐ பாதிக்கும் மாற்றங்களுக்கு அல்லது முழுமையான release validation-க்கு `npm run build` பயன்படுத்தவும்; contributor profile, release build-க்கு மாற்றாகாது.
+`npm run build:contributor` பின்தளத்தில் மட்டும் உருவாக்க சுயவிவரத்தைப் பயன்படுத்துகிறது. இது உருவாக்கும்போது டேஷ்போர்டு UI கோப்புகளை தற்காலிகமாக நிறுத்துகிறது, API ரூட் ஹேண்ட்லர்களை வைத்திருக்கிறது, மேலும் அசல் கோப்புகளை கட்டிய பின் மீட்டெடுக்கிறது. டாஷ்போர்டு UI பாதிக்கும் மாற்றங்களுக்கு அல்லது முழு வெளியீட்டு சரிபார்ப்புக்கு `npm run build` பயன்படுத்தவும்; பங்களிப்பாளர் சுயவிவரம் வெளியீட்டு உருவாக்கத்திற்கு மாற்றாக இல்லை.
 
-> **VPS deploy குறிப்பு:** remote image directory `/usr/lib/node_modules/omniroute/app/`  
-> மாற்றமின்றி உள்ளது. deploy skills, `dist/` உள்ளடக்கங்களை அதில் rsync செய்கின்றன.  
-> repository-க்குள் உள்ள build output path மட்டும் மாற்றப்பட்டது (`app/` → `dist/`).
+> **VPS வரிசைப்படுத்தல் குறிப்பு:** ரிமோட் பட அடைவு `/usr/lib/node_modules/omniroute/app/` மாறாமல் உள்ளது. வரிசைப்படுத்துதல் திறன்கள் `dist/` இன் உள்ளடக்கங்களை அதனுள் ஒத்திசைக்கிறது. இன்-ரெப்போ பில்ட் அவுட்புட் பாதை மட்டும் நகர்த்தப்பட்டது (`app/` → `dist/`).
 
 இயல்புநிலை URLs:
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **டாஷ்போர்டு** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -164,88 +158,85 @@ Scope-கள் (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker
 
 ---
 
-## சோதனைகளை இயக்குதல்
+## இயங்கும் சோதனைகள்
 
 ```bash
-# அனைத்து சோதனைகளும் (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# ஒற்றைச் சோதனைக் கோப்பு (Node.js நேட்டிவ் சோதனை இயக்கி — பெரும்பாலான சோதனைகள் இதைப் பயன்படுத்துகின்றன)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# உங்கள் மாற்றத்தால் பாதிக்கப்பட்ட unit சோதனைகள் மட்டும் (CI gate-இல் உள்ள அதே TIA selector, #8084)
-npm run test:scoped            # கடைசி commit-இல் உள்ள மாற்றங்கள் (அல்லது working tree)
-npm run test:scoped:staged     # staged மாற்றங்கள் மட்டும் — pre-commit இயக்கத்துடன் நன்றாகப் பொருந்தும்
-npm run test:scoped:full       # முதலில் import-graph map-ஐ மீண்டும் உருவாக்கும் (கோப்புகளைச் சேர்த்த/நகர்த்திய பிறகு)
-# Exit 1 + "முழு suite-ஐ இயக்கவும்" என்பது hub கோப்பு (tsconfig, package.json, …) அல்லது map செய்யப்படாத
-# source மாறியுள்ளது என்பதைக் குறிக்கும் — selector பாதுகாப்பான முறையில் தோல்வியடையும்; அது ஒருபோதும் அமைதியாகத் தவிர்க்காது.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
 # Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E சோதனைகள் (Playwright தேவை)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
 # Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ecosystem இணக்கத்தன்மைச் சோதனைகள்
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: statements/lines/functions/branches-க்கு 60%
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Lint + format சரிபார்ப்பு
+# Lint + format check
 npm run lint
 npm run check
 
-# Gate செய்யப்பட்ட உண்மையான upstream combo smoke சோதனை (VPS அணுகல் + உண்மையான provider credits தேவை)
-# உண்மையான providers-ஐ அணுகும் — சிறிதளவு செலவாகும். CI-இல் ஒருபோதும் இயங்காது. Gate இல்லையெனில் பிழையின்றித் தவிர்க்கப்படும்.
-# தேவை: ssh root@192.168.0.15 அணுகல் (VPS-இலிருந்து படிக்க மட்டும் இயலும் DB snapshot-ஐ source செய்கிறது).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS live smoke — சாதாரண Node ESM scripts, live .15 server-ஐ நேரடியாக அணுகும்.
-# தேவை: ssh root@192.168.0.15 அணுகல் (SSH sqlite வழியாக combos உருவாக்கப்பட்டு/அகற்றப்படும்).
-# உண்மையான providers-ஐ அணுகும் (சிறிய செலவு). __live_test__* combos-ஐ மட்டுமே உருவாக்கும்/நீக்கும். CI-இல் ஒருபோதும் இயங்காது.
-# .15-இல் REQUIRE_API_KEY=false என்பதால் API key தேவையில்லை; ஆனால் அமைக்கப்பட்டிருந்தால் COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY மதிக்கப்படும்.
-npm run test:combo:live:vps              # 7 HTTP சூழல்கள் (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # உண்மையான cross-provider failover சூழலைச் சேர்க்கும் (மொத்தம் 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Coverage குறிப்புகள்:
+கவரேஜ் குறிப்புகள்:
 
-- `npm run test:coverage` முதன்மை unit test suite-க்கான source coverage-ஐ அளவிடுகிறது, `tests/**`-ஐ விலக்குகிறது, மேலும் `open-sse/**`-ஐ உள்ளடக்குகிறது
-- Pull requests, statements/lines/functions/branches-க்கான coverage gate-ஐ **60%+** அளவில் வைத்திருக்க வேண்டும்
-- ஒரு PR, `src/`, `open-sse/`, `electron/`, அல்லது `bin/`-இல் உள்ள production code-ஐ மாற்றினால், அதே PR-இல் automated tests-ஐச் சேர்க்கவோ புதுப்பிக்கவோ வேண்டும்
-- `npm run coverage:report` சமீபத்திய coverage இயக்கத்திலிருந்து விரிவான கோப்பு-வாரியான அறிக்கையை அச்சிடுகிறது
-- `npm run test:coverage:legacy` வரலாற்று ஒப்பீட்டிற்காகப் பழைய metric-ஐப் பாதுகாக்கிறது
-- கட்டம் வாரியான coverage மேம்பாட்டு roadmap-க்கு `docs/ops/COVERAGE_PLAN.md`-ஐப் பார்க்கவும்
+- `c8` இயக்கும் முன்`npm run test:coverage` `coverage/` அழிக்கிறது. இது முதன்மை அலகு சோதனைத் தொகுப்பிற்கான மூல கவரேஜை அளவிடுகிறது, `tests/**` தவிர்த்து, `open-sse/**` உள்ளடக்கியது.
+- இழுக்கும் கோரிக்கைகள் கவரேஜ் வாயிலை வைத்திருக்க வேண்டும்** 60%+** statements/lines/functions/branches
+- ஒரு PR உற்பத்திக் குறியீட்டை `src/`, `open-sse/`, `electron/` அல்லது `bin/` இல் மாற்றினால், அது அதே PR இல் தானியங்கு சோதனைகளைச் சேர்க்க வேண்டும் அல்லது புதுப்பிக்க வேண்டும்.
+- `npm run coverage:report` சமீபத்திய கவரேஜ் ரன்களிலிருந்து விரிவான கோப்பு-கோப்பு அறிக்கையை அச்சிடுகிறது
+- `npm run test:coverage:legacy` வரலாற்று ஒப்பீட்டிற்காக பழைய மெட்ரிக்கைப் பாதுகாக்கிறது
+- கட்ட கவரேஜ் மேம்பாட்டிற்கான வரைபடத்திற்கு `docs/ops/COVERAGE_PLAN.md` பார்க்கவும்
 
-### Pull Request தேவைகள்
+### கோரிக்கை தேவைகளை இழுக்கவும்
 
-PR ஒன்றைத் திறப்பதற்கு முன், நீங்கள் மாற்றியவற்றுக்கான focused loop-ஐ இயக்க
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)-ஐப் பயன்படுத்தவும். முழுமையான unit suite (4 CI shards), Vitest, **60%+** coverage gate மற்றும்
-production build ஆகியவை CI-யின் பொறுப்பு — அவற்றை உள்ளூரில் இயக்குவது, PR
-சரிபார்ப்புகள் ஏற்கெனவே வழங்காத கூடுதல் தகவலை வழங்காது; மேலும் குறைந்த திறனுள்ள கணினிகளில் host-ஐ முழுமையாகப் பயன்படுத்திவிடலாம் (#8084):
+PR ஐத் திறப்பதற்கு முன், நீங்கள் மாற்றியவற்றிற்கான ஃபோகஸ்டு லூப்பை இயக்க [பங்களிப்பு கோல்டன் பாதையைப்](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) பயன்படுத்தவும். முழு அலகு தொகுப்பு (4 CI துண்டுகள்), Vitest, தி** 60%+** கவரேஜ் கேட், மற்றும் உற்பத்தி உருவாக்கம் ஆகியவை CI இன் பொறுப்பு — அவற்றை உள்நாட்டில் இயக்குவது PR காசோலைகள் உங்களுக்கு ஏற்கனவே வழங்காத எந்த சமிக்ஞையையும் சேர்க்காது, மேலும் சிறிய கணினிகளில் இது ஹோஸ்ட்டை நிறைவு செய்யலாம் (#8084):
 
-- உங்கள் மாற்றத்தை உள்ளடக்கும் test files-ஐ இயக்கவும்: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- `npm run lint`-ஐ இயக்கவும்
-- production code மாறும் ஒவ்வொரு முறையும், அதே PR-இல் automated tests-ஐச் சேர்க்கவோ புதுப்பிக்கவோ செய்யவும்
-- `node:test` கோப்புகளில், ஒவ்வொரு top-level `await`-ஐயும் (`await import(...)` போன்றவை) முதல் `test()` / `describe()`-க்கு முன் வைக்கவும்: `--test-force-exit`-இன் கீழ், அதற்குப் பிறகு பதிவு செய்யப்பட்ட tests அமைதியாக இயங்காமலேயே போகலாம் (#18045; `npm run check:test-tla-order` மூலம் அமல்படுத்தப்படுகிறது)
-- production code மாறியிருந்தால், மாற்றப்பட்ட அல்லது சேர்க்கப்பட்ட test files-ஐ PR விளக்கத்தில் சேர்க்கவும்
-- CI-இல் project secrets கட்டமைக்கப்பட்டிருக்கும்போது, PR-இன் SonarQube முடிவைச் சரிபார்க்கவும்
+- உங்கள் மாற்றத்தை உள்ளடக்கிய சோதனைக் கோப்புகளை இயக்கவும்: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- `npm run lint` இயக்கவும்
+- உற்பத்தி குறியீடு மாறும்போதெல்லாம் அதே PR இல் தானியங்கு சோதனைகளைச் சேர்க்கவும் அல்லது புதுப்பிக்கவும்
+- `node:test` கோப்புகளில், முதல் `test()` / `describe()` க்கு முன் ஒவ்வொரு உயர்மட்ட `await` ( `await import(...)` போன்றவை) வைக்கவும்: `--test-force-exit` இன் கீழ், அதன் பிறகு பதிவுசெய்யப்பட்ட சோதனைகள் அமைதியாக இயங்காது (#18045; `npm run check:test-tla-order` ஆல் செயல்படுத்தப்பட்டது)
+- தயாரிப்பு குறியீடு மாறும்போது மாற்றப்பட்ட அல்லது சேர்க்கப்பட்ட சோதனைக் கோப்புகளை PR விளக்கத்தில் சேர்க்கவும்
+- திட்ட ரகசியங்கள் CI இல் கட்டமைக்கப்படும் போது PR இல் SonarQube முடிவைச் சரிபார்க்கவும்
 
-தற்போதைய சோதனை நிலை: **122 unit test files**, இவற்றை உள்ளடக்குகின்றன:
+தற்போதைய சோதனை நிலை:** 122 அலகு சோதனை கோப்புகள்** உள்ளடக்கியது:
 
-- Provider translators மற்றும் format conversion
-- Rate limiting, circuit breaker மற்றும் resilience
-- Semantic cache, idempotency, progress tracking
-- Database operations மற்றும் schema (21 DB modules)
-- OAuth flows மற்றும் authentication
-- API endpoint validation (Zod v4)
-- MCP server tools மற்றும் scope enforcement
-- Memory மற்றும் Skills systems
+- வழங்குநர் மொழிபெயர்ப்பாளர்கள் மற்றும் வடிவ மாற்றம்
+- விகித வரம்பு, சர்க்யூட் பிரேக்கர் மற்றும் பின்னடைவு
+- சொற்பொருள் கேச், ஐடியம்போடென்சி, முன்னேற்றக் கண்காணிப்பு
+- தரவுத்தள செயல்பாடுகள் மற்றும் திட்டம் (21 DB தொகுதிகள்)
+- OAuth ஓட்டங்கள் மற்றும் அங்கீகாரம்
+- API இறுதிப்புள்ளி சரிபார்ப்பு (Zod v4)
+- MCP சர்வர் கருவிகள் மற்றும் நோக்கம் அமலாக்கம்
+- நினைவகம் மற்றும் திறன் அமைப்புகள்
 
 ---
 
@@ -392,6 +383,32 @@ OAuth நற்சான்றுகளை `src/lib/oauth/constants/oauth.ts`-�
 
 ---
 
+## 10 நிமிடங்களில் இலவச திட்டத்தை சரிசெய்யவும்
+
+1. வழங்குநரின் அதிகாரப்பூர்வ பக்கத்தைத் திறக்கவும். மாற்றத்தைக் காட்டும் வாக்கியம் அல்லது JSON புலத்தை நகலெடுக்கவும்.
+2. `open-sse/config/freeModelCatalog.data.ts` இல் வரிசையைக் கண்டறியவும். தேவைக்கேற்ப `monthlyTokens`, `freeType`, அல்லது IDs புதுப்பிக்கவும். `// evidence:` கருத்தை URL, தேதி மற்றும் மேற்கோளுடன் புதுப்பிக்கவும். நீங்கள் மூலத்தை சரிபார்த்த தேதிக்கு `FREE_CATALOG_CURATED_AT` அமைக்கவும்.
+3. இன்னும் இலவச அணுகலை வழங்கும் வரிசைக்கு, புதுப்பிக்கப்பட்ட வழங்குநர் மற்றும் மாதிரி IDs மற்றும் அதிகாரப்பூர்வ ஆதாரமான URL உடன் உதவியாளரை இயக்கவும்.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   `config/quality/free-catalog-evidence.json` இல் உள்ள `evidence` வரிசையில் JSON சேர்க்கவும், அந்த வரிசையில் உள்ள எந்த உள்ளீட்டையும் மாற்றவும். கோரப்பட்டால் ஒவ்வொரு `TODO` மூலப் பகுதி, சுருக்கம், வரம்புகள் மற்றும் உங்கள் பெயர் அல்லது GitHub கைப்பிடியுடன் நிரப்பவும். `debt` இலிருந்து வரிசையின் பழைய விசை இருந்தால் அகற்றவும். அகற்றப்பட்ட, மறுபெயரிடப்பட்ட அல்லது `discontinued` எனக் குறிக்கப்பட்ட மாதிரி IDs க்கான பழைய பதிவுகளை அகற்றவும்.
+
+4. அதே PR இல், வழங்குநரின் ஆய்வை `scripts/quality/catalog-drift/manifest.json` இல் புதுப்பிக்கவும். எதிர்பார்க்கப்படும் சொற்றொடர் அல்லது JSON உறுதிப்படுத்தல், `excerpt.sha256_16`, மற்றும் `backs` ஆகியவற்றைப் பொருந்தும்படி புதுப்பிக்கவும். வழங்குநரிடம் எதுவும் இல்லை என்றால், ஆய்வைச் சேர்க்கவும். வழங்குநரின் சொந்த டொமைனில் ஒரு பக்கம் அல்லது API பொது GET ஐப் பயன்படுத்தவும். இன்றைய ஆதாரம் அட்டவணைக்கு முரணாக இருந்தால், அதை சரிசெய்ய காத்திருக்க வேண்டும், அதை மறைக்க `backs` மாற்ற வேண்டாம். இதழிலும் PR விளக்கத்திலும் அவ்வாறு கூறவும். சிக்கல் முடிந்த பிறகும் அதே மாற்றத்தை ஆய்வு கண்டறிந்தால், ஆய்வு இன்னும் பழைய அடிப்படையையே பார்க்கிறது என்று டிடெக்டர் கருத்து தெரிவிக்கிறது.
+5. இரண்டு காசோலைகளையும் இயக்கவும்.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PR ஐ திறந்து அதன் விளக்கத்தில் `Closes #<issue>` சேர்க்கவும்.
+
+[இலவசத் திட்டத்தில் மாற்றத்தைப் புகாரளிக்கவும்](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). சிக்கல் எழுதுதல் இயக்கப்பட்டால், தினசரி கண்டுபிடிப்பான் `catalog-drift` சிக்கல்களைத் திறக்கும், அது எவரும் எடுக்கலாம்.
+
+---
+
 ## Pull Request சரிபார்ப்புப் பட்டியல்
 
 - [ ] சோதனைகள் வெற்றிபெறுகின்றன (`npm test`)
@@ -423,8 +440,8 @@ VPS deployment-களுக்கு, `npm run build` அல்லாமல் `
 
 ## உதவி பெறுதல்
 
-- **கட்டமைப்பு**: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)-ஐப் பார்க்கவும்
-- **API குறிப்பு**: [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)-ஐப் பார்க்கவும்
-- **பாதுகாப்பு ஆவணங்கள்**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **செயல்பாட்டு ஆவணங்கள்**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **சிக்கல்கள்**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **கட்டிடக்கலை** : [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) பார்க்கவும்
+- **API குறிப்பு** : [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) பார்க்கவும்
+- **பாதுகாப்பு ஆவணங்கள்** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops ஆவணங்கள்** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **சிக்கல்கள்** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
