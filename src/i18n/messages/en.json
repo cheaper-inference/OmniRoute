@@ -15775,6 +15775,10 @@
         "label": "Errors: Retry Hint Headers",
         "description": "Add retry hints that retrying clients read to the error responses OmniRoute builds itself (errors, model cooldowns, open provider breakers, all-accounts-unavailable): retry-after-ms next to every Retry-After, and x-should-retry: false on a 400, 401, 403, 404, 413 or 422, so a client such as OpenCode or Pi stops at once instead of retrying a request that cannot succeed. Retry-After, the status and the body are not changed. The raw upstream-error passthrough and stream errors are not touched. Off by default: no hint header is sent."
       },
+      "CODEBUDDY_PREFIX_STABLE_CONVERSATION_ID": {
+        "label": "CodeBuddy: Conversation Id From First Message",
+        "description": "For CodeBuddy and CodeBuddy CN requests that carry no session identity (no session header, no body session field, no client conversation id), derive X-Conversation-ID from a hash of the first user message and the upstream account, so the turns of one chat keep one gateway conversation instead of a new one per request. Two chats on one account that open with the same message then share a conversation id. A request that has a session identity or a conversation id keeps today's id. Off by default: such a request gets a fresh id every time."
+      },
       "EMPTY_STREAM_SIBLING_RECOVERY_ENABLED": {
         "label": "Empty Stream Sibling Recovery",
         "description": "Claude/Codex streaming: after the first lifecycle event, briefly probe (up to 1s / 64 KiB) for usable output; a stream that ends with no content becomes an empty_content failure that spends the existing bounded retry on another eligible connection (no cooldown, no model lockout), and round-robin combos stop retrying once the client disconnects. Also treats refusal, pause_turn and model_context_window_exceeded as legitimate empty terminals inside the probe. Off by default: readiness, empty-content handling and combo retries stay exactly as before."
