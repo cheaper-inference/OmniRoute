@@ -49,6 +49,8 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   miapi: 80_000,
   inferbase: 1_200_000,
   jamaibase: 3_000_000,
+  dreamprompting: 15_000_000,
+  rewind: 150_000,
 };
 
 /**

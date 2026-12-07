@@ -176,6 +176,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "PC",
     passthroughModels: true,
     website: "https://paraloncloud.com",
+    hasFree: true,
+    freeNote:
+      "One-time trial of 250,000 tokens per account, plus 5 images per day, no card required.",
     authHint: "Create an API key (prlc_…) in the ParalonCloud console, then paste it here.",
     apiHint:
       "OpenAI-compatible base URL: https://paraloncloud.com/v1. Prepaid credits, priced per token. The catalog follows the GPUs online on the network; check the live model list before selecting one.",
@@ -231,6 +234,12 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#7C3AED",
     textIcon: "LA",
     website: "https://lambda.ai",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "Lambda sunset its Inference API on 2025-09-25 (deeptalk.lambda.ai forum notice); api.lambda.ai no longer resolves (checked 2026-12-07).",
   },
   runcrate: {
     id: "runcrate",
@@ -394,8 +403,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#111827",
     textIcon: "GK",
     website: "https://grokified.com",
-    hasFree: true,
-    freeNote: "$5 one-time credit on signup",
+    hasFree: false,
+    freeNote:
+      "No free API access (https://grokified.com/pricing, checked 2026-12-07): signup credit only spends in the web playground; the API opens after a first top-up ($5 minimum) or a plan.",
   },
   predibase: {
     id: "predibase",
@@ -471,7 +481,7 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     website: "https://console.byteplus.com/ark",
     hasFree: true,
     freeNote:
-      "New accounts get 500,000 tokens per model after identity verification. Enable Free Tokens Only mode to stop inference before any usage charges.",
+      "Eligible new accounts get 500,000 tokens per model after identity verification. Activate Free Tokens Only before or during model activation to stop online inference at the quota. Plugins can still incur charges.",
     apiHint:
       "Create a ModelArk API key after verifying your account. Enable Free Tokens Only mode before calling a supported model.",
     notice: {

@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 75 provider rows, 28 public pools and matching signup credits", async () => {
+test("the live catalog publishes the expected provider rows, public pools and signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -258,9 +258,11 @@ test("the live catalog publishes 75 provider rows, 28 public pools and matching 
   // W09 adds six rows, including three public pools.
   // W10 adds one row with the Inferbase public pool.
   // W11 adds one row with the JamAI Base public pool.
-  assert.equal(rows.length, 75);
-  assert.equal(budget.pools.length, 28);
-  assert.equal(tildeRows.length, 28);
+  // Radar v2 plan 09 W01 adds four provider rows and two public pools.
+  // W12 adds five gated providers and retires the glm and Baichuan offers: 79 → 82.
+  assert.equal(rows.length, 82);
+  assert.equal(budget.pools.length, 30);
+  assert.equal(tildeRows.length, 30);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -316,9 +318,32 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
-  // Every other row already matches the refreshed table.
+  // W11, Radar v2 plan 09 W01 and W12 account for every difference from the refreshed table.
   assert.deepEqual(differences, {
     jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
+    crazyrouter: { before: undefined, after: ["signup credit", "—", "—", "caution", "1"] },
+    dreamprompting: { before: undefined, after: ["recurring", "~15M", "—", "caution", "1"] },
+    rewind: { before: undefined, after: ["recurring", "~150K", "—", "caution", "1"] },
+    "siliconflow-cn": {
+      before: undefined,
+      after: ["uncapped", "behind a KYC check", "—", "caution", "2"],
+    },
+    glm: { before: ["uncapped", "uncapped\\*", "—", "ok", "2"], after: undefined },
+    baichuan: { before: ["signup credit", "—", "—", "ambiguous", "1"], after: undefined },
+    bigmodel: {
+      before: undefined,
+      after: ["uncapped", "behind a phone check", "—", "caution", "6"],
+    },
+    gigachat: {
+      before: undefined,
+      after: ["recurring", "behind a phone check", "—", "caution", "2"],
+    },
+    logfare: {
+      before: undefined,
+      after: ["recurring", "behind a Discord check", "—", "caution", "4"],
+    },
+    alibaba: { before: undefined, after: ["signup credit", "—", "—", "caution", "2"] },
+    "alibaba-cn": { before: undefined, after: ["signup credit", "—", "—", "caution", "3"] },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(
