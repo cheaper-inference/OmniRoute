@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b71",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b71-2519a38dcc47",
-    "candidateSha": "2519a38dcc47abf06c29309a70d5010847a50c24",
-    "baseSha": "8b324eb5386e3bbe810b96588026ec927a26cc5f",
-    "treeSha": "b6993fb8436f68d452e39a6fadb33a02fe78f542",
-    "prs": [
-      {
-        "n": 22426,
-        "head": "630ea62129f564db2765d9359e6c6a1b2dc7c5a0",
-        "title": "test(cli): wait for the coordinator to release the lock after the terminal state in the managed update e2e",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T15:45:55Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T15:47:09.611Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "4de385eb1a1c536b50a992a9b733b15b31bb81a2",
-    "chainPrs": [
-      {
-        "n": 20523,
-        "head": "9dd8ac6491c48233f8291ab2c19973ac9cdb84d2",
-        "title": "fix(api): expose configured provider node name in /api/pricing/models (#20518)",
-        "author": "zerafachris",
-        "labeledAt": "2026-12-07T15:19:36Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "2519a38dcc47abf06c29309a70d5010847a50c24",
+      "ref": "omni-queue/release-v3.8.56/b71-2519a38dcc47",
+      "status": "green",
+      "startedAt": "2026-12-07T15:47:09.611Z",
+      "signatures": []
+    },
     {
       "baseSha": "8b324eb5386e3bbe810b96588026ec927a26cc5f",
       "ref": "omni-queue/release-v3.8.56/b70-8b324eb5386e",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-07T09:30:43.888Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0100e7d8a4d7fce26bec534ffa6357c327238ecf",
-      "ref": "omni-queue/release-v3.8.56/b61-0100e7d8a4d7",
-      "status": "green",
-      "startedAt": "2026-12-07T08:59:44.629Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,34 +81,13 @@
   "counters": {
     "batchSeq": 71,
     "ciRuns": 71,
-    "landedPrs": 121,
-    "landedBatches": 67,
+    "landedPrs": 122,
+    "landedBatches": 68,
     "redBatches": 7,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T16:40:00.845Z",
-      "type": "land-blessed",
-      "batchId": "b23",
-      "prs": [
-        22277
-      ],
-      "sha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47674363829"
-    },
-    {
-      "at": "2026-12-06T16:40:04.572Z",
-      "type": "landed",
-      "batchId": "b23",
-      "prs": [
-        22277
-      ],
-      "sha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47674363829"
-    },
     {
       "at": "2026-12-06T16:51:52.564Z",
       "type": "batch-started",
@@ -2750,13 +2698,29 @@
       ],
       "sha": "2519a38dcc47abf06c29309a70d5010847a50c24",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47862619625"
+    },
+    {
+      "at": "2026-12-07T16:08:47.089Z",
+      "type": "land-blessed",
+      "batchId": "b71",
+      "prs": [
+        22426
+      ],
+      "sha": "2519a38dcc47abf06c29309a70d5010847a50c24",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47862619625"
+    },
+    {
+      "at": "2026-12-07T16:08:50.543Z",
+      "type": "landed",
+      "batchId": "b71",
+      "prs": [
+        22426
+      ],
+      "sha": "2519a38dcc47abf06c29309a70d5010847a50c24",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47862619625"
     }
   ],
-  "updatedAt": "2026-12-07T16:08:44.236Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T15:54:01.482Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T16:08:44.236Z"
-  }
+  "updatedAt": "2026-12-07T16:09:00.923Z",
+  "batchWindow": 8
 }
