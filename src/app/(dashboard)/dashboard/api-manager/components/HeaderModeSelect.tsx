@@ -50,7 +50,7 @@ export function HeaderModeSelect({
           </option>
         ))}
       </Select>
-      <ul className="flex flex-col gap-0.5 text-[11px] text-text-muted">
+      <ul className="flex flex-col gap-0.5 text-2xs text-text-muted">
         {ANTHROPIC_RATE_LIMIT_HEADER_MODES.map((mode) => (
           <li key={mode} className={value === mode ? "text-text-main" : undefined}>
             <span className="font-semibold">{t(HEADER_MODE_COPY[mode].label)}:</span>{" "}

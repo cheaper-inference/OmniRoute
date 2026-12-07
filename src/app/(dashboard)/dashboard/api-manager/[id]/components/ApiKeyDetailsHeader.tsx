@@ -53,7 +53,7 @@ export function ApiKeyDetailsHeader({
         }
       />
       {generatedAt && (
-        <p className="text-[11px] text-text-muted">{t("generatedAt", { date: generatedAt })}</p>
+        <p className="text-2xs text-text-muted">{t("generatedAt", { date: generatedAt })}</p>
       )}
       {view && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("visibilityTitle")}>

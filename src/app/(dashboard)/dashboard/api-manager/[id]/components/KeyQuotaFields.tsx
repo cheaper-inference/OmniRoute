@@ -32,7 +32,7 @@ export function KeyQuotaFields({ fields }: { fields: QuotaField[] }) {
             placeholder={t("unlimited")}
             onChange={(event) => field.onChange(event.target.value)}
           />
-          <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
+          <span className="flex flex-wrap items-center gap-1.5 text-2xs text-text-muted">
             {field.usage}
             {field.exceeded && <StatusBadge tone="bad">{t("limitExceeded")}</StatusBadge>}
           </span>

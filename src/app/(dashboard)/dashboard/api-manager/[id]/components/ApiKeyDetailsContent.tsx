@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Notice } from "@/shared/components";
 import type { ApiKeyDetailsData, DetailsLoadError } from "../useApiKeyDetails";
 import { AccountQuotasSection } from "./AccountQuotasSection";
 import { KeyQuotaEditor } from "./KeyQuotaEditor";
@@ -33,12 +34,9 @@ export function ApiKeyDetailsContent({
   return (
     <>
       {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-warning"
-        >
+        <Notice variant="warning" icon="warning" role="alert">
           {t("refreshFailed")}
-        </p>
+        </Notice>
       )}
       <UsageSummarySection daily={view.usage.daily} weekly={view.usage.weekly} />
       <LimitsSection limits={view.limits} />

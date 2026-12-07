@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { Card } from "@/shared/components";
 import { formatUsdCost } from "../../apiManagerPageUtils";
 import type { UsagePeriod } from "../apiKeyDetailsData";
 import { DetailsSection, EmptyNote, formatCount, formatDateTime } from "./DetailsPrimitives";
@@ -18,32 +19,40 @@ function PeriodCard({ title, period }: { title: string; period: UsagePeriod | nu
   const locale = useLocale();
   if (!period) {
     return (
-      <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface/40 p-4">
-        <h3 className="text-sm text-text-main">{title}</h3>
+      <Card.Section className="flex flex-col gap-2">
+        <h3 className="ci-heading" data-size="sm">
+          {title}
+        </h3>
         <EmptyNote>{t("usageUnavailable")}</EmptyNote>
-      </div>
+      </Card.Section>
     );
   }
   const resetAt = formatDateTime(period.resetAt, locale);
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface/40 p-4">
+    <Card.Section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm text-text-main">{title}</h3>
+        <h3 className="ci-heading" data-size="sm">
+          {title}
+        </h3>
         {resetAt && (
-          <span className="text-[11px] text-text-muted" title={period.resetAt ?? undefined}>
+          <span className="text-2xs text-text-muted" title={period.resetAt ?? undefined}>
             {t("resetsAt", { date: resetAt })}
           </span>
         )}
       </div>
       <dl className="grid grid-cols-2 gap-3">
         <div>
-          <dt className="text-[11px] uppercase tracking-wide text-text-muted">{t("costUsd")}</dt>
+          <dt className="ci-eyebrow" data-size="2xs">
+            {t("costUsd")}
+          </dt>
           <dd className="text-xl font-semibold tabular-nums text-text-main">
             {formatUsdCost(period.costUsd, locale)}
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] uppercase tracking-wide text-text-muted">{t("requests")}</dt>
+          <dt className="ci-eyebrow" data-size="2xs">
+            {t("requests")}
+          </dt>
           <dd className="text-xl font-semibold tabular-nums text-text-main">
             {formatCount(period.requests, locale)}
           </dd>
@@ -65,7 +74,7 @@ function PeriodCard({ title, period }: { title: string; period: UsagePeriod | nu
           </dd>
         </div>
       </dl>
-    </div>
+    </Card.Section>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { RadioGroup, RadioGroupItem } from "@omniroute/ui-kit/radio-group";
-import { Checkbox } from "@/shared/components";
+import { Badge, Checkbox } from "@/shared/components";
 import { getProviderDisplayName } from "@/lib/display/names";
 import { toggleSharedQuotaProvider } from "../selfServiceQuota";
 import type { QuotaProviderOption } from "../selfServiceQuota";
@@ -35,9 +35,7 @@ function ProviderQuotaRow({
                 : t("sharedQuotaProviderUnreachable")}
             </span>
             {option.quotaSupported === false && (
-              <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[10px] text-text-muted">
-                {t("sharedQuotaProviderNoQuotaData")}
-              </span>
+              <Badge size="sm">{t("sharedQuotaProviderNoQuotaData")}</Badge>
             )}
           </span>
         }

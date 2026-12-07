@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import type { ReactNode } from "react";
+import { Badge, EmptyState, Progress } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { formatUsdCost } from "../../apiManagerPageUtils";
 
@@ -50,7 +51,7 @@ export function DetailsSection({
             </span>
           )}
           <div className="min-w-0">
-            <h2 id={headingId} className="text-base text-text-main">
+            <h2 id={headingId} className="ci-heading" data-size="md">
               {title}
             </h2>
             {description && <p className="mt-0.5 text-xs text-text-muted">{description}</p>}
@@ -63,12 +64,8 @@ export function DetailsSection({
   );
 }
 
-export function EmptyNote({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-text-muted">
-      {children}
-    </p>
-  );
+export function EmptyNote({ children }: { children: string }) {
+  return <EmptyState layout="inline" border="dashed" title={children} />;
 }
 
 /** Horizontal utilization bar; `value` is a 0..1 fraction. */
@@ -82,27 +79,15 @@ export function UtilizationBar({
   label: string;
 }) {
   const percent = Math.round(Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), 1) * 100);
-  const color =
-    exceeded || percent >= 90 ? "bg-error" : percent >= 70 ? "bg-warning" : "bg-success";
-  return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percent}
-      className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
-    >
-      <div className={`h-full rounded-full ${color}`} style={{ width: `${percent}%` }} />
-    </div>
-  );
+  const tone = exceeded || percent >= 90 ? "danger" : percent >= 70 ? "warning" : "success";
+  return <Progress value={percent} tone={tone} animate={false} aria-label={label} />;
 }
 
-const BADGE_TONES = {
-  neutral: "bg-surface-2 text-text-muted",
-  good: "bg-success/10 text-success",
-  warn: "bg-warning/10 text-warning",
-  bad: "bg-error/10 text-error",
+const BADGE_VARIANTS = {
+  neutral: "default",
+  good: "success",
+  warn: "warning",
+  bad: "error",
 } as const;
 
 export function StatusBadge({
@@ -110,17 +95,14 @@ export function StatusBadge({
   icon,
   children,
 }: {
-  tone?: keyof typeof BADGE_TONES;
+  tone?: keyof typeof BADGE_VARIANTS;
   icon?: string;
   children: ReactNode;
 }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${BADGE_TONES[tone]}`}
-    >
-      {icon && <Icon name={icon} size={12} />}
+    <Badge size="sm" variant={BADGE_VARIANTS[tone]} icon={icon}>
       {children}
-    </span>
+    </Badge>
   );
 }
 
