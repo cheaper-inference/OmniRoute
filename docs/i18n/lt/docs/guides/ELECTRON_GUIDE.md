@@ -4,7 +4,7 @@
 
 ---
 
-> **Tiesos šaltinis:** `electron/` darbo vieta** Paskutinį kartą atnaujinta:** 2026-06-28 — v3.8.40
+> **Tiesos šaltinis:** `electron/` darbo vieta
 
 OmniRoute pristato kelių platformų darbalaukio programą (Windows / macOS / Linux), sukurtą**Electron 41** +** elektronų statytojas 26.10** . Staliniams kompiuteriams skirta programa sukuria atskirą Next.js serverį kaip antrinį procesą, nukreipia į jį `BrowserWindow` ir prideda sistemos dėklą, automatinį naujinimo priemonę, IPC tiltą ir nulinės konfigūracijos slaptą įkrovos juostą.
 
@@ -149,6 +149,16 @@ Svarbiausi dalykai:
 - `before-quit` laukia iki 5 s grakštaus SIGTERM (WAL checkpoint), tada siunčia SIGKILL.
 - Dėkle esantis prievadų perjungiklis (`20128`, `3000`, `8080`) sustabdo ir iš naujo paleidžia serverį, tada iš naujo įkelia BrowserWindow.
 
+### Kitas nemokamas prievadas (pasirinkite)
+
+Pagal numatytuosius nustatymus įterptinis serveris prašo prievado `20128` ir ten sustoja. Naudojant `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (reikalaujama iš naujo paleisti funkcijos vėliavėlę, numatytoji išjungta), užimtas `20128` priverčia programą po vieną išbandyti `20129` to `20133` ir naudoti pirmąjį, kurį gali susieti.
+
+- **Kur skaitoma vėliava.** Pagrindinis Electron procesas yra CommonJS ir paleidžia serverį, kol dar neegzistuoja duomenų bazė arba prietaisų skydelis, todėl jis nuskaito vėliavėlę iš savo aplinkos: proceso aplinkos, `<DATA_DIR>/.env` arba `<DATA_DIR>/server.env`. Pagrindinis procesas neskaito prietaisų skydelio vėliavos nepaisymo; nustatykite aplinkos kintamąjį ir paleiskite programą iš naujo. Supakuota programa neturi priklausomybės nuo zod, todėl vėliavėlės reikšmė ir IPC įvykiai patvirtinami ranka `electron/lib/localServerStartup.js` (griežtas tipas, prievado diapazonas, ribojamas kodas, atitikimo prieigos raktas).
+- **Skaičiuojamas tik patvirtintas susiejimas.** Serverio paketas (`server-ws.mjs`) praneša apie `listening` arba klausymo klaidą apvalkalui per privatų IPC kanalą, pažymėtą kiekvieno bandymo prieigos raktu, kad apvalkalas praeina per aplinką (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Apvalkalas juda į kitą prievadą tik po aktyvaus vaiko pranešto `EADDRINUSE` ir to vaiko išėjimo. Kita programa, atsakanti į `200` `20128` niekada nieko neįgalioja: langas URL, dėklas, `port-changed`, `server-status`, `get-app-info` ir serverio `PORT`/`OMNIROUTE_PORT` seka prievadą, kurį patvirtino aktyvus vaikas (ir išlaikė sveikatos patikrinimą).
+- **Taikymo sritis.** Vietinis grafinis režimas tik su numatytuoju prievadu. Aiškus `PORT` arba `OMNIROUTE_PORT`, padalintas `API_PORT`/`DASHBOARD_PORT`, nuotolinis serveris, kūrimo režimas ir režimas be galvos palaiko vieno prievado paleidimą. Paleidžiama iš naujo, o dėklo prievado perjungiklis naudoja patvirtintą prievadą ir daugiau niekada neieško. Nėra atsitiktinio prievado atsarginio atšaukimo.
+- **Kai kiekvienas uostas užimtas** (arba susiejimas nepavyksta dėl kitos priežasties, pvz., `EACCES`) programa parodo klaidos laukelį ir išjungiama, o ne atidaro langą.
+- **Palikimo paketai.** Grupė, kurios `server-ws.mjs` nepraneša apie savo susiejimą (senesnės versijos arba tuščias `server.js`), negali patvirtinti prievado, todėl paieška lieka išjungta, o paleidimas yra senasis.
+
 ## Nulinės konfigūracijos slaptas įkrovos diržas
 
 Pirmą kartą paleidus, pagrindinis procesas automatiškai sugeneruojamas ir lieka trūkstamų paslapčių:
@@ -198,10 +208,10 @@ Nustatyti per `session.defaultSession.webRequest.onHeadersReceived`. Svarbios in
 
 ## Automatinis atnaujinimas
 
-Naudoja `electron-updater` su GitHub teikėju (`diegosouzapw/OmniRoute`).
+Naudoja `electron-updater` su GitHub teikėju (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- Įvykiai, persiųsti atvaizduotojui per `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (su `percent`), `downloaded`, `error`
+- Įvykiai, persiųsti į atvaizduotoją per `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (su `percent`), `downloaded`, `error`
 - `installUpdate()` nužudo serverį, tada iškviečia `autoUpdater.quitAndInstall()`
 - Praleista kūrimo režimu (`!app.isPackaged`)
 
@@ -210,6 +220,12 @@ Naudoja `electron-updater` su GitHub teikėju (`diegosouzapw/OmniRoute`).
 1. `npm run build` → Next.js autonominis `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → iš naujo pereina į `.next/electron-standalone` ir perrašo absoliučiuosius kelius `server.js` + `required-server-files.json` viduje, kad rinkinį būtų galima perkelti.
 3. `electron-builder` paketai `main.js`, `preload.js`, `node_modules` ir `extraResources: { ../.next/electron-standalone → app }`.
+
+### Įdiekite išjungę gyvavimo ciklo scenarijus
+
+Paleiskite `npm ci --ignore-scripts` į `electron/`. Darbalaukio užrakinimo faile nėra patvirtintų diegimo kabliukų. Išleidimo darbo eiga naudoja tą patį pagrindinį diegimą be scenarijaus, skirtą bendrinamam savarankiškam ir atskiram vykdytojui, tada prieš supakuojant hidratuoja pasirenkamus platformos elementus.
+
+`prepare:bundle` reikalingas pakopinis `better-sqlite3` paketas ir mazgo API išankstinė kūrimo priegloba. Jei norite pakuoti kryžminį paketą, nustatykite `ELECTRON_TARGET_PLATFORM` ir `ELECTRON_TARGET_ARCHS` kad jie atitiktų diegimo programos tikslus. Linux leidimas naudoja `linux` ir `x64,arm64` abiem glibc prebuildams patikrinti.
 
 ### Sukurkite taikinius
 
@@ -263,7 +279,7 @@ npm run electron:build:win
 
 ### Linux
 
-AppImage signing yra neprivaloma, jei pasirašoma, — nustatyti `LINUX_GPG_KEY`.
+AppImage pasirašymas yra neprivalomas, jei pasirašoma, — nustatyti `LINUX_GPG_KEY`.
 
 ## Paskirstymas
 
@@ -273,7 +289,7 @@ Artefaktai patenka į `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Leidimai skelbiami GitHub Releases (`diegosouzapw/OmniRoute`), kur `electron-updater` taip pat tikrina, ar nėra naujų versijų.
+Leidimai skelbiami GitHub Releases (`cheaper-inference/OmniRoute`), kur `electron-updater` taip pat tikrina, ar nėra naujų versijų.
 
 ## Trikčių šalinimas
 

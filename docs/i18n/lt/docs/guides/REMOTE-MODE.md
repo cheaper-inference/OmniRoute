@@ -46,38 +46,35 @@ jūsų nešiojamasis kompiuteris             nuotolinė „OmniRoute“ (VPS)
 
 ## Prisijungimas
 
-### Naudojant administravimo slaptažodį (paleidimas)
+### Su valdymo slaptažodžiu (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Administravimo slaptažodis, skirtas http://192.168.0.15:20128: ********
-# ✔ Prisijungta prie http://192.168.0.15:20128 — kontekstas '192.168.0.15' (aprėptis: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Pagal numatytuosius nustatymus slaptažodžio eiga sugeneruoja **admin** prieigos raktą (jūs turite slaptažodį, todėl jau turite visišką kontrolę). Apribokite aprėptį naudodami `--scope`:
+Slaptažodžių srautas minta an** admin** prieigos raktas pagal numatytuosius nustatymus (turite slaptažodį, todėl jau turite visišką valdymą). Sumažėjimas su `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Parinktys: `--port <p>` (kai pagrindinis kompiuteris jo neturi), `--name <ctx>` (konteksto pavadinimas),
-`--scope read|write|admin`. Visas URL naudojamas toks, koks yra:
-`omniroute connect https://omni.example.com`.
+Parinktys: `--port <p>` (kai priegloba neturi), `--name <ctx>` (konteksto pavadinimas), `--scope read|write|admin`. Visas URL gerbiamas toks, koks yra: `omniroute connect https://omni.example.com`.
 
-Kai serveryje įjungtas valdymo skydelio dviejų veiksnių autentifikavimas (Nustatymai →
-Saugumas), vien slaptažodis atmetamas: tada CLI paprašo autentifikavimo programėlės sugeneruoto kodo
-(arba atkūrimo kodo). Neinteraktyviam naudojimui perduokite jį iš anksto naudodami `--totp <code>`.
+Kai serveryje įjungtas dviejų veiksnių autentifikavimas prietaisų skydelyje (nustatymai → Security), atmetamas vien slaptažodis: tada CLI paprašys kodo iš autentifikavimo programos (arba atkūrimo kodo). Perduokite jį priekyje naudodami `--totp <code>`, kad galėtumėte naudoti neinteraktyviai.
 
-### Naudojant iš anksto sugeneruotą prieigos raktą
+Slaptažodžių srautas atitinka prietaisų skydelio prisijungimo politiką. Kai OIDC yra vienintelis prisijungimo kelias arba prisijungimas tik slaptažodžiu, `omniroute connect` atmetamas naudojant `403` taip pat, kaip ir prietaisų skydelio slaptažodžio prisijungimas; tik slaptažodžio režimu jis vis tiek veikia iš paties pagrindinio kompiuterio. Vietoj to naudokite iš anksto sugeneruotą prieigos raktą (kita dalis).
 
-Sugeneruokite aprėpties prieigos raktą valdymo skydelyje (arba naudodami `omniroute tokens create`) ir
-įklijuokite jį — slaptažodžio nereikia:
+### Su iš anksto sugeneruotu žetonu
+
+Sugeneruokite aprėpties prieigos raktą prietaisų skydelyje (arba naudodami `omniroute tokens create`) ir įklijuokite jį — nereikia slaptažodžio:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI patikrina jį naudodamas `GET /api/cli/whoami` ir išsaugo kaip aktyvų kontekstą.
+CLI patvirtina jį per `GET /api/cli/whoami` ir išsaugo kaip aktyvų kontekstą.
 
 ---
 
@@ -196,54 +193,36 @@ todėl nereikia tuneliu persiųsti antro, konkrečiam teikėjui skirto prievado.
 
 ---
 
-## Codex / Grok prijungimas nuotoliniame diegime (fiksuoto „loopback“ adreso paslaugų teikėjai)
+## Codex / Grok prijungimas nuotoliniu būdu (fiksuoto ciklo teikėjai)
 
-Codex, xAI (`xai-oauth`) ir Grok CLI (`grok-cli`) savo pirminėje OAuth programoje
-užregistruoja **fiksuotą** „loopback“ `redirect_uri`. OmniRoute negali jo pakeisti —
-paslaugų teikėjas visada nukreipia naršyklę tuo pačiu programoje įrašytu adresu:
+Codex, xAI (`xai-oauth`) ir Grok CLI (`grok-cli`) registruoja a** pataisyta** loopback `redirect_uri` su jų OAuth programa. OmniRoute negali jo pakeisti — teikėjas visada siunčia naršyklę atgal tuo pačiu koduotu adresu:
 
-| Paslaugų teikėjas | Fiksuotas atgalinio iškvietimo adresas, į kurį nukreipia paslaugų teikėjas |
-| ----------------- | -------------------------------------------------------------------------- |
-| `codex`           | `http://localhost:1455/auth/callback`                                      |
-| `xai-oauth`       | `http://127.0.0.1:56121/callback`                                          |
-| `grok-cli`        | `http://127.0.0.1:56122/callback`                                          |
+| Teikėjas    | Ištaisytas atgalinis skambutis, į kurį teikėjas nukreipia |
+| ----------- | --------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                     |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                         |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                         |
 
-Čia `localhost` reiškia **įrenginį, kuriame veikia naršyklė**, o OmniRoute PKCE
-atgalinio iškvietimo serveris klausosi **serverio** „loopback“ sąsajoje. Atidarius
-valdymo skydelį LAN adresu, pvz., `http://192.168.0.15:20128`, jie niekada
-nesusijungia: autorizavimo kodas pristatomas jūsų nešiojamojo kompiuterio
-`localhost:1455`, kur niekas nesiklauso, todėl paslaugų teikėjui nepavyksta
-prisijungti ir nepateikiamas joks klaidos pranešimas.
+`localhost` ten reiškia** kompiuteryje, kuriame veikia naršyklė** , o OmniRoutePKCE atgalinio skambinimo serveris klausosi** serverio** kilpa atgal. Atidarykite prietaisų skydelį LAN adresu, pvz. `http://192.168.0.15:20128`, ir jiedu niekada nesusitinka: prieigos kodas pristatomas į jūsų nešiojamojo kompiuterio `localhost:1455`, kur niekas neklauso, o paslaugų teikėjas nesugeba prisijungti, nepastebėdamas klaidos.
 
-Valdymo skydelis tai aptinka prieš atidarydamas iškylantįjį langą ir, užuot leidęs
-prisijungimui nepastebimai nepavykti, parodo tunelio komandą (#8046).
+Prietaisų skydelis tai aptinka prieš atidarydamas iššokantįjį langą ir rodo tunelio komandą, o ne leidžia tyliai prisijungti (#8046).
 
-### Sprendimas — persiųskite **abu** prievadus
+### Pataisykite — į priekį** tiek** prievadai
 
 ```bash
-# Įrenginyje, kuriame veikia NARŠYKLĖ:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# tada atverkite http://localhost:20128 ir iš ten prijunkite Codex
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Reikia dviejų persiuntimų; persiuntus tik vieną, prisijungti vis tiek nepavyks:
+Reikalingi du persiuntimai, o persiųsti tik vieną vis tiek nepavyksta:
 
-- **`20128`** (valdymo skydelio prievadas) padaro šaltinį tikru vietiniu `localhost`,
-  todėl OmniRoute apskritai paleidžia PKCE atgalinio iškvietimo serverį — naudojant
-  LAN šaltinį ši programos šaka niekada nepasiekiama.
-- **`1455`** (fiksuotas paslaugų teikėjo atgalinio iškvietimo prievadas) yra vieta,
-  į kurią grąžinama naršyklė; jis turi būti tuneliu nukreiptas į serverio
-  „loopback“ sąsają.
+- **`20128`** (prietaisų skydelio prievadas) padaro originalą true-localhost, todėl OmniRoute apskritai paleidžia PKCE atgalinio ryšio serverį, — LAN šaltinis niekada nepasiekia tos šakos.
+- **`1455`** (tiekėjo fiksuotas atgalinio skambinimo prievadas) yra vieta, kur naršyklė siunčiama atgal; jis turi pereiti prie serverio atgalinio ryšio.
 
-Jungdami xAI arba Grok CLI pakeiskite `1455` į `56121`/`56122`, o `20128` — į
-faktinį savo valdymo skydelio prievadą. Laikykite tunelį atidarytą, kol ryšys bus
-rodomas kaip aktyvus.
+Pakeiskite `1455` į `56121`/`56122` kai jungiate xAI arba Grok CLI, o `20128` į tikrąjį prietaisų skydelio prievadą. Laikykite tunelį atidarytą, kol ryšys bus rodomas kaip aktyvus.
 
-> **Neturite SSH prieigos?** Codex ir Grok CLI taip pat priima įklijuotą prieigos
-> raktą — prisijungimo dialogo kortelėje **Įklijuoti API raktą** / **Importuoti
-> auth.json**. Šis būdas nenaudoja „loopback“ atgalinio iškvietimo, todėl veikia
-> iš bet kokio šaltinio. Be to, Codex priima atskirą prieigos raktą arba
-> `~/.codex/auth.json` seanso duomenų bloką.
+> **Nėra SSH prieigos?** Codex ir Grok CLI taip pat priima įklijuotą žetoną — the** Įklijuokite API raktą** /** Importuoti auth.json** prisijungimo dialogo lange. Šiame kelyje nėra atgalinio skambinimo, todėl jis veikia bet kurioje vietoje. Codex papildomai priima plikos prieigos prieigos raktą arba `~/.codex/auth.json` seanso blob. Nepermatomas Codex asmeninės prieigos prieigos raktas (`at-...`) patenka į** Prieigos prieigos raktas** skirtuką. Paskyra patikrinama prieš išsaugant prieigos raktą. Žetonas turi ribotą galiojimo laiką ir turėtų būti pasuktas, net jei išdavėjas nesiūlo galiojimo pabaigos. Ištrynus vietinį ryšį, prieigos raktas neatšaukiamas. Atšaukti jį https://chatgpt.com/admin/access-tokens. Tai suderinamumas su oficialiu patikimo privataus diegimo kredencialu, o ne patvirtinimu. Specialiame prieigos prieigos rakto puslapyje šiuo metu aprašomos verslo ir įmonės darbo vietos; bendrieji Codex autentifikavimo dokumentai vis dar apibūdina Enterprise.
 
 ---
 
