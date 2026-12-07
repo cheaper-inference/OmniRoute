@@ -4301,6 +4301,58 @@
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The Free plan needs no payment method. The billing docs (https://inferbase.ai/docs/organization-and-account/billing#the-free-plan) confirm that Auto routes to models in the free price band when no credit is available.",
       "limitations": "Requires registration and an API key. The daily model-usage cap is $0.50, eligible models cost up to $2 per million output tokens, and each organization can send 10 managed requests per minute. The 1.2M monthly token estimate uses 800 tokens per request over 30 days."
+    },
+    {
+      "provider": "agy",
+      "modelId": "gemini-4-hydrogen-xhigh",
+      "catalogHash": "3a4a5a5a494097119c87222dd06f046dfefba58975f54c4f52cea6fdccf9f39b",
+      "sourceType": "public-page",
+      "sourceUrl": "https://antigravity.google/docs/models?app=antigravity",
+      "checkedAt": "2026-12-05",
+      "claim": "recurring-free-access",
+      "excerpt": "Greyed-out models are shown for reference and require a paid Google AI Pro or Google AI Ultra plan.",
+      "verifiedBy": "backryun (public-page check)",
+      "summary": "The Free & Plus tab of the model selector lists Gemini 4 Hydrogen with the Low, Medium, High and Extra thinking levels as the only selectable model; every other model is greyed out as Paid Pro.",
+      "limitations": "Requires a Google account signed in to Antigravity. Usage is metered by a weekly limit and a five-hour limit; no token cap is published. Gemini 4 Neon, Gemini 4 Carbon and Claude 5.5 need a paid Google AI Pro or Ultra plan."
+    },
+    {
+      "provider": "agy",
+      "modelId": "gemini-4-hydrogen-high",
+      "catalogHash": "3a4a5a5a494097119c87222dd06f046dfefba58975f54c4f52cea6fdccf9f39b",
+      "sourceType": "public-page",
+      "sourceUrl": "https://antigravity.google/docs/models?app=antigravity",
+      "checkedAt": "2026-12-05",
+      "claim": "recurring-free-access",
+      "excerpt": "Greyed-out models are shown for reference and require a paid Google AI Pro or Google AI Ultra plan.",
+      "verifiedBy": "backryun (public-page check)",
+      "summary": "The Free & Plus tab of the model selector lists Gemini 4 Hydrogen with the Low, Medium, High and Extra thinking levels as the only selectable model; every other model is greyed out as Paid Pro.",
+      "limitations": "Requires a Google account signed in to Antigravity. Usage is metered by a weekly limit and a five-hour limit; no token cap is published. Gemini 4 Neon, Gemini 4 Carbon and Claude 5.5 need a paid Google AI Pro or Ultra plan."
+    },
+    {
+      "provider": "agy",
+      "modelId": "gemini-4-hydrogen-medium",
+      "catalogHash": "3a4a5a5a494097119c87222dd06f046dfefba58975f54c4f52cea6fdccf9f39b",
+      "sourceType": "public-page",
+      "sourceUrl": "https://antigravity.google/docs/models?app=antigravity",
+      "checkedAt": "2026-12-05",
+      "claim": "recurring-free-access",
+      "excerpt": "Greyed-out models are shown for reference and require a paid Google AI Pro or Google AI Ultra plan.",
+      "verifiedBy": "backryun (public-page check)",
+      "summary": "The Free & Plus tab of the model selector lists Gemini 4 Hydrogen with the Low, Medium, High and Extra thinking levels as the only selectable model; every other model is greyed out as Paid Pro.",
+      "limitations": "Requires a Google account signed in to Antigravity. Usage is metered by a weekly limit and a five-hour limit; no token cap is published. Gemini 4 Neon, Gemini 4 Carbon and Claude 5.5 need a paid Google AI Pro or Ultra plan."
+    },
+    {
+      "provider": "agy",
+      "modelId": "gemini-4-hydrogen-low",
+      "catalogHash": "3a4a5a5a494097119c87222dd06f046dfefba58975f54c4f52cea6fdccf9f39b",
+      "sourceType": "public-page",
+      "sourceUrl": "https://antigravity.google/docs/models?app=antigravity",
+      "checkedAt": "2026-12-05",
+      "claim": "recurring-free-access",
+      "excerpt": "Greyed-out models are shown for reference and require a paid Google AI Pro or Google AI Ultra plan.",
+      "verifiedBy": "backryun (public-page check)",
+      "summary": "The Free & Plus tab of the model selector lists Gemini 4 Hydrogen with the Low, Medium, High and Extra thinking levels as the only selectable model; every other model is greyed out as Paid Pro.",
+      "limitations": "Requires a Google account signed in to Antigravity. Usage is metered by a weekly limit and a five-hour limit; no token cap is published. Gemini 4 Neon, Gemini 4 Carbon and Claude 5.5 need a paid Google AI Pro or Ultra plan."
     }
   ]
 }

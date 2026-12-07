@@ -12814,6 +12814,7 @@
     "gheDescription": "Մուտքագրեք ձեր GitHub Enterprise ինստանսի հիմնական URL-ը (օրինակ՝ <code>https://ghe.yourcompany.com</code>)։",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise-ի URL",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise հյուրընկալողի անունը",
     "gheUrlRequired": "GitHub Enterprise-ի URL-ը պարտադիր է",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth-ի կարգավորում",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth-ը կարգավորված չէ։ Գրանցեք OAuth հավելված {applicationsUrl} հասցեում՝ նշելով {redirectUri} վերահղման URI-ն և «{scopes}» տիրույթները, ապա սահմանեք {clientIdEnv}-ը (և ըստ ցանկության՝ {clientSecretEnv}-ը) ու վերագործարկեք։",

@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
-import { getTeamUsageLimitStatusForTeam } from "@/lib/usage/teamUsageLimits";
+import { getTeamWithBudgetStatus } from "@/lib/usage/teamUsageLimits";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   archiveTeam,
-  getTeam,
   listTeamMembers,
   updateTeam,
   hasPartialRetainedTeamUsage,
@@ -20,9 +19,8 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Re
   if (authError) return authError;
   try {
     const { id } = await params;
-    const team = getTeam(id);
+    const { team, budgetStatus: status } = await getTeamWithBudgetStatus(id);
     if (!team) return NextResponse.json(buildErrorBody(404, "Team not found"), { status: 404 });
-    const status = await getTeamUsageLimitStatusForTeam(id);
     const budgetStatus = status
       ? {
           ...status,

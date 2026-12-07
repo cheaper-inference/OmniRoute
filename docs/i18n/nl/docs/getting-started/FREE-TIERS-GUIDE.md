@@ -110,28 +110,6 @@ Verbind verschillende providers waarvan de voorwaarden en het privacymodel bij u
 
 ---
 
-## Afkomstig van dsh "Ons gratis model"
-
-De plug-in [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) voor de dsh-agenthost bereikt twee upstreams. OmniRoute heeft al een provider voor elk, maar slechts één daarvan is een vrij pad in OmniRoute:
-
-| Plugin-baan | Stroomopwaarts                               | OmniRoute aanbieder         | Gratis in OmniRoute? | Hoe te verbinden                                                                     |
-| ----------- | -------------------------------------------- | --------------------------- | -------------------- | ------------------------------------------------------------------------------------ |
-| Kilo kanaal | Kilo AI -gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Ja                   | API -sleutel optioneel: laat deze leeg om de gratis pool van de gateway te gebruiken |
-| Vrije baan  | OpenCode Zen (`opencode.ai`)                 | `opencode-zen`              | Nee                  | Uw eigen OpenCode API sleutel van [opencode.ai/zen](https://opencode.ai/zen)         |
-
-**Kilo.** Noem de gratis pool `kilo-gateway/<model>` of `kg/<model>`, bijvoorbeeld `kg/kilo-auto/free` (Kilo's free auto-router) of een van de `:free` modellen van de gateway. De vrije set roteert; `kilo-gateway` geeft model-ID's door die niet in de ingebouwde lijst van OmniRoute staan, dus een model dat momenteel in de gatewaylijst staat, kan worden aangeroepen voordat de catalogus het bevat. Kilo's gratis modelkaarten zeggen dat prompts door de upstream-provider kunnen worden geregistreerd en gebruikt om zijn services te verbeteren, dus stuur geen gevoelige gegevens.
-
-**OpenCode.** De gratis baan van de plug-in is het sleutelvrije aanbod van OpenCode. OmniRoute biedt dat aanbod niet als gratis toegang aan:
-
-- De sleutelloze OpenCode provider van OmniRoute is verwijderd op verzoek van de operator van OpenCode(zie [Verwijderde providers](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode's [eindpuntdocumentatie](https://opencode.ai/v2/docs/console/models/#endpoints) koppelt zijn gratis chataanbiedingen aan OpenCode's eigen cliënt, dus OmniRoute telt ze niet mee en geeft ze niet als gratis.
-
-De model-ID's die de plug-in laat zien, zoals `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` en `nemotron-3.5-lightning-free`, staan in de `opencode-zen` catalogus. Verbind `opencode-zen` met uw eigen OpenCode sleutel om ze te gebruiken onder de voorwaarden van uw OpenCode account.
-
-**De lokale poort van de plug-in.** De plug-in kan zijn modellen beschikbaar stellen op een lokale OpenAI-compatibele poort (standaard `18899`). Elk dergelijk eindpunt kan worden toegevoegd als een [aangepaste OpenAI-compatibele provider](../guides/USER_GUIDE.md#custom-openai-compatible-providers), maar OmniRoute installeert, start of werkt de plug-in niet bij, en de plug-in beslist welke upstream elk verzoek behandelt. De bovenstaande OpenCode beperkingen zijn van toepassing op het aanbod van OpenCode, ongeacht welke klant het verzoek verzendt.
-
----
-
 ## De catalogus correct interpreteren
 
 - `NOAUTH` betekent dat OmniRoute u niet om inloggegevens van een provider vraagt; dit

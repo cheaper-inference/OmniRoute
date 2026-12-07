@@ -18,12 +18,14 @@ import {
   redProofOf,
   suspectLast,
 } from "../../../scripts/merge-queue/bisect.mjs";
+import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
 import {
   candidateRef,
   dropStaleParallelFields,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import * as realChecks from "../../../scripts/merge-queue/checks.mjs";
+import { createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
 import { BASE, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const BASE0 = fakeSha("base-0");
@@ -543,6 +545,140 @@ for (const unavailable of ["missing ref", "request failed"]) {
   });
 }
 
+for (const { shape, status, headers, errors, pauseMs } of [
+  {
+    shape: "HTTP 200 with RATE_LIMITED",
+    status: 200,
+    errors: [{ type: "RATE_LIMITED" }],
+    pauseMs: 60_000,
+  },
+  {
+    shape: "HTTP 200 with RATE_LIMIT",
+    status: 200,
+    errors: [{ type: "RATE_LIMIT" }],
+    pauseMs: 60_000,
+  },
+  {
+    shape: "HTTP 200 with an exhausted primary limit",
+    status: 200,
+    headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1120" },
+    pauseMs: 121_000,
+  },
+  {
+    shape: "HTTP 200 with Retry-After",
+    status: 200,
+    headers: { "retry-after": "120" },
+    pauseMs: 120_000,
+  },
+  {
+    shape: "HTTP 403 with only an errors message",
+    status: 403,
+    errors: [{ message: "You have exceeded a secondary rate limit" }],
+    pauseMs: 60_000,
+  },
+  {
+    shape: "HTTP 200 with a secondary limit and an expired primary reset",
+    status: 200,
+    headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "990" },
+    errors: [{ message: "You have exceeded a secondary rate limit" }],
+    pauseMs: 60_000,
+  },
+  {
+    shape: "HTTP 403 with Retry-After shorter than the primary reset",
+    status: 403,
+    headers: {
+      "retry-after": "5",
+      "x-ratelimit-remaining": "0",
+      "x-ratelimit-reset": "1060",
+    },
+    errors: [{ message: "You have exceeded a secondary rate limit" }],
+    pauseMs: 61_000,
+  },
+]) {
+  test(`elimination abandons the proof and pauses the client on ${shape}`, async () => {
+    const h = await queued(
+      { prs: ORDER_BATCH, culprits: [[3, LINT]] },
+      { elimination: true, suspectFirst: true }
+    );
+    const requests = [];
+    let now = 1_000_000;
+    let snapshotError;
+    const client = createGitHubClient({
+      token: "test-queue-installation-token",
+      repository: REPOSITORY,
+      nowMs: () => now,
+      sharedRateLimitPause: true,
+      sleep: async () => assert.fail("the elimination read must not retry a rate limit"),
+      fetchImpl: async (url, { method }) => {
+        requests.push({ method, path: new URL(url).pathname });
+        const tip = h.gh.branches.get(BASE);
+        if (method === "GET") return Response.json({ object: { sha: tip } });
+        return Response.json(
+          status === 403
+            ? { errors }
+            : {
+                data: {
+                  repository: {
+                    ref: { target: { oid: tip } },
+                    pullRequest: {
+                      state: "OPEN",
+                      headRefOid: h.gh.pulls.get(3).headSha,
+                      baseRefName: BASE,
+                    },
+                  },
+                },
+                errors,
+              },
+          { status, headers }
+        );
+      },
+    });
+    h.gh.getEliminationSnapshot = async (branch, n) => {
+      try {
+        return await client.getEliminationSnapshot(branch, n);
+      } catch (error) {
+        snapshotError = error;
+        throw error;
+      }
+    };
+    const { tick } = h;
+    const decisions = [];
+    h.tick = async () => {
+      const result = await tick();
+      decisions.push(...result.decisions);
+      return result;
+    };
+
+    await step(h);
+    let state = await step(h);
+    await nameSuspects(h, [[LINT, 3]]);
+    for (let i = 0; i < 40 && !requests.length && (state.inFlight || state.round); i++) {
+      state = await step(h);
+    }
+
+    assert.equal(client.rateLimitHits(), 1);
+    assert.equal(snapshotError?.rateLimited, true);
+    assert.deepEqual(requests, [{ method: "POST", path: "/graphql" }]);
+    assert.deepEqual(nums(state.inFlight?.prs ?? []), [3], "#3 takes the ordinary path");
+    assert.equal(state.inFlight.bisect.redProof, undefined);
+    assert.deepEqual(culpritsOf(state), []);
+    assert.ok(h.gh.pulls.get(3).labels.includes(h.config.label));
+    assert.ok(decisions.some((note) => note.includes("base tip could not be read")));
+
+    const restPath = `/repos/${REPOSITORY}/git/ref/heads/${BASE}`;
+    now += pauseMs - 1;
+    await assert.rejects(
+      client.request("GET", restPath, { retry: false }),
+      (error) => error.rateLimited === true && error.message.includes("not sent")
+    );
+    assert.equal(requests.length, 1, "no REST request was sent during the pause");
+    now += 1;
+    await client.request("GET", restPath, { retry: false });
+    assert.deepEqual(requests.at(-1), { method: "GET", path: restPath });
+    assert.equal(client.rateLimitHits(), 1);
+  });
+}
+
 for (const change of ["both tip and head moved", "PR retargeted"]) {
   test(`elimination keeps the label when the combined read finds ${change}`, async () => {
     const h = await queued(
@@ -554,12 +690,16 @@ for (const change of ["both tip and head moved", "PR retargeted"]) {
     const externalTip = fakeSha("external-tip-and-pushed-head");
     const otherBase = "release/v9.9.8";
     let proofTip;
+    let compositionsBeforeRetarget;
+    let pushesBeforeRetarget;
     onCombinedEliminationRead(h, (tip) => {
       proofTip = tip;
       if (change === "both tip and head moved") {
         h.gh.branches.set(BASE, externalTip);
         pull.headSha = fakeSha("head-at-moved-tip");
       } else {
+        compositionsBeforeRetarget = h.world.composeCalls.length;
+        pushesBeforeRetarget = h.world.pushes.length;
         pull.baseRef = otherBase;
       }
     });
@@ -594,8 +734,97 @@ for (const change of ["both tip and head moved", "PR retargeted"]) {
       assert.ok(
         decisions.some((note) => note.includes(`PR base changed from ${BASE} to ${otherBase}`))
       );
-      assert.equal(state.inFlight.bisect.redProof, undefined);
+      assert.equal(state.inFlight?.bisect?.redProof, undefined);
+      state = await step(h); // If the old base published #3, its red CI reports on this tick.
+      assert.deepEqual(
+        {
+          composed: h.world.composeCalls
+            .slice(compositionsBeforeRetarget)
+            .filter(({ base, prs }) => base === BASE && prs.includes(3)),
+          published: h.world.pushes
+            .slice(pushesBeforeRetarget)
+            .filter(({ sha }) => h.world.compositions.get(sha).prs.includes(3)),
+          culprits: culpritsOf(state),
+          labelKept: pull.labels.includes(h.config.label),
+          labelRemoved: h.writesOf("removeLabel").some(({ args }) => args[0] === 3),
+        },
+        { composed: [], published: [], culprits: [], labelKept: true, labelRemoved: false }
+      );
     }
+  });
+}
+
+for (const roundTrip of [false, true]) {
+  const scenario = roundTrip ? "a retarget back to the old base" : "a stale REST snapshot";
+  test(`a confirmed retarget stays out for the tick even with ${scenario}`, async () => {
+    const h = await queued(
+      { prs: ORDER_BATCH, culprits: [[3, LINT]] },
+      { elimination: true, suspectFirst: true }
+    );
+    const pull = h.gh.pulls.get(3);
+    const otherBase = "release/v9.9.8";
+    const { listOpenPulls, getPull } = h.gh;
+    const oldSummary = (await listOpenPulls({ base: BASE })).find(({ number }) => number === 3);
+    let staleRest = false;
+    h.gh.listOpenPulls = async ({ base } = {}) => {
+      const listed = await listOpenPulls({ base });
+      return staleRest && base === BASE ? [...listed, oldSummary] : listed;
+    };
+    h.gh.getPull = async (n) => {
+      const result = await getPull(n);
+      return staleRest && n === 3 ? { ...result, baseRef: BASE } : result;
+    };
+
+    let beforeRetarget;
+    onCombinedEliminationRead(h, () => {
+      beforeRetarget = { compositions: h.world.composeCalls.length, pushes: h.world.pushes.length };
+      pull.baseRef = otherBase;
+    });
+    const { getEliminationSnapshot } = h.gh;
+    h.gh.getEliminationSnapshot = async (base, n) => {
+      const snapshot = await getEliminationSnapshot(base, n);
+      if (n === 3 && snapshot.baseRef === otherBase) {
+        if (roundTrip) pull.baseRef = BASE;
+        else staleRest = true;
+      }
+      return snapshot;
+    };
+
+    await step(h);
+    let state = await step(h);
+    await nameSuspects(h, [[LINT, 3]]);
+    while (!beforeRetarget && (state.inFlight || state.round)) state = await step(h);
+    assert.ok(beforeRetarget, "the combined read saw the retarget");
+    const afterRetarget = {
+      composed: h.world.composeCalls
+        .slice(beforeRetarget.compositions)
+        .filter(({ base, prs }) => base === BASE && prs.includes(3))
+        .map(({ prs }) => prs),
+      published: h.world.pushes
+        .slice(beforeRetarget.pushes)
+        .map(({ sha }) => h.world.compositions.get(sha).prs)
+        .filter((prs) => prs.includes(3)),
+      culprits: culpritsOf(state),
+      labelKept: pull.labels.includes(h.config.label),
+    };
+
+    staleRest = false;
+    const next = await step(h);
+    assert.deepEqual(
+      {
+        afterRetarget,
+        nextCulprits: culpritsOf(next),
+        labelKept: pull.labels.includes(h.config.label),
+        labelRemoved: h.writesOf("removeLabel").some(({ args }) => args[0] === 3),
+      },
+      {
+        afterRetarget: { composed: [], published: [], culprits: [], labelKept: true },
+        nextCulprits: [],
+        labelKept: true,
+        labelRemoved: false,
+      }
+    );
+    assert.deepEqual(nums(next.inFlight?.prs ?? []), roundTrip ? [3] : []);
   });
 }
 
@@ -684,6 +913,94 @@ test("shadow and dry-run elimination make no combined read", async () => {
   );
   assert.deepEqual(eliminated(result.state), [3]);
   assert.ok(result.decisions.some((line) => /would remove label "omni-queue" from #3/.test(line)));
+});
+
+test("shipped config runs the last PR alone before deciding whether to dequeue it", async (t) => {
+  const shipped = loadConfig();
+  assert.equal(shipped.parallel.elimination, false);
+
+  const rest = [1, 2, 3, 4, 5];
+  const suspect = 6;
+  const prs = [...rest, suspect];
+  for (const { title, config, soloRed } of [
+    { title: "shipped off: the solo red dequeues the PR", config: shipped, soloRed: true },
+    { title: "shipped off: the solo green lands the PR", config: shipped, soloRed: false },
+    {
+      title: "on in memory: the PR is dequeued without a solo candidate",
+      config: { ...shipped, parallel: { ...shipped.parallel, elimination: true } },
+      soloRed: false,
+    },
+  ]) {
+    await t.test(title, async () => {
+      const h = createHarness({ actor: config.landing.actor });
+      Object.assign(h.config, config);
+      await greenBase(h);
+      for (const n of prs) {
+        const head = h.addPr(n);
+        h.gh.compares.set(head, { files: [`src/pr-${n}.ts`] });
+      }
+      h.modules.land.landingChangedPaths = ({ candidateSha }) => {
+        const { prs: landed, heads } = h.world.compositions.get(candidateSha);
+        return landed.map((n, i) => ({
+          sha: fakeSha(`merge:${candidateSha}:${n}`),
+          pr: n,
+          head: heads[i],
+          paths: [`src/pr-${n}.ts`],
+        }));
+      };
+      h.world.culprits.add(suspect);
+      h.world.culpritChecks.set(suspect, LINT);
+
+      const { inFlight: root } = await step(h);
+      assert.ok(root, h.logs.join("\n"));
+      assert.deepEqual(nums(root.prs), prs);
+      const narrowed = await step(h);
+      const rootRed = ofType(narrowed, "checks-red").find((e) => e.sha === root.candidateSha);
+      assert.ok(rootRed?.failedChecks.some((check) => check.name === LINT));
+      assert.equal(rootRed.rerun, "skipped-deterministic");
+      await nameSuspects(h, [[LINT, suspect]]);
+
+      const afterGreen = await step(h);
+      assert.deepEqual(
+        h.world.lands.map((land) => land.prs),
+        [rest]
+      );
+      const [prefix] = h.world.lands;
+      assert.equal(prefix.expectedBaseSha, root.baseSha);
+      assert.ok(!h.gh.pulls.get(suspect).merged);
+      if (config.parallel.elimination) {
+        assert.equal(afterGreen.inFlight, null);
+        assert.ok(!composed(h).includes(String(suspect)));
+        assert.deepEqual(eliminated(afterGreen), [suspect]);
+        assert.equal(ofType(afterGreen, "culprit-found")[0].sha, root.candidateSha);
+        assert.ok(!h.gh.pulls.get(suspect).labels.includes(config.label));
+        return;
+      }
+
+      const solo = afterGreen.inFlight;
+      assert.deepEqual(nums(solo.prs), [suspect]);
+      assert.equal(solo.baseSha, prefix.candidateSha);
+      assert.deepEqual(culpritsOf(afterGreen), []);
+      assert.ok(h.gh.pulls.get(suspect).labels.includes(config.label));
+      assert.ok(!h.ranShas.has(solo.candidateSha));
+
+      // Model a check that passes when it compares against the new base after the green landing.
+      if (!soloRed) h.world.culprits.delete(suspect);
+      const settled = await step(h);
+      assert.deepEqual(eliminated(settled), []);
+      const verdict = soloRed ? "checks-red" : "checks-green";
+      assert.ok(ofType(settled, verdict).some((e) => e.sha === solo.candidateSha));
+      if (soloRed) {
+        assert.deepEqual(culpritsOf(settled), [suspect]);
+        assert.equal(ofType(settled, "culprit-found")[0].sha, solo.candidateSha);
+      } else {
+        assert.deepEqual(culpritsOf(settled), []);
+        assert.equal(h.world.lands.at(-1).candidateSha, solo.candidateSha);
+        assert.ok(h.gh.pulls.get(suspect).merged);
+      }
+      assert.ok(!h.gh.pulls.get(suspect).labels.includes(config.label));
+    });
+  }
 });
 
 // ─────────────────────────────── pure functions ───────────────────────────────
@@ -820,6 +1137,22 @@ test("options off (and left out): the same history, cycles and runs as without t
     assert.equal(
       readSequence(h.gh.reads),
       "208844ab15c7227bb5b75a127b113960a25d9842ea4cdde43ae096fdf0ede03d"
+    );
+  }
+});
+
+test("elimination off or absent with suspect-first preserves the base's ordered requests", async () => {
+  for (const elimination of [false, undefined]) {
+    const { h, cycles, runs } = await measure(
+      await queued(B127, { elimination, suspectFirst: true }),
+      INNOCENTS,
+      { suspects: SUSPECTS }
+    );
+    // Captured on c99dcd69fab7 with suspect-first enabled.
+    assert.deepEqual([cycles, runs, h.gh.reads.length], [12, 17, 651]);
+    assert.equal(
+      readSequence(h.gh.reads),
+      "8fc4565621b41338c9c102b4393e1c3167c3f91631111d0808b1d8602ead3b0a"
     );
   }
 });

@@ -266,6 +266,39 @@ export function isRateLimited(status, headers, data) {
   return /rate limit/i.test(String(data?.message ?? ""));
 }
 
+const GRAPHQL_RATE_LIMIT_FALLBACK_MS = 60_000;
+
+/** GraphQL can signal a limit with HTTP 200 or report it only in the errors array. */
+function isGraphQLRateLimited(status, headers, data) {
+  if (isRateLimited(status, headers, data)) return true;
+  if (status !== 200 && status !== 403) return false;
+  if (headers.get("retry-after") || headers.get("x-ratelimit-remaining") === "0") return true;
+  return (
+    Array.isArray(data?.errors) &&
+    data.errors.some(
+      (error) =>
+        error?.type === "RATE_LIMITED" ||
+        error?.type === "RATE_LIMIT" ||
+        /rate limit/i.test(String(error?.message ?? ""))
+    )
+  );
+}
+
+function retryAfterMs(headers) {
+  const retryAfter = headers?.get("retry-after")?.trim();
+  return retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : null;
+}
+
+/** Honor both deadlines when a GraphQL rate limit carries both headers. */
+function graphQLRateLimitDelayMs(headers, nowMs) {
+  const retryAfter = retryAfterMs(headers);
+  const resetMs = Number(headers.get("x-ratelimit-reset") ?? NaN) * 1000;
+  if (headers.get("x-ratelimit-remaining") === "0" && Number.isFinite(resetMs) && resetMs > nowMs) {
+    return Math.max(retryAfter ?? 0, resetMs - nowMs + 1000);
+  }
+  return retryAfter ?? GRAPHQL_RATE_LIMIT_FALLBACK_MS;
+}
+
 /**
  * Delay before retry `attempt` (0-based): Retry-After seconds, else the primary-limit reset
  * time, else exponential backoff. Only the local backoff is capped at maxDelayMs: a delay the
@@ -277,8 +310,8 @@ export function isRateLimited(status, headers, data) {
 export function retryDelayMs(attempt, headers, { baseDelayMs, maxDelayMs, nowMs }) {
   const clamp = (ms) => Math.min(maxDelayMs, Math.max(0, Math.round(ms)));
   const server = (ms) => Math.max(0, Math.round(ms));
-  const retryAfter = headers?.get("retry-after")?.trim();
-  if (retryAfter && /^\d+$/.test(retryAfter)) return server(Number(retryAfter) * 1000);
+  const retryAfter = retryAfterMs(headers);
+  if (retryAfter !== null) return server(retryAfter);
   if (headers?.get("x-ratelimit-remaining") === "0") {
     const reset = Number(headers.get("x-ratelimit-reset"));
     if (Number.isFinite(reset) && reset > 0) return server(reset * 1000 - nowMs + 1000);
@@ -822,10 +855,10 @@ export function createGitHubClient(options) {
   const apiBase = trimTrailingSlashes(String(apiUrl));
   const apiOrigin = new URL(apiBase).origin;
   const apiPrefix = trimTrailingSlashes(new URL(apiBase).pathname);
+  const graphqlUrl = `${apiBase.replace(/\/api\/v3$/, "/api")}/graphql`;
   /**
-   * Shared rate-limit pause. A rate-limited response (isRateLimited: 429, or a 403 with
-   * Retry-After, x-ratelimit-remaining 0 or a rate-limit message) holds EVERY request of this
-   * client until the wait it asks for (retryDelayMs) has passed, not only the refused one:
+   * Shared rate-limit pause. A rate-limited REST or GraphQL response holds EVERY request of
+   * this client until the response's rate-limit pause has elapsed:
    * readers running side by side (tick readSnapshots) would otherwise each send a request into
    * the same limit window, and GitHub asks for requests in series there. A request that would
    * have to wait longer than maxDelayMs, or that may not be retried (retry: false), is not sent:
@@ -886,7 +919,14 @@ export function createGitHubClient(options) {
   }
 
   async function request(method, path, opts = {}) {
-    const { query, body, accept, allowStatuses = [], retryServerErrors = true } = opts;
+    const {
+      query,
+      body,
+      accept,
+      allowStatuses = [],
+      retryServerErrors = true,
+      graphql = false,
+    } = opts;
     // retry false: one attempt, nothing retried (a network error, a 5xx, a rate limit all
     // throw); timeoutMs / signal: this request's own bound, and an abort from the caller.
     const { retry = true, timeoutMs = requestTimeoutMs, signal: callerSignal } = opts;
@@ -937,21 +977,24 @@ export function createGitHubClient(options) {
         }
       }
       const status = res.status;
-      if (status < 400 || allowStatuses.includes(status)) {
+      const accepted = status < 400 || allowStatuses.includes(status);
+      const rateLimited = graphql
+        ? isGraphQLRateLimited(status, res.headers, data)
+        : !accepted && isRateLimited(status, res.headers, data);
+      if (accepted && !rateLimited) {
         return { status, data, headers: res.headers };
       }
-      // A rate-limited request was not processed, so it is always safe to replay.
-      const rateLimited = isRateLimited(status, res.headers, data);
       if (rateLimited) {
         rateLimitHits += 1;
-        const pause = retryDelayMs(attempt, res.headers, {
-          baseDelayMs,
-          maxDelayMs,
-          nowMs: nowMs(),
-        });
-        pausedUntilMs = Math.max(pausedUntilMs, nowMs() + pause);
+        const now = nowMs();
+        const deadline = graphql
+          ? now + graphQLRateLimitDelayMs(res.headers, now)
+          : retryDelayMs(attempt, res.headers, { baseDelayMs, maxDelayMs, nowMs: now }) + nowMs();
+        pausedUntilMs = Math.max(pausedUntilMs, deadline);
       }
-      const retryable = retry && ((status >= 500 && retryServerErrors) || rateLimited);
+      // REST retries as before. An elimination read abandons its proof on a rate limit.
+      const retryable =
+        retry && ((status >= 500 && retryServerErrors) || (rateLimited && !graphql));
       if (retryable && attempt < maxRetries) {
         const delay = retryDelayMs(attempt, res.headers, {
           baseDelayMs,
@@ -1207,7 +1250,8 @@ export function createGitHubClient(options) {
         "pullRequest(number:$number){headRefOid state baseRefName}",
         "}}",
       ].join("");
-      const res = await request("POST", "/graphql", {
+      const res = await request("POST", graphqlUrl, {
+        graphql: true,
         body: {
           query,
           variables: { owner, name: repo, ref: `refs/heads/${branch}`, number: n },

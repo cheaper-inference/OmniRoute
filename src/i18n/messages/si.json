@@ -12814,6 +12814,7 @@
     "gheDescription": "ඔබගේ GitHub Enterprise ස්ථාපනයේ මූලික URL එක ඇතුළත් කරන්න (උදා. <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise URL",
+    "qwenworkEnterpriseDomain": "QwenWork ව්‍යවසාය සත්කාරක නාමය",
     "gheUrlRequired": "GitHub Enterprise URL අවශ්යයි",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth පිහිටුවීම",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth වින්යාස කර නැත. {redirectUri} යළි-යොමු කිරීමේ URI එක සහ \"{scopes}\" විෂය පථ සමඟ {applicationsUrl} හි OAuth යෙදුමක් ලියාපදිංචි කර, පසුව {clientIdEnv} (සහ විකල්ප ලෙස {clientSecretEnv}) සකසා නැවත ආරම්භ කරන්න.",

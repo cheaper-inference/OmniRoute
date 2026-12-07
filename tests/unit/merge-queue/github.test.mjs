@@ -1090,7 +1090,12 @@ test("getCommit and getBranchSha read the git object store", async (t) => {
     path: "!/graphql",
     status: 200,
     body: {
-      data: { repository: { ref: { target: { oid: tip } }, pullRequest: null } },
+      data: {
+        repository: {
+          ref: { target: { oid: tip } },
+          pullRequest: { state: "OPEN", headRefOid: head, baseRefName: "release/v3.8.54" },
+        },
+      },
       errors: [{ message: "partial" }],
     },
   });
@@ -1102,6 +1107,36 @@ test("getCommit and getBranchSha read the git object store", async (t) => {
   assert.deepEqual(commit.parents, [root]);
   assert.equal(commit.message, "m");
   assert.match(commit.treeSha, /^[0-9a-f]{40}$/);
+});
+
+test("getEliminationSnapshot uses the GitHub Enterprise Server GraphQL endpoint", async () => {
+  const requests = [];
+  const branch = "release/v3.8.54";
+  const tip = sha("enterprise-tip");
+  const head = sha("enterprise-head");
+  const gh = createGitHubClient({
+    token: TOKEN,
+    repository: "acme/queue",
+    apiUrl: "https://ghes.example.invalid/api/v3/",
+    fetchImpl: async (url, { method }) => {
+      requests.push([method, url]);
+      return Response.json({
+        data: {
+          repository: {
+            ref: { target: { oid: tip } },
+            pullRequest: { state: "OPEN", headRefOid: head, baseRefName: branch },
+          },
+        },
+      });
+    },
+  });
+  assert.deepEqual(await gh.getEliminationSnapshot(branch, 7), {
+    tip,
+    headSha: head,
+    state: "open",
+    baseRef: branch,
+  });
+  assert.deepEqual(requests, [["POST", "https://ghes.example.invalid/api/graphql"]]);
 });
 
 // ───────────────────────────── contents CAS / orphan branch ─────────────────────────────
