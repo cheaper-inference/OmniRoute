@@ -149,3 +149,31 @@ test("#22303 nested usage keys in structured tool arguments stay redacted", asyn
     "a usage object nested inside structured tool arguments must not bypass credential masking"
   );
 });
+
+test("#22303 a long answer keeps its full tail when usage evidence arrives at EOF", async () => {
+  // The credential transform holds back the last WINDOW_SIZE (512) characters. An answer long
+  // enough to fill that window must still be delivered in full when the usage-evidence chunk is
+  // the last JSON payload before [DONE]; the evidence strings must not displace the tail.
+  const text = "word ".repeat(160).trim(); // 799 chars
+  const mid = Math.floor(text.length / 2);
+  const stream = [
+    `data: ${JSON.stringify({
+      id: "chatcmpl-test",
+      object: "chat.completion.chunk",
+      choices: [{ index: 0, delta: { content: text.slice(0, mid) }, finish_reason: null }],
+    })}\n\n`,
+    `data: ${JSON.stringify({
+      id: "chatcmpl-test",
+      object: "chat.completion.chunk",
+      choices: [{ index: 0, delta: { content: text.slice(mid) }, finish_reason: "stop" }],
+    })}\n\n`,
+    usageChunk(EVIDENCE),
+    "data: [DONE]\n\n",
+  ];
+
+  const events = dataEvents(await run(createCredentialSseTransform(), stream));
+  const content = events.map((event) => event.choices?.[0]?.delta?.content ?? "").join("");
+
+  assert.equal(content.length, text.length, "the held tail must not be displaced by evidence");
+  assert.equal(content, text);
+});
