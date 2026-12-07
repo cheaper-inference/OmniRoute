@@ -1,1 +1,0 @@
-- **fix(devin-cli):** The Devin CLI executor decodes the ACP stdout as a stream, so a multi-byte UTF-8 character (accented letters, CJK, emoji) whose bytes land in two pipe reads reaches the client intact instead of as U+FFFD replacement characters
