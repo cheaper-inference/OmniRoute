@@ -1,1 +1,0 @@
-- **fix(gamification):** badges a key has earned now show on the profile page on installs where the badge catalog was never seeded; `/api/gamification/badges/earned` seeds the built-in catalog before reading, as `/api/gamification/badges` already did, instead of returning an empty list
