@@ -306,7 +306,9 @@ No other session, script or loop may apply the label on its own.
 ### Sync-back landings are merge commits, never squash
 
 A `main → release/vX+1` sync-back lands through a pull request merged with a merge commit
-(`scripts/release/sync-next-cycle.mjs` opens it; the default branch refuses a direct push), never
+(after a squash-merged release it comes from the two-merge recipe of `/generate-release` phase 5,
+step 20.0; `scripts/release/sync-next-cycle.mjs` opens it for a small incremental sync; the
+default branch refuses a direct push), never
 squashed — a squash drops `main` from the release ancestry and the next sync-back re-conflicts on
 every file (551 on v3.8.50 → v3.8.51). After landing,
 `git merge-base --is-ancestor origin/main origin/release/vX+1` must be true.
