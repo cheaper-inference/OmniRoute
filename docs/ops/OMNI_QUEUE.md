@@ -2301,6 +2301,7 @@ state and base ref together (`repository { ref { target { oid } } pullRequest { 
 baseRefName } }` on `POST /graphql`). Shadow mode and a dry-run do not make that request. If the
 pull request's base ref changed, the queue keeps its label, drops the proof and advances the
 bisection past that PR in the same tick, as it does for a head move. The log names both bases.
+The PR stays out of selection, composition and publication on the old base for the rest of that tick.
 If the request fails or the tip is missing, the queue drops the proof, keeps the label and
 continues on the ordinary bisection path, and the log says the base tip could not be read.
 If the tip moved, the log names both SHAs, the proof is dropped and the same path runs.
@@ -2311,8 +2312,9 @@ next does not carry it.
 
 An HTTP 200 or 403 can carry a GraphQL rate-limit error. A rate-limited read takes the
 ordinary path without the proof and activates the client's shared rate-limit pause. New GraphQL
-and REST requests on that client wait for `Retry-After` or the primary limit's reset when
-`x-ratelimit-remaining` is `0`. The pause is one minute when the response gives no usable delay.
+and REST requests on that client wait until the later usable deadline from `Retry-After` or a
+future primary reset plus one second when `x-ratelimit-remaining` is `0`.
+The pause is one minute when the response gives no usable delay.
 A request whose wait exceeds the client's retry budget fails before it is sent.
 [GitHub GraphQL rate limits](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api#exceeding-the-rate-limit)
 
@@ -2350,7 +2352,8 @@ runs alone if the boundary gate is left out of `deterministicChecks` or the base
 #20885 was in flight breaks the proof.
 
 Rollback: `"elimination": false` and `"suspectFirst": false` on the default branch (no code
-rollback; a stored `redProof` is then ignored: only the option reads it). An engine
+rollback). A green landing can still update a stored `redProof`. With elimination off, the last
+PR gets its own run. An engine
 without the options refuses the unknown keys, so rolling the code back removes them from
 `config/merge-queue/config.json` in the same revert; it ignores a stored `redProof` and its round
 probes' `deterministic`.
