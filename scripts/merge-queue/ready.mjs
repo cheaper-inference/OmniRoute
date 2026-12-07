@@ -1366,20 +1366,16 @@ function refusal(ctx, list, item, res) {
 
 /**
  * Apply `labels` to `item` in order, pinned to its listed head: read the head before the first
- * POST and check the head and labels after the final or failed POST. If that read does not confirm
- * the listed head, attempt to remove the sent labels because the approval job binds approval to
- * the head of the label event. Retry any removal once if the next read still sees the label.
- * The pin read also refuses, before any POST, a base ref that is unreadable or is not `base`, the
- * base of the list.
- * On failure, `left` lists sent labels present in the last read, and `maybe` lists every sent
- * label if that read failed or its labels were unreadable, whether or not a second removal came
- * before it. After a cleanup and a readable last read, `maybe` lists instead the sent labels that
- * read does not list and that are still owed a report: the labels of the second removal (a label
- * a read showed after its first removal stays reported to the end) and, when a POST threw, the
- * labels the confirmation read listed, or every sent label when that read failed or its labels
- * were unreadable. That is what the read after a POST that throws reports without a cleanup, so a
- * cleanup never names fewer labels on that path.
- * On cleanup, also report which removals were attempted and which labels the pin read found.
+ * POST and check the head and labels after the last one. The pin read also refuses, before any
+ * POST, a base ref that is unreadable or is not `base`, the base of the list.
+ * A POST that throws ends the item at once: one read reports the sent labels, and nothing is
+ * removed. When every POST succeeded and the read after them does not confirm the listed head,
+ * attempt once to remove each sent label, last sent first, because the approval job binds
+ * approval to the head of the label event; then read once more.
+ * On failure, `left` lists the sent labels present in the last read, or `maybe` lists every sent
+ * label when that read failed or its labels were unreadable. After a removal pass,
+ * `removalAttempted` lists the labels it tried to remove and `beforePosts` those of them the pin
+ * read already listed.
  */
 async function labelPinned(ctx, item, labels, base) {
   const { gh } = ctx;
@@ -1409,14 +1405,12 @@ async function labelPinned(ctx, item, labels, base) {
       return { ok: false, why, maybe: sent };
     }
   };
-  let postFailure;
   for (const label of labels) {
     sent.push(label);
     try {
       await gh.addLabels(item.number, [label]);
     } catch (error) {
-      postFailure = `labeling failed: ${sanitizeTitle(error?.message ?? error)}`;
-      break;
+      return confirmOnStop(`labeling failed: ${sanitizeTitle(error?.message ?? error)}`);
     }
   }
   let after;
@@ -1427,7 +1421,6 @@ async function labelPinned(ctx, item, labels, base) {
     readFailure = sanitizeTitle(error?.message ?? error);
   }
   if (after?.headSha === item.headSha) {
-    if (postFailure) return reportOnStop(after, postFailure);
     if (after.labelsListed !== true) return reportOnStop(after);
     const missing = labels.find((label) => !after.labels.includes(label));
     if (!missing) return { ok: true };
@@ -1438,37 +1431,21 @@ async function labelPinned(ctx, item, labels, base) {
     };
   }
   const removalAttempted = [...sent].reverse();
-  const removeLabels = async (labelsToRemove) => {
-    for (const label of labelsToRemove) {
-      try {
-        await gh.removeLabel(item.number, label);
-      } catch {
-        // A failed DELETE can still take effect. Read the labels after all removal attempts.
-      }
+  for (const label of removalAttempted) {
+    try {
+      await gh.removeLabel(item.number, label);
+    } catch {
+      // A failed DELETE can still take effect. Read the labels after all removal attempts.
     }
-  };
-  await removeLabels(removalAttempted);
-  const unconfirmed = isShaText(after?.headSha) ? moved(after.headSha) : headUnreadable("after");
-  const why = postFailure ? `${postFailure}; ${unconfirmed}` : (readFailure ?? unconfirmed);
+  }
+  const why =
+    readFailure ?? (isShaText(after?.headSha) ? moved(after.headSha) : headUnreadable("after"));
   const beforePosts =
     before.labelsListed === true
       ? removalAttempted.filter((label) => before.labels.includes(label))
       : [];
-  // After a POST that threw, the sent labels the confirmation read does not show absent.
-  const afterFailedPost = after?.labelsListed === true ? present(after) : sent;
-  const owed = postFailure ? afterFailedPost : [];
-  let last = await confirmOnStop(why);
-  const retry = removalAttempted.filter((label) => last.left?.includes(label));
-  if (retry.length) {
-    await removeLabels(retry);
-    last = await confirmOnStop(why);
-  }
-  // A last read that failed or was unreadable cannot clear any sent label.
-  if (last.maybe) return { ...last, removalAttempted, beforePosts };
-  const maybe = sent.filter(
-    (label) => !last.left.includes(label) && (retry.includes(label) || owed.includes(label))
-  );
-  return { ok: false, why, left: last.left, maybe, removalAttempted, beforePosts };
+  const last = await confirmOnStop(why);
+  return { ...last, removalAttempted, beforePosts };
 }
 
 /**

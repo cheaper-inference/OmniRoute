@@ -1930,7 +1930,6 @@ for (const cause of ["a moved head", "an unreadable head", "a failed final GET"]
           method: "DELETE",
           path: `/issues/10/labels/${protectedLabel}`,
           status: 502,
-          times: Infinity,
         });
       }
     }
@@ -1992,77 +1991,121 @@ test("approve confirms a label that was applied when its POST fails", async (t) 
   assert.match(ctx.lines.out.at(-1), /^API spent: /);
 });
 
-for (const cause of [
-  "a moved head",
-  "a failed confirmation read",
-  "an unreadable confirmation head",
-  "a moved head on the second POST",
-]) {
-  test(`approve attempts cleanup after a failed label POST with ${cause}`, async (t) => {
-    const ctx = await setup(t, { maxRetries: 0 });
-    const queueLabel = config.label;
-    const protectedLabel = config.protectedApprovalLabel;
-    const protectedPull = cause === "a moved head on the second POST";
-    const failedRead = cause === "a failed confirmation read";
-    const unreadableHead = cause === "an unreadable confirmation head";
-    const sent = protectedPull ? [protectedLabel, queueLabel] : [queueLabel];
-    const deletionOrder = [...sent].reverse();
-    const pull = readyPull(
-      ctx.fake,
-      10,
-      protectedPull
-        ? {
-            files: [".github/workflows/ci.yml"],
-            labels: [protectedLabel],
-          }
-        : {}
-    );
-    const listedHead = pull.head.sha;
-    const movedHead = sha("pushed-before-failed-post");
-    const list = await readyList(ctx);
-    const post = "/issues/10/labels";
-    if (protectedPull) ctx.fake.inject({ method: "POST", path: post, status: 200, apply: true });
-    ctx.fake.inject({ method: "POST", path: post, status: 502, apply: true });
-    const addLabels = ctx.gh.addLabels.bind(ctx.gh);
-    ctx.gh.addLabels = (n, labels) => {
-      if (labels.includes(queueLabel)) {
-        if (failedRead) {
-          ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 404, times: 2 });
-        } else {
-          pull.head.sha = unreadableHead ? null : movedHead;
-        }
-      }
-      return addLabels(n, labels);
-    };
+// After a POST that throws, approve reads the pull request once and reports what that read shows:
+// it compares no head and removes no label.
+const stopReport = ({ out }) =>
+  out.filter((line) =>
+    /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
+  );
 
-    assert.equal(await ctx.run(["approve", "--list", list]), 1);
-    assert.deepEqual(labelsAppliedTo(ctx.fake, 10), sent);
-    assert.deepEqual(
-      ctx.fake.requests.filter(({ method }) => method === "DELETE").map(({ path }) => path),
-      deletionOrder.map((label) => `${post}/${label}`)
-    );
-    const reason =
-      failedRead || unreadableHead
-        ? "the head of #10 could not be read after labeling"
-        : `head moved to ${movedHead.slice(0, 12)} while labeling (listed ${listedHead.slice(0, 12)})`;
-    assert.match(ctx.lines.err[0], /^stopped at #10: labeling failed: .*502/);
-    assert.ok(ctx.lines.err[0].endsWith(`; ${reason}`), ctx.lines.err[0]);
-    // The cleanup removed every sent label and its read confirms it. The labels the confirmation
-    // read listed (every sent one when that read failed) stay reported: the POST threw.
-    assert.deepEqual(
-      ctx.lines.out.filter((line) =>
-        /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
-      ),
-      [
-        `removal attempted on #10: ${deletionOrder.join(", ")}`,
-        ...(protectedPull ? [`on #10 before the POSTs: ${protectedLabel}`] : []),
-        `may be on #10: ${sent.join(", ")}`,
-        `#10 may still carry ${sent.join(", ")} on a head this run did not confirm: remove them by hand`,
-      ]
-    );
-    assert.deepEqual(pull.labels, []);
-  });
+for (const failing of ["first", "second"]) {
+  for (const readAfter of [
+    "lists the labels on the listed head",
+    "has unreadable labels on the listed head",
+    "shows another head",
+    "throws",
+  ]) {
+    test(`approve removes nothing when the POST of the ${failing} label throws and the read after it ${readAfter}`, async (t) => {
+      const ctx = await setup(t, { maxRetries: 0 });
+      const queueLabel = config.label;
+      const protectedLabel = config.protectedApprovalLabel;
+      const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
+      readyPull(ctx.fake, 11);
+      const list = await readyList(ctx);
+      const sent = failing === "first" ? [protectedLabel] : [protectedLabel, queueLabel];
+      const post = "/issues/10/labels";
+      if (failing === "second") {
+        ctx.fake.inject({ method: "POST", path: post, status: 200, apply: true });
+      }
+      ctx.fake.inject({ method: "POST", path: post, status: 502, apply: true });
+      const addLabels = ctx.gh.addLabels.bind(ctx.gh);
+      ctx.gh.addLabels = (n, labels) => {
+        // The pin read is behind: what follows is the read after the POST that throws.
+        if (labels.includes(sent.at(-1))) {
+          if (readAfter === "shows another head") pull.head.sha = sha("pushed-before-failed-post");
+          if (readAfter === "throws") {
+            ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 404 });
+          }
+          if (readAfter === "has unreadable labels on the listed head") {
+            ctx.fake.inject({
+              method: "GET",
+              path: "/pulls/10",
+              status: 200,
+              body: { ...pull, labels: undefined },
+            });
+          }
+        }
+        return addLabels(n, labels);
+      };
+      const before = ctx.fake.requests.length;
+
+      assert.equal(await ctx.run(["approve", "--list", list]), 1);
+      assert.match(ctx.lines.err[0], /^stopped at #10: labeling failed: .*502/);
+      assert.doesNotMatch(ctx.lines.err[0], /while labeling|could not be read/);
+      assert.deepEqual(
+        ctx.fake.requests
+          .slice(before)
+          .filter(
+            ({ method, path }) => method === "DELETE" || path === "/pulls/10" || path === post
+          )
+          .map(({ method, path }) => `${method} ${path}`),
+        ["GET /pulls/10", "GET /pulls/10", ...sent.map(() => `POST ${post}`), "GET /pulls/10"]
+      );
+      const listed =
+        readAfter === "lists the labels on the listed head" || readAfter === "shows another head";
+      assert.deepEqual(stopReport(ctx.lines), [
+        `${listed ? "left" : "may be"} on #10: ${sent.join(", ")}`,
+      ]);
+      assert.deepEqual(
+        pull.labels.map(({ name }) => name),
+        sent
+      );
+      assert.ok(ctx.lines.out.includes("labeled: none"));
+      assert.ok(ctx.lines.out.includes("not attempted: #11"));
+      assert.match(ctx.lines.out.at(-1), /^API spent: /);
+    });
+  }
 }
+
+test("approve keeps an approval that was on the pull request when the queue label POST and the read after it fail", async (t) => {
+  const ctx = await setup(t, { maxRetries: 0 });
+  const queueLabel = config.label;
+  const protectedLabel = config.protectedApprovalLabel;
+  const pull = readyPull(ctx.fake, 10, {
+    files: [".github/workflows/ci.yml"],
+    labels: [protectedLabel],
+  });
+  const list = await readyList(ctx);
+  const post = "/issues/10/labels";
+  ctx.fake.inject({ method: "POST", path: post, status: 200, apply: true });
+  // The POST of the queue label is rejected and has no effect; the read after it is unavailable.
+  ctx.fake.inject({ method: "POST", path: post, status: 502 });
+  const addLabels = ctx.gh.addLabels.bind(ctx.gh);
+  ctx.gh.addLabels = (n, labels) => {
+    if (labels.includes(queueLabel)) {
+      ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 404 });
+    }
+    return addLabels(n, labels);
+  };
+  const before = ctx.fake.requests.length;
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 1);
+  assert.match(ctx.lines.err[0], /^stopped at #10: labeling failed: .*502/);
+  assert.deepEqual(
+    ctx.fake.requests
+      .slice(before)
+      .filter(({ method, path }) => method === "DELETE" || path === "/pulls/10" || path === post)
+      .map(({ method, path }) => `${method} ${path}`),
+    ["GET /pulls/10", "GET /pulls/10", `POST ${post}`, `POST ${post}`, "GET /pulls/10"]
+  );
+  assert.deepEqual(stopReport(ctx.lines), [`may be on #10: ${protectedLabel}, ${queueLabel}`]);
+  assert.deepEqual(
+    pull.labels,
+    [{ name: protectedLabel }],
+    "the approval stays on the pull request"
+  );
+  assert.ok(ctx.lines.out.includes("labeled: none"));
+});
 
 for (const [phase, reason, labels] of [
   ["failed POST with effect", /^stopped at #10: labeling failed: .*502/, undefined],
@@ -2140,12 +2183,7 @@ for (const after of [false, true]) {
     const pull = readyPull(ctx.fake, 10, { changed_files: 1 });
     const list = await readyList(ctx);
     if (after) {
-      ctx.fake.inject({
-        method: "DELETE",
-        path: `/issues/10/labels/${config.label}`,
-        status: 502,
-        times: Infinity,
-      });
+      ctx.fake.inject({ method: "DELETE", path: `/issues/10/labels/${config.label}`, status: 502 });
     }
     ctx.fake.inject({
       method: "GET",
@@ -2173,7 +2211,7 @@ for (const after of [false, true]) {
     assert.deepEqual(labelPosts(ctx.fake), after ? [`10:${config.label}`] : []);
     assert.deepEqual(
       ctx.fake.requests.filter(({ method }) => method === "DELETE").map(({ path }) => path),
-      after ? [`/issues/10/labels/${config.label}`, `/issues/10/labels/${config.label}`] : []
+      after ? [`/issues/10/labels/${config.label}`] : []
     );
     assert.deepEqual(
       ctx.lines.out.filter((line) => line.startsWith("left on ")),
@@ -2263,51 +2301,23 @@ for (const [protectedApplied, readFails] of [
     assert.deepEqual(labelsAppliedTo(ctx.fake, 10), [config.protectedApprovalLabel, config.label]);
     assert.deepEqual(
       pull.labels.map(({ name }) => name),
-      protectedApplied && !readFails ? [config.protectedApprovalLabel] : []
+      protectedApplied ? [config.protectedApprovalLabel] : []
     );
     const reported = ctx.lines.out.filter(
       (line) => line.startsWith("left on ") || line.startsWith("may be on ")
     );
     const expected = protectedApplied ? [`left on #10: ${config.protectedApprovalLabel}`] : [];
-    const everySent = `may be on #10: ${config.protectedApprovalLabel}, ${config.label}`;
-    assert.deepEqual(reported, readFails ? [everySent] : expected);
-    if (readFails) {
-      assert.match(
-        ctx.lines.err[0],
-        /^stopped at #10: labeling failed: .*502.*; the head of #10 could not be read after labeling$/
-      );
-      assert.deepEqual(cleanupLines(ctx.lines), [
-        `removal attempted on #10: ${config.label}, ${config.protectedApprovalLabel}`,
-        everySent,
-      ]);
-      assert.deepEqual(
-        ctx.fake.requests
-          .slice(before)
-          .filter(
-            ({ method, path }) =>
-              method === "DELETE" || path === "/pulls/10" || path === "/issues/10/labels"
-          )
-          .map(({ method, path }) => `${method} ${path}`),
-        [
-          "GET /pulls/10",
-          "GET /pulls/10",
-          "POST /issues/10/labels",
-          "POST /issues/10/labels",
-          "GET /pulls/10",
-          `DELETE /issues/10/labels/${config.label}`,
-          `DELETE /issues/10/labels/${config.protectedApprovalLabel}`,
-          "GET /pulls/10",
-        ]
-      );
-    } else {
-      assert.deepEqual(
-        ctx.fake.requests
-          .slice(before)
-          .filter(({ path }) => path === "/pulls/10" || path === "/issues/10/labels")
-          .map(({ method }) => method),
-        ["GET", "GET", "POST", "POST", "GET"]
-      );
-    }
+    assert.deepEqual(
+      reported,
+      readFails ? [`may be on #10: ${config.protectedApprovalLabel}, ${config.label}`] : expected
+    );
+    assert.deepEqual(
+      ctx.fake.requests
+        .slice(before)
+        .filter(({ path }) => path === "/pulls/10" || path === "/issues/10/labels")
+        .map(({ method }) => method),
+      ["GET", "GET", "POST", "POST", "GET"]
+    );
     assert.ok(ctx.lines.out.includes("labeled: none"));
     assert.ok(ctx.lines.out.includes("not attempted: #11"));
     assert.match(ctx.lines.out.at(-1), /^API spent: /);
@@ -2388,568 +2398,50 @@ test("approve removes the labels again when the head moves while it labels", asy
   assert.ok(ctx.lines.out.includes("labeled: none"));
 });
 
-for (const scenario of [
-  "retry removes the remaining label",
-  "neither retry removes a label",
-  "the read after the first removals fails",
-  "the first removals clear the labels",
+for (const kept of [
+  "an approver puts it back after its DELETE",
+  "its DELETE answers 404 without effect",
 ]) {
-  test(`approve reports cleanup when ${scenario}`, async (t) => {
+  test(`approve removes each sent label once on a moved head and reports a label left on because ${kept}`, async (t) => {
     const ctx = await setup(t, { maxRetries: 0 });
     const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
     const list = await readyList(ctx);
     const queue = config.label;
     const protectedLabel = config.protectedApprovalLabel;
-    const retryClears = scenario === "retry removes the remaining label";
-    const retryFails = scenario === "neither retry removes a label";
-    const unreadable = scenario === "the read after the first removals fails";
-    const pullPath = "/pulls/10";
-    if (retryClears || retryFails || unreadable) {
-      ctx.fake.inject({
-        method: "DELETE",
-        path: `/issues/10/labels/${queue}`,
-        status: 502,
-        times: retryFails ? 2 : 1,
-      });
+    const putBack = kept === "an approver puts it back after its DELETE";
+    // The client accepts a 404 from the label DELETE as "already absent"; here the label stays on.
+    if (!putBack) {
+      ctx.fake.inject({ method: "DELETE", path: `/issues/10/labels/${queue}`, status: 404 });
     }
-    if (retryFails) {
-      ctx.fake.inject({
-        method: "DELETE",
-        path: `/issues/10/labels/${protectedLabel}`,
-        status: 502,
-        times: 2,
-      });
-    }
-    if (unreadable) {
-      const removeLabel = ctx.gh.removeLabel.bind(ctx.gh);
-      ctx.gh.removeLabel = (n, label) => {
-        if (label === protectedLabel)
-          ctx.fake.inject({ method: "GET", path: pullPath, status: 404 });
-        return removeLabel(n, label);
-      };
-    }
-    const before = ctx.fake.requests.length;
+    const getPull = ctx.gh.getPull.bind(ctx.gh);
+    let reads = 0;
+    ctx.gh.getPull = (n) => {
+      // Reads of #10: the assessment, the pin read, after the labels, after the removal.
+      if (n === 10 && ++reads === 4 && putBack) {
+        assert.deepEqual(pull.labels, [], "the DELETEs removed both labels");
+        pull.labels.push({ name: protectedLabel });
+      }
+      return getPull(n);
+    };
+    const stays = putBack ? protectedLabel : queue;
 
     const status = await approveWithPushAt(ctx, list, 10, 3);
-
-    assert.equal(status, 1);
-    const requests = ctx.fake.requests
-      .slice(before)
-      .filter(({ method, path }) => method === "DELETE" || path === pullPath)
-      .map(({ method, path }) => `${method} ${path}`);
-    const get = "GET /pulls/10";
-    const deleteQueue = `DELETE /issues/10/labels/${queue}`;
-    const deleteProtected = `DELETE /issues/10/labels/${protectedLabel}`;
-    const attempts = `removal attempted on #10: ${queue}, ${protectedLabel}`;
-    const warning = (labels) =>
-      `#10 may still carry ${labels} on a head this run did not confirm: remove them by hand`;
-    const start = ctx.lines.out.indexOf(attempts);
-    const end = ctx.lines.out.indexOf("labeled: none");
-    const lines = ctx.lines.out.slice(start, end);
-    if (retryClears) {
-      assert.deepEqual(requests, [
-        get,
-        get,
-        get,
-        deleteQueue,
-        deleteProtected,
-        get,
-        deleteQueue,
-        get,
-      ]);
-      assert.deepEqual(lines, [attempts, `may be on #10: ${queue}`, warning(queue)]);
-      assert.deepEqual(pull.labels, []);
-    } else if (retryFails) {
-      assert.deepEqual(lines, [
-        attempts,
-        `left on #10: ${protectedLabel}, ${queue}`,
-        warning(`${protectedLabel}, ${queue}`),
-      ]);
-      assert.deepEqual(requests, [
-        get,
-        get,
-        get,
-        deleteQueue,
-        deleteProtected,
-        get,
-        deleteQueue,
-        deleteProtected,
-        get,
-      ]);
-      assert.deepEqual(pull.labels, [{ name: protectedLabel }, { name: queue }]);
-    } else if (unreadable) {
-      assert.deepEqual(lines, [
-        attempts,
-        `may be on #10: ${protectedLabel}, ${queue}`,
-        warning(`${protectedLabel}, ${queue}`),
-      ]);
-      assert.deepEqual(requests, [get, get, get, deleteQueue, deleteProtected, get]);
-    } else {
-      assert.deepEqual(requests, [get, get, get, deleteQueue, deleteProtected, get]);
-      assert.deepEqual(lines, [attempts]);
-      assert.deepEqual(pull.labels, []);
-    }
+    const deletes = ctx.fake.requests
+      .filter(({ method }) => method === "DELETE")
+      .map(({ path }) => decodeURIComponent(path.split("/").pop()));
+    assert.deepEqual(
+      { status, deletes, reads },
+      { status: 1, deletes: [queue, protectedLabel], reads: 4 }
+    );
+    assert.deepEqual(pull.labels, [{ name: stays }]);
+    assert.match(ctx.lines.err[0], /^stopped at #10: head moved to /);
+    assert.deepEqual(stopReport(ctx.lines), [
+      `removal attempted on #10: ${queue}, ${protectedLabel}`,
+      `left on #10: ${stays}`,
+      `#10 may still carry ${stays} on a head this run did not confirm: remove them by hand`,
+    ]);
   });
 }
-
-test("approve deletes the queue label again when its first DELETE returns a 404 without effect", async (t) => {
-  const ctx = await setup(t, { maxRetries: 0 });
-  const pull = readyPull(ctx.fake, 10);
-  const list = await readyList(ctx);
-  const queue = config.label;
-  // The client accepts a 404 from the label DELETE as "already absent"; here the label stays on.
-  ctx.fake.inject({ method: "DELETE", path: `/issues/10/labels/${queue}`, status: 404 });
-  const removeLabel = ctx.gh.removeLabel.bind(ctx.gh);
-  const removals = [];
-  ctx.gh.removeLabel = async (n, label) => {
-    await removeLabel(n, label);
-    removals.push(`${n}:${label}:${pull.labels.map(({ name }) => name).join(",")}`);
-  };
-  const before = ctx.fake.requests.length;
-
-  const status = await approveWithPushAt(ctx, list, 10, 3);
-
-  assert.equal(status, 1);
-  // Neither call threw: the first left the label on, the second took it off.
-  assert.deepEqual(removals, [`10:${queue}:${queue}`, `10:${queue}:`]);
-  assert.deepEqual(
-    ctx.fake.requests
-      .slice(before)
-      .filter(({ method, path }) => method === "DELETE" || path === "/pulls/10")
-      .map(({ method, path }) => `${method} ${path}`),
-    [
-      "GET /pulls/10",
-      "GET /pulls/10",
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${queue}`,
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${queue}`,
-      "GET /pulls/10",
-    ]
-  );
-  assert.deepEqual(pull.labels, []);
-  assert.match(ctx.lines.err[0], /^stopped at #10: head moved to /);
-  assert.deepEqual(
-    ctx.lines.out.filter((line) =>
-      /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
-    ),
-    [
-      `removal attempted on #10: ${queue}`,
-      `may be on #10: ${queue}`,
-      `#10 may still carry ${queue} on a head this run did not confirm: remove them by hand`,
-    ]
-  );
-});
-
-test("approve deletes again a label put back after a DELETE that took effect", async (t) => {
-  const ctx = await setup(t, { maxRetries: 0 });
-  const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
-  const list = await readyList(ctx);
-  const queue = config.label;
-  const protectedLabel = config.protectedApprovalLabel;
-  const getPull = ctx.gh.getPull.bind(ctx.gh);
-  let reads = 0;
-  ctx.gh.getPull = (n) => {
-    if (n === 10 && ++reads === 4) {
-      assert.deepEqual(pull.labels, [], "the first DELETEs removed both labels");
-      pull.labels.push({ name: protectedLabel });
-    }
-    return getPull(n);
-  };
-
-  const status = await approveWithPushAt(ctx, list, 10, 3);
-  const deletes = ctx.fake.requests
-    .filter(({ method }) => method === "DELETE")
-    .map(({ path }) => decodeURIComponent(path.split("/").pop()));
-  assert.deepEqual(
-    { status, deletes, reads },
-    { status: 1, deletes: [queue, protectedLabel, protectedLabel], reads: 5 }
-  );
-  // The last read comes after the second DELETE and shows no sent label.
-  assert.deepEqual(pull.labels, []);
-  assert.deepEqual(
-    ctx.lines.out.filter((line) =>
-      /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
-    ),
-    [
-      `removal attempted on #10: ${queue}, ${protectedLabel}`,
-      `may be on #10: ${protectedLabel}`,
-      `#10 may still carry ${protectedLabel} on a head this run did not confirm: remove them by hand`,
-    ]
-  );
-});
-
-test("approve keeps reporting a label when a lagging last read hides it after two DELETEs without effect", async (t) => {
-  const ctx = await setup(t, { maxRetries: 0 });
-  const pull = readyPull(ctx.fake, 10);
-  const list = await readyList(ctx);
-  const queue = config.label;
-  const movedHead = sha("pushed-before-label-post");
-  // The push lands before the POST: the label event is on the moved head.
-  const addLabels = ctx.gh.addLabels.bind(ctx.gh);
-  ctx.gh.addLabels = (n, labels) => {
-    pull.head.sha = movedHead;
-    return addLabels(n, labels);
-  };
-  // The client accepts a 404 from the label DELETE as "already absent"; here the label stays on.
-  ctx.fake.inject({ method: "DELETE", path: `/issues/10/labels/${queue}`, status: 404, times: 2 });
-  const removeLabel = ctx.gh.removeLabel.bind(ctx.gh);
-  const removals = [];
-  ctx.gh.removeLabel = async (n, label) => {
-    await removeLabel(n, label);
-    removals.push(`${n}:${label}:${pull.labels.map(({ name }) => name).join(",")}`);
-    // The read after the second DELETE lags: a readable, empty label array.
-    if (removals.length === 2) {
-      ctx.fake.inject({
-        method: "GET",
-        path: "/pulls/10",
-        status: 200,
-        body: { ...pull, labels: [] },
-      });
-    }
-  };
-  const before = ctx.fake.requests.length;
-
-  const status = await ctx.run(["approve", "--list", list]);
-
-  assert.equal(status, 1);
-  assert.deepEqual(labelPosts(ctx.fake), [`10:${queue}`]);
-  assert.deepEqual(removals, [`10:${queue}:${queue}`, `10:${queue}:${queue}`]);
-  assert.deepEqual(
-    ctx.fake.requests
-      .slice(before)
-      .filter(({ method, path }) => method === "DELETE" || path === "/pulls/10")
-      .map(({ method, path }) => `${method} ${path}`),
-    [
-      "GET /pulls/10",
-      "GET /pulls/10",
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${queue}`,
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${queue}`,
-      "GET /pulls/10",
-    ]
-  );
-  assert.deepEqual(pull.labels, [{ name: queue }]);
-  assert.equal(
-    ctx.lines.err[0],
-    `stopped at #10: head moved to ${movedHead.slice(0, 12)} while labeling (listed ${sha("head-10").slice(0, 12)})`
-  );
-  assert.deepEqual(
-    ctx.lines.out.filter((line) =>
-      /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
-    ),
-    [
-      `removal attempted on #10: ${queue}`,
-      `may be on #10: ${queue}`,
-      `#10 may still carry ${queue} on a head this run did not confirm: remove them by hand`,
-    ]
-  );
-});
-
-test("approve reports every sent label when the last read fails after a second removal", async (t) => {
-  const ctx = await setup(t, { maxRetries: 0 });
-  const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
-  const list = await readyList(ctx);
-  const queue = config.label;
-  const protectedLabel = config.protectedApprovalLabel;
-  const removeLabel = ctx.gh.removeLabel.bind(ctx.gh);
-  let removals = 0;
-  ctx.gh.removeLabel = async (n, label) => {
-    await removeLabel(n, label);
-    removals += 1;
-    if (removals === 2) {
-      assert.deepEqual(pull.labels, [], "the first DELETEs removed both labels");
-      // The read after the first DELETEs lags and still shows the queue label.
-      ctx.fake.inject({
-        method: "GET",
-        path: "/pulls/10",
-        status: 200,
-        body: { ...pull, labels: [{ name: queue }] },
-      });
-    } else if (removals === 3) {
-      ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 404 });
-    }
-  };
-  const before = ctx.fake.requests.length;
-
-  const status = await approveWithPushAt(ctx, list, 10, 3);
-
-  assert.equal(status, 1);
-  assert.deepEqual(
-    ctx.fake.requests
-      .slice(before)
-      .filter(({ method, path }) => method === "DELETE" || path === "/pulls/10")
-      .map(({ method, path }) => `${method} ${path}`),
-    [
-      "GET /pulls/10",
-      "GET /pulls/10",
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${queue}`,
-      `DELETE /issues/10/labels/${protectedLabel}`,
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${queue}`,
-      "GET /pulls/10",
-    ]
-  );
-  assert.deepEqual(pull.labels, []);
-  assert.match(ctx.lines.err[0], /^stopped at #10: head moved to /);
-  assert.deepEqual(
-    ctx.lines.out.filter((line) =>
-      /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
-    ),
-    [
-      `removal attempted on #10: ${queue}, ${protectedLabel}`,
-      `may be on #10: ${protectedLabel}, ${queue}`,
-      `#10 may still carry ${protectedLabel}, ${queue} on a head this run did not confirm: remove them by hand`,
-    ]
-  );
-});
-
-for (const lastRead of ["throws a 404", "has unreadable labels"]) {
-  test(`approve names every sent label when the last read ${lastRead} and the queue label was never removed`, async (t) => {
-    const ctx = await setup(t, { maxRetries: 0 });
-    const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
-    const list = await readyList(ctx);
-    const queue = config.label;
-    const protectedLabel = config.protectedApprovalLabel;
-    const movedHead = sha("pushed-before-label-posts");
-    // The push lands before the POSTs: both label events are on the moved head.
-    const addLabels = ctx.gh.addLabels.bind(ctx.gh);
-    ctx.gh.addLabels = (n, labels) => {
-      pull.head.sha = movedHead;
-      return addLabels(n, labels);
-    };
-    // The DELETE of the queue label fails and has no effect.
-    ctx.fake.inject({ method: "DELETE", path: `/issues/10/labels/${queue}`, status: 502 });
-    const removeLabel = ctx.gh.removeLabel.bind(ctx.gh);
-    let removals = 0;
-    ctx.gh.removeLabel = async (n, label) => {
-      try {
-        await removeLabel(n, label);
-      } finally {
-        removals += 1;
-        if (removals === 2) {
-          // The read after the first DELETEs lags: it lists protected-approved, which is gone,
-          // and not the queue label, which is still on.
-          ctx.fake.inject({
-            method: "GET",
-            path: "/pulls/10",
-            status: 200,
-            body: { ...pull, labels: [{ name: protectedLabel }] },
-          });
-        } else if (removals === 3 && lastRead === "throws a 404") {
-          ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 404 });
-        } else if (removals === 3) {
-          ctx.fake.inject({
-            method: "GET",
-            path: "/pulls/10",
-            status: 200,
-            body: { ...pull, labels: undefined },
-          });
-        }
-      }
-    };
-    const before = ctx.fake.requests.length;
-
-    const status = await ctx.run(["approve", "--list", list]);
-
-    assert.equal(status, 1);
-    assert.deepEqual(labelPosts(ctx.fake), [`10:${protectedLabel}`, `10:${queue}`]);
-    assert.deepEqual(
-      ctx.fake.requests
-        .slice(before)
-        .filter(({ method, path }) => method === "DELETE" || path === "/pulls/10")
-        .map(({ method, path }) => `${method} ${path}`),
-      [
-        "GET /pulls/10",
-        "GET /pulls/10",
-        "GET /pulls/10",
-        `DELETE /issues/10/labels/${queue}`,
-        `DELETE /issues/10/labels/${protectedLabel}`,
-        "GET /pulls/10",
-        `DELETE /issues/10/labels/${protectedLabel}`,
-        "GET /pulls/10",
-      ]
-    );
-    assert.deepEqual(pull.labels, [{ name: queue }], "the queue label is still on the moved head");
-    assert.equal(
-      ctx.lines.err[0],
-      `stopped at #10: head moved to ${movedHead.slice(0, 12)} while labeling (listed ${sha("head-10").slice(0, 12)})`
-    );
-    assert.deepEqual(
-      ctx.lines.out.filter((line) =>
-        /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
-      ),
-      [
-        `removal attempted on #10: ${queue}, ${protectedLabel}`,
-        `may be on #10: ${protectedLabel}, ${queue}`,
-        `#10 may still carry ${protectedLabel}, ${queue} on a head this run did not confirm: remove them by hand`,
-      ]
-    );
-  });
-}
-
-test("approve reports a label put back before the last read and the label of the second removal", async (t) => {
-  const ctx = await setup(t, { maxRetries: 0 });
-  const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
-  const list = await readyList(ctx);
-  const queue = config.label;
-  const protectedLabel = config.protectedApprovalLabel;
-  // The first DELETE of the queue label has no effect; the second one takes it off.
-  ctx.fake.inject({ method: "DELETE", path: `/issues/10/labels/${queue}`, status: 502 });
-  const getPull = ctx.gh.getPull.bind(ctx.gh);
-  let reads = 0;
-  ctx.gh.getPull = (n) => {
-    if (n === 10 && ++reads === 5) {
-      assert.deepEqual(pull.labels, [], "the second DELETE removed the queue label");
-      // Another approver applies protected-approved before the last read.
-      pull.labels.push({ name: protectedLabel });
-    }
-    return getPull(n);
-  };
-  const before = ctx.fake.requests.length;
-
-  const status = await approveWithPushAt(ctx, list, 10, 3);
-
-  assert.deepEqual({ status, reads }, { status: 1, reads: 5 });
-  assert.deepEqual(
-    ctx.fake.requests
-      .slice(before)
-      .filter(({ method, path }) => method === "DELETE" || path === "/pulls/10")
-      .map(({ method, path }) => `${method} ${path}`),
-    [
-      "GET /pulls/10",
-      "GET /pulls/10",
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${queue}`,
-      `DELETE /issues/10/labels/${protectedLabel}`,
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${queue}`,
-      "GET /pulls/10",
-    ]
-  );
-  assert.deepEqual(pull.labels, [{ name: protectedLabel }]);
-  assert.deepEqual(
-    ctx.lines.out.filter((line) =>
-      /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
-    ),
-    [
-      `removal attempted on #10: ${queue}, ${protectedLabel}`,
-      `left on #10: ${protectedLabel}`,
-      `may be on #10: ${queue}`,
-      `#10 may still carry ${protectedLabel}, ${queue} on a head this run did not confirm: remove them by hand`,
-    ]
-  );
-});
-
-test("approve reports a label whose POST threw after taking effect when the cleanup read lags", async (t) => {
-  const ctx = await setup(t, { maxRetries: 0 });
-  const pull = readyPull(ctx.fake, 10);
-  const list = await readyList(ctx);
-  const queue = config.label;
-  const movedHead = sha("pushed-before-failed-post");
-  // The POST applies the label on the moved head and answers 502.
-  ctx.fake.inject({ method: "POST", path: "/issues/10/labels", status: 502, apply: true });
-  const addLabels = ctx.gh.addLabels.bind(ctx.gh);
-  ctx.gh.addLabels = (n, labels) => {
-    pull.head.sha = movedHead;
-    return addLabels(n, labels);
-  };
-  // The DELETE is refused and has no effect; the read after it lags: a readable, empty array.
-  ctx.fake.inject({ method: "DELETE", path: `/issues/10/labels/${queue}`, status: 403 });
-  const removeLabel = ctx.gh.removeLabel.bind(ctx.gh);
-  ctx.gh.removeLabel = async (n, label) => {
-    try {
-      await removeLabel(n, label);
-    } finally {
-      ctx.fake.inject({
-        method: "GET",
-        path: "/pulls/10",
-        status: 200,
-        body: { ...pull, labels: [] },
-      });
-    }
-  };
-  const before = ctx.fake.requests.length;
-
-  const status = await ctx.run(["approve", "--list", list]);
-
-  assert.equal(status, 1);
-  assert.deepEqual(
-    ctx.fake.requests
-      .slice(before)
-      .filter(({ method, path }) => method !== "GET" || path === "/pulls/10")
-      .map(({ method, path }) => `${method} ${path}`),
-    [
-      "GET /pulls/10",
-      "GET /pulls/10",
-      "POST /issues/10/labels",
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${queue}`,
-      "GET /pulls/10",
-    ]
-  );
-  assert.deepEqual(pull.labels, [{ name: queue }], "the queue label is still on the moved head");
-  assert.match(ctx.lines.err[0], /^stopped at #10: labeling failed: .*502/);
-  assert.ok(
-    ctx.lines.err[0].endsWith(
-      `; head moved to ${movedHead.slice(0, 12)} while labeling (listed ${sha("head-10").slice(0, 12)})`
-    ),
-    ctx.lines.err[0]
-  );
-  // The confirmation read listed the label; the release branch prints `left on` from that read.
-  assert.deepEqual(
-    ctx.lines.out.filter((line) =>
-      /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
-    ),
-    [
-      `removal attempted on #10: ${queue}`,
-      `may be on #10: ${queue}`,
-      `#10 may still carry ${queue} on a head this run did not confirm: remove them by hand`,
-    ]
-  );
-});
-
-test("approve reports after a POST that threw only the labels its confirmation read listed, once the cleanup removed them", async (t) => {
-  const ctx = await setup(t, { maxRetries: 0 });
-  const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
-  const list = await readyList(ctx);
-  const queue = config.label;
-  const protectedLabel = config.protectedApprovalLabel;
-  const movedHead = sha("pushed-before-failed-post");
-  // The POST of protected-approved answers 200 without effect; the POST of the queue label
-  // applies it and answers 502.
-  ctx.fake.inject({ method: "POST", path: "/issues/10/labels", status: 200, body: [] });
-  ctx.fake.inject({ method: "POST", path: "/issues/10/labels", status: 502, apply: true });
-  const addLabels = ctx.gh.addLabels.bind(ctx.gh);
-  ctx.gh.addLabels = (n, labels) => {
-    if (labels.includes(queue)) pull.head.sha = movedHead;
-    return addLabels(n, labels);
-  };
-
-  const status = await ctx.run(["approve", "--list", list]);
-
-  assert.equal(status, 1);
-  assert.deepEqual(labelsAppliedTo(ctx.fake, 10), [protectedLabel, queue]);
-  assert.deepEqual(
-    ctx.fake.requests.filter(({ method }) => method === "DELETE").map(({ path }) => path),
-    [`/issues/10/labels/${queue}`, `/issues/10/labels/${protectedLabel}`]
-  );
-  // The cleanup took the queue label off, and its read shows no sent label.
-  assert.deepEqual(pull.labels, []);
-  assert.match(ctx.lines.err[0], /^stopped at #10: labeling failed: .*502.*; head moved to /);
-  assert.deepEqual(
-    ctx.lines.out.filter((line) =>
-      /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
-    ),
-    [
-      `removal attempted on #10: ${queue}, ${protectedLabel}`,
-      `may be on #10: ${queue}`,
-      `#10 may still carry ${queue} on a head this run did not confirm: remove them by hand`,
-    ]
-  );
-});
 
 test("approve reads the labels remaining after a DELETE fails on a moved head", async (t) => {
   const ctx = await setup(t, { maxRetries: 0 });
@@ -2967,7 +2459,6 @@ test("approve reads the labels remaining after a DELETE fails on a moved head", 
     method: "DELETE",
     path: `/issues/10/labels/${config.protectedApprovalLabel}`,
     status: 502,
-    times: Infinity,
   });
 
   assert.equal(await approveWithPushAt(ctx, list, 10, 3), 1);
@@ -2981,19 +2472,8 @@ test("approve reads the labels remaining after a DELETE fails on a moved head", 
     ctx.fake.requests
       .slice(before)
       .filter(({ path }) => path === "/pulls/10" || path.startsWith("/issues/10/labels"))
-      .map(({ method, path }) => `${method} ${path}`),
-    [
-      "GET /pulls/10",
-      "GET /pulls/10",
-      "POST /issues/10/labels",
-      "POST /issues/10/labels",
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${config.label}`,
-      `DELETE /issues/10/labels/${config.protectedApprovalLabel}`,
-      "GET /pulls/10",
-      `DELETE /issues/10/labels/${config.protectedApprovalLabel}`,
-      "GET /pulls/10",
-    ]
+      .map(({ method }) => method),
+    ["GET", "GET", "POST", "POST", "GET", "DELETE", "DELETE", "GET"]
   );
   assert.ok(ctx.lines.out.includes("labeled: none"));
   assert.ok(ctx.lines.out.includes("not attempted: #11"));
