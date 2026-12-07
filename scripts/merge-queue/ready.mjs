@@ -24,9 +24,11 @@
 // repository (not a fork). --external lists the others, and only those whose review plan in
 // _tasks/pipeline/prs/1-analyzed/<N>-*.plan.md (read-only) says `verdict: merge-ready`
 // (LANDING_REVIEW_VERDICTS). A plan with any other verdict puts the PR under "not ready"
-// (review-verdict), before any REST request. No plan, a plan without a verdict and a plan marked
-// `unanalyzed` are no review: those PRs are left out and counted on one line. The review plans
-// of our own PRs are not read.
+// (review-verdict), and so does a merge-ready plan written for an older head (review-older-head:
+// reviewHeadState), both before any REST request. A plan that records no head keeps the PR in,
+// marked "head not recorded". No plan, a plan without a verdict and a plan marked `unanalyzed`
+// are no review: those PRs are left out and counted on one line. The review plans of our own PRs
+// are not read.
 //
 // HELD. A PR with a blocking label (config.blockLabels) or a line "#N reason" in the holds file
 // (--holds, default holds.txt next to the lists) is listed as held, with the reason, and stays
@@ -82,6 +84,10 @@ export const AGENT_SURFACE_GLOBS = Object.freeze([
 export const LANDING_REVIEW_VERDICTS = new Set(["merge-ready"]);
 /** The verdict of a plan nobody analyzed yet: a marker, not a review. */
 const UNANALYZED_VERDICT = "unanalyzed";
+/** Front matter fields of a review plan that may name the head it reviewed, in reading order. */
+const REVIEWED_HEAD_FIELDS = ["fixed_head", "head", "head_sha"];
+/** A commit sha as a plan records it, whole or abbreviated (some plans put a branch name there). */
+const PLAN_SHA = /^[0-9a-f]{7,40}$/i;
 
 /** Refs an earlier version of ready wrote; removed when seen (nothing writes them now). */
 const LEGACY_REF_PREFIX = "refs/omni-queue-ready/";
@@ -498,7 +504,8 @@ export async function sonarOf(fetchFn, { owner, repo, n }) {
 
 /**
  * Review plan of PR `n` in `dir` (`<n>-*.plan.md`, front matter only): {verdict, stars,
- * reviewedHead, file}, or null. Read-only.
+ * reviewedHead, file}, or null. `reviewedHead` is the first of REVIEWED_HEAD_FIELDS whose value
+ * is a commit sha (PLAN_SHA), lowercased, or null when none is. Read-only.
  */
 export function reviewOf(dir, n) {
   if (!dir || !existsSync(dir)) return null;
@@ -517,12 +524,23 @@ export function reviewOf(dir, n) {
     return unquoted || null;
   };
   const stars = Number.parseInt(field("stars") ?? "", 10);
+  const reviewedHead = REVIEWED_HEAD_FIELDS.map(field).find((value) => PLAN_SHA.test(value ?? ""));
   return {
     verdict: field("verdict"),
     stars: Number.isSafeInteger(stars) ? stars : null,
-    reviewedHead: field("fixed_head") ?? field("head"),
+    reviewedHead: reviewedHead ? lower(reviewedHead) : null,
     file: name,
   };
+}
+
+/**
+ * The head a review plan recorded (reviewOf) against the PR's head now: "unrecorded" when the
+ * plan names no commit, "current" when the head is that sha (or starts with it, for an
+ * abbreviated one), "older" otherwise.
+ */
+export function reviewHeadState(review, headSha) {
+  if (!review.reviewedHead) return "unrecorded";
+  return lower(headSha).startsWith(review.reviewedHead) ? "current" : "older";
 }
 
 // ───────────────────────────── chain check (git) ─────────────────────────────
@@ -798,11 +816,18 @@ async function deepAssess(ctx, env, cache, lite) {
 
 // ───────────────────────────── output ─────────────────────────────
 
+/** What the line of an item says after the review, per reviewHeadState. */
+const REVIEW_HEAD_SUFFIX = {
+  current: "",
+  unrecorded: ", head not recorded",
+  older: ", older head", // not from ready: triage keeps such a PR out of the block
+};
+
 function reviewFlag(item) {
   if (!item.review) return item.external ? "no review plan" : null;
   const stars = item.review.stars === null ? "" : `, ${item.review.stars} stars`;
-  const stale = item.review.reviewedHead === item.headSha ? "" : ", older head";
-  return `review ${item.review.verdict ?? "?"}${stars}${stale}`;
+  const head = REVIEW_HEAD_SUFFIX[reviewHeadState(item.review, item.headSha)];
+  return `review ${item.review.verdict ?? "?"}${stars}${head}`;
 }
 
 function itemFlags(item) {
@@ -938,9 +963,9 @@ function prepareChain(ctx, env, base, prs) {
 /**
  * Split the open PRs of the batch: out of scope (other authors, or external without a review:
  * no plan, no verdict in it, or `unanalyzed`; counted), not ready because the review plan of an
- * external PR says a verdict outside LANDING_REVIEW_VERDICTS, held, failing a cheap rule, or
- * survivors for the REST pass. A PR whose only cheap reason is mergeable-unknown waits in
- * `pending` for settleMergeable.
+ * external PR says a verdict outside LANDING_REVIEW_VERDICTS or was written for an older head
+ * (reviewHeadState), held, failing a cheap rule, or survivors for the REST pass. A PR whose only
+ * cheap reason is mergeable-unknown waits in `pending` for settleMergeable.
  */
 function triage(ctx, env) {
   const { config, flags } = ctx;
@@ -963,6 +988,11 @@ function triage(ctx, env) {
       if (!LANDING_REVIEW_VERDICTS.has(review.verdict)) {
         const reason = { code: "review-verdict", detail: `review ${review.verdict}` };
         out.notReady.push(notReadyEntry(lite, [reason]));
+        continue;
+      }
+      if (reviewHeadState(review, lite.headSha) === "older") {
+        const detail = `review at ${short(review.reviewedHead)}, head is ${short(lite.headSha)}`;
+        out.notReady.push(notReadyEntry(lite, [{ code: "review-older-head", detail }]));
         continue;
       }
       out.reviews.set(lite.number, review);

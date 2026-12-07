@@ -37,14 +37,23 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "agentrouter", modelId: "claude-opus-4-8", displayName: "Claude Opus 4.8", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agentrouter", tos: "caution" },
   { provider: "agentrouter", modelId: "claude-opus-5", displayName: "Claude Opus 5", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agentrouter", tos: "caution" },
   { provider: "agentrouter", modelId: "gpt-5.6-sol", displayName: "GPT-5.6 Sol", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "agentrouter", tos: "caution" },
-  // evidence: public-page https://antigravity.google/docs/models?app=antigravity (2026-12-02)
-  // Gemini 3.8 Flash is Enterprise-only. The older Claude and GPT-OSS entries left the reasoning table.
+  // evidence: public-page https://antigravity.google/docs/models?app=antigravity (2026-12-05), "Free & Plus" tab
+  // Gemini 4 Hydrogen (Low, Medium, High, Extra) is the only selectable model on the Free & Plus plans:
+  // "Greyed-out models are shown for reference and require a paid Google AI Pro or Google AI Ultra plan."
+  // Gemini 4 Neon, Gemini 4 Carbon and Claude 5.5 are marked "Paid Pro". No token cap is published; the
+  // plan is metered by a weekly and a five-hour limit.
+  { provider: "agy", modelId: "gemini-4-hydrogen-xhigh", displayName: "Gemini 4 Hydrogen (XHigh)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-4-hydrogen-high", displayName: "Gemini 4 Hydrogen (High)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-4-hydrogen-medium", displayName: "Gemini 4 Hydrogen (Medium)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-4-hydrogen-low", displayName: "Gemini 4 Hydrogen (Low)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "agy", tos: "avoid" },
+  // Left the consumer Antigravity roster: absent from the "Free & Plus" selector on the same page and from
+  // the live `agy models` list (CLI 1.5.25, 2026-12-05). Gemini 3.8 Flash remains Enterprise-only.
   { provider: "agy", modelId: "gemini-3.8-flash-high", displayName: "Gemini 3.8 Flash (High)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "gemini-3.8-flash-medium", displayName: "Gemini 3.8 Flash (Medium)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "gemini-3.8-flash-low", displayName: "Gemini 3.8 Flash (Low)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
-  { provider: "agy", modelId: "gemini-pro-agent", displayName: "Gemini 3.1 Pro (High)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "agy", tos: "avoid" },
-  { provider: "agy", modelId: "gemini-3.1-pro-low", displayName: "Gemini 3.1 Pro (Low)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "agy", tos: "avoid" },
-  { provider: "agy", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash Lite", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-pro-agent", displayName: "Gemini 3.1 Pro (High)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-3.1-pro-low", displayName: "Gemini 3.1 Pro (Low)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash Lite", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "claude-opus-4-6-thinking", displayName: "Claude Opus 4.6 (Thinking)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "claude-sonnet-4-6", displayName: "Claude Sonnet 4.6 (Thinking)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "gpt-oss-120b-medium", displayName: "GPT-OSS 120B (Medium)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },

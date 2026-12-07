@@ -158,7 +158,10 @@ describe("ensureAntigravityProjectAssigned", () => {
 
     await ensureAntigravityProjectAssigned("ide-token", mockFetch);
 
-    assert.match(capturedHeaders?.get("User-Agent") || "", /^antigravity\/ide\/2\.5\.5 /);
+    assert.match(
+      capturedHeaders?.get("User-Agent") || "",
+      /^antigravity\/hub\/2\.38\.0 \(aidev_client; os_type=/
+    );
     assert.equal(capturedHeaders?.get("X-Goog-Api-Client"), null);
     assert.equal(capturedHeaders?.get("Client-Metadata"), null);
   });

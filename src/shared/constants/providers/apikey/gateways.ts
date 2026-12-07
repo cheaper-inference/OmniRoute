@@ -6,6 +6,17 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   ...ainetcafeGateway,
   ...onomeoGateway,
   ...unificallyGateway,
+  martllm: {
+    id: "martllm",
+    alias: "mll",
+    name: "MartLLM",
+    icon: "hub",
+    color: "#2563EB",
+    textIcon: "ML",
+    website: "https://martllm.com",
+    serviceKinds: ["llm", "image"],
+    passthroughModels: true,
+  },
   dothoosh: {
     id: "dothoosh",
     alias: "dh",

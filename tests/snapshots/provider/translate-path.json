@@ -139,20 +139,23 @@
     "headers": {
       "apiKey": {
         "Accept": "text/event-stream",
+        "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; auth_method=consumer)"
+        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067; auth_method=consumer)"
       },
       "nonStream": {
+        "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; auth_method=consumer)"
+        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067; auth_method=consumer)"
       },
       "oauth": {
         "Accept": "text/event-stream",
+        "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; auth_method=consumer)"
+        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067; auth_method=consumer)"
       }
     },
     "url": {
@@ -447,20 +450,23 @@
     "headers": {
       "apiKey": {
         "Accept": "text/event-stream",
+        "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/ide/2.5.5 <OS>/<ARCH>"
+        "User-Agent": "antigravity/hub/2.38.0 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067)"
       },
       "nonStream": {
+        "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/ide/2.5.5 <OS>/<ARCH>"
+        "User-Agent": "antigravity/hub/2.38.0 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067)"
       },
       "oauth": {
         "Accept": "text/event-stream",
+        "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/ide/2.5.5 <OS>/<ARCH>"
+        "User-Agent": "antigravity/hub/2.38.0 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067)"
       }
     },
     "url": {
@@ -4424,6 +4430,29 @@
     "url": {
       "nonStream": "https://chat.maritaca.ai/api",
       "stream": "https://chat.maritaca.ai/api"
+    }
+  },
+  "martllm": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.martllm.com/v1/chat/completions",
+      "stream": "https://api.martllm.com/v1/chat/completions"
     }
   },
   "maxai": {

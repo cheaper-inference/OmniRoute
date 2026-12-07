@@ -36,15 +36,13 @@ test.after(() => {
   else process.env.DATA_DIR = previousDataDir;
 });
 
-test("agy 1.5.18 Hydrogen models declare 262,144 output tokens (65,536 for Sonar) on both catalogs", () => {
+test("agy Hydrogen models declare 262,144 output tokens on both catalogs and omit auxiliary variants", () => {
   for (const catalog of [ANTIGRAVITY_PUBLIC_MODELS, AGY_PUBLIC_MODELS]) {
     for (const id of [
       "gemini-4-hydrogen-low",
       "gemini-4-hydrogen-medium",
       "gemini-4-hydrogen-high",
       "gemini-4-hydrogen-xhigh",
-      "gemini-4-hydrogen-tiered-high",
-      "gemini-4-hydrogen-tiered-xhigh",
     ]) {
       const entry = catalog.find((model) => model.id === id);
       assert.ok(entry, `${id} must exist in shared catalog`);
@@ -52,10 +50,17 @@ test("agy 1.5.18 Hydrogen models declare 262,144 output tokens (65,536 for Sonar
       assert.equal(entry.maxOutputTokens, 262144);
     }
 
-    const sonar = catalog.find((model) => model.id === "gemini-4-hydrogen-sonar");
-    assert.ok(sonar, "gemini-4-hydrogen-sonar must exist in shared catalog");
-    assert.equal(sonar.contextLength, 1048576);
-    assert.equal(sonar.maxOutputTokens, 65536);
+    for (const auxiliaryId of [
+      "gemini-4-hydrogen-tiered-high",
+      "gemini-4-hydrogen-tiered-xhigh",
+      "gemini-4-hydrogen-sonar",
+    ]) {
+      assert.equal(
+        catalog.some((model) => model.id === auxiliaryId),
+        false,
+        `${auxiliaryId} must not appear in the static consumer catalog`
+      );
+    }
   }
 
   for (const id of [
@@ -63,12 +68,14 @@ test("agy 1.5.18 Hydrogen models declare 262,144 output tokens (65,536 for Sonar
     "gemini-4-hydrogen-tiered-xhigh",
     "gemini-4-hydrogen-sonar",
   ]) {
-    assert.equal(isUserCallableAntigravityModelId(id), true);
-    assert.equal(isUserCallableAgyModelId(id), true);
+    assert.equal(isUserCallableAntigravityModelId(id), false);
+    assert.equal(isUserCallableAgyModelId(id), false);
+    assert.equal(isDiscoverableAntigravityModelId(id), true);
+    assert.equal(isDiscoverableAgyModelId(id), true);
   }
 });
 
-test("AntigravityExecutor preserves 262,144 maxOutputTokens for Hydrogen and clamps Sonar to 65,536", async () => {
+test("AntigravityExecutor preserves 262,144 maxOutputTokens for Hydrogen and clamps Claude 5.5 to 128,000", async () => {
   const executor = new AntigravityExecutor();
 
   const exactHydrogen = await executor.transformRequest(
@@ -88,8 +95,9 @@ test("AntigravityExecutor preserves 262,144 maxOutputTokens for Hydrogen and cla
     262144
   );
 
-  assert.equal(resolveAntigravityOutputCap("gemini-4-hydrogen-tiered-xhigh"), 262144);
+  assert.equal(resolveAntigravityOutputCap("gemini-4-hydrogen-xhigh"), 262144);
   assert.equal(resolveAntigravityOutputCap("gemini-4-hydrogen-sonar"), 65536);
+  assert.equal(resolveAntigravityOutputCap("claude-opus-5-5-high"), 128000);
 
   const clampedSonar = await executor.transformRequest(
     "antigravity/gemini-4-hydrogen-sonar",

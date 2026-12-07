@@ -315,6 +315,10 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
+  // W09 and W10 add their rows. The agy row changes with the Antigravity roster: Gemini 4
+  // Hydrogen is free on the Free & Plus plans and metered by time windows, with no published
+  // token cap.
+  // Every other row already matches the refreshed table.
   assert.deepEqual(differences, {
     "bee-heossi": { before: undefined, after: ["recurring", "~2M", "—", "caution", "1"] },
     synap: { before: undefined, after: ["recurring", "~1.5M", "—", "caution", "1"] },
@@ -323,6 +327,10 @@ test("the live table differs from the hand-maintained table only in the recorded
     aihubmix: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
     infron: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
     zro: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "1"] },
+    agy: {
+      before: ["keyless", "—", "—", "avoid", "3"],
+      after: ["uncapped", "uncapped\\*", "—", "avoid", "4"],
+    },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(

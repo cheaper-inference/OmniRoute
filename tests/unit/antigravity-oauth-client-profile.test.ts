@@ -32,7 +32,7 @@ test("token exchange selects the IDE Node and CLI User-Agent independently", asy
 
   assert.match(
     userAgents[0],
-    /^antigravity\/2\.1\.1 [^ ]+\/[^ ]+ google-api-nodejs-client\/10\.3\.0$/
+    /^antigravity\/2\.9\.0 [^ ]+\/[^ ]+ google-api-nodejs-client\/10\.3\.0$/
   );
   assert.match(
     userAgents[1],
@@ -77,7 +77,7 @@ for (const [name, provider, expectedProfile] of [
       if (expectedProfile === "ide") {
         assert.match(
           headers.get("User-Agent") ?? "",
-          /^antigravity\/2\.1\.1 [^ ]+\/[^ ]+ google-api-nodejs-client\/10\.3\.0$/
+          /^antigravity\/2\.9\.0 [^ ]+\/[^ ]+ google-api-nodejs-client\/10\.3\.0$/
         );
         assert.equal(headers.get("X-Goog-Api-Client"), "gl-node/22.21.1");
       } else {
