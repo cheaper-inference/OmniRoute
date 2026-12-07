@@ -4,18 +4,17 @@
 
 ---
 
-> **Temel referans:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Son güncelleme:** 2026-06-28 — v3.8.40
+> **Gerçeğin kaynağı:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute; yönlendirme yapılandırmalarını, tekil sağlayıcıları/modelleri veya paketle birlikte sunulan "golden set" paketlerini karşılaştırmalı olarak değerlendirmenizi sağlayan genel amaçlı bir değerlendirme çatısıyla birlikte gelir. Bu çatıyı; yönlendirme değişikliklerini doğrulamak, yeni sağlayıcıları geçerli kılmak ve sürümleri üretim trafiğine almadan önce denetlemek için kullanın.
+OmniRoute yönlendirme yapılandırmalarını, tek providers/models veya paketlenmiş "altın set" paketlerini kıyaslamak için kullanabileceğiniz genel bir değerlendirme çerçevesi sunar. Üretim trafiğine yükseltmeden önce yönlendirme değişikliklerini doğrulamak, yeni sağlayıcıları ve geçit sürümlerini doğrulamak için bunu kullanın.
 
-Çerçeve şu şekilde uygulanmıştır:
+Çerçeve şu şekilde uygulanır:
 
-- Bellek içi yerleşik paketleri kaydeden, çıktıları beklenen ölçütlere göre değerlendiren ve puan kartlarını birleştiren saf bir çalıştırıcı (`src/lib/evals/evalRunner.ts`).
-- Özel (kullanıcı tanımlı) paketler ve geçmiş çalıştırmalar için SQLite üzerinde bir kalıcılık katmanı (`src/lib/db/evals.ts`).
-- Her vakayı `POST /v1/chat/completions` adresine gerçek çağrılar göndererek yürüten, gecikme sürelerini ve çıktıları yakalayan ve çalıştırmayı kalıcı olarak saklayan bir orkestrasyon katmanı (`src/lib/evals/runtime.ts`).
-- `/api/evals/*` altında REST uç noktaları (yalnızca yönetim kimlik doğrulamasıyla erişilebilir).
-- `Dashboard → Usage → Evals` konumunda bir pano arayüzü (`EvalsTab.tsx`).
+- Bellek içi yerleşik paketleri kaydeden, çıktıları beklenen kriterlere göre değerlendiren ve puan kartlarını toplayan saf bir koşucu (`src/lib/evals/evalRunner.ts`).
+- SQLite özel (kullanıcı tanımlı) paketler ve geçmiş çalıştırmalar için bir kalıcılık katmanı (`src/lib/db/evals.ts`).
+- Her durumu `POST /v1/chat/completions` gerçek çağrılar göndererek yürüten, gecikmeyi ve çıktıları yakalayan ve çalışmayı sürdüren bir düzenleme katmanı (`src/lib/evals/runtime.ts`).
+- `/api/evals/*` altındaki REST uç noktaları (yalnızca yönetim kimlik doğrulaması).
+- `Dashboard → Usage → Evals` (`EvalsTab.tsx`) bir gösterge paneli yüzeyi.
 
 ## Kavramlar
 
