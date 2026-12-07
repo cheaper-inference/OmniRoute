@@ -1364,24 +1364,6 @@ function refusal(ctx, list, item, res) {
   return null;
 }
 
-/** Compare PR numbers and heads in order, using the set of file paths for each PR. */
-function sameLabeledPulls(previous, fresh) {
-  return (
-    previous.length === fresh.length &&
-    previous.every((pull, index) => {
-      const next = fresh[index];
-      const paths = new Set(pull.files);
-      const nextPaths = new Set(next.files);
-      return (
-        pull.number === next.number &&
-        pull.head === next.head &&
-        paths.size === nextPaths.size &&
-        next.files.every((path) => paths.has(path))
-      );
-    })
-  );
-}
-
 /**
  * Apply `labels` to `item` in order, pinned to its listed head: read the head before the first
  * POST and check the head and labels after the final or failed POST. If that read does not confirm
@@ -1481,48 +1463,17 @@ async function labelPinned(ctx, item, labels, base) {
 }
 
 /**
- * Why a pull request the last assessment counted and the labeled reread leaves out stops `item`:
- * the REST read is inconclusive, or it still shows the queue label on an open, unmerged pull
- * request of the list's base. Null when REST shows it left that queue. The head is not checked.
+ * `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run).
+ *
+ * An item is labeled only when its production assessment passes: assessPull over `env`, whose
+ * `labeled` is the initial labeled read, in the order read, followed by each pull request this
+ * run labeled, with the REST files of that assessment. Nothing removes, updates or reorders an
+ * entry of that set during the run. The labeled set read again before each pin read (never in a
+ * dry run) can only restrict: it stops the batch, or it asks for a second assessment of the item
+ * over that same set followed by `newcomers`, the labeled pull requests no earlier read listed.
+ * A pull request a reread leaves out keeps counting, and one it lists with other file paths
+ * keeps the paths it had.
  */
-async function omittedStillQueued(ctx, list, item, number) {
-  const { label } = ctx.config;
-  const unconfirmed = `could not confirm #${number}, left out by the labeled read, before labeling #${item.number}`;
-  let pull;
-  try {
-    pull = await ctx.gh.getPull(number);
-  } catch {
-    return unconfirmed;
-  }
-  if (
-    pull.labelsListed !== true ||
-    typeof pull.baseRef !== "string" ||
-    pull.baseRef.trim() === ""
-  ) {
-    return unconfirmed;
-  }
-  const queued =
-    pull.labels.includes(label) &&
-    pull.state === "open" &&
-    pull.merged !== true &&
-    pull.baseRef === list.base;
-  return queued
-    ? `#${number} still carries ${label} on ${list.base} but the labeled read left it out, before labeling #${item.number}: run approve again`
-    : null;
-}
-
-/**
- * The fresh labeled entry of a pull request this run labeled: at the head it labeled, the paths
- * it already read over REST come first, then the fresh ones, without duplicates. Another head, or
- * a pull request this run did not label, keeps the fresh entry.
- */
-function withKnownFiles(labeledHere, fresh) {
-  const known = labeledHere.get(fresh.number);
-  if (known?.head !== fresh.head) return fresh;
-  return { ...fresh, files: [...new Set([...known.files, ...fresh.files])] };
-}
-
-/** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
 export async function cmdApproveList(ctx) {
   const { config, flags, out, err } = ctx;
   if (!flags.list) throw ctx.usage("approve needs --list <ready list .json>");
@@ -1538,7 +1489,7 @@ export async function cmdApproveList(ctx) {
     return 1;
   }
   const dry = Boolean(flags["dry-run"]);
-  const labeledHere = new Map();
+  const done = [];
   const stop = (
     item,
     why,
@@ -1556,7 +1507,7 @@ export async function cmdApproveList(ctx) {
         `#${item.number} may still carry ${remaining.join(", ")} on a head this run did not confirm: remove them by hand`
       );
     }
-    out(`labeled: ${hashes([...labeledHere.keys()]) || "none"}`);
+    out(`labeled: ${hashes(done) || "none"}`);
     const rest = chosen.slice(chosen.indexOf(item) + 1).map((i) => i.number);
     out(`not attempted: ${hashes(rest) || "none"}`);
     out(apiLine(ctx));
@@ -1582,93 +1533,60 @@ export async function cmdApproveList(ctx) {
     list.base,
     chosen.map((i) => ({ n: i.number, head: i.headSha }))
   );
-  for (const [index, item] of chosen.entries()) {
+  // The head of every labeled pull request a read listed or this run labeled, and the ones the
+  // rereads listed first, in the order first seen. Neither is read by the production assessment.
+  const known = new Map(env.labeled.map((pull) => [pull.number, pull.head]));
+  const newcomers = [];
+  /** The labeled set read again for `item`: {why} stops the batch, {unseen} lists the new PRs. */
+  const reread = async (item) => {
+    const fresh = await fetchLabeledPulls(ctx, list.base);
+    if (fresh.stopped) {
+      return {
+        why: `could not read every labeled open PR of ${list.base} again before labeling #${item.number} (${fresh.stopped})`,
+      };
+    }
+    if (fresh.pulls.some((pull) => pull.number === item.number)) {
+      const { code, detail } = alreadyLabeledReason(config.label);
+      return { why: `${code}: ${detail}` };
+    }
+    const moved = fresh.pulls.find(
+      (pull) => known.has(pull.number) && known.get(pull.number) !== pull.head
+    );
+    if (moved) {
+      return {
+        why: `#${moved.number} changed head while #${item.number} was checked: run approve again`,
+      };
+    }
+    return { unseen: fresh.pulls.filter((pull) => !known.has(pull.number)) };
+  };
+  /**
+   * Why the rereads stop the batch at `item`, which passed the production assessment (null: go
+   * on to the pin read). With newcomers, the item is assessed a second time over a copy of
+   * `env` whose set is the production set followed by them; `env` itself is left as it was.
+   */
+  const rereadStop = async (item) => {
+    const first = await reread(item);
+    if (first.why) return first.why;
+    for (const pull of first.unseen) {
+      newcomers.push(pull);
+      known.set(pull.number, pull.head);
+    }
+    if (!newcomers.length) return null;
+    const wider = { ...env, labeled: [...env.labeled, ...newcomers], heads: { ...env.heads } };
+    prepareChain(ctx, wider, list.base, [{ n: item.number, head: item.headSha }]);
+    const second = refusal(ctx, list, item, await assessPull(ctx, item.number, wider));
+    if (second) return second;
+    const again = await reread(item);
+    if (again.why) return again.why;
+    return again.unseen.length
+      ? `the labeled pull requests of ${list.base} changed twice while #${item.number} was checked: run approve again`
+      : null;
+  };
+  for (const item of chosen) {
     try {
-      let res;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        res = await assessPull(ctx, item.number, env);
-        const why = refusal(ctx, list, item, res);
-        if (why) return stop(item, why);
-        if (dry) break;
-        const fresh = await fetchLabeledPulls(ctx, list.base);
-        if (fresh.stopped) {
-          return stop(
-            item,
-            `could not read every labeled open PR of ${list.base} again before labeling #${item.number} (${fresh.stopped})`
-          );
-        }
-        if (fresh.pulls.some((pull) => pull.number === item.number)) {
-          const { code, detail } = alreadyLabeledReason(config.label);
-          return stop(item, `${code}: ${detail}`);
-        }
-        const listed = new Map(
-          fresh.pulls.map((pull) => [pull.number, withKnownFiles(labeledHere, pull)])
-        );
-        // The pull requests this run labeled that the reread leaves out and REST still shows queued.
-        const confirmedHere = new Map();
-        for (const [number, pull] of labeledHere) {
-          if (listed.has(number)) continue;
-          const unconfirmed = `could not confirm #${number}, labeled by this run, before labeling #${item.number}`;
-          let confirmed;
-          try {
-            confirmed = await ctx.gh.getPull(number);
-          } catch {
-            return stop(item, unconfirmed);
-          }
-          // The head this run labeled was validated at the pin. Without a base ref the read
-          // cannot say whether the PR left the queue of this base.
-          if (
-            confirmed.labelsListed !== true ||
-            confirmed.headSha !== pull.head ||
-            typeof confirmed.baseRef !== "string" ||
-            confirmed.baseRef.trim() === ""
-          ) {
-            return stop(item, unconfirmed);
-          }
-          if (
-            confirmed.labels.includes(config.label) &&
-            confirmed.state === "open" &&
-            confirmed.merged !== true &&
-            confirmed.baseRef === list.base
-          ) {
-            confirmedHere.set(number, pull);
-          }
-        }
-        for (const { number } of env.labeled) {
-          if (listed.has(number) || labeledHere.has(number) || number === item.number) {
-            continue;
-          }
-          const stillQueued = await omittedStillQueued(ctx, list, item, number);
-          if (stillQueued) return stop(item, stillQueued);
-        }
-        // The set keeps the order of first observation, the order the queue takes by approval
-        // time: a reread updates an entry in place, drops one that left, and appends at the end
-        // a pull request the set did not hold. It never reorders the entries it keeps.
-        const kept = env.labeled
-          .map(({ number }) => listed.get(number) ?? confirmedHere.get(number))
-          .filter(Boolean);
-        const placed = new Set(kept.map((pull) => pull.number));
-        const pulls = [
-          ...kept,
-          ...[...listed.values(), ...confirmedHere.values()].filter(
-            (pull) => !placed.has(pull.number)
-          ),
-        ];
-        if (sameLabeledPulls(env.labeled, pulls)) break;
-        if (attempt === 1) {
-          return stop(
-            item,
-            `the labeled pull requests of ${list.base} changed twice while #${item.number} was checked: run approve again`
-          );
-        }
-        env.labeled = pulls;
-        prepareChain(
-          ctx,
-          env,
-          list.base,
-          chosen.slice(index).map((i) => ({ n: i.number, head: i.headSha }))
-        );
-      }
+      const res = await assessPull(ctx, item.number, env);
+      const why = refusal(ctx, list, item, res);
+      if (why) return stop(item, why);
       const labels = res.item.protected
         ? [config.protectedApprovalLabel, config.label]
         : [config.label];
@@ -1677,16 +1595,16 @@ export async function cmdApproveList(ctx) {
         out(`#${item.number} @ ${head}: would apply ${labels.join(", then ")}`);
         continue;
       }
+      const changed = await rereadStop(item);
+      if (changed) return stop(item, changed);
       const labeled = await labelPinned(ctx, item, labels, list.base);
       if (!labeled.ok) return stop(item, labeled.why, labeled);
       out(`#${item.number} @ ${head}: applied ${labels.join(", then ")}`);
+      done.push(item.number);
       // A PR labeled now counts in the chains of the next items, as it will in the queue.
-      const entry = { number: item.number, files: res.files, head: item.headSha };
-      labeledHere.set(item.number, entry);
-      const existing = env.labeled.findIndex((p) => p.number === item.number);
-      if (existing === -1) env.labeled.push(entry);
-      else env.labeled[existing] = entry;
+      env.labeled.push({ number: item.number, files: res.files, head: item.headSha });
       env.heads[item.number] = item.headSha;
+      known.set(item.number, item.headSha);
     } catch (error) {
       return stop(item, sanitizeTitle(error?.message ?? error));
     }
