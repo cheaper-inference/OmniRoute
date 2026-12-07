@@ -3069,6 +3069,7 @@ request after labeling` means the read found the label absent. This covers a POS
    It appends confirmed PRs in the order it labeled them.
    If the REST read fails, the label array is unreadable, or the head is unreadable or different,
    it stops with `could not confirm #<M>, labeled by this run, before labeling #<N>`.
+   An unreadable base in the REST confirmation stops with the same `could not confirm #<M>…` line.
    The sequence is unchanged only if the same PR numbers and heads appear in the same order as
    in the last assessment, with the same set of file paths for each PR regardless of path order.
    The entire run uses the base tip from the initial read, including in reassessments. On a
@@ -3100,11 +3101,12 @@ request after labeling` means the read found the label absent. This covers a POS
    `removal attempted on #<N>: …` lists each label once, in the order of the first DELETEs. If
    the pin read had a readable label array and showed any of those labels, `on #<N> before the POSTs: …`
    lists those in the same order. These lines report the DELETE attempts and the labels seen at
-   the pin. After the DELETEs, `approve` reads the PR again. If that read lists the labels and
-   still shows a label whose first DELETE failed, `approve` attempts one more DELETE for it. It
-   retries in the same order as before, tolerates DELETE failures, and reads the PR again after
-   any retry. A label that shows up after a successful DELETE gets only one DELETE and, if it
-   appears in the last read, `approve` prints `left on` and the hand-removal line below.
+   the pin. After the first DELETEs, `approve` reads the PR again. For each sent label that read
+   still shows, it calls the removal once more, whatever the first call answered: an error, a 404
+   (which the client accepts) or success. It does so in the same order as before, tolerates
+   failures, and reads the PR again. Each removal call can be more than one HTTP request, because
+   the client retries. This second removal can take off a label another approver put back in
+   between.
    It reports presence from the last read with `left on` or `may be on` as above, then exits with
    status 1. If the last read lists the labels and finds none of the sent labels, it prints
    neither presence line. If either presence line follows removal attempts, the next line is
@@ -3126,9 +3128,10 @@ SHA before sending any labels. The confirmation read checks the head after the P
 
 The labeled-set rereads, REST confirmations for omitted PRs and reassessments all run before
 the pin read. A PR labeled or a push made after the last labeled-set response and before the
-POST falls outside that reread. The label API has no head condition and the pin read runs right
-before the first POST, so rereads and reassessments change when the pin-to-POST window occurs
-without changing its length, and a push inside that window puts the label event on another head.
+POST falls outside that reread. The label API has no head condition. The pin read is the last
+read before the first POST on every path, so rereads and reassessments add no step between the
+two. They change the moment the POST happens, and the client can wait and retry the POST itself.
+A push between the pin read and the POST puts the label event on another head.
 Cleanup comes after that event, so the approval job may already have recorded approval for that
 head. A DELETE can fail, and cleanup can remove a label another approver applied after the pin read.
 A confirmed PR is appended after the fresh ones, so the chain can skip a conflict that the
@@ -3136,6 +3139,12 @@ queue's real order would show. The labeled read carries the first 100 file paths
 so the comparison misses changes beyond them. A lagging read that shows a label gone while it
 is still on the PR yields no presence line or hand-removal line for that label. The confirmation
 read misses a head that moves and returns to the listed SHA before the read.
+A labeled read that lags and still lists the item stops the batch with `already-labeled` even if
+the label is already gone: run `approve` again. A renamed file can make the same queue read as
+different twice (REST lists the previous path too, the labeled read only the new one) and stop
+the batch with `changed twice`: run `approve` again. When the read after the first removals
+fails, no second removal is tried and the output is `may be on` plus the hand-removal line,
+without the text of that read's error.
 
 ## Shadow mode and live mode
 
