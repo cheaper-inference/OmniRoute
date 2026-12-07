@@ -1137,7 +1137,10 @@ test("the head a review plan names is read for external PRs only, and only with 
     [[10, false]]
   );
   assert.deepEqual(own.notReady, []);
-  assert.match(readMd(outDir), /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own$/m);
+  assert.match(
+    readMd(outDir),
+    /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): L1; own$/m
+  );
 
   // With --external our own PR is out of scope: neither listed nor turned away for its plan.
   const externalDir = tempDir(t, "omni-queue-ready-external-");
