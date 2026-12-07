@@ -134,6 +134,7 @@ import { collectClaudeDelta, collectToolUseName, withToolUseNames } from "./stre
 import { createStreamTiming, registerStreamTiming, type StreamTiming } from "./streamTiming.ts";
 import { trackStreamPartialUsage } from "./streamPartialUsage.ts";
 import { buildUsageOnlyChunk } from "./usageOnlyChunk.ts";
+import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 import { createSSEOutputSink } from "./sseOutputSink.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
 import { createDeepSeekDsmlNormalizer } from "./deepseekDsmlStream.ts";
@@ -1101,6 +1102,19 @@ export function createSSEStream(options: StreamOptions = {}) {
         }
       : null;
 
+  // CHAT_CHUNK_PROVIDER_FIELD: decided once per stream, so every chunk of one response agrees.
+  const chunkProvider =
+    mode === STREAM_MODE.TRANSLATE &&
+    sourceFormat === FORMATS.OPENAI &&
+    provider &&
+    isRegisteredFeatureFlagEnabled("CHAT_CHUNK_PROVIDER_FIELD")
+      ? provider
+      : null;
+  const withChunkProvider = <T extends Record<string, unknown>>(chunk: T): T =>
+    chunkProvider && chunk.object === "chat.completion.chunk"
+      ? { ...chunk, provider: chunkProvider }
+      : chunk;
+
   // Tracks whether any valuable chunk was forwarded; empty at flush => retryable 502 (#9268)
   let forwardedValuableChunk = false;
 
@@ -1559,6 +1573,7 @@ export function createSSEStream(options: StreamOptions = {}) {
       updateClaudeEmptyResponseLifecycle(claudeEmptyResponseLifecycle, itemSanitized);
     }
 
+    itemSanitized = withChunkProvider(itemSanitized);
     const output = formatSSE(itemSanitized, sourceFormat);
     collectToolUseName(clientToolUseNames, itemSanitized);
     clientPayloadCollector.push(itemSanitized);
@@ -3824,10 +3839,12 @@ export function createSSEStream(options: StreamOptions = {}) {
             // Upstream stayed silent on usage: send the estimate as the canonical
             // trailing usage-only chunk before [DONE], like the passthrough flush.
             if (!translateForwardedUsage && hasValidUsage(state?.usage)) {
-              const usageOnlyChunk = buildUsageOnlyChunk(
-                (state as unknown as Record<string, unknown>)?.chatId,
-                model,
-                timing.withTps(filterUsageForFormat(state.usage, sourceFormat))
+              const usageOnlyChunk = withChunkProvider(
+                buildUsageOnlyChunk(
+                  (state as unknown as Record<string, unknown>)?.chatId,
+                  model,
+                  timing.withTps(filterUsageForFormat(state.usage, sourceFormat))
+                )
               );
               const usageOutput = `data: ${JSON.stringify(usageOnlyChunk)}\n\n`;
               reqLogger?.appendConvertedChunk?.(usageOutput);
