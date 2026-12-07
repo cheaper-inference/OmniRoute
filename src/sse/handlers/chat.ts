@@ -157,6 +157,7 @@ import {
 import { buildModalityBridgeResponseHeaders } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
 import { type VideoBridgeLog, deriveVideoBridgeLog } from "./chat/videoBridgeLog.ts";
 import { discardServerOnlyBodyFields } from "./chat/serverOnlyBodyFields.ts";
+import { normalizePromptCacheKeyAlias } from "./chat/promptCacheKeyAlias.ts";
 import {
   resolveClientSessionId,
   resolveConversationId,
@@ -457,6 +458,8 @@ async function handleAdmittedChat(
   // Only the server's policy resolver may attach execution directives or route traces.
   // Discard lookalike JSON fields supplied by callers before evaluating any rule.
   body = discardServerOnlyBodyFields(body);
+  // Kilo's AI SDK sends `promptCacheKey`; every reader below looks for `prompt_cache_key`.
+  body = normalizePromptCacheKeyAlias(body);
 
   const sourceFormat = detectFormatFromUrl(body, request.url);
 

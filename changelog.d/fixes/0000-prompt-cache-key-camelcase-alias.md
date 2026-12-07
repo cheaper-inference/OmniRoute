@@ -1,0 +1,1 @@
+- **fix(cache):** Chat Completions requests that carry the prompt cache key as `promptCacheKey` (the AI SDK provider option) now use it as `prompt_cache_key`; the client's key reaches the upstream unchanged instead of being ignored (OmniRoute derived its own key) or forwarded under the unknown camelCase name, and the two fields are never sent together
