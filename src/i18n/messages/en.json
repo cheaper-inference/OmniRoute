@@ -16031,6 +16031,10 @@
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."
       },
+      "OPENAI_FORMAT_EXPLICIT_CACHE_MARKERS_ENABLED": {
+        "label": "Explicit Cache Markers For OpenAI-Format Targets",
+        "description": "For Bedrock, OpenRouter anthropic/* models and Xiaomi MiMo, which cache only up to explicit cache_control markers, add ephemeral markers to a request that carries none: the last system message, the second-to-last user turn and the last assistant turn with text. Bedrock turns them into Converse cache points. Off by default: no marker is added and requests are unchanged. A body that already has a marker, and a connection with cache.supportsPromptCaching false or cacheControlPassthrough strip, are never changed. DashScope (alibaba, alibaba-cn, qwen-cloud) is not covered; it has its own flag."
+      },
       "OLLAMA_NATIVE_CHAT_ENABLED": {
         "label": "Ollama: Native Chat API",
         "description": "Send ollama-local chat requests to Ollama's native /api/chat instead of its OpenAI-compatible /v1/chat/completions, so options.num_ctx is honoured. The value comes from the client's options.num_ctx, else from the model's known context limit (CONTEXT_LENGTH_OLLAMA_LOCAL, a per-model override or the discovered window); with neither, Ollama keeps its own default. Text, tools, tool history and base64 images are mapped; a request that uses anything else (a remote image URL, tool_choice other than auto, response_format, reasoning effort) stays on /v1/chat/completions. Off by default: Ollama's /v1 endpoint ignores num_ctx and truncates a long prompt without an error."

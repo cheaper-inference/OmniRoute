@@ -11,6 +11,7 @@ import {
   prepareClaudeRequest,
 } from "./helpers/claudeHelper.ts";
 import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
+import { addExplicitCacheMarkers } from "./helpers/explicitCacheMarkers.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -772,6 +773,7 @@ export function translateRequest(
     if (preserveOpenAICacheControl && normalizedProvider === "openrouter") {
       enforceCacheControlBlockLimit(result);
     }
+    result = addExplicitCacheMarkers(result, body, provider, model, connectionCacheOverride);
   }
 
   // Final step: prepare request for Claude format endpoints
