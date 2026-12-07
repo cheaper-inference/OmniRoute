@@ -12814,6 +12814,7 @@
     "gheDescription": "Daħħal il-URL bażi tal-istanza GitHub Enterprise tiegħek (eż. <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL ta' GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "QwenWork isem tal-host tal-Intrapriża",
     "gheUrlRequired": "Il-URL ta' GitHub Enterprise huwa meħtieġ",
     "gitlabDuoSetupTitle": "Konfigurazzjoni OAuth ta' GitLab Duo",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth mhuwiex ikkonfigurat. Irreġistra applikazzjoni OAuth f’{applicationsUrl} bl-URI ta' direzzjoni mill-ġdid {redirectUri} u bl-ambiti \"{scopes}\", imbagħad issettja {clientIdEnv} (u, jekk trid, {clientSecretEnv}) u erġa' ibda.",

@@ -12814,6 +12814,7 @@
     "gheDescription": "Írd be a GitHub Enterprise példányod alap URL-jét (pl. <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise URL-je",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise hostname",
     "gheUrlRequired": "A GitHub Enterprise URL megadása kötelező",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth beállítása",
     "gitlabDuoSetupMessage": "A GitLab Duo OAuth nincs konfigurálva. Regisztráljon egy OAuth alkalmazást a {applicationsUrl} címen a {redirectUri} átirányítási URI-val és a \"{scopes}\" jogosultságokkal, majd állítsa be a {clientIdEnv} (és opcionálisan a {clientSecretEnv}) értékét, és indítsa újra.",

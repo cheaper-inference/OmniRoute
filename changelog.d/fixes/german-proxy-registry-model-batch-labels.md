@@ -1,1 +1,0 @@
-- **fix(i18n):** German dashboard: the proxy registry header, the media and cache "Model" labels and the batch table labels are translated (KEA-9362)

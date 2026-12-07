@@ -101,12 +101,21 @@ version there later, run **Actions → Mirror Docker image to the Docker Hub org
 workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it
 copies the existing images, no rebuild. That repository's Docker Hub overview is set by hand:
 the API that edits it rejects Organization Access Tokens.
+Paste the contents of `deploy/dockerhub/README.md`, the same file the publish workflow sends to
+`diegosouzapw/omniroute`.
 
 The same workflow also copies every release to the legacy GHCR package
 `ghcr.io/diegosouzapw/omniroute` until 2027-06-30, so installs still pinned to it keep updating;
 its index carries a "moved to `ghcr.io/cheaper-inference/omniroute`" description. It needs the
 `GHCR_LEGACY_TOKEN` secret (a classic personal access token of `diegosouzapw` with
 `write:packages`); without it that job skips with a "Legacy GHCR mirror skipped" warning.
+
+### Candidate image for a frozen release
+
+`docker-publish` skips pushes to a release branch once it stops being the default branch.
+Before tagging, manually run **Docker candidate image** with `ref` set to the frozen
+release branch or the full commit SHA. The workflow builds the image, smoke-tests login
+and passkeys, and by default keeps the image as a 3-day run artifact without publishing it.
 
 ### DigitalOcean Marketplace image
 

@@ -241,9 +241,15 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // DotHoosh reserves its id and the distinct alias "dh" (+2: 463 -> 465).
   // The six W06 providers also use their IDs as aliases (+6: 465 -> 471).
   // LLMTR reserves its id and its short alias (+2: 471 -> 473).
-  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 474 (473 + the agy-acp
-  // provider, whose id and alias are the same string, so one unique member).
-  assert.equal(RESERVED_PREFIX_COUNT, 474);
+  // QwenWork and QwenWork Enterprise add their IDs and aliases (+4: 473 -> 477),
+  // W09 reserves seven provider IDs (477 -> 484) and W10 adds Inferbase (484 -> 485),
+  // measured by the prefix probe.
+  // MartLLM adds its canonical id and the mll alias (+2: 485 -> 487).
+  // W11 reserves the JamAI Base ID as its alias (487 -> 488).
+  // Radar v2 plan 09 W01 adds seven distinct prefixes with matching IDs and aliases.
+  // Plan 05 W16 reserves nine provider IDs as aliases (495 → 504).
+  // The agy-acp provider's id and alias are the same string, so one unique member (504 -> 505).
+  assert.equal(RESERVED_PREFIX_COUNT, 505);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor", "agy-acp"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -259,6 +265,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("subq"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("llmtr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("martllm"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("mll"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
   for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {

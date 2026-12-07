@@ -435,9 +435,40 @@ export async function handleChatCore(args: Parameters<typeof handleChatCoreInner
   });
 }
 
+// Index of the first message whose content[] holds a null entry, or -1. The translators read
+// `part.type` off every entry, so a null one throws a TypeError that surfaces as a 500.
+function indexOfMessageWithNullContentPart(body: unknown): number {
+  const messages = (body as { messages?: unknown } | null)?.messages;
+  if (!Array.isArray(messages)) return -1;
+  return messages.findIndex(
+    (message) =>
+      Array.isArray(message?.content) &&
+      message.content.some((part: unknown) => part === null || part === undefined)
+  );
+}
+
 async function readLatestRefreshToken(connectionId: string): Promise<string | null> {
   const latest = await getProviderConnectionById(connectionId);
   return typeof latest?.refreshToken === "string" ? latest.refreshToken : null;
+}
+
+// Path of the first assistant tool_call whose function.name is present but not a string, or null.
+// The translators call string methods on the name, so a number or object throws a TypeError that
+// surfaces as a 500. A missing or null name keeps its old handling (the translators skip it).
+function findNonStringToolCallName(body: unknown): string | null {
+  const messages = (body as { messages?: unknown } | null)?.messages;
+  if (!Array.isArray(messages)) return null;
+  for (let m = 0; m < messages.length; m++) {
+    const toolCalls = messages[m]?.tool_calls;
+    if (!Array.isArray(toolCalls)) continue;
+    for (let t = 0; t < toolCalls.length; t++) {
+      const name = toolCalls[t]?.function?.name;
+      if (name != null && typeof name !== "string") {
+        return `messages[${m}].tool_calls[${t}].function.name`;
+      }
+    }
+  }
+  return null;
 }
 
 function adoptRefreshedCodexCredentials({
@@ -786,8 +817,23 @@ async function handleChatCoreInner({
     responsesInputItems
   );
 
+  // A client error, not a server one: answer 400 as chat.ts does for a non-object message (#12643).
+  const nullPartMessage = indexOfMessageWithNullContentPart(body);
+  if (nullPartMessage !== -1) {
+    return createErrorResult(
+      HTTP_STATUS.BAD_REQUEST,
+      `messages[${nullPartMessage}].content: Expected an array of objects, received null`
+    );
+  }
+
   const requestedLifecycleError = checkLifecycle(provider, model, log);
   if (requestedLifecycleError) return requestedLifecycleError;
+
+  // A client error, not a server one: answer 400 instead of letting the translator throw a TypeError.
+  const badToolCallName = findNonStringToolCallName(body);
+  if (badToolCallName) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, `${badToolCallName}: Expected a string`);
+  }
 
   // Check for bypass patterns (warmup, skip) - return fake response
   const bypassResponse = handleBypassRequest(body, model, userAgent);
@@ -3274,7 +3320,7 @@ async function handleChatCoreInner({
             );
           } else {
             let kimiRateLimitResetAt: string | null = null;
-            if (provider === "kimi-coding") {
+            if (provider === "kimi-coding" || provider === "kimi-coding-apikey") {
               try {
                 const { fetchAndPersistProviderLimits } =
                   await import("@/lib/usage/providerLimits");

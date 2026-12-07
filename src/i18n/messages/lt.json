@@ -12814,6 +12814,7 @@
     "gheDescription": "Įveskite savo GitHub Enterprise egzemplioriaus pagrindinį URL (pvz., <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise URL adresas",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise pagrindinio kompiuterio pavadinimas",
     "gheUrlRequired": "GitHub Enterprise URL yra privalomas",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth sąranka",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth nesukonfigūruotas. Užregistruokite OAuth programą adresu {applicationsUrl}, nurodydami peradresavimo URI {redirectUri} ir aprėptis „{scopes}“, tada nustatykite {clientIdEnv} (ir pasirinktinai {clientSecretEnv}) bei paleiskite iš naujo.",

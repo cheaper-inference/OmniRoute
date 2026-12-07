@@ -540,16 +540,344 @@
         "url": "https://lean.shengsuanyun.com/apidocs/account/terms-of-use",
         "checkedAt": "2026-12-04"
       }
+    },
+    {
+      "providerId": "synap",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://synap402.com/api/account/free-tier",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "\"reduced\":{\"dailyTokens\":50000,\"dailyRequests\":10}",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://synap402.com/ai/terms.html",
+        "checkedAt": "2026-12-06"
+      }
+    },
+    {
+      "providerId": "bee-heossi",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://bee.heossi.com/pricing#api",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "Generous 5-hour refilling window - 2M tokens / month ceiling",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://bee.heossi.com/legal/terms",
+        "checkedAt": "2026-12-06"
+      }
+    },
+    {
+      "providerId": "miapi",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://miapi.uk/#pricing",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "100 queries / month",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://miapi.uk/terms.html",
+        "checkedAt": "2026-12-06"
+      }
+    },
+    {
+      "providerId": "simplellm",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://simplellm.eu/",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "Free models will no longer be available from 1 December 2026.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://simplellm.eu/datenschutz",
+        "checkedAt": "2026-12-06"
+      }
+    },
+    {
+      "providerId": "aihubmix",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://aihubmix.com/call/free_quota_config",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "\"daily_request_limit\":100,\"daily_token_limit\":1000000,\"minute_limit\":10,\"paid_threshold_usd\":1,\"trial_unpaid_request_limit\":10",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://api.aihubmix.com/legal/terms",
+        "checkedAt": "2026-12-06"
+      }
+    },
+    {
+      "providerId": "infron",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://infron.ai/docs/overview/free-models",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "1000 requests per day per account",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://infron.ai/terms-of-use",
+        "checkedAt": "2026-12-06"
+      }
+    },
+    {
+      "providerId": "zro",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://zro.moonmath.ai/pricing",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "Free daily usage on DeepSeek V4.1 Flash. Resets every day.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://zro.moonmath.ai/terms",
+        "checkedAt": "2026-12-06"
+      }
+    },
+    {
+      "providerId": "inferbase",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://inferbase.ai/pricing",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "50 managed requests and $0.50 of model usage a day, free",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://inferbase.ai/terms",
+        "checkedAt": "2026-12-06"
+      }
+    },
+    {
+      "providerId": "jamaibase",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.jamaibase.com/pricing",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "3 M Tokens for ELLM-hosted models (input+output)",
+      "tos": {
+        "verdict": "ambiguous",
+        "url": "https://www.jamaibase.com/privacy",
+        "checkedAt": "2026-12-06"
+      }
+    },
+    {
+      "providerId": "crazyrouter",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://apidocs.crazyrouter.com/en/api-quick-start-guide-7892814m0",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "New users receive $0.2 free credit upon registration",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://crazyrouter.com/user-agreement",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "dreamprompting",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://dreamprompting.com/pricing",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "Per account, rolling. Prompt and completion together.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://dreamprompting.com/terms",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "rewind",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://rewind.ai/terms/",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "The free daily allowance is 2,500 tokens without an account and 5,000 with a free account, renewed at 00:00 UTC",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://rewind.ai/terms/",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "siliconflow-cn",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://api-docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "实名认证后使用全部的免费模型。",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://api-docs.siliconflow.cn/docs/legals/terms-of-service",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "netwrck",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://netwrck.com/terms",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "You have no right to distribute or allow access to the stand-alone APIs.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://netwrck.com/terms",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "amux",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://amux.ai/docs/legal/terms",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "Amux AI is operated by SentenceEnd Inc., incorporated in the State of Wyoming, United States.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://amux.ai/docs/legal/terms",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "apimart",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://apimart.ai/terms",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "Resell, redistribute, or white-label our API services without explicit authorization",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://apimart.ai/terms",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "wallaby",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://wallabytoken.com/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Get $0.50 free credit",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://wallabytoken.com/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "impossibl",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://impossibl.com/docs/agent-quickstart",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "An agent-created account starts with $0.05",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://impossibl.com/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "gonkarouter",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://gonkarouter.io/pricing",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "1 million free tokens to get started, used before your paid balance. No credit card required.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://gonkarouter.io/terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "vectoree",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://vectoree.ai/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "$5 welcome credit after CLI login + link",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://vectoree.ai/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "routerplex",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.routerplex.com/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Eligible verified accounts receive $1 in test credit once.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://routerplex.com/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "standardcompute",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://standardcompute.com/free-trial",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Eligible new accounts receive $0.25 of trial compute after activation.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://standardcompute.com/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "hpc-ai",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.hpc-ai.com/model-apis",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Start Free Trial",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.hpc-ai.com/agreement/service",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "the-grid",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://thegrid.ai/pricing",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Pay only for the tokens you use",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://thegrid.ai/terms-of-use",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "reflection-ai",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://reflection.ai/legal/beta-pricing-information",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "During the beta, access is free but subject to daily usage limits, described below.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://reflection.ai/legal/commercial-terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
     }
   ],
   "contributorPending": [
     "atlascloud",
     "jembatanai",
+    "qwenwork",
+    "qwenwork-enterprise",
     "ttoken",
     "cloudgpu",
     "subq",
     "dothoosh",
-    "llmtr"
+    "llmtr",
+    "martllm"
   ],
   "factsByProvider": {
     "zylo-api": {
@@ -4200,6 +4528,1359 @@
           "checkedAt": "2026-12-04"
         }
       ]
+    },
+    "synap": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://synap402.com/ai/terms.html",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://synap402.com/ai/free.html",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://synap402.com/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://synap402.com/ai/free.html",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen3-coder-30b",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://synap402.com/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen3-coder-30b",
+            "field": "freeEligibility"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://synap402.com/api/account/free-tier",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "bee-heossi": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bee.heossi.com/legal/terms",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bee.heossi.com/docs",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bee.heossi.com/bee/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bee.heossi.com/docs",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bee-cell",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bee.heossi.com/bee/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bee-cell",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bee.heossi.com/pricing#api",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "miapi": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://miapi.uk/terms.html",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://miapi.uk/#docs",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://miapi.uk/#docs",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://miapi.uk/#docs",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "miapi-grounded",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://miapi.uk/#docs",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "miapi-grounded",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://miapi.uk/#pricing",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "simplellm": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://simplellm.eu/datenschutz",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://simplellm.eu/docs/",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://simplellm.eu/docs/",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://simplellm.eu/docs/authentication.html",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "aihubmix": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://api.aihubmix.com/legal/terms",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://aihubmix.com/models/free",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://aihubmix.com/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://aihubmix.com/developers",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "coding-kimi-k3-free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://aihubmix.com/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "coding-kimi-k3-free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://aihubmix.com/models",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "infron": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://infron.ai/terms-of-use",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://infron.ai/docs/overview/free-models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://llm.onerouter.pro/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://infron.ai/docs/overview/free-models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://llm.onerouter.pro/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://infron.ai/collections/free-models",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "zro": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://zro.moonmath.ai/terms",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://zro.moonmath.ai/docs/api",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://zro.moonmath.ai/docs/api",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://zro.moonmath.ai/docs/api",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://zro.moonmath.ai/docs/api",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://zro.moonmath.ai/pricing",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "inferbase": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://inferbase.ai/terms",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://inferbase.ai/docs/gateway/client-compatibility",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://api.inferbase.ai/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://inferbase.ai/docs/getting-started/quickstart",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "auto", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://api.inferbase.ai/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "auto", "field": "freeEligibility" },
+          "source": "official-doc",
+          "sourceUrl": "https://inferbase.ai/docs/organization-and-account/billing#the-free-plan",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "jamaibase": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.jamaibase.com/privacy",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/EmbeddedLLM/JamAIBase/blob/66adc8893ab1102c9facd010fb55417ac2fefef3/services/api/src/owl/routers/serving.py#L148-L159",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/EmbeddedLLM/JamAIBase/blob/66adc8893ab1102c9facd010fb55417ac2fefef3/services/api/src/owl/routers/serving.py#L63-L94",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.jamaibase.com/introducing-jamai-base-v2/new-features-and-required-actions",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "ellm/meta-llama/Llama-3.1-8B-Instruct",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/EmbeddedLLM/JamAIBase/blob/66adc8893ab1102c9facd010fb55417ac2fefef3/clients/python/tests/oss/gen_table/test_row_ops.py#L84-L89",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "ellm/meta-llama/Llama-3.1-8B-Instruct",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.jamaibase.com/pricing",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "crazyrouter": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apidocs.crazyrouter.com/en/api-quick-start-guide-7892814m0",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apidocs.crazyrouter.com/en/get-single-model-info-520506139e0",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apidocs.crazyrouter.com/en/get-single-model-info-520506139e0",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://crazyrouter.com/user-agreement",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-4o-mini",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://crazyrouter.com/en/models/openai/gpt-4o-mini",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-4o-mini",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apidocs.crazyrouter.com/en/api-quick-start-guide-7892814m0",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "dreamprompting": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dreamprompting.com/api-docs",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dreamprompting.com/api-docs",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dreamprompting.com/api-docs",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dreamprompting.com/terms",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "auto",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dreamprompting.com/api-docs",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "auto",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dreamprompting.com/pricing",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "rewind": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://rewind.ai/api/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://rewind.ai/api/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://rewind.ai/api/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://rewind.ai/terms/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen3.5-9b",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://rewind.ai/api/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen3.5-9b",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://rewind.ai/pricing/",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "siliconflow-cn": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://api-docs.siliconflow.cn/docs/userguide/quickstart",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://api-docs.siliconflow.cn/docs/api/models-get",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://api-docs.siliconflow.cn/docs/api/models-get",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://api-docs.siliconflow.cn/docs/legals/terms-of-service",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen/Qwen3.5-4B",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.siliconflow.cn/models/Qwen%2FQwen3.5-4B",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen/Qwen3.5-4B",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.siliconflow.cn/models/Qwen%2FQwen3.5-4B",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen/Qwen3.5-9B",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.siliconflow.cn/pricing",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen/Qwen3.5-9B",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.siliconflow.cn/news/aa52fbe4-3577-4929-8934-b4f3d4981e91",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "netwrck": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://netwrck.com/api-docs/llm-models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://netwrck.com/api-docs/llm-models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://netwrck.com/api-docs/llm-models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://netwrck.com/terms",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "amux": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://amux.ai/docs/quickstart",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://amux.ai/docs/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://amux.ai/docs/quickstart",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://amux.ai/docs/legal/terms",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "apimart": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.apimart.ai/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.apimart.ai/en/api-reference/texts/models/list",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.apimart.ai/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apimart.ai/terms",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "sensenova": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/OpenSenseNova/SenseNova-Skills/blob/main/INSTALL.md",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "tencent": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://cloud.tencent.com/announce/detail/2287",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "wallaby": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://wallabytoken.com/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://wallabytoken.com/docs",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://wallabytoken.com/docs#models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://wallabytoken.com/docs",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "impossibl": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://impossibl.com/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://impossibl.com/docs/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://impossibl.com/docs/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://impossibl.com/docs/agent-quickstart",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "gonkarouter": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkarouter.io/terms-of-service",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkarouter.io/docs",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.gonkarouter.io/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkarouter.io/docs",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/GLM-5.3-Flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkarouter.io/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/GLM-5.3-Flash",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkarouter.io/pricing",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-ai/DeepSeek-V4-Flash-0731",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkarouter.io/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-ai/DeepSeek-V4-Flash-0731",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkarouter.io/pricing",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiniMaxAI/MiniMax-M2.7",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkarouter.io/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiniMaxAI/MiniMax-M2.7",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkarouter.io/pricing",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "vectoree": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://vectoree.ai/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://vectoree.ai/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://vectoree.ai/api/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://vectoree.ai/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "routerplex": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://routerplex.com/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.routerplex.com/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.routerplex.com/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.routerplex.com/models",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "standardcompute": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://standardcompute.com/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.standardcompute.com/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.standardcompute.com/api/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.standardcompute.com/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "hpc-ai": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.hpc-ai.com/agreement/service",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.hpc-ai.com/doc/docs/Model-APIs/API-Reference/OpenAI-Compatible-API/OpenAI-SDK/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.hpc-ai.com/doc/docs/Model-APIs/API-Reference/Platform-API/List-Models/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.hpc-ai.com/doc/docs/Model-APIs/API-Reference/OpenAI-Compatible-API/OpenAI-SDK/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "the-grid": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://thegrid.ai/terms-of-use",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://thegrid.ai/docs/api-reference/consumption-api",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.thegrid.ai/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://thegrid.ai/docs/api-reference/consumption-api",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "reflection-ai": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://reflection.ai/legal/commercial-terms-of-service",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://developers.reflection.ai/api-reference/overview",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://developers.reflection.ai/api-reference/models/list-models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://developers.reflection.ai/api-reference/overview",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
     }
   }
 }

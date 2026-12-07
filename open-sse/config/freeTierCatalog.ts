@@ -44,6 +44,13 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   septor: 1_200_000,
   meldport: 3_000_000,
   lucidity: 1_920_000,
+  synap: 1_500_000,
+  "bee-heossi": 2_000_000,
+  miapi: 80_000,
+  inferbase: 1_200_000,
+  jamaibase: 3_000_000,
+  dreamprompting: 15_000_000,
+  rewind: 150_000,
 };
 
 /**
@@ -89,6 +96,18 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   // (accessed 2026-09-02).
   github: "ambiguous",
   "ghe-copilot": "ambiguous",
+  // The provider forwards prompts to the model provider for processing.
+  // https://www.jamaibase.com/privacy (2026-12-06), section 4.
+  jamaibase: "ambiguous",
+  wallaby: "caution",
+  impossibl: "caution",
+  gonkarouter: "caution",
+  vectoree: "caution",
+  routerplex: "caution",
+  standardcompute: "ok",
+  "hpc-ai": "caution",
+  "the-grid": "caution",
+  "reflection-ai": "caution",
 };
 
 export interface FreeTierTotals {

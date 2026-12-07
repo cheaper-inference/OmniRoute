@@ -1,0 +1,1 @@
+- **fix(translator):** a Responses `input_image` part that carries only a `file_id` now returns a 400 `unsupported_feature` error on the Chat Completions downgrade, instead of sending an empty `image_url.url` to the upstream ([#22217](https://github.com/cheaper-inference/OmniRoute/pull/22217))
