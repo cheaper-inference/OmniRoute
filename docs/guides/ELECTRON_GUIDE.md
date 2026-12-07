@@ -309,8 +309,9 @@ desktop build, set `OMNIROUTE_STORE_EDITION=1` or `true` in the Electron main pr
 before launch. The main process sets the edition for its embedded server. Use `.env` or
 `server.env` for this flag only when running the server on its own.
 
-The Store edition disables desktop autostart, MITM and traffic interception controls,
-managed tunnel binary downloads and launch, and tunnel client installation. It blocks all
+The Store edition disables desktop autostart, MITM and traffic interception controls, the
+managed cloudflared tunnel (binary download and launch), and the Tailscale installer. ngrok and
+a Tailscale client that is already installed stay available. It blocks all
 requests to embedded service handlers under `/api/services`, skips embedded service autostart,
 and marks their stored models unavailable. It also blocks mutations under `/api/local`
 (local service launchers), `/api/vnc-session`, and `/api/system/version`.
