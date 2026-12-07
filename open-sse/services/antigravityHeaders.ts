@@ -1,5 +1,6 @@
 import type { AntigravityClientProfile } from "@/shared/constants/antigravityClientProfile";
 import {
+  getAntigravityIdeAppVersionOverride,
   getCachedAntigravityCliVersion,
   getCachedAntigravityIdeVersion,
 } from "./antigravityVersion.ts";
@@ -51,11 +52,19 @@ function resolveAntigravityPlatformEnum(): number {
 
 export const ANTIGRAVITY_IDE_NODE_API_CLIENT = "google-api-nodejs-client/10.3.0";
 export const ANTIGRAVITY_IDE_NODE_X_GOOG_API_CLIENT = "gl-node/22.21.1";
+// Version of the IDE application, which is not the version of its backend ("hub"): IDE
+// 2.9.0 ships hub 2.38.0. Only the login and onboarding User-Agent below reports it.
+export const ANTIGRAVITY_IDE_APP_VERSION = "2.9.0";
 
 // Antigravity presents the native macOS desktop client fingerprint on the IDE path:
 // the upstream backend expects the Mac build, so the OS/arch token is pinned to
 // darwin/arm64 regardless of the host OmniRoute happens to run on (#8098). The IDE /
 // CLI / IDE-Node User-Agent split (#8013) is preserved — only the platform token is fixed.
+//
+// The IDE does not talk to Cloud Code itself: it spawns the same Go binary as the CLI in
+// hub mode (`agy --hub`), and every request carries the hub's User-Agent. Captured live from
+// Antigravity IDE 2.9.0 on macOS arm64:
+// `antigravity/hub/2.38.0 (aidev_client; os_type=darwin; arch=arm64; cl=1036773067)`.
 //
 // The CLI path (agy, a Go binary) has no such constraint: it reports the real host in
 // Go's runtime.GOOS/GOARCH dialect, captured live from `agy 1.4.4` on Windows x64 as
@@ -93,23 +102,57 @@ export function resolveAntigravityGoPlatform(
   };
 }
 
-// `cl` is Google's internal Piper changelist for the build that shipped a given CLI
-// version — not derivable from the version, and not exposed by the public manifests
-// (only version/url/sha512 are). Seeded from the native capture; refresh when bumping.
-const ANTIGRAVITY_KNOWN_CHANGELISTS: Record<string, string> = {
-  "1.4.4": "1003595037",
-};
+// Released builds of the Go binary. The CLI and the hub are the same binary, so a build pins
+// its CLI version, its hub version and its changelist together. `changelist` is Google's
+// internal Piper changelist: not derivable from a version and not exposed by the public
+// manifests. Read it from the build stamp inside the released `agy` binary ("changelist N
+// with baseline N") and add a row when bumping the version floors. The hub version of the
+// 1.4.4 build was not recorded.
+const ANTIGRAVITY_KNOWN_BUILDS: ReadonlyArray<{ cli: string; hub?: string; changelist: string }> = [
+  { cli: "1.5.25", hub: "2.38.0", changelist: "1036773067" },
+  { cli: "1.4.4", changelist: "1003595037" },
+];
+
+// Operator overrides for the changelist, one per product: ANTIGRAVITY_CLI_CL changes the CLI
+// User-Agent only, as it always did, and ANTIGRAVITY_HUB_CL the hub one. The value goes into
+// a header, so anything but digits is ignored with one warning.
+const CHANGELIST_OVERRIDE_ENV = { cli: "ANTIGRAVITY_CLI_CL", hub: "ANTIGRAVITY_HUB_CL" } as const;
+const rejectedChangelistOverrides = new Set<string>();
+
+function readChangelistOverride(product: "cli" | "hub"): string | null {
+  const envName = CHANGELIST_OVERRIDE_ENV[product];
+  const raw = process.env[envName]?.trim();
+  if (!raw) return null;
+  if (/^\d{1,12}$/.test(raw)) return raw;
+  if (!rejectedChangelistOverrides.has(envName)) {
+    rejectedChangelistOverrides.add(envName);
+    console.warn("[ANTIGRAVITY_HEADERS] Ignoring a malformed Antigravity changelist override", {
+      env: envName,
+      expected: "digits",
+    });
+  }
+  return null;
+}
+
+function resolveBuildChangelist(product: "cli" | "hub", version: string): string | null {
+  const override = readChangelistOverride(product);
+  if (override) return override;
+  return ANTIGRAVITY_KNOWN_BUILDS.find((build) => build[product] === version)?.changelist ?? null;
+}
 
 /**
- * Resolve the CLI build changelist: explicit override, then the known-version table.
+ * Resolve the build changelist for a CLI version: explicit override, then the known builds.
  * Returns `null` when the version has no recorded changelist, so the caller omits `cl=`
  * entirely — a stale changelist paired with a newer version is a worse fingerprint than
  * no changelist at all.
  */
 export function resolveAntigravityCliChangelist(version: string): string | null {
-  const override = process.env.ANTIGRAVITY_CLI_CL?.trim();
-  if (override) return override;
-  return ANTIGRAVITY_KNOWN_CHANGELISTS[version] ?? null;
+  return resolveBuildChangelist("cli", version);
+}
+
+/** The same lookup for a hub version, which is what the IDE profile advertises. */
+export function resolveAntigravityHubChangelist(version: string): string | null {
+  return resolveBuildChangelist("hub", version);
 }
 
 function withOptionalBearerAuth(
@@ -122,8 +165,12 @@ function withOptionalBearerAuth(
   return headers;
 }
 
-export function antigravityIdeUserAgent(version = getCachedAntigravityIdeVersion()): string {
-  return `antigravity/ide/${version} ${ANTIGRAVITY_OS_TYPE}/${ANTIGRAVITY_ARCH}`;
+export function antigravityIdeUserAgent(
+  version = getCachedAntigravityIdeVersion(),
+  changelist = resolveAntigravityHubChangelist(version)
+): string {
+  const clToken = changelist ? `; cl=${changelist}` : "";
+  return `antigravity/hub/${version} (aidev_client; os_type=${ANTIGRAVITY_OS_TYPE}; arch=${ANTIGRAVITY_ARCH}${clToken})`;
 }
 
 export function antigravityCliUserAgent(
@@ -136,7 +183,12 @@ export function antigravityCliUserAgent(
   return `antigravity/cli/${version} (aidev_client; os_type=${platform.osType}; arch=${platform.arch}; ${clToken}auth_method=${authMethod})`;
 }
 
-export function antigravityIdeNodeUserAgent(version = getCachedAntigravityIdeVersion()): string {
+// The login and onboarding User-Agent of the IDE profile. It names the IDE application, so
+// it reports the application version (ANTIGRAVITY_IDE_CLIENT_VERSION when an operator pinned
+// one) and never the hub version the content requests carry.
+export function antigravityIdeNodeUserAgent(
+  version = getAntigravityIdeAppVersionOverride() ?? ANTIGRAVITY_IDE_APP_VERSION
+): string {
   return `antigravity/${version} ${ANTIGRAVITY_OS_TYPE}/${ANTIGRAVITY_ARCH} ${ANTIGRAVITY_IDE_NODE_API_CLIENT}`;
 }
 
@@ -151,6 +203,7 @@ export function getAntigravityContentHeaders(
   return withOptionalBearerAuth(
     {
       "Content-Type": "application/json",
+      "Accept-Encoding": "gzip",
       "User-Agent": profile === "cli" ? antigravityCliUserAgent() : antigravityIdeUserAgent(),
     },
     accessToken

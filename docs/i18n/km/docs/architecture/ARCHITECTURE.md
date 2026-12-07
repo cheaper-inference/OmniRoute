@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **ភាសា:** 🇺🇸 [អង់គ្លេស](./ARCHITECTURE.md) | 🇪🇹 [អាំហារិក](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [អារ៉ាប់](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [អាសែរបៃហ្សង់](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [ប៊ុលហ្គារី](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [បង់ឡា](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [បូស្ន៊ី](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [ឆេក](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [ដាណឺម៉ាក](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [អាល្លឺម៉ង់](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [ក្រិក](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [អេស្ប៉ាញ](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [អេស្តូនី](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [ពែរ្ស](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [ហ្វាំងឡង់](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [បារាំង](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [អៀរឡង់](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [គុយយ៉ារ៉ាទី](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ហៅសា](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [ហេប្រឺ](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ហិណ្ឌី](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [ក្រូអាត](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [ហុងគ្រី](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [អាមេនី](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [ឥណ្ឌូណេស៊ី](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [អ៊ីកបូ](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [អ៊ីតាលី](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [ជប៉ុន](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ហ្សកហ្ស៊ី](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [កណ្ណដា](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [កូរ៉េ](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [លីទុយអានី](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [ឡាតវី](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ម៉ាឡាយ៉ាឡាំ](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ម៉ារ៉ាធី](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [ម៉ាឡេ](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [ម៉ាល់តា](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [ភូមា](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [នេប៉ាល់](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [ហូឡង់](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [ន័រវែស](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [អូឌីយ៉ា](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [បញ្ចាប៊ី](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [ហ្វីលីពីន](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [ប៉ូឡូញ](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [ព័រទុយហ្គាល់ (ព័រទុយហ្គាល់)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [ព័រទុយហ្គាល់ (ប្រេស៊ីល)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [រូម៉ានី](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [រុស្ស៊ី](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [ស៊ីនហាឡា](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [ស្លូវ៉ាគី](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [ស្លូវេនី](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [ស៊ែប៊ី](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [ស៊ុយអែត](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [ស្វាហ៊ីលី](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [តាមីល](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [តេលូហ្គូ](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ថៃ](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [ទួរគី](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [អ៊ុយក្រែន](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [អ៊ូរឌូ](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [អ៊ូសបេគីស្ថាន](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [វៀតណាម](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [យូរូបា](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [ចិន (អក្សរសាមញ្ញ)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [ចិន (អក្សរបុរាណ)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_បានធ្វើបច្ចុប្បន្នភាពចុងក្រោយ៖ 2026-06-28_
+## សេចក្តីសង្ខេបសម្រាប់អ្នកប្រតិបត្តិ
 
-## សង្ខេបប្រតិបត្តិ
+OmniRoute គឺជាច្រកផ្លូវ និងផ្ទាំងគ្រប់គ្រង AI ក្នុងមូលដ្ឋាន ដែលបង្កើតឡើងលើ Next.js។
+វាផ្តល់ endpoint តែមួយដែលអាចប្រើជាមួយ OpenAI (`/v1/*`) ហើយបញ្ជូនចរាចរណ៍ឆ្លងកាត់អ្នកផ្តល់សេវាខាងលើជាច្រើន ដោយមានការបកប្រែ ការប្តូរបម្រុង ការធ្វើឱ្យ token ស្រស់ និងការតាមដានការប្រើប្រាស់។
 
-OmniRoute គឺជាច្រកចេញដំណើរតាមទីតាំង AI និងផ្ទាំងគ្រប់គ្រងដែលបានបង្កើតឡើងនៅលើ Next.js។ វាផ្តល់នូវចំណុចបញ្ចប់ដែលត្រូវគ្នាជាមួយ OpenAI តែមួយ (`/v1/*`) និងបញ្ជូនចរាចរឆ្លងកាត់អ្នកផ្តល់សេវាខាងលើជាច្រើនជាមួយនឹងការបកប្រែ ការធ្លាក់ចុះ ការធ្វើឱ្យស្រស់សញ្ញាសម្ងាត់ និងការតាមដានការប្រើប្រាស់។
+សមត្ថភាពសំខាន់ៗ៖
 
-សមត្ថភាពស្នូល៖
-
-- ផ្ទៃ API ដែលត្រូវគ្នាជាមួយ OpenAI សម្រាប់ CLI/tools (អ្នកផ្តល់សេវា 394, ម៉ូឌុលប្រតិបត្តិ 159)
-- ការបកប្រែRequest/response ឆ្លងកាត់ទម្រង់អ្នកផ្តល់សេវា
-- បន្សំគំរូថយក្រោយ (លំដាប់ច្រើនម៉ូដែល)
-- ជំហានបន្សំដែលមានរចនាសម្ព័ន្ធ (`provider + model + connection`) ជាមួយនឹងការបញ្ជាពេលវេលាដំណើរការដោយ `compositeTiers`
-- ការថយក្រោយកម្រិតគណនី (គណនីច្រើនក្នុងមួយអ្នកផ្តល់សេវា)
-- Quota preflight និង quota-aware P2C ការជ្រើសរើសគណនីនៅក្នុងផ្លូវជជែកសំខាន់
-- OAuth + ការគ្រប់គ្រងការតភ្ជាប់អ្នកផ្តល់សេវាគន្លឹះ API (ម៉ូឌុលអ្នកផ្តល់សេវា OAuth 27)
-- ការបញ្ចូលជំនាន់តាមរយៈ `/v1/embeddings` (អ្នកផ្តល់សេវា 18 នាក់)
-- ការបង្កើតរូបភាពតាមរយៈ `/v1/images/generations` (អ្នកផ្តល់សេវា 10 +, 20 គំរូ+ )
-- ការចម្លងសំឡេងតាមរយៈ `/v1/audio/transcriptions` (អ្នកផ្តល់សេវា 18 នាក់)
-- អត្ថបទទៅការនិយាយតាមរយៈ `/v1/audio/speech` (អ្នកផ្តល់សេវាដែលភ្ជាប់មកជាមួយ 24)
-- ការបង្កើតវីដេអូតាមរយៈ `/v1/videos/generations` (ComfyUI + SD WebUI)
-- ការបង្កើតតន្ត្រីតាមរយៈ `/v1/music/generations` (ComfyUI)
-- ការស្វែងរកតាមអ៊ីនធឺណិតតាមរយៈ `/v1/search` (អ្នកផ្តល់សេវាចំនួន 20)
-- ការសម្របសម្រួលតាមរយៈ `/v1/moderations`
-- ចំណាត់ថ្នាក់ឡើងវិញតាមរយៈ `/v1/rerank`
-- គិតការញែកស្លាក (`<think>...</think>`) សម្រាប់គំរូហេតុផល
-- ការឆ្លើយតបអនាម័យសម្រាប់ភាពឆបគ្នា OpenAI SDK ដ៏តឹងរឹង
-- ការធ្វើឱ្យមុខងារធម្មតា (ប្រព័ន្ធ → អ្នកអភិវឌ្ឍន៍ អ្នកប្រើប្រាស់ប្រព័ន្ធ →) សម្រាប់ភាពឆបគ្នារវាងអ្នកផ្តល់សេវាឆ្លង
+- ផ្ទៃ API ដែលអាចប្រើជាមួយ OpenAI សម្រាប់ CLI/ឧបករណ៍ (អ្នកផ្តល់សេវា 423 និងម៉ូឌុលប្រតិបត្តិ 159)
+- ការបកប្រែសំណើ/ការឆ្លើយតបរវាងទម្រង់របស់អ្នកផ្តល់សេវា
+- ការប្តូរបម្រុងរបស់ model combo (លំដាប់ម៉ូដែលច្រើន)
+- ជំហាន combo ដែលមានរចនាសម្ព័ន្ធ (`provider + model + connection`) ជាមួយការរៀបលំដាប់ពេលដំណើរការដោយ `compositeTiers`
+- ការប្តូរបម្រុងកម្រិតគណនី (គណនីច្រើនក្នុងមួយអ្នកផ្តល់សេវា)
+- ការត្រួតពិនិត្យ quota ជាមុន និងការជ្រើសរើសគណនី P2C ដែលដឹងអំពី quota នៅក្នុងផ្លូវជជែកសំខាន់
+- ការគ្រប់គ្រងការតភ្ជាប់អ្នកផ្តល់សេវាតាម OAuth និង API key (ម៉ូឌុលអ្នកផ្តល់សេវា OAuth 27)
+- ការបង្កើត embedding តាម `/v1/embeddings` (អ្នកផ្តល់សេវា 18)
+- ការបង្កើតរូបភាពតាម `/v1/images/generations` (អ្នកផ្តល់សេវា 10+ និងម៉ូដែល 20+)
+- ការបម្លែងសំឡេងទៅជាអត្ថបទតាម `/v1/audio/transcriptions` (អ្នកផ្តល់សេវា 18)
+- ការបម្លែងអត្ថបទទៅជាសំឡេងតាម `/v1/audio/speech` (អ្នកផ្តល់សេវាដែលភ្ជាប់មកជាមួយ 24)
+- ការបង្កើតវីដេអូតាម `/v1/videos/generations` (ComfyUI + SD WebUI)
+- ការបង្កើតតន្ត្រីតាម `/v1/music/generations` (ComfyUI)
+- ការស្វែងរកតាមអ៊ីនធឺណិតតាម `/v1/search` (អ្នកផ្តល់សេវា 20)
+- ការត្រួតពិនិត្យតាម `/v1/moderations`
+- ការរៀបចំលំដាប់លទ្ធផលឡើងវិញតាម `/v1/rerank`
+- ការញែក tag គិត (`<think>...</think>`) សម្រាប់ម៉ូដែល reasoning
+- ការសម្អាតការឆ្លើយតប ដើម្បីឱ្យត្រូវគ្នាយ៉ាងតឹងរឹងជាមួយ OpenAI SDK
+- ការធ្វើឱ្យ role មានស្តង់ដារ (developer→system, system→user) សម្រាប់ភាពឆបគ្នាឆ្លងកាត់អ្នកផ្តល់សេវា
 - ការបម្លែងលទ្ធផលដែលមានរចនាសម្ព័ន្ធ (json_schema → Gemini responseSchema)
-- ការតស៊ូក្នុងតំបន់សម្រាប់អ្នកផ្តល់សេវា កូនសោ ឈ្មោះក្លែងក្លាយ បន្សំ ការកំណត់ តម្លៃ (ម៉ូឌុល DB 122)
-- Usage/cost តាមដាននិងស្នើសុំការកាប់ឈើ
-- សមកាលកម្មពពកស្រេចចិត្តសម្រាប់ការធ្វើសមកាលកម្ម multi-device/state
-- IP allowlist/blocklist សម្រាប់ការគ្រប់គ្រងការចូលប្រើ API
-- ការគ្រប់គ្រងថវិកាគិត (passthrough/auto/custom/adaptive)
-- ការចាក់បញ្ចូលប្រព័ន្ធសកល
-- ការតាមដានវគ្គ និងការបោះពុម្ពស្នាមម្រាមដៃ
-- ការកំណត់អត្រាការធ្វើឱ្យប្រសើរឡើងក្នុងមួយគណនីជាមួយនឹងទម្រង់ជាក់លាក់របស់អ្នកផ្តល់សេវា
-- គំរូឧបករណ៍បំលែងសៀគ្វីសម្រាប់ភាពធន់របស់អ្នកផ្តល់សេវា
-- ការការពារហ្វូងសត្វផ្គរលាន់ជាមួយនឹងការចាក់សោ mutex
-- ឃ្លាំងសម្ងាត់ការដកស្ទួនសំណើផ្អែកលើហត្ថលេខា
-- ស្រទាប់ដែន៖ ច្បាប់ចំណាយ គោលការណ៍ថយក្រោយ គោលការណ៍ចាក់សោ
-- ការបញ្ជូនបន្តតាមបរិបទ៖ វគ្គសង្ខេបការបញ្ជូនបន្តសម្រាប់វគ្គបន្តនៃការបង្វិលគណនី
-- ភាពស្ថិតស្ថេរនៃរដ្ឋដែន (SQLite សរសេរតាមរយៈឃ្លាំងសម្ងាត់សម្រាប់ការធ្លាក់ចុះ ថវិកា ការចាក់សោរ ឧបករណ៍បំបែកសៀគ្វី)
-- ម៉ាស៊ីនគោលការណ៍សម្រាប់ការវាយតម្លៃសំណើកណ្តាល (ចាក់សោរ → ថវិកា → ថយក្រោយ)
-- ស្នើសុំ telemetry ជាមួយ p50/p95/p99 latency សរុប
-- ការរួមបញ្ចូលគ្នានៃ telemetry គោលដៅ និងសុខភាពគោលដៅបន្សំជាប្រវត្តិសាស្ត្រតាមរយៈ `combo_execution_key` / `combo_step_id`
-- ទំនាក់ទំនង ID (X-Request-Id) សម្រាប់ការតាមដានពីចុងដល់ចប់
-- ការចុះកំណត់ហេតុសវនកម្មអនុលោមភាពជាមួយនឹងការបដិសេធក្នុងមួយគ្រាប់ចុច API
-- ក្របខ័ណ្ឌ Eval សម្រាប់ការធានាគុណភាព LLM
-- ផ្ទាំងគ្រប់គ្រងសុខភាពជាមួយនឹងស្ថានភាពឧបករណ៍បំប្លែងសៀគ្វីរបស់អ្នកផ្តល់សេវាតាមពេលវេលាជាក់ស្តែង
-- ម៉ាស៊ីនមេMCP (110 ឧបករណ៍) ជាមួយនឹងការដឹកជញ្ជូន 3 (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) ជាមួយនឹងជំនាញ និងវដ្តជីវិតការងារ
-- ប្រព័ន្ធសតិ (ស្រង់ចេញ ចាក់ ទាញយក សង្ខេប)
-- ប្រព័ន្ធជំនាញ (បញ្ជីឈ្មោះ ប្រតិបត្តិករ ប្រអប់ខ្សាច់ ជំនាញដែលភ្ជាប់មកជាមួយ)
-- MITM ប្រូកស៊ីជាមួយនឹងការគ្រប់គ្រងវិញ្ញាបនបត្រនិងការគ្រប់គ្រង DNS
-- Prompt injection guard middleware
-- ជម្រុញបំពង់បង្ហាប់ជាមួយ Caveman, RTK, បំពង់ដាក់ជង់, បន្សំបង្ហាប់, កញ្ចប់ភាសា និងការវិភាគ
-- ACP (ពិធីសារទំនាក់ទំនងភ្នាក់ងារ) បញ្ជីឈ្មោះ
-- អ្នកផ្តល់សេវា OAuth ម៉ូឌុល (ម៉ូឌុលបុគ្គលចំនួន 22 នៅក្រោម `src/lib/oauth/providers/`)
-- ស្គ្រីប Uninstall/full-uninstall
-- សកម្មភាពជួសជុលបរិស្ថាន OAuth
-- ស្ពាន WebSocket សម្រាប់អតិថិជន WS ដែលត្រូវគ្នាជាមួយ OpenAI (`/v1/ws`)
-- ការគ្រប់គ្រងនិមិត្តសញ្ញាសមកាលកម្ម (issue/revoke, ETag-versioned config bundle download)
-- GLM Thinking (`glmt`) កំណត់ជាមុនអ្នកផ្តល់សេវាលំដាប់ទីមួយ
-- ការរាប់និមិត្តសញ្ញាកូនកាត់ ( `/messages/count_tokens` ខាងអ្នកផ្តល់សេវាជាមួយនឹងការប៉ាន់ស្មានថយក្រោយ)
-- គំរូឈ្មោះក្លែងក្លាយការបណ្ដុះដោយស្វ័យប្រវត្តិ (ការធ្វើឱ្យប្រក្រតីនៃគ្រាមភាសាឆ្លងប្រូកស៊ី 30 + ពេលចាប់ផ្ដើម)
-- ការនាំយកចេញដោយសុវត្ថិភាពជាមួយនឹង SSRF guard ការទប់ស្កាត់ URL ឯកជន និងការព្យាយាមម្ដងទៀតដែលអាចកំណត់រចនាសម្ព័ន្ធបាន។
-- Cooldown-aware Chat ព្យាយាមម្តងទៀតជាមួយនឹង `requestRetry` និង `maxRetryIntervalSec` ដែលអាចកំណត់រចនាសម្ព័ន្ធបាន។
-- ការផ្ទៀងផ្ទាត់បរិស្ថានពេលដំណើរការជាមួយ Zod នៅពេលចាប់ផ្តើម
-- សវនកម្មអនុលោមភាព v2 ជាមួយនឹងការបិទទំព័រ ព្រឹត្តិការណ៍ CRUD អ្នកផ្តល់សេវា និងការកត់ត្រាសុពលភាពដែលត្រូវបានទប់ស្កាត់ SSRF
+- ការរក្សាទុកក្នុងមូលដ្ឋានសម្រាប់អ្នកផ្តល់សេវា keys aliases combos settings pricing (ម៉ូឌុល DB 122)
+- ការតាមដានការប្រើប្រាស់/ថ្លៃដើម និងការកត់ត្រាសំណើ
+- ការធ្វើសមកាលកម្ម cloud ជាជម្រើស សម្រាប់ការធ្វើសមកាលកម្មឧបករណ៍/ស្ថានភាពច្រើន
+- បញ្ជីអនុញ្ញាត/បញ្ជីទប់ស្កាត់ IP សម្រាប់ការគ្រប់គ្រងការចូលប្រើ API
+- ការគ្រប់គ្រងថវិកា Thinking (passthrough/auto/custom/adaptive)
+- ការបញ្ចូល system prompt ជាសកល
+- ការតាមដាន session និង fingerprinting
+- ការកំណត់អត្រាដែលបានពង្រឹងតាមគណនី ជាមួយ profile ជាក់លាក់សម្រាប់អ្នកផ្តល់សេវា
+- លំនាំ circuit breaker សម្រាប់ភាពធន់របស់អ្នកផ្តល់សេវា
+- ការការពារការកកស្ទះសំណើដោយ mutex locking
+- ឃ្លាំងសម្ងាត់ deduplication សំណើផ្អែកលើ signature
+- ស្រទាប់ domain៖ ច្បាប់ថ្លៃដើម គោលការណ៍ប្តូរបម្រុង គោលការណ៍ lockout
+- Context Relay៖ សេចក្តីសង្ខេបផ្ទេរ session សម្រាប់រក្សាបន្តភាពនៅពេលប្តូរគណនី
+- ការរក្សាទុកស្ថានភាព domain (ឃ្លាំងសម្ងាត់ write-through របស់ SQLite សម្រាប់ការប្តូរបម្រុង ថវិកា lockout និង circuit breaker)
+- ម៉ាស៊ីនគោលការណ៍សម្រាប់វាយតម្លៃសំណើជាកណ្តាល (lockout → budget → fallback)
+- Telemetry របស់សំណើ ជាមួយការប្រមូលផ្តុំ latency p50/p95/p99
+- Telemetry គោលដៅ combo និងសុខភាពគោលដៅ combo ប្រវត្តិសាស្ត្រ តាម `combo_execution_key` / `combo_step_id`
+- Correlation ID (X-Request-Id) សម្រាប់ការតាមដានពីចុងដល់ចុង
+- ការកត់ត្រាសវនកម្មអនុលោមភាព ជាមួយជម្រើសបិទតាម API key
+- Framework វាយតម្លៃសម្រាប់ការធានាគុណភាព LLM
+- ផ្ទាំងសុខភាព ជាមួយស្ថានភាព circuit breaker របស់អ្នកផ្តល់សេវាតាមពេលជាក់ស្តែង
+- MCP Server (ឧបករណ៍ 110) ជាមួយ transport 3 ប្រភេទ (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) ជាមួយជំនាញ និងវដ្តជីវិត task
+- ប្រព័ន្ធ Memory (ការដកស្រង់ ការបញ្ចូល ការទាញយក និងការសង្ខេប)
+- ប្រព័ន្ធ Skills (registry, executor, sandbox និង skills ដែលភ្ជាប់មកជាមួយ)
+- Proxy MITM ជាមួយការគ្រប់គ្រង certificate និងការដោះស្រាយ DNS
+- Middleware ការពារការបញ្ចូល prompt
+- Pipeline បង្រួម prompt ជាមួយ Caveman, RTK, stacked pipelines, compression combos, language packs និង analytics
+- Registry របស់ ACP (Agent Communication Protocol)
+- អ្នកផ្តល់សេវា OAuth ជាម៉ូឌុល (ម៉ូឌុលឯករាជ្យ 22 នៅក្រោម `src/lib/oauth/providers/`)
+- Script លុបដំឡើង/លុបដំឡើងពេញលេញ
+- សកម្មភាពជួសជុល environment របស់ OAuth
+- ស្ពាន WebSocket សម្រាប់ client WS ដែលអាចប្រើជាមួយ OpenAI (`/v1/ws`)
+- ការគ្រប់គ្រង sync token (ចេញ/ដកហូត និងទាញយក config bundle ដែលមានកំណែ ETag)
+- GLM Thinking (`glmt`) ជា preset អ្នកផ្តល់សេវាលំដាប់ទីមួយ
+- ការរាប់ token បែប Hybrid (ប្រើ `/messages/count_tokens` ខាងអ្នកផ្តល់សេវា ជាមួយការប៉ាន់ស្មានជាជម្រើសបម្រុង)
+- ការបង្កើត model alias ដោយស្វ័យប្រវត្តិ (ការធ្វើ normalization នៃ dialect ឆ្លងកាត់ proxy 30+ នៅពេលចាប់ផ្តើម)
+- ការទាញយក outbound ដោយសុវត្ថិភាព ជាមួយការការពារ SSRF ការទប់ស្កាត់ URL ឯកជន និងការសាកល្បងឡើងវិញដែលអាចកំណត់រចនាសម្ព័ន្ធបាន
+- ការសាកល្បងសំណើជជែកឡើងវិញដែលដឹងអំពី cooldown ជាមួយ `requestRetry` និង `maxRetryIntervalSec` ដែលអាចកំណត់រចនាសម្ព័ន្ធបាន
+- ការផ្ទៀងផ្ទាត់ environment ពេលដំណើរការ ដោយប្រើ Zod នៅពេលចាប់ផ្តើម
+- សវនកម្មអនុលោមភាព v2 ជាមួយ pagination ព្រឹត្តិការណ៍ CRUD របស់អ្នកផ្តល់សេវា និងការកត់ត្រាការផ្ទៀងផ្ទាត់ដែលត្រូវបានទប់ស្កាត់ដោយ SSRF
 
-គំរូពេលវេលាដំណើរការបឋម៖
+ម៉ូដែល runtime ចម្បង៖
 
-- ផ្លូវកម្មវិធីNext.js ក្រោម `src/app/api/*` អនុវត្តទាំងផ្ទាំងគ្រប់គ្រង APIs និងភាពឆបគ្នា APIs
-- ស្នូល SSE/routing ចែករំលែកនៅក្នុង `src/sse/*` + `open-sse/*` ដោះស្រាយការប្រតិបត្តិ ការបកប្រែ ការចាក់ផ្សាយ ការធ្លាក់ចុះ និងការប្រើប្រាស់របស់អ្នកផ្តល់សេវា
+- ផ្លូវ app របស់ Next.js ក្រោម `src/app/api/*` អនុវត្តទាំង API របស់ផ្ទាំងគ្រប់គ្រង និង API ឆបគ្នា
+- ស្នូល SSE/routing ដែលចែករំលែកនៅក្នុង `src/sse/*` + `open-sse/*` គ្រប់គ្រងការប្រតិបត្តិអ្នកផ្តល់សេវា ការបកប្រែ ការបញ្ជូនជាបន្ត ការប្តូរបម្រុង និងការប្រើប្រាស់
 
 ## ដ្យាក្រាមយោង
 
@@ -512,12 +511,13 @@ Cloud Agents គ្របដណ្តប់វេទិកាភ្នាក់�
 - ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណពេលចាប់ដៃ WebSocket៖ `src/lib/ws/handshake.ts` — ផ្ទៀងផ្ទាត់សំណើដំឡើងកម្រិត WS តាមរយៈ API key ឬ session cookie
 - ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ WebSocket ផ្ទាល់របស់ Dashboard៖ `src/server/ws/liveServer.ts` — sidecar (port `LIVE_WS_PORT`) ទទួលយក session cookie របស់ Dashboard ឬ Bearer API key ដែលមានវិសាលភាពគ្រប់គ្រង (`manage`/`admin`); key ដែលសម្រាប់តែ inference ត្រូវបានបដិសេធ។ endpoint ផ្សព្វផ្សាយខាងក្នុង `POST /__omniroute_event` របស់វាទទួលយកតែ peer ពី loopback ប៉ុណ្ណោះ នៅពេលមិនមាន header ឆ្លងកាត់ proxy (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) ការធ្វើសមកាលកម្ម Cloud
+## 5) សមកាលកម្ម Cloud
 
-- ការចាប់ផ្ដើមកម្មវិធីកំណត់កាលវិភាគ៖ `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- ភារកិច្ចតាមកាលកំណត់៖ `src/shared/services/cloudSyncScheduler.ts`
-- ភារកិច្ចតាមកាលកំណត់៖ `src/shared/services/modelSyncScheduler.ts`
-- route សម្រាប់គ្រប់គ្រង៖ `src/app/api/sync/cloud/route.ts`
+- ការចាប់ផ្តើម Scheduler៖ `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- កិច្ចការតាមកាលកំណត់៖ `src/shared/services/cloudSyncScheduler.ts`
+- កិច្ចការតាមកាលកំណត់៖ `src/shared/services/modelSyncScheduler.ts`
+- កិច្ចការតាមកាលកំណត់ (ជ្រើសរើសបើកសម្រាប់ការតភ្ជាប់នីមួយៗ)៖ `src/shared/services/modelHealthCheckScheduler.ts` — សាកល្បងម៉ូដែលរបស់ការតភ្ជាប់មួយ លាក់កំហុសដោយស្វ័យប្រវត្តិ ហើយស្តារឡើងវិញតែអ្វីដែលវាបានលាក់ដោយខ្លួនវាប៉ុណ្ណោះ (`src/lib/db/modelHealthAutoHidden.ts`)
+- ផ្លូវគ្រប់គ្រង៖ `src/app/api/sync/cloud/route.ts`
 
 ## វដ្តជីវិតនៃសំណើ (`/v1/chat/completions`)
 

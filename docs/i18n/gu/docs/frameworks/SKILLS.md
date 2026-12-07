@@ -4,34 +4,33 @@
 
 ---
 
-> **સત્યનો સ્રોત:** `src/lib/skills/` અને `src/app/api/skills/`
-> **છેલ્લે અપડેટ કરેલું:** 2026-06-28 — v3.8.40
+> **સત્યનો સ્ત્રોત:** `src/lib/skills/` અને `src/app/api/skills/`
 
-OmniRoute એક વિસ્તારી શકાય તેવું Skills ફ્રેમવર્ક પ્રદાન કરે છે, જે ભાષા મોડલ્સને (અને ઑપરેટર્સને) ફરીથી ઉપયોગ કરી શકાય તેવી ક્ષમતાઓ સંયોજિત કરવાની સુવિધા આપે છે — ફાઇલસિસ્ટમ વાંચન અને HTTP વિનંતીઓથી લઈને sandboxed કોડ એક્ઝિક્યુશન અને કાળજીપૂર્વક પસંદ કરેલી marketplace skills સુધી.
+OmniRoute એ એક્સ્ટેન્સિબલ સ્કીલ્સ ફ્રેમવર્કનો પર્દાફાશ કરે છે જે ભાષાના મોડલ (અને ઓપરેટરો)ને ફાઇલસિસ્ટમ રીડ અને HTTP વિનંતીઓમાંથી સેન્ડબોક્સ્ડ કોડ એક્ઝિક્યુશન અને ક્યુરેટેડ માર્કેટપ્લેસ કુશળતા માટે ફરીથી વાપરી શકાય તેવી ક્ષમતાઓ — કંપોઝ કરવા દે છે.
 
-Skill એ વર્ઝન ધરાવતું, schema દ્વારા વ્યાખ્યાયિત કાર્યનું એકમ છે. OmniRoute આઉટબાઉન્ડ વિનંતીઓમાં skills ને tool definitions તરીકે દાખલ કરી શકે છે, મોડલ તરફથી પાછા આવતા tool calls ને અટકાવી શકે છે, મેળ ખાતું handler ચલાવી શકે છે અને પરિણામને ફરીથી મોડલને આપી શકે છે જેથી વાર્તાલાપ ચાલુ રહી શકે. મોડલ ક્યારેય અમલીકરણ જોતું નથી — માત્ર tool interface જુએ છે.
+કૌશલ્ય એ કાર્યનું વર્ઝનેડ, સ્કીમા-વ્યાખ્યાયિત એકમ છે. OmniRoute આઉટબાઉન્ડ વિનંતીઓમાં ટૂલ ડેફિનેશન તરીકે કૌશલ્યો દાખલ કરી શકે છે, મોડલમાંથી પાછા આવતા ટૂલ કૉલ્સને અટકાવી શકે છે, મેચિંગ હેન્ડલર ચલાવી શકે છે અને પરિણામને મોડલ પર પાછું ફીડ કરી શકે છે જેથી વાતચીત ચાલુ રહી શકે. મોડેલ ક્યારેય અમલીકરણ — માત્ર ટૂલ ઈન્ટરફેસને જોતું નથી.
 
 ---
 
-## Agent Skills વિરુદ્ધ Omni Skills
+## એજન્ટ સ્કીલ્સ વિ ઓમ્ની સ્કીલ્સ
 
-OmniRoute પાસે બે અલગ પરંતુ પરસ્પર પૂરક skill systems છે:
+OmniRoute પાસે બે અલગ પરંતુ પૂરક કૌશલ્ય પ્રણાલીઓ છે:
 
-| પરિમાણ                | **Omni Skills** (આ દસ્તાવેજ)                                    | **Agent Skills**                                                                            |
-| :-------------------- | :-------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| હેતુ                  | LLM tool injection + sandboxed એક્ઝિક્યુશન                      | બાહ્ય agents શોધી અને ઉપયોગ કરી શકે તે માટેનો SKILL.md catalog                              |
-| સત્યનો સ્રોત          | `src/lib/skills/` + marketplace                                 | `src/lib/agentSkills/` + `skills/` directory                                                |
-| Runtime mode          | આઉટબાઉન્ડ વિનંતીઓમાં દાખલ થાય છે, tool-call events પર ચલાવાય છે | Static markdown catalog + REST/MCP/A2A discovery endpoints                                  |
-| તેનો ઉપયોગ કોણ કરે છે | OmniRoute પોતે (combo routing, inbound LLM calls)               | બાહ્ય agents, MCP clients, A2A orchestrators                                                |
-| સંખ્યા                | પરિવર્તનશીલ (marketplace દ્વારા સંચાલિત)                        | 45 catalog entries (23 API + 21 CLI + 1 config)                                             |
-| ફોર્મેટ               | tool schema + handler સાથેનું `SkillDefinition`                 | `SKILL.md` frontmatter + markdown body                                                      |
-| શોધ                   | `/api/skills/*` REST + `omniroute_skills_*` MCP tools           | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP tools + A2A `list-capabilities` |
+| પરિમાણ                | **ઓમ્ની સ્કીલ્સ** (આ દસ્તાવેજ)                                                              | **એજન્ટ કૌશલ્ય**                                                                      |
+| :-------------------- | :------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------ |
+| હેતુ                  | LLM ટૂલ ઇન્જેક્શન + સેન્ડબોક્સ્ડ એક્ઝેક્યુશન                                                | બાહ્ય એજન્ટો શોધવા અને વપરાશ કરવા માટેSKILL.md સૂચિ                                   |
+| સત્યનો સ્ત્રોત        | `src/lib/skills/` + માર્કેટપ્લેસ                                                            | `src/lib/agentSkills/` + `skills/` ડિરેક્ટરી                                          |
+| રનટાઇમ મોડ            | આઉટબાઉન્ડ વિનંતીઓમાં ઇન્જેક્ટ કરવામાં આવે છે, ટૂલ-કોલ ઇવેન્ટ્સ પર એક્ઝિક્યુટ કરવામાં આવે છે | સ્ટેટિક માર્કડાઉન કેટલોગ + REST/MCP/A2A ડિસ્કવરી એન્ડપોઇન્ટ                           |
+| કોણ તેનો ઉપયોગ કરે છે | OmniRoute પોતે (કોમ્બો રૂટીંગ, ઈનબાઉન્ડ LLM કોલ્સ)                                          | બાહ્ય એજન્ટો, MCP ગ્રાહકો, A2A ઓર્કેસ્ટ્રેટર્સ                                        |
+| ગણતરી                 | ચલ (બજાર-સંચાલિત)                                                                           | 45 કેટલોગ એન્ટ્રીઓ (23 API + 21 CLI + 1 રૂપરેખા)                                      |
+| ફોર્મેટ               | ટૂલ સ્કીમા + હેન્ડલર સાથે`SkillDefinition`                                                  | `SKILL.md` ફ્રન્ટમેટર + માર્કડાઉન બોડી                                                |
+| શોધ                   | `/api/skills/*` REST + `omniroute_skills_*` MCP                                             | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills** એક્ઝિક્યુશન એન્જિન છે — જ્યારે LLM કોઈ tool ને invoke કરે ત્યારે OmniRoute _શું કરી શકે છે_ તે તેઓ વ્યાખ્યાયિત કરે છે.
+**ઓમ્ની સ્કીલ્સ** એક્ઝેક્યુશન એન્જિન — છે તેઓ વ્યાખ્યાયિત કરે છે કે OmniRoute શું કરી શકે છે જ્યારે LLM ટૂલનો ઉપયોગ કરે છે.
 
-**Agent Skills** દસ્તાવેજીકરણ catalog છે — તેઓ બાહ્ય agents ને OmniRoute ના REST API અને CLI નો _ઉપયોગ કેવી રીતે કરવો_ તે સમજાવે છે, અને તેમની રચનાબદ્ધ SKILL.md files સીધી agent prompts માં આપી શકાય છે.
+**એજન્ટ કૌશલ્ય** દસ્તાવેજીકરણ સૂચિ — છે તેઓ બાહ્ય એજન્ટોને સમજાવે છે કે OmniRoute's REST API અને CLI નો ઉપયોગ કેવી રીતે કરવો_ , સંરચિત SKILL.md ફાઇલો સાથે જે સીધી એજન્ટ પ્રોમ્પ્ટ્સમાં ફીડ કરી શકાય છે.
 
-Agent Skills catalog, generator, MCP tools અને A2A skill માટે [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) જુઓ.
+એજન્ટ સ્કીલ્સ કેટેલોગ, જનરેટર, MCP ટૂલ્સ અને A2A કૌશલ્ય માટે, [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) જુઓ.
 
 ---
 
@@ -203,24 +202,24 @@ enum SkillStatus {
 
 ## REST API
 
-બધા એન્ડપોઇન્ટ્સ `src/app/api/skills/` હેઠળ છે. મેનેજમેન્ટ એન્ડપોઇન્ટ્સ (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) માટે `requireManagementAuth()` મારફતે **મેનેજમેન્ટ પ્રમાણીકરણ** જરૂરી છે. માર્કેટપ્લેસ/ઇન્સ્ટૉલ પ્રવાહો હળવા `isAuthenticated()` (સત્ર અથવા API કી)નો ઉપયોગ કરે છે.
+બધા અંતિમ બિંદુઓ `src/app/api/skills/` હેઠળ રહે છે. મેનેજમેન્ટ એન્ડપોઇન્ટ્સ (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) જરૂરી છે** મેનેજમેન્ટ ઓથ** `requireManagementAuth()` દ્વારા. marketplace/install પ્રવાહ હળવા `isAuthenticated()` (સત્ર અથવા API કી) નો ઉપયોગ કરે છે.
 
-| એન્ડપોઇન્ટ | પદ્ધતિ | હેતુ |
+| અંતિમ બિંદુ | પદ્ધતિ | હેતુ |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | નોંધાયેલ સ્કિલ્સની યાદી આપે છે. `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, પૃષ્ઠાંકનને સપોર્ટ કરે છે |
-| `/api/skills/[id]` | PUT | `enabled` અથવા `mode` અપડેટ કરે છે |
-| `/api/skills/[id]` | DELETE | id દ્વારા નોંધણી રદ કરે છે |
-| `/api/skills/install` | POST | કસ્ટમ સ્કિલ (હેન્ડલર કોડ + સ્કીમા) ઇન્સ્ટૉલ કરે છે |
-| `/api/skills/marketplace` | GET | SkillsMP કૅટલૉગમાં શોધે છે (`q` ખાલી હોય ત્યારે લોકપ્રિય ડિફૉલ્ટ્સ પરત કરે છે) |
-| `/api/skills/marketplace/install` | POST | SkillsMP સ્કિલ ઇન્સ્ટૉલ કરે છે (સક્રિય પ્રદાતા = `skillsmp` હોવો જરૂરી છે) |
-| `/api/skills/skillssh` | GET | skills.sh કૅટલૉગમાં શોધે છે (`?q=&limit=`, મહત્તમ 100) |
-| `/api/skills/skillssh/install` | POST | skills.sh સ્કિલ ઇન્સ્ટૉલ કરે છે (સક્રિય પ્રદાતા = `skillssh` હોવો જરૂરી છે) |
-| `/api/skills/executions` | GET | પૃષ્ઠાંકિત અમલીકરણ ઇતિહાસ (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | નોંધાયેલ સ્કિલને તાત્કાલિક ધોરણે ચલાવે છે |
+| `/api/skills` | GET | નોંધાયેલ કુશળતાની સૂચિ બનાવો. `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, પૃષ્ઠ ક્રમાંકનને સપોર્ટ કરે છે |
+| `/api/skills/[id]` | PUT | `enabled` અથવા `mode` અપડેટ કરો |
+| `/api/skills/[id]` | DELETE | આઈડી દ્વારા નોંધણી રદ કરો |
+| `/api/skills/install` | POST | કસ્ટમ સ્કીલ ઇન્સ્ટોલ કરો (હેન્ડલર કોડ + સ્કીમા) |
+| `/api/skills/marketplace` | GET | SkillsMP કૅટેલોગ શોધો (જ્યારે `q` ખાલી હોય ત્યારે લોકપ્રિય ડિફોલ્ટ પરત કરે છે) |
+| `/api/skills/marketplace/install` | POST | SkillsMP કૌશલ્ય ઇન્સ્ટોલ કરો (સક્રિય પ્રદાતા = `skillsmp` જરૂર છે) |
+| `/api/skills/skillssh` | GET | skills.sh કૅટેલોગ શોધો (`?q=&limit=`, 100 પર બંધ) |
+| `/api/skills/skillssh/install` | POST | skills.sh કૌશલ્ય ઇન્સ્ટોલ કરો (સક્રિય પ્રદાતા = `skillssh` જરૂર છે) |
+| `/api/skills/executions` | GET | પૃષ્ઠ ક્રમાંકિત અમલ ઇતિહાસ (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | નોંધાયેલ કૌશલ્ય એડ-હૉક ચલાવો |
 
-જ્યારે `settings.skillsEnabled === false` હોય, ત્યારે `POST /api/skills/executions` એન્ડપોઇન્ટ `{ error: "Skills execution is disabled..." }` સાથે HTTP `503` પરત કરે છે (`executor.ts:42-45`). ઑપરેટર્સ **Settings → AI**માંથી મુખ્ય સ્વિચ બદલી શકે છે.
+જ્યારે `settings.skillsEnabled === false` (`executor.ts:42-45`) હોય ત્યારે `POST /api/skills/executions` એન્ડપોઇન્ટ `{ error: "Skills execution is disabled..." }` સાથે HTTP `503` પરત કરે છે. ઓપરેટરો માસ્ટર સ્વીચને ફ્લિપ કરી શકે છે** સેટિંગ્સ → AI** .
 
-### ઉદાહરણ: કસ્ટમ સ્કિલ ઇન્સ્ટૉલ કરો
+### ઉદાહરણ: કસ્ટમ કૌશલ્ય સ્થાપિત કરો
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` સ્ટ્રિંગ એ **હેન્ડલર નામ લુકઅપ** છે — અમલ કરી શકાય એવો કોડ નથી. એક્ઝિક્યુટર તેને `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) મારફતે મેપ કરે છે. માર્કેટપ્લેસ ઇન્સ્ટૉલ્સ આ ક્ષેત્રમાં SKILL.md ટેક્સ્ટને દસ્તાવેજીકરણ તરીકે સંગ્રહે છે અને મોડેલ-જનરેટેડ ટૂલ કૉલ્સ મારફતે અમલીકરણ રૂટ કરે છે. વપરાશકર્તા દ્વારા પૂરો પાડવામાં આવેલ મનસ્વી સોર્સનું eval કરવામાં આવતું નથી.
+`handlerCode` શબ્દમાળા એ છે** હેન્ડલર નામ લુકઅપ** — એક્ઝેક્યુટેબલ કોડ નથી. એક્ઝિક્યુટર તેને `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) દ્વારા મેપ કરે છે. માર્કેટપ્લેસ ઇન્સ્ટોલ SKILL.md ટેક્સ્ટને આ ક્ષેત્રમાં દસ્તાવેજીકરણ તરીકે સંગ્રહિત કરે છે અને મોડેલ-જનરેટેડ ટૂલ કૉલ્સ દ્વારા રૂટ એક્ઝિક્યુશન કરે છે. મનસ્વી વપરાશકર્તા દ્વારા પૂરા પાડવામાં આવેલ સ્રોતનું મૂલ્યાંકન કરવામાં આવતું નથી.
 
 ---
 
