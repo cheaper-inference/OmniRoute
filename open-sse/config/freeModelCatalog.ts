@@ -516,10 +516,8 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   jamaibase: "tokens",
   dahl: "tokens",
   regolo: "tokens",
-  crazyrouter: "credits",
   dreamprompting: "tokens",
   rewind: "tokens",
-  "siliconflow-cn": "credits",
 };
 
 /** Per-pool override of `FREE_QUOTA_UNIT`, for a pool published in a different unit. */
