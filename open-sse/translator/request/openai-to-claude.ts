@@ -513,8 +513,14 @@ export function openaiToClaudeRequest(
       })
       .filter((tool): tool is ClaudeTool => Boolean(tool));
 
-    // Filter out tools with empty names (would cause Claude 400 error)
-    result.tools = translatedTools.filter((tool) => tool.name && tool.name?.trim());
+    // Filter out tools with empty names (would cause Claude 400 error). Anthropic also answers
+    // 400 to two tools with one name, so only the first of each name is sent.
+    const seenToolNames = new Set<string>();
+    result.tools = translatedTools.filter((tool) => {
+      if (!tool.name || !tool.name.trim() || seenToolNames.has(tool.name)) return false;
+      seenToolNames.add(tool.name);
+      return true;
+    });
 
     // OpenAI `allowed_tools` restricts the callable subset; Claude has no equivalent
     // tool_choice, so narrow the declared tools instead (9router#4171).
