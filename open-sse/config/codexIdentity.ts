@@ -544,7 +544,13 @@ function mergeTurnMetadata(
     metadata.window_id = identity.windowId;
     metadata.turn_started_at_unix_ms = identity.turnStartedAtUnixMs;
   }
-  return JSON.stringify(metadata);
+  // The Codex client sends this header with every non-ASCII character escaped as \uXXXX
+  // (workspace keys are repo paths); a raw UTF-8 value makes Headers() throw. JSON.stringify
+  // already escapes control characters, so only DEL and non-ASCII are left to escape here.
+  return JSON.stringify(metadata).replace(
+    /[^\x20-\x7e]/g,
+    (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0")
+  );
 }
 
 export function applyCodexOriginalIdentityHeaders(
