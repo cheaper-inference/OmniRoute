@@ -344,6 +344,13 @@ export function hasMidConversationSystemTurn(body: unknown): boolean {
  * passthrough; without its beta upstream rejects the body with a 400 whose message reads
  * "To use the `speed` parameter with '<model>', send the `anthropic-beta: fast-mode-2026-02-01`
  * header".
+ *
+ * `tool-provenance-2026-10-26` is negotiated by Claude Code when it tags tool definitions with
+ * `ownership_metadata` (the owner of a tool, e.g. an MCP server). Captured on the wire from
+ * @anthropic-ai/claude-code@2.1.337 (`A("ccr_tool_provenance","tool-provenance-2026-10-26")` in
+ * the shipped binary). Same field-travels/beta-drops shape as the betas above: the tool
+ * definitions pass through untouched, so dropping only the beta left upstream with a field its
+ * beta was not sent for.
  */
 export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "tool-search-tool-2025-10-19",
@@ -378,6 +385,7 @@ export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "server-side-fallback-2026-06-01",
   "server-side-fallback-2026-07-01",
   "fast-mode-2026-02-01",
+  "tool-provenance-2026-10-26",
 ]);
 
 /**
