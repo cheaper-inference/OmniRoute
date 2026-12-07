@@ -16015,6 +16015,10 @@
         "label": "Gemini Tool Calls: Send The Thought Signature To The Client",
         "description": "Add the thought signature of a Gemini or Antigravity tool call to the OpenAI-format tool call as extra_content.google.thought_signature, streamed and whole, the field the Vercel AI SDK openai-compatible provider reads and sends back. OmniRoute keeps signatures in its own store (one instance, 30 days); with this flag a client can replay one after a restart or on another instance. In signature cache mode bypass or bypass-strict, a valid replayed signature is also read back from extra_content on the next request. Off by default: tool calls carry no extra_content and requests ignore it."
       },
+      "CLAUDE_CACHE_HONOR_CLIENT_TTL": {
+        "label": "Claude Cache: Honor Client TTL",
+        "description": "When the client's own cache marker asks for the default 5m tier (a marker with no ttl, or ttl 5m), OmniRoute's own cache markers for that request (system, tools, conversation tail) carry no ttl either, instead of 1h. On the native Claude route, markers without a ttl also stay without one; an explicit client 1h still lifts the earlier markers (Anthropic needs 1h before 5m). A 5m write costs 1.25x the input price instead of 2x, but the cache lasts 5 minutes. A client 1h marker, no client marker and Vertex are unchanged. Off by default: system and tools keep 1h as before."
+      },
       "CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED": {
         "label": "Credential Health: Retest Auto-Disabled Connections",
         "description": "Let the credential health sweep retest connections the gateway switched off by itself (marked autoDisabledAt; at most once per 6 h each and 5 per sweep) and switch a connection back on when its retest passes (#16190). Off by default: switched-off connections stay off until an operator re-enables or re-tests them, exactly like before. Operator-disabled connections and connections switched off after a permanent ban are never retested."

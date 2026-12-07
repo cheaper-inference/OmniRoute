@@ -7,6 +7,7 @@ import { normalizeClaudeToolInputSchema, sanitizeToolId } from "../helpers/schem
 import { safeParseJSON } from "../helpers/jsonUtil.ts";
 import {
   applyKimiCodingThinking,
+  clientAsksDefaultCacheTtl,
   createClaudeTailCacheControl,
   createDefaultClaudeCacheControl,
 } from "../helpers/claudeHelper.ts";
@@ -186,6 +187,7 @@ export function openaiToClaudeRequest(
   // Check if tool prefix should be disabled (configured per-provider or global)
   const disableToolPrefix = body?._disableToolPrefix === true;
   const routedProvider = credentials?._provider;
+  const honorClientTtl = clientAsksDefaultCacheTtl(body);
   const isKimiCoding = routedProvider === "kimi-coding" || routedProvider === "kimi-coding-apikey";
 
   // Tool name mapping for Claude OAuth (capitalizedName → originalName)
@@ -443,7 +445,7 @@ export function openaiToClaudeRequest(
       ) {
         const lastBlock = message.content[message.content.length - 1];
         if (lastBlock) {
-          lastBlock.cache_control = createClaudeTailCacheControl(routedProvider);
+          lastBlock.cache_control = createClaudeTailCacheControl(routedProvider, honorClientTtl);
           break;
         }
       }
@@ -522,7 +524,10 @@ export function openaiToClaudeRequest(
     // rejects cache_control on defer_loading tools.
     for (let i = result.tools.length - 1; i >= 0; i--) {
       if (!result.tools[i].defer_loading) {
-        result.tools[i].cache_control = createDefaultClaudeCacheControl(routedProvider);
+        result.tools[i].cache_control = createDefaultClaudeCacheControl(
+          routedProvider,
+          honorClientTtl
+        );
         break;
       }
     }
@@ -605,7 +610,7 @@ export function openaiToClaudeRequest(
     const systemBlock = {
       type: "text",
       text: stableParts.join("\n"),
-      cache_control: createDefaultClaudeCacheControl(routedProvider),
+      cache_control: createDefaultClaudeCacheControl(routedProvider, honorClientTtl),
     };
     const systemBlocks =
       volatileStart > 0
