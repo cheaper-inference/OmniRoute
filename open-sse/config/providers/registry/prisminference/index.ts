@@ -1,6 +1,12 @@
-import { buildOpenAiCompatiblePassthroughEntry } from "../../openAiCompatiblePassthrough.ts";
+import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
 
-export const prismInferenceProvider = buildOpenAiCompatiblePassthroughEntry(
-  "prisminference",
-  "https://api.prisminference.com/v1"
-);
+const API_ROOT = "https://api.prisminference.com/v1";
+
+export const prismInferenceProvider = buildOpenAiCompatibleRegistryEntry({
+  id: "prisminference",
+  alias: "prisminference",
+  baseUrl: `${API_ROOT}/chat/completions`,
+  modelsUrl: `${API_ROOT}/models`,
+  passthroughModels: true,
+  models: [],
+});

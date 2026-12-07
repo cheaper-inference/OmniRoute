@@ -1,6 +1,12 @@
-import { buildOpenAiCompatiblePassthroughEntry } from "../../openAiCompatiblePassthrough.ts";
+import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
 
-export const inferenceApisProvider = buildOpenAiCompatiblePassthroughEntry(
-  "inferenceapis",
-  "https://api.inferenceapis.com/v1"
-);
+const API_ROOT = "https://api.inferenceapis.com/v1";
+
+export const inferenceApisProvider = buildOpenAiCompatibleRegistryEntry({
+  id: "inferenceapis",
+  alias: "inferenceapis",
+  baseUrl: `${API_ROOT}/chat/completions`,
+  modelsUrl: `${API_ROOT}/models`,
+  passthroughModels: true,
+  models: [],
+});

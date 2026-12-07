@@ -1,6 +1,12 @@
-import { buildOpenAiCompatiblePassthroughEntry } from "../../openAiCompatiblePassthrough.ts";
+import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
 
-export const theRouterProvider = buildOpenAiCompatiblePassthroughEntry(
-  "therouter",
-  "https://api.therouter.ai/v1"
-);
+const API_ROOT = "https://api.therouter.ai/v1";
+
+export const theRouterProvider = buildOpenAiCompatibleRegistryEntry({
+  id: "therouter",
+  alias: "therouter",
+  baseUrl: `${API_ROOT}/chat/completions`,
+  modelsUrl: `${API_ROOT}/models`,
+  passthroughModels: true,
+  models: [],
+});

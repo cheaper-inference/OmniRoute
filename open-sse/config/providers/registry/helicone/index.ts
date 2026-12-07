@@ -1,6 +1,12 @@
-import { buildOpenAiCompatiblePassthroughEntry } from "../../openAiCompatiblePassthrough.ts";
+import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
 
-export const heliconeProvider = buildOpenAiCompatiblePassthroughEntry(
-  "helicone",
-  "https://ai-gateway.helicone.ai/v1"
-);
+const API_ROOT = "https://ai-gateway.helicone.ai/v1";
+
+export const heliconeProvider = buildOpenAiCompatibleRegistryEntry({
+  id: "helicone",
+  alias: "helicone",
+  baseUrl: `${API_ROOT}/chat/completions`,
+  modelsUrl: `${API_ROOT}/models`,
+  passthroughModels: true,
+  models: [],
+});

@@ -99,20 +99,3 @@ test("C4 records dated official sources", () => {
     assert.ok(record.checkedAt >= record.addedOn, id);
   }
 });
-
-test("the passthrough builder configures Bearer auth and derives both routes from the API root", async () => {
-  const { buildOpenAiCompatiblePassthroughEntry } =
-    await import("../../open-sse/config/providers/openAiCompatiblePassthrough.ts");
-  const entry = buildOpenAiCompatiblePassthroughEntry("x", "https://example.test/v1");
-
-  assert.equal(entry.id, "x");
-  assert.equal(entry.alias, "x");
-  assert.equal(entry.format, "openai");
-  assert.equal(entry.executor, "default");
-  assert.equal(entry.authType, "apikey");
-  assert.equal(entry.authHeader, "bearer");
-  assert.equal(entry.baseUrl, "https://example.test/v1/chat/completions");
-  assert.equal(entry.modelsUrl, "https://example.test/v1/models");
-  assert.equal(entry.passthroughModels, true);
-  assert.deepEqual(entry.models, []);
-});
