@@ -249,8 +249,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Radar v2 plan 09 W01 adds seven distinct prefixes with matching IDs and aliases.
   // Plan 05 W16 reserves nine provider IDs as aliases (495 → 504).
   // Radar v2 plan 09 W02 adds eight distinct prefixes with matching IDs and aliases (504 → 512).
-  // The agy-acp provider's id and alias are the same string, so one unique member (512 -> 513).
-  assert.equal(RESERVED_PREFIX_COUNT, 513);
+  // Plan 05 W17 adds nine prefixes with matching IDs and aliases (512 → 521).
+  // The agy-acp provider's id and alias are the same string, so one unique member (521 -> 522).
+  assert.equal(RESERVED_PREFIX_COUNT, 522);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor", "agy-acp"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

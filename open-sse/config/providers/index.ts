@@ -30,6 +30,15 @@ import { standardcomputeProvider } from "./registry/standardcompute/index.ts";
 import { hpcAiProvider } from "./registry/hpc-ai/index.ts";
 import { theGridProvider } from "./registry/the-grid/index.ts";
 import { reflectionAiProvider } from "./registry/reflection-ai/index.ts";
+import { cometapiProvider } from "./registry/cometapi/index.ts";
+import { edenaiRunProvider } from "./registry/edenai-run/index.ts";
+import { crusoecloudProvider } from "./registry/crusoecloud/index.ts";
+import { gmiServingProvider } from "./registry/gmi-serving/index.ts";
+import { aiandProvider } from "./registry/aiand/index.ts";
+import { coralbricksProvider } from "./registry/coralbricks/index.ts";
+import { cortecsProvider } from "./registry/cortecs/index.ts";
+import { tensormeshProvider } from "./registry/tensormesh/index.ts";
+import { runanywhereProvider } from "./registry/runanywhere/index.ts";
 import { inferbaseProvider } from "./registry/inferbase/index.ts";
 import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
@@ -619,6 +628,15 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "hpc-ai": hpcAiProvider,
   "the-grid": theGridProvider,
   "reflection-ai": reflectionAiProvider,
+  cometapi: cometapiProvider,
+  "edenai-run": edenaiRunProvider,
+  crusoecloud: crusoecloudProvider,
+  "gmi-serving": gmiServingProvider,
+  aiand: aiandProvider,
+  coralbricks: coralbricksProvider,
+  cortecs: cortecsProvider,
+  tensormesh: tensormeshProvider,
+  runanywhere: runanywhereProvider,
   inferbase: inferbaseProvider,
   jamaibase: jamaibaseProvider,
   crazyrouter: crazyrouterProvider,
