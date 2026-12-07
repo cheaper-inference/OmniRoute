@@ -1438,6 +1438,77 @@ test("approve removes every sent label after a failed final read, even if it was
   assert.ok(!ctx.lines.out.some((line) => line.includes(": applied ")));
 });
 
+const cleanupLines = ({ out }) =>
+  out.filter((line) => /^(?:removal attempted|on #|left on|may be on)/.test(line));
+
+for (const cause of ["a moved head", "an unreadable head", "a failed final GET"]) {
+  test(`approve reports cleanup attempts and pin labels after ${cause}`, async (t) => {
+    const ctx = await setup(t, { maxRetries: 0 });
+    const protectedLabel = config.protectedApprovalLabel;
+    const queueLabel = config.label;
+    const pull = readyPull(ctx.fake, 10, {
+      files: [".github/workflows/ci.yml"],
+      changed_files: 1,
+      labels: [protectedLabel, "unrelated"],
+    });
+    const list = await readyList(ctx);
+    const path = "/pulls/10";
+    const movedHead = sha("pushed-during-approve");
+    const pinListsLabels = cause !== "an unreadable head";
+    ctx.fake.inject({ method: "GET", path, status: 200, body: pull });
+    ctx.fake.inject({
+      method: "GET",
+      path,
+      status: 200,
+      body: pinListsLabels ? pull : { ...pull, labels: undefined },
+    });
+    if (cause === "a failed final GET") {
+      ctx.fake.inject({ method: "GET", path, status: 404 });
+    } else {
+      ctx.fake.inject({
+        method: "GET",
+        path,
+        status: 200,
+        body: { ...pull, head: { ...pull.head, sha: pinListsLabels ? movedHead : null } },
+      });
+      if (pinListsLabels) {
+        ctx.fake.inject({ method: "GET", path, status: 404 });
+      } else {
+        ctx.fake.inject({
+          method: "DELETE",
+          path: `/issues/10/labels/${protectedLabel}`,
+          status: 502,
+        });
+      }
+    }
+
+    assert.equal(await ctx.run(["approve", "--list", list]), 1);
+    const attempted = `removal attempted on #10: ${queueLabel}, ${protectedLabel}`;
+    const preexisting = `on #10 before this run: ${protectedLabel}`;
+    if (cause === "a moved head") {
+      assert.deepEqual(cleanupLines(ctx.lines), [
+        attempted,
+        preexisting,
+        `may be on #10: ${protectedLabel}, ${queueLabel}`,
+      ]);
+      assert.equal(
+        ctx.lines.err[0],
+        `stopped at #10: head moved to ${movedHead.slice(0, 12)} while labeling (listed ${pull.head.sha.slice(0, 12)})`
+      );
+    } else if (cause === "an unreadable head") {
+      assert.deepEqual(cleanupLines(ctx.lines), [attempted, `left on #10: ${protectedLabel}`]);
+      assert.equal(
+        ctx.lines.err[0],
+        "stopped at #10: the head of #10 could not be read after labeling"
+      );
+    } else {
+      assert.deepEqual(cleanupLines(ctx.lines), [attempted, preexisting]);
+      assert.match(ctx.lines.err[0], /^stopped at #10: GET .*\/pulls\/10 → 404\b/);
+      assert.deepEqual(pull.labels, [{ name: "unrelated" }]);
+    }
+  });
+}
+
 test("approve confirms a label that was applied when its POST fails", async (t) => {
   const ctx = await setup(t, { maxRetries: 0 });
   readyPull(ctx.fake, 10);
@@ -1448,6 +1519,11 @@ test("approve confirms a label that was applied when its POST fails", async (t) 
   assert.deepEqual(ctx.fake.pulls.get(10).labels, [{ name: config.label }]);
   assert.match(ctx.lines.err[0], /^stopped at #10: labeling failed: .*502/);
   assert.ok(ctx.lines.out.includes(`left on #10: ${config.label}`));
+  assert.deepEqual(cleanupLines(ctx.lines), [`left on #10: ${config.label}`]);
+  assert.equal(
+    ctx.fake.requests.some(({ method }) => method === "DELETE"),
+    false
+  );
   assert.ok(!ctx.lines.out.some((line) => line.startsWith("may be on ")));
   assert.ok(ctx.lines.out.includes("labeled: none"));
   assert.ok(ctx.lines.out.includes("not attempted: none"));
@@ -1468,7 +1544,7 @@ for (const [phase, reason, labels] of [
   ],
   [
     "DELETE attempts on a moved head",
-    /^stopped at #10: head moved to .*; the labels were removed again$/,
+    /^stopped at #10: head moved to [0-9a-f]{12} while labeling \(listed [0-9a-f]{12}\)$/,
     undefined,
   ],
 ]) {
@@ -1504,6 +1580,13 @@ for (const [phase, reason, labels] of [
       moved ? [] : sent
     );
     assert.match(ctx.lines.err[0], reason);
+    if (moved) {
+      assert.ok(
+        ctx.lines.out.includes(
+          `removal attempted on #10: ${config.label}, ${config.protectedApprovalLabel}`
+        )
+      );
+    }
     assert.deepEqual(
       ctx.lines.out.filter((line) => /^(?:left|may be) on /.test(line)),
       [`may be on #10: ${sent.join(", ")}`]
@@ -1728,8 +1811,11 @@ test("approve removes the labels again when the head moves while it labels", asy
   assert.deepEqual(ctx.fake.pulls.get(10).labels, []);
   assert.match(
     ctx.lines.err[0],
-    /head moved to [0-9a-f]{12} while labeling .*labels were removed again/
+    /^stopped at #10: head moved to [0-9a-f]{12} while labeling \(listed [0-9a-f]{12}\)$/
   );
+  assert.deepEqual(cleanupLines(ctx.lines), [
+    `removal attempted on #10: ${config.label}, ${config.protectedApprovalLabel}`,
+  ]);
   assert.ok(ctx.lines.out.includes("labeled: none"));
 });
 

@@ -1364,7 +1364,8 @@ function refusal(ctx, list, item, res) {
  * POST and check the head and labels after the last successful POST. If that read does not confirm
  * the listed head, attempt to remove the sent labels because the approval job binds approval to
  * the head of the label event. On failure, `left` lists sent labels present in the confirmation
- * read, and `maybe` lists every sent label if the read failed.
+ * read, and `maybe` lists every sent label if the read failed. On cleanup, also report which
+ * removals were attempted and which of those labels the pin read found.
  */
 async function labelPinned(ctx, item, labels) {
   const { gh } = ctx;
@@ -1413,7 +1414,8 @@ async function labelPinned(ctx, item, labels) {
       left: present(after),
     };
   }
-  for (const label of [...sent].reverse()) {
+  const removalAttempted = [...sent].reverse();
+  for (const label of removalAttempted) {
     try {
       await gh.removeLabel(item.number, label);
     } catch {
@@ -1421,11 +1423,12 @@ async function labelPinned(ctx, item, labels) {
     }
   }
   const why =
-    readFailure ??
-    (isShaText(after?.headSha)
-      ? `${moved(after.headSha)}; the labels were removed again`
-      : headUnreadable("after"));
-  return confirmOnStop(why);
+    readFailure ?? (isShaText(after?.headSha) ? moved(after.headSha) : headUnreadable("after"));
+  const beforeRun =
+    before.labelsListed === true
+      ? removalAttempted.filter((label) => before.labels.includes(label))
+      : [];
+  return { ...(await confirmOnStop(why)), removalAttempted, beforeRun };
 }
 
 /** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
@@ -1445,8 +1448,15 @@ export async function cmdApproveList(ctx) {
   }
   const dry = Boolean(flags["dry-run"]);
   const labeledHere = new Map();
-  const stop = (item, why, { left = [], maybe = [] } = {}) => {
+  const stop = (
+    item,
+    why,
+    { left = [], maybe = [], removalAttempted = [], beforeRun = [] } = {}
+  ) => {
     err(`stopped at #${item.number}: ${why}`);
+    if (removalAttempted.length)
+      out(`removal attempted on #${item.number}: ${removalAttempted.join(", ")}`);
+    if (beforeRun.length) out(`on #${item.number} before this run: ${beforeRun.join(", ")}`);
     if (left.length) out(`left on #${item.number}: ${left.join(", ")}`);
     if (maybe.length) out(`may be on #${item.number}: ${maybe.join(", ")}`);
     out(`labeled: ${hashes([...labeledHere.keys()]) || "none"}`);
