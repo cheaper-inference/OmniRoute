@@ -653,6 +653,69 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "Radar v2 09 W01",
   },
+  ifm: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /10,000,000 tokens per day per API key.*Pricing is not published/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  ospreyai: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /follow the upstream providers’ terms and platform rules/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  refuseless: {
+    ...e2({
+      live: [],
+      hasFree: false,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  cubence: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prohibits resale or commercial redistribution of accounts and API keys/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  fenno: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /resale only with express approval/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  packycode: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /resale only with express approval from PackyMe/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  "closeai-proxy": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /forwarding requests through paid official accounts/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  dmxapi: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /model accounts are shared among all users/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {
       live: [

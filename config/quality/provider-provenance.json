@@ -748,6 +748,110 @@
         "url": "https://apimart.ai/terms",
         "checkedAt": "2026-12-04"
       }
+    },
+    {
+      "providerId": "ifm",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.ifm.ai/docs/quickstart.md",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Create an API key in the IFM Platform. Store it securely.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://platform.ifm.ai/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "ospreyai",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.ospreyai.cn/en/docs/api/ai-model/chat/openai/createchatcompletion",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Compatible with OpenAI Chat Completions API.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://open.ospreyai.cn/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "refuseless",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.refuseless.com/quickstart",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Create a key in the console. It goes in the `Authorization` header as a bearer token.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://api.refuseless.com/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "cubence",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.cubence.ai/en/docs/guides/endpoints",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Cubence offers two API routes.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://cubence.ai/en/legal/acceptable-use-policy",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "fenno",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://fenno.ai/docs/en/reference/openai/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Use `https://api.fenno.ai/v1` as the OpenAI SDK base URL and pass your Fenno key explicitly.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://fenno.ai/docs/en/ai/terms/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "packycode",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.packyapi.ai/docs/cli/7-kimi-code.html",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "适用于支持 OpenAI Chat Completions 协议的模型，请求路径为 `/v1/chat/completions`。",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://docs.packyapi.com/docs/tos/TOS.html",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "closeai-proxy",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://doc.closeai-asia.com/tutorial/api/openai.html",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "注意一定要替换为我们的api base和api key，差一个都是不对的。",
+      "tos": {
+        "verdict": "avoid",
+        "url": "https://doc.closeai-asia.com/legal/terms-of-service.html",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "dmxapi",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://doc.dmxapi.cn/openai-chat.html",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "OpenAI Chat Completions 非流式调用",
+      "tos": {
+        "verdict": "avoid",
+        "url": "https://www.dmxapi.cn/user-agreement",
+        "checkedAt": "2026-12-07"
+      }
     }
   ],
   "contributorPending": [
@@ -5304,6 +5408,336 @@
           "source": "official-doc",
           "sourceUrl": "https://apimart.ai/terms",
           "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "ifm": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ifm.ai/docs/quickstart.md",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ifm.ai/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ifm.ai/docs/quickstart.md",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.ifm.ai/terms",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "ospreyai": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ospreyai.cn/en/docs/api/ai-model/chat/openai/createchatcompletion",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ospreyai.cn/en/docs/api/ai-model/models/list/listmodels",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ospreyai.cn/en/docs/api/ai-model/chat/openai/createchatcompletion",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ospreyai.cn/zh/docs/apps/claude-code",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "refuseless": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.refuseless.com/quickstart",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.refuseless.com/quickstart",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.refuseless.com/quickstart",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://api.refuseless.com/terms",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "cubence": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.cubence.ai/en/docs/guides/endpoints",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "live-test",
+          "sourceUrl": "https://api-lb.cubence.ai/v1/models",
+          "checkedAt": "2026-12-07",
+          "evidenceRef": "plano09-fontes-W02-2026-12-07.md"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.cubence.ai/en/docs/guides/usage",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://cubence.ai/en/legal/acceptable-use-policy",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "fenno": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://fenno.ai/docs/en/reference/openai/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://fenno.ai/docs/en/reference/openai/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://fenno.ai/docs/en/reference/openai/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://fenno.ai/docs/en/ai/terms/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "packycode": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.packyapi.ai/docs/cli/7-kimi-code.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.packyapi.ai/docs/cli/3-codex.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.packyapi.com/docs/paint/GPTImage.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.packyapi.com/docs/tos/TOS.html",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "closeai-proxy": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.closeai-asia.com/tutorial/api/openai.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "live-test",
+          "sourceUrl": "https://api.openai-proxy.org/v1/models",
+          "checkedAt": "2026-12-07",
+          "evidenceRef": "plano09-fontes-W02-2026-12-07.md"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.closeai-asia.com/tutorial/api/openai.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.closeai-asia.com/tutorial/introduction.html",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "dmxapi": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.dmxapi.cn/openai-chat.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.dmxapi.cn/omp.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.dmxapi.cn/omp.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.dmxapi.cn/jichu.html",
+          "checkedAt": "2026-12-07"
         }
       ],
       "historicalGaps": []
