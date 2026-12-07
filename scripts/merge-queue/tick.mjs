@@ -4697,10 +4697,9 @@ class Tick {
   /**
    * config.parallel.elimination: dequeue `pr` (segments[0] of `bisect`, alone) without a run when
    * the bisection's redProof blames it on the tip it would be composed on (`onto`, else the base
-   * tip). Returns the bisection after the culprit (null when it is over), false when a tip
-   * read finds another base or the one live read before removal cannot confirm the proof, or
-   * undefined when elimination does not apply. Both false and undefined leave the PR to the
-   * ordinary bisection path.
+   * tip). Returns the bisection after the culprit or retargeted PR (null when it is over).
+   * Returns false when a tip read finds another base or the live read fails, and undefined
+   * when elimination does not apply. Both false and undefined take the ordinary bisection path.
    */
   async eliminate(bisect, pr, onto) {
     const proof = bisect.redProof;
@@ -4743,33 +4742,36 @@ class Tick {
       `#${pr.n} on ${head12(tip)} rebuilds that set, no run of its own`;
     // Live only: one read of the tip and the pull request, then the removal. Shadow and a
     // dry-run do not make it. Nothing else is read between this answer and the removal.
-    let pull = null;
-    if (!this.shadow && !this.dryRun) {
-      let snapshot = null;
+    const live = !this.shadow && !this.dryRun;
+    let snapshot = null;
+    if (live) {
       try {
         snapshot = await this.gh.getEliminationSnapshot(this.base, pr.n);
       } catch {
         snapshot = null;
       }
-      const skip = (reason) => {
+    }
+    if (snapshot && snapshot.baseRef !== this.base) {
+      this.note(
+        `#${pr.n}: no culprit by elimination (PR base changed from ${this.base} to ${snapshot.baseRef}): leaving the segment, label kept`
+      );
+    } else {
+      if (live && snapshot?.tip !== proof.tip) {
+        const reason = snapshot?.tip
+          ? `base tip moved from ${head12(proof.tip)} to ${head12(snapshot.tip)}`
+          : "base tip could not be read";
         this.note(
           `#${pr.n}: no culprit by elimination (${reason} before label removal): continuing on the ordinary bisection path`
         );
         return false;
-      };
-      if (!snapshot?.tip) return skip("base tip could not be read");
-      if (snapshot.tip !== proof.tip) {
-        return skip(`base tip moved from ${head12(proof.tip)} to ${head12(snapshot.tip)}`);
       }
-      if (snapshot.baseRef !== this.base) {
-        return skip(`PR base changed from ${this.base} to ${snapshot.baseRef}`);
-      }
-      pull = { state: snapshot.state, headSha: snapshot.headSha };
+      await this.dequeueCulprit(pr, failures, proof.sha, proof.batchId, {
+        elimination: { evidence },
+        pull: snapshot,
+      });
     }
-    await this.dequeueCulprit(pr, failures, proof.sha, proof.batchId, {
-      elimination: { evidence },
-      ...(pull ? { pull } : {}),
-    });
+    // A retarget spends the proof and leaves the segment through the same advance as a head
+    // move. Skip dequeueCulprit for a retarget because the old base cannot blame this PR.
     const advanced = this.m.bisect.advanceBisection(withoutKnownRed(bisect), "red");
     return advanced.bisect
       ? { ...bisectModule.withoutRedProof(advanced.bisect), steps: bisect.steps }

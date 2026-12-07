@@ -266,6 +266,24 @@ export function isRateLimited(status, headers, data) {
   return /rate limit/i.test(String(data?.message ?? ""));
 }
 
+const GRAPHQL_RATE_LIMIT_FALLBACK_MS = 60_000;
+
+/** GraphQL can signal a limit with HTTP 200 or report it only in the errors array. */
+function isGraphQLRateLimited(status, headers, data) {
+  if (isRateLimited(status, headers, data)) return true;
+  if (status !== 200 && status !== 403) return false;
+  if (headers.get("retry-after") || headers.get("x-ratelimit-remaining") === "0") return true;
+  return (
+    Array.isArray(data?.errors) &&
+    data.errors.some(
+      (error) =>
+        error?.type === "RATE_LIMITED" ||
+        error?.type === "RATE_LIMIT" ||
+        /rate limit/i.test(String(error?.message ?? ""))
+    )
+  );
+}
+
 /**
  * Delay before retry `attempt` (0-based): Retry-After seconds, else the primary-limit reset
  * time, else exponential backoff. Only the local backoff is capped at maxDelayMs: a delay the
@@ -822,10 +840,10 @@ export function createGitHubClient(options) {
   const apiBase = trimTrailingSlashes(String(apiUrl));
   const apiOrigin = new URL(apiBase).origin;
   const apiPrefix = trimTrailingSlashes(new URL(apiBase).pathname);
+  const graphqlUrl = `${apiBase.replace(/\/api\/v3$/, "/api")}/graphql`;
   /**
-   * Shared rate-limit pause. A rate-limited response (isRateLimited: 429, or a 403 with
-   * Retry-After, x-ratelimit-remaining 0 or a rate-limit message) holds EVERY request of this
-   * client until the wait it asks for (retryDelayMs) has passed, not only the refused one:
+   * Shared rate-limit pause. A rate-limited REST or GraphQL response holds EVERY request of
+   * this client until the wait it asks for (retryDelayMs) has passed, not only the refused one:
    * readers running side by side (tick readSnapshots) would otherwise each send a request into
    * the same limit window, and GitHub asks for requests in series there. A request that would
    * have to wait longer than maxDelayMs, or that may not be retried (retry: false), is not sent:
@@ -886,7 +904,14 @@ export function createGitHubClient(options) {
   }
 
   async function request(method, path, opts = {}) {
-    const { query, body, accept, allowStatuses = [], retryServerErrors = true } = opts;
+    const {
+      query,
+      body,
+      accept,
+      allowStatuses = [],
+      retryServerErrors = true,
+      graphql = false,
+    } = opts;
     // retry false: one attempt, nothing retried (a network error, a 5xx, a rate limit all
     // throw); timeoutMs / signal: this request's own bound, and an abort from the caller.
     const { retry = true, timeoutMs = requestTimeoutMs, signal: callerSignal } = opts;
@@ -937,21 +962,25 @@ export function createGitHubClient(options) {
         }
       }
       const status = res.status;
-      if (status < 400 || allowStatuses.includes(status)) {
+      const accepted = status < 400 || allowStatuses.includes(status);
+      const rateLimited = graphql
+        ? isGraphQLRateLimited(status, res.headers, data)
+        : !accepted && isRateLimited(status, res.headers, data);
+      if (accepted && !rateLimited) {
         return { status, data, headers: res.headers };
       }
-      // A rate-limited request was not processed, so it is always safe to replay.
-      const rateLimited = isRateLimited(status, res.headers, data);
       if (rateLimited) {
         rateLimitHits += 1;
         const pause = retryDelayMs(attempt, res.headers, {
-          baseDelayMs,
-          maxDelayMs,
+          baseDelayMs: graphql ? GRAPHQL_RATE_LIMIT_FALLBACK_MS : baseDelayMs,
+          maxDelayMs: graphql ? GRAPHQL_RATE_LIMIT_FALLBACK_MS : maxDelayMs,
           nowMs: nowMs(),
         });
         pausedUntilMs = Math.max(pausedUntilMs, nowMs() + pause);
       }
-      const retryable = retry && ((status >= 500 && retryServerErrors) || rateLimited);
+      // REST retries as before. An elimination read abandons its proof on a rate limit.
+      const retryable =
+        retry && ((status >= 500 && retryServerErrors) || (rateLimited && !graphql));
       if (retryable && attempt < maxRetries) {
         const delay = retryDelayMs(attempt, res.headers, {
           baseDelayMs,
@@ -1207,7 +1236,8 @@ export function createGitHubClient(options) {
         "pullRequest(number:$number){headRefOid state baseRefName}",
         "}}",
       ].join("");
-      const res = await request("POST", "/graphql", {
+      const res = await request("POST", graphqlUrl, {
+        graphql: true,
         body: {
           query,
           variables: { owner, name: repo, ref: `refs/heads/${branch}`, number: n },
