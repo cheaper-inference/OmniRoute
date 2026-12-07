@@ -62,9 +62,10 @@ test("#19562 discovery keeps free evidence on a Nous model without the :free suf
   ];
   const fetched = discover([...unsuffixed, { id: "nous/no-evidence" }]);
   const result = selectModelsForImport(PROVIDER, fetched, true);
+  // Discovery collapses the `nous/` prefix of Nous catalog ids.
   assert.deepEqual(
     result.models.map((m) => m.id),
-    unsuffixed.map((m) => m.id)
+    unsuffixed.map((m) => m.id.replace(/^nous\//, ""))
   );
   assert.equal(result.freeFilterEmpty, false);
 });
