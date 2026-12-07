@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b69",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b69-4de385eb1a1c",
+    "candidateSha": "4de385eb1a1c536b50a992a9b733b15b31bb81a2",
+    "baseSha": "8a22882950418a93759deb15b5a319c2312988d8",
+    "treeSha": "c2991ead3aa74682393e7e16a990cc8ff025fca0",
+    "prs": [
+      {
+        "n": 22177,
+        "head": "c04200a5962a442fc681242050b9f2e8883f1942",
+        "title": "fix(dashboard): draw chart axes without measuring label text (CI UI Kit 0.49.1)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T14:41:06Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-07T14:47:55.966Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "8a22882950418a93759deb15b5a319c2312988d8",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 68,
-    "ciRuns": 68,
+    "batchSeq": 69,
+    "ciRuns": 69,
     "landedPrs": 119,
     "landedBatches": 65,
     "redBatches": 7,
@@ -88,22 +108,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T15:29:41.545Z",
-      "type": "batch-started",
-      "batchId": "b21",
-      "prs": [
-        22294
-      ],
-      "sha": "8e26bd202cd865ce0f9cd6de547f0c97f6215056",
-      "detail": "1 PR(s) on 2181861776f6; window 6",
-      "labeledAt": {
-        "22294": "2026-12-06T15:18:31Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47667189036"
-    },
     {
       "at": "2026-12-06T15:50:23.023Z",
       "type": "checks-green",
@@ -2719,8 +2723,24 @@
       ],
       "sha": "8a22882950418a93759deb15b5a319c2312988d8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47843225823"
+    },
+    {
+      "at": "2026-12-07T14:48:00.176Z",
+      "type": "batch-started",
+      "batchId": "b69",
+      "prs": [
+        22177
+      ],
+      "sha": "4de385eb1a1c536b50a992a9b733b15b31bb81a2",
+      "detail": "1 PR(s) on 8a2288295041; window 8",
+      "labeledAt": {
+        "22177": "2026-12-07T14:41:06Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47846067627"
     }
   ],
-  "updatedAt": "2026-12-07T14:34:10.293Z",
+  "updatedAt": "2026-12-07T14:48:02.223Z",
   "batchWindow": 8
 }
