@@ -109,6 +109,61 @@ export function legacySideBranchAdvice({ legacy, current, prUrl }) {
 }
 
 /**
+ * Decide what a re-run does when this origin/main commit's side branch may already be on origin.
+ * Side effects are injected (no network, no git here): `remoteHead(name)` is the `ls-remote`
+ * line ("" when absent), `fetchBranch(name)` fetches it, `isAncestor(a, b)` is the git ancestry
+ * test and `openPrOf(name)` the URL of an open PR from that head ("" when none). Returns:
+ *   { kind: "none" }                                  nothing published: carry on with the merge
+ *   { kind: "abort-not-ancestor", name, message }     the published branch lacks origin/main
+ *   { kind: "legacy", exitCode, advice }              published under the old name: never open
+ *                                                     a second PR; exit 0 when a PR is open, else 1
+ *   { kind: "reuse", name, remoteSha }                published under the current name: open or
+ *                                                     find its PR and stop
+ */
+export function decidePublishedSideBranch({
+  mainSha,
+  side,
+  remoteHead,
+  fetchBranch,
+  isAncestor,
+  openPrOf,
+}) {
+  const published = findPublishedSideBranch(mainSha, (name) => Boolean(remoteHead(name)));
+  if (!published) return { kind: "none" };
+  const remoteSha = remoteHead(published.name).split(/\s+/)[0];
+  fetchBranch(published.name);
+  if (!isAncestor(mainSha, remoteSha)) {
+    return {
+      kind: "abort-not-ancestor",
+      name: published.name,
+      message:
+        `[sync-next-cycle] ABORT: origin/${published.name} exists but does not contain origin/main ` +
+        `(${mainSha.slice(0, 12)}) — inspect it by hand; this script never force-pushes.`,
+    };
+  }
+  if (published.legacy) {
+    // Never open a second PR in silence from a name the derived-paths gate refuses.
+    const existing = openPrOf(published.name);
+    return {
+      kind: "legacy",
+      exitCode: existing ? 0 : 1,
+      advice: legacySideBranchAdvice({ legacy: published.name, current: side, prUrl: existing }),
+    };
+  }
+  return { kind: "reuse", name: published.name, remoteSha };
+}
+
+/** `linkNodeModules` for main(): null on success, else the ABORT line to print. */
+export function linkNodeModulesAbortMessage(paths) {
+  try {
+    linkNodeModules(paths);
+    return null;
+  } catch (e) {
+    return `[sync-next-cycle] ABORT: ${e.message}`;
+  }
+}
+
+/**
  * Hard-link the main checkout's node_modules into a temporary worktree (`cp -al`, the form of
  * scripts/dev/new-worktree.sh; AGENTS.md → "Worktree isolation": never a symlink, Turbopack dies
  * on one that resolves outside the project root). Returns { linked } — false when `dest` already
@@ -451,27 +506,25 @@ function main() {
     }
     // Idempotent: this main commit's side branch is already on origin → reuse it
     // (under the current name, or the pre-v3.8.56 one: see legacySideBranchAdvice).
-    const remoteHead = (name) =>
-      git(["ls-remote", "--heads", "origin", `refs/heads/${name}`], { cwd: ROOT });
-    const published = findPublishedSideBranch(mainSha, (name) => Boolean(remoteHead(name)));
-    if (published) {
-      const remoteSha = remoteHead(published.name).split(/\s+/)[0];
-      git(["fetch", "origin", published.name], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] });
-      if (!isAncestor(mainSha, remoteSha, ROOT)) {
-        console.error(
-          `[sync-next-cycle] ABORT: origin/${published.name} exists but does not contain origin/main ` +
-            `(${mainSha.slice(0, 12)}) — inspect it by hand; this script never force-pushes.`
-        );
-        process.exit(1);
-      }
-      if (published.legacy) {
-        // Never open a second PR in silence from a name the derived-paths gate refuses.
-        const existing = gh(ghOpenPrListArgs({ repo, base: BRANCH, head: published.name }));
-        console.warn(
-          legacySideBranchAdvice({ legacy: published.name, current: SIDE, prUrl: existing })
-        );
-        process.exit(existing ? 0 : 1);
-      }
+    const action = decidePublishedSideBranch({
+      mainSha,
+      side: SIDE,
+      remoteHead: (name) =>
+        git(["ls-remote", "--heads", "origin", `refs/heads/${name}`], { cwd: ROOT }),
+      fetchBranch: (name) =>
+        git(["fetch", "origin", name], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] }),
+      isAncestor: (a, b) => isAncestor(a, b, ROOT),
+      openPrOf: (name) => gh(ghOpenPrListArgs({ repo, base: BRANCH, head: name })),
+    });
+    if (action.kind === "abort-not-ancestor") {
+      console.error(action.message);
+      process.exit(1);
+    }
+    if (action.kind === "legacy") {
+      console.warn(action.advice);
+      process.exit(action.exitCode);
+    }
+    if (action.kind === "reuse") {
       const pr = openSyncBackPr({
         repo,
         branch: BRANCH,
@@ -601,13 +654,12 @@ function main() {
     // Hard links, never a symlink (AGENTS.md → "Worktree isolation"). The linked tree is
     // removed with the worktree (`git worktree remove --force` below): unlinking hard links
     // leaves the main checkout's files alone.
-    try {
-      linkNodeModules({
-        source: path.join(ROOT, "node_modules"),
-        dest: path.join(WT, "node_modules"),
-      });
-    } catch (e) {
-      console.error(`[sync-next-cycle] ABORT: ${e.message}`);
+    const linkAbort = linkNodeModulesAbortMessage({
+      source: path.join(ROOT, "node_modules"),
+      dest: path.join(WT, "node_modules"),
+    });
+    if (linkAbort) {
+      console.error(linkAbort);
       process.exit(1);
     }
     console.log("[sync-next-cycle] release-green --quick on the merged tree (pre-push gate)…");

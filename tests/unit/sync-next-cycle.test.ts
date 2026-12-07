@@ -12,7 +12,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -447,11 +447,134 @@ test("legacySideBranchAdvice names both branches, never opens a PR from the old 
   );
 });
 
-test("main() reuses a side branch published under the old name instead of silently opening a second PR (source guard)", () => {
+test("main() takes the re-run decision from decidePublishedSideBranch and exits with its code (source guard)", () => {
   const src = readFileSync(SCRIPT_PATH, "utf8");
   const mainIdx = src.indexOf("function main()");
-  assert.ok(src.indexOf("findPublishedSideBranch(", mainIdx) > mainIdx);
-  assert.ok(src.indexOf("legacySideBranchAdvice(", mainIdx) > mainIdx);
+  const decideIdx = src.indexOf("decidePublishedSideBranch({", mainIdx);
+  assert.ok(decideIdx > mainIdx, "main() calls decidePublishedSideBranch");
+  const mainBody = src.slice(mainIdx);
+  assert.match(mainBody, /action\.kind === "legacy"[\s\S]*process\.exit\(action\.exitCode\)/);
+  assert.match(mainBody, /action\.kind === "abort-not-ancestor"[\s\S]*process\.exit\(1\)/);
+  assert.match(mainBody, /action\.kind === "reuse"/);
+  const fnStart = src.indexOf("export function decidePublishedSideBranch");
+  const fnBody = src.slice(fnStart, src.indexOf("\n}\n", fnStart));
+  assert.ok(fnBody.includes("findPublishedSideBranch("), "uses the old-name-aware lookup");
+  assert.ok(fnBody.includes("legacySideBranchAdvice("), "legacy branch gets the advice, no PR");
+  assert.ok(!fnBody.includes("openSyncBackPr"), "the decision never opens a PR itself");
+});
+
+// ── decidePublishedSideBranch: the re-run decision, dependencies injected ──────────
+const SIDE_NEW = "chore/derived-sync-back-main-0123456789ab";
+const SIDE_OLD = "chore/sync-back-main-0123456789ab";
+
+function decideFixture({ onOrigin = [], ancestor = true, pr = "" } = {}) {
+  const calls = [];
+  const remoteSha = "f".repeat(40);
+  return {
+    calls,
+    deps: {
+      mainSha: MAIN_SHA,
+      side: SIDE_NEW,
+      remoteHead: (name) => {
+        calls.push(["ls-remote", name]);
+        return onOrigin.includes(name) ? `${remoteSha}\trefs/heads/${name}` : "";
+      },
+      fetchBranch: (name) => calls.push(["fetch", name]),
+      isAncestor: (a, b) => {
+        calls.push(["ancestor", a, b]);
+        return ancestor;
+      },
+      openPrOf: (name) => {
+        calls.push(["pr", name]);
+        return pr;
+      },
+    },
+    remoteSha,
+  };
+}
+
+test("decidePublishedSideBranch: nothing on origin → none, and nothing is fetched or looked up", async () => {
+  const { decidePublishedSideBranch } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const f = decideFixture();
+  assert.deepEqual(decidePublishedSideBranch(f.deps), { kind: "none" });
+  assert.deepEqual(
+    f.calls,
+    [
+      ["ls-remote", SIDE_NEW],
+      ["ls-remote", SIDE_OLD],
+    ],
+    "both names are asked, nothing else"
+  );
+});
+
+test("decidePublishedSideBranch: current name already on origin → reuse, with the remote SHA", async () => {
+  const { decidePublishedSideBranch } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const f = decideFixture({ onOrigin: [SIDE_NEW] });
+  assert.deepEqual(decidePublishedSideBranch(f.deps), {
+    kind: "reuse",
+    name: SIDE_NEW,
+    remoteSha: f.remoteSha,
+  });
+  assert.deepEqual(
+    f.calls.filter(([c]) => c !== "ls-remote"),
+    [
+      ["fetch", SIDE_NEW],
+      ["ancestor", MAIN_SHA, f.remoteSha],
+    ],
+    "fetch first, then the ancestry test against the remote SHA; no PR lookup here"
+  );
+});
+
+test("decidePublishedSideBranch: a published branch without origin/main aborts and names it", async () => {
+  const { decidePublishedSideBranch } = await import("../../scripts/release/sync-next-cycle.mjs");
+  for (const name of [SIDE_NEW, SIDE_OLD]) {
+    const f = decideFixture({ onOrigin: [name], ancestor: false, pr: "ignored" });
+    const act = decidePublishedSideBranch(f.deps);
+    assert.equal(act.kind, "abort-not-ancestor");
+    assert.equal(act.name, name);
+    assert.equal(
+      act.message,
+      `[sync-next-cycle] ABORT: origin/${name} exists but does not contain origin/main ` +
+        "(0123456789ab) — inspect it by hand; this script never force-pushes."
+    );
+    assert.ok(!f.calls.some(([c]) => c === "pr"), "no PR lookup before the ancestry holds");
+  }
+});
+
+test("decidePublishedSideBranch: old name with an open PR → legacy, exit 0, advice carries the PR line", async () => {
+  const { decidePublishedSideBranch } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const prUrl = "https://github.com/cheaper-inference/OmniRoute/pull/22320";
+  const f = decideFixture({ onOrigin: [SIDE_OLD], pr: prUrl });
+  const act = decidePublishedSideBranch(f.deps);
+  assert.equal(act.kind, "legacy");
+  assert.equal(act.exitCode, 0);
+  assert.ok(
+    act.advice
+      .split("\n")
+      .includes(`Open PR from the old name (close it after the new one is open): ${prUrl}`)
+  );
+  assert.ok(
+    f.calls.some(([c, n]) => c === "pr" && n === SIDE_OLD),
+    "asks for the PR of the OLD head"
+  );
+});
+
+test("decidePublishedSideBranch: old name without a PR → legacy, exit 1, push-to-new-name advice, no PR line", async () => {
+  const { decidePublishedSideBranch } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const f = decideFixture({ onOrigin: [SIDE_OLD], pr: "" });
+  const act = decidePublishedSideBranch(f.deps);
+  assert.equal(act.kind, "legacy");
+  assert.equal(act.exitCode, 1);
+  const lines = act.advice.split("\n");
+  assert.ok(lines.includes(`  git push origin origin/${SIDE_OLD}:refs/heads/${SIDE_NEW}`));
+  assert.ok(!lines.some((l) => l.startsWith("Open PR from the old name")));
+});
+
+test("decidePublishedSideBranch: both names on origin → the current one is reused, the old one ignored", async () => {
+  const { decidePublishedSideBranch } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const f = decideFixture({ onOrigin: [SIDE_NEW, SIDE_OLD] });
+  assert.equal(decidePublishedSideBranch(f.deps).kind, "reuse");
+  assert.ok(!f.calls.some(([c, n]) => c === "fetch" && n === SIDE_OLD));
 });
 
 // ── node_modules of the temporary sync worktree: hard links, never a symlink ───────
@@ -603,11 +726,11 @@ test("removing a worktree that holds hard-linked node_modules leaves the origina
   }
 });
 
-test("main() no longer symlinks node_modules and uses linkNodeModules before the green gate (source guard)", () => {
+test("main() no longer symlinks node_modules and uses linkNodeModulesAbortMessage before the green gate (source guard)", () => {
   const src = readFileSync(SCRIPT_PATH, "utf8");
   assert.doesNotMatch(src, /symlinkSync/, "no symlink to the main checkout's node_modules");
   const mainIdx = src.indexOf("function main()");
-  const linkIdx = src.indexOf("linkNodeModules(", mainIdx);
+  const linkIdx = src.indexOf("linkNodeModulesAbortMessage(", mainIdx);
   const gateIdx = src.indexOf('execFileSync("node", gate', mainIdx);
   assert.ok(linkIdx > mainIdx && gateIdx > linkIdx, "linked before the gate runs");
   assert.doesNotMatch(
@@ -615,11 +738,281 @@ test("main() no longer symlinks node_modules and uses linkNodeModules before the
     /rmSync\(nm/,
     "no rm of the linked tree outside the worktree removal"
   );
-  const fnStart = src.indexOf("export function linkNodeModules");
+  const fnStart = src.indexOf("export function linkNodeModules(");
   const fnBody = src.slice(fnStart, src.indexOf("\n}\n", fnStart));
   assert.match(
     fnBody,
     /execFileSync\("cp", \["-al"/,
     "cp -al with an argument array (Hard Rule 13)"
   );
+});
+
+// ── linkNodeModules: the remaining edge cases ──────────────────────────────────────
+
+function withFakeCp(base, script, fn) {
+  const fakeBin = path.join(base, "fakebin");
+  mkdirSync(fakeBin, { recursive: true });
+  writeFileSync(path.join(fakeBin, "cp"), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  const realPath = process.env.PATH;
+  process.env.PATH = `${fakeBin}:${realPath}`;
+  try {
+    return fn();
+  } finally {
+    process.env.PATH = realPath;
+  }
+}
+
+test("linkNodeModules refuses a source that is a plain file", async () => {
+  const { linkNodeModules } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const { base, wt } = makeFakeNodeModules();
+  try {
+    const source = path.join(base, "node_modules-as-file");
+    writeFileSync(source, "not a directory");
+    assert.throws(
+      () => linkNodeModules({ source, dest: path.join(wt, "node_modules") }),
+      /is not a directory/
+    );
+    assert.ok(!existsSync(path.join(wt, "node_modules")));
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("linkNodeModules refuses to hard-link a tree onto itself and leaves it intact", async () => {
+  const { linkNodeModules } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const { base, source } = makeFakeNodeModules();
+  try {
+    assert.throws(() => linkNodeModules({ source, dest: source }), /onto itself/);
+    assert.throws(
+      () => linkNodeModules({ source, dest: path.join(source, "..", "node_modules") }),
+      /onto itself/,
+      "same path spelled differently"
+    );
+    assert.ok(existsSync(path.join(source, "pkg", "package.json")));
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("linkNodeModules does not hide a lstat error other than ENOENT", async () => {
+  const { linkNodeModules } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const { base, source } = makeFakeNodeModules();
+  try {
+    const aFile = path.join(base, "a-file");
+    writeFileSync(aFile, "x");
+    // A parent component that is a file: lstat fails with ENOTDIR, not ENOENT.
+    assert.throws(
+      () => linkNodeModules({ source, dest: path.join(aFile, "node_modules") }),
+      (e) => e.code === "ENOTDIR"
+    );
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("linkNodeModules refuses a destination that is an ordinary file and keeps it", async () => {
+  const { linkNodeModules } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const { base, source, dest } = makeFakeNodeModules();
+  try {
+    writeFileSync(dest, "stray file");
+    assert.throws(() => linkNodeModules({ source, dest }), /exists and is not a directory/);
+    assert.equal(readFileSync(dest, "utf8"), "stray file", "the file was not touched");
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("linkNodeModules reports the first line of cp's stderr, or the exec message when cp is silent", async () => {
+  const { linkNodeModules } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const { base, source, dest } = makeFakeNodeModules();
+  try {
+    withFakeCp(base, 'echo "cp: first line" >&2; echo "second line" >&2; exit 1', () =>
+      assert.throws(
+        () => linkNodeModules({ source, dest }),
+        (e) => /failed \(cp -al .*\): cp: first line$/.test(e.message)
+      )
+    );
+    withFakeCp(base, "exit 1", () =>
+      assert.throws(
+        () => linkNodeModules({ source, dest }),
+        (e) => /failed \(cp -al .*\): Command failed: cp -al/.test(e.message)
+      )
+    );
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("linkNodeModules rejects a cp that exits 0 but did not produce a real directory", async () => {
+  const { linkNodeModules } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const { base, source, dest } = makeFakeNodeModules();
+  try {
+    withFakeCp(base, 'echo stray > "$4"', () =>
+      assert.throws(() => linkNodeModules({ source, dest }), /is not a real directory after/)
+    );
+    withFakeCp(base, 'ln -s "$3" "$4"', () => {
+      rmSync(dest, { force: true });
+      assert.throws(() => linkNodeModules({ source, dest }), /is not a real directory after/);
+    });
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("linkNodeModules says so when the partial copy cannot be removed", async (t) => {
+  if (process.getuid && process.getuid() === 0) {
+    t.skip("root ignores directory modes, so the removal cannot be made to fail");
+    return;
+  }
+  const { linkNodeModules } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const { base, source, dest } = makeFakeNodeModules();
+  const locked = path.join(dest, "locked");
+  try {
+    // A cp that leaves a read-only directory holding a file: rmSync cannot unlink inside it.
+    withFakeCp(
+      base,
+      'mkdir -p "$4/locked"; echo x > "$4/locked/f"; chmod 555 "$4/locked"; echo "cp: boom" >&2; exit 1',
+      () =>
+        assert.throws(
+          () => linkNodeModules({ source, dest }),
+          (e) =>
+            e.message.includes("cp: boom") &&
+            e.message.endsWith(`(the partial copy could not be removed: delete ${dest} by hand)`)
+        )
+    );
+  } finally {
+    if (existsSync(locked)) execFileSync("chmod", ["755", locked]);
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("linkNodeModulesAbortMessage: null when linked, the ABORT line when linking fails", async () => {
+  const { linkNodeModulesAbortMessage } = await import("../../scripts/release/sync-next-cycle.mjs");
+  const { base, source, dest } = makeFakeNodeModules();
+  try {
+    assert.equal(linkNodeModulesAbortMessage({ source, dest }), null);
+    assert.equal(lstatSync(dest).isDirectory(), true);
+    assert.equal(
+      linkNodeModulesAbortMessage({
+        source: path.join(base, "absent"),
+        dest: path.join(base, "d2"),
+      }),
+      `[sync-next-cycle] ABORT: node_modules not found at ${path.join(base, "absent")}: run the install in the main checkout first`
+    );
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+// ── main() re-run path, driven through fake `git` and `gh` executables ──────────────
+// The real script is never run here: PATH points at two shell stubs that answer only what
+// the idempotent re-run path asks, and log every call so the test can prove that no worktree
+// is created, nothing is pushed and no PR is created.
+
+const FAKE_GIT = `#!/bin/sh
+echo "git $*" >> "$FAKE_LOG"
+case "$1" in
+  rev-parse)
+    case "$2" in
+      --show-toplevel) echo "$FAKE_ROOT" ;;
+      origin/main) echo "$FAKE_MAIN_SHA" ;;
+    esac ;;
+  fetch) exit 0 ;;
+  show) echo '{"version":"3.8.55"}' ;;
+  remote) echo "https://github.com/cheaper-inference/OmniRoute.git" ;;
+  ls-remote)
+    for n in $FAKE_ON_ORIGIN; do
+      if [ "refs/heads/$n" = "$4" ]; then printf '%s\\t%s\\n' "$FAKE_REMOTE_SHA" "$4"; fi
+    done
+    exit 0 ;;
+  merge-base) exit "$FAKE_ANCESTOR_RC" ;;
+  *) echo "unexpected git call: $*" >&2; exit 99 ;;
+esac
+`;
+const FAKE_GH = `#!/bin/sh
+echo "gh $*" >> "$FAKE_LOG"
+case "$2" in
+  list) echo "$FAKE_PR_URL" ;;
+  *) echo "unexpected gh call: $*" >&2; exit 99 ;;
+esac
+`;
+
+function runMainWithFakes({ onOrigin, ancestorRc = 0, prUrl = "" }) {
+  const base = mkdtempSync(path.join(os.tmpdir(), "sync-main-"));
+  const bin = path.join(base, "bin");
+  mkdirSync(bin);
+  writeFileSync(path.join(bin, "git"), FAKE_GIT, { mode: 0o755 });
+  writeFileSync(path.join(bin, "gh"), FAKE_GH, { mode: 0o755 });
+  const log = path.join(base, "calls.log");
+  const res = spawnSync("node", [SCRIPT_PATH, "3.8.56"], {
+    cwd: base,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${bin}:${process.env.PATH}`,
+      FAKE_LOG: log,
+      FAKE_ROOT: base,
+      FAKE_MAIN_SHA: MAIN_SHA,
+      FAKE_REMOTE_SHA: "f".repeat(40),
+      FAKE_ON_ORIGIN: onOrigin.join(" "),
+      FAKE_ANCESTOR_RC: String(ancestorRc),
+      FAKE_PR_URL: prUrl,
+    },
+  });
+  const calls = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean) : [];
+  rmSync(base, { recursive: true, force: true });
+  return { status: res.status, out: res.stdout.split("\n"), err: res.stderr.split("\n"), calls };
+}
+
+function assertNothingWritten(calls) {
+  assert.ok(
+    !calls.some((c) => /^git (worktree|push|merge |commit)/.test(c) || /^gh pr create/.test(c)),
+    `no worktree, push, merge, commit or PR creation: ${calls.join(" | ")}`
+  );
+}
+
+test("main(): a branch published under the old name with no PR stops with exit 1 and the advice, nothing created", () => {
+  const r = runMainWithFakes({ onOrigin: [SIDE_OLD] });
+  assert.equal(r.status, 1);
+  assert.ok(
+    r.err.includes(`  git push origin origin/${SIDE_OLD}:refs/heads/${SIDE_NEW}`),
+    "the advice is printed to stderr"
+  );
+  assertNothingWritten(r.calls);
+});
+
+test("main(): a branch published under the old name with an open PR stops with exit 0 and the PR in the advice", () => {
+  const prUrl = "https://github.com/cheaper-inference/OmniRoute/pull/22320";
+  const r = runMainWithFakes({ onOrigin: [SIDE_OLD], prUrl });
+  assert.equal(r.status, 0);
+  assert.ok(
+    r.err.includes(`Open PR from the old name (close it after the new one is open): ${prUrl}`)
+  );
+  assertNothingWritten(r.calls);
+});
+
+test("main(): a published branch without origin/main aborts with exit 1 before any PR lookup", () => {
+  const r = runMainWithFakes({ onOrigin: [SIDE_NEW], ancestorRc: 1 });
+  assert.equal(r.status, 1);
+  assert.ok(
+    r.err.includes(
+      `[sync-next-cycle] ABORT: origin/${SIDE_NEW} exists but does not contain origin/main ` +
+        "(0123456789ab) — inspect it by hand; this script never force-pushes."
+    )
+  );
+  assert.ok(!r.calls.some((c) => c.startsWith("gh ")), "no gh call");
+  assertNothingWritten(r.calls);
+});
+
+test("main(): a side branch under the current name with an open PR prints it and stops, creating nothing", () => {
+  const prUrl = "https://github.com/cheaper-inference/OmniRoute/pull/22320";
+  const r = runMainWithFakes({ onOrigin: [SIDE_NEW], prUrl });
+  assert.equal(r.status, 0);
+  assert.ok(
+    r.out.includes(
+      `[sync-next-cycle] ${SIDE_NEW} is already on origin with an open PR — nothing to do.`
+    )
+  );
+  assert.ok(r.out.includes(`[sync-next-cycle] sync-back PR: ${prUrl}`));
+  assertNothingWritten(r.calls);
 });
