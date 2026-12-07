@@ -105,7 +105,7 @@ test("Claude Haiku 5.5 is registered on first-party and cloud providers", () => 
   );
   assert.equal(
     getNextFamilyFallback(`anthropic/${MODEL_ID}`, new Set()),
-    "anthropic/claude-haiku-4.5"
+    "anthropic/claude-haiku-4-5-20251001"
   );
 });
 

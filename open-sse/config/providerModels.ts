@@ -468,9 +468,6 @@ const CLAUDE_MAX_EFFORT_MIN_VERSION: ReadonlyMap<string, number> = new Map([
   ["sonnet", 406],
   ["haiku", 505],
 ]);
-// The docs also list Sonnet 5.5, but it returned a 400 on `max` when it was added
-// (#15035), so it stays capped at xhigh until that is re-verified.
-const CLAUDE_MAX_EFFORT_EXCLUDED_VERSIONS: ReadonlySet<string> = new Set(["sonnet:505"]);
 const CLAUDE_FAMILY_VERSION_PATTERN =
   /^claude[._-]([a-z]+)(?:[._-](\d{1,2})(?:[._-](\d{1,2}))?)?(?=[._-]|$)/;
 // Pre-4 ids put the version first (claude-3-5-haiku, claude-2.1); none supports effort.
@@ -488,7 +485,6 @@ export function supportsClaudeMaxEffort(modelId: string | null | undefined): boo
   const minVersion = familyMatch ? CLAUDE_MAX_EFFORT_MIN_VERSION.get(familyMatch[1]) : undefined;
   if (minVersion === undefined || familyMatch?.[2] === undefined) return true;
   const version = Number(familyMatch[2]) * 100 + Number(familyMatch[3] ?? 0);
-  if (CLAUDE_MAX_EFFORT_EXCLUDED_VERSIONS.has(`${familyMatch[1]}:${version}`)) return false;
   return version >= minVersion;
 }
 

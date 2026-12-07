@@ -27,13 +27,13 @@ const EXPECTED: Record<string, Array<[string, string[]]>> = {
     ["claude-opus-4-6", FOUR],
     ["claude-opus-4-5-20251101", THREE],
   ],
+  // contract changed: the anthropic registry uses the API's dashed ids and no longer lists Opus 4.5.
   anthropic: [
     ["claude-fable-5", FIVE],
     ["claude-opus-5", FIVE],
-    ["claude-opus-4.8", FIVE],
-    ["claude-opus-4.7", FIVE],
-    ["claude-opus-4.6", FOUR],
-    ["claude-opus-4.5", THREE],
+    ["claude-opus-4-8", FIVE],
+    ["claude-opus-4-7", FIVE],
+    ["claude-opus-4-6", FOUR],
   ],
   github: [
     ["claude-fable-5.1", FIVE],
@@ -94,9 +94,9 @@ test("xhigh-capable entries declare supportsXHighEffort; 4.6/4.5 must not", () =
 test("supportsXHighEffort() end-to-end: 4.6/4.5 resolve false on every registry", () => {
   for (const providerId of Object.keys(EXPECTED)) {
     for (const modelId of ["claude-opus-4.6", "claude-opus-4.5"]) {
-      // ghe-copilot has no 4.6 entry; claude registry uses dash ids.
+      // ghe-copilot has no 4.6 entry; the claude and anthropic registries use dash ids.
       const id =
-        providerId === "claude"
+        providerId === "claude" || providerId === "anthropic"
           ? modelId
               .replace("claude-opus-4.6", "claude-opus-4-6")
               .replace("claude-opus-4.5", "claude-opus-4-5-20251101")
