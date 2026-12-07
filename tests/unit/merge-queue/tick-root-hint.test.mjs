@@ -8,7 +8,9 @@ import {
   HISTORY_LIMIT,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
-import { renderDashboard, upsertDashboard } from "../../../scripts/merge-queue/dashboard.mjs";
+import * as dashboardModule from "../../../scripts/merge-queue/dashboard.mjs";
+import { summarizeBisections } from "../../../scripts/merge-queue/history-archive.mjs";
+import { STATE_HEARTBEAT_MINUTES } from "../../../scripts/merge-queue/tick.mjs";
 import {
   greenBase,
   harness as preflightHarness,
@@ -35,6 +37,7 @@ const boundary = (path, to = "src/shared/target.ts") => ({
 const nums = (prs) => prs.map((pr) => pr.n);
 const events = (state, type) => state.history.filter((e) => e.type === type);
 const digest = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const useRealDashboard = (h) => Object.assign(h.modules.dashboard, dashboardModule);
 
 async function queued(mode, { prs, culprits, elimination = true, dependsOn = false, hangs = [] }) {
   const h = createHarness({ mode: "live", infraRetries: 0 });
@@ -155,10 +158,10 @@ const B127 = {
   ],
 };
 
-// Captured on cf1b11b2783d with this scenario and the fake GitHub client.
+// Captured on fix/omni-queue-elimination-order at a3f1ea83214e with this scenario and the fake client.
 // The digests cover every argument in invocation order and every state document in full.
 const BEFORE_ROOT_HINT = {
-  calls: [187, "50ecf0a5f63f3138a1b50f33429463c284db582f31110cafc4f42f28bf624877"],
+  calls: [187, "3634eac791302e7a5da1c0157f4d291d3bda1136a255552a36e9a63cba93739f"],
   candidates: [[1, 2, 3, 4], [1], [1, 2], [1, 2, 3], [3, 4]],
   states: [6, "8c1d8d4999f35d971326b7668d154be20d4ce9c78593f51caf7727bbd9f3c96f"],
   finalState: "86df356e484b97e3dc4e94592b66bb462e71c3458cbd05a32722272dee1e8df3",
@@ -483,22 +486,90 @@ test("a single named PR before the end gets its own run when CI depends on compo
   assert.deepEqual(culpritsOf(run.state), []);
 });
 
-test("a green base check resumes the same root attribution and order", async () => {
-  const annotations = [
-    ...BASELINE.annotations,
-    boundary("a".repeat(201)),
-    ...Array.from({ length: 50 }, (_, i) => boundary(`src/unmatched-${i}.ts`)),
-  ];
-  const fixture = { ...BASELINE, annotations };
-  for (const mode of [true, "shadow", false]) {
-    const h = await queued(mode, fixture);
-    const { state, version } = await h.store.load(BASE);
-    state.baseChecks = [];
-    assert.ok((await h.store.save(BASE, state, version, "seed: no base verdict")).ok);
-    await h.tick();
-    report(h, (await h.state()).inFlight, annotations);
-    await h.tick();
+test("shared slack only spends the elimination proof when the second named PR was last", async () => {
+  for (const last of [true, false]) {
+    const run = await scenario(true, {
+      prs: last ? [1, 2, 3] : [2, 3, 1],
+      culprits: [],
+      elimination: true,
+      annotations: [boundary(fileOf(2)), boundary(fileOf(3))],
+      configure(h) {
+        h.world.culpritChecks.set(3, STATIC);
+        const runCi = h.runCi;
+        h.runCi = (sha, options) => {
+          const composition = h.world.compositions.get(sha);
+          // #2 and #3 each consume the same one remaining slot. #2's green landing spends it.
+          if (composition?.prs.includes(3) && (composition.prs.includes(2) || landed(h, 2))) {
+            h.world.culprits.add(3);
+          }
+          runCi(sha, options);
+          h.world.culprits.delete(3);
+        };
+      },
+    });
+    assert.deepEqual(run.candidates, last ? [[1, 2, 3], [1], [2]] : [[2, 3, 1], [1], [2], [3]]);
+    assert.ok(landed(run.h, 2));
+    assert.deepEqual(culpritsOf(run.state), [3]);
+    assert.equal(events(run.state, "culprit-found")[0].detail.includes("by elimination:"), last);
+    assertProof(run);
+  }
+});
 
+const unmatchedAnnotations = (count) =>
+  Array.from({ length: count }, (_, i) => boundary(`src/unmatched-${i}.ts`));
+
+async function parkRootRed(mode, fixture) {
+  const h = await queued(mode, fixture);
+  fixture.configure?.(h);
+  const { state, version } = await h.store.load(BASE);
+  state.baseChecks = [];
+  assert.ok((await h.store.save(BASE, state, version, "seed: no base verdict")).ok);
+  await h.tick();
+  report(h, (await h.state()).inFlight, fixture.annotations);
+  await h.tick();
+  return h;
+}
+
+test("an immediate root hint can use the 51st annotation", async () => {
+  const { state } = await scenario(true, {
+    ...BASELINE,
+    annotations: [...unmatchedAnnotations(50), boundary(fileOf(2))],
+  });
+  assert.deepEqual(
+    events(state, "root-hint").map(({ named }) => named),
+    [[2]]
+  );
+});
+
+test("an immediate root hint matches the full path when another PR owns its prefix", async () => {
+  const prefix = "a".repeat(200);
+  const path = `${prefix}b`;
+  const { state } = await scenario(true, {
+    ...BASELINE,
+    annotations: [boundary(path)],
+    configure(h) {
+      h.gh.files.set(1, [prefix]);
+      h.gh.files.set(2, [path]);
+    },
+  });
+  const [hint] = events(state, "root-hint");
+  assert.deepEqual(hint.named, [2]);
+  assert.deepEqual(hint.paths, [path]);
+});
+
+test("a green base check resumes the same root attribution and order with 50 long paths", async () => {
+  const path = "a".repeat(1024);
+  const annotations = Array.from({ length: 50 }, (_, i) => boundary(`${i}`.padStart(1024, "a")));
+  annotations[49] = boundary(path);
+  const fixture = {
+    ...BASELINE,
+    annotations,
+    configure(h) {
+      h.gh.files.set(2, [path]);
+    },
+  };
+  for (const mode of [true, "shadow", false]) {
+    const h = await parkRootRed(mode, fixture);
     const parked = await h.state();
     assert.equal(parked.inFlight.kind, "base-check");
     assert.deepEqual(
@@ -507,14 +578,7 @@ test("a green base check resumes the same root attribution and order", async () 
         ? undefined
         : {
             checks: [STATIC],
-            annotations: [
-              { check: STATIC, path: fileOf(2) },
-              { check: STATIC, path: "a".repeat(200) },
-              ...Array.from({ length: 48 }, (_, i) => ({
-                check: STATIC,
-                path: `src/unmatched-${i}.ts`,
-              })),
-            ],
+            annotations: annotations.map(({ path }) => ({ check: STATIC, path })),
           }
     );
     assert.equal(parked.rootHintStats?.reds ?? 0, 0);
@@ -524,6 +588,10 @@ test("a green base check resumes the same root attribution and order", async () 
     const resumed = await h.state();
     const immediate = (await scenario(mode, fixture)).states.find(
       (state) => events(state, "bisect-split").length
+    );
+    assert.deepEqual(
+      events(resumed, "root-hint").map(({ named }) => named),
+      mode ? [[2]] : []
     );
     const withoutSince = ({ since, ...stats } = {}) => stats;
     assert.deepEqual(withoutSince(resumed.rootHintStats), withoutSince(immediate.rootHintStats));
@@ -540,6 +608,47 @@ test("a green base check resumes the same root attribution and order", async () 
   }
 });
 
+for (const [reason, annotations] of [
+  ["51 pairs", [boundary(fileOf(2)), ...unmatchedAnnotations(50)]],
+  ["a 1025-character path", [boundary(fileOf(2)), boundary("x".repeat(1025))]],
+]) {
+  test(`parked evidence with ${reason} keeps only the overflow marker and still counts the red`, async () => {
+    const h = await parkRootRed(true, { ...BASELINE, annotations });
+    const parked = (await h.state()).inFlight;
+    assert.equal(parked.kind, "base-check");
+    assert.deepEqual(parked.pendingRed.rootHintEvidence, { overflow: true });
+    report(h, parked);
+    await h.tick();
+    const resumed = await h.state();
+    assert.equal(resumed.rootHintStats.reds, 1);
+    assert.equal(resumed.rootHintStats.hinted, 0);
+    assert.deepEqual(events(resumed, "root-hint"), []);
+    assert.ok(resumed.round);
+  });
+}
+
+test("off keeps parked evidence until the pending red is resolved without using it", async () => {
+  const h = await parkRootRed("shadow", BASELINE);
+  const parked = (await h.state()).inFlight;
+  assert.ok(parked.pendingRed.rootHintEvidence);
+  const trace = record(h);
+  h.config.parallel.rootHint = false;
+  await h.tick();
+  assert.deepEqual(trace.states, []);
+  assert.deepEqual(
+    (await h.state()).inFlight.pendingRed.rootHintEvidence,
+    parked.pendingRed.rootHintEvidence
+  );
+
+  report(h, parked);
+  await h.tick();
+  const resumed = await h.state();
+  assert.ok(resumed.round);
+  assert.equal(resumed.inFlight?.pendingRed, undefined);
+  assert.equal(resumed.rootHintStats, undefined);
+  assert.deepEqual(events(resumed, "root-hint"), []);
+});
+
 const THREE_NAMED = {
   prs: [1, 2, 3, 4, 5],
   culprits: [2],
@@ -552,6 +661,41 @@ test("withdrawing the first named PR after the split keeps both other named runs
   });
   assert.deepEqual(run.candidates, [[1, 2, 3, 4, 5], [1, 5], [3], [4]]);
   assert.deepEqual(culpritsOf(run.state), []);
+  const segments = events(run.state, "batch-started").filter(({ kind }) => kind === "segment");
+  assert.ok(segments.every(({ mergedAfter }) => mergedAfter === undefined));
+  assert.ok(segments.every(({ detail }) => !detail.includes("merged leftover")));
+  assert.equal(summarizeBisections(run.state.history)[0].merges, 0);
+});
+
+test("a withdrawal records the merge of unnamed segments while keeping the named runs separate", async () => {
+  const run = await scenario(
+    true,
+    {
+      ...WRONG_HINT,
+      elimination: false,
+      configure(h) {
+        h.config.parallel.prefixes = 2;
+      },
+    },
+    (h, state) => {
+      if (state.round) h.gh.pulls.get(2).labels = [];
+    }
+  );
+  assert.deepEqual(run.candidates, [
+    [1, 2, 3, 4, 5, 6],
+    [1, 2, 3, 4],
+    [1],
+    [1, 2, 3],
+    [3, 4],
+    [5],
+    [6],
+  ]);
+  const merged = events(run.state, "batch-started").filter(({ mergedAfter }) => mergedAfter);
+  assert.equal(merged.length, 1);
+  assert.deepEqual(merged[0].prs, [3, 4]);
+  assert.deepEqual(merged[0].mergedAfter, [2]);
+  assert.match(merged[0].detail, /merged leftover/);
+  assert.equal(summarizeBisections(run.state.history)[0].merges, 1);
 });
 
 test("off ignores a stored hint when merging what is left after a withdrawal", async () => {
@@ -567,6 +711,10 @@ test("off ignores a stored hint when merging what is left after a withdrawal", a
     [3, 4],
   ]);
   assert.equal(run.state.rootHintStats, undefined);
+  const merged = events(run.state, "batch-started").find(({ mergedAfter }) => mergedAfter);
+  assert.deepEqual(merged.mergedAfter, [2]);
+  assert.match(merged.detail, /merged leftover/);
+  assert.equal(summarizeBisections(run.state.history)[0].merges, 1);
 });
 
 test("stored hint counts culprits and landings after the event has aged out", async () => {
@@ -591,6 +739,7 @@ test("stored hint counts culprits and landings after the event has aged out", as
 
 test("a resumed mode keeps existing segments and excludes the earlier bisection from its counters", async () => {
   const h = await queued(true, WRONG_HINT);
+  useRealDashboard(h);
   await h.tick();
   report(h, (await h.state()).inFlight, WRONG_HINT.annotations);
   await h.tick();
@@ -600,7 +749,8 @@ test("a resumed mode keeps existing segments and excludes the earlier bisection 
   h.config.parallel.rootHint = false;
   await h.tick();
   const off = await h.state();
-  assert.equal(off.rootHintStats, undefined);
+  assert.deepEqual(off.rootHintStats, started.rootHintStats);
+  assert.deepEqual(off.inFlight.bisect.rootHint, started.inFlight.bisect.rootHint);
   assert.deepEqual(off.inFlight.bisect.segments.map(nums), segments);
   h.config.parallel.rootHint = true;
   await h.tick();
@@ -624,7 +774,7 @@ test("a resumed mode keeps existing segments and excludes the earlier bisection 
 
 test("the real dashboard adds only its changed body write on shadow transitions", async () => {
   const h = createHarness({ mode: "live", infraRetries: 0 });
-  Object.assign(h.modules.dashboard, { renderDashboard, upsertDashboard });
+  useRealDashboard(h);
   h.config.parallel = { prefixes: 3, rootHint: false };
   await h.tick(); // Creates the dashboard issue.
   const dashboard = h.gh.issues.find(({ title }) => title === dashboardTitle(BASE));
@@ -661,3 +811,56 @@ test("the real dashboard adds only its changed body write on shadow transitions"
   ]);
   assert.deepEqual(otherCalls(leaving), otherCalls(steadyOff));
 });
+
+for (const off of [false, undefined]) {
+  test(`an idle tick with rootHint ${off} only updates the dashboard and re-enabling starts fresh`, async () => {
+    const { h, state } = await scenario("shadow", { ...BASELINE, configure: useRealDashboard });
+    const previous = state.rootHintStats;
+    const dashboard = h.gh.issues.find(({ title }) => title === dashboardTitle(BASE));
+    assert.equal(previous.reds, 1);
+    assert.match(dashboard.body, /^Root hint \(shadow\) since .*: 1 red/m);
+    const trace = record(h);
+
+    if (off === undefined) delete h.config.parallel.rootHint;
+    else h.config.parallel.rootHint = off;
+    await h.tick();
+    const writes = trace.calls.filter(([name]) => ["updateIssue", "putFileContent"].includes(name));
+    assert.deepEqual(
+      writes.map(([name]) => name),
+      ["updateIssue"]
+    );
+    assert.equal(writes[0][1][0], dashboard.number);
+    assert.doesNotMatch(dashboard.body, /^Root hint/m);
+    assert.deepEqual((await h.state()).rootHintStats, previous);
+
+    trace.calls.length = 0;
+    h.config.parallel.rootHint = "shadow";
+    await h.tick();
+    assert.equal(trace.calls.filter(([name]) => name === "listIssues").length, 1);
+    assert.match(dashboard.body, /^Root hint \(shadow\): 0 red/m);
+    assert.equal((await h.state()).rootHintStats, undefined);
+
+    for (const n of [5, 6]) {
+      h.addPr(n, { minute: n });
+      h.gh.files.set(n, [fileOf(n)]);
+    }
+    h.world.culprits.add(6);
+    h.world.culpritChecks.set(6, STATIC);
+    await h.tick();
+    report(h, (await h.state()).inFlight, [boundary(fileOf(6))]);
+    await h.tick();
+    const current = (await h.state()).rootHintStats;
+    assert.ok(Date.parse(current.since) > Date.parse(previous.since));
+    assert.equal(current.reds, 1);
+    assert.equal(current.hinted, 1);
+    assert.equal(current.culpritNamed, 0);
+
+    h.config.parallel.rootHint = off;
+    h.clock.advance(STATE_HEARTBEAT_MINUTES);
+    trace.states.length = 0;
+    await h.tick();
+    assert.equal(trace.states.length, 1);
+    assert.equal(trace.states[0].rootHintStats, undefined);
+    assert.ok(trace.states[0].round ?? trace.states[0].inFlight);
+  });
+}

@@ -240,3 +240,13 @@ test("the root hint ships off and its runbook covers state, event and rollback c
     /remove `parallel\.rootHint` from the config in the same revert/
   );
 });
+
+test("the root hint runbook documents parked overflow, idle off and actual merges", () => {
+  const [, section] = RUNBOOK.split("## Root hint (`parallel.rootHint`)");
+  const rootHint = section.split("\n## ", 1)[0].replace(/\s+/g, " ");
+  assert.match(rootHint, /50 check\/path pairs.*1,024 characters.*only an overflow marker/);
+  assert.match(rootHint, /overflow.*counts the root red in `reds`/);
+  assert.match(rootHint, /only.*joined.*`mergedAfter`.*`merged leftover`/);
+  assert.match(rootHint, /Turning it off does not itself write the state/);
+  assert.match(rootHint, /`rootHintStats`.*next state save for another reason/);
+});

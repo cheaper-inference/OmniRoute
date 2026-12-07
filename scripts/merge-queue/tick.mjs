@@ -1298,7 +1298,7 @@ class Tick {
 
   /** run() once the state is loaded: everything a failing tick hands to settleFailure. */
   async runLoaded(loadedRefs) {
-    this.syncRootHintStats();
+    if (this.config.parallel?.rootHint && this.s.rootHintStats) await this.syncRootHintStats();
     // First: a batch stored at the landing stage whose candidate is already the base tip landed
     // (its tick lost the save). Recorded before anything withdraws or turns it into anything else.
     await this.recordEarlierLanding();
@@ -1398,6 +1398,7 @@ class Tick {
       return;
     }
     const message = `omni-queue: tick ${this.base}`;
+    if (!this.config.parallel?.rootHint) delete this.s.rootHintStats;
     const result = await this.deps.store.save(this.base, this.s, version, message);
     if (!result.ok) {
       throw new StateConflictError(`state of ${this.base} changed during the tick`);
@@ -1964,7 +1965,7 @@ class Tick {
       const failures = await this.failuresOf(parked.candidateSha, f.startedAt, ref, parked.batchId);
       return this.onPrRed(
         { ...parked, failures, baseSha: f.baseSha, candidateRef: ref },
-        { rootEvidence: parked.rootHintEvidence }
+        { rootEvidence: this.config.parallel?.rootHint ? parked.rootHintEvidence : null }
       );
     }
     return this.landOrWouldLand(f);
@@ -2820,6 +2821,7 @@ class Tick {
     const message =
       `omni-queue: landing ${f.batchId} on ${this.base}` +
       (landAttempts > 1 ? ` (attempt ${landAttempts})` : "");
+    if (!this.config.parallel?.rootHint) delete this.s.rootHintStats;
     const result = await this.deps.store.save(this.base, this.s, this.loaded.version, message);
     if (!result.ok) {
       throw new StateConflictError(`state of ${this.base} changed during the tick`);
@@ -4063,7 +4065,10 @@ class Tick {
     // (bisection / culprit) but is not a confirmed red batch, so the window does not shrink.
     return this.onPrRed(
       { ...parked, failures: parkedFailures, baseSha: f.baseSha, candidateRef: ref },
-      { confirmed: status !== "timeout" }
+      {
+        confirmed: status !== "timeout",
+        rootEvidence: this.config.parallel?.rootHint ? parked.rootHintEvidence : null,
+      }
     );
   }
 
@@ -4235,6 +4240,11 @@ class Tick {
   }
 
   async startBaseCheck(f, signatures, rootHintEvidence) {
+    const evidenceOverflows =
+      rootHintEvidence &&
+      (rootHintEvidence.annotations.length > ROOT_HINT_ANNOTATION_LIMIT ||
+        rootHintEvidence.annotations.some(({ path }) => path.length > ROOT_HINT_PATH_LIMIT));
+    const parkedEvidence = evidenceOverflows ? { overflow: true } : rootHintEvidence;
     const ref = baseCheckRef(this.base, f.baseSha);
     const batchId = `basecheck-${head12(f.baseSha)}`;
     const pushedAt = this.now();
@@ -4260,7 +4270,7 @@ class Tick {
         prs: f.prs,
         signatures,
         bisect: f.bisect ?? null,
-        ...(rootHintEvidence ? { rootHintEvidence } : {}),
+        ...(parkedEvidence ? { rootHintEvidence: parkedEvidence } : {}),
         ...(signatures.some((s) => s.hang) && f.timedOutRuns
           ? { timedOutRuns: f.timedOutRuns }
           : {}),
@@ -4383,11 +4393,19 @@ class Tick {
     this.note(`paused (base-red) at ${head12(batch.baseSha)}; batch returned to the queue`);
   }
 
-  /** Discard the old counters when the mode changes. The next root red opens the new period. */
-  syncRootHintStats() {
+  /** Reset counters from a different mode or from the period before an idle off tick. */
+  async syncRootHintStats() {
     const stats = this.s.rootHintStats;
-    const mode = this.config.parallel?.rootHint;
-    if (stats && (!mode || stats.mode !== mode)) delete this.s.rootHintStats;
+    if (stats.mode !== this.config.parallel.rootHint) {
+      delete this.s.rootHintStats;
+      return;
+    }
+    if (this.dryRun || !this.m.dashboard.openDashboard) return;
+    // The dashboard already records an idle transition to off. Reuse its regular lookup
+    // before processing outcomes, then pass the same issue to the upsert at the end.
+    this.dashboardLookup = this.m.dashboard.openDashboard(this.voice, this.base);
+    const issue = await this.dashboardLookup.catch(() => null);
+    if (issue && !dashboardModule.hasRootHintPeriod(issue.body, stats)) delete this.s.rootHintStats;
   }
 
   /** Keep only deterministic annotation paths, using the same evidence before or after parking. */
@@ -4408,10 +4426,7 @@ class Tick {
     });
     return {
       checks,
-      annotations: pathsByCheck
-        .filter(({ path }) => typeof path === "string" && path.length > 0)
-        .slice(0, ROOT_HINT_ANNOTATION_LIMIT)
-        .map(({ check, path }) => ({ check, path: path.slice(0, ROOT_HINT_PATH_LIMIT) })),
+      annotations: pathsByCheck.filter(({ path }) => typeof path === "string" && path.length > 0),
     };
   }
 
@@ -4425,7 +4440,7 @@ class Tick {
       ...Object.fromEntries(ROOT_HINT_STAT_KEYS.map((key) => [key, 0])),
     };
     this.s.rootHintStats.reds += 1;
-    if (!eligible || this.config.dependsOn) return null;
+    if (!eligible || evidence.overflow || this.config.dependsOn) return null;
 
     const { annotations: pathsByCheck, checks } = evidence;
     const prs = valid.map(({ n, head }) => {
@@ -4455,19 +4470,21 @@ class Tick {
 
   /** Count only a bisection attributed in the current statistics period. */
   rootHintForOutcome(bisect) {
-    const hint = bisect?.rootHint;
     const mode = this.config.parallel?.rootHint;
+    if (!mode) return null;
+    const hint = bisect?.rootHint;
     // Only one bisection runs at a time. If this period has no hint yet, the active bisection
     // was already underway when the mode changed, even if it began with the same mode.
-    return mode && hint && this.s.rootHintStats?.hinted > 0 && hint.applied === (mode === true)
+    return hint && this.s.rootHintStats?.hinted > 0 && hint.applied === (mode === true)
       ? hint
       : null;
   }
 
   /** Preserve the named singletons after either kind of culprit while the order is enabled. */
   rootHintOrder(bisect) {
+    if (this.config.parallel?.rootHint !== true) return undefined;
     const hint = bisect?.rootHint;
-    return this.config.parallel?.rootHint === true && hint?.applied ? hint.named : undefined;
+    return hint?.applied ? hint.named : undefined;
   }
 
   /**
@@ -6322,8 +6339,8 @@ class Tick {
    * segment in individual segments.
    * A read that fails is no withdrawal: revalidate throws, the tick fails and the next one reads
    * again.
-   * @returns {Promise<{current: BisectState, segment: PrRef[], merged: PrRef[]}>}  merged =
-   *   `withdrawn`, the PRs whose withdrawal from segments[0] caused the merge
+   * @returns {Promise<{current: BisectState, segment: PrRef[], merged: PrRef[]|null}>}  merged =
+   *   `withdrawn` when the next candidate joins PRs from separate segments
    */
   async mergeLeftover(bisect, kept, withdrawn) {
     const waiting = bisect.segments.slice(1);
@@ -6332,13 +6349,19 @@ class Tick {
     const merged = { ...bisectModule.withoutSecondRed(bisect), segments: [segment] };
     const named = this.rootHintOrder(bisect);
     const current = named ? bisectModule.namedLast(merged, named) : merged;
+    const next = current.segments[0] ?? [];
+    const nextPrs = new Set(prNumbers(next));
+    const joined =
+      !named || bisect.segments.filter((prior) => prior.some((pr) => nextPrs.has(pr.n))).length > 1;
     this.note(
       `bisection of ${bisect.rootBatchId}: ${formatPrs(withdrawn)} withdrawn from the red set; ` +
-        (named
-          ? "the unnamed PRs are grouped and the named PRs stay separate"
-          : `the ${waiting.length + 1} pending segments are composed as one`)
+        (!named
+          ? `the ${waiting.length + 1} pending segments are composed as one`
+          : joined
+            ? "the unnamed PRs are grouped and the named PRs stay separate"
+            : "the named PRs stay separate")
     );
-    return { current, segment: current.segments[0] ?? [], merged: withdrawn };
+    return { current, segment: next, merged: joined ? withdrawn : null };
   }
 
   /**
@@ -7885,6 +7908,7 @@ class Tick {
         gh: this.voice,
         base: this.base,
         body,
+        ...(this.dashboardLookup ? { currentIssue: await this.dashboardLookup } : {}),
         ...(keepQueue ? { keepQueue: true } : {}),
       });
     } catch (error) {
@@ -8114,6 +8138,7 @@ export async function recordTickFailure(deps, base, detail, warn = () => {}, rec
       appendEvent(amended, stripUndefined({ at, type: "error", detail, url })),
       at
     );
+    if (!deps.config.parallel?.rootHint) delete failed.rootHintStats;
     try {
       const health = assessHealthDetail({
         state: failed,

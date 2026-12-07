@@ -1282,6 +1282,9 @@ never in between:
    segment and a single segment waits behind it, there is nothing to merge: that segment is
    composed as it is, with no `mergedAfter`.
 
+An applied [root hint](#root-hint-parallelroothint) keeps the named PRs in separate segments
+after a withdrawal.
+
 The `batch-started` event of such a candidate ends with `; merged leftover: #<n> withdrawn` and
 carries `mergedAfter`, the numbers of the PRs whose withdrawal caused it (see [Structured
 fields](#structured-fields)).
@@ -2373,14 +2376,19 @@ PRs together first, then the named PRs individually in batch order.
 At the first split of a red batch of two or more PRs, the queue matches the paths from already
 read annotations to the PR file lists from the batch re-read. Only annotations of check runs
 classified as deterministic failures can name a PR. The hint needs one to three named PRs.
-A withdrawal at the re-read, a hang, or `dependsOn` keeps the ordinary order. If the root red
-waits for a base check, either enabled mode saves the deterministic check names and up to 50
-check/path pairs, with each path cut to 200 characters. A green base check resumes attribution
-from that evidence. Preflight refs use their own verdict path.
+A withdrawal at the re-read, a hang, or `dependsOn` keeps the ordinary order. If the queue can
+decide immediately, it compares every annotation's full path. If the root red waits for a base
+check, either enabled mode saves the deterministic check names and up to 50 check/path pairs,
+with full paths. More than 50 pairs or any path longer than 1,024 characters leaves only an
+overflow marker. When the queue resumes with a PR-red verdict, that marker counts the root red
+in `reds` and leaves the ordinary order. Complete parked evidence is used for attribution on
+resume. Preflight refs use their own verdict path.
 
 If the unnamed segment is red, the queue bisects it with the existing prefix rounds or halves.
 After a withdrawal, any unnamed PRs left to test are grouped. The remaining named PRs still
-follow in their own segments, in batch order. A named PR that passes its run can land. A
+follow in their own segments, in batch order. A candidate records a merge only when PRs from
+separate segments were joined. That candidate carries `mergedAfter` and the `merged leftover`
+wording, and `history --bisections` counts it as a merge. A named PR that passes its run can land. A
 culprit needs its own red run or the [elimination proof](#culprit-by-elimination-parallelelimination).
 That proof requires the green landings followed by the remaining PR to match the order of the red set.
 
@@ -2396,20 +2404,24 @@ In flight shows the PRs named by the applied hint in the active bisection. The r
 
 Metrics reports the deterministic root reds and how many had a hint. A culprit counts when
 its failing checks include a check that supplied the hint. A named PR landing in the bisection
-counts separately. Both counts come from the hint stored with the bisection. Changing the setting
-clears the counters. The next deterministic root red starts the new period, and outcomes from
-bisections started in earlier periods are excluded. Shadow uses the same GitHub reads and queue
-actions as off. The dashboard updates its body to show or remove the Metrics line when the
-setting changes and to reflect changed counters. For example:
+counts separately. Both counts come from the hint stored with the bisection. Re-enabling the
+hint resets the counters even if it returns to the same mode. The next deterministic root red
+starts the new period, and outcomes from bisections started in earlier periods are excluded.
+The tick reuses its dashboard lookup to recognize an idle off tick that left counters in state.
+Shadow uses the same GitHub reads and queue actions as off. The dashboard updates its body to
+show or remove the Metrics line when the setting changes and to reflect changed counters.
+For example:
 
 ```text
 Root hint (shadow) since 2026-12-10: 4 red · 3 hinted · 4 culprits named · 0 not named · 1 named landed
 ```
 
-Set `"rootHint": false` in the `parallel` block on the default branch to turn it off. An
-in-flight candidate can finish in the order already built. Further splits ignore the stored hint
-while it is off, and the counters are removed. For a code rollback,
-follow [Cut-over and rollback](#cut-over-and-rollback) for the key and the event history.
+Set `"rootHint": false` in the `parallel` block on the default branch or omit the key. Turning
+it off does not itself write the state. An in-flight candidate can finish in the order already
+built. The queue leaves parked evidence and stored hints unread until the pending red is resolved
+or the bisection ends, respectively. `rootHintStats` is removed at the next state save for another
+reason, including the heartbeat. For a code rollback, follow
+[Cut-over and rollback](#cut-over-and-rollback) for the key and the event history.
 
 ## Stacked batches (`parallel.stacked`)
 
@@ -4649,7 +4661,8 @@ one is bounded by `preflight.maxPendingMinutes`).
 Set `"rootHint": false` to turn off the [root hint](#root-hint-parallelroothint) with the current
 engine. For a code rollback, remove `parallel.rootHint` from the config in the same revert.
 Wait for `root-hint` events to leave each base's 200-event history or remove them as described
-below before starting the older engine. It carries the two optional state fields along unread.
+below before starting the older engine. It carries the optional hint, parked evidence and counters
+along unread.
 
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know

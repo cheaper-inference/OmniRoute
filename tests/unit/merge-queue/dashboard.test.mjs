@@ -1564,9 +1564,15 @@ test("In flight shows which PRs the applied root hint named", () => {
   const hintLine = "- Root hint: #13, #14 named";
   const inFlightSection = () => sectionOf(renderDashboard(input), "In flight");
   assert.ok(inFlightSection().includes(hintLine));
+  input.config.parallel.rootHint = false;
+  assert.ok(!inFlightSection().includes(hintLine));
+  input.config.parallel.rootHint = true;
   input.state.inFlight = null;
   input.state.round = { startedAt: NOW, segment: flight.prs, probes: [], bisect };
   assert.ok(inFlightSection().includes(hintLine));
+  delete input.config.parallel.rootHint;
+  assert.ok(!inFlightSection().includes(hintLine));
+  input.config.parallel.rootHint = true;
   bisect.rootHint.applied = false;
   assert.ok(!inFlightSection().includes(hintLine));
 });

@@ -782,7 +782,7 @@ test("root hint statistics accept only true and shadow as explicit modes", () =>
   }
 });
 
-test("parked root hint evidence must have check names and at most 50 paths of 200 characters", () => {
+test("parked root hint evidence is either an overflow marker or up to 50 full paths of 1024 characters", () => {
   const base = "release/v3.8.56";
   const state = initialState(base, NOW);
   const baseSha = "a".repeat(40);
@@ -790,7 +790,7 @@ test("parked root hint evidence must have check names and at most 50 paths of 20
     checks: ["Static"],
     annotations: Array.from({ length: 50 }, (_, i) => ({
       check: "Static",
-      path: String(i).padStart(200, "a"),
+      path: String(i).padStart(1024, "a"),
     })),
   };
   const parked = {
@@ -816,11 +816,15 @@ test("parked root hint evidence must have check names and at most 50 paths of 20
     pendingRed: parked,
   };
   assert.deepEqual(validateState(state), []);
+  parked.rootHintEvidence = { overflow: true };
+  assert.deepEqual(validateState(state), []);
   for (const invalid of [
     null,
+    { overflow: false },
+    { overflow: true, ...evidence },
     { ...evidence, checks: [] },
     { ...evidence, annotations: [...evidence.annotations, evidence.annotations[0]] },
-    { ...evidence, annotations: [{ check: "Static", path: "x".repeat(201) }] },
+    { ...evidence, annotations: [{ check: "Static", path: "x".repeat(1025) }] },
     { ...evidence, annotations: [{ check: "Other", path: "src/a.ts" }] },
     { ...evidence, annotations: [{ check: "Static", path: "" }] },
   ]) {

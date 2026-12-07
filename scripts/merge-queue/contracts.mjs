@@ -120,7 +120,7 @@ export const PREFLIGHT_STATUSES = Object.freeze(["queued", "testing", "green", "
 
 /** Bounds on the attribution evidence a red batch can carry through a base check. */
 export const ROOT_HINT_ANNOTATION_LIMIT = 50;
-export const ROOT_HINT_PATH_LIMIT = 200;
+export const ROOT_HINT_PATH_LIMIT = 1024;
 
 /** The counters of state.rootHintStats. */
 export const ROOT_HINT_STAT_KEYS = Object.freeze([
@@ -456,7 +456,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 /**
  * @typedef {object} RootHintEvidence
  * @property {string[]} checks   deterministic check names from the red candidate
- * @property {{check: string, path: string}[]} annotations   compact paths by check name
+ * @property {{check: string, path: string}[]} annotations   full paths by check name
  */
 
 /**
@@ -468,7 +468,8 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {PrRef[]} prs
  * @property {FailureSignature[]} signatures
  * @property {BisectState|null} bisect   bisection the red candidate belonged to, if any
- * @property {RootHintEvidence} [rootHintEvidence]   attribution saved while the base is tested
+ * @property {RootHintEvidence|{overflow: true}} [rootHintEvidence]  attribution saved while the
+ *   base is tested, or only an overflow marker when that evidence would exceed the limit
  * @property {number} [timedOutRuns]     a parked hang only: how many runs of it timed out (the
  *                                       culprit comment states that number)
  * @property {"hotfix"|"base-repair"} [lane]  the lane of the parked batch, if it is a lane batch
@@ -1033,8 +1034,11 @@ function isRootHint(hint) {
 }
 
 function isRootHintEvidence(evidence) {
+  if (!isRecord(evidence)) return false;
+  if ("overflow" in evidence) {
+    return evidence.overflow === true && Object.keys(evidence).length === 1;
+  }
   return (
-    isRecord(evidence) &&
     isNameList(evidence.checks) &&
     Array.isArray(evidence.annotations) &&
     evidence.annotations.length <= ROOT_HINT_ANNOTATION_LIMIT &&
