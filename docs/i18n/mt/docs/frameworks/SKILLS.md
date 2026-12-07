@@ -4,34 +4,33 @@
 
 ---
 
-> **Sors awtorevoli:** `src/lib/skills/` u `src/app/api/skills/`
-> **Aġġornat l-aħħar:** 2026-06-28 — v3.8.40
+> **Sors tal-verità:** `src/lib/skills/` u `src/app/api/skills/`
 
-OmniRoute jipprovdi qafas estensibbli ta’ Skills li jippermetti lill-mudelli tal-lingwa (u lill-operaturi) jikkomponu kapaċitajiet li jistgħu jerġgħu jintużaw — mill-qari tas-sistema tal-fajls u talbiet HTTP sal-eżekuzzjoni ta’ kodiċi f’ambjent iżolat u skills magħżula mis-suq.
+OmniRoute jesponi qafas ta' Ħiliet estensibbli li jippermetti lill-mudelli tal-lingwa (u lill-operaturi) jikkomponu kapaċitajiet li jistgħu jerġgħu jintużaw — minn qari tas-sistema tal-fajls u talbiet HTTP għal eżekuzzjoni ta' kodiċi sandboxed u ħiliet tas-suq ikkurati.
 
-Skill hija unità ta’ xogħol b’verżjoni u definita permezz ta’ schema. OmniRoute jista’ jinjetta skills bħala definizzjonijiet ta’ għodod fit-talbiet li joħorġu, jinterċetta sejħiet ta’ għodod li jirritornaw mill-mudell, iħaddem il-handler korrispondenti, u jgħaddi r-riżultat lura lill-mudell sabiex il-konverżazzjoni tkun tista’ tkompli. Il-mudell qatt ma jara l-implimentazzjoni — jara biss l-interfaċċa tal-għodda.
+Ħila hija unità ta' xogħol verġjonata u definita mill-iskema. OmniRoute jista 'jinjetta ħiliet bħala definizzjonijiet ta' għodda f'talbiet 'il barra, jinterċetta sejħiet ta' għodda li jkunu ġejjin lura mill-mudell, iħaddem il-handler li jqabbel, u jagħti r-riżultat lura lill-mudell sabiex il-konversazzjoni tkun tista' tkompli. Il-mudell qatt ma jara l-implimentazzjoni — biss l-interface tal-għodda.
 
 ---
 
-## Agent Skills kontra Omni Skills
+## Ħiliet tal-Aġent vs Ħiliet Omni
 
-OmniRoute għandu żewġ sistemi ta’ skills distinti iżda komplementari:
+OmniRoute għandha żewġ sistemi ta’ ħiliet distinti iżda komplementari:
 
-| Dimensjoni               | **Omni Skills** (dan id-dokument)                                                 | **Agent Skills**                                                                                 |
-| :----------------------- | :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
-| Għan                     | Injezzjoni ta’ għodod tal-LLM + eżekuzzjoni f’ambjent iżolat                      | Katalgu SKILL.md biex aġenti esterni jiskopruh u jużawh                                          |
-| Sors awtorevoli          | `src/lib/skills/` + is-suq                                                        | `src/lib/agentSkills/` + id-direttorju `skills/`                                                 |
-| Modalità waqt it-tħaddim | Injettati fit-talbiet li joħorġu, eżegwiti mal-avvenimenti ta’ sejħiet tal-għodod | Katalgu statiku ta’ markdown + endpoints ta’ skoperta REST/MCP/A2A                               |
-| Min jużahom              | OmniRoute innifsu (routing ikkombinat, sejħiet LLM deħlin)                        | Aġenti esterni, klijenti MCP, orkestraturi A2A                                                   |
-| Għadd                    | Varjabbli (immexxi mis-suq)                                                       | 45 entrata fil-katalgu (23 API + 21 CLI + 1 konfigurazzjoni)                                     |
-| Format                   | `SkillDefinition` bi schema tal-għodda + handler                                  | frontmatter ta’ `SKILL.md` + korp markdown                                                       |
-| Skoperta                 | REST `/api/skills/*` + għodod MCP `omniroute_skills_*`                            | REST `/api/agent-skills/*` + għodod MCP `omniroute_agent_skills_*` + `list-capabilities` ta’ A2A |
+| Dimensjoni       | **Ħiliet Omni** (dan id-dokument)                                       | **Ħiliet ta' Aġent**                                                                        |
+| :--------------- | :---------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| Għan             | LLM għodda injezzjoni + sandboxed eżekuzzjoni                           | SKILL.md katalgu biex aġenti esterni jiskopru u jikkunsmaw                                  |
+| Sors tal-verità  | `src/lib/skills/` + marketplace                                         | `src/lib/agentSkills/` + `skills/` direttorju                                               |
+| Modalità runtime | Injettat f'talbiet barra, esegwiti fuq avvenimenti ta 'sejħa ta' għodda | Katalgu ta' markdown statiku + REST/MCP/A2A endpoints ta' skoperta                          |
+| Min jużaha       | OmniRoute innifsu (combo routing, sejħiet LLM deħlin)                   | Aġenti esterni, klijenti MCP, orkestraturi A2A                                              |
+| Għadd            | Varjabbli (immexxi mis-suq)                                             | 45 entrata fil-katalgu (23 API + 21 CLI + 1 konfigurazzjoni)                                |
+| Format           | `SkillDefinition` bl-għodda schema + handler                            | `SKILL.md` frontmatter + markdown body                                                      |
+| Skoperta         | `/api/skills/*` REST + `omniroute_skills_*` MCP tools                   | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP tools + A2A `list-capabilities` |
 
-**Omni Skills** huma l-magna tal-eżekuzzjoni — jiddefinixxu x’_jista’ jagħmel_ OmniRoute meta LLM isejjaħ għodda.
+**Ħiliet Omni** huma l-magna tal-eżekuzzjoni — dawn jiddefinixxu x'jista 'jagħmel_ OmniRoute meta LLM jinvoka għodda.
 
-**Agent Skills** huma l-katalgu tad-dokumentazzjoni — jispjegaw lill-aġenti esterni _kif jużaw_ l-API REST u s-CLI ta’ OmniRoute, permezz ta’ fajls SKILL.md strutturati li jistgħu jiddaħħlu direttament fil-prompts tal-aġenti.
+**Ħiliet ta' Aġent** huma l-katalgu tad-dokumentazzjoni — li jispjegaw lill-aġenti esterni _kif tuża_ OmniRouteAPI REST CLI, b'fajls SKILL.md strutturati li jistgħu jiġu mitmugħa direttament fil-prompts tal-aġent.
 
-Għall-katalgu ta’ Agent Skills, il-ġeneratur, l-għodod MCP, u l-skill A2A, ara [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Għall-katalgu tal-Ħiliet tal-Aġenti, ġeneratur, għodod MCP, u ħila A2A, ara [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ L-iskema tinsab f’żewġ migrazzjonijiet:
 
 ## REST API
 
-Il-punti tat-tmiem kollha jinsabu taħt `src/app/api/skills/`. Il-punti tat-tmiem tal-ġestjoni (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) jeħtieġu **awtentikazzjoni tal-ġestjoni** permezz ta’ `requireManagementAuth()`. Il-flussi tas-suq/installazzjoni jużaw `isAuthenticated()` li huwa inqas restrittiv (sessjoni jew ċavetta tal-API).
+L-endpoints kollha jgħixu taħt `src/app/api/skills/`. L-endpoints tal-ġestjoni (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) jeħtieġu** awtorizzazzjoni tal-ġestjoni** via `requireManagementAuth()`. Il-flussi marketplace/install jużaw l-eħfef `isAuthenticated()` (sessjoni jew ċavetta API ).
 
-| Punt tat-tmiem | Metodu | Għan |
+| Endpoint | Metodu | Għan |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Elenka l-ħiliet irreġistrati. Jappoġġja `?q=`, `?mode=on                 | off | auto`, `?source=skillsmp | skillssh | local`, paġinazzjoni |
+| `/api/skills` | GET | Elenka l-ħiliet reġistrati. Jappoġġja `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
 | `/api/skills/[id]` | PUT | Aġġorna `enabled` jew `mode` |
-| `/api/skills/[id]` | DELETE | Neħħi r-reġistrazzjoni skont l-id |
-| `/api/skills/install` | POST | Installa ħila personalizzata (kodiċi tal-handler + skema) |
-| `/api/skills/marketplace` | GET | Fittex fil-katalgu SkillsMP (jirritorna għażliet popolari awtomatiċi meta `q` ikun vojt) |
-| `/api/skills/marketplace/install` | POST | Installa ħila ta’ SkillsMP (jeħtieġ fornitur attiv = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Fittex fil-katalgu skills.sh (`?q=&limit=`, limitat għal 100) |
-| `/api/skills/skillssh/install` | POST | Installa ħila ta’ skills.sh (jeħtieġ fornitur attiv = `skillssh`) |
-| `/api/skills/executions` | GET | Storja tal-eżekuzzjonijiet b’paġinazzjoni (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Eżegwixxi ħila rreġistrata ad hoc |
+| `/api/skills/[id]` | DELETE | Neħħi r-reġistrazzjoni bl-id |
+| `/api/skills/install` | POST | Installa ħila tad-dwana (kodiċi tal-handler + schema) |
+| `/api/skills/marketplace` | GET | Fittex fil-katalgu ta' SkillsMP (jirritorna l-popolari default meta `q` ikun vojt) |
+| `/api/skills/marketplace/install` | POST | Installa skill SkillsMP (jeħtieġ fornitur attiv = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Fittex fil-katalgu skills.sh (`?q=&limit=`, capped at 100) |
+| `/api/skills/skillssh/install` | POST | Installa skill skills.sh (jeħtieġ fornitur attiv = `skillssh`) |
+| `/api/skills/executions` | GET | Storja ta' eżekuzzjoni paġnata (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Teżegwixxi ħila rreġistrata ad-hoc |
 
-Il-punt tat-tmiem `POST /api/skills/executions` jirritorna HTTP `503` b’`{ error: "Skills execution is disabled..." }` meta `settings.skillsEnabled === false` (`executor.ts:42-45`). L-operaturi jistgħu jaqilbu l-iswiċċ ewlieni minn **Settings → AI**.
+L-endpoint `POST /api/skills/executions` jirritorna HTTP `503` ma `{ error: "Skills execution is disabled..." }` meta `settings.skillsEnabled === false` (`executor.ts:42-45`). L-operaturi jistgħu aqleb il-master switch minn** Settings → AI** .
 
-### Eżempju: installa ħila personalizzata
+### Eżempju: installa ħila tad-dwana
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Is-sekwenza `handlerCode` hija **tfittxija tal-isem tal-handler** — mhux kodiċi eżegwibbli. L-eżekutur jimmappjaha permezz ta’ `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). L-installazzjonijiet mis-suq jaħżnu t-test SKILL.md f’dan il-kamp bħala dokumentazzjoni u jidderieġu l-eżekuzzjoni permezz ta’ sejħiet tal-għodod iġġenerati mill-mudell. Sors arbitrarju pprovdut mill-utent ma jiġix evalwat.
+Is-sekwenza `handlerCode` hija a** tfittxija tal-isem tal-handler** — mhux kodiċi eżekutibbli. L-eżekutur jimmappah permezz ta `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). L-installazzjonijiet tas-suq jaħżnu t-test SKILL.md f'dan il-qasam bħala dokumentazzjoni u eżekuzzjoni tar-rotta permezz ta 'sejħiet ta' għodda ġġenerati mill-mudell. Sors arbitrarju fornut mill-utent mhuwiex eval'd.
 
 ---
 

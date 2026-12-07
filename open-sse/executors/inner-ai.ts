@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
 import { prepareToolMessages, buildToolAwareResult } from "../translator/webTools.ts";
+import { buildToolModeResponse } from "./chatgptWebTools.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 
 const INNER_AI_CHAT_URL = "https://chatapi.innerai.com/chat";
@@ -675,7 +676,8 @@ export class InnerAiExecutor extends BaseExecutor {
 
     const resolvedModel = modelEntry?.llm_model ?? requestedModel;
 
-    if (wantStream !== false) {
+    // Tool mode buffers the whole answer: a <tool> block can only be parsed once it is complete.
+    if (wantStream !== false && !hasTools) {
       return {
         response: new Response(transformInnerAiSSE(upstream.body, resolvedModel), {
           headers: {
@@ -704,6 +706,24 @@ export class InnerAiExecutor extends BaseExecutor {
       throw err;
     }
     const completionId = `chatcmpl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    if (hasTools && wantStream !== false) {
+      const buffered = new Response(
+        JSON.stringify({ choices: [{ index: 0, message: { role: "assistant", content } }] }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+      return {
+        response: await buildToolModeResponse(buffered, requestedTools, true, {
+          cid: completionId,
+          created: Math.floor(Date.now() / 1000),
+          model: resolvedModel,
+          idSeed: "inner",
+        }),
+        url: INNER_AI_CHAT_URL,
+        headers: reqHeaders,
+        transformedBody: innerAiBody,
+      };
+    }
 
     if (hasTools) {
       const {

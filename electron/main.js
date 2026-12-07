@@ -32,7 +32,9 @@ const {
 const path = require("path");
 const { spawn } = require("child_process");
 const fs = require("fs");
-const { autoUpdater } = require("electron-updater");
+const { isStoreEdition } = require("./lib/storeEdition");
+const storeEdition = isStoreEdition();
+const { autoUpdater } = storeEdition ? {} : require("electron-updater");
 const { hasEncryptedCredentials } = require("./sqlite-inspection");
 const { killProcessTree } = require("./processTree");
 const { resolveServerEntry } = require("./lib/resolveServerEntry");
@@ -304,9 +306,12 @@ function getPreferredEnvFilePath(env = process.env) {
 }
 
 // ── Auto-Updater Configuration ──────────────────────────────
-autoUpdater.autoDownload = false;
-autoUpdater.autoInstallOnAppQuit = true;
-autoUpdater.logger = console;
+const STORE_UPDATE_MESSAGE = "Updates are delivered by the Microsoft Store.";
+if (!storeEdition) {
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.logger = console;
+}
 
 // ── Helper: Send IPC event to renderer (#5) ────────────────
 function sendToRenderer(channel, data) {
@@ -337,6 +342,7 @@ async function waitForServerExit(proc, timeoutMs = 5000) {
 
 // ── Auto-Updater Event Handlers ─────────────────────────────
 function setupAutoUpdater() {
+  if (storeEdition) return;
   autoUpdater.on("checking-for-update", () => {
     sendToRenderer("update-status", { status: "checking" });
     console.log("[Electron] Checking for updates...");
@@ -384,6 +390,13 @@ function setupAutoUpdater() {
 }
 
 async function checkForUpdates(silent = false) {
+  if (storeEdition) {
+    console.info(`[Electron] ${STORE_UPDATE_MESSAGE}`);
+    if (!silent) {
+      sendToRenderer("update-status", { status: "error", message: STORE_UPDATE_MESSAGE });
+    }
+    return;
+  }
   if (isDev) {
     console.log("[Electron] Dev mode — skipping auto-update");
     if (!silent) {
@@ -406,10 +419,12 @@ async function checkForUpdates(silent = false) {
 }
 
 async function downloadUpdate() {
+  if (storeEdition) throw new Error(STORE_UPDATE_MESSAGE);
   await autoUpdater.downloadUpdate();
 }
 
 function installUpdate() {
+  if (storeEdition) return;
   if (nextServer) {
     // #3347: tree-kill before quitAndInstall — a surviving server child (and its
     // grandchildren) keeps omniroute.exe locked and the updater fails with "file in use".
@@ -843,6 +858,10 @@ function startNextServer() {
   tightenServerEnv(dataDir, serverEnvPath);
   const persisted = parseEnvFile(serverEnvPath);
   const serverEnv = { ...persisted, ...preferredEnv, ...process.env };
+  // Only the main process selects the child's edition. Windows env keys are case-insensitive.
+  for (const key of Object.keys(serverEnv)) {
+    if (key.toUpperCase() === "OMNIROUTE_STORE_EDITION") delete serverEnv[key];
+  }
   let changed = false;
 
   if (!serverEnv.JWT_SECRET) {
@@ -924,6 +943,8 @@ function startNextServer() {
   // startup environment stays exactly what it was.
   const buildChildEnv = (port) => ({
     ...serverEnv,
+    // Always explicit, so an env file the server loads by itself cannot flip the edition.
+    OMNIROUTE_STORE_EDITION: storeEdition ? "1" : "0",
     DATA_DIR: dataDir,
     PORT: String(port),
     ...(portDiscoveryEngaged ? { OMNIROUTE_PORT: String(port) } : {}),
@@ -1155,6 +1176,11 @@ function startHealthWatchdog() {
   }, HEALTH_WATCHDOG_INTERVAL_MS);
 }
 
+function reportStoreAutostartUnavailable() {
+  console.info("[Electron] Autostart is unavailable in the Microsoft Store edition.");
+  return false;
+}
+
 // Linux-specific autostart helpers using standard .desktop entry placement
 function enableLinuxDesktopAutostart() {
   try {
@@ -1311,6 +1337,7 @@ function setupIpcHandlers() {
 
   // Autostart management handlers
   ipcMain.handle("get-autostart-status", () => {
+    if (storeEdition) return reportStoreAutostartUnavailable();
     if (process.platform === "linux") {
       return isLinuxDesktopAutostartEnabled();
     }
@@ -1318,6 +1345,7 @@ function setupIpcHandlers() {
   });
 
   ipcMain.handle("enable-autostart", () => {
+    if (storeEdition) return reportStoreAutostartUnavailable();
     if (process.platform === "linux") {
       return enableLinuxDesktopAutostart();
     }
@@ -1334,6 +1362,7 @@ function setupIpcHandlers() {
   });
 
   ipcMain.handle("disable-autostart", () => {
+    if (storeEdition) return reportStoreAutostartUnavailable();
     if (process.platform === "linux") {
       return disableLinuxDesktopAutostart();
     }
@@ -1433,7 +1462,7 @@ app.whenReady().then(async () => {
   }
 
   // Check for updates after a short delay (don't block startup)
-  if (!isDev) {
+  if (!isDev && !storeEdition) {
     setTimeout(() => {
       checkForUpdates(true);
     }, 3000);

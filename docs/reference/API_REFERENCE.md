@@ -419,6 +419,13 @@ through Copilot's built-in image tool: one Copilot turn per image (`n` 1–4), `
 only the orientation, and images returned inline (`b64_json`, or a data URL for
 `response_format: "url"`). See [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
+A Qoder PAT connection serves `qoder/imagegen` (`if/imagegen`) through a Qoder cloud agent, with
+up to 3 reference images of 5 MiB each. The caller's prompt is passed to that agent as its
+instruction, and the agent runs with the operator's Qoder PAT. Anyone whose API key can reach this
+model can therefore steer an agent on the operator's Qoder account (prompt injection). Expose it only
+to trusted keys: restrict the other keys with `allowedConnections` so they cannot reach the Qoder
+connection.
+
 ```bash
 # List all image models
 GET /v1/images/generations
@@ -1434,6 +1441,10 @@ ordinary inference API keys. Credential families, scopes, and curl examples:
 | `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Custom models and per-model overrides (add, update, hide/show, delete)                                                                                    |
 | `/api/provider-models/validate-and-add` | POST                      | Management-authenticated, opt-in strict-connection validation and atomic custom-model registration; see [Model validation](../guides/MODEL-VALIDATION.md) |
 
+For Google AI Studio (`gemini`), a manual custom model name changes the display label on the
+matching model in `GET /v1/models` only when the active discovery catalog already advertises it.
+Adding a label does not publish a missing model or change its available endpoints or token limits.
+
 For synced/imported models, `PUT /api/provider-models` accepts `provider`, `modelId`, and
 `maxOutputTokenOverride`: a positive integer sets the manual output-token cap, and `null`
 clears it to restore the default. `GET /api/provider-models?provider=<provider>` returns these
@@ -1848,6 +1859,24 @@ segment selects the native provider (`openai/…`, `deepgram/…`). Gateways tha
 re-export another vendor's model use a qualified id
 (`openrouter/deepgram/nova-3`).
 
+Select **Codex Transcribe (OAuth)** in the **Speech to Text** tab, or send
+`model=cx/transcribe` (`codex/transcribe` also works). OmniRoute reuses an
+existing Codex OAuth connection and sends the recording to ChatGPT's internal
+transcription endpoint.
+
+> **Unofficial endpoint.** This is not a documented OpenAI API. The audio is sent to
+> OpenAI under the Codex OAuth account (through the connection's configured proxy), and
+> the endpoint can change or stop working without notice. It is opt-in by model only:
+> `cx/transcribe` is never auto-selected. Use it only for audio you are authorized to
+> send to OpenAI.
+
+This model accepts a multipart `file` up to 25 MiB and 120 seconds. The optional
+`response_format` is `json` (default, with a `text` field) or `text`. Language,
+prompts, timestamps, and subtitle formats are unsupported. FFmpeg converts the
+audio locally to mono 16 kHz PCM16 WAV. FFmpeg must be on `PATH`: the default Docker
+image does not include it, so build with `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+Without FFmpeg the request fails with 503.
+
 **Request:**
 
 ```bash
@@ -1975,6 +2004,8 @@ Content-Type: application/json
 ```
 
 > **Schema notes** (`setBudgetSchema`): `apiKeyId` is required; at least one of `dailyLimitUsd`, `weeklyLimitUsd`, or `monthlyLimitUsd` must be greater than zero. Optional fields: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). The legacy `{keyId, limit, period}` shape returns `400 Bad Request`.
+
+> Each limit above zero is enforced over its own period (day, week starting Monday, calendar month; UTC, shifted by `resetTime`). `resetInterval` selects the period that the summary and the warning report on. One older rule still applies on top: when `resetInterval` is `weekly` or `monthly` and that period's limit is zero, `dailyLimitUsd` is also checked against the whole period's spend. A refused request's `Retry-After` is the reset of the limit that refuses it; when several do, the latest.
 
 ## Token Limits
 

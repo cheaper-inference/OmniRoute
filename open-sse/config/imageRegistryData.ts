@@ -11,6 +11,7 @@ import { KIE_IMAGE_MODELS } from "./providers/registry/kie/imageModels.ts";
 import { MAGNIFIC_IMAGE_PROVIDER } from "./providers/registry/magnific/index.ts";
 import { STABILITY_AI_IMAGE_MODELS } from "./providers/registry/stability-ai/imageModels.ts";
 import { CHEAPERINFERENCE_IMAGE_PROVIDER } from "./providers/registry/cheaperinference/imageModels.ts";
+import { MARTLLM_IMAGE_PROVIDER } from "./providers/registry/martllm/imageModels.ts";
 import {
   ADOBE_FIREFLY_IMAGE_ROUTING_ALIASES,
   toRegistryImageModels,
@@ -22,6 +23,7 @@ import { MUSE_CODE_IMAGE_PROVIDER } from "./providers/registry/muse-code/imageMo
 import { RENDERHOUR_IMAGE_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import { COPILOT_M365_IMAGE_PROVIDER } from "./providers/registry/copilot-m365-web/imageModels.ts";
 import { CODEX_IMAGE_PROVIDER } from "./providers/registry/codex/imageModels.ts";
+import { QODER_IMAGE_PROVIDER } from "./providers/registry/qoder/imageModels.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuildEndpoints.ts";
 
 export interface ImageModelEntry {
@@ -30,6 +32,8 @@ export interface ImageModelEntry {
   name: string;
   inputModalities?: string[];
   imageRequired?: boolean;
+  /** Only the image edits endpoint can serve this model. */
+  editOnly?: boolean;
   description?: string;
   isMarket?: boolean;
   kieFluxKontextModel?: "flux-kontext-pro" | "flux-kontext-max";
@@ -185,6 +189,7 @@ export const IMAGE_MODEL_ALIASES: Record<string, ImageModelAliasEntry> = {
 };
 
 export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
+  qoder: QODER_IMAGE_PROVIDER,
   zenmux: ZENMUX_IMAGE_PROVIDER,
   "muse-code": MUSE_CODE_IMAGE_PROVIDER,
   "copilot-m365-web": COPILOT_M365_IMAGE_PROVIDER,
@@ -556,7 +561,20 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "openai/gpt-5.4-image-2", name: "GPT Image 2 (via OpenRouter)" },
       { id: "openai/gpt-5-image-mini", name: "GPT Image 1 Mini (via OpenRouter)" },
       { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2 (via OpenRouter)" },
+      {
+        id: "google/gemini-nano-banana-2.1",
+        name: "Nano Banana 2.1 (via OpenRouter)",
+        inputModalities: ["text", "image"],
+      },
       { id: "google/gemini-3-pro-image-preview", name: "Nano Banana Pro (via OpenRouter)" },
+      {
+        id: "krea/k3-edit",
+        name: "Krea K3 Edit (via OpenRouter)",
+        inputModalities: ["text", "image"],
+        imageRequired: true,
+        editOnly: true,
+        description: "Image editing only. Requires a reference image.",
+      },
       { id: "black-forest-labs/flux.2-max", name: "FLUX.2 Max (via OpenRouter)" },
       { id: "black-forest-labs/flux.2-pro", name: "FLUX.2 Pro (via OpenRouter)" },
       { id: "black-forest-labs/flux.2-flex", name: "FLUX.2 Flex (via OpenRouter)" },
@@ -1020,9 +1038,9 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     ],
     supportedSizes: ["1024x1024", "768x768", "512x512"],
   },
-  // Last on purpose: bare model ids resolve first-wins, so RenderHour's ids never shadow
-  // an earlier provider's. Address them as renderhour/<model>.
+  // Append new catalogs so bare ids keep resolving to existing providers first.
   renderhour: RENDERHOUR_IMAGE_PROVIDER,
+  martllm: MARTLLM_IMAGE_PROVIDER,
 };
 
 /**

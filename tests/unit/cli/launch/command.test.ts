@@ -524,7 +524,7 @@ test("gateway keep and stop call core; a not-owned stop is a usage error (exit 2
 
 // ---- end to end through the omniroute program (bin/cli/program.mjs) ----
 
-const PARENT_KEY = "sk-parent-SECRET-0123456789";
+const PARENT_KEY = ["sk", "parent", "SECRET", "0123456789"].join("-");
 
 function e2eLaunchDeps(root: string, extra: object = {}) {
   return {

@@ -4,12 +4,9 @@
 
 ---
 
-> **ბოლო განახლება:** 2026-08-28 — v3.8.51
-> გამარტივებული გამოშვების პროცესი, რომელიც ავტომატიზაციისთვის Claude Code-ის უნარებს იყენებს.
+> გამარტივებული გამოშვების ნაკადი, რომელიც იყენებს Claude Code-ის უნარებს ავტომატიზაციისთვის.
 >
-> **გამოშვებებს შორის რიგი/ბრენჩი გამართულ მდგომარეობაში შეინარჩუნეთ:** იხილეთ [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs` ოჯახი + `npm run check:release-green` + `/babysit` + ყოველღამიური გაშვება). ამის
-> პერიოდულად — და განსაკუთრებით ამ საკონტროლო სიის შესრულებამდე — გაშვება უზრუნველყოფს, რომ გამოშვების PR თავიდანვე გამართული იყოს.
+> **შეინახეთ queue/branch მწვანე გამოშვებებს შორის:** იხ [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` family + `npm run check:release-green` + `/babysit` + nightly). გაშვებული ეს პერიოდულად — და განსაკუთრებით** ადრე** ეს ჩამონათვალი — ხდის გამოშვებას PR მწვანედ.
 
 ## მოკლედ
 
@@ -41,6 +38,8 @@ npm run test:e2e           # არასავალდებულო, თუ�
 
 **ერთჯერადი დაყენება (მფლობელი):** npmjs.com → პაკეტი `omniroute` → პარამეტრები → _Trusted Publisher_ → GitHub: მფლობელი `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (გარემო: არ არის). სანამ ეს არ არსებობს, ავტომატური ნაბიჯი ვერ ხერხდება `ENEEDAUTH` ით: ხელახლა გაგზავნა `publish_mode=staged` ით (ქვემოთ) ან `direct`.
 
+გაგზავნეთ `npm-publish.yml` კანდიდატის რეფზე `dry_run=true` ით, რათა დაადასტუროთ მისი tarball და დააინსტალიროთ მატრიცა გამოქვეყნების გარეშე. გაშვების შეჯამება იწერს SHA-256.
+
 ### ეტაპობრივი გამოცემა (მოთხოვნით — `publish_mode=staged`)
 
 npm-publish სამუშაო პროცესი პირდაპირ აღარ ქვეყნდება: ის ჩატვირთავს შეფუთულ tarball-ს (`check:pack-boot`) და შემდეგ აწარმოებს `npm stage publish` — ზუსტი ბაიტები გაჩერებულია რეესტრში,** არ არის დაინსტალირებული** სანამ მფლობელი არ დაამტკიცებს. ადამიანის 2FA კარიბჭე გადავიდა AFTER მტკიცებულებაზე და არა მის წინ.
@@ -60,7 +59,9 @@ npm-publish სამუშაო პროცესი პირდაპირ
 
 **Docker Hub `latest` (აუცილებელია ყოველი სტაბილური SemVer გამოქვეყნებისთვის):** `docker-publish` სამუშაო ნაკადი უნდა მონიშნოს** ორივე** `X.Y.Z` და, როდესაც `should-promote-latest.sh` ეთანხმება, ეს არის უმაღლესი სტაბილური SemVer, `:latest` ერთად** იგივე დაიჯესტი** . სამუშაოს შემდეგ: Hub `latest` დაიჯესტი უდრის ახალ SemVer დაიჯესტს და `last_updated` გადატანილს. არ დატოვოთ `:latest` ძველ ნაგებობაზე, სანამ გამოშვების შენიშვნები საუბრობენ შესწორებებზე, რომლებიც მხოლოდ git-ზე არსებობს. სწრაფი სტარტების შედგენა `:latest` გამოყენებით; GitOps უნდა გააგრძელოს `X.Y.Z` დამაგრება. იხილეთ [Docker გამოშვების არხები](../guides/DOCKER_GUIDE.md#release-channels) და #10317.
 
-**Docker Hub ორგანიზაციის საცავი (`cheaperinference/omniroute`):** Docker Hub-ს არ შეუძლია გადაიტანოს საცავი სახელთა სივრცეებს შორის, ამიტომ `diegosouzapw/omniroute` ინახავს თავის მოზიდვის ისტორიას და ყოველ გამოშვებას, ხოლო `mirror-org-dockerhub` სამუშაო `docker-publish` აკოპირებს თითოეულ გამოშვებულ ვერსიას (და `:latest` დაწინაურებისას) `ghcr.io/cheaper-inference/omniroute` დან ორგანიზაციის საცავში. მას სჭირდება `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` საიდუმლოებები; მათ გარეშე სამუშაო რჩება მწვანე გაფრთხილებით "Docker Hub org mirror skipped" და სხვა რეესტრები აქვეყნებენ ჩვეულებრივად. გამოქვეყნებული ვერსიის იქ მოგვიანებით გამოსაქვეყნებლად, გაუშვით** ქმედებები → ასახეთ Docker გამოსახულება Docker Hub org → სამუშაო ნაკადის გაშვება** `version=X.Y.Z` ით (და `promote_latest` უმაღლესი სტაბილური ვერსიისთვის): ის აკოპირებს არსებულ სურათებს, რეკონსტრუქციის გარეშე.
+**Docker Hub ორგანიზაციის საცავი (`cheaperinference/omniroute`):** Docker Hub-ს არ შეუძლია გადაიტანოს საცავი სახელთა სივრცეებს შორის, ამიტომ `diegosouzapw/omniroute` ინახავს თავის მოზიდვის ისტორიას და ყოველ გამოშვებას, ხოლო `mirror-org-dockerhub` სამუშაო `docker-publish` აკოპირებს თითოეულ გამოშვებულ ვერსიას (და `:latest` დაწინაურებისას) `ghcr.io/cheaper-inference/omniroute` დან ორგანიზაციის საცავში. მას სჭირდება `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` საიდუმლოებები; მათ გარეშე სამუშაო რჩება მწვანე გაფრთხილებით "Docker Hub org mirror skipped" და სხვა რეესტრები აქვეყნებენ ჩვეულებრივად. გამოქვეყნებული ვერსიის იქ მოგვიანებით გამოსაქვეყნებლად, გაუშვით** ქმედებები → ასახეთ Docker გამოსახულება Docker Hub org → სამუშაო ნაკადის გაშვება** `version=X.Y.Z` ით (და `promote_latest` უმაღლესი სტაბილური ვერსიისთვის): ის აკოპირებს არსებულ სურათებს, რეკონსტრუქციის გარეშე. ამ საცავის Docker Hub მიმოხილვა დაყენებულია ხელით: API, რომელიც მას არედაქტირებს, უარყოფს ორგანიზაციის წვდომის ტოკენებს.
+
+იგივე სამუშაო პროცესი ასევე აკოპირებს ყველა გამოშვებას მოძველებულ GHCR პაკეტში `ghcr.io/diegosouzapw/omniroute` 2027-06-30 წლამდე, ასე რომ, ინსტალაციები კვლავ მიმაგრებული განახლდება; მისი ინდექსი შეიცავს "გადავიდა `ghcr.io/cheaper-inference/omniroute`" აღწერას. მას სჭირდება `GHCR_LEGACY_TOKEN` საიდუმლო ( `diegosouzapw` ს კლასიკური პერსონალური წვდომის ნიშანი `write:packages` თან ერთად); ამის გარეშე, სამუშაო გამოტოვებს გაფრთხილებით "Legacy GHCR mirror skipped".
 
 ## Hotfix-ის სწრაფი ზოლი (ჭდე `hotfix`)
 
@@ -88,7 +89,7 @@ E2E მატრიცას ავტომატურად, ყოველ�
 
 ### წინასწარი გამოშვება
 
-- [ ] ყველა PRs რომელიც გამიზნულია ამ გამოშვებისთვის, გაერთიანებულია `release/vX.Y.0` თან
+- [ ] ყველა PRs რომელიც გამიზნულია ამ გამოშვებაზე, გაერთიანებულია `release/vX.Y.0` თან
 - [ ] ყველა ღია Linear/issue ელემენტი ამ ვერსიისთვის დახურულია ან გადადის შემდეგ ეტაპზე
 - [ ] CI მწვანე `release/vX.Y.0` ტოტზე
 - [ ] არ არის `TODO(release)` მარკერები კოდში: `grep -r "TODO(release)" src/ open-sse/`
@@ -136,7 +137,7 @@ E2E მატრიცას ავტომატურად, ყოველ�
 - **წინასწარი ბიძგი:** სწრაფი დეტერმინისტული კარიბჭე — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (გააქტიურებულია 2026-06-13). განზრახ გამორიცხავს `test:unit` (ნელი; დაფარული CI `test-unit` სამუშაოთი).
   - გაუშვით `npm run test:unit` ხელით, სანამ არ დააჭერთ გამოშვების ტოტებს.
 
-თუ კაუჭი ვერ მოხერხდა: მოაგვარეთ ძირითადი პრობლემა, ნუ გადალახავთ `--no-verify`.
+თუ კაუჭი ვერ მოხერხდა: მოაგვარეთ ძირითადი პრობლემა, არ გადახვიდეთ `--no-verify` ით.
 
 ### ჩვეულებრივი ვალდებულებები
 
@@ -151,7 +152,7 @@ E2E მატრიცას ავტომატურად, ყოველ�
 ### დოკუმენტაცია
 
 - [ ] `npm run check:docs-sync` პასები (ავტომატური გაშვება წინასწარი ჩაწერით)
-- [ ] `npm run check:docs-all` პასები (ქოლგა: docs-sync + docs-counts + env-doc-sync + მოძველებული-ვერსიები + doc-links)
+- [ ] `npm run check:docs-all` გადის. მისი საკონსულტაციო `check:deprecated-versions` დროშებით ასახელებს OmniRoute (3.6.x და უფრო ადრე) მიკუთვნებულ ვერსიებს და უგულებელყოფს თარიღებს.
 - [ ] `npm run check:env-doc-sync` გადის 0 — კოდი ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env კონტრაქტი ხელუხლებელია
 - [ ] `npm run check:doc-links` გადის 0 — რესტრუქტურიზაციის შემდეგ გატეხილი შიდა ნიშნების მითითებების გარეშე
 - [ ] `docs/architecture/ARCHITECTURE.md` განხილულია storage/runtime დრიფტისთვის
@@ -167,8 +168,8 @@ E2E მატრიცას ავტომატურად, ყოველ�
 - [ ] `npm run i18n:check` გამოდის 0 — თარგმანის მდგომარეობიდან (`.i18n-state.json`) წყაროს დოკუმენტებთან სინქრონიზებული (არ არის დრიფტიანი წყაროები მკაცრ რეჟიმში; გაფრთხილების რეჟიმი მისაღებია დოკუმენტის ბოლო წუთების შეხებისთვის, მაგრამ უნდა იყოს 0 ტეგამდე)
 - [ ] `npm run i18n:check-ui-coverage` გამოდის 0 — ყოველ UI ლოკალს 80% დაფარვის სართულზე ან ზემოთ
 - [ ] `npm run i18n:sync-ui:dry` იტყობინება 0 დაკარგული გასაღები ყველა 66 სამიზნე ლოკალში (თითოეული ლოკალი გარდა `en` წყაროსა)
-- [ ] თუ წყაროს ინგლისური დოკუმენტები შეიცვალა, გაუშვით `npm run i18n:run` (მოითხოვს `OMNIROUTE_TRANSLATION_API_KEY` in `.env`) თეგირების წინ
-- [ ] თარგმანის შენატანები შეიძლება გადაიდოს შემდეგ გამოცემაზე, თუ უმნიშვნელოა (ჩამოწერა CHANGELOG ში)
+- [ ] თუ წყარო ინგლისური დოკუმენტები შეიცვალა, გაუშვით `npm run i18n:run` (მოითხოვს `OMNIROUTE_TRANSLATION_API_KEY` in `.env`) თეგირების წინ
+- [ ] თარგმანის შენატანები შეიძლება გადაიდოს შემდეგ გამოცემაზე, თუ უმნიშვნელოა (ტრეკზე CHANGELOG)
 
 ### მონაცემთა ბაზის მიგრაცია
 
@@ -276,7 +277,7 @@ npm run build:release
 რადარის განცხადება განზრახ არის ჩადენილი `active: false` სთან. გააქტიურება არის ცალკე ცვლილება მას შემდეგ, რაც დადასტურდება ქვემოთ მოცემული ყველა ელემენტი:
 
 - [ ] ყველა დაწყობილი Radar PRs გაერთიანდა და გამოშვების წვერი CI არის მწვანე
-- [ ] განათავსეთ და მოწიეთ OSS სარადარო მარშრუტები, `RADAR_ENABLED` ჯერ კიდევ ნაგულისხმევად გამორთულია
+- [ ] განათავსეთ და დაადასტურეთ, რომ რადარის ეკრანები ნაგულისხმევად ხილულია და არხის სინქრონიზაცია უმოქმედო რჩება ჩართვამდე
 - [ ] Smoke `GET /planos`, `/termos`, `/privacidade` და `/reembolso` დასახელებულ რადარის მასპინძელზე
 - [ ] ჩანაწერის ოპერატორი identity/contact/address და მფლობელის მიერ დამტკიცებული იურიდიული მიმოხილვა კერძო სერვისში
 - [ ] განახორციელეთ Stripe Checkout და ხელმოწერილი webhook მხოლოდ სატესტო რეჟიმში
@@ -389,17 +390,17 @@ node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-განვითარების bump commit აგებულია git plumbing-ით (არანაირი სამუშაო ხე არ არის შეხებული) და არღვევს იმავე ხუთ ფაილს, როგორც ციკლის ღია commit: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` და `docs/openapi.yaml`. `[4.0.0]` CHANGELOG განყოფილება და მისი i18n სარკეები იხსნება `develop` ზე შემდეგ, მის პირველ PR მდე. სკრიპტი არასოდეს ცვლის npm dist-tags — რეპეტიციებს მათ scratch პაკეტი.
+განვითარების bump commit აგებულია git plumbing-ით (არანაირი სამუშაო ხე არ არის შეხებული) და არღვევს იმავე ხუთ ფაილს, როგორც ციკლის ღია commit: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` და `docs/openapi.yaml`. `[4.0.0]` CHANGELOG განყოფილება და მისი i18n სარკეები იხსნება `develop` ზე შემდეგ, მის პირველ PR მდე. სკრიპტი არასოდეს იცვლის npm dist-tags — რეპეტიციებს მათ scratch პაკეტი.
 
-### PR წინასწარი გადახედვის არტეფაქტი (ერთჯერ აშენება, იგივე ბაიტების პოპულარიზაცია)
+### PR წინასწარი გადახედვის არტეფაქტი (აშენეთ ერთხელ, დააწინაურეთ იგივე ბაიტები)
 
-`.github/workflows/preview-artifact.yml` აშენებს ერთ საწარმოო tarball-ს PR თავიდან და ამოწმებს ამ ზუსტ კონსტრუქციას (#8084 ნაჭერი (a)). იგივე საცავი მხოლოდ PRs ; არაფერი არ არის გამოქვეყნებული.
+`.github/workflows/preview-artifact.yml` აშენებს ერთ საწარმოო tarball-ს PR თავიდან და ადასტურებს ამ ზუსტ კონსტრუქციას (#8084 ნაჭერი (a)). იგივე საცავი მხოლოდ PRs ; არაფერი არ არის გამოქვეყნებული.
 
 ```bash
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
@@ -409,15 +410,15 @@ npm install -g ./omniroute-*.tgz                          # preview install
 
 1. GO ჩაწერილი [LTS_GO_NO_GO.მდ](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` ბეჭდავს `RESULT: READY`.
-3. შექმენით ტოტები `origin` ზე ხელით ბრძანებებით dry-run prints — სკრიპტი უარს ამბობს `origin` ზე გადასვლაზე. განხილული განვითარების commit-ის ხელახლა გამოსაყენებლად, ჯერ გაიარეთ `--execute` რეპეტიცია 3.9.0 წვერით თქვენი ჩანგლის წინააღმდეგ; ის ბეჭდავს ორივე SHAs და იგივე დავალებების შესრულება შესაძლებელია:
+3. შექმენით ტოტები `origin` ზე ხელით ბრძანებებით dry-run prints — სკრიპტი უარს ამბობს `origin` ზე გადასვლაზე. განხილული განვითარების commit-ის ხელახლა გამოსაყენებლად, ჯერ გაიარეთ `--execute` რეპეტიცია 3.9.0 წვერით თქვენი ჩანგლის საწინააღმდეგოდ; ის ბეჭდავს ორივე SHAs და იგივე დავალებების შესრულება შესაძლებელია:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
 4. დაიცავით `stable/v3` და `develop` (წესები + შერწყმის რიგში) პირველი PR დაშვებამდე.
-5. მიძინებული სამუშაო ნაკადები ირთვება განშტოების არსებობის მიხედვით: `forward-port.yml` (დააყენებს `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) და `nightly-v4-build.yml` (აშენებს `develop`). გადასვლა-live-მდე დააყენეთ `secrets.FORWARD_PORT_TOKEN` საცავი საიდუმლო (ასე რომ CI მუშაობს წინ-პორტზე PRs); ღამის გამოქვეყნება გამორთულია მანამ, სანამ მფლობელი არ დააყენებს საცავის ცვლადს `vars.NIGHTLY_PUBLISH` `true` ზე და npm Trusted Publishing მიიღებს `nightly-v4-build.yml`. არხის გარჩევადობა არის `scripts/release/dist-tag.mjs`, იგივე გადამწყვეტს იყენებს `npm-publish.yml`.
-6. გადაამოწმეთ არხები: `npm view omniroute dist-tags --json` აჩვენებს `latest` = 3.9.0 და არ არის `next` / `nightly`, სანამ v4 არ გამოქვეყნდება.
+5. მიძინებული სამუშაო ნაკადები ირთვება განშტოების არსებობის მიხედვით: `forward-port.yml` (დააყენებს `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) და `nightly-v4-build.yml` (აშენებს `develop`). გადასვლა-live-მდე დააყენეთ `secrets.FORWARD_PORT_TOKEN` საცავი საიდუმლო (ასე რომ CI მუშაობს ფორვარდ-პორტზე PRs); ღამის გამოქვეყნება გამორთულია მანამ, სანამ მფლობელი არ დააყენებს საცავის ცვლადს `vars.NIGHTLY_PUBLISH` `true` ზე და npm Trusted Publishing მიიღებს `nightly-v4-build.yml`. არხის გარჩევადობა არის `scripts/release/dist-tag.mjs`, იგივე გადამწყვეტს იყენებს `npm-publish.yml`.
+6. გადაამოწმეთ არხები: `npm view omniroute dist-tags --json` აჩვენებს `latest` = 3.9.0 და არ არის `next` / `nightly` სანამ v4 არ გამოქვეყნდება.
 7. უკან დაბრუნება, საჭიროების შემთხვევაში: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` და `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---

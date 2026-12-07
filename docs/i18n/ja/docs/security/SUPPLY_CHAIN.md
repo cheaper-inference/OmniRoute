@@ -4,19 +4,36 @@
 
 ---
 
-OmniRouteはnpmとDockerのアーティファクトを公開しています。これらのゲートは、プロベナンス、インベントリ（SBOM）、CVEスキャンをすべてOSSとして提供し、リリースワークフローに組み込まれています。**アドバイザリ優先**の姿勢 — まずは報告し、最初のグリーンリリース後にブロックするよう昇格させます。
+OmniRoute 、npm + Dockerアーティファクトを公開します。これらのゲートは、出所、インベントリ (SBOM)、およびCVEスキャン (すべてOSS) を提供し、リリース ワークフローに組み込まれます。**アドバイザリーファースト**現在報告されている姿勢— 、最初のグリーン リリース後にブロッキングに移行します。
 
-| ゲート                | ツール                                         | 場所                          | ブロックするか？       | 出力                                         |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :--------------------- | :------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | 公開が失敗した場合のみ | npmjsバッジ / `npm audit signatures`         |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | 生成が失敗した場合のみ | リリースアセット + アーティファクト          |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | アドバイザリ           | CycloneDXアーティファクト                    |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | アドバイザリ           | SARIF (HIGH+CRITICAL) → セキュリティタブ     |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **ブロックする**       | 修正可能なCRITICALで`exit-code: '1'`         |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **ブロックする**       | `metrics.vulnCount`をラチェット（方向:down） |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | アドバイザリ           | SARIF → セキュリティ + バッジ                |
+| ゲート                 | 道具                                                                                           | どこ                                                  | ブロック？                     | 出力                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------ | ---------------------------------------------------------- |
+| SLSA来歴 (npm)         | `npm --provenance` (OIDC)                                                                      | `npm-publish.yml`                                     | パブリッシュが失敗した場合のみ | バッジ npmjs / `npm audit signatures`                      |
+| SBOM                   | `@cyclonedx/cyclonedx-npm`                                                                     | `npm-publish.yml`                                     | 生成が失敗した場合のみ         | アセット+アーティファクトをリリースする                    |
+| SBOM画像               | `anchore/sbom-action` (syft)                                                                   | `docker-publish.yml` (マージ)                         | 勧告                           | CycloneDXアーティファクト                                  |
+| SBOMイメージ証明書     | `docker/build-push-action`経由のBuildKit (`sbom: generator=…`、ピン留めされた syft スキャナー) | `docker-publish.yml` (ビルド、4 つのバリアントすべて) | ビルドが失敗した場合のみ       | SPDX SBOMはレジストリのイメージ インデックスに付加されます |
+| 出所画像証明書         | BuildKit経由`docker/build-push-action` (`provenance: mode=max`)                                | `docker-publish.yml` (ビルド、4 つのバリアントすべて) | ビルドが失敗した場合のみ       | レジストリ内のイメージインデックスに付加されたSLSA来歴     |
+| トリビーCVE (SARIF)    | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (マージ)                         | 勧告                           | SARIF (HIGH+CRITICAL) → [セキュリティ] タブ                |
+| トリビーCRITICALゲート | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (マージ)                         | **ブロッキング**               | 修正可能なCRITICAL上の`exit-code: '1'`                     |
+| OSV vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                 | `ci.yml` (`quality-extended`)                         | **ブロッキング**               | ラチェット`metrics.vulnCount` (方向:下)                    |
+| OpenSSFスコアカード    | `ossf/scorecard-action`                                                                        | `scorecard.yml` (クロン)                              | 勧告                           | SARIF →セキュリティ+バッジ                                 |
 
-イメージCVEラチェットは、`docker-publish.yml`で**2つのステップ**を使用します。SARIFステップ（`HIGH,CRITICAL`、`exit-code: 0`）は、HIGH+CRITICALをブロックせずにセキュリティタブに表示します。_CRITICALゲート_ステップ（`severity: CRITICAL`、`ignore-unfixed: true`、`exit-code: 1`）は、**修正が利用可能な**CRITICAL CVEでリリースを失敗させます。`ignore-unfixed`は、アップストリームのパッチがないベースイメージのCVEによるリリースブロックを防ぎます。
+`audit:deps`と`check:vuln-ratchet`両方とも、 `config/quality/dependency-audit-exceptions.json`内のレビュー済みの有効期限が切れたエントリによってカバーされるアドバイザリをスキップします (開発専用パス、リストされたアドバイザリと重要ではないアドバイザリのみ)。 `docs/architecture/QUALITY_GATES.md` → 「依存関係に関する勧告の例外」を参照してください。
+
+CVEラチェットが使用するイメージ**二段階**`docker-publish.yml`の場合: SARIFステップ (`HIGH,CRITICAL`、 `exit-code: 0`) は、 HIGH+CRITICALブロックせずに [セキュリティ] タブに表示したままにします。 _CRITICAL ゲート_ ステップ (`severity: CRITICAL`、 `ignore-unfixed: true`、 `exit-code: 1`) がCRITICAL CVEでのリリースに失敗します**修正が利用可能**。 `ignore-unfixed`アップストリーム パッチなしでベースイメージCVEのリリースがブロックされるのを防ぎます。
+
+## 画像証明書の検証
+
+証明されたSPDX SBOM 、 BuildKitデフォルトである最終イメージ段階をカバーします。 `merge`ジョブは引き続き`anchore/sbom-action`使用して、 `main`以外のバージョンのワークフロー実行アーティファクトとして補完的なCycloneDX SBOMを公開します。
+
+`<version>`証明書を含む公開バージョンに置き換えて、次のコマンドを実行します。
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+同じコマンドは`-web`、 `-bun`、および`-web-bun`タグ接尾辞とDocker Hub 上の`diegosouzapw/omniroute`イメージで機能します。
 
 ## ⚠️ CVEの変動 (osv/Trivyゲートのブロック)
 

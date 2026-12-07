@@ -9,21 +9,42 @@ inventory (SBOM) and CVE scanning, all OSS, plugged into release workflows.
 **Advisory-first** posture — they report now, promote to blocking after the 1st
 green release.
 
-| Gate                  | Tool                                           | Where                         | Blocks?                  | Output                                        |
-| --------------------- | ---------------------------------------------- | ----------------------------- | ------------------------ | --------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | only if publish fails    | badge npmjs / `npm audit signatures`          |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | only if generation fails | Release asset + artifact                      |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | advisory                 | CycloneDX artifact                            |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | advisory                 | SARIF (HIGH+CRITICAL) → Security tab          |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blocking**             | `exit-code: '1'` on fixable CRITICAL          |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blocking**             | ratchets `metrics.vulnCount` (direction:down) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | advisory                 | SARIF → Security + badge                      |
+| Gate                         | Tool                                                                               | Where                                        | Blocks?                  | Output                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------ | ----------------------------------------------------------- |
+| SLSA provenance (npm)        | `npm --provenance` (OIDC)                                                          | `npm-publish.yml`                            | only if publish fails    | badge npmjs / `npm audit signatures`                        |
+| SBOM npm                     | `@cyclonedx/cyclonedx-npm`                                                         | `npm-publish.yml`                            | only if generation fails | Release asset + artifact                                    |
+| SBOM image                   | `anchore/sbom-action` (syft)                                                       | `docker-publish.yml` (merge)                 | advisory                 | CycloneDX workflow run artifact                             |
+| SBOM image attestation       | BuildKit via `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (build, all 4 variants) | only if build fails      | SPDX SBOM attached to the image index in the registry       |
+| Provenance image attestation | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                   | `docker-publish.yml` (build, all 4 variants) | only if build fails      | SLSA provenance attached to the image index in the registry |
+| Trivy CVE (SARIF)            | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (merge)                 | advisory                 | SARIF (HIGH+CRITICAL) → Security tab                        |
+| Trivy CRITICAL gate          | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (merge)                 | **blocking**             | `exit-code: '1'` on fixable CRITICAL                        |
+| osv vulnCount                | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                     | `ci.yml` (`quality-extended`)                | **blocking**             | ratchets `metrics.vulnCount` (direction:down)               |
+| OpenSSF Scorecard            | `ossf/scorecard-action`                                                            | `scorecard.yml` (cron)                       | advisory                 | SARIF → Security + badge                                    |
+
+Both `audit:deps` and `check:vuln-ratchet` skip the advisories covered by a reviewed, expiring entry in `config/quality/dependency-audit-exceptions.json` (dev-only paths, listed and non-critical advisories only). See `docs/architecture/QUALITY_GATES.md` → "Dependency advisory exceptions".
 
 The image CVE ratchet uses **two steps** in `docker-publish.yml`: the SARIF step
 (`HIGH,CRITICAL`, `exit-code: 0`) keeps HIGH+CRITICAL visible in the Security tab
 without blocking; the _CRITICAL gate_ step (`severity: CRITICAL`, `ignore-unfixed: true`,
 `exit-code: 1`) fails the release on a CRITICAL CVE **with a fix available**. `ignore-unfixed`
 prevents blocking the release for a base-image CVE without an upstream patch.
+
+## Verifying image attestations
+
+The attested SPDX SBOM covers the final image stage, which is the BuildKit default.
+The `merge` job still uses `anchore/sbom-action` to publish a complementary CycloneDX SBOM
+as a workflow run artifact for versions other than `main`. It is not attached to the GitHub
+Release: the job only has `contents: read`, so the action's release upload is turned off.
+
+Replace `<version>` with a published version that includes attestations and run these commands.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+The same commands work with the `-web`, `-bun`, and `-web-bun` tag suffixes and with
+the `diegosouzapw/omniroute` image on Docker Hub.
 
 ## ⚠️ CVE Variance (blocking osv/Trivy gates)
 

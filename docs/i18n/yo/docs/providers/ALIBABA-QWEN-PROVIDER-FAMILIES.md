@@ -4,9 +4,7 @@
 
 ---
 
-Ìwé yìí ṣàkọsílẹ̀ ìpinnu ìmúṣẹ fún
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Àwọn ọjà gbogbogbòò ni a
-ṣojú gẹ́gẹ́ bí ìdílé olùpèsè mẹ́rin. Ẹkùn jẹ́ dátà ìsopọ̀, kì í ṣe ọjà ọ̀tọ̀.
+Iwe yii ṣe igbasilẹ ipinnu imuse fun [Oro #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Awọn ọja ita jẹ aṣoju bi awọn idile olupese mẹrin. Ekun jẹ data asopọ, kii ṣe ọja lọtọ.
 
 ## Ìpinnu
 
@@ -26,17 +24,16 @@ lọ́wọ́lọ́wọ́, ṣùgbọ́n wọ́n ṣì jẹ́ ìdánimọ̀ olùp
 àwọn àkọọ́lẹ̀ nípasẹ̀ àwọn ojú ọjà tó yàtọ̀. Àwọn ọjà Alibaba àti Qwen Cloud Token Plan ń lo
 àwọn ìdílé endpoint tó yàtọ̀, nítorí náà gbogbo ọjà mẹ́rin náà ṣì jẹ́ ID olùpèsè ọ̀tọ̀ọ̀tọ̀.
 
-## Àtẹ ìbámu endpoint
+## Matrix ipari
 
-| Ìdílé olùpèsè           | `global-sg`                                                              | `china-beijing`                                                      | Ọ̀nà ìṣètò dátà |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic      |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI         |
+| Ebi olupese             | `global-sg`                                                              | `china-beijing`                                                      | Waya kika |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI    |
 
-Kọ́kọ́rọ́ API àti endpoint gbọ́dọ̀ jẹ́ ti ọjà àti ẹkùn kan náà. Yíyan ẹkùn kan ń yí
-endpoint àtètò tí ìfọwọ́sí àti àwọn ìbéèrè déédéé ń lò padà.
+Bọtini API ati aaye ipari gbọdọ jẹ ti ọja kanna ati agbegbe. Yiyan agbegbe kan yipada aaye ipari tito tẹlẹ ti a lo nipasẹ afọwọsi ati awọn ibeere deede.
 
 ## Àdéhùn ìsopọ̀
 

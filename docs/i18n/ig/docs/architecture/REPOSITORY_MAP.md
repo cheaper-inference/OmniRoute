@@ -4,9 +4,9 @@
 
 ---
 
-> **Kedu ihe bi ebe: ndekọ ndekọ ọkwa dị elu ọ bụla enyochara na faịlụ mgbọrọgwụ, nwere ebumnuche nwere otu ahịrị.** Emelitere ikpeazụ: 2026-11-13 (OmniRoute v3.8.54)
+> **Kedu ihe bi ebe: ndekọ ndekọ ọkwa dị elu ọ bụla enyochara na faịlụ mgbọrọgwụ, nwere ebumnuche nwere otu ahịrị.**
 >
-> Jiri map a ka ịchọta ụzọ gị gburugburu codebase, wee soro njikọ dị na docs raara onwe ya nye. Ejiri `git ls-files` tụọ ọnụọgụ faịlụ na ụbọchị dị n'elu. Ha na-agbanwe na ọ fọrọ nke nta ka ọ bụrụ ntọhapụ ọ bụla, yabụ were ha dị ka iwu nke ịdị ukwuu.
+> Jiri map a ka ịchọta ụzọ gị gburugburu codebase, wee soro njikọ dị na docs raara onwe ya nye. Ọnụọgụ faịlụ sitere na `git ls-files` wee gbanwee na ihe fọrọ nke nta ka ọ bụrụ ntọhapụ ọ bụla. Were ha dị ka iwu nke ịdị ukwuu.
 
 ## Osisi dị elu
 
@@ -225,6 +225,8 @@ src/
 
 API ụzọ soro `Route → CORS → Zod validation → optional auth → policy → handler`; hụ [ARCHITECTURE.md](ARCHITECTURE.md) na [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+A na-ahụ ihuenyo radar na ndabara. Mmekọrịta nri na-amalite mgbe nkwenye sitere na ihuenyo Radar ma ọ bụ Tiers efu. Hụ [ịgbalite Rada](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### ụlọ akwụkwọ ihe nkesa `src/lib/` —
 
 Ihe fọrọ nke nta ka ọ bụrụ nchekwa nchekwa 90 gbakwunyere ihe dị ka modul ọkwa ọkwa 90. Otu ndị isi:
@@ -275,7 +277,7 @@ Modul dị elu kwesịrị ịma:
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | Injin amụma                                                                                                                                  |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Mkpebi ọdịda, amụma mkpọchi, iwu ọnụ ahịa                                                                                                    |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kpọta cache na nkwụsi ike n'ihe onyonyo                                                                                                      |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kpọta cache na ntakiri onyonyo                                                                                                               |
 | `domain/assessment/`                                           | Ntụle ụdị (nnyocha, categorizer, onye na-agwọ onwe ya)                                                                                       |
 | `server/authz/`                                                | Pipeline ikike na nche ụzọ (`routeGuard.ts`) — hụ [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | mkpebi mmalite Public/MCP/WS na CORS — hụ [CORS.md](../security/CORS.md)                                                                     |
@@ -454,12 +456,13 @@ Ebe ntinye na-ejikarị:
 | Ederede                                                             | Ebumnuche                                                                                      |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` onye na-agba ọsọ                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js guzoro naanị wuo)                                                     |
+| `build/build-next-isolated.mjs`                                     | Na-ewuli Next.js mgbe nlele ndabere nwa amaala na `npm run build` na `npm run build:fast`      |
+| `build/colocate-standalone.mjs`                                     | Na-achịkọta ndị ọrụ kwụụrụ onwe ha mgbe Next.js gara nke ọma na `npm run build`                |
 | `build/prepublish.ts`                                               | `npm run build:cli`: na-achịkọta npm `dist/`                                                   |
 | `build/postinstall.mjs`                                             | npm `postinstall`                                                                              |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                   |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (na-emegharị PROVIDER_REFERENCE.md)                           |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (na-emepụta `src/app/docs/lib/openapi.generated.ts`)                           |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (na-emepụta `src/app/docs/lib/openapi.generated.ts`)                      |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (enyo docs)                                                                 |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                      |
 | `release/aggregate-changelog.mjs`                                   | Na-atụgharị iberibe `changelog.d/` n'ime `CHANGELOG.md`                                        |
