@@ -305,9 +305,9 @@ test("the live table differs from the hand-maintained table only in the recorded
     );
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
-  // The derived refresh (#22285) wrote the generated table with the W07, W08 and W08z rows (67 rows).
-  // W09 adds six more and W10 adds Inferbase.
-  assert.equal(oldRows.size, 67);
+  // The derived refresh (#22367) wrote the generated table with every row through MartLLM and the
+  // Antigravity roster (74 rows). W11 adds JamAI Base.
+  assert.equal(oldRows.size, 74);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
@@ -316,22 +316,8 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
-  // W09 and W10 add their rows. The agy row changes with the Antigravity roster: Gemini 4
-  // Hydrogen is free on the Free & Plus plans and metered by time windows, with no published
-  // token cap.
   // Every other row already matches the refreshed table.
   assert.deepEqual(differences, {
-    "bee-heossi": { before: undefined, after: ["recurring", "~2M", "—", "caution", "1"] },
-    synap: { before: undefined, after: ["recurring", "~1.5M", "—", "caution", "1"] },
-    inferbase: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "1"] },
-    miapi: { before: undefined, after: ["recurring", "~80K", "—", "caution", "1"] },
-    aihubmix: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
-    infron: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
-    zro: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "1"] },
-    agy: {
-      before: ["keyless", "—", "—", "avoid", "3"],
-      after: ["uncapped", "uncapped\\*", "—", "avoid", "4"],
-    },
     jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
   });
   // Rows that are identical in both tables keep their relative order.
