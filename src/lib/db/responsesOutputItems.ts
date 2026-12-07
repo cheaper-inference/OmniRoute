@@ -19,6 +19,7 @@ export const MAX_ITEMS_PER_KEY = 1000;
 export const MAX_ITEM_BYTES = 64 * 1024;
 
 type JsonRecord = Record<string, unknown>;
+type StoredRow = [itemId: string, itemJson: string];
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -28,34 +29,37 @@ function hasEncryptedReasoning(item: JsonRecord): boolean {
   return typeof item.encrypted_content === "string" && item.encrypted_content.length > 0;
 }
 
+/** The storable items of a served response: finished, plain, with an id, small enough. */
+function storableItems(clientResponse: unknown): { responseId: string | null; rows: StoredRow[] } {
+  const none = { responseId: null, rows: [] };
+  if (!isRecord(clientResponse)) return none;
+  // A streamed body is nested under `summary`.
+  const response = isRecord(clientResponse.summary) ? clientResponse.summary : clientResponse;
+  // A failed or unfinished response may hold half-written items: keep only finished turns.
+  const status = response.status === undefined ? "completed" : String(response.status);
+  if (!["completed", "incomplete"].includes(status) || !Array.isArray(response.output)) return none;
+
+  const rows: StoredRow[] = [];
+  for (const item of response.output) {
+    if (!isRecord(item) || typeof item.id !== "string" || item.id === "") continue;
+    if (hasEncryptedReasoning(item)) continue;
+    const json = JSON.stringify(item);
+    if (Buffer.byteLength(json) <= MAX_ITEM_BYTES) rows.push([item.id, json]);
+  }
+  return { responseId: typeof response.id === "string" ? response.id : null, rows };
+}
+
 /**
  * Remember the output items of one response served to `apiKeyId`. `clientResponse` is the
- * response as the client got it (a plain body, or a streamed one with the body under `summary`).
- * Never throws: the response is already sent.
+ * response as the client got it. Never throws: the response is already sent.
  */
 export function saveServedResponsesOutput(
   apiKeyId: string | null | undefined,
   clientResponse: unknown
 ): void {
-  if (!apiKeyId || !isRecord(clientResponse) || !isFeatureFlagEnabled(FLAG)) return;
+  if (!apiKeyId || !isFeatureFlagEnabled(FLAG)) return;
   try {
-    const response = isRecord(clientResponse.summary) ? clientResponse.summary : clientResponse;
-    // A failed or unfinished response may hold half-written items: keep only finished turns.
-    if (
-      response.status !== undefined &&
-      !["completed", "incomplete"].includes(String(response.status))
-    )
-      return;
-    if (!Array.isArray(response.output)) return;
-    const responseId = typeof response.id === "string" ? response.id : null;
-
-    const rows: Array<[string, string]> = [];
-    for (const item of response.output) {
-      if (!isRecord(item) || typeof item.id !== "string" || item.id === "") continue;
-      if (hasEncryptedReasoning(item)) continue;
-      const json = JSON.stringify(item);
-      if (Buffer.byteLength(json) <= MAX_ITEM_BYTES) rows.push([item.id, json]);
-    }
+    const { responseId, rows } = storableItems(clientResponse);
     if (rows.length === 0) return;
 
     const db = getDbInstance();
