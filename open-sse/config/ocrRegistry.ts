@@ -1,4 +1,5 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { NUTRIENT_TRANSFORMATION } from "./ocrTransformations/nutrient.ts";
 import { UNSTRUCTURED_TRANSFORMATION } from "./ocrTransformations/unstructured.ts";
 import { DATALAB_TRANSFORMATION } from "./ocrTransformations/datalab.ts";
 import { LLAMAPARSE_TRANSFORMATION } from "./ocrTransformations/llamaparse.ts";
@@ -199,6 +200,20 @@ export const VERTEX_DEEPSEEK_TRANSFORMATION: OcrTransformation = {
 };
 
 export const OCR_PROVIDERS: Record<string, OcrProvider> = {
+  nutrient: {
+    id: "nutrient",
+    baseUrl: "https://api.nutrient.io/extraction/parse",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "text", name: "Text" },
+      { id: "structure", name: "Structure" },
+      { id: "understand", name: "Understand" },
+      { id: "agentic", name: "Agentic" },
+      { id: "auto", name: "Auto" },
+    ],
+    transformation: NUTRIENT_TRANSFORMATION,
+  },
   unstructured: {
     id: "unstructured",
     baseUrl: "https://transform.unstructured.io/api/v2/parse",

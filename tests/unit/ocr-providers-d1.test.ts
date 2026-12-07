@@ -4,12 +4,14 @@ import test, { type TestContext } from "node:test";
 import {
   summarizeMediaFreeQuotas,
   type MediaFreeQuota,
+  type MediaFreeQuotaUnit,
 } from "@omniroute/open-sse/config/mediaFreeQuota.ts";
 
 import { getOcrProvider, getOcrTransformation } from "@omniroute/open-sse/config/ocrRegistry.ts";
 import { handleOcr } from "@omniroute/open-sse/handlers/ocr.ts";
 import { resetDbInstance } from "@/lib/db/core.ts";
 import { validateProviderApiKey } from "@/lib/providers/validation.ts";
+import { APIKEY_PROVIDERS } from "@/shared/constants/providers.ts";
 
 import { assertMediaWave, type MediaWaveExpectation } from "./_helpers/mediaProviderWave.ts";
 
@@ -380,3 +382,61 @@ test("Unstructured validates the key by listing at most one job", (t) =>
     "unstructured-api-key",
     fixtureKey
   ));
+
+const nutrientUrl = "https://api.nutrient.io/extraction/parse";
+expectOcrProvider(
+  "nutrient",
+  nutrientUrl,
+  "bearer",
+  { amount: 5, unit: "usd", period: "month" },
+  ["data-url"],
+  ["text", "structure", "understand", "agentic", "auto"]
+);
+
+test("Nutrient sends the selected extraction mode and returns output Markdown", async () => {
+  const response = await runOcr("nutrient/auto", async (url, init) => {
+    assert.equal(url, nutrientUrl);
+    assert.equal(init?.method, "POST");
+    assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${fixtureKey}`);
+    const form = await expectUpload(init?.body);
+    assert.deepEqual(JSON.parse(String(form.get("instructions"))), {
+      mode: "auto",
+      output: { format: "markdown" },
+    });
+    return Response.json({ output: { markdown: "# Extracted" } });
+  });
+  assert.equal(response.status, 200);
+  const { pages } = await response.json();
+  assert.deepEqual(pages, [{ index: 0, markdown: "# Extracted" }]);
+});
+
+test("Nutrient hides upstream details when no Markdown result is returned", async () => {
+  const response = await runOcr("nutrient/structure", async () =>
+    Response.json({ error: { message: "private upstream detail" } })
+  );
+  assert.equal(response.status, 500);
+  assert.doesNotMatch(await response.text(), /private upstream detail/);
+});
+
+test("Nutrient reports unsupported key validation without spending quota", (t) =>
+  expectUnsupportedValidation(t, "nutrient"));
+
+test("D1 adds three monthly OCR quotas in their own units", () => {
+  assertMediaWave(D1);
+  const ids = new Set(D1.map(({ id }) => id));
+  const entries = Object.values(APIKEY_PROVIDERS);
+  const before = summarizeMediaFreeQuotas(entries.filter(({ id }) => !ids.has(id)));
+  const after = summarizeMediaFreeQuotas(entries);
+  const changedUnits = (previous: typeof before.quota, current: typeof after.quota) =>
+    Object.fromEntries(
+      Object.entries(current)
+        .map(([unit, amount]) => [unit, amount - (previous[unit as MediaFreeQuotaUnit] ?? 0)])
+        .filter(([, difference]) => difference !== 0)
+    );
+  const expected = { requests: 25000, credits: 10000, usd: 5 };
+  assert.equal(after.unit, "native");
+  assert.equal(after.providers - before.providers, 5);
+  assert.equal(after.byKind.ocr.providers - before.byKind.ocr.providers, 5);
+  assert.deepEqual(changedUnits(before.quota, after.quota), expected);
+  assert.deepEqual(changedUnits(before.byKind.ocr.quota, after.byKind.ocr.quota), expected);
+});

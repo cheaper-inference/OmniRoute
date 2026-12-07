@@ -68,4 +68,21 @@ export const APIKEY_PROVIDERS_COVERAGE_D1 = {
       { kind: "ocr", amount: 150, unit: "usd", period: "once", checkedAt: "2026-12-07" },
     ] satisfies readonly MediaFreeQuota[],
   },
+  nutrient: {
+    id: "nutrient",
+    alias: "nutrient",
+    name: "Nutrient",
+    icon: "router",
+    color: "#365314",
+    textIcon: "NU",
+    website: "https://www.nutrient.io",
+    serviceKinds: ["ocr"],
+    hasFree: true,
+    freeNote:
+      "$5 of usage per month without a card. Enterprise commercial use requires a paid plan or written agreement (section 1.3). Free Processor output has a watermark until you add a wallet with a $25 first payment.",
+    authHint: "Get a Data Extraction API key in the Nutrient dashboard.",
+    freeQuotas: [
+      { kind: "ocr", amount: 5, unit: "usd", period: "month", checkedAt: "2026-12-07" },
+    ] satisfies readonly MediaFreeQuota[],
+  },
 } as const;

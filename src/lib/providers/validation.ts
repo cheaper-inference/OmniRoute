@@ -19,12 +19,6 @@ import {
   WEB_COOKIE_PROVIDERS,
 } from "@/shared/constants/providers";
 import { MODAL_DEFAULT_VALIDATION_MODEL_ID } from "@/shared/constants/modal";
-import {
-  validateDatalabProvider,
-  validateLlamaParseProvider,
-  validateOcrWithoutKeyProbe,
-  validateUnstructuredProvider,
-} from "./validation/mediaCoverageProviders";
 import { validateImageProviderApiKey } from "@/lib/providers/imageValidation";
 import { usesCcWireImage } from "@omniroute/open-sse/services/ccWireImageBuiltins.ts";
 import {
@@ -136,6 +130,12 @@ import { validateMegabrainProvider } from "./validation/megabrain";
 import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
+import {
+  validateDatalabProvider,
+  validateLlamaParseProvider,
+  validateOcrWithoutKeyProbe,
+  validateUnstructuredProvider,
+} from "./validation/mediaCoverageProviders";
 import {
   validateV0VercelProvider,
   validateAuggieProvider,
@@ -285,6 +285,7 @@ export async function validateProviderApiKey({
     llamaparse: validateLlamaParseProvider,
     datalab: validateDatalabProvider,
     unstructured: validateUnstructuredProvider,
+    nutrient: validateOcrWithoutKeyProbe,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),

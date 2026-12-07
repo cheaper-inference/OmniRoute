@@ -800,6 +800,19 @@
         "url": "https://unstructured.io/platform-terms-of-service",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "nutrient",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.nutrient.io/legal/cloud-terms/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Commercial Use of the API by an Enterprise requires a paid subscription or a separate written agreement with Nutrient.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.nutrient.io/legal/cloud-terms/",
+        "checkedAt": "2026-12-07"
+      }
     }
   ],
   "contributorPending": [
@@ -815,6 +828,38 @@
     "martllm"
   ],
   "factsByProvider": {
+    "nutrient": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.nutrient.io/api/data-extraction-api/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.nutrient.io/api/data-extraction-api/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.nutrient.io/legal/cloud-terms/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
     "unstructured": {
       "evidence": [
         {
