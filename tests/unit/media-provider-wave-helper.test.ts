@@ -7,6 +7,8 @@ import { SERVICE_KIND_VALUES } from "@/shared/constants/serviceKinds.ts";
 import {
   assertMediaWave,
   MEDIA_WAVE_SERVICE_KIND,
+  readWebFetchQuota,
+  WEB_FETCH_FREE_QUOTA_CHECKED_AT,
   type MediaWaveExpectation,
   type MediaWaveFixtures,
 } from "./_helpers/mediaProviderWave.ts";
@@ -195,6 +197,23 @@ test("checks an injected fetch quota against the expectation", () => {
   );
 });
 
+test("reads a native { monthly, unit } fetch quota as a monthly quota", () => {
+  const expected = {
+    ...fetchExpectation,
+    quota: { amount: 30_000, unit: "urls", period: "month" },
+  };
+  const injected = {
+    ...fetchFixture(expected),
+    webFetchFreeQuota: { [expected.id]: { monthly: 30_000, unit: "urls" } },
+  } as MediaWaveFixtures;
+  assertMediaWave([expected], injected);
+  assert.throws(
+    () =>
+      assertMediaWave([{ ...expected, quota: { ...expected.quota, amount: 29_999 } }], injected),
+    /wave-fetch.*webFetch.*quota/
+  );
+});
+
 const defaultFetchQuota = (
   webFetch as typeof webFetch & {
     WEB_FETCH_FREE_QUOTA?: MediaWaveFixtures["webFetchFreeQuota"];
@@ -219,7 +238,11 @@ test(
       (webFetch.WEB_FETCH_PROVIDERS as readonly string[]).includes(id)
     );
     assert.ok(entry, "WEB_FETCH_FREE_QUOTA must list a web fetch provider");
-    const [id, { amount, unit, period, gates }] = entry;
+    const [id, raw] = entry;
+    const { amount, unit, period, gates, checkedAt: readAt } = readWebFetchQuota(raw);
+    assert.equal(amount, (raw as { monthly: number }).monthly, `${id}: monthly allowance`);
+    assert.equal(period, "month", `${id}: period`);
+    assert.equal(readAt, WEB_FETCH_FREE_QUOTA_CHECKED_AT, `${id}: checkedAt`);
     const expected = { ...fetchExpectation, id, quota: { amount, unit, period, gates } };
     const injected = fetchFixture(expected);
     assertMediaWave([expected], injected);
