@@ -104,6 +104,19 @@ function promoteStrayReasoningEffort(body, model: unknown) {
   return body;
 }
 
+// OpenAI Responses answers 400 to max_output_tokens below 16. Title generation, probes and cache
+// warm-ups send 1-10, so raise a smaller value to the floor on the OpenAI-hosted Responses targets.
+const RESPONSES_MIN_OUTPUT_TOKENS = 16;
+const RESPONSES_FLOOR_PROVIDERS = new Set(["openai", "azure-openai"]);
+function raiseResponsesOutputFloor(body: unknown, provider: unknown): void {
+  if (typeof provider !== "string" || !RESPONSES_FLOOR_PROVIDERS.has(provider)) return;
+  const record = body as { max_output_tokens?: unknown } | null;
+  const value = record?.max_output_tokens;
+  if (record && typeof value === "number" && value > 0 && value < RESPONSES_MIN_OUTPUT_TOKENS) {
+    record.max_output_tokens = RESPONSES_MIN_OUTPUT_TOKENS;
+  }
+}
+
 function normalizeOpenAIResponsesRequest(body, model: unknown) {
   if (!body || typeof body !== "object") return body;
 
@@ -794,6 +807,7 @@ export function translateRequest(
   // Normalize openai-responses input shape for providers that require list input.
   if (targetFormat === FORMATS.OPENAI_RESPONSES) {
     result = normalizeOpenAIResponsesRequest(result, model);
+    raiseResponsesOutputFloor(result, provider);
     // #12128: Sanitize reasoning input items for Responses targets (strip plaintext content for opaque backends)
     applyReasoningInputPolicy(result as Record<string, unknown>, "responses", {
       provider,
