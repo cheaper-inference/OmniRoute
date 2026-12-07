@@ -1109,6 +1109,57 @@ for (const phase of ["before labeling", "after labeling"]) {
   });
 }
 
+// Fail closed: without head confirmation, remove every sent label, whoever applied it first.
+test("approve removes every sent label after a failed final read, even if it was already present", async (t) => {
+  const ctx = await setup(t, { maxRetries: 0 });
+  const unrelated = "unrelated";
+  const pull = readyPull(ctx.fake, 10, {
+    files: [".github/workflows/ci.yml"],
+    changed_files: 1,
+    labels: [config.protectedApprovalLabel, unrelated],
+  });
+  readyPull(ctx.fake, 11);
+  const list = await readyList(ctx);
+  const before = ctx.fake.requests.length;
+  ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 200, body: pull, times: 2 });
+  ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 404, times: 2 });
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 1);
+  assert.deepEqual(labelPosts(ctx.fake), [
+    `10:${config.protectedApprovalLabel}`,
+    `10:${config.label}`,
+  ]);
+  assert.deepEqual(
+    ctx.fake.requests
+      .slice(before)
+      .filter(
+        ({ method, path }) =>
+          method === "DELETE" || path === "/pulls/10" || path === "/issues/10/labels"
+      )
+      .map(({ method, path }) => `${method} ${path}`),
+    [
+      "GET /pulls/10",
+      "GET /pulls/10",
+      "POST /issues/10/labels",
+      "POST /issues/10/labels",
+      "GET /pulls/10",
+      `DELETE /issues/10/labels/${config.label}`,
+      `DELETE /issues/10/labels/${config.protectedApprovalLabel}`,
+      "GET /pulls/10",
+    ]
+  );
+  assert.deepEqual(pull.labels, [{ name: unrelated }]);
+  assert.match(ctx.lines.err[0], /^stopped at #10: GET .*\/pulls\/10 → 404\b/);
+  assert.deepEqual(
+    ctx.lines.out.filter((line) => /^(?:left|may be) on /.test(line)),
+    [`may be on #10: ${config.protectedApprovalLabel}, ${config.label}`]
+  );
+  assert.ok(ctx.lines.out.includes("labeled: none"));
+  assert.ok(ctx.lines.out.includes("not attempted: #11"));
+  assert.match(ctx.lines.out.at(-1), /^API spent: /);
+  assert.ok(!ctx.lines.out.some((line) => line.includes(": applied ")));
+});
+
 test("approve confirms a label that was applied when its POST fails", async (t) => {
   const ctx = await setup(t, { maxRetries: 0 });
   readyPull(ctx.fake, 10);
