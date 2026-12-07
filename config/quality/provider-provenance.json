@@ -5468,6 +5468,46 @@
           "source": "official-doc",
           "sourceUrl": "https://github.com/bilibili/Index-Translate#option-1-free-online-api-zero-gpu-setup",
           "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Index-Translate-35B-A3B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://index-translate.bilibili.com/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Index-Translate-35B-A3B", "field": "maxOutput" },
+          "source": "listing-api",
+          "sourceUrl": "https://index-translate.bilibili.com/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Index-Translate-9B", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://index-translate.bilibili.com/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Index-Translate-9B", "field": "maxOutput" },
+          "source": "listing-api",
+          "sourceUrl": "https://index-translate.bilibili.com/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Index-Translate-2B", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://index-translate.bilibili.com/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Index-Translate-2B", "field": "maxOutput" },
+          "source": "listing-api",
+          "sourceUrl": "https://index-translate.bilibili.com/v1/models",
+          "checkedAt": "2026-12-07"
         }
       ],
       "historicalGaps": []

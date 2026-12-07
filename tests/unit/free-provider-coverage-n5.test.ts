@@ -52,6 +52,18 @@ test("N5 registers OpenAI-compatible endpoints and routes the documented models"
     REGISTRY[BILIBILI].models.map((model) => model.id),
     BILIBILI_MODELS
   );
+  // GET https://index-translate.bilibili.com/v1/models (2026-12-07): context_length, max_output_tokens.
+  assert.deepEqual(
+    REGISTRY[BILIBILI].models.map(({ contextLength, maxOutputTokens }) => [
+      contextLength,
+      maxOutputTokens,
+    ]),
+    [
+      [24_576, 4096],
+      [32_768, 4096],
+      [32_768, 4096],
+    ]
+  );
   for (const model of BILIBILI_MODELS) {
     assert.ok(isValidModel(BILIBILI, model), model);
   }
