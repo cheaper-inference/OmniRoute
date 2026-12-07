@@ -1,0 +1,1 @@
+- **fix(replicate):** a streamed Replicate reply no longer gains a stray newline between two tokens or loses its last token when a `\r\n` line ending is split across two network chunks; the SSE reader now normalises CRLF on the whole buffer instead of on each chunk ([#22393](https://github.com/cheaper-inference/OmniRoute/pull/22393))
