@@ -64,7 +64,9 @@ test("C2 only adds a recurring Nabh Cloud catalog row and contributes no token q
   const rows = FREE_MODEL_BUDGETS.filter(({ provider }) => ids.includes(provider));
   assert.equal(rows.length, 1);
   assert.equal(rows[0].provider, "nabh-cloud");
-  assert.equal(resolveFreeQuotaUnit(rows[0]), "requests");
+  // Units name a quota the catalog counts. This row has none (monthlyTokens 0), so it has no unit;
+  // the request limits stay in the evidence record below.
+  assert.equal(resolveFreeQuotaUnit(rows[0]), undefined);
 
   const evidence = JSON.parse(
     readFileSync(
