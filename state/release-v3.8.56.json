@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b42",
+    "batchId": "b43",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b42-a14936823993",
-    "candidateSha": "a14936823993e10d89204eec2c06747db42c4c09",
-    "baseSha": "5936e0dfd2609fa1efb246cdfa7fac32e609cfe4",
-    "treeSha": "7e6c5ae9e6a9470530be977a73a53033e1149771",
+    "candidateRef": "omni-queue/release-v3.8.56/b43-6c6d036780f2",
+    "candidateSha": "6c6d036780f20dc8a859febcb7a507cd1599c0a7",
+    "baseSha": "a14936823993e10d89204eec2c06747db42c4c09",
+    "treeSha": "9938ab4b541caa653616e9792e4ac364578f2f5b",
     "prs": [
       {
-        "n": 22136,
-        "head": "edbf97bfb30daf08bab8927ee04f699055e88812",
-        "title": "fix(ci): queue ready --external leaves out a PR reviewed at an older head",
+        "n": 22351,
+        "head": "24acd35c06e9a4476db83eaa4e8b83e0461eaa80",
+        "title": "fix(models): build the /v1/models catalog once and scope it per API key",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T01:54:41Z"
+        "labeledAt": "2026-12-07T02:11:07Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T01:55:40.965Z",
+    "stage": "testing",
+    "startedAt": "2026-12-07T02:12:19.703Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "5b32976a4ec0ab9b6f59d871606306ecd120eda9",
@@ -37,11 +37,24 @@
         "title": "fix(ci): check the install-scripts policy once before the unit shard matrix",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-07T01:35:50Z"
+      },
+      {
+        "n": 22136,
+        "head": "edbf97bfb30daf08bab8927ee04f699055e88812",
+        "title": "fix(ci): queue ready --external leaves out a PR reviewed at an older head",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T01:54:41Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "a14936823993e10d89204eec2c06747db42c4c09",
+      "ref": "omni-queue/release-v3.8.56/b42-a14936823993",
+      "status": "green",
+      "startedAt": "2026-12-07T01:55:40.965Z",
+      "signatures": []
+    },
     {
       "baseSha": "5936e0dfd2609fa1efb246cdfa7fac32e609cfe4",
       "ref": "omni-queue/release-v3.8.56/b41-5936e0dfd260",
@@ -104,13 +117,6 @@
       "status": "green",
       "startedAt": "2026-12-06T23:19:33.542Z",
       "signatures": []
-    },
-    {
-      "baseSha": "4235194775b86932000226a002fdea216eea72c8",
-      "ref": "omni-queue/release-v3.8.56/b32-4235194775b8",
-      "status": "green",
-      "startedAt": "2026-12-06T22:24:06.583Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,8 +125,8 @@
   "counters": {
     "batchSeq": 43,
     "ciRuns": 43,
-    "landedPrs": 75,
-    "landedBatches": 38,
+    "landedPrs": 76,
+    "landedBatches": 39,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -2430,57 +2436,30 @@
       ],
       "sha": "a14936823993e10d89204eec2c06747db42c4c09",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47734575736"
-    }
-  ],
-  "updatedAt": "2026-12-07T02:17:57.502Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-07T02:11:51.368Z",
-  "stack": [
+    },
     {
-      "batchId": "b43",
-      "candidateRef": "omni-queue/release-v3.8.56/b43-6c6d036780f2",
-      "candidateSha": "6c6d036780f20dc8a859febcb7a507cd1599c0a7",
-      "baseSha": "a14936823993e10d89204eec2c06747db42c4c09",
-      "compareSha": "5b32976a4ec0ab9b6f59d871606306ecd120eda9",
-      "treeSha": "9938ab4b541caa653616e9792e4ac364578f2f5b",
+      "at": "2026-12-07T02:17:59.973Z",
+      "type": "land-blessed",
+      "batchId": "b42",
       "prs": [
-        {
-          "n": 22351,
-          "head": "24acd35c06e9a4476db83eaa4e8b83e0461eaa80",
-          "title": "fix(models): build the /v1/models catalog once and scope it per API key",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T02:11:07Z"
-        }
+        22136
       ],
-      "chainPrs": [
-        {
-          "n": 22347,
-          "head": "21f429139aaddb6c499debffd447826d67e2b1d3",
-          "title": "docs(i18n): drop the third-party plugin mapping from the Free Tiers Guide mirrors",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T01:16:13Z"
-        },
-        {
-          "n": 22323,
-          "head": "86310e215301986447a2e8fc4ffb39fcb03683f1",
-          "title": "fix(ci): check the install-scripts policy once before the unit shard matrix",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T01:35:50Z"
-        },
-        {
-          "n": 22136,
-          "head": "edbf97bfb30daf08bab8927ee04f699055e88812",
-          "title": "fix(ci): queue ready --external leaves out a PR reviewed at an older head",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T01:54:41Z"
-        }
+      "sha": "a14936823993e10d89204eec2c06747db42c4c09",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47734575736"
+    },
+    {
+      "at": "2026-12-07T02:18:02.485Z",
+      "type": "landed",
+      "batchId": "b42",
+      "prs": [
+        22136
       ],
-      "startedAt": "2026-12-07T02:12:19.703Z",
-      "status": "testing"
+      "sha": "a14936823993e10d89204eec2c06747db42c4c09",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47734575736"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T02:17:57.502Z"
-  }
+  "updatedAt": "2026-12-07T02:18:16.722Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-07T02:18:11.770Z"
 }
