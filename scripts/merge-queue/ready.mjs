@@ -297,8 +297,8 @@ function pageOf(data) {
  * from the same cursor (the last page read), at the next smaller size, at most PAGE_RETRIES times;
  * the smaller size stays for the pages after it. Prints the PRs and points of each page and adds
  * the points to ctx.counter. Stops with {stopped} (what was read so far is kept) when a page still
- * fails, on any other error, when the graphql quota falls below RATE_FLOOR, or when the PRs read
- * are fewer than the connection's totalCount.
+ * fails, when a next-page cursor does not advance, when another page is needed below RATE_FLOOR,
+ * or when fewer distinct PRs were read than the connection's totalCount.
  * @returns {Promise<{pulls: object[], tipSha: string|null, stopped: string|null, total: number|null}>}
  */
 async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {} }) {
@@ -311,6 +311,7 @@ async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {
     ...filter,
   };
   const pulls = [];
+  const seen = new Set();
   let tipSha = null;
   let total = null;
   let size = 0;
@@ -337,18 +338,26 @@ async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {
     if (ctx.counter) ctx.counter.counts.points += cost;
     tipSha = tipSha ?? data.repository.ref?.target?.oid ?? null;
     total = total ?? page.totalCount;
-    for (const node of page.nodes) pulls.push(mapPull(node));
+    for (const node of page.nodes) {
+      if (seen.has(node.number)) continue;
+      seen.add(node.number);
+      pulls.push(mapPull(node));
+    }
     ctx.out(
       `GraphQL page ${number}: ${page.nodes.length} PRs (first ${pageSizes[size]}), ${cost} points, ${pulls.length} of ${total} read`
     );
-    if (!page.pageInfo.hasNextPage) {
+    const { hasNextPage, endCursor } = page.pageInfo;
+    if (!hasNextPage) {
       return done(pulls.length < total ? `read ${pulls.length} of ${total} open PRs` : null);
+    }
+    if (!endCursor || endCursor === variables.after) {
+      return done(`GraphQL page ${number} did not advance the cursor`);
     }
     const remaining = data.rateLimit?.remaining;
     if (Number.isSafeInteger(remaining) && remaining < RATE_FLOOR) {
       return done(`GraphQL quota below ${RATE_FLOOR} (${remaining} left)`);
     }
-    variables.after = page.pageInfo.endCursor;
+    variables.after = endCursor;
     number += 1;
   }
 }
@@ -363,7 +372,7 @@ export async function fetchBasePulls(ctx, base) {
 }
 
 /** Only open PRs already carrying the queue label, for approve's chain. */
-function fetchLabeledPulls(ctx, base) {
+export function fetchLabeledPulls(ctx, base) {
   return fetchPullPages(ctx, base, {
     query: APPROVE_LABELED_QUERY,
     pageSizes: APPROVE_PAGE_SIZES,
@@ -684,8 +693,14 @@ function chainReason(ctx, env, pull, files) {
   const mine = new Set(files);
   const steps = env.labeled
     .filter((l) => l.number !== pull.number && l.files.some((f) => mine.has(f)))
-    .map((l) => ({ n: l.number, head: env.heads[l.number] }))
-    .filter((s) => isSha(s.head));
+    .map((l) => ({ n: l.number, head: env.heads[l.number] }));
+  let missing = Infinity;
+  for (const step of steps) {
+    if (!isSha(step.head)) missing = Math.min(missing, step.n);
+  }
+  if (missing !== Infinity) {
+    return { code: "chain-error", detail: `the head of labeled #${missing} could not be fetched` };
+  }
   try {
     const res = ctx.chain.check({ tipSha: env.tipSha, steps, candidate: pull.headSha });
     if (res.clean) return null;
@@ -1284,31 +1299,48 @@ function refusal(ctx, list, item, res) {
 }
 
 /**
- * Apply `labels` to `item` in order, pinned to its listed head: the head is read again just
- * before the first label and again after the last one. A head that moved in between (a push while
+ * Apply `labels` to `item` in order, pinned to its listed head: read the head before the first
+ * POST and check the head and labels after the last one. A head that moved in between (a push while
  * the chain was read, or while labeling) gets every label this call applied removed
  * again, since the approval job binds the approval to the head of the label event, which the list
- * never named. Returns {ok: true} or {ok: false, why, left}: `left` = the labels this call applied
- * that are still on the PR (a failed label or a failed removal).
+ * never named. On failure, `left` lists labels known to be left on the PR and `maybe` lists
+ * labels whose application could not be confirmed.
  */
 async function labelPinned(ctx, item, labels) {
   const { gh } = ctx;
-  const headNow = async () => (await gh.getPull(item.number)).headSha;
   const moved = (sha) =>
     `head moved to ${short(sha)} while labeling (listed ${short(item.headSha)})`;
-  const before = await headNow();
-  if (before !== item.headSha) return { ok: false, why: moved(before), left: [] };
+  const before = await gh.getPull(item.number);
+  if (before.headSha !== item.headSha) return { ok: false, why: moved(before.headSha) };
   const applied = [];
-  try {
-    for (const label of labels) {
+  for (const label of labels) {
+    try {
       await gh.addLabels(item.number, [label]);
       applied.push(label);
+    } catch (error) {
+      return {
+        ok: false,
+        why: `labeling failed: ${sanitizeTitle(error?.message ?? error)}`,
+        left: applied,
+        maybe: [label],
+      };
     }
-  } catch (error) {
-    return { ok: false, why: `labeling failed: ${error.message}`, left: applied };
   }
-  const after = await headNow();
-  if (after === item.headSha) return { ok: true };
+  let after;
+  try {
+    after = await gh.getPull(item.number);
+  } catch (error) {
+    return { ok: false, why: sanitizeTitle(error?.message ?? error), maybe: applied };
+  }
+  if (after.headSha === item.headSha) {
+    const missing = labels.find((label) => !after.labels.includes(label));
+    if (!missing) return { ok: true };
+    return {
+      ok: false,
+      why: `label ${missing} is not on the pull request after labeling`,
+      left: labels.filter((label) => after.labels.includes(label)),
+    };
+  }
   const left = [];
   for (const label of [...applied].reverse()) {
     try {
@@ -1317,7 +1349,7 @@ async function labelPinned(ctx, item, labels) {
       left.push(label);
     }
   }
-  return { ok: false, why: `${moved(after)}; the labels were removed again`, left };
+  return { ok: false, why: `${moved(after.headSha)}; the labels were removed again`, left };
 }
 
 /** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
@@ -1337,11 +1369,13 @@ export async function cmdApproveList(ctx) {
   }
   const dry = Boolean(flags["dry-run"]);
   const done = [];
-  const stop = (item, why) => {
+  const stop = (item, why, { left = [], maybe = [] } = {}) => {
     err(`stopped at #${item.number}: ${why}`);
+    if (left.length) out(`left on #${item.number}: ${left.join(", ")}`);
+    if (maybe.length) out(`may be on #${item.number}: ${maybe.join(", ")}`);
     out(`labeled: ${hashes(done) || "none"}`);
     const rest = chosen.slice(chosen.indexOf(item) + 1).map((i) => i.number);
-    if (rest.length) out(`not attempted: ${hashes(rest)}`);
+    out(`not attempted: ${hashes(rest) || "none"}`);
     out(apiLine(ctx));
     return 1;
   };
@@ -1366,27 +1400,28 @@ export async function cmdApproveList(ctx) {
     chosen.map((i) => ({ n: i.number, head: i.headSha }))
   );
   for (const item of chosen) {
-    const res = await assessPull(ctx, item.number, env);
-    const why = refusal(ctx, list, item, res);
-    if (why) return stop(item, why);
-    const labels = res.item.protected
-      ? [config.protectedApprovalLabel, config.label]
-      : [config.label];
-    const head = short(item.headSha);
-    if (dry) {
-      out(`#${item.number} @ ${head}: would apply ${labels.join(", then ")}`);
-      continue;
+    try {
+      const res = await assessPull(ctx, item.number, env);
+      const why = refusal(ctx, list, item, res);
+      if (why) return stop(item, why);
+      const labels = res.item.protected
+        ? [config.protectedApprovalLabel, config.label]
+        : [config.label];
+      const head = short(item.headSha);
+      if (dry) {
+        out(`#${item.number} @ ${head}: would apply ${labels.join(", then ")}`);
+        continue;
+      }
+      const labeled = await labelPinned(ctx, item, labels);
+      if (!labeled.ok) return stop(item, labeled.why, labeled);
+      out(`#${item.number} @ ${head}: applied ${labels.join(", then ")}`);
+      done.push(item.number);
+      // A PR labeled now counts in the chains of the next items, as it will in the queue.
+      env.labeled.push({ number: item.number, files: res.files, head: item.headSha });
+      env.heads[item.number] = item.headSha;
+    } catch (error) {
+      return stop(item, sanitizeTitle(error?.message ?? error));
     }
-    const labeled = await labelPinned(ctx, item, labels);
-    if (!labeled.ok) {
-      if (labeled.left.length) out(`left on #${item.number}: ${labeled.left.join(", ")}`);
-      return stop(item, labeled.why);
-    }
-    out(`#${item.number} @ ${head}: applied ${labels.join(", then ")}`);
-    done.push(item.number);
-    // A PR labeled now counts in the chains of the next items, as it will in the queue.
-    env.labeled.push({ number: item.number, files: res.files, head: item.headSha });
-    env.heads[item.number] = item.headSha;
   }
   if (!dry) out("approval is recorded by the omni-queue workflow when the labeler is an approver");
   out(apiLine(ctx));
