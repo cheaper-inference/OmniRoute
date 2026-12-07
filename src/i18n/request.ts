@@ -160,18 +160,7 @@ export function getNormalizedLocaleMessages(
 ): Record<string, unknown> {
   const cached = normalizedCache.get(messages);
   if (cached) return cached;
-  let normalized = normalizeComplianceEventTypes(messages);
-  const analytics = normalized.analytics;
-  if (analytics && typeof analytics === "object" && "searchAnalyticsFreeTier" in analytics) {
-    const note = analytics.searchAnalyticsFreeTier;
-    // Use the English quota message until the locale has both interpolation parameters.
-    if (typeof note === "string" && (!note.includes("{list}") || !note.includes("{total}"))) {
-      normalized = {
-        ...normalized,
-        analytics: { ...analytics, searchAnalyticsFreeTier: undefined },
-      };
-    }
-  }
+  const normalized = normalizeComplianceEventTypes(messages);
   normalizedCache.set(messages, normalized);
   return normalized;
 }

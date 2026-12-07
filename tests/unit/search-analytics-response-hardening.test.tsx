@@ -8,7 +8,7 @@ const fetchMock = vi.fn<typeof fetch>();
 vi.mock("next-intl", () => ({
   useTranslations: () => {
     const translate = (key: string, values?: { list?: string; total?: string }) =>
-      key === "searchAnalyticsFreeTier"
+      key === "searchAnalyticsFreeTierSummary"
         ? `${values?.list} offer ${values?.total} free searches per month.`
         : key;
     translate.rich = (key: string) => key;

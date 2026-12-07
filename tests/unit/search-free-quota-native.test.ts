@@ -5,6 +5,8 @@ import { createTranslator } from "next-intl";
 import { FREE_MODEL_BUDGETS } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import * as searchRegistry from "@omniroute/open-sse/config/searchRegistry.ts";
 import * as fetchRegistry from "@omniroute/open-sse/config/webFetchProviders.ts";
+import en from "@/i18n/messages/en.json" with { type: "json" };
+import ptBR from "@/i18n/messages/pt-BR.json" with { type: "json" };
 import { deepMergeFallback, getNormalizedLocaleMessages } from "@/i18n/request";
 import { resetDbInstance } from "@/lib/db/core";
 import { SearchProviderCatalogResponseSchema } from "@/shared/schemas/searchTools";
@@ -119,32 +121,42 @@ test("search analytics interpolates the registry summary in the English message"
     ),
     "utf8"
   );
-  const en = JSON.parse(
-    readFileSync(new URL("../../src/i18n/messages/en.json", import.meta.url), "utf8")
-  );
   assert.doesNotMatch(source, /\d,\d{3}\/mo/);
   assert.doesNotMatch(source, /open-sse\/config\//);
-  assert.doesNotMatch(en.analytics.searchAnalyticsFreeTier, /\d/);
-  const t = createTranslator({ locale: "en", messages: en, namespace: "analytics" });
-  const rendered = t("searchAnalyticsFreeTier", { list: "Example (500/mo)", total: "500" });
+  const summary = en.analytics.searchAnalyticsFreeTierSummary;
+  assert.match(summary, /\{list\}/);
+  assert.match(summary, /\{total\}/);
+  assert.doesNotMatch(summary, /\d,\d{3}\/mo/);
+  assert.doesNotMatch(summary, /\d/);
+  const t = createTranslator({
+    locale: "en",
+    messages: en,
+    namespace: "analytics",
+    onError(error) {
+      throw error;
+    },
+  });
+  const rendered = t("searchAnalyticsFreeTierSummary", { list: "Example (500/mo)", total: "500" });
   assert.match(rendered, /Example \(500\/mo\)/);
   assert.match(rendered, /500 free searches/);
 });
 
-test("search analytics uses the fallback until the localized quota message accepts both values", () => {
-  const fallback = "{list} offer a combined {total} free searches per month.";
-  const english = { analytics: { searchAnalyticsFreeTier: fallback } };
-  const legacy = "<strong>Plano gratuito</strong> Serper (2.500/mês)";
-  const locale = { analytics: { searchAnalyticsFreeTier: legacy, label: "Análises" } };
-  const messages = deepMergeFallback({ ...getNormalizedLocaleMessages(locale) }, english);
-  assert.deepEqual(messages.analytics, { searchAnalyticsFreeTier: fallback, label: "Análises" });
+test("search analytics uses English when the locale has no free-tier summary", () => {
+  const locale = structuredClone(ptBR);
+  const { searchAnalyticsFreeTier: legacy, searchAnalyticsTotalSearches } = ptBR.analytics;
+  assert.equal(Object.hasOwn(locale.analytics, "searchAnalyticsFreeTierSummary"), false);
+  const messages = deepMergeFallback({ ...getNormalizedLocaleMessages(locale) }, en);
+  assert.partialDeepStrictEqual(messages.analytics, {
+    searchAnalyticsFreeTier: legacy,
+    searchAnalyticsFreeTierSummary: en.analytics.searchAnalyticsFreeTierSummary,
+    searchAnalyticsTotalSearches,
+  });
   assert.equal(locale.analytics.searchAnalyticsFreeTier, legacy);
 
-  const translated = {
-    analytics: { searchAnalyticsFreeTier: "{list} oferecem {total} buscas grátis por mês." },
-  };
-  assert.deepEqual(
-    deepMergeFallback({ ...getNormalizedLocaleMessages(translated) }, english),
-    translated
-  );
+  const translation = "{list} oferecem {total} buscas grátis por mês.";
+  const translated = { analytics: { searchAnalyticsFreeTierSummary: translation } };
+  const translatedMessages = deepMergeFallback({ ...getNormalizedLocaleMessages(translated) }, en);
+  assert.partialDeepStrictEqual(translatedMessages.analytics, {
+    searchAnalyticsFreeTierSummary: translation,
+  });
 });

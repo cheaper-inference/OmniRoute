@@ -258,7 +258,7 @@ export default function SearchAnalyticsTab() {
         <div className="text-xs text-text-muted border border-border rounded-lg p-3 flex items-start gap-2">
           <Icon name="check_circle" size={16} className="text-success mt-0.5" />
           <span>
-            {t("searchAnalyticsFreeTier", {
+            {t("searchAnalyticsFreeTierSummary", {
               list: freeTier.list,
               total: freeTier.total.toLocaleString("en-US"),
             })}
