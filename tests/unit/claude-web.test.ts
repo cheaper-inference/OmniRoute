@@ -69,7 +69,7 @@ test("H: ClaudeWebExecutor handles missing credentials gracefully", async () => 
 
   try {
     const result = await executor.execute({
-      model: "claude-sonnet-4-6",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "test" }] },
       stream: false,
       credentials: {},
@@ -90,7 +90,7 @@ test("I: ClaudeWebExecutor handles invalid messages parameter", async () => {
 
   try {
     const result = await executor.execute({
-      model: "claude-sonnet-4-6",
+      model: "claude-haiku-5-5",
       body: { messages: undefined }, // Invalid
       stream: false,
       credentials: { apiKey: "test" },
@@ -136,7 +136,7 @@ test("K: ClaudeWebExecutor execute returns response object with required fields"
 
   try {
     const result = await executor.execute({
-      model: "claude-sonnet-4-6",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "test" }] },
       stream: false,
       credentials: { apiKey: "sessionKey=test-token" },
@@ -159,7 +159,7 @@ test("L: ClaudeWebExecutor processes streaming requests", async () => {
 
   try {
     const result = await executor.execute({
-      model: "claude-sonnet-4-6",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "test" }] },
       stream: true,
       credentials: { apiKey: "sessionKey=test-token" },
@@ -181,7 +181,7 @@ test("M: ClaudeWebExecutor includes required fields in execute result", async ()
 
   try {
     const result = await executor.execute({
-      model: "claude-sonnet-4-6",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "test" }] },
       stream: false,
       credentials: { apiKey: "sessionKey=test" },

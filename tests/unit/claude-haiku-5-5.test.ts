@@ -79,9 +79,10 @@ test("Claude Haiku 5.5 is priced at the documented length-tiered rate", () => {
   assert.equal(defaults.cc[MODEL_ID].long_context?.threshold, 100_000);
 });
 
-test("Claude Haiku 5.5 is not exposed on claude-web (not a confirmed claude.ai model)", () => {
+// contract changed: the claude.ai picker of a free account offers Haiku 5.5 (bootstrap, 2026-12-07).
+test("Claude Haiku 5.5 is exposed on claude-web", () => {
   const ids = new Set(getModelsByProviderId("claude-web").map((entry) => entry.id));
-  assert.equal(ids.has(MODEL_ID), false);
+  assert.equal(ids.has(MODEL_ID), true);
 });
 
 test("Claude Haiku 5.5 is registered on first-party and cloud providers", () => {

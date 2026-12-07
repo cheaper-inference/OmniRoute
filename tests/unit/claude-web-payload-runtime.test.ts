@@ -14,7 +14,7 @@ describe("Claude Web runtime payloads", () => {
   it("builds a new conversation with creation parameters and both turn UUIDs", () => {
     const payload = transformToClaude(
       { messages: [{ role: "user", content: "start" }] },
-      "claude-sonnet-5",
+      "claude-haiku-5-5",
       {
         operation: "completion",
         prompt: "start",
@@ -33,14 +33,14 @@ describe("Claude Web runtime payloads", () => {
       human_message_uuid: HUMAN_UUID,
       assistant_message_uuid: ASSISTANT_UUID,
     });
-    assert.equal(payload.create_conversation_params?.model, "claude-sonnet-5");
+    assert.equal(payload.create_conversation_params?.model, "claude-haiku-5-5");
     assert.equal("parent_message_uuid" in payload, false);
   });
 
   it("builds a follow-up with a parent and no conversation creation parameters", () => {
     const payload = transformToClaude(
       { messages: [{ role: "user", content: "next" }] },
-      "claude-opus-4-8",
+      "claude-haiku-5-5",
       {
         operation: "completion",
         prompt: "next",
@@ -63,7 +63,7 @@ describe("Claude Web runtime payloads", () => {
   it("builds a retry with an empty prompt, parent, and assistant UUID only", () => {
     const payload = transformToClaude(
       { messages: [{ role: "user", content: "ignored for retry" }] },
-      "claude-opus-4-8",
+      "claude-haiku-5-5",
       {
         operation: "retry_completion",
         prompt: "",
@@ -119,7 +119,7 @@ describe("Claude Web runtime payloads", () => {
   it("does not invent Claude UI tools when the caller supplied none", () => {
     const payload = transformToClaude(
       { messages: [{ role: "user", content: "hello" }] },
-      "claude-sonnet-5"
+      "claude-haiku-5-5"
     );
 
     assert.deepEqual(payload.tools, []);
@@ -135,7 +135,7 @@ describe("Claude Web runtime payloads", () => {
         messages: [{ role: "user", content: "think" }],
         reasoning_effort: "high",
       },
-      "claude-opus-4-8",
+      "claude-haiku-5-5",
       {
         operation: "completion",
         prompt: "think",
@@ -148,6 +148,7 @@ describe("Claude Web runtime payloads", () => {
     );
 
     assert.equal(payload.effort, "high");
-    assert.equal(payload.thinking_mode, "extended");
+    // contract changed: Haiku 5.5 thinks on auto; no listed model offers extended thinking.
+    assert.equal(payload.thinking_mode, "auto");
   });
 });

@@ -110,6 +110,15 @@ test("handleChat does not probe Claude Web repeatedly after an upstream 429", as
         body: null,
       };
     }
+    // The registered executor reads the build stamp from the claude.ai page first.
+    if (url === "https://claude.ai/new") {
+      return {
+        status: 200,
+        headers: new Headers({ "Content-Type": "text/html" }),
+        text: "<!doctype html><html></html>",
+        body: null,
+      };
+    }
 
     completionCalls += 1;
     return {
@@ -123,7 +132,7 @@ test("handleChat does not probe Claude Web repeatedly after an upstream 429", as
   const response = await handleChat(
     buildRequest({
       body: {
-        model: "claude-web/claude-opus-5",
+        model: "claude-web/claude-haiku-5-5",
         stream: false,
         messages: [{ role: "user", content: "do not retry a Claude Web 429" }],
       },
@@ -682,7 +691,7 @@ async function markAgentrouterQuota403() {
     403,
     '{"error":{"message":"账户额度不足，请充值后重试"}}',
     "agentrouter",
-    "claude-opus-5"
+    "claude-haiku-5-5"
   );
   const updated = (await getProviderConnectionById(id)) as unknown as Record<string, unknown>;
   return { result, updated };
@@ -777,7 +786,7 @@ test("a 403 model-scoped refusal keeps the connection usable for other models", 
     403,
     '{"error":{"message":"无权访问模型 claude-opus-5"}}',
     "agentrouter",
-    "claude-opus-5"
+    "claude-haiku-5-5"
   );
 
   assert.equal(result.shouldFallback, true);
@@ -787,7 +796,7 @@ test("a 403 model-scoped refusal keeps the connection usable for other models", 
   )) as unknown as Record<string, unknown>;
   assert.ok(!updated.rateLimitedUntil, "a model-scoped refusal must not cool the connection");
   assert.equal(
-    isModelLocked("agentrouter", (connection as unknown as { id: string }).id, "claude-opus-5"),
+    isModelLocked("agentrouter", (connection as unknown as { id: string }).id, "claude-haiku-5-5"),
     true
   );
 });

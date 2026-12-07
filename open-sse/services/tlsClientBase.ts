@@ -53,7 +53,7 @@ export interface TlsFetchResult {
 export interface TlsFetchOptions {
   method?: string;
   headers?: Record<string, string>;
-  body?: string;
+  body?: string | Uint8Array;
   signal?: AbortSignal;
   timeoutMs?: number;
   stream?: boolean;

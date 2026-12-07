@@ -99,7 +99,7 @@ describe("#6662 repro — claude-web drops thinking_delta reasoning_content", ()
 
   it("forwards thinking_delta text as reasoning_content in the translated SSE stream (RED on current code)", async () => {
     const upstreamEvents = [
-      { type: "message_start", message: { id: "msg_1", model: "claude-sonnet-4-6" } },
+      { type: "message_start", message: { id: "msg_1", model: "claude-haiku-5-5" } },
       { type: "content_block_start", index: 0, content_block: { type: "thinking" } },
       {
         type: "content_block_delta",
@@ -123,7 +123,7 @@ describe("#6662 repro — claude-web drops thinking_delta reasoning_content", ()
 
     const executor = new ClaudeWebExecutor();
     const result = await executor.execute({
-      model: "claude-sonnet-4-6",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "Solve 17*23" }] },
       stream: true,
       credentials: {

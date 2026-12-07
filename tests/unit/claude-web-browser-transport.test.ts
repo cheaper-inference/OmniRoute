@@ -30,7 +30,7 @@ function preparedPayload(
       messages: [{ role: "user", content: "prepared prompt" }],
       reasoning_effort: "high",
     },
-    "claude-opus-4-8",
+    "claude-haiku-5-5",
     {
       operation,
       prompt: operation === "retry_completion" ? "" : "prepared prompt",
@@ -273,9 +273,10 @@ describe("Claude Web account-scoped browser transport", () => {
     assert.deepEqual(merged.tools, uiPayload().tools);
     assert.deepEqual(merged.tool_states, uiPayload().tool_states);
     assert.deepEqual(merged.personalized_styles, uiPayload().personalized_styles);
-    assert.equal(merged.model, "claude-opus-4-8");
+    assert.equal(merged.model, "claude-haiku-5-5");
     assert.equal(merged.effort, "high");
-    assert.equal(merged.thinking_mode, "extended");
+    // contract changed: Haiku 5.5 thinks on auto; no listed model offers extended thinking.
+    assert.equal(merged.thinking_mode, "auto");
     assert.equal(merged.prompt, "");
     assert.equal(merged.parent_message_uuid, PARENT_UUID);
     assert.deepEqual(merged.turn_message_uuids, { assistant_message_uuid: ASSISTANT_UUID });
