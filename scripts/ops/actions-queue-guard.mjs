@@ -5,10 +5,12 @@ import { promisify } from "node:util";
 const DEFAULT_LIMIT = 10;
 const PAGE_SIZE = 100;
 const CANDIDATE_LIMIT = 6;
+const NOT_STARTED_STATUSES = ["requested", "pending", "waiting", "queued"];
+const RUN_STATUSES = [...NOT_STARTED_STATUSES, "in_progress"];
 const REPO_PATTERN = /^[a-z\d](?:[a-z\d-]*[a-z\d])?\/(?!\.{1,2}$)[a-z\d_.-]+$/i;
 const USAGE = [
   "Usage: node scripts/ops/actions-queue-guard.mjs [--repo owner/repo] [--max-queued-runs N] [--json]",
-  "Default limit: 10 queued runs. At most 3 + 6 requests (9 total, or 8 with --repo).",
+  "Default limit: 10 queued runs. At most 5 list requests + 6 job pages + 1 repository lookup (12 total, or 11 with --repo).",
 ].join("\n");
 
 function isRepository(repo) {
@@ -51,24 +53,27 @@ export function parseArgs(args) {
 }
 
 export function decideVerdict(
-  { queuedRuns, inProgressRuns, candidateCount, candidateRuns, unread },
+  { queuedRuns, inProgressRuns, candidateCount, candidateRuns, truncatedStatus, unread },
   limit
 ) {
   const blocked = candidateRuns.filter(({ jobs }) => jobs.queued > 0);
   const queuedJobs = blocked.reduce((total, { jobs }) => total + jobs.queued, 0);
+  const notStarted = candidateRuns.find(({ status }) => status !== "in_progress");
   let reason = unread;
 
   if (reason === null) {
     if (candidateCount > CANDIDATE_LIMIT) {
-      reason = `${candidateCount} candidate runs, only ${CANDIDATE_LIMIT} read`;
+      reason = `at least ${candidateCount} candidate runs seen, only ${CANDIDATE_LIMIT} read`;
     } else if (queuedRuns >= limit) {
       reason = `${queuedRuns} queued runs (limit ${limit})`;
+    } else if (notStarted) {
+      const { id, branch, status } = notStarted;
+      reason = `candidate run ${id} on ${branch} is ${status}`;
     } else if (queuedJobs > 0) {
       const branches = [...new Set(blocked.map(({ branch }) => branch))];
       reason = `${queuedJobs} candidate jobs queued in ${branches.join(", ")}`;
-    } else if (queuedRuns > PAGE_SIZE || inProgressRuns > PAGE_SIZE) {
-      const status = queuedRuns > PAGE_SIZE ? "queued" : "in_progress";
-      reason = `could not read all ${status} workflow runs: only the first ${PAGE_SIZE} requested`;
+    } else if (truncatedStatus) {
+      reason = `could not read all ${truncatedStatus} workflow runs: only the first ${PAGE_SIZE} requested`;
     }
   }
 
@@ -106,39 +111,68 @@ function readRunList(payload) {
   if (!Array.isArray(payload.workflow_runs)) {
     throw new Error("missing or invalid workflow_runs array");
   }
+  const expected = Math.min(payload.total_count, PAGE_SIZE);
+  if (payload.workflow_runs.length !== expected) {
+    throw new Error(`expected ${expected} workflow runs, received ${payload.workflow_runs.length}`);
+  }
   return payload;
 }
 
-function findCandidates(runs) {
+function findCandidates(lists, repo) {
   const candidates = new Map();
-  for (const run of runs) {
-    const branch = run?.head_branch;
-    if (branch !== null && typeof branch !== "string") throw new Error("invalid head_branch");
-    if (!branch?.startsWith("omni-queue/")) continue;
+  const repository = repo.toLowerCase();
+  for (const [status, { workflow_runs: runs }] of lists) {
+    for (const run of runs) {
+      const { id, head_branch: branch } = run ?? {};
+      const validId = Number.isSafeInteger(id) && id > 0;
+      if (typeof branch !== "string" || branch.length === 0) {
+        throw new Error(`run ${validId ? id : "<unknown>"} has no readable head_branch`);
+      }
+      const headRepository = run.head_repository?.full_name;
+      const fromOtherRepo =
+        typeof headRepository === "string" && headRepository.toLowerCase() !== repository;
+      if (!branch.startsWith("omni-queue/") || fromOtherRepo) {
+        candidates.delete(id);
+        continue;
+      }
 
-    const { id, name: workflow, status } = run;
-    const createdAt = typeof run.created_at === "string" ? Date.parse(run.created_at) : NaN;
-    if (!Number.isSafeInteger(id) || id <= 0 || !Number.isFinite(createdAt)) {
-      throw new Error("invalid candidate id or created_at");
+      const { name: workflow, created_at: created } = run;
+      const createdAt = typeof created === "string" ? Date.parse(created) : NaN;
+      if (!validId || !Number.isFinite(createdAt)) {
+        throw new Error("invalid candidate id or created_at");
+      }
+      if (typeof workflow !== "string" || typeof run.status !== "string") {
+        throw new Error("invalid candidate workflow name or status");
+      }
+      candidates.set(id, { id, branch, workflow, status, createdAt });
     }
-    if (typeof workflow !== "string" || typeof status !== "string") {
-      throw new Error("invalid candidate workflow name or status");
-    }
-    candidates.set(id, { id, branch, workflow, status, createdAt });
   }
   return [...candidates.values()].sort((a, b) => a.createdAt - b.createdAt || a.id - b.id);
 }
 
 function countJobs(payload) {
   if (!Array.isArray(payload?.jobs)) throw new Error("missing or invalid jobs array");
+  if (!Number.isSafeInteger(payload.total_count) || payload.total_count < 0) {
+    throw new Error("missing or invalid total_count");
+  }
   if (payload.total_count > payload.jobs.length) throw new Error("jobs page is incomplete");
+  if (payload.total_count < payload.jobs.length) {
+    throw new Error("total_count is smaller than jobs array length");
+  }
 
   const counts = { queued: 0, in_progress: 0, completed: 0 };
   for (const job of payload.jobs) {
-    if (typeof job?.status !== "string" || job.status.length === 0) {
+    const status = job?.status;
+    if (typeof status !== "string") {
       throw new Error("missing or invalid job status");
     }
-    if (Object.hasOwn(counts, job.status)) counts[job.status]++;
+    if (NOT_STARTED_STATUSES.includes(status)) {
+      counts.queued++;
+    } else if (status === "in_progress" || status === "completed") {
+      counts[status]++;
+    } else {
+      throw new Error("unknown job status");
+    }
   }
   return counts;
 }
@@ -149,6 +183,7 @@ async function readQueue(repo, run) {
     inProgressRuns: null,
     candidateCount: 0,
     candidateRuns: [],
+    truncatedStatus: null,
     unread: null,
   };
   let what = "repository";
@@ -162,20 +197,30 @@ async function readQueue(repo, run) {
     }
 
     const actions = `repos/${repo}/actions/runs`;
-    what = "queued workflow runs";
-    const queued = readRunList(
-      await readJson(run, ["api", `${actions}?status=queued&per_page=${PAGE_SIZE}`])
-    );
-    data.queuedRuns = queued.total_count;
-
-    what = "in_progress workflow runs";
-    const active = readRunList(
-      await readJson(run, ["api", `${actions}?status=in_progress&per_page=${PAGE_SIZE}`])
-    );
-    data.inProgressRuns = active.total_count;
+    const lists = new Map();
+    for (const status of RUN_STATUSES) {
+      what = `${status} workflow runs`;
+      try {
+        const list = readRunList(
+          await readJson(run, ["api", `${actions}?status=${status}&per_page=${PAGE_SIZE}`])
+        );
+        lists.set(status, list);
+        if (list.total_count > PAGE_SIZE) data.truncatedStatus ??= status;
+      } catch (error) {
+        data.unread ??= `could not read ${what}: ${error.message}`;
+      }
+    }
+    if (NOT_STARTED_STATUSES.every((status) => lists.has(status))) {
+      data.queuedRuns = NOT_STARTED_STATUSES.reduce(
+        (sum, status) => sum + lists.get(status).total_count,
+        0
+      );
+    }
+    data.inProgressRuns = lists.get("in_progress")?.total_count ?? null;
+    if (data.unread !== null) return data;
 
     what = "candidate workflow runs";
-    const candidates = findCandidates([...queued.workflow_runs, ...active.workflow_runs]);
+    const candidates = findCandidates(lists, repo);
     data.candidateCount = candidates.length;
 
     for (const { id, branch, workflow, status } of candidates.slice(0, CANDIDATE_LIMIT)) {
