@@ -744,6 +744,9 @@ export function validateConfig(raw) {
     errors.push("landingProtectedCheck: expected boolean");
   const lanes = validateLanes(raw, errors);
   validateParallel(raw, errors);
+  if (raw.parallel?.elimination === true && landing?.mode !== "merge-ff") {
+    errors.push('parallel.elimination: needs landing.mode "merge-ff"');
+  }
   const parkedLabel = raw.parkedLabel === undefined ? "omni-queue-parked" : raw.parkedLabel;
   if (typeof parkedLabel !== "string" || !LABEL_RE.test(parkedLabel)) {
     errors.push("parkedLabel: invalid");

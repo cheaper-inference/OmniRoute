@@ -107,28 +107,6 @@ Unganisha watoa huduma kadhaa ambao sheria na masharti na muundo wa faragha unal
 
 ---
 
-## Inatoka kwa dsh "Mfano wetu wa Bure"
-
-Programu jalizi [ya dsh-yetu-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) ya seva pangishi ya dsh hufikia mikondo miwili ya juu. OmniRoute tayari ina mtoaji kwa kila moja, lakini ni mmoja tu kati yao ndiye njia ya bure katika OmniRoute:
-
-| Njia ya programu-jalizi | Mto wa juu                                | mtoaji OmniRoute          | Bure katika OmniRoute? | Jinsi ya kuunganisha                                                        |
-| ----------------------- | ----------------------------------------- | ------------------------- | ---------------------- | --------------------------------------------------------------------------- |
-| Kilo chaneli            | Kilo AI lango (`api.kilo.ai/api/gateway`) | `kilo-gateway` (pak `kg`) | Ndiyo                  | API ufunguo wa hiari: iache tupu ili kutumia bwawa lisilolipishwa la lango  |
-| Njia ya bure            | OpenCode Zen (`opencode.ai`)              | `opencode-zen`            | Hapana                 | Kitufe chako OpenCode API kutoka [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Piga bwawa lisilolipishwa kama `kilo-gateway/<model>` au `kg/<model>`, kwa mfano `kg/kilo-auto/free` (kipitishi otomatiki cha Kilo) au mojawapo ya miundo ya `:free` ya lango. Seti ya bure inazunguka; `kilo-gateway` hupitia vitambulisho vya kielelezo ambavyo haviko katika orodha iliyojengewa ndani ya OmniRoute, kwa hivyo kielelezo cha orodha za lango leo kinaweza kuitwa kabla ya katalogi kuijumuisha. Kadi za modeli za Kilo zisizolipishwa husema kwamba vidokezo vinaweza kurekodiwa na mtoa huduma wa juu na kutumika kuboresha huduma zake, kwa hivyo usitume data nyeti.
-
-**OpenCode.** Njia ya bure ya programu-jalizi ni ofa ya bure ya OpenCode. OmniRoute haitoi toleo hilo kama ufikiaji wa bure:
-
-- OmniRoute's keyless mtoaji OpenCode aliondolewa kwa ombi la opereta wa OpenCode(ona [Watoa Huduma Walioondolewa](../reference/REMOVED_PROVIDERS.md) ).
-- [Nyaraka za mwisho](https://opencode.ai/v2/docs/console/models/#endpoints) wa OpenCode huunganisha matoleo yake ya gumzo bila malipo kwa mteja wa OpenCode mwenyewe, kwa hivyo OmniRoute haihesabiki au kuiwekea beji kuwa ya bure.
-
-Kielelezo kitambulisho cha programu-jalizi, kama vile `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` na `nemotron-3.5-lightning-free`, ziko kwenye katalogi ya `opencode-zen`. Unganisha `opencode-zen` na ufunguo wako OpenCode ili kuzitumia chini ya masharti ya akaunti yako ya OpenCode.
-
-**Lango la ndani la programu-jalizi.** Programu-jalizi inaweza kufichua miundo yake kwenye lango la ndani linalooana na OpenAI (chaguo-msingi `18899`). Mwisho wowote kama huo unaweza kuongezwa kama [mtoa huduma anayeoana na OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), lakini OmniRoute haisakinishi, kuanzisha au kusasisha programu-jalizi, na programu-jalizi huamua ni mkondo upi utakaotoa kila ombi. Vizuizi vya OpenCode hapo juu vinatumika kwa toleo la OpenCode mteja yeyote atakayetuma ombi.
-
----
-
 ## Kusoma Katalogi kwa Usahihi
 
 - `NOAUTH` inamaanisha OmniRoute haikuombi kitambulisho cha mtoa huduma; haihakikishi

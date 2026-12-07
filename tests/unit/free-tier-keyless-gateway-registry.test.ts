@@ -5,23 +5,18 @@ import os from "node:os";
 import path from "node:path";
 
 /**
- * #16923: docs/getting-started/FREE-TIERS-GUIDE.md maps the dsh "Our Free Model" plugin's two
- * upstream lanes onto existing OmniRoute providers instead of adding a new provider. These
- * cases pin every fact that section states, so a registry or policy change that makes the
- * guide wrong fails here instead of silently drifting.
+ * Registry facts about two gateways people use to reach free models: the Kilo gateway, which
+ * works without a key, and OpenCode Zen, which needs the user's own key and is not counted as
+ * free. A registry or policy change that alters any of these facts fails here.
  */
 
-const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-dsh-guide-16923-"));
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-keyless-gateway-registry-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const { REGISTRY } = await import("../../open-sse/config/providerRegistry.ts");
 const { parseModel } = await import("../../open-sse/services/model.ts");
 const { isFreeModel, providerHasFreeModels } = await import("../../src/shared/utils/freeModels.ts");
 
-const GUIDE = fs.readFileSync(
-  path.join(import.meta.dirname, "../../docs/getting-started/FREE-TIERS-GUIDE.md"),
-  "utf8"
-);
 const REMOVED = fs.readFileSync(
   path.join(import.meta.dirname, "../../docs/reference/REMOVED_PROVIDERS.md"),
   "utf8"
@@ -31,11 +26,7 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 
-test("the guide carries the dsh mapping section", () => {
-  assert.match(GUIDE, /## Coming From dsh "Our Free Model"/);
-});
-
-test("Kilo lane: kilo-gateway is keyless-capable, aliased kg, passthrough, with kilo-auto/free", () => {
+test("kilo-gateway is keyless-capable, aliased kg, passthrough, with kilo-auto/free", () => {
   const kilo = REGISTRY["kilo-gateway"];
   assert.ok(kilo, "kilo-gateway must exist");
   assert.equal(kilo.alias, "kg");
@@ -47,13 +38,13 @@ test("Kilo lane: kilo-gateway is keyless-capable, aliased kg, passthrough, with 
   assert.equal(isFreeModel("kilo-gateway", { id: "kilo-auto/free" }), true);
 });
 
-test("Kilo lane: the documented kg/<model> example resolves to kilo-gateway", () => {
+test("kg/<model> resolves to kilo-gateway", () => {
   const parsed = parseModel("kg/kilo-auto/free");
   assert.equal(parsed.provider, "kilo-gateway");
   assert.equal(parsed.model, "kilo-auto/free");
 });
 
-test("OpenCode lane: opencode-zen needs a key and lists the plugin's free-lane ids", () => {
+test("opencode-zen needs a key and lists the -free model ids", () => {
   const zen = REGISTRY["opencode-zen"];
   assert.ok(zen, "opencode-zen must exist");
   assert.equal(zen.authType, "apikey");
@@ -72,7 +63,7 @@ test("OpenCode lane: opencode-zen needs a key and lists the plugin's free-lane i
   }
 });
 
-test("OpenCode lane: OmniRoute neither offers a keyless OpenCode provider nor badges the offer free", () => {
+test("there is no keyless OpenCode provider and opencode-zen is not badged free", () => {
   assert.equal(REGISTRY["opencode"], undefined);
   assert.match(REMOVED, /\|\s*`opencode`\s*\|\s*`oc`\s*\|/);
   assert.equal(providerHasFreeModels("opencode-zen"), false);

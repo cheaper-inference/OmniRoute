@@ -39,6 +39,7 @@ export function createInitialAddApiKeyFormData({
     cx: "",
     region: showsRegion ? defaultRegion : "",
     vertexProjectId: "",
+    jamaibaseProjectId: "",
     awsAccessKeyId: "",
     awsSessionToken: "",
     apiRegion: "international",

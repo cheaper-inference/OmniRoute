@@ -107,28 +107,6 @@ OmniRoute の真価は、**無料枠を組み合わせること**にあります
 
 ---
 
-## dsh「当社の無料モデル」から
-
-dsh エージェント ホストの[dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model)プラグインは 2 つのアップストリームに到達します。 OmniRouteにはすでにそれぞれのプロバイダーがありますが、 OmniRoute内のフリー パスはそのうちの 1 つだけです。
-
-| プラグインレーン | 上流                                           | OmniRouteプロバイダー     | OmniRouteでは無料ですか？ | 接続方法                                                                            |
-| ---------------- | ---------------------------------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------------------------------- |
-| キロチャンネル   | キロAIゲートウェイ (`api.kilo.ai/api/gateway`) | `kilo-gateway` (別名`kg`) | はい                      | APIキーはオプション: ゲートウェイの空きプールを使用する場合は空のままにしておきます |
-| フリーレーン     | OpenCode禅 (`opencode.ai`)                     | `opencode-zen`            | いいえ                    | [opencode.ai/zen](https://opencode.ai/zen)からの独自のOpenCode APIキー              |
-
-**キロ。**フリー プールを`kilo-gateway/<model>`または`kg/<model>`として呼び出します。たとえば、 `kg/kilo-auto/free` (Kilo の無料自動ルーター) またはゲートウェイの`:free`モデルの 1 つです。フリーセットは回転します。 `kilo-gateway` 、 OmniRouteの組み込みリストにないモデル ID をパススルーするため、ゲートウェイが現在リストしているモデルをカタログに含める前に呼び出すことができます。 Kilo の無料モデル カードによると、プロンプトは上流のプロバイダーによって記録され、サービスの向上に使用される可能性があるため、機密データは送信しないでください。
-
-**OpenCode。**プラグインの無料レーンはOpenCodeのキーフリー オファーです。 OmniRoute 、そのオファーを無料アクセスとして提供しません。
-
-- OmniRouteのキーレスOpenCodeプロバイダーは、 OpenCodeのオペレーターの要求により削除されました ( [「削除されたプロバイダー](../reference/REMOVED_PROVIDERS.md)」を参照)。
-- OpenCodeの[エンドポイント ドキュメントでは、](https://opencode.ai/v2/docs/console/models/#endpoints)その無料チャット オファーがOpenCode独自のクライアントに関連付けられているため、 OmniRouteそれらを無料としてカウントしたり、バッジを付けたりしません。
-
-プラグインが表示するモデル ID `deepseek-v4.1-flash-free`、 `mimo-v2.6-flash-free` 、 `nemotron-3.5-lightning-free`など) は、 `opencode-zen`カタログにあります。 OpenCodeアカウントの条件に従って使用するには、 `opencode-zen`独自のOpenCodeキーに接続します。
-
-**プラグインのローカルポート。**このプラグインは、ローカルの OpenAI 互換ポート (デフォルト`18899`) でモデルを公開できます。このようなエンドポイントは[カスタム OpenAI 互換プロバイダー](../guides/USER_GUIDE.md#custom-openai-compatible-providers)として追加できますが、 OmniRouteプラグインのインストール、起動、更新を行わず、プラグインが各リクエストをどのアップストリームで処理するかを決定します。上記のOpenCode制限は、どのクライアントがリクエストを送信してもOpenCodeのオファーに適用されます。
-
----
-
 ## カタログを正しく読む
 
 - `NOAUTH` は、OmniRoute がプロバイダーの認証情報を要求しないことを意味します。稼働時間、プライバシー、または無制限の容量を保証するものではありません。

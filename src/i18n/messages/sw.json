@@ -12814,6 +12814,7 @@
     "gheDescription": "Ingiza URL ya msingi ya mfano wako wa GitHub Enterprise (mfano: <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL ya GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise jina la mwenyeji",
     "gheUrlRequired": "URL ya GitHub Enterprise inahitajika",
     "gitlabDuoSetupTitle": "Mipangilio ya GitLab Duo OAuth",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth haijasanidiwa. Jisajili programu ya OAuth kwenye {applicationsUrl} na URI ya kurejea {redirectUri} na mipango \"{scopes}\", kisha weka {clientIdEnv} (na hiari {clientSecretEnv}) na uanzishe upya.",

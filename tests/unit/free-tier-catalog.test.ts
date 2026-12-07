@@ -19,7 +19,9 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   // W08 adds uncapped access and signup credits without adding a recurring budget.
   // W09 adds Synap, Bee and MIAPI: 24 → 27.
   // W10 adds Inferbase: 27 → 28.
-  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 28);
+  // W11 adds JamAI Base: 28 → 29.
+  // Radar v2 plan 09 W01 adds DreamPrompting and Rewind: 29 → 31.
+  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 31);
   for (const [id, tokens] of Object.entries(FREE_TIER_BUDGETS)) {
     assert.ok(Number.isInteger(tokens) && tokens > 0, `${id} must be a positive integer`);
   }
@@ -29,6 +31,8 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   // 10,000 Neurons/day priced on glm-4.7-flash (Workers AI pricing page, 2026-11-23).
   assert.equal(FREE_TIER_BUDGETS["cloudflare-ai"], 22_700_000);
   assert.equal(FREE_TIER_BUDGETS.inferbase, 1_200_000);
+  assert.equal(FREE_TIER_BUDGETS.jamaibase, 3_000_000);
+  assert.equal(FREE_TIER_TOS.jamaibase, "ambiguous");
   // #11773: Cerebras is a one-time $5 signup credit, not a recurring monthly grant.
   assert.equal(FREE_TIER_BUDGETS.cerebras, undefined);
   // LongCat documents paid API billing: https://longcat.chat/platform/docs/change-log (2026-11-27).
@@ -43,9 +47,18 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
     "zai",
     "dahl",
     "regolo",
+    "alibaba",
+    "alibaba-cn",
+    "bigmodel",
+    "gigachat",
+    "logfare",
   ]) {
-    assert.equal(FREE_TIER_BUDGETS[id], undefined, `${id} has no recurring token budget`);
+    assert.equal(FREE_TIER_BUDGETS[id], undefined, `${id} has no ungated recurring token budget`);
   }
+  assert.equal(FREE_TIER_BUDGETS.dreamprompting, 15_000_000);
+  assert.equal(FREE_TIER_BUDGETS.rewind, 150_000);
+  assert.equal(FREE_TIER_BUDGETS.crazyrouter, undefined);
+  assert.equal(FREE_TIER_BUDGETS["siliconflow-cn"], undefined);
 });
 
 test("FREE_TIER_TOS marks proxy-prohibited providers as avoid", () => {
@@ -65,17 +78,19 @@ test("computeFreeTierTotals sums the documented budgets", () => {
   // W06 adds 4.92M across two provider budgets.
   // W09 adds 3.58M across three provider budgets.
   // W10 adds Inferbase's estimated 1.2M.
-  assert.equal(t.providerCount, 28);
-  assert.equal(t.documentedMonthlyTokens, 116_061_000);
+  // W11 adds the 3M JamAI Base pool.
+  // Radar v2 plan 09 W01 adds 15.15M across two provider budgets.
+  assert.equal(t.providerCount, 31);
+  assert.equal(t.documentedMonthlyTokens, 134_211_000);
   assert.equal(typeof t.headline, "string");
-  assert.match(t.headline, /over 116M /);
+  assert.match(t.headline, /over 134M /);
 });
 
 test("computeFreeTierTotals can exclude ToS-avoid providers", () => {
   const all = computeFreeTierTotals();
   const clean = computeFreeTierTotals({ excludeTosAvoid: true });
   assert.equal(all.documentedMonthlyTokens - clean.documentedMonthlyTokens, 25_000);
-  assert.equal(clean.documentedMonthlyTokens, 116_036_000);
-  // W10: 28 legacy provider budgets, minus one ToS-avoid provider.
-  assert.equal(clean.providerCount, 27);
+  assert.equal(clean.documentedMonthlyTokens, 134_186_000);
+  // 31 legacy provider budgets, minus one ToS-avoid provider.
+  assert.equal(clean.providerCount, 30);
 });

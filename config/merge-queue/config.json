@@ -67,7 +67,7 @@
     "prefixes": 3,
     "stacked": 2,
     "secondSignal": true,
-    "elimination": true,
+    "elimination": false,
     "suspectFirst": true,
     "stackReadMinutes": 5
   },

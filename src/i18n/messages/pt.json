@@ -12814,6 +12814,7 @@
     "gheDescription": "Introduza o URL base da sua instância do GitHub Enterprise (por exemplo, <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.atuaempresa.com",
     "gheUrlLabel": "URL do GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "Nome de host QwenWork Enterprise",
     "gheUrlRequired": "É necessário o URL do GitHub Enterprise",
     "gitlabDuoSetupTitle": "Configuração do OAuth Duo do GitLab",
     "gitlabDuoSetupMessage": "O OAuth Duo do GitLab não está configurado. Registe uma aplicação OAuth em {applicationsUrl} com o URI de redirecionamento {redirectUri} e os scopes \"{scopes}\", depois defina {clientIdEnv} (e opcionalmente {clientSecretEnv}) e reinicie.",

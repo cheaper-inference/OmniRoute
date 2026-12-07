@@ -504,6 +504,10 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   kenari: "requests",
   scaleway: "tokens",
   byteplus: "tokens",
+  alibaba: "tokens",
+  "alibaba-cn": "tokens",
+  logfare: "requests",
+  gigachat: "tokens",
   kiosapi: "requests",
   plugsky: "tokens",
   septor: "requests",
@@ -513,8 +517,11 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   "bee-heossi": "tokens",
   miapi: "requests",
   inferbase: "requests",
+  jamaibase: "tokens",
   dahl: "tokens",
   regolo: "tokens",
+  dreamprompting: "tokens",
+  rewind: "tokens",
 };
 
 /** Per-pool override of `FREE_QUOTA_UNIT`, for a pool published in a different unit. */
