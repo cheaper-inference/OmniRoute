@@ -4,11 +4,9 @@
 
 ---
 
-> **Trạng thái:** Đã chấp nhận · **Bối cảnh:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Hợp đồng:** `domain/routing/routerBackends.ts`
-> (registry có kiểu — mã nguồn được tích hợp cùng [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Trạng thái:** Đã chấp nhận ·** Bối cảnh:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Hợp đồng:** `domain/routing/routerBackends.ts` (đăng ký đã nhập mã — có [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-ADR này xác định rõ mối quan hệ giữa `ts` (gốc), `bifrost`, `cliproxy`, `9router` và các engine tương thích với VibeProxy, để những người đóng góp không còn nhầm lẫn hai khái niệm khác biệt về mặt kiến trúc. Tài liệu này xác định registry có kiểu được giới thiệu trong quá trình triển khai router-backend-registry là nguồn thông tin chính xác duy nhất cho mô hình đó.
+ADR này xác định mối liên hệ giữa các công cụ tương thích với `ts` (gốc), `bifrost`, `cliproxy`, `9router` và VibeProxy, vì vậy những người đóng góp ngừng kết hợp hai thứ khác biệt về mặt kiến trúc. Nó ghi lại sổ đăng ký đã đánh máy được giới thiệu bởi công việc đăng ký phụ trợ bộ định tuyến như là nguồn thông tin chính xác duy nhất cho mô hình đó.
 
 ## Điểm khác biệt cốt lõi — hai trục trực giao
 
@@ -25,24 +23,21 @@ Vai trò của một engine được mô tả bằng **hai trục độc lập**
 
 Sai lầm cần tránh: coi "dịch vụ nhúng" và "backend định tuyến" là cùng một danh sách. Chúng không giống nhau. Một engine `supervised` (9router/cliproxy) là một **kết nối nhà cung cấp được pipeline gốc sử dụng**, không phải một backend gửi yêu cầu relay thay thế. `bifrost` thì ngược lại — đây là một backend gửi yêu cầu relay mà (trước đây) chỉ ở dạng `external`.
 
-## Registry — nguồn thông tin chính xác duy nhất
+## Cơ quan đăng ký — nguồn duy nhất của sự thật
 
-Hợp đồng `domain/routing/routerBackends.ts` (mã nguồn được tích hợp cùng
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) khai báo mỗi engine đúng một lần, cùng với vòng đời, các khả năng, định danh dịch vụ, cổng mặc định, cấu hình kiểm tra tình trạng và hỗ trợ đo từ xa của engine đó. Các thành phần sử dụng tra cứu engine thông qua `getRouterBackend(id)`, `listRouterBackends()` và `listRouterBackendsByCapability(cap)` thay vì xử lý đặc biệt từng sidecar.
+Hợp đồng `domain/routing/routerBackends.ts` (mã có [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) khai báo mọi công cụ một lần, với vòng đời, khả năng, nhận dạng dịch vụ, cổng mặc định, cấu hình tình trạng và hỗ trợ đo từ xa. Người tiêu dùng tra cứu động cơ thông qua `getRouterBackend(id)`, `listRouterBackends()` và `listRouterBackendsByCapability(cap)` thay vì vỏ đặc biệt cho mỗi sidecar.
 
-| Backend     | Vòng đời     | Dịch vụ (trục A) | Backend relay (trục B)   | Kiểm tra tình trạng | Cổng mặc định |
-| ----------- | ------------ | ---------------- | ------------------------ | ------------------- | ------------- |
-| `ts`        | `in-process` | —                | `ts` (gốc)               | —                   | —             |
-| `bifrost`   | `external`¹  | —¹               | `bifrost` / `auto`       | `/health`           | —             |
-| `cliproxy`  | `supervised` | `cliproxy`       | — (nhà cung cấp)         | `/v1/models`        | 8317          |
-| `9router`   | `supervised` | `9router`        | — (nhà cung cấp)         | `/api/health`       | 20130         |
-| `vibeproxy` | `external`   | —                | — (adapter nhà cung cấp) | `/v1/models`        | —             |
+| Phần phụ trợ | Vòng đời     | Dịch vụ (trục A) | Phần phụ trợ rơle (trục B)     | Sức khỏe      | Cổng mặc định |
+| ------------ | ------------ | ---------------- | ------------------------------ | ------------- | ------------- |
+| `ts`         | `in-process` | —                | `ts` (bản địa)                 | —             | —             |
+| `bifrost`    | `external`¹  | —¹               | `bifrost` / `auto`             | `/health`     | —             |
+| `cliproxy`   | `supervised` | `cliproxy`       | — (nhà cung cấp)               | `/v1/models`  | 8317          |
+| `9router`    | `supervised` | `9router`        | — (nhà cung cấp)               | `/api/health` | 20130         |
+| `vibeproxy`  | `external`   | —                | — (bộ chuyển đổi nhà cung cấp) | `/v1/models`  | —             |
 
-¹ Việc nâng cấp Bifrost thành một dịch vụ nhúng `supervised` (có thể cài đặt/khởi động từ `/api/services/bifrost/`) đang được theo dõi trong
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); cho đến khi thay đổi này được hợp nhất, Bifrost chỉ ở dạng `external` (chỉ có thể truy cập thông qua `BIFROST_BASE_URL`).
+¹ Quảng cáo của Biblast lên dịch vụ nhúng `supervised` (installable/startable từ `/api/services/bifrost/`) được theo dõi trong [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; cho đến khi hợp nhất, Biblast là `external` -only (chỉ có thể truy cập thông qua `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) cho phép bên gọi lọc theo những gì một engine thực sự có thể thực hiện, thay vì mã hóa cứng các nhánh riêng cho từng id.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) cho phép người gọi lọc theo những gì một công cụ thực sự có thể làm thay vì mã hóa cứng các nhánh cho mỗi id.
 
 ## Trục A — các dịch vụ nhúng (phía tiến trình được giám sát)
 
@@ -87,27 +82,18 @@ giá trị phân biệt mà máy có thể xử lý. Các thông báo được l
 **trước bước xác thực**, vì các route này khởi chạy tiến trình con (Quy tắc Cứng 15
 và 17). Truy cập chúng thông qua một tunnel công khai sẽ trả về `403` theo thiết kế.
 
-## Trục B — backend định tuyến relay (phía điều phối)
+## Phần phụ trợ định tuyến chuyển tiếp trục B — (phía điều phối)
 
-Chỉ đường dẫn proxy relay `/api/v1/relay/chat/completions` mới chọn một backend
-điều phối; bề mặt chính `/api/v1/chat/completions` không bao giờ tham chiếu
-`routingBackend.ts`.
+Chỉ đường dẫn proxy chuyển tiếp `/api/v1/relay/chat/completions` chọn một chương trình phụ trợ điều phối; bề mặt `/api/v1/chat/completions` chính không bao giờ tư vấn `routingBackend.ts`.
 
-- **Lựa chọn** (`resolveRelayRoutingBackend`): một biến môi trường toàn cục duy nhất —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Nếu không được đặt, dùng `auto` khi Bifrost đã được cấu hình+bật, nếu không thì dùng `ts`.
+- **Lựa chọn** (`resolveRelayRoutingBackend`): một chuyển đổi env toàn cầu duy nhất — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Nếu không được đặt, `auto` khi Bifrost được định cấu hình + được bật, nếu không thì `ts`.
 - **Hành vi:**
-  - `bifrost` (bắt buộc): Bifrost gặp lỗi → trả về `502` ngay, không dự phòng.
-  - `auto`: thử Bifrost, khi gặp lỗi/thời gian chờ hồi phục thì âm thầm chuyển sang giải pháp native.
-  - `ts` / sau khi dự phòng: pipeline dịch thuật/thực thi `open-sse` native.
-- **Thời gian chờ hồi phục:** thời gian chờ sau lỗi theo từng `baseUrl` trong `bifrostCooldown.ts`.
+  - `bifrost` (bắt buộc): Lỗi Biblast → cứng `502`, không có dự phòng.
+  - `auto`: thử Biblast, trên failure/cooldown âm thầm chuyển sang bản gốc.
+  - `ts` /hậu dự phòng: đường dẫn `open-sse` translator/executor gốc.
+- **Thời gian hồi chiêu:** thời gian hồi chiêu lỗi per-`baseUrl` bằng `bifrostCooldown.ts`.
 
-Hiện tại, việc lựa chọn là **tất cả hoặc không gì cả ở cấp relay** — không có việc chuyển đổi engine
-theo từng provider hoặc từng request trên `release/v3.8.43`. Cơ chế kiểm soát theo từng request đang được bổ sung
-bởi phần triển khai manifest của sidecar
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-cho phép `auto` chỉ định tuyến các provider đủ điều kiện theo manifest thông qua Bifrost.
+Lựa chọn là** tất cả hoặc không có gì ở cấp độ chuyển tiếp ngày hôm nay** — không có trao đổi công cụ theo nhà cung cấp hoặc theo yêu cầu trên `release/v3.8.43`. Cổng theo yêu cầu đang được thêm vào bởi công việc sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), cho phép `auto` chỉ định tuyến các nhà cung cấp đủ điều kiện trong bảng kê khai thông qua Biblast.
 
 ## Tích hợp dashboard
 

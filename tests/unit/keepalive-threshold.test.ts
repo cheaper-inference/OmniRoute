@@ -1,7 +1,7 @@
 /**
  * Adaptive keepalive threshold — Unit Tests (PR5 of issue #3368)
  *
- * Run: node --import tsx/esm --test tests/unit/keepalive-threshold.test.ts
+ * Run: node --import tsx/esm --import ./tests/_setup/isolateDataDir.ts --test tests/unit/keepalive-threshold.test.ts
  */
 
 import { describe, it } from "node:test";
@@ -59,12 +59,12 @@ describe("resolveKeepaliveThreshold", () => {
     assert.equal(resolveKeepaliveThreshold("nvidia/z-ai/glm-5.3"), DEFAULT_MS);
   });
 
-  it("returns the slow threshold for anonymous fallback provider (pollinations)", () => {
-    assert.equal(resolveKeepaliveThreshold("pollinations/gpt-5"), SLOW_MS);
+  it("returns the slow threshold for the Pollinations gateway with API-key auth", () => {
+    assert.equal(resolveKeepaliveThreshold("pollinations/openai"), SLOW_MS);
   });
 
-  it("returns the slow threshold for anonymous fallback provider alias (pol)", () => {
-    assert.equal(resolveKeepaliveThreshold("pol/gpt-5"), SLOW_MS);
+  it("returns the slow threshold for the Pollinations gateway alias (pol)", () => {
+    assert.equal(resolveKeepaliveThreshold("pol/openai"), SLOW_MS);
   });
 
   it("prices the paid opencode-zen provider at the default tier (no anonymous fallback)", () => {
