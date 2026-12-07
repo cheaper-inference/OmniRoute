@@ -58,6 +58,10 @@ import { applyModelRequestDefaults } from "../../services/modelRequestDefaults.t
 import type { ModelRequestDefaults } from "../../config/modelRequestDefaults.ts";
 import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
+import {
+  hasGeminiWebEffortPolicy,
+  validatePreparedGeminiWebEffort,
+} from "./requestedModelValidation.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -398,6 +402,7 @@ type PrepareUpstreamBodyOptions = {
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
   modelServiceTier?: ModelServiceTierSelection;
+  requestedUnavailableGeminiWebEffort?: boolean;
   bypassDefaultToolLimit?: boolean;
   isOpencodeClient?: boolean;
   /** Raw (pre-translation) request body — turn-scoped signals for adaptive effort (#13448). */
@@ -675,6 +680,15 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
   }
   // After the sanitizers, which read `reasoning.effort`, and after payload rules can add it.
   bodyToSend = foldReasoningForOpenAIChat(bodyToSend, provider, targetFormat);
+  if (hasGeminiWebEffortPolicy(provider)) {
+    validatePreparedGeminiWebEffort(
+      bodyToSend,
+      payloadRuleResult.payload,
+      opts.translatedBody,
+      opts.requestedUnavailableGeminiWebEffort === true,
+      payloadRuleResult.applied
+    );
+  }
   bodyToSend = defaultImageDetail(bodyToSend, isOpencodeClient);
   // Relevance selection runs before the provider cap so the cap keeps the useful tools.
   const disclosure = applyToolDisclosure(bodyToSend, opts.toolDisclosure, {
