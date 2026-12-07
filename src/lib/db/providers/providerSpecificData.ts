@@ -67,7 +67,7 @@ export function normalizeConnectionProviderSpecificData(
     withExpiry.disabledKinds = existingProviderSpecificData.disabledKinds;
   }
 
-  // `null` / a non-object payload is an explicit clear, so nothing is carried over.
+  // `null` / a non-object payload is an explicit clear, so no operator control is carried over.
   if (isMetadata(providerSpecificData) && isMetadata(existingProviderSpecificData)) {
     for (const key of OPERATOR_CONTROL_KEYS) {
       if (
