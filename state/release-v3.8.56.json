@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 45,
-    "ciRuns": 45,
+    "batchSeq": 46,
+    "ciRuns": 46,
     "landedPrs": 78,
     "landedBatches": 41,
     "redBatches": 4,
@@ -2527,9 +2527,55 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47741332512"
+    },
+    {
+      "at": "2026-12-07T03:32:59.932Z",
+      "type": "batch-started",
+      "batchId": "b46",
+      "prs": [
+        22361
+      ],
+      "sha": "5cd12da3d105f5c1137f02d05a8825ffe86708db",
+      "detail": "1 PR(s) on 1f0cd90ecf21; window 7; stacked on b45, compared with 8db29f31935d",
+      "labeledAt": {
+        "22361": "2026-12-07T03:32:00Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47743042700"
     }
   ],
-  "updatedAt": "2026-12-07T03:27:10.661Z",
+  "updatedAt": "2026-12-07T03:33:01.353Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-07T03:27:05.048Z"
+  "lastFullReadAt": "2026-12-07T03:32:31.722Z",
+  "stack": [
+    {
+      "batchId": "b46",
+      "candidateRef": "omni-queue/release-v3.8.56/b46-5cd12da3d105",
+      "candidateSha": "5cd12da3d105f5c1137f02d05a8825ffe86708db",
+      "baseSha": "1f0cd90ecf2177963352872aaeb8b15694a53ebb",
+      "compareSha": "8db29f31935d0ed8c50baf8a67bbed2e4040ab2f",
+      "treeSha": "9251751453561b83a0f612e0c4229703cdd2115e",
+      "prs": [
+        {
+          "n": 22361,
+          "head": "d66de87b5936cc6e6ee8209389655b575495e238",
+          "title": "fix(ci): pace the PR re-home in batches and wait for the run queue",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T03:32:00Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22337,
+          "head": "2fc9de1932dc57c56fc73d4fd3faadf55cc083ff",
+          "title": "ci: judge generated artifacts on the pinned candidate base in the fast pre-flight job",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T03:13:09Z"
+        }
+      ],
+      "startedAt": "2026-12-07T03:32:57.185Z",
+      "status": "testing"
+    }
+  ]
 }
