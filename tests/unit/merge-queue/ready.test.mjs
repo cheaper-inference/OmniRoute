@@ -2344,6 +2344,35 @@ for (const scenario of [
   });
 }
 
+test("approve reports a label reapplied after its successful DELETE without deleting it again", async (t) => {
+  const ctx = await setup(t, { maxRetries: 0 });
+  const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
+  const list = await readyList(ctx);
+  const protectedLabel = config.protectedApprovalLabel;
+  const getPull = ctx.gh.getPull.bind(ctx.gh);
+  let reads = 0;
+  ctx.gh.getPull = (n) => {
+    if (n === 10 && ++reads === 4) {
+      assert.deepEqual(pull.labels, [], "the first DELETEs removed both labels");
+      pull.labels.push({ name: protectedLabel });
+    }
+    return getPull(n);
+  };
+
+  const status = await approveWithPushAt(ctx, list, 10, 3);
+  const deletes = ctx.fake.requests.filter(
+    ({ method, path }) => method === "DELETE" && path === `/issues/10/labels/${protectedLabel}`
+  );
+  assert.deepEqual({ status, deletes: deletes.length }, { status: 1, deletes: 1 });
+  assert.deepEqual(pull.labels, [{ name: protectedLabel }]);
+  const left = `left on #10: ${protectedLabel}`;
+  const line = ctx.lines.out.indexOf(left);
+  assert.deepEqual(ctx.lines.out.slice(line, line + 2), [
+    left,
+    `#10 may still carry ${protectedLabel} on a head this run did not confirm: remove them by hand`,
+  ]);
+});
+
 test("approve reads the labels remaining after a DELETE fails on a moved head", async (t) => {
   const ctx = await setup(t, { maxRetries: 0 });
   const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
