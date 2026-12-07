@@ -141,8 +141,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 47,
-    "ciRuns": 47,
+    "batchSeq": 48,
+    "ciRuns": 48,
     "landedPrs": 80,
     "landedBatches": 43,
     "redBatches": 4,
@@ -2675,9 +2675,97 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47745471704"
+    },
+    {
+      "at": "2026-12-07T04:11:34.584Z",
+      "type": "batch-started",
+      "batchId": "b48",
+      "prs": [
+        22322
+      ],
+      "sha": "36fe36eb4356ac8436693ff68ab30668a7ffc19e",
+      "detail": "1 PR(s) on e4677a110511; window 7; stacked on b47, compared with 5cd12da3d105",
+      "labeledAt": {
+        "22322": "2026-12-07T04:10:17Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47747348508"
     }
   ],
-  "updatedAt": "2026-12-07T04:05:28.539Z",
+  "updatedAt": "2026-12-07T04:11:36.311Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-07T04:05:18.700Z"
+  "lastFullReadAt": "2026-12-07T04:10:57.242Z",
+  "stack": [
+    {
+      "batchId": "b48",
+      "candidateRef": "omni-queue/release-v3.8.56/b48-36fe36eb4356",
+      "candidateSha": "36fe36eb4356ac8436693ff68ab30668a7ffc19e",
+      "baseSha": "e4677a110511f8702168ee98852d666f6d1e6ce5",
+      "compareSha": "5cd12da3d105f5c1137f02d05a8825ffe86708db",
+      "treeSha": "1b2de55af49554f0a93248d19410580e4b443fc3",
+      "prs": [
+        {
+          "n": 22322,
+          "head": "98e1b2fe9e72928dacdb0c487fcf85d7fd39397d",
+          "title": "feat(providers): add JamAI Base with its own executor (plan 05 W11)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T04:10:17Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22087,
+          "head": "984c58f597d93d50c660a069f69e8564fff02eb2",
+          "title": "fix(executors): return tool calls from Inner.ai streaming requests that declare tools",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-07T03:50:55Z"
+        },
+        {
+          "n": 22123,
+          "head": "b4086b59ad87e7d378cfeca3fbe41a7b98f5b0d9",
+          "title": "fix(translator): send Claude-legal tool names for OpenAI to Claude requests",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-07T03:51:01Z"
+        },
+        {
+          "n": 22127,
+          "head": "d31472f19e61aaa983c0c44d10e5f09e517f786e",
+          "title": "fix(api): answer 400 for a null entry in a message content array",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-07T03:51:08Z"
+        },
+        {
+          "n": 22131,
+          "head": "11c15a4aefd23ea94e875736d5739b916b457b71",
+          "title": "fix(sse): keep cache_control off thinking blocks on the conversation tail",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-07T03:51:13Z"
+        },
+        {
+          "n": 22135,
+          "head": "e81811b2b2f529a229f5b003c50254ad53417d73",
+          "title": "fix(executors): report content-filter and cut streams correctly for Command Code CLI",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-07T03:51:19Z"
+        },
+        {
+          "n": 22137,
+          "head": "0c0f4a8fd21fe236308c51a18db0fc1a032adb27",
+          "title": "fix(search): fail the free DuckDuckGo search on the anti-bot page",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-07T03:51:25Z"
+        },
+        {
+          "n": 22140,
+          "head": "67da73752ca23e5fdcb99cccefc55afd8a14803b",
+          "title": "fix(services): carry the fusion judge turn in input for a Responses string request",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-07T03:51:30Z"
+        }
+      ],
+      "startedAt": "2026-12-07T04:11:30.214Z",
+      "status": "testing"
+    }
+  ]
 }
