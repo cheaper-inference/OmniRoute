@@ -57,7 +57,7 @@ export async function handleMegabrainImageGeneration({
       images,
     });
   } catch (err) {
-    const failure = megabrainFailure(err);
+    const failure = megabrainFailure(err, signal);
     log?.error?.("IMAGE", `${provider} error: ${failure.error}`);
     return fail(failure.status, failure.error);
   }

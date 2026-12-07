@@ -37,7 +37,7 @@ export async function handleMegabrainSpeech({
     if (result.ok === false) return errorResponse(result.status, result.error);
     return audioStreamResponse(await fetch(result.urls[0], { signal: signal ?? undefined }));
   } catch (err) {
-    const failure = megabrainFailure(err);
+    const failure = megabrainFailure(err, signal);
     return errorResponse(failure.status, failure.error);
   }
 }

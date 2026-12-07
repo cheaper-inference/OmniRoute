@@ -18,7 +18,7 @@
 
 import { MEGABRAIN_MEDIA_BASE_URL } from "../../config/providers/registry/megabrain/mediaModels.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
-import { sleep } from "../../utils/sleep.ts";
+import { waitForRetry } from "../../utils/sleep.ts";
 import { stripTrailingSlashes } from "../../utils/urlSanitize.ts";
 import {
   MAX_CONSECUTIVE_POLL_RETRIES,
@@ -444,22 +444,63 @@ export function megabrainOutputUrls(output: unknown): string[] {
   return [...new Set(urls)];
 }
 
-async function getJson(url: string, token: string, signal?: AbortSignal | null) {
-  return fetch(url, { headers: headersFor(token), signal: signal ?? undefined });
+async function getJson(url: string, token: string, signal: AbortSignal) {
+  return fetch(url, { headers: headersFor(token), signal });
+}
+
+/** The caller's signal joined with the job's deadline, so a stalled request ends at the timeout. */
+function untilDeadline(deadline: number, signal?: AbortSignal | null): AbortSignal {
+  const timeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
+// 429/503 per pollRetry, plus the gateway errors a read can hit while the job keeps running.
+const TRANSIENT_READ_STATUSES = new Set([500, 502, 504]);
+const isTransientRead = (status: number) =>
+  isRetryablePollStatus(status) || TRANSIENT_READ_STATUSES.has(status);
+
+interface PollContext {
+  baseUrl: string;
+  token: string;
+  deadline: number;
+  timeoutMs: number;
+  pollIntervalMs: number;
+  log?: MegabrainLog | null;
+  signal?: AbortSignal | null;
+}
+
+function timedOut(id: string, timeoutMs: number): MegabrainResult {
+  const seconds = Math.round(timeoutMs / 1000);
+  return {
+    ok: false,
+    status: 504,
+    error: `MegaBrain job ${id} did not finish within ${seconds} s`,
+  };
+}
+
+/**
+ * GET under the deadline, backing off on transient failures (an accepted job is never dropped
+ * over one bad read: submitting again would pay again). Null once the deadline leaves no room.
+ */
+async function readPatiently(url: string, ctx: PollContext): Promise<Response | null> {
+  for (let retries = 0; ;) {
+    const response = await getJson(url, ctx.token, untilDeadline(ctx.deadline, ctx.signal));
+    if (response.ok || !isTransientRead(response.status)) return response;
+    if (retries >= MAX_CONSECUTIVE_POLL_RETRIES) return response;
+    retries += 1;
+    const retryAfter = parseRetryAfterMs(response.headers.get("retry-after"));
+    const delay = computePollRetryDelayMs(ctx.pollIntervalMs, retries, retryAfter);
+    await response.body?.cancel().catch(() => undefined);
+    if (Date.now() + delay > ctx.deadline) return null;
+    await waitForRetry(delay, ctx.signal);
+  }
 }
 
 /** The finished job's output URLs, or its failure. */
-async function collectResult(
-  baseUrl: string,
-  token: string,
-  id: string,
-  signal?: AbortSignal | null
-): Promise<MegabrainResult> {
-  const response = await getJson(
-    `${baseUrl}/queue/requests/${encodeURIComponent(id)}`,
-    token,
-    signal
-  );
+async function collectResult(id: string, ctx: PollContext): Promise<MegabrainResult> {
+  const url = `${ctx.baseUrl}/queue/requests/${encodeURIComponent(id)}`;
+  const response = await readPatiently(url, ctx);
+  if (!response) return timedOut(id, ctx.timeoutMs);
   if (!response.ok) {
     // 422: the job failed (MegaBrain refunds it); its message says why.
     return {
@@ -475,48 +516,21 @@ async function collectResult(
   return { ok: true, requestId: id, urls };
 }
 
-interface PollTarget {
-  baseUrl: string;
-  token: string;
-  timeoutMs: number;
-  pollIntervalMs: number;
-  log?: MegabrainLog | null;
-  signal?: AbortSignal | null;
-}
-
-async function pollMegabrainJob(job: MegabrainJob, target: PollTarget): Promise<MegabrainResult> {
-  const { baseUrl, token, timeoutMs, pollIntervalMs, log, signal } = target;
-  const deadline = Date.now() + timeoutMs;
-  const statusUrl = `${baseUrl}/queue/requests/${encodeURIComponent(job.request_id)}/status`;
+async function pollMegabrainJob(job: MegabrainJob, ctx: PollContext): Promise<MegabrainResult> {
+  const id = job.request_id;
+  const statusUrl = `${ctx.baseUrl}/queue/requests/${encodeURIComponent(id)}/status`;
   let status = job.status;
-  let retries = 0;
-  let delay = pollIntervalMs;
   while (status !== "COMPLETED" && status !== "FAILED") {
-    if (Date.now() + delay > deadline) {
-      const seconds = Math.round(timeoutMs / 1000);
-      return {
-        ok: false,
-        status: 504,
-        error: `MegaBrain job ${job.request_id} did not finish within ${seconds} s`,
-      };
-    }
-    await sleep(delay, signal);
-    delay = pollIntervalMs;
-    const response = await getJson(statusUrl, token, signal);
-    if (!response.ok) {
-      if (isRetryablePollStatus(response.status) && retries < MAX_CONSECUTIVE_POLL_RETRIES) {
-        retries += 1;
-        const retryAfter = parseRetryAfterMs(response.headers.get("retry-after"));
-        delay = computePollRetryDelayMs(pollIntervalMs, retries, retryAfter);
-        continue;
-      }
+    if (Date.now() + ctx.pollIntervalMs > ctx.deadline) return timedOut(id, ctx.timeoutMs);
+    await waitForRetry(ctx.pollIntervalMs, ctx.signal);
+    const response = await readPatiently(statusUrl, ctx);
+    if (!response) return timedOut(id, ctx.timeoutMs);
+    if (!response.ok)
       return { ok: false, status: response.status, error: await readError(response) };
-    }
-    retries = 0;
     status = String(((await response.json()) as { status?: unknown })?.status ?? "");
-    log?.info?.("MEGABRAIN", `job ${job.request_id} ${status}`);
+    ctx.log?.info?.("MEGABRAIN", `job ${id} ${status}`);
   }
-  return collectResult(baseUrl, token, job.request_id, signal);
+  return collectResult(id, ctx);
 }
 
 /**
@@ -543,6 +557,7 @@ export async function runMegabrainJob({
   log?: MegabrainLog | null;
   signal?: AbortSignal | null;
 }): Promise<MegabrainResult & { input?: Body }> {
+  const deadline = Date.now() + timeoutMs;
   const token = megabrainToken(credentials);
   if (!token) return { ok: false, status: 401, error: MEGABRAIN_NO_TOKEN };
   const baseUrl = megabrainMediaBaseUrl(credentials);
@@ -559,7 +574,7 @@ export async function runMegabrainJob({
     method: "POST",
     headers: { ...headersFor(token), "Content-Type": "application/json" },
     body: JSON.stringify(input),
-    signal: signal ?? undefined,
+    signal: untilDeadline(deadline, signal),
   });
   if (!response.ok)
     return { ok: false, status: response.status, error: await readError(response), input };
@@ -571,6 +586,7 @@ export async function runMegabrainJob({
   const result = await pollMegabrainJob(job, {
     baseUrl,
     token,
+    deadline,
     timeoutMs,
     pollIntervalMs,
     log,
@@ -579,8 +595,18 @@ export async function runMegabrainJob({
   return { ...result, input };
 }
 
-/** Turns a thrown network error into the handlers' failure shape. */
-export function megabrainFailure(err: unknown): { status: number; error: string } {
+/**
+ * Turns a thrown error into the handlers' failure shape: 499 when the caller cancelled, 504 when
+ * a request outlived the job's timeout, else the request's own status or 502.
+ */
+export function megabrainFailure(
+  err: unknown,
+  signal?: AbortSignal | null
+): { status: number; error: string } {
+  if (signal?.aborted) return { status: 499, error: "Request aborted" };
+  if (err instanceof Error && err.name === "TimeoutError") {
+    return { status: 504, error: "MegaBrain request timed out" };
+  }
   if (err instanceof MegabrainRequestError) {
     return { status: err.status, error: sanitizeErrorMessage(err.message) };
   }

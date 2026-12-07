@@ -44,11 +44,11 @@ const START_FRAME_KEYS = [
 const END_FRAME_KEYS = ["end_image", "last_frame", "end_image_url", "lastFrame"];
 const REFERENCE_KEYS = ["reference_images", "references", "image_urls", "imageUrls"];
 
-async function toVideoItems(urls: string[], wantsBase64: boolean) {
+async function toVideoItems(urls: string[], wantsBase64: boolean, signal?: AbortSignal | null) {
   if (!wantsBase64) return urls.map((url) => ({ url, format: "mp4" }));
   const items = [];
   for (const url of urls) {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: signal ?? undefined });
     if (!response.ok) throw new Error(`MegaBrain file download failed (${response.status})`);
     const b64 = Buffer.from(await response.arrayBuffer()).toString("base64");
     items.push({ b64_json: b64, format: "mp4" });
@@ -74,10 +74,10 @@ async function runVideoJob({ model, body, credentials, log, signal }): Promise<V
       signal,
     });
     if (result.ok === false) return { success: false, status: result.status, error: result.error };
-    const data = await toVideoItems(result.urls, body.response_format === "b64_json");
+    const data = await toVideoItems(result.urls, body.response_format === "b64_json", signal);
     return { success: true, data: { created: Math.floor(Date.now() / 1000), data } };
   } catch (err) {
-    const failure = megabrainFailure(err);
+    const failure = megabrainFailure(err, signal);
     log?.error?.("VIDEO", `megabrain error: ${failure.error}`);
     return { success: false, status: failure.status, error: failure.error };
   }

@@ -9,6 +9,7 @@ import { getImageProvider, parseImageModel } from "../../open-sse/config/imageRe
 import { getVideoProvider, parseVideoModel } from "../../open-sse/config/videoRegistry.ts";
 import { getSpeechProvider, parseSpeechModel } from "../../open-sse/config/audioRegistry.ts";
 import {
+  megabrainFailure,
   megabrainImageRef,
   megabrainInput,
   megabrainMediaBaseUrl,
@@ -16,6 +17,7 @@ import {
   megabrainSeconds,
   nearestRatio,
   resetMegabrainCatalog,
+  runMegabrainJob,
   type MegabrainMediaModel,
 } from "../../open-sse/handlers/mediaGeneration/megabrain.ts";
 import { handleMegabrainVideoGeneration } from "../../open-sse/handlers/videoGeneration/megabrainHandler.ts";
@@ -325,6 +327,77 @@ test("images: MegaBrain's refusal keeps its status and message; unknown models a
   assert.equal(missing.success, false);
   assert.equal(missing.status, 404);
   assert.equal(seen.submits.length, 0, "an unknown model is never queued");
+});
+
+/** The fake API with each read URL failing first with the given statuses. */
+function flakyMegabrain(failures: Record<string, number[]>) {
+  const seen = fakeMegabrain();
+  const fake = globalThis.fetch;
+  const reads: Record<string, number> = {};
+  globalThis.fetch = (async (input: string | URL, init?: RequestInit) => {
+    const url = String(input);
+    const queue = failures[url];
+    reads[url] = (reads[url] ?? 0) + 1;
+    if (queue?.length) {
+      const status = queue.shift() as number;
+      return Response.json({ error: { message: `upstream ${status}` } }, { status });
+    }
+    return fake(input, init);
+  }) as typeof fetch;
+  return { seen, reads };
+}
+
+const IDEOGRAM_JOB = {
+  model: "ideogram/v3",
+  body: { prompt: "a fox" },
+  credentials: { apiKey: "mb-v1-key" },
+  timeoutMs: 10_000,
+  pollIntervalMs: 1,
+};
+
+test("polling: transient 5xx reads back off and retry instead of dropping the paid job", async () => {
+  const { seen, reads } = flakyMegabrain({
+    [`${BASE}/queue/requests/job-1/status`]: [502, 504],
+    [`${BASE}/queue/requests/job-1`]: [500],
+  });
+  const result = await runMegabrainJob(IDEOGRAM_JOB);
+  assert.equal(result.ok, true);
+  assert.equal(seen.submits.length, 1, "the job is never submitted twice");
+  assert.equal(reads[`${BASE}/queue/requests/job-1`], 2);
+});
+
+test("polling: a read that stalls past the timeout ends as a 504, not a late success", async () => {
+  fakeMegabrain();
+  const fake = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL, init?: RequestInit) => {
+    if (String(input) !== `${BASE}/queue/requests/job-1/status`) return fake(input, init);
+    return new Promise((_, reject) =>
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true })
+    );
+  }) as typeof fetch;
+  // AbortSignal.timeout's timer does not hold the event loop open; a server does, so does this.
+  const keepAlive = setInterval(() => undefined, 20);
+  const started = Date.now();
+  const err = await runMegabrainJob({ ...IDEOGRAM_JOB, timeoutMs: 100 })
+    .catch((e) => e)
+    .finally(() => clearInterval(keepAlive));
+  assert.ok(Date.now() - started < 5_000);
+  assert.equal(megabrainFailure(err).status, 504);
+});
+
+test("polling: cancelling during the poll delay stops at once with a 499", async () => {
+  fakeMegabrain();
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 20);
+  const started = Date.now();
+  const err = await runMegabrainJob({
+    ...IDEOGRAM_JOB,
+    timeoutMs: 120_000,
+    pollIntervalMs: 60_000,
+    signal: controller.signal,
+  }).catch((e) => e);
+  assert.ok(Date.now() - started < 5_000, "the 60 s delay does not outlive the cancel");
+  assert.equal(megabrainFailure(err, controller.signal).status, 499);
 });
 
 test("video: frames and length go to the model's own fields; a failed job is reported", async () => {
