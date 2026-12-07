@@ -354,6 +354,14 @@ const nextConfig = {
     // resolves the same circular graph via live bindings, so keep the SDK
     // out of the webpack server bundle.
     "@modelcontextprotocol/sdk",
+    // @simplewebauthn/server reaches tsyringe through its nested @peculiar/x509 2.x,
+    // which needs the reflect-metadata polyfill loaded first; the library's own
+    // certificate helpers import it right before @peculiar/x509. Turbopack's
+    // production scope hoisting merges tsyringe with @peculiar/asn1-schema into one
+    // module group, so an earlier asn1 import evaluates tsyringe before that
+    // polyfill import and page-data collection for /api/auth/passkey/* fails with
+    // "tsyringe requires a reflect polyfill". Node's loader keeps the import order.
+    "@simplewebauthn/server",
     "child_process",
     "fs",
     "path",

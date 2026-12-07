@@ -61,16 +61,25 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W05b: 638 → 638 identities. Spark Lite takes the place of Liquid's invalid ID
     // in the count; NLP Cloud replaces its invalid ID with ChatDolphin.
     // Hash c0e720012c63 → 2eb482505a0b. Ungated recurring pools: 31 → 27.
+    // W06 adds six Meldport and eight Lucidity identities: 638 → 652.
+    // Ungated recurring pools: 27 → 29. Synth is rate-limited without a daily cap.
+    // W07 adds eight identities for four existing providers: 652 → 660. Pools stay at 29.
+    // W08 adds nine uncapped and signup identities: 660 → 669.
+    // W08z adds three Z.AI Flash identities: 669 → 672. Recurring pools stay at 29.
+    // W10 adds Inferbase's identity and numeric pool: 678 → 679 and 32 → 33. The four Gemini 4
+    // Hydrogen tiers of the Antigravity Free & Plus plans add four more identities: 679 → 683.
     // Radar v2 plan 09 W01 adds five rows and two ungated recurring pools.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 643);
+    assert.equal(new Set(identities).size, 688);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "91fa2093a580cbffc4d12f790c9f990d76c72318efdb50af18931c7a45e04136"
+      "9f1326c68c274955f684e81242f00fbe508d06391b0c59ecdbe531d9915d97e6"
     );
-    assert.equal(totals.modelCount, 643);
-    assert.equal(totals.poolCount, 29);
+    assert.equal(totals.modelCount, 688);
+    // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
+    // now, so the agy pool no longer counts as a steady monthly pool.
+    assert.equal(totals.poolCount, 34);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

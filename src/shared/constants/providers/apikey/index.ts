@@ -13,6 +13,9 @@ import { APIKEY_PROVIDERS_ENTERPRISE } from "./enterprise-cloud";
 import { APIKEY_PROVIDERS_REGIONAL } from "./regional";
 import { APIKEY_PROVIDERS_SPECIALTY } from "./specialty-media";
 import { APIKEY_PROVIDERS_COVERAGE_N1 } from "./coverage-n1";
+import { APIKEY_PROVIDERS_COVERAGE_C1 } from "./coverage-c1";
+import { APIKEY_PROVIDERS_COVERAGE_N2 } from "./coverage-n2";
+import { APIKEY_PROVIDERS_COVERAGE_INFERBASE } from "./coverage-inferbase";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W01 } from "./radar-v2-09-w01";
 
 export const APIKEY_PROVIDERS = {
@@ -25,5 +28,8 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_REGIONAL,
   ...APIKEY_PROVIDERS_SPECIALTY,
   ...APIKEY_PROVIDERS_COVERAGE_N1,
+  ...APIKEY_PROVIDERS_COVERAGE_C1,
+  ...APIKEY_PROVIDERS_COVERAGE_N2,
+  ...APIKEY_PROVIDERS_COVERAGE_INFERBASE,
   ...APIKEY_PROVIDERS_RADAR_V2_09_W01,
 };

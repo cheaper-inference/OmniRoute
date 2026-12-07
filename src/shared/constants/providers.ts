@@ -141,6 +141,14 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "kiosapi",
   "plugsky",
   "septor",
+  "meldport",
+  "lucidity",
+  "cherryin",
+  "neosantara",
+  "shengsuanyun",
+  "aihubmix",
+  "infron",
+  "inferbase",
   "crazyrouter",
   "dreamprompting",
   "rewind",
@@ -215,6 +223,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "daoxe",
   "gisoo",
   "atlascloud",
+  "llmtr",
+  "martllm",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([

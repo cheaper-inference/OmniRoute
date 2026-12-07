@@ -6,144 +6,132 @@
 
 <div align="center">
 
-<img src="./docs/screenshots/MainOmniRoute.png" alt="Panel OmniRoute" width="820"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="Dashboard OmniRoute" width="820"/>
+</picture>
 
 <br/>
 <br/>
 
-# 🚀 OmniRoute — Bezplatná brána AI
+# OmniRoute — Bezplatná AI brána
 
 **Vytvořil [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nikdy nepřestávejte programovat. Každý nástroj AI → 394 poskytovatelů — 150+ bezplatných — prostřednictvím jediného endpointu. Claude Code, Codex, Cursor, Cline, Copilot a Antigravity do BEZPLATNÝCH služeb Claude / GPT / Gemini s automatickým přepnutím. Komprese RTK + Caveman ve vrstvách šetří 15–95 % tokenů (průměrně ~89 %) — nikdy nenarazíte na limity. 394 poskytovatelů AI · 150+ bezplatných tarifů · ~1,62 mld. bezplatných tokenů/měsíc · 22 strategií směrování · začněte za $0."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nikdy nepřestávejte programovat. Každý AI nástroj → 412 poskytovatelů — více než 130 s bezplatnou nabídkou — přes jeden endpoint. Claude Code, Codex, Cursor, Cline, Copilot a Antigravity do FREE Claude / GPT / Gemini s automatickým záložním přepnutím. Komprese RTK + Caveman v několika vrstvách šetří 15–95 % tokenů (v průměru ~89 %) — nikdy nenarazíte na limity. 412 AI poskytovatelů · více než 130 s bezplatnou nabídkou · 22 strategií směrování · začněte za 0 $. ~11,7 miliardy bezplatných tokenů měsíčně při započítání každého řádku katalogu, včetně ukončených nabídek; ~111 milionů měsíčně při započítání každé sdílené kvóty pouze jednou."/>
 
 </div>
 
+<a id="free-tokens"></a>
 <div align="center">
 
-## 💰 ~1,62 mld. tokenů / měsíc napříč bezplatnými tarify třetích stran
+## ~11,7 miliardy\* bezplatných tokenů měsíčně napříč bezplatnými tarify třetích stran
 
 </div>
 
-> **Použijte vlastní účty poskytovatelů.** Jedná se o odhadovaný souhrn samostatně způsobilých bezplatných tarifů třetích stran, nikoli o přidělené tokeny od OmniRoute. Zaregistrujte se, v případě potřeby získejte přihlašovací údaje a připojte poskytovatele, které můžete používat; každý poskytovatel určuje své limity, dostupnost a podmínky.
->
-> Ruční skládání bezplatných tarifů je únavné — desítky SDK, desítky rychlostních limitů a žádná představa o tom, kolik toho skutečně máte. OmniRoute katalogizuje **465 položek bezplatných tarifů napříč 34 opakovanými klíči fondů** a vypočítává hlavní údaj o počtu tokenů ze **17 fondů s publikovaným kladným měsíčním rozpočtem a pěti limitů Groq pro jednotlivé modely**, přičemž duplicitní údaje sdílených fondů odstraňuje. Kvóty, které se zpřístupní až po regionální kontrole identity (dnes: ModelScope), jsou uvedeny samostatně, +~6 mil. po ověření regionální identity, a do hlavního údaje se nikdy nezapočítávají. Výsledek zůstává viditelný na nástěnce (`/dashboard/free-tiers`).
+> **Všechno zde je zdarma. Žádná platební brána.**<br/>
+> ★ [Líbí se vám to? Dejte nám hvězdičku na GitHubu](https://github.com/cheaper-inference/OmniRoute)
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Karta bezplatného rozpočtu OmniRoute: ~1,62 mld. bezplatných tokenů měsíčně stabilně, až ~2,22 mld. v prvním měsíci s registračními kredity, z 34 zdokumentovaných opakovaných klíčů fondů pokrývajících 465 katalogizovaných položek bezplatných tarifů dostupných přes jediný endpoint. Poctivý výpočet s deduplikací fondů — každý sdílený fond je započítán jednou, včetně 17 opakovaných fondů s publikovaným kladným měsíčním rozpočtem tokenů a pěti limitů Groq pro jednotlivé modely; 12 poskytovatelů je v katalogu rizik podmínek označeno jako nedoporučených, takže se můžete rozhodnout. Lišta rozpočtu zahrnuje Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (pět limitů pro jednotlivé modely) a menší fondy, plus registrační kredity za první měsíc a poskytovatele trvale zdarma bez tokenového limitu, kteří jsou uvedeni samostatně, aby nikdy nenavyšovali hlavní údaj. Aktuálně využité a zbývající hodnoty na /dashboard/free-tiers."/>
+Jiné katalogy si účtují od 19 USD ročně až po 49 USD za doživotní přístup k aktuálním datům. Zde je vše zdarma. <sub>Ceny ověřeny 2026-11-18.</sub>
 
-> Animovaný souhrn aktuální stránky `/dashboard/free-tiers`. Úplná metodika (deduplikace fondů, úrovně kreditů, podmínky poskytovatelů): **[docs/reference/FREE_TIERS.md](docs/reference/FREE_TIERS.md)**.
+> **Použijte vlastní účty u poskytovatelů.** Jedná se o bezplatné tarify třetích stran, nikoli o přidělení tokenů od OmniRoute. Zaregistrujte se, získejte přihlašovací údaje tam, kde je poskytovatel vyžaduje, a připojte ty, které můžete použít. Každý poskytovatel si stanovuje vlastní limity, dostupnost a podmínky.
 >
-> <sub>Tato čísla se každé dva týdny znovu ověřují oproti aktuálnímu katalogu a **mění se oběma směry** — poskytovatel ukončí bezplatný tarif a číslo klesne; objeví se nový a číslo vzroste. Zveřejňujeme hodnotu, kterou katalog skutečně vypočítává, nikdy zaokrouhlený nejlepší možný případ.</sub>
+> Ruční skládání bezplatných tarifů znamená desítky SDK, desítky rychlostních limitů a žádný jasný přehled o tom, kolik vám zbývá. OmniRoute udržuje 296 řádků katalogu s bezplatným přístupem a vypočítává skutečné číslo z 26 fondů s publikovanou kvótou, přičemž každý sdílený fond započítává pouze jednou. Kvóty, které se otevřou až po regionální kontrole identity (dnes ModelScope), jsou uvedeny zvlášť, +~7 milionů po ověření regionální identity, a nikdy se nepřičítají ke skutečnému číslu. Zbývající údaje se zobrazují na dashboardu (`/dashboard/free-tiers`).
+
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Karta rozpočtu bezplatných tarifů OmniRoute. ~11,7 miliardy bezplatných tokenů měsíčně při započítání každého řádku katalogu, včetně ukončených nabídek; ~111 milionů měsíčně při započítání každé sdílené kvóty pouze jednou. 26 fondů s publikovanou kvótou a 296 řádků katalogu s bezplatným přístupem přes jeden endpoint, katalog auditován 2026-12-04. Pruh ukazuje, odkud skutečné číslo pochází, jeden segment na fond. Registrační kredity a bezplatní poskytovatelé bez tokenového limitu jsou uvedeni zvlášť a nikdy se do něj nezapočítávají. Aktuálně využité a zbývající tokeny na /dashboard/free-tiers."/>
+
+<sub>\* Součet každého řádku v katalogu, včetně ukončených nabídek, tak jak bezplatné katalogy počítají. Při započítání každé sdílené kvóty pouze jednou dosáhne jeden účet u každého poskytovatele dnes přibližně ~111 milionů měsíčně. [Jak počítáme →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+> Animované shrnutí aktuální stránky `/dashboard/free-tiers`. Jak se počítá každé číslo: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+>
+> <sub>Katalog byl naposledy auditován 2026-12-04. Čísla se mění oběma směry. Poskytovatel ukončí bezplatný tarif a skutečné číslo klesne. Přibude nový a číslo vzroste. Zveřejňujeme to, co vypočítává katalog, nikdy nadhodnocený nejlepší možný případ.</sub>
 
 <br/>
 
 <div align="center">
 
-<h3>
+### Připojte se ke komunitě
 
-⭐ Pokud vám OMNIROUTE pomohl ušetřit peníze a usnadnit práci, dejte repozitáři hvězdičku.
+**👋 Sledujte správce projektu — jako první se dozvíte o nových poskytovatelích, vydáních a tipech:**
 
-</h3>
-
-[![Stars](https://img.shields.io/github/stars/diegosouzapw/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw/OmniRoute)
-<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="diegosouzapw%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Star History Rank](https://api.star-history.com/badge?repo=diegosouzapw/OmniRoute&theme=dark)](https://www.star-history.com/diegosouzapw/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-
-### 💬 Připojte se ke komunitě
-
-**👋 Sledujte správce — získejte informace o nových poskytovatelích, vydáních a tipech jako první:**
-
-[![Follow Diego on LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![Follow @diegosouzapw on GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![Sledujte Diega na LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
+[![Sledujte @diegosouzapw na GitHubu](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
 
 [![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
 [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
 [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Website](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![WhatsApp Brazílie](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
+[![Web](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
 
-**Otázky, tipy k poskytovatelům, plán vývoje a podpora → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Globální](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brazílie](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Oficiální kanál](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portál](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Otázky, tipy k poskytovatelům, plán vývoje a podpora → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brazílie](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Oficiální kanál](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portál](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-<br/>
+[![Hvězdy](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+[![Pořadí podle historie hvězd](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
+[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
+[![Pořadí na GitHubu](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Brány LLM s otevřeným zdrojovým kódem](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
 
-## 📈 Brána stále roste
-
-<div align="center">
-
-|                                    |         v3.8.50          | **v3.8.51** |      `v3.8.55+`       |
-| ---------------------------------- | :----------------------: | :---------: | :-------------------: |
-| 🌐 Poskytovatelé                   |           352            |   **358**   |          394          |
-| 🧠 Jedinečná ID chatovacích modelů |           1320           |  **1374**   |         1491          |
-| 🖼️ Most modalit                    | 🆕 vidění + zvuk + video |      ✓      |           ✓           |
-| 📡 Bezplatný katalog Radar         | 🆕 volitelné přihlášení  |      ✓      |           ✓           |
-| ⚖️ Plánování zohledňující kvóty    |      🆕 Quota-Share      |      ✓      |           ✓           |
-| 📊 Telemetrie kvót                 |         🆕 živá          |      ✓      |           ✓           |
-| 🧰 Bezhlavý režim                  |            —             |      —      | 🆕 `serve --headless` |
-| 🛤️ Infrastruktura LTS větve        |            —             |      —      |  🆕 release channels  |
-| 🔎 API pro vyhledávání modelů      |            —             |      —      | 🆕 `/v1/models/query` |
-
-**→ [Plán vývoje](ROADMAP.md) — jízda po větvi k `v3.9.0 LTS`**
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="Pořadí bran LLM s otevřeným zdrojovým kódem podle počtu hvězd: pět nejlepších bran LLM s otevřeným zdrojovým kódem na GitHubu, z nichž je pojmenována pouze OmniRoute. Aktualizováno denně z API GitHubu."/></a>
 
 </div>
 
 <br/>
 
-## 🧩 Dostupné
+## Brána se neustále rozrůstá
 
-[![npm version](https://img.shields.io/npm/v/omniroute?color=cb3837&logo=npm)](https://www.npmjs.com/package/omniroute)
-![NPM Monthly](https://img.shields.io/npm/dm/omniroute?label=npm/month&color=cb3837&logo=npm)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-![Docker Pulls](https://img.shields.io/docker/pulls/diegosouzapw/omniroute?label=docker%20pulls&logo=docker&color=2496ED)
-![Electron Downloads](https://img.shields.io/github/downloads/diegosouzapw/omniroute/total?style=flat&label=electron%20downloads&logo=electron&color=47848F)
+<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="Kolej vydání OmniRoute. Přípravné okno: v3.8.50 až v3.8.53 (registr, dekompozice, bezhlavý režim) a v3.8.54 (infrastruktura vydání, poslední přípravné vydání). Okno validace, opravy, dokumentace, překlady a pouze aktualizace poskytovatelů: v3.8.55 charakterizační testy a hranice, v3.8.56 canary a výkonnostní základ, v3.8.57 kontrola zabezpečení a souladu, v3.8.58 zkušební běh vydání 3.9.0, v3.8.59 konečné zmrazení a GO/NO-GO. Poté v3.9.0 LTS: stabilní/v3 řada, přičemž v4 se otevírá ve větvi develop. Vydání v3.8.60 neexistuje."/>
 
 <table>
   <tr>
-    <td align="right"><b>🚀 Začít</b></td>
-    <td align="center"><a href="#-quick-start">🚀 Rychlý start</a></td>
-    <td align="center"><a href="#-more-install-methods--docker-source-pnpm-arch">📦 Instalace</a></td>
-    <td align="center"><a href="#first-run">🆓 Připojit poskytovatele</a></td>
+    <td align="center" width="25%"><b>412</b><br/><sub>poskytovatelů</sub></td>
+    <td align="center" width="25%"><b>1,614</b><br/><sub>jedinečných ID chatovacích modelů</sub></td>
+    <td align="center" width="25%"><b>130+</b><br/><sub>poskytovatelů označených nabídkou zdarma</sub></td>
+    <td align="center" width="25%"><b>22</b><br/><sub>veřejných směrovacích strategií</sub></td>
   </tr>
   <tr>
-    <td align="right"><b>💡 Zjistit více</b></td>
-    <td align="center"><a href="#-the-promise">💥 Příslib</a></td>
-    <td align="center"><a href="#-why-omniroute">🤔 Proč OmniRoute</a></td>
-    <td align="center"><a href="#-what-sets-omniroute-apart">🏆 V čem vyniká</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>⚙️ Funkce</b></td>
-    <td align="center"><a href="#-combos--the-flagship">🎯 Kombinace</a></td>
-    <td align="center"><a href="#-394-ai-providers--153-catalog-marked-free">🌐 Poskytovatelé</a></td>
-    <td align="center"><a href="#-full-cli--a2a--mcp">🔌 CLI &amp; MCP</a></td>
-  </tr>
-  <tr>
-    <td align="right"></td>
-    <td align="center"><a href="#%EF%B8%8F-save-1595-tokens--automatically">🗜️ Komprese</a></td>
-    <td align="center"><a href="#%EF%B8%8F-where-omniroute-runs--anywhere">🖥️ Kde běží</a></td>
-    <td align="center"><a href="#-private--local-first">🔒 Soukromí</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>👀 Prohlédnout</b></td>
-    <td align="center"><a href="#-omniroute-in-action">🎬 V akci</a></td>
-    <td align="center"><a href="#-whats-new">✨ Co je nového</a></td>
-    <td align="center"><a href="#-compatible-clis--coding-agents">🤖 Kompatibilní CLI</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>💚 Podpora</b></td>
-    <td align="center"><a href="#-support-omniroute">💚 Podpořit / Přispět</a></td>
-    <td align="center"><a href="#-community--help">💬 Komunita</a></td>
-    <td align="center"><a href="#-sponsors">💖 Sponzoři</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>📦 Projekt</b></td>
-    <td align="center"><a href="#%EF%B8%8F-tech-stack">🛠️ Technologický stack</a></td>
-    <td align="center"><a href="#-documentation">📖 Dokumentace</a></td>
-    <td align="center"><a href="#-1000-contributors">👥 Přispěvatelé</a></td>
+    <td colspan="4" align="center"><sub>Počty chatů naměřené ve v3.8.55 (5. prosince 2026): 1,614 ID napříč 3,335 dvojicemi poskytovatel/model. Štítek nabídky zdarma vychází z níže uvedeného auditu katalogu.</sub></td>
   </tr>
 </table>
 
+Celkové počty poskytovatelů a modelů pro v3.8.55 až v3.8.59 se měří při vydání každé verze. Neexistují žádné cílové hodnoty.
+
+<p align="center"><b><a href="ROADMAP.md">Plán vývoje</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Strategie vydávání</a> · <a href="docs/ops/LTS_GO_NO_GO.md">Kontrolní seznam LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Okno podpory LTS</a></p>
+
+<br/>
+
+## Dostupné
+
+<div align="center">
+
+[![verze npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![měsíční počet stažení z npm](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![nejnovější vydání](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![stažení z Dockeru](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![stažení artefaktů vydání](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Licence: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
+
 </div>
+
+Každá část tohoto README je uspořádána podle toho, co chcete dělat.
+
+| Cíl                          | Sekce                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Začít**                    | [Instalace, připojení poskytovatele a první požadavek](#install-connect-a-provider-then-route-through-one-endpoint) · [Rychlý start](#quick-start) · [Další způsoby instalace](#more-install-methods--docker-source-pnpm-arch) · [Rozpočet bezplatných tokenů](#free-tokens) · [Jazyky](#languages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Porozumět**                | [Příslib](#the-promise) · [Proč OmniRoute?](#why-omniroute) · [V čem OmniRoute vyniká](#what-sets-omniroute-apart) · [Brána se neustále rozšiřuje](#the-gateway-keeps-growing) · [Co je nového](#whats-new)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Směrování**                | [Kombinace](#combos-the-flagship) · [Nulová konfigurace – stačí použít `auto`](#zero-config-just-use-auto) · [22 strategií směrování](#routing-strategies) · [Odolnost je integrovaná – 3 nezávislé vrstvy](#resilience-is-built-in-3-independent-layers) · [Radar OmniRoute](#omniroute-radar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Poskytovatelé a nástroje** | [Poskytovatelé AI](#ai-providers) · [Každá významná laboratoř – prostřednictvím jediného endpointu](#every-major-lab--through-one-endpoint) · [Bezplatně každý den nebo měsíc](#free-every-day-or-month) · [Zkušební verze a kredity za registraci](#trial-and-signup-credits) · [Kompatibilní CLI a kódovací agenti](#compatible-clis--coding-agents)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Spusťte jej**              | [Kde OmniRoute běží](#where-omniroute-runs) · [OmniCopilot pro VS Code](#omnicopilot-omniroute-inside-vs-codes-native-copilot-chat) · [OmniRouteTray pro macOS](#omniroutetray-omniroute-in-the-macos-menu-bar) · [Soukromé a s důrazem na lokální provoz](#private--local-first)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **CLI a protokoly**          | [Kompletní CLI, MCP a A2A](#full-cli-mcp-and-a2a) · [CLI](#a-real-cli-not-just-start) · [Vzdálený režim](#remote-mode-the-cli-on-your-laptop-omniroute-on-a-server) · [Připojení agenta](#connect-an-agent)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Šetřete tokeny**           | [Přehled komprese](#save-1595-tokens--automatically) · [Jak to funguje](#how-it-works--pipeline-architecture--savings-math) · [Zásobník 13 enginů](#engine-stack) · [Styly výstupu a ovládání pro jednotlivé požadavky](#beyond-the-engines--output-styles-the-adaptive-dial--per-request-control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Podívejte se**             | [OmniRoute v akci](#omniroute-in-action) · [Videonávody](#video-guides)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Reference**                | [Technologický zásobník](#tech-stack) · [Dokumentace](#documentation) · [Noví uživatelé](#if-you-are-new-to-omniroute) · [Provozovatelé](#if-you-are-deploying-or-operating-a-server) · [Dokumentace směrování](#if-you-want-to-control-how-requests-are-routed) · [Výdaje a kvóty](#if-you-want-to-track-spend-and-quota) · [Průvodci poskytovateli](#if-you-are-connecting-a-specific-provider) · [Tokeny a kontext](#if-you-want-to-save-tokens-or-add-context) · [Nástroje pro programování a CLI](#if-you-use-a-coding-tool-or-the-omniroute-cli) · [API](#if-you-are-building-against-the-api) · [Rozšíření a provoz](#if-you-want-to-extend-omniroute-or-watch-its-traffic) · [Proxy servery upstream](#if-you-route-upstream-traffic-through-proxies) · [Kontrola zabezpečení](#if-you-are-reviewing-security) · [Kód](#if-you-want-to-understand-the-code) · [Přispívání](#if-you-want-to-contribute) · [Poznámky k assetům](#if-you-are-looking-for-asset-notes) |
+| **Komunita**                 | [Komunita a pomoc](#community--help) · [Připojte se ke komunitě](#join-the-community) · [Nejaktivnější přispěvatelé](#top-contributors) · [Podle sloučených pull requestů](#external-contributors-by-merged-pull-requests) · [Commity připisované GitHubu](#github-attributed-commits) · [Všichni přispěvatelé](#1200-contributors) · [Jak přispívat](#how-to-contribute) · [Vydání nové verze](#releasing-a-new-version) · [Hvězdy](#stars) · [StarMapper](#starmapper)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Podpora a kredity**        | [Podpora OmniRoute](#support-omniroute) · [Sponzoři](#sponsors) · [Přátelé open source](#supported-by-our-open-source-friends) · [Licence](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Poděkování**               | [Přehled](#acknowledgments) · [Původ a brána](#lineage--gateway) · [Komprimační enginy](#context--token-compression--engines) · [Kompaktní formáty a nástroje zohledňující kód](#compact-formats-token-research--code-aware-tooling) · [Paměť a RAG](#memory--rag) · [Inspekce provozu a MITM](#traffic-inspection-mitm--transparent-proxy) · [Data o modelech, observabilita a uživatelské rozhraní](#model-data-observability--ui) · [Zabezpečení](#security) · [Doplňkové nástroje](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+
+<a id="languages"></a>
 
 <div align="center">
   <b>🌐 V 67 jazycích</b>
@@ -201,7 +189,7 @@
   <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Irština (ga)" title="Irština (ga)"></a>
   <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Kannadština (kn)" title="Kannadština (kn)"></a>
   <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Malajálamština (ml)" title="Malajálamština (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Uríjština (or)" title="Uríjština (or)"></a>
+  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Urijština (or)" title="Urijština (or)"></a>
   <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Paňdžábština (pa)" title="Paňdžábština (pa)"></a>
   <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="Nepálština (ne)" title="Nepálština (ne)"></a>
   <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="Sinhálština (si)" title="Sinhálština (si)"></a>
@@ -220,52 +208,42 @@
 <br/>
 <br/>
 
-<div align="center">
-
 <a id="first-run"></a>
 
-## 🆓 Nainstalujte, připojte poskytovatele a směrujte přes jeden endpoint
+## Nainstalujte, připojte poskytovatele a směrujte přes jeden endpoint
 
-</div>
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Tři kroky: nainstalujte a spusťte OmniRoute, připojte vhodného poskytovatele pomocí vlastního účtu nebo klíče API a poté nasměrujte svůj nástroj na localhost:20128/v1 pomocí klíče API OmniRoute a modelu auto. Směrování závisí na dostupných vhodných připojeních a limitech poskytovatelů."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Čtyři kroky k používání OmniRoute. Nainstalujte pomocí npm install -g omniroute, spusťte omniroute, připojte poskytovatele a vytvořte klíč API v ovládacím panelu, poté volejte http://localhost:20128/v1 s modelem auto."/>
 
 ```bash
-# Po připojení poskytovatele zkopírujte svůj klíč OmniRoute z nabídky Panel → Koncové body:
+# Po připojení poskytovatele vytvořte klíč OmniRoute v Ovládací panel → Klíče API:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` vyžaduje vhodnou trasu. Nová instalace nemusí mít žádné vhodné cíle bez klíče a poskytovatel bez klíče může odmítnout klienty třetích stran. Poskytovatelé označení `tos: avoid`, včetně Kiro, jsou ve výchozím nastavení vyloučeni z automatického směrování; připojení účtu toto nastavení nepřepíše. Před výběrem poskytovatele si přečtěte [Průvodce bezplatnými tarify](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
+<sub>`auto` vyžaduje vhodnou trasu. Čerstvá instalace nemusí mít žádné vhodné cíle bez klíče a poskytovatel bez klíče může odmítnout klienty třetích stran. Poskytovatelé označení `tos: avoid`, včetně Kiro, jsou ve výchozím nastavení vyloučeni z automatického směrování; připojení účtu toto nastavení nepřepíše. Před výběrem poskytovatele si přečtěte [Průvodce bezplatnými tarify](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
 
-<sub>📦 Skripty pro rychlý start s možností kopírování a vložení pro **Python, Node.js, PHP a cURL** → [`examples/quickstart/`](examples/quickstart/)</sub>
+<sub>Skripty pro rychlý start s možností kopírování a vložení pro **Python, Node.js, PHP a cURL**: [`examples/quickstart/`](examples/quickstart/). Verze krok za krokem: [Rychlý start](#quick-start).</sub>
 
 <br/>
 
-<div align="center">
+<br/>
 
-# 💥 Příslib
+# Příslib
 
-</div>
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Příslib — Jeden endpoint a 394 poskytovatelů. Automatický fallback udržuje směrování, dokud je k dispozici jiný zdravý cíl. Šest pilířů: odolný fallback napříč 394 poskytovateli · až 95% úspora tokenů u vhodných úloh · $0 na začátku se 150+ bezplatnými tarify a 40 opakovanými/bezklíčovými poskytovateli zdarma navždy · 39 integrací CLI/agentů prostřednictvím jediné konfigurace · kompatibilita s OpenAI, Claude, Gemini a Responses API na /v1 · produkční řízení včetně jističů, TLS stealth, MCP se 110 nástroji, A2A, paměti, ochranných mechanismů, evaluací a více než 56 000 statických deklarací testů napříč více než 7 800 sledovanými soubory s testy."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Příslib — Jeden endpoint a 412 poskytovatelů. Automatický fallback udržuje směrování, dokud je k dispozici jiný zdravý cíl. Šest pilířů: odolný fallback napříč 412 poskytovateli · až 95% úspora tokenů u vhodných úloh · začněte za 0 $ se 130+ poskytovateli s bezplatnou nabídkou a 40 poskytovateli s opakovaně dostupným nebo trvale bezplatným přístupem bez klíče · 39 integrací CLI/agentů prostřednictvím jedné konfigurace · kompatibilita s OpenAI, Claude, Gemini a Responses API na /v1 · produkční ovládací prvky včetně circuit breakerů, TLS stealth, MCP se 110 nástroji, A2A, paměti, ochranných mechanismů, evaluací a více než 65 000 statických deklarací testů napříč více než 9 500 sledovanými testovacími soubory."/>
 
 <br/>
 <br/>
 
-<div align="center">
+# Proč OmniRoute?
 
-# 🤔 Proč OmniRoute?
-
-</div>
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Proč OmniRoute — přestaňte přepínat mezi 10 dashboardy, nefunkčními klíči API a nečekanými účty. Deset každodenních problémů a jejich řešení: nevyužitá kvóta po vypršení → maximalizace předplatného; limity rychlosti uprostřed programování → 4úrovňový automatický fallback (předplatné → API → levné → bezplatné); výstupy nástrojů spotřebovávající tokeny → RTK + komprese Caveman (15–95 %); drahá API → směrování optimalizované podle nákladů; každý nástroj vyžaduje vlastní nastavení → jeden endpoint, jeden dashboard; zablokovaná AI → proxy se 3 úrovněmi + TLS stealth; nefunkční klíče → 3vrstvá odolnost (jističe, ochlazení klíče, vyřazení modelu); tým sdílející jedno předplatné → skupiny klíčů s kvótami spravedlivě rozdělenými mezi uživatele; prompty procházející cloudem někoho jiného → lokální přístup na prvním místě s klíči šifrovanými pomocí AES-256-GCM; žádný přehled o výdajích → živá analytika (využití, kvóta, úspory, p95 latence)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Proč OmniRoute — přestaňte spravovat 10 ovládacích panelů, nefunkční klíče API a nečekané účty. Deset každodenních problémů a jejich řešení: nevyužitá kvóta s prošlou platností → maximalizace předplatného; limity požadavků uprostřed programování → automatický fallback ve 4 úrovních (předplatné → API → levné → bezplatné); výstupy nástrojů spotřebovávající tokeny → komprese RTK + Caveman (15–95 %); drahá API → směrování optimalizované podle nákladů, které nejprve zkouší nižší ceny vstupních tokenů; každý nástroj má vlastní nastavení → jeden endpoint, jeden ovládací panel; zablokovaná AI → proxy ve 3 úrovních + TLS stealth; nefunkční klíče → odolnost ve 3 vrstvách (circuit breakery, ochlazení klíče, vyřazení modelu); tým sdílející jedno předplatné → fondy klíčů s kvótami podle spravedlivého podílu; prompty procházející cloudem někoho jiného → lokální přístup jako první s klíči šifrovanými pomocí AES-256-GCM; žádný přehled o výdajích → živá analytika (využití, kvóta, úspory, latence p95)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Tok požadavku v OmniRoute: vaše IDE nebo CLI (Claude Code, Cursor, Cline…) volá jeden místní endpoint (http://localhost:20128/v1); inteligentní router OmniRoute (komprese RTK + Caveman, 22 strategií směrování, jističe, TLS stealth, MCP, A2A, ochranné mechanismy) může přepínat mezi 4 úrovněmi poskytovatelů, dokud zůstává k dispozici vhodný zdravý cíl — Úroveň 1 Předplatné, Úroveň 2 Klíč API, Úroveň 3 Levné a Úroveň 4 Bezplatné."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Tok požadavku OmniRoute: vaše IDE nebo CLI (Claude Code, Cursor, Cline…) volá jeden lokální endpoint (http://localhost:20128/v1); chytrý router OmniRoute (komprese RTK + Caveman, 22 strategií směrování, circuit breakery, TLS stealth, MCP, A2A, ochranné mechanismy) může přepínat mezi 4 úrovněmi poskytovatelů, dokud zůstává k dispozici vhodný zdravý cíl — Úroveň 1 Předplatné, Úroveň 2 Klíč API, Úroveň 3 Levné a Úroveň 4 Bezplatné."/>
 
 </div>
 
@@ -273,17 +251,17 @@ curl http://localhost:20128/v1/chat/completions \
 
 <div align="center">
 
-## 🤝 Podporováno našimi přáteli open source
+## Podporováno našimi přáteli open source
 
 </div>
 
 <p align="center">
   <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — otevřená špičková inteligence · 2,8 bilionu parametrů · kontext o 1 milionu tokenů"/>
+    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — otevřená hraniční inteligence · 2,8T parametrů · kontext 1M tokenů"/>
   </a>
 </p>
 
-> **Chcete se přidat jako přítel open source?** Toto jsou společnosti, které podporují open source a pomáhají udržovat OmniRoute v chodu — a my veřejně uvádíme, na co je použit každý token, který nám poskytnou. Ozvěte se nám: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+> **Chcete se připojit jako přítel open source?** Toto jsou společnosti, které podporují open source a pomáhají udržovat OmniRoute v chodu — a veřejně uvádíme, kam putuje každý token, který nám poskytnou. Ozvěte se: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
 
 <table>
   <tr>
@@ -298,9 +276,9 @@ curl http://localhost:20128/v1/chat/completions \
       <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Zakládající přítel open source"/>
     </td>
     <td>
-      Děkujeme společnosti <b>Kimi (Moonshot AI)</b>, našemu zakládajícímu příteli open source, za podporu tohoto projektu! Kimi je laboratoř AI stojící za rodinami modelů s otevřenými váhami K2 a K3 — <b>Kimi K3</b> nabízí kontextové okno o 1 milionu tokenů, nativní zpracování obrazu a špičkové schopnosti programování za zlomek ceny uzavřených modelů a ihned funguje s Claude Code, Codex a všemi programovacími nástroji, které OmniRoute obsluhuje.
+      Děkujeme <b>Kimi (Moonshot AI)</b>, našemu zakládajícímu příteli open source, za podporu tohoto projektu! Kimi je laboratoř AI stojící za rodinami modelů K2 a K3 s otevřenými vahami — <b>Kimi K3</b> nabízí kontextové okno o velikosti 1M tokenů, nativní podporu vidění a programování na úrovni špičkových modelů za zlomek ceny uzavřených modelů a funguje ihned s Claude Code, Codex a každým programovacím nástrojem, který OmniRoute poskytuje.
       <br/><br/>
-      <b>Co umožňuje podpora od Kimi:</b> Kredity API od Kimi pohánějí vydávací proces OmniRoute ověřovaný umělou inteligencí — fázi <i>ověření sloučení využívající Kimi K3</i>, která kontroluje každý požadavek na začlenění změn před jeho vydáním — a také každodenní vývoj funkcí. Plnohodnotná podpora Kimi je dostupná oběma způsoby: přes přímé <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) i přes <a href="https://www.kimi.ai/code?aff=omniroute">programovací tarif Kimi Code</a> (OAuth a klíč API). OmniRoute je také prvním brazilským open-source projektem v programu podpory Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Získejte klíč Kimi API s 15 % kreditů navíc →</b></a>
+      <b>Co podpora Kimi umožňuje:</b> Kredity Kimi API financují AI-validovaný proces vydávání verzí OmniRoute — fázi <i>validace sloučení poháněnou Kimi K3</i>, která kontroluje každý pull request před jeho vydáním — a také každodenní vývoj funkcí. Plnohodnotná podpora Kimi je dostupná oběma způsoby: prostřednictvím přímého <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) i prostřednictvím <a href="https://www.kimi.ai/code?aff=omniroute">programovacího tarifu Kimi Code</a> (OAuth a klíč API). OmniRoute je také prvním brazilským open-source projektem v programu podpory Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Získejte klíč Kimi API s 15% kreditu navíc →</b></a>
     </td>
   </tr>
   <tr>
@@ -312,21 +290,21 @@ curl http://localhost:20128/v1/chat/completions \
       <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Přítel open source"/>
     </td>
     <td>
-      Děkujeme společnosti <b>Cheaper Inference</b>, příteli open source projektu OmniRoute, za podporu tohoto projektu! Cheaper Inference je brána řazená podle nákladů, která prostřednictvím jediného koncového bodu kompatibilního s OpenAI přeprodává 42 špičkových modelů — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok a MiniMax — a každý požadavek směruje k nejlevnějšímu vyhovujícímu poskytovateli, aniž by kdy účtovala více než katalogovou cenu tvůrce modelu.
+      Děkujeme <b>Cheaper Inference</b>, příteli open source projektu OmniRoute, za podporu tohoto projektu! Cheaper Inference je cenově řazená brána, která přeprodává 42 špičkových modelů — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok a MiniMax — prostřednictvím jediného koncového bodu kompatibilního s OpenAI a směruje každý požadavek k nejlevnějšímu způsobilému poskytovateli, aniž by kdy účtovala více než katalogovou cenu tvůrce modelu.
       <br/><br/>
-      <b>Plnohodnotná podpora v OmniRoute:</b> Chat Completions, nativní koncový bod <code>/v1/responses</code>, zpracování obrazu, volání nástrojů a 3 obrazové modely (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, dostupné jako <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Získejte klíč API →</b></a>
+      <b>Plnohodnotná podpora v OmniRoute:</b> Chat Completions, nativní koncový bod <code>/v1/responses</code>, vidění, volání nástrojů a 3 obrazové modely (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, dostupné jako <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Získejte klíč API →</b></a>
     </td>
   </tr>
 </table>
 
-<sub>Odkazy označené parametrem <code>aff=omniroute</code> jsou partnerské odkazy. Financují projekt bez jakýchkoli dodatečných nákladů pro vás.</sub>
+<sub>Odkazy označené <code>aff=omniroute</code> jsou partnerské odkazy. Financují projekt, aniž by vás to stálo cokoli navíc.</sub>
 
 <br/>
 
 <details open>
-<summary><sub><b>🎟️ Partnerské nabídky</b> — bezplatné registrační kupóny od poskytovatelů, které nesponzorujeme (kliknutím rozbalíte)</sub></summary>
+<summary><sub><b>🎟️ Propagační nabídky affiliate partnerů</b> — bezplatné registrační kupóny od poskytovatelů, kteří nás nesponzorují (kliknutím rozbalíte)</sub></summary>
 
-<sub><i>Tato část je určena pouze pro doporučující a kupónové kódy. Sponzorovaná partnerství jsou uvedena výše v části <b>🤝 Podporováno našimi přáteli open source</b>. OmniRoute nemá s poskytovateli uvedenými zde žádný sponzorský ani partnerský vztah — jedná se o veřejné kupóny, které může využít kdokoli.</i></sub>
+<sub><i>Tato sekce je určena pouze pro doporučovací/kupónové kódy. Sponzorovaná partnerství najdete výše v části <b>🤝 Podporováno našimi přáteli open source</b>. OmniRoute nemá s poskytovateli uvedenými zde žádné sponzorské ani partnerské vztahy — jedná se o veřejné kupóny, které může použít kdokoli.</i></sub>
 
 <table>
   <tr>
@@ -337,212 +315,156 @@ curl http://localhost:20128/v1/chat/completions \
       <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
     </td>
     <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — partnerská registrace · <b>bezplatné kredity v hodnotě $100</b> při registraci (bezplatný server, počítejte s vyšší latencí — nejvhodnější pro testování, nikoli pro produkční prostředí). Plnohodnotná podpora v OmniRoute od verze <b>v3.8.50</b>: Chat Completions, formát přenosu kompatibilní s Anthropic a cesta kompatibilní s OpenAI. Mezi dostupné modely patří <code>claude-opus-4-8</code>, <code>claude-opus-5</code>, <code>gpt-5.6-sol</code> a další. <b><a href="https://agentrouter.org/register?aff=70LM">Získejte svých $100 →</a></b></sub>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — doporučovací odkaz (oficiální web: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>denní kredit 25 $ za přihlášení</b> a registrace s pozvánkovým kódem získají dalších 50 $ (ověřeno 28. 11. 2026; bezplatný server, očekávejte vyšší latenci — vhodné pro testování, nikoli pro produkční nasazení). Plnohodnotná podpora v OmniRoute od <b>v3.8.50</b>: Chat Completions, drátový formát kompatibilní s Anthropic a cesta kompatibilní s OpenAI. Jeho veřejný seznam modelů aktuálně uvádí <code>gpt-6.1-sol</code> a <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Zaregistrovat se →</a></b></sub>
       <br/><br/>
-      <sub>⚠️ <i>Partnerský odkaz — OmniRoute nemá s tímto poskytovatelem žádný sponzorský ani partnerský vztah.</i></sub>
+      <sub>⚠️ <i>Affiliate odkaz — OmniRoute nemá s tímto poskytovatelem žádné sponzorské ani partnerské vztahy.</i></sub>
     </td>
   </tr>
 </table>
 
-<sub>Znáte jiného poskytovatele se štědrým bezplatným registračním kupónem, který by byl přínosem pro uživatele OmniRoute? Otevřete issue a my ho sem přidáme.</sub>
+<sub>Znáte dalšího poskytovatele s velkorysým bezplatným registračním kupónem, který je přínosem pro uživatele OmniRoute? Otevřete issue a my ho sem přidáme.</sub>
 
 </details>
 
 <br/>
 
-<div align="center">
+## Kombinace: vlajková loď
 
-## 🎯 Combos — Vlajková loď
+1. **Začněte s `auto`.** Nastavte model ve svém klientovi kompatibilním s OpenAI. OmniRoute vytváří virtuální kombinaci z připojených poskytovatelů a kandidáty vyhodnocuje za běhu.
+2. **Pro větší kontrolu kombinaci uložte.** Zvolte název, seznam cílů a strategii a tento název pak použijte jako model. Strategie určuje, který cíl bude zvolen jako první a jak budou zkoušeny ostatní.
 
-</div>
+Kombinace automaticky směruje požadavky napříč modely. Při vyčerpání kvóty, selhání poskytovatele nebo zablokování modelu zkouší další způsobilý a dostupný cíl.
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Animované příklady 18 z 22 strategií směrování combo — jeden panel pro každou strategii: priority, fill-first, weighted, round-robin, p2c, least-used, random, strict-random, cost-optimized, headroom, reset-window, reset-aware, context-relay, context-optimized, lkgp, auto, fusion, pipeline. cache-optimized, quota-weighted, expiry-first a jev nejsou animované; níže uvedená tabulka popisuje všech 22."/>
+### Bez konfigurace: stačí použít `auto`
 
-> **Combo** je řetězec modelů, mezi které OmniRoute směruje požadavky **automaticky**. Pokud dojde kvóta, poskytovatel selže nebo prudce vzrostou náklady, combo může přejít na další způsobilý a zdravý model. 🛡️
+```bash
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer <your-omniroute-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "auto", "messages": [{"role": "user", "content": "Hello"}]}'
+```
 
-### ⚡ Bez konfigurace — stačí použít `auto`
+Varianty upravují váhy. Směrování podle posledního známého úspěšného poskytovatele zůstává u posledního úspěšného poskytovatele, dokud neselže, a poté skóre přepočítá. `auto/fast` a `auto/cheap` vyjadřují preference, ale nezaručují nejrychlejší ani nejlevnější model.
 
-Žádné combo nemusíte vytvářet. Nastavte model na `auto` (nebo některou variantu) a OmniRoute vytvoří virtuální combo z vašich připojených poskytovatelů a průběžně je vyhodnocuje:
+| ID modelu           | Chování                                                                                                                                                                                                                                                                                                                               |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`              | Vyvážené výchozí váhy.                                                                                                                                                                                                                                                                                                                |
+| `auto/fast`         | Upřednostňuje nízkou latenci a stav poskytovatele.                                                                                                                                                                                                                                                                                    |
+| `auto/cheap`        | Upřednostňuje nižší katalogové ceny.                                                                                                                                                                                                                                                                                                  |
+| `auto/coding`       | Váhy upřednostňující kvalitu pro generování kódu.                                                                                                                                                                                                                                                                                     |
+| `auto/smart`        | Váhy upřednostňující kvalitu s 10% průzkumem (výchozí hodnota je 5 %).                                                                                                                                                                                                                                                                |
+| `auto/lkgp`         | Explicitní směrování podle posledního známého úspěšného poskytovatele se stejnými váhami jako `auto`.                                                                                                                                                                                                                                 |
+| `auto/subscription` | Používá pouze živě ověřenou kvótu plánu. Pokud není žádná dostupná, vrací HTTP 503 a vyhýbá se zpoplatněnému záložnímu řešení.                                                                                                                                                                                                        |
+| `auto/thrifty`      | Plán → bez klíče → bezplatné → levné → prémiové. Může se dostat ke zpoplatněným modelům a při dostupné kvótě a po uplynutí ochlazovací doby se vrací k plánu.                                                                                                                                                                         |
+| `auto/offline`      | Upřednostňuje rezervu kvóty a limitu požadavků. Požadavky jsou stále odesílány vašim poskytovatelům.                                                                                                                                                                                                                                  |
+| `auto/chaos`        | Jeden model na poskytovatele paralelně, ve výchozím nastavení až pět modelů nebo deset při konfiguraci. Jeden požadavek upstream na model. Vrací odpověď s nejvyšším hodnocením, nebo poslední úspěšnou odpověď panelu, pokud model s nejvyšším hodnocením selže. K syntéze odpovědí s využitím hodnoticího modelu použijte `fusion`. |
 
-<table>
-  <tr><th align="left">ID modelu</th><th align="left">Na co optimalizuje</th></tr>
-  <tr><td align="left" nowrap><code>auto</code></td><td align="left">🎯 Vyvážené výchozí nastavení (LKGP — drží se vašeho posledního dobře fungujícího poskytovatele)</td></tr>
-  <tr><td align="left" nowrap><code>auto/coding</code></td><td align="left">🧑💻 Váhy upřednostňující kvalitu pro generování kódu</td></tr>
-  <tr><td align="left" nowrap><code>auto/fast</code></td><td align="left">⚡ Nejdříve nejnižší latence</td></tr>
-  <tr><td align="left" nowrap><code>auto/cheap</code></td><td align="left">💰 Nejdříve nejnižší cena za token</td></tr>
-  <tr><td align="left" nowrap><code>auto/subscription</code></td><td align="left">🎟️ Pouze kvóta předplatného, kterou již platíte — při vyčerpání požadavek selže, nikdy se nepoužije zpoplatněná záložní možnost (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">průvodce</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/thrifty</code></td><td align="left">🪜 Nejdříve kvóta tarifu, poté postupně nejlevnější placené možnosti — po obnovení kvóty se vrátí k tarifu (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">průvodce</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/offline</code></td><td align="left">🔋 Nejdříve největší rezerva kvóty / limitu požadavků</td></tr>
-  <tr><td align="left" nowrap><code>auto/smart</code></td><td align="left">🔭 Kvalita na prvním místě + 10% průzkumu pro nalezení lepších modelů</td></tr>
-  <tr><td align="left" nowrap><code>auto/lkgp</code></td><td align="left">📌 Výslovné upřednostňování posledního známého dobře fungujícího poskytovatele</td></tr>
-  <tr><td align="left" nowrap><code>auto/chaos</code></td><td align="left">🧪 Paralelní rozeslání požadavku skupině modelů (ve výchozím nastavení jeden na poskytovatele, celkem 5), vrátí jednu odpověď; jedno volání upstreamu na každý model ve skupině, nejde o vkládání chyb</td></tr>
-</table>
+Příklady kategorií a volitelných úrovní zahrnují `auto/coding:fast`, `auto/coding:free`, `auto/reasoning:pro` a `auto/vision`. Pokud žádný připojený kandidát nevyhovuje, požadavek vrátí HTTP 503 a okruh zůstane úzký. [Průvodce Auto-Combo](./docs/routing/AUTO-COMBO.md) · [Směrování s prioritou předplatného](./docs/routing/SUBSCRIPTION_LADDER.md)
 
-##
+<a id="routing-strategies"></a>
 
-### 🔀 Nebo si vytvořte vlastní — 22 strategií směrování
+### Nebo si vytvořte vlastní: 22 strategií směrování
 
-Všech **22** strategií lze libovolně kombinovat pro jednotlivé kroky comba:
+```bash
+omniroute combo create my-pool --strategy fill-first \
+  --models "provider-a/model-1,provider-b/model-2"
+```
 
-<table>
-  <tr>
-    <th>#</th>
-    <th align="left">Strategie</th>
-    <th align="left">Co dělá</th>
-  </tr>
-  <tr>
-    <td align="center">1</td>
-    <td nowrap><code>priority</code></td>
-    <td>Seřazený seznam podle prvního cíle — každý vyčerpá před přechodem na další 🥇</td>
-  </tr>
-  <tr>
-    <td align="center">2</td>
-    <td nowrap><code>fill-first</code></td>
-    <td>Plně naplní kvótu každého cíle, než přejde na další</td>
-  </tr>
-  <tr>
-    <td align="center">3</td>
-    <td nowrap><code>weighted</code></td>
-    <td>Vážený náhodný výběr podle váhy jednotlivých cílů</td>
-  </tr>
-  <tr>
-    <td align="center">4</td>
-    <td nowrap><code>round-robin</code></td>
-    <td>Prochází cíle v pořadí</td>
-  </tr>
-  <tr>
-    <td align="center">5</td>
-    <td nowrap><code>p2c</code></td>
-    <td>Náhodné vyvažování zátěže pomocí výběru ze dvou možností</td>
-  </tr>
-  <tr>
-    <td align="center">6</td>
-    <td nowrap><code>least-used</code></td>
-    <td>Vybere cíl s nejnižší aktuální zátěží</td>
-  </tr>
-  <tr>
-    <td align="center">7</td>
-    <td nowrap><code>random</code></td>
-    <td>Rovnoměrně náhodný výběr (bez duplicit)</td>
-  </tr>
-  <tr>
-    <td align="center">8</td>
-    <td nowrap><code>strict-random</code></td>
-    <td>Náhodný výběr bez odstraňování opakování 🎲</td>
-  </tr>
-  <tr>
-    <td align="center">9</td>
-    <td nowrap><code>cost-optimized</code></td>
-    <td>Minimalizuje cenu v $ za požadavek podle aktuálních cen v katalogu 💸</td>
-  </tr>
-  <tr>
-    <td align="center">10</td>
-    <td nowrap><code>headroom</code></td>
-    <td>Vybere cíl s největší zbývající kvótou</td>
-  </tr>
-  <tr>
-    <td align="center">11</td>
-    <td nowrap><code>quota-weighted</code></td>
-    <td>Přeskočí vyčerpané účty a poté vybírá úměrně zbývající kvótě ÷ probíhající zátěži — stávající konverzace zůstávají připnuté ⚖️</td>
-  </tr>
-  <tr>
-    <td align="center">12</td>
-    <td nowrap><code>reset-window</code></td>
-    <td>Dává přednost cíli, jehož okno kvóty se resetuje nejdříve</td>
-  </tr>
-  <tr>
-    <td align="center">13</td>
-    <td nowrap><code>reset-aware</code></td>
-    <td>Řadí podle času resetování kvóty — nejdříve krátká okna 📊</td>
-  </tr>
-  <tr>
-    <td align="center">14</td>
-    <td nowrap><code>context-relay</code></td>
-    <td>Předává kontext mezi cíli pro dlouhé konverzace 🧠</td>
-  </tr>
-  <tr>
-    <td align="center">15</td>
-    <td nowrap><code>context-optimized</code></td>
-    <td>Vybere nejvhodnější cíl pro aktuální velikost kontextu</td>
-  </tr>
-  <tr>
-    <td align="center">16</td>
-    <td nowrap><code>cache-optimized</code></td>
-    <td>Připne každý znovu použitelný prefix promptu ke stejnému účtu — maximalizuje počet zásahů do mezipaměti promptů 🎯</td>
-  </tr>
-  <tr>
-    <td align="center">17</td>
-    <td nowrap><code>lkgp</code></td>
-    <td>Last-Known-Good Path — připne se k poslednímu úspěšnému poskytovateli a poté použije záložní pravidla</td>
-  </tr>
-  <tr>
-    <td align="center">18</td>
-    <td nowrap><code>auto</code></td>
-    <td>Živé skóre podle 16 faktorů napříč všemi připojeními 🤖</td>
-  </tr>
-  <tr>
-    <td align="center">19</td>
-    <td nowrap><code>fusion</code></td>
-    <td>Rozesílá požadavek panelu modelů a porotce syntetizuje jednu odpověď 🧬</td>
-  </tr>
-  <tr>
-    <td align="center">20</td>
-    <td nowrap><code>pipeline</code></td>
-    <td>Řetězí kroky — výstup každého cíle slouží jako vstup pro další 🔗</td>
-  </tr>
-  <tr>
-    <td align="center">21</td>
-    <td nowrap><code>expiry-first</code></td>
-    <td>Nejprve spotřebuje účet, jehož kvóta by jinak vypršela nevyužitá — vyhrává nejvyšší zbývající kvóta s nejbližším resetem ⏳</td>
-  </tr>
-  <tr>
-    <td align="center">22</td>
-    <td nowrap><code>jev</code></td>
-    <td>Váš seřazený seznam; TypeSafe Jev vybere, které položky se pro jednotlivé požadavky spustí, a jako záložní použije vaše pořadí (volitelný příznak) ⚖️</td>
-  </tr>
-</table>
+CLI přijímá 15 z 22 strategií. Řídicí panel a API combos přijímají všech 22.
 
-<sub>Modul Auto-Combo vyhodnocuje každého kandidáta podle **16 faktorů** (stav, kvóta, cena, latence, vhodnost pro úlohu, kvalita, dostupnost relace…) — viz [`docs/routing/AUTO-COMBO.md`](docs/routing/AUTO-COMBO.md).</sub>
+| Strategie           | Chování                                                                                                                                                                                                                             |
+| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Živě řadí kandidáty pomocí 16faktorového skóre Auto-Combo.                                                                                                                                                                          |
+| `cache-optimized`   | Upřednostní účet, u kterého je nejpravděpodobnější, že bude mít prefix promptu v mezipaměti.                                                                                                                                        |
+| `context-optimized` | Nejprve zkusí největší známé kontextové okno.                                                                                                                                                                                       |
+| `context-relay`     | Zachová vaše pořadí a při přepínání účtů předá souhrn konverzace.                                                                                                                                                                   |
+| `cost-optimized`    | Seřadí podle katalogové ceny vstupních tokenů, neznámé ceny zařadí nakonec. Konečná cena požadavku se může lišit.                                                                                                                   |
+| `expiry-first`      | Nejprve spotřebuje kvótu, jejíž platnost pravděpodobně brzy vyprší, a to od nejvyššího zůstatku za hodinu do resetu.                                                                                                                |
+| `fill-first`        | Zůstane u prvního dostupného cíle, dokud se nevyčerpá nebo neselže, a poté přejde k dalšímu.                                                                                                                                        |
+| `fusion`            | Paralelně odešle dotaz panelu a nechá posuzovatele vytvořit jednu syntetizovanou odpověď.                                                                                                                                           |
+| `headroom`          | Vybere nejvyšší volnou kapacitu v pětihodinových a týdenních oknech.                                                                                                                                                                |
+| `jev`               | TypeSafe Jev vybere, které položky z vašeho seřazeného seznamu se spustí. Zapnutím `COMBO_JEV_STRATEGY_ENABLED` odešlete pro každý požadavek výňatek a použijete placená volání TypeSafe. Pokud je vypnutá, použije se vaše pořadí. |
+| `least-used`        | Vybere cíl s nejmenším počtem zaznamenaných požadavků v této kombinaci.                                                                                                                                                             |
+| `lkgp`              | Nejprve zkusí posledního úspěšného poskytovatele, jinak zachová vaše pořadí.                                                                                                                                                        |
+| `p2c`               | Vybere dva cíle a z nich zvolí podle míry úspěšnosti a latence.                                                                                                                                                                     |
+| `pipeline`          | Předá výstup každého kroku následujícímu cíli v pořadí a vrátí pouze konečnou odpověď.                                                                                                                                              |
+| `priority`          | Zkouší cíle v pořadí, které určíte. Přilnavost relace toto pořadí zachová.                                                                                                                                                          |
+| `quota-weighted`    | Přeskočí vyčerpané účty a vybírá podle zbývající kvóty a počtu požadavků zpracovávaných souběžně.                                                                                                                                   |
+| `random`            | Při každém požadavku pořadí náhodně zamíchá. Stejný první cíl se může opakovat.                                                                                                                                                     |
+| `reset-aware`       | Ohodnotí zbývající kvótu a čas do resetu napříč relačními a týdenními okny.                                                                                                                                                         |
+| `reset-window`      | Zkusí účet, jehož kvótové okno se resetuje nejdříve.                                                                                                                                                                                |
+| `round-robin`       | Cyklicky střídá pořadí, ve výchozím nastavení tři úspěchy na cíl.                                                                                                                                                                   |
+| `strict-random`     | Vybírá ze zamíchaného balíčku tak, aby každý cíl byl před opakováním jednou první.                                                                                                                                                  |
+| `weighted`          | Váženě vybere první cíl a ostatní ponechá jako záložní. Rozdělení je statistické. Pro striktní střídání použijte `round-robin`.                                                                                                     |
 
-##
+Kvótové strategie používají živá data, pokud je poskytovatelé hlásí, včetně pětihodinových a týdenních oken předplatného. `fusion` a `pipeline` pro každý požadavek provádějí více volání upstreamových služeb.
 
-### 🧱 Odolnost je zabudovaná (3 nezávislé vrstvy)
+16faktorové skóre používá kvótu, stav, cenu, latenci, vhodnost pro úlohu, stabilitu, prioritu úrovně, afinitu k úrovni, shodu specifičnosti, afinitu ke kontextu, afinitu k mezipaměti, dostupnost relace, afinitu k resetovacímu oknu, hustotu připojení, kvalitu a spolehlivost. Váhy se liší podle profilu. Afinita k mezipaměti, afinita k resetovacímu oknu a spolehlivost mají ve výchozím nastavení nulovou váhu. [Faktory hodnocení](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Odolnost OmniRoute — 3 nezávislé samoopravné vrstvy, správná vrstva pro správný typ selhání. Vrstva 1: jistič poskytovatele (celý poskytovatel): aktivuje se pouze při 408/5xx, prahy OAuth 8× / API-key 12× / místní 2×, po 60 s/30 s/15 s se resetuje do sondy HALF-OPEN, obnova probíhá líně; ve stavu OPEN kombinace přesměruje požadavek na dalšího poskytovatele. Vrstva 2: ochlazení připojení (jeden klíč/účet): základ 5 s OAuth / 3 s API-key, exponenciální zálohování ×2 s ochranou proti lavinovému opakování požadavků, chyba 429 respektuje Retry-After, úspěch vymaže veškerý stav chyb; jeden ochlazovaný klíč se přeskočí, zatímco sourozenecké klíče dál obsluhují požadavky. Vrstva 3: blokování modelu (jeden model): chyba 429, místní 404 nebo zamítnutí režimu pro konkrétní model zablokují pouze daný model — nikdy celé připojení. Terminální stavy (zablokováno, vypršelo, vyčerpány kredity) jsou určeny operátorovi, nikoli ochlazování."/>
+<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Animovaná mřížka zobrazující, jak všech 22 veřejných strategií směrování kombinací OmniRoute vybírá, řadí nebo řetězí cíle."/>
 
-<sub>📖 [Modul Auto-Combo](docs/routing/AUTO-COMBO.md) · [Průvodce odolností](docs/architecture/RESILIENCE_GUIDE.md)</sub>
+V uložené kombinaci s `strategy: "auto"` určuje `config.routerStrategy` strategie `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` nebo `decision`. [Strategie automatického směrování](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
+
+<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Osm strategií automatického směrování s příklady výběrů a seskupenými aliasy. Strategie nadir a decision se při nedostupnosti svých rozhodovacích mechanismů vracejí ke strategii rules."/>
+
+### Odolnost je zabudovaná: 3 nezávislé vrstvy
+
+Chyby se zpracovávají ve třech úrovních, takže jeden vadný model nevyřadí celý účet a jeden vadný účet nevyřadí celého poskytovatele.
+
+<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Odolnost OmniRoute: 3 nezávislé samoopravné vrstvy, správná vrstva pro správný typ selhání. Vrstva 1, jistič poskytovatele (celý poskytovatel): aktivuje se pouze při stavech 408/500/502/503/504, otevře se po 8 selháních u poskytovatelů OAuth nebo po 12 selháních u poskytovatelů s klíčem API, po 60 s nebo 30 s přejde do stavu HALF-OPEN a provede sondu, obnova probíhá líně; během stavu OPEN kombinace přesměruje požadavek na dalšího poskytovatele. Vrstva 2, ochlazení připojení (jeden klíč nebo účet): základní doba 5 s u OAuth nebo 3 s u klíče API, exponenciální prodleva s ochranou proti hromadnému opakování požadavků, úspěch vymaže chybový stav; jedno ochlazované klíčové připojení se přeskočí, zatímco sourozenecké klíče dál obsluhují požadavky. Vrstva 3, uzamčení modelu (jeden model): stav 429, 404 nebo zamítnutí přístupu pro konkrétní model uzamkne pouze tento model, nikdy celé připojení. Terminální stavy (zablokováno, vypršelo, vyčerpány kredity) čekají na zásah operátora; nejde o ochlazení."/>
+
+#### Pokud je celý poskytovatel mimo provoz
+
+**Jistič poskytovatele** se otevře po 8 selháních (OAuth) nebo 12 selháních (klíč API) se stavem 408, 500, 502, 503 nebo 504. Kombinace tohoto poskytovatele během otevřeného stavu přeskakují. Po 60 s nebo 30 s jeden zkušební požadavek rozhodne, zda se jistič uzavře.
+
+#### Pokud je jeden klíč nebo účet omezen rychlostí
+
+**Ochlazení připojení** vyřadí pouze toto připojení a používá exponenciální prodlevu od 5 s (OAuth) nebo 3 s (klíč API). Ostatní klíče stejného poskytovatele dál obsluhují požadavky.
+
+#### Pokud je jeden model odmítnut
+
+**Uzamčení modelu** po odpovědi 429, 404 nebo zamítnutí přístupu pro konkrétní model zablokuje pouze tento model na daném připojení. Ostatní modely na stejném připojení dál obsluhují požadavky.
+
+Zablokovaná, vypršelá a kreditově vyčerpaná připojení jsou terminální stavy, nikoli ochlazení: čekají, až je opravíte.
+
+<sub>[Engine Auto-Combo](docs/routing/AUTO-COMBO.md) · [Průvodce odolností](docs/architecture/RESILIENCE_GUIDE.md)</sub>
 
 <br/>
 
-<div align="center">
+## Čím se OmniRoute odlišuje
 
-## 🏆 Čím se OmniRoute odlišuje
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Čím se OmniRoute odlišuje — aktuální snímek funkcí ve srovnání s 9router, OpenRouter, CLIProxyAPI a LiteLLM napříč 13 schopnostmi. OmniRoute: 412 poskytovatelů, více než 130 poskytovatelů s bezplatnou nabídkou, 22 strategií směrování, komprese tokenů pomocí 13 enginů, vestavěný server MCP se 110 nástroji, protokol agentů A2A, trvalá paměť, ochranná pravidla, cloudoví agenti, utajení otisku TLS, Desktop/Termux/PWA a 67 lokalizací uživatelského rozhraní. OmniRoute je licencován pod MIT a lze jej provozovat na vlastním serveru. Schopnosti a počty konkurentů se mohou měnit; viz odkazovaná metodika."/>
 
-</div>
-
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Čím se OmniRoute odlišuje — aktuální snímek funkcí oproti 9router, OpenRouter, CLIProxyAPI a LiteLLM v rámci 13 schopností. OmniRoute: 394 poskytovatelů, více než 150 integrovaných bezplatných tarifů, 22 strategií směrování, komprese tokenů pomocí 12 enginů, integrovaný server MCP se 110 nástroji, protokol agentů A2A, trvalá paměť, ochranná pravidla, cloudoví agenti, utajení pomocí otisku TLS, Desktop/Termux/PWA a 67 lokalizací uživatelského rozhraní i18n. OmniRoute je licencován pod MIT a lze jej provozovat na vlastním serveru. Funkce a počty konkurentů se mohou měnit; viz odkazovaná metodika."/>
-
-<sub>📊 Kompletní metodika a podrobnosti o jednotlivých funkcích oproti 9router, OpenRouter, CLIProxyAPI a LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Kompletní metodika a podrobnosti o jednotlivých funkcích ve srovnání s 9router, OpenRouter, CLIProxyAPI a LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
-## 💚 Podpořte OmniRoute
+<a id="-support-omniroute"></a>
+<a id="support"></a>
 
-OmniRoute je licencován pod licencí MIT a vyvíjen otevřeně. Pokud vám šetří čas nebo peníze, zde jsou možnosti, jak mu pomoci zachovat nezávislost — vyberte si, co vám vyhovuje. Sponzorství nikdy neovlivňuje prioritu směrování; kupuje viditelnost, nikoli pořadí.
+## Podpořte OmniRoute
+
+OmniRoute je licencován pod MIT a je vyvíjen otevřeně. Pokud vám šetří čas nebo peníze, toto jsou způsoby, jak pomoci zachovat jeho nezávislost. Sponzorství nikdy neovlivňuje směrování: kupuje zviditelnění, nikoli pořadí.
 
 <table>
-  <tr><td nowrap>⭐ <b>Označte repozitář hvězdičkou</b></td><td>Zdarma — skutečně pomáhá zviditelnění</td><td><a href="https://github.com/diegosouzapw/OmniRoute">Označit OmniRoute hvězdičkou</a></td></tr>
-  <tr><td nowrap>🐙 <b>GitHub Sponsors</b></td><td>Jednorázově nebo měsíčně · nulový poplatek platformě</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
-  <tr><td nowrap>☕ <b>Ko-fi</b></td><td>Rychlý jednorázový příspěvek, dárce se nemusí registrovat</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🧋 <b>Buy Me a Coffee</b></td><td>Malé, neformální gesto</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🖐 <b>Liberapay</b></td><td>Pravidelně · neziskově · open source</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🇧🇷 <b>PIX</b> (Brazílie)</td><td>Okamžitě, bez poplatků</td><td>klíč &amp; QR níže</td></tr>
-  <tr><td nowrap>₿ <b>Kryptoměny</b></td><td>BTC · ETH · USDT-TRC20 · USDC-Solana</td><td>adresy níže</td></tr>
+  <tr><th align="left">Způsob</th><th align="left">Vhodné pro</th><th align="left">Odkaz</th></tr>
+  <tr><td nowrap><b>Označit repozitář hvězdičkou</b></td><td>Zdarma a pomáhá se zviditelněním</td><td><a href="https://github.com/cheaper-inference/OmniRoute">Označit OmniRoute hvězdičkou</a></td></tr>
+  <tr><td nowrap><b>GitHub Sponsors</b></td><td>Jednorázově nebo měsíčně. U sponzorství z osobních účtů se neúčtuje poplatek platformě</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Ko-fi</b></td><td>Rychlý jednorázový příspěvek, dárce se nemusí registrovat</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Buy Me a Coffee</b></td><td>Malé neformální gesto</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Liberapay</b></td><td>Pravidelné příspěvky, provozuje nezisková organizace</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Open Collective</b><br/><sub>firmy, faktury</sub></td><td>Brzy bude spuštěno: kolektiv čeká na schválení fiskálním hostitelem a zatím nepřijímá příspěvky</td><td><a href="https://opencollective.com/omniroute">opencollective.com/omniroute</a></td></tr>
+  <tr><td nowrap><b>PIX</b> (Brazílie)</td><td>Okamžité, bez poplatků</td><td>Klíč a QR kód níže</td></tr>
+  <tr><td nowrap><b>Kryptoměny</b></td><td>BTC, ETH, USDT-TRC20, USDC-Solana (Monero již brzy)</td><td>Adresy níže</td></tr>
 </table>
 
-**🇧🇷 PIX** — okamžitě, bez poplatků (Brazílie)
+### Sponzorství za firmu
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="QR kód PIX pro OmniRoute"/>
+Firmy mohou sponzorovat projekt již dnes z účtu organizace GitHub prostřednictvím GitHub Sponsors, který organizacím nabízí fakturaci. [Stránka Open Collective](https://opencollective.com/omniroute) je připravena pro firmy, které potřebují faktury a veřejné účetnictví, ale bude otevřena až po schválení fiskálním hostitelem. Daňové zacházení bude záviset na tomto hostiteli a na vaší zemi. OmniRoute neslibuje, že je příspěvek daňově odečitatelný.
+
+### PIX (Brazílie)
+
+<img src="docs/assets/pix-qr.png" width="140" align="right" alt="QR kód OmniRoute PIX"/>
 
 Klíč (náhodný): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -554,168 +476,236 @@ Pix copia-e-cola:
 
 <br clear="right"/>
 
-<details>
-<summary><b>₿ Kryptoměny</b> — BTC · ETH · USDT-TRC20 · USDC-Solana (kliknutím rozbalíte)</summary>
+### Kryptoměny
 
 <table>
-  <tr><td nowrap><b>₿ BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
-  <tr><td nowrap><b>Ξ ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
-  <tr><td nowrap><b>₮ USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
-  <tr><td nowrap><b>$ USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><th align="left">Měna</th><th align="left">Síť</th><th align="left"><img width="2000" height="0" alt=""> Adresa</th></tr>
+  <tr><td nowrap><b>BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
+  <tr><td nowrap><b>ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
+  <tr><td nowrap><b>USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
+  <tr><td nowrap><b>USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><td nowrap><b>XMR</b></td><td nowrap>Monero</td><td>Adresa bude brzy k dispozici</td></tr>
 </table>
 
-<sub>⚠️ Každou měnu posílejte pouze prostřednictvím uvedené sítě — při odeslání přes nesprávnou síť můžete o prostředky přijít.</sub>
+> [!IMPORTANT]
+> Každou měnu posílejte pouze přes uvedenou síť. Převod přes nesprávnou síť může vést ke ztrátě prostředků.
 
-</details>
-
-🐛 Našli jste chybu nebo máte zpětnou vazbu? Otevřete [diskusi](https://github.com/diegosouzapw/OmniRoute/discussions).
-
-<br/>
-
-<p><strong>Poznámky pro vývojáře:</strong> Projekt může během npm install/postinstall pro pohodlí vývojářů vygenerovat místní soubor <code>.env</code>. Tento soubor je záměrně ignorován prostřednictvím <code>.gitignore</code> (viz <code>.gitignore</code>) a nikdy nesmí být zahrnut do commitu — pokud k tomu dojde omylem, změňte všechny odhalené tajné údaje a odstraňte soubor z historie. Pokyny ke správě místních souborů prostředí a tajných údajů naleznete v <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a>.</p>
-
-## 📡 OmniRoute Radar
-
-Hlavním údajem pro bezplatnou úroveň zůstává **~1.62B tokenů/měsíc** z výše uvedeného zdokumentovaného katalogu
-s odstraněnými duplicitami mezi fondy. Dočasné kredity za registraci u poskytovatelů mohou objem v prvním
-měsíci samostatně zvýšit na **~2.22B**. Radar je volitelná podepsaná překryvná vrstva katalogu pro uživatele, kteří chtějí
-aktuálnější informace o dostupnosti bezplatných modelů mezi jednotlivými vydáními OmniRoute; komunitní katalog i všechny stávající bezplatné
-funkce zůstávají zdarma.
-
-Podporovatelé mohou získat živý katalog a další možnosti od poskytovatelů. Jeho samostatný,
-proměnlivý strop činí **nanejvýš přibližně 3B tokenů/měsíc** v závislosti na dostupnosti poskytovatelů.
-Tento strop není zaručen: poskytovatelé mohou kdykoli změnit kvóty, podmínky způsobilosti, modely nebo regiony.
-
-Radar je volitelný a používá pouze požadavky GET. Klient OmniRoute nenahrává prompty, provoz, konfiguraci
-poskytovatelů, telemetrii využití ani místní stav skrytí oznámení. Informace o podmínkách způsobilosti a
-aktuálním katalogu najdete na **[radar.omniroute.online/planos](https://radar.omniroute.online/planos)**.
+Našli jste chybu nebo máte připomínky? Otevřete [diskusi](https://github.com/cheaper-inference/OmniRoute/discussions).
 
 <br/>
 
-<div align="center">
+<p><strong>Poznámky pro vývojáře:</strong> Projekt může během npm install/postinstall pro pohodlí vývojářů vytvořit lokální soubor <code>.env</code>. Tento soubor je záměrně ignorován pomocí <code>.gitignore</code> a nikdy nesmí být zahrnut do commitu. Pokud je omylem zahrnut do commitu, změňte všechny odhalené tajné údaje a odstraňte soubor z historie. Pokyny ke správě lokálních souborů prostředí a tajných údajů najdete na <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a>.</p>
 
-## ✨ Co je nového
+## OmniRoute Radar
 
-</div>
+Radar je živá, podepsaná kopie výše uvedeného katalogu bezplatné úrovně a je zdarma pro všechny. Neexistuje žádná platební zeď ani čekací doba. Je volitelný a pouze pro požadavky GET. Klient OmniRoute do Radaru nic neodesílá: žádné prompty, provoz, konfiguraci poskytovatelů ani telemetrii používání.
 
-> Nejnovější zajímavosti z **v3.8.20 → v3.8.55**. Úplná historie v [`CHANGELOG.md`](CHANGELOG.md).
+Výše uvedená čísla pocházejí z katalogu dodávaného s touto verzí. Radar může mezi jednotlivými verzemi zobrazovat novější data. Každý týden přibývají nové bezplatné nabídky a akce. Sledujte, jak skutečný počet na Radaru roste.
 
-- **⚖️ Směrování `quota-weighted`** — 20. strategie kombinací vynechá vyčerpané účty a mezi zbývajícími vybírá v poměru k nevyčerpané kvótě ÷ počtu probíhajících požadavků, přičemž zachovává připnutí existujících konverzací. → [Automatické kombinace](docs/routing/AUTO-COMBO.md)
-- **🧰 Bezhlavý režim** — `omniroute serve --headless` (nebo `OMNIROUTE_HEADLESS=1`) spouští pouze proxy engine `/v1/*`, zatímco řídicí panel a subsystémy vyhrazené pouze pro řídicí panel zůstanou vypnuté. → [Bezhlavý režim](docs/guides/HEADLESS.md)
-- **🔎 Objevování modelů** — `/v1/models` filtruje podle schopností, kontextu, druhu a textu a `POST /v1/models/query` vrací krátký deterministický seznam kandidátů se stejnou viditelností pro jednotlivé klíče. → [Reference API](docs/reference/API_REFERENCE.md)
-- **🔑 Řízení směrování pro jednotlivé klíče** — připněte API klíč k jednomu modelu nebo kombinaci pomocí `forcedModel` a atomicky přidávejte či odebírejte modely a kombinace daného klíče (`/api/keys/{id}/access`). → [Reference API](docs/reference/API_REFERENCE.md) · [OpenAPI](docs/openapi.yaml)
-- **🛡️ Podrobnější řízení PII** — výběr podle typu, až 20 ověřených vlastních vzorů maskování a čítače detekcí podle typu; samotné maskování zůstává volitelné. → [Ochranná opatření](docs/security/GUARDRAILS.md)
-- **🌍 67 jazyků** — řídicí panel, zrcadla dokumentace a CLI, přičemž `npm run i18n:add-locale` přidá jazyk všude jediným příkazem. → [Průvodce i18n](docs/guides/I18N.md)
-- **🎛️ OmniConductor** — příchozí delegování A2A na vaši flotilu agentů, dovednosti Conductor na kartě agenta a panel řídicího panelu s hlasovým chatem Faro typu push-to-talk. → [Server A2A](docs/frameworks/A2A-SERVER.md)
-- **🛂 Adaptivní přijímání a ochrana proti přetížení** — náročné požadavky chatu se zařadí do fronty místo vrácení chyby 503, s atomickými klouzavými zápůjčkami RPM pro jednotlivá připojení. → [Průvodce odolností](docs/architecture/RESILIENCE_GUIDE.md)
-- **🗂️ Kanonické pořadí `/v1/models`** — jeden souvislý blok seskupený podle poskytovatele pro každého poskytovatele (kombinace jsou připnuté jako první), stabilní napříč všemi zdroji katalogu. → [Reference API](docs/reference/API_REFERENCE.md)
-- **🗜️ Zpevnění komprese** — ve výchozím nastavení aktivní ochrana proti nafouknutí, balíčky Caveman pro DE / FR / JA a čínštinu (wényán), filtry RTK pro Gradle a .NET. → [Komprese](docs/compression/COMPRESSION_ENGINES.md)
-- **💸 Poctivé náklady s paušální sazbou** — poskytovatelé předplatného / coding planů se v analytice nákladů zobrazují jako **$0**; rozpočet, kvóta a směrování nadále provádějí odhady. → [Reference API](docs/reference/API_REFERENCE.md)
-- **⚖️ Směrování Quota-Share** — spravedlivě rozděluje kvótu sdíleného účtu mezi sdružené klíče a efektivně využívá kapacitu tím, že nevyužité části půjčuje dál. → [Průvodce odolností](docs/architecture/RESILIENCE_GUIDE.md)
-- **🤖 Nastavení CLI/agenta jediným příkazem** — 15 registrovaných příkazů `setup-*`; `omniroute run` spouští 7 CLI (Claude Code, Codex, Aider, Goose, OpenCode, Qwen Code, Gemini CLI); `omniroute configure` podporuje 11 cílů s interaktivním výběrem poskytovatele a modelu a oblíbenými položkami pro jednotlivé kontexty. → [Integrace CLI](docs/guides/CLI-INTEGRATIONS.md)
-- **🛰️ Vzdálený režim** — ovládejte vzdálený OmniRoute pomocí tokenů s omezeným rozsahem (`connect` / `contexts` / `tokens`) a pomocníka OAuth `antigravity` pro instalace na VPS. → [Vzdálený režim](docs/guides/REMOTE-MODE.md)
-- **🧭 Chytřejší automatické směrování** — kombinace `auto/<category>:<tier>`, **Fusion** (panel modelů + posuzovatel), směrování zohledňující úlohu a přepsání modelu / režimu / rozpočtu v USD pro jednotlivé požadavky. → [Automatické kombinace](docs/routing/AUTO-COMBO.md)
-- **🗜️ Modulární komprese** — 12 kombinovatelných enginů a Compression Studios: LLMLingua-2, dvouvrstvé Ultra, omniglyph, kontrola věrnosti pro jednotlivé kroky, GCF v3.2, editor s přetahováním pro změnu pořadí. → [Komprese](docs/compression/COMPRESSION_ENGINES.md)
-- **🕵️ Transparentní dešifrování MITM (TPROXY)** — CLI pro zachytávání provozu nástrojů, které ignorují proměnné proxy prostředí, s instalátorem CA podle SNI a úložiště důvěryhodných certifikátů. → [MITM/TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)
-- **💸 Telemetrie nákladů všude** — hlavičky nákladů/využití `X-OmniRoute-*` na každém endpointu, hlavička úspor díky zásahu mezipaměti a kvóty útraty v USD pro jednotlivé klíče. → [Reference API](docs/reference/API_REFERENCE.md)
-- **🧠 Paměť pod vaší kontrolou** — ve výchozím nastavení vypnutá, volitelná vektorová kvantizace int8 a typovaný útlum, `x-omniroute-no-memory` pro jednotlivé požadavky. → [Paměť](docs/frameworks/MEMORY.md)
-- **🛡️ Zabezpečení** — ochrana proti injektáži promptů na každé trase LLM (sada red-team testů), volitelná ochrana maskující přihlašovací údaje (odstraňuje uniklé API klíče a tajné údaje v obou směrech), bezplatné webové vyhledávání DuckDuckGo jako poslední možnost a volitelná přihlašovací brána OIDC pro řídicí panel (přihlášení heslem zůstává vždy k dispozici). → [Ochranná opatření](docs/security/GUARDRAILS.md)
-- **🖼️ Nové endpointy** — `/v1/ocr` (Mistral OCR) a `/v1/audio/translations` (ve stylu Whisper) doplňují rozhraní pro média. → [Reference API](docs/reference/API_REFERENCE.md)
-- **🎨 Generování obrázků / videa / zvuku** — jedno API pro média: xAI Grok Imagine a video Novita AI, ComfyUI, Magnific, Adobe Firefly, Segmind a poskytovatelé řeči, jako je ElevenLabs. → [Reference API](docs/reference/API_REFERENCE.md)
-- **🌍 Nasazení a provoz** — `basePath` reverzní proxy, automatická detekce jazyka prohlížeče, sledování zařízení podle klíče, důvěra MITM bez oprávnění root, lokalizace zh-TW. → [Prostředí](docs/reference/ENVIRONMENT.md)
-- **🤝 Další poskytovatelé a agenti** — cloudoví agenti (Codex Cloud, Cursor, Devin, Jules), Grok Build (xAI) s přihlášením přes prohlížeč a OAuth, plnohodnotná karta Ollama, Claude Opus 5 a Sonnet 5, oficiální partnerství s Kimi (Code/Web/Moonshot), Zed, Requesty, SenseNova, Yuanbao, Agnes AI… a obnovený **katalog 394 poskytovatelů**. → [Poskytovatelé](docs/reference/PROVIDER_REFERENCE.md)
-- **📡 Transparentnost směrování** — každá odpověď obsahuje hlavičku `X-OmniRoute-Decision` s názvem strategie, poskytovatele a latence, která ji obsloužila; nová strategie kombinací `cache-optimized` a faktor trasy `cacheAffinity` v automatických kombinacích směrují opakované požadavky zpět k připojení, které obsahuje předponu v mezipaměti; a endpoint pouze pro čtení `/v1/auto-combo/{channel}/candidates` zpřístupňuje aktuální fond kandidátů kanálu `auto/*`. → [Automatické kombinace](docs/routing/AUTO-COMBO.md).
-- **⚡ Lokální výkon a infrastruktura** — lokální Redis na jedno kliknutí, nasazovače relay pro Cloudflare Workers / Deno Deploy, Bifrost a Mux jako spravované vestavěné služby. → [Vestavěné služby](docs/frameworks/EMBEDDED-SERVICES.md)
-- **🧩 Také v balení** — framework pluginů a marketplace, frameworky dovedností Omni/Agent/GitHub, integrace trezoru Obsidian (22 nástrojů MCP), rozhraní Batch a Files kompatibilní s OpenAI, sémantická mezipaměť odpovědí, gamifikace s žebříčky, vyhledávání agentů ACP (15 vestavěných agentů), plánovaný export protokolů do BigQuery, paralelní rozesílání mezi více modely `auto/chaos`, most pro telegramového bota, správce verzí v aplikaci a žebříčky bezplatných poskytovatelů podle LMArena-ELO. → [Dokumentace](docs/README.md)
+**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
-<div align="center">
+## Co je nového
 
-## 🤖 Kompatibilní CLI & Kódovací agenti
+<a id="v3854"></a>
 
-> Jedna konfigurace — `http://localhost:20128/v1` — a **každé** AI IDE nebo CLI běží na bezplatných a nízkonákladových modelech.
+### v3.8.54 (2026-11-17)
 
-<div align="center">
+Nejnovější verze. [Poznámky k vydání](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
+
+- **Směrování účtů.** Označte účty Auto combo jako Preferované, Normální, Rezervní nebo Vyloučené. Povolte přechod na sesterský účet, pokud preferovaný účet odpovídá pomalu. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
+- **Nové strategie kombinací.** `expiry-first` upřednostňuje kvótu s blížícím se vypršením. `jev` používá System One k výběru cíle a jeho záložních variant. [Auto-Combo](docs/routing/AUTO-COMBO.md)
+- **Kombinace podle endpointu.** Nastavte samostatné cíle a strategie pro chat, vyhledávání a načítání, vektorizaci, přerankování, obrázky, video, hudbu, OCR a zvuk. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
+- **Agentní pipeline.** Opakovaná kola nástrojů s nezměněnými výsledky nebo po sobě jdoucí selhání vrátí řízení plánovači. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
+- **Ovládací prvky API klíčů.** Ukládejte opakovaně použitelné zásady bez tajných údajů a nastavte klouzavé pětihodinové limity výdajů pro jednotlivé klíče. [Šablony klíčů](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
+- **Přihlašování k poskytovatelům.** Použijte Sign in with ChatGPT pro veřejné Responses API nebo se přihlaste k Microsoft 365 Copilot pomocí pracovního či školního účtu. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
+- **Noví poskytovatelé.** Replicate přidává chat a nové konektory jsou k dispozici pro Cerebrium, Hetzner Inference a Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+
+<a id="v3853"></a>
+
+### v3.8.53 (2026-11-06)
+
+Přepracovaný řídicí panel, nákladová střediska týmů, Entra ID pro přístup k API, dvoufaktorové přihlašování k řídicímu panelu a manifesty Kubernetes. [Poznámky k vydání](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.53).
+
+<a id="v3852"></a>
+
+### v3.8.52 (2026-10-19)
+
+Bezhlavý režim, filtry pro vyhledávání modelů, připnutí modelu pro jednotlivé klíče, směrovač Nadir a sidecar pro kompresi LLMLingua. [Poznámky k vydání](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.52).
+
+<a id="v3851"></a>
+
+### v3.8.51 (2026-09-30)
+
+Směrování s předností předplatného, strategie `quota-weighted`, řídicí panel orchestrace, rozšířená jazyková podpora a plugin OpenCode v2. [Poznámky k vydání](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.51).
+
+<a id="v3850"></a>
+
+### v3.8.50 (2026-08-26)
+
+Modality Bridge, volitelný katalog Radar, delegování flotily OmniConductor a podpora připojení desktopové aplikace k běžícímu serveru. [Poznámky k vydání](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
+
+Všechny změny najdete v [CHANGELOG.md](CHANGELOG.md) a plánovanou práci v [ROADMAP.md](ROADMAP.md).
+
+<br/>
+
+## Kompatibilní CLI a kódovací agenti
+
+Katalog dashboardu uvádí **39 integrací** (28 kódovacích nástrojů a 11 agentů). Manifest CLI přidává Gemini CLI, který se spouští pomocí `omniroute run`, a čtyři nástroje, které dokáže pouze detekovat. Ze všech těchto nástrojů se **8** spouští pomocí `omniroute run`, **12** lze nastavit pomocí `omniroute configure` a **16** má vyhrazený příkaz `setup-*`. Zvolte postup, který odpovídá vašim potřebám.
+
+### Pokud chcete nástroj spustit jediným příkazem
+
+`omniroute run` spustí nástroj s URL a klíčem OmniRoute v jeho prostředí. Na disk se nic nezapisuje.
+
 <table>
   <tr>
-    <td align="center" width="76"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/Kilo-Org/kilocode"><img src="./public/providers/cli-generic.svg" width="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./public/providers/cli-generic.svg" width="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><img src="./public/providers/continue.svg" width="40" alt="Continue"/><br/><sub><b>Continue</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Aider"/><br/><sub><b>Aider</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="jcode"/><br/><sub><b>jcode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/deepseek.svg" width="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/anomalyco/opencode"><img src="./public/providers/cli-generic.svg" width="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub><br/><sub>                           </sub></a></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/copilot.svg" width="40" alt="GitHub Copilot CLI"/><br/><sub><b>Copilot CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cursor.svg" width="40" alt="Cursor CLI"/><br/><sub><b>Cursor CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Pi (pi-coding-agent)"/><br/><sub><b>Pi</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/grok.svg" width="40" alt="Grok Build (xAI)"/><br/><sub><b>Grok Build</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" alt="Hermes Agent (Nous Research)"/></picture><br/><sub><b>Hermes Agent</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/openclaw.svg" width="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub><br/><sub>                           </sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
-</div>
-
-<div align="center">
-<b>＋ funguje také s</b> · Agent Deck · Kiro · Command Code · Antigravity · Windsurf · AMP · <b>jakýmkoli nástrojem kompatibilním s OpenAI</b>
-</div>
-
-<sub>📖 Nastavení pro jednotlivé nástroje pro všech 39 nástrojů (28 CLI Code + 11 CLI Agentů) → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · 🧩 OpenCode plugin → [`@omniroute/opencode-provider`](https://www.npmjs.com/package/@omniroute/opencode-provider)</sub>
-
-</div>
-
-<br/>
-
-**Spusťte libovolné podporované CLI přes OmniRoute jediným příkazem** — žádné konfigurační soubory,
-přihlašovací údaje jsou vkládány pro každý proces zvlášť, Qwen/Gemini dostanou izolovaný dočasný domov:
 
 ```bash
 omniroute run claude   --model openai/gpt-5.4          # Claude Code
-omniroute run codex    --model glm/glm-5.2             # OpenAI Codex CLI
+omniroute run codex    --model glm/glm-5.2             # Codex CLI
 omniroute run aider    --model glm/glm-5.2 -- --message "reply OK"
 omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
-# Nebo vyberte poskytovatele+model interaktivně a napište vlastní konfiguraci nástroje:
-omniroute configure codex          # také: claude opencode qwen aider goose gemini cline continue kilo 5dive
+# Nebo interaktivně vyberte poskytovatele a model a zapište vlastní konfiguraci nástroje:
+omniroute configure codex   # také: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
 ```
 
-Každý příkaz respektuje aktivní vzdálený kontext (`omniroute connect <host>`), `--dry-run`
-zobrazí přesné proměnné prostředí/argumenty bez spuštění a `--api-key-env NAME` udrží tajné klíče
-mimo historii vašeho shellu. → [Integrace CLI](docs/guides/CLI-INTEGRATIONS.md)
+Každý příkaz respektuje aktivní vzdálený kontext (`omniroute connect <host>`). `--dry-run` vypíše přesné proměnné prostředí a argumenty, aniž by cokoli spustil, a `--api-key-env NAME` udrží klíč mimo historii shellu. Qwen Code a Gemini CLI běží v dočasném domovském adresáři, který se po ukončení odstraní. WhyCodes načítá svého poskytovatele pouze ze souboru `config.toml`, proto před `run whycodes` jednou spusťte `setup-whycodes`. → [Integrace CLI](docs/guides/CLI-INTEGRATIONS.md)
 
-<br/>
+### Pokud chcete, aby OmniRoute zapsal konfiguraci nástroje
+
+`omniroute configure <tool>` vám umožní vybrat poskytovatele a model a poté zapíše vlastní konfigurační soubor nástroje. Podporuje ho všech osm cílů spuštění a také čtyři níže uvedené nástroje. Další čtyři nástroje mají místo toho vyhrazený příkaz `setup-*`.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+  </tr>
+</table>
+
+| <img width="2000" height="0" alt=""> Nástroj                                                 | Příkaz                         | Co zapisuje                                  |
+| -------------------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------- |
+| [Claude Code](https://github.com/anthropics/claude-code)                                     | `omniroute configure claude`   | ~/.claude/settings.json                      |
+| [Codex CLI](https://github.com/openai/codex)                                                 | `omniroute configure codex`    | ~/.codex/config.toml                         |
+| Gemini CLI                                                                                   | `omniroute configure gemini`   | ~/.gemini/settings.json                      |
+| [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/) | `omniroute configure qwen`     | ~/.qwen/settings.json                        |
+| [OpenCode](https://github.com/anomalyco/opencode)                                            | `omniroute configure opencode` | ~/.config/opencode/opencode.json             |
+| [Aider](https://aider.chat/docs/config/options.html)                                         | `omniroute configure aider`    | ~/.aider.conf.yml                            |
+| [Goose](https://block.github.io/goose/)                                                      | `omniroute configure goose`    | ~/.config/goose/config.yaml                  |
+| [WhyCodes](https://github.com/whycorporation/whycodes)                                       | `omniroute configure whycodes` | ~/.whycodes/config.toml                      |
+| [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json               |
+| [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml                      |
+| [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json                |
+| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | profil ověřování 5dive                       |
+| [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | Nic; vypíše kroky nastavení Cursoru          |
+| [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | JSON pro import do Roo a ukazatel autoImport |
+| [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json                   |
+| [Zed](https://zed.dev/docs/ai/llm-providers#openai-api-compatible)                           | `omniroute setup-zed`          | settings.json Zedu                           |
+
+### Pokud váš nástroj přijímá pouze základní URL
+
+Tyto položky katalogu mají v řídicím panelu průvodce pro jednotlivé nástroje. Nastavte základní URL kompatibilní s OpenAI nebo Anthropic na `http://localhost:20128/v1` a použijte klíč API OmniRoute. Tři z nich (Factory Droid, Cursor Agent CLI a Warp AI) podporují vlastní základní URL pouze částečně.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+  </tr>
+</table>
+
+```bash
+export OPENAI_BASE_URL=http://localhost:20128/v1
+export OPENAI_API_KEY=<your OmniRoute API key>
+```
+
+### Pokud váš nástroj nemá nastavení základní URL nebo je pouze rozpoznán
+
+Tyto nástroje nepřijímají vlastní základní URL. ZCode se připojuje prostřednictvím svého místního aplikačního serveru, Antigravity a Kiro prostřednictvím cílů MITM OmniRoute a Hermes má položku pouze s průvodcem (pro nastavení základní URL použijte Hermes Agent). Amp, Devin CLI, Qoder CLI a Windsurf jsou ve vašem počítači rozpoznány, ale nejsou v katalogu.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+  </tr>
+</table>
+
+### Také hlášeno jako funkční
+
+deyin.ai a Zoo Code nejsou v katalogu ani v manifestu CLI. Nakonfigurujte je jako generické klienty kompatibilní s OpenAI.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+  </tr>
+</table>
+
+<sub>Šedé textové dlaždice označují nástroje, jejichž ikona není uložena v tomto repozitáři; jedná se o zástupné prvky, nikoli o loga projektů. Nastavení jednotlivých nástrojů → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · Balíčky OpenCode: [`@omniroute/opencode-plugin`](https://www.npmjs.com/package/@omniroute/opencode-plugin) (OpenCode v1, nainstalovaný příkazem `omniroute setup opencode`) a [`@omniroute/opencode-plugin-v2`](https://www.npmjs.com/package/@omniroute/opencode-plugin-v2) (OpenCode v2). Starší `@omniroute/opencode-provider` je zastaralý.</sub>
+
+<a id="ai-providers"></a>
+
+## 412 poskytovatelů AI, 50 s bezplatným přístupem
+
+Každé číslo počítá něco jiného. Žádné z nich se nepřičítá k jinému.
+
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Co jednotlivá čísla počítají. 412 registrovaných poskytovatelů. Více než 130 označených nabídkou zdarma. 50 s bezplatným přístupem: 47 s klíčem API, 2 bez klíče, 1 prostřednictvím účtu nástroje a 0 prostřednictvím webového chatu. 296 řádků katalogu s bezplatným přístupem, 262 různých bezplatných modelů, 40 opakovaných poskytovatelů nebo poskytovatelů bez klíče a 26 fondů s publikovaným limitem. Přibližně 11,7 miliardy bezplatných tokenů měsíčně při sečtení všech řádků katalogu včetně ukončených nabídek; přibližně 111 milionů měsíčně při započtení každého sdíleného limitu pouze jednou."/>
+
+<sub>Katalog chatu: statické seznamy modelů od 255 poskytovatelů, 3 335 dvojic poskytovatel/model, 1 614 různých nezpracovaných ID modelů.</sub>
+
+### Každá významná laboratoř — přes jediný endpoint
 
 <div align="center">
-
-## 🌐 394 poskytovatelů AI — 153 označených v katalogu jako bezplatní
-
-</div>
-
-> **394 registrovaných poskytovatelů** napříč kanonickými kolekcemi chatu, médií, vyhledávání, lokálních služeb, cloudových agentů a systémových služeb, včetně **153 s vyhledávacími metadaty `hasFree: true`**. Registr chatovacích modelů zahrnuje **239 poskytovatelů / 3 059 jedinečných dvojic poskytovatel–model / 1 475 nezpracovaných ID modelů**; samostatný katalog bezplatných limitů obsahuje **465 řádků pro jednotlivé modely**, **34 opakovaně obnovovaných fondů** a **40 opakovaně obnovovaných poskytovatelů či poskytovatelů navždy zdarma bez nutnosti klíče**. Záměrně jde o různé jmenovatele; definice a výpočty deduplikované podle fondů najdete v dokumentech [Referenční příručka poskytovatelů](docs/reference/PROVIDER_REFERENCE.md) a [Bezplatné úrovně](docs/reference/FREE_TIERS.md).
-
-<div align="center">
-
-### 🏢 Každá významná laboratoř — prostřednictvím jediného koncového bodu
 
 <table>
   <tr>
@@ -744,216 +734,268 @@ mimo historii vašeho shellu. → [Integrace CLI](docs/guides/CLI-INTEGRATIONS.m
   </tr>
 </table>
 
-<sub>…a více než 350 dalších — každá ikona se načítá živě z katalogu poskytovatelů řídicího panelu. 📖 [Referenční příručka poskytovatelů](docs/reference/PROVIDER_REFERENCE.md)</sub>
+<sub>Zobrazeno je 18 ze 412 registrovaných poskytovatelů. Všechny najdete v [referenci poskytovatelů](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
-<br/>
+</div>
 
-### 🆓 Navždy zdarma — $0, bez karty
+### Zdarma každý den nebo měsíc
+
+Tito poskytovatelé nabízejí opakovaný nebo bezklíčový bezplatný přístup.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="OpenCode Zen"/><br/><b>OpenCode Zen</b><br/><sub>DeepSeek V4, Nemotron 3<br/>Bez limitu tokenů</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="Kilo Code"/><br/><b>Kilo Code</b><br/><sub>Automatický router, Tencent Hy3<br/>Navždy zdarma</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>GPT-OSS 120B, Nemotron<br/>Navždy zdarma</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>DeepSeek V3.2 / R1<br/>Bezplatná úroveň</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>GLM-4.7 / 4.5-Flash<br/>Navždy zdarma</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ERNIE 4.0<br/>Navždy zdarma</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Pravidelně<br/>Kilo Auto Free, Tencent Hy3<br/>12 bezplatných modelů, žádný zveřejněný limit tokenů</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Pravidelně<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Přibližně 200 požadavků denně</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Pravidelně<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Žádný zveřejněný limit tokenů</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Pravidelně<br/>ERNIE 4.0 8K<br/>Žádný zveřejněný limit tokenů</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Bez klíče<br/>24 modelů, bez klíče<br/>Anonymní přístup je poskytován bez záruky</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Denně<br/>9 modelů<br/>10K neuronů denně</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder AI"/><br/><b>Qoder AI</b><br/><sub>Qwen3-Max, Kimi-K2<br/>NEOMEZENĚ ZDARMA</sub></td>
-    <td align="center" width="150"><img src="./public/providers/pollinations.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>GPT, Llama, Claude<br/>Není potřeba klíč</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare AI"/><br/><b>Cloudflare AI</b><br/><sub>Více než 50 modelů<br/>10K neuronů/den</sub></td>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>GLM, MiniMax<br/>~40 RPM zdarma</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS<br/>Jednorázový kredit $5; vyžadována karta</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>modely :free<br/>+$10 → vyšší RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Pravidelně<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Přibližně 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Denně<br/>modely <code>:free</code><br/>Jednorázové dobití částkou $10 zvýší limit na 1 000 požadavků denně</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Pravidelně<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Omezeno rychlostí, žádný zveřejněný limit tokenů</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Denně<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Denní limit pro každý model</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Měsíčně<br/>Řada Command A<br/>Přibližně 800 tisíc tokenů měsíčně</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Měsíčně<br/>morph-v3-large, morph-v3-fast<br/>200 požadavků měsíčně</sub></td>
   </tr>
 </table>
 
-📖 Kompletní katalog ve strojově čitelné podobě → [`docs/reference/PROVIDER_REFERENCE.md`](docs/reference/PROVIDER_REFERENCE.md)
+### Zkušební a registrační kredity
 
-<br/>
-</div>
-
-<div align="center">
-
-## 🖥️ Kde OmniRoute běží — kdekoli
-
-</div>
-
-> Stejná aplikace, váš počítač, vaše pravidla. Od globální instalace npm až po **váš telefon** prostřednictvím Termuxu.
+Tyto zkušební nabídky a registrační kredity jsou jednorázové nabídky, které se vyčerpají nebo jejich platnost vyprší.
 
 <table>
-  <tr><th align="left">Platforma</th><th align="left">Instalace</th><th align="left">Hlavní přednosti</th></tr>
-  <tr><td align="left" nowrap>📦 <b>npm (globální)</b></td><td align="left" nowrap><code>npm install -g omniroute</code></td><td align="left">Jeden příkaz, libovolný OS</td></tr>
-  <tr><td align="left" nowrap>⚡ <b>Bun (globální)</b></td><td align="left" nowrap><code>bun add -g omniroute</code></td><td align="left">Stejný tarball z registru, rychlejší instalace</td></tr>
-  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … cheaperinference/omniroute</code></td><td align="left">Multiarchitektura <b>AMD64 + ARM64</b></td></tr>
-  <tr><td align="left" nowrap>🖥️ <b>Desktop (Electron)</b></td><td align="left" nowrap><code>npm run electron:build</code></td><td align="left">Nativní okno + systémová lišta — <b>Windows / macOS / Linux</b></td></tr>
-  <tr><td align="left" nowrap>🎩 <b>Lišta nabídek (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Dohlíží na server a automaticky ho aktualizuje — <b>macOS</b></td></tr>
-  <tr><td align="left" nowrap>💪 <b>ARM</b></td><td align="left" nowrap>nativní <code>arm64</code></td><td align="left">Raspberry Pi, ARM servery, Apple Silicon</td></tr>
-  <tr><td align="left" nowrap>📱 <b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs && npx -y omniroute</code></td><td align="left">Běží <b>na vašem telefonu</b>, 24/7, bez rootu</td></tr>
-  <tr><td align="left" nowrap>📲 <b>PWA</b></td><td align="left" nowrap>"Přidat na domovskou obrazovku"</td><td align="left">Celá obrazovka, offline režim, instalace z prohlížeče</td></tr>
-  <tr><td align="left" nowrap>🧩 <b>Plugin OpenCode</b></td><td align="left" nowrap><code>@omniroute/opencode-provider</code></td><td align="left">Nativní integrace OpenCode</td></tr>
-  <tr><td align="left" nowrap>🤖 <b>VS Code Copilot Chat</b></td><td align="left" nowrap>nainstalujte rozšíření <b>OmniCopilot</b></td><td align="left">Každý model OmniRoute v nativním výběru modelů Copilot Chat — stabilní verze i Insiders</td></tr>
-  <tr><td align="left" nowrap>🛠️ <b>Ze zdrojového kódu</b></td><td align="left" nowrap><code>npm install && npm run dev</code></td><td align="left">Upravujte ho, přispívejte</td></tr>
+  <tr>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Jednorázový kredit $5 platný 30 dní. Je vyžadována karta.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Registrační kredity pro 9 modelů</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Modely za $0 uvedené službou SiliconFlow<br/>Kredit $1 a po ověření identity také modely za $0</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5 milionů tokenů při registraci, bez karty</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Úvodní kredit $1</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Zkušební kredit $1–5</sub></td>
+  </tr>
 </table>
 
-<sub>📖 [Průvodce Dockerem](docs/guides/DOCKER_GUIDE.md) · [Desktop](electron/README.md) · [Lišta nabídek](https://github.com/zoispag/omniroute-tray) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md)</sub>
+Limity poskytovatelů a způsobilost se mění; než se na kvótu spolehnete, ověřte si informace u poskytovatele. Úplný katalog → [Referenční přehled poskytovatelů](docs/reference/PROVIDER_REFERENCE.md) · Limity, fondy a výpočty rozpočtu → [Bezplatné úrovně](docs/reference/FREE_TIERS.md) · Aktuální využití → <code>/dashboard/free-tiers</code>
 
-<br/>
+## Kde OmniRoute běží
 
-<div align="center">
+> Jeden server, mnoho prostředí: globální instalace npm, kontejner, desktopová aplikace, lišta nabídek macOS nebo telefon s Androidem. Klienti se k němu pak připojují z prohlížeče, VS Code nebo OpenCode.
 
-### 🧩 Novinka: OmniRoute přímo v nativním Copilot Chatu ve VS Code
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="Počet stažení npm za měsíc"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Kombinovaný počet stažení Dockeru pro diegosouzapw/omniroute a cheaperinference/omniroute"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="Počet stažení prostředků vydání GitHubu"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="Verze OmniCopilot na Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="Počet stažení DMG OmniRouteTray"/></a>
+</p>
 
-</div>
-
-> Žádný nový postranní panel, žádné nové rozhraní chatu — každý model, který OmniRoute poskytuje, se zobrazí přímo ve
-> **výběru modelů Copilot Chatu, který už používáte**. Od VS Code 1.122 fungují modely poskytovatelů
-> bez přihlášení ke GitHubu nebo předplatného Copilotu — režim agenta, volání nástrojů a práce s obrazem,
-> zdarma.
-
-Nainstalujte rozšíření **[OmniCopilot](https://github.com/diegosouzapw/OmniCopilot)**, nastavte ho
-na svůj server OmniRoute (výchozí hodnota je `localhost:20128`), poté otevřete Copilot Chat → výběr modelů
-→ **Spravovat modely…** → **OmniRoute**.
+### Spuštění serveru
 
 <table>
-  <tr><th align="left">Obchod</th><th align="left">Odkaz</th><th align="left">Kompatibilita</th></tr>
-  <tr><td align="left" nowrap>🧩 <b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">Instalovat →</a></td><td align="left">VS Code — stabilní verze i Insiders</td></tr>
-  <tr><td align="left" nowrap>🔓 <b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">Instalovat →</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro…</td></tr>
+  <tr><th align="left">Platforma</th><th align="left">Instalace</th><th align="left">Poznámky</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS a Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> nebo <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> a <code>linux/arm64</code>. Starší obrazy a kanál <code>next</code> zůstávají na <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> nebo Quadlet</td><td align="left">Připravené jednotky v <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Bezhlavý server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Pouze API, řídicí panel je vypnutý. Zabezpečený balíček Compose v <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Desktopová aplikace (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Stáhnout z Releases</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel a Apple Silicon), Linux <code>.AppImage</code> a <code>.deb</code> (x64 a arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Oblast oznámení z CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows a grafický Linux. Nabídka oblasti oznámení otevírá řídicí panel a protokoly, přepíná automatické spouštění a zastavuje server</td></tr>
+  <tr><td align="left" nowrap><b>Lišta nabídek macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Komunitní aplikace. Dohlíží na server a automaticky ho aktualizuje. Apple Silicon, macOS 13+. <a href="#omniroutetray">Podrobnosti níže</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Bez oprávnění root. Vyžaduje Node 22.x nebo 24.x+ a nástroje pro sestavení nativních modulů. Chcete-li zachovat běh aplikace, zakažte optimalizaci baterie</td></tr>
+  <tr><td align="left" nowrap><b>Ze zdrojového kódu</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Upravujte projekt a přispívejte</td></tr>
 </table>
 
-Přímo v editoru: otevřete zobrazení **Rozšíření**, vyhledejte **„OmniRoute“**, klikněte na **Instalovat**
-— v obou obchodech to funguje stejně. Zdrojový kód, hlášení problémů a postup publikování najdete na
-[diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot).
+> [!NOTE]
+> **Node.js je podporované běhové prostředí.** Cesta kompatibility s omezenou podporou umožňuje, aby `bun install -g omniroute` běžel na `bun:sqlite`, bez stejné záruky podpory.
 
-<sub>📖 [Průvodce Copilot Chat ve VS Code](docs/guides/VSCODE-COPILOT.md) — nastavení, co se zobrazuje ve výběru, dashboard na kartě, řešení problémů</sub>
+### Připojení k běžícímu serveru
+
+<table>
+  <tr><th align="left">Klient</th><th align="left">Jak na to</th><th align="left">Poznámky</th></tr>
+  <tr><td align="left" nowrap><b>Prohlížeč / PWA</b></td><td align="left" nowrap>Otevřete řídicí panel → „Přidat na plochu“ / „Instalovat aplikaci“</td><td align="left">Android, iOS a desktopové prohlížeče Chrome/Edge. Běží na celou obrazovku a ukládá statické prostředky do mezipaměti; server musí zůstat dostupný pro směrování</td></tr>
+  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Nainstalujte rozšíření <b>OmniCopilot</b></td><td align="left">Modely OmniRoute v nativním výběru Copilot Chat. <a href="#omnicopilot">Podrobnosti níže</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> nebo <code>@omniroute/opencode-provider</code></td><td align="left">Zapíše konfiguraci poskytovatele OpenCode pro vaši bránu</td></tr>
+</table>
+
+### Přehled distribuce
+
+Shromážděno 2026-12-04.
+
+| Metrika                                      |      Počet | Rozsah                                                                                                 |
+| -------------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------ |
+| stažení npm za posledních 30 dní             |   312,000+ | `omniroute`, 30 dní před datem sběru                                                                   |
+| stažení Dockeru, oba obrazy                  | 2,284,000+ | `diegosouzapw/omniroute` a `cheaperinference/omniroute`, od února 2026                                 |
+| všechna stažení prostředků vydání na GitHubu |   668,000+ | Instalační programy a manifesty aktualizací, zdrojové archivy, SBOM a volitelné balíčky                |
+| stažení npm od prvního zveřejnění            | 1,450,000+ | `omniroute`, 14. února – 15. listopadu 2026                                                            |
+| historická stažení obrazu Dockeru            |  2,167,893 | `diegosouzapw/omniroute`, únor – 29. listopadu 2026                                                    |
+| stažení obrazu organizace v Dockeru          |      7,906 | `cheaperinference/omniroute`, oficiální obraz, 16.–29. listopadu 2026                                  |
+| stažení desktopového instalačního programu   |   201,000+ | Prostředky vydání končící na `.exe`, `.dmg`, `.AppImage` nebo `.deb`, 283 vydání, k 16. listopadu 2026 |
+| OmniCopilot, VS Code Marketplace             |    54,400+ | statistika `install` na Marketplace, k 2. prosinci 2026                                                |
+| OmniCopilot, Open VSX                        |    23,800+ | `downloadCount` z Open VSX, k 2. prosinci 2026                                                         |
+| stažení OmniRouteTray DMG                    |     1,600+ | Všechna vydání `zoispag/omniroute-tray`, k 16. listopadu 2026                                          |
+
+<sub>Sběrač aktualizuje první tři řádky denně a každý zbývající řádek je ruční průzkum datovaný v buňce Rozsah. Stažení, instalace a stažení obrazů nepředstavují jedinečné uživatele a každý řádek má vlastní rozsah, takže se řádky nesčítají. Zdroje: API pro stažení npm, API Docker Hub, API GitHub Releases, API galerie Visual Studio Marketplace, API Open VSX. Odznaky výše se aktualizují živě.</sub>
+
+<sub>Příručky: [Docker](docs/guides/DOCKER_GUIDE.md) · [Bezhlavý režim](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Zásobník v liště nabídky](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
-<div align="center">
+<a id="omnicopilot"></a>
 
-### 🎩 Novinka: OmniRouteTray — vaše brána žijící v liště nabídek
+### OmniCopilot: OmniRoute uvnitř nativního chatu Copilot ve VS Code
 
-</div>
+> Žádný nový postranní panel ani nové chatovací rozhraní. Každý chatovací model, který OmniRoute poskytuje, se zobrazí ve **výběru modelu chatu Copilot, který už používáte**, a agentní režim Copilotu, volání nástrojů, servery MCP i vlastní pokyny budou nadále fungovat s vybraným modelem.
 
-> `omniroute serve` je nejspokojenější, když běží neustále. **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**
-> z něj dělá aplikaci v liště nabídek pro macOS, kterou jednou nastavíte a pak na ni zapomenete: spustí server,
-> udrží ho aktivní i po restartu, aktualizuje ho přímo na místě a váš aktuální limit tokenů budete mít na jedno kliknutí —
-> **žádné otevřené okno terminálu, žádné ruční udržování pomocí `npm install -g omniroute`.**
-
-Je vytvořena pomocí [Tauri v2](https://v2.tauri.app/) (jádro v Rustu velké asi jako zaokrouhlovací chyba) a obsahuje
-vlastní podepsané běhové prostředí Node 24 i spravovanou instalaci OmniRoute vlastněnou aplikací, takže nikdy nekoliduje s vaším
-globálním `node`/`bun`. **Sdílí vaši stávající konfiguraci a databázi v `~/.omniroute/`** — je to tedy stejný OmniRoute,
-který už používáte, jen s kloboukem. 🎩
+Nainstalujte **OmniCopilot**, spusťte server OmniRoute (rozšíření ve výchozím nastavení používá `http://localhost:20128`), poté otevřete Copilot Chat → výběr modelu → **Spravovat modely…** → **OmniRoute** a zaškrtněte požadované modely. V editoru můžete také otevřít zobrazení **Rozšíření**, vyhledat **„OmniRoute“** a kliknout na **Instalovat**.
 
 <table>
-  <tr><th align="left">Co dělá</th><th align="left">Jak</th></tr>
-  <tr><td align="left" nowrap>🟢 <b>Monitoruje server</b></td><td align="left">Spouští <code>omniroute serve</code>, a pokud již instance běží, převezme ji místo vytvoření duplicitní instance</td></tr>
-  <tr><td align="left" nowrap>📊 <b>Přehled aktuálního využití</b></td><td align="left">Ukazatele kvót poskytovatelů, limity relace/týdenní limity Claude s odpočtem do resetu, rozpis nákladů za 30 dní</td></tr>
-  <tr><td align="left" nowrap>🔄 <b>Automatické aktualizace na místě</b></td><td align="left">Instalace do připraveného umístění, atomická výměna, návrat k předchozí verzi při selhání — vždy nejnovější vydání</td></tr>
-  <tr><td align="left" nowrap>🚀 <b>Spuštění při přihlášení</b></td><td align="left">Volitelné spuštění při přihlášení; pouze v oznamovací oblasti, bez ikony v docku</td></tr>
-  <tr><td align="left" nowrap>🩺 <b>Diagnostika a protokoly</b></td><td align="left">Diagnostika a přístup k protokolům serveru jedním kliknutím</td></tr>
+  <tr><th align="left">Obchod</th><th align="left">Instalace</th><th align="left">Editory</th><th align="right">Stav k 2. prosinci 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable a Insiders</td><td align="right">54,400+ instalací</td></tr>
+  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ stažení</td></tr>
+</table>
+
+<sub>Aktuální vydání v obou obchodech: <b>1.5.3</b> (zveřejněno 29. listopadu 2026). Instalace z Marketplace a stažení z Open VSX jsou odlišné metriky a nesčítají se. Fork musí implementovat API poskytovatele chatu VS Code, aby se modely zobrazily.</sub>
+
+<table>
+  <tr><th align="left">Možnost</th><th align="left">Co získáte</th></tr>
+  <tr><td align="left" nowrap><b>Režim agenta a volání nástrojů</b></td><td align="left">Funguje na nativním API poskytovatele jazykových modelů ve VS Code, takže režim agenta Copilotu, nástroje, servery MCP a instrukce fungují beze změn. Názvy nástrojů MCP delší než 64 znaků se při přenosu zkrátí a následně obnoví</td></tr>
+  <tr><td align="left" nowrap><b>Vize</b></td><td align="left">Modely označené v katalogu OmniRoute jako podporující vizi přijímají v chatu obrázkové přílohy</td></tr>
+  <tr><td align="left" nowrap><b>Streamované uvažování</b></td><td align="left">Modely s přemýšlením zobrazují své uvažování nad odpovědí během jejího streamování. Ve VS Code 1.120+ odesílá nabídka <b>Úsilí přemýšlení</b> hodnotu <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Ceny a kombinace ve výběru</b></td><td align="left">Každý model zobrazuje svou cenu a velikost kontextového okna. Kombinace OmniRoute se zobrazují jako modely spolu se svou strategií a kroky</td></tr>
+  <tr><td align="left" nowrap><b>Připojení a využití</b></td><td align="left">Tečka ve stavovém řádku, procento denního limitu a panel na liště aktivit s útratou vašeho klíče a kvótami poskytovatelů (vyžaduje server OmniRoute verze 3.8.50 nebo novější)</td></tr>
+  <tr><td align="left" nowrap><b>Klíče v bezpečí</b></td><td align="left">Klíč API ve VS Code SecretStorage (klíčenka operačního systému), svázaný se serverem, pro který byl uložen. Volitelný klíč pro každý pracovní prostor</td></tr>
+  <tr><td align="left" nowrap><b>CLI nástroje pro programování</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> zapisuje profily OmniRoute pro Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode a další</td></tr>
+  <tr><td align="left" nowrap><b>Řídicí panel na kartě</b></td><td align="left">Otevře řídicí panel OmniRoute na kartě editoru, pokud byl server sestaven s <code>DASHBOARD_ALLOW_EMBED=vscode</code>; jinak použije prohlížeč</td></tr>
+  <tr><td align="left" nowrap><b>42 jazyků</b></td><td align="left">Uživatelské rozhraní rozšíření se řídí jazykem zobrazení ve VS Code</td></tr>
+</table>
+
+> [!NOTE]
+> **Požadavky.** OmniCopilot vyžaduje **VS Code 1.104+**. Od **VS Code 1.122** fungují modely poskytovatelů bez přihlášení ke GitHubu nebo tarifu Copilot; starší verze vyžadují také přihlášený tarif Copilot. Vložená doplnění a funkce založené na embeddingu zůstávají mimo API poskytovatele a stále vyžadují GitHub Copilot. U Copilot Business/Enterprise mohou správci zakázat poskytovatele modelů třetích stran. Využití u upstreamu se řídí vlastními cenami a kvótami jednotlivých poskytovatelů.
+
+<sub>Zdrojový kód, problémy a vydání: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Nastavení, počty ve výběru, karta řídicího panelu a řešení potíží: [průvodce Copilot Chat ve VS Code](docs/guides/VSCODE-COPILOT.md).</sub>
+
+<br/>
+
+<a id="omniroutetray"></a>
+
+### OmniRouteTray: OmniRoute v liště nabídek macOS
+
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** udržuje `omniroute serve` spuštěný z lišty nabídek: spustí server, udržuje jej aktivní i po restartu a aktualizuje jej přímo na místě, aniž by zůstával otevřený terminál. Je vytvořen pomocí [Tauri v2](https://v2.tauri.app/), obsahuje vlastní podepsané běhové prostředí Node 24 a instalaci OmniRoute vlastněnou aplikací a sdílí vaši stávající konfiguraci a databázi v `~/.omniroute/`.
+
+<table>
+  <tr><th align="left">Funkce</th><th align="left">Co dělá</th></tr>
+  <tr><td align="left" nowrap><b>Dozor nad serverem</b></td><td align="left">Spustí <code>omniroute serve</code> nebo převezme instanci, která již běží; restart jedním kliknutím</td></tr>
+  <tr><td align="left" nowrap><b>Stav brány</b></td><td align="left">Aktivní poskytovatelé, latence p95, míra využití mezipaměti promptů a otevřené jističe na jednom stavovém řádku</td></tr>
+  <tr><td align="left" nowrap><b>Kvóty</b></td><td align="left">Ukazatele kvót poskytovatelů a limity relací/týdenní limity Claude s odpočtem do resetu, zobrazené jako zbývající nebo využité procento; účty, které nepotřebujete, můžete skrýt</td></tr>
+  <tr><td align="left" nowrap><b>Náklady a trend</b></td><td align="left">Útrata za Today, Yesterday, 1D, 7D nebo 30D v dolarech či tokenech a také graf využití za 30 dní</td></tr>
+  <tr><td align="left" nowrap><b>Automatické aktualizace</b></td><td align="left">Instaluje nová vydání OmniRoute přímo na místo: příprava instalace, atomická výměna, návrat k předchozí verzi při selhání. Upozorní také na novější vydání aplikace tray</td></tr>
+  <tr><td align="left" nowrap><b>Diagnostika, protokoly, řídicí panel</b></td><td align="left">Diagnostika jedním kliknutím, protokoly serveru a řídicí panel z odkazu na port</td></tr>
+  <tr><td align="left" nowrap><b>Pouze tray, spouštění při přihlášení</b></td><td align="left">Žádná ikona v Docku; řídí se aktivním prostorem včetně aplikací na celé obrazovce; volitelné spuštění při přihlášení</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Preferujete stažení? Stáhněte si nejnovější <code>.dmg</code> z
-<a href="https://github.com/zoispag/omniroute-tray/releases">vydání</a>. Zdrojový kód, problémy a dokumentace
-k sestavení jsou k dispozici na <a href="https://github.com/zoispag/omniroute-tray">zoispag/omniroute-tray</a>.
-<br/>💛 Komunitní projekt od <a href="https://github.com/zoispag">@zoispag</a> — nejde o oficiální vydání OmniRoute.</sub>
+<sub>Apple Silicon, macOS 13 Ventura nebo novější. Nejnovější vydání <b>v0.1.22</b>; k 16. listopadu 2026 bylo napříč vydáními zaznamenáno <b>více než 1 600 stažení DMG</b>. Preferujete stažení? Získejte soubor <code>.dmg</code> ze stránky <a href="https://github.com/zoispag/omniroute-tray/releases">Vydání</a>; sestavení je podepsané ad hoc, proto jednou spusťte <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> (Homebrew to provede za vás).<br/>Komunitní projekt od <a href="https://github.com/zoispag">@zoispag</a> (MIT), nikoli oficiální vydání OmniRoute.</sub>
 
 <br/>
 
-<div align="center">
+## Soukromí a lokální provoz na prvním místě
 
-## 🔒 Soukromé a lokální především
+<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Soukromí a lokální provoz na prvním místě — brána a řídicí rovina OmniRoute běží na vašem počítači. Prompty jsou odesílány poskytovateli upstreamu vybranému pro každý požadavek; OmniRoute nepřidává žádný hostovaný mezikrok pro zpracování promptů a telemetrie je ve výchozím nastavení zakázána. Přihlašovací údaje jsou šifrovány při uložení pomocí AES-256-GCM; mezi ovládací prvky patří omezení rozsahu API klíčů, filtrování IP adres, limity rychlosti, ochrana proti prompt injection, odstraňování upstream hlaviček, volitelné redigování osobních údajů, sanitizované chyby a lokální auditní stopa SQLite. OmniRoute je licencován pod MIT a lze jej hostovat samostatně."/>
 
-</div>
-
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Soukromé a lokální především — brána a řídicí vrstva OmniRoute běží na vašem počítači. Prompty jsou odesílány upstream poskytovateli vybranému pro každý požadavek; OmniRoute nepřidává žádný hostovaný mezikrok pro zpracování promptů a telemetrie je ve výchozím nastavení vypnutá. Přihlašovací údaje jsou v úložišti šifrovány pomocí AES-256-GCM; bezpečnostní prvky zahrnují omezení rozsahu API klíčů, filtrování IP adres, limity požadavků, ochranu proti prompt injection, odstraňování upstream hlaviček, volitelnou redakci osobních údajů, sanitizované chyby a lokální auditní záznamy v SQLite. OmniRoute je licencován pod licencí MIT a lze jej hostovat svépomocí."/>
-
-<sub>📖 [Autorizace](docs/architecture/AUTHZ_GUIDE.md) · [Ochranná opatření](docs/security/GUARDRAILS.md) · [Soulad s předpisy](docs/security/COMPLIANCE.md)</sub>
+<sub>📖 [Autorizace](docs/architecture/AUTHZ_GUIDE.md) · [Ochranná pravidla](docs/security/GUARDRAILS.md) · [Soulad](docs/security/COMPLIANCE.md)</sub>
 
 <br/>
 
-<div align="center">
+<a id="-full-cli--a2a--mcp"></a>
+<a id="cli-protocols"></a>
 
-## 🔌 Plnohodnotné CLI + A2A a MCP
+## Plnohodnotné CLI, MCP a A2A
 
-</div>
+> OmniRoute obsahuje klienta příkazového řádku s **91 příkazy nejvyšší úrovně a skupinami příkazů** (754 příkazů včetně podpříkazů), **server MCP se 110 nástroji a 33 rozsahy** a **agenta A2A se 6 dovednostmi**. Skripty, terminály i AI agenti mohou ovládat stejnou bránu.
 
-> Kromě serveru je OmniRoute **plnohodnotným příkazovým panelem** s **více než 80 příkazy** a také otevřenými protokoly agentů, takže jej může AI agent ovládat **samostatně**.
-
-### ⌨️ Skutečné CLI (nejen `start`)
-
-```bash
-omniroute               # obsluhuje gateway + dashboard (port 20128)
-omniroute chat          # interaktivní chatovací klient TUI (lomítko: /model /combo /skill /memory)
-omniroute setup         # průvodce prvním spuštěním
-omniroute doctor        # diagnostika poskytovatelů, portů a nativních závislostí
-```
-
-### 🛰️ Vzdálený režim — spusťte CLI zde a OmniRoute na VPS
-
-OmniRoute běží na serveru? Ovládejte jej ze svého notebooku pomocí **stejného CLI**. Jednou se přihlaste
-pomocí tokenu s omezeným rozsahem oprávnění; každý další příkaz pak cílí na vzdálený server.
+### Skutečné CLI, nejen `start`
 
 ```bash
-omniroute connect 192.168.0.15            # heslo → token s omezeným rozsahem oprávnění, uložený jako kontext
-omniroute models                         # ← spustí se proti VZDÁLENÉMU serveru
-omniroute configure codex                 # ← vybere vzdálený model a zapíše lokální profil Codex
-omniroute tokens create --name ci --scope read   # vytvoří užší tokeny pro další počítače
-omniroute contexts use default            # ← přepne zpět na lokální server
+omniroute                 # spustí bránu a dashboard (port 20128)
+omniroute setup           # průvodce prvním spuštěním
+omniroute repl            # interaktivní chat v terminálu (/model /combo /skill /memory)
+omniroute chat "hello"    # jednorázový prompt; načítá také --file nebo --stdin
+omniroute doctor          # zkontroluje konfiguraci, databázi, porty, běhové prostředí Node a nativní závislosti
 ```
 
-Tokeny mají omezený rozsah `read` / `write` / `admin`; trasy spouštějící procesy zůstávají dostupné pouze přes loopback.
-<sub>📖 [Vzdálený režim](docs/guides/REMOTE-MODE.md)</sub>
+Globální příznak `--output table|json|jsonl|csv` umožňuje používat stejné příkazy ve skriptech a CI.
+
+### Vzdálený režim: CLI na vašem notebooku, OmniRoute na serveru
+
+Jednou se přihlaste ke vzdálenému serveru. CLI jej uloží jako **kontext** a další příkazy budou spuštěny proti tomuto serveru, dokud nepřepnete zpět.
+
+```bash
+omniroute connect omniroute.example.com          # vyžádá si heslo a uloží token s omezeným rozsahem jako kontext
+omniroute models                                 # spustí se proti vzdálenému serveru
+omniroute configure codex                        # vybere vzdálený model a zapíše lokální profil Codex
+omniroute tokens create --name ci --scope read   # vytvoří užší token pro jiný počítač
+omniroute contexts use default                   # přepne zpět na lokální server
+```
+
+| Rozsah tokenu | <img width="2000" height="0" alt=""> Co umožňuje                         |
+| ------------- | ------------------------------------------------------------------------ |
+| `read`        | Výpis a kontrola: modelů, stavu, protokolů, využití                      |
+| `write`       | `read` plus konfigurace a použití: nastavení klienta, klíče, konfigurace |
+| `admin`       | `write` plus správa: tokenů, poskytovatelů, služeb, zásad                |
+
+Prostý hostitel získá `http://` a port 20128; pokud je server za TLS, předejte úplnou adresu `https://`. Trasy, které mohou spouštět procesy, zůstávají dostupné pouze přes loopback bez ohledu na token.
+<sub>[Průvodce vzdáleným režimem](docs/guides/REMOTE-MODE.md)</sub>
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Animovaná ukázka terminálu předvádějící CLI OmniRoute — omniroute providers list, omniroute combo list a omniroute health — procházející 89příkazovým povrchem nejvyšší úrovně: providers · oauth · keys · combo · nodes · models · cache · compression · cost · usage · quota · health · resilience · telemetry · logs · audit · mcp · a2a · cloud · memory · skills · eval · tunnel · backup · sync · webhooks · policy · pricing · translator · simulate …"/>
+<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Animovaná ukázka terminálu s CLI OmniRoute spouštějícím omniroute providers list, omniroute combo list a omniroute health s ukázkovými daty, přes ticker s 91 příkazy nejvyšší úrovně a skupinami: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate a další."/>
 
 </div>
 
-### 🤝 Připojte agenta — a ten bude OmniRoute ovládat přímo
+### Připojení agenta
 
-Zpřístupněte OmniRoute přes **MCP**, **A2A**, **REST API**, **webhooky** nebo **vzdálené CLI** — jakýkoli schopný agent (nebo váš vlastní kód) získá klíče k celé gateway: směrování, poskytovatelům, kombinacím, mezipaměti, kompresi i paměti — autonomně. Níže uvedené HTTP endpointy jsou obsluhovány na adrese `http://localhost:20128`.
+Agent nebo váš vlastní kód může prostřednictvím kteréhokoli z těchto rozhraní řídit směrování, poskytovatele, kombinace, mezipaměť, kompresi a paměť. Cesty HTTP obsluhuje brána, ve výchozím nastavení na adrese `http://localhost:20128`.
 
-<table>
-  <tr><th align="left">Rozhraní</th><th align="left">Endpoint / příkaz</th><th align="left">Použití</th></tr>
-  <tr><td align="left" nowrap>🧰 <b>MCP (stdio)</b></td><td align="left" nowrap><code>omniroute --mcp</code></td><td align="left">Připojení ke Claude Desktop, Cursoru nebo libovolnému MCP klientovi</td></tr>
-  <tr><td align="left" nowrap>🌊 <b>MCP (HTTP)</b></td><td align="left" nowrap><code>/api/mcp/stream</code></td><td align="left">Vzdálené MCP — <b>110 nástrojů</b>, 33 rozsahů (vynucování je volitelné), úplný auditní záznam</td></tr>
-  <tr><td align="left" nowrap>📡 <b>MCP (SSE)</b></td><td align="left" nowrap><code>/api/mcp/sse</code></td><td align="left">Transport MCP s podporou streamování</td></tr>
-  <tr><td align="left" nowrap>🤝 <b>A2A</b></td><td align="left" nowrap><code>/.well-known/agent.json</code></td><td align="left">Komunikace mezi agenty, <b>JSON-RPC 2.0</b> + SSE, 6 dovedností</td></tr>
-  <tr><td align="left" nowrap>🌐 <b>REST API</b></td><td align="left" nowrap><code>/v1/*</code></td><td align="left">Kompatibilní s OpenAI — chat, vektorizace, obrázky, zvuk, OCR</td></tr>
-  <tr><td align="left" nowrap>🔔 <b>Webhooky</b></td><td align="left" nowrap><code>/api/webhooks</code></td><td align="left">Odesílání událostí požadavků / kvót do Slacku, Discordu, Telegramu nebo na libovolnou URL</td></tr>
-  <tr><td align="left" nowrap>🛰️ <b>Vzdálené CLI</b></td><td align="left" nowrap><code>omniroute connect <host></code></td><td align="left">Ovládání vzdálené instance pomocí tokenů s omezeným rozsahem oprávnění</td></tr>
-</table>
+| Rozhraní                 | Koncový bod nebo příkaz    | Použití                                                                                        |
+| ------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| MCP přes stdio           | `omniroute --mcp`          | Claude Desktop, Cursor a další lokální klienti MCP                                             |
+| MCP přes Streamable HTTP | `/api/mcp/stream`          | Vzdálení klienti MCP: 110 nástrojů, 33 rozsahů, každé volání je zapsáno do auditního protokolu |
+| MCP přes SSE             | `/api/mcp/sse`             | Klienti, kteří stále používají transport SSE                                                   |
+| Zjišťování A2A           | `/.well-known/agent.json`  | Agent Card: informuje ostatní agenty o možnostech OmniRoute                                    |
+| Spouštění A2A            | `POST /a2a`                | Úlohy JSON-RPC 2.0, synchronní nebo streamované přes SSE, napříč 6 dovednostmi                 |
+| REST API                 | `/v1/*`                    | Chat, Responses, embeddings, images, audio a OCR kompatibilní s OpenAI                         |
+| Webhooky                 | `/api/webhooks`            | Události do Slacku, Discordu, Telegramu nebo na libovolnou URL s podpisem HMAC                 |
+| Vzdálené CLI             | `omniroute connect <host>` | Ovládání vzdálené instance pomocí tokenů s omezeným rozsahem                                   |
+
+Šest dovedností A2A je `smart-routing`, `quota-management`, `provider-discovery`, `cost-analysis`, `health-report` a `list-capabilities`.
+
+**Než se připojíte:**
+
+- **MCP přes HTTP se spouští zakázané.** Zapněte jej pomocí `omniroute mcp enable --transport streamable-http` nebo na stránce Endpoints v dashboardu. Aktivní je vždy jeden HTTP transport: `streamable-http` obsluhuje `/api/mcp/stream`, `sse` obsluhuje `/api/mcp/sse`.
+- **A2A se spouští zakázané.** Povolte jej na stránce Endpoints v dashboardu. `POST /a2a` se poté řídí stejnými pravidly pro API klíče jako `/v1`.
+- **Vzdálené MCP vyžaduje vhodný klíč.** `/api/mcp/*` ve výchozím nastavení odpovídá pouze přes loopback. Z jiného hostitele odešlete klíč s oprávněním `manage` nebo `admin` (všechny nástroje), případně s `mcp:connect` a rozsahy nástrojů, které potřebujete. U klíčů bez `manage`/`admin` se rozsahy nástrojů vždy vynucují.
 
 ```bash
-# Poskytněte Claude Code celou sadu nástrojů OmniRoute přes MCP:
+# Poskytněte Claude Code sadu nástrojů OmniRoute prostřednictvím MCP:
 omniroute mcp enable --transport streamable-http
 claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
   --header "Authorization: Bearer <api-key-with-manage-scope>"
 ```
 
-<sub>📖 [MCP Server](docs/frameworks/MCP-SERVER.md) · [A2A Server](docs/frameworks/A2A-SERVER.md) · [Protokoly agentů](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)</sub>
+<sub>[MCP server](docs/frameworks/MCP-SERVER.md) · [A2A server](docs/frameworks/A2A-SERVER.md) · [Protokoly agentů](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) · [Webhooky](docs/frameworks/WEBHOOKS.md) · [Úrovně ochrany tras](docs/security/ROUTE_GUARD_TIERS.md)</sub>
 
 <br/>
 
-<div align="center">
+## Ušetřete 15–95 % tokenů — automaticky
 
-## 🗜️ Automaticky ušetřete 15–95 % tokenů
+### Jak to funguje — pipeline, architektura a výpočet úspor
 
-</div>
+<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Komprimační pipeline OmniRoute: ilustrační požadavek klienta o 10 000 tokenech prochází 13 skládacími enginy — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra a OmniGlyph — a v popsaném skládaném příkladu může k poskytovateli dorazit přibližně 1 080 tokenů. Strukturovaný obsah je chráněn ochrannými mechanismy zachování a branami věrnosti pro jednotlivé kroky; explicitně ztrátové nebo experimentální režimy mohou transformovat způsobilý obsah."/>
 
-### 📖 Jak to funguje — pipeline, architektura a výpočet úspor
-
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Komprimační pipeline OmniRoute: ilustrativní požadavek klienta o 10 000 tokenech prochází 12 kombinovatelnými enginy — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra a OmniGlyph — a podle zdokumentovaného skládaného příkladu může k poskytovateli dorazit přibližně 1 080 tokenů. Strukturovaný obsah je chráněn ochrannými mechanismy zachování a branami věrnosti pro jednotlivé kroky; explicitní ztrátové nebo experimentální režimy mohou transformovat způsobilý obsah."/>
-
-Výchozí skládaná kombinace spouští `RTK → Caveman`. Když oba enginy pracují se stejným payloadem nástroje/kontextu, úspory se násobí:
+Výchozí skládaná kombinace spouští `RTK → Caveman`. Když oba enginy pracují se stejným nástrojem/kontextovým payloadem, úspory se násobí:
 
 ```txt
 combined = 1 − (1 − RTK) × (1 − Caveman_input)
@@ -963,132 +1005,171 @@ range    = 78.4 – 94.6%
 
 Bloky kódu, URL, JSON a strukturovaná data jsou **vždy chráněny** enginem zachování.
 
-> **Proč používat mnoho tokenů, když stačí několik?** Každý požadavek prochází komprimační pipeline OmniRoute **transparentně** — bez změn na straně klienta. Nyní jde o **sadu 12 kombinovatelných enginů**, které se spouštějí v daném pořadí a lze je podle jednotlivých routovacích kombinací libovolně kombinovat — vycházejí z myšlenek projektů [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua) a [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
+> **Proč používat mnoho tokenů, když stačí pár?** Každý požadavek prochází komprimační pipeline OmniRoute **transparentně** — bez změn na straně klienta. Nyní jde o **zásobník 13 skládacích enginů**, které se spouštějí v daném pořadí a lze je libovolně kombinovat podle routovací kombinace — staví na myšlenkách z projektů [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua) a [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
 
-### 🧱 Sada 12 enginů
+<a id="engine-stack"></a>
 
-Enginy se spouštějí v pořadí pipeline; každý lze nezávisle zapínat a konfigurovat podle kombinace:
+### Zásobník 13 enginů
+
+Enginy se spouštějí v pořadí pipeline; každý lze nezávisle zapnout či vypnout a nakonfigurovat pro jednotlivou kombinaci:
 
 <table>
   <tr><th align="center">#</th><th align="left">Engine</th><th align="left">Co dělá</th></tr>
-  <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">Odstraňuje obsah opakovaný napříč tahy (adresovaný obsahem, napříč tahy)</td></tr>
-  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Archivuje velké bloky za značky pro načtení, které se získávají podle potřeby</td></tr>
+  <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">Odstraňuje obsah opakovaný napříč tahy (adresování podle obsahu, napříč tahy)</td></tr>
+  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Archivuje velké bloky za značky pro načtení, které se načtou na vyžádání</td></tr>
   <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">Ořezávání mezer a URL obrázků (základní varianta s nízkou latencí)</td></tr>
-  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Chytré filtrování, deduplikace a zkracování výsledků nástrojů (s ohledem na příkazy)</td></tr>
-  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">Bezeztrátová práce s JSON na prvním místě + omezená diagnostická komprese výstupů shellu/patchů/vyhledávání/sestavení (Responses API)</td></tr>
-  <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Bezeztrátová tabulární kompakce polí JSON (~30 %) pomocí přibaleného kodeku <b>GCF</b></td></tr>
-  <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Extrakční hodnocení vět podle posledního uživatelského dotazu</td></tr>
+  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Chytré filtrování výsledků nástrojů, odstraňování duplicit a zkracování (s ohledem na příkazy)</td></tr>
+  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">Bezeztrátová práce s JSON jako první volba + omezená diagnostická komprese výstupů shellu/oprav/prohledávání/sestavení (Responses API)</td></tr>
+  <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Bezeztrátová tabulární kompakce polí JSON (~30 %) pomocí dodávaného kodeku <b>GCF</b></td></tr>
+  <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Extraktivní hodnocení vět podle posledního uživatelského dotazu</td></tr>
   <tr><td align="center" nowrap>8</td><td align="left" nowrap><b>Caveman</b></td><td align="left">Komprese prózy založená na pravidlech (~65–75 % u výstupu)</td></tr>
-  <tr><td align="center" nowrap>9</td><td align="left" nowrap><b>Aggressive</b></td><td align="left">Shrnutí + postupné zastarávání starých tahů</td></tr>
+  <tr><td align="center" nowrap>9</td><td align="left" nowrap><b>Aggressive</b></td><td align="left">Sumarizace + postupné stárnutí starých tahů</td></tr>
   <tr><td align="center" nowrap>10</td><td align="left" nowrap><b>LLMLingua-2</b></td><td align="left">Sémantické prořezávání pomocí ML přes MobileBERT ONNX — bezpečné pro kód, asynchronní</td></tr>
   <tr><td align="center" nowrap>11</td><td align="left" nowrap><b>Ultra</b></td><td align="left">Heuristické prořezávání tokenů s volitelnou úrovní malého modelu (SLM)</td></tr>
-  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Experimentální kódování kontextu jako obrázku pro naměřený Claude Fable 5 na přímém rozhraní Anthropic; transformery GPT 5.6 zůstávají uzavřené při selhání, dokud nebudou k dispozici potvrzení poskytovatele. Čtyři kompresní profily (ve výchozím nastavení agresivní, vyvážený, bezpečný pro kód, propustný) (nejagresivnější; vyžaduje aktivaci)</td></tr>
+  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Experimentální kódování kontextu jako obrázku pro měřený Claude Fable 5 na přímém wire protokolu Anthropic; transformátory GPT 5.6 zůstávají do obdržení potvrzení od poskytovatele v režimu fail-closed. Čtyři kompresní profily (ve výchozím nastavení agresivní, vyvážený, bezpečný pro kód, passthrough) (nejagresivnější; aktivace na vyžádání)</td></tr>
 </table>
 
-Bloky kódu, URL a strukturovaná data jsou **vždy zachována** s přesností na jednotlivé bajty. **Předvolby na jedno kliknutí** kombinují enginy:
+Bloky kódu, URL a strukturovaná data jsou **vždy zachována** bajt po bajtu. **Předvolby na jedno kliknutí** kombinují enginy:
 
 <table>
-  <tr><th align="left">Režim</th><th align="left">Úspory</th><th align="left">Nejvhodnější pro</th></tr>
-  <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15 %</td><td align="left">Bezpečná výchozí volba pro trvalé použití</td></tr>
+  <tr><th align="left">Režim</th><th align="left">Úspory</th><th align="left"><img width="2000" height="0" alt=""> Nejvhodnější pro</th></tr>
+  <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15 %</td><td align="left">Bezpečné výchozí nastavení vždy zapnuté</td></tr>
   <tr><td align="left" nowrap>🪨 <b>Standard (Caveman)</b></td><td align="left" nowrap>~30 %</td><td align="left">Každodenní programování</td></tr>
   <tr><td align="left" nowrap>⚡ <b>Aggressive</b></td><td align="left" nowrap>~50 %</td><td align="left">Dlouhé relace s mnoha nástroji</td></tr>
   <tr><td align="left" nowrap>🔥 <b>Ultra</b></td><td align="left" nowrap>~75 %</td><td align="left">Maximální úspory</td></tr>
   <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>60–90 %</td><td align="left">Výstup shellu/testů/sestavení/git</td></tr>
-  <tr><td align="left" nowrap>🔗 <b>Stacked (RTK → Caveman)</b></td><td align="left" nowrap><b>78–95 %</b></td><td align="left">Smíšené prompty + protokoly nástrojů</td></tr>
+  <tr><td align="left" nowrap>🔗 <b>Stacked (RTK → Caveman)</b></td><td align="left" nowrap><b>78–95 %</b></td><td align="left">Smíšené prompty + logy nástrojů</td></tr>
 </table>
 
-**Praktický příklad — režim Standard:**
+**Skutečný příklad — režim Standard:**
 
-> **Před (69 tokenů):** _„Důvodem, proč se vaše komponenta React znovu vykresluje, je pravděpodobně vytváření nové reference objektu při každém cyklu vykreslení. Když předáte vložený objekt jako prop, mělké porovnání Reactu jej pokaždé vyhodnotí jako jiný objekt, což spustí opětovné vykreslení. Doporučuji použít useMemo k zapamatování objektu.“_
+> **Předtím (69 tokenů):** _„Důvodem, proč se vaše komponenta React znovu vykresluje, je pravděpodobně vytváření nové reference objektu při každém cyklu vykreslování. Když předáte inline objekt jako prop, mělké porovnání Reactu jej pokaždé vyhodnotí jako jiný objekt, což spustí nové vykreslení. Doporučil bych použít useMemo k zapamatování objektu.“_
 >
-> **Po (19 tokenů):** _„Nová reference objektu při každém vykreslení. Vložený objekt jako prop = nová reference = opětovné vykreslení. Zabalte do useMemo.“_
+> **Potom (19 tokenů):** _„Nová reference objektu při každém vykreslení. Inline objekt jako prop = nová reference = nové vykreslení. Obalte jej pomocí useMemo.“_
 >
-> **Stejná odpověď. O 72 % méně tokenů. Bez ztráty přesnosti.** ✅
+> **Stejná odpověď. O 72 % méně tokenů. Žádná ztráta přesnosti.** ✅
 
 **Příklad PT-BR — režim [Troglodita](https://github.com/leninejunior/troglodita):**
 
-> **Předtím (42 tokenů):** _"Problém je v tom, že komponenta se znovu vykresluje, protože se v každém cyklu vykreslování vytváří nová reference objektu. Doporučil bych použít useMemo."_
+> **Předtím (42 tokenů):** _„Problém je, že se komponenta znovu vykresluje, protože se v každém cyklu vykreslování vytváří nová reference objektu. Doporučil bych použít useMemo.“_
 >
-> **Potom (12 tokenů):** _"Re-render: nová reference v každém cyklu (inline objekt znovu vytvořen). Použít `useMemo`."_
+> **Potom (12 tokenů):** _„Re-render: nová reference v každém cyklu (inline objekt se znovu vytváří). Použít `useMemo`.“_
 >
 > **Stejná odpověď. O ~70 % méně tokenů. Technická přesnost zachována.** ✅
 
 <br/>
 
-### 🎚️ Za hranicemi enginů — styly výstupu, adaptivní ovladač a řízení pro jednotlivé požadavky
+### Kromě enginů — styly výstupu, adaptivní volič a řízení pro jednotlivé požadavky
 
-Výše uvedených 12 enginů zmenšuje to, co **vstupuje**. Další tři vrstvy určují **jak**, **kdy** a co **vystupuje**:
+Upravte podobu odpovědi, zacílení na kontextové okno modelu nebo zvolte plán komprese pro jednotlivý požadavek.
 
-- **🪄 Styly výstupu** _(řízení osy výstupu)_ — vkládají deterministické instrukce pro tvarování odpovědi bezpečné pro cache; lze je kombinovat, každý ve stupni intenzity `lite` / `full` / `ultra`. Přidání stylu je jednorázový zápis v registru:
-  - **Úsporná próza** — odstraňuje výplňová slova / členy / váhání; zachovává přesný technický obsah.
-  - **Méně kódu** — YAGNI „líného seniorního vývojáře“: nejmenší funkční změna, bez nevyžádané podpůrné infrastruktury.
-  - **Cop (líný seniorní vývojář)** — postupuje po žebříčku YAGNI, opravuje kořenovou příčinu, nejmenší funkční diff.
-  - **Mám ADHD (akce na prvním místě)** — nejprve uvádí další akci, kroky jsou očíslované, jeden konkrétní další krok, bez úvodu.
-  - **Úsporné CJK (文言)** — ultraúsporný styl klasické čínštiny (locale-gated na `zh`).
-- **🎯 Adaptivní rozpočet kontextu** _(ovladač)_ — namísto jediného prahu tokenů zapnuto/vypnuto eskaluje nejlevnější enginy s nejmenšími ztrátami pouze do té míry, která je nutná k **umístění do kontextového okna modelu**. Zásada: `reserve-output` (výchozí, s ohledem na model) · `percentage` · `absolute`. Režim: `floor` (zaručí umístění) · `replace-autotrigger` (vyhrává vaše explicitní volba) · `off` (starší práh).
-- **🎛️ Kde se rozhoduje o kompresi** _(priorita, od nejvyšší po nejnižší)_ — hlavička `x-omniroute-compression` pro jednotlivý požadavek › přepsání kombinace routování › aktivní pojmenovaný profil › adaptivní / automatický spouštěč › výchozí nastavení panelu › vypnuto. Použitý plán se vrací v hlavičce odpovědi `X-OmniRoute-Compression: <mode>; source=<source>`.
+#### Styly výstupu
 
-Automaticky spouštějte kompresi podle prahu tokenů, zapněte adaptivní ovladač, připněte pojmenovaný profil, nastavte jednorázovou volbu pro konkrétní požadavek nebo přiřaďte pipeline ke kombinaci routování — podle toho, co nejlépe odpovídá zátěži. Volitelný offline **eval harness** (`npm run eval:compression`) hodnotí věrnost oproti úsporám na připnutém korpusu ještě před nasazením změny.
+| Styl                            | <img width="2000" height="0" alt=""> Co dělá                                     |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| Stručná próza                   | Odstraňuje výplňová slova a váhání při zachování technických podrobností.        |
+| Méně kódu                       | Požaduje nejmenší funkční změnu a znovu používá existující kód.                  |
+| Culík (líný seniorní vývojář)   | Ověřuje, co lze znovu použít nebo odstranit, a požaduje opravu kořenové příčiny. |
+| Mám ADHD (akce na prvním místě) | Začíná akcí, čísluje kroky a končí jedním konkrétním dalším krokem.              |
+| Stručné CJK (文言)              | Používá stručnou klasickou čínštinu. Dostupné pro `zh`.                          |
 
-📖 [`COMPRESSION_GUIDE.md`](docs/compression/COMPRESSION_GUIDE.md) · [`RTK_COMPRESSION.md`](docs/compression/RTK_COMPRESSION.md) · [`COMPRESSION_ENGINES.md`](docs/compression/COMPRESSION_ENGINES.md)
+Každý styl má intenzity `lite`, `full` a `ultra`. Přidejte styl pomocí položky v registru stylů výstupu.
+
+#### Adaptivní rozpočet kontextu
+
+| Nastavení | Možnosti                                                                                                                                                                                             |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zásada    | `reserve-output` (výchozí) vyhradí prostor pro odpověď a bezpečnostní rezervu. `percentage` použije podíl kontextového okna. `absolute` nastaví pevný cílový počet tokenů.                           |
+| Režim     | `floor` může eskalovat vybraný plán tak, aby se vešel do kontextového okna. `replace-autotrigger` použije rozpočet pro automatickou eskalaci. `off` zachová automatický spouštěč podle prahu tokenů. |
+
+#### Kde se rozhoduje o kompresi
+
+| Pořadí | <img width="2000" height="0" alt=""> Zdroj                               |
+| ------ | ------------------------------------------------------------------------ |
+| 1      | Rozpoznaná hlavička požadavku `x-omniroute-compression`                  |
+| 2      | Přepsání kombinace směrování                                             |
+| 3      | Aktivní pojmenovaný profil                                               |
+| 4      | Adaptivní rozpočet kontextu nebo automatický spouštěč podle prahu tokenů |
+| 5      | Výchozí hodnota panelu komprese                                          |
+| 6      | Vypnuto, pokud se nepoužije žádný plán                                   |
+
+Globální přepínač komprese má před touto tabulkou přednost. Hlavička odpovědi `X-OmniRoute-Compression` uvádí `<mode>; source=<source>`.
+
+[Průvodce kompresí](docs/compression/COMPRESSION_GUIDE.md) · [Komprese RTK](docs/compression/RTK_COMPRESSION.md) · [Enginy komprese](docs/compression/COMPRESSION_ENGINES.md)
+
+Volitelný vyhodnocovací nástroj (`npm run eval:compression`) porovnává věrnost odpovědí a úsporu tokenů na pevně daném korpusu.
 
 <br/>
 
-<div align="center">
+<a id="quick-start"></a>
 
-# ⚡ Rychlý start
+# Rychlý start
 
-</div>
+<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Rychlý start OmniRoute v šesti krocích. Pomocí node --version ověřte Node.js 22.22.2 nebo novější verzi v řadě 22.x, případně 24.x, 25.x nebo 26.x. Spusťte npm install -g omniroute a poté omniroute. Otevřete řídicí panel na adrese http://localhost:20128, nastavte heslo a připojte poskytovatele. V části Klíče API vytvořte klíč OmniRoute a po jeho zobrazení jej uložte. Odešlete požadavek POST na /v1/chat/completions s modelem auto. GET /v1/models zobrazí, k čemu má váš klíč přístup. Spusťte omniroute configure codex nebo omniroute run claude --model auto a připojte svůj nástroj pro programování.">
 
-**1) Instalace a spuštění**
+<sub>Rozsah Node.js z <code>engines.node</code> v <a href="package.json">package.json</a>. Bez hesla k řídicímu panelu nemůžete během nastavení přidávat poskytovatele. Ruční nastavení nástroje: <a href="docs/guides/CLI-INTEGRATIONS.md">Integrace CLI</a>.</sub>
+
+**První požadavek**
 
 ```bash
-npm install -g omniroute
-omniroute
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-> 💡 Vidíte `npm warn ERESOLVE` nebo varování týkající se peer závislostí? [Jsou neškodná](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
-> **Používáte npm 11 nebo novější?** npm může zablokovat skripty životního cyklu balíčků, pokud nejsou povoleny. `postinstall` OmniRoute (`node scripts/build/postinstall.mjs`) je nutný k přípravě nativních runtime souborů. Při globální instalaci povolte balíčky uvedené ve varování npm. Pro sadu balíčků hlášenou OmniRoute 3.8.55:
->
-> ```bash
-> npm install -g --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute
-> ```
->
-> Chcete-li tento seznam povolených balíčků znovu použít při budoucích globálních instalacích, nakonfigurujte jej jednou a poté instalujte běžným způsobem:
->
-> ```bash
-> npm config set allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-> npm install -g omniroute
-> ```
->
-> Seznam závislostí se mezi vydáními může měnit; pokud npm nahlásí jiný seznam, použijte názvy balíčků z tohoto varování. Povolení balíčku umožňuje spuštění jeho instalačních skriptů.
-> **Používáte Gemini Web nebo jiného poskytovatele webových cookies?** Balíček npm obsahuje
-> Playwright, nikoli však jeho binární soubor Chromium. Před prvním požadavkem webového poskytovatele si přečtěte
-> poznámku [Nastavení Playwright Chromium](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium).
+**Kontrola, ke kterým modelům má váš klíč přístup**
 
-Panel na `http://localhost:20128` · API na `http://localhost:20128/v1`.
+```bash
+curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_OMNIROUTE_KEY"
+```
 
-**2) Připojení způsobilého poskytovatele pomocí vlastního účtu**
-
-Panel → **Poskytovatelé** → vyberte poskytovatele, jehož aktuální podmínky a kvóta odpovídají vašemu případu použití → přidejte jeho API klíč nebo dokončete proces účtu. Bezplatné tarify mohou vyžadovat registraci, schválení nebo platební metodu. Projděte si [Průvodce bezplatnými tarify](docs/getting-started/FREE-TIERS-GUIDE.md); dostupnost bez klíče není zaručena a poskytovatelé označení `tos: avoid` jsou ve výchozím nastavení vyloučeni z `auto`.
-
-**3) Nastavení vašeho nástroje pro programování**
+**Ruční nastavení nástroje**
 
 ```txt
-Base URL: http://localhost:20128/v1
-API Key:  [zkopírujte z Panel → Endpoints]
-Model:    auto            (směrování mezi způsobilými připojeními — nebo zvolte poskytovatele/model)
+Základní URL: http://localhost:20128/v1
+Klíč API:     [klíč z Řídicí panel → Klíče API]
+Model:        auto            (směruje mezi způsobilými připojeními — nebo zvolte poskytovatele/model)
 ```
 
-**4) Ověření funkčnosti**
+> [!IMPORTANT]
+> **Výběr poskytovatele.** Zvolte takového, jehož aktuální podmínky a kvóta odpovídají vašemu případu použití. Bezplatné tarify mohou vyžadovat registraci, schválení nebo platební metodu. Projděte si [Průvodce bezplatnými tarify](docs/getting-started/FREE-TIERS-GUIDE.md); dostupnost bez klíče není zaručena a poskytovatelé označení `tos: avoid` jsou ve výchozím nastavení vyloučeni z `auto`.
 
-```bash
-curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
-```
+> [!TIP]
+> **Upozornění při instalaci.** `npm warn ERESOLVE` a upozornění na peer dependencies [nepředstavují problém](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+>
+> **Instalace se zablokovanými lifecycle hooky.**
+>
+> ```bash
+> npm install -g --ignore-scripts --include=optional omniroute
+> omniroute
+> ```
+>
+> Strom závislostí npm poskytuje předpřipravenou binárku SQLite, vazbu wreq specifickou pro platformu
+> a volitelný běhový modul ONNX pro CPU. Pokud již ukládáte přihlašovací údaje CLI do
+> systémového klíčenového úložiště, spusťte `omniroute runtime repair --keytar`, abyste tuto vazbu
+> explicitně připravili. Viz [řešení potíží s instalací npm](docs/guides/TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+>
+> **Gemini Web a další poskytovatelé webových cookies.** Balíček npm obsahuje Playwright, nikoli však jeho binárku Chromium. Před prvním požadavkem na webového poskytovatele si přečtěte poznámku [Nastavení Playwright Chromium](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium).
 
-Měli byste vidět seznam připojených modelů. 🎉 To je vše — začněte programovat a OmniRoute se za vás postará o automatické směrování a záložní přepínání.
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <b>Další způsoby instalace</b><br/>
+      Docker, zdrojový kód, pnpm, Arch Linux a desktopová aplikace.<br/>
+      <sub><a href="docs/guides/SETUP_GUIDE.md#install-methods">Průvodce nastavením → Způsoby instalace</a> · <a href="docs/guides/DOCKER_GUIDE.md">Průvodce Dockerem</a></sub>
+    </td>
+    <td valign="top" width="50%">
+      <b>Něco nefunguje?</b><br/>
+      <code>omniroute doctor</code> kontroluje databázi a stavový endpoint serveru.<br/>
+      <sub><a href="docs/guides/TROUBLESHOOTING.md">Řešení potíží</a></sub>
+    </td>
+  </tr>
+</table>
 
-Pokud váš klient nemůže odesílat vlastní hlavičky, OmniRoute poskytuje také tokenizované aliasy kompatibility:
+**Klienti, kteří nemohou odesílat vlastní hlavičky**
+
+OmniRoute také poskytuje kompatibilní aliasy s tokenem:
 
 ```txt
 OpenAI catalog:   http://localhost:20128/vscode/YOUR_KEY/
@@ -1099,11 +1180,13 @@ Ollama chat:      http://localhost:20128/vscode/YOUR_KEY/api/chat
 Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
 ```
 
-Používejte je pouze pro klienty, kteří nemohou připojit `Authorization: Bearer ...`. Ověřování pomocí hlavičky zůstává preferovaným režimem.
+Používejte je pouze pro klienty, které nemohou připojit `Authorization: Bearer ...`. Autorizace pomocí hlavičky zůstává preferovaným režimem.
 
 <br/>
 
-## 📦 Další způsoby instalace — Docker, zdrojový kód, pnpm, Arch
+<br/>
+
+## Další způsoby instalace — Docker, zdrojový kód, pnpm, Arch
 
 **🐳 Docker**
 
@@ -1112,13 +1195,13 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-`:latest` sleduje nejvyšší **publikovanou** stabilní verzi SemVer. Nesleduje git `main`. Pro GitOps použijte `:X.Y.Z`. Viz [kanály vydání Dockeru](docs/guides/DOCKER_GUIDE.md#release-channels). Obraz nastavuje **`OMNIROUTE_MEMORY_MB=1024`**. To postačuje pro dashboard a nenáročný chat. **Agenti pro programování** (`POST /v1/responses` z Claude Code, Codex, Grok, …) potřebují mnohem větší haldu V8, jinak proces skončí chybou `FATAL ERROR` při přibližně 12 GiB pod dvěma překrývajícími se dlouhými kontexty. Velikost kontejneru nastavte větší než velikost haldy (nativní buffery se nacházejí mimo V8):
+`:latest` sleduje nejvyšší **publikovanou** stabilní verzi SemVer. Nesleduje git `main`. Pro GitOps použijte `:X.Y.Z`. Viz [Kanály vydání Dockeru](docs/guides/DOCKER_GUIDE.md#release-channels). Obraz nastavuje **`OMNIROUTE_MEMORY_MB=1024`**. To stačí pro dashboard a nenáročný chat. **Kódovací agenti** (`POST /v1/responses` z Claude Code, Codex, Grok, …) potřebují mnohem větší haldu V8, jinak proces skončí chybou `FATAL ERROR` při přibližně 12 GiB se dvěma překrývajícími se dlouhými kontexty. Velikost kontejneru nastavte větší než velikost haldy (nativní buffery se nacházejí mimo V8):
 
-| Zátěž                               | Halda (`-e OMNIROUTE_MEMORY_MB`) | Kontejner (`--memory`) |
-| ----------------------------------- | -------------------------------- | ---------------------- |
-| Dashboard / nenáročný chat          | `1024` (výchozí hodnota obrazu)  | ≥2 g                   |
-| Jeden agent pro programování        | `8192`                           | ≥10 g                  |
-| Dva souběžné dlouhé `/v1/responses` | `10240`–`12288`                  | ≥12–16 g               |
+| <img width="2000" height="0" alt=""> Zátěž    | Halda (`-e OMNIROUTE_MEMORY_MB`) | Kontejner (`--memory`) |
+| --------------------------------------------- | -------------------------------- | ---------------------- |
+| Dashboard / nenáročný chat                    | `1024` (výchozí hodnota obrazu)  | ≥2 g                   |
+| Jeden kódovací agent                          | `8192`                           | ≥10 g                  |
+| Dva souběžné dlouhé požadavky `/v1/responses` | `10240`–`12288`                  | ≥12–16 g               |
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -1128,22 +1211,22 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 
 Úplná tabulka: [Průvodce Dockerem — RAM za běhu](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
 
-> **Kanál Dockeru před vydáním:** `diegosouzapw/omniroute:next` a
+> **Kanál předběžných verzí Dockeru:** `diegosouzapw/omniroute:next` a
 > `diegosouzapw/omniroute:next-web` sledují aktuální výchozí větev `release/v*`.
-> Tyto proměnlivé tagy jsou určeny pouze k testování nevydaných oprav a
+> Tyto měnitelné tagy jsou určeny pouze k testování nevydaných oprav a
 > **nejsou podporovány pro produkční použití**. Viz
-> [kanály vydání Dockeru](docs/guides/DOCKER_GUIDE.md#release-channels).
+> [Kanály vydání Dockeru](docs/guides/DOCKER_GUIDE.md#release-channels).
 
 **🥟 Bun**
 
 Standardní `bun install` a globální instalace (`bun install -g omniroute`) jsou podporovány díky detekci běhového prostředí Bun:
 
-- **Vestavěný `bun:sqlite`**: OmniRoute používá při běhu pod Bun vestavěný ovladač `bun:sqlite`; při běhu na Node.js se vrací k `better-sqlite3` nebo `sql.js`.
-- **Automatický výběr bundleru Webpacku ve vývoji**: Vývoj (`bun run dev`) automaticky detekuje Bun a deaktivuje Turbopack ve prospěch Webpacku, aby zabránil nekompatibilitám nativních vazeb V8. Produkční sestavení (`bun run build`) se řídí `OMNIROUTE_USE_TURBOPACK` stejně jako na Node: ve výchozím nastavení používá Turbopack, pro sestavení pomocí Webpacku použijte `OMNIROUTE_USE_TURBOPACK=0` (`Dockerfile.bun` jej zpřístupňuje jako `--build-arg`).
-- **Vyhrazený Dockerfile pro Bun**: Vícefázový `Dockerfile.bun` pro nativní produkční nasazení Bunu (`docker build -f Dockerfile.bun -t omniroute:bun .`).
+- **Vestavěný `bun:sqlite`**: OmniRoute používá při běhu pod Bun vestavěný ovladač `bun:sqlite`, při běhu na Node.js se vrací k `better-sqlite3` nebo `sql.js`.
+- **Automatický výběr bundleru Webpacku ve vývoji**: Vývoj (`bun run dev`) automaticky detekuje Bun a deaktivuje Turbopack ve prospěch Webpacku, aby zabránil nekompatibilitě nativních vazeb V8. Produkční sestavení (`bun run build`) se řídí `OMNIROUTE_USE_TURBOPACK` stejně jako na Node: ve výchozím nastavení používá Turbopack, při `OMNIROUTE_USE_TURBOPACK=0` sestaví projekt pomocí Webpacku (`Dockerfile.bun` jej zpřístupňuje jako `--build-arg`).
+- **Vyhrazený Dockerfile pro Bun**: Vícefázový `Dockerfile.bun` pro nativní produkční nasazení Bun (`docker build -f Dockerfile.bun -t omniroute:bun .`).
 
 ```bash
-# Instalace a spuštění pomocí Bunu
+# Instalace a spuštění pomocí Bun
 bun install
 bun run dev
 ```
@@ -1170,148 +1253,143 @@ yay -S omniroute-bin && systemctl --user enable --now omniroute.service
 **🔧 Nix (Flake)**
 
 ```bash
-# Použití flake Nix
+# Použití Nix flakes
 nix develop
 npm run dev
 
-# Nebo použití devbox
+# Nebo pomocí devbox
 devbox run npm run dev
 ```
 
-📖 [Průvodce Dockerem](docs/guides/DOCKER_GUIDE.md) — profily Compose, Caddy HTTPS, tunely Cloudflare.
+📖 [Průvodce Dockerem](docs/guides/DOCKER_GUIDE.md) — profily Compose, HTTPS pomocí Caddy, tunely Cloudflare.
 
 **🦭 Podman**
 
 ```bash
-# 1. Příprava datového adresáře připojeného jako bind mount
+# 1. Příprava adresáře dat připojeného jako bind mount
 mkdir -p data
 
-# 2. Pouze Linux + lokální rootless Podman (nikdy vzdálený klient Podman Machine):
+# 2. Pouze Linux + lokální rootless Podman (nikdy klient vzdáleného Podman Machine):
 podman unshare chown 1000:1000 ./data
 
-# 3. Nastavení nápovědy pro běhové prostředí, sestavení lokálního obrazu Compose a spuštění
+# 3. Nastavení nápovědy běhového prostředí, sestavení lokálního obrazu Compose a spuštění
 echo "CONTAINER_HOST=podman" >> .env
 podman compose --profile base up -d --build
 ```
 
-V systému macOS nebo Windows používá Podman vzdálený Podman Machine: vynechte
-`podman unshare` a postupujte podle [pokynů pro datový adresář podle konkrétní topologie](contrib/podman/README.md#data-directory-permissions-by-topology).
+V macOS nebo Windows používá Podman vzdálený Podman Machine: přeskočte
+`podman unshare` a postupujte podle [pokynů pro adresář dat specifických pro topologii](contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Průvodce Podmanem](contrib/podman/README.md) — sestavení Compose, Podman Machine a
+📖 [Průvodce Podmanem](contrib/podman/README.md) — sestavení pomocí Compose, Podman Machine a
 nastavení Linux/systemd Quadlet.
 
-**⚡ Rychlejší / úspornější instalace (bez nativního sestavení)**
+**Lokální vývoj**
 
-Nativní engine SQLite (`better-sqlite3`) je **volitelná** závislost, takže globální
-instalace se nikdy nezablokuje při kompilaci ze zdrojového kódu: pokud existuje binární
-soubor odpovídající vaší platformě a Node, použije předem sestavený binární soubor,
-jinak se transparentně vrátí k čistě JavaScriptovému enginu
-(`node:sqlite` na Node 22+, jinak přibalený `sql.js` WASM) — nejsou vyžadovány žádné
-nástroje pro sestavení.
+Ve zdrojovém checkoutu spusťte `npm ci` a poté `npm run setup:dev`. Příkaz pro nastavení
+připraví prověřené vývojové nástroje, zkontroluje nativní závislosti, vytvoří nebo aktualizuje
+`.env` a nainstaluje hooky Husky. Aplikaci spusťte pomocí `npm run dev`.
 
-Chcete-li zcela přeskočit krok **nativního zahřátí** po instalaci (CI, headless prostředí nebo pomalé počítače).
-Poznámka: přeskočí se pouze krok zahřátí nativního SQLite (`scripts/postinstall.mjs`); hook
-pro kopírování/opravu binárních souborů (`scripts/build/postinstall.mjs`) se stále spouští normálně:
-
-```bash
-OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 jej také přeskočí
-```
-
-Pro nejrychlejší instalace upřednostněte **pnpm** (úložiště adresované podle obsahu + pevné odkazy — viz výše).
-Pro běhové prostředí bez dashboardu a bez grafického rozhraní použijte profil Dockeru `base` (viz výše) nebo
-[průvodce pro Termux](docs/guides/TERMUX_GUIDE.md). CLI i webový dashboard obsluhuje
-stejný proces na jednom portu, takže dnes neexistuje samostatný balíček pouze pro CLI.
+Pro běhové prostředí bez dashboardu a bez grafického rozhraní použijte profil Dockeru
+`base` (výše) nebo [průvodce pro Termux](docs/guides/TERMUX_GUIDE.md). CLI a webový dashboard obsluhuje
+stejný proces na jednom portu, takže v současnosti neexistuje samostatný balíček pouze pro CLI.
 
 <br/>
 
-<div align="center">
+# OmniRoute v akci
 
-# 🎬 OmniRoute v akci
+## Videonávody
 
-</div>
+Komunitní tvůrci zveřejnili tisíce videí o OmniRoute. Použijte seznam, který odpovídá tomu, co potřebujete.
 
-## 📹 Videonávody
+### Pokud chcete sledovat, jak někdo provádí nastavení
 
-<div align="center">
-
-<sub>Stav panelu k 2026-10-18 · Nezpracovaný katalog: YT 1.352 | TT 334 | IG 290 · Aktuálnost (dny): YT 5 | TT 48 | IG 49</sub>
+Nedávné návody. Každý odkaz byl ověřen vůči koncovému bodu oEmbed služby YouTube dne 2026-11-16.
 
 <table>
   <tr>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Da8ZthUPK98/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram Reel — nick_saraev" width="300"/>
-      </a><br/>
-      <b>🎬 #1 — Instagram</b><br/>
-      <sub>nick_saraev — 3,042,474 zhlédnutí</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Dbp7wv_CIO0/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram Reel — nnapier7" width="300"/>
-      </a><br/>
-      <b>🎬 #2 — Instagram</b><br/>
-      <sub>nnapier7 — 1,454,535 zhlédnutí</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY">
-        <img src="https://img.youtube.com/vi/NJ0TQ-pyMDY/maxresdefault.jpg" alt="YouTube — Amidia AI & Tech" width="300"/>
-      </a><br/>
-      <b>🎬 #3 — YouTube</b><br/>
-      <sub>Amidia AI & Tech — 794,974 zhlédnutí</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/DaSs65mMrHk/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram Reel — theopenstack" width="300"/>
-      </a><br/>
-      <b>🎬 #4 — Instagram</b><br/>
-      <sub>theopenstack — 692,419 zhlédnutí</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="300"/>
-      </a><br/>
-      <b>🎬 #5 — TikTok</b><br/>
-      <sub>migue.baena — 685,788 zhlédnutí</sub>
-    </td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-</div>
+| Tvůrce                                                            | Obsah                                                                   | Zveřejněno | Počet zhlédnutí při pořízení snímku |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------- | ----------------------------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Instalace a konfigurace OmniRoute s bezplatnými LLM API pro Claude Code | 2026-11-04 |                              55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Připojení Claude, GPT a Gemini k OmniRoute                              | 2026-10-23 |                               1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Spuštění Hermes Agent prostřednictvím OmniRoute (v arabštině)           | 2026-11-05 |                              12,711 |
 
-**Kompletní žebříček (deduplikované kanonické adresy URL, `v > 0`, největší dosah):**
+### Pokud chcete nejsledovanější videa
 
-| #1                                                                                     | #2                                                                                  | #3                                                                                      | #4                                                                                    | #5                                                                                                  |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [nick_saraev — Instagram](https://www.instagram.com/reel/Da8ZthUPK98/) — **3,042,474** | [nnapier7 — Instagram](https://www.instagram.com/reel/Dbp7wv_CIO0/) — **1,454,535** | [Amidia AI & Tech — YouTube](https://www.youtube.com/watch?v=NJ0TQ-pyMDY) — **794,974** | [theopenstack — Instagram](https://www.instagram.com/reel/DaSs65mMrHk/) — **692,419** | [migue.baena — TikTok](https://www.tiktok.com/@migue.baena/video/7670919268216622358) — **685,788** |
+<table>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+  </tr>
+</table>
 
-| #6                                                                                                      | #7                                                                                                  | #8                                                                                     | #9                                                                                        | #10                                                                                 |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [milesreevesai — TikTok](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) — **620,400** | [nikothetech — TikTok](https://www.tiktok.com/@nikothetech/video/7671890769665477918) — **610,803** | [Vaibhav Sisinty — YouTube](https://www.youtube.com/watch?v=QucgvbO5gsM) — **509,281** | [buildwithai.club — Instagram](https://www.instagram.com/reel/DbIt9AjK7-U/) — **347,652** | [nivedan.ai — Instagram](https://www.instagram.com/reel/DbIrCksJiqq/) — **331,973** |
+|   # | <img width="2000" height="0" alt=""> Tvůrce                                      | Platforma      | Publikováno | Známá zhlédnutí |
+| --: | -------------------------------------------------------------------------------- | -------------- | ----------- | --------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18  |       3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05  |       1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21  |       1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26  |         785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02  |         692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06  |         685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29  |         620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09  |         610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22  |         547,609 |
+|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18  |         426,596 |
 
-Kanonické metriky k 2026-10-18: **1.976 unikátních videí** · **20.220.289 známých zhlédnutí** (`v > 0`) · **1.210 kanálů/profilů podle sítě**. Nezpracovaný panel obsahuje 1.976 řádků (YouTube 1.352 = 740 dlouhých videí + 612 Shorts · TikTok 334 · Instagram 290); po normalizaci podle kanonické adresy URL, která u každého videa zachovává nejvyšší počet zhlédnutí, nezůstaly žádné duplicity. Sběr dat z YouTube je zmrazen k 2026-10-13 (kvóta API byla od 14. do 18. 10. vyčerpána) a sběr dat z TikToku/Instagramu k 2026-09-02 (nejsou k dispozici kredity pro sběr dat); u 76 videí stále chybí počet zhlédnutí.
+Názvy a popisky videí jsou dílem jejich autorů. Některé slibují více, než OmniRoute garantuje; o tom, co skutečně získáte, rozhodují kvóty a podmínky poskytovatelů.
 
-> 🎬 **Vytvořili jste video o OmniRoute?** Otevřete [hlášení](https://github.com/diegosouzapw/OmniRoute/issues/new) nebo [diskusi](https://github.com/diegosouzapw/OmniRoute/discussions) s odkazem — zveřejníme ho zde.
+### Pokud chcete čísla
+
+| <img width="2000" height="0" alt=""> Platforma |     Videa | Známá zhlédnutí |
+| ---------------------------------------------- | --------: | --------------: |
+| YouTube                                        |     2,221 |      15,629,909 |
+| Instagram                                      |       613 |      17,481,636 |
+| TikTok                                         |       687 |      11,554,438 |
+| **Celkem**                                     | **3,521** |  **44,665,983** |
+
+Stav k 2026-12-04: **3,521 jedinečných videí** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 známých zhlédnutí**, **2,129 kanálů a profilů**. Duplicitní záznamy se slučují podle kanonické URL a zachovává se nejvyšší počet; videa, u kterých zatím není počet zhlédnutí k dispozici, se nezapočítávají. Časy sběru dat se liší podle platformy.
+
+### Pokud jste vytvořili video
+
+**Vytvořili jste video o OmniRoute?** Otevřete [issue](https://github.com/cheaper-inference/OmniRoute/issues/new) nebo [diskusi](https://github.com/cheaper-inference/OmniRoute/discussions) s odkazem a přidáme ho sem.
+
+<br/>
 
 <br/>
 
 <div align="center">
 
-# 📧 Komunita a pomoc
+# Komunita a pomoc
 
-> Vše na jednom místě — sledujte správce projektu, chatujte s komunitou nebo otevřete hlášení.
+> Vše na jednom místě — sledujte správce projektu, chatujte s komunitou nebo otevřete issue.
 
 | Kanál                                       | Kde / jak                                                                                                                 |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — sledujte správce          | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                 |
-| 🐙 **GitHub** — sledujte vydání a tipy      | [@diegosouzapw](https://github.com/diegosouzapw)                                                                          |
+| 💼 **LinkedIn** — sledujte správce projektu | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                 |
+| 🐙 **GitHub** — sledujte novinky a tipy     | [@diegosouzapw](https://github.com/diegosouzapw)                                                                          |
 | 💬 **Discord**                              | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                    |
 | ✈️ **Telegram**                             | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                    |
 | 🟢 **WhatsApp — 🌍 Globální**               | [připojit se ke skupině](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                 |
-| 🟢 **WhatsApp — 🇧🇷 Brazílie**               | [připojit se ke skupině](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                 |
-| 🌍 **Webové stránky**                       | [omniroute.online](https://omniroute.online)                                                                              |
-| 🌍 **🌍 Komunita StHub OmniRoute (zdarma)** | [portál StHub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                     |
-| 📦 **Zdrojový kód**                         | [github.com/diegosouzapw/OmniRoute](https://github.com/diegosouzapw/OmniRoute)                                            |
-| 🐛 **Nahlásit chybu**                       | [otevřít hlášení](https://github.com/diegosouzapw/OmniRoute/issues) — přiložte výstup příkazu `npm run system-info`       |
+| 🟢 **WhatsApp — 🇧🇷 Brazílie**               | [vstoupit do skupiny](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                    |
+| 🌍 **Web**                                  | [omniroute.online](https://omniroute.online)                                                                              |
+| 🌍 **🌍StHub OmniRoute Community (zdarma)** | [portál sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                     |
+| 📦 **Zdrojový kód**                         | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                  |
+| 🐛 **Nahlásit chybu**                       | [otevřít issue](https://github.com/cheaper-inference/OmniRoute/issues) — přiložte výstup příkazu `npm run system-info`    |
 | 🤝 **Přispět**                              | [CONTRIBUTING.md](CONTRIBUTING.md) · [Model větvení a vydávání](docs/ops/BRANCHING_MODEL.md) · vyberte `good first issue` |
 | 💚 **Podpořit projekt**                     | [Způsoby podpory ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                    |
 
@@ -1320,147 +1398,441 @@ Kanonické metriky k 2026-10-18: **1.976 unikátních videí** · **20.220.289 z
 ---
 
 <br/>
-<div align="center">
+<br/>
 
-## 🛠️ Technologický stack
+## Technologický stack
 
-</div>
+S čím je OmniRoute vytvořen, jak je deklarováno v [`package.json`](package.json) na větvi `release/v3.8.55`.
 
 <table>
   <tr><th align="left">Vrstva</th><th align="left">Technologie</th></tr>
-  <tr><td nowrap><b>Běhové prostředí</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
-  <tr><td nowrap><b>Jazyk</b></td><td>TypeScript 6.0 — <b>100% TypeScript</b> v celém <code>src/</code> a <code>open-sse/</code> (žádné <code>any</code> v jádře od v2.0)</td></tr>
-  <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Databáze</b></td><td>better-sqlite3 (SQLite, žurnálování WAL) + LowDB (starší JSON) — 147 doménových modulů, 260 migrací</td></tr>
-  <tr><td nowrap><b>Paměť</b></td><td>fulltextové vyhledávání SQLite FTS5 + vektorové embeddingy s kvantizací int8, typovaný útlum</td></tr>
-  <tr><td nowrap><b>Schémata</b></td><td>Zod 4 — validace I/O nástrojů MCP + kontrakty API</td></tr>
-  <tr><td nowrap><b>Protokoly</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
-  <tr><td nowrap><b>Streamování</b></td><td>Server-Sent Events (SSE) + most WebSocket (<code>/v1/ws</code>)</td></tr>
-  <tr><td nowrap><b>Komprese</b></td><td>pipeline s 12 enginy — RTK, Caveman, LLMLingua-2 (MobileBERT ONNX), GCF, OmniGlyph</td></tr>
-  <tr><td nowrap><b>Autentizace a zabezpečení</b></td><td>OAuth 2.0 (PKCE) + JWT + klíče API + autorizace MCP s omezeným rozsahem · AES-256-GCM v klidovém stavu · DOMPurify</td></tr>
-  <tr><td nowrap><b>Skrytí</b></td><td>wreq-js — impersonace otisků TLS JA3 / JA4, tříúrovňová proxy</td></tr>
-  <tr><td nowrap><b>Odolnost</b></td><td>jistič, exponenciální čekání, ochrana proti efektu hromadného příchodu, automatické kombinované samoopravení</td></tr>
+  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 a 24.x až 26.x). Bun 1.4.2 je připnutý pouze ke spuštění několika sestavovacích skriptů a pro cestu kompatibility typu best-effort; nejde o podporovaný runtime</td></tr>
+  <tr><td nowrap><b>Jazyk</b></td><td>TypeScript 6 pro aplikaci a streamovací engine (<code>src/</code> a <code>open-sse/</code>); CLI <code>omniroute</code> v <code>bin/</code> je JavaScript v ES modulech</td></tr>
+  <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 s dodávanou sadou UI komponent Keak CI (<code>packages/ui-kit</code>)</td></tr>
+  <tr><td nowrap><b>Databáze</b></td><td>SQLite s žurnálováním WAL prostřednictvím better-sqlite3 a záložním řetězcem ovladačů — 178 modulů v <code>src/lib/db/</code>, 269 migrací</td></tr>
+  <tr><td nowrap><b>Paměť</b></td><td>Fulltextové vyhledávání SQLite FTS5 + vektory embeddingů kvantizované na int8 s typovaným úbytkem; volitelně Qdrant</td></tr>
+  <tr><td nowrap><b>Schémata</b></td><td>Zod 4 — kontrakty API a validace vstupů/výstupů nástrojů MCP</td></tr>
+  <tr><td nowrap><b>Protokoly</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 nástrojů) + A2A v0.3 (JSON-RPC 2.0 + SSE) s kompatibilitou klienta A2A v1.0</td></tr>
+  <tr><td nowrap><b>Streamování</b></td><td>Události odesílané serverem (SSE) + most WebSocket (<code>/v1/ws</code>)</td></tr>
+  <tr><td nowrap><b>Komprese</b></td><td>15 vestavěných engineů včetně RTK, Caveman, LLMLingua-2 (ONNX, ve výchozím nastavení TinyBERT), headroom a OmniGlyph</td></tr>
+  <tr><td nowrap><b>Autentizace &amp; zabezpečení</b></td><td>OAuth 2.0 (PKCE) + JWT + klíče API + autorizace MCP s omezeným rozsahem · volitelné přihlášení pomocí Entra ID, OIDC a TOTP · AES-256-GCM při uložení · DOMPurify</td></tr>
+  <tr><td nowrap><b>Skrytí</b></td><td>wreq-js — napodobování otisků TLS JA3 / JA4, tříúrovňová proxy</td></tr>
+  <tr><td nowrap><b>Odolnost</b></td><td>Obvodový jistič poskytovatele, cooldown připojení, uzamčení modelu, exponenciální čekání a adaptivní přijímání</td></tr>
   <tr><td nowrap><b>Protokolování</b></td><td>pino — strukturované protokoly JSON s kontextem požadavku</td></tr>
-  <tr><td nowrap><b>Testování</b></td><td>testovací runner Node.js + Vitest — <b>60,000+ statických deklarací testů</b> ve více než 8,400 sledovaných testovacích souborech (jednotkové, integrační, E2E, bezpečnostní, ekosystémové)</td></tr>
-  <tr><td nowrap><b>Platformy</b></td><td>Desktop (Electron) · Android (Termux) · PWA (libovolný prohlížeč)</td></tr>
-  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — automatické publikování npm + Docker Hub při vydání</td></tr>
+  <tr><td nowrap><b>Testování</b></td><td>Testovací runner Node.js + Vitest + Playwright — více než 9 500 testovacích souborů v <code>tests/</code> (jednotkové, integrační, E2E, bezpečnostní a ekosystémové)</td></tr>
+  <tr><td nowrap><b>Platformy</b></td><td>npm (Windows / macOS / Linux) · Docker (linux/amd64, linux/arm64) · Kubernetes (Kustomize + Helm) · Desktop (Electron) · Android (Termux) · PWA</td></tr>
+  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — publikování do npm prostřednictvím Trusted Publishing (OIDC) a image Docker Hubu při vydání</td></tr>
   <tr><td nowrap><b>Odkazy</b></td><td><a href="https://omniroute.online">Web</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/cheaperinference/omniroute">Docker Hub</a></td></tr>
 </table>
 
-<div align="center">
+<br/>
+
+## Dokumentace
+
+Každý soubor Markdown v [`docs/`](docs/) mimo překlady je uveden níže spolu s dokumenty, které se nacházejí jinde v repozitáři (příručka pro přispěvatele, changelog, README balíčků a soubor OpenAPI). Prohledávatelný index je [`docs/README.md`](docs/README.md). Překlady do 66 jazyků jsou v [`docs/i18n/`](docs/i18n/README.md).
+
+| Pokud…                                              | <img width="2000" height="0" alt=""> Nejprve si přečtěte                  | Poté projděte                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------- |
+| s OmniRoute teprve začínáte                         | [Index dokumentace](docs/README.md)                                       | [13 dokumentů](#docs-start)       |
+| nasazujete nebo provozujete server                  | [Příručka Dockeru](docs/guides/DOCKER_GUIDE.md)                           | [24 dokumentů](#docs-deploy)      |
+| chcete řídit směrování požadavků                    | [Automatický kombinační engine](docs/routing/AUTO-COMBO.md)               | [20 dokumentů](#docs-routing)     |
+| chcete sledovat výdaje a kvótu                      | [Sledování nákladů a výdajů](docs/guides/COST_TRACKING.md)                | [10 dokumentů](#docs-usage)       |
+| připojujete konkrétního poskytovatele               | [Referenční příručka poskytovatelů](docs/reference/PROVIDER_REFERENCE.md) | [33 dokumentů](#docs-providers)   |
+| chcete šetřit tokeny nebo přidat kontext            | [Příručka komprese](docs/compression/COMPRESSION_GUIDE.md)                | [11 dokumentů](#docs-compression) |
+| používáte programátorský nástroj nebo CLI omniroute | [Integrace CLI](docs/guides/CLI-INTEGRATIONS.md)                          | [17 dokumentů](#docs-cli)         |
+| vytváříte aplikaci využívající API                  | [Referenční příručka API](docs/reference/API_REFERENCE.md)                | [17 dokumentů](#docs-api)         |
+| chcete rozšířit OmniRoute nebo sledovat jeho provoz | [Marketplace pluginů](docs/frameworks/PLUGIN_MARKETPLACE.md)              | [16 dokumentů](#docs-extend)      |
+| směrujete provoz upstream přes proxy                | [Příručka proxy](docs/ops/PROXY_GUIDE.md)                                 | [6 dokumentů](#docs-network)      |
+| provádíte kontrolu zabezpečení                      | [Bezpečnostní zásady](SECURITY.md)                                        | [17 dokumentů](#docs-security)    |
+| chcete porozumět kódu                               | [Architektura](docs/architecture/ARCHITECTURE.md)                         | [10 dokumentů](#docs-internals)   |
+| chcete přispívat                                    | [Příručka pro přispěvatele](CONTRIBUTING.md)                              | [25 dokumentů](#docs-project)     |
+| hledáte poznámky k prostředkům                      | [Ikony vlajek](docs/assets/flags/README.md)                               | [1 dokument](#docs-records)       |
+
+<a id="docs-start"></a>
+
+### Pokud s OmniRoute teprve začínáte
+
+Nainstalujte aplikaci, připojte prvního poskytovatele a seznamte se s řídicím panelem. Téma: **Začínáme**.
+
+| Dokument                                                                     | <img width="2000" height="0" alt=""> Na jaké otázky odpovídá                                    | Soubor                                     |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Index dokumentace](docs/README.md)                                          | Procházetelný index celé sady dokumentace seskupený podle záměru                                | `docs/README.md`                           |
+| [Příručka rychlého začátku](docs/getting-started/QUICK-START.md)             | Instalace, připojení podporovaného poskytovatele a nasměrování IDE na OmniRoute                 | `docs/getting-started/QUICK-START.md`      |
+| [Příručka poskytovatelů](docs/getting-started/PROVIDERS-GUIDE.md)            | Co je poskytovatel a jak připojit modely AI k OmniRoute                                         | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Příručka bezplatných úrovní](docs/getting-started/FREE-TIERS-GUIDE.md)      | Jak funguje bezplatný přístup poskytovatelů a jak jej zodpovědně kombinovat                     | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Příručka automatických kombinací](docs/getting-started/AUTO-COMBO-GUIDE.md) | Úvod pro začátečníky do automatického výběru modelu OmniRoute pro jednotlivé požadavky          | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Weboví poskytovatelé s cookies](docs/getting-started/WEB-COOKIE-GUIDE.md)   | Použití služby AI prostřednictvím stávající relace prohlížeče namísto klíče API                 | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Příručka vlastního hostování](docs/getting-started/SELF_HOST_GUIDE.md)      | Pětiminutové nasazení vlastního hostování pomocí Docker Compose                                 | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Uživatelská příručka](docs/guides/USER_GUIDE.md)                            | Poskytovatelé, kombinace, integrace CLI a nasazení                                              | `docs/guides/USER_GUIDE.md`                |
+| [Příručka nastavení](docs/guides/SETUP_GUIDE.md)                             | Všechny způsoby instalace, konfigurace nástrojů CLI, nastavení MCP/A2A a ladění časových limitů | `docs/guides/SETUP_GUIDE.md`               |
+| [Galerie funkcí](docs/guides/FEATURES.md)                                    | Vizuální prohlídka všech částí řídicího panelu                                                  | `docs/guides/FEATURES.md`                  |
+| [Úrovně](docs/guides/TIERS.md)                                               | Jak jsou poskytovatelé pro účely směrování rozděleni do tří ekonomických úrovní                 | `docs/guides/TIERS.md`                     |
+| [Řešení potíží](docs/guides/TROUBLESHOOTING.md)                              | Běžné problémy a jejich řešení včetně varování při instalaci                                    | `docs/guides/TROUBLESHOOTING.md`           |
+| [Příručka odinstalace](docs/guides/UNINSTALL.md)                             | Úplné odstranění pro každý způsob instalace                                                     | `docs/guides/UNINSTALL.md`                 |
+
+<a id="docs-deploy"></a>
+
+### Pokud nasazujete nebo provozujete server
+
+Spusťte OmniRoute na notebooku, VPS, kontejnerové platformě nebo telefonu a nakonfigurujte ho. Téma: **Instalace, nasazení a konfigurace**.
+
+| <img width="2000" height="0" alt=""> Dokument                           | Na co odpovídá                                                                                | Soubor                                    |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Průvodce Dockerem](docs/guides/DOCKER_GUIDE.md)                        | Spuštění Dockeru, profily Compose, HTTPS v Caddy, tunely a tagy obrazů                        | `docs/guides/DOCKER_GUIDE.md`             |
+| [Průvodce Podmanem](contrib/podman/README.md)                           | Compose v Podmanu a integrace Quadlet se systemd, poznámky k SELinuxu                         | `contrib/podman/README.md`                |
+| [Balíček pro headless Linux VPS](contrib/vps/README.md)                 | Spuštění publikovaného obrazu serveru na Linux VPS bez desktopu                               | `contrib/vps/README.md`                   |
+| [Pomocné nástroje pro Windows](contrib/windows/README.md)               | Skripty pro spuštění OmniRoute z lokálního checkoutu zdrojového kódu Windows pomocí dvojkliku | `contrib/windows/README.md`               |
+| [Nasazení virtuálního počítače](docs/ops/VM_DEPLOYMENT_GUIDE.md)        | Nasazení virtuálního počítače s nginxem a Cloudflare od začátku do konce                      | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Nasazení na Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)               | Nasazení na Fly.io s trvalým úložištěm                                                        | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Nasazení na Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)       | Překryvy Kustomize pro k3s a k8s a také graf Helm                                             | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Headless režim](docs/guides/HEADLESS.md)                               | Spuštění pouze proxy `/v1/*` bez řídicího panelu                                              | `docs/guides/HEADLESS.md`                 |
+| [Průvodce desktopovou aplikací Electron](docs/guides/ELECTRON_GUIDE.md) | Desktopová aplikace pro Windows, macOS a Linux                                                | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Zdrojový kód aplikace Electron](electron/README.md)                    | Jak se desktopový wrapper sestavuje a balí                                                    | `electron/README.md`                      |
+| [Průvodce Termuxem](docs/guides/TERMUX_GUIDE.md)                        | Spuštění OmniRoute jako headless serveru v systému Android                                    | `docs/guides/TERMUX_GUIDE.md`             |
+| [Průvodce PWA](docs/guides/PWA_GUIDE.md)                                | Instalace řídicího panelu jako progresivní webové aplikace                                    | `docs/guides/PWA_GUIDE.md`                |
+| [Lokální Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)           | OmniRoute v Dockeru s Ollama spuštěnou na hostiteli                                           | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)               | Použití Docker Model Runneru jako lokálního poskytovatele                                     | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Kontejner s přihlášením v prohlížeči](docker/vnc-browser/README.md)    | Izolovaný prohlížeč pro poskytovatele, kteří vyžadují interaktivní webové přihlášení          | `docker/vnc-browser/README.md`            |
+| [Vzdálený režim](docs/guides/REMOTE-MODE.md)                            | Ovládání vzdáleného OmniRoute z CLI notebooku pomocí tokenů s omezeným rozsahem               | `docs/guides/REMOTE-MODE.md`              |
+| [Průvodce tunely](docs/ops/TUNNELS_GUIDE.md)                            | Zpřístupnění lokálního serveru veřejnosti prostřednictvím tunelů                              | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Produkční konfigurace Redis](docs/ops/REDIS_PRODUCTION_CONFIG.md)      | Volitelný Redis pro mezipaměti, afinitu a nastavení s více instancemi                         | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Průvodce databází](docs/ops/DATABASE_GUIDE.md)                         | Schéma, migrace a operace s databází                                                          | `docs/ops/DATABASE_GUIDE.md`              |
+| [Běh SQLite](docs/ops/SQLITE_RUNTIME.md)                                | Jak se při spuštění vyhodnocuje ovladač SQLite                                                | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Proměnné prostředí](docs/reference/ENVIRONMENT.md)                     | Všechny proměnné v `.env` a jejich výchozí hodnoty                                            | `docs/reference/ENVIRONMENT.md`           |
+| [Příznaky funkcí](docs/reference/FEATURE_FLAGS.md)                      | Přepínače za běhu a způsob jejich změny                                                       | `docs/reference/FEATURE_FLAGS.md`         |
+| [Ověřování správy](docs/guides/MANAGEMENT-AUTH.md)                      | Čtyři skupiny přihlašovacích údajů, které mohou autorizovat cesty správy                      | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [Průvodce i18n](docs/guides/I18N.md)                                    | Podpora 67 jazyků, pracovní postup překladu a RTL                                             | `docs/guides/I18N.md`                     |
+
+<a id="docs-routing"></a>
+
+### Pokud chcete řídit, jak jsou požadavky směrovány
+
+Kombinace, strategie, záložní řešení a tři mechanismy odolnosti. Téma: **Směrování, kombinace a odolnost**.
+
+| <img width="2000" height="0" alt=""> Dokument                                       | Na co odpovídá                                                                                | Soubor                                          |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                     | Faktory hodnocení, strategie, balíčky režimů a samooprava                                     | `docs/routing/AUTO-COMBO.md`                    |
+| [Směrování nejprve podle předplatného](docs/routing/SUBSCRIPTION_LADDER.md)         | Upřednostnění připojení zahrnutých v tarifu před placenými                                    | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                | Odmítnutí libovolného cíle, u kterého nelze ověřit, že je zdarma                              | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                                 | Rozdělení časového kvótního limitu sdíleného účtu mezi klíče                                  | `docs/routing/QUOTA_SHARE.md`                   |
+| [Preference připojení API klíče](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)     | Směrování každého projektu k jeho vlastnímu primárnímu účtu se záložním účtem                 | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Seznam povolených/zakázaných modelů](docs/routing/MODEL_EXPOSURE_LIST.md)          | Výběr modelů, které nabízí `/v1/models`                                                       | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Inteligence modelů](docs/routing/MODEL_INTELLIGENCE.md)                            | Kvalitativní signál ELO z komunitního hodnocení používaný při směrování                       | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Směrování podle uvažování](docs/routing/REASONING_ROUTING.md)                      | Pravidla směrování podle požadavků na uvažování                                               | `docs/routing/REASONING_ROUTING.md`             |
+| [Replay uvažování](docs/routing/REASONING_REPLAY.md)                                | Opakované odeslání obsahu uvažování poskytovatelům, kteří jej vyžadují v následujících tazích | `docs/routing/REASONING_REPLAY.md`              |
+| [Deterministické směrování](docs/routing/DETERMINISTIC_ROUTING.md)                  | Deterministické strategie pro vstupní bod hostovaný samostatně                                | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Vstupní bod OpenAI hostovaný samostatně](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | Směrování `/v1/chat/completions` na vlastní servery kompatibilní s OpenAI                     | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Platné prázdné tahy](docs/routing/EMPTY_TURNS.md)                                  | Jak se zachovávají tahy asistenta bez viditelného textu                                       | `docs/routing/EMPTY_TURNS.md`                   |
+| [Režim chaosu](docs/guides/CHAOS-MODE.md)                                           | Odeslání jednoho úkolu několika poskytovatelům současně                                       | `docs/guides/CHAOS-MODE.md`                     |
+| [Rozpočet uvažování](docs/guides/THINKING_BUDGET.md)                                | Přepis parametrů uvažování klienta a přemýšlení při cestě k poskytovatelům                    | `docs/guides/THINKING_BUDGET.md`                |
+| [Průvodce odolností](docs/architecture/RESILIENCE_GUIDE.md)                         | Pojistka, ochlazení připojení a zablokování modelu                                            | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Adaptivní směrování](docs/architecture/ADAPTIVE_ROUTING.md)                        | Události směrování, zpětná vazba ke kvalitě a vysvětlitelnost                                 | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Příjmové pruhy](docs/architecture/admission-lanes.md)                              | Dva systémy pruhů, co každý z nich řídí a kam hlásí                                           | `docs/architecture/admission-lanes.md`          |
+| [Zásady směrování](docs/OMNIROUTE_ROUTING_POLICY.md)                                | Pořadí, v němž se uplatňují pravidla přidělování, stavu, kvóty a latence                      | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Přepnutí při selhání poskytovatele](docs/OMNIROUTE_PROVIDER_FAILOVER.md)           | Jak se klasifikují selhání před rozhodnutím o opakování                                       | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Předání přidělení](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                           | Přidělení oproti kvótě poskytovatele                                                          | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+
+<a id="docs-usage"></a>
+
+### Pokud chcete sledovat výdaje a kvótu
+
+Odhad nákladů, sledování kvót, týmové rozpočty a data bezplatných tarifů. Téma: **Využití, kvóta a náklady**.
+
+| <img width="2000" height="0" alt=""> Dokument                                  | Na co odpovídá                                                                    | Soubor                                     |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Sledování nákladů a výdajů](docs/guides/COST_TRACKING.md)                     | Jak se odhadují, zaznamenávají a vykazují náklady požadavků                       | `docs/guides/COST_TRACKING.md`             |
+| [Využití, kvóta a výdaje](docs/guides/USAGE_QUOTA_GUIDE.md)                    | Analýza využití, karty kvót a limity pro jednotlivé klíče                         | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Nákladová střediska týmu](docs/guides/TEAM_COST_CENTERS.md)                   | Seskupení klíčů pod jednoho vlastníka fakturace se sdílenými rozpočty             | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Šablony klíčů](docs/guides/KEY-TEMPLATES.md)                                  | Opakovaně použitelné snímky nastavení API klíčů bez tajných údajů                 | `docs/guides/KEY-TEMPLATES.md`             |
+| [Vykazování cachovaných vstupů](docs/ops/CACHED_INPUT_REPORTING.md)            | Jak se tokeny načtené z mezipaměti zobrazují v analýze                            | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Telemetrie kvót](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                           | Telemetrie kvót poskytovatele oproti účtování                                     | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Bezplatné úrovně a rozpočet bezplatných tokenů](docs/reference/FREE_TIERS.md) | 26 fondů se zveřejněnou kvótou a 296 řádků katalogu s bezplatným přístupem        | `docs/reference/FREE_TIERS.md`             |
+| [Žebříčky bezplatných poskytovatelů](docs/guides/FREE_PROVIDER_RANKINGS.md)    | Žebříčky Arena ELO a spolehlivost bezplatných poskytovatelů při skutečném provozu | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Monitorování a observabilita](docs/ops/MONITORING_GUIDE.md)                   | Stavové endpointy, metriky a protokoly                                            | `docs/ops/MONITORING_GUIDE.md`             |
+| [Navigace monitorováním a náklady](docs/architecture/MONITORING_SECTIONS.md)   | Struktura stránek monitorování a nákladů                                          | `docs/architecture/MONITORING_SECTIONS.md` |
+
+<a id="docs-providers"></a>
+
+### Pokud se připojujete ke konkrétnímu poskytovateli
+
+Katalog poskytovatelů a průvodci pro poskytovatele se zvláštním nastavením. Téma: **Poskytovatelé**.
+
+| <img width="2000" height="0" alt=""> Dokument                                  | Na co odpovídá                                                                             | Soubor                                             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| [Reference poskytovatelů](docs/reference/PROVIDER_REFERENCE.md)                | Generovaný katalog všech registrovaných poskytovatelů                                      | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Odstranění poskytovatelé](docs/reference/REMOVED_PROVIDERS.md)                | Poskytovatelé odstranění na žádost svého provozovatele                                     | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Manifest pluginů poskytovatelů](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)   | Manifest funkcí poskytovatelů bezpečný pro JSON                                            | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                           | Zpřístupnění modelů Claude prostřednictvím účtu Claude                                     | `docs/providers/CLAUDE_CODE.md`                    |
+| [Token nastavení Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)       | Připojení pomocí tokenu `claude setup-token`                                               | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                     | Požadavky ve formátu OpenAI prostřednictvím ověřené relace claude.ai                       | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                           | Zprostředkování tahů Codex Responses prostřednictvím ChatGPT Web                           | `docs/providers/CHATGPT_WEB.md`                    |
+| [Trvalý profil CDP pro ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Opětovné použití trvalého profilu Chrome DevTools                                          | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Poskytovatel Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)      | Dva způsoby použití OpenAI Codex prostřednictvím OmniRoute                                 | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                             | Experimentální poskytovatel Copilot a související omezení zásad                            | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                        | Požadavky ve formátu OpenAI prostřednictvím Microsoft 365 Copilot                          | `docs/providers/COPILOT-M365.md`                   |
+| [Klíč API a CLI Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | Zpřístupnění Cursoru prostřednictvím OmniRoute bez relace IDE                              | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor v Dockeru](docs/providers/CURSOR-DOCKER.md)                            | Nastavení poskytovatele Cursor, když OmniRoute běží v kontejneru                           | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Generování obrázků v Cursoru](docs/providers/CURSOR_IMAGE.md)                 | Obrázky z tarifu Cursor na `/v1/images/generations`                                        | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed v Dockeru](docs/providers/ZED-DOCKER.md)                                  | Import účtu Zed, když OmniRoute běží v kontejneru                                          | `docs/providers/ZED-DOCKER.md`                     |
+| [Začínáme s Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                | Připojení účtů Google One AI (Antigravity)                                                 | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Nastavení Kiro](docs/guides/KIRO_SETUP.md)                                    | Přidání účtů Kiro (asistent pro programování hostovaný AWS)                                | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                   | Nastavení relaye AgentRouter kompatibilního s Anthropic                                    | `docs/providers/AGENTROUTER.md`                    |
+| [Rodiny Alibaba a Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)      | Jak jsou rodiny poskytovatelů Alibaba a Qwen rozděleny                                     | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                             | Směrování přes endpointy Azure, LMSYS a Perplexity služby ChatPlayground                   | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](docs/providers/DEMON_ROUTE.md)                                   | Externě hostovaná brána kompatibilní s OpenAI                                              | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                 | Směrování chatu přes spravovanou bránu předplatného MiniMax                                | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate a Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                 | Poskytovatelé chatu přidaní z adresáře Free-LLM                                            | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Média Grok Build OAuth](docs/providers/grok-cli-media.md)                     | Obrázky, video a řeč prostřednictvím připojení Grok Build                                  | `docs/providers/grok-cli-media.md`                 |
+| [Generování obrázků v Grok](docs/guides/GROK_IMAGES.md)                        | Obrázky Grok na `/v1/images/generations`                                                   | `docs/guides/GROK_IMAGES.md`                       |
+| [Vstup obrázků ZCode](docs/ops/ZCODE_IMAGES.md)                                | Nativní bloky obrázků pro executor ZCode                                                   | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                             | Spouštět skutečný runtime Claude Code prostřednictvím koncového bodu Anthropic v OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [Nativní API fal](docs/integrations/FAL_NATIVE.md)                             | Volitelná multimodální API modelů fal                                                      | `docs/integrations/FAL_NATIVE.md`                  |
+| [Vlastní uzly JSON API](docs/guides/CUSTOM_JSON_API.md)                        | Připojit koncové body JSON, které nepoužívají formát OpenAI                                | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Import poskytovatelů z CSV nebo JSON](docs/providers/CSV-IMPORT.md)           | Vytvořit mnoho připojení s klíčem API z jednoho souboru                                    | `docs/providers/CSV-IMPORT.md`                     |
+| [Rozšíření Browser Session Sync](docs/guides/SESSION-SYNC-EXTENSION.md)        | Udržovat relace webových poskytovatelů synchronizované                                     | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Zdrojový kód rozšíření Session Sync](contrib/session-sync/README.md)          | Rozšíření pro Chrome a smyčkový most, který synchronizuje soubory cookie relací            | `contrib/session-sync/README.md`                   |
+| [Ověření vlastního modelu](docs/guides/MODEL-VALIDATION.md)                    | `omniroute models test-add` před přidáním modelu                                           | `docs/guides/MODEL-VALIDATION.md`                  |
+
+<a id="docs-compression"></a>
+
+### Pokud chcete ušetřit tokeny nebo přidat kontext
+
+Nástroje pro kompresi promptů, zdroje kontextu a trvalá paměť. Téma: **Komprese, kontext a paměť**.
+
+| <img width="2000" height="0" alt=""> Dokument                               | Na co odpovídá                                                     | Soubor                                           |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------ |
+| [Průvodce kompresí](docs/compression/COMPRESSION_GUIDE.md)                  | Režimy, spouštěče a proaktivní proces komprese                     | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Nástroje pro kompresi](docs/compression/COMPRESSION_ENGINES.md)            | Smlouvy nástrojů, skládané procesy a rozhraní dashboardu/API/MCP   | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [Komprese RTK](docs/compression/RTK_COMPRESSION.md)                         | Komprese výstupu příkazů, filtry a obnovení nezpracovaného výstupu | `docs/compression/RTK_COMPRESSION.md`            |
+| [Formát pravidel komprese](docs/compression/COMPRESSION_RULES_FORMAT.md)    | Schémata balíčků pravidel JSON pro Caveman a RTK                   | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Jazykové balíčky komprese](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Detekce jazyka a tvorba balíčků pravidel Caveman                   | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Rozšíření komprese](docs/compression/EXTENDING_COMPRESSION.md)             | Přidat vlastní nástroj nebo krok do procesu                        | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Delegovaná úprava kontextu](docs/compression/CONTEXT_EDITING.md)           | Správa kontextu pouze pro Claude delegovaná na Anthropic           | `docs/compression/CONTEXT_EDITING.md`            |
+| [Paměť](docs/frameworks/MEMORY.md)                                          | Trvalá konverzační paměť s FTS5 a vektory                          | `docs/frameworks/MEMORY.md`                      |
+| [Kontext místního korpusu](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)         | Zpřístupnit jeden schválený adresář textových souborů jako kontext | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Kontext Notion](docs/frameworks/NOTION_CONTEXT.md)                         | Použít pracovní prostor Notion jako zdroj kontextu                 | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Kontext Obsidian](docs/frameworks/OBSIDIAN_CONTEXT.md)                     | Použít trezor Obsidian jako zdroj kontextu                         | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+
+<a id="docs-cli"></a>
+
+### Pokud používáte nástroj pro programování nebo CLI omniroute
+
+Nakonfigurujte CLI nástroje a editory pro programování a používejte příkaz `omniroute`. Téma: **Nástroje CLI a programovací agenti**.
+
+| <img width="2000" height="0" alt=""> Dokument                           | Na co odpovídá                                                     | Soubor                                        |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------- |
+| [Integrace CLI](docs/guides/CLI-INTEGRATIONS.md)                        | `setup-*`, `configure` a `run` pro každý podporovaný nástroj       | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [Referenční příručka CLI nástrojů](docs/reference/CLI-TOOLS.md)         | Poznámky k nastavení jednotlivých nástrojů pro CLI a editory       | `docs/reference/CLI-TOOLS.md`                 |
+| [Konfigurace Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)     | Jak nasměrovat Claude Code na lokální nebo vzdálený OmniRoute      | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Konfigurace Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)         | Jak používat Codex CLI s OmniRoute jako backendem                  | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [Integrace OpenCode](docs/frameworks/OPENCODE.md)                       | Jak OpenCode načítá katalog OmniRoute                              | `docs/frameworks/OPENCODE.md`                 |
+| [Plugin OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                 | Instalace a konfigurace `@omniroute/opencode-plugin-v2`            | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [Balíček opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)   | README balíčku pro plugin OpenCode v2                              | `@omniroute/opencode-plugin-v2/README.md`     |
+| [Balíček opencode-plugin](@omniroute/opencode-plugin/README.md)         | README balíčku pro plugin OpenCode v1                              | `@omniroute/opencode-plugin/README.md`        |
+| [Balíček opencode-provider](@omniroute/opencode-provider/README.md)     | Starší generátor konfigurace pro OpenCode                          | `@omniroute/opencode-provider/README.md`      |
+| [Identita relace OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Jak se v OpenCode zachovávají ID konverzací mezi jednotlivými koly | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)     | Modely OmniRoute v nativním výběru Copilot Chat ve VS Code         | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Companion](docs/guides/CLI-COMPANION.md)                           | Doprovodný panel pro CLI určený pouze ke kopírování                | `docs/guides/CLI-COMPANION.md`                |
+| [Katalog modelů CLI](docs/guides/CLI-MANUAL-MODELS.md)                  | Načtení katalogu a správa metadat ručních modelů z CLI             | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [Spouštěcí kontrakty CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)          | Sdílený manifest pro ID CLI, spouštění a konfiguraci               | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [Smoke testy CLI](docs/guides/CLI-SMOKE-TESTS.md)                       | Izolované testovací prostředí pro nainstalovaná CLI pro kódování   | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [Náhledy konfigurace CLI](docs/security/CLI-CONFIGURATION.md)           | Jak jsou autorizovány náhledy konfigurace a zápisy                 | `docs/security/CLI-CONFIGURATION.md`          |
+| [Token machine-ID pro CLI](docs/security/CLI_TOKEN.md)                  | Jak se příkazy CLI ověřují vůči lokálnímu API pro správu           | `docs/security/CLI_TOKEN.md`                  |
+
+<a id="docs-api"></a>
+
+### Pokud vytváříte aplikaci využívající API
+
+HTTP API, OpenAPI, MCP, A2A, ACP a cloudoví agenti. Téma: **API a protokoly agentů**.
+
+| <img width="2000" height="0" alt=""> Dokument                         | Na co odpovídá                                                                   | Soubor                                     |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Reference API](docs/reference/API_REFERENCE.md)                      | Veřejné rozhraní `/v1` a nejčastěji používané koncové body pro správu            | `docs/reference/API_REFERENCE.md`          |
+| [Specifikace OpenAPI](docs/openapi.yaml)                              | Strojově čitelná specifikace OpenAPI 3.1                                         | `docs/openapi.yaml`                        |
+| [Kompatibilita s OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)      | Klientské API ve tvaru OpenAI na `/v1`                                           | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Provozní příručka pro embeddings](docs/reference/EMBEDDINGS.md)      | Poznámky pro operátory ke `POST /v1/embeddings`                                  | `docs/reference/EMBEDDINGS.md`             |
+| [Příklady kódu pro rychlý začátek](examples/quickstart/README.md)     | Skripty v jazycích Python, Node.js a PHP a skripty cURL ke zkopírování a vložení | `examples/quickstart/README.md`            |
+| [Strategie backendu relay](docs/reference/RELAY_BACKEND_STRATEGY.md)  | Tři režimy relay pro `/api/v1/relay/chat/completions`                            | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Řešení problémů s relay](docs/reference/RELAY_TROUBLESHOOTING.md)    | Problémy s relay ve službách Vercel, Deno a Cloudflare                           | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [Příručka serveru MCP](docs/frameworks/MCP-SERVER.md)                 | Instalace, přenosy a reference 110 nástrojů                                      | `docs/frameworks/MCP-SERVER.md`            |
+| [README serveru MCP](open-sse/mcp-server/README.md)                   | 110 nástrojů MCP, konfigurace IDE a klienti v jazycích Python/TS/Go              | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                 | Integrace serveru MCP pro převod dokumentů na Markdown                           | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Rejstřík integrací](docs/integrations/README.md)                     | Externí služby a nástroje, které se integrují s OmniRoute                        | `docs/integrations/README.md`              |
+| [Příručka serveru A2A](docs/frameworks/A2A-SERVER.md)                 | Karta agenta, úlohy, dovednosti a streamování                                    | `docs/frameworks/A2A-SERVER.md`            |
+| [README serveru A2A](src/lib/a2a/README.md)                           | Protokol JSON-RPC 2.0, dovednosti a správa úloh                                  | `src/lib/a2a/README.md`                    |
+| [Příručka protokolů agentů](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Kdy použít A2A, ACP nebo cloudové agenty                                         | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                         | Registr protokolu Agent Client Protocol a spouštěče CLI                          | `docs/frameworks/ACP.md`                   |
+| [Cloudoví agenti](docs/frameworks/CLOUD_AGENT.md)                     | Koordinace služeb Codex Cloud, Cursor, Devin a Jules                             | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                         | Přesměrování provozu HTTPS agentů IDE přes OmniRoute                             | `docs/frameworks/AGENTBRIDGE.md`           |
+
+<a id="docs-extend"></a>
+
+### Pokud chcete OmniRoute rozšířit nebo sledovat jeho provoz
+
+Pluginy, dovednosti, vestavěné služby, webhooky, exporty a studia. Téma: **Rozšíření a sledování**.
+
+| <img width="2000" height="0" alt=""> Dokument                           | Na co odpovídá                                                | Soubor                                   |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------- |
+| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)             | Samostatné serverové pluginy a způsob jejich instalace        | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI Plugin System](docs/frameworks/PLUGINS.md)                         | Rozšíření CLI `omniroute` pomocí pluginů `omniroute-cmd-*`    | `docs/frameworks/PLUGINS.md`             |
+| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                             | Referenční příručka API pluginů                               | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Příklad pluginu Langfuse](examples/plugins/langfuse/README.md)         | Vydávání tras Langfuse pro každé směrované dokončení          | `examples/plugins/langfuse/README.md`    |
+| [Framework dovedností](docs/frameworks/SKILLS.md)                       | Opakovaně použitelné funkce pro modely a operátory            | `docs/frameworks/SKILLS.md`              |
+| [Katalog dovedností agentů](docs/frameworks/AGENT-SKILLS.md)            | Soubory SKILL.md, které agenty učí používat OmniRoute         | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Vestavěné služby](docs/frameworks/EMBEDDED-SERVICES.md)                | Nástroje sidecar, které OmniRoute instaluje a spravuje        | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Směrovací backendy](docs/architecture/ROUTER_BACKENDS.md)              | Kontrakt pro nativní backendy, Bifrost, CLIProxy a další      | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooky](docs/frameworks/WEBHOOKS.md)                                 | HTTP webhooky při událostech platformy                        | `docs/frameworks/WEBHOOKS.md`            |
+| [Export protokolů](docs/frameworks/LOG-EXPORT.md)                       | Průběžný export protokolů volání do analytických úložišť      | `docs/frameworks/LOG-EXPORT.md`          |
+| [Vyhodnocování](docs/frameworks/EVALS.md)                               | Benchmarkování směrování a kvality modelů                     | `docs/frameworks/EVALS.md`               |
+| [Inspektor provozu](docs/frameworks/TRAFFIC_INSPECTOR.md)               | Debugger provozu HTTPS s podporou LLM                         | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)               | Playground na řídicím panelu                                  | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Studio vyhledávacích nástrojů](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | Poskytovatelé webového vyhledávání a načítání v jednom studiu | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                       | Volitelný překryvný katalog podepsaných bezplatných modelů    | `docs/frameworks/RADAR.md`               |
+| [Gamifikace](docs/frameworks/GAMIFICATION.md)                           | Lokální XP, série a žebříčky                                  | `docs/frameworks/GAMIFICATION.md`        |
+
+<a id="docs-network"></a>
+
+### Pokud směrujete provoz upstream přes proxy
+
+Odchozí proxy, skupiny proxy a řízení výstupního provozu. Téma: **Proxy a síť**.
+
+| <img width="2000" height="0" alt=""> Dokument                        | Na co odpovídá                                           | Soubor                               |
+| -------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------ |
+| [Průvodce proxy](docs/ops/PROXY_GUIDE.md)                            | Proxy HTTP, HTTPS a SOCKS5 pro upstream provoz           | `docs/ops/PROXY_GUIDE.md`            |
+| [Hromadný import pojmenovaných proxy](docs/ops/PROXY_BULK_IMPORT.md) | Vložení mnoha pojmenovaných proxy najednou               | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Provoz dat přes proxy](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)           | Počítadla nahraných a stažených dat pro jednotlivé proxy | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Konfigurace místního proxy-core](docs/routing/PROXY_CORE_CONFIG.md) | Vygenerování konfigurace místního core z předplatného    | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [API bezplatných proxy](docs/reference/FREE_PROXIES_API.md)          | Spravovaná skupina bezplatných proxy a její API          | `docs/reference/FREE_PROXIES_API.md` |
+| [Zásady rodiny výstupních IP adres](docs/security/EGRESS_POLICY.md)  | Vynucení IPv4 nebo IPv6 pro jednotlivé proxy             | `docs/security/EGRESS_POLICY.md`     |
+
+<a id="docs-security"></a>
+
+### Pokud prověřujete zabezpečení
+
+Autentizace, ochranná opatření, posílení zabezpečení a dodavatelský řetězec. Téma: **Zabezpečení a dodržování předpisů**.
+
+| <img width="2000" height="0" alt=""> Dokument                           | Na co odpovídá                                                      | Soubor                                    |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------- |
+| [Bezpečnostní zásady](SECURITY.md)                                      | Hlášení zranitelností a podporované verze                           | `SECURITY.md`                             |
+| [Bezpečnostní mantinely](docs/security/GUARDRAILS.md)                   | PII, injektáž promptů a mantinely modalit                           | `docs/security/GUARDRAILS.md`             |
+| [Postoj k ověřování inference](docs/security/INFERENCE_AUTH_POSTURE.md) | Jak jsou zabezpečeny `/v1/models` a inference endpointy             | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Příručka autorizace](docs/architecture/AUTHZ_GUIDE.md)                 | Pipeline autorizace podle rout s režimem fail-closed                | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Úrovně ochrany rout](docs/security/ROUTE_GUARD_TIERS.md)               | Tři úrovně ochrany pro routy správy                                 | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                              | Tokeny Microsoft Entra ID pro klientské API                         | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                           | Které zdroje v prohlížeči mohou číst odpovědi                       | `docs/security/CORS.md`                   |
+| [Soulad a audit](docs/security/COMPLIANCE.md)                           | Auditní záznamy administrativních akcí a akcí poskytovatelů         | `docs/security/COMPLIANCE.md`             |
+| [Příručka stealth](docs/security/STEALTH_GUIDE.md)                      | Zpracování otisků TLS a hlaviček                                    | `docs/security/STEALTH_GUIDE.md`          |
+| [Dešifrování MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)         | Transparentní zachytávání pro CLI, která ignorují nastavení proxy   | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Detekce zákazu](docs/security/BAN_DETECTION.md)                        | Detekce zákazů účtů z chyb upstreamu                                | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                     | Filtr obsahu založený na klíčových slovech na upstreamu agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
+| [Sanitizace chyb](docs/security/ERROR_SANITIZATION.md)                  | Zajištění, aby se trasování zásobníku nedostalo do odpovědí         | `docs/security/ERROR_SANITIZATION.md`     |
+| [Veřejné přihlašovací údaje](docs/security/PUBLIC_CREDS.md)             | Jak jsou vloženy veřejné hodnoty upstreamu OAuth                    | `docs/security/PUBLIC_CREDS.md`           |
+| [Dodavatelský řetězec](docs/security/SUPPLY_CHAIN.md)                   | Brány původu a integrity pro npm a Docker                           | `docs/security/SUPPLY_CHAIN.md`           |
+| [Nálezy Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)               | Atestace správce k nálezům v dodavatelském řetězci                  | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [Bezpečnostní základ LTS](docs/security/LTS_SECURITY_BASELINE.md)       | Bezpečnostní příprava pro větev LTS v3.9.x                          | `docs/security/LTS_SECURITY_BASELINE.md`  |
+
+<a id="docs-internals"></a>
+
+### Pokud chcete porozumět kódu
+
+Jak je systém sestaven a jak jej měnit. Téma: **Architektura a interní části**.
+
+| <img width="2000" height="0" alt=""> Dokument                                | Na co odpovídá                                 | Soubor                                              |
+| ---------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| [Architektura](docs/architecture/ARCHITECTURE.md)                            | Architektura systému, tok dat a interní části  | `docs/architecture/ARCHITECTURE.md`                 |
+| [Dokumentace kódu](docs/architecture/CODEBASE_DOCUMENTATION.md)              | Průvodce tím, co se v repozitáři nachází       | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Mapa repozitáře](docs/architecture/REPOSITORY_MAP.md)                       | Kde se nachází jednotlivé části kódu           | `docs/architecture/REPOSITORY_MAP.md`               |
+| [architektura open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)            | Pracovní prostor streamovacího enginu          | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Scénáře úprav](docs/architecture/MODIFICATION_SCENARIOS.md)                 | Postupy krok za krokem pro běžné změny         | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Designový systém](docs/architecture/DESIGN_SYSTEM.md)                       | Vizuální identita a dodávaná sada UI komponent | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [ADR hranice perzistence](docs/architecture/persistence-backend-boundary.md) | Zapojitelná perzistence za `src/lib/db/`       | `docs/architecture/persistence-backend-boundary.md` |
+| [Rozhodnutí o clusterech](docs/architecture/cluster-decisions.md)            | Návrh volitelných profilů sidecaru             | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute vs alternativy](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)     | Porovnání funkcí s jinými open-source routery  | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Diagramy](docs/diagrams/README.md)                                          | Zdroje Mermaid a exportované SVG               | `docs/diagrams/README.md`                           |
+
+<a id="docs-project"></a>
+
+### Pokud chcete přispívat
+
+Jak se práce dostává do projektu a jak se vytvářejí vydání. Téma: **Přispívání, kvalita a vydání**.
+
+| <img width="2000" height="0" alt=""> Dokument                                | Na co odpovídá                                                       | Soubor                                           |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------ |
+| [Přispívání](CONTRIBUTING.md)                                                | Nastavení vývoje a pokyny                                            | `CONTRIBUTING.md`                                |
+| [Kodex chování](CODE_OF_CONDUCT.md)                                          | Contributor Covenant                                                 | `CODE_OF_CONDUCT.md`                             |
+| [Seznam změn](CHANGELOG.md)                                                  | Historie vydání podle jednotlivých verzí                             | `CHANGELOG.md`                                   |
+| [Plán vývoje](ROADMAP.md)                                                    | Plánované milníky až do v3.9.0 LTS a dále                            | `ROADMAP.md`                                     |
+| [Vývojové prostředí](docs/DEVELOPER-ENVIRONMENT.md)                          | Chování lokálního `.env` a tajných údajů během vývoje                | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Ideální cesta přispění](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)               | Nejmenší spolehlivý vývojový cyklus pro PR                           | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Model větvení a vydávání](docs/ops/BRANCHING_MODEL.md)                      | Kam směřují PR a co znamenají `main` a tagy                          | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Izolace worktree](docs/ops/WORKTREE_ISOLATION.md)                           | Jeden worktree a větev pro každý úkol                                | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Přísná pravidla](docs/ops/HARD_RULES_DETAIL.md)                             | Úplné znění a odůvodnění přísných pravidel projektu                  | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Ochrana větve main](docs/ops/BRANCH_PROTECTION_MAIN.md)                     | Požadovaná nastavení ochrany                                         | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                         | Vlastní fronta slučování projektu                                    | `docs/ops/OMNI_QUEUE.md`                         |
+| [Provozní příručka merge trainu](docs/ops/MERGE_TRAIN.md)                    | Fronta slučování a postup ručního merge trainu                       | `docs/ops/MERGE_TRAIN.md`                        |
+| [Integrační fronta Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)               | Pravidlo fronty s možností přihlášení pro předem sestavené integrace | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Brány kvality](docs/architecture/QUALITY_GATES.md)                          | Každá brána kvality v CI                                             | `docs/architecture/QUALITY_GATES.md`             |
+| [Příručka bran kvality](docs/ops/QUALITY_GATE_PLAYBOOK.md)                   | Průvodce vyhodnocením a replikací systému bran                       | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Smlouva o důkazech kvality](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Verzovaný formát zprávy o akceptaci vydání                           | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Plán pokrytí](docs/ops/COVERAGE_PLAN.md)                                    | Strategie pokrytí testy                                              | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Varování sestavení](docs/ops/BUILD_WARNINGS.md)                             | Očekávaná varování sestavení a řešení problémů s Bun                 | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Kontrolní seznam vydání](docs/ops/RELEASE_CHECKLIST.md)                     | Kroky ověření před vydáním                                           | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                   | Udržení fronty a větve vydání ve stavu green                         | `docs/ops/RELEASE_GREEN.md`                      |
+| [Strategie vydávání](docs/ops/RELEASE_STRATEGY.md)                           | LTS větev, kanály a štítky                                           | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                               | Kontrolní seznam rozhodnutí správce na konci v3.8.59                 | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Výkonnostní základ](docs/ops/PERF_BASELINE.md)                              | Reprodukovatelný výkonnostní základ pro LTS větev                    | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologační sada](docs/ops/HOMOLOGATION.md)                                 | E2E ověření v reálném prostředí                                      | `docs/ops/HOMOLOGATION.md`                       |
+| [Provoz runner boxu](docs/ops/RUNNER_BOX.md)                                 | Provoz CI runneru spravovaného vlastními silami                      | `docs/ops/RUNNER_BOX.md`                         |
+
+<a id="docs-records"></a>
+
+### Pokud hledáte poznámky k assetům
+
+Poznámky k obrazovým assetům uloženým v `docs/`. Téma: **Pracovní záznamy**.
+
+| Dokument                                    | <img width="2000" height="0" alt=""> Na co odpovídá | Soubor                        |
+| ------------------------------------------- | --------------------------------------------------- | ----------------------------- |
+| [Ikony vlajek](docs/assets/flags/README.md) | Státní vlajky používané voličem jazyka              | `docs/assets/flags/README.md` |
 
 <br/>
 
-## 📖 Dokumentace
-
-</div>
-
-### 📘 Začínáme
-
-<table>
-  <tr><th align="left">Dokument</th><th align="left">Popis</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/USER_GUIDE.md">Uživatelská příručka</a></b></td><td>Poskytovatelé, kombinace, integrace CLI, nasazení</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/SETUP_GUIDE.md">Příručka nastavení</a></b></td><td>Kompletní metody instalace, konfigurace nástrojů CLI, nastavení protokolu, ladění časových limitů</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/CLI-TOOLS.md">Příručka nástrojů CLI</a></b></td><td>Nastavení jednotlivých nástrojů pro Claude Code, Codex, Cursor, Cline, OpenClaw, Kilo, Copilot</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/REMOTE-MODE.md">Vzdálený režim</a></b></td><td>Ovládání vzdáleného OmniRoute (VPS) z notebooku pomocí CLI prostřednictvím tokenů s omezeným přístupem</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/CLAUDE-CODE-CONFIGURATION.md">Konfigurace Claude Code</a></b></td><td>Nasměrování Claude Code na OmniRoute (lokálně/vzdáleně) pomocí <code>launch</code> + profilů pro jednotlivé modely</td></tr>
-  <tr><td nowrap><b><a href="README.md#-quick-start">Rychlý začátek</a></b></td><td>Instalace → připojení → konfigurace ve 3 krocích</td></tr>
-</table>
-
-### 🔧 Provoz a nasazení
-
-<table>
-  <tr><th align="left">Dokument</th><th align="left">Popis</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/DOCKER_GUIDE.md">Příručka Dockeru</a></b></td><td>Spuštění Dockeru, profily Compose, Caddy HTTPS, tunely, značky obrazů</td></tr>
-  <tr><td nowrap><b><a href="contrib/podman/README.md">Příručka Podmanu</a></b></td><td>Integrace Quadlet se systemd, podman-compose, SELinux</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/VM_DEPLOYMENT_GUIDE.md">Nasazení na VM</a></b></td><td>Kompletní příručka: nastavení VM + nginx + Cloudflare</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md">Nasazení na Fly.io</a></b></td><td>Nasazení na Fly.io s trvalým úložištěm</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/TERMUX_GUIDE.md">Příručka Termuxu</a></b></td><td>Spuštění OmniRoute v Androidu prostřednictvím Termuxu</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/PWA_GUIDE.md">Příručka PWA</a></b></td><td>Instalace progresivní webové aplikace, cachování, architektura</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/UNINSTALL.md">Příručka odinstalace</a></b></td><td>Čisté odstranění pro všechny metody instalace</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/ENVIRONMENT.md">Konfigurace prostředí</a></b></td><td>Kompletní proměnné a odkazy <code>.env</code></td></tr>
-</table>
-
-### 🧠 Funkce a architektura
-
-<table>
-  <tr><th align="left">Dokument</th><th align="left">Popis</th></tr>
-  <tr><td nowrap><b><a href="docs/architecture/ARCHITECTURE.md">Architektura</a></b></td><td>Architektura systému, tok dat a interní mechanismy</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_GUIDE.md">Příručka komprese</a></b></td><td>Pipeline se 7 možnostmi: off / lite / standard / aggressive / ultra / RTK / stacked</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/RTK_COMPRESSION.md">Komprese RTK</a></b></td><td>Komprese výstupu příkazů, filtry, důvěra, ověřování, obnova nezpracovaného výstupu</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_ENGINES.md">Kompresní enginy</a></b></td><td>Caveman, RTK, skládané pipeline, rozhraní dashboardu/API/MCP</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_RULES_FORMAT.md">Formát kompresních pravidel</a></b></td><td>Schémata balíčků pravidel JSON pro filtry Caveman a RTK</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_LANGUAGE_PACKS.md">Jazykové balíčky komprese</a></b></td><td>Detekce jazyka a tvorba balíčků pravidel Caveman</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/RESILIENCE_GUIDE.md">Příručka odolnosti</a></b></td><td>Obvodové jističe, doby ochlazení, fronta, prevence thundering herd, spoofing TLS</td></tr>
-  <tr><td nowrap><b><a href="docs/routing/AUTO-COMBO.md">Engine automatických kombinací</a></b></td><td>Bodování podle 16 faktorů, balíčky režimů, samoopravení</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/PROXY_GUIDE.md">Příručka proxy</a></b></td><td>Proxy systém se 3 úrovněmi, tržiště 1proxy, CRUD registru</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/FREE_TIERS.md">Bezplatné úrovně</a></b></td><td>Konsolidovaný adresář: 34 zdokumentovaných opakujících se poolů / 465 katalogizovaných položek bezplatných úrovní</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/FEATURES.md">Galerie funkcí</a></b></td><td>Prohlídka vizuálního dashboardu se snímky obrazovky</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/CODEBASE_DOCUMENTATION.md">Dokumentace codebase</a></b></td><td>Průvodce codebase vhodný pro začátečníky</td></tr>
-</table>
-
-### 🤖 Protokoly a API
-
-<table>
-  <tr><th align="left">Dokument</th><th align="left">Popis</th></tr>
-  <tr><td nowrap><b><a href="docs/reference/API_REFERENCE.md">Reference API</a></b></td><td>Všechny endpointy s příklady</td></tr>
-  <tr><td nowrap><b><a href="docs/openapi.yaml">Specifikace OpenAPI</a></b></td><td>Specifikace OpenAPI 3.0</td></tr>
-  <tr><td nowrap><b><a href="open-sse/mcp-server/README.md">Server MCP</a></b></td><td>110 nástrojů MCP, konfigurace IDE, klienti v Pythonu/TS/Go</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/MCP-SERVER.md">Příručka serveru MCP</a></b></td><td>Instalace MCP, přenosy a reference nástrojů</td></tr>
-  <tr><td nowrap><b><a href="src/lib/a2a/README.md">Server A2A</a></b></td><td>Protokol JSON-RPC 2.0, dovednosti, streamování, správa úloh</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/A2A-SERVER.md">Příručka serveru A2A</a></b></td><td>Karta agenta A2A, úlohy, dovednosti a streamování</td></tr>
-</table>
-
-### 📋 Projekt a kvalita
-
-<table>
-  <tr><th align="left">Dokument</th><th align="left">Popis</th></tr>
-  <tr><td nowrap><b><a href="CONTRIBUTING.md">Přispívání</a></b></td><td>Nastavení vývoje a pokyny</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/BRANCHING_MODEL.md">Model větvení a vydávání</a></b></td><td>Kam směřují PR (<code>release/*</code>) a co znamenají <code>main</code> a značky</td></tr>
-  <tr><td nowrap><b><a href="CHANGELOG.md">Historie změn</a></b></td><td>Úplná historie vydání podle jednotlivých verzí</td></tr>
-  <tr><td nowrap><b><a href="SECURITY.md">Bezpečnostní zásady</a></b></td><td>Hlášení zranitelností a bezpečnostní postupy</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/I18N.md">Průvodce i18n</a></b></td><td>Podpora 67 jazyků, proces překladu, RTL</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/RELEASE_CHECKLIST.md">Kontrolní seznam vydání</a></b></td><td>Kroky ověření před vydáním</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/COVERAGE_PLAN.md">Plán pokrytí</a></b></td><td>Strategie pokrytí testy pro více než 60 000 statických deklarací testů v rámci více než 8 400 sledovaných testovacích souborů</td></tr>
-</table>
-
 <br/>
 
 <div align="center">
 
-# ⭐ Nejvýznamnější přispěvatelé
+# Nejvýznamnější přispěvatelé
 
-> OmniRoute je utvářen nadšenou komunitou open source. Tito jednotlivci významně přispěli ke kvalitě, stabilitě a dosahu projektu. **Děkujeme.**
+> OmniRoute utváří vášnivá open-source komunita. Tito lidé významně přispěli způsobem, který přímo ovlivňuje kvalitu, stabilitu a dosah projektu. **Děkujeme.**
 
 ### Externí přispěvatelé podle sloučených pull requestů
 
 <table>
   <tr><th align="center">Pořadí</th><th align="left">Přispěvatel</th><th align="center">Sloučené PR</th><th align="right">~Změněné řádky</th></tr>
-  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">418</td><td align="right">25,367,739</td></tr>
-  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">295</td><td align="right">13,557,796</td></tr>
+  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
+  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
-  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">198</td><td align="right">3,570,623</td></tr>
-  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">190</td><td align="right">411,243</td></tr>
+  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
+  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
   <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
-  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">123</td><td align="right">500,065</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">88</td><td align="right">230,872</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">85</td><td align="right">2,849,623</td></tr>
-  <tr><td align="center">12</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>
+  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
+  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Sčítání proběhlo 2026-11-03 03:01:19 UTC s aktuálním stavem větve <code>release/v3.8.53</code> <code>05bc048d6c</code>. Stránkované sčítání GitHub GraphQL obsahuje 9,947 sloučených PR: 4,130 od vlastníka repozitáře, 240 od Dependabotu, 6 od ostatních botů/aplikací a <b>5,571 externích PR od 883 různých přispěvatelů</b>. „Změněné řádky“ představují součet přidaných a odstraněných řádků podle GitHubu a zahrnují generované soubory, lockfiles, katalogy, překlady a dokumentaci; jde o objem změn, nikoli o autorské LOC. U 53 PR GitHub uvádí rozdíly větší než 500 000 řádků (například #13399, jediné přidání poskytovatele, uvádí 2 347 změněných souborů), což navyšuje několik výše uvedených součtů. Shodná pořadí jsou uvedena společně.</sub>
+<sub>Sčítání bylo provedeno 2026-11-16 15:55:12 UTC ve verzi <code>release/v3.8.54</code> a následně znovu ověřeno kvůli později sloučeným změnám 2026-11-17 00:12 UTC. Stránkované sčítání GitHub GraphQL obsahuje 10,685 sloučených PR: 4,399 od vlastníka repozitáře, 249 od Dependabotu, 6 od ostatních botů/aplikací a <b>6,031 externích PR od 922 různých přispěvatelů</b>. „Změněné řádky“ představují součet přidání a odstranění podle GitHubu, načtený 2026-11-17 pro každý PR započítaný v této tabulce; zahrnují generované soubory, soubory lock, katalogy, překlady a dokumentaci. Jde o míru změn, nikoli o počet řádků vytvořených autorem. U 46 z 2,716 PR v této tabulce GitHub uvádí rozdíly větší než 500,000 řádků (například #13399, jediné přidání poskytovatele, uvádí 2,347 změněných souborů), což navyšuje několik výše uvedených součtů. Stejné pořadí je uvedeno společně.</sub>
 
-### Commity přiřazené GitHubem
+### Commity připisované GitHubu
 
 <table>
   <tr>
@@ -1469,21 +1841,21 @@ Kanonické metriky k 2026-10-18: **1.976 unikátních videí** · **20.220.289 z
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
         <b>Dizzle</b>
       </a><br/>
-      <sub>🥇 418 commitů připisovaných GitHubu</sub>
+      <sub>🥇 429 commitů připisovaných GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
-        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Bob.Hou"/><br/>
-        <b>Bob.Hou</b>
+        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
+        <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 294 commitů připisovaných GitHubu</sub>
+      <sub>🥈 345 commitů připisovaných GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 229 commitů připisovaných GitHubu</sub>
+      <sub>🥉 230 commitů připisovaných GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
@@ -1504,7 +1876,7 @@ Kanonické metriky k 2026-10-18: **1.976 unikátních videí** · **20.220.289 z
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 134 commitů připisovaných GitHubu</sub>
+      <sub>🏅 137 commitů připisovaných GitHubu</sub>
     </td>
   </tr>
   <tr>
@@ -1513,14 +1885,14 @@ Kanonické metriky k 2026-10-18: **1.976 unikátních videí** · **20.220.289 z
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
         <b>Ravi Tharuma</b>
       </a><br/>
-      <sub>🏅 126 commitů připisovaných GitHubu</sub>
+      <sub>🏅 128 commitů připisovaných GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
         <b>Markus Hartung</b>
       </a><br/>
-      <sub>🏅 115 commitů připisovaných GitHubu</sub>
+      <sub>🏅 117 commitů připisovaných GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
@@ -1530,12 +1902,28 @@ Kanonické metriky k 2026-10-18: **1.976 unikátních videí** · **20.220.289 z
       <sub>🏅 108 commitů připisovaných GitHubu</sub>
     </td>
     <td align="center" width="160">
+      <a href="https://github.com/xiaoyaner0201">
+        <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
+        <b>小妍儿</b>
+      </a><br/>
+      <sub>🏅 75 commitů připisovaných GitHubu</sub>
+    </td>
+    <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
         <b>Chris</b>
       </a><br/>
       <sub>🏅 70 commitů připisovaných GitHubu</sub>
     </td>
+    <td align="center" width="160">
+      <a href="https://github.com/serenity-X">
+        <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
+        <b>serenity</b>
+      </a><br/>
+      <sub>🏅 69 commitů připisovaných GitHubu</sub>
+    </td>
+  </tr>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/jonlwheat2-gif">
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
@@ -1550,12 +1938,40 @@ Kanonické metriky k 2026-10-18: **1.976 unikátních videí** · **20.220.289 z
       </a><br/>
       <sub>🏅 68 commitů připisovaných GitHubu</sub>
     </td>
+    <td align="center" width="160">
+      <a href="https://github.com/zen0bit">
+        <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
+        <b>zenobit</b>
+      </a><br/>
+      <sub>🏅 62 commitů připisovaných GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xz-dev">
+        <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
+        <b>Xiangzhe</b>
+      </a><br/>
+      <sub>🏅 51 commitů připisovaných GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/woodsonl">
+        <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
+        <b>Lance Woodson</b>
+      </a><br/>
+      <sub>🏅 49 commitů připisovaných GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/Bl0ck154">
+        <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
+        <b>Bl0ck</b>
+      </a><br/>
+      <sub>🏅 49 commitů připisovaných GitHubu</sub>
+    </td>
   </tr>
 </table>
 
-<sub>Znovu ověřeno 2026-11-03 02:09:16 UTC: commity připisované GitHubu nahlášené rozhraním Contributors API repozitáře pro výchozí větev <code>release/v3.8.53</code>. API vrátilo 903 identit (429 uživatelů, 2 roboty, 472 anonymních identit); tato tabulka vylučuje správce, roboty a anonymní identity a zachovává shody v pořadí. Liší se od žebříčku sloučených PR výše i od níže uvedeného sčítání metadat Gitu.</sub>
+<sub>Znovu ověřeno 17. 11. 2026 00:12:50 UTC: commity připisované GitHubu nahlášené rozhraním Contributors API repozitáře pro výchozí větev <code>release/v3.8.54</code>. API vrátilo 944 identit (430 uživatelů, 2 roboty, 512 anonymních); tato tabulka nezahrnuje správce, roboty ani anonymní identity a zachovává shody v pořadí. Liší se jak od výše uvedeného pořadí sloučených PR, tak od níže uvedeného soupisu metadat Gitu.</sub>
 
-> 🙏 Funkce, opravy chyb a vylepšení infrastruktury těchto přispěvatelů jsou **nedílnou součástí** toho, co dělá OmniRoute spolehlivým a bohatým na funkce. Každý pull request, každý testovací případ a každý překladový soubor i18n mají význam. Open source vzniká díky lidem, jako jsou oni.
+> 🙏 Funkce, opravy chyb a vylepšení infrastruktury těchto přispěvatelů jsou **nedílnou součástí toho, co dělá OmniRoute spolehlivým a bohatým na funkce**. Na každém pull requestu, každém testovacím případu a každém překládacím souboru i18n záleží. Open source tvoří lidé, jako jsou oni.
 
 </div>
 
@@ -1563,21 +1979,14 @@ Kanonické metriky k 2026-10-18: **1.976 unikátních videí** · **20.220.289 z
 
 <br/>
 
-## 💖 Sponzoři
+## Sponzoři
 
 <div align="center">
 
-Upřímné poděkování lidem, kteří financují OmniRoute z vlastní kapsy — každý příspěvek pomáhá projektu zůstat bezplatným, nezávislým a pokračovat v rozvoji.
+Srdečné poděkování lidem, kteří OmniRoute financují z vlastní kapsy — každý příspěvek pomáhá udržet projekt bezplatný, nezávislý a v pohybu.
 
 <table>
   <tr>
-    <td align="center" width="160">
-      <a href="https://github.com/drewbitt">
-        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
-        <b>Andrew</b>
-      </a><br/>
-      <sub>💛 Aktivní měsíční sponzor</sub>
-    </td>
     <td align="center" width="160">
       <a href="https://github.com/psylligent">
         <img src="https://github.com/psylligent.png?size=140" width="72" style="border-radius:50%" alt="Vlad I"/><br/>
@@ -1593,71 +2002,97 @@ Upřímné poděkování lidem, kteří financují OmniRoute z vlastní kapsy �
       <sub>💛 Aktivní měsíční sponzor</sub>
     </td>
     <td align="center" width="160">
+      <a href="https://github.com/lak-is-law">
+        <img src="https://github.com/lak-is-law.png?size=140" width="72" style="border-radius:50%" alt="Lakshya Agarwal"/><br/>
+        <b>Lakshya Agarwal</b>
+      </a><br/>
+      <sub>💛 Aktivní jednorázový sponzor</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/rafacpti23">
+        <img src="https://github.com/rafacpti23.png?size=140" width="72" style="border-radius:50%" alt="Rafa Martins"/><br/>
+        <b>Rafa Martins</b>
+      </a><br/>
+      <sub>💛 Aktivní jednorázový sponzor</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/drewbitt">
+        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
+        <b>Andrew</b>
+      </a><br/>
+      <sub>💛 Bývalý měsíční podporovatel</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="160">
       <a href="https://github.com/Guilsc">
         <img src="https://github.com/Guilsc.png?size=140" width="72" style="border-radius:50%" alt="Guilherme Costa"/><br/>
         <b>Guilherme Costa</b>
       </a><br/>
-      <sub>💛 Aktivní jednorázový sponzor</sub>
+      <sub>💛 Bývalý jednorázový podporovatel</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/TheVingance">
         <img src="https://github.com/TheVingance.png?size=140" width="72" style="border-radius:50%" alt="Henrique Triches Iurkiv"/><br/>
         <b>Henrique Iurkiv</b>
       </a><br/>
-      <sub>💛 Aktivní jednorázový sponzor</sub>
+      <sub>💛 Bývalý jednorázový podporovatel</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/somesh-ghaturle">
         <img src="https://github.com/somesh-ghaturle.png?size=140" width="72" style="border-radius:50%" alt="Somesh Ghaturle"/><br/>
         <b>Somesh Ghaturle</b>
       </a><br/>
-      <sub>💛 Aktivní jednorázový sponzor</sub>
+      <sub>💛 Bývalý jednorázový podporovatel</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="160">
       <a href="https://github.com/Kolonie-AI">
         <img src="https://github.com/Kolonie-AI.png?size=140" width="72" style="border-radius:50%" alt="Kolonie AI"/><br/>
         <b>Kolonie AI</b>
       </a><br/>
-      <sub>💛 Dřívější jednorázový podporovatel</sub>
+      <sub>💛 Bývalý jednorázový podporovatel</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/igormorais123">
         <img src="https://github.com/igormorais123.png?size=140" width="72" style="border-radius:50%" alt="Professor Igor Morais Vasconcelos"/><br/>
         <b>Prof. Igor Morais</b>
       </a><br/>
-      <sub>💛 Dřívější jednorázový podporovatel</sub>
+      <sub>💛 Bývalý jednorázový podporovatel</sub>
     </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/PixmaNts">
         <img src="https://github.com/PixmaNts.png?size=140" width="72" style="border-radius:50%" alt="Pixma"/><br/>
         <b>Pixma</b>
       </a><br/>
-      <sub>💛 Dřívější jednorázový podporovatel</sub>
+      <sub>💛 Bývalý jednorázový podporovatel</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png?size=140" width="72" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>💛 Dřívější jednorázový podporovatel</sub>
+      <sub>💛 Bývalý jednorázový podporovatel</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/longtao77">
         <img src="https://github.com/longtao77.png?size=140" width="72" style="border-radius:50%" alt="longtao"/><br/>
         <b>longtao</b>
       </a><br/>
-      <sub>💛 Dřívější jednorázový podporovatel</sub>
+      <sub>💛 Bývalý jednorázový podporovatel</sub>
     </td>
   </tr>
 </table>
 
-<sub>… a další, kteří si přejí zůstat v soukromí 💛</sub>
+<sub>… a další, kteří dávají přednost soukromí 💛</sub>
 
-<sub>Veřejní sponzoři na GitHubu byli znovu ověřeni dne 2026-10-18 prostřednictvím rozhraní GitHub Sponsors GraphQL API: 11 veřejných sponzorství (6 aktivních, 5 dřívějších) z celkového počtu 14. Stav <code>isActive</code> na GitHubu určuje výše uvedená označení aktivních sponzorů; dřívějším veřejným jednorázovým podporovatelům nadále děkujeme a soukromí sponzoři zůstávají anonymní. Dary prostřednictvím Ko-fi, Buy Me a Coffee, Liberapay, PIX a kryptoměn nejsou uvedeny, protože o nich neexistuje veřejný záznam sponzora.</sub>
+<sub>Veřejní sponzoři GitHub Sponsors byli znovu ověřeni 17. 11. 2026 prostřednictvím GraphQL API GitHub Sponsors: 13 veřejných sponzorství (4 aktivní, 9 minulých) z celkových 17. Stav <code>isActive</code> v GitHubu určuje výše uvedená aktivní označení; minulým veřejným jednorázovým podporovatelům nadále děkujeme a soukromí sponzoři zůstávají v anonymitě. Dary prostřednictvím Ko-fi, Buy Me a Coffee, Liberapay, PIX a kryptoměn nejsou uvedeny, protože pro ně neexistuje veřejný záznam sponzora.</sub>
 
-<b><a href="https://github.com/sponsors/diegosouzapw">💖 Staňte se sponzorem →</a></b> — každý dolar pomáhá OmniRoute zůstat bezplatným a nezávislým.
+<b><a href="https://github.com/sponsors/diegosouzapw">💖 Staňte se sponzorem →</a></b> — každý dolar pomáhá udržet OmniRoute bezplatný a nezávislý.
 
 </div>
 
@@ -1665,29 +2100,29 @@ Upřímné poděkování lidem, kteří financují OmniRoute z vlastní kapsy �
 
 <div align="center">
 
-## 👥 1 000+ přispěvatelů
+## Více než 1 200 přispěvatelů
 
 </div>
 
-[![Přispěvatelé](https://contrib.rocks/image?repo=diegosouzapw/OmniRoute&max=1074&columns=20&anon=1)](https://github.com/diegosouzapw/OmniRoute/graphs/contributors)
+[![Přispěvatelé](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
-<sub>Auditováno dne 2026-11-02 na aktuálním vrcholu <code>release/v3.8.53</code> <code>1c7135e0fb</code> (7 972 commitů): <b>1 074 normalizovaných lidských identit Git</b> — 759 se objevuje jako autoři commitů (včetně správce) a 315 pouze v explicitních dodatcích <code>Co-authored-by</code>. Sčítání používá <code>.mailmap</code>, porovnává e-mailové adresy bez rozlišení velikosti písmen, spojuje číselné a běžné anonymní adresy GitHubu pouze tehdy, když kódují stejný účet, vylučuje 29 identit botů, agentů, služeb a zástupných identit a neslučuje běžné e-mailové adresy pouze na základě shody zobrazovaných jmen. Audit z 2026-08-24 uváděl 639; opětovné spuštění této metody nad jeho základním commitem <code>ac02c5b42f</code> dává 619, takže nárůst pochází od nových přispěvatelů, nikoli z volnější metody.</sub>
+<sub>Auditováno dne 2026-11-17 při commitu <code>release/v3.8.54</code> <code>a9539085bd</code> (13 520 commitů, úplná historie): <b>1 317 normalizovaných lidských identit Git</b> — 943 se objevují jako autoři commitů (včetně správce) a 374 pouze v explicitních doplňcích <code>Co-authored-by</code>. Sčítání používá <code>.mailmap</code>, porovnává e-mailové adresy bez ohledu na velikost písmen, spojuje číselné a běžné adresy GitHub noreply pouze tehdy, když kódují stejný účet, vylučuje 138 identit botů/agentů/služeb/zástupných identit a hodnot doplňků, které nejsou e-mailovými adresami, a neslučuje běžné e-mailové adresy jen proto, že se shodují jejich zobrazovaná jména. Předchozí údaj (1 074 při <code>1c7135e0fb</code>) byl změřen nad historií, která obsahovala pouze 7 972 z 12 041 commitů daného commitu; opětovné spuštění této metody nad úplnou historií <code>1c7135e0fb</code> dává 1 235, takže nárůst od té doby pochází od nových přispěvatelů, nikoli z volnější metody. Obrázek výše je vytvořen z Contributors API GitHubu (944 identit) a zobrazuje méně tváří než sčítání v Gitu.</sub>
 
-### Jak přispívat
+### Jak přispět
 
 1. Vytvořte fork repozitáře
-2. Vytvořte větev z **aktivního** vrcholu `release/vX.Y.Z` (nikoli z `main`) — viz [Model větvení a vydávání verzí](docs/ops/BRANCHING_MODEL.md)
-3. Vytvořte větev s funkcí (`git checkout -b feat/amazing-feature`)
+2. Vytvořte větev z **aktivního** tipu `release/vX.Y.Z` (nikoli z `main`) — viz [Model větvení a vydávání](docs/ops/BRANCHING_MODEL.md)
+3. Vytvořte svou větev s funkcí (`git checkout -b feat/amazing-feature`)
 4. Commitněte své změny (`git commit -m 'feat: add amazing feature'`)
 5. Odešlete větev (`git push origin feat/amazing-feature`)
-6. Otevřete žádost o začlenění se **základní větví = `release/vX.Y.Z`**
+6. Otevřete pull request s **base = daná větev `release/vX.Y.Z`**
 
 Podrobné pokyny najdete v [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Vydání nové verze
 
 ```bash
-# Vytvoření vydání — npm publish se provede automaticky
+# Vytvořte vydání — npm publish se provede automaticky
 VERSION=x.y.z
 gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 ```
@@ -1696,21 +2131,23 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <div align="center">
 
-## 📊 Hvězdičky
+## Hvězdy
 
-<a href="https://www.star-history.com/?repos=diegosouzapw%2FOmniRoute&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=cheaper-inference%2FOmniRoute&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&theme=dark&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <img alt="Graf historie hvězdiček" src="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
+   <img alt="Graf historie hvězd" src="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
  </picture>
 </a>
+
+</div>
 
 <br/>
 
 <div align="center">
 
-## 🌍 StarMapper
+## StarMapper
 
 <a href="https://starmapper.bruniaux.com/diegosouzapw/omniroute">
   <picture>
@@ -1723,118 +2160,114 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
-<div align="center">
+## Poděkování
 
-## 🙏 Poděkování
+OmniRoute stojí na ramenou velikánů. Začal jako fork projektu **[9router](https://github.com/decolua/9router)** a port projektu v TypeScriptu **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** napsaného v Go — a odtud byl každý níže uvedený subsystém inspirován open-source projektem, který s tím přišel jako první. Každý z nich ovlivnil konkrétní část OmniRoute. Toto je naše poděkování všem. 🙏
 
-</div>
+> ⭐ počty hvězdiček ověřené pomocí REST API GitHubu 16. listopadu 2026 — běžte těmto projektům dát hvězdičku. Počty představují přesný snímek k danému datu a přirozeně se budou měnit. GrokBridge v daný den vrátil HTTP 404; jeho uvedení je zachováno.
 
-OmniRoute stojí na ramenou obrů. Začal jako fork projektu **[9router](https://github.com/decolua/9router)** a port projektu **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** z Go do TypeScriptu — a odtud byl každý níže uvedený subsystém inspirován open-source projektem, který s ním přišel jako první. Každý z nich formoval konkrétní část OmniRoute. Toto je naše poděkování všem. 🙏
-
-> ⭐ počty hvězdiček ověřené pomocí REST API GitHubu 3. listopadu 2026 — běžte těmto projektům dát hvězdičku. Počty představují přesný snímek k danému datu a přirozeně se budou měnit.
-
-### 🧬 Linie a brána
+### Linie původu a gateway
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Jak inspiroval OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">31,861</td><td>Původní projekt, na kterém je tento fork založen — zde rozšířený o multimodální API a kompletní přepis do TypeScriptu.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">57,329</td><td>Implementace v Go, která inspirovala tento port do JavaScriptu / TypeScriptu.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">62,580</td><td>AI brána, jejíž veřejný dataset cen poskytuje data pro synchronizaci sledování nákladů a jejíž model normalizace poskytovatelů ovlivnil naše směrování.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,435</td><td>Zdrojový kód pod licencí MIT upravený do vendovaného mostu ChatGPT Web → Codex Responses, včetně adaptérů pro relaci prohlížeče, rámcování odpovědí, využití a webové vyhledávání.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">65,966</td><td>Vzory přenesené do obnovy streamu, aliasů bez přemýšlení, záložního webového vyhledávání, limitů posuvného okna, redakce logů a zpevněných toků spouštění.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">347</td><td>Vzory volby nástrojů, omezení výstupu a potvrzení nástrojů z Cursor Composeru upravené pro nativní executor Cursoru.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">561</td><td>Vzory nového přihlášení a rotace obnovovacích tokenů přenesené do opětovné autentizace OAuth pro Codex.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">562</td><td>Výchozí hodnoty transformace kompatibilní s Claude Code a chování fakturačních hlaviček zobecněné do konfiguračně řízeného mostu OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">32,509</td><td>Původní projekt, na kterém je tento fork postaven — zde rozšířený o multimodální API a kompletní přepis do TypeScriptu.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">58,717</td><td>Implementace v Go, která inspirovala tento port do JavaScriptu / TypeScriptu.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">63,346</td><td>AI gateway, jejíž veřejný dataset cen zásobuje naši synchronizaci sledování nákladů a jejíž model normalizace poskytovatelů ovlivnil naše směrování.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,747</td><td>Zdrojový kód pod licencí MIT upravený do přibaleného mostu ChatGPT Web → Codex Responses včetně adaptérů pro relaci prohlížeče, rámcování odpovědí, využití a webového vyhledávání.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">70,769</td><td>Vzory portované do obnovy streamu, aliasů bez přemýšlení, záložního webového vyhledávání, limitů posuvného okna, redakce protokolů a zodolněných postupů spouštění.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">350</td><td>Vzory volby nástrojů, omezení výstupu a potvrzení nástrojů z Cursor Composeru upravené pro nativní executor Cursoru.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">565</td><td>Vzory nového přihlášení a rotace obnovovacích tokenů portované do opětovné autentizace OAuth v Codexu.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">563</td><td>Výchozí hodnoty transformace kompatibilní s Claude Code a chování fakturačních hlaviček zobecněné do mostu OmniRoute řízeného konfigurací.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>Jeho mapování modelů Grok, generátor Statsig s falešným TypeError, výchozí hodnoty požadavků a zařízení a procesor odpovědí NDJSON byly podstatně upraveny do executorů Grok Web v OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">707</td><td>Hlavní tranzitivní zdroj kódu stojící za grok2api-merged; jeho implementace modelů, hlaviček, payloadů, Statsig a procesoru jsou zachovány v linii Grok Web.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,874</td><td>Základní zdroj pod licencí MIT pro payloady Grok a výchozí hodnoty zařízení, generátor Statsig a procesor <code>result.response</code> přenesený přes TQZHR a grok2api-merged.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Tranzitivní zdroj uvedený projektem grok2api-merged pro jeho vrstvu proxy poolu; OmniRoute toto upozornění na linii zachovává, ale netvrdí, že ve svém omezeném executoru Grok Web portuje proxy pool.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">52</td><td>Jeho proxy Grok autentizovaná pomocí cookies a vzor streamování <code>result.response.token</code> ovlivnily transport Grok Web v OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">5</td><td>Jeho původní implementace Grok Web posloužila jako podklad pro návrh HTTP/browser upstreamu; jeho přímá HTTP cesta vychází z GrokProxy, takže není nárokováno žádné nezávislé portování kódu.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">703</td><td>Hlavní tranzitivní zdroj kódu stojící za grok2api-merged; jeho implementace modelů, hlaviček, datové části, Statsigu a procesoru jsou zachovány v linii Grok Web.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,902</td><td>Základní zdroj pod licencí MIT pro datovou část Grok a výchozí hodnoty zařízení, generátor Statsig a procesor <code>result.response</code> přenesený přes TQZHR a grok2api-merged.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Tranzitivní zdroj uvedený projektem grok2api-merged pro jeho vrstvu fondu proxy serverů; OmniRoute toto oznámení o linii původu zachovává, ale v rámci omezeného executorů Grok Web si nenárokuje port fondu proxy serverů.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">53</td><td>Jeho proxy Grok s autentizací pomocí cookie a vzor streamování <code>result.response.token</code> ovlivnily transport Grok Web v OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>Jeho původní implementace Grok Web posloužila jako konzultovaný návrh HTTP/prohlížečového upstreamu; jeho přímá HTTP cesta vychází z GrokProxy, takže si nenárokujeme žádný nezávislý port kódu.</td></tr>
 </table>
 
-### 🗜️ Komprese kontextu a tokenů — enginy
+### Kontext a komprese tokenů — enginy
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Jak inspiroval OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">116,957</td><td>Virální projekt „proč používat mnoho tokenů, když stačí málo“ — jeho filozofie jeskynní mluvy pohání náš standardní režim komprese a více než 30 pravidel pro odstraňování výplňových slov a zhušťování.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">85,350</td><td>Vysoce výkonná komprese výstupu příkazů — inspirovala náš engine RTK, DSL pro filtrování JSON, obnovu nezpracovaného výstupu a zřetězenou pipeline RTK → Caveman.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">78,672</td><td>Reverzibilní komprese kontextu (SmartCrusher) — inspirovala náš engine <code>headroom</code> a vzor značek pro načítání <code>ccr</code>.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,797</td><td>Výzkum komprese promptů (LLMLingua / LLMLingua-2) — inspiroval náš asynchronní engine <code>llmlingua</code>, který je bezpečný pro kód a při selhání ponechá vstup beze změny.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/atjsh/llmlingua-2-js">llmlingua-2-js</a></b></td><td align="center">33</td><td>Port pro JS/ONNX (MobileBERT / XLM-RoBERTa), který se používá jako backend ve vlákně workeru pro náš engine LLMLingua.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">50</td><td>Komprese tokenů pro brazilskou portugalštinu — pohání náš jazykový balíček pt-BR: omezení pleonasmů a odstraňování výplňových slov vyladěné pro gramatiku brazilské portugalštiny.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">182,929</td><td>Virální dovednost programátora ve stylu „líný seniorní vývojář“ podle principu YAGNI — inspirovala náš styl výstupu <b>less-code</b>: směřování k nejmenší funkční změně, které omezuje _generovaný_ kód (protějšek stručné prózy Cavemanu na ose výstupu).</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">59,838</td><td>Jeho styl odpovědí zaměřený nejprve na akci a přívětivý k lidem s ADHD byl přizpůsoben do stručného stylu výstupu OmniRoute v pěti jazycích.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">120,680</td><td>Viralní projekt „proč používat mnoho tokenů, když stačí několik tokenů“ — jeho filozofie mluvy jeskynního člověka pohání náš standardní režim komprese a více než 30 pravidel pro odstraňování výplně a zhušťování.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">86,744</td><td>Vysoce výkonná komprese výstupu příkazů — inspirovala náš engine RTK, DSL pro filtrování JSON, obnovu surového výstupu a zřetězený kanál RTK → Caveman.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">79,813</td><td>Reverzibilní komprese kontextu (SmartCrusher) — inspirovala náš engine <code>headroom</code> a vzor značek pro načítání <code>ccr</code>.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,823</td><td>Výzkum komprese promptů (LLMLingua / LLMLingua-2) — inspiroval náš asynchronní engine <code>llmlingua</code>, bezpečný pro kód a s průchodem při selhání.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/atjsh/llmlingua-2-js">llmlingua-2-js</a></b></td><td align="center">33</td><td>Port JS/ONNX (MobileBERT / XLM-RoBERTa) používaný jako backend pracovního vlákna pro náš engine LLMLingua.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">51</td><td>Komprese tokenů PT-BR — pohání náš jazykový balíček pt-BR: redukci pleonasmů a odstraňování výplňových slov vyladěné pro brazilskou portugalštinu.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>Viralní dovednost YAGNI-codera „líného seniorního vývojáře“ — inspirovala náš výstupní styl <b>less-code</b>: řízení nejmenší funkční změny, které omezuje _generovaný_ kód (sesterská varianta stručného textu Cavemana na ose výstupu).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Jeho styl odpovědí zaměřený na akci a přívětivý k ADHD byl upraven do stručného výstupního stylu OmniRoute v pěti jazycích.</td></tr>
 </table>
 
-### 🧩 Kompaktní formáty, výzkum tokenů a nástroje zohledňující kód
+### Kompaktní formáty, výzkum tokenů a nástroje zohledňující kód
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Jak inspiroval OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,602</td><td>Token-Oriented Object Notation — jeho sloupcový model se záhlavím a řádky formoval naši fázi tabulkové komprese.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">61</td><td>Jeho kompaktní formát grafů a návrh generického profilu ovlivnily tabulkovou kompresi OmniRoute a formát kodeku Headroom.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">4</td><td>Implementace v TypeScriptu s licencí MIT, přímo začleněná a rozšířená jako kodek generického profilu Headroom.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">566</td><td>Mezipaměť Brotli/SQLite + rozdíly kontextu pro jednotlivé relace — inspirovaly náš engine <code>session-dedup</code>.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,203</td><td>Komprese výstupu Bash + profily MCP — inspirovaly naši disciplinovanou strategii ukončení komprese a redukci manifestů nástrojů MCP.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">162</td><td>Komprese výstupu zohledňující obsah a typ jednotlivých souborů se strategií ukončení při selhání — potvrdila správnost našeho směrování podle typu a přeskočení při nedosažení minimální úspory.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,853</td><td>„Najděte přízračné tokeny“ — jeho vzor odložení dat a obnovitelného identifikátoru ovlivnil naše uvažování o odkládání CCR.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">34</td><td>Návrh grafu relací a deduplikace řádků napříč tahy, který ovlivnil návrh našeho systému session-dedup.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>Sloupcový JSON v Rustu + načítání podle obsahu + deduplikace napříč zprávami — potvrdily návrh našich enginů <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code> a invariant stabilní pro mezipaměť „komprimovaná podoba je nezávislá na pozici“.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">140</td><td>Komprese schémat a popisů nástrojů MCP — ovlivnila naši redukci kardinality manifestů nástrojů MCP.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">218</td><td>Řazení map repozitářů ve stylu Aider — ovlivnilo naše experimenty s mapami repozitářů a řazením výsledků vyhledávání.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>Deklarativní redukce výstupu shellu prostřednictvím MCP — potvrdila správnost naší deklarativní komprese výstupu Bash.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,222</td><td>Sada nástrojů pro TypeScript Compiler API — inspirovala naše odstraňování komentářů založené na parseru, které zachovává řetězcové, šablonové a regulární literály.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,634</td><td>Token-Oriented Object Notation — jeho sloupcový model s hlavičkou a řádky ovlivnil naši fázi tabulárního zhušťování.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">62</td><td>Jeho kompaktní grafový formát a návrh obecných profilů ovlivnily tabulární zhušťování OmniRoute a formát kodeku Headroom.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">5</td><td>Implementace v TypeScriptu pod licencí MIT, přímo zahrnutá a rozšířená jako kodek obecných profilů Headroom.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">585</td><td>Mezipaměť Brotli/SQLite + kontextový rozdíl pro jednotlivé relace — inspiroval náš engine <code>session-dedup</code>.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,222</td><td>Zhušťování výstupu Bash + profily MCP — inspirovaly naši disciplínu ukončení komprese a redukci manifestu nástrojů MCP.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">166</td><td>Komprese výstupu zohledňující obsah a jednotlivé typy souborů s ukončením při selhání — ověřila naše směrování podle typu a přeskočení při minimálním zisku.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,998</td><td>„Najděte přízračné tokeny“ — jeho vzor odložení a obnovitelného úchytu ovlivnil naše uvažování o odkládání CCR.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">35</td><td>Osnova grafu relace a deduplikace řádků napříč tahy, která ovlivnila návrh našeho session-dedup.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>Sloupcový JSON v Rustu + načítání podle obsahu + deduplikace napříč zprávami — ověřily návrh našich enginů <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code> a invariant stabilní mezipaměti „komprimovaná forma je nezávislá na pozici“.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">143</td><td>Komprese schématu/popisů nástrojů MCP — ovlivnila naši redukci kardinality manifestu nástrojů MCP.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">219</td><td>Řazení mapy repozitáře ve stylu Aider — ovlivnilo naše zkoumání map repozitářů a řazení načítání.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>Deklarativní redukce výstupu shellu přes MCP — ověřila naše deklarativní zhušťování výstupu bash.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Sada nástrojů pro Compiler API TypeScriptu — inspirovala naše odstraňování komentářů založené na parseru, které zachovává řetězcové, šablonové a regulární literály.</td></tr>
 </table>
 
-### 🧠 Paměť a RAG
+### Paměť a RAG
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Jak inspiroval OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">68,294</td><td>Univerzální vrstva paměti — její model proxy jako hranice pro zápis/čtení ovlivnil naši architekturu paměti.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,321</td><td>Stavoví agenti s víceúrovňovou pamětí — inspirovali náš víceúrovňový model Context Control & Recovery (CCR).</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,804</td><td>Taxonomie ProblemMap se 16 opakujícími se režimy selhání RAG/LLM — společný slovník v naší příručce pro řešení problémů.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">69,065</td><td>Univerzální vrstva paměti — její model proxy jako hranice pro zápis/čtení ovlivnil naši architekturu paměti.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,463</td><td>Stavoví agenti s víceúrovňovou pamětí — inspirovali náš víceúrovňový model Context Control & Recovery (CCR).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>Taxonomie ProblemMap obsahující 16 opakujících se režimů selhání RAG/LLM — společný slovník v naší příručce pro řešení problémů.</td></tr>
 </table>
 
-### 🛰️ Inspekce provozu, MITM a transparentní proxy
+### Kontrola provozu, MITM a transparentní proxy
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Jak inspiroval OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">81</td><td>MITM zachytávání a analýza provozu mezi coding-assistant a LLM ovlivnily počáteční požadavky na Traffic Inspector. Čtyři dříve odvozené moduly — slučování SSE, normalizace konverzací, maskování tajných údajů a sanitizace hlaviček — byly nahrazeny nezávislými čistými implementacemi založenými na veřejných protokolových standardech. Dvě plochy pro předávání hostitelů (<code>passthrough.ts</code> a <code>_internal/bypass.cjs</code>) zůstávají interními implementacemi OmniRoute, klasifikovanými samostatně; v rámci této náhrady nebyly přepsány.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">6,978</td><td>Transparentní směrování proxy podle jednotlivých procesů — inspirovalo naše bezpečné ukončení MITM při pádu, časové limity nečinných socketů, přiřazování procesů pomocí <code>/proc</code> a zachytávání TPROXY.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>MITM zachytávání a analýza provozu mezi programovacím asistentem a LLM ovlivnily rané požadavky na Traffic Inspector. Čtyři dříve odvozené moduly — slučování SSE, normalizace konverzací, maskování tajných údajů a sanitizace hlaviček — byly nahrazeny nezávislými implementacemi vytvořenými metodou clean-room na základě veřejných protokolových standardů. Dvě plochy pro předávání hostitelů (<code>passthrough.ts</code> a <code>_internal/bypass.cjs</code>) zůstávají interními implementacemi OmniRoute klasifikovanými nezávisle; v rámci této náhrady nebyly přepsány.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Transparentní směrování proxy pro jednotlivé procesy — inspirovalo naše bezpečné ukončení MITM při pádu, časové limity nečinnosti socketů, přiřazování procesů pomocí <code>/proc</code> a zachytávání TPROXY.</td></tr>
 </table>
 
-### 📚 Data modelů, observabilita a UI
+### Data modelů, pozorovatelnost a uživatelské rozhraní
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Jak inspiroval OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,486</td><td>Otevřená databáze specifikací, cen a schopností modelů AI — nativně synchronizovaná s naším katalogem modelů.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">38,874</td><td>Knihovna grafů založených na uzlech, která pohání naše real-time Compression Studio a Combo/Routing Studio.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">44,349</td><td>Živá vizualizace grafu pracovního postupu v LangGraph Studio inspirovala real-time kaskádové zobrazení v našich Studiích.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">36,907</td><td>Jeho model observability trace → span → generation ovlivnil waterfall v našem Compression Studio.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,647</td><td>Observabilita service meshe Istio — inspirovala odznaky circuit breakerů a vizualizaci chybových hran v Routing/Combo Studio.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,666</td><td>Loga značek AI/LLM, která vykreslují ikony poskytovatelů napříč naším dashboardem.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,499</td><td>Poskytuje vlajky SVG s licencí MIT používané ve výběru jazyka v README.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,657</td><td>Otevřená databáze specifikací, cen a schopností modelů AI — nativně synchronizovaná do našeho katalogu modelů.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">39,037</td><td>Knihovna grafů založených na uzlech, která pohání naše nástroje Compression Studio a Combo/Routing Studio v reálném čase.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">45,027</td><td>Živá vizualizace grafu pracovního postupu v LangGraph Studio inspirovala kaskádové zobrazení našich nástrojů Studio v reálném čase.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">37,494</td><td>Jeho model pozorovatelnosti trace → span → generation ovlivnil waterfall v našem Compression Studio.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,649</td><td>Pozorovatelnost servisní sítě Istio — inspirovala odznaky jističů a vizualizaci hran chyb v Routing/Combo Studio.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,705</td><td>Loga značek AI/LLM, která vykreslují ikony poskytovatelů na celém našem dashboardu.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Poskytuje vlajky SVG s licencí MIT používané ve voliči jazyka v README.</td></tr>
 </table>
 
-### 🛡️ Zabezpečení
+### Bezpečnost
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Jak inspiroval OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">723</td><td>Kurátorovaný seznam knihoven s bezpečnými výchozími nastaveními, který řídí naše bezpečnostní volby (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Kurátorovaný seznam knihoven s bezpečným výchozím nastavením, který řídí naše bezpečnostní volby (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
 
-### 🧭 Doplňkové nástroje
+### Doplňkové nástroje
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Jak inspiroval OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,649</td><td>Inspiroval deduplikaci požadavků, nouzový fallback s nulovými náklady, připojitelné strategie Auto-Combo a vícejazyčnou klasifikaci záměru.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">32,785</td><td>Jeho přemapování modelů s ohledem na účty, validace cest k spustitelným souborům a chování štítků tarifů ovlivnily runtime Antigravity v OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,666</td><td>Inspiroval deduplikaci požadavků, nouzový fallback s nulovými náklady, strategie Auto-Combo s podporou zásuvných modulů a vícejazyčnou klasifikaci záměru.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">33,173</td><td>Jeho přemapování modelů s ohledem na účty, ověřování cest k spustitelným souborům a chování štítků tarifů ovlivnily runtime Antigravity v OmniRoute.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>Jeho kompaktní formát odpočtu do resetu kvóty inspiroval odpovídající zobrazení limitu poskytovatele v OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">33,996</td><td>Jeho integrace ACP inspirovaly automatickou detekci nainstalovaných agentů CLI v OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">22,955</td><td>Identifikoval kvótu Grok Build; OmniRoute následně nezávisle ověřil a opravil aktuální wire formát.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">34,320</td><td>Jeho integrace ACP inspirovaly automatickou detekci nainstalovaných CLI agentů v OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Identifikoval povrch kvóty Grok Build; OmniRoute následně nezávisle ověřil a opravil aktuální formát wire protokolu.</td></tr>
 </table>
 
-## 📄 Licence
+## Licence
 
 Licence MIT – podrobnosti najdete v [LICENSE](LICENSE).
 
@@ -1842,9 +2275,9 @@ Licence MIT – podrobnosti najdete v [LICENSE](LICENSE).
 
 <div align="center">
 
-**[⬆ Zpět nahoru](#-omniroute)** · Vytvořeno s ❤️ pro open-source komunitu AI.
+**[⬆ Zpět nahoru](#omniroute--the-free-ai-gateway)** · Vytvořeno ❤️ pro komunitu open source AI.
 
-<sub>Vytvořil <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · Licence MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Vytvořil <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Licence MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- GitHub Discussions je povoleno pro komunitní otázky a odpovědi -->
+<!-- GitHub Discussions povoleno pro komunitní otázky a odpovědi -->

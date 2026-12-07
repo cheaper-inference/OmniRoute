@@ -4,10 +4,10 @@
 
 ---
 
-Действие владельца. Примените через Настройки → Ветки → Добавить правило или выполните:
+Действия владельца. Применить через Настройки → Филиалы → Добавить правило или:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Повышает оценку Scorecard Branch-Protection с 0. `enforce_admins:false` сохраняет работоспособность существующего
-процесса прямого слияния; после стабилизации установите значение `true`.
+Снимает защиту ветвей системы показателей с 0. `enforce_admins:false` сохраняет работоспособность существующего потока прямого слияния; подтяните до `true` как только станет стабильно.

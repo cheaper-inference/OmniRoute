@@ -7,6 +7,7 @@
 //     BASE_SHA=<40-hex>
 //     TARGET=<base branch or empty>
 //     SOURCE=trailer|self
+//     PREFLIGHT=true|false
 // Source "trailer": HEAD's Omni-Queue-Base trailer (contracts.parseQueueTrailers) — a batch
 // candidate. Source "self": a base-check candidate (the bare base): BASE_SHA=HEAD.
 //
@@ -15,6 +16,10 @@
 // trailer of an older batch. A base-check ref therefore always resolves to itself, and a batch
 // ref without a trailer is an error (fail closed: comparing a batch with itself would hide
 // every base-relative regression). Without a ref, the trailer decides.
+//
+// PREFLIGHT says whether the ref is a pre-admission ref: a batch ref whose batch id is a preflight
+// id (contracts.isPreflightId, "pf<PR number>"). It is held to every rule of a batch ref, and the
+// line is printed only after they pass. ci.yml runs only its static jobs where it reads "true".
 //
 // A batch base is accepted only with a proof. In a complete repository: the base is an ancestor
 // of the candidate (`merge-base --is-ancestor`, no network). The `changes` jobs check out shallow
@@ -26,6 +31,7 @@
 import { pathToFileURL } from "node:url";
 import {
   baseCheckSha12,
+  isPreflightId,
   isSha,
   parseCandidateRef,
   parseQueueTrailers,
@@ -99,6 +105,15 @@ function assertBatchRefNamesHead(id, headSha, trailerBatch, ref) {
   if (trailerBatch !== undefined && batchRoot(trailerBatch) !== batchRoot(batchId)) {
     throw new Error(`batch candidate ref ${ref} names ${batchId}, the commit ${trailerBatch}`);
   }
+}
+
+/**
+ * Whether `ref` is a pre-admission ref: a batch ref "<batchId>-<sha12>" whose batch id is a
+ * preflight id. False for every other batch ref, for a base-check ref and without a ref.
+ */
+function isPreflightRef(ref) {
+  const parsed = ref ? parseCandidateRef(ref) : null;
+  return parsed?.kind === "batch" && isPreflightId(parsed.id.replace(/-[0-9a-f]{12}$/, ""));
 }
 
 /**
@@ -267,7 +282,10 @@ export function main(argv = process.argv.slice(2), io = {}) {
         assertBaseIsAncestor(git, result.baseSha, headSha);
       }
     }
-    stdout(`BASE_SHA=${result.baseSha}\nTARGET=${result.target ?? ""}\nSOURCE=${result.source}\n`);
+    stdout(
+      `BASE_SHA=${result.baseSha}\nTARGET=${result.target ?? ""}\nSOURCE=${result.source}\n` +
+        `PREFLIGHT=${isPreflightRef(ref)}\n`
+    );
     return 0;
   } catch (error) {
     stderr(`[candidate-base] ${error.message}\n`);

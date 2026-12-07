@@ -380,9 +380,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     icon: "dns",
     color: "#D50C2D",
     textIcon: "HZ",
-    website: "https://experiments.hetzner.com/inference",
-    hasFree: true,
-    freeNote: "Free during Hetzner's experimental phase, no billing yet; no SLA",
+    website: "https://www.hetzner.com/ai/inference-api/",
+    hasFree: false,
+    freeNote: "Hetzner Inference API bills by token. Rates vary by model.",
+    apiHint: "Create a usage-based Inference Token in Hetzner Console to connect the API.",
   },
   grokified: {
     id: "grokified",

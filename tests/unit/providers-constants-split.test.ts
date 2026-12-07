@@ -73,8 +73,15 @@ const P = await import("../../src/shared/constants/providers.ts");
 // JembatanAI adds one apikey/gateways entry — 266.
 // CloudGPU adds one apikey/gateways entry — 267.
 // W04 adds five API-key providers in apikey/coverage-n1.ts — 272.
-// Radar v2 plan 09 W01 adds seven API-key providers — 279.
-const APIKEY_PROVIDER_COUNT = 279;
+// SubQ Decisions adds one apikey/specialty-media entry — 273.
+// DotHoosh adds one gateway entry — 274.
+// W06 adds six API-key providers in apikey/coverage-c1.ts (+6: 274 -> 280).
+// LLMTR adds one API-key provider in the gateways family (+1: 280 -> 281).
+// W09 adds seven API-key providers in apikey/coverage-n2.ts (281 → 288).
+// W10 adds Inferbase in apikey/coverage-inferbase.ts (288 → 289).
+// MartLLM adds one apikey/gateways entry (289 → 290).
+// Radar v2 plan 09 W01 adds seven API-key providers (290 → 297).
+const APIKEY_PROVIDER_COUNT = 297;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -99,7 +106,7 @@ test("barrel still exports every catalog + key helpers", () => {
   }
 });
 
-test(`APIKEY_PROVIDERS partitions ${APIKEY_PROVIDER_COUNT} entries across the provider modules (no loss / no dup)`, async () => {
+test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} entries (no loss / no dup)`, async () => {
   const keys = Object.keys(P.APIKEY_PROVIDERS);
   assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
   assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
@@ -115,6 +122,9 @@ test(`APIKEY_PROVIDERS partitions ${APIKEY_PROVIDER_COUNT} entries across the pr
     ["regional", "APIKEY_PROVIDERS_REGIONAL"],
     ["specialty-media", "APIKEY_PROVIDERS_SPECIALTY"],
     ["coverage-n1", "APIKEY_PROVIDERS_COVERAGE_N1"],
+    ["coverage-c1", "APIKEY_PROVIDERS_COVERAGE_C1"],
+    ["coverage-n2", "APIKEY_PROVIDERS_COVERAGE_N2"],
+    ["coverage-inferbase", "APIKEY_PROVIDERS_COVERAGE_INFERBASE"],
     ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
   ];
   let famTotal = 0;
@@ -134,6 +144,12 @@ test(`APIKEY_PROVIDERS partitions ${APIKEY_PROVIDER_COUNT} entries across the pr
     `families must partition all ${APIKEY_PROVIDER_COUNT} providers`
   );
   assert.ok(seen.has("ainetcafe"), "ainetcafe must live in a family file");
+});
+
+test("OAuth catalog includes 33 providers, including both QwenWork editions", () => {
+  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 33);
+  assert.equal(P.OAUTH_PROVIDERS.qwenwork.alias, "qww");
+  assert.equal(P.OAUTH_PROVIDERS["qwenwork-enterprise"].alias, "qwwe");
 });
 
 test("AI_PROVIDERS Proxy aggregates all sections; lookups resolve", () => {

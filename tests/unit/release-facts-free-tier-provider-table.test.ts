@@ -251,16 +251,24 @@ test("the live catalog publishes the expected provider rows, public pools and si
   const poolIds = new Set(budget.pools.map(({ provider }: { provider: string }) => provider));
   const tildeRows = rows.filter(({ realTokensPerMonth }) => realTokensPerMonth.startsWith("~"));
   // W05b: 57 → 56 provider rows after Liquid leaves the free-model table.
-  // Radar v2 plan 09 W01 adds four providers, including two with recurring quotas.
-  assert.equal(rows.length, 60);
-  assert.equal(budget.pools.length, 23);
-  assert.equal(tildeRows.length, 23);
+  // W06: 56 → 58 provider rows and 21 → 23 public pools.
+  // W07: 58 → 62 provider rows. Uncapped access adds no public pool.
+  // W08: 62 → 66 provider rows. Signup credits add no recurring pool.
+  // W08z: 66 → 67 provider rows. Z.AI adds no public pool.
+  // W09 adds six rows, including three public pools.
+  // W10 adds one row with the Inferbase public pool.
+  // Radar v2 plan 09 W01 adds four provider rows and two public pools.
+  assert.equal(rows.length, 78);
+  assert.equal(budget.pools.length, 29);
+  assert.equal(tildeRows.length, 29);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
   assert.equal(byId.has("uncloseai"), false);
   assert.equal(byId.has("api-airforce"), false);
   assert.equal(byId.get("aion")?.realTokensPerMonth, "behind a card check");
+  assert.equal(byId.get("dahl")?.firstMonthCredit, "100M");
+  assert.equal(byId.get("regolo")?.firstMonthCredit, "30M");
   assert.ok(rows.length > budget.pools.length);
   assert.deepEqual(new Set(tildeRows.map(({ provider }) => provider)), poolIds);
   for (const row of rows) {
@@ -297,7 +305,9 @@ test("the live table differs from the hand-maintained table only in the recorded
     );
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
-  assert.equal(oldRows.size, 66);
+  // The derived refresh (#22285) wrote the generated table with the W07, W08 and W08z rows (67 rows).
+  // W09 adds six more and W10 adds Inferbase.
+  assert.equal(oldRows.size, 67);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
@@ -306,114 +316,23 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
+  // W09 and W10 add their rows. The agy row changes with the Antigravity roster: Gemini 4
+  // Hydrogen is free on the Free & Plus plans and metered by time windows, with no published
+  // token cap.
+  // Radar v2 plan 09 W01 adds its four catalog offers.
+  // Every other row already matches the refreshed table.
   assert.deepEqual(differences, {
-    "api-airforce": {
-      before: ["recurring", "~24M", "—", "caution", "5"],
-      after: undefined,
-    },
-    "cloudflare-ai": {
-      before: ["recurring", "~23M", "—", "caution", "8"],
-      after: ["recurring", "~23M", "—", "caution", "6"],
-    },
-    xkiro: {
-      before: ["recurring", "~15M", "—", "caution", "9"],
-      after: ["recurring", "~15M", "—", "caution", "38"],
-    },
-    openrouter: {
-      before: ["recurring", "~1.2M", "—", "caution", "1"],
-      after: ["recurring", "~1.2M", "—", "caution", "10"],
-    },
-    "glm-cn": { before: ["uncapped", "uncapped\\*", "20M", "ok", "4"], after: undefined },
-    agnes: { before: ["uncapped", "uncapped\\*", "—", "ok", "3"], after: undefined },
-    "agnes-cn": { before: ["uncapped", "uncapped\\*", "—", "ok", "3"], after: undefined },
-    aion: {
-      before: ["uncapped", "behind a card check", "—", "ok", "4"],
-      after: ["recurring", "behind a card check", "—", "ok", "6"],
-    },
-    baidu: { before: ["uncapped", "uncapped\\*", "—", "caution", "1"], after: undefined },
-    "kilo-gateway": {
-      before: ["uncapped", "uncapped\\*", "—", "caution", "12"],
-      after: ["uncapped", "uncapped\\*", "—", "caution", "4"],
-    },
-    coze: { before: ["recurring", "not counted (`avoid`)", "—", "avoid", "1"], after: undefined },
-    "inference-net": {
-      before: ["recurring", "not counted", "—", "caution", "3"],
-      after: undefined,
-    },
-    // W05b: retirement and free-access classifications measured on 2026-12-04.
-    nvidia: {
-      before: ["uncapped", "uncapped\\*", "—", "caution", "3"],
-      after: ["uncapped", "uncapped\\*", "—", "caution", "1"],
-    },
-    nlpcloud: {
-      before: ["recurring", "not counted (`avoid`)", "—", "avoid", "1"],
-      after: ["uncapped", "uncapped\\*", "—", "avoid", "1"],
-    },
-    cerebras: {
-      before: ["signup credit", "—", "—", "caution", "2"],
-      after: ["signup credit", "—", "—", "caution", "1"],
-    },
-    publicai: {
-      before: ["signup credit", "—", "—", "caution", "3"],
-      after: ["signup credit", "—", "—", "caution", "2"],
-    },
-    iflytek: {
-      before: ["keyless", "—", "—", "avoid", "1"],
-      after: ["uncapped", "uncapped\\*", "—", "avoid", "1"],
-    },
-    liquid: { before: ["keyless", "—", "—", "unknown", "1"], after: undefined },
-    sparkdesk: {
-      before: ["keyless", "—", "—", "caution", "1"],
-      after: ["uncapped", "uncapped\\*", "—", "caution", "1"],
-    },
-    reka: { before: ["recurring", "not counted", "—", "caution", "2"], after: undefined },
-    doubao: {
-      before: ["signup credit", "—", "15M", "ambiguous", "1"],
-      after: ["signup credit", "—", "—", "ambiguous", "3"],
-    },
-    longcat: { before: ["signup credit", "—", "10M", "caution", "1"], after: undefined },
-    deepseek: { before: ["signup credit", "—", "5M", "ok", "2"], after: undefined },
-    hyperbolic: { before: ["signup credit", "—", "5M", "ok", "8"], after: undefined },
-    nscale: { before: ["signup credit", "—", "5M", "caution", "6"], after: undefined },
-    deepinfra: { before: ["signup credit", "—", "1M", "caution", "22"], after: undefined },
-    qoder: {
-      before: ["signup credit", "—", "1M", "caution", "9"],
-      after: ["signup credit", "—", "—", "caution", "1"],
-    },
-    scaleway: {
-      before: ["signup credit", "—", "1M", "ok", "6"],
-      after: ["signup credit", "—", "—", "ok", "3"],
-    },
-    novita: { before: ["signup credit", "—", "500K", "caution", "1"], after: undefined },
-    fireworks: { before: ["signup credit", "—", "—", "avoid", "10"], after: undefined },
-    nebius: { before: ["signup credit", "—", "—", "caution", "1"], after: undefined },
-    vertex: {
-      before: ["signup credit", "—", "—", "caution", "16"],
-      after: ["signup credit", "—", "—", "caution", "5"],
-    },
+    "bee-heossi": { before: undefined, after: ["recurring", "~2M", "—", "caution", "1"] },
+    synap: { before: undefined, after: ["recurring", "~1.5M", "—", "caution", "1"] },
+    inferbase: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "1"] },
+    miapi: { before: undefined, after: ["recurring", "~80K", "—", "caution", "1"] },
+    aihubmix: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
+    infron: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
+    zro: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "1"] },
     agy: {
-      before: ["keyless", "—", "—", "avoid", "9"],
-      after: ["keyless", "—", "—", "avoid", "3"],
+      before: ["keyless", "—", "—", "avoid", "3"],
+      after: ["uncapped", "uncapped\\*", "—", "avoid", "4"],
     },
-    blackbox: { before: ["keyless", "—", "—", "avoid", "6"], after: undefined },
-    friendliai: { before: ["keyless", "—", "—", "avoid", "2"], after: undefined },
-    pollinations: { before: ["keyless", "—", "—", "caution", "24"], after: undefined },
-    plugsky: { before: undefined, after: ["recurring", "~7.5M", "—", "caution", "2"] },
-    kenari: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "15"] },
-    kiosapi: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "3"] },
-    "meganova-ai": { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "8"] },
-    septor: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "47"] },
-    "free-ai": { before: undefined, after: ["recurring", "~800K", "—", "ok", "10"] },
-    gizmo: { before: undefined, after: ["uncapped", "behind a region check", "—", "caution", "6"] },
-    nara: {
-      before: undefined,
-      after: ["recurring", "behind a Telegram check", "—", "caution", "1"],
-    },
-    navy: {
-      before: undefined,
-      after: ["recurring", "behind a Discord check", "—", "caution", "5"],
-    },
-    byteplus: { before: undefined, after: ["signup credit", "—", "—", "caution", "14"] },
     crazyrouter: { before: undefined, after: ["signup credit", "—", "—", "caution", "1"] },
     dreamprompting: { before: undefined, after: ["recurring", "~15M", "—", "caution", "1"] },
     rewind: { before: undefined, after: ["recurring", "~150K", "—", "caution", "1"] },
