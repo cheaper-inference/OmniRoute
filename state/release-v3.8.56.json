@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b76",
+    "batchId": "b77",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b76-74e31086d0ad",
-    "candidateSha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
-    "baseSha": "8021bda28d2ed5e09a1c9a5a5a14e5798fe0b072",
-    "treeSha": "db71817327f55f0a5b5b1c5d6284241acbb64064",
+    "candidateRef": "omni-queue/release-v3.8.56/b77-dda06a698e8f",
+    "candidateSha": "dda06a698e8f7e0d7b2d83514f54ae25823ed7fc",
+    "baseSha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
+    "treeSha": "06354c36f0a39c1514e00ff04f9f7590b26fe923",
     "prs": [
+      {
+        "n": 22441,
+        "head": "ab784a1b4afb47ad4318adfc70346463eb04c1dc",
+        "title": "test(ui): drain React's scheduler before tearing down JSDOM in the no-auth pause visibility test",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T18:36:26Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-07T18:37:40.732Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "8021bda28d2ed5e09a1c9a5a5a14e5798fe0b072",
+    "chainPrs": [
       {
         "n": 22438,
         "head": "02e101bd88556e8dff45e67fea982fe48a52e465",
@@ -17,14 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-07T18:17:07Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T18:29:09.968Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
+      "ref": "omni-queue/release-v3.8.56/b76-74e31086d0ad",
+      "status": "green",
+      "startedAt": "2026-12-07T18:29:09.968Z",
+      "signatures": []
+    },
     {
       "baseSha": "8021bda28d2ed5e09a1c9a5a5a14e5798fe0b072",
       "ref": "omni-queue/release-v3.8.56/b75-8021bda28d2e",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-07T13:55:34.950Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
-      "ref": "omni-queue/release-v3.8.56/b66-6c5900d67c51",
-      "status": "green",
-      "startedAt": "2026-12-07T13:28:56.697Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,39 +111,13 @@
   "counters": {
     "batchSeq": 77,
     "ciRuns": 77,
-    "landedPrs": 126,
-    "landedBatches": 72,
+    "landedPrs": 127,
+    "landedBatches": 73,
     "redBatches": 7,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T18:22:22.100Z",
-      "type": "landed",
-      "batchId": "b28",
-      "prs": [
-        22311
-      ],
-      "sha": "cf1b11b2783dbedb62f570a75f778a0e4d7a1353",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47684776056"
-    },
-    {
-      "at": "2026-12-06T20:17:32.925Z",
-      "type": "batch-started",
-      "batchId": "b29",
-      "prs": [
-        22320
-      ],
-      "sha": "c99dcd69fab729a441607061fdefffa1efc057ef",
-      "detail": "1 PR(s) on cf1b11b2783d; window 6",
-      "labeledAt": {
-        "22320": "2026-12-06T20:11:38Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47696613069"
-    },
     {
       "at": "2026-12-06T20:37:59.477Z",
       "type": "checks-green",
@@ -2725,43 +2708,30 @@
       ],
       "sha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47896015093"
-    }
-  ],
-  "updatedAt": "2026-12-07T18:54:29.621Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T18:37:20.528Z",
-  "stack": [
+    },
     {
-      "batchId": "b77",
-      "candidateRef": "omni-queue/release-v3.8.56/b77-dda06a698e8f",
-      "candidateSha": "dda06a698e8f7e0d7b2d83514f54ae25823ed7fc",
-      "baseSha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
-      "compareSha": "8021bda28d2ed5e09a1c9a5a5a14e5798fe0b072",
-      "treeSha": "06354c36f0a39c1514e00ff04f9f7590b26fe923",
+      "at": "2026-12-07T18:54:32.915Z",
+      "type": "land-blessed",
+      "batchId": "b76",
       "prs": [
-        {
-          "n": 22441,
-          "head": "ab784a1b4afb47ad4318adfc70346463eb04c1dc",
-          "title": "test(ui): drain React's scheduler before tearing down JSDOM in the no-auth pause visibility test",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T18:36:26Z"
-        }
+        22438
       ],
-      "chainPrs": [
-        {
-          "n": 22438,
-          "head": "02e101bd88556e8dff45e67fea982fe48a52e465",
-          "title": "fix(providers): correct free-offer notes from today's sources and drop Cerebrium's free flag",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T18:17:07Z"
-        }
+      "sha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47896015093"
+    },
+    {
+      "at": "2026-12-07T18:54:37.049Z",
+      "type": "landed",
+      "batchId": "b76",
+      "prs": [
+        22438
       ],
-      "startedAt": "2026-12-07T18:37:40.732Z",
-      "status": "testing"
+      "sha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47896015093"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T18:54:29.620Z"
-  }
+  "updatedAt": "2026-12-07T18:54:50.874Z",
+  "batchWindow": 8,
+  "lastFullReadAt": "2026-12-07T18:54:45.858Z"
 }
