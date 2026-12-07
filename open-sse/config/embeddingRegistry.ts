@@ -1,3 +1,5 @@
+import { LOCAL_PROVIDERS } from "@/shared/constants/providers/local.ts";
+
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 
 /**
@@ -39,6 +41,7 @@ export interface EmbeddingModel {
 export interface EmbeddingProvider {
   id: string;
   baseUrl: string;
+  localDefault?: string;
   authType: string;
   authHeader: string;
   models: EmbeddingModel[];
@@ -555,6 +558,15 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
       { id: "nomic-embed-text", name: "Nomic Embed Text" },
       { id: "bge-m3", name: "BGE M3" },
     ],
+  },
+
+  infinity: {
+    id: "infinity",
+    baseUrl: `${LOCAL_PROVIDERS.infinity.localDefault}/embeddings`,
+    localDefault: LOCAL_PROVIDERS.infinity.localDefault,
+    authType: "none",
+    authHeader: "bearer",
+    models: [],
   },
 
   // Issue #6660: Mixedbread AI — OpenAI-compatible /v1/embeddings, free tier

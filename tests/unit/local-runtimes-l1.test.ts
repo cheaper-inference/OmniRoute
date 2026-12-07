@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { DefaultExecutor } from "@omniroute/open-sse/executors/default.ts";
+import { handleEmbedding } from "@omniroute/open-sse/handlers/embeddings.ts";
+import { resetDbInstance } from "@/lib/db/core.ts";
 import { getEligibleFreeOnboardingProviders } from "@/lib/providers/freeOnboarding.ts";
 import {
+  LOCAL_PROVIDERS,
   getProviderById,
   isLocalProvider,
   isSelfHostedChatProvider,
@@ -21,6 +25,9 @@ const CHAT_RUNTIMES = [
   { id: "tabbyapi", url: "http://localhost:5000/v1", keyless: false },
 ];
 
+const INFINITY_BASE_URL = "http://localhost:3000/v1";
+const INFINITY_ENDPOINT = `${INFINITY_BASE_URL}/embeddings`;
+
 const L1: MediaWaveExpectation[] = CHAT_RUNTIMES.map(({ id, url, keyless }) => ({
   id,
   alias: id,
@@ -29,6 +36,17 @@ const L1: MediaWaveExpectation[] = CHAT_RUNTIMES.map(({ id, url, keyless }) => (
   hasFree: false,
   ...(keyless ? { keyless: true } : {}),
 }));
+
+L1.push({
+  id: "infinity",
+  alias: "infinity",
+  collection: "LOCAL_PROVIDERS",
+  endpoints: { embedding: { url: INFINITY_ENDPOINT, authHeader: "bearer" } },
+  hasFree: false,
+  keyless: true,
+});
+
+test.after(resetDbInstance);
 
 test("local runtimes match their catalog, endpoint and provenance records", () => {
   assertMediaWave(L1);
@@ -61,4 +79,40 @@ for (const { id, url, keyless } of CHAT_RUNTIMES) {
 test("TabbyAPI requires the key from its generated api_tokens.yml by default", () => {
   assert.equal(providerAllowsOptionalApiKey("tabbyapi"), false);
   assert.match(getProviderById("tabbyapi")?.authHint ?? "", /api_tokens\.yml/);
+});
+
+test("Infinity is a local embedding runtime excluded from chat and one-click onboarding", () => {
+  assert.deepEqual(LOCAL_PROVIDERS.infinity?.serviceKinds, ["embedding"]);
+  assert.equal(getProviderById("infinity")?.hasFree, false);
+  assert.ok(isLocalProvider("infinity"));
+  assert.equal(isSelfHostedChatProvider("infinity"), false);
+  assert.equal(eligible.has("infinity"), false);
+  assert.equal(resolveLocalProviderBaseUrl("infinity", ""), INFINITY_BASE_URL);
+  assert.equal(getEmbeddingProvider("infinity")?.localDefault, INFINITY_BASE_URL);
+});
+
+test("Infinity embeddings use the local endpoint with an empty base URL", async (t) => {
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: RequestInfo | URL, _options?: RequestInit) =>
+      Response.json({
+        data: [{ object: "embedding", embedding: [0.25], index: 0 }],
+        usage: { prompt_tokens: 1, total_tokens: 1 },
+      })
+  );
+
+  for (const apiKey of [undefined, "fixture"]) {
+    const result = await handleEmbedding({
+      body: { model: "infinity/local-model", input: "hello" },
+      credentials: { apiKey, providerSpecificData: { baseUrl: "" } },
+    });
+    assert.equal(result.success, true);
+    const [url, options] = fetch.mock.calls.at(-1)?.arguments ?? [];
+    assert.equal(String(url), INFINITY_ENDPOINT);
+    assert.equal(
+      new Headers(options?.headers).get("Authorization"),
+      apiKey ? "Bearer fixture" : null
+    );
+  }
 });

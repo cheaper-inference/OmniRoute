@@ -34,6 +34,10 @@ test("defaultUseUpstream429BreakerHints: self-hosted chat providers default fals
   }
 });
 
+test("defaultUseUpstream429BreakerHints: local Infinity embeddings default false", () => {
+  assert.equal(defaultUseUpstream429BreakerHints("infinity"), false);
+});
+
 test("defaultUseUpstream429BreakerHints: claude-code-* prefix defaults false", () => {
   for (const id of [
     "anthropic-compatible-cc-direct",

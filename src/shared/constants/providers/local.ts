@@ -257,6 +257,20 @@ export const LOCAL_PROVIDERS = {
     localDefault: "http://localhost:5000/v1",
     passthroughModels: true,
   },
+  infinity: {
+    id: "infinity",
+    serviceKinds: ["embedding"],
+    alias: "infinity",
+    name: "Infinity",
+    icon: "server",
+    color: "#0369A1",
+    textIcon: "IN",
+    website: "https://github.com/michaelfeil/infinity",
+    hasFree: false,
+    authHint:
+      "API key optional. The CLI defaults to port 3000. Docker examples use port 8000. Publish host port 3000 to use the default.",
+    localDefault: "http://localhost:3000/v1",
+  },
   sdwebui: {
     id: "sdwebui",
     serviceKinds: [],
