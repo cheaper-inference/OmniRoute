@@ -1387,13 +1387,16 @@ function sameLabeledPulls(previous, fresh) {
  * POST and check the head and labels after the final or failed POST. If that read does not confirm
  * the listed head, attempt to remove the sent labels because the approval job binds approval to
  * the head of the label event. Retry any removal once if the next read still sees the label.
+ * The pin read also refuses, before any POST, a base ref that is unreadable or is not `base`, the
+ * base of the list.
  * On failure, `left` lists sent labels present in the last read, and `maybe` lists every sent
- * label if that read failed or its labels were unreadable. After a second removal, `maybe` lists
- * instead the labels of that removal the last read does not list (all of them if it failed or was
- * unreadable): a label a read showed after its first removal stays reported to the end.
+ * label if that read failed or its labels were unreadable, whether or not a second removal came
+ * before it. After a second removal and a readable last read, `maybe` lists instead the labels of
+ * that removal the last read does not list: a label a read showed after its first removal stays
+ * reported to the end.
  * On cleanup, also report which removals were attempted and which labels the pin read found.
  */
-async function labelPinned(ctx, item, labels) {
+async function labelPinned(ctx, item, labels, base) {
   const { gh } = ctx;
   const moved = (sha) =>
     `head moved to ${short(sha)} while labeling (listed ${short(item.headSha)})`;
@@ -1402,6 +1405,12 @@ async function labelPinned(ctx, item, labels) {
   const before = await gh.getPull(item.number);
   if (!isShaText(before.headSha)) return { ok: false, why: headUnreadable("before") };
   if (before.headSha !== item.headSha) return { ok: false, why: moved(before.headSha) };
+  if (typeof before.baseRef !== "string" || before.baseRef.trim() === "") {
+    return { ok: false, why: `the base of #${item.number} could not be read before labeling` };
+  }
+  if (before.baseRef !== base) {
+    return { ok: false, why: `it now targets ${before.baseRef}, the list was made for ${base}` };
+  }
   const sent = [];
   const present = (pull) => sent.filter((label) => pull.labels.includes(label));
   const reportOnStop = (pull, why = labelsUnreadable) =>
@@ -1464,9 +1473,53 @@ async function labelPinned(ctx, item, labels) {
   const retry = removalAttempted.filter((label) => remaining.left?.includes(label));
   if (!retry.length) return { ...remaining, removalAttempted, beforePosts };
   await removeLabels(retry);
-  const left = (await confirmOnStop(why)).left ?? [];
-  const maybe = retry.filter((label) => !left.includes(label));
-  return { ok: false, why, left, maybe, removalAttempted, beforePosts };
+  const last = await confirmOnStop(why);
+  // A last read that failed or was unreadable cannot clear any sent label.
+  if (last.maybe) return { ...last, removalAttempted, beforePosts };
+  const maybe = retry.filter((label) => !last.left.includes(label));
+  return { ok: false, why, left: last.left, maybe, removalAttempted, beforePosts };
+}
+
+/**
+ * Why a pull request the last assessment counted and the labeled reread leaves out stops `item`:
+ * the REST read is inconclusive, or it still shows the queue label on an open, unmerged pull
+ * request of the list's base. Null when REST shows it left that queue. The head is not checked.
+ */
+async function omittedStillQueued(ctx, list, item, number) {
+  const { label } = ctx.config;
+  const unconfirmed = `could not confirm #${number}, left out by the labeled read, before labeling #${item.number}`;
+  let pull;
+  try {
+    pull = await ctx.gh.getPull(number);
+  } catch {
+    return unconfirmed;
+  }
+  if (
+    pull.labelsListed !== true ||
+    typeof pull.baseRef !== "string" ||
+    pull.baseRef.trim() === ""
+  ) {
+    return unconfirmed;
+  }
+  const queued =
+    pull.labels.includes(label) &&
+    pull.state === "open" &&
+    pull.merged !== true &&
+    pull.baseRef === list.base;
+  return queued
+    ? `#${number} still carries ${label} on ${list.base} but the labeled read left it out, before labeling #${item.number}: run approve again`
+    : null;
+}
+
+/**
+ * The fresh labeled entry of a pull request this run labeled: at the head it labeled, the paths
+ * it already read over REST come first, then the fresh ones, without duplicates. Another head, or
+ * a pull request this run did not label, keeps the fresh entry.
+ */
+function withKnownFiles(labeledHere, fresh) {
+  const known = labeledHere.get(fresh.number);
+  if (known?.head !== fresh.head) return fresh;
+  return { ...fresh, files: [...new Set([...known.files, ...fresh.files])] };
 }
 
 /** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
@@ -1548,7 +1601,7 @@ export async function cmdApproveList(ctx) {
           const { code, detail } = alreadyLabeledReason(config.label);
           return stop(item, `${code}: ${detail}`);
         }
-        const pulls = [...fresh.pulls];
+        const pulls = fresh.pulls.map((pull) => withKnownFiles(labeledHere, pull));
         const freshNumbers = new Set(pulls.map((p) => p.number));
         for (const [number, pull] of labeledHere) {
           if (freshNumbers.has(number)) continue;
@@ -1578,6 +1631,13 @@ export async function cmdApproveList(ctx) {
             pulls.push(pull);
           }
         }
+        for (const { number } of env.labeled) {
+          if (freshNumbers.has(number) || labeledHere.has(number) || number === item.number) {
+            continue;
+          }
+          const stillQueued = await omittedStillQueued(ctx, list, item, number);
+          if (stillQueued) return stop(item, stillQueued);
+        }
         if (sameLabeledPulls(env.labeled, pulls)) break;
         if (attempt === 1) {
           return stop(
@@ -1601,7 +1661,7 @@ export async function cmdApproveList(ctx) {
         out(`#${item.number} @ ${head}: would apply ${labels.join(", then ")}`);
         continue;
       }
-      const labeled = await labelPinned(ctx, item, labels);
+      const labeled = await labelPinned(ctx, item, labels, list.base);
       if (!labeled.ok) return stop(item, labeled.why, labeled);
       out(`#${item.number} @ ${head}: applied ${labels.join(", then ")}`);
       // A PR labeled now counts in the chains of the next items, as it will in the queue.

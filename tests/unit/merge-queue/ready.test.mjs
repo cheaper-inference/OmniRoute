@@ -1271,6 +1271,66 @@ test("approve refuses a PR retargeted before the REST reassessment", async (t) =
   assert.equal(ctx.graphqlRequests.length - before, 2);
 });
 
+test("approve refuses at the pin a PR retargeted with the same head during the labeled reread", async (t) => {
+  const ctx = await setup(t);
+  const item = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const newBase = "release/v3.8.56";
+  const before = ctx.fake.requests.length;
+  // The assessment still reads the listed base: the retarget lands while the labeled set is reread.
+  ctx.graphqlFailures.push(null, (response) => {
+    item.base.ref = newBase;
+    return response;
+  });
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual(
+    { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+    {
+      status: 1,
+      posts: [],
+      errors: [`stopped at #10: it now targets ${newBase}, the list was made for ${BASE}`],
+    }
+  );
+  assert.equal(item.head.sha, sha("head-10"), "the head did not move");
+  assert.deepEqual(
+    ctx.fake.requests
+      .slice(before)
+      .filter(({ method, path }) => method === "GET" && path === "/pulls/10")
+      .map(({ path }) => path),
+    ["/pulls/10", "/pulls/10"],
+    "the assessment and the pin read"
+  );
+  assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: none", "not attempted: none"]);
+});
+
+test("approve stops at the pin when the pin read carries no base ref", async (t) => {
+  const ctx = await setup(t);
+  const item = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  ctx.graphqlFailures.push(null, (response) => {
+    // The next read of #10 is the pin read: the listed head, without a base ref.
+    ctx.fake.inject({
+      method: "GET",
+      path: "/pulls/10",
+      status: 200,
+      body: { ...item, base: { ...item.base, ref: undefined } },
+    });
+    return response;
+  });
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual(
+    { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+    {
+      status: 1,
+      posts: [],
+      errors: ["stopped at #10: the base of #10 could not be read before labeling"],
+    }
+  );
+  assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: none", "not attempted: none"]);
+});
+
 test("approve refuses an item labeled by someone else before its reread", async (t) => {
   const ctx = await setup(t);
   const item = readyPull(ctx.fake, 10);
@@ -1560,6 +1620,99 @@ for (const confirmation of [
   });
 }
 
+/** Leave #`number` out of a labeled GraphQL answer that would list it. */
+const omitLabeledNode = (number) => (response) => {
+  const page = response.data.repository.pullRequests;
+  page.nodes = page.nodes.filter((node) => node.number !== number);
+  page.totalCount = page.nodes.length;
+  return response;
+};
+
+/** #40 crosses #10 and is in the initial labeled read; `reread` answers every labeled reread. */
+async function setupOmittedLabeledPull(t, reread = () => omitLabeledNode(40)) {
+  const ctx = await setup(t, { maxRetries: 0 });
+  const files = ["src/shared.ts"];
+  readyPull(ctx.fake, 10, { files });
+  readyPull(ctx.fake, 11);
+  const list = await readyList(ctx);
+  const other = readyPull(ctx.fake, 40, { files, labels: [config.label] });
+  ctx.graphqlFailures.push(null, ...Array.from({ length: 4 }, () => reread(other)));
+  const beforeRest = ctx.fake.requests.length;
+  const beforeChecks = ctx.chain.calls.check.length;
+  return {
+    ctx,
+    list,
+    other,
+    /** REST reads of #40 since the setup. */
+    omittedReads: () =>
+      ctx.fake.requests
+        .slice(beforeRest)
+        .filter(({ method, path }) => method === "GET" && path === "/pulls/40").length,
+    /** The steps of each chain probe of #10 since the setup. */
+    itemSteps: () =>
+      ctx.chain.calls.check
+        .slice(beforeChecks)
+        .filter(({ candidate }) => candidate === sha("head-10"))
+        .map(({ steps }) => steps.map(({ n }) => n)),
+  };
+}
+
+test("approve stops when the labeled reread leaves out a PR that REST still shows labeled on the base", async (t) => {
+  const { ctx, list, other, omittedReads, itemSteps } = await setupOmittedLabeledPull(t);
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual(
+    { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+    {
+      status: 1,
+      posts: [],
+      errors: [
+        `stopped at #10: #40 still carries ${config.label} on ${BASE} but the labeled read left it out, before labeling #10: run approve again`,
+      ],
+    }
+  );
+  assert.deepEqual(other.labels, [{ name: config.label }]);
+  assert.deepEqual({ reads: omittedReads(), steps: itemSteps() }, { reads: 1, steps: [[40]] });
+  assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: none", "not attempted: #11"]);
+});
+
+test("approve rebuilds the chain without a PR the labeled reread leaves out once REST shows its label gone", async (t) => {
+  const { ctx, list, omittedReads, itemSteps } = await setupOmittedLabeledPull(
+    t,
+    (other) => (response) => {
+      // #40 really left the queue: REST shows no queue label from the first reread on.
+      other.labels.length = 0;
+      return omitLabeledNode(40)(response);
+    }
+  );
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual(
+    { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+    { status: 0, posts: [`10:${config.label}`, `11:${config.label}`], errors: [] }
+  );
+  assert.deepEqual({ reads: omittedReads(), steps: itemSteps() }, { reads: 1, steps: [[40], []] });
+});
+
+test("approve stops when it cannot read over REST a PR the labeled reread leaves out", async (t) => {
+  const { ctx, list, omittedReads, itemSteps } = await setupOmittedLabeledPull(t);
+  ctx.fake.inject({ method: "GET", path: "/pulls/40", status: 404 });
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual(
+    { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+    {
+      status: 1,
+      posts: [],
+      errors: [
+        "stopped at #10: could not confirm #40, left out by the labeled read, before labeling #10",
+      ],
+    }
+  );
+  assert.deepEqual({ reads: omittedReads(), steps: itemSteps() }, { reads: 1, steps: [[40]] });
+  assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: none", "not attempted: #11"]);
+});
+
 async function setupLabeledPathComparison(t) {
   const ctx = await setup(t);
   const files = ["src/shared.ts", "src/other.ts"];
@@ -1617,6 +1770,124 @@ test("approve uses one probe when the labeled reread changes only file path orde
   );
   assert.equal(ctx.graphqlRequests.length - beforeReads, 2);
   assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
+});
+
+test("approve keeps the REST paths of a PR it labeled when the labeled reread lists only its first 100", async (t) => {
+  const ctx = await setup(t);
+  const many = Array.from({ length: 101 }, (_, i) => `src/many/f${String(i).padStart(3, "0")}.ts`);
+  readyPull(ctx.fake, 10, { files: many });
+  readyPull(ctx.fake, 20);
+  // #30 crosses #10 only on its path 101, which the labeled read does not carry.
+  readyPull(ctx.fake, 30, { files: [many[100]] });
+  const list = await readyList(ctx);
+  const beforeChecks = ctx.chain.calls.check.length;
+  const listedPaths = [];
+  const record = (response) => {
+    const first = response.data.repository.pullRequests.nodes.find(({ number }) => number === 10);
+    listedPaths.push(first ? first.files.nodes.length : null);
+    return response;
+  };
+  ctx.graphqlFailures.push(record, record, record, record);
+  const check = ctx.chain.check;
+  ctx.chain.check = (input) => {
+    check(input);
+    return input.candidate === sha("head-30") && input.steps.some(({ n }) => n === 10)
+      ? { clean: false, conflictWith: 10 }
+      : { clean: true };
+  };
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual(
+    { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+    {
+      status: 1,
+      posts: [`10:${config.label}`, `20:${config.label}`],
+      errors: ["stopped at #30: chain-conflict: conflicts with the tip + labeled #10"],
+    }
+  );
+  // The initial read and #10's reread have no labeled #10; #20's reread lists 100 of its 101 paths.
+  assert.deepEqual(listedPaths, [null, null, 100]);
+  assert.deepEqual(
+    ctx.chain.calls.check
+      .slice(beforeChecks)
+      .filter(({ candidate }) => candidate === sha("head-30"))
+      .map(({ steps }) => steps),
+    [[{ n: 10, head: sha("head-10") }]]
+  );
+  assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: #10 #20", "not attempted: none"]);
+});
+
+test("approve uses only the fresh paths of a PR it labeled once the labeled reread shows a new head", async (t) => {
+  const ctx = await setup(t);
+  const first = readyPull(ctx.fake, 10, { files: ["src/old.ts"] });
+  const second = readyPull(ctx.fake, 20);
+  // #30 crosses only the manifest #10 had at the head this run labeled.
+  readyPull(ctx.fake, 30, { files: ["src/old.ts"] });
+  const newHead = sha("pushed-labeled-10");
+  const list = await readyList(ctx);
+  const beforeChecks = ctx.chain.calls.check.length;
+  const check = ctx.chain.check;
+  ctx.chain.check = (input) => {
+    const result = check(input);
+    if (input.candidate === second.head.sha && first.head.sha !== newHead) {
+      first.head.sha = newHead;
+      ctx.fake.files.set(10, [{ filename: "src/new.ts", status: "modified" }]);
+    }
+    return result;
+  };
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual(
+    { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+    {
+      status: 0,
+      posts: [`10:${config.label}`, `20:${config.label}`, `30:${config.label}`],
+      errors: [],
+    }
+  );
+  assert.deepEqual(
+    ctx.chain.calls.check
+      .slice(beforeChecks)
+      .filter(({ candidate }) => candidate === sha("head-30"))
+      .map(({ steps }) => steps),
+    [[]],
+    "no path of the old manifest of #10 crosses #30"
+  );
+});
+
+test("approve reads a renamed file of a PR it labeled as the same labeled set", async (t) => {
+  const ctx = await setup(t, { maxRetries: 0 });
+  readyPull(ctx.fake, 10);
+  // REST lists the previous path of the rename too; the labeled read lists only the new one.
+  ctx.fake.files.set(10, [
+    { filename: "src/new-name.ts", previous_filename: "src/old-name.ts", status: "renamed" },
+  ]);
+  readyPull(ctx.fake, 20);
+  const list = await readyList(ctx);
+  assert.deepEqual(
+    (await ctx.gh.listPullFileManifest(10)).files.toSorted((a, b) => a.localeCompare(b)),
+    ["src/new-name.ts", "src/old-name.ts"]
+  );
+  const beforeReads = ctx.graphqlRequests.length;
+  const listedPaths = [];
+  const record = (response) => {
+    const first = response.data.repository.pullRequests.nodes.find(({ number }) => number === 10);
+    listedPaths.push(first ? first.files.nodes.map(({ path }) => path) : null);
+    return response;
+  };
+  // A second reread for #20 would leave #10 out, and REST would confirm it with both paths.
+  ctx.graphqlFailures.push(record, record, record, (response) =>
+    record(omitLabeledNode(10)(response))
+  );
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual(
+    { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+    { status: 0, posts: [`10:${config.label}`, `20:${config.label}`], errors: [] }
+  );
+  // One reread per item: the set read as unchanged, so #20 was assessed once.
+  assert.deepEqual(listedPaths, [null, null, ["src/new-name.ts"]]);
+  assert.equal(ctx.graphqlRequests.length - beforeReads, 3);
 });
 
 test("approve labels each listed head, protected-approved first, and skips agent surfaces by default", async (t) => {
@@ -2517,7 +2788,7 @@ test("approve keeps reporting a label when a lagging last read hides it after tw
   );
 });
 
-test("approve reports only the labels of the second removal when the last read fails", async (t) => {
+test("approve reports every sent label when the last read fails after a second removal", async (t) => {
   const ctx = await setup(t, { maxRetries: 0 });
   const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
   const list = await readyList(ctx);
@@ -2570,11 +2841,95 @@ test("approve reports only the labels of the second removal when the last read f
     ),
     [
       `removal attempted on #10: ${queue}, ${protectedLabel}`,
-      `may be on #10: ${queue}`,
-      `#10 may still carry ${queue} on a head this run did not confirm: remove them by hand`,
+      `may be on #10: ${protectedLabel}, ${queue}`,
+      `#10 may still carry ${protectedLabel}, ${queue} on a head this run did not confirm: remove them by hand`,
     ]
   );
 });
+
+for (const lastRead of ["throws a 404", "has unreadable labels"]) {
+  test(`approve names every sent label when the last read ${lastRead} and the queue label was never removed`, async (t) => {
+    const ctx = await setup(t, { maxRetries: 0 });
+    const pull = readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
+    const list = await readyList(ctx);
+    const queue = config.label;
+    const protectedLabel = config.protectedApprovalLabel;
+    const movedHead = sha("pushed-before-label-posts");
+    // The push lands before the POSTs: both label events are on the moved head.
+    const addLabels = ctx.gh.addLabels.bind(ctx.gh);
+    ctx.gh.addLabels = (n, labels) => {
+      pull.head.sha = movedHead;
+      return addLabels(n, labels);
+    };
+    // The DELETE of the queue label fails and has no effect.
+    ctx.fake.inject({ method: "DELETE", path: `/issues/10/labels/${queue}`, status: 502 });
+    const removeLabel = ctx.gh.removeLabel.bind(ctx.gh);
+    let removals = 0;
+    ctx.gh.removeLabel = async (n, label) => {
+      try {
+        await removeLabel(n, label);
+      } finally {
+        removals += 1;
+        if (removals === 2) {
+          // The read after the first DELETEs lags: it lists protected-approved, which is gone,
+          // and not the queue label, which is still on.
+          ctx.fake.inject({
+            method: "GET",
+            path: "/pulls/10",
+            status: 200,
+            body: { ...pull, labels: [{ name: protectedLabel }] },
+          });
+        } else if (removals === 3 && lastRead === "throws a 404") {
+          ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 404 });
+        } else if (removals === 3) {
+          ctx.fake.inject({
+            method: "GET",
+            path: "/pulls/10",
+            status: 200,
+            body: { ...pull, labels: undefined },
+          });
+        }
+      }
+    };
+    const before = ctx.fake.requests.length;
+
+    const status = await ctx.run(["approve", "--list", list]);
+
+    assert.equal(status, 1);
+    assert.deepEqual(labelPosts(ctx.fake), [`10:${protectedLabel}`, `10:${queue}`]);
+    assert.deepEqual(
+      ctx.fake.requests
+        .slice(before)
+        .filter(({ method, path }) => method === "DELETE" || path === "/pulls/10")
+        .map(({ method, path }) => `${method} ${path}`),
+      [
+        "GET /pulls/10",
+        "GET /pulls/10",
+        "GET /pulls/10",
+        `DELETE /issues/10/labels/${queue}`,
+        `DELETE /issues/10/labels/${protectedLabel}`,
+        "GET /pulls/10",
+        `DELETE /issues/10/labels/${protectedLabel}`,
+        "GET /pulls/10",
+      ]
+    );
+    assert.deepEqual(pull.labels, [{ name: queue }], "the queue label is still on the moved head");
+    assert.equal(
+      ctx.lines.err[0],
+      `stopped at #10: head moved to ${movedHead.slice(0, 12)} while labeling (listed ${sha("head-10").slice(0, 12)})`
+    );
+    assert.deepEqual(
+      ctx.lines.out.filter((line) =>
+        /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
+      ),
+      [
+        `removal attempted on #10: ${queue}, ${protectedLabel}`,
+        `may be on #10: ${protectedLabel}, ${queue}`,
+        `#10 may still carry ${protectedLabel}, ${queue} on a head this run did not confirm: remove them by hand`,
+      ]
+    );
+  });
+}
 
 test("approve reports a label put back before the last read and the label of the second removal", async (t) => {
   const ctx = await setup(t, { maxRetries: 0 });
