@@ -13,7 +13,8 @@
     "cancelled": "Չեղարկված է։",
     "jsonOpt": "Արտածել JSON ձևաչափով",
     "yesOpt": "Բաց թողնել հաստատման հարցումը",
-    "positiveIntegerRequired": "Սահմանը պետք է լինի դրական ամբողջ թիվ։"
+    "positiveIntegerRequired": "Սահմանը պետք է լինի դրական ամբողջ թիվ։",
+    "starHint": "★ OmniRoute անվճար է: Եթե դա օգնեց, աստղն օգնում է ուրիշներին գտնել այն. {url}"
   },
   "setup": {
     "title": "OmniRoute-ի կարգավորում",
@@ -287,6 +288,7 @@
     "retentionOpt": "Պահել միայն վերջին N պահուստային պատճենները",
     "passphrasePrompt": "Գաղտնագրման անցաբառը՝",
     "noPassphrase": "Գաղտնագրված պահուստավորման համար անցաբառը պարտադիր է։",
+    "restoreDecryptFailed": "{name} կրկնօրինակը չի կարող վերծանվել (սխալ անցաբառ կամ վնասված ֆայլ); ոչինչ չի փոխվել.",
     "cloudFailed": "Զգուշացում. ամպային պահոց վերբեռնումը ձախողվեց։ Տեղային պահուստային պատճենը պահպանվել է։",
     "cloudUploaded": "Ամպային պահուստային պատճենը վերբեռնվել է՝ {url}",
     "auto": {
@@ -939,7 +941,31 @@
   "radar": {
     "description": "Ստուգել և համաժամացնել տեղային Radar կատալոգի հոսքերը",
     "status": "Ցուցադրել տեղային Radar կարգավորումները և հոսքերի քեշի կարգավիճակը",
-    "sync": "Համաժամացնել կատալոգը, ուղղորդումները, առաջարկները և Intel-ը տեղային սերվերի միջոցով"
+    "sync": "Համաժամացնել կատալոգը, ուղղորդումները, առաջարկները և Intel-ը տեղային սերվերի միջոցով",
+    "star": {
+      "description": "Բացել GitHub ով",
+      "statusOption": "Ցույց տալ տեղական Ռադարի աստղի կարգավիճակը",
+      "forgetOption": "Մաքրել պահպանված Ռադարի աստղի թույլտվությունը",
+      "recheckOption": "Ստուգեք աստղի առկայությունը՝ օգտագործելով պահպանված GitHub մուտքը",
+      "jsonOption": "Արդյունքը տպեք որպես JSON",
+      "prompt": "Բացել GitHub ով: Մուտքագրեք {userCode} {verificationUri} ում:",
+      "unlocked": "Ապակողպված է որպես @{login}: Շնորհակալություն աստղի համար։",
+      "unlockedStatus": "Ռադարն ապակողպված է:",
+      "locked": "Ռադարն արգելափակված է։ Գործարկեք omniroute ռադարի աստղը՝ այն բացելու համար:",
+      "announced": "Ռադարը կպահանջի GitHub աստղ {enforceAfter} ից:",
+      "notRequired": "Ռադարը ներկայումս չի պահանջում GitHub աստղ:",
+      "forgotten": "Ռադարի աստղի թույլտվությունը ջնջվել է:",
+      "not_starred": "Մենք դեռ չկարողացանք գտնել ձեր աստղը: Աստղանշեք պահեստը, ապա նորից ստուգեք:",
+      "recheckHint": "Այցելեք https://github.com/cheaper-inference/OmniRoute, ապա գործարկեք omniroute ռադարային աստղ --recheck:",
+      "expired": "GitHub թույլտվության ժամկետը լրացել է: Կրկին գործարկեք հրամանը:",
+      "denied": "GitHub թույլտվությունը մերժվել է:",
+      "tryLater": "Ռադարային աստղի ստուգումը ժամանակավորապես անհասանելի է: Փորձեք ավելի ուշ:",
+      "tokenInvalid": "Կրկին լիազորեք GitHub omniroute ռադարային աստղով:",
+      "notConfigured": "GitHub մուտքը կազմաձևված չէ տեղական սերվերում:",
+      "loginRequired": "Գործարկեք omniroute ռադիոտեղորոշիչ աստղը GitHub թույլատրելու համար:",
+      "conflictingOptions": "Ընտրեք միայն մեկը --status, --forget կամ --recheck:",
+      "error": "Չհաջողվեց ավարտել Ռադարի աստղի ապակողպումը:"
+    }
   },
   "resilience": {
     "description": "Ստուգել և կառավարել դիմակայունության մեխանիզմները",
@@ -973,7 +999,8 @@
       "description": "Կառավարել կայունության կազմաձևը",
       "threshold": "Խափանումների շեմը",
       "resetTimeout": "Վերակայման սպասման ժամանակը՝ ms-ով",
-      "baseCooldown": "Բազային դադարի ժամանակը՝ ms-ով"
+      "baseCooldown": "Բազային դադարի ժամանակը՝ ms-ով",
+      "p2cLatencyWeight": "p2c latency քաշը, 0 (անջատված) մինչև 20"
     }
   },
   "nodes": {
@@ -1280,10 +1307,12 @@
     "scaffold": "Ստեղծել նոր փլագինի սկզբնական ձևանմուշ"
   },
   "launch": {
-    "description": "Գործարկել Claude Code-ը՝ ուղղված OmniRoute-ին (տեղային կամ հեռակա՝ --profile-ով)",
+    "description": "Գործարկեք OmniRoute-ին միացված AI կոդավորման գործիք՝ omniroute launch <tool> (եթե գործիք նշված չէ՝ Claude Code)",
     "token": "Թոքենը, որը Claude հաճախորդը պետք է ուղարկի (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute-ը հասանելի չէ {port} պորտում։ Գործարկեք այն 'omniroute serve' հրամանով։",
-    "notFound": "'claude' CLI-ն չի գտնվել PATH-ում։"
+    "notFound": "'claude' CLI-ն չի գտնվել PATH-ում։",
+    "toolsHelp": "Գործարկեք կոդավորման գործիք (ավտոմատ գործարկում է դարպասը, մոդելների ցանկը ձեր միացված մատակարարներից). omniroute launch <tool> [options] [-- toolArgs...] omniroute launch --list list launchable tools omniroute launch <tool> --help Ընտրանքներ գործիքի գործարկման համար (--model, --all-models, ...) Առանց Claude գործարկման ընտրանքների վերևում գործարկվող կոդով:",
+    "gatewayDescription": "Ստուգեք կամ վերահսկեք այն դարպասը, որը սկսել է omniroute մեկնարկը"
   },
   "run": {
     "description": "Գործարկել աջակցվող CLI թիրախը OmniRoute-ի միջոցով"

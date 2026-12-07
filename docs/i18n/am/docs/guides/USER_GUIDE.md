@@ -249,33 +249,41 @@ Dashboard → Connect Kiro → AWS Builder ID ወይም Google/GitHub → በወ
 
 ---
 
-## 🎨 ጥምረቶች
+## 🎨 Combos
 
-በእያንዳንዱ ካርድ ላይ ያለውን መያዣ በመጎተት፣ የጥምረት ካርዶችን በቀጥታ በ**ዳሽቦርድ → ጥምረቶች** ውስጥ እንደገና ማደራጀት ይችላሉ። ቅደም ተከተሉ በSQLite ውስጥ ይቀመጣል፣ ዳግም ሲጫንም ይመለሳል።
+ጥምር ካርዶችን በቀጥታ ወደ ውስጥ እንደገና መደርደር ይችላሉ።** ዳሽቦርድ → Combos** በእያንዳንዱ ካርድ ላይ መያዣውን በመጎተት. ትዕዛዙ በ SQLite ውስጥ ተከማችቶ እንደገና ሲጫን ወደነበረበት ይመለሳል።
 
-### ምሳሌ 1፦ የደንበኝነት ምዝገባን ከፍተኛ አጠቃቀም → ርካሽ ምትኬ
+### አቅራቢ፣ ሞዴል ወይም መለያ ያግኙ
 
-```
-ዳሽቦርድ → ጥምረቶች → አዲስ ፍጠር
+Combo ፍጠር ወይም አርትዕ ውስጥ፣ ደረጃ በደረጃ አቅራቢ፣ ሞዴል፣ መለያ እና ጥምር ማጣቀሻ መራጮች የአካባቢ መፈለጊያ መስክን ያካትታሉ። በሚታየው ስም፣ መለያ፣ አቅራቢ ተለዋጭ ስም ወይም የሞዴል ምንጭ ይፈልጉ፣ ከዚያ ውጤቱን ጠቅ ያድርጉ ወይም የቀስት ቁልፎችን ይጠቀሙ እና ያስገቡ። በርካታ የፍለጋ ቃላት ሁሉም መዛመድ አለባቸው። ፍለጋውን ማጽዳት ወይም Escape ን መጫን የተመረጠውን እሴት ሳይለወጥ ይተዋል.
 
-ስም፦ premium-coding
-ሞዴሎች፦
-  1. cc/claude-opus-4-7 (ዋና የደንበኝነት ምዝገባ)
-  2. glm/glm-4.7 (ርካሽ ምትኬ፣ $0.6/1M)
-  3. minimax/MiniMax-M2.7 (በጣም ርካሹ አማራጭ፣ $0.3/1M)
+ራስ-ሰር መለያ ምርጫው በሚፈለግበት ጊዜ የሚታይ ሆኖ ይቆያል። የእሱ የአማራጭ መለያ ገደብ ዝርዝር የተለየ ማጣሪያ አለው፡ ከሚታየው ውጤት ውጪ የተመረጡ መለያዎች ተመርጠው ይቆያሉ፣ እና ቆጠራው እነሱን ያካትታል። የኢሜይል ግላዊነት በሚበራበት ጊዜ የተደበቁ የኢሜይል ቁርጥራጮች መፈለግ አይቻልም። ደረጃውን ጨምሩ እና ኮምቦውን እንደተለመደው ያስቀምጡ; ጥያቄን መተየብ ምንም ነገር አያስቀምጥም ወይም አይሞክርም።
 
-በCLI ውስጥ ይጠቀሙ፦ premium-coding
-```
+ተመሳሳይ የአካባቢ ፍለጋ ለግንኙነት-ሙከራ ሞዴሎች፣ ብጁ CLI ነባሪ እና ተለዋጭ ሞዴሎች እና የተቀመጡ ፕሮክሲ ምርጫዎች አሉ። አሁን ያለው አስቀምጥ፣ ተግብር እና የፍተሻ እርምጃዎች የተለዩ እንደሆኑ ይቆያሉ።
 
-### ምሳሌ 2፦ ነፃ-ብቻ (ዜሮ ወጪ)
+### ምሳሌ 1፡ የደንበኝነት ምዝገባን ከፍ አድርግ → ርካሽ ምትኬ
 
 ```
-ስም፦ free-combo
-ሞዴሎች፦
-  1. if/kimi-k2.7-code (ነፃ መዳረሻ እንዳለው ተዘርዝሯል፤ የአቅራቢው ገደቦች ሊተገበሩ ይችላሉ)
-  2. kr/qwen3-coder-next (ነፃ የKiro ምትኬ)
+Dashboard → Combos → Create New
 
-ወጪ፦ በአሁኑ ጊዜ $0 ተብሎ ተዘርዝሯል፤ ውሎችና ተገኝነት ሊለወጡ ይችላሉ
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### ምሳሌ 2፡ ነጻ-ብቻ (ዜሮ ወጪ)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -428,14 +436,14 @@ OmniRoute በማይፈልጉበት ጊዜ፣ ለንፁህ ማስወገጃ ሁለ
 | ትዕዛዝ                     | ድርጊት                                                                   |
 | ------------------------ | ---------------------------------------------------------------------- |
 | `npm run uninstall`      | የስርዓት መተግበሪያን ያስወግዳል ግን** የእርስዎን DB እና ውቅሮች ይጠብቃል።** በ `~/.omniroute`. |
-| `npm run uninstall:full` | መተግበሪያው AND በቋሚነት ያስወግዳል** ሁሉንም አወቃቀሮች፣ ቁልፎች እና የውሂብ ጎታዎችን ይሰርዛል** .   |
+| `npm run uninstall:full` | መተግበሪያውን AND በቋሚነት ያስወግዳል** ሁሉንም አወቃቀሮች፣ ቁልፎች እና የውሂብ ጎታዎችን ይሰርዛል** .  |
 
 > ማሳሰቢያ፡ እነዚህን ትዕዛዞች ለማስኬድ ወደ OmniRoute ፕሮጀክት ማህደር (ክሎድ ካደረጉት) ይሂዱ እና ያሂዱ። በአማራጭ፣ በአለምአቀፍ ደረጃ ከተጫነ በቀላሉ `npm uninstall -g omniroute` ማሄድ ይችላሉ።
 
 ### VPS ማሰማራት
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -517,8 +525,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -605,13 +613,13 @@ post_install() {
 | ተለዋዋጭ                                   | ነባሪ                      | መግለጫ                                                                                                  |
 | --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------- |
 | `JWT_SECRET`                            | _(በራስ-ሰር የተፈጠረ)_         | JWT ፊርማ ሚስጥራዊ — በራስ የመነጨ በመጀመሪያ ሩጫ እና እስከ `server.env` ድረስ ቀጠለ; የውሂብ ማውጫው ጊዜያዊ በሚሆንበት ጊዜ በግልጽ ያስቀምጡት። |
-| `INITIAL_PASSWORD`                      | _(ያልተቀናበረ)_              | መጀመሪያ የመግቢያ የይለፍ ቃል. npm/source ጭነቶች በ `CHANGEME` ይጀምራሉ: ይተኩ. ያልተዋቀረ፡ ተሳፍሪ አዋቂ                        |
+| `INITIAL_PASSWORD`                      | _(ያልተቀናበረ)_              | መጀመሪያ የመግቢያ የይለፍ ቃል. npm/source ጭነቶች በ `CHANGEME` ይጀምራሉ: ይተኩ. አልተዋቀረም፡ የመሳፈር አዋቂ                      |
 | `DATA_DIR`                              | `~/.omniroute`           | የውሂብ ማውጫ (ዲቢ፣ አጠቃቀም፣ ምዝግብ ማስታወሻዎች)                                                                    |
 | `PORT`                                  | ማዕቀፍ ነባሪ                 | የአገልግሎት ወደብ (`20128` በምሳሌዎች)                                                                          |
 | `HOSTNAME`                              | ማዕቀፍ ነባሪ                 | አስረው አስተናጋጅ (Docker ነባሪ ወደ `0.0.0.0`)                                                                 |
 | `NODE_ENV`                              | የሩጫ ጊዜ ነባሪ               | ለማሰማራት `production` አዘጋጅ                                                                              |
 | `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | የህዝብ መሰረት URL ወደ ዳሽቦርዱ ወጣ እና ለአገልጋዩ ተጋልጧል (የቆየ `BASE_URL` ይተካዋል)                                      |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | የክላውድ ማመሳሰል የመጨረሻ ነጥብ ቤዝ URL (የቆየ `CLOUD_URL` ን ይተካዋል)                                                |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | የክላውድ ማመሳሰል የመጨረሻ ነጥብ ቤዝ URL (የቆየ `CLOUD_URL` ይተካዋል)                                                  |
 | `API_KEY_SECRET`                        | _(በራስ-ሰር የተፈጠረ)_         | HMAC ሚስጥር ለተፈጠሩ API ቁልፎች — በራስ ሰር የተፈጠረ እና በ `server.env` ጸንቷል                                        |
 | `REQUIRE_API_KEY`                       | `false`                  | Bearer API ቁልፍን በ `/v1/*` ላይ ያስፈጽሙ                                                                    |
 | `ALLOW_API_KEY_REVEAL`                  | `false`                  | የተረጋገጡ የዳሽቦርድ ተጠቃሚዎች ሙሉ የተከማቹ API ቁልፍ እሴቶችን በፍላጎት እንዲያሳዩ ይፍቀዱላቸው                                      |
@@ -629,60 +637,77 @@ post_install() {
 
 ---
 
-## 📊 ያሉ ሞዴሎች
+## 📊 የሚገኙ ሞዴሎች
 
 <details>
-<summary><b>ያሉ ሁሉንም ሞዴሎች ይመልከቱ</b></summary>
+<summary><b>ሁሉንም የሚገኙትን ሞዴሎች ይመልከቱ</b></summary>
 
-> ከ `open-sse/config/providerRegistry.ts` ለ v3.8.0 የተመረጠ ዝርዝር ነው። የCloud ካታሎጎች (Gemini፣ OpenRouter፣ ወዘተ) በተለዋዋጭ ይመሳሰላሉ — ሙሉውን የቀጥታ ካታሎግ ለመክፈት **ዳሽቦርድ → አቅራቢዎች → [provider] → ያሉ ሞዴሎች** ይሂዱ ወይም `GET /api/models/catalog` ይጥሩ።
+> ከታች ያለው ዝርዝር ለv3.8.0 ከ `open-sse/config/providerRegistry.ts` ተመርጧል። የክላውድ ካታሎጎች (Gemini፣ OpenRouter፣ ወዘተ.) ሙሉ የቀጥታ ካታሎግ ክፍት እንዲሆን በተለዋዋጭ — ተመሳስለዋል።** ዳሽቦርድ → አቅራቢዎች → [አቅራቢ] → የሚገኙ ሞዴሎች** ወይም `GET /api/models/catalog` ይደውሉ .
 >
-> የአንድ አቅራቢ አብሮ የተሰራ ዝርዝር ከቀጥታ ካታሎጉ ጋር ካልተመሳሰለ፣ በዚያ ገጽ ላይ **ከ /models አስመጣ** የሚለውን ይጠቀሙ (ወይም **ራስ-ሰር ማመሳሰል**ን ያንቁ)፤ ይህም የቀጥታ የupstream ካታሎግን ያመጣል። ይህ በ v3.8.50 ለ LLM7.io (`gemini-3.1-flash-lite`) እና UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) ተረጋግጧል፤ Pollinations የማይታወቅ መዳረሻ በዚያው የሙከራ ዙር ወቅት በupstream የተገደበ ሆኖ ቀርቷል።
+> የአቅራቢው አብሮገነብ ዝርዝር ከተዘዋወረ ይጠቀሙ** ከ/ሞዴሎች አስመጣ** በዚያ ገጽ ላይ (ወይም አንቃ** ራስ-አመሳስል** ) ቀጥታ ወደ ላይ ያለውን ካታሎግ ለመሳብ። ይህ በ v3.8.50 ለ LLM7.io (`gemini-3.1-flash-lite`) እና UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) ተረጋግጧል። በተመሳሳይ የፍተሻ ማለፊያ ጊዜ የአበባ ዘር ስርጭት ስም-አልባ መዳረሻ ወደላይ-የተገደበ ቆየ።
 
-**Claude Code (`cc/`)** — Pro/Max OAuth፦ `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude ኮድ (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth፦ `cx/gpt-5.5` (+ የጥረት ደረጃዎች፦ `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ ጥረት ደረጃዎች: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`) `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
-**GitHub Copilot (`gh/`)** — OAuth፦ `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
+**GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — ነፃ OAuth፦ በ **ዳሽቦርድ → አቅራቢዎች → Kiro → ያሉ ሞዴሎች** ስር የሚታየውን የቀጥታ ካታሎግ ይጠቀሙ። ተገኝነቱ በመለያው እና በዕቅዱ ይወሰናል።
+**Kiro (`kr/`)** — FREE OAuth: ከስር የሚታየውን የቀጥታ ካታሎግ ተጠቀም** ዳሽቦርድ → አቅራቢዎች → Kiro → የሚገኙ ሞዴሎች** . ተገኝነት በሂሳቡ እና በእቅዱ ላይ የተመሰረተ ነው.
 
-**Qoder (`if/`)** — ነፃ OAuth፦ `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
-**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M፦ `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
+**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
-**MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M፦ `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
+**MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/ወር ቋሚ ክፍያ ወይም በአጠቃቀም፦ `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo ጠፍጣፋ ወይም በጥቅም ላይ: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — የAPI ቁልፍ፦ `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — እጅግ ፈጣን፦ `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — እጅግ በጣም ፈጣን `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — ተፈጥሯዊ Grok፦ `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok ቤተኛ `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — በEU የሚስተናገድ፦ `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — በአውሮፓ ህብረት የተስተናገደ `mistral/mistral-large-latest`፣ `mistral/mistral-medium-3-5`፣ `mistral/mistral-small-latest`፣ `mistral/codestral-latest` (Mistral በ2026-12-31 Codestral ጡረታ ወጣ፣ OmniRoute ከዚያ ቀን ጀምሮ በ410 ውድቅ አደረገው)
 
-**Perplexity (`pplx/`)** — በፍለጋ የተጨመረ፦ `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**ግራ መጋባት (`pplx/`)** — ፍለጋ-የተጨመረ `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — ክፍት ምንጭ፦ `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ነፃ), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — ክፍት ምንጭ `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ነጻ)፣ `together/meta-llama/Llama-Vision-Free`፣ `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`፣ `together/deepseek-ai/DeepSeek-R1`፣ `together/Qwen/Qwen3-235B-A22B`፣ `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — ፈጣን ኢንፈረንስ፦ `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — ፈጣን ማጣቀሻ `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — በዋፈር ሚዛን፦ `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — ዋፈር-ልኬት `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — በRAG ላይ ያተኮረ፦ `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG ላይ ያተኮረ `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — ለድርጅቶች፦ `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — ድርጅት `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
-**Baidu Qianfan (`qianfan/`)** — ERNIE፦ `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
+**Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**፦ `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama ደመና (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**፦ በGoogle በኩል ለእያንዳንዱ API ቁልፍ በቀጥታ ይመሳሰላል — ቋሚ ዝርዝር የለውም። ቁልፍ በ **ዳሽቦርድ → አቅራቢዎች** ያገናኙ፣ ከዚያ **ያሉ ሞዴሎች**ን በመጠቀም የአሁኑን ካታሎግ ያስመጡ (ለምሳሌ `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)።
+**Gemini (Google ደመና `gemini/`)** በቀጥታ የተመሳሰለ በ API ቁልፍ ከ Google — ምንም የማይንቀሳቀስ ዝርዝር የለም። የመግቢያ ቁልፍ ያገናኙ** ዳሽቦርድ → አቅራቢዎች** ከዚያም ተጠቀም** የሚገኙ ሞዴሎች** የአሁኑን ካታሎግ ለማስመጣት (ለምሳሌ `gemini/gemini-3-pro`፣ `gemini/gemini-3-flash`)።
 
-**ሌሎች ተኳኋኝ አቅራቢዎች** (የተመረጡ)፦ `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (በ `aws-bedrock` በኩል), `azure-ai`, `openrouter` (የሚያልፍ ካታሎግ), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`። እያንዳንዱ በ `providerRegistry.ts` ውስጥ የራሱን የሞዴል ዝርዝር ያስተዳድራል፣ እና አቅራቢው `/models` የሚል endpoint ካቀረበ በራስ-ሰር ሊመሳሰል ይችላል።
+#### Vertex AI ከመተግበሪያ ነባሪ ምስክርነቶች ጋር
 
-**ስለ ሞዴል መለያዎች ማስታወሻ፦** OmniRoute የአቅራቢውን ተፈጥሯዊ መለያዎች ይጠቀማል (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`)። አንዳንድ መለያዎች ነጥብ የያዙ ስሪቶችን ያካትታሉ፤ ምክንያቱም የupstream API እንዲሁ እንዲሆኑ ስለሚጠብቅ ነው። አንድ ሞዴል ከላይ በተዘረዘረው ውስጥ ካልተካተተ፣ ተገኝነቱን ለማረጋገጥ `omniroute models --search <term>` ያስኪዱ ወይም `GET /api/models/catalog` ይጠቀሙ።
+ADC በነባሪ ጠፍቷል። መጀመሪያ `OMNIROUTE_VERTEX_ADC=true` በአገልጋዩ ላይ ያቀናብሩ፡ ቁልፍ የሌለው የቨርቴክስ ግንኙነት የ OmniRoute አስተናጋጁን የራሱን Google Cloud ማንነት እንዲጠቀም ያስችለዋል።
+
+ለአካባቢያዊ OmniRoute አገልጋይ እነዚህን ትዕዛዞች አገልጋዩን እንደሚያስተዳድር ተጠቃሚ ያሂዱ፡-
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+ከዛ አካባቢ ጋር OmniRoute ጀምር። ውስጥ** ዳሽቦርድ → አቅራቢዎች** , አክል ሀ** Vertex AI** ወይም** Vertex AI አጋሮች** ግንኙነት. የማረጋገጫ መስኩን ባዶ ይተዉት ፣ የአገልጋዩን ፕሮጀክት ለመሻር ከፈለጉ Google Cloud ፕሮጀክት ID ያስገቡ እና ክልል ይምረጡ። ነባሪው ክልል `us-central1` ነው። ተጠቀም** ይፈትሹ** ከማስቀመጥዎ በፊት አገልጋዩ ማስመሰያ ማግኘት እንደሚችል ለማረጋገጥ።
+
+የቀረበ API ቁልፍ ወይም የአገልግሎት መለያ ምስክርነት ይቀድማል። መስኩ ባዶ በሚሆንበት ጊዜ OmniRoute የአገልግሎት መለያውን ወይም የተፈቀደለት ተጠቃሚ JSON ፋይልን ፣ከዚያም በ gcloud የተፈጠረውን የአካባቢ ADC ፋይል ፣ከዚያ የተያያዘውን የአገልግሎት መለያ በ Google Cloud ላይ `GOOGLE_APPLICATION_CREDENTIALS` ። የ OmniRoute ሂደቱ ADC ፋይሉን የሚያነብበት gcloudን ያሂዱ። ለርቀት አገልጋይ ወይም መያዣ፣ በዚያ አካባቢ ምስክርነቶችን ያቅርቡ።
+
+የግንኙነት ፕሮጀክቱ በ `GOOGLE_CLOUD_PROJECT` እና `GCLOUD_PROJECT` ላይ ቅድሚያ ይሰጣል. ምንም ካልተዋቀረ የአገልግሎት መለያ ፋይል ወይም የ Google ክላውድ አሂድ ጊዜ ፕሮጄክቱን ሊያቀርብ ይችላል። የgcloud ተጠቃሚ ADC ፋይል የኮታ ፕሮጀክትን ከVertex ሀብት ፕሮጀክት ተለይቶ ማዋቀር ይችላል። [Google Cloud's ADC ማዋቀር መመሪያ](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) እና [REST ኮታ ፕሮጀክት መስፈርቶችን](https://docs.cloud.google.com/docs/authentication/rest) ይመልከቱ።
+
+**ሌሎች ተስማሚ አቅራቢዎች** (የተመረጡ): `cohere`, `databricks`, `snowflake`, `together`, `vertex` `vercel-ai-gateway` `alibaba`, `alibaba-cn`, `bedrock` `reka` `scaleway` `aws-bedrock` `volcengine`), `azure-ai`, `openrouter` `friendliai` የማለፊያ `ai21`) `nous-research` `siliconflow`, `hyperbolic`, `huggingface` `featherless-ai`, `cloudflare-ai`, `deepinfra`, `bazaarlink` `gigachat` እያንዳንዱ የራሱን የሞዴል ዝርዝር በ `providerRegistry.ts` ይይዛል እና አቅራቢው የ `/models` የመጨረሻ ነጥብ ሲያጋልጥ በራስ-ሰር ሊመሳሰል ይችላል።
+
+**በሞዴል IDs ላይ ማስታወሻ:** OmniRoute አቅራቢ-ቤተኛ IDs (`claude-opus-4-8`፣ `gpt-5.5`፣ `glm-5.1`፣ `MiniMax-M2.7`፣ `kimi-k2.5`፣ `grok-4.20-0309-reasoning`) ይጠቀማል። አንዳንድ IDs ነጠብጣብ ያላቸውን ስሪቶች ያካትታሉ ምክንያቱም የላይኛው API የሚጠብቃቸው በዚህ መንገድ ነው። አንድ ሞዴል ከላይ ካልተዘረዘረ `omniroute models --search <term>` ያሂዱ ወይም መገኘቱን ለማረጋገጥ `GET /api/models/catalog` ይምቱ።
 
 </details>
 
@@ -738,8 +763,8 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 እነዚህ ቁልፎች በግንኙነት `providerSpecificData` ውስጥ ይሄዳሉ (ለምሳሌ በ `PUT /api/providers/{id}`)፡-
 
-- `toolNameMaxLength` (ኢንቲጀር፣ 1–1024) — ለ OpenAI የውይይት-ቅርጸት ተኳሃኝ ግንኙነቶች መተላለፊያቸው ረጅም የመሳሪያ ስሞችን የማይቀበል። ረዣዥም ስሞች እንደ አጭር ተለዋጭ ስም ይላካሉ እና በምላሹ ወደነበሩበት ይመለሳሉ። OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go እና ሙሴ ኮድ አስቀድሞ ምንም ቅንብር የሌላቸው ከ64 ቁምፊዎች በላይ ስም ተሰጥቶታል። የግንኙነት እሴት የ Azure OpenAI / Azure AI Foundry ነባሪ (ከጠንካራ ፍኖት ጀርባ ያለው የ Azure ግንኙነት) ይተካዋል እና ለብጁ ተስማሚ የሆነ መስቀለኛ መንገድ ገደቡን ያዘጋጃል። OpenAI, Mistral, NVIDIA, OpenCode Zen/Go እና ሙሴ ኮድ የመመዝገቢያ ገደባቸውን ይጠብቃሉ እና ችላ ይበሉት።
-- `quotaEndpoint` — የጌትዌይው quota/credits መጨረሻ ነጥብ፣ ለዳሽቦርድ ኮታ ስትሪፕ አንብብ እና ኮታ የሚያውቅ ማዘዋወር። በሁለቱም በ OpenAI- እና Anthropic-ተኳሃኝ ግንኙነቶች ላይ ይሰራል; ሙሉው ቅርጽ በ `open-sse/services/usage/openaiCompatible.ts` ውስጥ ተመዝግቧል.
+- `toolNameMaxLength` (ኢንቲጀር፣ 1–1024) — ለ OpenAI የውይይት-ቅርጸት ተኳሃኝ ግንኙነቶች መተላለፊያቸው ረጅም የመሳሪያ ስሞችን የማይቀበል። ረዣዥም ስሞች እንደ አጭር ተለዋጭ ስም ይላካሉ እና በምላሹ ወደነበሩበት ይመለሳሉ። OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go እና ሙሴ ኮድ አስቀድሞ ምንም ቅንብር የሌላቸው ከ64 ቁምፊዎች በላይ ስም ተሰጥቶታል። የግንኙነት እሴት የ Azure OpenAI / Azure AI Foundry ነባሪ (ከጠንካራ መግቢያ በር ጀርባ ያለው የ Azure ግንኙነት) ይተካዋል እና ለብጁ ተስማሚ የሆነ መስቀለኛ መንገድ ገደቡን ያዘጋጃል። OpenAI, Mistral, NVIDIA, OpenCode Zen/Go እና ሙሴ ኮድ የመመዝገቢያ ገደባቸውን ይጠብቃሉ እና ችላ ይበሉት።
+- `quotaEndpoint` — የጌትዌይው quota/credits መጨረሻ ነጥብ፣ ለዳሽቦርድ ኮታ ስትሪፕ እና ኮታ-አዋቂ ማዘዋወር ያንብቡ። በሁለቱም በ OpenAI- እና Anthropic-ተኳሃኝ ግንኙነቶች ላይ ይሰራል; ሙሉው ቅርጽ በ `open-sse/services/usage/openaiCompatible.ts` ውስጥ ተመዝግቧል.
 
 ```json
 {
@@ -774,9 +799,9 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-በግልጽ ለተፈቀደ አቻ URL የተላኩ ጥያቄዎች ብቻ የ `X-OmniRoute-Peer-Trace` ራስጌ ይቀበላሉ። መግቢያ በር ተደጋጋሚ ምሳሌ ID ወይም የተዳከመ የሆፕ በጀት ከ HTTP `508 Loop Detected` ጋር ውድቅ ያደርጋል። ተራ ወደላይ አቅራቢዎች ምንም አቻ ሜታዳታ አይቀበሉም።
+በግልጽ ለተፈቀደ አቻ URL የተላኩ ጥያቄዎች ብቻ የ `X-OmniRoute-Peer-Trace` ራስጌ ይቀበላሉ። መግቢያ በር ተደጋጋሚ ምሳሌ ID ወይም የተዳከመ የሆፕ በጀት ከ HTTP `508 Loop Detected` ጋር ውድቅ ያደርጋል። ተራ ጅረት አቅራቢዎች ምንም አቻ ዲበዳታ አይቀበሉም።
 
-የአቻ ሰንሰለት ማድረግ የውሂብ ጎታ ማባዛት ወይም አስተናጋጅ አለመሳካት አይደለም። እያንዳንዱ መግቢያ በር ራሱን የቻለ SQLite ሁኔታን፣ መሸጎጫዎችን፣ የዋጋ ቆጣሪዎችን እና ክፍለ ጊዜዎችን ያቆያል። ለ active/passive ወይም active/active ተገኝነት በጤና የተረጋገጠ የተገላቢጦሽ ፕሮክሲ ወይም የደንበኛ ውድቀትን ተጠቀም እና መቼም አንድ SQLite ዳታቤዝ ወደ ብዙ አሂድ OmniRoute አብነቶች አትጫን።
+የአቻ ሰንሰለት ማባዛት ወይም አስተናጋጅ አለመሳካት የውሂብ ጎታ አይደለም። እያንዳንዱ መግቢያ በር ራሱን የቻለ SQLite ሁኔታን፣ መሸጎጫዎችን፣ የዋጋ ቆጣሪዎችን እና ክፍለ ጊዜዎችን ያቆያል። ለ active/passive ወይም active/active ተገኝነት በጤና የተረጋገጠ የተገላቢጦሽ ፕሮክሲ ወይም የደንበኛ ውድቀትን ተጠቀም እና መቼም አንድ SQLite ዳታቤዝ ወደ ብዙ አሂድ OmniRoute አብነቶች አትጫን።
 
 ### የወሰኑ አቅራቢ መንገዶች
 
@@ -838,13 +863,13 @@ curl http://localhost:20128/api/models/catalog
 
 - **የትርጉም መሸጎጫ** — በራስ-ሰር መሸጎጫዎች የማይለቀቁ፣ የሙቀት መጠን = 0 ምላሾች (በ `X-OmniRoute-No-Cache: true` ማለፍ)
 - **ያለመቻልን ጠይቅ** — ጥያቄዎችን በ 5s ውስጥ በ `Idempotency-Key` ወይም `X-Request-Id` ራስጌ ያጠፋል
-- **የሂደት ክትትል** — መርጠው ይግቡ SSE `event: progress` ክስተቶች በ `X-OmniRoute-Progress: true` ራስጌ በኩል
+- **የሂደት ክትትል** — መርጠው ይግቡ SSE `event: progress` ክስተቶችን በ `X-OmniRoute-Progress: true` ራስጌ በኩል
 
 ---
 
 ### ተርጓሚ የመጫወቻ ሜዳ
 
-በ በኩል መድረስ** ዳሽቦርድ → ተርጓሚ** . OmniRoute በአቅራቢዎች መካከል API ጥያቄዎችን እንዴት እንደሚተረጉም ያርሙ እና በዓይነ ሕሊናዎ ይመልከቱ።
+በ በኩል መድረስ** ዳሽቦርድ → ተርጓሚ** . OmniRoute በአቅራቢዎች መካከል API ጥያቄዎችን እንዴት እንደሚተረጉም ማረም እና በዓይነ ሕሊናህ ተመልከት።
 
 | ሁነታ           | ዓላማ                                                                 |
 | ------------- | ------------------------------------------------------------------- |
@@ -876,7 +901,7 @@ curl http://localhost:20128/api/models/catalog
 | **በትንሹ ጥቅም ላይ የዋለ**      | ትራፊክን በእኩል በማሰራጨት በጣም ጥንታዊ በሆነው `lastUsedAt` የጊዜ ማህተም ወደ መለያው የሚወስዱ መንገዶች |
 | **ወጪ ተመቻችቷል።**           | ዝቅተኛው የቅድሚያ ዋጋ ያለው ወደ መለያው የሚወስዱ መንገዶች፣ ለዝቅተኛ ወጪ አቅራቢዎች ማመቻቸት             |
 
-**የላቀ ጥምር እና ራስ-ሰር ስልቶች** (በአንድ ጥምር ሊዋቀር የሚችል ወይም በ `auto/*` ቅድመ ቅጥያዎች — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ይመልከቱ):
+**የላቀ ጥምር እና ራስ-ሰር ስትራቴጂዎች** (በአንድ ጥምር ሊዋቀር የሚችል ወይም በ `auto/*` ቅድመ ቅጥያዎች — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ይመልከቱ):
 
 - `priority` — ጥብቅ ትእዛዝ፣ በጭራሽ ክብ-ሮቢን የለም።
 - `weighted` — የተመጣጣኝ ትራፊክ በእያንዳንዱ ሞዴል ክብደቶች የተከፈለ
@@ -886,8 +911,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` እና `cost-optimized`
 - `auto` — በሁሉም እጩዎች ላይ የሚመራ
 - `lkgp` (የመጨረሻው የታወቀው ጥሩ አቅራቢ) — ለመጨረሻው ስኬታማ አገልግሎት አቅራቢ ይሰካል፣ ከዚያ ወደ ደንቦች ይመለሳል።
-- `context-optimized` — ትልቁን ነፃ አውድ መስኮት ያለው ሞዴሉን ይመርጣል
-- `context-relay` — ሰንሰለቶች ረጅም አውድ ሞዴሎች ለቀጣይ ማዞሪያዎች
+- `context-optimized` — ሞዴሉን በመጀመሪያ ከሚታወቀው ትልቁ መስኮት ጋር ይሞክራል።
+- `context-relay` — የቅድሚያ ትዕዛዝ እና ውይይቱ ወደ ሌላ መለያ ሲዘዋወር የእጅ ማቅረቢያ ማጠቃለያ
 
 #### ውጫዊ ተለጣፊ ክፍለ ጊዜ ራስጌ
 
@@ -1049,6 +1074,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **የማስመጣት ማረጋገጫ፡** ከውጭ የመጣው ፋይል የተረጋገጠው ለንጹህነት (SQLite pragma check)፣ አስፈላጊ ሰንጠረዦች (`provider_connections`፣ `provider_nodes`፣ `combos`፣ `api_keys`) እና መጠን (ከፍተኛ 100 ሜባ) ነው።
 
+**የስርዓት API ቁልፎች** ሁለቱም ማውረዶች በስርአት ባለቤትነት የተያዙ API ቁልፎችን ሚስጥር ይተዋል (የአገልጋይ ባህሪ የሚፈጥራቸው እና በአገልጋዩ ውስጥ ብቻ የሚጠቀሙባቸው)። የ `.sqlite` ፋይል እና ማህደሩ በምትኩ ሚስጥራዊ ያልሆነ ምልክት ይይዛሉ፣ስለዚህ የወረደ ፋይል ካስገቡ በኋላ እነዚያ ቁልፎች ጥቅም ላይ መዋል አይችሉም (`required_api_key_unavailable`) እና የእነሱ ባህሪ አዲስ ቁልፍ ማሰር አለበት። የአገልጋይ ምትኬን በመታወቂያ (`POST /api/db-backups`) ወደነበረበት መመለስ ያስቀምጣቸዋል። የተለመዱ API ቁልፎች እንደበፊቱ ይላካሉ።
+
 **ጉዳዮችን ተጠቀም**
 
 - በማሽኖች መካከል OmniRoute ያዛውሩ
@@ -1067,7 +1094,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | **መልክ**       | የገጽታ መቆጣጠሪያዎች (light/dark/system)፣ የጎን አሞሌ ታይነት፣ ለ Cloudflare/Tailscale/ngrok ዋሻ ካርዶች የፓነል መቀየሪያዎች                                                 |
 | **AI**        | የአስተሳሰብ በጀት (passthrough / auto-strip / custom / adaptive — ይመልከቱ [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), አለምአቀፍ የስርዓት ጥያቄ, ፈጣን መሸጎጫ ስታቲስቲክስ |
 | **ደህንነት**     | Login/Password መቼቶች፣ IP የመዳረሻ መቆጣጠሪያ፣ API auth ለ `/models`፣ አቅራቢን ማገድ፣ የፈጣን መርፌ ጠባቂ                                                                |
-| **ማዘዋወር**     | ሁለንተናዊ የማዞሪያ ስልት (መጀመሪያ ሙላ / ዙር ሮቢን / P2C / በዘፈቀደ / በትንሹ ጥቅም ላይ የዋለ / ወጪ የተመቻቸ)፣ የዱር ካርድ ሞዴል ቅጽል ስሞች፣ የመመለሻ ሰንሰለቶች፣ ጥምር ነባሪዎች                      |
+| **ማዘዋወር**     | ሁለንተናዊ የማዞሪያ ስልት (መጀመሪያ ሙላ / ዙር ሮቢን / P2C / በዘፈቀደ / በትንሹ ጥቅም ላይ የዋለ / ወጪ የተመቻቸ)፣ የዱር ካርድ ሞዴል ተለዋጭ ስሞች፣ የመመለሻ ሰንሰለቶች፣ ጥምር ነባሪዎች                     |
 | **የመቋቋም ችሎታ** | ወረፋ ይጠይቁ ፣ የግንኙነቶች ማቀዝቀዝ ፣ የአቅራቢ ማቋረጫ ውቅረት እና የመጠበቅ-ማቀዝቀዝ ባህሪ                                                                                      |
 | **የላቀ**       | ሁለንተናዊ ፕሮክሲ ውቅር (HTTP/SOCKS5)፣ በአቅራቢው ተኪ ይሽራል።                                                                                                     |
 
@@ -1156,13 +1183,13 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 | **ዙር-ሮቢን**          | በቅደም ተከተል ሞዴሎች ውስጥ ይሽከረከራል                            |
 | **ቅድሚያ**            | ሁልጊዜ የመጀመሪያውን ሞዴል ይሞክራል; የሚመለሰው በስህተት ላይ ብቻ ነው።       |
 | **በዘፈቀደ**           | ለእያንዳንዱ ጥያቄ የዘፈቀደ ሞዴል ከኮምቦው ይመርጣል                     |
-| **የተመዘነ**           | በእያንዳንዱ ሞዴል በተመደቡት ክብደቶች ላይ በተመጣጣኝ መንገድ መስመሮች         |
+| **የተመዘነ**           | በእያንዳንዱ ሞዴል በተመደበው ክብደት ላይ በተመጣጣኝ መንገድ መስመሮች          |
 | **በትንሹ ጥቅም ላይ የዋለ** | ወደ አምሳያው የሚወስዱት ጥቂት የቅርብ ጊዜ ጥያቄዎች (ጥምር መለኪያዎችን ይጠቀማል) |
 | **ወጪ-የተመቻቸ**        | በጣም ርካሽ ወደሆነ ሞዴል የሚወስዱ መንገዶች (የዋጋ ሠንጠረዥን ይጠቀማል)       |
 
 ሁለንተናዊ ጥምር ነባሪዎች ሊዋቀሩ ይችላሉ።** Dashboard → Settings → Routing → Combo Defaults** . ጥምር ኢላማ ጊዜ ማብቂያዎች የአሁኑን የጥያቄ ጊዜ ማብቂያ በነባሪ ይወርሳሉ። ተጠቀም** የዒላማ ጊዜ ማብቂያ (ሰከንዶች)** በኮምቦ ነባሪዎች ወይም በግለሰብ ጥምር ላይ አጭር በአንድ ዒላማ ገደብ ፈጣን ውድቀትን ሲያስነሳ ብቻ ነው።
 
-የዜሮ መዘግየት ጥምር ማትባቶች መርጠው የገቡ ናቸው። ተወው** የዜሮ መዘግየት ማትባቶች** እነዚህ የመዘግየት ባህሪያት ከውድድር ወደ ኋላ መመለስ ዒላማዎች እንዳይሆኑ፣ TTFT ታሪክ ላይ ተመስርተው ኢላማዎችን መዝለል፣ ወይም የተመለስ ጥያቄዎችን ከመጭመቅ ለመከላከል የተሰናከለ፤ እሱን ማንቃት የተዋቀረ አጥርን ፣ ግምታዊ TTFT መዝለሎችን እና የነቃ የመውደቅ መጭመቅ ለዝቅተኛ የጅራት መዘግየት routing/request ታማኝነትን ለመገበያየት ያስችላል።
+የዜሮ መዘግየት ጥምር ማትባቶች መርጠው ገብተዋል። ተወው** የዜሮ መዘግየት ማትባቶች** እነዚህ የመዘግየት ባህሪያት ከውድድር ወደ ኋላ መመለስ ዒላማዎች እንዳይሆኑ፣ TTFT ታሪክ ላይ ተመስርተው ኢላማዎችን መዝለል፣ ወይም የተመለስ ጥያቄዎችን ከመጭመቅ ለመከላከል የተሰናከለ፤ እሱን ማንቃት የተዋቀረ አጥርን ፣ ግምታዊ TTFT መዝለሎችን እና የነቃ ውድቀትን ለዝቅተኛ የጅራት መዘግየት routing/request ታማኝነትን ለመገበያየት ያስችላል።
 
 አሰናክል** ማስመሰያ ቋት ማመራመር** የላይኞቹ አቅራቢዎች ጥብቅ `max_tokens` / `maxOutputTokens` ገደቦችን ሲፈልጉ። ሲነቃ የኮምቦ ማዘዋወር የሚታወቅ የውጤት ቆብ ላላቸው ሞዴሎች የማመዛዘን-ሞዴል ዋና ክፍልን ብቻ ይጨምራል እና ደህንነቱ የተጠበቀው እሴት ከዚያ ካፕ በላይ በሚሆንበት ጊዜ የደንበኛው ማስመሰያ ገደብ ሳይለወጥ ይተወዋል። የደንበኛው ገደቡ ቀድሞውኑ ከሚታወቅ ኮፍያ በላይ ከሆነ፣ OmniRoute የላይኛውን ጥያቄ ከመላክዎ በፊት ወደዚያ ካፕ ያዘው።
 
@@ -1336,32 +1363,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 ውስጣዊ CLI
 
-OmniRoute ለማዋቀር፣ ለምርመራ እና ለሂደት ጊዜ ቁጥጥር የውስጥ CLI (`omniroute …`) ይዞ ይመጣል። ይህ የሶስተኛ ወገን CLIዎችን (Claude Code, Cursor, Codex, Cline, …) ከOmniRoute ጋር እንዲገናኙ ከሚያዋቅረው **በዳሽቦርዱ ውስጥ ካለው "CLI መሣሪያዎች" ገጽ የተለየ ነው**።
+OmniRoute ለማዋቀር፣ ለምርመራ እና ለአሂድ ጊዜ መቆጣጠሪያ ውስጣዊ CLI (`omniroute …`) ይልካል። ይህ ነው** በዳሽቦርዱ ውስጥ ካለው "CLI Tools" ገጽ ይለዩ** ከ OmniRoute ጋር መነጋገር እንዲችሉ የሶስተኛ ወገን CLIs (Claude ኮድ፣ Cursor፣ Codex፣ Cline፣ …) የሚያዋቅር ነው።
 
 ```bash
-omniroute setup                    # መስተጋብራዊ ማዋቀሪያ (የይለፍ ቃል፣ አቅራቢዎች፣ ጥምረቶች)
-omniroute setup --non-interactive  # ለCI ምቹ
-omniroute doctor                   # የጤና ምርመራዎች (የውሂብ ማውጫ፣ DB፣ አቅራቢዎች፣ ወደቦች)
-omniroute providers available      # የሚደገፉ አቅራቢዎችን ዘርዝር
-omniroute providers list           # የተዋቀሩ ግንኙነቶችን ዘርዝር
-omniroute providers test <id>      # የአቅራቢ ግንኙነትን በቀጥታ ፈትሽ
-omniroute combos list              # ጥምረቶችን ዘርዝር
-omniroute combos switch <name>     # ነባሪ ጥምረትን አዘጋጅ
-omniroute models                   # የሚገኙ ሞዴሎችን ዘርዝር (--json, --search)
-omniroute keys add | list | remove # የAPI ቁልፎችን ከተርሚናሉ አስተዳድር
-omniroute backup                   # የውቅር + DB ቅጽበታዊ ቅጂ
-omniroute restore [<timestamp>]    # ከቅጽበታዊ ቅጂ መልስ
-omniroute health                   # ዝርዝር የጤና ሁኔታ (ሰባሪዎች፣ መሸጎጫ፣ ማህደረ ትውስታ)
-omniroute quota                    # የአቅራቢ ኮታ አጠቃቀም
-omniroute mcp status               # የMCP አገልጋይ ሁኔታ
-omniroute a2a status               # የA2A አገልጋይ ሁኔታ
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok ዋሻዎች
-omniroute reset-password           # የአስተዳዳሪውን የይለፍ ቃል ዳግም አስጀምር
-omniroute --mcp                    # የMCP አገልጋይን በstdio ላይ አስጀምር
-omniroute --port 3000              # አገልጋዩን በብጁ ወደብ ላይ አስጀምር
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-ጠቃሚ ምክር፦ ጤናማ ያልሆኑ የአቅራቢ ግንኙነቶች ሲኖሩ ማንቂያ ለማግኘት `omniroute doctor --json`ን ከክትትል መሣሪያዎ ጋር ያጣምሩ።
+ጠቃሚ ምክር፡ በተሰበረ የሀገር ውስጥ ጭነት ላይ ለማስጠንቀቅ `omniroute doctor --json` ከመከታተያ መሳሪያዎ ጋር ያጣምሩ። `doctor` የአቅራቢዎችን ግንኙነቶች አይፈትሽም; ለዚያ `omniroute providers test <id>` ይጠቀሙ.
 
 ---
 

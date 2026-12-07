@@ -4,20 +4,36 @@
 
 ---
 
-تنشر OmniRoute عناصر npm + Docker. توفر هذه البوابات إثبات المنشأ، وجرد المكونات البرمجية (SBOM)، وفحص CVE، وكلها مفتوحة المصدر (OSS)، ومدمجة في سير عمل الإصدار.
-نهج **استشاري أولاً** — يتم الإبلاغ عنها الآن، ثم يتم ترقيتها إلى حظر بعد الإصدار الأخضر الأول.
+OmniRoute تنشر أعمال npm + Docker. توفر هذه البوابات مسح المصدر والمخزون (SBOM) و CVE ، وكلها OSS، موصولة بسير عمل الإصدار.** الاستشارية أولا** تم الإبلاغ عن الموقف — الآن، وتم ترقيته إلى الحظر بعد الإصدار الأخضر الأول.
 
-| البوابة               | الأداة                                         | المكان                        | هل تحظر؟            | المخرجات                                        |
-| --------------------- | ---------------------------------------------- | ----------------------------- | ------------------- | ----------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | فقط إذا فشل النشر   | شارة npmjs / `npm audit signatures`             |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | فقط إذا فشل التوليد | أصل الإصدار + عنصر                              |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | استشاري             | عنصر CycloneDX                                  |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | استشاري             | SARIF (عالي+حرج) ← علامة تبويب الأمان           |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **حظر**             | `exit-code: '1'` عند وجود CRITICAL قابل للإصلاح |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **حظر**             | تعدل `metrics.vulnCount` (الاتجاه: تنازلي)      |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | استشاري             | SARIF ← الأمان + شارة                           |
+| بوابة                | أداة                                                                                     | أين                                                   | كتل؟                   | الإخراج                                        |
+| -------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------- | ---------------------------------------------- |
+| مصدر SLSA (npm)      | `npm --provenance` (OIDC)                                                                | `npm-publish.yml`                                     | فقط في حالة فشل النشر  | شارة npmjs / `npm audit signatures`            |
+| SBOM npm             | `@cyclonedx/cyclonedx-npm`                                                               | `npm-publish.yml`                                     | فقط في حالة فشل الجيل  | الافراج عن قطعة أثرية الأصول +                 |
+| صورة SBOM            | `anchore/sbom-action` (سيفت)                                                             | `docker-publish.yml` (دمج)                            | استشاري                | قطعة أثرية CycloneDX                           |
+| SBOM شهادة الصورة    | BuildKit عبر `docker/build-push-action` (`sbom: generator=…`، الماسح الضوئي syft المثبت) | `docker-publish.yml` (البناء، جميع المتغيرات الأربعة) | فقط في حالة فشل البناء | SPDX SBOM مرفق بفهرس الصور في التسجيل          |
+| إثبات صورة المصدر    | BuildKit عبر `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (البناء، جميع المتغيرات الأربعة) | فقط في حالة فشل البناء | مصدر SLSA مرفق بفهرس الصور في التسجيل          |
+| تريفي CVE (SARIF)    | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (دمج)                            | استشاري                | SARIF (HIGH+CRITICAL) علامة تبويب الأمان →     |
+| بوابة تريفي CRITICAL | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (دمج)                            | **حظر**                | `exit-code: '1'` على CRITICAL قابل للإصلاح     |
+| osv vulnCount        | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                           | `ci.yml` (`quality-extended`)                         | **حظر**                | السقاطات `metrics.vulnCount` (الاتجاه: للأسفل) |
+| بطاقة الأداء OpenSSF | `ossf/scorecard-action`                                                                  | `scorecard.yml` (كرون)                                | استشاري                | SARIF → شارة الأمن +                           |
 
-يستخدم نظام تعديل CVE للصور **خطوتين** في `docker-publish.yml`: خطوة SARIF (`HIGH,CRITICAL`، `exit-code: 0`) تبقي HIGH+CRITICAL مرئية في علامة تبويب الأمان دون حظر؛ خطوة _بوابة CRITICAL_ (`severity: CRITICAL`، `ignore-unfixed: true`، `exit-code: 1`) تفشل الإصدار عند وجود CVE حرج **مع توفر إصلاح**. تمنع `ignore-unfixed` حظر الإصدار بسبب CVE في الصورة الأساسية بدون تصحيح من المصدر.
+يتخطى كل من `audit:deps` و `check:vuln-ratchet` النصائح التي يغطيها الإدخال الذي تمت مراجعته وانتهاء صلاحيته في `config/quality/dependency-audit-exceptions.json` (مسارات التطوير فقط، والنصائح المدرجة وغير الهامة فقط). راجع `docs/architecture/QUALITY_GATES.md` → "الاستثناءات الاستشارية للتبعية".
+
+الصورة التي تستخدمها سقاطة CVE** خطوتين** في `docker-publish.yml`: خطوة SARIF (`HIGH,CRITICAL`, `exit-code: 0`) تبقي HIGH+CRITICAL مرئية في علامة التبويب "الأمان" دون حظر؛ خطوة البوابة _ الحرجة (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) تفشل في التحرير على CRITICAL CVE** مع الإصلاح المتاحة** . يمنع `ignore-unfixed` حظر إصدار الصورة الأساسية CVE بدون تصحيح المنبع.
+
+## التحقق من شهادات الصورة
+
+يغطي SPDX SBOM المصدق مرحلة الصورة النهائية، وهو الإعداد الافتراضي BuildKit. لا تزال وظيفة `merge` تستخدم `anchore/sbom-action` لنشر CycloneDX SBOM التكميلي كأداة تشغيل سير عمل لإصدارات أخرى غير `main`.
+
+استبدل `<version>` بنسخة منشورة تتضمن الشهادات وقم بتشغيل هذه الأوامر.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+تعمل نفس الأوامر مع لاحقات العلامات `-web` و `-bun` و `-web-bun` ومع صورة `diegosouzapw/omniroute` على Docker Hub.
 
 ## ⚠️ تباين CVE (بوابات osv/Trivy الحظرية)
 

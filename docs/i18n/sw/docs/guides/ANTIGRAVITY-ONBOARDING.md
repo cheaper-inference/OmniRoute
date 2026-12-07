@@ -47,53 +47,63 @@ Watoa huduma wote wawili hutumia **mfumo uleule wa nyuma wa Google** — kiteja 
 
 ---
 
-## 2. Google One AI Pro: Mfumo wa Kiasi Kinachoruhusiwa
+## 2. Google One AI Pro: Mfumo wa Upendeleo
 
-> Tazama [Nyaraka za Antigravity: Mipango](https://antigravity.google/docs/plans) kwa maelezo rasmi ya kiasi kinachoruhusiwa na [Mabadiliko ya Mipango ya Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) kwa masasisho ya hivi karibuni ya bei.
+> Tazama [Hati Antigravity : Mipango](https://antigravity.google/docs/plans) ya maelezo rasmi ya mgawo na [Mabadiliko ya Mipango Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) kwa masasisho ya hivi punde ya bei.
 
-Google Antigravity hutumia **kiasi kinachoruhusiwa cha tabaka mbili** kulingana na "Kazi Iliyofanywa" (uzito wa kimahesabu), si idadi ya ujumbe.
+Google Antigravity hutumia a** upendeleo wa safu mbili** kulingana na "Kazi Imefanywa" (uzito wa hesabu), sio hesabu ya ujumbe.
+
+### Google Mikopo AI moja
+
+Katika** Dashibodi → Mipangilio → Usambazaji → Antigravity Google AI** , chagua wakati OmniRoute inapotumia salio kwa Antigravity na Antigravity CLI:
+
+- **Imezimwa (chaguo-msingi)** (`off`): usitumie mikopo ya Google One AI.
+- **Jaribu tena kumalizika kwa mgawo** (`retry`): jaribu kiasi cha kawaida kwanza, kisha ujaribu tena na mikopo baada ya mgawo unaostahiki kuisha HTTP 429.
+- **Daima (mikopo kwanza)** (`always`): omba mikopo kwa ombi la kwanza. Hii inaweza kutumia mikopo iliyolipwa mara moja, ikijumuisha wakati wa ukaguzi wa salio la mkopo. Kagua sheria na masharti ya Google na hatari ya kutekeleza akaunti kabla ya kuwezesha matumizi ya mkopo.
+
+Chaguo lililohifadhiwa, pamoja na** Imezimwa** , inatumika bila kuanzisha upya na kubatilisha `ANTIGRAVITY_CREDITS`. Kabla ya kuhifadhi chaguo, dashibodi inaonyesha thamani bora iliyorithiwa kutoka kwa utofauti huo wa mazingira, au** Imezimwa** ikiwa utofauti haupo au ni batili.
 
 ### Tabaka Mbili
 
-| Tabaka                            | Maana yake                                 | Mzunguko wa kuonyesha upya                                                                                |
-| --------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| **Kipindi cha saa 5**             | Kiasi cha papo hapo cha "kazi iliyofanywa" | Huwekwa upya saa 5 baada ya ombi la kwanza katika kipindi cha matumizi                                    |
-| **Kiwango cha msingi cha siku 7** | Kikomo cha juu cha kila wiki               | Huchukua nafasi ya uwekaji upya wa saa 5 kikifikiwa; huzuia matumizi hadi kipindi kinachofuata cha siku 7 |
+| Tabaka               | Ni nini                                | Onyesha upya mzunguko                                                                                 |
+| -------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Mbio za saa 5**    | Dimbwi la haraka la "kazi iliyofanywa" | Huweka upya saa 5 baada ya ombi la kwanza katika kipindi                                              |
+| **Msingi wa siku 7** | Kofia ngumu ya kila wiki               | Inabatilisha kuonyesha upya kwa saa 5 ikiwa imegongwa; itafungiwa nje hadi kipindi cha siku 7 kijacho |
 
-**Jinsi "Kazi Iliyofanywa" inavyokokotolewa**: Majukumu yanayotumia ajenti kwa wingi (k.m. "Rekebisha muundo wa hazina hii yote") hutumia kiasi kinachoruhusiwa kwa kasi zaidi kuliko majukumu rahisi (k.m. "Rekebisha kitendakazi hiki"). Hakuna dashibodi ya wakati halisi inayoonyesha matumizi.
+**Jinsi "Kazi Imefanywa" inavyohesabiwa** : Majukumu mazito ya wakala (km "Refactor this nzima hazina") ondoa mgao kwa haraka zaidi kuliko kazi rahisi (km "Rekebisha chaguo hili la kukokotoa"). Hakuna dashibodi ya wakati halisi inayoonyesha matumizi.
 
-### Viwango vya Mipango
+### Viwango vya kupanga
 
-| Mpango       | Bei        | Kiasi kinachoruhusiwa                      | Kikomo cha kila wiki                        |
-| ------------ | ---------- | ------------------------------------------ | ------------------------------------------- |
-| Bila malipo  | $0         | Kiasi cha maana, huonyeshwa upya kila wiki | Ndiyo                                       |
-| AI Pro       | $19.99/mo  | Kiasi kikubwa, huonyeshwa upya kila saa 5  | Ndiyo (huchukua nafasi ya saa 5 kikifikiwa) |
-| AI Ultra 5x  | $99.99/mo  | Mara 5 ya kiasi cha Pro                    | Hakuna kikomo cha kila wiki                 |
-| AI Ultra 20x | $199.99/mo | Mara 20 ya kiasi cha Pro                   | Hakuna kikomo cha kila wiki                 |
+| Mpango       | Bei        | Kiasi                                        | Kikomo cha kila wiki                      |
+| ------------ | ---------- | -------------------------------------------- | ----------------------------------------- |
+| Bure         | $0         | Kiwango cha maana, huonyeshwa upya kila wiki | Ndiyo                                     |
+| AI Pro       | $19.99/mo  | Kiwango cha juu, kuonyesha upya kwa saa 5    | Ndiyo (inabatilisha saa 5 ikiwa itapigwa) |
+| AI Ultra 5x  | $99.99/mo  | 5x Mgawo wa Pro                              | Hakuna kikomo cha kila wiki               |
+| AI Ultra 20x | $199.99/mo | 20x Mgawo wa Pro                             | Hakuna kikomo cha kila wiki               |
 
-### Miundo ya Gemini dhidi ya Isiyo ya Gemini
+### Gemini dhidi ya Modeli zisizo za Gemini
 
-- **Miundo ya Gemini** (Flash + Pro): Hushiriki kikomo kimoja cha kiwango cha matumizi, kinachopunguzwa kulingana na bei ya API. Ikiwa Flash ni nafuu mara 8 kuliko Pro, utapata tokeni za Flash mara 8 zaidi.
-- **Miundo isiyo ya Gemini** (Claude, GPT-OSS): Ina vikomo vya kiwango cha matumizi **tofauti**. Inaweza kuendelea kupatikana hata wakati Gemini imezuiwa.
+- **mifano Gemini** (Mweko wa + Pro): Shiriki kikomo kimoja cha bei, kinachotolewa na bei ya API. Ikiwa Flash ni nafuu mara 8 kuliko Pro, utapata tokeni 8x zaidi za Flash.
+- **Mifano zisizo za Gemini** (Claude, GPT-OSS): Kuwa** tofauti** viwango vya viwango. Inaweza kubaki inapatikana hata wakati Gemini imefungwa.
 
-### Salio la AI (Matumizi ya Ziada)
+### AI Credits (Wastani)
 
-> Tazama [Salio la Google One AI](https://support.google.com/googleone/answer/14534406) ili kufahamu jinsi salio linavyofanya kazi.
+> Tazama [salio la Google One AI](https://support.google.com/googleone/answer/14534406) kwa jinsi mikopo inavyofanya kazi.
 
-Kiasi cha msingi kinachoruhusiwa kinapoisha:
+Wakati mgawo wa msingi umekamilika:
 
-- **Kamwe**: Subiri kiasi kinachoruhusiwa kionyeshwe upya; huonyesha "Kiasi cha msingi kinachoruhusiwa cha muundo kimefikiwa"
-- **Daima**: Tumia salio la AI kiotomatiki; hurudi kwenye kiasi cha msingi kinapoonyeshwa upya
+- **Kamwe** : Subiri kiasi ili kuonyesha upya; inaonyesha "Mgawo wa kielelezo cha msingi umefikiwa"
+- **Daima** : Tumia kiotomatiki mikopo AI ; inarudi kwenye msingi inapoonyeshwa upya
 
-Salio hununuliwa kando na hukatwa kwa bei ya kawaida ya API.
+Mikopo hununuliwa tofauti na kukatwa kwa bei ya kawaida API.
 
 ### Maelezo Muhimu
 
-- Kiasi kinachoruhusiwa **hushirikiwa katika kiwango cha akaunti** — akaunti ileile ya Google katika Antigravity IDE, CLI, na OmniRoute hushiriki hifadhi moja ya kiasi kinachoruhusiwa
-- Kila akaunti ya Google ina kiasi chake huru kinachoruhusiwa — akaunti nyingi = hifadhi nyingi za kiasi kinachoruhusiwa
-- Watumiaji wa AI Pro wameripoti **kuzuiwa kwa siku 7** badala ya kuwekwa upya baada ya saa 5 wakati kiwango cha msingi cha kila wiki kinapofikiwa (Google imethibitisha kuwa hii imeundwa hivyo kwa ajili ya mahitaji makubwa)
+- Kiasi ni** kiwango cha akaunti kimeshirikiwa** — akaunti hiyo hiyo Google katika Antigravity IDE, CLI, na OmniRoute inashiriki dimbwi moja la upendeleo
+- Kila akaunti Google ina upendeleo wake wa kujitegemea — akaunti nyingi = mabwawa mengi ya upendeleo
+- Watumiaji wa AI Pro wameripoti** Kufungiwa kwa siku 7** badala ya kuweka upya kwa saa 5 wakati msingi wa kila wiki unapigwa (Google ilithibitisha hii ni kwa muundo wa mahitaji makubwa)
 
-**Akaunti yako inapokuwa imemaliza kiasi kinachoruhusiwa**: OmniRoute hujaribu tena kiotomatiki kwa kutumia akaunti inayofuata inayopatikana katika njia ya mchanganyiko. Hakuna uingiliaji wa mikono unaohitajika.
+**Wakati akaunti yako imeisha** : OmniRoute hujaribu tena kiotomatiki na akaunti inayofuata inayopatikana katika njia ya mchanganyiko. Hakuna uingiliaji kati wa mikono unaohitajika.
 
 ---
 
@@ -263,14 +273,10 @@ Akaunti haifanyi kazi?
 
 ## Marejeleo ya Haraka
 
-| Kazi                        | Amri / URL                                                                               |
-| --------------------------- | ---------------------------------------------------------------------------------------- |
-| Badilisha eneo la akaunti   | [Fomu ya Google ya Kuhusisha Nchi](https://policies.google.com/country-association-form) |
-| Kuingia kwa kutumia agy CLI | `agy login`                                                                              |
-| Angalia projectId kwenye DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                 |
-| Angalia kumbukumbu          | `podman logs omniroute 2>&1 \| grep projectId`                                           |
-| Onyesha upya token          | Dashibodi → Providers → agy → Bofya ikoni ya kuonyesha upya                              |
-
----
-
-_Ilisasishwa mwisho: 2026-07-31. Kulingana na OmniRoute v3.8.50._
+| Kazi                        | Amri / URL                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| Badilisha eneo la akaunti   | [Google Fomu ya Muungano wa Nchi](https://policies.google.com/country-association-form) |
+| agy CLI kuingia             | `agy login`                                                                             |
+| Angalia projectId katika DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
+| Angalia kumbukumbu          | `podman logs omniroute 2>&1 \| grep projectId`                                          |
+| Onyesha upya tokeni         | Dashibodi → Watoa huduma → agy → Bofya aikoni ya kuonyesha upya                         |

@@ -4,9 +4,31 @@
   "profiles": {
     "ci": {
       "checkName": "Gate / CI",
+      "independentAdvisories": {
+        "sonarqube": "Optional external scan governed by SONARQUBE_ENABLED and service credentials. Its result is reported in CI Dashboard.",
+        "coverage-pr-comment": "Presentation only, posted after Coverage; test-coverage is the required result. Its result is reported in CI Dashboard."
+      },
       "jobs": {
         "changes": {
           "when": "always",
+          "disposition": "required",
+          "domains": [
+            "build",
+            "catalog",
+            "cli",
+            "core",
+            "db",
+            "docs",
+            "i18n",
+            "provider",
+            "routing",
+            "tests",
+            "ui",
+            "workflow"
+          ]
+        },
+        "candidate-preflight": {
+          "when": "full-code",
           "disposition": "required",
           "domains": [
             "build",
@@ -189,6 +211,24 @@
             "workflow"
           ]
         },
+        "install-scripts-policy": {
+          "when": "code",
+          "disposition": "required",
+          "domains": [
+            "build",
+            "catalog",
+            "cli",
+            "core",
+            "db",
+            "docs",
+            "i18n",
+            "provider",
+            "routing",
+            "tests",
+            "ui",
+            "workflow"
+          ]
+        },
         "test-unit": {
           "when": "code",
           "disposition": "required",
@@ -249,7 +289,7 @@
           ]
         },
         "test-e2e": {
-          "when": "full-code-e2e",
+          "when": "e2e-surface",
           "disposition": "required",
           "domains": [
             "build",
@@ -267,7 +307,7 @@
           ]
         },
         "test-integration": {
-          "when": "full-code",
+          "when": "code",
           "disposition": "required",
           "domains": [
             "build",
@@ -282,6 +322,11 @@
             "ui",
             "workflow"
           ]
+        },
+        "test-doc-pinned": {
+          "when": "pr-without-code",
+          "disposition": "required",
+          "domains": ["docs", "i18n"]
         },
         "test-security": {
           "when": "code",
@@ -335,48 +380,14 @@
             "ui",
             "workflow"
           ]
-        },
-        "sonarqube": {
-          "when": "code",
-          "disposition": "advisory",
-          "reason": "Optional external service, governed by SONARQUBE_ENABLED and service credentials.",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
-        },
-        "coverage-pr-comment": {
-          "when": "pr",
-          "disposition": "advisory",
-          "reason": "Presentation only; test-coverage is the required result.",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "docs",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
         }
       }
     },
     "quality": {
       "checkName": "Gate / Quality",
+      "independentAdvisories": {
+        "tia-shadow": "Test impact analysis in shadow (C4): pull requests only, the subset under a step-level continue-on-error. The unit suite's verdict is ci.yml test-unit."
+      },
       "jobs": {
         "changes": {
           "when": "always",
@@ -415,42 +426,6 @@
           ]
         },
         "fast-gates": {
-          "when": "code",
-          "disposition": "required",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "docs",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
-        },
-        "base-check-unit": {
-          "when": "omni-queue-base-check",
-          "disposition": "required",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "docs",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
-        },
-        "lint-guard": {
           "when": "code",
           "disposition": "required",
           "domains": [
