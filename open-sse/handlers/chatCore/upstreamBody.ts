@@ -336,7 +336,7 @@ function providerRejectsPromptCacheKey(
   provider: string | null | undefined,
   connectionCacheOverride: ConnectionCacheOverride | null
 ): boolean {
-  if (["nvidia", "xai"].includes(provider)) return true;
+  if (provider === "nvidia") return true;
   return isOpenCodeLane(provider) && connectionCacheOverride?.supportsPromptCaching !== true;
 }
 
