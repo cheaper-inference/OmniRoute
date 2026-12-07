@@ -254,6 +254,12 @@ function hasBlock(message: MessageLike | null | undefined, type: string): boolea
   );
 }
 
+// The wordings Anthropic uses for a replayed thinking block it cannot accept: a bad signature, a
+// bad `redacted_thinking` payload, and a `thinking` block that lost its signature. The fourth
+// wording ("cannot be modified") has its own recovery below. Same set as Claude Code resends on.
+const THINKING_REPLAY_REJECTED_RE =
+  /invalid\s+[`'"]?signature[`'"]?\s+in\s+[`'"]?thinking[`'"]?\s+block|invalid\s+[`'"]?data[`'"]?\s+in\s+[`'"]?redacted_thinking[`'"]?\s+block|thinking\.signature:\s+field required/i;
+
 /**
  * Match only the Anthropic validation failure this recovery path understands.
  * Generic 400s and the separate "latest assistant message cannot be modified"
@@ -276,7 +282,7 @@ export function isAnthropicThinkingSignatureError({
     (!!provider && !!model && getModelTargetFormat(provider, model) === "claude");
   if (!isAnthropicTarget || status !== 400 || typeof message !== "string") return false;
 
-  return /invalid\s+[`'\"]?signature[`'\"]?\s+in\s+[`'\"]?thinking[`'\"]?\s+block/i.test(message);
+  return THINKING_REPLAY_REJECTED_RE.test(message);
 }
 
 /**
