@@ -4,7 +4,8 @@
  * Uses only the long-standing exports so it runs unchanged before and after the
  * repository extraction: stored shapes, canonical no-op detection, exact prefix
  * matching, catalog cache invalidation in the same turn as the write, the post-sync
- * reconcile trigger, the provider-delete cascade and the positive-only vision verdict.
+ * reconcile trigger, the provider-delete cascade and the declared vision verdict
+ * (explicit true wins across connections, explicit false only without a true).
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -201,17 +202,31 @@ test("provider delete cascade: deleting by provider purges its synced catalogs o
 
 // ── Vision lookup ───────────────────────────────────────────────────────────
 
-test("vision: bulk map unions positive verdicts across connections and skips bad rows", () => {
+test("vision: bulk map unions declared verdicts across connections and skips bad rows", () => {
   putSynced("acme:c1", JSON.stringify([{ id: "v1", supportsVision: true }, { id: "p1" }]));
   putSynced("acme:c2", JSON.stringify([{ id: "v2", supportsVision: true }]));
   putSynced("acme:c3", "{not json");
+  putSynced("acme:c4", JSON.stringify([{ id: "v1", supportsVision: false }]));
+  putSynced("acme:c5", JSON.stringify([{ id: "n1", supportsVision: false }]));
   putSynced("beta:c1", JSON.stringify([{ id: "v1", supportsVision: "yes" }]));
   putSynced(":orphan", JSON.stringify([{ id: "x", supportsVision: true }]));
 
   const map = vision.listSyncedAvailableModelVision();
   assert.deepEqual(
-    [...map.entries()].map(([provider, ids]) => [provider, [...ids].sort()]),
-    [["acme", ["v1", "v2"]]]
+    [...map.entries()].map(([provider, byModel]) => [
+      provider,
+      [...byModel.entries()].sort(([a], [b]) => a.localeCompare(b)),
+    ]),
+    [
+      [
+        "acme",
+        [
+          ["n1", false],
+          ["v1", true],
+          ["v2", true],
+        ],
+      ],
+    ]
   );
 });
 
@@ -227,10 +242,12 @@ test("vision: bulk map read failure degrades to an empty map", () => {
   assert.equal(map.size, 0);
 });
 
-test("vision: single verdict is positive-only and follows the catalog version", async () => {
+test("vision: single verdict follows declarations and the catalog version", async () => {
   putSynced("acme:c1", JSON.stringify([{ id: "v1", supportsVision: true }, { id: "p1" }]));
+  putSynced("acme:c2", JSON.stringify([{ id: "n1", supportsVision: false }]));
   assert.equal(vision.getSyncedAvailableModelVision("acme", "v1"), true);
   assert.equal(vision.getSyncedAvailableModelVision("acme", "p1"), null);
+  assert.equal(vision.getSyncedAvailableModelVision("acme", "n1"), false);
   assert.equal(vision.getSyncedAvailableModelVision("acme", "missing"), null);
   assert.equal(vision.getSyncedAvailableModelVision("", "v1"), null);
 
@@ -241,19 +258,33 @@ test("vision: single verdict is positive-only and follows the catalog version", 
 
 test("vision: an injected database is read with the historical LIKE prefix match", () => {
   putSynced("abc:c1", JSON.stringify([{ id: "v1", supportsVision: true }]));
+  putSynced("abc:c2", JSON.stringify([{ id: "n1", supportsVision: false }]));
   const db = core.getDbInstance();
   // `_` is a LIKE wildcard on the direct read; the memoized read splits keys instead.
   assert.equal(
     vision.getSyncedAvailableModelVision("a_c", "v1", undefined, { getDatabase: () => db }),
     true
   );
+  assert.equal(
+    vision.getSyncedAvailableModelVision("a_c", "n1", undefined, { getDatabase: () => db }),
+    false
+  );
   assert.equal(vision.getSyncedAvailableModelVision("a_c", "v1"), null);
   assert.equal(vision.getSyncedVisionVerdictMemoSizeForTests(), 1);
 });
 
 test("vision: a supplied bulk map is read without touching the database", () => {
-  const bulk = new Map([["acme", new Set(["v1"])]]);
+  const bulk = new Map([
+    [
+      "acme",
+      new Map([
+        ["v1", true],
+        ["n1", false],
+      ]),
+    ],
+  ]);
   assert.equal(vision.getSyncedAvailableModelVision("acme", "v1", bulk), true);
+  assert.equal(vision.getSyncedAvailableModelVision("acme", "n1", bulk), false);
   assert.equal(vision.getSyncedAvailableModelVision("acme", "v2", bulk), null);
   assert.equal(vision.getSyncedVisionVerdictMemoSizeForTests(), 0);
 });
