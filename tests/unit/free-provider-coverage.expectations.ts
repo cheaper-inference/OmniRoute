@@ -580,6 +580,54 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "N2",
   },
+  cometapi: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /^Trial credit on first signup, no card; amount not published\.$/,
+    }),
+    lastWave: "C3",
+  },
+  "edenai-run": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /\$5 and \$10.*current pricing lists none/i,
+    }),
+    lastWave: "C3",
+  },
+  crusoecloud: {
+    ...e2({ live: [], hasFree: true, freeNote: /\$5.*free credits.*no payment method/i }),
+    lastWave: "C3",
+  },
+  "gmi-serving": {
+    ...e2({ live: [], hasFree: false, freeNote: /credits only through.*selective SCALE/i }),
+    lastWave: "C3",
+  },
+  aiand: {
+    ...e2({ live: [], hasFree: false, freeNote: /credits only through.*selective startup/i }),
+    lastWave: "C3",
+  },
+  coralbricks: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /credits only confirmed through.*selective startup/i,
+    }),
+    lastWave: "C3",
+  },
+  cortecs: {
+    ...e2({ live: [], hasFree: false, freeNote: /pay-as-you-go.*no free credit/i }),
+    lastWave: "C3",
+  },
+  tensormesh: {
+    ...e2({ live: [], hasFree: false, freeNote: /no general free credit confirmed/i }),
+    lastWave: "C3",
+  },
+  runanywhere: {
+    ...e2({ live: [], hasFree: true, freeNote: /\$5.*first sign-in/i }),
+    lastWave: "C3",
+  },
   crazyrouter: {
     ...e2({
       live: signup("crazyrouter-signup", ["gpt-4o-mini"], "caution", 0, ["new-accounts-only"]),

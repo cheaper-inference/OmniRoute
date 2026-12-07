@@ -748,6 +748,123 @@
         "url": "https://apimart.ai/terms",
         "checkedAt": "2026-12-04"
       }
+    },
+    {
+      "providerId": "cometapi",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.cometapi.com/pricing/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Free trial credits included. No credit card required.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.cometapi.com/terms-of-service/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "edenai-run",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.edenai.co/pricing",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "The only additional cost is a 5.5% Eden AI platform fee, applied when you purchase credits.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.edenai.co/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "crusoecloud",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.crusoe.ai/updates/2026/august/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Use $5 in free credits to explore Serverless Inference and Serverless Fine-Tuning",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://legal.crusoe.ai/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "gmi-serving",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.gmicloud.ai/en/developers",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Per-token pricing, from $0.05 / 1M",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.gmicloud.ai/en/legal/console-terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "aiand",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.aiand.com/models/pricing/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "ai& bills inference per token, deducted from your prepaid credit balance after each request completes.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.aiand.com/legal/inference-terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "coralbricks",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.coralbricks.ai/docs/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "You pay per token, on every request, at the prices on /pricing.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.coralbricks.ai/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "cortecs",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://cortecs.ai/pricing",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Pay the published provider reference rates plus a simple routing fee.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://cortecs.ai/terms-and-conditions",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "tensormesh",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://tensormesh.ai/blog/tensormesh-beta-2-2-serverless-inference/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Cached input tokens cost $0. You only pay for new input tokens and output tokens.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://tensormesh.ai/terms-of-service/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "runanywhere",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://runanywhere.ai/legal/terms",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Every new account receives a $5 welcome grant on first sign-in.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://runanywhere.ai/legal/terms",
+        "checkedAt": "2026-12-07"
+      }
     }
   ],
   "contributorPending": [
