@@ -1,5 +1,3 @@
-import { LOCAL_PROVIDERS } from "@/shared/constants/providers/local.ts";
-
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 
 /**
@@ -560,10 +558,12 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     ],
   },
 
+  // Infinity V3 CLI default port (0.0.0.0:3000). Kept equal to LOCAL_PROVIDERS.infinity.localDefault
+  // by tests/unit/local-runtimes-l1.test.ts; a literal avoids a new open-sse → src import.
   infinity: {
     id: "infinity",
-    baseUrl: `${LOCAL_PROVIDERS.infinity.localDefault}/embeddings`,
-    localDefault: LOCAL_PROVIDERS.infinity.localDefault,
+    baseUrl: "http://localhost:3000/v1/embeddings",
+    localDefault: "http://localhost:3000/v1",
     authType: "none",
     authHeader: "bearer",
     models: [],
