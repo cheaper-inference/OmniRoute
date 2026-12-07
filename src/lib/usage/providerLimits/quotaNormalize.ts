@@ -88,6 +88,10 @@ export function normalizeUsageQuotasForProvider(
         fetchAvailableModels: 0,
         localUsageHistory: 1,
         retrieveUserQuota: 2,
+        // The CLI is the account's own reading on the ACP transport; it must
+        // never be displaced by a catalog-derived `fetchAvailableModels` value
+        // left in the cache from before the connection moved off HTTP.
+        agyUsage: 2,
       };
       if ((sourceRank[existingSource] ?? 0) > (sourceRank[nextSource] ?? 0)) {
         continue;

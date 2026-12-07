@@ -237,6 +237,10 @@ async function tryOnboardUser(
   });
 
   for (const url of urls) {
+    // Set only when the host gave a settled "in progress, still polling"
+    // verdict after exhausting every attempt — that, unlike a settled
+    // success/BYOP, is not yet a statement about the account.
+    let exhaustedPolling = false;
     for (let attempt = 1; attempt <= ONBOARD_POLL_MAX_ATTEMPTS; attempt++) {
       if (signal?.aborted) throw signal.reason;
       try {
@@ -276,6 +280,7 @@ async function tryOnboardUser(
           console.warn(
             `[models] antigravity onboardUser at ${url} still not done after ${ONBOARD_POLL_MAX_ATTEMPTS} attempts — treating as failed`
           );
+          exhaustedPolling = true;
           break;
         }
 
@@ -283,7 +288,9 @@ async function tryOnboardUser(
         // expects to Bring Their Own Project answer with done:true and no
         // cloudaicompanionProject — no automatic project creation for
         // standard-tier/personal accounts (tracked in #8491). Only now is it
-        // safe to draw that conclusion.
+        // safe to draw that conclusion. A settled verdict is authoritative
+        // about the ACCOUNT, so it stops the host loop (below) instead of
+        // being re-litigated on the next host.
         if (extractProjectIdFromOnboardResponse(data)) {
           return "onboarded";
         }
@@ -300,6 +307,10 @@ async function tryOnboardUser(
         break;
       }
     }
+    // Only an exhausted poll chain carries no verdict, so only that case
+    // warrants asking the next host. 5xx/transport failures already `break`
+    // above with `exhaustedPolling` false, which is the failover path.
+    if (exhaustedPolling) break;
   }
   return "failed";
 }

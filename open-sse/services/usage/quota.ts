@@ -34,7 +34,13 @@ export type UsageQuota = {
    */
   fractionReported?: boolean;
   quotaSource?:
-    "retrieveUserQuota" | "retrieveUserQuotaSummary" | "fetchAvailableModels" | "localUsageHistory";
+    | "retrieveUserQuota"
+    | "retrieveUserQuotaSummary"
+    | "fetchAvailableModels"
+    | "localUsageHistory"
+    // The ACP transport: the agy CLI read the account's own buckets. Same
+    // authority as `retrieveUserQuota`, a different source of truth.
+    | "agyUsage";
   displayName?: string;
   unit?: "neurons";
   isPercentageOnly?: boolean;
