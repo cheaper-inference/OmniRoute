@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import test, { describe } from "node:test";
 
 import { FREE_MODEL_BUDGETS } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import { FREE_TIER_BUDGETS } from "@omniroute/open-sse/config/freeTierCatalog.ts";
@@ -9,9 +9,15 @@ import { DefaultExecutor } from "@omniroute/open-sse/executors/default.ts";
 import { getExecutor } from "@omniroute/open-sse/executors/index.ts";
 import { prepareVirtualAutoComboInputs } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { expandAutoComboCandidatePool } from "@omniroute/open-sse/services/combo/autoStrategy.ts";
+import { resolveComboTargets } from "@omniroute/open-sse/services/combo/comboStructure.ts";
 import { getModelInfoCore, parseModel } from "@omniroute/open-sse/services/model.ts";
 import { getWizardApiKeyProviderOptions } from "@/app/(dashboard)/dashboard/providers/components/onboarding/providerOnboardingCatalog.ts";
+import { buildStaticProviderEntries } from "@/app/(dashboard)/dashboard/providers/providerPageUtils.ts";
 import { resetDbInstance } from "@/lib/db/core.ts";
+import {
+  getActiveProvidersWithSyncedModel,
+  replaceSyncedAvailableModelsForConnection,
+} from "@/lib/db/models.ts";
 import { createProviderConnection } from "@/lib/db/providers.ts";
 import { getEligibleFreeOnboardingProviders } from "@/lib/providers/freeOnboarding.ts";
 import { PROVIDER_ENDPOINTS } from "@/shared/constants/config.ts";
@@ -189,33 +195,127 @@ test("W03/W04 records official source excerpts and terms verdicts", () => {
   }
 });
 
-test("B15 keeps Lightning AI out of onboarding and automatic pools even with an active key", async () => {
-  const lightning = await createProviderConnection({
-    provider: "lightning-ai",
-    authType: "apikey",
-    apiKey: "fixture-lightning-key",
-    defaultModel: lightningModel,
-  });
-  const openai = await createProviderConnection({
-    provider: "openai",
-    authType: "apikey",
-    apiKey: "fixture-openai-key",
-    defaultModel: "gpt-4o-mini",
-  });
-  assert.ok(typeof lightning?.id === "string" && typeof openai?.id === "string");
+describe("B15 Lightning AI opt-in", () => {
+  const lightningSyncedModel = "radar-w03-lightning-chat-fixture";
+  const openaiSyncedModel = "radar-w03-openai-chat-fixture";
+  const openaiTarget = `openai/${openaiSyncedModel}`;
+  let lightningConnectionId: string;
+  let openaiConnectionId: string;
 
-  const { regularCandidates, familyCandidates } = await prepareVirtualAutoComboInputs();
-  const unscoped = await expandAutoComboCandidatePool([], {});
-  const scoped = await expandAutoComboCandidatePool([], {}, [lightning.id, openai.id]);
-  for (const pool of [regularCandidates, familyCandidates, unscoped, scoped]) {
-    assert.ok(pool.some(({ provider }) => provider === "openai"));
-    assert.ok(!pool.some(({ provider }) => provider === "lightning-ai"));
+  async function seedActiveConnection(provider: string, model: string) {
+    const connection = await createProviderConnection({
+      provider,
+      authType: "apikey",
+      apiKey: `fixture-${provider}-key`,
+      isActive: true,
+    });
+    assert.ok(typeof connection?.id === "string");
+    const { id } = connection;
+    await replaceSyncedAvailableModelsForConnection(provider, id, [
+      { id: model, name: model, supportedEndpoints: ["chat"] },
+    ]);
+    return id;
   }
 
-  assert.notEqual((await getModelInfoCore(lightningModel, null)).provider, "lightning-ai");
-  assert.equal(
-    (await getModelInfoCore(`lightning-ai/${lightningModel}`, null)).provider,
-    "lightning-ai"
-  );
-  assert.ok(!getWizardApiKeyProviderOptions().some(({ id }) => id === "lightning-ai"));
+  test.before(async () => {
+    lightningConnectionId = await seedActiveConnection("lightning-ai", lightningSyncedModel);
+    openaiConnectionId = await seedActiveConnection("openai", openaiSyncedModel);
+  });
+
+  test("excludes Lightning AI from the unscoped automatic pool", async () => {
+    const pool = await expandAutoComboCandidatePool([], {});
+    assert.ok(
+      pool.some(({ modelStr, connectionId }) => modelStr === openaiTarget && connectionId === null)
+    );
+    assert.deepEqual(
+      pool.filter(({ provider }) => provider === "lightning-ai"),
+      []
+    );
+  });
+
+  test("excludes Lightning AI from the restricted automatic pool", async () => {
+    const pool = await expandAutoComboCandidatePool([], {}, [
+      lightningConnectionId,
+      openaiConnectionId,
+    ]);
+    assert.ok(
+      pool.some(
+        ({ modelStr, connectionId }) =>
+          modelStr === openaiTarget && connectionId === openaiConnectionId
+      ),
+      "restricted expansion binds the OpenAI target to its permitted connection"
+    );
+    assert.deepEqual(
+      pool.filter(({ provider }) => provider === "lightning-ai"),
+      []
+    );
+  });
+
+  test("excludes Lightning AI from virtual auto-combo pools", async () => {
+    const { regularCandidates, familyCandidates } = await prepareVirtualAutoComboInputs();
+    for (const [poolName, pool] of Object.entries({ regularCandidates, familyCandidates })) {
+      assert.ok(
+        pool.some(({ provider }) => provider === "openai"),
+        poolName
+      );
+      assert.deepEqual(
+        pool.filter(({ provider }) => provider === "lightning-ai"),
+        [],
+        poolName
+      );
+    }
+  });
+
+  test("excludes Lightning AI from bare synced-model inference", async () => {
+    // The fixture enters inference through the active synced catalog, independently
+    // of the bundled model's requiresProviderPrefix flag.
+    assert.deepEqual(await getActiveProvidersWithSyncedModel(lightningSyncedModel), [
+      "lightning-ai",
+    ]);
+    const result = await getModelInfoCore(lightningSyncedModel, null);
+    assert.partialDeepStrictEqual(result, { provider: null, errorType: "model_not_found" });
+    assert.notEqual((await getModelInfoCore(lightningModel, null)).provider, "lightning-ai");
+  });
+
+  test("resolves explicitly prefixed Lightning AI models", async () => {
+    for (const model of [lightningSyncedModel, lightningModel]) {
+      const result = await getModelInfoCore(`lightning-ai/${model}`, null);
+      assert.equal(result.provider, "lightning-ai");
+      assert.equal(result.model, model);
+    }
+  });
+
+  test("keeps an operator-selected Lightning AI model in both automatic pools", async () => {
+    const modelStr = `lightning-ai/${lightningSyncedModel}`;
+    const combo = { name: "explicit-lightning", strategy: "auto", config: {}, models: [modelStr] };
+    const unscoped = await expandAutoComboCandidatePool(resolveComboTargets(combo, null), combo);
+    const restricted = await expandAutoComboCandidatePool(resolveComboTargets(combo, null), combo, [
+      lightningConnectionId,
+      openaiConnectionId,
+    ]);
+
+    assert.deepEqual(
+      unscoped.map((target) => [target.modelStr, target.connectionId]),
+      [[modelStr, null]]
+    );
+    assert.deepEqual(
+      restricted.map((target) => [target.modelStr, target.connectionId]),
+      [[modelStr, lightningConnectionId]]
+    );
+  });
+
+  test("keeps Lightning AI in manual API-key setup and out of the onboarding wizard", () => {
+    const manualProviders = buildStaticProviderEntries("apikey", () => ({}));
+    assert.ok(manualProviders.some(({ providerId }) => providerId === "lightning-ai"));
+    assert.deepEqual(
+      getWizardApiKeyProviderOptions().filter(({ id }) => id === "lightning-ai"),
+      []
+    );
+  });
+
+  test("still infers an unmarked provider from a bare synced model", async () => {
+    const result = await getModelInfoCore(openaiSyncedModel, null);
+    assert.equal(result.provider, "openai");
+    assert.equal(result.model, openaiSyncedModel);
+  });
 });
