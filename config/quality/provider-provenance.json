@@ -5452,6 +5452,267 @@
         }
       ],
       "historicalGaps": []
+    },
+    "cometapi": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.cometapi.com/terms-of-service/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.cometapi.com/quickstart/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.cometapi.com/quickstart/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.cometapi.com/quickstart/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "edenai-run": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.edenai.co/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.edenai.co/feature/llm-router",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.edenai.co/docs/v3/llms/listing-models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.edenai.co/feature/llm-router",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "crusoecloud": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://legal.crusoe.ai/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.crusoe.ai/serverless-inference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.crusoe.ai/serverless-inference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.crusoe.ai/serverless-inference/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "gmi-serving": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.gmicloud.ai/en/legal/console-terms-of-service",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.gmicloud.ai/en/developers",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.gmicloud.ai/en/developers",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.gmicloud.ai/en/developers",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "aiand": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.aiand.com/legal/inference-terms-of-service",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.aiand.com/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.aiand.com/api/models/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.aiand.com/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "coralbricks": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.coralbricks.ai/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.coralbricks.ai/docs/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.coralbricks.ai/docs/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.coralbricks.ai/docs/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "cortecs": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://cortecs.ai/terms-and-conditions",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://cortecs.ai/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://cortecs.ai/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://cortecs.ai/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "tensormesh": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://tensormesh.ai/terms-of-service/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://tensormesh.ai/blog/tensormesh-beta-2-2-serverless-inference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://tensormesh.ai/blog/tensormesh-beta-2-2-serverless-inference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://tensormesh.ai/blog/tensormesh-beta-2-2-serverless-inference/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "runanywhere": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://runanywhere.ai/legal/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://runwally.com/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://runwally.com/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://runwally.com/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
     }
   }
 }
