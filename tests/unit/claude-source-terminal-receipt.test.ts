@@ -34,12 +34,15 @@ for (const [reason, want] of [
     assert.equal(final?.find((x) => x.choices?.[0]?.finish_reason)?.choices[0].finish_reason, want);
   });
 }
-test("EOF after stop reason is rejected, never finalized", () => {
+test("EOF after stop reason is left to the disconnect-aware handler", () => {
+  // The translator no longer invents a failure at its own flush: a cut native
+  // stream is classified by the disconnect-aware handler, which closes open
+  // blocks and emits an honest max_tokens terminal instead of end_turn.
   const s = state();
   claudeToOpenAIResponse({ type: "message_start", message: { id: "m", model: "claude" } }, s);
   claudeToOpenAIResponse({ type: "message_delta", delta: { stop_reason: "end_turn" } }, s);
-  claudeToOpenAIResponse(null, s);
-  assert.equal(s.upstreamError?.code, "stream_early_eof");
+  assert.equal(claudeToOpenAIResponse(null, s), null);
+  assert.equal(s.upstreamError, undefined);
 });
 test("repeated stop does not emit a second finish", () => {
   const s = state();
