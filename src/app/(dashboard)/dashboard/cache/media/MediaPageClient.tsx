@@ -372,7 +372,39 @@ function getSpeechFormats(providerId: string): string[] {
   return providerFormats?.length ? providerFormats : SPEECH_FORMATS;
 }
 
-function getVoiceList(providerId: string) {
+/**
+ * KEA-10337: Amazon Polly's en-US voices and the engines (the Polly model ids) each one runs on,
+ * from https://docs.aws.amazon.com/polly/latest/dg/available-voices.html. Polly rejects a voice
+ * its engine lacks, so the list follows the chosen model.
+ */
+const AWS_POLLY_VOICES: { id: string; engines: string[] }[] = [
+  { id: "Joanna", engines: ["standard", "neural", "generative"] },
+  { id: "Matthew", engines: ["standard", "neural", "generative"] },
+  { id: "Salli", engines: ["standard", "neural", "generative"] },
+  { id: "Ivy", engines: ["standard", "neural"] },
+  { id: "Kendra", engines: ["standard", "neural"] },
+  { id: "Kimberly", engines: ["standard", "neural"] },
+  { id: "Joey", engines: ["standard", "neural"] },
+  { id: "Danielle", engines: ["neural", "long-form", "generative"] },
+  { id: "Gregory", engines: ["neural", "long-form"] },
+  { id: "Ruth", engines: ["neural", "long-form", "generative"] },
+  { id: "Stephen", engines: ["neural", "generative"] },
+  { id: "Justin", engines: ["neural"] },
+  { id: "Kevin", engines: ["neural"] },
+  { id: "Patrick", engines: ["long-form"] },
+  { id: "Tiffany", engines: ["generative"] },
+  { id: "Nate", engines: ["generative"] },
+  { id: "Kenneth", engines: ["generative"] },
+];
+
+function getVoiceList(providerId: string, modelId = "") {
+  if (providerId === "aws-polly") {
+    const engine = modelId.slice(modelId.indexOf("/") + 1);
+    return AWS_POLLY_VOICES.filter((v) => v.engines.includes(engine)).map((v) => ({
+      id: v.id,
+      label: `${v.id} (EN-US)`,
+    }));
+  }
   const presets = VOICE_PRESETS[providerId];
   if (presets) return presets;
   const defaultVoice = AUDIO_SPEECH_PROVIDERS[providerId]?.defaultVoice;
@@ -573,7 +605,7 @@ export default function MediaPageClient() {
     const firstModel = models[0]?.id ?? "";
     setSelectedModel(firstModel);
     if (tab === "speech") {
-      setSpeechVoice(getVoiceList(providerId)[0]?.id ?? "alloy");
+      setSpeechVoice(getVoiceList(providerId, firstModel)[0]?.id ?? "alloy");
       const formats = getSpeechFormats(providerId);
       setSpeechFormat((current) => (formats.includes(current) ? current : (formats[0] ?? "mp3")));
     }
@@ -642,7 +674,7 @@ export default function MediaPageClient() {
     const firstModel = firstProvider?.models[0]?.id ?? "";
     setSelectedModel(firstModel);
     if (tab === "speech") {
-      setSpeechVoice(getVoiceList(firstProviderId)[0]?.id ?? "alloy");
+      setSpeechVoice(getVoiceList(firstProviderId, firstModel)[0]?.id ?? "alloy");
       setSpeechFormat(getSpeechFormats(firstProviderId)[0] ?? "mp3");
     }
   };
@@ -651,6 +683,13 @@ export default function MediaPageClient() {
     providerPicked.current = true;
     applyProvider(activeTab, providerId);
   };
+
+  const voiceList = getVoiceList(selectedProvider, selectedModel);
+  // A voice the chosen model does not have (KEA-10337: a Polly engine change) gives way to the
+  // first one it does have.
+  const effectiveVoice = voiceList.some((v) => v.id === speechVoice)
+    ? speechVoice
+    : (voiceList[0]?.id ?? "");
 
   const handleGenerate = async () => {
     setLoading(true);
@@ -675,7 +714,7 @@ export default function MediaPageClient() {
           body: JSON.stringify({
             model: modelId,
             input: promptValue,
-            voice: speechVoice,
+            voice: effectiveVoice,
             response_format: speechFormat,
           }),
         });
@@ -800,7 +839,6 @@ export default function MediaPageClient() {
   };
 
   const config = MODALITY_CONFIG[activeTab];
-  const voiceList = getVoiceList(selectedProvider);
   const currentSpeechFormats = getSpeechFormats(selectedProvider);
   const isTopazImageFlow = activeTab === "image" && selectedProvider === "topaz";
   // KEA-9390: a provider that needs a connection and has none cannot run — say so and keep
@@ -911,7 +949,7 @@ export default function MediaPageClient() {
             <div className="grid grid-cols-2 gap-4">
               <Select
                 label={t("voice")}
-                value={speechVoice}
+                value={effectiveVoice}
                 onChange={(e) => setSpeechVoice(e.target.value)}
                 options={voiceList.map((v) => ({ value: v.id, label: v.label }))}
               />
