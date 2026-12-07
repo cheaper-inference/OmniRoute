@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 78,
-    "ciRuns": 78,
+    "batchSeq": 79,
+    "ciRuns": 79,
     "landedPrs": 128,
     "landedBatches": 74,
     "redBatches": 7,
@@ -108,26 +108,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T22:01:45.517Z",
-      "type": "batch-started",
-      "batchId": "b31",
-      "prs": [
-        22227,
-        22301,
-        22302
-      ],
-      "sha": "af1603e07f0fb44ee12bf4df9e58ef3665465bcd",
-      "detail": "3 PR(s) on f83b000a73ca; window 6; stacked on b30, compared with c99dcd69fab7",
-      "labeledAt": {
-        "22227": "2026-12-06T21:14:56Z",
-        "22301": "2026-12-06T21:15:02Z",
-        "22302": "2026-12-06T21:15:09Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47704203294"
-    },
     {
       "at": "2026-12-06T22:22:46.020Z",
       "type": "checks-green",
@@ -2711,9 +2691,55 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47902786452"
+    },
+    {
+      "at": "2026-12-07T20:16:13.432Z",
+      "type": "batch-started",
+      "batchId": "b79",
+      "prs": [
+        22451
+      ],
+      "sha": "2526ce9d5790191ed52cc29a9348b0ab435777bd",
+      "detail": "1 PR(s) on ddef9b984617; window 8; stacked on b78, compared with dda06a698e8f",
+      "labeledAt": {
+        "22451": "2026-12-07T20:01:28Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47909159157"
     }
   ],
-  "updatedAt": "2026-12-07T19:58:46.476Z",
+  "updatedAt": "2026-12-07T20:16:15.235Z",
   "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T19:58:41.365Z"
+  "lastFullReadAt": "2026-12-07T20:15:38.824Z",
+  "stack": [
+    {
+      "batchId": "b79",
+      "candidateRef": "omni-queue/release-v3.8.56/b79-2526ce9d5790",
+      "candidateSha": "2526ce9d5790191ed52cc29a9348b0ab435777bd",
+      "baseSha": "ddef9b984617813543b15402490d478470214ff6",
+      "compareSha": "dda06a698e8f7e0d7b2d83514f54ae25823ed7fc",
+      "treeSha": "845966a668425deeb5c577efb196347265f38802",
+      "prs": [
+        {
+          "n": 22451,
+          "head": "bbcb1d8558068a014594456855552044285c25a7",
+          "title": "feat(providers): record voice free quotas in their own units",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T20:01:28Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22431,
+          "head": "eacaed5a2b66e66df21ad6e7d9d925b6a3ed8ca6",
+          "title": "feat(providers): add nine OpenAI-compatible providers (plan 05 W16)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T19:03:23Z"
+        }
+      ],
+      "startedAt": "2026-12-07T20:16:10.299Z",
+      "status": "testing"
+    }
+  ]
 }
