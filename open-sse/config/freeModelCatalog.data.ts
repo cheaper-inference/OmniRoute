@@ -1059,4 +1059,8 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://inferbase.ai/pricing and https://inferbase.ai/docs/organization-and-account/billing#the-free-plan (2026-12-06)
   // 50 managed requests/day × 800 tokens/request × 30 days = 1.2M estimated monthly tokens per organization.
   { provider: "inferbase", modelId: "auto", displayName: "Inferbase Auto", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "inferbase", tos: "caution" },
+
+  // evidence: public-page https://www.jamaibase.com/pricing (2026-12-06)
+  // Shared monthly chat allowance across ELLM-hosted models, counting input and output together.
+  { provider: "jamaibase", modelId: "ellm/meta-llama/Llama-3.1-8B-Instruct", displayName: "ELLM Meta Llama 3.1 8B", monthlyTokens: 3_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "jamai-ellm", tos: "ambiguous" },
 ];

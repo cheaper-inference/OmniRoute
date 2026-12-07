@@ -81,7 +81,7 @@ export interface WaveRegistryExpectation {
 
 export interface RiskNoticeExpectation {
   id: string;
-  tos: "ok" | "caution" | "avoid";
+  tos: "ok" | "caution" | "ambiguous" | "avoid";
   riskNotice?: RiskNoticeVariant;
 }
 
