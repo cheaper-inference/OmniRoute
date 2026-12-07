@@ -16,6 +16,8 @@ export function initTranslateStreamState(
 ) {
   return {
     ...initState(sourceFormat),
+    // The request model labels chunks of a stream whose events name no model (Responses upstream).
+    requestModel: typeof model === "string" && model ? model : null,
     signatureNamespace: scopeGeminiThoughtSignatureNamespace(connectionId, model),
     // Raw serving connection id — the Claude thinking store binds entries on it
     // (#17324: signatures are org-scoped; cross-org replay is a hard 400).

@@ -1,3 +1,4 @@
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import type { ApiKeyCodexServiceMode } from "../../../shared/constants/codexServiceMode";
 import type { AccessSchedule, RateLimitRule } from "./types";
 import { normalizeModelAccessUpdate, type ModelAccessMode } from "./modelAccessMode";
@@ -36,6 +37,7 @@ export interface ApiKeyPermissionsUpdate {
   fiveHourUsageLimitUsd?: number | null;
   chaosModeEnabled?: boolean;
   compressionEnabled?: boolean;
+  compressionEngines?: CompressionEngineId[] | null;
   allowAutoCombos?: boolean;
   allowCcDiscoveryAliases?: boolean;
   catalogScope?: "all" | "combos" | "models";
@@ -84,6 +86,7 @@ export function normalizeApiKeyPermissionsUpdate(
     fiveHourUsageLimitUsd: update.fiveHourUsageLimitUsd,
     chaosModeEnabled: update.chaosModeEnabled,
     compressionEnabled: update.compressionEnabled,
+    compressionEngines: update.compressionEngines,
     allowAutoCombos: update.allowAutoCombos,
     allowCcDiscoveryAliases: update.allowCcDiscoveryAliases,
     catalogScope: update.catalogScope,

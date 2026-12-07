@@ -6,69 +6,128 @@
 
 ## ସମୀକ୍ଷା
 
-ସମସ୍ତ OmniRoute ପରିଚାଳନା API ରୁଟ୍ଗୁଡ଼ିକୁ ତିନୋଟି ସୁରକ୍ଷା ସ୍ତର ମଧ୍ୟରୁ ଗୋଟିଏରେ ବର୍ଗୀକୃତ କରାଯାଇଛି। ବର୍ଗୀକରଣଟି ସ୍ଥିର, ଯାହା `src/server/authz/routeGuard.ts` ରେ ପରିଭାଷିତ, ଏବଂ ଅନ୍ୟ କୌଣସି auth ଶାଖା ଚାଲିବା ପୂର୍ବରୁ ମୂଲ୍ୟାୟନ କରାଯାଏ।
+ସମସ୍ତ OmniRoute ପରିଚାଳନା API ରୁଟ୍ଗୁଡ଼ିକୁ ତିନୋଟି ସୁରକ୍ଷା
+ସ୍ତର ମଧ୍ୟରୁ ଗୋଟିଏରେ ବର୍ଗୀକୃତ କରାଯାଇଛି। ବର୍ଗୀକରଣ ସ୍ଥିର, ଏହା
+`src/server/authz/routeGuard.ts` ରେ ପରିଭାଷିତ, ଏବଂ ଅନ୍ୟ କୌଣସି auth
+ଶାଖା ଚାଲିବା ପୂର୍ବରୁ ମୂଲ୍ୟାୟନ କରାଯାଏ।
 
 ## ସ୍ତରଗୁଡ଼ିକ
 
 ### ସ୍ତର 1 — LOCAL_ONLY
 
-**ପ୍ରବର୍ତ୍ତନ କରେ:** `isLocalOnlyPath(path)` → ଲୁପ୍ବ୍ୟାକ୍ ହୋଷ୍ଟ ଯାଞ୍ଚ  
-**ବାଇପାସ୍:** ଡିଫଲ୍ଟ ଭାବେ କୌଣସିଟି ନାହିଁ। `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ରେ ଥିବା ପଥଗୁଡ଼ିକ ପାଇଁ ସୀମିତ ବ୍ୟତିକ୍ରମ ରହିଛି, ଯେତେବେଳେ ଅନୁରୋଧଟି `manage` ସ୍କୋପ୍ ସହିତ ଏକ ବୈଧ API କୀ ବହନ କରେ ([Manage-scope carve-out](#manage-scope-carve-out) ଦେଖନ୍ତୁ)।
+**ପ୍ରୟୋଗ କରାଯାଏ:** `isLocalOnlyPath(path)` → loopback host ଯାଞ୍ଚ
+**ବାଇପାସ୍:** ଡିଫଲ୍ଟ ଭାବେ କିଛି ନାହିଁ। `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ରେ
+ଥିବା ପଥଗୁଡ଼ିକ ପାଇଁ ସୀମିତ ବ୍ୟତିକ୍ରମ ରହିଛି, ଯେତେବେଳେ ଅନୁରୋଧରେ
+`manage` scope ସହିତ ଏକ ବୈଧ API key ଥାଏ ([Manage-scope ଅପବାଦ](#manage-scope-carve-out))।
 
-ଏହି ରୁଟ୍ଗୁଡ଼ିକ ଚାଇଲ୍ଡ ପ୍ରୋସେସ୍ ଆରମ୍ଭ କରେ କିମ୍ବା ରନ୍ଟାଇମ୍ କୋଡ୍ ଚାଲାଏ। ଏଗୁଡ଼ିକୁ ଲୁପ୍ବ୍ୟାକ୍ ନୁହେଁ ଏପରି ଟ୍ରାଫିକ୍ ପାଇଁ ଉନ୍ମୁକ୍ତ କଲେ, ଜଣେ ଆକ୍ରମଣକାରୀ ବୈଧ JWT ହାସଲ କରିଥିଲେ (ଉଦାହରଣସ୍ୱରୂପ, Cloudflared/Ngrok ଟନେଲ୍ ମାଧ୍ୟମରେ) ପ୍ରୋସେସ୍ ଆରମ୍ଭ କରାଇପାରିବ — ଏହା ଏକ ପରିଚିତ CVE ଶ୍ରେଣୀ ([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj))।
+ଏହି ରୁଟ୍ଗୁଡ଼ିକ child process ଆରମ୍ଭ କରନ୍ତି କିମ୍ବା runtime code ନିଷ୍ପାଦନ
+କରନ୍ତି। ଏଗୁଡ଼ିକୁ non-loopback ଟ୍ରାଫିକ୍ ପାଇଁ ପ୍ରକାଶ କଲେ, ବୈଧ JWT
+ପାଇଥିବା ଜଣେ ଆକ୍ରମଣକାରୀଙ୍କୁ (ଉଦାହରଣସ୍ୱରୂପ,
+Cloudflared/Ngrok tunnel ମାଧ୍ୟମରେ) process spawning ଟ୍ରିଗର୍ କରିବାର
+ସୁଯୋଗ ମିଳିବ — ଏହା ଏକ ପରିଚିତ CVE ଶ୍ରେଣୀ
+([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj))।
 
-**GHSA-fhh6-4qxv-rpqj କ’ଣ (ଆକ୍ରମଣ ଶ୍ରେଣୀ):** ଏକ ପରିଚାଳନା/ଏଜେଣ୍ଟ ସର୍ଭର୍ ଏପରି ଏକ ଏଣ୍ଡପଏଣ୍ଟ୍ ଉନ୍ମୋଚନ କରେ ଯାହା ଏକ ସବ୍ପ୍ରୋସେସ୍ (`npm install`, `node`, ଏକ ବ୍ରାଉଜର୍, ଏକ ପ୍ରକ୍ସି, `git`, `tar`, …) ଆରମ୍ଭ କରେ। ଯଦି ସେହି ଏଣ୍ଡପଏଣ୍ଟ୍ ହୋଷ୍ଟ୍ ବାହାରୁ ପହଞ୍ଚଯୋଗ୍ୟ ହୁଏ — କାରଣ ଅପରେଟର୍ OmniRoute କୁ ଏକ nginx/Cloudflare/Tailscale ଟନେଲ୍ ପଛରେ ରଖିଛନ୍ତି ଏବଂ ଏକ JWT ଲିକ୍ ହୋଇଛି, କିମ୍ବା auth ଭୁଲ୍ଭାବେ ବିନ୍ୟାସିତ ହୋଇଛି — ତେବେ ଆକ୍ରମଣକାରୀ "call an API" କୁ "run a command on the host" ରେ ପରିଣତ କରିଦିଏ (ରିମୋଟ୍ କୋଡ୍ ଏକ୍ସିକ୍ୟୁସନ୍)। OmniRoute ପ୍ରତ୍ୟେକ spawn-capable ରୁଟ୍ରେ ଯେକୌଣସି auth ଯାଞ୍ଚ ପୂର୍ବରୁ **ଲୁପ୍ବ୍ୟାକ୍ ହୋଷ୍ଟ ଯାଞ୍ଚ ସର୍ତ୍ତହୀନ ଭାବରେ ପ୍ରବର୍ତ୍ତନ କରି** ଏହାକୁ ବନ୍ଦ କରେ: ଟନେଲ୍ ମାଧ୍ୟମରେ ଲିକ୍ ହୋଇଥିବା ଟୋକେନ୍ ଥିଲେ ମଧ୍ୟ spawn ପହଞ୍ଚଯୋଗ୍ୟ ହୁଏ ନାହିଁ।
+**GHSA-fhh6-4qxv-rpqj କ’ଣ (ଆକ୍ରମଣ ଶ୍ରେଣୀ):** ଏକ management/agent server
+ଏକ subprocess (`npm install`, `node`, ଏକ browser, ଏକ proxy, `git`, `tar`, …)
+ଆରମ୍ଭ କରୁଥିବା ଏକ endpoint ପ୍ରକାଶ କରେ। ଯଦି ସେହି endpoint off-host ଠାରୁ
+ପହଞ୍ଚଯୋଗ୍ୟ — କାରଣ operator OmniRoute କୁ nginx/Cloudflare/Tailscale tunnel
+ପଛରେ ରଖିଛନ୍ତି ଏବଂ ଏକ JWT ଫାଁସିଯାଇଛି, କିମ୍ବା auth ଭୁଲ ଭାବେ
+ବିନ୍ୟାସ କରାଯାଇଛି — ତେବେ ଆକ୍ରମଣକାରୀ "call an API" କୁ "run a command on
+the host" ରେ ପରିଣତ କରିପାରେ (remote code execution)। OmniRoute ପ୍ରତ୍ୟେକ
+spawn-capable ରୁଟ୍ରେ, ଯେକୌଣସି auth check ପୂର୍ବରୁ, ଅନିବାର୍ଯ୍ୟ ଭାବେ
+ଏକ **loopback host check** ପ୍ରୟୋଗ କରି ଏହାକୁ ପ୍ରତିରୋଧ କରେ: tunnel
+ମାଧ୍ୟମରେ ଫାଁସିଥିବା token ଥିଲେ ମଧ୍ୟ spawn ରେ ପହଞ୍ଚିହେବ ନାହିଁ।
 
-**ସମ୍ପୂର୍ଣ୍ଣ LOCAL_ONLY ସେଟ୍।** ପ୍ରାମାଣିକ ଉତ୍ସ ହେଉଛି `src/server/authz/routeGuard.ts` ରେ ଥିବା `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS`; ନିମ୍ନସ୍ଥ ସାରଣୀ ବର୍ତ୍ତମାନର ସ୍ଥିତିକୁ ପ୍ରତିଫଳିତ କରେ। `check-route-guard-membership` ଗେଟ୍ spawn-capable ପ୍ରିଫିକ୍ସଗୁଡ଼ିକ ଅଧୀନରେ ଥିବା ପ୍ରତ୍ୟେକ `route.ts` କୁ ଗଣନା କରେ ଏବଂ ଯଦି କୌଣସିଟି local-only ଭାବେ ବର୍ଗୀକୃତ ହୋଇନଥାଏ, ତେବେ CI ବିଫଳ କରେ।
+**ସମ୍ପୂର୍ଣ୍ଣ LOCAL_ONLY ସେଟ୍।** ପ୍ରାମାଣିକ ଉତ୍ସ ହେଉଛି
+`src/server/authz/routeGuard.ts` ରେ ଥିବା
+`LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS`; ନିମ୍ନସ୍ଥ ସାରଣୀ
+ବର୍ତ୍ତମାନ ସ୍ଥିତିକୁ ପ୍ରତିଫଳିତ କରେ। `check-route-guard-membership` gate
+spawn-capable prefixes ଅଧୀନରେ ଥିବା ପ୍ରତ୍ୟେକ `route.ts` କୁ ଗଣନା କରେ ଏବଂ
+ଯଦି କୌଣସିଟି local-only ଭାବେ ବର୍ଗୀକୃତ ହୋଇନଥାଏ, ତେବେ CI ବିଫଳ ହୁଏ।
 
-| ପ୍ରିଫିକ୍ସ / ପ୍ୟାଟର୍ନ                                                                                     | ଏହା କେବଳ ଲୋକାଲ୍ କାହିଁକି                                                                                   |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP ସର୍ଭର — stdio ବ୍ରିଜ୍ + SSE ହ୍ୟାଣ୍ଡଲର୍ ସ୍ପନ୍ କରେ                                                       |
-| `/api/cli-tools/runtime/`                                                                                | CLI ଟୁଲ୍ ରନ୍ଟାଇମ୍ — ଇଚ୍ଛାମତେ ପ୍ଲଗଇନ୍ କୋଡ୍ ଏକ୍ଜିକ୍ୟୁଟ୍ କରେ                                                 |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | ଟୁଲ୍-ଭିତ୍ତିକ ସେଟିଂସ୍ ରାଇଟର୍ — ହୋଷ୍ଟରେ ଥିବା ଟୁଲ୍ ବାଇନାରି/କନଫିଗ୍କୁ ପରିବର୍ତ୍ତନ କରିପାରେ                       |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | ଉପରୋକ୍ତ ଛଅଟି ସହୋଦର ରୁଟ୍ ପରି ସମାନ `getCliRuntimeStatus()` ସ୍ପନ୍ — (GHSA-35fw-cv32-2373)                    |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI ଇନଭେଣ୍ଟରି ପ୍ରୋବ୍ — ପ୍ରତ୍ୟେକ ଟୁଲ୍ ପାଇଁ `command -v` / `--version` ସ୍ପନ୍ କରେ (GHSA-35fw-cv32-2373)      |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM ପ୍ରକ୍ସି ନିୟନ୍ତ୍ରଣ (ସିଷ୍ଟମ୍ ପ୍ରକ୍ସିକୁ ସ୍ପନ୍/ପଏଣ୍ଟ୍ କରେ)                                   |
-| `/api/modality-bridge/video/`                                                                            | କଠୋର ଭାବେ ବିଶ୍ୱସ୍ତ-ଲୁପ୍ବ୍ୟାକ୍ Video Bridge ରନ୍ଟାଇମ୍ ପ୍ରୋବ୍ ଏବଂ ଆଭ୍ୟନ୍ତରୀଣ ଏକ୍ସଟ୍ରାକ୍ସନ୍ ବ୍ରିଜ୍            |
-| `/api/services/`                                                                                         | ଏମ୍ବେଡେଡ୍ ସର୍ଭିସ୍ଗୁଡ଼ିକ (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + ସ୍ପନ୍              |
-| `/dashboard/providers/services/`                                                                         | ଏମ୍ବେଡେଡ୍-ସର୍ଭିସ୍ UIଗୁଡ଼ିକ ପାଇଁ ରିଭର୍ସ ପ୍ରକ୍ସି                                                            |
-| `/api/tunnels/cloudflared`                                                                               | cloudflared ବାଇନାରି ଇନ୍ଷ୍ଟଲ୍/ସ୍ପନ୍ କରେ                                                                    |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | ହୋଷ୍ଟରେ tailscaled ଇନ୍ଷ୍ଟଲ୍/ନିୟନ୍ତ୍ରଣ କରେ                                                                 |
-| `/api/copilot/`                                                                                          | ଅନଅଥେଣ୍ଟିକେଟେଡ୍ LLM ଡ୍ରାଇଭର୍ — ଡିଫଲ୍ଟ ଭାବେ କେବଳ CLI ପାଇଁ                                                  |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM ସର୍ଭର୍ + DNS ସମ୍ପାଦନ ସ୍ପନ୍ କରେ                                                         |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy ଲିସନର୍ + ସିଷ୍ଟମ୍ ପ୍ରକ୍ସି                                                   |
-| `/api/settings/mitm`                                                                                     | MITM ଇଣ୍ଟରସେପ୍ସନ୍ ସକ୍ରିୟ କରେ (ସିଷ୍ଟମ୍-ସ୍ତରୀୟ ପ୍ରକ୍ସି ସ୍ଥିତି)                                              |
-| `/api/issue-agent/`                                                                                      | Issue agent — ରେପୋ ବିରୁଦ୍ଧରେ ଲୋକାଲ୍ ଟୁଲିଂ ସ୍ପନ୍ କରେ                                                       |
-| `/api/plugins/`, `/api/plugins`                                                                          | ପ୍ଲଗଇନ୍ଗୁଡ଼ିକ — `worker_threads` + `child_process` ମାଧ୍ୟମରେ ଲୋଡ୍/ଏକ୍ଜିକ୍ୟୁଟ୍ କରେ                          |
-| `/api/middleware/`                                                                                       | ୟୁଜର୍ ମିଡଲୱେର୍ — ଅପରେଟର୍ କୋଡ୍କୁ ପ୍ରୋସେସ୍ ମଧ୍ୟରେ ଲୋଡ୍/ଏକ୍ଜିକ୍ୟୁଟ୍ କରେ                                      |
-| `/api/system/version`                                                                                    | ଅଟୋ-ଅପଡେଟ୍ (କେବଳ POST; GET/HEAD/OPTIONS ଛାଡ଼ପ୍ରାପ୍ତ) — `git checkout` + `npm install` ସ୍ପନ୍ କରେ           |
-| `/api/db-backups/exportAll`                                                                              | ଏକ୍ସପୋର୍ଟ୍ ଆର୍କାଇଭ୍ ପାଇଁ `tar` ସ୍ପନ୍ କରେ                                                                  |
-| `/api/local/`                                                                                            | 1-କ୍ଲିକ୍ ଲୋକାଲ୍ ଲଞ୍ଚର୍ଗୁଡ଼ିକ (ବର୍ତ୍ତମାନ Redis) — podman/docker ସ୍ପନ୍ କରେ                                  |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom ପ୍ରକ୍ସି ଲାଇଫ୍ସାଇକଲ୍ — python CLI ସ୍ପନ୍ / PIDକୁ ସିଗ୍ନାଲ୍ ପଠାଏ                                     |
-| `/api/jobs`, `/api/jobs/`                                                                                | ଜବ୍ ରନର୍ ନିୟନ୍ତ୍ରଣ — ହୋଷ୍ଟ-ପାର୍ଶ୍ୱରେ ସ୍କେଜୁଲ୍ ହୋଇଥିବା କାମ ଏକ୍ଜିକ୍ୟୁଟ୍ କରେ                                 |
-| `/api/oauth/cursor/auto-import`                                                                          | କ୍ରେଡେନ୍ସିଆଲ୍ ଇମ୍ପୋର୍ଟ୍ କରିବା ପୂର୍ବରୁ `execFile("which", ["cursor"])` ଏକ୍ଜିକ୍ୟୁଟ୍ କରେ                     |
-| `/api/oauth/kiro/auto-import`                                                                            | ହୋଷ୍ଟରୁ Kiro CLI କ୍ରେଡେନ୍ସିଆଲ୍ ଫାଇଲ୍ଗୁଡ଼ିକ ପଢ଼େ                                                           |
-| `/api/skills/collect/`                                                                                   | ସ୍କିଲ୍ ସଂଗ୍ରହ — ଲୋକାଲ୍ ଟୁଲିଂ ଚିହ୍ନଟ/ଇନ୍ଷ୍ଟଲ୍ କରେ                                                          |
-| `/api/skills/install`, `/api/skills/executions`                                                          | ସ୍କିଲ୍ ହ୍ୟାଣ୍ଡଲର୍ ପଞ୍ଜୀକରଣ + ନିଷ୍ପାଦନ — ସ୍ୟାଣ୍ଡବକ୍ସ କଣ୍ଟେନର୍ ସ୍ପନ୍ ଯାଏଁ ପହଞ୍ଚେ (GHSA-jx89)                |
-| `/api/discovery/`                                                                                        | ସ୍ଥାନୀୟ ନେଟୱର୍କ/ପ୍ରୋଭାଇଡର୍ ଡିସ୍କଭରି ପ୍ରୋବ୍ଗୁଡ଼ିକ                                                          |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | ଇଣ୍ଟରାକ୍ଟିଭ୍ ଲଗଇନ୍ ପାଇଁ ଏକ ହେଡଫୁଲ୍ ବ୍ରାଉଜର୍ + VNC ସେସନ୍ ସ୍ପନ୍ କରେ                                         |
-| `/api/acp/agents`                                                                                        | ACP — ସ୍ଥାନୀୟ CLI ଏଜେଣ୍ଟ ବାଇନାରୀଗୁଡ଼ିକୁ ଖୋଜେ ଏବଂ ସ୍ପନ୍ କରେ                                                |
-| `/api/resilience/connections`                                                                            | ପ୍ରତ୍ୟେକ ଆକାଉଣ୍ଟ ପାଇଁ ରେଜିଲିଏନ୍ସ JSON (କୁଲ୍ଡାଉନ୍, ବ୍ରେକର୍, ଲକ୍ଆଉଟ୍)। ଡ୍ୟାସ୍ବୋର୍ଡ HTML କେବଳ ସ୍ଥାନୀୟ ନୁହେଁ। |
-| `/api/providers/cursor/agent-availability`                                                               | ଡ୍ୟାସ୍ବୋର୍ଡ ଇନ୍ଷ୍ଟଲ୍-ନଜ୍ ଯାଞ୍ଚ — `cursor-agent status --format json` ସ୍ପନ୍ କରେ                            |
-| `/api/providers/{id}/login` (regex)                                                                      | ୱେବ୍-କୁକି ଲଗଇନ୍ ପାଇଁ ଏକ ହେଡଫୁଲ୍ Playwright Chromium ଆରମ୍ଭ କରେ                                             |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | ମାନୁଆଲ୍ ହେଡଫୁଲ୍ ଫ୍ଲୋ + ସେସନ୍-ଆଧାରିତ ଫୋନ୍/SMS ଅଟୋ-ଲଗଇନ୍ (Playwright ସ୍ପନ୍ କରେ)                             |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | ମାନୁଆଲ୍ Cursor ସେସନ୍ ନବୀକରଣ — `cursor-agent` କୁ ନଜ୍ କରେ                                                   |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | ସ୍ଥାନୀୟ Codex CLI ଇନ୍ଷ୍ଟଲେସନ୍ ନିର୍ଣ୍ଣୟ କରେ (ବାଇନାରୀକୁ ସ୍ପନ୍ କରେ)                                          |
+| ପ୍ରିଫିକ୍ସ / ପ୍ୟାଟର୍ନ                                                                                     | ଏହା କେବଳ ଲୋକାଲ୍ରେ କାହିଁକି                                                                             |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP ସର୍ଭର — stdio ବ୍ରିଜ୍ + SSE ହ୍ୟାଣ୍ଡଲର୍ ସ୍ପନ୍ କରେ                                                   |
+| `/api/cli-tools/runtime/`                                                                                | CLI ଟୁଲ୍ ରନ୍ଟାଇମ୍ — ଇଚ୍ଛାମତେ ପ୍ଲଗଇନ୍ କୋଡ୍ ଏକ୍ସିକ୍ୟୁଟ୍ କରେ                                             |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | ହୋଷ୍ଟରେ ଥିବା ଟୁଲ୍ ବାଇନାରୀ/କନ୍ଫିଗ୍କୁ ପ୍ରଭାବିତ କରିପାରୁଥିବା ପ୍ରତ୍ୟେକ ଟୁଲ୍ର ସେଟିଂ ରାଇଟର୍                  |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | ଉପରୋକ୍ତ ଛଅଟି ସହୋଦରଙ୍କ ପରି ସମାନ `getCliRuntimeStatus()` ସ୍ପନ୍ (GHSA-35fw-cv32-2373)                    |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI ଇନ୍ଭେଣ୍ଟରୀ ପ୍ରୋବ୍ — ପ୍ରତ୍ୟେକ ଟୁଲ୍ ପାଇଁ `command -v` / `--version` ସ୍ପନ୍ କରେ (GHSA-35fw-cv32-2373) |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM ପ୍ରକ୍ସି ନିୟନ୍ତ୍ରଣ (ସିଷ୍ଟମ୍ ପ୍ରକ୍ସିକୁ ସ୍ପନ୍/ପଏଣ୍ଟ୍ କରେ)                               |
+| `/api/modality-bridge/video/`                                                                            | କଠୋର ଭାବେ ବିଶ୍ୱସ୍ତ-ଲୁପ୍ବ୍ୟାକ୍ Video Bridge ରନ୍ଟାଇମ୍ ପ୍ରୋବ୍ ଏବଂ ଆଭ୍ୟନ୍ତରୀଣ ଏକ୍ସଟ୍ରାକ୍ସନ୍ ବ୍ରିଜ୍        |
+| `/api/services/`                                                                                         | ଏମ୍ବେଡେଡ୍ ସର୍ଭିସ୍ (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + ସ୍ପନ୍                |
+| `/dashboard/providers/services/`                                                                         | ଏମ୍ବେଡେଡ୍-ସର୍ଭିସ୍ UIଗୁଡ଼ିକ ପାଇଁ ରିଭର୍ସ ପ୍ରକ୍ସି                                                        |
+| `/api/tunnels/cloudflared`                                                                               | cloudflared ବାଇନାରୀ ଇନ୍ଷ୍ଟଲ୍/ସ୍ପନ୍ କରେ                                                                |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | ହୋଷ୍ଟରେ tailscaled ଇନ୍ଷ୍ଟଲ୍/ନିୟନ୍ତ୍ରଣ କରେ                                                             |
+| `/api/copilot/`                                                                                          | ଅନଅଥେଣ୍ଟିକେଟେଡ୍ LLM ଡ୍ରାଇଭର୍ — ଡିଫଲ୍ଟ ଭାବେ କେବଳ CLI                                                   |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM ସର୍ଭର ସ୍ପନ୍ + DNS ସମ୍ପାଦନ                                                          |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy ଲିସନର୍ + ସିଷ୍ଟମ୍ ପ୍ରକ୍ସି                                               |
+| `/api/settings/mitm`                                                                                     | MITM ଇଣ୍ଟରସେପ୍ସନ୍ ସକ୍ଷମ କରେ (ସିଷ୍ଟମ୍-ସ୍ତରୀୟ ପ୍ରକ୍ସି ସ୍ଥିତି)                                           |
+| `/api/issue-agent/`                                                                                      | Issue agent — ରେପୋ ବିରୋଧରେ ଲୋକାଲ୍ ଟୁଲିଂ ସ୍ପନ୍ କରେ                                                     |
+| `/api/plugins/`, `/api/plugins`                                                                          | ପ୍ଲଗଇନ୍ — `worker_threads` + `child_process` ମାଧ୍ୟମରେ ଲୋଡ୍/ଏକ୍ସିକ୍ୟୁଟ୍ କରେ                            |
+| `/api/middleware/`                                                                                       | ୟୁଜର୍ ମିଡଲୱେର୍ — ଅପରେଟର୍ କୋଡ୍କୁ ଇନ୍-ପ୍ରୋସେସ୍ ଲୋଡ୍/ଏକ୍ସିକ୍ୟୁଟ୍ କରେ                                     |
+| `/api/system/version`                                                                                    | ଅଟୋ-ଅପଡେଟ୍ (କେବଳ POST; GET/HEAD/OPTIONS ଛାଡ଼ପ୍ରାପ୍ତ) — `git checkout` + `npm install` ସ୍ପନ୍ କରେ       |
+| `/api/db-backups/exportAll`                                                                              | ଏକ୍ସପୋର୍ଟ୍ ଆର୍କାଇଭ୍ ପାଇଁ `tar` ସ୍ପନ୍ କରେ                                                              |
+| `/api/local/`                                                                                            | ୧-କ୍ଲିକ୍ ଲୋକାଲ୍ ଲଞ୍ଚର୍ (ଆଜି Redis) — podman/docker ସ୍ପନ୍ କରେ                                          |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom ପ୍ରକ୍ସି ଲାଇଫ୍ସାଇକଲ୍ — python CLI ସ୍ପନ୍ / PIDକୁ ସିଗ୍ନାଲ୍ କରେ                                  |
+| `/api/jobs`, `/api/jobs/`                                                                                | ଜବ୍ ରନର୍ ନିୟନ୍ତ୍ରଣ — ନିର୍ଦ୍ଧାରିତ ହୋଷ୍ଟ-ସାଇଡ୍ କାର୍ଯ୍ୟ ଏକ୍ସିକ୍ୟୁଟ୍ କରେ                                  |
+| `/api/oauth/cursor/auto-import`                                                                          | କ୍ରେଡେନ୍ସିଆଲ୍ ଇମ୍ପୋର୍ଟ୍ କରିବା ପୂର୍ବରୁ `execFile("which", ["cursor"])` ଚଲାଏ                            |
+| `/api/oauth/kiro/auto-import`                                                                            | ହୋଷ୍ଟରୁ Kiro CLI କ୍ରେଡେନ୍ସିଆଲ୍ ଫାଇଲ୍ ପଢ଼େ                                                             |
+| `/api/skills/collect/`                                                                                   | ସ୍କିଲ୍ ସଂଗ୍ରହ — ଲୋକାଲ୍ ଟୁଲିଂ ଚିହ୍ନଟ/ଇନ୍ଷ୍ଟଲ୍ କରେ                                                      |
+| `/api/skills/install`, `/api/skills/executions`                                                          | ସ୍କିଲ୍ ହ୍ୟାଣ୍ଡଲର୍ ପଞ୍ଜୀକରଣ + ନିଷ୍ପାଦନ — ସ୍ୟାଣ୍ଡବକ୍ସ କଣ୍ଟେନର୍ ସ୍ପନ୍ ପର୍ଯ୍ୟନ୍ତ ପହଞ୍ଚେ (GHSA-jx89)       |
+| `/api/discovery/`                                                                                        | ସ୍ଥାନୀୟ ନେଟୱର୍କ/ପ୍ରୋଭାଇଡର୍ ଡିସକଭରି ପ୍ରୋବ୍                                                             |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | ଇଣ୍ଟରାକ୍ଟିଭ୍ ଲଗଇନ୍ ପାଇଁ ହେଡଫୁଲ୍ ବ୍ରାଉଜର୍ + VNC ସେସନ୍ ସ୍ପନ୍ କରେ                                        |
+| `/api/acp/agents`                                                                                        | ACP — ସ୍ଥାନୀୟ CLI ଏଜେଣ୍ଟ ବାଇନାରୀଗୁଡ଼ିକୁ ଖୋଜେ ଏବଂ ସ୍ପନ୍ କରେ                                            |
+| `/api/resilience/connections`                                                                            | ପ୍ରତି-ଆକାଉଣ୍ଟ ରେଜିଲିଏନ୍ସ JSON (କୁଲ୍ଡାଉନ୍, ବ୍ରେକର୍, ଲକଆଉଟ୍)। ଡ୍ୟାସବୋର୍ଡ HTML କେବଳ ସ୍ଥାନୀୟ ନୁହେଁ।       |
+| `/api/providers/cursor/agent-availability`                                                               | ଡ୍ୟାସବୋର୍ଡ ଇନ୍ଷ୍ଟଲ୍-ନଜ୍ ଯାଞ୍ଚ — `cursor-agent status --format json` ସ୍ପନ୍ କରେ                         |
+| `/api/providers/{id}/login` (regex)                                                                      | ୱେବ୍-କୁକି ଲଗଇନ୍ ପାଇଁ ହେଡଫୁଲ୍ Playwright Chromium ଲଞ୍ଚ୍ କରେ                                            |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | ମାନୁଆଲ୍ ହେଡଫୁଲ୍ ଫ୍ଲୋ + ସେସନ୍-ଭିତ୍ତିକ ଫୋନ୍/SMS ଅଟୋ-ଲଗଇନ୍ (Playwright ସ୍ପନ୍ କରେ)                        |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | ମାନୁଆଲ୍ Cursor ସେସନ୍ ନବୀକରଣ — `cursor-agent`କୁ ନଜ୍ କରେ                                                |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | ସ୍ଥାନୀୟ Codex CLI ଇନ୍ଷ୍ଟଲେସନ୍ ନିର୍ଣ୍ଣୟ କରେ (ବାଇନାରୀ ସ୍ପନ୍ କରେ)                                        |
 
-**ଉଲ୍ଲଂଘନ ହେଲେ ପ୍ରତିକ୍ରିୟା:** `403 LOCAL_ONLY`
+**ଉଲ୍ଲଂଘନରେ ପ୍ରତିକ୍ରିୟା:** `403 LOCAL_ONLY`
 
 #### ପରିଚାଳନା-ସ୍କୋପ୍ ବ୍ୟତିକ୍ରମ
 
-LOCAL_ONLY ପଥଗୁଡ଼ିକର ଏକ ଉପସମୁଚ୍ଚୟ non-loopback ଠାରୁ ମଧ୍ୟ ଆକ୍ସେସ୍ କରାଯାଇପାରେ, କିନ୍ତୁ କେବଳ ସେତେବେଳେ ଯଦି ଅନୁରୋଧରେ ଏକ `Authorization: Bearer <api-key>` ଥାଏ, ଯାହାର ମେଟାଡାଟାରେ `manage` ସ୍କୋପ୍ (କିମ୍ବା `admin`) ଅନ୍ତର୍ଭୁକ୍ତ ଥାଏ। ଏହି ବ୍ୟତିକ୍ରମଟି `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ମାଧ୍ୟମରେ ପ୍ରତ୍ୟେକ ପଥ ପାଇଁ ସ୍ପଷ୍ଟ ଭାବେ ନିୟନ୍ତ୍ରିତ, ତେଣୁ ଯେକୌଣସି ନୂତନ LOCAL_ONLY ପଥ ପାଇଁ ଡିଫଲ୍ଟ ଭାବରେ strict-loopback ରହେ। ଅପ୍ରମାଣିତ ଅନୁରୋଧ ଏବଂ non-manage କୀ ସହିତ ଅନୁରୋଧଗୁଡ଼ିକୁ ଏପର୍ଯ୍ୟନ୍ତ `403 LOCAL_ONLY` ସହିତ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଏ।
+LOCAL_ONLY ପଥଗୁଡ଼ିକର ଏକ ଉପସମୁଚ୍ଚୟ non-loopback ଠାରୁ ମଧ୍ୟ ପ୍ରବେଶଯୋଗ୍ୟ ହୋଇପାରେ, କିନ୍ତୁ
+କେବଳ ସେତେବେଳେ ଯେତେବେଳେ ଅନୁରୋଧରେ ଏକ `Authorization: Bearer <api-key>` ରହିଥାଏ, ଯାହାର
+ମେଟାଡାଟାରେ `manage` ସ୍କୋପ୍ (କିମ୍ବା `admin`) ଅନ୍ତର୍ଭୁକ୍ତ ଥାଏ। ଏହି ବ୍ୟତିକ୍ରମଟି
+`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ମାଧ୍ୟମରେ ପ୍ରତି-ପଥ ସ୍ପଷ୍ଟଭାବେ ନିୟନ୍ତ୍ରିତ
+ହୁଏ, ତେଣୁ ଯେକୌଣସି ନୂତନ LOCAL_ONLY ପଥ ପାଇଁ ଡିଫଲ୍ଟ ଆଚରଣ strict-loopback ରହେ।
+ଅପ୍ରମାଣିତ ଅନୁରୋଧ ଏବଂ non-manage କୀ ସହିତ ଥିବା ଅନୁରୋଧଗୁଡ଼ିକୁ ଏବେ ମଧ୍ୟ
+`403 LOCAL_ONLY` ଦ୍ୱାରା ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଏ।
 
-ବର୍ତ୍ତମାନ ଏକମାତ୍ର bypass କରାଯାଇପାରୁଥିବା prefix ହେଉଛି `/api/mcp/`। `/api/cli-tools/runtime/` ଏବଂ `/api/services/` କୁ ଜାଣିଶୁଣି ବାଦ ଦିଆଯାଇଛି, କାରଣ ସେଗୁଡ଼ିକ ଇଚ୍ଛାମତେ subprocess (`npm install`, `node`) ସ୍ପନ୍ କରିପାରନ୍ତି, ଯାହା LOCAL_ONLY tier ରୋକିବା ପାଇଁ ଥିବା ସଠିକ୍ CVE ଶ୍ରେଣୀ ଅଟେ।
+ଡିଫଲ୍ଟ ଭାବେ bypass କରାଯାଇପାରୁଥିବା ପ୍ରିଫିକ୍ସଗୁଡ଼ିକ ହେଉଛି `/api/mcp/` ଏବଂ
+`/api/resilience/connections`। ଦ୍ୱିତୀୟଟି କେବଳ-ପଠନୀୟ JSON, ଯାହା କିଛି ସ୍ପନ୍ କରେ ନାହିଁ;
+ଏହାକୁ ତାଲିକାରେ ରଖାଯାଇଛି ଯାହାଦ୍ୱାରା ପ୍ରମାଣିତ ଡ୍ୟାସବୋର୍ଡ ସେସନ୍ କିମ୍ବା
+`manage` କୀ ପାଇଁ Resilience > Connections ଏକ ରିମୋଟ୍ ଡ୍ୟାସବୋର୍ଡରେ (ମ୍ୟାନେଜ୍ଡ
+ଇନ୍ଷ୍ଟାନ୍ସ, ଟନେଲ୍, ରିଭର୍ସ ପ୍ରକ୍ସି) ଲୋଡ୍ ହୋଇପାରିବ, ଯେତେବେଳେ ଜଣେ ଅନାମିକ
+ରିମୋଟ୍ କଲର୍ ଏବେ ମଧ୍ୟ `403 LOCAL_ONLY` ପାଇବ — `requireLogin=false` ଥିଲେ ମଧ୍ୟ।
+ନିଜସ୍ୱ ତାଲିକା ସଂରକ୍ଷଣ କରିଥିବା ଇନ୍ଷ୍ଟଲେସନ୍ ସେହି ତାଲିକାକୁ ରଖେ।
+`/api/cli-tools/runtime/` ଏବଂ `/api/services/`କୁ ଇଚ୍ଛାକୃତ ଭାବେ ବାଦ ଦିଆଯାଇଛି,
+କାରଣ ସେଗୁଡ଼ିକ ଇଚ୍ଛାମତେ ସବ୍ପ୍ରୋସେସ୍ ସ୍ପନ୍ କରିପାରନ୍ତି (`npm install`, `node`),
+ଯାହା LOCAL_ONLY ଟିଅର୍ ପ୍ରତିରୋଧ କରିବା ପାଇଁ ଥିବା ସଠିକ୍ CVE ଶ୍ରେଣୀ ଅଟେ।
 
-**#7895 — `mcp:connect` ସଂକୀର୍ଣ୍ଣ ସ୍କୋପ୍:** `/api/mcp/` carve-out ଏକ Bearer କୀକୁ ମଧ୍ୟ ଗ୍ରହଣ କରେ, ଯଦି ତାହାରେ ସଂକୀର୍ଣ୍ଣ `mcp:connect` ସ୍କୋପ୍ ଥାଏ (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), ଯାହାକୁ `src/server/authz/policies/management.ts` ରେ `hasMcpConnectOrManageScope()` ମାଧ୍ୟମରେ ଯାଞ୍ଚ କରାଯାଏ। ଏହା କେବଳ `/api/mcp/` ପାଇଁ ସୀମିତ — `mcp:connect` ଅନ୍ୟ କୌଣସି management route ରେ କିଛି ଅନୁମତି ଦେଉନାହିଁ (ଭବିଷ୍ୟତରେ ଯୋଡ଼ାଯାଇପାରୁଥିବା ଅନ୍ୟ ସମସ୍ତ LOCAL_ONLY bypass prefix ସମେତ), ଏବଂ ଏହାକୁ `MANAGEMENT_API_KEY_SCOPES` ଠାରୁ ଜାଣିଶୁଣି ବାଦ ଦିଆଯାଇଛି। `manage`/`admin` ଧାରଣ କରୁଥିବା କୀ ପୂର୍ବବତ୍ carve-out ପାସ୍ କରେ; ବ୍ୟାପକ management ଆକ୍ସେସ୍ ଆବଶ୍ୟକ ନଥିବା remote MCP-only caller ମାନଙ୍କ ପାଇଁ `mcp:connect` ଏକ କମ୍-ଅଧିକାର ବିକଳ୍ପ ଅଟେ।
+#### ପଠନ-ପଦ୍ଧତି ବ୍ୟତିକ୍ରମ
+
+କିଛି LOCAL_ONLY ପଥ କେବଳ `GET`/`HEAD`/`OPTIONS` ପାଇଁ, ସଠିକ୍ ପଥ ଆଧାରରେ
+(`LOCAL_ONLY_API_GET_EXEMPTIONS`), ବ୍ୟତିକ୍ରମ ପାଉଛି: ପଠନ କାର୍ଯ୍ୟ କୌଣସି ସ୍ପନ୍ କରେ ନାହିଁ,
+କିନ୍ତୁ ଲେଖନ ପଦ୍ଧତିଗୁଡ଼ିକ କରେ। `GET /api/skills/executions` ସେଗୁଡ଼ିକ ମଧ୍ୟରୁ ଗୋଟିଏ —
+ଏହା ସଂରକ୍ଷିତ ନିଷ୍ପାଦନ ଧାଡ଼ିଗୁଡ଼ିକର ତାଲିକା ଦିଏ (ଦୁଇଟି SQLite ପଠନ), ଯାହାଦ୍ୱାରା
+ରିମୋଟ୍ ଡ୍ୟାସବୋର୍ଡରେ Skills > Executions ଲୋଡ୍ ହୋଇପାରେ, ଯେତେବେଳେ
+`POST /api/skills/executions`, ଯାହା ଏକ ସ୍କିଲ୍ ଚଲାଇ ସ୍ୟାଣ୍ଡବକ୍ସ କଣ୍ଟେନର୍ ସ୍ପନ୍
+ପର୍ଯ୍ୟନ୍ତ ପହଞ୍ଚେ, କେବଳ loopback ପାଇଁ ରହେ। ଏକ exempt ପଠନ MANAGEMENT ଟିଅର୍କୁ
+ଯାଏ।
+
+**#7895 — `mcp:connect` ସଂକୀର୍ଣ୍ଣ ସ୍କୋପ୍:** `/api/mcp/` carve-out ଏକ Bearer କୀକୁ ମଧ୍ୟ
+ଗ୍ରହଣ କରେ, ଯାହାରେ ସଂକୀର୍ଣ୍ଣ `mcp:connect` ସ୍କୋପ୍ ରହିଛି
+(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), ଏବଂ ଏହାକୁ
+`src/server/authz/policies/management.ts`ରେ `hasMcpConnectOrManageScope()` ମାଧ୍ୟମରେ
+ଯାଞ୍ଚ କରାଯାଏ। ଏହା କେବଳ `/api/mcp/` ପାଇଁ ସୀମିତ — `mcp:connect` ଅନ୍ୟ କୌଣସି
+management ପଥରେ (ଭବିଷ୍ୟତରେ ଯୋଡ଼ାଯାଇପାରୁଥିବା ଅନ୍ୟ LOCAL_ONLY bypass prefix ସହିତ)
+କୌଣସି ଅନୁମତି ଦିଏ ନାହିଁ, ଏବଂ ଏହାକୁ `MANAGEMENT_API_KEY_SCOPES`ରୁ ଇଚ୍ଛାକୃତ ଭାବେ
+ବାଦ ଦିଆଯାଇଛି। `manage`/`admin` ଧାରଣ କରୁଥିବା କୀ ପୂର୍ବବତ୍ ଠିକ୍ ସେହିପରି
+carve-out ଅତିକ୍ରମ କରେ; ବ୍ୟାପକ management ପ୍ରବେଶ ଆବଶ୍ୟକ ନଥିବା ରିମୋଟ୍
+MCP-ମାତ୍ର କଲର୍ମାନଙ୍କ ପାଇଁ `mcp:connect` ଏକ ନିମ୍ନ-ଅଧିକାର ବିକଳ୍ପ।
 
 | ଅନୁରୋଧ                                           | ପଥ                         | ଫଳାଫଳ                     |
 | ------------------------------------------------ | -------------------------- | ------------------------- |
@@ -80,80 +139,148 @@ LOCAL_ONLY ପଥଗୁଡ଼ିକର ଏକ ଉପସମୁଚ୍ଚୟ non-lo
 | Non-loopback, `manage` ସ୍କୋପ୍ ସହିତ Bearer        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY            |
 | Loopback, ଯେକୌଣସି/କୌଣସି Bearer ବିନା              | ଯେକୌଣସି LOCAL_ONLY         | ଅନୁମତିପ୍ରାପ୍ତ (ଗେଟ୍ ପାସ୍) |
 
-#### ଅପରେଟର୍ ନିର୍ଦ୍ଦେଶନା ଏବଂ ଅଡିଟିଂ
+#### ଅପରେଟର୍ ମାର୍ଗଦର୍ଶନ ଏବଂ ଅଡିଟିଂ
 
-ଆପଣ ଯଦି OmniRoute କୁ reverse proxy କିମ୍ବା tunnel (nginx, Caddy, Cloudflare
-Tunnel, Tailscale, Ngrok) ପଛରେ ଚଲାନ୍ତି, ତଥାପି loopback ଯାଞ୍ଚ ଉପରୋକ୍ତ spawn-capable ପଥଗୁଡ଼ିକୁ ସୁରକ୍ଷା ଦିଏ — ଯେଉଁ ଅନୁରୋଧର client address non-loopback, ତାହାକୁ auth ଚାଲିବା **ପୂର୍ବରୁ** `403 LOCAL_ONLY` ସହିତ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଏ, ତେଣୁ ଲିକ୍ ହୋଇଥିବା JWT ମଧ୍ୟ spawn ପର୍ଯ୍ୟନ୍ତ ପହଞ୍ଚିପାରେ ନାହିଁ। ଅପରେଟର୍ଙ୍କର ଆହୁରି ଦୁଇଟି ଦାୟିତ୍ୱ ରହିଥାଏ:
+ଯଦି ଆପଣ OmniRouteକୁ ଏକ ରିଭର୍ସ ପ୍ରକ୍ସି କିମ୍ବା ଟନେଲ୍ (nginx, Caddy, Cloudflare
+Tunnel, Tailscale, Ngrok) ପଛରେ ଚଲାନ୍ତି, ତେବେ ଉପରୋକ୍ତ ସ୍ପନ୍-ସକ୍ଷମ
+ପଥଗୁଡ଼ିକୁ loopback ଯାଞ୍ଚ ଏବେ ମଧ୍ୟ ସୁରକ୍ଷା ଦିଏ — ଯାହାର କ୍ଲାଏଣ୍ଟ ଠିକଣା
+non-loopback, ସେହି ଅନୁରୋଧକୁ auth ଚାଲିବା **ପୂର୍ବରୁ** `403 LOCAL_ONLY` ସହିତ
+ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଏ, ତେଣୁ ଲିକ୍ ହୋଇଥିବା JWT ମଧ୍ୟ କୌଣସି ସ୍ପନ୍ ପର୍ଯ୍ୟନ୍ତ
+ପହଞ୍ଚିପାରେ ନାହିଁ। ଅପରେଟର୍ମାନଙ୍କର ଆହୁରି ଦୁଇଟି ଦାୟିତ୍ୱ ରହିଥାଏ:
 
-- **ଲୁପ୍ବ୍ୟାକ୍ ଭାବେ କ୍ଲାଏଣ୍ଟ IP ଜାଲିଆତି କରି 403କୁ “ଠିକ” କରନ୍ତୁ ନାହିଁ।** `X-Forwarded-For: 127.0.0.1` ସେଟ୍ କରିବା, କିମ୍ବା ସୋର୍ସ ଠିକଣାକୁ ଲୁପ୍ବ୍ୟାକ୍କୁ ପୁନଃଲେଖନ କରୁଥିବା ପ୍ରକ୍ସି ବ୍ୟବହାର କରିବା, ଏହି ଟିଅର୍ ବନ୍ଦ କରୁଥିବା ସେହି RCE ଶ୍ରେଣୀକୁ ପୁନଃ ଖୋଲିଦିଏ। ପ୍ରକ୍ସି ମାଧ୍ୟମରେ ଡ୍ୟାସ୍ବୋର୍ଡ/API ଏକ୍ସପୋଜ୍ କରନ୍ତୁ — spawn-ସକ୍ଷମ ରୁଟ୍ଗୁଡ଼ିକୁ କେବେ ନୁହେଁ।
-- **manage-scope ବାଇପାସ୍କୁ ସର୍ବନ୍ୟୁନ ରଖନ୍ତୁ।** କେବଳ `/api/mcp/` ବାଇପାସ୍ଯୋଗ୍ୟ, ଏବଂ କେବଳ `manage`-ସ୍କୋପ୍ଡ୍ API କୀ ସହିତ। `SPAWN_CAPABLE_PREFIXES`କୁ କେବେ ମଧ୍ୟ ବାଇପାସ୍ ତାଲିକାରେ ଯୋଡ଼ାଯାଇପାରିବ ନାହିଁ — zod ସ୍କିମା ଏଗୁଡ଼ିକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ ଏବଂ `isLocalOnlyBypassableByManageScope` ରନ୍ଟାଇମ୍ରେ ଏଗୁଡ଼ିକୁ ଅସ୍ୱୀକାର କରେ (defence-in-depth), ଯାହା ଡ୍ୟାସ୍ବୋର୍ଡର “cannot be made bypassable” ଅର୍ଥ କରେ। ସେହି deny-listରେ କିଛି LOCAL_ONLY ରୁଟ୍ ମଧ୍ୟ ରହିଛି, ଯେଉଁଗୁଡ଼ିକ spawn କରେ ନାହିଁ କିନ୍ତୁ ଦୂରସ୍ଥ ଭାବେ କେବେ ମଧ୍ୟ ପହଞ୍ଚଯୋଗ୍ୟ ହେବା ଉଚିତ୍ ନୁହେଁ — `/api/oauth/kiro/auto-import` (ହୋଷ୍ଟ-ଲୋକାଲ୍ Kiro credential ଫାଇଲ୍ଗୁଡ଼ିକ ପଢ଼େ), `/api/discovery/` ଏବଂ `/api/issue-agent/`। ରନ୍ଟାଇମ୍ snapshot loader ମଧ୍ୟ ସଂରକ୍ଷିତ settings rowରୁ ଏପରି ଏଣ୍ଟ୍ରିଗୁଡ଼ିକୁ ବାହାର କରେ, ଏବଂ legacy JSON import (`/api/settings/import-json`) କେବେ ମଧ୍ୟ bypass କୀଗୁଡ଼ିକୁ ଲେଖେ ନାହିଁ। ପ୍ରତ୍ୟେକ `LOCAL_ONLY_API_PREFIXES` ଏଣ୍ଟ୍ରି deny-listରେ ଥିବା ଦରକାର କିମ୍ବା bypass-ଯୋଗ୍ୟ ଭାବେ ସମୀକ୍ଷା କରାଯାଇଥିବା ଦରକାର (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)। `/api/providers/` ଅଧୀନରେ ଥିବା dynamic-segment ଏବଂ static-path spawn-ସକ୍ଷମ ରୁଟ୍ଗୁଡ଼ିକ (ଯଥା `/login`, `/refresh-cursor`) flat `SPAWN_CAPABLE_PREFIXES` array ଦ୍ୱାରା ନୁହେଁ, ବରଂ `src/shared/constants/spawnCapablePrefixes.ts`ର regex-ଆଧାରିତ `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` companion ଦ୍ୱାରା ଆବୃତ — ଏଗୁଡ଼ିକୁ ଧରିବା ପାଇଁ flat arrayକୁ ସମଗ୍ର `/api/providers/` prefixକୁ ଆବୃତ କରିବାକୁ ପଡ଼ିବ, ଯାହା provider CRUD ପାଇଁ remote dashboardଗୁଡ଼ିକ ଯଥାର୍ଥ ଭାବେ ବ୍ୟବହାର କରୁଥିବା ଏକ route treeକୁ ଅତ୍ୟଧିକ ବ୍ୟାପକ କରିଦେବ।
+- **କ୍ଲାଏଣ୍ଟ IPକୁ loopback ଭାବେ ଜାଲିଆତି କରି 403କୁ "ଠିକ୍" କରନ୍ତୁ ନାହିଁ।**
+  `X-Forwarded-For: 127.0.0.1` ସେଟ୍ କରିବା, କିମ୍ବା ଉତ୍ସ ଠିକଣାକୁ
+  loopback ଭାବେ ପୁନର୍ଲିଖନ କରୁଥିବା proxy ବ୍ୟବହାର କରିବା, ଏହି tier ବନ୍ଦ କରୁଥିବା ଠିକ୍ ସେହି RCE ଶ୍ରେଣୀକୁ ପୁଣି ଖୋଲିଦିଏ। proxy ମାଧ୍ୟମରେ
+  dashboard/APIକୁ ଉନ୍ମୁକ୍ତ କରନ୍ତୁ — spawn-ସକ୍ଷମ routeଗୁଡ଼ିକୁ କେବେ ନୁହେଁ।
+- **manage-scope bypassକୁ ସର୍ବନିମ୍ନ ରଖନ୍ତୁ।** ଡିଫଲ୍ଟ ଭାବେ କେବଳ `/api/mcp/` ଏବଂ
+  କେବଳ-ପଠନୀୟ `/api/resilience/connections`କୁ bypass କରାଯାଇପାରିବ, ଏବଂ ତାହା ମଧ୍ୟ କେବଳ
+  `manage`-scoped API key କିମ୍ବା ପ୍ରମାଣୀକୃତ dashboard session ସହିତ।
+  `SPAWN_CAPABLE_PREFIXES`କୁ କେବେ ମଧ୍ୟ
+  bypass ତାଲିକାରେ ଯୋଡ଼ାଯାଇପାରିବ ନାହିଁ — zod schema ସେଗୁଡ଼ିକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ ଏବଂ
+  runtimeରେ `isLocalOnlyBypassableByManageScope` ସେଗୁଡ଼ିକୁ ଅସ୍ୱୀକାର କରେ (ବହୁସ୍ତରୀୟ ପ୍ରତିରକ୍ଷା),
+  ଯାହାକୁ dashboardରେ "bypass-ଯୋଗ୍ୟ କରାଯାଇପାରିବ ନାହିଁ" ବୋଲି କୁହାଯାଇଛି। ସେହି
+  deny-listରେ ଏପରି କିଛି LOCAL_ONLY route ମଧ୍ୟ ରହିଛି, ଯେଉଁଗୁଡ଼ିକ spawn କରେ ନାହିଁ, କିନ୍ତୁ
+  ସେଗୁଡ଼ିକ ମଧ୍ୟ କେବେ ଦୂରରୁ ପହଞ୍ଚଯୋଗ୍ୟ ହେବା ଉଚିତ୍ ନୁହେଁ — `/api/oauth/kiro/auto-import` (host-local Kiro
+  credential fileଗୁଡ଼ିକ ପଢ଼େ), `/api/discovery/` ଏବଂ `/api/issue-agent/`। runtime
+  snapshot loader ମଧ୍ୟ ସଂରକ୍ଷିତ settings rowରୁ ଏପରି entryଗୁଡ଼ିକୁ ବାଦ ଦିଏ, ଏବଂ
+  legacy JSON import (`/api/settings/import-json`) କେବେ ମଧ୍ୟ bypass keyଗୁଡ଼ିକୁ ଲେଖେ ନାହିଁ।
+  ପ୍ରତ୍ୟେକ `LOCAL_ONLY_API_PREFIXES` entry deny-listରେ ଥିବା ଆବଶ୍ୟକ, କିମ୍ବା
+  bypass-ଯୋଗ୍ୟ ଭାବେ ସମୀକ୍ଷିତ ହେବା ଆବଶ୍ୟକ (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)। `/api/providers/` ଅଧୀନରେ ଥିବା dynamic-segment
+  ଏବଂ static-path spawn-ସକ୍ଷମ routeଗୁଡ଼ିକ (ଯଥା `/login`,
+  `/refresh-cursor`) flat
+  `SPAWN_CAPABLE_PREFIXES` array ଦ୍ୱାରା ନୁହେଁ, ବରଂ
+  `src/shared/constants/spawnCapablePrefixes.ts`ରେ ଥିବା regex-ଆଧାରିତ `SPAWN_CAPABLE_PATTERNS` /
+  `SPAWN_CAPABLE_PATTERN_ANCESTORS` ସହାୟକ ଦ୍ୱାରା ଅନ୍ତର୍ଭୁକ୍ତ — ସେଗୁଡ଼ିକୁ ଧରିବା ପାଇଁ flat arrayକୁ
+  ସମଗ୍ର `/api/providers/` prefix ଅନ୍ତର୍ଭୁକ୍ତ କରିବାକୁ ପଡ଼ିବ, ଯାହା provider CRUD ପାଇଁ
+  remote dashboardଗୁଡ଼ିକ ବୈଧ ଭାବେ ବ୍ୟବହାର କରୁଥିବା route treeକୁ ଅତ୍ୟଧିକ ବିସ୍ତାରିତ କରିଦେବ।
 
-**ପ୍ରବେଶ ଅଡିଟ୍ କରିବା** — ଅଫ୍-ହୋଷ୍ଟରୁ କେହି ଏହି ରୁଟ୍ଗୁଡ଼ିକୁ ପହଞ୍ଚୁନାହାନ୍ତି ବୋଲି ଯାଞ୍ଚ କରିବା ପାଇଁ:
+**ପ୍ରବେଶ ଅଡିଟ୍ କରିବା** — off-hostରୁ କୌଣସି ଅନୁରୋଧ ଏହି routeଗୁଡ଼ିକୁ ପହଞ୍ଚୁନାହିଁ ବୋଲି ଯାଞ୍ଚ କରିବାକୁ:
 
-- `/dashboard/settings/security`ରେ ଥିବା **Authorization Inventory** ଖୋଲନ୍ତୁ: ଏହା live LOCAL_ONLY prefix ତାଲିକା, କେଉଁ prefixଗୁଡ଼ିକ bypass-ଯୋଗ୍ୟ, ଏବଂ compile-time spawn-ସକ୍ଷମ (“cannot be made bypassable”) ସେଟ୍କୁ ଦେଖାଏ।
-- ଉପରୋକ୍ତ prefixଗୁଡ଼ିକ ସହିତ non-loopback client address ଯୋଡ଼ି reverse-proxy / access logsରେ grep କରନ୍ତୁ। ଏପରି କୌଣସି hit ଯଦି `403 LOCAL_ONLY` ପରିବର୍ତ୍ତେ `200` ଫେରାଇଥାଏ, ତେବେ ତାହାର ଅର୍ଥ proxy ପ୍ରକୃତ client IPକୁ ଲୁଚାଉଛି — proxyକୁ ଠିକ କରନ୍ତୁ।
-- ଏହି ପଥଗୁଡ଼ିକ ମଧ୍ୟରୁ କୌଣସି ଗୋଟିଏ ପାଇଁ OmniRouteର logsରେ ଥିବା `403 LOCAL_ONLY` ହେଉଛି guard ଆଶା କରାଯାଇଥିବା ଭାବେ କାମ କରୁଥିବାର ସଙ୍କେତ, suppress କରିବାକୁ ପଡ଼ିବା ଏକ ତ୍ରୁଟି ନୁହେଁ।
+- `/dashboard/settings/security`ରେ **ପ୍ରାଧିକରଣ ତାଲିକା** ଖୋଲନ୍ତୁ: ଏହା live LOCAL_ONLY prefix ତାଲିକା, କେଉଁ prefixଗୁଡ଼ିକ bypass-ଯୋଗ୍ୟ, ଏବଂ compile-time
+  spawn-ସକ୍ଷମ ("bypass-ଯୋଗ୍ୟ କରାଯାଇପାରିବ ନାହିଁ") set ଦେଖାଏ।
+- ଉପରୋକ୍ତ prefixଗୁଡ଼ିକ ସହ non-loopback client address ଯୋଡ଼ି ଆପଣଙ୍କ reverse-proxy / access logଗୁଡ଼ିକରେ Grep କରନ୍ତୁ।
+  ଏପରି କୌଣସି hit ଯଦି `403 LOCAL_ONLY` ପରିବର୍ତ୍ତେ
+  `200` ଫେରାଇଥାଏ, ତେବେ proxy ପ୍ରକୃତ client IPକୁ ଲୁଚାଉଛି — proxyକୁ ଠିକ୍ କରନ୍ତୁ।
+- ଏହି pathଗୁଡ଼ିକ ମଧ୍ୟରୁ କୌଣସିଟି ପାଇଁ OmniRouteର logରେ `403 LOCAL_ONLY` ଦେଖାଯିବାର ଅର୍ଥ ହେଉଛି guard
+  ଅଭିପ୍ରେତ ଭାବେ କାମ କରୁଛି; ଏହା ଦମନ କରିବାକୁ ଥିବା କୌଣସି error ନୁହେଁ।
 
-#### call-site probe gate ସହିତ ଦୂରସ୍ଥ ଭାବେ ପହଞ୍ଚଯୋଗ୍ୟ ରୁଟ୍ଗୁଡ଼ିକ
+#### call-site probe gate ସହିତ remote-ପହଞ୍ଚଯୋଗ୍ୟ routeଗୁଡ଼ିକ
 
-କିଛି ରୁଟ୍ ଦୂରସ୍ଥ dashboardରୁ ପହଞ୍ଚଯୋଗ୍ୟ ରହିବା ଦରକାର, କିନ୍ତୁ ସ୍ଥାନୀୟ callerମାନଙ୍କ ପାଇଁ ହୋଷ୍ଟ-ସାଇଡ୍ probe
+କିଛି route remote dashboardରୁ ପହଞ୍ଚଯୋଗ୍ୟ ରହିବା ଆବଶ୍ୟକ, କିନ୍ତୁ local callerମାନଙ୍କ ପାଇଁ host-side probe
 (`which <binary>`, `<binary> --version`, `tailscale status --json`) ଚଲାଏ।
-`GET` ପାଇଁ ଏଗୁଡ଼ିକ LOCAL_ONLY ନୁହେଁ; ତାହା ପରିବର୍ତ୍ତେ handler `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ସହିତ trusted peer verdict ପଢ଼େ ଏବଂ କେବଳ `loopback` / `lan` callerମାନଙ୍କ ପାଇଁ probe ଚଲାଏ। ଏକ `remote` caller non-spawning sources (persisted state, settings, fs checks)ରୁ ନିର୍ମିତ ସମାନ response shape ପାଏ, ଯେଉଁଥିରେ `probed: false` flag ଥାଏ।
+`GET` ପାଇଁ ସେଗୁଡ଼ିକ LOCAL_ONLY ନୁହେଁ; ତାହା ପରିବର୍ତ୍ତେ handler
+`getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ମାଧ୍ୟମରେ ବିଶ୍ୱସ୍ତ peer verdict ପଢ଼େ ଏବଂ କେବଳ
+`loopback` / `lan` callerମାନଙ୍କ ପାଇଁ probe ଚଲାଏ। ଜଣେ `remote` caller
+non-spawning ଉତ୍ସଗୁଡ଼ିକରୁ (ସ୍ଥାୟୀ state, settings, fs check) ନିର୍ମିତ ସମାନ response shape ପାଏ,
+ଯାହା `probed: false` ଭାବେ ଚିହ୍ନିତ ହୋଇଥାଏ।
 
-| ରୁଟ୍                                                             | remote callerମାନଙ୍କ ପାଇଁ probe ଏଡ଼ାଯାଏ                              |
+| Route                                                            | remote callerମାନଙ୍କ ପାଇଁ ଛାଡ଼ି ଦିଆଯାଉଥିବା probe                     |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) ଏବଂ CLI-fallback spawn |
 | `GET /api/headroom/status`                                       | `which headroom` ଏବଂ python `--version` probeଗୁଡ଼ିକ                 |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`   |
-| `GET /api/tunnels/cloudflared` (GET-exempt from LOCAL_ONLY)      | `which cloudflared` PATH lookup                                     |
+| `GET /api/tunnels/cloudflared` (LOCAL_ONLYରୁ GET-ଛାଡ଼ପ୍ରାପ୍ତ)    | `which cloudflared` PATH lookup                                     |
 
-ହୋଷ୍ଟକୁ probe କରୁଥିବା ଏକ ନୂତନ read route ସମାନ ପ୍ୟାଟର୍ନ ଅନୁସରଣ କରେ, କିମ୍ବା ସମ୍ପୂର୍ଣ୍ଣ ଭାବେ LOCAL_ONLY ଭାବେ ବର୍ଗୀକୃତ ହୁଏ।
+hostକୁ probe କରୁଥିବା ନୂଆ read route ସେହି pattern ଅନୁସରଣ କରେ, କିମ୍ବା ସିଧାସଳଖ
+LOCAL_ONLY ଭାବେ ବର୍ଗୀକୃତ ହୁଏ।
 
-### ଟିଅର୍ 2 — ALWAYS_PROTECTED
+### Tier 2 — ALWAYS_PROTECTED
 
-**ଦ୍ୱାରା enforced:** `isAlwaysProtectedPath(path)` → `requireLogin=false` bypass ଏଡ଼ାନ୍ତୁ  
-**ବାଇପାସ୍:** `requireLogin=false` ଥିବାବେଳେ କୌଣସିଟି ନାହିଁ; JWT ସର୍ବଦା ଆବଶ୍ୟକ
+**ଏହା ଦ୍ୱାରା ବାଧ୍ୟତାମୂଳକ:** `isAlwaysProtectedPath(path)` → `requireLogin=false` bypassକୁ ଛାଡ଼ିଦିଅ
+**Bypass:** `requireLogin=false` ଥିବାବେଳେ କିଛି ନାହିଁ; JWT ସର୍ବଦା ଆବଶ୍ୟକ
 
-ଏହି ରୁଟ୍ଗୁଡ଼ିକ ଧ୍ୱଂସାତ୍ମକ କିମ୍ବା ଅପରିବର୍ତ୍ତନୀୟ। “no-password”
-installରେ ଏଗୁଡ଼ିକୁ ଅନୁମତି ଦେବାର ଅର୍ଥ ହେବ, ସେହି LANରେ ଥିବା ଯେକେହି databaseକୁ ମିଟାଇଦେଇପାରିବେ କିମ୍ବା server processକୁ ବନ୍ଦ କରିପାରିବେ।
+ଏହି routeଗୁଡ଼ିକ ବିନାଶକାରୀ କିମ୍ବା ଅପରିବର୍ତ୍ତନୀୟ। ଏକ "no-password"
+installationରେ ସେଗୁଡ଼ିକୁ ଅନୁମତି ଦେବାର ଅର୍ଥ ହେବ ସମାନ LANରେ ଥିବା ଯେକେହି databaseକୁ ପୋଛିଦେଇପାରିବ କିମ୍ବା
+server processକୁ ବନ୍ଦ କରିପାରିବ।
 
-| Path                                      | Reason                                                                |
+| Path                                      | କାରଣ                                                                  |
 | ----------------------------------------- | --------------------------------------------------------------------- |
 | `/api/shutdown`                           | ସର୍ଭର ପ୍ରକ୍ରିୟାକୁ ସମାପ୍ତ କରେ                                          |
-| `/api/settings/database`                  | ଡାଟାବେସ୍ ରପ୍ତାନି, ଆମଦାନି ଏବଂ ପରିଷ୍କାର କରେ                             |
+| `/api/settings/database`                  | ଡାଟାବେସ୍ ରପ୍ତାନି, ଆମଦାନି ଏବଂ ସମ୍ପୂର୍ଣ୍ଣ ମୁଛିବା                        |
 | `/api/db-backups`                         | ସମ୍ପୂର୍ଣ୍ଣ ଡାଟାବେସ୍ ବ୍ୟାକଅପ୍ ଆର୍କାଇଭ୍ ପ୍ରବେଶ                          |
-| `/api/settings/export-json`               | ସମ୍ପୂର୍ଣ୍ଣ ସେଟିଂସ୍ ବ୍ଲବ୍ ରପ୍ତାନି କରେ (ଗୁପ୍ତ ତଥ୍ୟ ସମେତ)                |
+| `/api/settings/export-json`               | ସମ୍ପୂର୍ଣ୍ଣ ସେଟିଂସ୍ ବ୍ଲବ୍ ରପ୍ତାନି କରେ (ଗୁପ୍ତ ତଥ୍ୟ ସହିତ)                |
 | `/api/settings/import-json`               | ସମ୍ପୂର୍ଣ୍ଣ ସେଟିଂସ୍ ବ୍ଲବ୍କୁ ପ୍ରତିସ୍ଥାପନ କରେ                            |
-| `/api/providers/health-autopilot/actions` | ଅଟୋପାଇଲଟ୍ ସୁଧାରମୂଳକ କାର୍ଯ୍ୟଗୁଡ଼ିକୁ ନିଷ୍ପାଦନ କରେ                       |
-| `/api/settings/obsidian`                  | ଯେକୌଣସି ଭଲ୍ଟ୍ ରୁଟ୍ ପାଇଁ ପୁନଃବ୍ୟବହାରଯୋଗ୍ୟ WebDAV ପ୍ରମାଣପତ୍ର ସୃଷ୍ଟି କରେ |
-| `/api/relay/tokens`                       | ରିଲେ ଟୋକେନ୍ ସୃଷ୍ଟି, ତାଲିକାଭୁକ୍ତ, ସମ୍ପାଦନ ଏବଂ ପ୍ରତ୍ୟାହାର କରେ           |
-| `/api/agent-skills/generate`              | ହୋଷ୍ଟରେ ସ୍କିଲ୍ ଫୋଲ୍ଡର୍ ଲେଖେ ଏବଂ ଅପସାରଣ କରେ                            |
-| `/api/skills/marketplace/install`         | ପ୍ରତ୍ୟେକ କୀ ପାଇଁ ଏକ ଗ୍ଲୋବାଲ୍ ସ୍କିଲ୍ ଇନ୍ଷ୍ଟଲ୍ କରେ                      |
-| `/api/skills/skillssh/install`            | ପ୍ରତ୍ୟେକ କୀ ପାଇଁ ଏକ ଗ୍ଲୋବାଲ୍ ସ୍କିଲ୍ ଇନ୍ଷ୍ଟଲ୍ କରେ                      |
-| `/api/cli-tools/apply`                    | ଅପରେଟର୍ଙ୍କ ହୋଷ୍ଟ CLI କନ୍ଫିଗ୍ ପୁନଃଲେଖନ କରେ                             |
-| `/api/cli-tools/guide-settings`           | ଗାଇଡ୍-ନିର୍ଦ୍ଦେଶିତ CLI କନ୍ଫିଗ୍ ଫାଇଲ୍ ଲେଖେ                              |
-| `/api/cli-tools/hermes-agent-settings`    | Hermes ଏଜେଣ୍ଟ କନ୍ଫିଗ୍ ଲେଖେ                                            |
-| `/api/cli-tools/backups`                  | CLI କନ୍ଫିଗ୍ ବ୍ୟାକଅପ୍ ପୁନଃସ୍ଥାପନ ଏବଂ ଅପସାରଣ କରେ                        |
-| `/api/log-export`                         | କଲ୍ ଲଗ୍ଗୁଡ଼ିକୁ କନ୍ଫିଗର୍ କରାଯାଇଥିବା ଗନ୍ତବ୍ୟସ୍ଥାନକୁ ପଠାଏ                |
+| `/api/providers/health-autopilot/actions` | ଅଟୋପାଇଲଟ୍ ପ୍ରତିକାର କାର୍ଯ୍ୟଗୁଡ଼ିକୁ ନିଷ୍ପାଦନ କରେ                        |
+| `/api/settings/obsidian`                  | ଯେକୌଣସି vault root ପାଇଁ ପୁନଃବ୍ୟବହାରଯୋଗ୍ୟ WebDAV ପ୍ରମାଣପତ୍ର ସୃଷ୍ଟି କରେ |
+| `/api/relay/tokens`                       | relay token ସୃଷ୍ଟି, ତାଲିକାଭୁକ୍ତ, ସମ୍ପାଦନ ଏବଂ ପ୍ରତ୍ୟାହାର କରେ           |
+| `/api/agent-skills/generate`              | ହୋଷ୍ଟରେ skill ଫୋଲ୍ଡର ଲେଖେ ଏବଂ ଅପସାରଣ କରେ                              |
+| `/api/skills/marketplace/install`         | ପ୍ରତ୍ୟେକ key ପାଇଁ ଏକ global skill ସ୍ଥାପନ କରେ                          |
+| `/api/skills/skillssh/install`            | ପ୍ରତ୍ୟେକ key ପାଇଁ ଏକ global skill ସ୍ଥାପନ କରେ                          |
+| `/api/cli-tools/apply`                    | operatorଙ୍କ ହୋଷ୍ଟ CLI config ପୁନଃଲେଖନ କରେ                             |
+| `/api/cli-tools/guide-settings`           | guide-ଆଧାରିତ CLI config ଫାଇଲଗୁଡ଼ିକ ଲେଖେ                               |
+| `/api/cli-tools/hermes-agent-settings`    | Hermes agent config ଲେଖେ                                              |
+| `/api/cli-tools/backups`                  | CLI config backup ପୁନଃସ୍ଥାପନ ଏବଂ ଅପସାରଣ କରେ                           |
+| `/api/log-export`                         | call logଗୁଡ଼ିକୁ ବିନ୍ୟାସିତ ଗନ୍ତବ୍ୟସ୍ଥଳକୁ ପଠାଏ                          |
 | `/api/restart`                            | ସର୍ଭର ପ୍ରକ୍ରିୟାକୁ ପୁନଃଆରମ୍ଭ କରେ                                       |
 
-**ଉଲ୍ଲଂଘନ ହେଲେ ପ୍ରତିକ୍ରିୟା:** `401 Authentication required`
+**ଉଲ୍ଲଂଘନ ସମୟରେ ପ୍ରତିକ୍ରିୟା:** `401 Authentication required`
 
-`/api/settings/obsidian` ଏହାର `/webdav` ଚାଇଲ୍ଡ୍କୁ ମଧ୍ୟ ଅନ୍ତର୍ଭୁକ୍ତ କରେ: `POST` WebDAV ଫାଇଲ୍ ସେବାକୁ —
-Next.js ପୂର୍ବରୁ କଷ୍ଟମ୍ Node ଲେୟର୍ଦ୍ୱାରା ପ୍ରଦାନ କରାଯାଉଥିବା, ଏହି ପାଇପ୍ଲାଇନ୍ର ବାହାରେ —
-କଲର୍ ଚୟନ କରିଥିବା ରୁଟ୍ରେ ପଏଣ୍ଟ୍ କରେ ଏବଂ ନୂତନ ଭାବେ ସୃଷ୍ଟି ହୋଇଥିବା Basic ପ୍ରମାଣପତ୍ରଗୁଡ଼ିକୁ ପୁନର୍ବାର ଦିଏ, `DELETE` ସେଗୁଡ଼ିକୁ ରୋଟେଟ୍ କରେ, ଏବଂ ପ୍ୟାରେଣ୍ଟ୍ `POST` Obsidian REST API ଟୋକେନ୍ ସଂରକ୍ଷଣ କରେ। GHSA-62vw କେବଳ `GET` ପାସୱାର୍ଡ ପ୍ରକାଶକୁ ଆଡ଼କରିଥିଲା; ଇସ୍ୟୁଆନ୍ସ ତଥାପି fail-open ସ୍ତରରେ ଥିଲା (GHSA-7pq4-8pvv-rx7r)। `enableObsidianVaultSync()` ଏହାସହିତ ଡାଟା ଡିରେକ୍ଟୋରୀ ଥିବା, ତାହାର ଭିତରେ ଥିବା କିମ୍ବା ତାହାକୁ ଧାରଣ କରୁଥିବା ଭଲ୍ଟ୍କୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ।
+`/api/settings/obsidian` ଏହାର `/webdav` childକୁ ଅନ୍ତର୍ଭୁକ୍ତ କରେ: `POST` WebDAV file serviceକୁ —
+ଯାହା Next.js ପୂର୍ବରୁ custom Node layer ଦ୍ୱାରା ପ୍ରଦାନ କରାଯାଏ ଏବଂ ଏହି pipeline ବାହାରେ ଅଛି —
+caller-ଚୟିତ root ନିକଟକୁ ନିର୍ଦ୍ଦେଶ କରେ ଏବଂ ନୂଆକରି ସୃଷ୍ଟି ହୋଇଥିବା Basic credentials ଫେରାଇଦିଏ,
+`DELETE` ସେଗୁଡ଼ିକୁ rotate କରେ, ଏବଂ parent `POST` Obsidian REST API token ସଂରକ୍ଷଣ କରେ।
+GHSA-62vw କେବଳ `GET` password revealକୁ ଆବୃତ କରିଥିଲା; issuance ତଥାପି fail-open tierରେ ଥିଲା (GHSA-7pq4-8pvv-rx7r)। `enableObsidianVaultSync()` ଏହା ସହିତ
+data directory ଯେଉଁ vault ହୋଇଥାଏ, ତାହାର ଭିତରେ ଥାଏ କିମ୍ବା ତାହାକୁ ଧାରଣ କରେ, ସେହି vaultକୁ ମଧ୍ୟ
+ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ।
 
-#### ପ୍ରମାଣପତ୍ର ରପ୍ତାନି ଏବଂ ପୁନଃସ୍ଥାପନ କେବଳ ଅପରେଟର୍ମାନଙ୍କ ପାଇଁ
+#### Credential ରପ୍ତାନି ଏବଂ ପୁନଃସ୍ଥାପନ କେବଳ operatorଙ୍କ ପାଇଁ
 
-ଉପରୋକ୍ତ ସ୍ତର କେବଳ _କିଛି_ ପ୍ରମାଣପତ୍ର ଆବଶ୍ୟକ କି ନାହିଁ ତାହା ନିର୍ଣ୍ଣୟ କରେ। ସଂରକ୍ଷିତ ପ୍ରମାଣପତ୍ର ଡାଉନଲୋଡ୍ କରୁଥିବା ରୁଟ୍ଗୁଡ଼ିକ ହ୍ୟାଣ୍ଡଲର୍ରେ ଦ୍ୱିତୀୟ ଯାଞ୍ଚ ଯୋଡ଼ନ୍ତି: `GET /api/settings/export-json` (ଡିକ୍ରିପ୍ଟ୍ କରାଯାଇଥିବା ପ୍ରୋଭାଇଡର୍ ସଂଯୋଗ ଏବଂ କଞ୍ଚା API କୀ), `GET /api/db-backups/export` (SQLite ଫାଇଲ୍) ଏବଂ `GET /api/db-backups/exportAll` (ସମ୍ପୂର୍ଣ୍ଣ ଆର୍କାଇଭ୍) `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`) କଲ୍ କରନ୍ତି। ଏହା ଏକ ଡ୍ୟାସ୍ବୋର୍ଡ୍ ସେସନ୍, ସ୍ଥାନୀୟ CLI ସବ୍ଜେକ୍ଟ୍, କିମ୍ବା ଲଗଇନ୍ ନିଷ୍କ୍ରିୟ ଥିବା ଏକ ଇନ୍ଷ୍ଟାନ୍ସକୁ ଗ୍ରହଣ କରେ, ଏବଂ ଯେକୌଣସି ସ୍କୋପ୍ର API କୀ (ଏଥିରେ `manage` ଏବଂ `admin` ସମେତ) ଏବଂ `oma_` ଆକ୍ସେସ୍ ଟୋକେନ୍ଗୁଡ଼ିକୁ `403` ଉତ୍ତର ଦିଏ। ବିନାଶକାରୀ ପ୍ରତିପକ୍ଷଗୁଡ଼ିକ ମଧ୍ୟ ସମାନ ସୀମା ଅଧୀନରେ ରହନ୍ତି: `POST /api/db-backups/import` (ଅପଲୋଡ୍ ହୋଇଥିବା `.sqlite`, `dryRun=true` ସମେତ), `POST /api/db-backups` (id ଦ୍ୱାରା ସଂରକ୍ଷିତ ବ୍ୟାକଅପ୍ ପୁନଃସ୍ଥାପନ) ଏବଂ `POST /api/settings/import-json` (ପୁରୁଣା JSON ପୁନଃସ୍ଥାପନ) ଲାଇଭ୍ ଡାଟାବେସ୍ କିମ୍ବା ସମ୍ପୂର୍ଣ୍ଣ ସେଟିଂସ୍/ସଂଯୋଗ/API-କୀ ସେଟ୍କୁ ପ୍ରତିସ୍ଥାପନ କରନ୍ତି, ତେଣୁ ଏକ ମେସିନ୍ ପ୍ରମାଣପତ୍ର ମଧ୍ୟ ସେଗୁଡ଼ିକୁ ଟ୍ରିଗର୍ କରିପାରେ ନାହିଁ। ପୁନଃସ୍ଥାପନ ପଏଣ୍ଟ୍ ଧ୍ୱଂସ କରିବା ମଧ୍ୟ ସମାନ ସୀମା ଅଧୀନରେ ରହେ: `DELETE /api/db-backups` (କ୍ଲିନଅପ୍ — ସର୍ବଶେଷ N ରଖିବା / D ଦିନରୁ ପୁରୁଣାଗୁଡ଼ିକୁ ଛାଡ଼ିବା) ଏବଂ `PATCH /api/db-backups` (ରିଟେନ୍ସନ୍ ସେଟିଂସ୍), କାରଣ ସଂରକ୍ଷିତ ରିଟେନ୍ସନ୍ ହିଁ ପ୍ରତ୍ୟେକ ସ୍ୱୟଂଚାଳିତ ବ୍ୟାକଅପ୍ ପରେ `cleanupDbBackups()` (`src/lib/db/backup.ts`) ପ୍ରୟୋଗ କରୁଥିବା ନୀତି, ତେଣୁ `keepLatest: 1` ସଂରକ୍ଷଣ କରିପାରୁଥିବା ଏକ ମେସିନ୍ ପ୍ରମାଣପତ୍ର ପରବର୍ତ୍ତୀ ସ୍ନାପ୍ଶଟ୍ରେ ସବୁକିଛି ପ୍ରୁନ୍ କରିଦେଇପାରେ। ବ୍ୟାକଅପ୍ ତାଲିକାଭୁକ୍ତ କରିବା ଏବଂ ସୃଷ୍ଟି କରିବା (`GET`/`PUT /api/db-backups`) ସାଧାରଣ ମ୍ୟାନେଜମେଣ୍ଟ୍ ପ୍ରମାଣୀକରଣକୁ ରଖେ। ସିଙ୍କ୍ ଟୋକେନ୍ ଇସ୍ୟୁଆନ୍ସ (`POST /api/sync/tokens`) ସମାନ ହେଲ୍ପର୍ ସହିତ ବିଶ୍ୱସ୍ତ loopback ଆଭ୍ୟନ୍ତରୀଣ-ସେବା ଟୋକେନ୍ ବ୍ୟବହାର କରେ।
+ଉପରୋକ୍ତ tier କେବଳ ଏତିକି ନିର୍ଣ୍ଣୟ କରେ ଯେ _କୌଣସି_ credential ଆବଶ୍ୟକ କି ନାହିଁ। ସଂରକ୍ଷିତ
+credential ଡାଉନଲୋଡ୍ କରୁଥିବା routeଗୁଡ଼ିକ handlerରେ ଦ୍ୱିତୀୟ ଯାଞ୍ଚ ଯୋଡ଼ନ୍ତି: `GET /api/settings/export-json` (decrypted
+provider connection ଏବଂ raw API key), `GET /api/db-backups/export` (SQLite file) ଏବଂ
+`GET /api/db-backups/exportAll` (ସମ୍ପୂର୍ଣ୍ଣ archive) `requireOperatorCredential()`
+(`src/lib/api/operatorCredential.ts`) କଲ୍ କରନ୍ତି। ଏହା dashboard session, local CLI subject, କିମ୍ବା login disabled
+ଥିବା instanceକୁ ଗ୍ରହଣ କରେ, ଏବଂ ଯେକୌଣସି scopeର API key (ଏଥିରେ `manage`
+ଏବଂ `admin` ମଧ୍ୟ ଅନ୍ତର୍ଭୁକ୍ତ) ଓ `oma_` access token ପାଇଁ `403` ଉତ୍ତର ଦିଏ। ଧ୍ୱଂସାତ୍ମକ
+ପ୍ରତିପକ୍ଷ routeଗୁଡ଼ିକ ମଧ୍ୟ ସମାନ ସୀମା ଧାରଣ କରନ୍ତି:
+`POST /api/db-backups/import` (ଅପଲୋଡ୍ ହୋଇଥିବା `.sqlite`, `dryRun=true` ସହିତ), `POST /api/db-backups`
+(id ଦ୍ୱାରା ସଂରକ୍ଷିତ backup ପୁନଃସ୍ଥାପନ) ଏବଂ `POST /api/settings/import-json` (ପୁରୁଣା JSON ପୁନଃସ୍ଥାପନ)
+ସକ୍ରିୟ database କିମ୍ବା ସମ୍ପୂର୍ଣ୍ଣ settings/connections/API-key setକୁ ପ୍ରତିସ୍ଥାପନ କରନ୍ତି, ତେଣୁ machine credential
+ମଧ୍ୟ ସେଗୁଡ଼ିକୁ trigger କରିପାରିବ ନାହିଁ। Restore point ଧ୍ୱଂସ କରିବାରେ ମଧ୍ୟ ସମାନ ସୀମା ରହେ:
+`DELETE /api/db-backups` (cleanup — ସବୁଠାରୁ ନୂଆ Nଟି ରଖିବା / D ଦିନଠାରୁ ପୁରୁଣାଗୁଡ଼ିକୁ ଛାଡ଼ିବା) ଏବଂ
+`PATCH /api/db-backups` (retention settings), କାରଣ persisted retention ଠିକ୍ ସେହି ମୂଲ୍ୟ ଯାହା
+ପ୍ରତ୍ୟେକ automatic backup ପରେ `cleanupDbBackups()` ପ୍ରୟୋଗ କରେ (`src/lib/db/backup.ts`), ତେଣୁ `keepLatest: 1` ସଂରକ୍ଷଣ କରିପାରୁଥିବା machine
+credential ପରବର୍ତ୍ତୀ snapshotରେ ସବୁକିଛି prune କରିଦେଇପାରେ। Backup ତାଲିକାଭୁକ୍ତ କରିବା ଏବଂ ସୃଷ୍ଟି କରିବା
+(`GET`/`PUT /api/db-backups`) ସାଧାରଣ management auth ରଖନ୍ତି। Sync token issuance (`POST /api/sync/tokens`)
+ସେହି helper ସହିତ trusted loopback internal-service token ମଧ୍ୟ ବ୍ୟବହାର କରେ।
 
-### ନୂତନ ଇନ୍ଷ୍ଟଲେସନ୍ ବୁଟ୍ଷ୍ଟ୍ରାପ୍ କେବଳ loopback — ପ୍ରକୃତ peer ଦ୍ୱାରା, `Host` ନୁହେଁ
+### Fresh-install bootstrap କେବଳ loopback — ପ୍ରକୃତ peer ଦ୍ୱାରା, `Host` ନୁହେଁ
 
-କୌଣସି ମ୍ୟାନେଜମେଣ୍ଟ୍ ପାସୱାର୍ଡ୍ କନ୍ଫିଗର୍ କରାଯାଇନଥିଲେ (ଏବଂ କୌଣସି `INITIAL_PASSWORD` ନଥିଲେ), `src/shared/utils/apiAuth.ts` ରେ ଥିବା `isAuthRequired()` ଅଜ୍ଞାତନାମା ବୁଟ୍ଷ୍ଟ୍ରାପ୍କୁ **କେବଳ loopback peer** ପାଇଁ ଖୋଲା ରଖେ। ବିଶ୍ୱସ୍ତ peer ସିଗ୍ନାଲ୍ଗୁଡ଼ିକରୁ କ୍ରମାନୁସାରେ loopback ନିର୍ଣ୍ଣୟ କରାଯାଏ: ଟୋକେନ୍-ଷ୍ଟାମ୍ପ୍ କରାଯାଇଥିବା ପ୍ରକୃତ TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ନୀତି ଯାହା ଦେଖେ), ପାଇପ୍ଲାଇନ୍ର ନିଜସ୍ୱ `AUTHZ_HEADER_PEER_LOCALITY` ରାୟ (ରୁଟ୍ ହ୍ୟାଣ୍ଡଲର୍ଗୁଡ଼ିକ ଯାହା ଦେଖନ୍ତି, କେବଳ `OMNIROUTE_PEER_STAMP_TOKEN` ସେଟ୍ ଥିବାବେଳେ ବିଶ୍ୱସ୍ତ), କିମ୍ବା ସିଧାସଳଖ କଲର୍ମାନଙ୍କ ପାଇଁ ପ୍ରକୃତ ସକେଟ୍ peer। `Host` / `nextUrl.hostname` କେବେବି ପରାମର୍ଶ କରାଯାଏ ନାହିଁ, ଏବଂ ପ୍ରଥମ-ପାସୱାର୍ଡ୍ ଲେଖା (`POST /api/settings/require-login`) ପ୍ରତ୍ୟେକ ନେଟୱର୍କ୍ peer ପାଇଁ ଖୋଲା ନରଖି ସମାନ ନିୟମ ଅଧୀନରେ ରହେ (GHSA-7pq4-8pvv-rx7r)। `managementPolicy` ନିଜସ୍ୱ `peerContext` ରାୟକୁ ସ୍ପଷ୍ଟ ଭାବରେ ତଳକୁ ପଠାଏ, ତେଣୁ ORIGINAL (ଷ୍ଟ୍ରିପ୍ ପୂର୍ବର) ଅନୁରୋଧର ହେଡର୍ଗୁଡ଼ିକ ଏହାକୁ କେବେ ନିର୍ଣ୍ଣୟ କରନ୍ତି ନାହିଁ।
+କୌଣସି management password configured ନଥିଲେ (ଏବଂ `INITIAL_PASSWORD` ନଥିଲେ), `src/shared/utils/apiAuth.ts`ର
+`isAuthRequired()` anonymous bootstrapକୁ **କେବଳ loopback peer** ପାଇଁ ଖୋଲା ରଖେ।
+Loopback trusted peer signalଗୁଡ଼ିକରୁ, ନିମ୍ନଲିଖିତ କ୍ରମରେ ନିର୍ଦ୍ଧାରିତ ହୁଏ: token-stamped real TCP peer
+(`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ଯାହା policy ଦେଖେ), pipelineର ନିଜ
+`AUTHZ_HEADER_PEER_LOCALITY` verdict (ଯାହା route handlerଗୁଡ଼ିକ ଦେଖନ୍ତି, କେବଳ
+`OMNIROUTE_PEER_STAMP_TOKEN` ସେଟ୍ ଥିବାବେଳେ trusted), କିମ୍ବା direct caller ପାଇଁ real socket peer।
+`Host` / `nextUrl.hostname` କେବେବି ପରାମର୍ଶ କରାଯାଏ ନାହିଁ, ଏବଂ ପ୍ରଥମ password write
+(`POST /api/settings/require-login`) ପ୍ରତ୍ୟେକ network peer ପାଇଁ ଖୋଲା ରହିବା ପରିବର୍ତ୍ତେ ସମାନ constraint ଅଧୀନରେ ରହେ
+(GHSA-7pq4-8pvv-rx7r)। `managementPolicy` ନିଜର `peerContext` verdictକୁ ସ୍ପଷ୍ଟ ଭାବରେ ତଳକୁ ପଠାଏ,
+ତେଣୁ ORIGINAL (pre-strip) requestର headers କେବେବି ଏହା ନିର୍ଣ୍ଣୟ କରେ ନାହିଁ।
 
-### ସ୍ତର 3 — MANAGEMENT (ଡିଫଲ୍ଟ)
+### Tier 3 — MANAGEMENT (ଡିଫଲ୍ଟ)
 
-ଅନ୍ୟ ସମସ୍ତ ମ୍ୟାନେଜମେଣ୍ଟ୍ ରୁଟ୍। `requireLogin=false` କନ୍ଫିଗର୍ କରାଯାଇନଥିଲେ ପ୍ରମାଣୀକରଣ ଆବଶ୍ୟକ। CLI ଟୋକେନ୍ଗୁଡ଼ିକ ଏହି ରୁଟ୍ଗୁଡ଼ିକୁ ପ୍ରମାଣୀକରଣ କରିପାରନ୍ତି (loopback + ବୈଧ HMAC)।
+ଅନ୍ୟ ସମସ୍ତ management route। `requireLogin=false` configured ନଥିଲେ auth ଆବଶ୍ୟକ।
+CLI tokenଗୁଡ଼ିକ ଏହି routeଗୁଡ଼ିକୁ authenticate କରିପାରନ୍ତି (loopback + valid HMAC)।
 
 ## ମୂଲ୍ୟାୟନ କ୍ରମ
 
@@ -178,60 +305,66 @@ managementPolicy.evaluate(ctx)
      → allow (anonymous)
 ```
 
-LOCAL_ONLY ରୁଟ୍କୁ ସନ୍ତୁଷ୍ଟ କରିପାରୁଥିବା ଏକମାତ୍ର ପ୍ରମାଣୀକୃତ ପଥ ହେଉଛି ପଦକ୍ରମ 1ର manage-scope ଶାଖା; auth-backend ବିଫଳତା ମୋଡ୍ 503 ଫେରାଏ (403 ନୁହେଁ), ଯାହାଦ୍ୱାରା ମেয়ାଦ ଶେଷ ହୋଇଥିବା DB ନିରବରେ "deny" କୁ downgrade ହୁଏ ନାହିଁ।
+ପଦକ୍ଷେପ 1ର manage-scope ଶାଖା ହେଉଛି ଏକମାତ୍ର ପ୍ରମାଣୀକୃତ ପଥ, ଯାହା
+LOCAL_ONLY ରୁଟ୍କୁ ସନ୍ତୁଷ୍ଟ କରିପାରେ; auth-backend ବିଫଳତା ମୋଡ୍ 503 ଫେରାଏ (403 ନୁହେଁ), ଯାହାଦ୍ୱାରା
+ସମୟ ଶେଷ ହୋଇଥିବା DB ନିରବରେ "deny"କୁ ଡାଉନଗ୍ରେଡ୍ ହୁଏ ନାହିଁ।
 
 ## ଏକ ନୂତନ spawn-capable ରୁଟ୍ ଯୋଡ଼ିବା
 
-1. `src/server/authz/routeGuard.ts` ରେ `LOCAL_ONLY_API_PREFIXES` କୁ path prefix ଯୋଡ଼ନ୍ତୁ
-2. `tests/unit/authz/routeGuard.test.ts` ରେ ଏକ test ଯୋଡ଼ନ୍ତୁ, ଯାହା ନୂତନ prefix ପାଇଁ `isLocalOnlyPath()` true ଫେରାଏ ବୋଲି ନିଶ୍ଚିତ କରେ
-3. **ଏହି ପଦକ୍ରମକୁ କେବେବି ଛାଡ଼ନ୍ତୁ ନାହିଁ** — `CLAUDE.md` ର Hard Rule #15 ଦେଖନ୍ତୁ
-4. ନିର୍ଣ୍ଣୟ କରନ୍ତୁ: ଏହି ରୁଟ୍ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ରେ ମଧ୍ୟ ରହିବ କି?
-   ଡିଫଲ୍ଟ ଉତ୍ତର ହେଉଛି **ନା**। କେବଳ ସେତେବେଳେ opt-in କରନ୍ତୁ, ଯେତେବେଳେ ରୁଟ୍ଟି manage-scope ଧାରକଙ୍କ ପାଇଁ ପ୍ରକାଶ କରିବାକୁ ସୁରକ୍ଷିତ ହୁଏ (ଅର୍ଥାତ୍ ଏହା ଇଚ୍ଛାଧୀନ user-controlled code spawn କରେ ନାହିଁ)।
+1. `src/server/authz/routeGuard.ts` ରେ `LOCAL_ONLY_API_PREFIXES`କୁ ପଥ ପ୍ରିଫିକ୍ସ ଯୋଡ଼ନ୍ତୁ
+2. `tests/unit/authz/routeGuard.test.ts` ରେ ଏକ ପରୀକ୍ଷା ଯୋଡ଼ନ୍ତୁ, ଯାହା ଯାଞ୍ଚ କରେ ଯେ ନୂତନ ପ୍ରିଫିକ୍ସ ପାଇଁ `isLocalOnlyPath()` true ଫେରାଏ
+3. **ଏହି ପଦକ୍ଷେପକୁ କେବେବି ଛାଡ଼ନ୍ତୁ ନାହିଁ** — `CLAUDE.md`ର Hard Rule #15 ଦେଖନ୍ତୁ
+4. ନିଷ୍ପତ୍ତି ନିଅନ୍ତୁ: ଏହି ରୁଟ୍ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`ରେ ମଧ୍ୟ ରହିବ କି?
+   ଡିଫଲ୍ଟ ଉତ୍ତର ହେଉଛି **ନା**। କେବଳ ସେତେବେଳେ opt-in କରନ୍ତୁ, ଯେତେବେଳେ ରୁଟ୍ଟି manage-scope ଧାରକଙ୍କ ପାଇଁ ପ୍ରକାଶ କରିବାକୁ ସୁରକ୍ଷିତ (ଅର୍ଥାତ୍ ଏହା ଇଚ୍ଛାଧୀନ ଭାବେ ବ୍ୟବହାରକାରୀ-ନିୟନ୍ତ୍ରିତ କୋଡ୍ spawn କରେ ନାହିଁ)।
 
-## ଏକ manage-scope-bypassable path ଯୋଡ଼ିବା
+## ଏକ manage-scope-bypassable ପଥ ଯୋଡ଼ିବା
 
-1. ନିଶ୍ଚିତ କରନ୍ତୁ ଯେ ରୁଟ୍ଟି user-supplied code କିମ୍ବା commands ଚଲାଏ ନାହିଁ। ଯଦି ଚଲାଏ, ତେବେ ଥମ୍କନ୍ତୁ — ଏହି carve-out ହେଉଛି ଭୁଲ ଉପକରଣ।
-2. `src/server/authz/routeGuard.ts` ରେ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` କୁ prefix ଯୋଡ଼ନ୍ତୁ
-3. `tests/unit/authz/management-policy.test.ts` ରେ ସମସ୍ତ ଚାରିଟି request shape ପାଇଁ coverage ଯୋଡ଼ନ୍ତୁ: Bearer ନଥିଲେ (403), manage Bearer (allow), non-manage Bearer (403), ଏବଂ ପ୍ରତ୍ୟେକ prefix ପାଇଁ regression ଯେ `/api/cli-tools/runtime/*` manage Bearer ଥିଲେ ମଧ୍ୟ strict-loopback ରହିଥାଏ।
+1. ନିଶ୍ଚିତ କରନ୍ତୁ ଯେ ରୁଟ୍ଟି ବ୍ୟବହାରକାରୀ ଦ୍ୱାରା ଯୋଗାଇଦିଆ କୋଡ୍ କିମ୍ବା କମାଣ୍ଡ୍ ଚଲାଏ ନାହିଁ। ଯଦି ଚଲାଏ, ଥମ୍କନ୍ତୁ — ଏହି carve-out ହେଉଛି ଭୁଲ ଉପକରଣ।
+2. `src/server/authz/routeGuard.ts`ରେ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`କୁ ପ୍ରିଫିକ୍ସ ଯୋଡ଼ନ୍ତୁ
+3. `tests/unit/authz/management-policy.test.ts`ରେ ସମସ୍ତ ଚାରିଟି request shape ପାଇଁ coverage ଯୋଡ଼ନ୍ତୁ: no Bearer (403), manage Bearer (allow), non-manage Bearer
+   (403), ଏବଂ `/api/cli-tools/runtime/*` manage Bearer ଥିଲେ ମଧ୍ୟ strict-loopback ରହୁଥିବା ପ୍ରତିଟି ପ୍ରିଫିକ୍ସର regression।
 
-## ଫାଇଲ୍ଗୁଡ଼ିକ
+## ଫାଇଲଗୁଡ଼ିକ
 
-| ଫାଇଲ୍                                        | ଉଦ୍ଦେଶ୍ୟ                       |
-| -------------------------------------------- | ------------------------------ |
-| `src/server/authz/routeGuard.ts`             | Constants ଏବଂ helper functions |
-| `src/server/authz/policies/management.ts`    | Evaluation logic               |
-| `tests/unit/authz/routeGuard.test.ts`        | Tier helpers ପାଇଁ unit tests   |
-| `tests/unit/authz/management-policy.test.ts` | evaluate() ପାଇଁ unit tests     |
+| ଫାଇଲ୍                                        | ଉଦ୍ଦେଶ୍ୟ                         |
+| -------------------------------------------- | -------------------------------- |
+| `src/server/authz/routeGuard.ts`             | ଧ୍ରୁବକ ଏବଂ ସହାୟକ ଫଙ୍କସନ୍ଗୁଡ଼ିକ   |
+| `src/server/authz/policies/management.ts`    | ମୂଲ୍ୟାୟନ ତର୍କ                    |
+| `tests/unit/authz/routeGuard.test.ts`        | tier helperଗୁଡ଼ିକ ପାଇଁ unit test |
+| `tests/unit/authz/management-policy.test.ts` | evaluate() ପାଇଁ unit test        |
 
-## OpenAPI ରେ Security Tier ଡକ୍ୟୁମେଣ୍ଟ କରିବା
+## OpenAPIରେ ସୁରକ୍ଷା ସ୍ତରଗୁଡ଼ିକ ଡକ୍ୟୁମେଣ୍ଟ କରିବା
 
-`docs/openapi.yaml` ରେ ଏକ ନୂତନ ରୁଟ୍ ଯୋଡ଼ିବା ସମୟରେ, ଯଦି ରୁଟ୍ଟି `routeGuard.ts` ଦ୍ୱାରା ବର୍ଗୀକୃତ ହୋଇଥାଏ, ତେବେ ସମ୍ପର୍କିତ vendor extension ପ୍ରୟୋଗ କରନ୍ତୁ:
+`docs/openapi.yaml`ରେ ଏକ ନୂତନ ରୁଟ୍ ଯୋଡ଼ିବା ସମୟରେ, ଯଦି ରୁଟ୍ଟି
+`routeGuard.ts` ଦ୍ୱାରା ଶ୍ରେଣୀଭୁକ୍ତ ହୋଇଥାଏ, ତେବେ ସମ୍ପର୍କିତ
+vendor extension ପ୍ରୟୋଗ କରନ୍ତୁ:
 
-| routeGuard.ts ବର୍ଗୀକରଣ        | YAML annotation                 | Enforcement                                      |
-| ----------------------------- | ------------------------------- | ------------------------------------------------ |
-| `LOCAL_ONLY_API_PREFIXES`     | `x-loopback-only: true`         | Non-loopback ରୁ ନିରପେକ୍ଷ ଭାବରେ ବ୍ଲକ୍ କରାଯାଏ      |
-| `ALWAYS_PROTECTED_API_PATHS`  | `x-always-protected: true`      | `requireLogin=false` ଥିଲେ ମଧ୍ୟ Auth ଆବଶ୍ୟକ       |
-| Internal admin/debug route    | `x-internal: true`              | ଡିଫଲ୍ଟ ଭାବରେ /dashboard/api-endpoints ରୁ ଲୁଚାଯାଏ |
-| None (public / standard auth) | (କୌଣସି annotation ଆବଶ୍ୟକ ନାହିଁ) | Standard `requireLogin`-ନିୟନ୍ତ୍ରିତ access        |
+| routeGuard.ts ଶ୍ରେଣୀକରଣ       | YAML annotation            | Enforcement                                    |
+| ----------------------------- | -------------------------- | ---------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`     | `x-loopback-only: true`    | non-loopbackରୁ ସର୍ତ୍ତହୀନ ଭାବେ ବ୍ଲକ୍ କରାଯାଏ     |
+| `ALWAYS_PROTECTED_API_PATHS`  | `x-always-protected: true` | `requireLogin=false` ଥିଲେ ମଧ୍ୟ auth ଆବଶ୍ୟକ     |
+| Internal admin/debug route    | `x-internal: true`         | ଡିଫଲ୍ଟ ଭାବେ /dashboard/api-endpointsରୁ ଲୁଚାଯାଏ |
+| None (public / standard auth) | (no annotation needed)     | `requireLogin`-ନିୟନ୍ତ୍ରିତ standard access      |
 
 ### ବୈଧତା ଯାଞ୍ଚ
 
-YAML annotations ଏବଂ `routeGuard.ts` ମଧ୍ୟରେ ସମନ୍ୱୟ ଯାଞ୍ଚ କରିବା ପାଇଁ ଦୁଇଟି script ରହିଛି:
+ଦୁଇଟି ସ୍କ୍ରିପ୍ଟ YAML annotation ଏବଂ `routeGuard.ts` ମଧ୍ୟରେ ସମନ୍ୱୟ ଲାଗୁ କରେ:
 
 - `scripts/check/check-openapi-coverage.mjs` — coverage < 99% ହେଲେ ବିଫଳ ହୁଏ
 - `scripts/check/check-openapi-security-tiers.mjs` — `x-loopback-only` କିମ୍ବା
-  `x-always-protected` annotations compile-time constants ଠାରୁ ଭିନ୍ନ ହେଲେ ବିଫଳ ହୁଏ
+  `x-always-protected` annotation compile-time constantsରୁ ଭିନ୍ନ ହେଲେ ବିଫଳ ହୁଏ
 
-ଉଭୟ script pre-commit hook ଏବଂ CI ରେ ଚାଲେ।
+ଉଭୟ ସ୍କ୍ରିପ୍ଟ pre-commit hook ଏବଂ CIରେ ଚାଲେ।
 
 ### False Positive ନିୟମ
 
-ଯଦି `routeGuard.ts` constant ରେ ନଥିବା ଏକ ରୁଟ୍ରେ `x-always-protected` କିମ୍ବା `x-loopback-only` annotate କରାଯାଇଥାଏ, ତେବେ coverage script ବିଫଳ ହୁଏ। ସମାଧାନ ସବୁବେଳେ YAML କୁ `routeGuard.ts` ପ୍ରକୃତରେ ଯାହା enforce କରେ ତାହା ସହିତ ସମନ୍ୱୟ କରିବା — enforcement logic ମଧ୍ୟ implement ନକରି `routeGuard.ts` ରେ ରୁଟ୍ ଯୋଡ଼ିବା ନୁହେଁ।
+ଯଦି `routeGuard.ts`ରେ ନଥିବା ଏକ ରୁଟ୍ରେ `x-always-protected` କିମ୍ବା `x-loopback-only` annotation ଦିଆଯାଏ,
+ତେବେ coverage script ବିଫଳ ହୁଏ। ସମାଧାନ ସବୁବେଳେ YAMLକୁ `routeGuard.ts` ପ୍ରକୃତରେ ଯାହା enforce କରେ ତାହା ସହିତ ସମନ୍ୱୟ କରିବା — enforcement logic ମଧ୍ୟ ଲାଗୁ ନକରି `routeGuard.ts`ରେ ରୁଟ୍ ଯୋଡ଼ିବା ନୁହେଁ।
 
 ---
 
 ## ଆହୁରି ଦେଖନ୍ତୁ
 
-- `docs/security/CLI_TOKEN.md` — CLI machine-ID ଟୋକେନ
-- `docs/architecture/AUTHZ_GUIDE.md` — ସମ୍ପୂର୍ଣ୍ଣ ଅନୁମତି ପ୍ରଦାନ ପାଇପଲାଇନ
-- `docs/frameworks/MCP-SERVER.md` — MCP ସର୍ଭର ଟ୍ରାନ୍ସପୋର୍ଟ ଏବଂ ସ୍କୋପସ୍
+- `docs/security/CLI_TOKEN.md` — CLI machine-ID ଟୋକନ୍
+- `docs/architecture/AUTHZ_GUIDE.md` — ସମ୍ପୂର୍ଣ୍ଣ ଅନୁମତି ପ୍ରଦାନ ପାଇପଲାଇନ୍
+- `docs/frameworks/MCP-SERVER.md` — MCP ସର୍ଭର ପରିବହନ ଏବଂ ସ୍କୋପ୍ସ

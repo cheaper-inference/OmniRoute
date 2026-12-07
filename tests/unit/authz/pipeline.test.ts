@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { SignJWT } from "jose";
 import { NextRequest } from "next/server";
+import { seedDataDirFromTemplate } from "../../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omr-authz-pipeline-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -32,6 +33,7 @@ function resetEnvironment() {
   apiKeysDb.resetApiKeyState();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
   process.env.JWT_SECRET = "pipeline-jwt-secret";
   process.env.INITIAL_PASSWORD = "pipeline-initial-password";
   process.env.REQUIRE_API_KEY = "true";
@@ -309,6 +311,21 @@ test("runAuthzPipeline rejects oversized API bodies before auth", async () => {
     response.headers.get("Access-Control-Allow-Methods"),
     "GET, POST, PUT, DELETE, PATCH, OPTIONS"
   );
+});
+
+test("runAuthzPipeline rejects oversized /a2a JSON-RPC bodies before auth (#19832)", async () => {
+  for (const url of ["http://localhost/a2a", "http://localhost/A2A"]) {
+    const response = await pipeline.runAuthzPipeline(
+      request(url, {
+        method: "POST",
+        headers: { "content-length": String(99 * 1024 * 1024) },
+      }),
+      { enforce: true }
+    );
+
+    assert.equal(response.status, 413, `${url} must be capped by the body-size guard`);
+    assert.equal(response.headers.get("x-omniroute-route-class"), "CLIENT_API");
+  }
 });
 
 test("runAuthzPipeline rejects oversized rewritten alias API bodies before auth", async () => {
@@ -645,6 +662,46 @@ test("runAuthzPipeline refreshes dashboard JWTs near expiry", async () => {
 
   assert.equal(response.status, 200);
   assert.match(response.headers.get("set-cookie") || "", /auth_token=/);
+});
+
+test("runAuthzPipeline keeps the passkey binding when it refreshes a dashboard JWT", async () => {
+  await forceAuthRequired();
+  const passkeysDb = await import("../../../src/lib/db/passkeys.ts");
+  const sessionToken = await import("../../../src/shared/utils/dashboardSessionToken.ts");
+  passkeysDb.createPasskey({
+    id: "credRenew1",
+    name: "Phone",
+    publicKey: new Uint8Array([1, 2, 3, 4]),
+    counter: 0,
+    transports: ["internal"],
+    rpId: "localhost",
+    deviceType: "singleDevice",
+    backedUp: false,
+  });
+  const secret = new TextEncoder().encode(process.env.JWT_SECRET);
+  const expiringToken = await new SignJWT({ authenticated: true, passkeyId: "credRenew1" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setJti(crypto.randomUUID())
+    .setExpirationTime("1h")
+    .sign(secret);
+
+  const response = await pipeline.runAuthzPipeline(
+    request("http://localhost/dashboard", {
+      headers: { cookie: `auth_token=${expiringToken}` },
+    }),
+    { enforce: true }
+  );
+
+  assert.equal(response.status, 200);
+  const refreshed = /auth_token=([^;]+)/.exec(response.headers.get("set-cookie") || "")?.[1];
+  assert.ok(refreshed, "the near-expiry session is refreshed");
+  const payload = await sessionToken.verifyDashboardSessionToken(refreshed, secret);
+  assert.equal(payload?.passkeyId, "credRenew1");
+
+  // Deleting the passkey must still end the session after a refresh.
+  passkeysDb.deletePasskey("credRenew1");
+  assert.equal(await sessionToken.verifyDashboardSessionToken(refreshed, secret), null);
 });
 
 test("runAuthzPipeline clears stale dashboard JWTs without error-stack noise", async () => {
