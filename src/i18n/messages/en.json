@@ -15995,6 +15995,10 @@
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "For codebuddy-cn thinking models (the DeepSeek-V4 / Kimi-K2 families that need reasoning replay), inline each replayed assistant reasoning_content as a visible '<thought>' block at the front of the message content, so it survives a gateway that drops the reasoning_content field (#13632). Off by default: codebuddy-cn requests are sent unchanged; the reasoning_content field itself is always kept."
       },
+      "KIMI_CODING_PROMPT_CACHE_MARKERS": {
+        "label": "Kimi Coding: Prompt-Cache Markers",
+        "description": "Add prompt-cache markers (cache_control ephemeral, 5m, no ttl field) to Claude Messages requests sent to the kimi-coding and kimi-coding-apikey providers: the last system block, the last tool and the last message block, as Kimi Code's own Anthropic client does. Off by default: every marker is removed from these requests, as before. The cache hit rate at Kimi is not confirmed yet."
+      },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provider Safety Stops: Terminal",
         "description": "Keep an explicit provider safety stop (misalignment_policy_violation, content_policy_violation, or the exact legacy 'blocked by our safety systems' rejection labelled provider_safety_rejection) as a terminal, request-scoped refusal: its code is preserved through HTTP, Responses, WebSocket and completed-stream errors, and a combo stops at it instead of retrying other targets, cancelling admitted siblings (#17049). Off by default: these errors keep their existing handling and combo routing is unchanged."
