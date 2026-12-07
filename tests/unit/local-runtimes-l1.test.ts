@@ -116,3 +116,7 @@ test("Infinity embeddings use the local endpoint with an empty base URL", async 
     );
   }
 });
+
+test("oobabooga website points at the renamed repository", () => {
+  assert.equal(LOCAL_PROVIDERS.oobabooga.website, "https://github.com/oobabooga/textgen");
+});

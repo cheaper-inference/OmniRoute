@@ -179,7 +179,7 @@ export const LOCAL_PROVIDERS = {
     icon: "dns",
     color: "#8B5CF6",
     textIcon: "OO",
-    website: "https://github.com/oobabooga/text-generation-webui",
+    website: "https://github.com/oobabooga/textgen",
     authHint:
       "API key optional. Configure the local oobabooga OpenAI-compatible base URL (default: http://localhost:5000/v1).",
     localDefault: "http://localhost:5000/v1",
