@@ -5,19 +5,14 @@
 ---
 
 > **Zdroj pravdy:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Poslední aktualizace:** 2026-06-28 — v3.8.40
 
-OmniRoute může zpřístupnit svůj místní server (`http://localhost:20128`) veřejnému
-internetu prostřednictvím tří tunelových backendů. To je užitečné pro:
+OmniRoute může vystavit svůj lokální server (`http://localhost:20128`) veřejnému internetu prostřednictvím tří tunelových backendů. To je užitečné pro:
 
-- Zpětná volání OAuth od cloudových poskytovatelů (Antigravity, Gemini, Cursor), která potřebují
-  veřejně dostupnou adresu URL pro přesměrování.
-- Sdílení místní instance s kolegy bez nasazování virtuálního počítače.
-- Testování z mobilních zařízení, na dálku nebo napříč sítěmi.
+- zpětná volání OAuth od poskytovatelů cloudu (Antigravity, Gemini, Cursor), kteří potřebují veřejně dostupné přesměrování URL.
+- Sdílení místní instance se spoluhráči bez nasazení VM.
+- Mobilní, vzdálené testování nebo testování napříč sítěmi.
 
-Všechny tři backendy jsou spravovány v rámci procesu — OmniRoute spouští a zastavuje příslušný
-binární soubor nebo SDK z řídicího panelu či REST API. Není nutné nastavovat reverzní proxy ani
-systemd.
+Všechny tři backendy jsou spravovány v průběhu procesu — OmniRoute starts/stops základní binární nebo SDK z řídicího panelu nebo REST API. Není vyžadováno žádné nastavení reverzního proxy nebo systemd.
 
 ## Přehled backendů
 

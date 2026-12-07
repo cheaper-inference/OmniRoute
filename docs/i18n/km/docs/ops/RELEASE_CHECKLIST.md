@@ -4,12 +4,9 @@
 
 ---
 
-> **បានធ្វើបច្ចុប្បន្នភាពចុងក្រោយ៖** 2026-08-28 — v3.8.51
-> លំហូរចេញផ្សាយដែលបានសម្រួល ដោយប្រើប្រាស់ជំនាញ Claude Code សម្រាប់ស្វ័យប្រវត្តិកម្ម។
+> លំហូរចេញយ៉ាងរលូនដែលប្រើជំនាញកូដ Claude សម្រាប់ស្វ័យប្រវត្តិកម្ម។
 >
-> **រក្សាជួរ/សាខាឱ្យមានស្ថានភាពល្អរវាងការចេញផ្សាយនីមួយៗ៖** សូមមើល [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs` family + `npm run check:release-green` + `/babysit` + nightly)។ ការដំណើរការ
-> វាជាប្រចាំ — និងជាពិសេស **មុនពេល** បញ្ជីត្រួតពិនិត្យនេះ — ធ្វើឱ្យ PR ចេញផ្សាយចាប់ផ្តើមក្នុងស្ថានភាពល្អ។
+> **រក្សា queue/branch ពណ៌បៃតងរវាងការចេញផ្សាយ:** មើល [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` គ្រួសារ + `npm run check:release-green` + `/babysit` + យប់). ដំណើរការនេះតាមកាលកំណត់ — និងជាពិសេស** មុន** — បញ្ជីត្រួតពិនិត្យនេះធ្វើឱ្យការចេញផ្សាយ PR ចាប់ផ្តើមពណ៌បៃតង។
 
 ## សង្ខេបខ្លី
 
@@ -41,6 +38,8 @@ npm run test:e2e           # មិនចាំបាច់ ប៉ុន្ត�
 
 **ការរៀបចំតែមួយដង (ម្ចាស់)៖** npmjs.com → កញ្ចប់ `omniroute` → ការកំណត់ → _Trusted Publisher_ → GitHub: ម្ចាស់ `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (បរិស្ថាន៖ គ្មាន)។ រហូតទាល់តែមាន ជំហានស្វ័យប្រវត្តិនឹងបរាជ័យជាមួយ `ENEEDAUTH`: បញ្ជូនម្តងទៀតជាមួយ `publish_mode=staged` (ខាងក្រោម) ឬ `direct`។
 
+បញ្ជូន `npm-publish.yml` លើបេក្ខជន ref ជាមួយ `dry_run=true` ដើម្បីធ្វើសុពលភាព tarball របស់វា និងដំឡើងម៉ាទ្រីសដោយមិនចាំបាច់បោះពុម្ព។ សេចក្តីសង្ខេបការរត់កត់ត្រា SHA-256។
+
 ### ការបោះពុម្ពជាដំណាក់កាល (តាមសំណើ — `publish_mode=staged`)
 
 លំហូរការងារ npm-publish លែងបោះផ្សាយដោយផ្ទាល់ទៀតហើយ៖ វាចាប់ផ្តើម tarball (`check:pack-boot`) ហើយបន្ទាប់មកដំណើរការ `npm stage publish` — បៃពិតប្រាកដត្រូវបានចតនៅលើបញ្ជីឈ្មោះ** មិនអាចដំឡើងបានទេ។** រហូតដល់ម្ចាស់យល់ព្រម។ ច្រកទ្វារ 2FA របស់មនុស្សបានផ្លាស់ប្តូរទៅ AFTER ភស្តុតាង មិនមែនមុនពេលវានោះទេ។
@@ -58,9 +57,11 @@ npm run test:e2e           # មិនចាំបាច់ ប៉ុន្ត�
 
 **សៀវភៅលេងវត្ថុបុរាណដែលខូច (មិនផ្លាស់ប្តូរ)៖** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` ជាការឆ្លុះបញ្ចាំងលំនាំដើម (នាទី, បញ្ច្រាស); `npm unpublish` តែនៅក្នុងបង្អួច 72h/no-dependents ប៉ុណ្ណោះ ហើយមិនដែលធ្វើចលនាដំបូងឡើយ។ Docker: មិនដែលសរសេរឡើងវិញនូវស្លាកកំណែ — rollback គឺកំពុងចង្អុល `latest` ទៅកាន់ការសង្ខេបដ៏ល្អចុងក្រោយ។
 
-**Docker Hub `latest` (តម្រូវឱ្យមាននៅលើរាល់ការបោះពុម្ពផ្សាយ SemVer មានស្ថិរភាព):** លំហូរការងារ `docker-publish` ត្រូវតែដាក់ស្លាក** ទាំងពីរ** `X.Y.Z` ហើយនៅពេលដែល `should-promote-latest.sh` យល់ព្រម នេះគឺជា SemVer ដែលមានស្ថេរភាពខ្ពស់បំផុត , `:latest` ជាមួយ** សង្ខេបដូចគ្នា។** . បន្ទាប់ពីការងារ៖ Hub `latest` digest ស្មើនឹង SemVer digest ថ្មី ហើយ `last_updated` បានផ្លាស់ប្តូរ។ កុំទុក `:latest` នៅលើ build ចាស់ ខណៈពេលដែលការចេញផ្សាយកំណត់ចំណាំនិយាយអំពីការជួសជុលដែលមាននៅលើ git ប៉ុណ្ណោះ។ សរសេរការចាប់ផ្ដើមរហ័សប្រើ `:latest`; GitOps គួរតែបន្តខ្ទាស់ `X.Y.Z`។ មើល [បណ្តាញចេញផ្សាយ Docker](../guides/DOCKER_GUIDE.md#release-channels) និង #10317។
+**Docker Hub `latest` (តម្រូវឱ្យមាននៅលើរាល់ការបោះពុម្ពផ្សាយ SemVer មានស្ថិរភាព):** លំហូរការងារ `docker-publish` ត្រូវតែដាក់ស្លាក** ទាំងពីរ** `X.Y.Z` ហើយនៅពេលដែល `should-promote-latest.sh` យល់ព្រម នេះគឺជា SemVer ដែលមានស្ថេរភាពខ្ពស់បំផុត , `:latest` ជាមួយ** ការសង្ខេបដូចគ្នា។** . បន្ទាប់ពីការងារ៖ Hub `latest` digest ស្មើនឹង SemVer digest ថ្មី ហើយ `last_updated` បានផ្លាស់ប្តូរ។ កុំទុក `:latest` នៅលើ build ចាស់ ខណៈពេលដែលការចេញផ្សាយកំណត់ចំណាំនិយាយអំពីការជួសជុលដែលមាននៅលើ git ប៉ុណ្ណោះ។ សរសេរការចាប់ផ្ដើមរហ័សប្រើ `:latest`; GitOps គួរតែបន្តខ្ទាស់ `X.Y.Z`។ មើល [ប៉ុស្តិ៍ចេញផ្សាយ Docker](../guides/DOCKER_GUIDE.md#release-channels) និង #10317។
 
-**ឃ្លាំងអង្គការ Docker Hub (`cheaperinference/omniroute`):** Docker Hub មិនអាចផ្លាស់ទីឃ្លាំងរវាង namespaces បានទេ ដូច្នេះ `diegosouzapw/omniroute` រក្សាប្រវត្តិទាញរបស់វា និងរាល់ការចេញផ្សាយ ហើយការងារ `mirror-org-dockerhub` របស់ `docker-publish` ចម្លងរាល់កំណែដែលបានចេញផ្សាយ (និង `:latest` នៅពេលដំឡើង) ពី `ghcr.io/cheaper-inference/omniroute` ទៅកាន់ឃ្លាំងអង្គការ។ វាត្រូវការអាថ៌កំបាំង `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; បើគ្មានពួកគេទេ ការងារនៅតែមានពណ៌បៃតងជាមួយនឹងការព្រមាន "Docker Hub org mirror រំលង" ហើយបញ្ជីឈ្មោះផ្សេងទៀតបោះពុម្ពជាធម្មតា។ ដើម្បីបោះពុម្ពកំណែដែលបានចេញផ្សាយនៅទីនោះនៅពេលក្រោយ សូមដំណើរការ** សកម្មភាព → កញ្ចក់ Docker រូបភាពទៅ Docker Hub org → ដំណើរការលំហូរការងារ** ជាមួយ `version=X.Y.Z` (និង `promote_latest` សម្រាប់កំណែដែលមានស្ថេរភាពខ្ពស់បំផុត): វាចម្លងរូបភាពដែលមានស្រាប់ មិនចាំបាច់បង្កើតឡើងវិញទេ។
+**ឃ្លាំងអង្គការ Docker Hub (`cheaperinference/omniroute`):** Docker Hub មិនអាចផ្លាស់ទីឃ្លាំងរវាង namespaces បានទេ ដូច្នេះ `diegosouzapw/omniroute` រក្សាប្រវត្តិទាញរបស់វា និងរាល់ការចេញផ្សាយ ហើយការងារ `mirror-org-dockerhub` របស់ `docker-publish` ចម្លងរាល់កំណែដែលបានចេញផ្សាយ (និង `:latest` នៅពេលផ្សព្វផ្សាយ) ពី `ghcr.io/cheaper-inference/omniroute` ទៅកាន់ឃ្លាំងអង្គការ។ វាត្រូវការអាថ៌កំបាំង `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; បើគ្មានពួកគេទេ ការងារនៅតែបៃតងជាមួយនឹងការព្រមាន "Docker Hub org mirror រំលង" ហើយបញ្ជីឈ្មោះផ្សេងទៀតបោះពុម្ពជាធម្មតា។ ដើម្បីបោះពុម្ពកំណែដែលបានចេញផ្សាយនៅទីនោះនៅពេលក្រោយ សូមដំណើរការ** សកម្មភាព → កញ្ចក់ Docker រូបភាពទៅ Docker Hub org → ដំណើរការលំហូរការងារ** ជាមួយ `version=X.Y.Z` (និង `promote_latest` សម្រាប់កំណែដែលមានស្ថេរភាពខ្ពស់បំផុត): វាចម្លងរូបភាពដែលមានស្រាប់ មិនចាំបាច់បង្កើតឡើងវិញទេ។ ទិដ្ឋភាពទូទៅ Docker Hub របស់ឃ្លាំងត្រូវបានកំណត់ដោយដៃ៖ API ដែលកែសម្រួលវាបដិសេធ Organization Access Tokens ។
+
+ដំណើរការការងារដូចគ្នានេះក៏ចម្លងរាល់ការចេញផ្សាយទៅកាន់កញ្ចប់ GHCR កេរ្តិ៍ដំណែល `ghcr.io/diegosouzapw/omniroute` រហូតដល់ឆ្នាំ 2027-06-30 ដូច្នេះការដំឡើងនៅតែភ្ជាប់ទៅវាបន្តធ្វើបច្ចុប្បន្នភាព។ លិបិក្រមរបស់វាមានការពិពណ៌នា "ផ្លាស់ទីទៅ `ghcr.io/cheaper-inference/omniroute`" ។ វាត្រូវការសម្ងាត់ `GHCR_LEGACY_TOKEN` (និមិត្តសញ្ញាចូលប្រើផ្ទាល់ខ្លួនបុរាណរបស់ `diegosouzapw` ជាមួយ `write:packages`); បើគ្មានវាទេ ការងារនឹងរំលងជាមួយការព្រមាន "legacy GHCR mirror រំលង"។
 
 ## ផ្លូវលឿនសម្រាប់ Hotfix (ស្លាក `hotfix`)
 
@@ -151,7 +152,7 @@ Diff ដែលមានតែ test (ឯកសារទាំងអស់ស្�
 ### ឯកសារ
 
 - [ ] `npm run check:docs-sync` ឆ្លងកាត់ (ដំណើរការដោយស្វ័យប្រវត្តិដោយការប្តេជ្ញាចិត្តជាមុន)
-- [ ] `npm run check:docs-all` ឆ្លងកាត់ (ឆ័ត្រ៖ docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
+- [ ] `npm run check:docs-all` ឆ្លងកាត់។ ការប្រឹក្សា `check:deprecated-versions` flags កំណែដែលបានកំណត់យ៉ាងច្បាស់ថា OmniRoute (3.6.x និងមុន) ហើយមិនអើពើកាលបរិច្ឆេទ។
 - [ ] `npm run check:env-doc-sync` ចេញ 0 — កូដ ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env កិច្ចសន្យានៅដដែល
 - [ ] `npm run check:doc-links` ចេញពី 0 — មិនមានការបំបែកឯកសារយោងខាងក្នុងបន្ទាប់ពីរៀបចំរចនាសម្ព័ន្ធឡើងវិញ
 - [ ] `docs/architecture/ARCHITECTURE.md` បានពិនិត្យឡើងវិញសម្រាប់ storage/runtime drift
@@ -160,7 +161,7 @@ Diff ដែលមានតែ test (ឯកសារទាំងអស់ស្�
 - [ ] ប្រសិនបើមុខងារថ្មីមាន UI: `docs/guides/USER_GUIDE.md` និយាយអំពីវា។
 - [ ] ប្រសិនបើមុខងារថ្មីមាន API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` បានធ្វើបច្ចុប្បន្នភាព
 - [ ] ប្រសិនបើមុខងារថ្មីគឺជាម៉ូឌុល៖ ឧទ្ទិស `docs/<MODULE>.md` មាន
-- [ ] ប្រសិនបើការផ្លាស់ប្តូរផ្លាស់ប្តូរ៖ `docs/guides/TROUBLESHOOTING.md` មានកំណត់ចំណាំការធ្វើចំណាកស្រុក
+- [ ] ប្រសិនបើការផ្លាស់ប្តូរដែលបំបែក៖ `docs/guides/TROUBLESHOOTING.md` មានកំណត់ចំណាំការធ្វើចំណាកស្រុក
 
 ### i18n
 
@@ -178,7 +179,7 @@ Diff ដែលមានតែ test (ឯកសារទាំងអស់ស្�
   - [ ] ដាក់លេខបានត្រឹមត្រូវ (គ្មានចន្លោះក្នុងលំដាប់)
 - [ ] សាកល្បងលើការដំឡើងថ្មី៖ លុប `~/.omniroute/omniroute.db` ហើយដំណើរការ `npm run dev`
 - [ ] សាកល្បងលើការដំឡើងដែលមានស្រាប់៖ បម្រុងទុក DB ដំណើរការការធ្វើចំណាកស្រុក ផ្ទៀងផ្ទាត់គ្រោងការណ៍
-- [ ] ឯកសារ WAL (`-wal`, `-shm`) ដោះស្រាយបានត្រឹមត្រូវ ប្រសិនបើការចំណាកស្រុកសរសេរតារាងឡើងវិញ
+- [ ] ឯកសារ WAL (`-wal`, `-shm`) ត្រូវបានដោះស្រាយយ៉ាងត្រឹមត្រូវ ប្រសិនបើការចំណាកស្រុកសរសេរតារាងឡើងវិញ
 
 ### កាតាឡុកអ្នកផ្តល់សេវា (Zod-validated)
 
@@ -276,7 +277,7 @@ npm run build:release
 សេចក្តីប្រកាសរបស់រ៉ាដាត្រូវបានប្រព្រឹត្តដោយចេតនាជាមួយ `active: false`។ ការធ្វើឱ្យសកម្មគឺជាការផ្លាស់ប្តូរដាច់ដោយឡែក បន្ទាប់ពីរាល់ធាតុខាងក្រោមត្រូវបានបញ្ជាក់៖
 
 - [ ] រ៉ាដា PRs ជង់ទាំងអស់ត្រូវបានបញ្ចូលគ្នា ហើយ CI នៃព័ត៌មានជំនួយគឺពណ៌បៃតង
-- [ ] ដាក់ពង្រាយ និងជក់បារីផ្លូវរ៉ាដា OSS ជាមួយ `RADAR_ENABLED` នៅតែបិទតាមលំនាំដើម
+- [ ] ដាក់ពង្រាយ និងបញ្ជាក់ថាអេក្រង់រ៉ាដាអាចមើលឃើញតាមលំនាំដើម ហើយការធ្វើសមកាលកម្មមតិព័ត៌មាននឹងនៅទំនេររហូតដល់ជម្រើសចូល
 - [ ] ផ្សែង `GET /planos`, `/termos`, `/privacidade`, និង `/reembolso` នៅលើម៉ាស៊ីនរ៉ាដាដែលមានឈ្មោះ
 - [ ] ប្រតិបត្តិករ identity/contact/address និងការត្រួតពិនិត្យផ្នែកច្បាប់ដែលអនុម័តដោយម្ចាស់នៅក្នុងសេវាកម្មឯកជន
 - [ ] លំហាត់ Stripe Checkout និង webhook ដែលបានចុះហត្ថលេខានៅក្នុងរបៀបសាកល្បងតែប៉ុណ្ណោះ
@@ -399,11 +400,11 @@ node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-ការរត់មិន `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, ខ្ចប់ tarball , ដំណើរការ `npm run check:pack-boot` ( អាថ៌កំបាំងក្លែងក្លាយ , ទិន្នន័យ ephemeral dir ), វេចខ្ចប់ឡើងវិញ និងបរាជ័យ លុះត្រាតែការរំលាយដូចគ្នាបេះបិទ បន្ទាប់មកកត់ត្រា `artifact-identity.json` ( head SHA, base SHA, lockfile ABI, platform , arch, — ) និង `scripts/release/artifact-identity.mjs` បញ្ជាក់ tarball នៅក្នុងការងារដាច់ដោយឡែកមួយ។ ការផ្សព្វផ្សាយការមើលជាមុនមានន័យថាការដំឡើង tarball នោះ៖ កុំបង្កើតឡើងវិញពីប្រភព។
+The run does `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, packs the tarball, runs `npm run check:pack-boot` (fake secrets, ephemeral data dir), re-packs and fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, bundler, build policy — `scripts/release/artifact-identity.mjs`) and attests the tarball in a separate job. Promoting a preview means installing that tarball: never rebuild from source.
 
 ### ការកាត់ (3.9.0, បន្ទាប់ពី GO)
 
