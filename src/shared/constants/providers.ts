@@ -344,7 +344,6 @@ const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
 export function providerAllowsOptionalApiKey(providerId: unknown): boolean {
   if (typeof providerId !== "string") return false;
   const canonicalId = resolveProviderId(providerId);
-  if (canonicalId === "tabbyapi") return false;
   return (
     // ponytail: any noAuth provider auto-qualifies — no per-provider maintenance
     canonicalId in NOAUTH_PROVIDERS ||
