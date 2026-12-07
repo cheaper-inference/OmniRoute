@@ -5,23 +5,24 @@ import path from "node:path";
 
 export const TREE_READERS_RELATIVE_PATH = "config/quality/tia-tree-readers.json";
 
+// Brace segments exclude commas so each brace match takes linear time.
+export const GLOB_TOKEN_RE =
+  /(?:\/\*\*)+$|(?<=^|\/)(?:\*\*\/)+|\{([^{},]*(?:,[^{},]*)+)\}|\*+|\?|[\\^$.[\]{}()+|]/g;
+
 function globFragment(glob) {
   if (/^(?:\*\*\/)*\*\*$/.test(glob)) return "(?:[^/]+/)*[^/]*";
 
   // A globstar can absorb its adjacent slash when it matches zero segments.
-  return glob.replace(
-    /(?:\/\*\*)+$|(?<=^|\/)(?:\*\*\/)+|\{([^{}]*,[^{}]*)\}|\*+|\?|[\\^$.[\]{}()+|]/g,
-    (token, alternatives) => {
-      if (alternatives !== undefined) {
-        return `(?:${alternatives.split(",").map(globFragment).join("|")})`;
-      }
-      if (token.startsWith("/")) return "(?:/[^/]+)*";
-      if (token.endsWith("/")) return "(?:[^/]+/)*";
-      if (token.startsWith("*")) return "[^/]*";
-      if (token === "?") return "[^/]";
-      return `\\${token}`;
+  return glob.replace(GLOB_TOKEN_RE, (token, alternatives) => {
+    if (alternatives !== undefined) {
+      return `(?:${alternatives.split(",").map(globFragment).join("|")})`;
     }
-  );
+    if (token.startsWith("/")) return "(?:/[^/]+)*";
+    if (token.endsWith("/")) return "(?:[^/]+/)*";
+    if (token.startsWith("*")) return "[^/]*";
+    if (token === "?") return "[^/]";
+    return `\\${token}`;
+  });
 }
 
 export function globToRegExp(glob) {

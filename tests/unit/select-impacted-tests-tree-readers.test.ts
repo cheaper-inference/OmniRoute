@@ -165,6 +165,31 @@ test("braces select alternatives and regex punctuation stays literal", () => {
   assert.match("src/a(b)+c.ts", globToRegExp("src/a(b)+c.ts"));
 });
 
+test("long unclosed brace alternatives compile in under one second", () => {
+  const commas = "{" + ",".repeat(200_000);
+  const segments = "{" + "a,".repeat(100_000);
+  const start = performance.now();
+  assert.doesNotThrow(() => globToRegExp(commas));
+  assert.doesNotThrow(() => globToRegExp(segments));
+  const elapsed = performance.now() - start;
+
+  assert.ok(elapsed < 1000, `Compiling both globs took ${elapsed.toFixed(1)} ms`);
+});
+
+test("brace edge cases keep the tokenization of the previous expression", () => {
+  // Sources produced before the brace alternative was made linear (S8786); the change must keep them.
+  const expected: Array<[string, string]> = [
+    ["{a,,b}.md", "^(?:a||b)\\.md$"],
+    ["{,}", "^(?:|)$"],
+    ["{a}.md", "^\\{a\\}\\.md$"],
+    ["{a,{b,c}}", "^\\{a,(?:b|c)\\}$"],
+    ["x{a,b", "^x\\{a,b$"],
+    ["{a,b}}", "^(?:a|b)\\}$"],
+    ["src/{a,b}/[id]/*.ts", "^src\\/(?:a|b)\\/\\[id\\]\\/[^/]*\\.ts$"],
+  ];
+  for (const [glob, source] of expected) assert.equal(globToRegExp(glob).source, source, glob);
+});
+
 test("loadTreeReaders tolerates a missing registry and rejects malformed declarations", (t) => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "tia-tree-readers-"));
   t.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
