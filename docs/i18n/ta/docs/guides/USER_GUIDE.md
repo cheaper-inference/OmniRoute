@@ -250,33 +250,41 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 சேர்க்கைகள்
+## 🎨 காம்போஸ்
 
-ஒவ்வொரு அட்டையிலும் உள்ள கைப்பிடியை இழுப்பதன் மூலம் **கட்டுப்பாட்டுப் பலகை → சேர்க்கைகள்** என்பதில் சேர்க்கை அட்டைகளை நேரடியாக மறுவரிசைப்படுத்தலாம். வரிசை SQLite-இல் சேமிக்கப்பட்டு, மீண்டும் ஏற்றும்போது மீட்டமைக்கப்படும்.
+நீங்கள் நேரடியாக காம்போ கார்டுகளை மறுவரிசைப்படுத்தலாம்** டாஷ்போர்டு → காம்போஸ்** ஒவ்வொரு அட்டையிலும் கைப்பிடியை இழுப்பதன் மூலம். ஆர்டர் SQLite இல் சேமிக்கப்பட்டு மீண்டும் ஏற்றும்போது மீட்டமைக்கப்படும்.
 
-### எடுத்துக்காட்டு 1: சந்தாவை அதிகபட்சமாகப் பயன்படுத்துதல் → மலிவான காப்பு
+### வழங்குநர், மாதிரி அல்லது கணக்கைக் கண்டறியவும்
 
-```
-கட்டுப்பாட்டுப் பலகை → சேர்க்கைகள் → புதிதாக உருவாக்கு
+உருவாக்கு அல்லது திருத்து சேர்க்கையில், படிப்படியான வழங்குநர், மாதிரி, கணக்கு மற்றும் காம்போ-குறிப்பு பிக்கர்கள் ஆகியவை உள்ளூர் தேடல் புலத்தை உள்ளடக்கியது. காட்டப்படும் பெயர், அடையாளங்காட்டி, வழங்குநர் மாற்றுப்பெயர் அல்லது மாதிரி மூலத்தின் மூலம் தேடவும், பின்னர் முடிவைக் கிளிக் செய்யவும் அல்லது அம்புக்குறி விசைகளைப் பயன்படுத்தி உள்ளிடவும். பல தேடல் சொற்கள் அனைத்தும் பொருந்த வேண்டும். தேடலை அழிப்பது அல்லது Escape ஐ அழுத்தினால் தேர்ந்தெடுக்கப்பட்ட மதிப்பு மாறாமல் இருக்கும்.
 
-பெயர்: premium-coding
-மாதிரிகள்:
-  1. cc/claude-opus-4-7 (முதன்மைச் சந்தா)
-  2. glm/glm-4.7 (மலிவான காப்பு, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (மிக மலிவான மாற்று, $0.3/1M)
+தேடும் போது தானியங்கி கணக்கு தேர்வு தெரியும். அதன் விருப்ப கணக்கு கட்டுப்பாடு பட்டியலில் தனி வடிகட்டி உள்ளது: தெரியும் முடிவுகளுக்கு வெளியே தேர்ந்தெடுக்கப்பட்ட கணக்குகள் தேர்ந்தெடுக்கப்பட்டிருக்கும், மேலும் எண்ணிக்கையில் அவை அடங்கும். மின்னஞ்சல் தனியுரிமை இயக்கத்தில் இருக்கும்போது மறைக்கப்பட்ட மின்னஞ்சல் துண்டுகளைத் தேட முடியாது. படியைச் சேர்த்து, காம்போவை வழக்கம் போல் சேமிக்கவும்; வினவலை தட்டச்சு செய்வதால் எதையும் சேமிக்கவோ அல்லது சோதிக்கவோ முடியாது.
 
-CLI-இல் பயன்படுத்தவும்: premium-coding
-```
+அதே உள்ளூர் தேடல் இணைப்பு-சோதனை மாதிரிகள், தனிப்பயன் CLI இயல்புநிலை மற்றும் மாற்று மாதிரிகள் மற்றும் சேமிக்கப்பட்ட-ப்ராக்ஸி தேர்வுகள் ஆகியவற்றிற்கும் கிடைக்கிறது. தற்போதுள்ள சேமி, விண்ணப்பிக்க மற்றும் சோதனைச் செயல்கள் தனித்தனியாகவே இருக்கும்.
 
-### எடுத்துக்காட்டு 2: இலவசம் மட்டும் (செலவு இல்லை)
+### எடுத்துக்காட்டு 1: சந்தா → மலிவான காப்புப்பிரதியை அதிகரிக்கவும்
 
 ```
-பெயர்: free-combo
-மாதிரிகள்:
-  1. if/kimi-k2.7-code (இலவச அணுகலாகப் பட்டியலிடப்பட்டுள்ளது; வழங்குநரின் வரம்புகள் பொருந்தக்கூடும்)
-  2. kr/qwen3-coder-next (Kiro இலவச மாற்று)
+Dashboard → Combos → Create New
 
-செலவு: தற்போது $0 எனப் பட்டியலிடப்பட்டுள்ளது; விதிமுறைகளும் கிடைக்கும் தன்மையும் மாறக்கூடும்
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### எடுத்துக்காட்டு 2: இலவசம் மட்டும் (பூஜ்ஜிய விலை)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -436,7 +444,7 @@ omniroute autostart disable
 ### VPS வரிசைப்படுத்தல்
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -518,8 +526,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -612,11 +620,11 @@ post_install() {
 | `HOSTNAME`                              | கட்டமைப்பு இயல்புநிலை    | ஹோஸ்ட்டை பிணைக்கவும் (Docker இயல்புநிலை `0.0.0.0` க்கு)                                                                                                         |
 | `NODE_ENV`                              | இயக்க நேர இயல்புநிலை     | வரிசைப்படுத்த `production` அமைக்கவும்                                                                                                                           |
 | `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | பொது அடிப்படை URL டாஷ்போர்டில் தோன்றி சேவையகத்திற்கு வெளிப்பட்டது (மரபு `BASE_URL` மாற்றுகிறது)                                                                 |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | கிளவுட் ஒத்திசைவு எண்ட்பாயிண்ட் அடிப்படை URL (மரபு `CLOUD_URL` ஐ மாற்றுகிறது)                                                                                   |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | கிளவுட் ஒத்திசைவு இறுதிப்புள்ளி அடிப்படை URL (மரபு `CLOUD_URL` ஐ மாற்றுகிறது)                                                                                   |
 | `API_KEY_SECRET`                        | _(தானாக உருவாக்கப்பட்ட)_ | உருவாக்கப்பட்ட API விசைகளுக்கான HMAC ரகசியம் — முதல் இயக்கத்தில் தானாக உருவாக்கப்பட்டு `server.env` வரை நீடித்தது                                               |
 | `REQUIRE_API_KEY`                       | `false`                  | `/v1/*` இல் Bearer API விசையைச் செயல்படுத்தவும்                                                                                                                 |
 | `ALLOW_API_KEY_REVEAL`                  | `false`                  | அங்கீகரிக்கப்பட்ட டாஷ்போர்டு பயனர்கள் தேவைக்கேற்ப முழு சேமிக்கப்பட்ட API முக்கிய மதிப்புகளை வெளிப்படுத்த அனுமதிக்கவும்                                          |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | தற்காலிகச் சேமிப்பு வழங்குநர் வரம்புகள் தரவுக்கான சேவையகப் பக்க புதுப்பிப்பு கேடன்ஸ்; UI புதுப்பிப்பு பொத்தான்கள் இன்னும் கைமுறை ஒத்திசைவைத் தூண்டுகின்றன       |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | தற்காலிகச் சேமிப்பு வழங்குநர் வரம்புகள் தரவிற்கான சேவையகப் பக்க புதுப்பிப்பு கேடன்ஸ்; UI புதுப்பிப்பு பொத்தான்கள் இன்னும் கைமுறை ஒத்திசைவைத் தூண்டுகின்றன       |
 | `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | writes/import/restore க்கு முன் தானியங்கி SQLite ஸ்னாப்ஷாட்களை முடக்கு ; கைமுறை காப்புப்பிரதிகள் இன்னும் வேலை செய்கின்றன                                        |
 | `APP_LOG_TO_FILE`                       | `true`                   | பயன்பாடு மற்றும் தணிக்கை பதிவு வெளியீட்டை வட்டுக்கு இயக்குகிறது                                                                                                 |
 | `AUTH_COOKIE_SECURE`                    | `false`                  | `Secure` auth குக்கீயை கட்டாயப்படுத்தவும் ( HTTPS ரிவர்ஸ் ப்ராக்ஸிக்கு பின்னால்)                                                                                |
@@ -633,57 +641,74 @@ post_install() {
 ## 📊 கிடைக்கக்கூடிய மாதிரிகள்
 
 <details>
-<summary><b>கிடைக்கக்கூடிய அனைத்து மாதிரிகளையும் காண்க</b></summary>
+<summary><b>கிடைக்கக்கூடிய அனைத்து மாடல்களையும் பார்க்கவும்</b></summary>
 
-> கீழேயுள்ள பட்டியல் v3.8.0-க்கான `open-sse/config/providerRegistry.ts` கோப்பிலிருந்து தேர்ந்தெடுக்கப்பட்டது. கிளவுட் பட்டியல்கள் (Gemini, OpenRouter போன்றவை) மாறும் விதத்தில் ஒத்திசைக்கப்படுகின்றன — முழுமையான நேரடி பட்டியலைப் பெற **டாஷ்போர்டு → வழங்குநர்கள் → [வழங்குநர்] → கிடைக்கக்கூடிய மாதிரிகள்** என்பதைத் திறக்கவும் அல்லது `GET /api/models/catalog` ஐ அழைக்கவும்.
+> கீழே உள்ள பட்டியல் v3.8.0 க்கான `open-sse/config/providerRegistry.ts` இலிருந்து தொகுக்கப்பட்டுள்ளது. கிளவுட் பட்டியல்கள் (Gemini, OpenRouter, முதலியன) முழு நேரலை பட்டியல் திறக்கும் — மாறும் வகையில் ஒத்திசைக்கப்படுகின்றன** டாஷ்போர்டு → வழங்குநர்கள் → [வழங்குபவர்] → கிடைக்கும் மாதிரிகள்** அல்லது `GET /api/models/catalog` ஐ அழைக்கவும்.
 >
-> வழங்குநரின் உள்ளமைக்கப்பட்ட பட்டியல் மாறுபட்டிருந்தால், நேரடி upstream பட்டியலைப் பெற அந்தப் பக்கத்தில் **/models இலிருந்து இறக்குமதி செய்** என்பதைப் பயன்படுத்தவும் (அல்லது **தானியங்கு ஒத்திசைவு** என்பதை இயக்கவும்). இது LLM7.io (`gemini-3.1-flash-lite`) மற்றும் UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) ஆகியவற்றுக்காக v3.8.50-ல் சரிபார்க்கப்பட்டது; அதே சோதனைச் சுற்றில் Pollinations-ன் அநாமதேய அணுகல் upstream வரம்புக்குள் இருந்தது.
+> வழங்குநரின் உள்ளமைக்கப்பட்ட பட்டியல் மாறியிருந்தால், பயன்படுத்தவும்** /மாடல்களில் இருந்து இறக்குமதி செய்யவும்** அந்தப் பக்கத்தில் (அல்லது இயக்கு** தானாக ஒத்திசைவு** ) லைவ் அப்ஸ்ட்ரீம் பட்டியலை இழுக்க. இது LLM7.io (`gemini-3.1-flash-lite`) மற்றும் UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) க்கு v3.8.50 இல் சரிபார்க்கப்பட்டது; மகரந்தச் சேர்க்கைகள் அநாமதேய அணுகல் அதே சோதனை பாஸ் போது அப்ஸ்ட்ரீம் வரம்பிடப்பட்டது.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude குறியீடு (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ முயற்சி அடுக்குகள்: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — இலவச OAuth: **டாஷ்போர்டு → வழங்குநர்கள் → Kiro → கிடைக்கக்கூடிய மாதிரிகள்** என்பதன் கீழ் காட்டப்படும் நேரடி பட்டியலைப் பயன்படுத்தவும். கிடைக்கும் மாதிரிகள் கணக்கு மற்றும் திட்டத்தைப் பொறுத்தது.
+**Kiro (`kr/`)** — FREE OAuth: கீழ் காட்டப்பட்டுள்ள நேரடி அட்டவணையைப் பயன்படுத்தவும்** டாஷ்போர்டு → வழங்குநர்கள் → Kiro → கிடைக்கும் மாதிரிகள்** . கணக்கு மற்றும் திட்டத்தைப் பொறுத்து கிடைக்கும்.
 
-**Qoder (`if/`)** — இலவச OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/மாதம் நிலையான கட்டணம் அல்லது பயன்பாட்டின் அடிப்படையில்: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo பிளாட் அல்லது ஒரு-பயன்பாட்டிற்கு: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — API விசை: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — அதிவேகம்: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — அல்ட்ரா-ஃபாஸ்ட்: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok நேட்டிவ்: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok பூர்வீகம்: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-வில் ஹோஸ்ட் செய்யப்பட்டது: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-ஹோஸ்ட் செய்தது: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral 2026-12-31 அன்று கோடெஸ்ட்ரல் ஓய்வு பெறுகிறது; அந்த தேதியிலிருந்து 410 உடன் OmniRoute அதை நிராகரிக்கிறது)
 
-**Perplexity (`pplx/`)** — தேடல்-மேம்படுத்தப்பட்டது: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**குழப்பம் (`pplx/`)** — தேடல்-ஆக்மென்ட்: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — திறந்த மூல: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (இலவசம்), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — வேகமான inference: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — வேகமான அனுமானம்: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — wafer-scale: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-scale: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — RAG-மையம்: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG-கவனம்: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — நிறுவனப் பயன்பாடு: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — எண்டர்பிரைஸ்: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama மேகம் (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Google வழங்கும் API விசையின் அடிப்படையில் நேரடியாக ஒத்திசைக்கப்படுகிறது — நிலையான பட்டியல் இல்லை. **டாஷ்போர்டு → வழங்குநர்கள்** என்பதில் ஒரு விசையை இணைத்து, தற்போதைய பட்டியலை இறக்குமதி செய்ய **கிடைக்கக்கூடிய மாதிரிகள்** என்பதைப் பயன்படுத்தவும் (எ.கா. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google கிளவுட் `gemini/`)** : Google — இலிருந்து ஒரு API விசைக்கு நேரலை ஒத்திசைக்கப்பட்டது நிலையான பட்டியல் இல்லை. ஒரு விசையை இணைக்கவும்** டாஷ்போர்டு → வழங்குநர்கள்** பின்னர் பயன்படுத்த** கிடைக்கும் மாதிரிகள்** தற்போதைய அட்டவணையை இறக்குமதி செய்ய (எ.கா. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**பிற இணக்கமான வழங்குநர்கள்** (தேர்ந்தெடுக்கப்பட்டவை): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock` வழியாக), `azure-ai`, `openrouter` (passthrough பட்டியல்), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. ஒவ்வொன்றும் `providerRegistry.ts` இல் தனித்தனி மாதிரிப் பட்டியலைப் பராமரிக்கிறது; மேலும், வழங்குநர் `/models` endpoint-ஐ வழங்கினால் தானாக ஒத்திசைக்கப்படலாம்.
+#### வெர்டெக்ஸ் AI பயன்பாட்டு இயல்புநிலை நற்சான்றிதழ்களுடன்
 
-**மாதிரி ID-கள் குறித்த குறிப்பு:** OmniRoute வழங்குநரின் நேட்டிவ் ID-களைப் பயன்படுத்துகிறது (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). சில ID-களில் புள்ளியுடன் கூடிய பதிப்புகள் உள்ளன; upstream API அவற்றை எதிர்பார்ப்பதே அதற்குக் காரணம். மேலே மாதிரி பட்டியலிடப்படவில்லை என்றால், கிடைக்குமா என்பதை உறுதிப்படுத்த `omniroute models --search <term>` ஐ இயக்கவும் அல்லது `GET /api/models/catalog` ஐ அணுகவும்.
+ADC முன்னிருப்பாக முடக்கப்பட்டுள்ளது. முதலில் சர்வரில் `OMNIROUTE_VERTEX_ADC=true` அமைக்கவும்: இது ஒரு கீலெஸ் வெர்டெக்ஸ் இணைப்பை OmniRoute ஹோஸ்டின் சொந்த Google கிளவுட் அடையாளத்தைப் பயன்படுத்த அனுமதிக்கிறது.
+
+உள்ளூர் OmniRoute சேவையகத்திற்கு, இந்த கட்டளைகளை சர்வரை இயக்கும் பயனராக இயக்கவும்:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+அந்த சூழலுடன் OmniRoute தொடங்கவும். இல்** டாஷ்போர்டு → வழங்குநர்கள்** , ஒரு சேர்** வெர்டெக்ஸ் AI** அல்லது** வெர்டெக்ஸ் AI பார்ட்னர்கள்** இணைப்பு. நற்சான்றிதழ் புலத்தை காலியாக விடவும், நீங்கள் சேவையகத்தின் திட்டத்தை மேலெழுத விரும்பினால், Google Cloud Project ID உள்ளிட்டு, ஒரு பகுதியைத் தேர்ந்தெடுக்கவும். இயல்புநிலை பகுதி `us-central1` ஆகும். பயன்படுத்தவும்** சரிபார்க்கவும்** சேமிப்பதற்கு முன் சர்வர் டோக்கனைப் பெற முடியும் என்பதை உறுதிப்படுத்த.
+
+வழங்கப்பட்ட API விசை அல்லது சேவை கணக்கு நற்சான்றிதழ் முன்னுரிமை பெறுகிறது. புலம் காலியாக இருக்கும்போது, OmniRoute `GOOGLE_APPLICATION_CREDENTIALS` ஐ ஒரு சேவை கணக்கு அல்லது அங்கீகரிக்கப்பட்ட பயனர் JSON கோப்பு, பின்னர் gCloud ஆல் உருவாக்கப்பட்ட உள்ளூர் ADC கோப்பு, பின்னர் Google Cloud இல் இணைக்கப்பட்ட சேவை கணக்கு ஆகியவற்றை சரிபார்க்கிறது. OmniRoute செயல்முறை அதன் ADC கோப்பை படிக்கக்கூடிய gCloud ஐ இயக்கவும். ரிமோட் சர்வர் அல்லது கன்டெய்னருக்கு, அந்த சூழலில் நற்சான்றிதழ்களை வழங்கவும்.
+
+இணைப்பு திட்டம் `GOOGLE_CLOUD_PROJECT` மற்றும் `GCLOUD_PROJECT` விட முன்னுரிமை பெறுகிறது. எதுவும் அமைக்கப்படவில்லை என்றால், ஒரு சேவை கணக்கு கோப்பு அல்லது Google கிளவுட் இயக்க நேரம் அதன் திட்டத்தை வழங்க முடியும். ஒரு gcloud பயனர் ADC கோப்பு, வெர்டெக்ஸ் ஆதார திட்டத்திலிருந்து தனித்தனியாக ஒதுக்கீட்டுத் திட்டத்தை அமைக்கலாம். [Google Cloud இன் ADC அமைவு வழிகாட்டி](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) மற்றும் [REST ஒதுக்கீடு திட்டத் தேவைகளைப்](https://docs.cloud.google.com/docs/authentication/rest) பார்க்கவும்.
+
+**பிற இணக்கமான வழங்குநர்கள்** (தேர்ந்தெடுக்கப்பட்டது): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `aws-bedrock`), `azure-ai`, `openrouter` ( `friendliai` கேட்லாக்), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `nous-research` `volcengine` `reka`, `ai21` `gigachat` ஒவ்வொன்றும் அதன் சொந்த மாதிரி பட்டியலை `providerRegistry.ts` இல் பராமரிக்கிறது மற்றும் வழங்குநர் ஒரு `/models` இறுதிப் புள்ளியை வெளிப்படுத்தும் போது தானாக ஒத்திசைக்க முடியும்.
+
+**மாதிரி IDs பற்றிய குறிப்பு:** OmniRoute வழங்குநர்-நேட்டிவ் IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) ஐப் பயன்படுத்துகிறது. சில IDs புள்ளியிடப்பட்ட பதிப்புகளை உள்ளடக்கியது, ஏனெனில் அப்ஸ்ட்ரீம் API அவற்றை எதிர்பார்க்கிறது. ஒரு மாதிரி மேலே பட்டியலிடப்படவில்லை என்றால், `omniroute models --search <term>` இயக்கவும் அல்லது கிடைப்பதை உறுதிப்படுத்த `GET /api/models/catalog` அழுத்தவும்.
 
 </details>
 
@@ -828,7 +853,7 @@ curl http://localhost:20128/api/models/catalog
 - இல் கிடைக்கும்** டாஷ்போர்டு → இறுதிப்புள்ளிகள்** Docker மற்றும் பிற சுய-ஹோஸ்ட் செய்யப்பட்ட வரிசைப்படுத்தல்களுக்கு
 - உங்கள் தற்போதைய OpenAI-இணக்கமான `/v1` இறுதிப்புள்ளிக்கு அனுப்பும் தற்காலிக `https://*.trycloudflare.com` URL உருவாக்குகிறது
 - முதலில் தேவைப்படும் போது மட்டும் `cloudflared` நிறுவல்களை இயக்கவும்; பின்னர் மறுதொடக்கம் அதே நிர்வகிக்கப்பட்ட பைனரியை மீண்டும் பயன்படுத்துகிறது
-- OmniRoute அல்லது கொள்கலன் மறுதொடக்கம் செய்த பிறகு விரைவான சுரங்கங்கள் தானாக மீட்டமைக்கப்படாது; தேவைப்படும்போது டாஷ்போர்டிலிருந்து அவற்றை மீண்டும் இயக்கவும்
+- OmniRoute அல்லது கொள்கலன் மறுதொடக்கத்திற்குப் பிறகு விரைவான சுரங்கங்கள் தானாக மீட்டமைக்கப்படாது; தேவைப்படும்போது டாஷ்போர்டிலிருந்து அவற்றை மீண்டும் இயக்கவும்
 - சுரங்கப்பாதை URLs இடைக்காலமானது மற்றும் ஒவ்வொரு முறையும் நீங்கள் சுரங்கப்பாதையை stop/start மாற்றும்
 - கட்டுப்படுத்தப்பட்ட கொள்கலன்களில் சத்தமில்லாத QUIC UDP இடையக எச்சரிக்கைகளைத் தவிர்க்க, நிர்வகிக்கப்படும் விரைவு சுரங்கங்கள் HTTP/2 போக்குவரத்துக்கு இயல்புநிலை
 - நிர்வகிக்கப்பட்ட போக்குவரத்துத் தேர்வை நீங்கள் மேலெழுத விரும்பினால் `CLOUDFLARED_PROTOCOL=quic` அல்லது `auto` அமைக்கவும்
@@ -857,7 +882,7 @@ curl http://localhost:20128/api/models/catalog
 **வழக்குகளைப் பயன்படுத்தவும்:**
 
 - ஒரு குறிப்பிட்ட client/provider கலவை ஏன் தோல்வியடைகிறது என்பதை பிழைத்திருத்தம் செய்யவும்
-- சிந்தனை குறிச்சொற்கள், கருவி அழைப்புகள் மற்றும் கணினி தூண்டுதல்கள் சரியாக மொழிபெயர்க்கப்படுவதை சரிபார்க்கவும்
+- சிந்தனை குறிச்சொற்கள், கருவி அழைப்புகள் மற்றும் கணினி தூண்டுதல்கள் சரியாக மொழிபெயர்க்கப்பட்டுள்ளதா என்பதைச் சரிபார்க்கவும்
 - OpenAI, Claude, Gemini, மற்றும் Responses API வடிவங்களுக்கு இடையே உள்ள வடிவமைப்பு வேறுபாடுகளை ஒப்பிடுக
 
 ---
@@ -886,9 +911,9 @@ curl http://localhost:20128/api/models/catalog
 - `p2c` (இரண்டு விருப்பங்களின் சக்தி)
 - `least-used` மற்றும் `cost-optimized`
 - `auto` — மதிப்பெண் அனைத்து வேட்பாளர்களிலும் இயக்கப்படுகிறது
-- `lkgp` (கடைசியாக அறியப்பட்ட நல்ல வழங்குநர்) — கடைசி வெற்றிகரமான வழங்குநருக்குப் பின், பின்னர் விதிகளுக்குத் திரும்பும்
-- `context-optimized` — மிகப்பெரிய இலவச சூழல் சாளரத்துடன் மாதிரியைத் தேர்ந்தெடுக்கிறது
-- `context-relay` — சங்கிலிகள் பின்தொடர்தல் திருப்பங்களுக்கான நீண்ட சூழல் மாதிரிகள்
+- `lkgp` (கடைசியாக அறியப்பட்ட நல்ல வழங்குநர்) — கடைசி வெற்றிகரமான வழங்குநருக்கு பின்கள், பின்னர் விதிகளுக்குத் திரும்பும்
+- `context-optimized` — முதலில் அறியப்பட்ட மிகப்பெரிய சூழல் சாளரத்துடன் மாதிரியை முயற்சிக்கிறது
+- `context-relay` — முன்னுரிமை வரிசை மற்றும் உரையாடல் மற்றொரு கணக்கிற்கு நகரும் போது ஒரு ஒப்படைப்பு சுருக்கம்
 
 #### வெளிப்புற ஒட்டும் அமர்வு தலைப்பு
 
@@ -934,9 +959,9 @@ Chain: production-fallback
 
 பல வழங்குநர்களை இணைப்பதற்கும் அவர்களுக்கு இடையே OmniRoute இல் ரூட்டிங் செய்வதற்கும் எடுத்துக்காட்டு வடிவங்கள் இங்கே உள்ளன:
 
-#### 1. குறியீட்டு முகவர் சேர்க்கை: Cost/Speed ஃபால்பேக் உடன் உயர்-இறுதி ரீசனிங்
+#### 1. குறியீட்டு முகவர் சேர்க்கை: Cost/Speed ஃபால்பேக் உடன் உயர்-எண்ட் ரீசனிங்
 
-குறியீட்டு முகவர்களுக்கு ஏற்றது (OpenCode, Claude குறியீடு, Cursor, Cline). கோட்டா தீர்ந்துபோதல் அல்லது பிழைகள் ஏற்பட்டால், ஃபிரான்டியர் ரீசனிங் மாடல்களுக்கான வழிகள், வேகமான குறியீட்டு மாதிரிகளுக்குத் திரும்பும்.
+குறியீட்டு முகவர்களுக்கு ஏற்றது (OpenCode, Claude குறியீடு, Cursor, Cline). கோட்டா தீர்ந்துபோதல் அல்லது பிழைகள் ஏற்பட்டால், ஃபிரான்டியர் ரீசனிங் மாடல்களுக்கான ஆரம்ப வழிகள், வேகமான குறியீட்டு மாதிரிகளுக்குத் திரும்பும்.
 
 - **டாஷ்போர்டு** : Combos → புதிய Combo → பெயர்: `agent-coding` → வியூகம்: `Priority`
 - **மாதிரிகள்** :
@@ -1050,6 +1075,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **இறக்குமதி சரிபார்ப்பு:** இறக்குமதி செய்யப்பட்ட கோப்பு ஒருமைப்பாடு (SQLite ப்ராக்மா சரிபார்ப்பு), தேவையான அட்டவணைகள் (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) மற்றும் அளவு (அதிகபட்சம் 100MB) ஆகியவற்றிற்காக சரிபார்க்கப்பட்டது.
 
+**கணினி API விசைகள்:** இரண்டு பதிவிறக்கங்களும் கணினிக்கு சொந்தமான API விசைகளின் ரகசியத்தை விட்டுவிடுகின்றன (சேவையக அம்சம் உருவாக்கி சேவையகத்திற்குள் மட்டுமே பயன்படுத்தும் விசைகள்). `.sqlite` கோப்பும் காப்பகமும் அதற்குப் பதிலாக இரகசியமற்ற மார்க்கரை வைத்திருக்கின்றன, எனவே பதிவிறக்கம் செய்யப்பட்ட கோப்பை இறக்குமதி செய்த பிறகு அந்த விசைகளை இனி பயன்படுத்த முடியாது (`required_api_key_unavailable`) மேலும் அவற்றை வைத்திருக்கும் அம்சம் புதிய விசையை பிணைக்க வேண்டும். ஐடி (`POST /api/db-backups`) மூலம் சேவையக காப்புப்பிரதியை மீட்டமைப்பது அவற்றை வைத்திருக்கும். சாதாரண API விசைகள் முன்பு போலவே ஏற்றுமதி செய்யப்படுகின்றன.
+
 **வழக்குகளைப் பயன்படுத்தவும்:**
 
 - இயந்திரங்களுக்கு இடையில் OmniRoute நகர்த்தவும்
@@ -1080,10 +1107,10 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 வழியாக அணுகலாம்** டாஷ்போர்டு → செலவுகள்** .
 
-| தாவல்             | நோக்கம்                                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| **பட்ஜெட்**       | daily/weekly/monthly பட்ஜெட்டுகள் மற்றும் நிகழ்நேர கண்காணிப்பு மூலம் API விசைக்கு செலவு வரம்புகளை அமைக்கவும் |
-| **விலை நிர்ணயம்** | ஒரு வழங்குநருக்கு 1K input/output டோக்கன்களுக்கான — விலை மாதிரி விலை உள்ளீடுகளைப் பார்க்கவும் திருத்தவும்    |
+| தாவல்             | நோக்கம்                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| **பட்ஜெட்**       | daily/weekly/monthly பட்ஜெட்கள் மற்றும் நிகழ்நேர கண்காணிப்பு மூலம் API விசைக்கு செலவு வரம்புகளை அமைக்கவும் |
+| **விலை நிர்ணயம்** | ஒரு வழங்குநருக்கு 1K input/output டோக்கன்களுக்கான — விலை மாதிரி விலை உள்ளீடுகளைப் பார்க்கவும் திருத்தவும்  |
 
 ```bash
 # API: Set a budget
@@ -1101,7 +1128,7 @@ curl http://localhost:20128/api/usage/budget
 
 ### ஆடியோ டிரான்ஸ்கிரிப்ஷன்
 
-ஓபன்ஏஐ-இணக்கமான இறுதிப்புள்ளி வழியாக ஆடியோ டிரான்ஸ்கிரிப்ஷனைOmniRoute ஆதரிக்கிறது:
+OmniRoute OpenAI-இணக்கமான இறுதிப்புள்ளி வழியாக ஆடியோ டிரான்ஸ்கிரிப்ஷனை ஆதரிக்கிறது:
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1337,32 +1364,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 உள் CLI
 
-அமைப்பு, நோயறிதல் மற்றும் இயக்கநேரக் கட்டுப்பாட்டிற்காக OmniRoute ஓர் உள் CLI-ஐ (`omniroute …`) வழங்குகிறது. இது மூன்றாம் தரப்பு CLI-கள் (Claude Code, Cursor, Codex, Cline, …) OmniRoute உடன் தொடர்புகொள்ளும் வகையில் அவற்றை உள்ளமைக்கும் டாஷ்போர்டில் உள்ள **"CLI கருவிகள்" பக்கத்திலிருந்து தனிப்பட்டது**.
+OmniRoute அமைவு, கண்டறிதல் மற்றும் இயக்க நேரக் கட்டுப்பாடு ஆகியவற்றிற்காக உள் CLI (`omniroute …`) ஐ அனுப்புகிறது. இது** டாஷ்போர்டில் உள்ள "CLI கருவிகள்" பக்கத்திலிருந்து பிரிக்கவும்** , இது மூன்றாம் தரப்பு CLIs கட்டமைக்கிறது (Claude குறியீடு, Cursor, Codex, Cline, …) அதனால் அவர்கள் OmniRoute உடன் பேசலாம்.
 
 ```bash
-omniroute setup                    # ஊடாடும் வழிகாட்டி (கடவுச்சொல், வழங்குநர்கள், சேர்க்கைகள்)
-omniroute setup --non-interactive  # CI-க்கு ஏற்றது
-omniroute doctor                   # செயல்நிலை நோயறிதல்கள் (தரவுக் கோப்பகம், DB, வழங்குநர்கள், போர்ட்கள்)
-omniroute providers available      # ஆதரிக்கப்படும் வழங்குநர்களைப் பட்டியலிடு
-omniroute providers list           # உள்ளமைக்கப்பட்ட இணைப்புகளைப் பட்டியலிடு
-omniroute providers test <id>      # வழங்குநர் இணைப்பை நேரலையாகச் சோதி
-omniroute combos list              # சேர்க்கைகளைப் பட்டியலிடு
-omniroute combos switch <name>     # இயல்புநிலைச் சேர்க்கையை அமை
-omniroute models                   # கிடைக்கக்கூடிய மாதிரிகளைப் பட்டியலிடு (--json, --search)
-omniroute keys add | list | remove # முனையத்திலிருந்து API விசைகளை நிர்வகி
-omniroute backup                   # உள்ளமைவு + DB-இன் நிலைப்படத்தை உருவாக்கு
-omniroute restore [<timestamp>]    # நிலைப்படத்திலிருந்து மீட்டமை
-omniroute health                   # விரிவான செயல்நிலை (தடுப்பான்கள், தற்காலிக சேமிப்பு, நினைவகம்)
-omniroute quota                    # வழங்குநரின் ஒதுக்கீட்டுப் பயன்பாடு
-omniroute mcp status               # MCP சேவையக நிலை
-omniroute a2a status               # A2A சேவையக நிலை
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok சுரங்கங்கள்
-omniroute reset-password           # நிர்வாகி கடவுச்சொல்லை மீட்டமை
-omniroute --mcp                    # stdio வழியாக MCP சேவையகத்தைத் தொடங்கு
-omniroute --port 3000              # தனிப்பயன் போர்ட்டில் சேவையகத்தைத் தொடங்கு
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-உதவிக்குறிப்பு: செயல்நிலையற்ற வழங்குநர் இணைப்புகள் குறித்து எச்சரிக்கை பெற, உங்கள் கண்காணிப்புக் கருவியுடன் `omniroute doctor --json`-ஐ இணைத்துப் பயன்படுத்தவும்.
+உதவிக்குறிப்பு: உடைந்த உள்ளூர் நிறுவலில் எச்சரிக்கை செய்ய உங்கள் கண்காணிப்புக் கருவியுடன் `omniroute doctor --json` இணைக்கவும். `doctor` வழங்குநர் இணைப்புகளை சோதிக்காது; அதற்கு `omniroute providers test <id>` பயன்படுத்தவும்.
 
 ---
 
