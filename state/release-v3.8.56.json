@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b77",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b77-dda06a698e8f",
-    "candidateSha": "dda06a698e8f7e0d7b2d83514f54ae25823ed7fc",
-    "baseSha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
-    "treeSha": "06354c36f0a39c1514e00ff04f9f7590b26fe923",
-    "prs": [
-      {
-        "n": 22441,
-        "head": "ab784a1b4afb47ad4318adfc70346463eb04c1dc",
-        "title": "test(ui): drain React's scheduler before tearing down JSDOM in the no-auth pause visibility test",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T18:36:26Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T18:37:40.732Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "8021bda28d2ed5e09a1c9a5a5a14e5798fe0b072",
-    "chainPrs": [
-      {
-        "n": 22438,
-        "head": "02e101bd88556e8dff45e67fea982fe48a52e465",
-        "title": "fix(providers): correct free-offer notes from today's sources and drop Cerebrium's free flag",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T18:17:07Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "dda06a698e8f7e0d7b2d83514f54ae25823ed7fc",
+      "ref": "omni-queue/release-v3.8.56/b77-dda06a698e8f",
+      "status": "green",
+      "startedAt": "2026-12-07T18:37:40.732Z",
+      "signatures": []
+    },
     {
       "baseSha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
       "ref": "omni-queue/release-v3.8.56/b76-74e31086d0ad",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-07T14:05:29.847Z",
       "signatures": []
-    },
-    {
-      "baseSha": "44c083c24abcfd890611db6ea0174d3f519c303f",
-      "ref": "omni-queue/release-v3.8.56/b67-44c083c24abc",
-      "status": "green",
-      "startedAt": "2026-12-07T13:55:34.950Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,34 +81,13 @@
   "counters": {
     "batchSeq": 77,
     "ciRuns": 77,
-    "landedPrs": 127,
-    "landedBatches": 73,
+    "landedPrs": 128,
+    "landedBatches": 74,
     "redBatches": 7,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T20:38:35.107Z",
-      "type": "land-blessed",
-      "batchId": "b29",
-      "prs": [
-        22320
-      ],
-      "sha": "c99dcd69fab729a441607061fdefffa1efc057ef",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47698806862"
-    },
-    {
-      "at": "2026-12-06T20:38:38.363Z",
-      "type": "landed",
-      "batchId": "b29",
-      "prs": [
-        22320
-      ],
-      "sha": "c99dcd69fab729a441607061fdefffa1efc057ef",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47698806862"
-    },
     {
       "at": "2026-12-06T21:04:42.005Z",
       "type": "batch-started",
@@ -2730,13 +2678,29 @@
       ],
       "sha": "dda06a698e8f7e0d7b2d83514f54ae25823ed7fc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47897495413"
+    },
+    {
+      "at": "2026-12-07T19:02:11.765Z",
+      "type": "land-blessed",
+      "batchId": "b77",
+      "prs": [
+        22441
+      ],
+      "sha": "dda06a698e8f7e0d7b2d83514f54ae25823ed7fc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47897495413"
+    },
+    {
+      "at": "2026-12-07T19:02:16.218Z",
+      "type": "landed",
+      "batchId": "b77",
+      "prs": [
+        22441
+      ],
+      "sha": "dda06a698e8f7e0d7b2d83514f54ae25823ed7fc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47897495413"
     }
   ],
-  "updatedAt": "2026-12-07T19:02:08.710Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T18:54:45.858Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T19:02:08.710Z"
-  }
+  "updatedAt": "2026-12-07T19:02:28.491Z",
+  "batchWindow": 8
 }
