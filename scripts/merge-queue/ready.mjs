@@ -1386,7 +1386,7 @@ function sameLabeledPulls(previous, fresh) {
  * Apply `labels` to `item` in order, pinned to its listed head: read the head before the first
  * POST and check the head and labels after the final or failed POST. If that read does not confirm
  * the listed head, attempt to remove the sent labels because the approval job binds approval to
- * the head of the label event. Retry a failed removal once if the next read still sees the label.
+ * the head of the label event. Retry any removal once if the next read still sees the label.
  * On failure, `left` lists sent labels present in the last read, and `maybe` lists every sent
  * label if that read failed or its labels were unreadable.
  * On cleanup, also report which removals were attempted and which labels the pin read found.
@@ -1443,18 +1443,15 @@ async function labelPinned(ctx, item, labels) {
   }
   const removalAttempted = [...sent].reverse();
   const removeLabels = async (labelsToRemove) => {
-    const failed = [];
     for (const label of labelsToRemove) {
       try {
         await gh.removeLabel(item.number, label);
       } catch {
         // A failed DELETE can still take effect. Read the labels after all removal attempts.
-        failed.push(label);
       }
     }
-    return failed;
   };
-  const failed = await removeLabels(removalAttempted);
+  await removeLabels(removalAttempted);
   const unconfirmed = isShaText(after?.headSha) ? moved(after.headSha) : headUnreadable("after");
   const why = postFailure ? `${postFailure}; ${unconfirmed}` : (readFailure ?? unconfirmed);
   const beforePosts =
@@ -1462,7 +1459,7 @@ async function labelPinned(ctx, item, labels) {
       ? removalAttempted.filter((label) => before.labels.includes(label))
       : [];
   let remaining = await confirmOnStop(why);
-  const retry = failed.filter((label) => remaining.left?.includes(label));
+  const retry = removalAttempted.filter((label) => remaining.left?.includes(label));
   if (retry.length) {
     await removeLabels(retry);
     remaining = await confirmOnStop(why);
@@ -1560,8 +1557,14 @@ export async function cmdApproveList(ctx) {
           } catch {
             return stop(item, unconfirmed);
           }
-          // The head this run labeled was validated at the pin.
-          if (confirmed.labelsListed !== true || confirmed.headSha !== pull.head) {
+          // The head this run labeled was validated at the pin. Without a base ref the read
+          // cannot say whether the PR left the queue of this base.
+          if (
+            confirmed.labelsListed !== true ||
+            confirmed.headSha !== pull.head ||
+            typeof confirmed.baseRef !== "string" ||
+            confirmed.baseRef === ""
+          ) {
             return stop(item, unconfirmed);
           }
           if (
