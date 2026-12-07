@@ -228,7 +228,7 @@ test("resolver: combo beats stored alias beats seed fallback; array and object t
   await models.setModelAlias("multi", ["anthropic/claude", "openai/gpt-4o"]);
   await models.setModelAlias("objtarget", { provider: "gemini", model: "flash" });
   // A stored alias overrides the shipped seed for the same name.
-  await models.setModelAlias("gemini-3.1-pro", "custom/override");
+  await models.setModelAlias("gemini-3.1-flash-lite-preview", "custom/override");
   await combos.createCombo({ name: "my-combo", models: ["openai/gpt-4o"] });
   await models.setModelAlias("my-combo", "openai/should-not-win");
   resolver.invalidateAliasCache();
@@ -237,8 +237,8 @@ test("resolver: combo beats stored alias beats seed fallback; array and object t
   assert.equal(await resolve("my-alias"), "openai/gpt-4o");
   assert.equal(await resolve("multi"), "anthropic/claude");
   assert.equal(await resolve("objtarget"), "gemini/flash");
-  assert.equal(await resolve("gemini-3.1-pro"), "custom/override");
-  assert.equal(await resolve("claude-sonnet-4-6"), "agy/claude-sonnet-4-6");
+  assert.equal(await resolve("gemini-3.1-flash-lite-preview"), "custom/override");
+  assert.equal(await resolve("gemini-3.6-flash-low"), "agy/gemini-3.6-flash-low");
   assert.equal(await resolve("my-combo"), "my-combo");
   assert.equal(await resolve("combo/anything"), "combo/anything");
   assert.equal(await resolve("unknown-model"), "unknown-model");
