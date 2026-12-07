@@ -1464,14 +1464,14 @@ async function labelPinned(ctx, item, labels, base) {
  * refusal checks and stop if the second reread lists a new PR. With the same common inputs, chain
  * results and client outcomes, an item that reaches the same labeling path makes the same label
  * calls in the same order as in a run without rereads. The rereads and the second assessment can
- * stop the item before the pin. Compared with `approve` before this change, the pin also refuses
- * an item whose base is unreadable or differs from the list. The rereads are extra requests, so
- * the later reads of the run happen later and can return a different answer than a run without
- * them would have got (a check that finished, a label someone removed). A later arrival of the
- * same rate-limited response with the same absolute reset can shorten the wait enough for the
- * client to retry a label POST or DELETE. If all label POST calls then succeed and the next read
- * fails to confirm the listed head, cleanup can attempt to remove a `protected-approved` observed
- * at the pin.
+ * stop the item before the pin. The pin read refuses an item whose base is unreadable or differs
+ * from the list whether or not a reread came before it. The rereads are extra requests, so the
+ * later reads of the run happen later and can return a different answer than a run without them
+ * would have got (a check that finished, a label someone removed). A later arrival of the same
+ * rate-limited response with the same absolute reset can shorten the wait enough for the client to
+ * retry a label POST or DELETE. If all label POST calls then succeed and the next read fails to
+ * confirm the listed head, cleanup can attempt to remove a `protected-approved` observed at the
+ * pin.
  * The first assessment decides the labels; the batch stops when the two assessments disagree on
  * whether the item is protected.
  * A pull request a reread leaves out keeps counting, and one it lists with other file paths

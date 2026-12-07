@@ -3069,9 +3069,9 @@ request after labeling` means the read found the label absent. This covers a POS
    that assessment uses the algorithm of a run without rereads. With the same common inputs,
    chain results and client outcomes, an item that reaches the same labeling path makes the same
    label calls to the REST client in the same order as a run without rereads. The rereads and the
-   second assessment can stop the item before the pin. Compared with `approve` before this
-   change, the pin also refuses an item whose base is unreadable or differs from the list. The
-   rereads add GraphQL POST requests, and their timing can change label POST and DELETE retries.
+   second assessment can stop the item before the pin. The pin read refuses an item whose base is
+   unreadable or differs from the list whether or not a reread came before it. The rereads add
+   GraphQL POST requests, and their timing can change label POST and DELETE retries.
 
    Later reads can therefore see a check that has finished or a label someone has removed. For a
    403 or 429 with `x-ratelimit-remaining: 0` and a valid absolute `x-ratelimit-reset`, the REST
