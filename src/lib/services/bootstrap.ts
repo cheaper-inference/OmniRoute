@@ -206,6 +206,12 @@ async function loadServiceApiKey(cfg: ServiceEntry): Promise<string | null> {
 
 let storeEditionAutoStartLogged = false;
 
+/** Embedded services never start in the Store edition, so their stored models are not offered. */
+function markStoreEditionModelsUnavailable(storeEdition: boolean): void {
+  if (!storeEdition) return;
+  for (const cfg of SERVICES) markAllUnavailable(cfg.tool);
+}
+
 export async function bootstrapEmbeddedServices(): Promise<void> {
   const skipAutoStart = isStoreEdition();
   if (skipAutoStart && !storeEditionAutoStartLogged) {
@@ -213,8 +219,9 @@ export async function bootstrapEmbeddedServices(): Promise<void> {
     storeEditionAutoStartLogged = true;
   }
 
+  markStoreEditionModelsUnavailable(skipAutoStart);
+
   for (const cfg of SERVICES) {
-    if (skipAutoStart) markAllUnavailable(cfg.tool);
     if (getSupervisor(cfg.tool)) continue;
 
     const row = await getVersionManagerTool(cfg.tool);
