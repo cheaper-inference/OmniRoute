@@ -6,6 +6,7 @@ import { FREE_MODEL_BUDGETS } from "@omniroute/open-sse/config/freeModelCatalog.
 import { FREE_TIER_TOS } from "@omniroute/open-sse/config/freeTierCatalog.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { getExecutor } from "@omniroute/open-sse/executors/index.ts";
+import { getAutoRoutableEmulatedNoAuthProviders } from "@omniroute/open-sse/services/autoCombo/emulatedNoAuthAllowlist.ts";
 import { resetDbInstance } from "@/lib/db/core.ts";
 import { getEligibleFreeOnboardingProviders } from "@/lib/providers/freeOnboarding.ts";
 import { isValidModel } from "@/shared/constants/models.ts";
@@ -67,14 +68,17 @@ test("N5 records only the sourced free allowance and its contribution", () => {
 });
 
 test("only Bilibili reaches one-click setup and it stays out of emulated tool routing", () => {
-  const eligible = new Set(getEligibleFreeOnboardingProviders().map((provider) => provider.id));
+  const eligible = new Map(
+    getEligibleFreeOnboardingProviders().map((provider) => [provider.id, provider])
+  );
   for (const id of KEYLESS_WAVE_IDS) {
     assert.ok(id in NOAUTH_PROVIDERS, id);
     const catalogTos = FREE_MODEL_BUDGETS.find((row) => row.provider === id)?.tos;
     assert.notEqual(FREE_TIER_TOS[id] ?? catalogTos, "avoid", id);
     assert.equal(getProviderById(id)?.hasFree, true, id);
-    assert.equal(eligible.has(id), true, id);
+    assert.equal(eligible.get(id)?.defaultModel, BILIBILI_MODELS[0], id);
     assert.equal(getProviderById(id)?.toolCalling, undefined, id);
+    assert.equal(getAutoRoutableEmulatedNoAuthProviders().has(id), false, id);
   }
   for (const id of WAVE) {
     if (KEYLESS_WAVE_IDS.includes(id)) continue;

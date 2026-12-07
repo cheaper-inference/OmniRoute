@@ -4637,6 +4637,20 @@
       "summary": "The China site offers a one-time ¥16 signup credit to try its models. Its pricing page lists Qwen/Qwen3.5-9B as a metered chat model.",
       "limitations": "The currency balance is separate from the identity-gated free models and has no fixed token equivalent. Platform access requires identity verification. Authenticated inference was not tested.",
       "excerpt": "新用户可获得 16 元 / 1 美元赠金体验平台所有模型。"
+    },
+    {
+      "provider": "hanzo",
+      "modelId": "enso-auto",
+      "catalogHash": "1ae0cc664a94de72e8984dab41bc1b67915d82907f75b66d0bd0ca52b4b0c02a",
+      "sourceType": "public-page",
+      "sourceUrl": "https://docs.hanzo.ai/docs/agents/",
+      "checkedAt": "2026-12-07",
+      "claim": "recurring-quota",
+      "quotaUnit": "requests",
+      "excerpt": "50 requests a day through `enso-auto`",
+      "verifiedBy": "OmniRoute maintainers",
+      "summary": "The card-free personal plan allows 50 chat requests a day through enso-auto.",
+      "limitations": "Requires one personal Free account and an API key. Resale requires written permission. The provider meters requests. The catalog uses 800 estimated tokens per request and a 30-day month."
     }
   ]
 }

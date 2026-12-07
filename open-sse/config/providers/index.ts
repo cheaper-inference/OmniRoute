@@ -21,6 +21,11 @@ import { simplellmProvider } from "./registry/simplellm/index.ts";
 import { aihubmixProvider } from "./registry/aihubmix/index.ts";
 import { infronProvider } from "./registry/infron/index.ts";
 import { zroProvider } from "./registry/zro/index.ts";
+import { bilibiliIndexTranslateProvider } from "./registry/bilibili-index-translate/index.ts";
+import { hanzoProvider } from "./registry/hanzo/index.ts";
+import { unisoundProvider } from "./registry/unisound/index.ts";
+import { infiniAiProvider } from "./registry/infini-ai/index.ts";
+import { router9Provider } from "./registry/router9/index.ts";
 import { inferbaseProvider } from "./registry/inferbase/index.ts";
 import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
@@ -591,6 +596,11 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   aihubmix: aihubmixProvider,
   infron: infronProvider,
   zro: zroProvider,
+  "bilibili-index-translate": bilibiliIndexTranslateProvider,
+  hanzo: hanzoProvider,
+  unisound: unisoundProvider,
+  "infini-ai": infiniAiProvider,
+  router9: router9Provider,
   inferbase: inferbaseProvider,
   jamaibase: jamaibaseProvider,
   crazyrouter: crazyrouterProvider,
