@@ -1892,7 +1892,7 @@ Containerized Chromium+VNC used for interactive browser-login credential capture
 
 | Variable | Default | Source File | Description |
 | --- | --- | --- | --- |
-| `OMNIROUTE_STORE_EDITION` | _(unset)_ | `electron/lib/storeEdition.js`, `src/lib/env/storeEdition.ts` | Set to `1` or `true` in the process environment to exercise Store restrictions. Electron also detects Store packaging and sets the flag for its embedded server. |
+| `OMNIROUTE_STORE_EDITION` | _(unset)_ | `electron/lib/storeEdition.js`, `src/lib/env/storeEdition.ts` | Set to `1` or `true` to exercise Store restrictions. For desktop, set it in the Electron main process environment. Store packages enable it automatically. Settings in `.env` or `server.env` apply only when running the server on its own. |
 | `MSSTORE_IDENTITY_NAME` | _(unset)_ | `scripts/build/electron-store-build.mjs` | Package identity name from Partner Center. Required in the Windows packaging process environment. |
 | `MSSTORE_PUBLISHER` | _(unset)_ | `scripts/build/electron-store-build.mjs` | Publisher distinguished name from Partner Center. Required in the Windows packaging process environment. |
 | `MSSTORE_PUBLISHER_DISPLAY_NAME` | _(unset)_ | `scripts/build/electron-store-build.mjs` | Publisher display name from Partner Center. Required in the Windows packaging process environment. |

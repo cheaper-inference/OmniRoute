@@ -31,6 +31,13 @@ test("Store edition hands updates to the Store and sets the embedded server flag
   assert.match(main, /STORE_UPDATE_MESSAGE = "Updates are delivered by the Microsoft Store\."/);
   assert.match(main, /function downloadUpdate\(\) \{\s*if \(storeEdition\) throw/);
   assert.match(main, /function installUpdate\(\) \{\s*if \(storeEdition\) return;/);
+});
+
+test("only the Electron main process selects the embedded server's edition", () => {
+  assert.match(
+    main,
+    /const serverEnv = \{ \.\.\.persisted, \.\.\.preferredEnv, \.\.\.process\.env \};\s*(?:\/\/[^\n]*\n\s*)*for \(const key of Object\.keys\(serverEnv\)\) \{\s*if \(key\.toUpperCase\(\) === "OMNIROUTE_STORE_EDITION"\) delete serverEnv\[key\];/
+  );
   assert.match(
     main,
     /const buildChildEnv = \(port\) => \(\{\s*\.\.\.serverEnv,\s*\.\.\.\(storeEdition \? \{ OMNIROUTE_STORE_EDITION: "1" \} : \{\}\)/

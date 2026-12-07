@@ -858,6 +858,10 @@ function startNextServer() {
   tightenServerEnv(dataDir, serverEnvPath);
   const persisted = parseEnvFile(serverEnvPath);
   const serverEnv = { ...persisted, ...preferredEnv, ...process.env };
+  // Only the main process selects the child's edition. Windows env keys are case-insensitive.
+  for (const key of Object.keys(serverEnv)) {
+    if (key.toUpperCase() === "OMNIROUTE_STORE_EDITION") delete serverEnv[key];
+  }
   let changed = false;
 
   if (!serverEnv.JWT_SECRET) {
