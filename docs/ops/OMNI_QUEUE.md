@@ -1283,7 +1283,8 @@ never in between:
    composed as it is, with no `mergedAfter`.
 
 An applied [root hint](#root-hint-parallelroothint) keeps the named PRs in separate segments
-after a withdrawal.
+after a withdrawal when `parallel.rootHint` is `true` on that tick. With the hint off or in
+shadow, the ordinary merge of the leftover segments applies.
 
 The `batch-started` event of such a candidate ends with `; merged leftover: #<n> withdrawn` and
 carries `mergedAfter`, the numbers of the PRs whose withdrawal caused it (see [Structured
@@ -2385,9 +2386,9 @@ in `reds` and leaves the ordinary order. Complete parked evidence is used for at
 resume. Preflight refs use their own verdict path.
 
 If the unnamed segment is red, the queue bisects it with the existing prefix rounds or halves.
-After a withdrawal, any unnamed PRs left to test are grouped. The remaining named PRs still
-follow in their own segments, in batch order. A candidate records a merge only when PRs from
-separate segments were joined. That candidate carries `mergedAfter` and the `merged leftover`
+After a withdrawal with `parallel.rootHint: true`, any unnamed PRs left to test are grouped.
+The remaining named PRs still follow in their own segments, in batch order. A candidate records a
+merge only when PRs from separate segments were joined. That candidate carries `mergedAfter` and the `merged leftover`
 wording, and `history --bisections` counts it as a merge. A named PR that passes its run can land. A
 culprit needs its own red run or the [elimination proof](#culprit-by-elimination-parallelelimination).
 That proof requires the green landings followed by the remaining PR to match the order of the red set.
@@ -2404,12 +2405,15 @@ In flight shows the PRs named by the applied hint in the active bisection. The r
 
 Metrics reports the deterministic root reds and how many had a hint. A culprit counts when
 its failing checks include a check that supplied the hint. A named PR landing in the bisection
-counts separately. Both counts come from the hint stored with the bisection. Re-enabling the
-hint resets the counters even if it returns to the same mode. The next deterministic root red
-starts the new period, and outcomes from bisections started in earlier periods are excluded.
-The tick reuses its dashboard lookup to recognize an idle off tick that left counters in state.
-Shadow uses the same GitHub reads and queue actions as off. The dashboard updates its body to
-show or remove the Metrics line when the setting changes and to reflect changed counters.
+counts separately. Both counts come from the hint stored with the bisection. The queue uses its
+stored state to decide the metrics period. Changing between `true` and `"shadow"` resets the
+counters. Re-enabling the same mode starts a new period only if the queue saved state while the
+hint was off. An idle queue saves at the hourly heartbeat (60 minutes). An idle off interval
+without a save keeps the period and its counters. The next deterministic root red starts a new
+period after a reset, and outcomes from bisections started in earlier periods are excluded.
+Shadow uses the annotations the queue already reads to classify the failure and keeps the same
+queue actions as off. The dashboard updates its body to show or remove the Metrics line when
+the setting changes and to reflect changed counters.
 For example:
 
 ```text

@@ -1298,7 +1298,7 @@ class Tick {
 
   /** run() once the state is loaded: everything a failing tick hands to settleFailure. */
   async runLoaded(loadedRefs) {
-    if (this.config.parallel?.rootHint && this.s.rootHintStats) await this.syncRootHintStats();
+    this.syncRootHintStats();
     // First: a batch stored at the landing stage whose candidate is already the base tip landed
     // (its tick lost the save). Recorded before anything withdraws or turns it into anything else.
     await this.recordEarlierLanding();
@@ -4393,19 +4393,11 @@ class Tick {
     this.note(`paused (base-red) at ${head12(batch.baseSha)}; batch returned to the queue`);
   }
 
-  /** Reset counters from a different mode or from the period before an idle off tick. */
-  async syncRootHintStats() {
+  /** Drop counters from a different enabled mode. Off clears them on the next state save. */
+  syncRootHintStats() {
+    const mode = this.config.parallel?.rootHint;
     const stats = this.s.rootHintStats;
-    if (stats.mode !== this.config.parallel.rootHint) {
-      delete this.s.rootHintStats;
-      return;
-    }
-    if (this.dryRun || !this.m.dashboard.openDashboard) return;
-    // The dashboard already records an idle transition to off. Reuse its regular lookup
-    // before processing outcomes, then pass the same issue to the upsert at the end.
-    this.dashboardLookup = this.m.dashboard.openDashboard(this.voice, this.base);
-    const issue = await this.dashboardLookup.catch(() => null);
-    if (issue && !dashboardModule.hasRootHintPeriod(issue.body, stats)) delete this.s.rootHintStats;
+    if (mode && stats && stats.mode !== mode) delete this.s.rootHintStats;
   }
 
   /** Keep only deterministic annotation paths, using the same evidence before or after parking. */
@@ -7908,7 +7900,6 @@ class Tick {
         gh: this.voice,
         base: this.base,
         body,
-        ...(this.dashboardLookup ? { currentIssue: await this.dashboardLookup } : {}),
         ...(keepQueue ? { keepQueue: true } : {}),
       });
     } catch (error) {

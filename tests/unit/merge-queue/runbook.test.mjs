@@ -249,4 +249,20 @@ test("the root hint runbook documents parked overflow, idle off and actual merge
   assert.match(rootHint, /only.*joined.*`mergedAfter`.*`merged leftover`/);
   assert.match(rootHint, /Turning it off does not itself write the state/);
   assert.match(rootHint, /`rootHintStats`.*next state save for another reason/);
+  assert.match(rootHint, /The queue uses its stored state to decide the metrics period/);
+  assert.match(rootHint, /Changing between .* resets the counters/);
+  assert.match(
+    rootHint,
+    /Re-enabling the same mode starts a new period only if the queue saved state while the hint was off/
+  );
+  assert.match(rootHint, /An idle queue saves at the hourly heartbeat/);
+  assert.match(rootHint, /An idle off interval without a save keeps the period and its counters/);
+  assert.match(
+    rootHint,
+    /Shadow uses the annotations the queue already reads to classify the failure/
+  );
+  assert.match(
+    RUNBOOK.replace(/\s+/g, " "),
+    /keeps the named PRs in separate segments after a withdrawal when `parallel\.rootHint` is `true` on that tick\. With the hint off or in shadow, the ordinary merge of the leftover segments applies/
+  );
 });

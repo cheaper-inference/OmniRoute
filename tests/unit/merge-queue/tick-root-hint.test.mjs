@@ -4,11 +4,13 @@ import test from "node:test";
 import {
   appendEvent,
   candidateRef,
+  DASHBOARD_LABEL,
   dashboardTitle,
   HISTORY_LIMIT,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import * as dashboardModule from "../../../scripts/merge-queue/dashboard.mjs";
+import { createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
 import { summarizeBisections } from "../../../scripts/merge-queue/history-archive.mjs";
 import { STATE_HEARTBEAT_MINUTES } from "../../../scripts/merge-queue/tick.mjs";
 import {
@@ -436,6 +438,71 @@ test("root hint statistics restart when the setting changes", async () => {
   assert.equal((await h.state()).rootHintStats, undefined);
 });
 
+for (const mode of ["shadow", true]) {
+  test(`rootHint ${mode}: dashboard rate limiting starts after the green candidate lands`, async () => {
+    const { h, state } = await scenario(mode, { ...BASELINE, configure: useRealDashboard });
+    assert.equal(state.rootHintStats.reds, 1);
+    h.addPr(5);
+    await h.tick();
+    report(h, (await h.state()).inFlight);
+    const previousLandings = h.world.lands.length;
+    const landingsAtLookup = [];
+    const client = createGitHubClient({
+      token: "test-token",
+      repository: h.deps.repository,
+      sharedRateLimitPause: true,
+      nowMs: () => Date.parse(h.clock.now()),
+      async fetchImpl(url) {
+        const { pathname } = new URL(url);
+        if (pathname.endsWith("/issues")) {
+          landingsAtLookup.push(h.world.lands.length - previousLandings);
+          return Response.json(
+            { message: "dashboard rate limited" },
+            { status: 429, headers: { "Retry-After": "300" } }
+          );
+        }
+        assert.ok(pathname.endsWith(`/git/ref/heads/${BASE}`), pathname);
+        return Response.json({ object: { sha: h.gh.branches.get(BASE) } });
+      },
+    });
+    const { listIssues } = h.gh;
+    h.gh.listIssues = (options) =>
+      options?.labels?.includes(DASHBOARD_LABEL) ? client.listIssues(options) : listIssues(options);
+    h.gh.getBranchSha = client.getBranchSha;
+
+    await h.tick();
+
+    assert.equal(h.world.lands.length - previousLandings, 1);
+    assert.ok(landed(h, 5));
+    assert.deepEqual(landingsAtLookup, [1]);
+    assert.ok(h.logs.some((line) => /dashboard update failed:.*429/.test(line)));
+  });
+}
+
+test("shadow keeps the first counted red when the dashboard publication fails", async () => {
+  const h = await queued("shadow", BASELINE);
+  useRealDashboard(h);
+  await h.tick();
+  const dashboard = h.gh.issues.find(({ title }) => title === dashboardTitle(BASE));
+  const previousBody = dashboard.body;
+  report(h, (await h.state()).inFlight, BASELINE.annotations);
+  const { updateIssue } = h.gh;
+  h.gh.updateIssue = async () => {
+    throw new Error("dashboard publication refused");
+  };
+  await h.tick();
+  h.gh.updateIssue = updateIssue;
+  const previous = (await h.state()).rootHintStats;
+  assert.equal(previous.reds, 1);
+  assert.equal(dashboard.body, previousBody);
+  assert.ok(h.logs.some((line) => line.includes("dashboard publication refused")));
+
+  await h.tick();
+
+  assert.deepEqual((await h.state()).rootHintStats, previous);
+  assert.match(dashboard.body, /^Root hint \(shadow\) since .*: 1 red/m);
+});
+
 test("a setup failure cannot supply paths for another run of the same check", async () => {
   const addSetupFailure = (h, state, i) => {
     if (i !== 0) return;
@@ -737,7 +804,7 @@ test("stored hint counts culprits and landings after the event has aged out", as
   assert.equal(run.state.rootHintStats.namedLanded, 2);
 });
 
-test("a resumed mode keeps existing segments and excludes the earlier bisection from its counters", async () => {
+test("after a heartbeat in off, resuming keeps existing segments and excludes earlier outcomes", async () => {
   const h = await queued(true, WRONG_HINT);
   useRealDashboard(h);
   await h.tick();
@@ -752,6 +819,11 @@ test("a resumed mode keeps existing segments and excludes the earlier bisection 
   assert.deepEqual(off.rootHintStats, started.rootHintStats);
   assert.deepEqual(off.inFlight.bisect.rootHint, started.inFlight.bisect.rootHint);
   assert.deepEqual(off.inFlight.bisect.segments.map(nums), segments);
+  h.clock.advance(STATE_HEARTBEAT_MINUTES);
+  await h.tick();
+  const savedOff = await h.state();
+  assert.equal(savedOff.rootHintStats, undefined);
+  assert.deepEqual(savedOff.inFlight.bisect, off.inFlight.bisect);
   h.config.parallel.rootHint = true;
   await h.tick();
   const resumed = await h.state();
@@ -813,7 +885,7 @@ test("the real dashboard adds only its changed body write on shadow transitions"
 });
 
 for (const off of [false, undefined]) {
-  test(`an idle tick with rootHint ${off} only updates the dashboard and re-enabling starts fresh`, async () => {
+  test(`rootHint ${off}: idle off only updates the dashboard and the heartbeat ends the period`, async () => {
     const { h, state } = await scenario("shadow", { ...BASELINE, configure: useRealDashboard });
     const previous = state.rootHintStats;
     const dashboard = h.gh.issues.find(({ title }) => title === dashboardTitle(BASE));
@@ -837,6 +909,21 @@ for (const off of [false, undefined]) {
     h.config.parallel.rootHint = "shadow";
     await h.tick();
     assert.equal(trace.calls.filter(([name]) => name === "listIssues").length, 1);
+    assert.match(dashboard.body, /^Root hint \(shadow\) since .*: 1 red/m);
+    assert.deepEqual((await h.state()).rootHintStats, previous);
+
+    if (off === undefined) delete h.config.parallel.rootHint;
+    else h.config.parallel.rootHint = off;
+    h.clock.advance(STATE_HEARTBEAT_MINUTES);
+    trace.states.length = 0;
+    await h.tick();
+    assert.equal(trace.states.length, 1);
+    assert.equal(trace.states[0].rootHintStats, undefined);
+    assert.equal(trace.states[0].inFlight, null);
+    assert.equal(trace.states[0].round, undefined);
+
+    h.config.parallel.rootHint = "shadow";
+    await h.tick();
     assert.match(dashboard.body, /^Root hint \(shadow\): 0 red/m);
     assert.equal((await h.state()).rootHintStats, undefined);
 
@@ -854,13 +941,5 @@ for (const off of [false, undefined]) {
     assert.equal(current.reds, 1);
     assert.equal(current.hinted, 1);
     assert.equal(current.culpritNamed, 0);
-
-    h.config.parallel.rootHint = off;
-    h.clock.advance(STATE_HEARTBEAT_MINUTES);
-    trace.states.length = 0;
-    await h.tick();
-    assert.equal(trace.states.length, 1);
-    assert.equal(trace.states[0].rootHintStats, undefined);
-    assert.ok(trace.states[0].round ?? trace.states[0].inFlight);
   });
 }
