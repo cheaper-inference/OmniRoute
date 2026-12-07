@@ -26,6 +26,7 @@ import {
   UPSTREAM_PROXY_PROVIDERS,
   WEB_COOKIE_PROVIDERS,
   getProviderById,
+  providerAllowsOptionalApiKey,
 } from "@/shared/constants/providers.ts";
 import type { ServiceKind } from "@/shared/constants/serviceKinds.ts";
 
@@ -93,6 +94,7 @@ export interface MediaWaveFixtures {
   removed: ReadonlyArray<{ id: string; alias: string }>;
   contribution: (ids: ReadonlySet<string>) => Record<string, number>;
   webFetchFreeQuota?: Readonly<Record<string, CheckedQuota>>;
+  optionalApiKey?: (id: string) => boolean;
 }
 
 interface ProviderMetadata {
@@ -210,7 +212,8 @@ function assertEndpoint(
   { id, keyless }: MediaWaveExpectation,
   registries: MediaWaveFixtures["registries"],
   localProviders: Record<string, unknown>,
-  rerankIds: ReadonlySet<string>
+  rerankIds: ReadonlySet<string>,
+  optionalApiKey: (id: string) => boolean
 ): RegistryEntry | undefined {
   if (kind === "rerank") {
     assert.ok(rerankIds.has(id), `${id}: missing from RERANK_PROVIDERS`);
@@ -225,7 +228,7 @@ function assertEndpoint(
   if (kind === "local-llm") {
     const local = ownEntry<ProviderMetadata>(localProviders, id);
     assert.equal(local?.localDefault, expected.url, `${label}: URL (localDefault)`);
-    if (keyless !== undefined) assert.equal(keyless, true, `${label}: keyless`);
+    if (keyless !== undefined) assert.equal(optionalApiKey(id), keyless, `${label}: keyless`);
     return;
   }
   const entry = ownEntry<RegistryEntry>(registries[kind], id);
@@ -306,6 +309,7 @@ export function assertMediaWave(
   const removed = fixtures.removed ?? defaultRemoved;
   const removedIds = new Set(removed.flatMap(({ id, alias }) => [id, alias]));
   const fetchQuota = fixtures.webFetchFreeQuota ?? defaultFetchQuota;
+  const optionalApiKey = fixtures.optionalApiKey ?? providerAllowsOptionalApiKey;
 
   for (const item of expect) {
     const { id, alias, endpoints, quota } = item;
@@ -345,7 +349,8 @@ export function assertMediaWave(
         item,
         registries,
         allCollections.LOCAL_PROVIDERS,
-        rerankIds
+        rerankIds,
+        optionalApiKey
       );
       if (!quota || kind === "webFetch") continue;
       actualQuotas.push(

@@ -233,3 +233,47 @@ test(
     );
   }
 );
+
+const localExpectation: MediaWaveExpectation = {
+  id: "wave-local",
+  alias: "wave-local",
+  collection: "LOCAL_PROVIDERS",
+  endpoints: { "local-llm": { url: "http://localhost:1234/v1", authHeader: "none" } },
+  hasFree: false,
+  keyless: true,
+};
+
+function localFixture(optionalApiKey: (id: string) => boolean): MediaWaveFixtures {
+  const base = fixture(localExpectation);
+  base.collections.LOCAL_PROVIDERS["wave-local"] = {
+    id: "wave-local",
+    alias: "wave-local",
+    hasFree: false,
+    serviceKinds: ["llm"],
+    localDefault: "http://localhost:1234/v1",
+  };
+  return { ...base, optionalApiKey };
+}
+
+test("checks a local runtime's keyless flag against the provider's optional API key", () => {
+  assertMediaWave(
+    [localExpectation],
+    localFixture(() => true)
+  );
+  assert.throws(
+    () =>
+      assertMediaWave(
+        [localExpectation],
+        localFixture(() => false)
+      ),
+    /wave-local local-llm: keyless/
+  );
+  assert.throws(
+    () =>
+      assertMediaWave(
+        [{ ...localExpectation, keyless: false }],
+        localFixture(() => true)
+      ),
+    /wave-local local-llm: keyless/
+  );
+});
