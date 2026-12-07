@@ -1500,10 +1500,14 @@ export async function cmdApproveList(ctx) {
             `could not read every labeled open PR of ${list.base} again before labeling #${item.number} (${fresh.stopped})`
           );
         }
+        const labeled = new Map(fresh.pulls.map((p) => [p.number, p]));
+        for (const [number, pull] of labeledHere) {
+          if (!labeled.has(number)) labeled.set(number, pull);
+        }
+        const pulls = [...labeled.values()];
         const heads = new Map(env.labeled.map((p) => [p.number, p.head]));
-        const changed = fresh.pulls.some(
-          (p) => p.number !== item.number && heads.get(p.number) !== p.head
-        );
+        const changed =
+          pulls.length !== heads.size || pulls.some((p) => heads.get(p.number) !== p.head);
         if (!changed) break;
         if (attempt === 1) {
           return stop(
@@ -1511,9 +1515,7 @@ export async function cmdApproveList(ctx) {
             `the labeled pull requests of ${list.base} changed twice while #${item.number} was checked: run approve again`
           );
         }
-        const labeled = new Map(fresh.pulls.map((p) => [p.number, p]));
-        for (const [number, pull] of labeledHere) labeled.set(number, pull);
-        env.labeled = [...labeled.values()];
+        env.labeled = pulls;
         prepareChain(
           ctx,
           env,
