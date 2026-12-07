@@ -2,53 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b68",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b68-8a2288295041",
-    "candidateSha": "8a22882950418a93759deb15b5a319c2312988d8",
-    "baseSha": "44c083c24abcfd890611db6ea0174d3f519c303f",
-    "treeSha": "7cc787f7c19e7b7db5768559cce4ce6e53421a55",
-    "prs": [
-      {
-        "n": 22411,
-        "head": "94c96e7527930250e1339e94d8883cdcd5d4b557",
-        "title": "fix(providers): mark tool-account free plans and correct the remaining free flags",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T13:57:26Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T14:05:29.847Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
-    "chainPrs": [
-      {
-        "n": 22408,
-        "head": "2b00e96fde745c2f355a62fb6a63aff5da9988e8",
-        "title": "test: stop the integration server teardown from hanging when the server already exited",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T13:17:18Z"
-      },
-      {
-        "n": 20854,
-        "head": "54b04fab8093a7dabd2f89473711bd8377a2971f",
-        "title": "fix(responses): hoist instructions into input as developer message for OpenAI cache (#20846)",
-        "author": "zerafachris",
-        "labeledAt": "2026-12-07T13:49:02Z"
-      },
-      {
-        "n": 22126,
-        "head": "99499c1bdcdf6669f28454189fd30327162a0281",
-        "title": "fix(executors): stop the Auggie CLI when its stream body is cancelled",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T13:49:07Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "8a22882950418a93759deb15b5a319c2312988d8",
+      "ref": "omni-queue/release-v3.8.56/b68-8a2288295041",
+      "status": "green",
+      "startedAt": "2026-12-07T14:05:29.847Z",
+      "signatures": []
+    },
     {
       "baseSha": "44c083c24abcfd890611db6ea0174d3f519c303f",
       "ref": "omni-queue/release-v3.8.56/b67-44c083c24abc",
@@ -111,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-07T07:41:47.588Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f6f3b330e9f964476344dc384740d8afabdb58c3",
-      "ref": "omni-queue/release-v3.8.56/b58-f6f3b330e9f9",
-      "status": "green",
-      "startedAt": "2026-12-07T07:29:00.729Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,34 +81,13 @@
   "counters": {
     "batchSeq": 68,
     "ciRuns": 68,
-    "landedPrs": 118,
-    "landedBatches": 64,
+    "landedPrs": 119,
+    "landedBatches": 65,
     "redBatches": 7,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T14:42:37.334Z",
-      "type": "land-blessed",
-      "batchId": "b20",
-      "prs": [
-        22308
-      ],
-      "sha": "2181861776f65bacea1890045fb0872d1afa7969",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47662395341"
-    },
-    {
-      "at": "2026-12-06T14:42:41.547Z",
-      "type": "landed",
-      "batchId": "b20",
-      "prs": [
-        22308
-      ],
-      "sha": "2181861776f65bacea1890045fb0872d1afa7969",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47662395341"
-    },
     {
       "at": "2026-12-06T15:29:41.545Z",
       "type": "batch-started",
@@ -2764,13 +2698,29 @@
       ],
       "sha": "8a22882950418a93759deb15b5a319c2312988d8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47843225823"
+    },
+    {
+      "at": "2026-12-07T14:33:56.301Z",
+      "type": "land-blessed",
+      "batchId": "b68",
+      "prs": [
+        22411
+      ],
+      "sha": "8a22882950418a93759deb15b5a319c2312988d8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47843225823"
+    },
+    {
+      "at": "2026-12-07T14:33:59.880Z",
+      "type": "landed",
+      "batchId": "b68",
+      "prs": [
+        22411
+      ],
+      "sha": "8a22882950418a93759deb15b5a319c2312988d8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47843225823"
     }
   ],
-  "updatedAt": "2026-12-07T14:33:53.797Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T14:33:09.329Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T14:33:53.797Z"
-  }
+  "updatedAt": "2026-12-07T14:34:10.293Z",
+  "batchWindow": 8
 }
