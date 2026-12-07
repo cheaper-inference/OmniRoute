@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b70",
+    "batchId": "b71",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b70-8b324eb5386e",
-    "candidateSha": "8b324eb5386e3bbe810b96588026ec927a26cc5f",
-    "baseSha": "4de385eb1a1c536b50a992a9b733b15b31bb81a2",
-    "treeSha": "499b3e987c2e82a675f87be3244174f202d15d4a",
+    "candidateRef": "omni-queue/release-v3.8.56/b71-2519a38dcc47",
+    "candidateSha": "2519a38dcc47abf06c29309a70d5010847a50c24",
+    "baseSha": "8b324eb5386e3bbe810b96588026ec927a26cc5f",
+    "treeSha": "b6993fb8436f68d452e39a6fadb33a02fe78f542",
     "prs": [
+      {
+        "n": 22426,
+        "head": "630ea62129f564db2765d9359e6c6a1b2dc7c5a0",
+        "title": "test(cli): wait for the coordinator to release the lock after the terminal state in the managed update e2e",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T15:45:55Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-07T15:47:09.611Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "4de385eb1a1c536b50a992a9b733b15b31bb81a2",
+    "chainPrs": [
       {
         "n": 20523,
         "head": "9dd8ac6491c48233f8291ab2c19973ac9cdb84d2",
@@ -17,14 +31,16 @@
         "author": "zerafachris",
         "labeledAt": "2026-12-07T15:19:36Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T15:29:09.184Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "8b324eb5386e3bbe810b96588026ec927a26cc5f",
+      "ref": "omni-queue/release-v3.8.56/b70-8b324eb5386e",
+      "status": "green",
+      "startedAt": "2026-12-07T15:29:09.184Z",
+      "signatures": []
+    },
     {
       "baseSha": "4de385eb1a1c536b50a992a9b733b15b31bb81a2",
       "ref": "omni-queue/release-v3.8.56/b69-4de385eb1a1c",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-07T08:59:44.629Z",
       "signatures": []
-    },
-    {
-      "baseSha": "907e4099bd7877ea441d529452a08e9b7a05787a",
-      "ref": "omni-queue/release-v3.8.56/b60-907e4099bd78",
-      "status": "green",
-      "startedAt": "2026-12-07T08:00:19.895Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,34 +111,13 @@
   "counters": {
     "batchSeq": 71,
     "ciRuns": 71,
-    "landedPrs": 120,
-    "landedBatches": 66,
+    "landedPrs": 121,
+    "landedBatches": 67,
     "redBatches": 7,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T16:30:23.846Z",
-      "type": "land-blessed",
-      "batchId": "b22",
-      "prs": [
-        22309
-      ],
-      "sha": "abc08985cbac5186579a7edff4f3c33596c55cdb",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47673357044"
-    },
-    {
-      "at": "2026-12-06T16:30:26.483Z",
-      "type": "landed",
-      "batchId": "b22",
-      "prs": [
-        22309
-      ],
-      "sha": "abc08985cbac5186579a7edff4f3c33596c55cdb",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47673357044"
-    },
     {
       "at": "2026-12-06T16:39:45.817Z",
       "type": "checks-green",
@@ -2740,43 +2728,30 @@
       ],
       "sha": "8b324eb5386e3bbe810b96588026ec927a26cc5f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47859510237"
-    }
-  ],
-  "updatedAt": "2026-12-07T15:53:43.391Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T15:46:41.379Z",
-  "stack": [
+    },
     {
-      "batchId": "b71",
-      "candidateRef": "omni-queue/release-v3.8.56/b71-2519a38dcc47",
-      "candidateSha": "2519a38dcc47abf06c29309a70d5010847a50c24",
-      "baseSha": "8b324eb5386e3bbe810b96588026ec927a26cc5f",
-      "compareSha": "4de385eb1a1c536b50a992a9b733b15b31bb81a2",
-      "treeSha": "b6993fb8436f68d452e39a6fadb33a02fe78f542",
+      "at": "2026-12-07T15:53:46.399Z",
+      "type": "land-blessed",
+      "batchId": "b70",
       "prs": [
-        {
-          "n": 22426,
-          "head": "630ea62129f564db2765d9359e6c6a1b2dc7c5a0",
-          "title": "test(cli): wait for the coordinator to release the lock after the terminal state in the managed update e2e",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T15:45:55Z"
-        }
+        20523
       ],
-      "chainPrs": [
-        {
-          "n": 20523,
-          "head": "9dd8ac6491c48233f8291ab2c19973ac9cdb84d2",
-          "title": "fix(api): expose configured provider node name in /api/pricing/models (#20518)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-07T15:19:36Z"
-        }
+      "sha": "8b324eb5386e3bbe810b96588026ec927a26cc5f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47859510237"
+    },
+    {
+      "at": "2026-12-07T15:53:50.946Z",
+      "type": "landed",
+      "batchId": "b70",
+      "prs": [
+        20523
       ],
-      "startedAt": "2026-12-07T15:47:09.611Z",
-      "status": "testing"
+      "sha": "8b324eb5386e3bbe810b96588026ec927a26cc5f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47859510237"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T15:53:43.391Z"
-  }
+  "updatedAt": "2026-12-07T15:54:07.376Z",
+  "batchWindow": 8,
+  "lastFullReadAt": "2026-12-07T15:54:01.482Z"
 }
