@@ -2986,8 +2986,8 @@ session`): a new alert lands as an open alert on the release and counts in the C
    from 100 to 50 or from 50 to 25 and keeps the smaller size for later pages. At 25, any remaining
    retry asks for 25 again. An HTTP 200 response with GraphQL `errors` fails on the first attempt,
    even if the error reports a timeout. An incomplete labeled read exits with status 1 before
-   applying any labels. The read relies on the connection's `labels` filter, and the tick
-   revalidates every labeled PR.
+   applying any labels. The read relies on the connection's `labels` filter. The tick
+   revalidates the members of a candidate before landing it.
 
    On 2026-12-06, the full scan took about 5 minutes across 30 serial requests for 731 open PRs.
    The filtered read returned the 5 labeled PRs in one request, taking 1.2 seconds and 2 GraphQL
@@ -3002,22 +3002,32 @@ session`): a new alert lands as an open alert on the release and counts in the C
      not be fetched causes `chain-error` for the item. If several such heads are unavailable, the
      error names the lowest PR number.
    - `approve` still checks the REST and GraphQL quotas at startup. A page that reports fewer than
-     2,000 GraphQL points remaining stops the read only if another page is needed. A single-page
-     read can therefore finish below that threshold and proceed to labeling.
+     2,000 GraphQL points remaining stops the read on quota if another page with a valid cursor is
+     needed. A single-page read can finish below that threshold and proceed to labeling.
    - The read keeps the first base tip available across its pages. When the sole page returns
      `ref: null`, an otherwise eligible item stops with
      `chain-error: the base tip could not be fetched`. A longer scan could have obtained the tip
      from a later page.
-   - Both commands keep the first occurrence of each PR number and compare the distinct count to
-     `totalCount`. Fewer distinct PRs than reported means the read is incomplete. If another
-     page is indicated but the next cursor is missing or repeats the one just requested, the
-     read stops. `ready` keeps what it read and reports the interruption when it can write a
-     list. `approve` exits with status 1 before labeling.
+   - Both commands keep the most recent occurrence of each PR number in the position where it
+     first appeared. They compare the distinct count to `totalCount`. Fewer distinct PRs than
+     reported means the read is incomplete. If another page is indicated and the next cursor is
+     missing or has already been requested, the read stops. `ready` keeps what it read and
+     reports the interruption when it can write a list. `approve` exits with status 1 before
+     labeling.
+   - `approve` requires the list's `items` to be an array of valid items. A malformed array or
+     item yields a usage error and status 2 before any API reads. An empty array prints
+     `nothing to approve` and exits with status 0.
    - Once `approve` starts processing the items, an error stops the batch with the item number,
-     a reason, the PRs already labeled, the items it did not attempt and the API usage. It
-     reports labels left on the stopped PR as `left on #<N>: …` and labels whose application
-     could not be confirmed as `may be on #<N>: …`. It reports `applied` only when the final
-     PR read confirms both the listed head and every requested label.
+     a reason, the PRs already labeled, the items it did not attempt and the API usage. After
+     sending any label POST for the stopped item, it uses a PR read after the last POST to report
+     the requested labels it observed as `left on #<N>: …`. If none are present, it omits that
+     line. If the read fails, it reports all labels it sent as `may be on #<N>: …`. It reports
+     `applied` only when the confirmation read finds both the listed head and every requested
+     label. Label names are compared literally, as in the approval job.
+   - With the listed head intact, `label <name> is not on the pull request after labeling` means the
+     confirmation read found the label absent. This covers a POST that had no effect and a label
+     removed between the POST and the read. Both stop the batch and leave later items in
+     `not attempted`.
 
    For each item, in order, it reads the PR again over REST and labels it only when the head is still the
    listed SHA and every rule of step 1 still holds, with the PRs labeled earlier in the same run
@@ -3030,7 +3040,8 @@ session`): a new alert lands as an open alert on the release and counts in the C
    retargeted to another base. It reads the head again just before the first label. After the
    final POST it reads the head and labels together. If the head moved, it attempts to remove
    the labels it applied because the `approval` job binds the approval to the head of the label
-   event. `--dry-run` prints what it would label. It refuses an item whose CodeQL is red now (as above),
+   event. It reads the PR again after the removal attempts to report which labels remain.
+   `--dry-run` prints what it would label. It refuses an item whose CodeQL is red now (as above),
    unless `--allow-codeql-red` is given: that is the owner's decision, per run.
 
 7. Agent surfaces stay out of the block: without `--only` they are skipped, and naming one with
