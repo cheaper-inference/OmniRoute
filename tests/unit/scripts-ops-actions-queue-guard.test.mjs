@@ -18,7 +18,9 @@ const listCalls = [
 ];
 const jobsPath = (id) => `repos/owner/repo/actions/runs/${id}/jobs?per_page=100`;
 const list = (runs = [], count = runs.length) => ({ total_count: count, workflow_runs: runs });
-const jobs = (...statuses) => ({ jobs: statuses.map((status) => ({ status })) });
+const jobs = (...statuses) => ({
+  jobs: statuses.map((status, index) => ({ id: index + 1, status })),
+});
 const completeJobs = (...statuses) => ({ ...jobs(...statuses), total_count: statuses.length });
 const ordinaryRuns = (count, status, firstId = 100) =>
   Array.from({ length: count }, (_, index) => ({
@@ -168,6 +170,70 @@ test("rejects jobs pages with missing, invalid or understated totals", async (t)
       assert.deepEqual(result.out, [`wait: could not read jobs for candidate run 1: ${reason}`]);
     });
   }
+});
+
+test("rejects a jobs page larger than the page size", async () => {
+  const { exit, out } = await invoke(repoArgs, {
+    [activePath]: list([candidate(1, "in_progress")]),
+    [jobsPath(1)]: completeJobs(...Array(101).fill("completed")),
+  });
+  assert.deepEqual(
+    { exit, out },
+    {
+      exit: 3,
+      out: [
+        "wait: could not read jobs for candidate run 1: jobs page is larger than the page size",
+      ],
+    }
+  );
+});
+
+test("rejects a repeated job ID within one jobs page", async () => {
+  const job = { id: 42, status: "completed" };
+  const { exit, out } = await invoke(repoArgs, {
+    [activePath]: list([candidate(1, "in_progress")]),
+    [jobsPath(1)]: { total_count: 2, jobs: [job, job] },
+  });
+  assert.deepEqual(
+    { exit, out },
+    {
+      exit: 3,
+      out: ["wait: could not read jobs for candidate run 1: job 42 listed twice"],
+    }
+  );
+});
+
+test("rejects jobs without a positive safe integer ID", async (t) => {
+  const cases = [
+    ["missing job ID", { status: "completed" }],
+    ["non-integer job ID", { id: 1.5, status: "completed" }],
+  ];
+  for (const [label, job] of cases) {
+    await t.test(label, async () => {
+      const { exit, out } = await invoke(repoArgs, {
+        [activePath]: list([candidate(1, "in_progress")]),
+        [jobsPath(1)]: { total_count: 1, jobs: [job] },
+      });
+      assert.deepEqual(
+        { exit, out },
+        {
+          exit: 3,
+          out: ["wait: could not read jobs for candidate run 1: missing or invalid job id"],
+        }
+      );
+    });
+  }
+});
+
+test("returns go for a full page of 100 distinct completed jobs", async () => {
+  const result = await invoke(repoArgs, {
+    [activePath]: list([candidate(1, "in_progress")]),
+    [jobsPath(1)]: completeJobs(...Array(100).fill("completed")),
+  });
+  assert.equal(result.exit, 0);
+  assert.deepEqual(result.out, [
+    "go: 0 queued runs, 1 in progress, 1 candidate runs, 0 candidate jobs queued",
+  ]);
 });
 
 test("requires a readable branch and identifies candidates by branch prefix", async (t) => {

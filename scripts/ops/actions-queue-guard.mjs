@@ -167,9 +167,21 @@ function countJobs(payload) {
   if (payload.total_count < payload.jobs.length) {
     throw new Error("total_count is smaller than jobs array length");
   }
+  if (payload.jobs.length > PAGE_SIZE) {
+    throw new Error("jobs page is larger than the page size");
+  }
 
   const counts = { queued: 0, in_progress: 0, completed: 0 };
+  const ids = new Set();
   for (const job of payload.jobs) {
+    const id = job?.id;
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error("missing or invalid job id");
+    }
+    if (ids.has(id)) {
+      throw new Error(`job ${id} listed twice`);
+    }
+    ids.add(id);
     const status = job?.status;
     if (typeof status !== "string") {
       throw new Error("missing or invalid job status");
