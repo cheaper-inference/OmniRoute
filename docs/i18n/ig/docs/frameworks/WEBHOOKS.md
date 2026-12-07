@@ -4,54 +4,44 @@
 
 ---
 
-> **Isi mmalite eziokwu:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Emelitere ikpeazụ:** 2026-06-28 — v3.8.40
+> **Isi mmalite nke eziokwu:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute nwere ike izipu HTTP webhooks mgbe ihe omume dị n'elu ikpo okwu mere. Jiri ha jikọta ya na
-Slack, PagerDuty, Datadog, ọrụ ịdọ aka ná ntị dị n'ime, ma ọ bụ ihe nnata HTTP ọ bụla.
+OmniRoute nwere ike gbaa HTTP webhooks na mmemme ikpo okwu. Jiri ha jikọọ na Slack, PagerDuty, Datadog, ọrụ ịdọ aka na ntị ime, ma ọ bụ onye nnata HTTP ọ bụla.
 
-Dispatcher ahụ na-eji HMAC-SHA256 abịanye aka na nnyefe ọ bụla, na-anwale ọzọ mgbe
-ọdịda nwa oge mere, na-enyocha ọnọdụ nnyefe nke webhook ọ bụla, ma na-agbanyụ endpoints
-na-akụ afọ n'ala ugboro ugboro na-akpaghị aka.
+Onye na-ezipụ na-edebanye aha nnyefe ọ bụla na HMAC-SHA256, na-emegharị na ọdịda na-adịru nwa oge, na-akwado ahụike nnyefe kwa webhook, na akpaaka na-ewepụ njedebe njedebe na-aga n'ihu na-ada.
 
 ## Ihe omume akwadoro
 
-Ụdị `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, nke `src/lib/webhookDispatcher.ts` na-eri) na-egosipụta ihe omume asatọ ugbu a:
+Ụdị `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) na-akọwapụta mmemme akwadoro:
 
 | Ihe omume                 | Ọkụ mgbe                                                                                                |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `request.completed`       | Arịrịọ proxied mezuru nke ọma                                                                           |
 | `request.failed`          | Arịrịọ proxied na-ada mgbe niile retries/fallback                                                       |
-| `quota.exceeded`          | Igodo API na-agafe nzọ budget/quota                                                                     |
-| `proxy.set_aside`         | A na-ewepụta onye otu ọdọ mmiri proxy ka ọ jụrụ ugboro ugboro (naanị mgbanwe)                           |
+| `quota.exceeded`          | Igodo API gafere nzọ budget/quota                                                                       |
+| `proxy.set_aside`         | Ewepụrụ onye otu ọdọ mmiri proxy ka ọ jụrụ ugboro ugboro (naanị mgbanwe)                                |
 | `proxy.pool.exhausted`    | A na-ewepụta onye ọ bụla so na mpaghara proxy ọdọ mmiri                                                 |
 | `provider.reset_redeemed` | Ntọgharị ụlọ akụ etinyere na-akpaghị aka gbapụtara kredit nrụpụta ma ọ bụ ntọgharị nnọkọ Claude kwa izu |
 | `provider.exhausted`      | Akaụntụ ọ bụla nke onye na-eweta na-ajụ oyi (opekata mpe otu onye na-eweta ya kwa nkeji 10 ọ bụla)      |
+| `token.refresh_failed`    | Ntugharị OAuth token ada ada maka njikọ ndị na-eweta (ndenye aha doro anya achọrọ)                      |
 | `test.ping`               | Ihe omume sịntetik nke ebe njedebe ule ji                                                               |
 
-Ndebanye aha na-anabata `"*"` nkịtị iji nata mmemme ọ bụla. A na-eleghara aha mmemme amaghi ama na `events` n'oge izipu.
+Ndebanye aha na-anabata `"*"` maka mmemme ọkọlọtọ. Tinye `"token.refresh_failed"` n'ụzọ doro anya iji nata ọkwa ume ọhụrụ OAuth, gụnyere mgbe ị na-edebanye aha na `"*"`. Ngosipụta ume ọhụrụ na-ebu onye na-eweta, njikọ ID na nhazi `refresh_failed` edoziri. Ewepula nzere na nkọwa njehie elu.
 
-> Mara: A na-ekesa API onye na-ezipụ ya, mana saịtị ịkpọ oku maka ụfọdụ mmemme na-abụghị `test.ping` ka na-agbadata. Lelee `grep dispatchEvent` ka ịhụ ụzọ ndị na-akpọku onye na-ezipụ ozi ugbu a na ntọhapụ gị.
+> Rịba ama: a na-ekesa API onye na-ezipụ ya, mana saịtị ịkpọ oku maka ụfọdụ mmemme na-abụghị `test.ping` ka na-agbadata. Lelee `grep dispatchEvent` ka ịhụ ụzọ ndị na-akpọku onye na-ezipụ ozi ugbu a na ntọhapụ gị.
 
-## Nhazi Sistemụ
+## Nhazi
 
 ```
-Onye na-akpọ (handler, service, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> yọchaa site na webhook.events
-    -> maka nke ọ bụla dabara (n'otu oge):
-       deliverWebhook(url, payload, secret)
-         wuo payload { event, timestamp, data }
-         jiri HMAC-SHA256 bịanye aka na body (ọ bụrụ na secret dị)
-         POST nwere timeout nke 10s
-         nwaa ọzọ ruo ugboro 3 mgbe njehie 5xx / netwọkụ mere
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Dispatch bụ fire-and-forget nye onye na-akpọ ya: `Promise.allSettled` na-amịkọrọ
-njehie nke webhook ọ bụla ka otu receiver ọjọọ ghara igbochi ndị ọzọ.
+Onye ọrụ na-amalite na ihe nkesa Node.js wee maliteghachi nnyefe na-echere ka ọ malitegharịrị. Nbufe ọ bụla kwụ n'ahịrị na-ebu otu `X-Webhook-Id` na mbọ niile. Malitegharịa ekwentị mgbe onye nnata nabatachara arịrịọ ahụ na tupu SQLite dekọọ nsonaazụ nwere ike bute oyiri. Ndị nnata nwere ike iji ID wepụta ya.
 
 ## Ịbịanye Aka na HMAC
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Na-enyocha mgbe niile site na iji **raw** request body, tupu parsing JSON ọ bụla.
 
-## Iwu Mgbalị Ọzọ & Ọdịda
+## Nwaagharịa & Iwu ọdịda
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Mbufe ndị kwụ n'ahịrị na-eji amụma ndị a:
 
-- Oge njedebe nke sekọnd 10 maka mgbalị ọ bụla (`AbortController`).
-- HTTP 2xx ka a na-ewere dị ka ihe ịga nke ọma.
-- HTTP 3xx/4xx ka a na-ewere dị ka ọnọdụ ikpeazụ a na-agaghị anwale ọzọ — a na-edekọ ya dị ka ezigara
-  yana `success = res.ok`.
-- A na-anwale HTTP 5xx na njehie netwọkụ ọzọ site na iji oge nchere na-abawanye okpukpu abụọ:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Mgbe `maxRetries` gasịrị, a na-edekọ nnyefe ahụ dị ka nke dara.
-- Nnyefe ọ bụla na-emelite `last_triggered_at`, `last_status`, ma tọgharịa
-  ma ọ bụ bawanye `failure_count`.
-- Onye nkesa ahụ na-akpọ `disableWebhooksWithHighFailures(10)` mgbe nkesa ọ bụla gasịrị,
-  ya mere a na-agbanyụ webhook ọ bụla nwere `failure_count >= 10` na-akpaghị aka.
+- Oge 10 nke abụọ kwa mgbalị (`AbortController`).
+- HTTP 2xx gua ka oganiru.
+- HTTP 4xx na ebe egbochiri ga-ada na-agbalighị ọzọ. Onye nche URL na-apụ apụ na-enyocha ntụgharịgharị n'oge ọ bụla.
+- HTTP 5xx na mperi netwọk ka a na-anwale ya site na iji nkwụghachi azụ azụ: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Mgbe mgbalị anọ gasịrị, a na-edekọ nnyefe ahụ ka ọ dara.
+- Mbufe ọ bụla na-emelite `last_triggered_at`, `last_status`, ma megharịa ma ọ bụ nwekwuo `failure_count`.
+- A ga-enwe nkwarụ na-akpaghị aka na nko webụ nwere `failure_count >= 10`.
 
-## Ebe Nchekwa Data
+## Ebe nchekwa data
 
 Tebụl `webhooks` (mbugharị `011_webhooks.sql`):
 
-| Kọlụm               | Ụdị     | Nkọwa                                                                   |
-| ------------------- | ------- | ----------------------------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                                    |
-| `url`               | TEXT    | URL ebe a na-eziga                                                      |
-| `events`            | TEXT    | Ndepụta JSON; ndabara `["*"]`                                           |
-| `secret`            | TEXT    | Ihe nzuzo HMAC (a na-emepụta ya na-akpaghị aka ma ọ bụrụ na enyeghị ya) |
-| `enabled`           | INT     | 0/1; ndabara ya bụ 1                                                    |
-| `description`       | TEXT    | Aha mmadụ nwere ike ịgbakwunye                                          |
-| `created_at`        | TEXT    | `datetime('now')`                                                       |
-| `last_triggered_at` | TEXT    | A na-emelite ya na mgbalị nnyefe ọ bụla                                 |
-| `last_status`       | INT     | Ọnọdụ HTTP nke mgbalị ikpeazụ (0 = netwọkụ)                             |
-| `failure_count`     | INT     | Na-alaghachi na 0 mgbe ihe gara nke ọma, +1 mgbe ọ dara                 |
+| Ogidi               | Ụdị     | Ihe ndetu                                           |
+| ------------------- | ------- | --------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                |
+| `url`               | TEXT    | Ebe URL                                             |
+| `events`            | TEXT    | JSON uzo; ndabara `["*"]`                           |
+| `secret`            | TEXT    | HMAC nzuzo (nke emebere ya ma ọ bụrụ na enyeghị ya) |
+| `enabled`           | INT     | 0/1; ndabara na 1                                   |
+| `description`       | TEXT    | akara mmadụ nhọrọ                                   |
+| `created_at`        | TEXT    | `datetime('now')`                                   |
+| `last_triggered_at` | TEXT    | Emelitere na mbọ mbufe ọ bụla                       |
+| `last_status`       | INT     | ọkwa HTTP nke mbọ ikpeazụ (0 = netwọk)              |
+| `failure_count`     | INT     | Tụgharịa na 0 na ịga nke ọma, + 1 na ọdịda          |
 
-A na-echekwa akụkọ nnyefe na tebụl `webhook_deliveries` e mere kpọmkwem maka ya
-(mbugharị `069_webhook_deliveries.sql`, nke a na-ede site na
-`src/lib/db/webhookDeliveries.ts::insertDelivery` na mgbalị ọ bụla), tinyere
-ọnụọgụ nchịkọta ndị dị n'ahịrị `webhooks`. Mbugharị `070_webhooks_kind_metadata.sql`
-gbakwunyere metadata ụdị (Slack / Discord / Telegram / ndị na-agbanwe payload omenala).
+A na-aga n'ihu na akụkọ nnyefe na tebụl `webhook_deliveries` raara onwe ya nye (mmigrashọn `069_webhook_deliveries.sql`) mgbe nnyefe ruru njedebe ikpeazụ, na mgbakwunye na nchịkọta nchịkọta na ahịrị `webhooks`. Tebụl `webhook_delivery_queue` ahụ na-echekwa ibu akwụ ụgwọ na-echere, nwaa ngụkọ wee nwagharịa usoro ihe omume ruo mgbe emechara. `070_webhooks_kind_metadata.sql` gbakwunyere ụdị metadata (Slack / Discord / Telegram / ihe ntụgharị ụgwọ akwụ ụgwọ omenala).
 
 ## REST API
 

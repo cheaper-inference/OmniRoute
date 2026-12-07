@@ -4,7 +4,7 @@
 
 ---
 
-> **Źródło prawdy:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Ostatnia aktualizacja:** 2026-06-28 — v3.8.40
+> **Źródło prawdy:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute przechwytuje asystenta `reasoning_content` utworzonego przez modele trybu myślenia i odtwarza go w przejrzysty sposób w przypadku żądań wieloobrotowych, gdy wymaga tego dostawca wyższego szczebla. Eliminuje to błędy HTTP 400, które zgłaszają rygorystyczni dostawcy, gdy w historii rozmów klienta brakuje uzasadnienia z poprzedniej tury.
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) zwraca nieprzejrzyste rozumowanie powiązane z rozmówcą (`e
 - Wszystkie żądania `muse-code` omijają odczyty i zapisy w pamięci podręcznej semantycznej, w tym zapisy strumieniowe, więc buforowane nieprzezroczyste dane wyjściowe nie mogą uzyskać innego właściciela sesji.
 
 Strażnicy regresji: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` i `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Wznawianie strumienia cięcia w następnym miejscu docelowym (opcja)
+
+Kombinacja zatwierdza cel przesyłania strumieniowego, gdy tylko wygeneruje dane wyjściowe, więc późniejsze cięcie jest wykorzystywane do dotarcia do klienta jako niepowodzenie. W przypadku kombinacji, które się na to zgadzają, sama kombinacja może wznowić odpowiedź od następnego celu. Jest to odrębne od powyższej pamięci podręcznej rozumowania (nigdy do niej nie zapisuje) i od odzyskiwania tego samego celu w `open-sse/services/streamRecovery.ts`.
+
+- **Włączać:** flaga funkcji `COMBO_STREAM_CHECKPOINT_ENABLED` (domyślnie** wyłączony** ) i w kombinacjach** własny** config, `resumeStreamFromCheckpoint: true` plus niepusty `reasoningCheckpointProviders`. Ustawienia domyślne → Combo nigdy nie przyznają żadnego z nich.
+- **Zakres:** przesyłane strumieniowo żądanie zakończenia czatu z jednym wyborem z historią w postaci zwykłego tekstu (bez narzędzi, wyników narzędzi i multimediów), bez powiązanej sesji lub przypiętego modelu, z sekwencyjną wysyłką (bez zabezpieczenia, bez chronionego priorytetowego celu) i późniejszym celem, którego dostawca jest na liście. Wszystko inne utrzymuje dzisiejsze zachowanie. Odpowiedzi, Wiadomości i natywne strumienie Gemini nie są wznawiane.
+- **Punkt kontrolny:** w trakcie przepływu strumienia każde kompletne zdarzenie jest przesyłane dalej w niezmienionej postaci, a jego tekst i proste uzasadnienie są przechowywane w pamięci (co najwyżej** 64 KiB** , nigdy nie logowany). Podpisane, zaszyfrowane lub ukryte uzasadnienie oznacza, że punkt kontrolny jest niekompletny, a niekompletny punkt kontrolny nigdy nie jest przekazywany.
+- **Krój:** ramka `stream_error` bramy, błąd transportu lub treść kończąca się bez terminala. Ta awaria jest wstrzymywana do czasu, aż kombinacja sprawdzi, czy wznowienie zadziałało. Wywołanie narzędzia, odmowa, kilka opcji, prawidłowy terminal, rozłączenie klienta lub jakakolwiek ramka, której kombinacja nie rozpoznaje, kończy roszczenie: strumień pozostaje nietknięty.
+- **Zamiennik:** jedną wysyłkę do następnego wymienionego celu, który dopuszczają normalne bramy kombinacji, wykorzystując jedno miejsce współdzielonego budżetu prób i bez ponawiania kombinacji, rodziny lub transportu. Otrzymuje dostarczony tekst i uzasadnienie w postaci cytowanych niezaufanych danych w wiodącym komunikacie systemowym (zredagowane ciągi znaków w kształcie poświadczeń) oraz dokładną** kotwica** : ostatnie 64 punkty kodowe dostarczonego tekstu. Jeżeli nie dostarczono żadnego tekstu, zastępca po prostu odpowiada na podstawie uzasadnienia.
+- **Szew:** najpierw czytane jest całe zastąpienie (co najwyżej** 64 KiB** I** 30 s** z cięcia) i musi mieć znany terminal (`stop` lub `length`), brak wywołania narzędzia i jeden wybór. Po dostarczeniu tekstu jego pierwsze znaki muszą dokładnie odpowiadać kotwicy (bez normalizacji Unicode i białych znaków); echo jest usuwane jednokrotnie. Następnie klient otrzymuje tylko słowa za kotwicą, w tożsamości (`id`, `model`, `created`) strumienia, który już czytał, jeden fragment terminala, zwiastun użycia zamiennika, jeśli taki wysłał, i pojedynczy `[DONE]`. Nie przekazuje się własnego rozumowania zastępcy.
+- **Kiedy to nie działa:** brak celu na liście, brakująca kotwica, nieudana lub zbyt duża wymiana lub niekompletny punkt kontrolny. Klient zachowuje prefiks, który już posiada i otrzymuje oryginalną, już oczyszczoną awarię.
+- **Pierwszeństwo:** jeśli odzyskanie tego samego celu rozwiązało już cięcie, kombinacja nie widzi cięcia i nic nie robi. W przypadku cięcia kombinacja może zostać wznowiona, wznowienie kombinacji ma pierwszeństwo przed kontynuacją środkowego strumienia tego samego celu (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): kombinacja oznacza wysłanie wewnętrznym polem treści, które jest usuwane przed żądaniem w górę, a procedura obsługi w górę pomija tę kontynuację (ponowna próba, zanim jakiekolwiek dane wyjściowe pozostaną nienaruszone).
+- **Księgowość:** każda prawdziwa próba, w tym wymiana, która nic nie daje klientowi, jest wysyłana normalną ścieżką pojedynczego modelu i rejestrowana jako żądanie kombi.
+
+Strażnik regresji: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Zobacz także
 

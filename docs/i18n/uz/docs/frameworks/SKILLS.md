@@ -4,34 +4,33 @@
 
 ---
 
-> **Asosiy manba:** `src/lib/skills/` va `src/app/api/skills/`
-> **Oxirgi yangilanish:** 2026-06-28 — v3.8.40
+> **Haqiqat manbai:** `src/lib/skills/` va `src/app/api/skills/`
 
-OmniRoute til modellariga (va operatorlarga) qayta foydalaniladigan imkoniyatlarni — fayl tizimidan oʻqish va HTTP soʻrovlaridan tortib, izolyatsiyalangan muhitda kod bajarish hamda saralangan marketpleys ko‘nikmalarigacha — birlashtirish imkonini beruvchi kengaytiriladigan Ko‘nikmalar freymvorkini taqdim etadi.
+OmniRoute kengaytirilgan Skills ramkasini ochib beradi, bu til modellariga (va operatorlarga) fayl tizimini o'qish va HTTP so'rovlaridan tortib, sinov muhitida kodni bajarish va tanlangan bozor ko'nikmalarigacha qayta foydalanish mumkin bo'lgan imkoniyatlarni — yaratish imkonini beradi.
 
-Ko‘nikma — versiyalangan, sxema orqali belgilangan ish birligi. OmniRoute ko‘nikmalarni chiquvchi so‘rovlarga vosita ta’riflari sifatida kiritishi, modeldan qaytadigan vosita chaqiruvlarini tutib qolishi, tegishli ishlov beruvchini ishga tushirishi va suhbat davom etishi uchun natijani modelga qaytarishi mumkin. Model hech qachon amalga oshirish tafsilotlarini ko‘rmaydi — faqat vosita interfeysini ko‘radi.
+Ko'nikma - bu sxema bo'yicha tuzilgan, versiyalashtirilgan ish birligi. OmniRoute chiquvchi soʻrovlarga vosita taʼriflari sifatida koʻnikmalarni kiritishi, modeldan qaytib kelayotgan asbob qoʻngʻiroqlarini ushlab turishi, mos keladigan ishlov beruvchini ishga tushirishi va suhbat davom etishi uchun natijani modelga qaytarishi mumkin. Model hech qachon amalga oshirishni ko'rmaydi — faqat vosita interfeysi.
 
 ---
 
-## Agent ko‘nikmalari va Omni ko‘nikmalari
+## Agent Skills vs Omni Skills
 
-OmniRoute bir-biridan farqli, ammo o‘zaro bir-birini to‘ldiradigan ikkita ko‘nikmalar tizimiga ega:
+OmniRoute ikkita alohida, ammo bir-birini to'ldiruvchi mahorat tizimiga ega:
 
-| O‘lchov         | **Omni ko‘nikmalari** (ushbu hujjat)                                             | **Agent ko‘nikmalari**                                                                           |
-| :-------------- | :------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
-| Maqsad          | LLM vositalarini kiritish + izolyatsiyalangan muhitda bajarish                   | Tashqi agentlar topishi va ishlatishi uchun SKILL.md katalogi                                    |
-| Asosiy manba    | `src/lib/skills/` + marketpleys                                                  | `src/lib/agentSkills/` + `skills/` katalogi                                                      |
-| Ishlash rejimi  | Chiquvchi so‘rovlarga kiritiladi, vosita chaqiruvi hodisalarida bajariladi       | Statik markdown katalogi + REST/MCP/A2A aniqlash endpointlari                                    |
-| Kim foydalanadi | OmniRoute’ning o‘zi (kombinatsiyalangan marshrutlash, kiruvchi LLM chaqiruvlari) | Tashqi agentlar, MCP mijozlari, A2A orkestratorlari                                              |
-| Soni            | O‘zgaruvchan (marketpleysga bog‘liq)                                             | 45 ta katalog yozuvi (23 ta API + 21 ta CLI + 1 ta konfiguratsiya)                               |
-| Format          | Vosita sxemasi + ishlov beruvchiga ega `SkillDefinition`                         | `SKILL.md` frontmatter’i + markdown asosiy qismi                                                 |
-| Aniqlash        | `/api/skills/*` REST + `omniroute_skills_*` MCP vositalari                       | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP vositalari + A2A `list-capabilities` |
+| Hajmi            | **Omni Skills** (bu hujjat)                                                   | **Agent mahorati**                                                                    |
+| :--------------- | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| Maqsad           | LLM tool injection + sandboxed execution                                      | SKILL.md katalogi tashqi agentlarni kashf qilish va iste'mol qilish uchun             |
+| Haqiqat manbai   | `src/lib/skills/` + bozori                                                    | `src/lib/agentSkills/` + `skills/` katalogi                                           |
+| Ish vaqti rejimi | Chiqish so'rovlariga kiritilgan, asboblarni chaqirish hodisalarida bajarilgan | Statik markdown katalogi + REST/MCP/A2A Discovery endpoints                           |
+| Kim foydalanadi  | OmniRoute o'zi (kombo marshrutlash, kiruvchi LLM qo'ng'iroqlari)              | Tashqi agentlar, MCP mijozlari, A2A orkestrlari                                       |
+| Hisoblash        | O'zgaruvchan (bozorga asoslangan)                                             | 45 ta katalog yozuvi (23 API + 21 CLI + 1 konfiguratsiya)                             |
+| Format           | `SkillDefinition` asboblar sxemasi + ishlov beruvchisi bilan                  | `SKILL.md` frontmatter + markdown tanasi                                              |
+| Kashfiyot        | `/api/skills/*` REST + `omniroute_skills_*` MCP                               | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni ko‘nikmalari** — bajarish mexanizmi bo‘lib, ular LLM biror vositani chaqirganda OmniRoute _nima qila olishini_ belgilaydi.
+**Omni Skills** — ijro mexanizmi bo'lib, ular LLM asbobni chaqirganda OmniRoute nima qila olishini aniqlaydi.
 
-**Agent ko‘nikmalari** — hujjatlar katalogi bo‘lib, ular tashqi agentlarga OmniRoute’ning REST API va CLI vositalaridan _qanday foydalanishni_ tushuntiradi hamda agent ko‘rsatmalariga to‘g‘ridan-to‘g‘ri kiritish mumkin bo‘lgan tuzilmali SKILL.md fayllarini taqdim etadi.
+**Agent mahorati** — hujjatlar katalogi bo'lib, ular tashqi agentlarga _qanday foydalanishni_ OmniRoute ning REST API va CLI to'g'ridan-to'g'ri agent so'rovlariga yuborilishi mumkin bo'lgan tuzilgan SKILL.md fayllari bilan tushuntiradi.
 
-Agent ko‘nikmalari katalogi, generatori, MCP vositalari va A2A ko‘nikmasi haqida ma’lumot olish uchun [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) sahifasiga qarang.
+Agent Skills katalogi, generator, MCP vositalari va A2A mahorati uchun [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) qarang.
 
 ---
 
@@ -203,24 +202,24 @@ Sxema ikkita migratsiyada joylashgan:
 
 ## REST API
 
-Barcha endpointlar `src/app/api/skills/` ostida joylashgan. Boshqaruv endpointlari (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) `requireManagementAuth()` orqali **boshqaruv autentifikatsiyasi**ni talab qiladi. Marketpleys/o‘rnatish oqimlari yengilroq `isAuthenticated()` tekshiruvidan foydalanadi (sessiya yoki API kaliti).
+Barcha so'nggi nuqtalar `src/app/api/skills/` ostida yashaydi. Boshqaruv so'nggi nuqtalari (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) talab qiladi** boshqaruv muallifi** `requireManagementAuth()` orqali. marketplace/install oqimlari engilroq `isAuthenticated()` (sessiya yoki API tugmasi) dan foydalanadi.
 
-| Endpoint | Metod | Maqsad |
+| Yakuniy nuqta | Usul | Maqsad |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Ro‘yxatdan o‘tgan skill’larni ko‘rsatadi. `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, sahifalashni qo‘llab-quvvatlaydi |
-| `/api/skills/[id]` | PUT | `enabled` yoki `mode`ni yangilaydi |
-| `/api/skills/[id]` | DELETE | ID bo‘yicha ro‘yxatdan chiqaradi |
-| `/api/skills/install` | POST | Maxsus skill’ni o‘rnatadi (handler kodi + sxema) |
-| `/api/skills/marketplace` | GET | SkillsMP katalogidan qidiradi (`q` bo‘sh bo‘lsa, standart ommabop natijalarni qaytaradi) |
-| `/api/skills/marketplace/install` | POST | SkillsMP skill’ini o‘rnatadi (faol provayder = `skillsmp` bo‘lishi kerak) |
-| `/api/skills/skillssh` | GET | skills.sh katalogidan qidiradi (`?q=&limit=`, maksimal 100) |
-| `/api/skills/skillssh/install` | POST | skills.sh skill’ini o‘rnatadi (faol provayder = `skillssh` bo‘lishi kerak) |
-| `/api/skills/executions` | GET | Sahifalangan ijro tarixi (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Ro‘yxatdan o‘tgan skill’ni maxsus so‘rov bilan ijro etadi |
+| `/api/skills` | GET | Ro'yxatga olingan ko'nikmalarni ro'yxatlash. `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, paginatsiyani qo'llab-quvvatlaydi |
+| `/api/skills/[id]` | PUT | `enabled` yoki `mode` ni yangilang |
+| `/api/skills/[id]` | DELETE | ID bo'yicha ro'yxatdan o'tish |
+| `/api/skills/install` | POST | Maxsus mahoratni o'rnating (ishlovchi kodi + sxemasi) |
+| `/api/skills/marketplace` | GET | SkillsMP katalogini qidiring ( `q` bo'sh bo'lganda mashhur standart qiymatlarni qaytaradi) |
+| `/api/skills/marketplace/install` | POST | SkillsMP mahoratini o'rnating (faol provayder = `skillsmp` talab qilinadi) |
+| `/api/skills/skillssh` | GET | skills.sh katalogini qidiring (`?q=&limit=`, 100 bilan chegaralangan) |
+| `/api/skills/skillssh/install` | POST | skills.sh mahoratini o'rnating (faol provayder = `skillssh` talab qilinadi) |
+| `/api/skills/executions` | GET | Sahiflangan ijro tarixi (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Ro'yxatdan o'tgan malakani vaqtincha bajaring |
 
-`POST /api/skills/executions` endpointi `settings.skillsEnabled === false` bo‘lganda (`executor.ts:42-45`) `{ error: "Skills execution is disabled..." }` bilan HTTP `503` qaytaradi. Operatorlar asosiy kalitni **Sozlamalar → AI** orqali o‘zgartirishi mumkin.
+`POST /api/skills/executions` so'nggi nuqtasi `settings.skillsEnabled === false` (`executor.ts:42-45`) bo'lganda HTTP `503` `{ error: "Skills execution is disabled..." }` bilan qaytaradi. Operatorlar asosiy kalitni o'zgartirishi mumkin** Sozlamalar → AI** .
 
-### Misol: maxsus skill’ni o‘rnatish
+### Misol: maxsus mahoratni o'rnating
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` satri — bajariladigan kod emas, balki **handler nomini qidirish** uchun ishlatiladi. Ijrochi uni `skillExecutor.registerHandler(name, fn)` orqali moslaydi (`executor.ts:25`). Marketpleysdan o‘rnatishlar SKILL.md matnini ushbu maydonda hujjat sifatida saqlaydi va ijroni model yaratgan vosita chaqiruvlari orqali yo‘naltiradi. Foydalanuvchi ixtiyoriy ravishda taqdim etgan manba kodi `eval` qilinmaydi.
+`handlerCode` qatori a** ishlov beruvchi nomini qidirish** — bajarilmaydigan kod. Ijrochi uni `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) orqali xaritaga tushiradi. Marketplace o'rnatishlari ushbu sohada SKILL.md matnini hujjat sifatida saqlaydi va modelda yaratilgan asbob chaqiruvlari orqali marshrutni bajaradi. O'zboshimchalik bilan foydalanuvchi tomonidan taqdim etilgan manba baholanmaydi.
 
 ---
 
