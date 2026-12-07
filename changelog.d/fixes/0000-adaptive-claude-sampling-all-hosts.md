@@ -1,0 +1,1 @@
+- **fix(claude):** `temperature`, `top_p` and `top_k` are now removed for every adaptive-only Claude model (Opus 4.7+, Sonnet 5+, Fable 5, Haiku 5.5) on every provider that serves it (GitHub Copilot, Vertex AI, OpenCode, Bedrock, OpenRouter and custom gateways), not only on Anthropic and Claude; these models answer such a request with a 400
