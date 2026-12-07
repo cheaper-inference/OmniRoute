@@ -68,7 +68,10 @@ export async function resolveSsoSelfServiceSecret(
   const oid = request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim();
   if (!oid) return null;
   const { getSsoShadowSecret } = await import("@/lib/db/ssoIdentities");
-  return getSsoShadowSecret(oid);
+  const { decryptApiKeySecret } = await import("@/lib/db/apiKeys/secretAtRest");
+  const stored = getSsoShadowSecret(oid);
+  // With STORAGE_ENCRYPTION_KEY the stored value is `enc:v1:…`; the lookup needs the plaintext.
+  return stored === null ? null : String(decryptApiKeySecret(stored));
 }
 
 export function selfServiceJson(

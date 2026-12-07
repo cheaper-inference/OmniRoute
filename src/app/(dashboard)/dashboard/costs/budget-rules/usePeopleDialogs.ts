@@ -32,16 +32,16 @@ export function usePeopleDialogs({
     const ruleIds = removing.flatMap((r) => r.overrideIds);
     const done = await write.run(() => budgetApi.removeOverrides(ruleIds));
     if (!done) return;
-    await reload();
     setRemoving(null);
     clearSelection();
     setNotice(t("removed"));
+    await reload();
   }
   async function applied(message: string) {
-    await reload();
     setEditing(null);
     clearSelection();
     setNotice(message);
+    await reload();
   }
   return {
     editing,

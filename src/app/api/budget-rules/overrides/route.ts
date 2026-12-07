@@ -71,8 +71,8 @@ export async function POST(request: Request): Promise<Response> {
         );
       }
     });
-    // "No limit" has no amount to count against, so only a numeric budget is seeded.
-    if (op !== "exempt") trySeedKeys(targets, { periods: [period] });
+    // "No limit" is tracked on the total counter (pools still apply), so seed that one.
+    trySeedKeys(targets, { periods: [op === "exempt" ? "total" : period] });
     audit(request, "budget_override.bulk", `${targets.length} keys`, {
       op,
       period,
