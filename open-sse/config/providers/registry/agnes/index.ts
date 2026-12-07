@@ -25,6 +25,8 @@ export const agnesProvider: RegistryEntry = {
   modelsUrl: "https://apihub.agnes-ai.com/v1/models",
   authType: "apikey",
   authHeader: "bearer",
+  // Same live catalog as agnes-cn: a model 404 locks that model, not the connection.
+  passthroughModels: true,
   models: [
     {
       id: "agnes-2.0-flash",

@@ -1,0 +1,1 @@
+- **fix(providers):** a model-not-found answer from the `agnes` provider (apihub.agnes-ai.com) now locks only that model, as it already does for `agnes-cn`, instead of putting the whole connection on cooldown. The `agnes` registry entry now declares `passthroughModels`, so the other Agnes models on the same key stay routable.
