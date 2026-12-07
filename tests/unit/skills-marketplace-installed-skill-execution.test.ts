@@ -4,6 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 
+import {
+  MARKETPLACE_SKILL_TEXT_MAX_CHARS,
+  marketplaceSkillText,
+} from "../../src/lib/skills/marketplaceTextSkill.ts";
+
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-marketplace-execution-"));
 const originalDataDir = process.env.DATA_DIR;
 const originalJwtSecret = process.env.JWT_SECRET;
@@ -155,14 +160,15 @@ test("SkillsMP auto mode injects the installed skill as an OpenAI tool", async (
   );
 });
 
-test("the SkillsMP SKILL.md body reaches the model through injection", async () => {
+test("the SkillsMP SKILL.md body is absent from injection and reaches the model in the tool result", async () => {
   const chat = await injectChatRequest();
-  const injected = JSON.stringify(chat);
-  assert.ok(injected.includes(marker), `Expected marker ${JSON.stringify(marker)} in ${injected}`);
+  assert.doesNotMatch(JSON.stringify(chat.body.tools), /MARKER-7f3a instructions body/);
+  assert.deepEqual(JSON.parse(await callInjectedSkillsMPTool(chat)), {
+    result: skillsMP.skillMdContent,
+  });
 });
 
-test("SkillsMP tool call executes without a missing handler in chat interception", async (t) => {
-  const chat = await injectChatRequest();
+async function callInjectedSkillsMPTool(chat: Awaited<ReturnType<typeof injectChatRequest>>) {
   const toolName = chat.injectedCustomSkillNames.find(
     (name) => decodeSkillToolName(name) === `${skillsMP.name}@${version}`
   );
@@ -201,34 +207,91 @@ test("SkillsMP tool call executes without a missing handler in chat interception
     model,
   })) as { tool_results?: Array<{ tool_call_id: string; output: string }> };
   const serialized = JSON.stringify(result);
-  t.diagnostic(`handleToolCallExecution returned ${serialized}`);
   const output = result.tool_results?.find((row) => row.tool_call_id === callId)?.output;
   assert.ok(typeof output === "string", `No output for ${callId} in ${serialized}`);
   assert.doesNotMatch(output, /Handler not found/, `Tool output: ${output}`);
-});
-
-async function assertDirectExecution(t: TestContext, name: string) {
-  const skill = skillRegistry.getSkill(name, apiKeyId);
-  assert.ok(skill, `Skill ${name} is absent from API-key scope ${apiKeyId}`);
-  const outcome = await skillExecutor.execute(name, input, { apiKeyId }).then(
-    (execution) => ({ execution }),
-    (error: unknown) => ({ rejection: error instanceof Error ? error.message : String(error) })
-  );
-  const row = skillExecutor
-    .listExecutions(apiKeyId)
-    .find((execution) => execution.skillId === skill.id && execution.sessionId === "");
-  t.diagnostic(`execute returned ${JSON.stringify(outcome)}`);
-  t.diagnostic(`listExecutions returned row ${JSON.stringify(row)}`);
-  assert.deepEqual(row?.input, input, `Execution history row: ${JSON.stringify(row)}`);
-  assert.doesNotMatch(
-    JSON.stringify(outcome),
-    /Handler not found/,
-    `Direct execution: ${JSON.stringify(outcome)}. History: ${JSON.stringify(row)}`
-  );
+  return output;
 }
 
-test("SkillsMP installed skill executes directly without a missing handler", (t) =>
-  assertDirectExecution(t, skillsMP.name));
+test("SkillsMP tool call returns the instructions in chat interception", async () => {
+  const output = await callInjectedSkillsMPTool(await injectChatRequest());
+  const result = JSON.parse(output) as Record<string, unknown>;
+  assert.equal(Object.hasOwn(result, "error"), false);
+  assert.ok(typeof result.result === "string");
+  assert.ok(result.result.includes(marker));
+});
 
-test("skills.sh installed skill executes directly without a missing handler", (t) =>
-  assertDirectExecution(t, skillsSh.name));
+async function assertDirectExecution(name: string) {
+  const skill = skillRegistry.getSkill(name, apiKeyId);
+  assert.ok(skill, `Skill ${name} is absent from API-key scope ${apiKeyId}`);
+  const execution = await skillExecutor.execute(name, input, { apiKeyId });
+  assert.equal(execution.skillId, skill.id);
+  assert.equal(execution.status, "success");
+  const result = execution.output?.result;
+  assert.ok(typeof result === "string");
+  assert.ok(result.includes(marker));
+  assert.doesNotMatch(result, /\/\/ Installed from|\/\/ Source:|\/\/ SKILL\.md content:/);
+
+  const row = skillExecutor.listExecutions(apiKeyId).find((row) => row.id === execution.id);
+  assert.equal(row?.sessionId, "");
+  assert.deepEqual(row?.input, input, `Execution history row: ${JSON.stringify(row)}`);
+  assert.equal(row?.status, "success");
+  assert.deepEqual(row?.output, { result });
+}
+
+test("SkillsMP installed skill returns the instructions when executed directly", () =>
+  assertDirectExecution(skillsMP.name));
+
+test("skills.sh installed skill returns the instructions when executed directly", () =>
+  assertDirectExecution(skillsSh.name));
+
+test("marketplace execution truncates long SKILL.md bodies and adds a notice", async () => {
+  const name = "long-marketplace-skill";
+  const body = "x".repeat(MARKETPLACE_SKILL_TEXT_MAX_CHARS);
+  const notice = "\n[SKILL.md truncated]";
+  const installed = await installSkill("skillsmp", installSkillsMP, {
+    ...skillsMP,
+    name,
+    skillMdContent: `${body}\ncontent past the limit`,
+  });
+  assert.equal(installed.status, 200);
+
+  const execution = await skillExecutor.execute(name, input, { apiKeyId });
+  assert.equal(execution.status, "success");
+  const result = execution.output?.result;
+  assert.ok(typeof result === "string");
+  assert.ok(result.endsWith(notice));
+  assert.ok(result.length <= MARKETPLACE_SKILL_TEXT_MAX_CHARS + notice.length);
+  assert.equal(result.slice(0, -notice.length), body);
+});
+
+test("a local skill with an unregistered handler still rejects", async () => {
+  const skill = await skillRegistry.register({
+    name: "local-missing-marketplace-test",
+    version,
+    schema: { input: { content: "string" }, output: { result: "string" } },
+    handler: "local-unregistered-handler",
+    apiKeyId,
+    enabled: true,
+    sourceProvider: "local",
+  });
+  await assert.rejects(
+    skillExecutor.execute(skill.name, input, { apiKeyId }),
+    /Handler not found: local-unregistered-handler/
+  );
+});
+
+test("marketplaceSkillText strips only leading installer header lines", () => {
+  const body = "# Skill\r\n\r\n// Source: keep this line\r\nInstructions\r\n";
+  assert.equal(
+    marketplaceSkillText(`// Installed from SkillsMP\n// SKILL.md content:\n${body}`),
+    body
+  );
+  assert.equal(
+    marketplaceSkillText(
+      `// Installed from skills.sh\r\n// Source: owner/repo/skill\r\n// SKILL.md content:\r\n${body}`
+    ),
+    body
+  );
+  assert.equal(marketplaceSkillText(body), body);
+});
