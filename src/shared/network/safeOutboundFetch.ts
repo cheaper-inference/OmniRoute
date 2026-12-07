@@ -218,7 +218,11 @@ function applyUrlGuard(targetUrl: URL, guard: SafeOutboundFetchGuard, method: st
   }
 }
 
-type PinnedFetchFactory = (address: string, family: number) => typeof fetch;
+type PinnedFetchFactory = (
+  address: string,
+  family: number,
+  addresses?: readonly DnsLookupResult[]
+) => typeof fetch;
 let pinnedFetchTestOverride: PinnedFetchFactory | undefined;
 
 /**
@@ -463,20 +467,35 @@ function createGuardedBypassFetch(guard: ConnectGuardMode, hostname?: string): t
     }) as unknown as Promise<Response>) as typeof fetch;
 }
 
+function orderPinnedAddresses(addresses: readonly DnsLookupResult[]): DnsLookupResult[] {
+  const ipv4: DnsLookupResult[] = [];
+  const other: DnsLookupResult[] = [];
+  const seen = new Set<string>();
+  for (const entry of addresses) {
+    const key = `${entry.family}:${entry.address}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (entry.family === 4) ipv4.push(entry);
+    else other.push(entry);
+  }
+  return [...ipv4, ...other];
+}
+
 function resolveFetchFn(
   targetUrl: URL,
   options: {
     guard: SafeOutboundFetchGuard;
     bypassProxyPatch: boolean;
     allowRedirect: boolean;
-    pinTo: DnsLookupResult | null;
+    pinnedAddresses: readonly DnsLookupResult[] | null;
   }
 ): typeof fetch | undefined {
-  if (options.pinTo) {
-    return (pinnedFetchTestOverride ?? createPinnedFetch)(
-      options.pinTo.address,
-      options.pinTo.family
-    );
+  if (options.pinnedAddresses?.length) {
+    const primary = options.pinnedAddresses[0];
+    if (pinnedFetchTestOverride) {
+      return pinnedFetchTestOverride(primary.address, primary.family, options.pinnedAddresses);
+    }
+    return createPinnedFetch(options.pinnedAddresses);
   }
   if (!options.bypassProxyPatch) return undefined;
   if (
@@ -529,14 +548,12 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
 
   const retryConfig = getRetryConfig(retry, method);
   const redirect = allowRedirect ? (fetchOptions.redirect ?? "follow") : "manual";
-  const pinTo =
-    pinsConnection && checkedAddresses?.length
-      ? (checkedAddresses.find((entry) => entry.family === 4) ?? checkedAddresses[0])
-      : null;
+  const pinnedAddresses =
+    pinsConnection && checkedAddresses?.length ? orderPinnedAddresses(checkedAddresses) : null;
   // Without a pin the connection makes its own lookup, so it re-checks that answer. Patched fetch
   // applies this on its direct route only; a proxy resolves the name itself.
   const connectGuard =
-    guard !== "none" && !pinTo && !bypassProxyPatch ? { connectGuard: guard } : {};
+    guard !== "none" && !pinnedAddresses && !bypassProxyPatch ? { connectGuard: guard } : {};
 
   for (let attempt = 1; attempt <= retryConfig.attempts; attempt++) {
     try {
@@ -554,7 +571,7 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
             guard,
             bypassProxyPatch,
             allowRedirect,
-            pinTo,
+            pinnedAddresses,
           }),
         });
 

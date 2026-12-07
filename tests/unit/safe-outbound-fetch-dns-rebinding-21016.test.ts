@@ -11,6 +11,7 @@ import dns from "node:dns";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { safeOutboundFetch, SafeOutboundFetchError, setSafeOutboundPinnedFetchTestOverride } =
   await import("../../src/shared/network/safeOutboundFetch.ts");
 const { directHttpsRequest } = await import("../../src/lib/providers/validation/headers.ts");
@@ -99,10 +100,12 @@ test.after(() => {
   else process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS = savedAllowPrivate;
   if (savedAllowLocal === undefined) delete process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS;
   else process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS = savedAllowLocal;
+  resetDbInstance();
 });
 
 async function withLoopbackListener<T>(
-  run: (port: number, hits: () => number) => Promise<T>
+  run: (port: number, hits: () => number) => Promise<T>,
+  bindAddress: "127.0.0.1" | "::1" = "127.0.0.1"
 ): Promise<T> {
   let count = 0;
   const server = http.createServer((_req, res) => {
@@ -110,7 +113,7 @@ async function withLoopbackListener<T>(
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ secret: "internal" }));
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+  await new Promise<void>((resolve) => server.listen(0, bindAddress, () => resolve()));
   try {
     return await run((server.address() as AddressInfo).port, () => count);
   } finally {
@@ -521,4 +524,109 @@ test("guard: none callers with bypassProxyPatch (e.g. selectorClient) remain una
     assert.equal(preLookupCalled, false);
     assert.equal(pinnedOverrideCalled, false);
   });
+});
+
+test("pinned bypassProxyPatch preserves IPv4-first preference and falls back to ::1-only listener without re-querying DNS (#21016)", async () => {
+  await withLoopbackListener(async (port, hits) => {
+    const dualHost = "localhost-v6-only.21016.test";
+    // If the socket ever re-queried DNS, it would hit IMDS instead of the checked addresses.
+    callbackAliases[dualHost] = "169.254.169.254";
+
+    // Both lookup orders must preserve IPv4-first preference and fall back to ::1 cleanly.
+    const lookupOrders = [
+      [
+        { address: "127.0.0.1", family: 4 },
+        { address: "::1", family: 6 },
+      ],
+      [
+        { address: "::1", family: 6 },
+        { address: "127.0.0.1", family: 4 },
+      ],
+    ];
+
+    for (const answers of lookupOrders) {
+      const response = await safeOutboundFetch(`http://${dualHost}:${port}/v1/chat/completions`, {
+        method: "POST",
+        guard: "block-metadata",
+        bypassProxyPatch: true,
+        allowRedirect: false,
+        retry: false,
+        timeoutMs: 2000,
+        dnsLookup: async () => answers,
+      });
+      assert.equal(response.status, 200);
+    }
+
+    // Verify directHttpsRequest (used by NVIDIA NIM / Z.AI validation) also succeeds against ::1-only.
+    promiseHandlers[dualHost] = async () => [
+      { address: "127.0.0.1", family: 4 },
+      { address: "::1", family: 6 },
+    ];
+    const directRes = await directHttpsRequest(
+      `http://${dualHost}:${port}/v1/chat/completions`,
+      { method: "POST", body: "{}" },
+      2000
+    );
+    assert.equal(directRes.status, 200);
+    assert.equal(hits(), 3, "all three requests must fall back to the ::1-only listener");
+    assert.deepEqual(
+      callbackLookupHits,
+      [],
+      "fallback across validated addresses must never trigger a second DNS lookup"
+    );
+
+    // Verify IPv4-first ordering in the pinned address list handed to the pinned fetch factory.
+    const recordedPins: Array<{
+      address: string;
+      family: number;
+      addresses?: ReadonlyArray<{ address: string; family: number }>;
+    }> = [];
+    setSafeOutboundPinnedFetchTestOverride((address, family, addresses) => {
+      recordedPins.push({ address, family, addresses });
+      return async () => new Response("ok", { status: 200 });
+    });
+    const orderRes = await safeOutboundFetch(`http://${dualHost}:${port}/v1/chat/completions`, {
+      method: "POST",
+      guard: "block-metadata",
+      bypassProxyPatch: true,
+      allowRedirect: false,
+      retry: false,
+      timeoutMs: 2000,
+      dnsLookup: async () => [
+        { address: "::1", family: 6 },
+        { address: "127.0.0.1", family: 4 },
+        { address: "::1", family: 6 },
+      ],
+    });
+    assert.equal(orderRes.status, 200);
+    assert.deepEqual(recordedPins, [
+      {
+        address: "127.0.0.1",
+        family: 4,
+        addresses: [
+          { address: "127.0.0.1", family: 4 },
+          { address: "::1", family: 6 },
+        ],
+      },
+    ]);
+
+    // A blocked address alongside ::1 must still reject the entire hostname before connect.
+    setSafeOutboundPinnedFetchTestOverride(undefined);
+    const blockedErr = await captureFetchError(
+      safeOutboundFetch(`http://${dualHost}:${port}/v1/chat/completions`, {
+        method: "POST",
+        guard: "block-metadata",
+        bypassProxyPatch: true,
+        allowRedirect: false,
+        retry: false,
+        timeoutMs: 2000,
+        dnsLookup: async () => [
+          { address: "169.254.169.254", family: 4 },
+          { address: "::1", family: 6 },
+        ],
+      })
+    );
+    assert.equal(blockedErr.code, "URL_GUARD_BLOCKED");
+    assert.equal(hits(), 3, "blocked multi-address answer must never reach the ::1 listener");
+  }, "::1");
 });
