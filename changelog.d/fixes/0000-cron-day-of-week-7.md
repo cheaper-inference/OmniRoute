@@ -1,1 +1,0 @@
-- **fix(jobs):** a cron schedule that uses `7` for Sunday in the day-of-week field (`0 3 * * 7`, `0 3 * * 5-7`), as Vixie cron and cronie accept, now fires on Sunday instead of being rejected as invalid and never firing (server-side backup schedule and warm-up scheduler)
