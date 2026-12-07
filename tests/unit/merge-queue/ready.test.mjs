@@ -846,7 +846,10 @@ test("ready --external lists only external PRs that have a review plan, and coun
   });
   const md = readMd(outDir);
   assert.match(md, /#11 .*external; review merge-ready, 4 stars$/m);
-  assert.match(md, /^Without a review \(no plan, or a plan not analyzed yet; left out\): 1$/m);
+  assert.match(
+    md,
+    /^Without a review \(no plan, a plan not analyzed yet, or an unreadable plan; left out\): 1$/m
+  );
 });
 
 /** A review plan of PR `n` in `dir` with these front matter lines. */
@@ -934,7 +937,10 @@ test("ready --external counts a plan that is unanalyzed, or has no verdict, as n
   for (const n of [14, 15, 16]) assert.deepEqual(restReadsOf(fake, n), []);
   const md = readMd(outDir);
   assert.match(md, /^1\. #11 .*external; review merge-ready$/m);
-  assert.match(md, /^Without a review \(no plan, or a plan not analyzed yet; left out\): 3$/m);
+  assert.match(
+    md,
+    /^Without a review \(no plan, a plan not analyzed yet, or an unreadable plan; left out\): 3$/m
+  );
 });
 
 test("ready --external reports an unreadable plan and continues with the other PRs", async (t) => {
@@ -954,6 +960,10 @@ test("ready --external reports an unreadable plan and continues with the other P
   assert.deepEqual(restReadsOf(fake, 11), []);
   assert.equal(lines.err.length, 1);
   assert.match(lines.err[0], /^warning: #11: .*11-x\.plan\.md.*EISDIR/);
+  assert.match(
+    readMd(outDir),
+    /^Without a review \(no plan, a plan not analyzed yet, or an unreadable plan; left out\): 1$/m
+  );
 });
 
 /**
@@ -1004,6 +1014,19 @@ test("ready --external leaves out a PR whose review plan names another head in f
     /^- #11 @ [0-9a-f]{12} feat: change 11: review-older-head: review at [0-9a-f]{12}, head is [0-9a-f]{12}$/m
   );
   // Turned away in the triage, as a verdict is: no REST request names the PR or its head.
+  assert.deepEqual(restReadsOf(fake, 11), []);
+});
+
+test("ready --external shows both whole SHAs when they share the 12 shown characters", async (t) => {
+  const head = sha("head-11");
+  const flip = head[12] === "0" ? "1" : "0";
+  const reviewed = `${head.slice(0, 12)}${flip}${head.slice(13)}`;
+  const { fake, list } = await externalReady(t, { 11: [`head: ${reviewed}`] });
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [
+    [11, [{ code: "review-older-head", detail: `review at ${reviewed}, head is ${head}` }]],
+  ]);
+  assert.notEqual(reviewed, head);
   assert.deepEqual(restReadsOf(fake, 11), []);
 });
 
@@ -3919,6 +3942,7 @@ for (const [label, fields] of [
     const plans = tempDir(t, "omni-queue-plans-");
     writeNamedPlan(plans, "1-a.plan.md", ["verdict: defer", ...fields]);
     writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", "analyzed_at: 2026-01-01"]);
+    assert.equal(reviewOf(plans, 1).verdict, "merge-ready");
     assert.equal(reviewOf(plans, 1).file, "1-b.plan.md");
   });
 }
@@ -3938,6 +3962,23 @@ for (const [label, fields] of [
       assert.equal(reviewOf(plans, 1).file, `1-${deferFile}.plan.md`);
     });
   }
+}
+
+for (const closeFile of ["a", "b"]) {
+  test(`reviewOf picks a 1-star close-recommended from ${closeFile} over a tied 5-star merge-ready`, (t) => {
+    const plans = tempDir(t, "omni-queue-plans-");
+    for (const name of ["a", "b"]) {
+      const front =
+        name === closeFile
+          ? ["verdict: close-recommended", "stars: 1"]
+          : ["verdict: merge-ready", "stars: 5"];
+      writeNamedPlan(plans, `1-${name}.plan.md`, [...front, "analyzed_at: 2026-12-01"]);
+    }
+    const review = reviewOf(plans, 1);
+    assert.equal(review.file, `1-${closeFile}.plan.md`);
+    assert.equal(review.verdict, "close-recommended");
+    assert.equal(review.stars, 1);
+  });
 }
 
 for (const olderFile of ["a", "b"]) {

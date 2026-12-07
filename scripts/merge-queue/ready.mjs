@@ -1049,7 +1049,7 @@ export function renderReadyMarkdown(list) {
   if (list.withoutReview) {
     lines.push(
       "",
-      `Without a review (no plan, or a plan not analyzed yet; left out): ${list.withoutReview}`
+      `Without a review (no plan, a plan not analyzed yet, or an unreadable plan; left out): ${list.withoutReview}`
     );
   }
   lines.push("", `## Held (${list.held.length})`, "");
@@ -1166,7 +1166,10 @@ function triage(ctx, env) {
       }
       const olderHead = olderReviewedHead(review, lite.headSha);
       if (olderHead) {
-        const detail = `review at ${short(olderHead)}, head is ${short(lite.headSha)}`;
+        // Two values that only differ past the abbreviation are shown whole.
+        const ambiguous = short(olderHead) === short(lite.headSha);
+        const show = ambiguous ? (sha) => lower(sha) : short;
+        const detail = `review at ${show(olderHead)}, head is ${show(lite.headSha)}`;
         out.notReady.push(notReadyEntry(lite, [{ code: "review-older-head", detail }]));
         continue;
       }
