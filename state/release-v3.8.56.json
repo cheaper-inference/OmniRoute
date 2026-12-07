@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 81,
-    "ciRuns": 81,
+    "batchSeq": 82,
+    "ciRuns": 82,
     "landedPrs": 131,
     "landedBatches": 77,
     "redBatches": 7,
@@ -115,20 +115,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T23:01:18.789Z",
-      "type": "landed",
-      "batchId": "b32",
-      "prs": [
-        22168,
-        22169,
-        22171,
-        22172,
-        22173
-      ],
-      "sha": "4235194775b86932000226a002fdea216eea72c8",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47713493013"
-    },
     {
       "at": "2026-12-06T23:19:37.902Z",
       "type": "batch-started",
@@ -2661,9 +2647,62 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47934279812"
+    },
+    {
+      "at": "2026-12-07T22:46:04.577Z",
+      "type": "batch-started",
+      "batchId": "b82",
+      "prs": [
+        22436
+      ],
+      "sha": "ada47d06637606ea847282a8ee599bda2e5ab0f0",
+      "detail": "1 PR(s) on d9a8af820866; window 8; stacked on b81, compared with e2d923ad7f9e",
+      "labeledAt": {
+        "22436": "2026-12-07T22:44:54Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47937321399"
     }
   ],
-  "updatedAt": "2026-12-07T22:35:40.409Z",
+  "updatedAt": "2026-12-07T22:46:06.103Z",
   "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T22:35:34.692Z"
+  "lastFullReadAt": "2026-12-07T22:45:33.207Z",
+  "stack": [
+    {
+      "batchId": "b82",
+      "candidateRef": "omni-queue/release-v3.8.56/b82-ada47d066376",
+      "candidateSha": "ada47d06637606ea847282a8ee599bda2e5ab0f0",
+      "baseSha": "d9a8af8208660f39a37566c3ca75988ef930c3fe",
+      "compareSha": "e2d923ad7f9ef3f3b783fe4bca890eef282f833b",
+      "treeSha": "c4a33d848df9c2a3516b2e44c4137653b20f3d57",
+      "prs": [
+        {
+          "n": 22436,
+          "head": "77ca337e27b2fe78f95c54a7264cb906d42c10ce",
+          "title": "feat(providers): add nine OpenAI-compatible providers (plan 05 W17)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T22:44:54Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22455,
+          "head": "5019f2cf7995551f1f3aab0bf90ed357dd5ab066",
+          "title": "fix(providers): refresh free notes for 15 API-key providers",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T22:19:37Z"
+        },
+        {
+          "n": 22464,
+          "head": "8f6f5220e324db89eea686d078c952046d496dfc",
+          "title": "test(providers): add a wave helper for media, voice, search and local providers",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T22:27:33Z"
+        }
+      ],
+      "startedAt": "2026-12-07T22:46:00.857Z",
+      "status": "testing"
+    }
+  ]
 }
