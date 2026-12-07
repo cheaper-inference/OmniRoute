@@ -16,6 +16,7 @@ import { assertMediaWave, type MediaWaveExpectation } from "./_helpers/mediaProv
 const CHAT_RUNTIMES = [
   { id: "jan", url: "http://127.0.0.1:1337/v1", keyless: true },
   { id: "koboldcpp", url: "http://localhost:5001/v1", keyless: true },
+  { id: "gpt4all", url: "http://localhost:4891/v1", keyless: true },
 ];
 
 const L1: MediaWaveExpectation[] = CHAT_RUNTIMES.map(({ id, url, keyless }) => ({

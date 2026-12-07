@@ -316,6 +316,7 @@ export const SELF_HOSTED_CHAT_PROVIDER_IDS = new Set([
   "oobabooga",
   "jan",
   "koboldcpp",
+  "gpt4all",
   "opencode-server",
 ]);
 
