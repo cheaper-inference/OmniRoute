@@ -605,9 +605,21 @@ export async function sonarOf(fetchFn, { owner, repo, n }) {
   }
 }
 
+class ReviewPlanReadError extends Error {}
+
+const TIED_HEADS = new WeakMap();
+
 /** A reader of the front matter fields of review plan `name` in `dir` (null when absent). */
 function planFields(dir, name) {
-  const text = readFileSync(join(dir, name), "utf8");
+  let text;
+  try {
+    text = readFileSync(join(dir, name), "utf8");
+  } catch (error) {
+    throw new ReviewPlanReadError(
+      `could not read review plan ${JSON.stringify(name)} (${error.code ?? "read failed"})`,
+      { cause: error }
+    );
+  }
   const end = text.startsWith("---\n") ? text.indexOf("\n---", 4) : -1;
   const front = end > 0 ? text.slice(4, end).split("\n") : [];
   return (key) => {
@@ -621,10 +633,9 @@ function planFields(dir, name) {
 
 /**
  * Review plan of PR `n` in `dir` (`<n>-*.plan.md`, front matter only): {verdict, stars,
- * reviewedHead, file}, or null. A PR can have several plans: the latest by `analyzed_at` decides
- * (a plan without a readable date is older than any dated one). Plans tied for the latest: when
- * their verdicts differ, the first one that is not merge-ready decides; when they record heads
- * that are not the same commit, `conflictingHeads` is set and reviewHeadState reads "older".
+ * reviewedHead, file}, or null. Only the date of `analyzed_at` counts, with unreadable dates
+ * sorting oldest. In a tie, a real blocking verdict wins, followed by an unanalyzed plan.
+ * Every head recorded on the latest date is checked against the PR's current head.
  * `reviewedHead` is the first of REVIEWED_HEAD_FIELDS whose value is a commit sha (PLAN_SHA),
  * lowercased, or null when none is. Read-only.
  */
@@ -635,45 +646,54 @@ export function reviewOf(dir, n) {
     .sort((a, b) => a.localeCompare(b))
     .map((name) => {
       const field = planFields(dir, name);
-      const date = Date.parse(field("analyzed_at") ?? "");
+      const date = field("analyzed_at")
+        ?.replace(/^'(.*)'$/, "$1")
+        .slice(0, 10);
+      const time = /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ? Date.parse(date) : NaN;
+      const validDate = Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
       const head = REVIEWED_HEAD_FIELDS.map(field).find((value) => PLAN_SHA.test(value ?? ""));
       return {
         name,
         field,
-        date: Number.isFinite(date) ? date : -Infinity,
+        date: validDate ? time : -Infinity,
+        verdict: field("verdict"),
         head: head ? lower(head) : null,
       };
     });
   if (plans.length === 0) return null;
   const latest = Math.max(...plans.map((p) => p.date));
   const tied = plans.filter((p) => p.date === latest);
-  const verdicts = new Set(tied.map((p) => p.field("verdict")));
+  const nonLanding = tied.filter((p) => !LANDING_REVIEW_VERDICTS.has(p.verdict));
   const plan =
-    (verdicts.size > 1 && tied.find((p) => !LANDING_REVIEW_VERDICTS.has(p.field("verdict")))) ||
+    nonLanding.find((p) => p.verdict && p.verdict !== UNANALYZED_VERDICT) ??
+    nonLanding[0] ??
     tied[0];
-  const heads = tied.map((p) => p.head).filter(Boolean);
-  const sameCommit = (a, b) => a.startsWith(b) || b.startsWith(a);
-  const reviewedHead = plan.head ?? heads[0] ?? null;
   const stars = Number.parseInt(plan.field("stars") ?? "", 10);
   const review = {
-    verdict: plan.field("verdict"),
+    verdict: plan.verdict,
     stars: Number.isSafeInteger(stars) ? stars : null,
-    reviewedHead,
+    reviewedHead: plan.head,
     file: plan.name,
   };
-  if (heads.some((h) => !sameCommit(h, reviewedHead))) review.conflictingHeads = true;
+  if (tied.length > 1) TIED_HEADS.set(review, tied.map((p) => p.head).filter(Boolean));
   return review;
 }
 
+/** The first recorded SHA that does not prefix the current head, or null. */
+function olderReviewedHead(review, headSha) {
+  const head = lower(headSha);
+  const recorded = TIED_HEADS.get(review) ?? [review.reviewedHead];
+  return recorded.find((sha) => sha && !head.startsWith(sha)) ?? null;
+}
+
 /**
- * The head a review plan recorded (reviewOf) against the PR's head now: "unrecorded" when the
- * plan names no commit, "current" when the head is that sha (or starts with it, for an
- * abbreviated one), "older" otherwise, and always when the latest plans disagree on the head.
+ * The recorded heads against the PR's head now: "older" if any tied plan names a SHA that
+ * does not prefix the current head, "unrecorded" if the chosen plan names no SHA, and
+ * "current" otherwise.
  */
 export function reviewHeadState(review, headSha) {
-  if (!review.reviewedHead) return "unrecorded";
-  if (review.conflictingHeads) return "older";
-  return lower(headSha).startsWith(review.reviewedHead) ? "current" : "older";
+  if (olderReviewedHead(review, headSha)) return "older";
+  return review.reviewedHead ? "current" : "unrecorded";
 }
 
 // ───────────────────────────── chain check (git) ─────────────────────────────
@@ -1126,7 +1146,15 @@ function triage(ctx, env) {
   for (const lite of env.batch.pulls.filter((p) => !p.draft && !p.labels.includes(config.label))) {
     if (isOwnPull(config, lite) === Boolean(flags.external)) continue;
     if (flags.external) {
-      const review = reviewOf(ctx.plansDir, lite.number);
+      let review;
+      try {
+        review = reviewOf(ctx.plansDir, lite.number);
+      } catch (error) {
+        if (!(error instanceof ReviewPlanReadError)) throw error;
+        ctx.err(`warning: #${lite.number}: ${error.message}`);
+        out.withoutReview += 1;
+        continue;
+      }
       if (!review?.verdict || review.verdict === UNANALYZED_VERDICT) {
         out.withoutReview += 1;
         continue;
@@ -1136,8 +1164,9 @@ function triage(ctx, env) {
         out.notReady.push(notReadyEntry(lite, [reason]));
         continue;
       }
-      if (reviewHeadState(review, lite.headSha) === "older") {
-        const detail = `review at ${short(review.reviewedHead)}, head is ${short(lite.headSha)}`;
+      const olderHead = olderReviewedHead(review, lite.headSha);
+      if (olderHead) {
+        const detail = `review at ${short(olderHead)}, head is ${short(lite.headSha)}`;
         out.notReady.push(notReadyEntry(lite, [{ code: "review-older-head", detail }]));
         continue;
       }

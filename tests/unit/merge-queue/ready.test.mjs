@@ -4,8 +4,8 @@
 // request), with the chain checker and the SonarCloud fetch replaced by fakes; and the git chain
 // check itself against real throwaway repositories.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -937,6 +937,25 @@ test("ready --external counts a plan that is unanalyzed, or has no verdict, as n
   assert.match(md, /^Without a review \(no plan, or a plan not analyzed yet; left out\): 3$/m);
 });
 
+test("ready --external reports an unreadable plan and continues with the other PRs", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  for (const n of [11, 12]) {
+    readyPull(fake, n, { fork: true });
+    writePlan(plans, n, ["verdict: merge-ready"]);
+  }
+  mkdirSync(join(plans, "11-x.plan.md"));
+
+  assert.equal(await run(["ready", "--base", BASE, "--external", "--plans", plans]), 0);
+  const list = readList(outDir);
+  assert.deepEqual(blockOf(list), [12]);
+  assert.equal(list.withoutReview, 1);
+  assert.deepEqual(list.notReady, []);
+  assert.deepEqual(restReadsOf(fake, 11), []);
+  assert.equal(lines.err.length, 1);
+  assert.match(lines.err[0], /^warning: #11: .*11-x\.plan\.md.*EISDIR/);
+});
+
 /**
  * `ready --external` over external PRs that each have a merge-ready, 4-star review plan:
  * `headsOf` maps a PR number to the front matter lines that name the head its plan reviewed.
@@ -986,6 +1005,21 @@ test("ready --external leaves out a PR whose review plan names another head in f
   );
   // Turned away in the triage, as a verdict is: no REST request names the PR or its head.
   assert.deepEqual(restReadsOf(fake, 11), []);
+});
+
+test("ready --external reports the SHA that failed the tied plan head check", async (t) => {
+  const { fake, run, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-11");
+  const reviewed = sha("reviewed-11");
+  readyPull(fake, 11, { fork: true });
+  writeNamedPlan(plans, "11-a.plan.md", ["verdict: merge-ready", `head: ${head}`]);
+  writeNamedPlan(plans, "11-b.plan.md", ["verdict: merge-ready", `head: ${reviewed}`]);
+
+  assert.equal(await run(["ready", "--base", BASE, "--external", "--plans", plans]), 0);
+  const list = readList(outDir);
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [[11, [olderHead(11, reviewed)]]]);
 });
 
 test("ready --external lists a PR whose review plan names the current head in fixed_head", async (t) => {
@@ -3841,101 +3875,212 @@ function writeNamedPlan(dir, name, front) {
   writeFileSync(join(dir, name), ["---", ...front, "---", "# body"].join("\n"));
 }
 
-test("reviewOf reads every plan of a PR and takes the latest by analyzed_at", (t) => {
+test("reviewOf picks a newer defer plan over an older merge-ready plan", (t) => {
   const plans = tempDir(t, "omni-queue-plans-");
-  const head = sha("head-now");
-
-  // (a) An older merge-ready plan sorts first by name; the newer defer plan decides.
-  writeNamedPlan(plans, "1-a-old.plan.md", [
+  writeNamedPlan(plans, "1-a.plan.md", [
     "verdict: merge-ready",
     "stars: 5",
     "analyzed_at: 2026-11-01",
   ]);
-  writeNamedPlan(plans, "1-b-new.plan.md", [
-    "verdict: defer",
-    "stars: 2",
-    "analyzed_at: 2026-12-01",
-  ]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: defer", "stars: 2", "analyzed_at: 2026-12-01"]);
   assert.deepEqual(reviewOf(plans, 1), {
     verdict: "defer",
     stars: 2,
     reviewedHead: null,
-    file: "1-b-new.plan.md",
+    file: "1-b.plan.md",
   });
+});
 
-  // (b) The old plan recorded an older head, the new one the current head: current.
-  writeNamedPlan(plans, "2-a-old.plan.md", [
+test("reviewHeadState uses the current head recorded by a newer plan", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+  writeNamedPlan(plans, "1-a.plan.md", [
     "verdict: merge-ready",
     "analyzed_at: 2026-11-01",
     `head: ${sha("head-before")}`,
   ]);
-  writeNamedPlan(plans, "2-b-new.plan.md", [
+  writeNamedPlan(plans, "1-b.plan.md", [
     "verdict: merge-ready",
     "analyzed_at: 2026-12-01",
     `head: ${head}`,
   ]);
-  assert.equal(reviewOf(plans, 2).reviewedHead, head);
-  assert.equal(reviewHeadState(reviewOf(plans, 2), head), "current");
+  const review = reviewOf(plans, 1);
+  assert.equal(review.reviewedHead, head);
+  assert.equal(reviewHeadState(review, head), "current");
+});
 
-  // (c) A plan without a readable analyzed_at is older than any dated plan.
-  writeNamedPlan(plans, "3-a-undated.plan.md", ["verdict: defer", "analyzed_at: soon"]);
-  writeNamedPlan(plans, "3-b-dated.plan.md", ["verdict: merge-ready", "analyzed_at: 2026-10-01"]);
-  assert.equal(reviewOf(plans, 3).verdict, "merge-ready");
-  assert.equal(reviewOf(plans, 3).file, "3-b-dated.plan.md");
+for (const [label, fields] of [
+  ["a missing date", []],
+  ["an unreadable date", ["analyzed_at: soon"]],
+  ["an impossible date", ["analyzed_at: 2026-02-30"]],
+  ["a date in a different format", ["analyzed_at: 2026/02/28"]],
+]) {
+  test(`reviewOf prefers a dated plan to one with ${label}`, (t) => {
+    const plans = tempDir(t, "omni-queue-plans-");
+    writeNamedPlan(plans, "1-a.plan.md", ["verdict: defer", ...fields]);
+    writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", "analyzed_at: 2026-01-01"]);
+    assert.equal(reviewOf(plans, 1).file, "1-b.plan.md");
+  });
+}
 
-  // (d) A tie with diverging verdicts: the worse one (not merge-ready) wins.
-  writeNamedPlan(plans, "4-a.plan.md", [
-    "verdict: merge-ready",
-    "stars: 5",
-    "analyzed_at: 2026-12-01",
-  ]);
-  writeNamedPlan(plans, "4-b.plan.md", [
-    "verdict: close-recommended",
-    "stars: 1",
-    "analyzed_at: 2026-12-01",
-  ]);
-  assert.equal(reviewOf(plans, 4).verdict, "close-recommended");
-  assert.equal(reviewOf(plans, 4).stars, 1);
-  writeNamedPlan(plans, "5-a.plan.md", ["verdict: defer"]);
-  writeNamedPlan(plans, "5-b.plan.md", ["verdict: merge-ready"]);
-  assert.equal(reviewOf(plans, 5).verdict, "defer", "no dated plan: all of them tie");
+for (const [label, fields] of [
+  ["the same date", ["analyzed_at: 2026-12-01"]],
+  ["no dates", []],
+]) {
+  for (const deferFile of ["a", "b"]) {
+    test(`reviewOf picks defer from ${deferFile} among plans with ${label}`, (t) => {
+      const plans = tempDir(t, "omni-queue-plans-");
+      for (const name of ["a", "b"]) {
+        const verdict = name === deferFile ? "defer" : "merge-ready";
+        writeNamedPlan(plans, `1-${name}.plan.md`, [`verdict: ${verdict}`, ...fields]);
+      }
+      assert.equal(reviewOf(plans, 1).verdict, "defer");
+      assert.equal(reviewOf(plans, 1).file, `1-${deferFile}.plan.md`);
+    });
+  }
+}
 
-  // (e) A tie where one plan recorded an older head: older, whichever file sorts first.
-  writeNamedPlan(plans, "6-a.plan.md", [
-    "verdict: merge-ready",
-    "analyzed_at: 2026-12-01",
-    `head: ${head}`,
-  ]);
-  writeNamedPlan(plans, "6-b.plan.md", [
-    "verdict: merge-ready",
-    "analyzed_at: 2026-12-01",
-    `head: ${sha("head-before")}`,
-  ]);
-  assert.equal(reviewHeadState(reviewOf(plans, 6), head), "older");
-  // The same head recorded whole and abbreviated is one head, not a disagreement.
-  writeNamedPlan(plans, "7-a.plan.md", [
-    "verdict: merge-ready",
-    "analyzed_at: 2026-12-01",
-    `head: ${head}`,
-  ]);
-  writeNamedPlan(plans, "7-b.plan.md", [
-    "verdict: merge-ready",
-    "analyzed_at: 2026-12-01",
-    `head: ${head.slice(0, 9)}`,
-  ]);
-  assert.equal(reviewHeadState(reviewOf(plans, 7), head), "current");
+for (const olderFile of ["a", "b"]) {
+  test(`reviewHeadState detects an older SHA from tied plan ${olderFile}`, (t) => {
+    const plans = tempDir(t, "omni-queue-plans-");
+    const head = sha("head-now");
+    for (const name of ["a", "b"]) {
+      const reviewed = name === olderFile ? sha("head-before") : head;
+      writeNamedPlan(plans, `1-${name}.plan.md`, [
+        "verdict: merge-ready",
+        "analyzed_at: 2026-12-01",
+        `head: ${reviewed}`,
+      ]);
+    }
+    assert.equal(reviewHeadState(reviewOf(plans, 1), head), "older");
+  });
+}
 
-  // (f) One plan: the same reading as before (fields, file name).
-  writeNamedPlan(plans, "8-only.plan.md", [
+test("reviewHeadState detects a tied older SHA with the same prefix as the chosen plan", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = "abcdef01".padEnd(40, "0");
+  const older = "abcdef02".padEnd(40, "0");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: merge-ready", `head: ${head.slice(0, 7)}`]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", `head: ${older}`]);
+  const review = reviewOf(plans, 1);
+  assert.equal(review.reviewedHead, head.slice(0, 7));
+  assert.equal(reviewHeadState(review, head), "older");
+});
+
+test("reviewHeadState accepts tied whole and abbreviated SHAs of the current head", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: merge-ready", `head: ${head}`]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", `head: ${head.slice(0, 9)}`]);
+  assert.equal(reviewHeadState(reviewOf(plans, 1), head), "current");
+});
+
+test("reviewHeadState detects a tied older SHA when the chosen plan has no SHA", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: merge-ready"]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", `head: ${sha("head-before")}`]);
+  assert.equal(reviewHeadState(reviewOf(plans, 1), sha("head-now")), "older");
+});
+
+test("reviewHeadState leaves the chosen head unrecorded when a tied plan has the current SHA", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: merge-ready"]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", `head: ${head}`]);
+  const review = reviewOf(plans, 1);
+  assert.equal(review.reviewedHead, null);
+  assert.equal(reviewHeadState(review, head), "unrecorded");
+});
+
+for (const timezone of ["UTC", "America/Sao_Paulo"]) {
+  test(`reviewOf uses only the analyzed_at date in ${timezone}`, (t) => {
+    const plans = tempDir(t, "omni-queue-plans-");
+    const day = "2026-12-01";
+    const utc = "2026-12-01T23:30:00Z";
+    const local = "2026-12-01T23:30";
+    const nextDay = "2026-12-02T00:30:00-03:00";
+    for (const [n, left, right] of [
+      [1, day, local],
+      [2, day, utc],
+      [3, utc, nextDay],
+      [4, local, nextDay],
+    ]) {
+      writeNamedPlan(plans, `${n}-a.plan.md`, ["verdict: defer", `analyzed_at: "${left}"`]);
+      writeNamedPlan(plans, `${n}-b.plan.md`, ["verdict: merge-ready", `analyzed_at: "${right}"`]);
+    }
+
+    const moduleUrl = new URL("../../../scripts/merge-queue/ready.mjs", import.meta.url);
+    const script = `
+      const [url, plans] = process.argv.slice(1);
+      const { reviewOf } = await import(url);
+      const verdicts = [1, 2, 3, 4].map((n) => reviewOf(plans, n).verdict);
+      console.log(JSON.stringify(verdicts));
+    `;
+    const child = spawnSync(
+      process.execPath,
+      ["--input-type=module", "--eval", script, moduleUrl.href, plans],
+      { encoding: "utf8", env: { ...process.env, TZ: timezone }, timeout: 10_000 }
+    );
+    assert.ifError(child.error);
+    assert.equal(child.status, 0, child.stderr);
+    assert.deepEqual(JSON.parse(child.stdout), ["defer", "defer", "merge-ready", "merge-ready"]);
+  });
+}
+
+test("reviewOf keeps conflict data out of the review object and its JSON", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: merge-ready", "stars: 4", `head: ${head}`]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", `head: ${sha("head-before")}`]);
+  const review = reviewOf(plans, 1);
+  assert.equal(reviewHeadState(review, head), "older");
+  assert.deepEqual(Object.keys(review).sort(), ["file", "reviewedHead", "stars", "verdict"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(review)), {
+    verdict: "merge-ready",
+    stars: 4,
+    reviewedHead: head,
+    file: "1-a.plan.md",
+  });
+});
+
+for (const [marker, fields] of [
+  ["unanalyzed", ["verdict: unanalyzed"]],
+  ["missing verdict", []],
+]) {
+  for (const deferFile of ["a", "b"]) {
+    test(`reviewOf picks defer from ${deferFile} over a tied plan with ${marker}`, (t) => {
+      const plans = tempDir(t, "omni-queue-plans-");
+      for (const name of ["a", "b"]) {
+        const front = name === deferFile ? ["verdict: defer"] : fields;
+        writeNamedPlan(plans, `1-${name}.plan.md`, ["analyzed_at: 2026-12-01", ...front]);
+      }
+      assert.equal(reviewOf(plans, 1).verdict, "defer");
+      assert.equal(reviewOf(plans, 1).file, `1-${deferFile}.plan.md`);
+    });
+  }
+}
+
+test("reviewOf picks a newer unanalyzed plan over an older defer plan", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: defer", "analyzed_at: 2026-11-01"]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: unanalyzed", "analyzed_at: 2026-12-01"]);
+  assert.equal(reviewOf(plans, 1).verdict, "unanalyzed");
+  assert.equal(reviewOf(plans, 1).file, "1-b.plan.md");
+});
+
+test("reviewOf keeps the four review fields when there is only one plan", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+  writeNamedPlan(plans, "1-only.plan.md", [
     "verdict: merge-ready",
     "stars: 4",
     `fixed_head: ${head}`,
   ]);
-  assert.deepEqual(reviewOf(plans, 8), {
+  assert.deepEqual(reviewOf(plans, 1), {
     verdict: "merge-ready",
     stars: 4,
     reviewedHead: head,
-    file: "8-only.plan.md",
+    file: "1-only.plan.md",
   });
 });
 
