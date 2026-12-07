@@ -22,6 +22,7 @@ import {
   claudeThinkingFromOpenAIRequest,
 } from "../translator/request/openai-to-claude/thinkingConfig.ts";
 import { fitThinkingToMaxTokens } from "../translator/request/openai-to-claude/thinkingBudget.ts";
+import { claudeModelRejectsAssistantPrefill } from "../services/assistantPrefillError.ts";
 
 const encoder = new TextEncoder();
 
@@ -600,6 +601,12 @@ export function openAIToBedrockConverse(model, body) {
     modelId: model,
     messages: messagesFromOpenAI(messages, cachePoints),
   };
+
+  // Claude 4.6+ answers 400 to a Converse request whose last turn is the assistant's. Same-role
+  // turns are already merged, so one pop leaves a user turn; a lone turn is kept.
+  if (claudeModelRejectsAssistantPrefill(model) && payload.messages.length > 1) {
+    if (payload.messages.at(-1)?.role === "assistant") payload.messages.pop();
+  }
 
   const system = systemBlocksFromOpenAI(messages, cachePoints);
   if (cachePoints) enforceCachePointLimit(system, payload.messages);

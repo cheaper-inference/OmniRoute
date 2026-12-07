@@ -1505,7 +1505,7 @@ export class BaseExecutor {
             // Some providers (Mistral #3396, official Claude OAuth) reject a
             // trailing text-only assistant turn with 400. Strip here so combo
             // failover does not burn the next account on the same body.
-            tb.messages = stripTrailingAssistantForProvider(stripped, this.provider);
+            tb.messages = stripTrailingAssistantForProvider(stripped, this.provider, model);
             // Anthropic reads an assistant-last turn as a prefill and 400s on trailing whitespace.
             // Select by the outbound format: generic anthropic-compatible-* relays send it too.
             if (
