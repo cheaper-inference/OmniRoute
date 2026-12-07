@@ -71,6 +71,7 @@ import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
+import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { applyMistralAffinity } from "./default/mistralAffinity.ts";
 import { executeCustomJson } from "./customJson.ts";
@@ -850,6 +851,7 @@ export class DefaultExecutor extends BaseExecutor {
       withDefaults = normalizeOpenAIToolCallIds(withDefaults);
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
     }
+    if (this.provider === "openai") withDefaults = replaceUnsupportedImages(withDefaults, "openai");
 
     // Port of decolua/9router commit d652300e:
     // Cerebras returns 400 (wrong_api_format), Mistral returns 422

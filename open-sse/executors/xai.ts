@@ -4,6 +4,7 @@ import { getModelTargetFormat } from "../config/providerModels.ts";
 import { isResponsesEndpointPath } from "../utils/responsesEndpoint.ts";
 import { chatRequestToXaiResponses } from "@/lib/providers/xai/translators/openai-chat.ts";
 import { capXaiRequestHistory } from "../services/xaiMessageCap.ts";
+import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
 import { stripForeignGrokBuildReasoning } from "./grokCliReasoningReplay.ts";
 
@@ -368,7 +369,7 @@ export class XaiExecutor extends BaseExecutor {
       // Keep model id from the routed request when the translator left it empty.
       if (out.model == null && model) out.model = model;
       // After chat→Responses expansion, `input` is what xAI counts toward 800.
-      return capXaiRequestHistory(out);
+      return capXaiRequestHistory(replaceUnsupportedImages(out, "xai"));
     }
 
     let modelId = typeof out.model === "string" ? out.model : model;
@@ -396,7 +397,7 @@ export class XaiExecutor extends BaseExecutor {
       if (effort) out.reasoning_effort = effort;
     }
 
-    return capXaiRequestHistory(out);
+    return capXaiRequestHistory(replaceUnsupportedImages(out, "xai"));
   }
 }
 
