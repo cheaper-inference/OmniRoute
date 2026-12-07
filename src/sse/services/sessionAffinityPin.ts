@@ -43,6 +43,7 @@ import {
   isAccountUnavailable,
   isModelLocked,
 } from "@omniroute/open-sse/services/accountFallback.ts";
+import { extraClientSessionHeaders } from "@omniroute/open-sse/utils/extraClientSessionHeaders.ts";
 import * as log from "../utils/logger";
 import { readHeaderValue } from "./headerReader.ts";
 
@@ -225,6 +226,13 @@ export function extractSessionAffinityKey(
     normalizeSessionKey(record.session_id, "session") ??
     normalizeSessionKey(record.prompt_cache_key, "prompt-cache");
   if (explicitKey) return explicitKey;
+
+  // Opt-in client session headers: tried only after every key above, so a request that has a
+  // key today keeps it and only the requests that fell back to the first-input hash change.
+  for (const name of extraClientSessionHeaders()) {
+    const extraKey = normalizeSessionKey(readHeaderValue(headers, name), "header");
+    if (extraKey) return extraKey;
+  }
 
   const inputText = getFirstInputText(body);
   if (!inputText) return null;

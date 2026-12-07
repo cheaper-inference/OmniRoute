@@ -42,6 +42,7 @@ import {
   updateAgenticConversation,
   type ConversationTurnIndex,
 } from "../../src/lib/db/agenticConversations.ts";
+import { extraClientSessionHeaders } from "../utils/extraClientSessionHeaders.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -516,7 +517,7 @@ export function resolveClientSessionId(
   headers: Headers | null | undefined,
   body: unknown
 ): string | null {
-  for (const name of CLIENT_SESSION_HEADERS) {
+  for (const name of [...CLIENT_SESSION_HEADERS, ...extraClientSessionHeaders()]) {
     const value = headers?.get(name)?.trim();
     if (value) return value.slice(0, MAX_STORED_ID_LENGTH);
   }

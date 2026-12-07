@@ -24,7 +24,7 @@ import {
 import { getCliRuntimeStatus } from "@/shared/services/cliRuntime";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
-import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
+import { isFeatureFlagEnabled, isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import {
@@ -200,7 +200,15 @@ export async function POST(request: Request) {
     await createBackup(PI_TOOL_ID, modelsPath);
     // No `modelName`: the card has no name field, so the applied id is not a
     // user-chosen label. piConfig keeps a hand-set `name` from models.json.
-    await applyOmniRoutePiProvider({ baseUrl, apiKey, model });
+    await applyOmniRoutePiProvider({
+      baseUrl,
+      apiKey,
+      model,
+      // Opt-in: Pi then sends its session id as x-session-id, which OmniRoute reads as the session key.
+      providerCompat: isFeatureFlagEnabled("SESSION_AFFINITY_EXTRA_CLIENT_HEADERS_ENABLED")
+        ? { sendSessionAffinityHeaders: true, sessionAffinityFormat: "openrouter" }
+        : undefined,
+    });
 
     try {
       saveCliToolLastConfigured(PI_TOOL_ID);

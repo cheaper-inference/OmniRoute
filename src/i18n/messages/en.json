@@ -15915,6 +15915,10 @@
         "label": "Native Codex Reactive Compaction",
         "description": "Let the reactive (threshold) and last-resort context compaction passes also rewrite native Codex passthrough histories (POST /v1/responses to the codex provider) when they exceed the context budget, using the Responses input[] adapter. Off by default: native Codex histories are owned by the Codex client and are never rewritten by compaction; oversized requests keep failing the context budget check exactly as before. Requires global compression to be on and the model not to be excluded."
       },
+      "SESSION_AFFINITY_EXTRA_CLIENT_HEADERS_ENABLED": {
+        "label": "Session Affinity: Extra Client Session Headers",
+        "description": "Read the session headers real clients send (session-id, thread-id, agent-session-id, x-task-id, x-grok-conv-id, x-grok-session-id, x-deepseek-harness-session-id, x-litellm-session-id, session_id, x-session-affinity) as session-affinity keys and as the call-log client session id. They come after every key read today, so a request that has a key keeps it; x-client-request-id and x-request-id are never read. The Pi setup card also writes compat sendSessionAffinityHeaders and sessionAffinityFormat openrouter. A pin holds an account only while the session affinity TTL is above 0. Off by default."
+      },
       "QUOTA_WINDOW_BOUNDED_PARK": {
         "label": "Quota Window: Honour Bounded Park",
         "description": "Let the per-window quota policy (session/weekly thresholds used by account selection) honour the bounded exhaustion park: once the capped park deadline has passed, or the cached quota observation is older than the park cap, the window stops excluding the account until a fresh quota fetch. Off by default: a cached window keeps blocking on its last reported percentage until its own reset time."
