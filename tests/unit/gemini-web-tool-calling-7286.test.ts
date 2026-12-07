@@ -254,6 +254,64 @@ test("quoted and fenced examples remain ordinary text even when showing a valid 
   assert.equal(choices[0].message.content, text);
 });
 
+async function readBufferedReply(response: Response, stream: boolean) {
+  assert.equal(response.status, 200);
+  if (!stream) {
+    const { choices } = (await response.json()) as ChatCompletionLike;
+    const choice = choices[0];
+    return {
+      text: choice.message.content,
+      calls: choice.message.tool_calls ?? [],
+      finishReason: choice.finish_reason,
+    };
+  }
+
+  const frames = (await response.text()).trimEnd().split("\n\n");
+  assert.equal(frames.pop(), "data: [DONE]");
+  const choices = frames.map((frame) => (JSON.parse(frame.slice(6)) as StreamChunkLike).choices[0]);
+  return {
+    text: choices.map(({ delta }) => delta.content ?? "").join(""),
+    calls: choices.flatMap(({ delta }) => delta.tool_calls ?? []),
+    finishReason: choices.at(-1)?.finish_reason,
+  };
+}
+
+for (const [fenceLabel, marker] of [
+  ["backtick", "```"],
+  ["tilde", "~~~"],
+]) {
+  for (const tag of ["tool", "tool_call"]) {
+    for (const stream of [false, true]) {
+      const format = stream ? "SSE" : "JSON";
+      test(`a ${fenceLabel} example preserves a later <${tag}> call in ${format}`, async () => {
+        const tools = [GET_WEATHER_TOOL];
+        const example = ["An XML example.", `${marker}xml`, `<${tag}>`, marker].join("\n");
+        const envelope = JSON.stringify({
+          name: "get_weather",
+          arguments: { city: "Paris" },
+          _nonce: getToolNonce(tools),
+        });
+        const rawReply = `${example}\n<${tag}>${envelope}</${tag}>`;
+        const respond = (reply: string) =>
+          buildGeminiToolResponse(reply, tools, stream, "gemini-3.1-pro", "gwe-fence", 1700000000);
+
+        const prose = await readBufferedReply(await respond(example), stream);
+        assert.equal(prose.finishReason, "stop");
+        assert.equal(prose.text, example);
+        assert.deepEqual(prose.calls, []);
+
+        const result = await readBufferedReply(await respond(rawReply), stream);
+        assert.equal(result.finishReason, "tool_calls");
+        assert.equal(result.text, example);
+        assert.deepEqual(
+          result.calls.map(({ function: call }) => [call.name, JSON.parse(call.arguments)]),
+          [["get_weather", { city: "Paris" }]]
+        );
+      });
+    }
+  }
+}
+
 // ─── buildGeminiToolPrompt ───────────────────────────────────────────────────
 
 test("#7286: buildGeminiToolPrompt concatenates the synthetic tool system prompt + last user message", () => {

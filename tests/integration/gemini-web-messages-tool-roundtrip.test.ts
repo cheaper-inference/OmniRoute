@@ -32,7 +32,7 @@ type StreamEvent = {
 test("Messages keeps two Gemini tool results paired with their own calls in JSON and SSE", async (t) => {
   const submitted: string[] = [];
   const paths = ["first.txt", "second.txt"];
-  const opening = "I will look up both fixture paths.";
+  const opening = ["I will look up both fixture paths.", "~~~xml", "<tool>", "~~~"].join("\n");
   const launch = async () => ({
     close: async () => {},
     newContext: async () => {

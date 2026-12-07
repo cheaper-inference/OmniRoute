@@ -10,26 +10,36 @@ const TOOL_CALL_OPEN = /^ {0,3}<tool_call(?:\s[^<>]*)?>/gm;
 const TOOL_CALL_CLOSE = /<\/tool_call>[ \t]*\r?$/gm;
 const FENCE = /^ {0,3}(`{3,}|~{3,})([^\r\n]*)\r?$/gm;
 
-function findUnquotedEnvelopes(text: string): TagBlock[] {
-  const blocks = [
-    ...findTagBlocks(text, TOOL_OPEN, TOOL_CLOSE),
-    ...findTagBlocks(text, TOOL_CALL_OPEN, TOOL_CALL_CLOSE),
-  ].sort((a, b) => a.start - b.start);
-  const fences = new RegExp(FENCE);
-  let edge = fences.exec(text);
+function* unfencedSpans(text: string) {
+  let start = 0;
   let openingFence = "";
-  return blocks.filter((block) => {
-    while (edge && edge.index < block.start) {
-      const marker = edge[1];
-      if (!openingFence) {
-        openingFence = marker;
-      } else if (marker.startsWith(openingFence) && !edge[2].trim()) {
-        openingFence = "";
-      }
-      edge = fences.exec(text);
+  for (const fence of text.matchAll(FENCE)) {
+    const marker = fence[1];
+    if (!openingFence) {
+      yield { start, end: fence.index };
+      openingFence = marker;
+    } else if (marker.startsWith(openingFence) && !fence[2].trim()) {
+      openingFence = "";
+      start = fence.index + fence[0].length;
     }
-    return !openingFence && (!edge || edge.index >= block.end);
-  });
+  }
+  if (!openingFence) yield { start, end: text.length };
+}
+
+function findUnquotedEnvelopes(text: string): TagBlock[] {
+  const blocks: TagBlock[] = [];
+  // Pair tags inside each span so a Markdown example cannot consume an outside closing tag.
+  for (const { start, end } of unfencedSpans(text)) {
+    const span = text.slice(start, end);
+    const matches = [
+      ...findTagBlocks(span, TOOL_OPEN, TOOL_CLOSE),
+      ...findTagBlocks(span, TOOL_CALL_OPEN, TOOL_CALL_CLOSE),
+    ];
+    for (const block of matches) {
+      blocks.push({ start: start + block.start, end: start + block.end, inner: block.inner });
+    }
+  }
+  return blocks.sort((a, b) => a.start - b.start);
 }
 
 function readEnvelope(text: string): Record<string, unknown> | null {
