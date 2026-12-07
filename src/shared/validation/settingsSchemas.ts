@@ -6,6 +6,7 @@
  * at runtime (see: https://github.com/vercel/next.js/issues/12557).
  */
 import { z } from "zod";
+import { ANTIGRAVITY_CREDITS_MODES } from "@omniroute/open-sse/config/antigravityCreditsMode.ts";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
 import { CONNECTION_TEST_PROMPT_MAX_LENGTH } from "@/shared/constants/connectionTest";
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
@@ -183,6 +184,8 @@ export const updateSettingsSchema = z.object({
   theme: z.string().max(50).optional(),
   language: z.string().max(10).optional(),
   requireLogin: z.boolean().optional(),
+  /** Dashboard passkeys. Default off: password login is unchanged until an operator opts in. */
+  passkeyMode: z.enum(["off", "on", "only"]).optional(),
   oidcEnabled: z.boolean().optional(),
   oidcDisablePasswordLogin: z.boolean().optional(),
   oidcIssuer: z.string().max(500).optional(),
@@ -592,6 +595,7 @@ export const updateSettingsSchema = z.object({
   // Gemini through Antigravity only; default off and no explicit cache resources.
   geminiPromptCacheMode: z.enum(["off", "implicit"]).optional(),
   antigravitySignatureCacheMode: z.enum(signatureCacheModeValues).optional(),
+  antigravityCreditsMode: z.enum(ANTIGRAVITY_CREDITS_MODES).optional(),
   // Adaptive Volume Routing
   adaptiveVolumeRouting: z.boolean().optional(),
   // Usage token buffer — safety margin added to reported prompt/input token counts.

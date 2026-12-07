@@ -91,6 +91,26 @@ test("promotion leads require both confirmations and leave the reward optional",
   assert.doesNotMatch(JSON.stringify(reward.attributes), /\bcredits?\b/i);
 });
 
+test("the referral fields are optional and say they are public", () => {
+  const referralLink = field("referral_link", "input", false);
+  assert.equal(referralLink.attributes.label, "Your referral link (optional)");
+  assert.equal(
+    referralLink.attributes.description,
+    "If we approve this offer and the program's terms allow public posting, we show this link on the offer for 7 days. This field is public."
+  );
+
+  const referralTerms = field("referral_terms", "input", false);
+  assert.equal(referralTerms.attributes.label, "Referral program terms (optional)");
+  assert.equal(
+    referralTerms.attributes.description,
+    "Link to the program's terms so we can check that public posting is allowed. This field is public."
+  );
+
+  const rewardIndex = form.body.findIndex((item) => item.id === "reward");
+  assert.equal(form.body[rewardIndex - 2], referralLink);
+  assert.equal(form.body[rewardIndex - 1], referralTerms);
+});
+
 test("promotion leads explain review and keep submitter identity optional", () => {
   assert.equal(form.body[0]?.type, "markdown");
   const intro = form.body[0].attributes.value ?? "";

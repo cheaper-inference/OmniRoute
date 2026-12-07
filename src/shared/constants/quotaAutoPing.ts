@@ -7,7 +7,10 @@ export const QUOTA_AUTOPING_TICK_INTERVAL_MS = 60_000;
 export const QUOTA_AUTOPING_FAILURE_COOLDOWN_MS = 15 * 60 * 1000;
 // Poll fixed windows around their reset boundary and accept a short observation delay.
 export const QUOTA_AUTOPING_REFRESH_AHEAD_MS = 5 * 60 * 1000;
-export const ANTIGRAVITY_AUTO_PING_MODEL = "gemini-3.8-flash-low";
+// Must spend the regular Gemini quota family, the one the scheduler tracks (gemini_session /
+// gemini_weekly): Carbon draws from the separate Argon weekly pool. Hydrogen is also the only
+// model on the Free & Plus plans, so the ping works on every plan.
+export const ANTIGRAVITY_AUTO_PING_MODEL = "gemini-4-hydrogen-low";
 // #13601: never ping to warm a window whose reset is further out than this.
 // The Codex session window rolls every ~5h; a reset days away means the
 // account is long-term exhausted/disabled and the ping can only fail —

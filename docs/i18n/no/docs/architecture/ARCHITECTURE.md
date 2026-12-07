@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Sist oppdatert: 2026-06-28_
+🌐 **Språk:** 🇺🇸 [Engelsk](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Sammendrag
 
-OmniRoute er en lokal AI rutinggateway og dashbord bygget på Next.js. Den gir et enkelt OpenAI-kompatibelt endepunkt (`/v1/*`) og ruter trafikk på tvers av flere oppstrømsleverandører med oversettelse, fallback, token-oppdatering og brukssporing.
+OmniRoute er en lokal AI-rutingsgateway og et dashbord bygget med Next.js.
+Den tilbyr ett OpenAI-kompatibelt endepunkt (`/v1/*`) og ruter trafikk på tvers av flere oppstrømsleverandører med oversettelse, fallback, tokenfornyelse og brukssporing.
 
 Kjernefunksjoner:
 
-- OpenAI-kompatibel API overflate for CLI/tools (394 leverandører, 159 eksekveringsmoduler)
-- Request/response -oversettelse på tvers av leverandørformater
-- Modell combo fallback (multi-modell sekvens)
-- Strukturerte kombinasjonstrinn (`provider + model + connection`) med kjøretidsbestilling etter `compositeTiers`
-- Reserveback på kontonivå (multikonto per leverandør)
-- Kvote forhåndskontroll og kvotebevisst P2C kontovalg i hovedchatbanen
-- OAuth + API-nøkkelleverandørtilkoblingsadministrasjon (27 OAuth leverandørmoduler)
-- Innbyggingsgenerering via `/v1/embeddings` (18 leverandører)
-- Bildegenerering via `/v1/images/generations` (10 + leverandører, 20 + modeller)
+- OpenAI-kompatibelt API-grensesnitt for CLI-verktøy (423 leverandører, 159 kjøringsmoduler)
+- Oversettelse av forespørsler og svar på tvers av leverandørformater
+- Fallback for modellkombinasjoner (sekvens med flere modeller)
+- Strukturerte kombinasjonstrinn (`provider + model + connection`) med kjøretidsrekkefølge styrt av `compositeTiers`
+- Fallback på kontonivå (flere kontoer per leverandør)
+- Forhåndskontroll av kvote og P2C-kontoutvalg basert på kvote i hovedbanen for chat
+- Administrasjon av OAuth- og API-nøkkelleverandørtilkoblinger (27 OAuth-leverandørmoduler)
+- Generering av embedding-er via `/v1/embeddings` (18 leverandører)
+- Bildegenerering via `/v1/images/generations` (10+ leverandører, 20+ modeller)
 - Lydtranskripsjon via `/v1/audio/transcriptions` (18 leverandører)
 - Tekst-til-tale via `/v1/audio/speech` (24 innebygde leverandører)
 - Videogenerering via `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Musikkgenerering via `/v1/music/generations` (ComfyUI)
 - Nettsøk via `/v1/search` (20 leverandører)
-- Moderasjoner via `/v1/moderations`
+- Moderering via `/v1/moderations`
 - Omrangering via `/v1/rerank`
-- Tenk tag-parsing (`<think>...</think>`) for resonneringsmodeller
-- Respons sanitization for streng OpenAI SDK kompatibilitet
-- Rollenormalisering (utvikler → system, system → bruker) for kompatibilitet på tvers av leverandører
-- Konvertering av strukturert utdata (json_schema → Gemini responseSchema)
-- Lokal persistens for leverandører, nøkler, aliaser, kombinasjoner, innstillinger, priser (122 DB moduler)
-- Usage/cost sporing og forespørselslogging
-- Valgfri skysynkronisering for multi-device/state synkronisering
-- IP allowlist/blocklist for API tilgangskontroll
-- Tenkende budsjettstyring (passthrough/auto/custom/adaptive)
-- Global systemprompt injeksjon
-- Sesjonssporing og fingeravtrykk
-- Forbedret prisbegrensning per konto med leverandørspesifikke profiler
-- Strømbrytermønster for leverandørens motstandskraft
-- Anti-tordenbesetning med mutex-låsing
-- Signaturbasert forespørselsdedupliseringsbuffer
-- Domenelag: kostnadsregler, reservepolicy, lockoutpolicy
-- Kontekstrelé: oppsummeringer av øktoverlevering for kontinuitet i kontorotasjon
-- Vedvarende domenetilstand (SQLite -gjennomskrivingsbuffer for reserver, budsjetter, lockouts, strømbrytere)
-- Policymotor for sentralisert forespørselsevaluering (lockout → budget → fallback)
-- Be om telemetri med p50/p95/p99 latency aggregering
-- Combo target telemetri og historisk combo target helse via `combo_execution_key` / `combo_step_id`
-- Korrelasjon ID (X-Request-Id) for ende-til-ende-sporing
-- Overholdelsesrevisjonslogging med opt-out per API nøkkel
-- Eval rammeverk for LLM kvalitetssikring
-- Helse dashbord med sanntids leverandørens strømbryterstatus
-- MCP Server (110 verktøy) med 3 transporter (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) med ferdigheter og oppgavelivssyklus
-- Minnesystem (ekstraksjon, injeksjon, gjenfinning, oppsummering)
-- Ferdighetssystem (register, eksekutør, sandkasse, innebygde ferdigheter)
-- MITM proxy med sertifikathåndtering og DNS -håndtering
-- Rask injeksjonsbeskyttelse mellomvare
-- Spør kompresjonspipeline med Caveman, RTK, stablede pipelines, kompresjonskombinasjoner, språkpakker og analyser
-- ACP -registeret (Agent Communication Protocol).
-- Modulære OAuth leverandører (22 individuelle moduler under `src/lib/oauth/providers/`)
-- Uninstall/full-uninstall -skript
-- OAuth miljøreparasjonshandling
-- WebSocket bro for OpenAI-kompatible WS klienter (`/v1/ws`)
-- Synkroniseringstokenadministrasjon (issue/revoke, nedlasting av konfigurasjonspakke med ETag-versjon)
-- GLM Thinking (`glmt`) førsteklasses leverandør forhåndsinnstilt
-- Hybrid tokentelling ( `/messages/count_tokens` på leverandørsiden med estimert reserve)
-- Modellalias automatisk seeding (30 + kryssproxy-dialektnormaliseringer ved oppstart)
-- Sikker utgående henting med SSRF vakt, privat URL blokkering og konfigurerbart forsøk på nytt
-- Nedkjølingsbevisste chat-forsøk på nytt med konfigurerbare `requestRetry` og `maxRetryIntervalSec`
-- Kjøretidsmiljøvalidering med Zod ved oppstart
-- Samsvarsrevisjon v2 med paginering, leverandør- CRUD hendelser og SSRF-blokkert valideringslogging
+- Tolking av Think-tagger (`<think>...</think>`) for resonneringsmodeller
+- Rensing av svar for streng kompatibilitet med OpenAI SDK
+- Normalisering av roller (developer→system, system→user) for kompatibilitet på tvers av leverandører
+- Konvertering av strukturerte resultater (json_schema → Gemini responseSchema)
+- Lokal persistens for leverandører, nøkler, aliaser, kombinasjoner, innstillinger og priser (122 DB-moduler)
+- Sporing av bruk og kostnader samt logging av forespørsler
+- Valgfri skysynkronisering for synkronisering av flere enheter/tilstander
+- IP-tillatelsesliste/blokkeringsliste for tilgangskontroll til API-et
+- Administrasjon av tenkebudsjett (passthrough/auto/custom/adaptive)
+- Injisering av global systemprompt
+- Sporing og fingeravtrykk for økter
+- Forbedret hastighetsbegrensning per konto med leverandørspesifikke profiler
+- Circuit breaker-mønster for robusthet hos leverandører
+- Beskyttelse mot «thundering herd» med mutex-låsing
+- Signaturbasert hurtigbuffer for deduplisering av forespørsler
+- Domenelag: kostnadsregler, fallback-policy og utestengingspolicy
+- Context Relay: sammendrag for øverføring av økter som sikrer kontinuitet ved kontorotasjon
+- Persistens av domenetilstand (SQLite write-through-hurtigbuffer for fallbacks, budsjetter, utestenginger og circuit breakers)
+- Policy-motor for sentralisert evaluering av forespørsler (utestenging → budsjett → fallback)
+- Forespørsels-telemetri med aggregering av p50/p95/p99-latens
+- Telemetri for kombinasjonsmål og historisk helse for kombinasjonsmål via `combo_execution_key` / `combo_step_id`
+- Korrelasjons-ID (X-Request-Id) for sporing fra ende til ende
+- Samsvarsrevisjonslogging med mulighet for å reservere seg per API-nøkkel
+- Eval-rammeverk for kvalitetssikring av LLM-er
+- Helsedashbord med sanntidsstatus for leverandørenes circuit breakers
+- MCP-server (110 verktøy) med 3 transportmekanismer (stdio/SSE/Streamable HTTP)
+- A2A-server (JSON-RPC 2.0 + SSE) med ferdigheter og livssyklus for oppgaver
+- Minnesystem (uthenting, injisering, gjenfinning og oppsummering)
+- Ferdighetssystem (register, kjører, sandkasse og innebygde ferdigheter)
+- MITM-proxy med sertifikathåndtering og DNS-håndtering
+- Middleware for beskyttelse mot prompt-injisering
+- Pipeline for prompt-komprimering med Caveman, RTK, stablede pipelines, komprimeringskombinasjoner, språkpakker og analyse
+- ACP-register
+- Modulære OAuth-leverandører (22 individuelle moduler under `src/lib/oauth/providers/`)
+- Skript for avinstallering/fullstendig avinstallering
+- Handling for reparasjon av OAuth-miljøet
+- WebSocket-bro for OpenAI-kompatible WS-klienter (`/v1/ws`)
+- Håndtering av synkroniseringstokener (utstedelse/tilbakekalling, nedlasting av ETag-versjonert konfigurasjonspakke)
+- GLM Thinking (`glmt`) som førsteklasses leverandørforhåndsinnstilling
+- Hybrid telling av tokener (leverandørens `/messages/count_tokens` med estimering som fallback)
+- Automatisk oppretting av modelaliaser (30+ normaliseringer av dialekter på tvers av proxyer ved oppstart)
+- Sikkert utgående hentingskall med SSRF-vakt, blokkering av private URL-er og konfigurerbar ny forsøksrunde
+- Chat-nyttingsforsøk som tar hensyn til nedkjøling, med konfigurerbare `requestRetry` og `maxRetryIntervalSec`
+- Validering av kjøretidsmiljøet med Zod ved oppstart
+- Samsvarsrevisjon v2 med paginering, CRUD-hendelser for leverandører og valideringslogging av SSRF-blokkering
 
 Primær kjøretidsmodell:
 
-- Next.js app-ruter under `src/app/api/*` implementerer både dashboard APIs og kompatibilitet APIs
-- En delt SSE/routing kjerne i `src/sse/*` + `open-sse/*` håndterer leverandørutførelse, oversettelse, streaming, fallback og bruk
+- Next.js-app-ruter under `src/app/api/*` implementerer både dashbord-API-er og kompatibilitets-API-er
+- En delt SSE-/rutingskjerne i `src/sse/*` + `open-sse/*` håndterer leverandørkjøring, oversettelse, strømming, fallback og brukર્સoring
 
 ## Referansediagrammer
 
@@ -517,6 +516,7 @@ Domenetilstandsdatabase (SQLite):
 - Initialisering av planlegger: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Periodisk oppgave: `src/shared/services/cloudSyncScheduler.ts`
 - Periodisk oppgave: `src/shared/services/modelSyncScheduler.ts`
+- Periodisk oppgave (valgfritt per tilkobling): `src/shared/services/modelHealthCheckScheduler.ts` — tester en tilkoblings modeller, skjuler automatisk mislykkede modeller og gjenoppretter bare det den selv skjulte (`src/lib/db/modelHealthAutoHidden.ts`)
 - Kontrollrute: `src/app/api/sync/cloud/route.ts`
 
 ## Forespørselens livssyklus (`/v1/chat/completions`)

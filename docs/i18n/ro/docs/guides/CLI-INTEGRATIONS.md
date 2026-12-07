@@ -6,9 +6,20 @@
 
 Pentru manifestul executabil partajat, mediile copil restricționate și configurarea Gemini persistentă, consultați [contractele de lansare CLI](./CLI-LAUNCH-CONTRACTS.md).
 
-OmniRoute furnizează o familie de comenzi `setup-*` care configurează o codificare CLI (Codex, Claude Code, OpenCode, Cline, …) pentru a utiliza OmniRoute ca backend - astfel încât instrumentul vorbește cu** unul** rute endpoint și OmniRoute către furnizorul potrivit cu fallback automat. Fiecare comandă citește** trăi** catalog de modele dintr-un OmniRoute care rulează (local sau la distanță) și scrie propriul fișier de configurare al instrumentului** dvs** maşină. Cheia API este referită de o variabilă de mediu oriunde instrumentul o acceptă. Comenzile care persistă într-un fișier de mediu local de instrumente sunt notate mai jos.
+OmniRoute furnizează o familie de comenzi `setup-*` care configurează o codare CLI (Codex, Claude Code, OpenCode, Cline, …) pentru a utiliza OmniRoute ca backend —, astfel încât instrumentul să comunice cu** unul** rutele endpoint și OmniRoute către furnizorul potrivit cu auto-fallback. Comenzile de configurare folosesc contextul OmniRoute local sau la distanță activ și configurează instrumentul** dvs** maşină. Rețetele bazate pe catalog preiau modele de pe server; rețetele cu un singur model acceptă `--model` sau solicită un model ID. Cheia API este referită de o variabilă de mediu oriunde instrumentul o acceptă. Comenzile care persistă într-un fișier de mediu local de instrumente sunt notate mai jos.
 
-Există, de asemenea, un lansator generic — `omniroute run <target>` — care generează `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` sau `whycodes` cu env-ul corect injectat, fără a scrie nicio configurație. Țintele și aliasurile lor provin din manifestul canonic `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`), iar `omniroute completion` oferă aceleași cuvinte țintă derivate din manifest. Lansatoarele vechi pentru fiecare instrument — `omniroute launch` (Claude Code) și `omniroute launch-codex` (Codex) — rămân disponibile.
+Catalogul și comenzile de automatizare acoperă diferite seturi de instrumente:
+
+| Suprafaţă                      | Conta | Ce înseamnă                                                                         |
+| ------------------------------ | ----- | ----------------------------------------------------------------------------------- |
+| Catalog de scule               | 39    | Instrumente și agenți de codificare documentați, inclusiv integrări manuale și IDE  |
+| `omniroute run <target>`       | 8     | Lansați adaptoare care furnizează punctul final, acreditările și modelul țintei     |
+| `omniroute configure <target>` | 12    | Rețete de configurare interactivă susținute de comenzi `setup-*`                    |
+| comenzile `setup-*`            | 16    | Comenzi de configurare înregistrate, inclusiv configurarea editorului guided/manual |
+
+Numărările reflectă [manifestul instrumentului](../../config/cli-tools-manifest.json) și [registrul de comenzi](../../bin/cli/commands/registry.mjs) pe 2026-11-17. O intrare în catalog nu implică un adaptor de lansare. Consultați [catalogul de instrumente CLI](../reference/CLI-TOOLS.md) pentru inventarul complet.
+
+Există, de asemenea, un lansator generic — `omniroute run <target>` — care generează `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` sau `whycodes` cu env-ul corect injectat, fără a scrie deloc config. Țintele și aliasurile lor provin din manifestul canonic `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`), iar `omniroute completion` oferă aceleași cuvinte țintă derivate din manifest. `omniroute launch <tool>` pornește un instrument de codare acceptat cu un jeton de sesiune per lansare și o listă de modele construită de la furnizorii pe care i-ați conectat și pornește automat un gateway local când nu rulează niciunul (consultați [LAUNCH.md](./LAUNCH.md) ). Lansatoarele vechi pentru fiecare instrument — `omniroute launch` fără nume de instrument (Claude Code) și `omniroute launch-codex` (Codex) — rămân disponibile.
 
 Integrarea furnizorului este disponibilă din același context local/remote. Comenzile API de mai jos păstrează autentificarea de gestionare separată de acreditările furnizorului și nu imprimă niciodată acreditările în ieșirea structurată:
 
@@ -22,50 +33,52 @@ omniroute providers remove <connection-id> --yes
 
 Pentru scripturi, preferați `--credential-stdin` sau `--credential-env`; `--credential` este păstrat pentru utilizare locală controlată. `providers remove` necesită `--yes` pe un terminal non-interactiv, iar toate cele cinci comenzi onorează contextul activ sau opțiunile globale `--base-url`/`--api-key`.
 
-Selectorii de furnizori resping prefixele, numele sau numele furnizorilor ambigue ID ; utilizați o conexiune completă ID atunci când mai multe conexiuni se potrivesc. Creați și editați comenzile citesc înapoi conexiunea salvată, iar eliminarea verifică că nu mai poate fi citită. Un import omite o pereche provider/name existentă. Intrările importate nu pot suprascrie punctul final de gestionare, contextul sau acreditările de gestionare furnizate CLI.
+Selectorii de furnizori resping prefixele, numele sau numele furnizorilor ambigue ID ; utilizați o conexiune completă ID atunci când mai multe conexiuni se potrivesc. Creați și editați comenzile citesc înapoi conexiunea salvată, iar eliminarea verifică dacă nu mai poate fi citită. Un import omite o pereche provider/name existentă. Intrările importate nu pot suprascrie punctul final de gestionare, contextul sau acreditările de gestionare furnizate CLI.
 
-Pentru configurarea de bază unică, scrisă de mână, a celor mai bogate două integrări, consultați scufundările profunde per instrument:
+Pentru configurarea de bază unică, scrisă de mână, a celor mai bogate două integrări, consultați scufundările profunde pentru fiecare instrument:
 
 - [Configurarea codului Claude](./CLAUDE-CODE-CONFIGURATION.md)
 - [configurație Codex CLI](./CODEX-CLI-CONFIGURATION.md)
-- [Modul de la distanță](./REMOTE-MODE.md) — conduceți o telecomandă OmniRoute (VPS / Tailnet) de pe laptop
-- [VS Code Copilot Chat](./VSCODE-COPILOT.md) — extensia OmniCopilot ; de asemenea, poate rula aceste comenzi `setup-*` pentru tine din interiorul editorului
+- [Remote Mode](./REMOTE-MODE.md) — conduce o telecomandă OmniRoute (VPS / Tailnet) de pe laptop
+- [Cod VS Copilot Chat](./VSCODE-COPILOT.md) — extensia OmniCopilot ; de asemenea, poate rula aceste comenzi `setup-*` pentru tine din interiorul editorului
 
 ---
 
 ## Masa principală
 
-Fiecare comandă onorează** context activ** (setat cu `omniroute connect`, vezi [Remote Mode](./REMOTE-MODE.md) ) sau steaguri `--remote <url> --api-key <key>` explicite. „Local vs la distanță” de mai jos înseamnă: fără semnalizări, vizează `http://localhost:20128`; cu `--remote` (sau un context activ la distanță) preia catalogul de pe acel server și scrie configurația local.
+Fiecare comandă onorează** context activ** (setat cu `omniroute connect`, vezi [Remote Mode](./REMOTE-MODE.md) ) sau steaguri `--remote <url> --api-key <key>` explicite. „Local vs la distanță” de mai jos înseamnă: fără semnalizări, vizează `http://localhost:20128`; cu `--remote` (sau un context activ la distanță) configurează acel server ca backend și scrie configurația local. Rețetele bazate pe catalog preiau și modele de pe acel server.
 
-| Comanda                    | Instrument                            | Ce scrie                                                                                                                                                                | Steaguri cheie                                                                                                                             | Local vs la distanță |
-| -------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
-| `omniroute setup-codex`    | OpenAI Codex CLI                      | `~/.codex/<name>.config.toml` — un profil pentru fiecare model de text compatibil (`codex --profile <name>`)                                                            | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | ambele               |
-| `omniroute setup-claude`   | Codul Claude                          | `~/.claude/profiles/<name>/settings.json` — un profil pentru fiecare model potrivit (`CLAUDE_CONFIG_DIR`)                                                               | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | ambele               |
-| `omniroute setup-opencode` | OpenCode (compatibil cu openai)       | `~/.config/opencode/opencode.json` — furnizor `omniroute` cu fiecare model de catalog (`opencode -m omniroute/<model>`)                                                 | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | ambele               |
-| `omniroute setup-cline`    | Cline                                 | `~/.cline/data/{globalState,secrets}.json` (mod CLI ) + imprimă setările extensiei codului VS                                                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | ambele               |
-| `omniroute setup-kilo`     | Cod Kilo                              | `~/.local/share/kilo/auth.json` (CLI) + îmbină `kilocode.*` în VS Cod `settings.json` dacă este prezent                                                                 | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | ambele               |
-| `omniroute setup-continue` | Continuare / `cn` CLI                 | `~/.continue/config.yaml` — modele `provider: openai`, cheie prin `${{ secrets.OMNIROUTE_API_KEY }}`                                                                    | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ambele               |
-| `omniroute setup-cursor`   | Cursor                                | Nimic — imprimă pașii din aplicație (configurația Cursor este SQLite opac)                                                                                              | `--remote` `--api-key` `--only` `--port`                                                                                                   | ambele               |
-| `omniroute setup-roo`      | Cod Roo                               | `~/.omniroute/roo-settings.json` (import document) + setează `roo-cline.autoImportSettingsPath` dacă există un cod VS `settings.json`                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | ambele               |
-| `omniroute setup-crush`    | Zdrobi                                | `~/.config/crush/crush.json` — furnizor `openai-compat`, cheie prin `$OMNIROUTE_API_KEY`                                                                                | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ambele               |
-| `omniroute setup-zed`      | Zed                                   | `~/.config/zed/settings.json` — furnizor `openai_compatible.omniroute` (modele ≤ 25 capabile de instrumente), cheie prin `$OMNIROUTE_API_KEY`                           | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | ambele               |
-| `omniroute setup-goose`    | Gâscă                                 | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + imprimă rețeta env                                                                       | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ambele               |
-| `omniroute setup-aider`    | Aider                                 | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + prints env retete                                                                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ambele               |
-| `omniroute setup-qwen`     | Codul Qwen                            | `~/.qwen/settings.json` — V4 `modelProviders.openai` array + `OMNIROUTE_API_KEY` în `~/.qwen/.env`                                                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | ambele               |
-| `omniroute setup-5dive`    | 5 dive (flotă de agenți)              | Nimic sub `$HOME` — scrie un 5dive** profil de autentificare** (`/var/lib/5dive/auth-profiles/<name>/`) prin `5dive agent auth set`; root-only, rulează pe gazda flotei | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | ambele               |
-| `omniroute setup-whycodes` | WhyCodes                              | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); calea este `$WHYCODES_HOME/config.toml` sau `~/.whycodes/config.toml`                             | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ambele               |
-| `omniroute run <target>`   | Lansare în timp de execuție (generic) | Nimic — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` cu env și args potrivite; Qwen și Gemini folosesc o casă temporară izolată         | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | ambele               |
-| `omniroute launch`         | Codul Claude                          | Nimic — generează `claude` cu `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` injectat                                                                                      | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | ambele               |
-| `omniroute launch-codex`   | OpenAI Codex CLI                      | Nimic — generează `codex` cu furnizorul `omniroute` injectat prin steaguri `-c`                                                                                         | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | ambele               |
+| Comanda                    | Instrument                            | Ce scrie                                                                                                                                                                   | Steaguri cheie                                                                                                                             | Local vs la distanță |
+| -------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `omniroute setup-codex`    | OpenAI Codex CLI                      | `~/.codex/<name>.config.toml` — un profil pentru fiecare model text compatibil (`codex --profile <name>`)                                                                  | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | ambele               |
+| `omniroute setup-claude`   | Codul Claude                          | `~/.claude/profiles/<name>/settings.json` — un profil pentru fiecare model potrivit (`CLAUDE_CONFIG_DIR`)                                                                  | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | ambele               |
+| `omniroute setup-opencode` | OpenCode (compatibil cu openai)       | Furnizor `~/.config/opencode/opencode.json` — `omniroute` cu fiecare model de catalog (`opencode -m omniroute/<model>`)                                                    | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | ambele               |
+| `omniroute setup-cline`    | Cline                                 | `~/.cline/data/{globalState,secrets}.json` (mod CLI ) + imprimă setările extensiei codului VS                                                                              | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | ambele               |
+| `omniroute setup-kilo`     | Cod Kilo                              | `~/.local/share/kilo/auth.json` (CLI) + îmbină `kilocode.*` în VS Cod `settings.json` dacă este prezent                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | ambele               |
+| `omniroute setup-continue` | Continuare / `cn` CLI                 | Modele `~/.continue/config.yaml` — `provider: openai`, cheie prin `${{ secrets.OMNIROUTE_API_KEY }}`                                                                       | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ambele               |
+| `omniroute setup-cursor`   | Cursor                                | Nimic — imprimă pașii din aplicație (configurația Cursor este opac SQLite)                                                                                                 | `--remote` `--api-key` `--only` `--port`                                                                                                   | ambele               |
+| `omniroute setup-roo`      | Cod Roo                               | `~/.omniroute/roo-settings.json` (import document) + setează `roo-cline.autoImportSettingsPath` dacă există un cod VS `settings.json`                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | ambele               |
+| `omniroute setup-crush`    | Zdrobi                                | `~/.config/crush/crush.json` — `openai-compat` provider, cheie prin `$OMNIROUTE_API_KEY`                                                                                   | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ambele               |
+| `omniroute setup-zed`      | Zed                                   | furnizor `~/.config/zed/settings.json` — `openai_compatible.omniroute` (modele ≤ 25 capabile de instrumente), cheie prin `$OMNIROUTE_API_KEY`                              | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | ambele               |
+| `omniroute setup-goose`    | Gâscă                                 | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + imprimă rețeta env                                                                          | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ambele               |
+| `omniroute setup-aider`    | Aider                                 | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + prints env retete                                                                                         | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ambele               |
+| `omniroute setup-qwen`     | Codul Qwen                            | `~/.qwen/settings.json` — V4 `modelProviders.openai` matrice + `OMNIROUTE_API_KEY` în `~/.qwen/.env`                                                                       | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | ambele               |
+| `omniroute setup-gemini`   | Gemini CLI ( API nativ Gemini )       | `~/.gemini/settings.json` — auth selecție și model; cheia `~/.gemini/.env` —, rădăcina serverului și mediul Gemini                                                         | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | ambele               |
+| `omniroute setup-5dive`    | 5 dive (flotă de agenți)              | Nimic sub `$HOME` — nu scrie un 5dive** profil de autentificare** (`/var/lib/5dive/auth-profiles/<name>/`) prin `5dive agent auth set`; root-only, rulează pe gazda flotei | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | ambele               |
+| `omniroute setup-whycodes` | WhyCodes                              | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); calea este `$WHYCODES_HOME/config.toml` sau `~/.whycodes/config.toml`                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ambele               |
+| `omniroute run <target>`   | Lansare în timp de execuție (generic) | Nimic — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` cu env și args potrivite; Qwen și Gemini folosesc o casă temporară izolată            | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | ambele               |
+| `omniroute launch`         | Codul Claude                          | Nimic — generează `claude` cu `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` injectat                                                                                         | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | ambele               |
+| `omniroute launch <tool>`  | Orice instrument care poate fi lansat | Nimic în propria ta configurație: configurație per lansare într-un director temporar privat, un token de sesiune                                                           | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | ambele               |
+| `omniroute launch-codex`   | OpenAI Codex CLI                      | Nimic — generează `codex` cu furnizorul `omniroute` injectat prin steaguri `-c`                                                                                            | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | ambele               |
 
 Note despre steaguri (verificate în sursa comenzii):
 
-- `--remote <url>` — preia catalogul de la un OmniRoute la distanță (înlocuiește `--port` și contextul activ). `--api-key <key>` furnizează acreditările pentru acel server (implicit pentru `OMNIROUTE_API_KEY` env var sau simbolul contextului activ).
-- `--only <patterns>` — subșiruri separate prin virgulă; păstrați doar modelul IDs care se potrivește (ex. `--only glm,kimi`). Disponibil pe `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed`.
-- `--dry-run` — imprimați exact ceea ce ar fi scris fără a atinge sistemul de fișiere. Disponibil pentru fiecare comandă `setup-*`** cu excepţia** `setup-cursor` (care nu scrie niciodată un fișier).
-- `--model <id>` — necesar (sau ales interactiv) pentru instrumentele care nu au model de auto-descoperire: Cline, Kilo, Roo, Goose, Qwen, Aider, 5dive, WhyCodes. Aceste instrumente acceptă și `--yes` pentru rulări non-interactive (care apoi necesită `--model`). `setup-opencode` necesită `--model` pentru a seta modelul implicit de nivel superior.
+- `--remote <url>` — folosește un OmniRoute la distanță (înlocuiește `--port` și contextul activ). `--api-key <key>` furnizează acreditările pentru acel server (implicit pentru `OMNIROUTE_API_KEY` env var sau simbolul contextului activ).
+- `--only <patterns>` — subșiruri separate prin virgulă; păstrați numai modelul IDs care se potrivește (ex. `--only glm,kimi`). Disponibil pe `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed`.
+- `--dry-run` — imprimă exact ceea ce ar fi scris fără a atinge sistemul de fișiere. Disponibil pentru fiecare comandă `setup-*`** cu excepţia** `setup-cursor` (care nu scrie niciodată un fișier).
+- `--model <id>` — necesar (sau ales interactiv) pentru instrumentele care nu au model de auto-descoperire: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Aceste instrumente acceptă și `--yes` pentru rulări non-interactive (care apoi necesită `--model`). `setup-opencode` ia `--model` pentru a seta modelul implicit de nivel superior.
 - `--model <id>` pe `omniroute run` urmează cablarea per-țintă a manifestului (`bin/cli/cli-manifest.mjs`):** ajutator** primeste `--model openai/<id>` si** cod deschis** `--model omniroute/<id>` (prefixul este adăugat doar atunci când id-ul nu îl poartă deja);** qwen** şi** Gemenii** primiți id-ul textual;** claude** îl primește prin `ANTHROPIC_MODEL`,** gâscă** prin `GOOSE_MODEL`,** de ce coduri** prin `-P omniroute -m <id>` și** codex** via `-c model_providers.omniroute.*` args.**Qwen este singura țintă de rulare care necesită greu `--model`** — `omniroute run qwen` fără acesta iese din `2` cu o eroare explicită.
-- `--port <port>` — port OmniRoute local (implicit `20128`, ignorat când `--remote` este setat). Prezent pe toate `setup-*` și ambele lansatoare.
+- `--port <port>` — portul OmniRoute local (implicit `20128`, ignorat când `--remote` este setat). Prezent pe toate `setup-*` și ambele lansatoare.
 - coduri de ieșire `omniroute run` : codul de ieșire al copilului CLI este propagat literal; `2` = argumente nevalide (țintă neacceptată, `--model` obligatoriu lipsă, protecție container); `127` = binarul țintă nu este în `PATH`; `130`/`143`/`129` când lansarea este încheiată de `SIGINT`/`SIGTERM`/`SIGHUP`; `1` = alt eșec de lansare la timp de execuție.
 - Cele două lansatoare (`launch`, `launch-codex`) acceptă `--profile <name>` pentru a selecta un profil scris de `setup-claude` / `setup-codex`, plus argumente de trecere pentru binarul `claude` / `codex` subiacent.
 
@@ -76,13 +89,15 @@ Selectorul interactiv este partajat și de rețetele de configurare:
 omniroute configure claude
 omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
+omniroute configure gemini
+omniroute configure whycodes
 ```
 
-`configure` delegă în prezent la rețetele testate pentru `codex`, `claude`, `opencode`, `qwen`, `aider`, `goose`, `cline`, `continue`, `kilo` și `5dive`. Intrările de catalog numai IDE, MITM și numai ghid rămân fluxuri `setup-*`/manual explicite și nu sunt prezentate ca ținte care pot fi lansate.
+`configure` delegă în prezent la rețetele testate pentru `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive` și `whycodes`. Intrările de catalog numai IDE, MITM și numai ghid rămân fluxuri `setup-*`/manual explicite și nu sunt prezentate ca ținte care pot fi lansate.
 
-> `setup-opencode` este** compatibil openai ușor** integrarea OpenCode. Există, de asemenea, o integrare mai bogată de plugin - `omniroute setup opencode` - care instalează `@omniroute/opencode-plugin`. Sunt comenzi diferite; tabelul de mai sus documentează `setup-opencode`.
+> `setup-opencode` este** compatibil openai ușor** integrarea OpenCode. Există, de asemenea, o integrare mai bogată a pluginului — `omniroute setup opencode` — care instalează `@omniroute/opencode-plugin`. Sunt comenzi diferite; tabelul de mai sus documentează `setup-opencode`.
 >
-> Pluginul vine în două pachete, unul pe OpenCode major, deoarece cele două încărcătoare se așteaptă la puncte de intrare diferite: `@omniroute/opencode-plugin` pentru OpenCode v1 și `@omniroute/opencode-plugin-v2` pentru OpenCode v2. Pachetul v2 este nou (`0.1.0`) și urmează un contract gazdă care este încă în mișcare, deci citește forma OpenCode seeds în schița de catalog, mai degrabă decât să presupună una. Instalați-l adăugând o intrare `plugins` la `opencode.json`; `omniroute setup opencode` încă instalează pachetul v1. Opțiunile și ordinea de căutare a acreditărilor sunt în pachetul README.
+> Pluginul vine în două pachete, unul pe OpenCode major, deoarece cele două încărcătoare se așteaptă la puncte de intrare diferite: `@omniroute/opencode-plugin` pentru OpenCode v1 și `@omniroute/opencode-plugin-v2` pentru OpenCode v2. Pachetul v2 este nou (`0.1.0`) și urmează un contract gazdă care este încă în mișcare, așa că citește forma OpenCode seeds în schița de catalog, mai degrabă decât să presupună una. Instalați-l adăugând o intrare `plugins` la `opencode.json`; `omniroute setup opencode` încă instalează pachetul v1. Opțiunile și ordinea de căutare a acreditărilor sunt în pachetul README.
 
 ---
 
@@ -166,41 +181,24 @@ Consultați [Modul la distanță](./REMOTE-MODE.md) pentru contexte, domenii de 
 
 ---
 
-## Flote de agenți 5dive
+## 5 flote de agenți de scufundări
 
-[5dive](https://5dive.ai) rulează o flotă de agenți de programare de lungă durată, fiecare fiind o
-unitate systemd sub propriul utilizator Unix. Nu este el însuși un CLI de programare, așadar nu există
-nimic ce `omniroute run` să poată lansa — `5dive` este o țintă **doar pentru configurare**.
+[5dive](https://5dive.ai) rulează o flotă de agenți de codare de lungă durată, fiecare fiind o unitate de sistem sub propriul utilizator Unix. Nu este o codificare CLI în sine, așa că nu există nimic pentru ca `omniroute run` să lanseze — `5dive` este un** numai pentru configurare** ţintă.
 
 ```bash
 omniroute configure 5dive --model failover-demo --yes
 omniroute setup-5dive --model failover-demo --auth-profile omniroute --agent worker1
 ```
 
-Ambele forme scriu un **profil de autentificare** 5dive, iar fiecare post `claude` asociat profilului
-respectiv comunică apoi cu OmniRoute. Trei aspecte sunt specifice acestei ținte:
+Ambele forme scriu o 5 dive** profil de autentificare** , iar fiecare loc `claude` legat de acel profil vorbește apoi cu OmniRoute. Trei lucruri sunt specifice acestui obiectiv:
 
-- **Rulează pe gazda flotei, ca root.** Verbele 5dive acționează asupra unităților systemd locale
-  și a unui director de stare deținut de root; nu există un mod la distanță. Procedura se reexecută prin
-  `sudo` atunci când nu rulează deja ca root (`--no-sudo` dezactivează acest comportament și afișează în schimb
-  comanda).
-- **Endpointul trebuie să fie `https://`, exceptând cazul în care este loopback.** Cheia API a agentului
-  este transmisă prin acel URL la fiecare solicitare, iar 5dive refuză un endpoint necriptat aflat pe altă mașină.
-  O adresă LAN privată nu constituie o excepție.
-- **Modelul fixat pentru fiecare post are prioritate față de profil.** Profilul conține
-  `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`, însă un post încă fixat la un id de model standard
-  eșuează la prima interacțiune cu _"There's an issue with the selected model"_.
-  Transmiteți `--agent <name>` (poate fi repetat) pentru a fixa și modelele posturilor; procedura afișează
-  comanda atunci când nu faceți acest lucru.
+- **Se rulează pe gazda flotei, ca root.** Verbele lui 5dive acționează asupra unităților de sistem locale și a unui director de stat deținut de rădăcină; nu există un mod la distanță. Rețeta se reexecută prin `sudo` când nu este deja root (`--no-sudo` o dezactivează și tipărește comanda).
+- **Punctul final trebuie să fie `https://` cu excepția cazului în care este loopback.** Tasta API a agentului folosește acel URL la fiecare solicitare, iar 5dive refuză un punct final off-box cu text simplu. O adresă LAN privată nu este o excepție.
+- **Pinul de model al fiecărui scaun depășește profilul.** Profilul poartă `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`, dar un scaun încă fixat pe un ID de model original nu reușește la prima tură cu _"Există o problemă cu modelul selectat"_. Treceți `--agent <name>` (repetabil) pentru a fixa și scaunele; rețeta tipărește comanda când nu o faci.
 
-Cheia API este transmisă către 5dive prin **stdin** (`--api-key=-`), astfel încât nu apare niciodată în
-ieșirea `ps`.
+Cheia API este predată pentru 5dive on** stdin** (`--api-key=-`), deci nu apare niciodată în ieșirea `ps`.
 
-Direcționarea profilului către o **combinație** OmniRoute, în locul unui singur model, este ceea ce
-oferă flotei mecanismul de comutare în caz de defecțiune a furnizorului: când endpointul principal a devenit complet indisponibil în timpul unei interacțiuni
-în execuția înregistrată în
-[#11578](https://github.com/diegosouzapw/OmniRoute/issues/11578), agentul și-a finalizat
-pașii rămași folosind alternativa și nu a expus niciodată întreruperea.
+Îndreptând profilul către un OmniRoute** combo** mai degrabă decât un singur model este ceea ce determină failover-ul furnizorului de flotă: atunci când punctul final primar s-a blocat greu la mijlocul cursei înregistrate pe [#11578](https://github.com/cheaper-inference/OmniRoute/issues/11578), agentul și-a terminat pașii rămași de rezervă și nu a scos la suprafață întreruperea.
 
 ---
 
@@ -224,29 +222,41 @@ OmniRoute expune suprafața OpenAI la `/v1`, suprafața Anthropic la rădăcină
 
 ---
 
-## Păstrarea dependențelor native la actualizare: `--include=optional`
+## Păstrarea serviciilor native la actualizare: `--include=optional`
 
-Când actualizați cu `omniroute update` (după confirmare sau folosind `--apply`),
-OmniRoute rulează instalarea având `--include=optional` inclus implicit:
+Când actualizați cu `omniroute update` (după confirmare, sau cu `--apply`), OmniRoute rulează instalarea cu `--include=optional` încorporat:
 
 ```bash
 npm install -g omniroute@latest --include=optional
 ```
 
-Acesta **nu** este un indicator pe care îl transmiteți comenzii `omniroute update` — este aplicat întotdeauna de
-programul de actualizare. Acesta garantează că `optionalDependencies` (`better-sqlite3`, `keytar`,
-`tls-client`, stiva SLM LLMLingua) rămân după actualizare chiar dacă în configurația npm
-este setat `omit=optional`, ceea ce, în caz contrar, ar elimina fără avertisment driverul SQLite
-nativ și integrarea cu sistemul de stocare securizată al sistemului de operare. Pentru a previzualiza comanda exactă fără a o aplica:
+Aceasta este** nu** un steag pe care îl treceți către `omniroute update` — este întotdeauna aplicat de actualizator. Acesta garantează că `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, stiva LLMLingua SLM ) supraviețuiește actualizării chiar dacă configurația dvs. npm are setat `omit=optional`, care altfel ar renunța în liniște driver-ul SQLite nativ și legarea OS-keyring. Pentru a previzualiza comanda exactă fără a aplica:
 
 ```bash
 omniroute update --dry-run
-# [RULARE SIMULATĂ] S-ar executa: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
 ```
 
-Alți indicatori pentru `omniroute update` (verificați în sursă): `--check` (iese cu codul 1 dacă
-versiunea este învechită), `--apply` (instalează fără solicitarea confirmării), `--changelog`, `--no-backup`,
-`--yes`.
+Alte steaguri `omniroute update` (verificate în sursă): `--check` (ieșirea 1 dacă este învechită), `--apply` (instalați fără solicitări), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (vezi mai jos).
+
+### Recuperarea după o actualizare eșuată: `--rollback-on-failure`
+
+`omniroute update --rollback-on-failure` (dezactivat implicit) instalează exact noua versiune și, dacă nu se poate dovedi că este sănătoasă, pune versiunea anterioară și datele acesteia înapoi. Butonul de actualizare a tabloului de bord face același lucru când indicatorul caracteristicii `MANAGED_UPDATE_ROLLBACK_ENABLED` este activat (consultați [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). Cu opțiunea sau steag dezactivat, `omniroute update` și tabloul de bord se comportă exact ca înainte.
+
+**Sprijinit:** o instalare globală npm pe Linux, care rulează ca serviciu gestionat de CLI (`omniroute serve --daemon`, fișierul pid sub `DATA_DIR/server/`).** Nu este acceptat** (actualizarea păstrează fluxul de astăzi, cu un mesaj care spune de ce): Docker, Electron, Windows, instalări din sursă, supervizorul din prim-plan (`omniroute serve` fără `--daemon`) și servicii rulate de systemd sau pm2. O gazdă acceptată este refuzată înainte ca ceva să se schimbe atunci când rulează o altă actualizare gestionată sau când discul nu poate reține instantaneul.
+
+Ce face, în ordine:
+
+1. Pre-flight: verifică tăierea de mai sus, versiunea instalată, mediul de serviciu (director de date, port, fără TLS) și spațiul liber pe disc.
+2. Pornește un coordonator detașat care rulează dintr-o copie din afara arborelui pachetului, deoarece `npm install -g` înlocuiește acel arbore. Are o blocare exclusivă și își înregistrează starea în `DATA_DIR/managed-update/<operation id>/state.json`.
+3. Oprește serviciul, apoi copiază `DATA_DIR` (fără `managed-update/`) și pachetul instalat în acel director de operare.
+4. Rulează `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps`, pornește din nou serviciul și așteaptă până la 3 minute pentru a fi pregătit.
+5. Pregătire înseamnă un proces care nu este unul dintre cele oprite, versiunea țintă pe disc, iar `/api/health/ping` răspunde la 200 (verifică SQLite). Cei 200 dintr-un proces vechi nu contează niciodată.
+6. Dacă aceasta eșuează, oprește candidatul, mută datele candidatului și arborele pachetelor eșuate deoparte (`candidate-data/` și `<package>.failed-<id>`; acestea sunt păstrate pentru diagnosticare, nu sunt niciodată șterse), restaurează instantaneul o dată, pornește versiunea anterioară și demonstrează că este gata în același mod.
+
+Rezultatul este unul dintre `updated`, `rolled-back` (ieșirea 1, versiunea anterioară rulează din nou), `manual-recovery` (ieșirea 1) sau `unsupported`. După `manual-recovery` instantaneul este păstrat și comanda tipărește pașii; pe scurt: rulați `omniroute stop`, mutați conținutul actual `DATA_DIR` deoparte (nu-l șterge), copiați `DATA_DIR/managed-update/<operation id>/data-snapshot/` înapoi, reinstalați versiunea anterioară dacă este necesar (`npm install -g omniroute@<previous>`), apoi `omniroute serve --daemon`. O copie a pachetului anterior se află lângă instantaneul de date (`previous-package/`). La succes și la un rollback curat, copiile instantanee sunt eliminate; fișierul de stare, jurnalele și artefactele de eșec păstrate rămân.
+
+Limite de știut: serviciul este oprit în timp ce pachetul este schimbat, iar candidatul răspunde traficului real în timpul ferestrei de pregătire. O sesiune de tablou de bord vede o scurtă întrerupere; pagina păstrează ultima fază cunoscută și citește rezultatul final prin id (`GET /api/system/version?operationId=<id>`, management auth) odată ce serverul este înapoi.
 
 ---
 
