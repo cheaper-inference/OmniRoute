@@ -516,6 +516,8 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   jamaibase: "tokens",
   dahl: "tokens",
   regolo: "tokens",
+  dreamprompting: "tokens",
+  rewind: "tokens",
 };
 
 /** Per-pool override of `FREE_QUOTA_UNIT`, for a pool published in a different unit. */

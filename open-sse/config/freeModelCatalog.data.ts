@@ -1063,4 +1063,18 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://www.jamaibase.com/pricing (2026-12-06)
   // Shared monthly chat allowance across ELLM-hosted models, counting input and output together.
   { provider: "jamaibase", modelId: "ellm/meta-llama/Llama-3.1-8B-Instruct", displayName: "ELLM Meta Llama 3.1 8B", monthlyTokens: 3_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "jamai-ellm", tos: "ambiguous" },
+  // Radar v2 plan 09 W01 (2026-12-04). Monthly daily quotas use a 30-day window.
+  // Signup credits denominated in currency carry no token balance in this catalog.
+  // evidence: public-page https://apidocs.crazyrouter.com/en/api-quick-start-guide-7892814m0 (2026-12-04)
+  { provider: "crazyrouter", modelId: "gpt-4o-mini", displayName: "GPT-4o Mini (signup credit)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "crazyrouter-signup", tos: "caution", gates: ["new-accounts-only"] },
+  // evidence: public-page https://dreamprompting.com/pricing (2026-12-04)
+  { provider: "dreamprompting", modelId: "auto", displayName: "DreamPrompting Auto", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "dreamprompting-free", tos: "caution" },
+  // evidence: public-page https://rewind.ai/pricing/ (2026-12-04)
+  { provider: "rewind", modelId: "qwen/qwen3.5-9b", displayName: "Qwen3.5-9B", monthlyTokens: 150000, creditTokens: 0, freeType: "recurring-daily", poolKey: "rewind-free", tos: "caution" },
+  // evidence: public-page https://www.siliconflow.cn/models/Qwen%2FQwen3.5-4B (2026-12-04)
+  // Identity gate: https://api-docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation
+  { provider: "siliconflow-cn", modelId: "Qwen/Qwen3.5-4B", displayName: "Qwen3.5-4B (identity verified)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "siliconflow-cn-free", tos: "caution", gates: ["kyc"] },
+  // evidence: public-page https://www.siliconflow.cn/news/aa52fbe4-3577-4929-8934-b4f3d4981e91 (2026-12-04)
+  // Identity gate: https://api-docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation
+  { provider: "siliconflow-cn", modelId: "Qwen/Qwen3.5-9B", displayName: "Qwen3.5-9B (signup credit)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "siliconflow-cn-signup", tos: "caution", gates: ["kyc", "new-accounts-only"] },
 ];
