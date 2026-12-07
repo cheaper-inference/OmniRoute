@@ -1622,6 +1622,85 @@ test("approve refuses an item that conflicts with a PR it labeled when that PR l
   assertThirdItemRefused(await ctx.run(["approve", "--list", list]));
 });
 
+for (const which of ["first", "second"]) {
+  test(`approve stops before any label when only the ${which} assessment judges the item protected`, async (t) => {
+    const ctx = await setup(t, { config: landingConfig });
+    readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
+    const list = await readyList(ctx);
+    assert.deepEqual(
+      readList(ctx.outDir).items.map((i) => i.protected),
+      [true]
+    );
+    const newcomer = readyPull(ctx.fake, 40);
+    // In one of the two assessments, landing #10 changes no protected file.
+    const unprotectedLanding = () => landingDiff(ctx.fake, 10, ["README.md"]);
+    if (which === "second") unprotectedLanding();
+    const labeledReads = [];
+    ctx.graphqlFailures.push(
+      (response) => {
+        // #40 gains the label after the initial labeled read: the first reread lists a newcomer.
+        labeledReads.push("initial read");
+        newcomer.labels.push({ name: config.label });
+        return response;
+      },
+      (response) => {
+        labeledReads.push("first reread");
+        if (which === "first") unprotectedLanding();
+        return response;
+      }
+    );
+    const from = ctx.fake.requests.length;
+    const graphqlBefore = ctx.graphqlRequests.length;
+    const diffsBefore = landingReads(ctx.fake).length;
+
+    assert.equal(await ctx.run(["approve", "--list", list]), 1);
+    assert.deepEqual(ctx.lines.err, [
+      "stopped at #10: #10 needs protected-approved in one assessment and not in the other: run approve again",
+    ]);
+    assert.deepEqual(labelPosts(ctx.fake), []);
+    assert.deepEqual(landingReads(ctx.fake).slice(diffsBefore), [landingPath(10), landingPath(10)]);
+    // Two assessments, then the stop: no second reread and no pin read.
+    assert.deepEqual(labeledReads, ["initial read", "first reread"]);
+    assert.equal(ctx.graphqlRequests.length - graphqlBefore, 2);
+    assert.equal(pullReadsSince(ctx, from, 10), 2);
+    assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: none", "not attempted: none"]);
+  });
+}
+
+test("approve gives the first probe of the next item the heads of the first preparation when a second preparation returns another head", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 40, { files: ["src/shared.ts"], labels: [config.label] });
+  readyPull(ctx.fake, 10, { files: ["src/a.ts"] });
+  readyPull(ctx.fake, 11, { files: ["src/shared.ts"] });
+  const list = await readyList(ctx);
+  const newcomer = readyPull(ctx.fake, 50, { files: ["src/b.ts"] });
+  // #50 joins the queue while #10 is assessed: #10 gets a second assessment and preparation.
+  duringFirstProbeOf(ctx, 10, () => newcomer.labels.push({ name: config.label }));
+  // Every preparation after the first one of the run returns another head for #40.
+  const prepare = ctx.chain.prepare;
+  const prepared = [];
+  ctx.chain.prepare = (input) => {
+    const res = prepare(input);
+    prepared.push(input.prs.map(({ n }) => n));
+    if (prepared.length > 1) res.heads[40] = sha("another-head-40");
+    return res;
+  };
+  const beforeChecks = ctx.chain.calls.check.length;
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(prepared, [
+    [10, 11, 40],
+    [10, 40, 50],
+    [11, 40, 10, 50],
+  ]);
+  const probes = ctx.chain.calls.check
+    .slice(beforeChecks)
+    .filter(({ candidate }) => candidate === sha("head-11"))
+    .map(({ steps }) => steps);
+  assert.deepEqual(probes, [[step(40)], [{ n: 40, head: sha("another-head-40") }]]);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`, `11:${config.label}`]);
+});
+
 for (const [departure, leave] of [
   [
     "loses the label",

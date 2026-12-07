@@ -1546,11 +1546,13 @@ export async function cmdApproveList(ctx) {
     return { unseen: fresh.pulls.filter((pull) => !known.has(pull.number)) };
   };
   /**
-   * Why the rereads stop the batch at `item`, which passed the production assessment (null: go
+   * Why the rereads stop the batch at `item`, which passed the first assessment `res` (null: go
    * on to the pin read). With newcomers, the item is assessed a second time over a copy of
    * `env` whose set is the production set followed by them; `env` itself is left as it was.
+   * The labels follow the first assessment, so the two must agree on whether the item is
+   * protected.
    */
-  const rereadStop = async (item) => {
+  const rereadStop = async (item, res) => {
     const first = await reread(item);
     if (first.why) return first.why;
     for (const pull of first.unseen) {
@@ -1560,11 +1562,15 @@ export async function cmdApproveList(ctx) {
     if (!newcomers.length) return null;
     const wider = { ...env, labeled: [...env.labeled, ...newcomers], heads: { ...env.heads } };
     prepareChain(ctx, wider, list.base, [{ n: item.number, head: item.headSha }]);
-    const second = refusal(ctx, list, item, await assessPull(ctx, item.number, wider));
+    const again = await assessPull(ctx, item.number, wider);
+    const second = refusal(ctx, list, item, again);
     if (second) return second;
-    const again = await reread(item);
-    if (again.why) return again.why;
-    return again.unseen.length
+    if (Boolean(again.item.protected) !== Boolean(res.item.protected)) {
+      return `#${item.number} needs protected-approved in one assessment and not in the other: run approve again`;
+    }
+    const last = await reread(item);
+    if (last.why) return last.why;
+    return last.unseen.length
       ? `the labeled pull requests of ${list.base} changed twice while #${item.number} was checked: run approve again`
       : null;
   };
@@ -1581,7 +1587,7 @@ export async function cmdApproveList(ctx) {
         out(`#${item.number} @ ${head}: would apply ${labels.join(", then ")}`);
         continue;
       }
-      const changed = await rereadStop(item);
+      const changed = await rereadStop(item, res);
       if (changed) return stop(item, changed);
       const labeled = await labelPinned(ctx, item, labels, list.base);
       if (!labeled.ok) return stop(item, labeled.why, labeled);
