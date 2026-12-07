@@ -3,7 +3,21 @@
  * completion-summary pieces (native tool calls, text-tail marker). No stream state lives here.
  */
 
+import { isIncompleteFinishReason } from "./finishReason.ts";
+
 type JsonRecord = Record<string, unknown>;
+
+type StreamChoice = {
+  index?: unknown;
+  finish_reason?: unknown;
+  delta?: { tool_calls?: unknown };
+};
+
+type SettledFinishChoices = {
+  choices: StreamChoice[];
+  accepted: Array<{ index: number; reason: string }>;
+  changed: boolean;
+};
 
 export type StreamToolCall = {
   id: string | null;
@@ -30,16 +44,154 @@ function asRecord(value: unknown): JsonRecord {
 }
 
 /**
- * UTF-8 bytes of the unfinished line after `chunk`, counted through its first newline BEFORE it
- * is buffered or parsed. `null` when the pending line would pass `MAX_PENDING_SSE_LINE_BYTES`.
+ * UTF-8 bytes of the unfinished line after `chunk`, counted through every line end BEFORE it
+ * is buffered or parsed. `null` when any complete line, or the unfinished tail, would pass
+ * `MAX_PENDING_SSE_LINE_BYTES`.
  */
 export function advancePendingLineBytes(pendingLineBytes: number, chunk: Uint8Array) {
-  const firstNl = chunk.indexOf(10);
-  if (pendingLineBytes + (firstNl >= 0 ? firstNl : chunk.byteLength) > MAX_PENDING_SSE_LINE_BYTES) {
-    return null;
+  // Every CR, LF, or CRLF ends a line. Reject before the caller buffers the chunk when any
+  // complete line, or the unfinished tail, would pass the cap.
+  let pending = pendingLineBytes;
+  for (let i = 0; i < chunk.length; i++) {
+    const byte = chunk[i];
+    if (byte !== 10 && byte !== 13) {
+      pending += 1;
+      if (pending > MAX_PENDING_SSE_LINE_BYTES) return null;
+      continue;
+    }
+    if (pending > MAX_PENDING_SSE_LINE_BYTES) return null;
+    pending = 0;
+    if (byte === 13 && chunk[i + 1] === 10) i += 1;
   }
-  const lastNl = chunk.lastIndexOf(10);
-  return lastNl >= 0 ? chunk.byteLength - lastNl - 1 : pendingLineBytes + chunk.byteLength;
+  return pending;
+}
+
+function choiceFinishIndex(choice: { index?: unknown } | null | undefined): number {
+  return Number(choice?.index) || 0;
+}
+
+/** Index of a frame's first choice (0 when absent): the choice a converted tool call belongs to. */
+export function firstChoiceIndex(frame: { choices?: unknown } | null | undefined): number {
+  const choices = frame?.choices;
+  return Array.isArray(choices) ? choiceFinishIndex(choices[0] as { index?: unknown }) : 0;
+}
+
+function deltaCarriesPayload(delta: unknown): boolean {
+  return (
+    !!delta && typeof delta === "object" && !Array.isArray(delta) && Object.keys(delta).length > 0
+  );
+}
+
+/** Keep the first incomplete reason (`length`, `content_filter`). A later `stop` must not erase it. */
+export function rememberFinishReason(current: string | null, next: unknown): string | null {
+  if (typeof next !== "string" || next.length === 0) return current;
+  if (current !== null && isIncompleteFinishReason(current)) return current;
+  return next;
+}
+
+/**
+ * Drop a repeated finish for one choice without dropping its siblings. A repeated choice that
+ * still carries a delta keeps the delta and loses only the finish.
+ */
+export function settleFinishedChoices(
+  choices: unknown,
+  finished: ReadonlySet<number>
+): SettledFinishChoices | null {
+  if (!Array.isArray(choices)) return null;
+  const kept: StreamChoice[] = [];
+  const accepted: Array<{ index: number; reason: string }> = [];
+  let changed = false;
+  for (const raw of choices) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      kept.push(raw as StreamChoice);
+      continue;
+    }
+    const choice = raw as StreamChoice;
+    const reason = choice.finish_reason;
+    if (typeof reason !== "string" || reason.length === 0) {
+      kept.push(choice);
+      continue;
+    }
+    const index = choiceFinishIndex(choice);
+    if (!finished.has(index)) {
+      accepted.push({ index, reason });
+      kept.push(choice);
+      continue;
+    }
+    changed = true;
+    if (deltaCarriesPayload(choice.delta)) kept.push({ ...choice, finish_reason: null });
+  }
+  return { choices: kept, accepted, changed };
+}
+
+/** T18: rewrite a finish to `tool_calls` only for the choice that streamed the calls. */
+export function applyPerChoiceToolFinish(
+  choices: StreamChoice[],
+  toolChoiceIndexes: ReadonlySet<number>
+): boolean {
+  let changed = false;
+  for (const choice of choices) {
+    const reason = choice?.finish_reason;
+    if (typeof reason !== "string" || reason.length === 0) continue;
+    if (reason === "tool_calls" || isIncompleteFinishReason(reason)) continue;
+    const calls = choice.delta?.tool_calls;
+    const ownTools =
+      toolChoiceIndexes.has(choiceFinishIndex(choice)) ||
+      (Array.isArray(calls) && calls.length > 0);
+    if (!ownTools) continue;
+    choice.finish_reason = "tool_calls";
+    changed = true;
+  }
+  return changed;
+}
+
+export function adoptFinishChoices(
+  frame: { choices?: unknown; usage?: unknown },
+  seen: Set<number>,
+  currentReason: string | null,
+  toolChoiceIndexes: ReadonlySet<number>
+): { reason: string | null; sawNewFinish: boolean; changed: boolean; dropFrame: boolean } {
+  const settled = settleFinishedChoices(frame.choices, seen);
+  if (!settled) {
+    return { reason: currentReason, sawNewFinish: false, changed: false, dropFrame: false };
+  }
+  let reason = currentReason;
+  for (const finish of settled.accepted) {
+    seen.add(finish.index);
+    reason = rememberFinishReason(reason, finish.reason);
+  }
+  // Call this even when a repeated finish already changed the frame. `||` would skip it.
+  const changed = applyPerChoiceToolFinish(settled.choices, toolChoiceIndexes) || settled.changed;
+  if (changed) frame.choices = settled.choices;
+  return {
+    reason,
+    sawNewFinish: settled.accepted.length > 0,
+    changed,
+    // A frame left with no choices is dropped even when it carries usage: the stream already
+    // records that usage before this point and reports it once (stream-passthrough-dup-finish).
+    dropFrame: settled.accepted.length === 0 && changed && settled.choices.length === 0,
+  };
+}
+
+/** Record every choice finish on a tail frame. An incomplete reason already stored stays stored. */
+export function noteChoiceFinishes(
+  choices: unknown,
+  seen: Set<number>,
+  currentReason: string | null
+): { sawFinish: boolean; reason: string | null } {
+  let reason = currentReason;
+  let sawFinish = false;
+  if (!Array.isArray(choices)) return { sawFinish, reason };
+  for (const raw of choices) {
+    if (!raw || typeof raw !== "object") continue;
+    const finish = (raw as StreamChoice).finish_reason;
+    if (typeof finish !== "string" || finish.length === 0) continue;
+    sawFinish = true;
+    const index = choiceFinishIndex(raw as StreamChoice);
+    if (!seen.has(index)) seen.add(index);
+    reason = rememberFinishReason(reason, finish);
+  }
+  return { sawFinish, reason };
 }
 
 /** `{ _summary_text_tail: true }` when streamed text reached the window, else `{}`. */

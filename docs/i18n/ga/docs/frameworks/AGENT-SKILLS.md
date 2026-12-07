@@ -4,21 +4,20 @@
 
 ---
 
-> **Foinse na fírinne:** `src/lib/agentSkills/` (catalóg, gineadóir, parsálaithe) + comhadlann `skills/` (comhaid SKILL.md)
-> **Nuashonraithe an uair dheireanach:** 2026-08-02 — v3.8.50
+> **Foinse na fírinne:** `src/lib/agentSkills/` (catalóg, gineadóir, parsálaithe) + eolaire `skills/` (comhaid SKILL.md )
 
-Is comhaid struchtúrtha SKILL.md iad Scileanna Gníomhaire a mhúineann do ghníomhairí seachtracha, do chliaint MCP, agus do cheolfhoirneoirí A2A conas REST API agus CLI OmniRoute a úsáid. Murab ionann agus [Scileanna Omni](./SKILLS.md) (ar sainmhínithe uirlisí LLM iad a ritear laistigh de OmniRoute), is _catalóg doiciméadúcháin_ iad Scileanna Gníomhaire — markdown statach is féidir a chur go díreach i gcomhthéacs gníomhaire.
+Comhaid struchtúrtha SKILL.md is ea Gníomhairí Scileanna a mhúineann gníomhairí seachtracha, cliaint MCP, agus ceolfhoirneoirí A2A conas OmniRouteREST API agus CLI a úsáid. Murab ionann agus [Omni Skills](./SKILLS.md) (ar sainmhínithe uirlisí LLM iad a fhorghníomhaítear taobh istigh OmniRoute), is _documentation catalog_ — marcáil statach iad Scileanna Gníomhaire ar féidir iad a chothú go díreach isteach i gcomhthéacs gníomhaire.
 
 ---
 
-## Forléargas
+## Forbhreathnú
 
-Tá **45 Scil Gníomhaire** sa chatalóg (23 REST API + 21 CLI + 1 sreabhadh oibre cumraíochta). Tá na nithe seo a leanas ag gach scil:
+Tá sa chatalóg** 45 Scileanna Gníomhaire** (23 REST API + 21 CLI + 1 sreabhadh oibre cumraíochta). Tá gach scil:
 
-- **Aitheantas canónach** (`omni-auth`, `cli-serve`, etc.)
-- Comhad **SKILL.md** in `skills/{id}/SKILL.md` le réamhábhar YAML (`name`, `description`) + corp saibhir markdown
-- **Críochphointí REST** (scileanna API) nó **fo-orduithe CLI** (scileanna CLI) a dhíorthaítear ó shonraíocht OpenAPI agus ó chlárlann CLI
-- **URL amh GitHub** le haghaidh aisghabháil bheo: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** ID canonical** (`omni-auth`, `cli-serve`, srl.)
+- A**SKILL.md** comhad i `skills/{id}/SKILL.md` le ábhar tosaigh YAML (`name`, `description`) comhlacht marcála síos saibhir +
+- **críochphointí REST** ( scileanna API ) nó**CLI fo-orduithe** ( scileanna CLI ) díorthaithe ón gclár OpenAPI spec agus CLI
+- A**GitHub amh URL** le haghaidh beir beo: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ Féach [A2A-SERVER.md](./A2A-SERVER.md) le haghaidh sonraí an phrótacail.
 
 ---
 
-## Conas a Úsáideann Gníomhairí Seachtracha Scileanna
+## Conas a ídíonn Gníomhairí Seachtracha Scileanna
 
-### 1. Aimsiú trí REST
+### 1. Fionnachtain trí REST
 
 ```bash
-# Faigh an chatalóg iomlán
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Faigh SKILL.md lena instealladh sa chomhthéacs
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Aimsiú trí MCP
+### 2. Fionnachtain trí MCP
 
 ```typescript
-// I gcliant MCP Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → eagar de AgentSkill agus rawUrl do gach ceann acu
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Aimsiú trí A2A
+### 3. Fionnachtain trí A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# Is tábla markdown é table ina bhfuil na 45 aitheantas scile ar fad + colúin rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Aisghabháil dhíreach amh ó GitHub (níl freastalaí ag teastáil)
+### 4. Faigh GitHub amh díreach (níl freastalaí ag teastáil)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Is `GeneratorReport` é freagra an ghineadóra:
 
 ---
 
-## API Clúdaigh
+## Clúdach API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   advanceBisection,
+  eliminates,
+  proofAfterGreen,
+  redProofOf,
   splitHalves,
   startBisection,
 } from "../../../scripts/merge-queue/bisect.mjs";
@@ -16,6 +19,29 @@ const pr = (n) => ({
 });
 const batchOf = (size) => Array.from({ length: size }, (_, i) => pr(i + 1));
 const nums = (prs) => prs.map((p) => p.n);
+
+test("eliminates only when the green landings followed by the last PR rebuild the red order", () => {
+  const [a, b, c] = batchOf(3);
+  const proof = redProofOf(
+    { prs: [a, b, c], batchId: "b1", candidateSha: "red", baseSha: "base" },
+    ["Lint"]
+  );
+  for (const [prs, alone, expected] of [
+    [[a, b], c, true],
+    [[b, a], c, false],
+    [[a, c], b, false],
+    [[c, a], b, false],
+    [[b, c], a, false],
+    [[c, b], a, false],
+  ]) {
+    const landed = proofAfterGreen(proof, { batchId: "b2", prs, baseSha: "base" }, "tip");
+    assert.equal(eliminates(landed, alone, "tip"), expected, [...nums(prs), alone.n].join());
+  }
+
+  const first = proofAfterGreen(proof, { batchId: "b2", prs: [a], baseSha: "base" }, "tip-1");
+  const second = proofAfterGreen(first, { batchId: "b3", prs: [b], baseSha: "tip-1" }, "tip-2");
+  assert.equal(eliminates(second, c, "tip-2"), true);
+});
 
 /**
  * Drive a whole bisection the way the tick does: the initial batch is one red run, every
