@@ -458,13 +458,17 @@ test("the shipped list and the shipped window together: a red root batch of six 
 
 test("Install-scripts policy fails with Build running and unit shards skipped: the shipped list bisects at once, removing the entry allows a re-run", async () => {
   const { deterministicChecks } = loadConfig();
-  const name = "Install-scripts policy";
-  assert.ok(deterministicChecks.includes(name), `${name} is in the shipped list`);
   const workflow = workflowJobs();
-  const policy = workflow.get(name);
-  assert.ok(policy, `${name} is a workflow job`);
-  assert.equal(policy.file, "ci.yml");
-  assert.equal(policy.id, "install-scripts-policy");
+  // The jobs by their ci.yml ids; the names are the ones GitHub gives their check runs.
+  const ciJob = (id) => {
+    const found = [...workflow].find(([, job]) => job.file === "ci.yml" && job.id === id);
+    assert.ok(found, `ci.yml has a job ${id}`);
+    const [jobName, job] = found;
+    return { ...job, name: jobName };
+  };
+  const policy = ciJob("install-scripts-policy");
+  const { name } = policy;
+  assert.ok(deterministicChecks.includes(name), `${name} is in the shipped list`);
   const policySteps = policy.steps.filter((step) =>
     step.run?.includes("check-install-scripts.mjs")
   );
@@ -472,17 +476,20 @@ test("Install-scripts policy fails with Build running and unit shards skipped: t
   const [{ name: stepName }] = policySteps;
   assert.ok(stepName, "the lockfile check step is named");
 
-  const buildName = "Build";
-  assert.ok(workflow.has(buildName), `${buildName} is a workflow job`);
-  assert.ok(!workflow.get(buildName).needs.includes(policy.id), "Build can run in parallel");
-  const unit = workflow.get("Unit Tests (${{ matrix.shard }}/16)");
-  assert.equal(unit?.id, "test-unit");
+  const build = ciJob("build");
+  const buildName = build.name;
+  assert.ok(!build.needs.includes(policy.id), `${buildName} can run in parallel`);
+  const unit = ciJob("test-unit");
   assert.ok(unit.needs.includes(policy.id), "unit shards depend on the policy");
+  const shards = unit.matrix?.shard;
+  assert.ok(Array.isArray(shards) && shards.length > 0, "test-unit has a shard matrix");
+  assert.match(unit.name, /\$\{\{\s*matrix\.shard\s*\}\}/, "the shard is in the job name");
+  const shardName = unit.name.replace(/\$\{\{\s*matrix\.shard\s*\}\}/, String(shards[0]));
 
   const jobs = [
     { name, conclusion: "failure", failedSteps: [stepName] },
     { name: buildName },
-    { name: "Unit Tests (3/16)", conclusion: "skipped" },
+    { name: shardName, conclusion: "skipped" },
   ];
   const prs = [1, 2];
 
@@ -812,7 +819,7 @@ test("deterministicChecks: optional, default []; a list of distinct non-empty ch
 
 /**
  * The jobs of ci.yml and quality.yml by the `name:` GitHub gives each job's check run: the
- * workflow file, the job id, its dependencies and its steps.
+ * workflow file, the job id, its dependencies, its matrix and its steps.
  */
 function workflowJobs() {
   const jobs = new Map();
@@ -824,6 +831,7 @@ function workflowJobs() {
         file,
         id,
         needs: [].concat(job.needs ?? []),
+        matrix: job.strategy?.matrix ?? null,
         steps: job.steps ?? [],
       });
     }
