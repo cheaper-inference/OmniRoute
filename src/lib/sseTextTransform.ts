@@ -35,6 +35,7 @@ export const METADATA_KEYS = new Set([
   "system_fingerprint",
   "service_tier",
   "usage",
+  "usage_evidence",
   "prompt_tokens",
   "completion_tokens",
   "total_tokens",
@@ -66,6 +67,16 @@ export const METADATA_KEYS = new Set([
   // text; routing it to content spliced padding into the next real text delta.
   "p",
 ]);
+
+/**
+ * Protocol metadata subtrees that must never be walked for text. `METADATA_KEYS` only skips a
+ * direct string value; the generic walker still recursed into objects, so the nested
+ * `usage.usage_evidence.input.source` / `output.source` strings were buffered as content and
+ * spliced into the next (or final) delta as `reportedreported…` (#22303). Tool input travels
+ * as an `arguments` / `partial_json` string, so skipping these subtrees does not bypass
+ * redaction of tool data.
+ */
+export const METADATA_OBJECT_KEYS = new Set(["usage", "usage_evidence"]);
 
 // Anthropic Messages SSE frames. Their streamed text lives at fixed paths (block text,
 // thinking summary, tool-input JSON) and only those paths enter the rolling buffers. The
@@ -420,6 +431,7 @@ export function createSseTextTransform(
                 obj[key] = processor(val, field, isStopSignal, compositeKey, isSnapshot, fieldName);
                 matched = true;
               } else if (typeof obj[key] === "object") {
+                if (METADATA_OBJECT_KEYS.has(key)) continue;
                 sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
               }
             }
