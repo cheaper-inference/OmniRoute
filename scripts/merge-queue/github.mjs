@@ -1069,7 +1069,16 @@ export function createGitHubClient(options) {
 
     async getPull(n) {
       assertNumber(n);
-      return normalizePull((await request("GET", r(`/pulls/${n}`))).data);
+      const { data } = await request("GET", r(`/pulls/${n}`));
+      const labelsListed =
+        Array.isArray(data?.labels) && data.labels.every((l) => typeof l?.name === "string");
+      try {
+        return { ...normalizePull(data), labelsListed };
+      } catch (error) {
+        // Preserve normalization errors for existing callers, with the same read status for callers that account for labels.
+        if (!labelsListed) error.labelsListed = false;
+        throw error;
+      }
     },
 
     async listPullFiles(n) {

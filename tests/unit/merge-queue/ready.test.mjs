@@ -481,7 +481,7 @@ test("ready asks a page that times out again with fewer PRs, from the same curso
   assert.deepEqual(ctx.pageSizes, [25, 15, 15, 10, 10, 10, 10, 10, 10]);
 });
 
-test("ready uses a queue label observed on a later page for the same PR", async (t) => {
+test("ready writes an incomplete list when a later page repeats a PR with a queue label", async (t) => {
   const ctx = await setup(t);
   const shared = "src/shared.ts";
   readyPull(ctx.fake, 10, { files: [shared] });
@@ -512,14 +512,16 @@ test("ready uses a queue label observed on a later page for the same PR", async 
 
   assert.equal(await ctx.run(["ready", "--base", BASE], { chain }), 0);
   const list = readList(ctx.outDir);
-  assert.equal(list.incomplete, null);
-  assert.match(readMd(ctx.outDir), /^Read 26 of 26 open PRs .*: complete\.$/m);
-  assert.deepEqual(checks, [[{ n: 50, head: sha("head-50") }]]);
-  assert.match(
-    readMd(ctx.outDir),
-    /^- #10 .*chain-conflict: conflicts with the tip \+ labeled #50/m
+  const reason = "GraphQL page 2 repeated #50";
+  assert.equal(list.incomplete, reason);
+  assert.ok(ctx.lines.err.includes(`stopped early: ${reason}`));
+  assert.match(readMd(ctx.outDir), /^Read 26 of 26 open PRs .*: INCOMPLETE\.$/m);
+  assert.deepEqual(checks, [[], []]);
+  assert.deepEqual(
+    list.items.map(({ number }) => number),
+    [10, 50]
   );
-  assert.ok(!list.items.some((item) => item.number === 10));
+  assert.match(ctx.lines.out.at(-1), /^API spent: /);
 });
 
 test("ready keeps what it read when a page still times out, and fails only with nothing read", async (t) => {
@@ -1117,6 +1119,106 @@ test("approve confirms a label that was applied when its POST fails", async (t) 
   assert.match(ctx.lines.out.at(-1), /^API spent: /);
 });
 
+for (const [phase, reason, labels] of [
+  ["failed POST with effect", /^stopped at #10: labeling failed: .*502/, undefined],
+  [
+    "successful POSTs",
+    /^stopped at #10: the labels of #10 could not be read after labeling$/,
+    undefined,
+  ],
+  [
+    "successful POSTs with malformed labels",
+    /^stopped at #10: the labels of #10 could not be read after labeling$/,
+    "omni-queue",
+  ],
+  [
+    "DELETE attempts on a moved head",
+    /^stopped at #10: head moved to .*; the labels were removed again$/,
+    undefined,
+  ],
+]) {
+  test(`approve reports all sent labels when the confirmation is unreadable after ${phase}`, async (t) => {
+    const ctx = await setup(t, { maxRetries: 0 });
+    const pull = readyPull(ctx.fake, 10, {
+      files: [".github/workflows/ci.yml"],
+      changed_files: 1,
+    });
+    readyPull(ctx.fake, 11);
+    const list = await readyList(ctx);
+    const sent = [config.protectedApprovalLabel, config.label];
+    ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 200, body: pull, times: 2 });
+    if (phase === "failed POST with effect") {
+      ctx.fake.inject({ method: "POST", path: "/issues/10/labels", status: 200, apply: true });
+      ctx.fake.inject({ method: "POST", path: "/issues/10/labels", status: 502, apply: true });
+    }
+    const moved = phase === "DELETE attempts on a moved head";
+    if (moved) {
+      ctx.fake.inject({
+        method: "GET",
+        path: "/pulls/10",
+        status: 200,
+        body: { ...pull, head: { ...pull.head, sha: sha("pushed-during-approve") } },
+      });
+    }
+    ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 200, body: { ...pull, labels } });
+
+    assert.equal(await ctx.run(["approve", "--list", list]), 1);
+    assert.deepEqual(labelsAppliedTo(ctx.fake, 10), sent);
+    assert.deepEqual(
+      pull.labels.map(({ name }) => name),
+      moved ? [] : sent
+    );
+    assert.match(ctx.lines.err[0], reason);
+    assert.deepEqual(
+      ctx.lines.out.filter((line) => /^(?:left|may be) on /.test(line)),
+      [`may be on #10: ${sent.join(", ")}`]
+    );
+    assert.ok(ctx.lines.out.includes("labeled: none"));
+    assert.ok(ctx.lines.out.includes("not attempted: #11"));
+    assert.match(ctx.lines.out.at(-1), /^API spent: /);
+    assert.ok(!ctx.lines.out.some((line) => line.includes(": applied ")));
+  });
+}
+
+for (const after of [false, true]) {
+  test(`approve rejects an unreadable head ${after ? "after" : "before"} labeling without claiming movement`, async (t) => {
+    const ctx = await setup(t);
+    const pull = readyPull(ctx.fake, 10, { changed_files: 1 });
+    const list = await readyList(ctx);
+    ctx.fake.inject({
+      method: "GET",
+      path: "/pulls/10",
+      status: 200,
+      body: pull,
+      times: after ? 2 : 1,
+    });
+    ctx.fake.inject({
+      method: "GET",
+      path: "/pulls/10",
+      status: 200,
+      body: {
+        ...pull,
+        head: { ...pull.head, sha: [pull.head.sha] },
+        labels: [{ name: config.label }],
+      },
+    });
+
+    assert.equal(await ctx.run(["approve", "--list", list]), 1);
+    assert.equal(
+      ctx.lines.err[0],
+      `stopped at #10: the head of #10 could not be read ${after ? "after" : "before"} labeling`
+    );
+    assert.deepEqual(labelPosts(ctx.fake), after ? [`10:${config.label}`] : []);
+    assert.ok(!ctx.fake.requests.some(({ method }) => method === "DELETE"));
+    assert.deepEqual(
+      ctx.lines.out.filter((line) => line.startsWith("left on ")),
+      after ? [`left on #10: ${config.label}`] : []
+    );
+    assert.ok(ctx.lines.out.includes("labeled: none"));
+    assert.match(ctx.lines.out.at(-1), /^API spent: /);
+  });
+}
+
 for (const [protectedApplied, readFails] of [
   [false, false],
   [true, false],
@@ -1608,36 +1710,218 @@ test("approve counts distinct PRs when the same labeled PR appears on two pages"
   );
 
   assert.equal(await ctx.run(["approve", "--list", list]), 1);
-  assertLabeledReadStopped(ctx, /read 1 of 2 open PRs/);
+  assertLabeledReadStopped(ctx, /GraphQL page 2 repeated #50/);
 });
 
-test("the labeled paginator replaces a duplicate head in its original position", async (t) => {
-  const ctx = await setup(t);
-  for (let n = 50; n <= 150; n++) readyPull(ctx.fake, n, { labels: [config.label] });
-  let duplicate;
-  const newHead = sha("head-50-pushed-between-pages");
-  ctx.graphqlFailures.push(
-    (response) => {
-      [duplicate] = response.data.repository.pullRequests.nodes;
-      return response;
-    },
-    (response) => {
-      response.data.repository.pullRequests.nodes.push({ ...duplicate, headRefOid: newHead });
-      return response;
-    }
-  );
-  const { pulls, stopped, total } = await fetchLabeledPulls(
-    { gh: ctx.gh, config, graphql: graphqlVia(ctx.gh), out: () => {} },
-    BASE
-  );
+for (const variant of ["identical", "null files", "another unreadable PR"]) {
+  test(`approve stops on a repeated PR even with enough distinct PRs (${variant})`, async (t) => {
+    const ctx = await setup(t);
+    const files = ["src/shared.ts"];
+    readyPull(ctx.fake, 10, { files });
+    const list = await readyList(ctx);
+    for (let n = 50; n <= 150; n++) readyPull(ctx.fake, n, { files, labels: [config.label] });
+    let duplicates;
+    const before = ctx.graphqlRequests.length;
+    ctx.chain.calls.check.length = 0;
+    ctx.graphqlFailures.push(
+      (response) => {
+        duplicates = response.data.repository.pullRequests.nodes.slice(0, 2).reverse();
+        return response;
+      },
+      (response) => {
+        response.data.repository.pullRequests.nodes.push(
+          ...duplicates.map((node) => (variant === "null files" ? { ...node, files: null } : node))
+        );
+        if (variant === "another unreadable PR")
+          response.data.repository.pullRequests.nodes.push(null);
+        return response;
+      }
+    );
 
-  assert.equal(stopped, null);
-  assert.equal(total, 101);
-  assert.deepEqual(
-    pulls.map(({ number }) => number),
-    Array.from({ length: 101 }, (_, i) => i + 50)
+    assert.equal(await ctx.run(["approve", "--list", list]), 1);
+    assertLabeledReadStopped(ctx, /GraphQL page 2 repeated #50/);
+    assert.deepEqual(ctx.chain.calls.check, []);
+    assert.deepEqual(
+      ctx.graphqlRequests.slice(before).map(({ variables }) => variables.after),
+      [null, "100"]
+    );
+  });
+}
+
+for (const [name, breakNode] of [
+  ["null PR node", () => null],
+  ["noninteger number", (node) => ({ ...node, number: "50" })],
+  ["non-SHA head", (node) => ({ ...node, headRefOid: [node.headRefOid] })],
+  ["null files", (node) => ({ ...node, files: null })],
+  ["missing files", (node) => ({ ...node, files: undefined })],
+  ["non-array files.nodes", (node) => ({ ...node, files: { nodes: {} } })],
+  ["null file node", (node) => ({ ...node, files: { nodes: [null] } })],
+  ["non-string file path", (node) => ({ ...node, files: { nodes: [{ path: 42 }] } })],
+]) {
+  test(`approve retries and stops on a labeled PR with ${name}`, async (t) => {
+    const ctx = await setup(t);
+    const files = ["src/shared.ts"];
+    readyPull(ctx.fake, 10, { files });
+    const list = await readyList(ctx);
+    readyPull(ctx.fake, 50, { files, labels: [config.label] });
+    const before = ctx.graphqlRequests.length;
+    const malformed = (response) => {
+      const page = response.data.repository.pullRequests;
+      page.nodes[0] = breakNode(page.nodes[0]);
+      return response;
+    };
+    ctx.graphqlFailures.push(malformed, malformed, malformed);
+
+    assert.equal(await ctx.run(["approve", "--list", list]), 1);
+    assertLabeledReadStopped(
+      ctx,
+      /GraphQL page 1 failed: the answer holds an unreadable pull request/
+    );
+    assert.deepEqual(
+      ctx.graphqlRequests.slice(before).map(({ variables: { first, after } }) => [first, after]),
+      [
+        [100, null],
+        [50, null],
+        [25, null],
+      ]
+    );
+  });
+}
+
+test("approve retries an unreadable labeled PR at the same cursor and uses the recovered files", async (t) => {
+  const ctx = await setup(t);
+  const files = ["src/shared.ts"];
+  readyPull(ctx.fake, 10, { files });
+  const list = await readyList(ctx);
+  for (let n = 100; n < 200; n++) readyPull(ctx.fake, n, { labels: [config.label] });
+  readyPull(ctx.fake, 200, { files, labels: [config.label] });
+  const before = ctx.graphqlRequests.length;
+  ctx.chain.calls.check.length = 0;
+  ctx.graphqlFailures.push(null, (response) => {
+    response.data.repository.pullRequests.nodes[0].files = null;
+    return response;
+  });
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(ctx.chain.calls.check[0].steps, [{ n: 200, head: sha("head-200") }]);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
+  assert.ok(
+    ctx.lines.out.includes(
+      "GraphQL page 2: the answer holds an unreadable pull request; asking again with 50 PRs"
+    )
   );
-  assert.equal(pulls[0].head, newHead);
+  assert.deepEqual(
+    ctx.graphqlRequests.slice(before).map(({ variables: { first, after } }) => [first, after]),
+    [
+      [100, null],
+      [100, "100"],
+      [50, "100"],
+    ]
+  );
+});
+
+for (const [name, damage, message] of [
+  [
+    "missing rateLimit",
+    (data) => {
+      delete data.rateLimit;
+    },
+    "the answer holds no readable rate limit",
+  ],
+  [
+    "null cost",
+    (data) => {
+      data.rateLimit.cost = null;
+    },
+    "the answer holds no readable rate limit",
+  ],
+  [
+    "noninteger remaining",
+    (data) => {
+      data.rateLimit.remaining = "1999";
+    },
+    "the answer holds no readable rate limit",
+  ],
+  [
+    "missing ref",
+    (data) => {
+      delete data.repository.ref;
+    },
+    "the answer holds no readable base tip",
+  ],
+  [
+    "null target",
+    (data) => {
+      data.repository.ref.target = null;
+    },
+    "the answer holds no readable base tip",
+  ],
+  [
+    "non-SHA oid",
+    (data) => {
+      data.repository.ref.target.oid = [TIP];
+    },
+    "the answer holds no readable base tip",
+  ],
+  [
+    "negative totalCount",
+    (data) => {
+      data.repository.pullRequests.totalCount = -1;
+    },
+    "the answer holds no page of pull requests",
+  ],
+  [
+    "null repository",
+    (data) => {
+      data.repository = null;
+    },
+    "the answer holds no page of pull requests",
+  ],
+  [
+    "null hasNextPage",
+    (data) => {
+      data.repository.pullRequests.pageInfo.hasNextPage = null;
+    },
+    "the answer holds no page of pull requests",
+  ],
+  [
+    "missing nodes",
+    (data) => {
+      delete data.repository.pullRequests.nodes;
+    },
+    "the answer holds no page of pull requests",
+  ],
+]) {
+  test(`approve refuses a labeled page with ${name}`, async (t) => {
+    const ctx = await setup(t);
+    readyPull(ctx.fake, 10);
+    const list = await readyList(ctx);
+    const before = ctx.pageSizes.length;
+    const malformed = (response) => {
+      damage(response.data);
+      return response;
+    };
+    ctx.graphqlFailures.push(malformed, malformed, malformed);
+
+    assert.equal(await ctx.run(["approve", "--list", list]), 1);
+    assertLabeledReadStopped(ctx, new RegExp(`GraphQL page 1 failed: ${message}`));
+    assert.deepEqual(ctx.pageSizes.slice(before), [100, 50, 25]);
+  });
+}
+
+test("approve refuses to use a non-string GraphQL cursor for another labeled page", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const before = ctx.pageSizes.length;
+  ctx.graphqlFailures.push((response) => {
+    response.data.repository.pullRequests.pageInfo = { hasNextPage: true, endCursor: 100 };
+    return response;
+  });
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 1);
+  assertLabeledReadStopped(ctx, /GraphQL page 1 did not advance the cursor/);
+  assert.deepEqual(ctx.pageSizes.slice(before), [100]);
 });
 
 for (const endCursor of ["100", null]) {

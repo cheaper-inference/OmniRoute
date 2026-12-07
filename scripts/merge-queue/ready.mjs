@@ -97,6 +97,9 @@ const lower = (s) => String(s ?? "").toLowerCase();
 const short = (sha) => String(sha ?? "").slice(0, 12) || "-";
 const byNumber = (a, b) => a.number - b.number;
 const hashes = (numbers) => numbers.map((n) => `#${n}`).join(" ");
+const isShaText = (value) => typeof value === "string" && isSha(value);
+const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
+const isPullNumber = (value) => isCount(value) && value > 0;
 
 /** Control characters flattened: file names are chosen by the PR author. */
 const cleanPath = (path) => String(path ?? "").replace(/[\u0000-\u001f\u007f]/g, "_");
@@ -160,7 +163,8 @@ function lowQuota(remaining) {
 function apiLine(ctx) {
   const c = ctx.counter?.counts;
   if (!c) return "API: not counted";
-  return `API spent: ${c.rest} REST requests, ${c.graphql} GraphQL requests (${c.points} points)`;
+  const points = `${c.points} points${ctx.counter.unreportedGraphqlCost ? " reported" : ""}`;
+  return `API spent: ${c.rest} REST requests, ${c.graphql} GraphQL requests (${points})`;
 }
 
 // ───────────────────────────── GraphQL batch ─────────────────────────────
@@ -281,14 +285,48 @@ function isPageTimeout(error) {
 }
 
 /** The page of an answer, or MalformedPageError: never read a missing page as an empty last one. */
-function pageOf(data) {
+function pageOf(data, labeledOnly) {
   const page = data?.repository?.pullRequests;
   const ok =
     Array.isArray(page?.nodes) &&
     typeof page?.pageInfo?.hasNextPage === "boolean" &&
-    Number.isSafeInteger(page?.totalCount);
+    Number.isSafeInteger(page?.totalCount) &&
+    (!labeledOnly || page.totalCount >= 0);
   if (!ok) throw new MalformedPageError("the answer holds no page of pull requests");
   return page;
+}
+
+/** Keep the first occurrence of each PR, including when the page that repeats it also has new PRs. */
+function newPullNodes(nodes, pulls) {
+  const fresh = new Map();
+  let repeated = Infinity;
+  for (const node of nodes) {
+    const n = node?.number;
+    if (!pulls.has(n) && !fresh.has(n)) fresh.set(n, node);
+    else if (isPullNumber(n)) repeated = Math.min(repeated, n);
+  }
+  return { fresh, repeated };
+}
+
+/** The labeled read supplies the chain, so an unreadable field cannot stand in for missing work. */
+function checkLabeledPage(data, fresh) {
+  if (!isCount(data.rateLimit?.cost) || !isCount(data.rateLimit?.remaining)) {
+    throw new MalformedPageError("the answer holds no readable rate limit");
+  }
+  const ref = data.repository.ref;
+  if (ref !== null && !isShaText(ref?.target?.oid)) {
+    throw new MalformedPageError("the answer holds no readable base tip");
+  }
+  for (const node of fresh.values()) {
+    if (
+      !isPullNumber(node?.number) ||
+      !isShaText(node.headRefOid) ||
+      !Array.isArray(node.files?.nodes) ||
+      node.files.nodes.some((file) => typeof file?.path !== "string")
+    ) {
+      throw new MalformedPageError("the answer holds an unreadable pull request");
+    }
+  }
 }
 
 /**
@@ -297,12 +335,12 @@ function pageOf(data) {
  * from the same cursor (the last page read), at the next smaller size, at most PAGE_RETRIES times;
  * the smaller size stays for the pages after it. Prints the PRs and points of each page and adds
  * the points to ctx.counter. Stops with {stopped} (what was read so far is kept) when a page still
- * fails, when a next-page cursor does not advance, when another page is needed below RATE_FLOOR,
- * or when fewer distinct PRs were read than the connection's totalCount. A later occurrence of
- * a PR replaces its data in the position where it was first seen.
+ * fails, repeats a PR, or has a next-page cursor that does not advance, when another page is
+ * needed below RATE_FLOOR, or when fewer distinct PRs were read than the connection's totalCount.
  * @returns {Promise<{pulls: object[], tipSha: string|null, stopped: string|null, total: number|null}>}
  */
 async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {} }) {
+  const labeledOnly = query === APPROVE_LABELED_QUERY;
   const variables = {
     owner: ctx.gh.owner,
     repo: ctx.gh.repo,
@@ -321,11 +359,25 @@ async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {
   for (let number = 1; ;) {
     let data;
     let page;
+    let fresh;
+    let repeatedReason;
     try {
       requestedCursors.add(variables.after);
       data = await ctx.graphql(query, { ...variables, first: pageSizes[size] });
-      page = pageOf(data);
+      if (labeledOnly && ctx.counter) {
+        const cost = data?.rateLimit?.cost;
+        if (isCount(cost)) ctx.counter.counts.points += cost;
+        else ctx.counter.unreportedGraphqlCost = true;
+      }
+      page = pageOf(data, labeledOnly);
+      const nodes = newPullNodes(page.nodes, pulls);
+      fresh = nodes.fresh;
+      if (nodes.repeated !== Infinity)
+        repeatedReason = `GraphQL page ${number} repeated #${nodes.repeated}`;
+      // A repeated occurrence already makes the read incomplete. Its payload is not used.
+      if (labeledOnly) checkLabeledPage(data, fresh);
     } catch (error) {
+      if (repeatedReason) return done(repeatedReason);
       const message = sanitizeTitle(String(error?.message ?? error)).slice(0, 200);
       if (!isPageTimeout(error) || retries >= PAGE_RETRIES) {
         return done(`GraphQL page ${number} failed: ${message}`);
@@ -337,20 +389,23 @@ async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {
     }
     retries = 0;
     const cost = data.rateLimit?.cost ?? 0;
-    if (ctx.counter) ctx.counter.counts.points += cost;
+    if (!labeledOnly && ctx.counter) ctx.counter.counts.points += cost;
     tipSha = tipSha ?? data.repository.ref?.target?.oid ?? null;
     total = total ?? page.totalCount;
-    for (const node of page.nodes) {
-      pulls.set(node.number, mapPull(node));
-    }
+    for (const [n, node] of fresh) pulls.set(n, mapPull(node));
     ctx.out(
       `GraphQL page ${number}: ${page.nodes.length} PRs (first ${pageSizes[size]}), ${cost} points, ${pulls.size} of ${total} read`
     );
-    const { hasNextPage, endCursor } = page.pageInfo;
-    if (!hasNextPage) {
+    if (repeatedReason) return done(repeatedReason);
+    if (!page.pageInfo.hasNextPage) {
       return done(pulls.size < total ? `read ${pulls.size} of ${total} open PRs` : null);
     }
-    if (!endCursor || requestedCursors.has(endCursor)) {
+    const { endCursor } = page.pageInfo;
+    if (
+      !endCursor ||
+      requestedCursors.has(endCursor) ||
+      (labeledOnly && typeof endCursor !== "string")
+    ) {
       return done(`GraphQL page ${number} did not advance the cursor`);
     }
     const remaining = data.rateLimit?.remaining;
@@ -380,7 +435,7 @@ export function fetchLabeledPulls(ctx, base) {
     mapPull: (node) => ({
       number: node.number,
       head: node.headRefOid,
-      files: (node.files?.nodes ?? []).map((f) => f.path),
+      files: node.files.nodes.map((f) => f.path),
     }),
   });
 }
@@ -1312,14 +1367,20 @@ async function labelPinned(ctx, item, labels) {
   const { gh } = ctx;
   const moved = (sha) =>
     `head moved to ${short(sha)} while labeling (listed ${short(item.headSha)})`;
+  const headUnreadable = (when) => `the head of #${item.number} could not be read ${when} labeling`;
+  const labelsUnreadable = `the labels of #${item.number} could not be read after labeling`;
   const before = await gh.getPull(item.number);
+  if (!isShaText(before.headSha)) return { ok: false, why: headUnreadable("before") };
   if (before.headSha !== item.headSha) return { ok: false, why: moved(before.headSha) };
   const sent = [];
   const present = (pull) => sent.filter((label) => pull.labels.includes(label));
+  const reportOnStop = (pull, why = labelsUnreadable) =>
+    pull.labelsListed === true
+      ? { ok: false, why, left: present(pull) }
+      : { ok: false, why, maybe: sent };
   const confirmOnStop = async (why) => {
     try {
-      const pull = await gh.getPull(item.number);
-      return { ok: false, why, left: present(pull) };
+      return reportOnStop(await gh.getPull(item.number), why);
     } catch {
       return { ok: false, why, maybe: sent };
     }
@@ -1336,9 +1397,13 @@ async function labelPinned(ctx, item, labels) {
   try {
     after = await gh.getPull(item.number);
   } catch (error) {
-    return { ok: false, why: sanitizeTitle(error?.message ?? error), maybe: sent };
+    const why =
+      error?.labelsListed === false ? labelsUnreadable : sanitizeTitle(error?.message ?? error);
+    return { ok: false, why, maybe: sent };
   }
+  if (!isShaText(after.headSha)) return reportOnStop(after, headUnreadable("after"));
   if (after.headSha === item.headSha) {
+    if (after.labelsListed !== true) return reportOnStop(after);
     const missing = labels.find((label) => !after.labels.includes(label));
     if (!missing) return { ok: true };
     return {
