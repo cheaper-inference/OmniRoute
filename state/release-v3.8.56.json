@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b51",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b51-689dec8cd85f",
-    "candidateSha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
-    "baseSha": "581a8c28e590929e9d1efff939c2f2c9ef435abc",
-    "treeSha": "2d0c1ea661a31268d5d2db6b013738dfa7e08067",
-    "prs": [
-      {
-        "n": 22369,
-        "head": "2969fdd9ca74d52ef433a2629db59375a3b7739a",
-        "title": "fix(ci): push the sync-back to a branch name the derived-paths gate accepts and hard-link node_modules",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T05:29:15Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T05:36:52.404Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "20927a6c437638f4f09130f07320ae77631e0bfe",
-    "chainPrs": [
-      {
-        "n": 22349,
-        "head": "eb28152a8a02e3b9ab1baac28d22f602b20ef567",
-        "title": "feat(electron): Microsoft Store edition of the desktop app",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T05:15:27Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
+      "ref": "omni-queue/release-v3.8.56/b51-689dec8cd85f",
+      "status": "green",
+      "startedAt": "2026-12-07T05:36:52.404Z",
+      "signatures": []
+    },
     {
       "baseSha": "581a8c28e590929e9d1efff939c2f2c9ef435abc",
       "ref": "omni-queue/release-v3.8.56/b50-581a8c28e590",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-07T01:55:40.965Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5936e0dfd2609fa1efb246cdfa7fac32e609cfe4",
-      "ref": "omni-queue/release-v3.8.56/b41-5936e0dfd260",
-      "status": "green",
-      "startedAt": "2026-12-07T01:36:59.205Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,34 +81,13 @@
   "counters": {
     "batchSeq": 51,
     "ciRuns": 51,
-    "landedPrs": 90,
-    "landedBatches": 47,
+    "landedPrs": 91,
+    "landedBatches": 48,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-05T17:57:28.741Z",
-      "type": "checks-green",
-      "batchId": "b2",
-      "prs": [
-        22233
-      ],
-      "sha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550799715"
-    },
-    {
-      "at": "2026-12-05T17:57:44.495Z",
-      "type": "land-blessed",
-      "batchId": "b2",
-      "prs": [
-        22233
-      ],
-      "sha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550799715"
-    },
     {
       "at": "2026-12-05T17:57:48.234Z",
       "type": "landed",
@@ -2779,13 +2727,29 @@
       ],
       "sha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47760125227"
+    },
+    {
+      "at": "2026-12-07T05:58:29.472Z",
+      "type": "land-blessed",
+      "batchId": "b51",
+      "prs": [
+        22369
+      ],
+      "sha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47760125227"
+    },
+    {
+      "at": "2026-12-07T05:58:40.636Z",
+      "type": "landed",
+      "batchId": "b51",
+      "prs": [
+        22369
+      ],
+      "sha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47760125227"
     }
   ],
-  "updatedAt": "2026-12-07T05:58:27.267Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T05:51:51.807Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T05:58:27.267Z"
-  }
+  "updatedAt": "2026-12-07T05:58:49.364Z",
+  "batchWindow": 8
 }
