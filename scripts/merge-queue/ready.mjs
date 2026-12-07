@@ -1388,7 +1388,9 @@ function sameLabeledPulls(previous, fresh) {
  * the listed head, attempt to remove the sent labels because the approval job binds approval to
  * the head of the label event. Retry any removal once if the next read still sees the label.
  * On failure, `left` lists sent labels present in the last read, and `maybe` lists every sent
- * label if that read failed or its labels were unreadable.
+ * label if that read failed or its labels were unreadable. After a second removal, `maybe` lists
+ * instead the labels of that removal the last read does not list (all of them if it failed or was
+ * unreadable): a label a read showed after its first removal stays reported to the end.
  * On cleanup, also report which removals were attempted and which labels the pin read found.
  */
 async function labelPinned(ctx, item, labels) {
@@ -1458,13 +1460,13 @@ async function labelPinned(ctx, item, labels) {
     before.labelsListed === true
       ? removalAttempted.filter((label) => before.labels.includes(label))
       : [];
-  let remaining = await confirmOnStop(why);
+  const remaining = await confirmOnStop(why);
   const retry = removalAttempted.filter((label) => remaining.left?.includes(label));
-  if (retry.length) {
-    await removeLabels(retry);
-    remaining = await confirmOnStop(why);
-  }
-  return { ...remaining, removalAttempted, beforePosts };
+  if (!retry.length) return { ...remaining, removalAttempted, beforePosts };
+  await removeLabels(retry);
+  const left = (await confirmOnStop(why)).left ?? [];
+  const maybe = retry.filter((label) => !left.includes(label));
+  return { ok: false, why, left, maybe, removalAttempted, beforePosts };
 }
 
 /** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
@@ -1495,7 +1497,7 @@ export async function cmdApproveList(ctx) {
     if (beforePosts.length) out(`on #${item.number} before the POSTs: ${beforePosts.join(", ")}`);
     if (left.length) out(`left on #${item.number}: ${left.join(", ")}`);
     if (maybe.length) out(`may be on #${item.number}: ${maybe.join(", ")}`);
-    const remaining = left.length ? left : maybe;
+    const remaining = [...new Set([...left, ...maybe])];
     if (removalAttempted.length && remaining.length) {
       out(
         `#${item.number} may still carry ${remaining.join(", ")} on a head this run did not confirm: remove them by hand`
@@ -1563,7 +1565,7 @@ export async function cmdApproveList(ctx) {
             confirmed.labelsListed !== true ||
             confirmed.headSha !== pull.head ||
             typeof confirmed.baseRef !== "string" ||
-            confirmed.baseRef === ""
+            confirmed.baseRef.trim() === ""
           ) {
             return stop(item, unconfirmed);
           }
