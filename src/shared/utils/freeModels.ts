@@ -260,6 +260,17 @@ function isFreeForCompatibleImport(model: FreeModelCandidate): boolean {
 }
 
 /**
+ * Free-model predicate shared between import-time selection and read-time
+ * admission (`admitConnectionModels`), so compatible nodes that pass payload
+ * free evidence on import are not dropped on read.
+ */
+export function isAdmittedFreeModel(provider: string, model: FreeModelCandidate): boolean {
+  return isCompatibleFreeImportProvider(provider)
+    ? isFreeForCompatibleImport(model)
+    : isFreeModel(provider, model);
+}
+
+/**
  * Decide which fetched models to import. When `importFreeOnly` is false the list
  * passes through unchanged. When true, only free models are kept. Compatible nodes are
  * judged by their payload evidence only; enabling their import option does not grant
@@ -273,10 +284,7 @@ export function selectModelsForImport<T extends FreeModelCandidate>(
   if (!importFreeOnly) {
     return { models: fetchedModels, freeFilterEmpty: false };
   }
-  const isFree = isCompatibleFreeImportProvider(provider)
-    ? isFreeForCompatibleImport
-    : (m: T) => isFreeModel(provider, m);
-  const models = fetchedModels.filter((m) => isFree(m));
+  const models = fetchedModels.filter((m) => isAdmittedFreeModel(provider, m));
   const freeFilterEmpty = fetchedModels.length > 0 && models.length === 0;
   return { models, freeFilterEmpty };
 }

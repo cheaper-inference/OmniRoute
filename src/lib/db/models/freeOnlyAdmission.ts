@@ -1,4 +1,4 @@
-import { isFreeModel } from "@/shared/utils/freeModels";
+import { isAdmittedFreeModel } from "@/shared/utils/freeModels";
 import { getRawProviderConnections } from "../providers";
 import type { SyncedAvailableModel } from "./synced";
 import { isSyncedAtFresh } from "./syncedCatalogFreshness";
@@ -61,7 +61,7 @@ export function admitConnectionModels(
   models: readonly SyncedAvailableModel[],
   freeOnly: boolean
 ): SyncedAvailableModel[] {
-  return freeOnly ? models.filter((model) => isFreeModel(providerId, model)) : [...models];
+  return freeOnly ? models.filter((model) => isAdmittedFreeModel(providerId, model)) : [...models];
 }
 
 /**
