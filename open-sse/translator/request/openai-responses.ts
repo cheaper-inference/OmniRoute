@@ -377,6 +377,7 @@ export function openaiResponsesToOpenAIRequest(
   let currentAssistantMsg: JsonRecord | null = null;
   let pendingToolResults: JsonRecord[] = [];
   let pendingReasoningContent = "";
+  let configurationUpdateEffort = "";
   // Call ids still waiting for their output, oldest first. Some clients send a
   // `*_output` item without `call_id`; pair it with the oldest pending call so the real
   // tool output reaches the model instead of an empty synthetic result.
@@ -722,6 +723,15 @@ export function openaiResponsesToOpenAIRequest(
 
     if (itemType === "additional_tools") {
       // Already consumed by collectResponsesTools() before message conversion.
+      continue;
+    }
+
+    // GPT-6 clients change the reasoning effort mid-conversation with a `configuration_update`
+    // item so the request-level effort (and the prompt cache) stays fixed. Chat Completions
+    // has no per-message effort: no message is emitted, the latest effort wins (applied below).
+    if (itemType === "configuration_update") {
+      const updateEffort = toString(toRecord(item.reasoning).effort);
+      if (updateEffort) configurationUpdateEffort = updateEffort;
       continue;
     }
 
@@ -1109,6 +1119,13 @@ export function openaiResponsesToOpenAIRequest(
     ) {
       result[COPILOT_REASONING_SUMMARY_MARKER] = "summarized";
     }
+  }
+  if (configurationUpdateEffort) {
+    result.reasoning_effort = normalizeResponsesReasoningEffort(
+      configurationUpdateEffort,
+      model ?? root.model,
+      credentialRecord._targetFormat
+    );
   }
   delete result.reasoning;
   // Strip Responses-API-only fields that Chat Completions rejects with 400.
