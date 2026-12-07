@@ -3127,8 +3127,8 @@
       }
     },
     "url": {
-      "nonStream": "https://gigachat.devices.sberbank.ru/api/v1",
-      "stream": "https://gigachat.devices.sberbank.ru/api/v1"
+      "nonStream": "https://api.giga.chat/v1",
+      "stream": "https://api.giga.chat/v1"
     }
   },
   "gisoo": {
