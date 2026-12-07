@@ -12814,6 +12814,7 @@
     "gheDescription": "Tinye URL ntọala nke GitHub Enterprise instance gị (dịka <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise aha nnabata",
     "gheUrlRequired": "A chọrọ URL GitHub Enterprise",
     "gitlabDuoSetupTitle": "Nhazi GitLab Duo OAuth",
     "gitlabDuoSetupMessage": "Ahazibeghị GitLab Duo OAuth. Debanye ngwa OAuth na {applicationsUrl} site na iji redirect URI {redirectUri} na scopes \"{scopes}\", wee tọọ {clientIdEnv} (yana {clientSecretEnv} ma ọ bụrụ na ịchọrọ) ma malitegharịa.",

@@ -12814,6 +12814,7 @@
     "gheDescription": "Sisestage oma GitHub Enterprise’i eksemplari baas-URL (nt <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise’i URL",
+    "qwenworkEnterpriseDomain": "QwenWork ettevõtte hostinimi",
     "gheUrlRequired": "GitHub Enterprise’i URL on nõutav",
     "gitlabDuoSetupTitle": "GitLab Duo OAuthi seadistamine",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth pole seadistatud. Registreerige OAuthi rakendus aadressil {applicationsUrl}, kasutades ümbersuunamise URI-d {redirectUri} ja ulatusi „{scopes}”, seejärel määrake {clientIdEnv} (ja soovi korral {clientSecretEnv}) ning taaskäivitage.",
