@@ -3,13 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b67",
+    "batchId": "b68",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b67-44c083c24abc",
-    "candidateSha": "44c083c24abcfd890611db6ea0174d3f519c303f",
-    "baseSha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
-    "treeSha": "54888a517898e8b401d3d8bf6cb41aeb7bcc93d5",
+    "candidateRef": "omni-queue/release-v3.8.56/b68-8a2288295041",
+    "candidateSha": "8a22882950418a93759deb15b5a319c2312988d8",
+    "baseSha": "44c083c24abcfd890611db6ea0174d3f519c303f",
+    "treeSha": "7cc787f7c19e7b7db5768559cce4ce6e53421a55",
     "prs": [
+      {
+        "n": 22411,
+        "head": "94c96e7527930250e1339e94d8883cdcd5d4b557",
+        "title": "fix(providers): mark tool-account free plans and correct the remaining free flags",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T13:57:26Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-07T14:05:29.847Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
+    "chainPrs": [
+      {
+        "n": 22408,
+        "head": "2b00e96fde745c2f355a62fb6a63aff5da9988e8",
+        "title": "test: stop the integration server teardown from hanging when the server already exited",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T13:17:18Z"
+      },
       {
         "n": 20854,
         "head": "54b04fab8093a7dabd2f89473711bd8377a2971f",
@@ -24,36 +45,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-07T13:49:07Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T13:55:34.950Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
-    "chainPrs": [
-      {
-        "n": 22408,
-        "head": "2b00e96fde745c2f355a62fb6a63aff5da9988e8",
-        "title": "test: stop the integration server teardown from hanging when the server already exited",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T13:17:18Z"
-      }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b67-44c083c24abc",
-      "requestedAt": "2026-12-07T14:16:43.057Z",
-      "afterMs": 1796652975000,
-      "runIds": [
-        47835928830
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (2/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "44c083c24abcfd890611db6ea0174d3f519c303f",
+      "ref": "omni-queue/release-v3.8.56/b67-44c083c24abc",
+      "status": "green",
+      "startedAt": "2026-12-07T13:55:34.950Z",
+      "signatures": []
+    },
     {
       "baseSha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
       "ref": "omni-queue/release-v3.8.56/b66-6c5900d67c51",
@@ -116,13 +117,6 @@
       "status": "green",
       "startedAt": "2026-12-07T07:29:00.729Z",
       "signatures": []
-    },
-    {
-      "baseSha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
-      "ref": "omni-queue/release-v3.8.56/b57-367c068cfab8",
-      "status": "green",
-      "startedAt": "2026-12-07T07:17:57.092Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -131,34 +125,13 @@
   "counters": {
     "batchSeq": 68,
     "ciRuns": 68,
-    "landedPrs": 116,
-    "landedBatches": 63,
+    "landedPrs": 118,
+    "landedBatches": 64,
     "redBatches": 7,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T14:35:48.343Z",
-      "type": "land-blessed",
-      "batchId": "b19",
-      "prs": [
-        22297
-      ],
-      "sha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47661730453"
-    },
-    {
-      "at": "2026-12-06T14:35:51.462Z",
-      "type": "landed",
-      "batchId": "b19",
-      "prs": [
-        22297
-      ],
-      "sha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47661730453"
-    },
     {
       "at": "2026-12-06T14:42:19.395Z",
       "type": "checks-green",
@@ -2767,57 +2740,32 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47843025493"
-    }
-  ],
-  "updatedAt": "2026-12-07T14:32:50.824Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T14:05:00.906Z",
-  "stack": [
+    },
     {
-      "batchId": "b68",
-      "candidateRef": "omni-queue/release-v3.8.56/b68-8a2288295041",
-      "candidateSha": "8a22882950418a93759deb15b5a319c2312988d8",
-      "baseSha": "44c083c24abcfd890611db6ea0174d3f519c303f",
-      "compareSha": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
-      "treeSha": "7cc787f7c19e7b7db5768559cce4ce6e53421a55",
+      "at": "2026-12-07T14:32:53.822Z",
+      "type": "land-blessed",
+      "batchId": "b67",
       "prs": [
-        {
-          "n": 22411,
-          "head": "94c96e7527930250e1339e94d8883cdcd5d4b557",
-          "title": "fix(providers): mark tool-account free plans and correct the remaining free flags",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T13:57:26Z"
-        }
+        20854,
+        22126
       ],
-      "chainPrs": [
-        {
-          "n": 22408,
-          "head": "2b00e96fde745c2f355a62fb6a63aff5da9988e8",
-          "title": "test: stop the integration server teardown from hanging when the server already exited",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T13:17:18Z"
-        },
-        {
-          "n": 20854,
-          "head": "54b04fab8093a7dabd2f89473711bd8377a2971f",
-          "title": "fix(responses): hoist instructions into input as developer message for OpenAI cache (#20846)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-07T13:49:02Z"
-        },
-        {
-          "n": 22126,
-          "head": "99499c1bdcdf6669f28454189fd30327162a0281",
-          "title": "fix(executors): stop the Auggie CLI when its stream body is cancelled",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-07T13:49:07Z"
-        }
+      "sha": "44c083c24abcfd890611db6ea0174d3f519c303f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47843025493"
+    },
+    {
+      "at": "2026-12-07T14:32:57.634Z",
+      "type": "landed",
+      "batchId": "b67",
+      "prs": [
+        20854,
+        22126
       ],
-      "startedAt": "2026-12-07T14:05:29.847Z",
-      "status": "green"
+      "sha": "44c083c24abcfd890611db6ea0174d3f519c303f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47843025493"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T14:32:50.824Z"
-  }
+  "updatedAt": "2026-12-07T14:33:14.968Z",
+  "batchWindow": 8,
+  "lastFullReadAt": "2026-12-07T14:33:09.329Z"
 }
