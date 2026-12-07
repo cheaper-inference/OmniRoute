@@ -1118,4 +1118,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://www.siliconflow.cn/news/aa52fbe4-3577-4929-8934-b4f3d4981e91 (2026-12-04)
   // Identity gate: https://api-docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation
   { provider: "siliconflow-cn", modelId: "Qwen/Qwen3.5-9B", displayName: "Qwen3.5-9B (signup credit)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "siliconflow-cn-signup", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+
+  // evidence: public-page https://nabh.cloud/pricing/ and https://nabh.cloud/docs/quickstart/ (2026-12-07).
+  // The Free plan for gpt-oss-20b has account-wide limits of 500 requests/day and 5 requests/min.
+  // Requests spend prepaid credits, so the rate limits do not grant a monthly token allowance.
+  { provider: "nabh-cloud", modelId: "gpt-oss-20b", displayName: "GPT OSS 20B (Free Tier)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "nabh-cloud-free", tos: "caution" },
 ];

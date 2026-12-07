@@ -1,0 +1,1 @@
+- **feat(providers):** add six OpenAI-compatible providers (Nabh Cloud, LibertAI, Apertis, ModelVerse, Kyma API and Atria Dawn) and document the Nabh Cloud request limits and the Kyma API signup credit.

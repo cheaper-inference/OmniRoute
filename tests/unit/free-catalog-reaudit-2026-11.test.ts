@@ -389,9 +389,9 @@ test("catalog counts after the re-audit", () => {
   // W11 adds the JamAI Base API-key offer.
   // Radar v2 plan 09 W01 adds four API-key providers with catalog offers.
   // W12 adds five providers with gated catalog rows; glm and Baichuan leave the count.
-  assert.equal(c.providersWithFreeOffer.total, 74);
+  assert.equal(c.providersWithFreeOffer.total, 75);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 71,
+    "api-key": 72,
     keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
@@ -411,7 +411,7 @@ test("catalog counts after the re-audit", () => {
   // W11 adds one access row and one model ID.
   // Radar v2 plan 09 W01 adds five access rows across four new model IDs.
   // W12 adds 17 gated rows and retires three; 11 new distinct active model IDs on net.
-  assert.equal(c.accessRows, 343);
+  assert.equal(c.accessRows, 344);
   assert.equal(c.freeModels, 300);
 });
 

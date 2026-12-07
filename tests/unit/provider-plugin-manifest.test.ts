@@ -374,6 +374,21 @@ test("C1 only advertises free-tier capability for the two providers with catalog
   }
 });
 
+test("C2 advertises free-tier capability only for the Nabh Cloud catalog offer", () => {
+  for (const [id, freeTier] of [
+    ["nabh-cloud", true],
+    ["libertai", false],
+    ["apertis", false],
+    ["modelverse", false],
+    ["kymaapi", false],
+    ["atria-asi", false],
+  ] as const) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), freeTier, id);
+  }
+});
+
 test("free-tier capability keeps capabilities sorted", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
