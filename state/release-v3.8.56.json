@@ -111,8 +111,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 66,
-    "ciRuns": 66,
+    "batchSeq": 67,
+    "ciRuns": 67,
     "landedPrs": 115,
     "landedBatches": 62,
     "redBatches": 6,
@@ -120,17 +120,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T12:56:36.455Z",
-      "type": "land-blessed",
-      "batchId": "b17",
-      "prs": [
-        20459
-      ],
-      "sha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47652021990"
-    },
     {
       "at": "2026-12-06T12:56:39.884Z",
       "type": "landed",
@@ -2720,9 +2709,64 @@
       "sha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
       "detail": "re-running the failed jobs of b66 once (Gate / CI, Unit Tests (4/16)) before dequeuing #22408",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47834562779"
+    },
+    {
+      "at": "2026-12-07T13:55:40.077Z",
+      "type": "batch-started",
+      "batchId": "b67",
+      "prs": [
+        20854,
+        22126
+      ],
+      "sha": "44c083c24abcfd890611db6ea0174d3f519c303f",
+      "detail": "2 PR(s) on 6c5900d67c51; window 8; stacked on b66, compared with ec4b15a4b5e1",
+      "labeledAt": {
+        "20854": "2026-12-07T13:49:02Z",
+        "22126": "2026-12-07T13:49:07Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47835732120"
     }
   ],
-  "updatedAt": "2026-12-07T13:48:51.596Z",
+  "updatedAt": "2026-12-07T13:55:42.062Z",
   "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T13:46:30.561Z"
+  "lastFullReadAt": "2026-12-07T13:55:13.348Z",
+  "stack": [
+    {
+      "batchId": "b67",
+      "candidateRef": "omni-queue/release-v3.8.56/b67-44c083c24abc",
+      "candidateSha": "44c083c24abcfd890611db6ea0174d3f519c303f",
+      "baseSha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
+      "compareSha": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
+      "treeSha": "54888a517898e8b401d3d8bf6cb41aeb7bcc93d5",
+      "prs": [
+        {
+          "n": 20854,
+          "head": "54b04fab8093a7dabd2f89473711bd8377a2971f",
+          "title": "fix(responses): hoist instructions into input as developer message for OpenAI cache (#20846)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-07T13:49:02Z"
+        },
+        {
+          "n": 22126,
+          "head": "99499c1bdcdf6669f28454189fd30327162a0281",
+          "title": "fix(executors): stop the Auggie CLI when its stream body is cancelled",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-07T13:49:07Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22408,
+          "head": "2b00e96fde745c2f355a62fb6a63aff5da9988e8",
+          "title": "test: stop the integration server teardown from hanging when the server already exited",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T13:17:18Z"
+        }
+      ],
+      "startedAt": "2026-12-07T13:55:34.950Z",
+      "status": "testing"
+    }
+  ]
 }
