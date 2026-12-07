@@ -64,6 +64,8 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   neosantara: "avoid",
   // https://literouter.com/terms (2026-12-04): free and credit-based models prohibit scripted pipelines and sharing access.
   literouter: "avoid",
+  // https://apito.ai/en/terms/ (2026-12-07): §§2 and 4.4 prohibit external API relays.
+  apito: "avoid",
   "duckduckgo-web": "avoid",
   // Section 8.2 authorizes training with client data unless the user opts out (2026-12-02).
   // https://wiki.agnes-ai.com/en/docs/terms-of-service.md

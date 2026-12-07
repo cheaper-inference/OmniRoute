@@ -21,6 +21,7 @@ export type WizardProviderDefinition = {
   deprecated?: boolean;
   deprecationReason?: string;
   hiddenFromDashboard?: boolean;
+  manualSetupOnly?: boolean;
 };
 
 export type WizardProviderOption = {
@@ -82,10 +83,15 @@ export function getWizardApiKeyProviderOptions(): WizardProviderOption[] {
   const freeApiKeyProviders = Object.values(FREE_PROVIDERS).filter(
     (provider) => provider.noAuth || supportsApiKeyOnFreeProvider(provider.id)
   );
-  const providers = [...Object.values(APIKEY_PROVIDERS), ...freeApiKeyProviders].filter(
-    (provider) => !(provider as WizardProviderDefinition).hiddenFromDashboard
+  const providers: WizardProviderDefinition[] = [
+    ...Object.values(APIKEY_PROVIDERS),
+    ...freeApiKeyProviders,
+  ];
+  return sortProviderOptions(
+    providers
+      .filter((provider) => !provider.hiddenFromDashboard && !provider.manualSetupOnly)
+      .map((provider) => toProviderOption(provider, "apikey"))
   );
-  return sortProviderOptions(providers.map((provider) => toProviderOption(provider, "apikey")));
 }
 
 export function getWizardOAuthProviderOptions(): WizardProviderOption[] {

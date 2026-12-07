@@ -60,6 +60,7 @@ import {
   unionAdmittedModels,
 } from "../../../src/lib/db/models";
 import { getProviderModels } from "../../config/providerModels.ts";
+import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import {
   getConnectionRoutingTags,
   matchesRoutingTags,
@@ -522,9 +523,8 @@ export async function expandAutoComboCandidatePool(
             (p): p is string =>
               typeof p === "string" &&
               p.length > 0 &&
-              !isMicrosoftDesignerWebRetiredProviderId(p) &&
-              !isRuntimeRetiredProviderId(p) &&
-              !isCommonChatGptWebRetiredProviderId(p)
+              !isRetiredAutoProviderId(p) &&
+              !getRegistryEntry(p)?.manualRoutingOnly
           )
       ),
     ];
@@ -764,6 +764,7 @@ async function expandRestrictedAutoComboCandidatePool(
   );
   const hiddenModelsMap = getHiddenModelsByProvider();
   for (const [providerId, providerConnections] of connectionsByProvider) {
+    if (getRegistryEntry(providerId)?.manualRoutingOnly) continue;
     try {
       const modelIds = await resolveRestrictedProviderModelIds(
         providerId,

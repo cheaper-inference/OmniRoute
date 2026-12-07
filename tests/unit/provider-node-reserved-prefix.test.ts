@@ -247,7 +247,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // MartLLM adds its canonical id and the mll alias (+2: 485 -> 487).
   // W11 reserves the JamAI Base ID as its alias (487 -> 488).
   // Radar v2 plan 09 W01 adds seven distinct prefixes with matching IDs and aliases.
-  assert.equal(RESERVED_PREFIX_COUNT, 495);
+  // Radar v2 plan 09 W03 and W04 add four API-key providers (495 → 499).
+  assert.equal(RESERVED_PREFIX_COUNT, 499);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

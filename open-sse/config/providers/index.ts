@@ -30,6 +30,10 @@ import { siliconflowCnProvider } from "./registry/siliconflow-cn/index.ts";
 import { netwrckProvider } from "./registry/netwrck/index.ts";
 import { amuxProvider } from "./registry/amux/index.ts";
 import { apimartProvider } from "./registry/apimart/index.ts";
+import { teamorouterProvider } from "./registry/teamorouter/index.ts";
+import { uncensoredChatProvider } from "./registry/uncensored-chat/index.ts";
+import { lightningAiProvider } from "./registry/lightning-ai/index.ts";
+import { apitoProvider } from "./registry/apito/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -600,6 +604,10 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   netwrck: netwrckProvider,
   amux: amuxProvider,
   apimart: apimartProvider,
+  teamorouter: teamorouterProvider,
+  "uncensored-chat": uncensoredChatProvider,
+  "lightning-ai": lightningAiProvider,
+  apito: apitoProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,

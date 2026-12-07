@@ -156,6 +156,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "netwrck",
   "amux",
   "apimart",
+  "teamorouter",
+  "apito",
   "openrouter",
   "synthetic",
   "kilo-gateway",
