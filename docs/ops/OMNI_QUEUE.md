@@ -3067,7 +3067,10 @@ request after labeling` means the read found the label absent. This covers a POS
    `approval` job binds approval to the head of the label event, so keeping that label could leave
    an approval for an unconfirmed head. `approve` reads the PR after the removal attempts, reports
    the sent labels still present or says their presence could not be read, and exits with status 1.
-   The operator checks the current head before reapplying the labels.
+   Reapplying a removed label follows the same rule as applying it the first time: the owner's
+   approval for that PR at its current head. The operator does not put a removed
+   `protected-approved` back on their own. It returns only when the owner's approval of that label
+   covers the current head. A different head needs a new approval.
    `--dry-run` prints what it would label. It refuses an item whose CodeQL is red now (as above),
    unless `--allow-codeql-red` is given: that is the owner's decision, per run.
 
