@@ -6,6 +6,7 @@ import { WEBHOOK_EVENT_VALUES } from "@/lib/webhooks/eventDescriptions";
 
 // The API accepts exactly these names; a hand-kept list drifted and offered removed events.
 const WEBHOOK_EVENTS = WEBHOOK_EVENT_VALUES;
+const REFRESH_FAILURE_EVENT = "token.refresh_failed";
 
 interface EventChecklistProps {
   label?: string;
@@ -21,14 +22,22 @@ export function EventChecklist({
   allEventsLabel = "All events",
 }: EventChecklistProps) {
   const isAll = selected.includes("*");
+  const refreshFailureEnabled = selected.includes(REFRESH_FAILURE_EVENT);
 
   const toggle = (event: string) => {
     if (event === "*") {
-      onChange(["*"]);
+      onChange(refreshFailureEnabled ? ["*", REFRESH_FAILURE_EVENT] : ["*"]);
       return;
     }
     const without = selected.filter((e) => e !== "*");
     const next = without.includes(event) ? without.filter((e) => e !== event) : [...without, event];
+    onChange(next.length > 0 ? next : ["*"]);
+  };
+
+  const toggleRefreshFailure = () => {
+    const next = refreshFailureEnabled
+      ? selected.filter((event) => event !== REFRESH_FAILURE_EVENT)
+      : [...selected, REFRESH_FAILURE_EVENT];
     onChange(next.length > 0 ? next : ["*"]);
   };
 
@@ -44,6 +53,11 @@ export function EventChecklist({
             onChange={() => toggle(ev)}
           />
         ))}
+        <Checkbox
+          label={<span className="font-mono text-xs">{REFRESH_FAILURE_EVENT}</span>}
+          checked={refreshFailureEnabled}
+          onChange={toggleRefreshFailure}
+        />
       </div>
     </CheckboxGroup>
   );

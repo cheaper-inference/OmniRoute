@@ -161,13 +161,18 @@ test("getRadarReferrals: flag off => empty, cache never read", () => {
 });
 
 test("getRadarReferrals: flag on, no cache => empty", () => {
-  const result = getRadarReferrals({ getFlag: () => true, getCache: () => null });
+  const result = getRadarReferrals({
+    getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
+    getCache: () => null,
+  });
   assert.deepEqual(result, { fixed: [], campaigns: [] });
 });
 
 test("getRadarReferrals: flag on, corrupt cache payload => empty (defensive, never throws)", () => {
   const result = getRadarReferrals({
     getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
     getCache: () => ({
       generatedAt: "x",
       tier: "live",
@@ -181,6 +186,7 @@ test("getRadarReferrals: flag on, corrupt cache payload => empty (defensive, nev
 test("getRadarReferrals: flag on, cached payload fails schema validation => empty (defensive)", () => {
   const result = getRadarReferrals({
     getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
     getCache: () => ({
       generatedAt: "x",
       tier: "live",
@@ -199,6 +205,7 @@ test("getRadarReferrals: flag on, cached referrals feed => returns them", () => 
   };
   const result = getRadarReferrals({
     getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
     getCache: () => cacheRowFor(feed),
   });
   assert.equal(result.fixed.length, 1);
@@ -232,6 +239,7 @@ test("getDefaultReferralFor: returns the fixed default referral, ignoring campai
   };
   const result = getDefaultReferralFor("groq", {
     getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
     getCache: () => cacheRowFor(feed),
   });
   assert.equal(result?.kind, "fixo");
@@ -241,7 +249,33 @@ test("getDefaultReferralFor: provider with no default referral => null", () => {
   const feed = { ...baseReferralsFeed(), referrals: { fixed: [], campaigns: [] } };
   const result = getDefaultReferralFor("groq", {
     getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
     getCache: () => cacheRowFor(feed),
   });
   assert.equal(result, null);
+});
+
+test("getRadarReferrals: a valid cached feed stays hidden without opt-in", () => {
+  const feed = {
+    ...baseReferralsFeed(),
+    referrals: { fixed: [makeReferral()], campaigns: [] },
+  };
+  let reads = 0;
+  const hidden = getRadarReferrals({
+    getFlag: () => true,
+    getSettings: () => ({ optIn: false }),
+    getCache: () => {
+      reads += 1;
+      return cacheRowFor(feed);
+    },
+  });
+  assert.deepEqual(hidden, { fixed: [], campaigns: [] });
+  assert.equal(reads, 0);
+
+  const shown = getRadarReferrals({
+    getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
+    getCache: () => cacheRowFor(feed),
+  });
+  assert.equal(shown.fixed.length, 1);
 });

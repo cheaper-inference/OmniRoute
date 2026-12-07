@@ -6,15 +6,24 @@
 
 本頁說明專案在本機的 `.env` 行為，以及開發 OmniRoute 時如何處理環境檔案與機密資訊。
 
-## .env postinstall 行為
+## 結帳設定
 
-為了方便開發者，專案可能會在執行 `npm install` / `postinstall` 期間產生本機 `.env` 檔案。此檔案僅供本機開發與測試使用，絕不可提交至版本控制系統。
+在具有自己的依賴關係樹的結帳中執行這些命令。
 
-重點：
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- 儲存庫的 `.gitignore` 已忽略 `.env*` 檔案（請參閱 `.gitignore` 中的項目）。除非您明確打算提交特定的範例檔案，並已為此建立文件化流程，否則請勿移除或修改該規則。
-- 如果真實機密資訊意外提交至儲存庫，請立即輪替／撤銷該憑證，並將其從儲存庫歷史記錄中移除（例如使用 `git filter-repo` 或同等的補救流程）。如需協助，請聯絡安全性／聯絡窗口負責人。
-- 對於 CI 與生產環境，請使用 CI 機密資訊或機密管理工具（GitHub Actions Secrets、Azure Key Vault、HashiCorp Vault 等），而不要將機密資訊提交至檔案。
+安裝腳本準備`root-dev`設定檔、驗證已安裝的依賴項、從`.env.example`同步`.env`並安裝 Husky。將變更拉到模板後再次執行`npm run env:sync` 。現有值將被保留。
+
+CI與`npm ci --ignore-scripts`一起安裝，並對需要Bun或OpenCode作業使用[經過審查的策略](../config/quality/npm-install-scripts.json)。它為全新安裝和復原的依賴項快取執行本機運行時檢查和同步`.env` 。若要查看設定檔選擇哪個掛鉤，請執行`node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`。
+
+要點：
+
+- 儲存庫的`.gitignore`已經忽略`.env*`檔案（請參閱`.gitignore`條目）。不要刪除或更改該規則，除非您有意提交特定範例文件並為其提供了記錄的流程。
+- 如果真正的機密意外提交到儲存庫，請立即rotate/revoke憑證並將其從儲存庫歷史記錄中刪除（例如，使用`git filter-repo`或等效的修復工作流程）。如果您需要協助，請聯絡security/contact所有者。
+- 對於CI和生產，請使用CI機密或機密管理器（GitHub Actions Secrets、Azure Key Vault、 HashiCorp Vault 等），而不是將機密提交給文件。
 
 ## 建議的本機工作流程
 
