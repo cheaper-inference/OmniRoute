@@ -76,8 +76,7 @@ export function normalizeDsmlToolCalls(text: string): string {
           // Leave malformed arguments empty; the surrounding parser remains fail-safe.
         }
       }
-      const { _nonce, ...args } = parameters;
-      return `<tool>${JSON.stringify({ name, arguments: args, _nonce })}</tool>`;
+      return `<tool>{"name":${JSON.stringify(name)},"arguments":${JSON.stringify(parameters)}}</tool>`;
     })
     .replace(/<\/?(?:｜｜DSML｜｜|\|DSML\|)\s*calls\s*>/g, "");
 }

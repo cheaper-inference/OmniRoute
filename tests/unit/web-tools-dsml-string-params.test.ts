@@ -1,6 +1,10 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { parseDeepSeekToolCalls } from "../../open-sse/translator/deepseekWebTools.ts";
+import {
+  collectDsmlInvokeParameters,
+  extractFullWidthDsmlArgs,
+  parseDeepSeekToolCalls,
+} from "../../open-sse/translator/deepseekWebTools.ts";
 import {
   getToolNonce,
   normalizeDsmlToolCalls,
@@ -8,18 +12,24 @@ import {
 } from "../../open-sse/translator/webTools.ts";
 
 const BROWSER_TOOL = { type: "function", function: { name: "browser" } };
+const ASCII_DSML = "|DSML|";
+const FULL_WIDTH_DSML = "｜｜DSML｜｜ ";
 
-function browserCall(nonce: string, parameters = dsmlParameter("action", "act", ' string="true"')) {
+function browserCall(
+  nonce: string,
+  parameters = dsmlParameter("action", "act", ' string="true"'),
+  marker = ASCII_DSML
+) {
   return (
-    `<|DSML|calls><|DSML|invoke name="browser">` +
-    dsmlParameter("_nonce", nonce, ' string="true"') +
+    `<${marker}calls><${marker}invoke name="browser">` +
+    dsmlParameter("_nonce", nonce, ' string="true"', marker) +
     parameters +
-    `</|DSML|invoke></|DSML|calls>`
+    `</${marker}invoke></${marker}calls>`
   );
 }
 
-function dsmlParameter(name: string, value: string, attributes = "") {
-  return `<|DSML|parameter name="${name}"${attributes}>${value}<|DSML|parameter>`;
+function dsmlParameter(name: string, value: string, attributes = "", marker = ASCII_DSML) {
+  return `<${marker}parameter name="${name}"${attributes}>${value}<${marker}parameter>`;
 }
 
 describe("webTools — DSML string parameters", () => {
@@ -29,23 +39,20 @@ describe("webTools — DSML string parameters", () => {
       assert.match(normalized, /^<tool>.*<\/tool>$/);
       assert.deepEqual(JSON.parse(normalized.slice("<tool>".length, -"</tool>".length)), {
         name: "browser",
-        _nonce: nonce,
-        arguments: { action: "act" },
+        arguments: { _nonce: nonce, action: "act" },
       });
     });
   }
 
-  test("accepts a DSML call with the binding issued for its tools", () => {
+  test("keeps the emitted DSML binding in the shared parser's arguments", () => {
     const tools = [BROWSER_TOOL];
-    const text = browserCall(getToolNonce(tools));
-    for (const parse of [parseToolCallsFromText, parseDeepSeekToolCalls]) {
-      const { content, toolCalls } = parse(text, "call", tools);
-      assert.equal(content, "");
-      assert.ok(toolCalls);
-      assert.equal(toolCalls.length, 1);
-      assert.equal(toolCalls[0].function.name, "browser");
-      assert.deepEqual(JSON.parse(toolCalls[0].function.arguments), { action: "act" });
-    }
+    const nonce = getToolNonce(tools);
+    const { content, toolCalls } = parseToolCallsFromText(browserCall(nonce), "call", tools);
+    assert.equal(content, "");
+    assert.ok(toolCalls);
+    assert.equal(toolCalls.length, 1);
+    assert.equal(toolCalls[0].function.name, "browser");
+    assert.deepEqual(JSON.parse(toolCalls[0].function.arguments), { _nonce: nonce, action: "act" });
   });
 
   test("preserves trimmed strings with either style of attribute quotes", () => {
@@ -58,6 +65,7 @@ describe("webTools — DSML string parameters", () => {
     const { toolCalls } = parseToolCallsFromText(text, "call", tools);
     assert.ok(toolCalls);
     assert.deepEqual(JSON.parse(toolCalls[0].function.arguments), {
+      _nonce: getToolNonce(tools),
       doubleQuoted: "123",
       singleQuoted: "123",
     });
@@ -81,10 +89,56 @@ describe("webTools — DSML string parameters", () => {
       action: "click",
     });
   });
+});
 
+for (const { dialect, marker, readParameters } of [
+  {
+    dialect: "single-pipe",
+    marker: ASCII_DSML,
+    readParameters: (body: string) => collectDsmlInvokeParameters(body).args,
+  },
+  { dialect: "full-width", marker: FULL_WIDTH_DSML, readParameters: extractFullWidthDsmlArgs },
+]) {
+  describe(`deepseekWebTools — ${dialect} DSML`, () => {
+    for (const value of ["12345678", "4e123456", "1e999999", "123"]) {
+      test(`reads ${value} as text with string=true`, () => {
+        const body = dsmlParameter("value", value, ' string="true"', marker);
+        assert.deepEqual(readParameters(body), { value });
+      });
+    }
+
+    test("still reads numbers and plain text with string=false or no attribute", () => {
+      const body =
+        dsmlParameter("count", "123", "", marker) +
+        dsmlParameter("explicitCount", "123", ' string="false"', marker) +
+        dsmlParameter("action", "click", "", marker) +
+        dsmlParameter("explicitAction", "click", ' string="false"', marker);
+      assert.deepEqual(readParameters(body), {
+        count: 123,
+        explicitCount: 123,
+        action: "click",
+        explicitAction: "click",
+      });
+    });
+
+    test("accepts a DSML call with the issued binding and a numeric-looking string argument", () => {
+      const tools = [BROWSER_TOOL];
+      const parameters = dsmlParameter("value", "123", ' string="true"', marker);
+      const text = browserCall(getToolNonce(tools), parameters, marker);
+      const { content, toolCalls } = parseDeepSeekToolCalls(text, "call", tools);
+      assert.equal(content, "");
+      assert.ok(toolCalls);
+      assert.equal(toolCalls.length, 1);
+      assert.equal(toolCalls[0].function.name, "browser");
+      assert.deepEqual(JSON.parse(toolCalls[0].function.arguments), { value: "123" });
+    });
+  });
+}
+
+describe("deepseekWebTools — DSML binding", () => {
   test("rejects a DSML call with a binding that was never issued", () => {
     const text = browserCall("never-issued!");
-    const { content, toolCalls } = parseToolCallsFromText(text, "call", [BROWSER_TOOL]);
+    const { content, toolCalls } = parseDeepSeekToolCalls(text, "call", [BROWSER_TOOL]);
     assert.equal(toolCalls, null);
     assert.equal(content, text);
   });
