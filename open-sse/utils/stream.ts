@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import { translateResponse, initState } from "../translator/index.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { appendRequestLog } from "@/lib/usageDb";
@@ -66,7 +68,7 @@ import {
   createTranslateCommentaryFilter,
 } from "./responsesCommentaryDrop.ts";
 import { buildErrorBody } from "./error.ts";
-import { isIncompleteFinishReason } from "./finishReason.ts";
+
 import { parseTextualToolCallCandidate, isValidToolCallHeaderPrefix } from "./textualToolCall.ts";
 import { pickResponsesTextPart, type ResponsesTextPart } from "./responsesTextPart.ts";
 import { stripObfuscationZeroWidth } from "./zeroWidth.ts";
@@ -86,8 +88,11 @@ import { collectDeclaredToolNames } from "../translator/response/openai-response
 import { findDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
+  adoptFinishChoices,
   advancePendingLineBytes,
+  firstChoiceIndex,
   mergeNativeToolCalls,
+  noteChoiceFinishes,
   summaryTextTailMarker,
   trackClaudeNativeToolCall,
   type StreamToolCall as ToolCall,
@@ -272,6 +277,8 @@ type TranslateState = ReturnType<typeof initState> & {
     streamSnapshot?: import("./streamErrorFormat.ts").StreamFailureSnapshot;
   } | null;
   doneMarkerSeen?: boolean; // see DoneMarkerState (streamTerminalHelpers.ts)
+  /** openai-to-claude: finish chunk parked until a usage chunk arrives or the stream ends. */
+  pendingClaudeFinishChoice?: unknown;
 };
 
 type UsageTokenRecord = Record<string, number>;
@@ -901,7 +908,6 @@ export function createSSEStream(options: StreamOptions = {}) {
   let buffer = "";
   /** UTF-8 bytes of the unfinished line held in `buffer`, counted per chunk. */
   let pendingLineBytes = 0;
-  let previousChunkEndedCR = false;
   let usage: UsageLike | null = null;
   const mergePassthroughCacheCreationUsage = (value: unknown) => {
     if (!value) return;
@@ -914,6 +920,10 @@ export function createSSEStream(options: StreamOptions = {}) {
   let passthroughHasToolCalls = false;
   /** Passthrough: whether a chunk with non-null finish_reason was seen (#7800) */
   let passthroughSawFinishReason = false;
+  /** Passthrough: choice indexes whose finish chunk was seen; a repeat of the SAME index is dropped (n>1 streams finish each choice) */
+  const passthroughFinishedChoices = new Set<number>();
+  /** Passthrough: choice indexes that streamed tool_calls. T18 rewrites only those choices. */
+  const passthroughToolChoiceIndexes = new Set<number>();
   /** Passthrough: the upstream's own terminal finish_reason ("length", …). Kept for
    * the assembled body so the cache-store truncation guard can see a cut turn. */
   let passthroughFinishReason: string | null = null;
@@ -1010,6 +1020,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   let passthroughForwardedUsageSummary = false;
   /** Translate: usage already reached the client, or no trailing usage chunk applies. */
   let translateForwardedUsage = sourceFormat !== FORMATS.OPENAI || !shouldEmitDoneTerminator;
+  let lastTranslatedUsage: unknown;
   // Passthrough Responses SSE: snapshots of items seen via `response.output_item.done`,
   // used to backfill `response.completed.response.output` when upstream returns it
   // empty (which happens when `store: false` — see backfillResponsesCompletedOutput).
@@ -1130,11 +1141,14 @@ export function createSSEStream(options: StreamOptions = {}) {
   const decoder = new TextDecoder();
   // Framing validation applies to every Claude-wire upstream: a forged or
   // malformed frame must never become a success terminal, whichever client
-  // format is being served. Requiring an actual message_stop before EOF is
-  // scoped to Claude-format clients (the native reviewer path); translated
-  // clients keep their pre-existing end-of-stream policy.
+  // format is being served. A missing message_stop at EOF is not an error here:
+  // the disconnect-aware handler closes open blocks and synthesizes an honest
+  // `max_tokens` terminal (upstream contract), so a cut stream can never look
+  // like a clean `end_turn`. Claude-format clients still get message_stop held
+  // until a clean EOF so a stop-then-error stream never publishes success.
   const guardClaude = providerWireFormat === FORMATS.CLAUDE;
-  const requireClaudeStop = guardClaude && clientExpectsClaudeStream;
+  const holdClaudeStop = guardClaude && clientExpectsClaudeStream;
+  let lastTextEndedWithCr = false;
   const encoder = new TextEncoder();
 
   // Idle timeout state — closes stream if provider stops sending data
@@ -1164,6 +1178,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const normalizeDsml = createDeepSeekDsmlNormalizer(providerWireFormat, provider, model, body);
   const multilineSseDataLineNormalizer = createSSEDataLineNormalizer(normalizeDsml, {
     guardClaude,
+    holdClaudeStop,
   });
   const claudeTerminal = guardClaude ? multilineSseDataLineNormalizer : null;
 
@@ -1206,6 +1221,9 @@ export function createSSEStream(options: StreamOptions = {}) {
           if (collectedToolCall) {
             parsed = toChatCompletionChunkWithToolCall(parsed, collectedToolCall);
             passthroughHasToolCalls = true;
+            // T18 rewrites a finish only for a choice that produced tool calls; a textual call
+            // converted here belongs to this frame's choice like a native one.
+            passthroughToolChoiceIndexes.add(firstChoiceIndex(parsed));
           } else {
             delete delta.content;
             delete delta.reasoning_content;
@@ -1345,6 +1363,29 @@ export function createSSEStream(options: StreamOptions = {}) {
     controller.error(markStreamPendingRequestCleared(emptyStreamError));
   };
 
+  const prepareTranslatedUsage = (item: Record<string, unknown>, isUsageOnlyChunk: boolean) => {
+    const isFinishChunk =
+      state?.finishReason && (item.type === "message_delta" || item.choices?.[0]?.finish_reason);
+    if (isFinishChunk && !hasValidUsage(item.usage as UsageLike) && totalContentLength > 0) {
+      const estimated = getClientUsage();
+      item.usage = timing.withTps(filterUsageForFormat(estimated, sourceFormat));
+      state.usage = estimated;
+      if (hasValidUsage(estimated)) translateForwardedUsage = true; // finish chunk carries it
+    } else if (isUsageOnlyChunk || (isFinishChunk && state.usage)) {
+      const buffered = addBufferToUsage(getClientUsage());
+      const clientUsage = carryCacheCreationMarker(
+        item.usage,
+        filterUsageForFormat(buffered, sourceFormat)
+      );
+      // Compare usage before adding time-dependent throughput.
+      if (isUsageOnlyChunk && isDeepStrictEqual(clientUsage, lastTranslatedUsage)) return false;
+      lastTranslatedUsage = clientUsage;
+      item.usage = timing.withTps(clientUsage);
+      translateForwardedUsage = true;
+    }
+    return true;
+  };
+
   const emitTranslatedClientItem = (
     controller: TransformStreamDefaultController,
     item: Record<string, unknown>
@@ -1355,29 +1396,15 @@ export function createSSEStream(options: StreamOptions = {}) {
       itemSanitized = sanitizeStreamingChunk(itemSanitized) as Record<string, unknown>;
     }
 
-    if (!hasValuableContent(itemSanitized, sourceFormat)) {
+    const isUsageOnlyChunk =
+      sourceFormat === FORMATS.OPENAI &&
+      Array.isArray(itemSanitized.choices) &&
+      itemSanitized.choices.length === 0 &&
+      hasValidUsage(itemSanitized.usage as UsageLike);
+    if (!isUsageOnlyChunk && !hasValuableContent(itemSanitized, sourceFormat)) {
       return;
     }
-
-    const isFinishChunk =
-      itemSanitized.type === "message_delta" || itemSanitized.choices?.[0]?.finish_reason;
-    if (
-      state?.finishReason &&
-      isFinishChunk &&
-      !hasValidUsage(itemSanitized.usage as UsageLike) &&
-      totalContentLength > 0
-    ) {
-      const estimated = getClientUsage();
-      itemSanitized.usage = timing.withTps(filterUsageForFormat(estimated, sourceFormat));
-      state.usage = estimated;
-      if (hasValidUsage(estimated)) translateForwardedUsage = true; // finish chunk carries it
-    } else if (state?.finishReason && isFinishChunk && state.usage) {
-      const buffered = addBufferToUsage(getClientUsage());
-      itemSanitized.usage = timing.withTps(
-        carryCacheCreationMarker(itemSanitized.usage, filterUsageForFormat(buffered, sourceFormat))
-      );
-      translateForwardedUsage = true;
-    }
+    if (!prepareTranslatedUsage(itemSanitized, isUsageOnlyChunk)) return;
 
     if (
       sourceFormat === FORMATS.CLAUDE &&
@@ -1677,16 +1704,16 @@ export function createSSEStream(options: StreamOptions = {}) {
         const nextPendingLineBytes = advancePendingLineBytes(pendingLineBytes, chunk);
         if (nextPendingLineBytes === null) return abortOversizePendingLine(controller);
         pendingLineBytes = nextPendingLineBytes;
-        const text = final ? decoder.decode() : decoder.decode(chunk, { stream: true });
+        let text = final ? decoder.decode() : decoder.decode(chunk, { stream: true });
         if (!final || text) reqLogger?.appendProviderChunk?.(text);
-        const normalizedText = text
-          ? (previousChunkEndedCR && text.startsWith("\n") ? text.slice(1) : text).replace(
-              /\r\n?/g,
-              "\n"
-            )
-          : text;
-        if (text) previousChunkEndedCR = text.endsWith("\r");
-        const framedText = final && !guardClaude ? `${normalizedText}\n\n` : normalizedText;
+        // SSE ends a line at CR, LF or CRLF. A CR that ends a chunk is a line end now; an LF that
+        // opens the next chunk is the second half of that CRLF and is dropped.
+        if (text && (lastTextEndedWithCr || text.includes("\r"))) {
+          if (lastTextEndedWithCr && text.startsWith("\n")) text = text.slice(1);
+          lastTextEndedWithCr = text.endsWith("\r");
+          text = text.replace(/\r\n?/g, "\n");
+        }
+        const framedText = final && !guardClaude ? `${text}\n\n` : text;
         buffer += framedText;
         // Scan only the new text: a line without a newline must not be re-walked per chunk.
         const textNlIdx = framedText.lastIndexOf("\n");
@@ -2459,6 +2486,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // T18: Track if we saw tool calls & accumulate for call log
                   if (delta?.tool_calls && delta.tool_calls.length > 0) {
                     passthroughHasToolCalls = true;
+                    passthroughToolChoiceIndexes.add(firstChoiceIndex(parsed));
                     lastToolCallChunkTime = now;
                     for (const tc of delta.tool_calls) {
                       // Note: sanitizeStreamingChunk above already coerces non-string
@@ -2563,50 +2591,38 @@ export function createSSEStream(options: StreamOptions = {}) {
                     };
                   }
 
-                  const isFinishChunk = parsed.choices?.[0]?.finish_reason;
-
                   passthroughLastChatId = readPassthroughChatId(parsed) ?? passthroughLastChatId;
 
-                  // Empty native-error finish → 502; repeated finish chunk → dropped.
-                  if (isFinishChunk) {
-                    if (passthroughSawFinishReason) continue;
+                  // One choice's repeated finish is dropped. Siblings, their deltas, and usage stay.
+                  // The raw reason is recorded before T18, and an incomplete reason is not replaced.
+                  const adoptedFinishes = adoptFinishChoices(
+                    parsed,
+                    passthroughFinishedChoices,
+                    passthroughFinishReason,
+                    passthroughToolChoiceIndexes
+                  );
+                  passthroughFinishReason = adoptedFinishes.reason;
+                  if (adoptedFinishes.sawNewFinish) {
                     if (nativeFailure && !totalContentLength && !passthroughHasToolCalls)
                       return abortStreamFailure(controller, nativeFailure, nativeFailure.message, {
                         ...failureBoundaryOptions(),
                       });
                     passthroughSawFinishReason = true;
-                    // Record the raw upstream reason BEFORE the T18 tool_calls rewrite
-                    // below: a `length` cut must stay visible to the truncation guard
-                    // even when tool calls were streamed.
-                    const upstreamFinish = parsed.choices[0]?.finish_reason;
-                    if (typeof upstreamFinish === "string" && upstreamFinish) {
-                      passthroughFinishReason = upstreamFinish;
+                    if (passthroughHasToolCalls) {
+                      toolFinishTime = now;
+                      try {
+                        markToolFinish(sessionId);
+                      } catch {} // best-effort bookkeeping write — a miss just skips latency correlation
                     }
                   }
-
-                  if (isFinishChunk && passthroughHasToolCalls) {
-                    toolFinishTime = now;
-                    try {
-                      markToolFinish(sessionId);
-                    } catch {} // best-effort bookkeeping write — a miss just skips latency correlation
-                  }
-
-                  // T18: Normalize the finish for streamed tool calls unless the turn is incomplete.
-                  if (
-                    isFinishChunk &&
-                    passthroughHasToolCalls &&
-                    isFinishChunk !== "tool_calls" &&
-                    !isIncompleteFinishReason(isFinishChunk)
-                  ) {
-                    parsed.choices[0].finish_reason = "tool_calls";
-                    // If we modify it, we must output the modified object. This used to
-                    // piggyback on the estimated-usage rewrite below; with the estimate
-                    // moved to flush() (#12151 follow-up) the rewrite must happen here.
-                    // injectedUsage doubles as the "output already rewritten" latch —
-                    // without it the raw line overwrites this rewrite further down.
+                  if (adoptedFinishes.dropFrame) continue;
+                  if (adoptedFinishes.changed) {
+                    // injectedUsage is the "output already rewritten" latch — without it the
+                    // raw line overwrites this rewrite further down.
                     output = `data: ${JSON.stringify(parsed)}\n\n`;
                     injectedUsage = true;
                   }
+                  const isFinishChunk = adoptedFinishes.sawNewFinish;
                   // #12151 follow-up: do NOT inject estimated usage into the finish chunk.
                   // A genuine OpenAI upstream sends its usage in a trailing empty-choices
                   // chunk AFTER the finish; estimating here marked passthroughForwardedUsage
@@ -2729,7 +2745,16 @@ export function createSSEStream(options: StreamOptions = {}) {
 
           if (shouldDropResponsesCommentary && dropCommentary(parsed as JsonRecord)) continue;
           observeProviderPayload(parsed);
-          if (markUpstreamDone(parsed, state)) continue;
+          if (markUpstreamDone(parsed, state)) {
+            // [DONE] ends the upstream: no usage chunk can follow, so release the finish the
+            // translator parked for it now instead of waiting for the connection to close.
+            if (state?.pendingClaudeFinishChoice) {
+              for (const item of translateResponse(targetFormat, sourceFormat, null, state) || []) {
+                emitTranslatedClientItem(controller, item);
+              }
+            }
+            continue;
+          }
           sanitizeUsagePayloadForRequest(parsed, body, targetFormat, usageGuard.basis);
           if (parsed.choices?.[0]?.delta?.tool_calls) {
             lastToolCallChunkTime = now;
@@ -2985,17 +3010,20 @@ export function createSSEStream(options: StreamOptions = {}) {
           // final event: flush it through the normalizer, then decide from the
           // framing state (message_stop seen / invalid frame) rather than from
           // the mere presence of an unterminated buffer.
-          if ((normalizeDsml || guardClaude) && !upstreamErrorForwarded)
+          if (normalizeDsml && !upstreamErrorForwarded)
             this.transform(new Uint8Array(), controller, true);
           if (upstreamErrorForwarded) {
             clearPendingRequestFromStream();
             return;
           }
           let normalizedTailLines: string[] = [];
-          if (multilineSseDataLineNormalizer.hasPending() || guardClaude) {
+          if (multilineSseDataLineNormalizer.hasPending() || holdClaudeStop) {
             const unterminatedTail = buffer !== "";
             const tailLines = buffer ? [buffer, ""] : [""];
-            normalizedTailLines = multilineSseDataLineNormalizer.normalize(tailLines, guardClaude);
+            normalizedTailLines = multilineSseDataLineNormalizer.normalize(
+              tailLines,
+              holdClaudeStop
+            );
             buffer = "";
             if (claudeTerminal?.invalid()) {
               // An invalid frame that only became visible in the final,
@@ -3091,6 +3119,21 @@ export function createSSEStream(options: StreamOptions = {}) {
             };
 
             for (const line of normalizedTailLines) {
+              // Same accumulation as the live loop: a Claude frame forwarded from
+              // the normalized tail must reach the call-log text too.
+              const tailPayload = parseSSELine(line.trim());
+              if (tailPayload && isClaudeEventPayload(tailPayload)) {
+                const claudeTail = {
+                  accumulatedContent: passthroughAccumulatedContent,
+                  accumulatedReasoning: passthroughAccumulatedReasoning,
+                };
+                totalContentLength += collectClaudeDelta(
+                  (tailPayload as JsonRecord).delta,
+                  claudeTail
+                ).contentLength;
+                passthroughAccumulatedContent = claudeTail.accumulatedContent;
+                passthroughAccumulatedReasoning = claudeTail.accumulatedReasoning;
+              }
               if (!skipPassthroughEvent && isUnparsableDataLine(line.trim())) {
                 // Same policy as the raw tail below: never forward it, report it once.
                 if (!passthroughSawTerminalEvent) passthroughUnparsableDataTail = true;
@@ -3184,19 +3227,35 @@ export function createSSEStream(options: StreamOptions = {}) {
                     // the bytes emitted for an unterminated Responses frame.
                     clientPayloadCollector.push(flushedParsed);
                     bufferedResponsesCollected = true;
-                  } else if (!isClaude) {
-                    const { changed: flushChanged, hasFinishReason } =
-                      normalizeFinalOpenAIStreamChunk(flushedParsed, toolNameMap);
+                  } else if (isClaude) {
+                    // Same accumulation as the live loop: the frame was forwarded, so the
+                    // call-log text must hold it too.
+                    const claudeTail = {
+                      accumulatedContent: passthroughAccumulatedContent,
+                      accumulatedReasoning: passthroughAccumulatedReasoning,
+                    };
+                    totalContentLength += collectClaudeDelta(
+                      flushedParsed.delta,
+                      claudeTail
+                    ).contentLength;
+                    passthroughAccumulatedContent = claudeTail.accumulatedContent;
+                    passthroughAccumulatedReasoning = claudeTail.accumulatedReasoning;
+                  } else {
+                    const { changed: flushChanged } = normalizeFinalOpenAIStreamChunk(
+                      flushedParsed,
+                      toolNameMap
+                    );
                     // #7800: track finish_reason in the flush path too, so a
                     // final chunk without trailing newline still suppresses the
-                    // synthetic finish_reason synthesis.
-                    if (hasFinishReason) {
-                      passthroughSawFinishReason = true;
-                      const flushedFinish = flushedParsed.choices?.[0]?.finish_reason;
-                      if (typeof flushedFinish === "string" && flushedFinish) {
-                        passthroughFinishReason = flushedFinish;
-                      }
-                    }
+                    // synthetic finish_reason synthesis. Any choice counts, and a
+                    // later stop must not erase an incomplete reason already stored.
+                    const notedFinishes = noteChoiceFinishes(
+                      flushedParsed.choices,
+                      passthroughFinishedChoices,
+                      passthroughFinishReason
+                    );
+                    if (notedFinishes.sawFinish) passthroughSawFinishReason = true;
+                    passthroughFinishReason = notedFinishes.reason;
                     if (flushChanged) {
                       output = `data: ${JSON.stringify(flushedParsed)}\n\n`;
                     }
@@ -3226,15 +3285,6 @@ export function createSSEStream(options: StreamOptions = {}) {
               emitClaudeEmptyStreamErrorAndAbort(controller);
               return;
             }
-            if (requireClaudeStop && claudeTerminal && !claudeTerminal.stopped()) {
-              abortWithPublicStreamError(
-                controller,
-                "Claude stream ended before message_stop",
-                "stream_early_eof"
-              );
-              return;
-            }
-
             if (passthroughUnparsableDataTail) {
               abortWithPublicStreamError(
                 controller,
@@ -3586,6 +3636,9 @@ export function createSSEStream(options: StreamOptions = {}) {
               if (emitTranslatedFailureAndAbort(controller, parsed)) return;
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);
+              // Same as the live loop: an unterminated last frame is sanitized and collected too.
+              sanitizeUsagePayloadForRequest(parsed, body, targetFormat, usageGuard.basis);
+              totalContentLength += collectClaudeDelta(parsed.delta, state).contentLength;
               // Extract usage from remaining buffer — if the usage-bearing event
               // (e.g. response.completed) is the last SSE line, it ends up here
               // in the flush handler where extractUsage was not called.
@@ -3712,15 +3765,6 @@ export function createSSEStream(options: StreamOptions = {}) {
           // Preserve the established empty-response classification before EOF handling.
           if (shouldAbortClaudeStream()) {
             emitClaudeEmptyStreamErrorAndAbort(controller);
-            return;
-          }
-          // Never let translator flush synthesize success for an incomplete native Claude stream.
-          if (requireClaudeStop && claudeTerminal && !claudeTerminal.stopped()) {
-            abortWithPublicStreamError(
-              controller,
-              "Claude stream ended before message_stop",
-              "stream_early_eof"
-            );
             return;
           }
 

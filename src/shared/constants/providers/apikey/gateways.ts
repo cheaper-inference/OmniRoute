@@ -6,6 +6,17 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   ...ainetcafeGateway,
   ...onomeoGateway,
   ...unificallyGateway,
+  martllm: {
+    id: "martllm",
+    alias: "mll",
+    name: "MartLLM",
+    icon: "hub",
+    color: "#2563EB",
+    textIcon: "ML",
+    website: "https://martllm.com",
+    serviceKinds: ["llm", "image"],
+    passthroughModels: true,
+  },
   dothoosh: {
     id: "dothoosh",
     alias: "dh",
@@ -711,6 +722,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "QN",
     passthroughModels: true,
     website: "https://www.qiniu.com",
+    freeNote:
+      "Qiniu advertises a launch offer of 3 million shared tokens for new inference customers. The package is issued after the first billable usage and expires on the date shown in the console.",
     apiHint:
       "Create a Qiniu AI inference API key at https://portal.qiniu.com/ai-inference/api-key, " +
       "then paste it here as a Bearer token. OpenAI-compatible endpoint " +
@@ -726,6 +739,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "ORC",
     passthroughModels: true,
     website: "https://www.orcarouter.ai",
+    freeNote:
+      "OrcaRouter advertises a rotating selection of zero-priced models and vouchers. Open offers need an account. Partner offers can require a card, an eligible email or an invitation.",
     apiHint:
       "Create an API key (starts with sk-orca-) at https://www.orcarouter.ai, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.orcarouter.ai/v1.",
   },
@@ -1632,12 +1647,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create a helix- key and use https://helixmind.online/v1. OpenAI requests use Bearer authentication; the Anthropic-compatible messages endpoint accepts x-api-key.",
   },
-  // Logfare (https://logfare.ai) — free OpenAI-compatible inference, live-verified
-  // 2026-08-21 (real /v1/models catalog; 11 chat-capable models incl. kimi-k3,
-  // deepseek-v4-pro, glm-5.2, gpt-5.6-luna). Key issued instantly at /register
-  // (username/password, no email). ⚠️ Logfare logs every request in exchange for
-  // free inference (opt out at /consent) — surfaced in freeNote per the catalog
-  // convention for data-collecting free providers.
+  // Logfare models are discovered at /v1/models and access depends on the account tier.
   logfare: {
     id: "logfare",
     serviceKinds: ["llm"],
@@ -1649,11 +1659,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://logfare.ai",
     hasFree: true,
     freeNote:
-      "Free OpenAI-compatible inference — no rate limits, no card. Logfare logs every request (prompts, completions, metadata) for internal research; opt out at /consent. Read https://logfare.ai/tos and https://logfare.ai/privacy before use.",
+      "Discord verification and server membership required, no card. Standard accounts share 2,500 requests/day, 500/hour and 20/minute across models. New accounts start with lower limits. Requests are logged. Premium requires training opt-in, and Pro also requires data sale or licensing opt-in.",
     authHint:
-      "Create a free account at https://logfare.ai/register (username/password, no email verification) to get an instant API key, then paste it here as a Bearer token.",
+      "Join Logfare's Discord server and verify your Discord account at https://logfare.ai/register, then paste the issued API key here as a Bearer token.",
     apiHint:
-      "Create a free API key at https://logfare.ai/register, then use https://logfare.ai/v1 as the OpenAI-compatible base URL. Note the request-logging policy: prompts, completions and metadata are logged for research (opt out at https://logfare.ai/consent).",
+      "Verify your Discord account at https://logfare.ai/register to get an API key. Use https://logfare.ai/v1 as the OpenAI-compatible base URL and stay in the Discord server to keep API access.",
     passthroughModels: true,
   },
   // TabiToken (https://tabitoken.com) — NewAPI-based Claude gateway. Its public pricing

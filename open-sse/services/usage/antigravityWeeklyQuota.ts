@@ -141,7 +141,7 @@ function normalizeGroup(
   }
   if (text.includes("gemini")) return { id: "gemini", displayName: "Gemini Models" };
   if (text.includes("claude") || text.includes("gpt")) {
-    return { id: "claude_gpt", displayName: "Claude & GPT Models" };
+    return { id: "claude_gpt", displayName: "Claude Models" };
   }
 
   const fallback = String(displayName || id || "")

@@ -55,17 +55,7 @@ function flushThinkingContinuity(state) {
 
 // Convert Claude stream chunk to OpenAI format
 export function claudeToOpenAIResponse(chunk, state) {
-  if (!chunk) {
-    if (!state.claudeSourceStopped && !state.upstreamError) {
-      state.upstreamError = {
-        status: 502,
-        type: "server_error",
-        code: "stream_early_eof",
-        message: "Upstream stream ended without a terminal marker",
-      };
-    }
-    return null;
-  }
+  if (!chunk) return null;
 
   const results = [];
   const event = chunk.type;
@@ -363,7 +353,6 @@ export function claudeToOpenAIResponse(chunk, state) {
     }
 
     case "message_stop": {
-      state.claudeSourceStopped = true;
       flushThinkingContinuity(state);
       if (!state.finishReasonSent) {
         const finishReason =

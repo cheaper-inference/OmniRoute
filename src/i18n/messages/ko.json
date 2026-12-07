@@ -12814,6 +12814,7 @@
     "gheDescription": "귀하의 GitHub Enterprise 인스턴스의 기본 URL을 입력하십시오 (예: <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise URL",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise 호스트 이름",
     "gheUrlRequired": "GitHub Enterprise URL이 필요합니다",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth 설정",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth가 구성되지 않았습니다. {applicationsUrl}에서 리디렉션 URI {redirectUri} 및 범위 \"{scopes}\"로 OAuth 애플리케이션을 등록한 다음 {clientIdEnv} (선택적으로 {clientSecretEnv})를 설정하고 재시작하세요.",

@@ -244,7 +244,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // QwenWork and QwenWork Enterprise add their IDs and aliases (+4: 473 -> 477),
   // W09 reserves seven provider IDs (477 -> 484) and W10 adds Inferbase (484 -> 485),
   // measured by the prefix probe.
-  assert.equal(RESERVED_PREFIX_COUNT, 485);
+  // MartLLM adds its canonical id and the mll alias (+2: 485 -> 487).
+  // W11 reserves the JamAI Base ID as its alias (487 -> 488).
+  // Radar v2 plan 09 W01 adds seven distinct prefixes with matching IDs and aliases.
+  assert.equal(RESERVED_PREFIX_COUNT, 495);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -260,6 +263,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("subq"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("llmtr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("martllm"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("mll"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
   for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {

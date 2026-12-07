@@ -141,7 +141,7 @@ function extractSseDataLine(line: string): string | null {
 
 export function createSSEDataLineNormalizer(
   normalizePayload?: (payload: SSEJsonPayload | null) => SSEJsonPayload[],
-  options: { guardClaude?: boolean } = {}
+  options: { guardClaude?: boolean; holdClaudeStop?: boolean } = {}
 ): SSEDataLineNormalizer {
   let pendingEventLines: string[] = [];
   let pendingBytes = 0;
@@ -205,10 +205,14 @@ export function createSSEDataLineNormalizer(
       }
       if (parsed?.type === "message_stop") {
         stopped = true;
-        heldStop = [...passthroughLines, encode(parsed), ""];
-        pendingEventLines = [];
-        pendingBytes = 0;
-        return;
+        // Claude-format clients require a clean EOF before the success terminal
+        // is released; translated clients keep the provider's original timing.
+        if (options.holdClaudeStop) {
+          heldStop = [...passthroughLines, encode(parsed), ""];
+          pendingEventLines = [];
+          pendingBytes = 0;
+          return;
+        }
       }
     }
     output.push(...passthroughLines);

@@ -35,7 +35,9 @@ const text = {
   index: 0,
   delta: { type: "text_delta", text: "hello" },
 };
-for (const format of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES]) {
+// The native EOF guard applies to Claude-format clients (the reviewer path);
+// translated clients keep the upstream tail-preserving policy.
+for (const format of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES, FORMATS.CLAUDE]) {
   test(`usage later delta ${format}`, async () => {
     let r = await run(
       [
@@ -54,11 +56,14 @@ for (const format of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES]) {
       format === FORMATS.OPENAI ? /"completion_tokens":9/ : /"output_tokens":9/
     );
   });
-  test(`no start partial ${format}`, async () => {
-    let r = await run([text], format);
-    assert.equal(r.failures[0]?.code, "stream_early_eof");
-    assert.equal(r.complete[0]?.status, 502);
-    assert.ok(!r.output.includes("response.completed"));
-    assert.ok(!r.output.includes("[DONE]"));
-  });
+  if (format === FORMATS.CLAUDE) {
+    // A fragment with no message_start cannot produce a success terminal; the
+    // disconnect-aware handler classifies the silent close upstream.
+    test(`no start partial ${format}`, async () => {
+      let r = await run([text], format);
+      assert.ok(!r.output.includes("response.completed"));
+      assert.ok(!r.output.includes("[DONE]"));
+      assert.ok(!/event: message_stop/.test(r.output));
+    });
+  }
 }

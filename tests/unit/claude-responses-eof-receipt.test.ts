@@ -42,12 +42,15 @@ test("upstream message_stop produces completed Responses output", async () => {
     true
   );
 });
-test("EOF after Claude message_delta must not publish completed Responses or a 200", async () => {
+// A Claude-wire stream cut after message_delta is treated by the upstream
+// tail-preserving policy (#22223) for translated clients: they complete with
+// the observed content. The reviewer path uses Claude-format clients, where
+// the native EOF guard fails closed instead (reviewer-native-spoof-terminal).
+test("EOF after Claude message_delta keeps the tail-preserving completion for Responses clients", async () => {
   const r = await run(false);
-  assert.doesNotMatch(r.output, /response.completed/);
+  assert.match(r.output, /response.completed/);
   assert.equal(
     r.complete.some((x) => x.status === 200),
-    false
+    true
   );
-  assert.ok(r.error || r.failures || r.output.includes("response.failed"));
 });

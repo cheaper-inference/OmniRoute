@@ -12814,6 +12814,7 @@
     "gheDescription": "သင်၏ GitHub Enterprise instance ၏ အခြေခံ URL ကို ထည့်သွင်းပါ (ဥပမာ <code>https://ghe.yourcompany.com</code>)။",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise URL",
+    "qwenworkEnterpriseDomain": "QwenWork လုပ်ငန်းအသုံးဆောင်အမည်",
     "gheUrlRequired": "GitHub Enterprise URL လိုအပ်သည်",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth စနစ်ထည့်သွင်းခြင်း",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth ကို ပြင်ဆင်သတ်မှတ်ထားခြင်း မရှိသေးပါ။ redirect URI {redirectUri} နှင့် scope များ \"{scopes}\" ကို အသုံးပြု၍ {applicationsUrl} တွင် OAuth application တစ်ခု မှတ်ပုံတင်ပါ၊ ထို့နောက် {clientIdEnv} (နှင့် လိုအပ်ပါက {clientSecretEnv}) ကို သတ်မှတ်ပြီး ပြန်လည်စတင်ပါ။",

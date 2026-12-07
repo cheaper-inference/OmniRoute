@@ -52,9 +52,22 @@ async function run(mode: string, wire: string, format: string = FORMATS.CLAUDE) 
   return { completed, failures, threw, output };
 }
 for (const mode of ["translate", "passthrough"]) {
+  // A cut stream (EOF without message_stop) is closed by the disconnect-aware
+  // handler, which synthesizes an honest max_tokens terminal upstream of the
+  // client; at the transform level it must simply never publish a success
+  // terminal of its own.
+  for (const [label, wire] of [
+    ["before delta", start + delta],
+    ["after delta", start + delta + end],
+  ]) {
+    test(`${mode} cut stream ${label} publishes no success terminal`, async () => {
+      const r = await run(mode, wire);
+      assert.doesNotMatch(r.output, /event: message_stop/);
+      assert.ok(!r.output.includes("[DONE]"));
+      assert.equal(r.threw, false, JSON.stringify(r));
+    });
+  }
   for (const [label, wire, code] of [
-    ["before delta", start + delta, "stream_early_eof"],
-    ["after delta", start + delta + end, "stream_early_eof"],
     [
       "spoofed payload",
       start + delta + end + `event: ping\ndata: {"type":"message_stop"}\n\n`,

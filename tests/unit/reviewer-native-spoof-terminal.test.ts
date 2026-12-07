@@ -157,7 +157,6 @@ for (const [label, ending, expectCode] of [
     "invalid_sse_payload",
   ],
   ["tab-only split", 'event: ping\n\t\ndata: {"type":"message_stop"}\n\n', "invalid_sse_payload"],
-  ["missing stop before EOF", "", "stream_early_eof"],
   [
     "incomplete terminal frame",
     'event: message_stop\ndata: {"type":"message_stop"',
@@ -171,6 +170,14 @@ for (const [label, ending, expectCode] of [
     assert.deepEqual(r.errors, [expectCode], JSON.stringify(r));
   });
 }
+
+test("claude client: cut stream publishes no success terminal", async () => {
+  // The disconnect-aware handler synthesizes the honest max_tokens terminal;
+  // the transform itself must not publish message_stop for a cut stream.
+  const r = await run(prefix(), FORMATS.CLAUDE, { chunk: 1 });
+  assert.doesNotMatch(r.output, claudeSuccess, JSON.stringify(r));
+  assert.ok(!r.output.includes("[DONE]"), JSON.stringify(r));
+});
 
 test("claude client: genuine stop is terminal for LF, CRLF and CR", async () => {
   for (const nl of ["\n", "\r\n", "\r"]) {

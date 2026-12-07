@@ -198,7 +198,134 @@ function uncapped(
   }));
 }
 
+function e5(
+  expectation: Omit<ProviderExpectation, "contribution" | "lastWave">,
+  contribution: Partial<ProviderExpectation["contribution"]> = {}
+): ProviderExpectation {
+  const defaults = e2(expectation);
+  return {
+    ...defaults,
+    contribution: { ...defaults.contribution, ...contribution },
+    lastWave: "E5",
+  };
+}
+
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  "ant-ling": e5({ live: [], hasFree: true, freeNote: /¥10.*month.*Alipay/i }),
+  alibaba: e5({
+    live: signup("alibaba", ["qwen3.8-max", "qwen3.7-plus"], "caution", 1_000_000, [
+      "card",
+      "region",
+      "new-accounts-only",
+      "phone",
+    ]).map((row) => ({ ...row, poolKey: null })),
+    unit: "tokens",
+    hasFree: true,
+    freeNote: /Singapore.*1 million.*90 days/i,
+  }),
+  "alibaba-cn": e5({
+    live: signup(
+      "alibaba-cn",
+      ["qwen3.8-max", "qwen3.7-plus", "kimi-k2.7-code"],
+      "caution",
+      1_000_000,
+      ["kyc", "region", "new-accounts-only"]
+    ).map((row) => ({ ...row, poolKey: null })),
+    unit: "tokens",
+    hasFree: true,
+    freeNote: /Beijing.*1 million.*90 days/i,
+  }),
+  "qwen-cloud": e5({
+    live: [],
+    hasFree: true,
+    freeNote: /Singapore.*1 million.*90 days.*payment/i,
+  }),
+  qiniu: e5({ live: [], hasFree: undefined, freeNote: /launch.*3 million.*billable/i }),
+  baichuan: e5({
+    live: [],
+    discontinued: ["Baichuan4"],
+    retired: [{ modelId: "Baichuan4", lastListedMonthlyTokens: 0, reason: "paid-only" }],
+    hasFree: false,
+    freeNote: /pay-as-you-go.*Baichuan4/i,
+  }),
+  orcarouter: e5({ live: [], hasFree: undefined, freeNote: /rotating.*voucher/i }),
+  paraloncloud: e5({ live: [], hasFree: true, freeNote: /250,000.*5 images.*no card/i }),
+  logfare: e5(
+    {
+      live: [
+        "logfare/auto",
+        "deepseek-v4.1-flash",
+        "deepseek-v4.1-flash-1017",
+        "stealth/psychotic-killer",
+      ].map((modelId) => ({
+        modelId,
+        freeType: "recurring-daily",
+        monthlyTokens: 60_000_000,
+        poolKey: "logfare-regular",
+        tos: "caution",
+        gates: ["discord"],
+      })),
+      unit: "requests",
+      hasFree: true,
+      freeNote: /Discord.*no card.*2,500 requests\/day.*500\/hour.*20\/minute/i,
+    },
+    { socialGated: 60_000_000 }
+  ),
+  gigachat: e5(
+    {
+      live: [
+        {
+          modelId: "GigaChat-2-Pro",
+          freeType: "recurring-monthly",
+          monthlyTokens: 3_333_333,
+          poolKey: "gigachat-pro",
+          tos: "caution",
+          gates: ["phone", "region"],
+        },
+        {
+          modelId: "GigaChat-2-Max",
+          freeType: "recurring-monthly",
+          monthlyTokens: 2_083_333,
+          poolKey: "gigachat-max",
+          tos: "caution",
+          gates: ["phone", "region"],
+        },
+      ],
+      unit: "tokens",
+      hasFree: true,
+      freeNote: /365 million.*12 months.*non-commercial/i,
+    },
+    { gated: 5_416_666, rowSumLive: 5_416_666 }
+  ),
+  watsonx: e5({ live: [], hasFree: undefined, freeNote: /300,000.*\/ml\/gateway\/v1/i }),
+  bigmodel: e5({
+    live: uncapped(
+      [
+        "glm-4.7-flash",
+        "glm-4-flash-250414",
+        "glm-z1-flash",
+        "glm-4.6v-flash",
+        "glm-4v-flash",
+        "glm-4.1v-thinking-flash",
+      ],
+      "bigmodel-flash-free",
+      "caution"
+    ).map((row) => ({ ...row, gates: ["phone"] })),
+    absent: ["glm-5.3-flash", "glm-4.7-flashx", "glm-4.5-flash"],
+    hasFree: true,
+    freeNote: /standard API.*phone/i,
+  }),
+  glm: e5({
+    live: [],
+    discontinued: ["glm-4.7-flash", "glm-4.5-flash"],
+    retired: [
+      { modelId: "glm-4.7-flash", lastListedMonthlyTokens: 0, reason: "unverifiable" },
+      { modelId: "glm-4.5-flash", lastListedMonthlyTokens: 0, reason: "unverifiable" },
+    ],
+    hasFree: false,
+    freeNote: /Coding Plan.*standard Z\.AI API/i,
+  }),
+  inception: e5({ live: [], hasFree: false, freeNote: /December 28, 2026/i }),
   "nous-research": e4b([], /zero-priced models.*without a payment method/i),
   opper: e4b(
     uncapped(
@@ -321,6 +448,31 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     /50 managed requests.*\$0\.50.*per day.*\$2.*million output tokens.*10.*requests per minute.*402.*free_plan_limit.*email or Google.*no card/i,
     { lastWave: "W10" }
   ),
+  // https://www.jamaibase.com/pricing (2026-12-06)
+  jamaibase: {
+    live: [
+      {
+        modelId: "ellm/meta-llama/Llama-3.1-8B-Instruct",
+        freeType: "recurring-monthly",
+        monthlyTokens: 3_000_000,
+        poolKey: "jamai-ellm",
+        tos: "ambiguous",
+      },
+    ],
+    unit: "tokens",
+    hasFree: true,
+    freeNote: /3,000,000 input and output tokens per month shared across ELLM-hosted chat models/i,
+    contribution: {
+      real: 3_000_000,
+      firstMonth: 3_000_000,
+      gated: 0,
+      socialGated: 0,
+      boost: 0,
+      rowSumLive: 3_000_000,
+      publishedPools: 1,
+    },
+    lastWave: "W11",
+  },
   cherryin: {
     ...e2({ live: [], hasFree: false, freeNote: /paying users after their first payment/i }),
     lastWave: "C1",
@@ -427,6 +579,79 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       freeNote: /free daily.*may retain request content and logs/i,
     }),
     lastWave: "N2",
+  },
+  crazyrouter: {
+    ...e2({
+      live: signup("crazyrouter-signup", ["gpt-4o-mini"], "caution", 0, ["new-accounts-only"]),
+      unit: "credits",
+      hasFree: true,
+      freeNote: /one-time US\$0\.20 signup credit/,
+    }),
+    lastWave: "Radar v2 09 W01",
+  },
+  dreamprompting: daily(
+    15_000_000,
+    "tokens",
+    "dreamprompting-free",
+    ["auto"],
+    "caution",
+    /5,000 requests and 500,000 input and output tokens combined.*No credit card/,
+    { lastWave: "Radar v2 09 W01" }
+  ),
+  rewind: daily(
+    150_000,
+    "tokens",
+    "rewind-free",
+    ["qwen/qwen3.5-9b"],
+    "caution",
+    /5,000 tokens daily at 00:00 UTC and a one-time 10,000-token signup bonus/,
+    { lastWave: "Radar v2 09 W01" }
+  ),
+  "siliconflow-cn": {
+    ...e2({
+      live: [
+        {
+          modelId: "Qwen/Qwen3.5-4B",
+          freeType: "recurring-uncapped",
+          monthlyTokens: 0,
+          poolKey: "siliconflow-cn-free",
+          tos: "caution",
+          gates: ["kyc"],
+        },
+        ...signup("siliconflow-cn-signup", ["Qwen/Qwen3.5-9B"], "caution", 0, [
+          "kyc",
+          "new-accounts-only",
+        ]),
+      ],
+      unit: "credits",
+      hasFree: true,
+      freeNote: /identity verification.*one-time ¥16 credit.*§2\.2\.3.*prohibits resale/,
+    }),
+    lastWave: "Radar v2 09 W01",
+  },
+  netwrck: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /inclusionai\/ling-3\.0-flash at US\$0 with no published quota.*§2\(b\)/,
+    }),
+    lastWave: "Radar v2 09 W01",
+  },
+  amux: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /amux-free.*deepseek\/deepseek-v4\.1-flash-free.*no published quota.*§6/,
+    }),
+    lastWave: "Radar v2 09 W01",
+  },
+  apimart: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /paid API.*§4.*without explicit authorization/,
+    }),
+    lastWave: "Radar v2 09 W01",
   },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {
@@ -710,7 +935,7 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     /50 requests.*250,000 tokens.*independent upstreams/i,
     { boost: 4_800_000, lastWave: "N1" }
   ),
-  // https://ai.byteplus.com/ark/region:ap-southeast-1/docs/free-tokens-only-mode (2026-11-27)
+  // https://ai.byteplus.com/ark/region:ap-southeast-1/docs/free-inference-quota (2026-12-07)
   byteplus: {
     live: signup(
       "byteplus",
@@ -733,10 +958,10 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       "caution",
       500_000,
       ["kyc", "new-accounts-only"]
-    ),
+    ).map((row) => ({ ...row, poolKey: null })),
     unit: "tokens",
     hasFree: true,
-    freeNote: /500,000 tokens per model.*identity verification/i,
+    freeNote: /500,000 tokens per model.*identity verification.*Free Tokens Only/i,
     contribution: {
       real: 0,
       firstMonth: 0,
@@ -746,7 +971,7 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       rowSumLive: 0,
       publishedPools: 0,
     },
-    lastWave: "E1c",
+    lastWave: "E5",
   },
   // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27)
   nara: {
@@ -1120,12 +1345,12 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
   ),
 
   // https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27)
-  "glm-cn": e2({
+  "glm-cn": e5({
     live: [],
     discontinued: ["glm-4-flash", "glm-4.7-flash"],
     absent: ["glm-signup-bonus", "glm-4.5-flash"],
     hasFree: false,
-    freeNote: /Coding Plan.*standard BigModel API/i,
+    freeNote: /Coding Plan.*standard BigModel API.*glm-4-flash-250414/i,
   }),
   // https://docs.volcengine.com/docs/ark/free-inference-quota?lang=zh (2026-11-27)
   doubao: e2({
