@@ -3034,15 +3034,14 @@ session`): a new alert lands as an open alert on the release and counts in the C
      queue or of a pull request. Without `--repo` the client first asks `gh` for the repository.
      An empty array prints `nothing to approve` and exits with status 0.
    - Once `approve` starts processing the items, an error stops the batch with the item number,
-     a reason, the PRs already labeled, the items it did not attempt and the API usage. If a label
-     POST fails, `approve` keeps the `labeling failed` reason and reads the PR solely to report
-     which sent labels are present. It makes no head comparison and sends no DELETE on this path.
-     After successful POSTs, it uses the final confirmation for this report if the head
-     matches the list, or the read after removal attempts otherwise. It prints `left on #<N>: …`
-     only for sent labels it observes in a readable array with a string `name` in every entry.
+     a reason, the PRs already labeled, the items it did not attempt and the API usage. After the
+     last POST or a failed POST, `approve` reads the PR again. It reports label presence from
+     that read if the head matches the list, or from the read after removal attempts otherwise.
+     It prints `left on #<N>: …` only for sent labels it observes in a readable array with a
+     string `name` in every entry.
      If the read throws or the labels are unreadable, it reports all sent labels as `may be on
-#<N>: …`. If the final confirmation matches the listed head but has unreadable labels,
-     `approve` stops with `the labels of #<N> could not be read after labeling`. `applied` requires
+#<N>: …`. After successful POSTs, if the confirmation matches the listed head but has unreadable
+     labels, `approve` stops with `the labels of #<N> could not be read after labeling`. `applied` requires
      the listed head and every requested label in the confirmation. Label names are compared
      literally, as in the approval job.
    - With the listed head intact and a readable label array, `label <name> is not on the pull
@@ -3061,12 +3060,14 @@ request after labeling` means the read found the label absent. This covers a POS
    again with the same pagination, retries and quota floor. If a reread is incomplete, it stops
    at the item with status 1 and
    `could not read every labeled open PR of <base> again before labeling #<N> (<stop reason>)`.
-   An addition or a different head SHA for another PR counts as a change. A PR missing from the
-   reread, a change to the current PR's entry or a different base tip does not count.
-   On a change, `approve` takes the fresh set, keeps the PRs it has already labeled with the
-   heads it labeled, prepares the chain for the remaining items and repeats the item's full
-   assessment. A refusal stops the batch. If the item passes again, `approve` rereads the labeled
-   set once more. A second change stops it with status 1 and
+   It uses the fresh results, including the heads they show, and adds any PRs this run already
+   labeled that the reread omits, with the heads it labeled. Any addition, removal or change of
+   head SHA in that set compared with the set used for the last assessment counts as a change,
+   including when the item itself appears. The entire run uses the base tip from the initial
+   read, including in reassessments. On a change, `approve` uses the new set, prepares the chain
+   for the remaining items and repeats the item's full assessment. A refusal stops the batch.
+   If the item passes again, `approve` rereads the labeled set once more. A second change stops it
+   with status 1 and
    `the labeled pull requests of <base> changed twice while #<N> was checked: run approve again`.
    Both stops precede any label POST for the affected item. When the set is unchanged and fits
    on one page without retries, the reread costs one additional GraphQL request per item labeled.
@@ -3076,19 +3077,24 @@ request after labeling` means the read found the label absent. This covers a POS
    judged files touch no protected path gets the queue label only, whatever the list said. It
    refuses an item that needs `protected-approved` now when the list did not say
    so (a landing diff it cannot read counts as needing it, and the refusal says so), or a PR
-   retargeted to another base. It reads the head again just before the first label. When the
-   label POSTs succeed, `approve` leaves the sent labels in place without a removal attempt only
-   if the final read confirms the exact SHA from the list. A different or unreadable head, or a
-   failed read, triggers DELETEs for every sent label, including one already on the PR before the
-   run. The pin read cannot tell whether a POST recreated a label removed in the meantime. The
-   `approval` job binds approval to the head of the label event, so keeping that label could leave
-   an approval for an unconfirmed head. A different readable head yields
-   `head moved to <sha> while labeling (listed <sha>)` with both SHAs shortened. For all three
-   cleanup causes, `removal attempted on #<N>: …` lists the labels in DELETE order. If the pin
-   read had a readable label array and showed any of those labels, `on #<N> before this run: …`
+   retargeted to another base. It reads the head again just before the first label. If the
+   confirmation read shows the exact SHA from the list, `approve` sends no DELETE. A failed POST
+   with that head confirmed stops with `labeling failed: <message>` and prints neither cleanup
+   line. A different or unreadable head, or a failed confirmation read, triggers DELETEs for
+   every sent label in reverse order, including the label whose POST failed and any sent label
+   already on the PR at the pin read. The pin read cannot tell whether a POST recreated a label
+   removed in the meantime. The `approval` job binds approval to the head of the label event, so
+   keeping that label could leave an approval for an unconfirmed head. A different readable head yields
+   `head moved to <sha> while labeling (listed <sha>)` with both SHAs shortened. After a failed
+   POST, the reason is `labeling failed: <message>; head moved to <sha> while labeling (listed <sha>)`
+   for a different readable head, or `labeling failed: <message>; the head of #<N> could not be read after labeling`
+   if the head is unreadable or the confirmation read fails.
+   `removal attempted on #<N>: …` lists the labels in DELETE order. If the pin
+   read had a readable label array and showed any of those labels, `on #<N> before the POSTs: …`
    lists those in the same order. These lines report the DELETE attempts and the labels seen at
    the pin. After the DELETEs, `approve` reads the PR again and reports presence with `left on`
-   or `may be on` as above, then exits with status 1. A failed POST produces neither cleanup line.
+   or `may be on` as above, then exits with status 1. If that read has a readable label array
+   and finds none of the sent labels, it prints neither presence line.
    Reapplying a removed label follows the same rule as applying it the first time: the owner's
    approval for that PR at its current head. The operator does not put a removed
    `protected-approved` back on their own. It returns only when the owner's approval of that label
@@ -3100,8 +3106,12 @@ request after labeling` means the read found the label absent. This covers a POS
    `--only` needs `--include-agent-surface`, after the owner's explicit OK for that PR.
 
 The labels go out with the caller's `gh` token, so the `approval` job records the approval for
-that login, as for a label applied by hand. A push after the list changes the head: `approve`
-then refuses that item, and a new `ready` lists the new head.
+that login, as for a label applied by hand. The pin read refuses a head different from the listed
+SHA before sending any labels. The confirmation read checks the head after the POSTs. A PR labeled
+or a push made after the last labeled-set response and before the POST falls outside that reread.
+For the item being labeled, a push in that window before the pin can be seen by the pin read. A push
+after the pin and before the POST can be seen only by the confirmation read, which triggers
+removal attempts when the head differs.
 
 ## Shadow mode and live mode
 
