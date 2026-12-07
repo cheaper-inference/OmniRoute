@@ -497,9 +497,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "YA",
     passthroughModels: true,
     website: "https://yolo-auto.com",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free API access is request-limited and intended for testing; no numeric daily quota is published and free access is not promised indefinitely.",
+      "Free-tier requests are temporarily disabled (https://yolo-auto.com, checked 2026-12-07); API inference needs a paid plan.",
     apiHint:
       "Create a yolo_ API key, then use https://yolo-auto.com/v1 as the OpenAI-compatible base URL.",
   },
@@ -578,7 +578,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://chatanywhere.tech",
     hasFree: true,
     freeNote:
-      "Personal, educational or research use only: public documentation cites 10,000 points/day and 200 requests/day per IP/key; do not use for commercial traffic.",
+      "Personal, educational or research use only, never commercial traffic: the free key gets 50,000 points per week and 100 requests per day (https://github.com/chatanywhere/GPT_API_free, checked 2026-12-07).",
     apiHint:
       "Create a ChatAnywhere key linked to GitHub, then use https://api.chatanywhere.org/v1 outside China. Review the non-commercial terms before enabling it.",
   },
@@ -1128,6 +1128,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#7C4DFF",
     textIcon: "PI",
     website: "https://piapi.ai",
+    hasFree: true,
+    freeNote:
+      "New accounts start with $0.50 in free credits, once (https://piapi.ai, checked 2026-12-07).",
     passthroughModels: true,
   },
   getgoapi: {
