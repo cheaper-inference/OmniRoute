@@ -11,6 +11,7 @@ import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { applyEdits, modify, parse, type ParseError } from "jsonc-parser";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
 import {
   configClobberRefusalResponse,
@@ -21,6 +22,27 @@ import {
 const KILO_DATA_DIR = path.join(os.homedir(), ".local", "share", "kilo");
 const AUTH_PATH = path.join(KILO_DATA_DIR, "auth.json");
 const KILO_CONFIG_DIR = path.join(os.homedir(), ".config", "kilo");
+const KILO_CONFIG_PATH = path.join(KILO_CONFIG_DIR, "kilo.jsonc");
+// Kilo keys a stored credential by provider id: the entry in auth.json and the provider in kilo.jsonc.
+const PROVIDER_ID = "omniroute";
+const FORMAT = { formattingOptions: { insertSpaces: true, tabSize: 2 } };
+
+// kilo.jsonc is JSONC (comments, trailing commas). Anything that is not a JSON object is refused.
+const parseKiloConfig = (raw: string): Record<string, any> => {
+  const errors: ParseError[] = [];
+  const parsed = parse(raw, errors, { allowTrailingComma: true });
+  if (errors.length > 0 || !parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new TypeError("expected a JSONC object at the top level");
+  }
+  const providers = parsed.provider;
+  if (
+    providers !== undefined &&
+    (!providers || typeof providers !== "object" || Array.isArray(providers))
+  ) {
+    throw new TypeError("expected `provider` to be an object");
+  }
+  return parsed;
+};
 
 // Read auth.json.
 // Ported from upstream decolua/9router@6c10edf8: tolerate JSONC (trailing
@@ -28,15 +50,35 @@ const KILO_CONFIG_DIR = path.join(os.homedir(), ".config", "kilo");
 // "installed but not configured" instead of a 500 misread as "not installed".
 const readAuth = async () => readJsoncConfig(AUTH_PATH);
 
-// Check if OmniRoute OpenAI-compatible provider is configured
-const hasOmniRouteConfig = (auth) => {
-  if (!auth) return false;
-  const routerEntry = auth["openai-compatible"] || auth["omniroute"];
-  if (!routerEntry) return false;
-  const baseUrl = routerEntry.baseUrl || routerEntry.baseURL || "";
-  return (
-    baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1") || baseUrl.includes("omniroute")
-  );
+// Check if the OmniRoute provider is in kilo.jsonc, the file Kilo builds its provider list from.
+const hasOmniRouteConfig = async () => {
+  const text = await fs.readFile(KILO_CONFIG_PATH, "utf-8").catch(() => null);
+  if (!text) return false;
+  const baseUrl = parse(text, [], { allowTrailingComma: true })?.provider?.[PROVIDER_ID]?.options
+    ?.baseURL;
+  return typeof baseUrl === "string" && baseUrl.length > 0;
+};
+
+// Put the OmniRoute provider into kilo.jsonc, keeping its comments, other keys and the models
+// already listed under the provider. An unparsable file is refused (409) before anything is written.
+const writeOmniRouteProvider = async (baseUrl: string, model: string) => {
+  let text = "{}";
+  const config = await readExistingConfig(KILO_CONFIG_PATH, (raw) => {
+    text = raw;
+    return parseKiloConfig(raw);
+  });
+  const current = config?.provider?.[PROVIDER_ID] ?? {};
+  const provider = {
+    ...current,
+    npm: "@ai-sdk/openai-compatible",
+    name: "OmniRoute",
+    options: { ...(current.options ?? {}), baseURL: baseUrl },
+    models: { ...(current.models ?? {}), [model]: current.models?.[model] ?? { name: model } },
+  };
+  await fs.mkdir(KILO_CONFIG_DIR, { recursive: true });
+  await createBackup("kilo", KILO_CONFIG_PATH);
+  const edits = modify(text, ["provider", PROVIDER_ID], provider, FORMAT);
+  await fs.writeFile(KILO_CONFIG_PATH, applyEdits(text, edits));
 };
 
 // GET - Check kilo CLI and read current settings
@@ -103,7 +145,7 @@ export async function GET(request: Request) {
         auth: auth ? Object.keys(auth) : [],
         extensionSettings,
       },
-      hasOmniRoute: hasOmniRouteConfig(auth),
+      hasOmniRoute: await hasOmniRouteConfig(),
       authPath: AUTH_PATH,
     });
   } catch (error) {
@@ -161,13 +203,13 @@ export async function POST(request) {
     // Normalize baseUrl
     const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
 
-    // Add/update OmniRoute as openai-compatible provider
-    auth["openai-compatible"] = {
-      type: "api-key",
-      apiKey: apiKey || "sk_omniroute",
-      baseUrl: normalizedBaseUrl,
-      model: model,
-    };
+    // The provider goes into kilo.jsonc; an unparsable kilo.jsonc is refused here, before auth.json is written.
+    await writeOmniRouteProvider(normalizedBaseUrl, model);
+
+    // The credential: an entry Kilo decodes (type "api"), bound to the provider id. The entry an
+    // earlier version wrote (type "api-key") is one Kilo drops; replace it.
+    if (auth["openai-compatible"]?.type === "api-key") delete auth["openai-compatible"];
+    auth[PROVIDER_ID] = { type: "api", key: apiKey || "sk_omniroute" };
 
     await fs.writeFile(AUTH_PATH, JSON.stringify(auth, null, 2));
 
@@ -228,6 +270,18 @@ export async function DELETE(request: Request) {
     const writeGuard = ensureCliConfigWriteAllowed();
     if (writeGuard) {
       return NextResponse.json({ error: writeGuard }, { status: 403 });
+    }
+
+    // Take the provider out of kilo.jsonc, leaving the rest of the file (and its comments) as is.
+    const configText = await fs.readFile(KILO_CONFIG_PATH, "utf-8").catch(() => null);
+    if (configText) {
+      const errors: ParseError[] = [];
+      const config = parse(configText, errors, { allowTrailingComma: true });
+      if (errors.length === 0 && config?.provider?.[PROVIDER_ID] !== undefined) {
+        await createBackup("kilo", KILO_CONFIG_PATH);
+        const edits = modify(configText, ["provider", PROVIDER_ID], undefined, FORMAT);
+        await fs.writeFile(KILO_CONFIG_PATH, applyEdits(configText, edits));
+      }
     }
 
     // Backup before reset
