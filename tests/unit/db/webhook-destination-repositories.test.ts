@@ -15,7 +15,7 @@ const webhooksFacade = await import("../../../src/lib/db/webhooks.ts");
 const deliveriesFacade = await import("../../../src/lib/db/webhookDeliveries.ts");
 const destinationsFacade = await import("../../../src/lib/db/logExportDestinations.ts");
 
-const { webhooks, deliveries, logExportDestinations } = webhookRepositories;
+const { webhooks, deliveries, deliveryQueue, logExportDestinations } = webhookRepositories;
 
 test.beforeEach(() => {
   core.resetDbInstance();
@@ -38,6 +38,7 @@ function newWebhook(id: string, overrides: Record<string, unknown> = {}) {
     url: `https://example.com/${id}`,
     events: ["*"],
     secret: `secret-${id}`,
+    enabled: true,
     description: "",
     kind: "custom" as const,
     metadataEncrypted: null,
@@ -61,6 +62,7 @@ function settings(overrides: Record<string, unknown> = {}) {
 test("facades hand out the composition-root repositories", () => {
   assert.equal(webhooksFacade.getWebhookRepository(), webhooks);
   assert.equal(deliveriesFacade.getWebhookDeliveryRepository(), deliveries);
+  assert.equal(deliveriesFacade.getWebhookDeliveryQueueRepository(), deliveryQueue);
   assert.equal(destinationsFacade.getLogExportDestinationRepository(), logExportDestinations);
 });
 
@@ -208,6 +210,141 @@ test("delivery repository: an append for an unknown webhook is refused and store
   assert.equal(count.n, 0);
 });
 
+test("webhook repository: insert stores the given enabled state", async () => {
+  await webhooks.insert(newWebhook("on"));
+  await webhooks.insert(newWebhook("off", { enabled: false }));
+  assert.equal((await webhooks.findById("off"))!.enabled, false);
+  assert.deepEqual(
+    (await webhooks.listEnabled()).map((w) => w.id),
+    ["on"]
+  );
+});
+
+test("queue repository: enqueue skips missing and disabled webhooks in one transaction", async () => {
+  await webhooks.insert(newWebhook("w1"));
+  await webhooks.insert(newWebhook("off", { enabled: false }));
+  const queued = await promised(
+    deliveryQueue.enqueue(
+      [
+        { id: "q1", webhookId: "w1", destinationFingerprint: "fp1" },
+        { id: "q2", webhookId: "off", destinationFingerprint: "fp2" },
+        { id: "q3", webhookId: "missing", destinationFingerprint: "fp3" },
+        { id: "q4", webhookId: "w1", destinationFingerprint: "fp4" },
+      ],
+      '{"event":"e"}',
+      1_000
+    )
+  );
+  assert.deepEqual(queued, ["q1", "q4"]);
+  assert.deepEqual(await deliveryQueue.enqueue([], "{}", 1_000), []);
+  assert.equal(await promised(deliveryQueue.findAvailableAt("q1")), 1_000);
+  assert.equal(await deliveryQueue.findAvailableAt("q2"), undefined);
+});
+
+test("queue repository: due ids, claim lease, attempt cap and stale reschedule", async () => {
+  await webhooks.insert(newWebhook("w1"));
+  await deliveryQueue.enqueue(
+    [
+      { id: "b", webhookId: "w1", destinationFingerprint: "fp" },
+      { id: "a", webhookId: "w1", destinationFingerprint: "fp" },
+    ],
+    "{}",
+    100
+  );
+  await deliveryQueue.enqueue(
+    [{ id: "later", webhookId: "w1", destinationFingerprint: "fp" }],
+    "{}",
+    500
+  );
+  assert.deepEqual(await promised(deliveryQueue.listDueIds(100, 10)), ["a", "b"]);
+  assert.deepEqual(await deliveryQueue.listDueIds(500, 2), ["a", "b"]);
+
+  const claimed = await promised(deliveryQueue.claim("a", 100, 160, 2));
+  assert.deepEqual(claimed, {
+    id: "a",
+    webhookId: "w1",
+    destinationFingerprint: "fp",
+    payload: "{}",
+    attempts: 1,
+    availableAt: 160,
+  });
+  assert.equal(await deliveryQueue.claim("a", 100, 160, 2), undefined, "leased rows are not due");
+  assert.equal((await deliveryQueue.claim("a", 160, 170, 2))!.attempts, 2);
+  assert.equal(
+    (await deliveryQueue.claim("a", 170, 180, 2))!.attempts,
+    2,
+    "attempts stay at the cap"
+  );
+
+  await promised(deliveryQueue.reschedule(claimed!, 999));
+  assert.equal(await deliveryQueue.findAvailableAt("a"), 180, "a stale claim cannot reschedule");
+  const current = (await deliveryQueue.claim("b", 100, 150, 5))!;
+  await deliveryQueue.reschedule(current, 400);
+  assert.equal(await deliveryQueue.findAvailableAt("b"), 400);
+});
+
+test("queue repository: complete records the outcome only for the current claim", async () => {
+  await webhooks.insert(newWebhook("w1"));
+  await deliveryQueue.enqueue(
+    [
+      { id: "q1", webhookId: "w1", destinationFingerprint: "fp" },
+      { id: "q2", webhookId: "w1", destinationFingerprint: "fp" },
+      { id: "q3", webhookId: "w1", destinationFingerprint: "fp" },
+    ],
+    "{}",
+    0
+  );
+  const outcome = (eventType: string) => ({
+    delivery: {
+      webhookId: "w1",
+      eventType,
+      status: "failed",
+      httpStatus: 500,
+      latencyMs: 5,
+      error: "stored as given",
+      payloadSnapshot: null,
+    },
+    retainPerWebhook: 100,
+    httpStatus: 500,
+    success: false,
+    failureThreshold: 1,
+  });
+
+  const stale = (await deliveryQueue.claim("q1", 0, 10, 5))!;
+  await deliveryQueue.claim("q1", 10, 20, 5);
+  await promised(deliveryQueue.complete(stale, outcome("stale")));
+  assert.equal(await deliveryQueue.findAvailableAt("q1"), 20, "a stale claim cannot complete");
+  assert.deepEqual(await deliveries.listRecent("w1", 10), []);
+
+  const silent = (await deliveryQueue.claim("q2", 0, 10, 5))!;
+  await deliveryQueue.complete(silent);
+  assert.equal(await deliveryQueue.findAvailableAt("q2"), undefined);
+  assert.deepEqual(await deliveries.listRecent("w1", 10), []);
+
+  const current = (await deliveryQueue.claim("q3", 0, 10, 5))!;
+  await deliveryQueue.complete(current, outcome("done"));
+  assert.equal(await deliveryQueue.findAvailableAt("q3"), undefined);
+  assert.deepEqual(
+    (await deliveries.listRecent("w1", 10)).map((d) => [d.event_type, d.error, d.http_status]),
+    [["done", "stored as given", 500]]
+  );
+  const stored = (await webhooks.findById("w1"))!;
+  assert.equal(stored.failure_count, 1);
+  assert.equal(stored.last_status, 500);
+  assert.equal(stored.enabled, false, "the outcome threshold disables in the same transaction");
+});
+
+test("queue repository: deleting the webhook drops its queued deliveries", async () => {
+  await webhooks.insert(newWebhook("w1"));
+  await deliveryQueue.enqueue(
+    [{ id: "q1", webhookId: "w1", destinationFingerprint: "fp" }],
+    "{}",
+    0
+  );
+  await webhooks.deleteById("w1");
+  assert.equal(await deliveryQueue.findAvailableAt("q1"), undefined);
+});
+
 test("destination repository: insert stores resolved values; list orders oldest first", async () => {
   await promised(
     logExportDestinations.insert({
@@ -294,4 +431,13 @@ test("legacy sync bindings share the same storage as the async contract", async 
   });
   assert.equal((await logExportDestinations.findById("d1"))!.id, "d1");
   assert.ok(!(sync.deliveries.listRecent("w1", 1) instanceof Promise));
+  assert.deepEqual(
+    sync.deliveryQueue.enqueue(
+      [{ id: "q1", webhookId: "w1", destinationFingerprint: "fp" }],
+      "{}",
+      0
+    ),
+    ["q1"]
+  );
+  assert.equal(await deliveryQueue.findAvailableAt("q1"), 0);
 });

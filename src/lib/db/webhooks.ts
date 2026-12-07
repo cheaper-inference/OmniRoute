@@ -13,7 +13,6 @@ import type {
   WebhookRepository,
 } from "@/domain/persistence/webhookRepositories";
 import crypto from "crypto";
-import { getDbInstance } from "./core";
 import { webhookRepositories } from "./repositories/webhookRepositories";
 
 export type { Webhook, WebhookKind } from "@/domain/persistence/webhookRepositories";
@@ -53,21 +52,16 @@ export function createWebhook(data: {
   const secret = data.secret || `whsec_${crypto.randomBytes(24).toString("hex")}`;
   const kind = data.kind || "custom";
 
-  getDbInstance()
-    .prepare(
-      `INSERT INTO webhooks (id, url, events, secret, enabled, description, kind, metadata_encrypted)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
-      id,
-      data.url,
-      JSON.stringify(data.events || ["*"]),
-      secret,
-      data.enabled === false ? 0 : 1,
-      data.description || "",
-      kind,
-      data.metadataEncrypted ?? null
-    );
+  legacy.insert({
+    id,
+    url: data.url,
+    events: data.events || ["*"],
+    secret,
+    enabled: data.enabled !== false,
+    description: data.description || "",
+    kind,
+    metadataEncrypted: data.metadataEncrypted ?? null,
+  });
 
   return getWebhook(id)!;
 }
@@ -111,6 +105,9 @@ export function recordWebhookDelivery(id: string, status: number, success: boole
   legacy.recordDeliveryResult(id, status, success);
 }
 
-export function disableWebhooksWithHighFailures(threshold = 10): number {
+/** Consecutive failures after which a webhook is disabled. */
+export const WEBHOOK_FAILURE_THRESHOLD = 10;
+
+export function disableWebhooksWithHighFailures(threshold = WEBHOOK_FAILURE_THRESHOLD): number {
   return legacy.disableFailing(threshold);
 }

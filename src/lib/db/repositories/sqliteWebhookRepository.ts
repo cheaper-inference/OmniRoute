@@ -1,5 +1,6 @@
 /**
- * SQLite implementation for webhooks (migration 011) and webhook_deliveries (migration 069).
+ * SQLite implementation for webhooks (migration 011), webhook_deliveries (migration 069) and
+ * webhook_delivery_queue (migration 20261129143055).
  * All queries use db.prepare() (better-sqlite3); only the fixed column list of a partial
  * update is joined into the SQL text, never input values.
  *
@@ -8,10 +9,14 @@
  */
 
 import type {
+  NewQueuedWebhookDelivery,
   NewWebhook,
   NewWebhookDelivery,
+  QueuedWebhookDelivery,
   Webhook,
   WebhookChanges,
+  WebhookDeliveryOutcome,
+  WebhookDeliveryQueueRepository,
   WebhookDeliveryRepository,
   WebhookDeliverySafe,
   WebhookKind,
@@ -78,13 +83,14 @@ function listEnabledWebhooks(): Webhook[] {
 function insertWebhook(webhook: NewWebhook): void {
   const db = getDbInstance();
   db.prepare(
-    `INSERT INTO webhooks (id, url, events, secret, description, kind, metadata_encrypted)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO webhooks (id, url, events, secret, enabled, description, kind, metadata_encrypted)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     webhook.id,
     webhook.url,
     JSON.stringify(webhook.events),
     webhook.secret,
+    webhook.enabled ? 1 : 0,
     webhook.description,
     webhook.kind,
     webhook.metadataEncrypted
@@ -203,6 +209,101 @@ function listRecentDeliveries(webhookId: string, limit: number): WebhookDelivery
     .all(webhookId, limit) as WebhookDeliverySafe[];
 }
 
+function flushSqlJsQueue(db: ReturnType<typeof getDbInstance>): void {
+  // The single-process WASM fallback normally saves on a debounce. Flush before
+  // sending so a process exit cannot erase the attempt or reuse its budget.
+  if (db.driver === "sql.js") db.checkpoint();
+}
+
+function enqueueDeliveries(
+  entries: NewQueuedWebhookDelivery[],
+  payload: string,
+  availableAt: number
+): string[] {
+  if (entries.length === 0) return [];
+
+  const db = getDbInstance();
+  const insert = db.prepare(
+    `INSERT INTO webhook_delivery_queue (id, webhook_id, destination_fingerprint, payload, available_at)
+     SELECT ?, id, ?, ?, ? FROM webhooks WHERE id = ? AND enabled = 1`
+  );
+  const ids = db.transaction(() => {
+    const queued: string[] = [];
+    for (const { id, webhookId, destinationFingerprint } of entries) {
+      const { changes } = insert.run(id, destinationFingerprint, payload, availableAt, webhookId);
+      if (changes) queued.push(id);
+    }
+    return queued;
+  })();
+  flushSqlJsQueue(db);
+  return ids;
+}
+
+function findQueuedAvailableAt(id: string): number | undefined {
+  return getDbInstance()
+    .prepare<{ available_at: number }>(
+      "SELECT available_at FROM webhook_delivery_queue WHERE id = ?"
+    )
+    .get(id)?.available_at;
+}
+
+function listDueQueuedIds(now: number, limit: number): string[] {
+  return getDbInstance()
+    .prepare<{ id: string }>(
+      `SELECT id FROM webhook_delivery_queue
+       WHERE available_at <= ? ORDER BY available_at, id LIMIT ?`
+    )
+    .all(now, limit)
+    .map(({ id }) => id);
+}
+
+function claimQueued(
+  id: string,
+  now: number,
+  leaseUntil: number,
+  attemptCap: number
+): QueuedWebhookDelivery | undefined {
+  const db = getDbInstance();
+  // Moving availability and reserving an attempt are one SQLite write. A
+  // crashed claim becomes visible again, even when it used the final attempt.
+  const claim = db.prepare<QueuedWebhookDelivery>(
+    `UPDATE webhook_delivery_queue
+     SET attempts = MIN(attempts + 1, ?), available_at = ?
+     WHERE id = ? AND available_at <= ?
+     RETURNING id, webhook_id AS webhookId, destination_fingerprint AS destinationFingerprint,
+       payload, attempts, available_at AS availableAt`
+  );
+  const params = [attemptCap, leaseUntil, id, now];
+  if (db.driver !== "sql.js") return claim.get(...params);
+
+  const delivery = db.transaction(() => claim.get(...params))();
+  if (delivery) flushSqlJsQueue(db);
+  return delivery;
+}
+
+function rescheduleQueued(delivery: QueuedWebhookDelivery, nextAttemptAt: number): void {
+  const db = getDbInstance();
+  db.prepare(
+    "UPDATE webhook_delivery_queue SET available_at = ? WHERE id = ? AND available_at = ?"
+  ).run(nextAttemptAt, delivery.id, delivery.availableAt);
+  flushSqlJsQueue(db);
+}
+
+function completeQueued(delivery: QueuedWebhookDelivery, outcome?: WebhookDeliveryOutcome): void {
+  const db = getDbInstance();
+  db.transaction(() => {
+    const { changes } = db
+      .prepare("DELETE FROM webhook_delivery_queue WHERE id = ? AND available_at = ?")
+      .run(delivery.id, delivery.availableAt);
+    if (!changes || !outcome) return;
+
+    appendDelivery(outcome.delivery, outcome.retainPerWebhook);
+    recordDeliveryResult(delivery.webhookId, outcome.httpStatus, outcome.success);
+    disableFailingWebhooks(outcome.failureThreshold);
+  })();
+  flushSqlJsQueue(db);
+}
+
 export const sqliteWebhookRepository: WebhookRepository = {
   list: async (page) => listWebhooks(page),
   findById: async (id) => findWebhook(id),
@@ -217,6 +318,16 @@ export const sqliteWebhookRepository: WebhookRepository = {
 export const sqliteWebhookDeliveryRepository: WebhookDeliveryRepository = {
   append: async (delivery, retainPerWebhook) => appendDelivery(delivery, retainPerWebhook),
   listRecent: async (webhookId, limit) => listRecentDeliveries(webhookId, limit),
+};
+
+export const sqliteWebhookDeliveryQueueRepository: WebhookDeliveryQueueRepository = {
+  enqueue: async (entries, payload, availableAt) =>
+    enqueueDeliveries(entries, payload, availableAt),
+  findAvailableAt: async (id) => findQueuedAvailableAt(id),
+  listDueIds: async (now, limit) => listDueQueuedIds(now, limit),
+  claim: async (id, now, leaseUntil, attemptCap) => claimQueued(id, now, leaseUntil, attemptCap),
+  reschedule: async (delivery, nextAttemptAt) => rescheduleQueued(delivery, nextAttemptAt),
+  complete: async (delivery, outcome) => completeQueued(delivery, outcome),
 };
 
 /**
@@ -237,4 +348,13 @@ export const sqliteWebhookLegacySync = {
 export const sqliteWebhookDeliveryLegacySync = {
   append: appendDelivery,
   listRecent: listRecentDeliveries,
+};
+
+export const sqliteWebhookDeliveryQueueLegacySync = {
+  enqueue: enqueueDeliveries,
+  findAvailableAt: findQueuedAvailableAt,
+  listDueIds: listDueQueuedIds,
+  claim: claimQueued,
+  reschedule: rescheduleQueued,
+  complete: completeQueued,
 };
