@@ -16,5 +16,5 @@ export function providersWithActiveConnection(body: unknown): string[] {
     if (typeof connection?.provider !== "string" || !connection.provider) continue;
     if (connection.isActive !== false) active.add(connection.provider);
   }
-  return [...active].sort();
+  return [...active].sort((a, b) => a.localeCompare(b));
 }
