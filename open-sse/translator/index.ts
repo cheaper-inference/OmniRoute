@@ -682,12 +682,16 @@ export function translateRequest(
           const hasProvider = provider != null;
           const videoSensitive = options?.videoTranscriptSensitive === true;
           const agySessionKey = options?.antigravitySessionKey || null;
+          // Client cache markers survive the OpenAI -> Claude step only when the caller preserves them.
+          const keepClientMarkers =
+            options?.preserveCacheControl === true && targetFormat === FORMATS.CLAUDE;
           const translationCredentials =
             hasNs ||
             hasPreCompression ||
             hasCopilot ||
             hasProvider ||
             videoSensitive ||
+            keepClientMarkers ||
             agySessionKey
               ? {
                   ...(credentials && typeof credentials === "object" ? credentials : {}),
@@ -706,6 +710,7 @@ export function translateRequest(
                     : {}),
                   ...(hasPreCompression ? { _preCompressionBody: options.preCompressionBody } : {}),
                   ...(hasCopilot ? { _copilotClient: true } : {}),
+                  ...(keepClientMarkers ? { _preserveCacheControl: true } : {}),
                   // Routed provider id so target translators can apply provider-specific
                   // quirks (e.g. Vertex rejects function_call.id — #3440).
                   ...(hasProvider ? { _provider: provider } : {}),
