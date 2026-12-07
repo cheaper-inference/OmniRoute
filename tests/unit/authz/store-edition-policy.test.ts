@@ -17,19 +17,26 @@ const blockedMutations = [
   "/api/tools/traffic-inspector/internal/ingest",
   "/api/tunnels/cloudflared",
   "/api/tunnels/tailscale/install",
-  "/api/services/cliproxy/install",
+  "/api/local/redis/start",
+  "/api/local/redis/stop",
+  "/api/vnc-session",
+  "/api/system/version",
   "/api/version-manager/install",
   "/api/version-manager/start",
   "/api/version-manager/restart",
 ];
 
-const blockedStatusReads = [
+const blockedServicePaths = [
+  "/api/services",
+  "/api/services/9router/install",
+  "/api/services/9router/models",
   "/api/services/9router/status",
   "/api/services/bifrost/status",
   "/api/services/dario/status",
   "/api/services/llmlingua/status",
   "/api/services/mux/status",
   "/api/services/openwa/status",
+  "/api/services/cliproxy/status",
 ];
 
 test("server Store edition flag is explicit and defaults to off", () => {
@@ -51,13 +58,16 @@ test("matches only blocked prefixes at path boundaries and preserves safe method
       assert.equal(isStoreEditionBlocked(path, method), false, `${method} ${path}`);
     }
   }
-  for (const path of blockedStatusReads) {
+  for (const path of blockedServicePaths) {
     for (const method of ["GET", "HEAD", "OPTIONS", "POST"]) {
       assert.equal(isStoreEditionBlocked(`${path}/`, method), true, `${method} ${path}`);
     }
   }
   for (const path of [
     "/api/services-foo",
+    "/api/localization",
+    "/api/vnc-session-extra",
+    "/api/system/version-history",
     "/api/settings/mitm-status",
     "/api/tunnels/ngrok",
     "/api/tunnels/tailscale/enable",
@@ -69,6 +79,19 @@ test("matches only blocked prefixes at path boundaries and preserves safe method
   ]) {
     assert.equal(isStoreEditionBlocked(path, "POST"), false, path);
   }
+});
+
+test("normalizes path variants before matching Store restrictions", () => {
+  for (const path of [
+    "/API//Services//9router/install/",
+    "/api/local/./redis/start",
+    "/api/system/other/../version/",
+    "/api/local/%2e/redis/start",
+    "/api/services/9router/%malformed",
+  ]) {
+    assert.equal(isStoreEditionBlocked(path, "POST"), true, path);
+  }
+  assert.equal(isStoreEditionBlocked("/api/services/../health", "GET"), false);
 });
 
 function setEnv(t: TestContext, name: string, value: string | undefined) {
@@ -98,7 +121,7 @@ function evaluate(path: string, method: string, peer = "127.0.0.1") {
 test("store edition denies local management mutations and preserves the remote LOCAL_ONLY gate", async (t) => {
   setEnv(t, "OMNIROUTE_STORE_EDITION", "1");
   setEnv(t, "OMNIROUTE_INTERNAL_SERVICE_TOKEN", "store-edition-test");
-  for (const path of blockedMutations) {
+  for (const path of [...blockedMutations, "/api/services/9router/install"]) {
     const local = await evaluate(path, "POST");
     assert.equal(local.allow, false, path);
     assert.deepEqual(local, {
@@ -113,10 +136,10 @@ test("store edition denies local management mutations and preserves the remote L
   }
 });
 
-test("store edition denies status handlers that spawn npm on GET or HEAD", async (t) => {
+test("store edition denies reads across the embedded service API", async (t) => {
   setEnv(t, "OMNIROUTE_STORE_EDITION", "true");
   setEnv(t, "OMNIROUTE_INTERNAL_SERVICE_TOKEN", "store-edition-test");
-  for (const path of blockedStatusReads) {
+  for (const path of blockedServicePaths) {
     for (const method of ["GET", "HEAD"]) {
       const local = await evaluate(path, method);
       assert.equal(local.allow, false, path);
@@ -124,7 +147,6 @@ test("store edition denies status handlers that spawn npm on GET or HEAD", async
       assert.equal(local.code, "STORE_EDITION_DISABLED", path);
     }
   }
-  assert.equal((await evaluate("/api/services/cliproxy/status", "GET")).allow, true);
   assert.equal((await evaluate("/api/tunnels/cloudflared", "GET")).allow, true);
 });
 
@@ -134,7 +156,7 @@ test("standard edition still authorizes local management requests", async (t) =>
   for (const path of blockedMutations) {
     assert.equal((await evaluate(path, "POST")).allow, true, path);
   }
-  for (const path of blockedStatusReads) {
+  for (const path of blockedServicePaths) {
     assert.equal((await evaluate(path, "GET")).allow, true, path);
   }
 });

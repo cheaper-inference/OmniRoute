@@ -11,7 +11,11 @@ tiers. Classification is static, defined in `src/server/authz/routeGuard.ts`,
 and evaluated before any other auth branch runs.
 
 In the Microsoft Store edition, the management policy applies `LOCAL_ONLY` first, then returns
-`403 STORE_EDITION_DISABLED` for restricted MITM, tunnel binary and embedded service operations.
+`403 STORE_EDITION_DISABLED` for restricted routes. It blocks every method at embedded service
+handlers under `/api/services`, including status and model reads. It also blocks mutations under
+`/api/local` (local service launchers), `/api/vnc-session`, and `/api/system/version`
+(dashboard updates), alongside restricted MITM, traffic inspection, tunnel binary, and version
+manager operations. The authorization pipeline answers CORS preflights directly.
 
 ## Tiers
 

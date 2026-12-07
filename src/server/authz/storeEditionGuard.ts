@@ -7,27 +7,42 @@ const BLOCKED_MUTATION_PREFIXES = [
   "/api/tools/traffic-inspector",
   "/api/tunnels/cloudflared",
   "/api/tunnels/tailscale/install",
-  "/api/services",
+  "/api/local",
+  "/api/vnc-session",
+  "/api/system/version",
   "/api/version-manager/install",
   "/api/version-manager/start",
   "/api/version-manager/restart",
 ];
 
-// These status endpoints can spawn `npm view` on a cache miss.
-const BLOCKED_ALL_METHODS = new Set([
-  "/api/services/9router/status",
-  "/api/services/bifrost/status",
-  "/api/services/dario/status",
-  "/api/services/llmlingua/status",
-  "/api/services/mux/status",
-  "/api/services/openwa/status",
-]);
-
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+function normalizeStoreEditionPath(path: string): string {
+  let decodedPath = path;
+  try {
+    decodedPath = decodeURIComponent(path);
+  } catch {
+    // Keep matching the raw path when an escape is malformed.
+  }
+
+  const segments: string[] = [];
+  for (const segment of decodedPath.toLowerCase().split("/")) {
+    if (segment === "" || segment === ".") continue;
+    if (segment === "..") {
+      segments.pop();
+    } else {
+      segments.push(segment);
+    }
+  }
+  return `/${segments.join("/")}`;
+}
+
 export function isStoreEditionBlocked(path: string, method: string): boolean {
-  const normalizedPath = path.replace(/\/$/, "");
-  if (BLOCKED_ALL_METHODS.has(normalizedPath)) return true;
+  const normalizedPath = normalizeStoreEditionPath(path);
+  // Embedded service reads can invoke npm or create credentials and persist refreshed models.
+  if (normalizedPath === "/api/services" || normalizedPath.startsWith("/api/services/")) {
+    return true;
+  }
   if (SAFE_METHODS.has(method.toUpperCase())) return false;
   return BLOCKED_MUTATION_PREFIXES.some(
     (prefix) => normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`)
