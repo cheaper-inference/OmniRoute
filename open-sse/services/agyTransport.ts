@@ -60,7 +60,10 @@ export function transportOf(settings: unknown): AgyTransport | null {
  * var must not silently move an operator's traffic onto a path that needs a CLI
  * installed and signed in. Only an explicit `acp` opts in.
  *
- * The connection's own `providerSpecificData` wins over the environment, so a
+ * The dedicated `agy-acp` provider is ACP by type: it wins over every stored
+ * marker, so a stale `transport: "http"` copy cannot quietly move the turn off
+ * the transport the provider exists for. For `agy`/`antigravity` the
+ * connection's own `providerSpecificData` wins over the environment, so a
  * single account can be moved onto ACP (or off it) without restating the
  * deployment-wide default.
  */
@@ -69,9 +72,9 @@ export function resolveAgyTransport(
   env: NodeJS.ProcessEnv = process.env,
   provider?: string | null
 ): AgyTransport {
+  if ((provider || "").trim().toLowerCase() === "agy-acp") return "acp";
   const stated = transportOf(credentials?.providerSpecificData);
   if (stated) return stated;
-  if ((provider || "").trim().toLowerCase() === "agy-acp") return "acp";
   return /^acp$/i.test((env.AGY_CLI_TRANSPORT || "").trim()) ? "acp" : "http";
 }
 

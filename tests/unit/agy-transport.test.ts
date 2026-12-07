@@ -47,9 +47,14 @@ test("the connection wins over the environment default", () => {
     "acp"
   );
   assert.equal(resolveAgyTransport({}, {}), "http");
-  // The dedicated provider is ACP by type, without any stored marker.
+  // The dedicated provider is ACP by type, without any stored marker, and a
+  // stale http marker cannot move it off the transport it exists for.
   assert.equal(resolveAgyTransport({}, {}, "agy-acp"), "acp");
   assert.equal(resolveAgyTransport({ providerSpecificData: {} }, {}, "agy-acp"), "acp");
+  assert.equal(
+    resolveAgyTransport({ providerSpecificData: { transport: "http" } }, {}, "agy-acp"),
+    "acp"
+  );
 });
 
 test("isAgyAcpConnection is false for every other provider", () => {
