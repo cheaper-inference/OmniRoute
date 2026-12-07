@@ -143,6 +143,8 @@ The reason appears after `wait:` in plain text or in the `reason` field with `--
 Work in batches of at most 30 pull requests and run the check before each batch. On `wait`, hold
 the batch and run the check again after waiting. Never cancel a run to make room. The check can
 miss a run created after the first list was read.
+If the reason includes `expected <N> workflow runs, received <N>`, the API's count and its page
+disagreed. This can happen briefly while a run changes status, so run the check again.
 
 ## Sync-back landings are merge commits, never squash
 
