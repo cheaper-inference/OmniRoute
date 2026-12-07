@@ -2982,12 +2982,12 @@ session`): a new alert lands as an open alert on the release and counts in the C
    carry the queue label. Each PR contributes its number, head SHA and first 100 file paths to
    the chain check, in creation order, oldest first. The read starts with pages of 100 PRs and
    follows the cursor while another page is available. On a 502, a 504, a transport timeout or a
-   response without a page, it retries the same cursor up to twice. Each retry drops the page size
-   from 100 to 50 or from 50 to 25 and keeps the smaller size for later pages. At 25, any remaining
-   retry asks for 25 again. An HTTP 200 response with GraphQL `errors` fails on the first attempt,
-   even if the error reports a timeout. An incomplete labeled read exits with status 1 before
-   applying any labels. The read relies on the connection's `labels` filter. The tick
-   revalidates the members of a candidate before landing it.
+   response without a readable page, it retries the same cursor up to twice. Each retry drops
+   the page size from 100 to 50 or from 50 to 25 and keeps the smaller size for later pages. At 25,
+   any remaining retry asks for 25 again. An HTTP 200 response with GraphQL `errors` fails on the
+   first attempt, even if the error reports a timeout. An incomplete labeled read exits with
+   status 1 before applying any labels. The read relies on the connection's `labels` filter.
+   The tick revalidates the members of a candidate before landing it.
 
    On 2026-12-06, the full scan took about 5 minutes across 30 serial requests for 731 open PRs.
    The filtered read returned the 5 labeled PRs in one request, taking 1.2 seconds and 2 GraphQL
@@ -3008,26 +3008,39 @@ session`): a new alert lands as an open alert on the release and counts in the C
      `ref: null`, an otherwise eligible item stops with
      `chain-error: the base tip could not be fetched`. A longer scan could have obtained the tip
      from a later page.
-   - Both commands keep the most recent occurrence of each PR number in the position where it
-     first appeared. They compare the distinct count to `totalCount`. Fewer distinct PRs than
-     reported means the read is incomplete. If another page is indicated and the next cursor is
-     missing or has already been requested, the read stops. `ready` keeps what it read and
-     reports the interruption when it can write a list. `approve` exits with status 1 before
-     labeling.
+   - Both commands keep the first occurrence of each PR number, in the order read. A repeated
+     number stops the read with `GraphQL page <N> repeated #<M>`, naming the lowest repeated PR
+     number on the page. Fewer distinct PRs than `totalCount` also makes the read incomplete.
+     If another page is indicated and the next cursor is missing or has already been requested,
+     the read stops. `approve` also stops if that cursor is unreadable. `ready` writes an
+     incomplete list from the PRs it read, prints `stopped early` and exits with status 0.
+     With no PRs read, it prints `nothing read`, writes no list and exits with status 1.
+     `approve` reports the incomplete read and API usage, then exits with status 1 before labeling.
+   - In the labeled read, a PR without a readable number, head SHA or array of file paths makes
+     the page unreadable. `approve` retries it as a missing page. If the response stays unreadable,
+     the reason is `GraphQL page <N> failed: the answer holds an unreadable pull request`.
+     An unreadable rate limit or base tip field also makes the labeled page retryable. If the
+     paginator receives data with an unreadable or missing GraphQL cost, the footer shows the
+     sum of the points that were reported.
    - `approve` requires the list's `items` to be an array of valid items. A malformed array or
-     item yields a usage error and status 2 before any API reads. An empty array prints
-     `nothing to approve` and exits with status 0.
+     item yields a usage error and status 2. The list file is validated before any read of the
+     queue or of a pull request. Without `--repo` the client first asks `gh` for the repository.
+     An empty array prints `nothing to approve` and exits with status 0.
    - Once `approve` starts processing the items, an error stops the batch with the item number,
      a reason, the PRs already labeled, the items it did not attempt and the API usage. After
      sending any label POST for the stopped item, it uses a PR read after the last POST to report
      the requested labels it observed as `left on #<N>: …`. If none are present, it omits that
-     line. If the read fails, it reports all labels it sent as `may be on #<N>: …`. It reports
-     `applied` only when the confirmation read finds both the listed head and every requested
-     label. Label names are compared literally, as in the approval job.
-   - With the listed head intact, `label <name> is not on the pull request after labeling` means the
-     confirmation read found the label absent. This covers a POST that had no effect and a label
-     removed between the POST and the read. Both stop the batch and leave later items in
-     `not attempted`.
+     line. The confirmation requires an array of labels with a string `name` in every entry.
+     If the read fails, including a response with missing or malformed labels, it reports all
+     labels sent as `may be on #<N>: …`. A response with unreadable labels gives
+     `the labels of #<N> could not be read after labeling` when there is no earlier reason for
+     stopping. `applied` requires a confirmation with the listed head and every requested label.
+     Label names are compared literally, as in the approval job.
+   - With the listed head intact and a readable label array, `label <name> is not on the pull
+request after labeling` means the read found the label absent. This covers a POST that had
+     no effect and a label removed between the POST and the read. Both stop the batch and leave
+     later items in `not attempted`. If the head is unreadable, `approve` stops with
+     `the head of #<N> could not be read` and reports the labels using what it read.
 
    For each item, in order, it reads the PR again over REST and labels it only when the head is still the
    listed SHA and every rule of step 1 still holds, with the PRs labeled earlier in the same run
@@ -3040,7 +3053,8 @@ session`): a new alert lands as an open alert on the release and counts in the C
    retargeted to another base. It reads the head again just before the first label. After the
    final POST it reads the head and labels together. If the head moved, it attempts to remove
    the labels it applied because the `approval` job binds the approval to the head of the label
-   event. It reads the PR again after the removal attempts to report which labels remain.
+   event. It reads the PR again after the removal attempts to report which labels remain or say
+   that their presence could not be read.
    `--dry-run` prints what it would label. It refuses an item whose CodeQL is red now (as above),
    unless `--allow-codeql-red` is given: that is the owner's decision, per run.
 
