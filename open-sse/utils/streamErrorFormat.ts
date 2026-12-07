@@ -280,11 +280,60 @@ export function resolveStreamErrorFrameStatus(error: unknown): number {
   return byCode ?? normalizeStreamFailurePayload({ error: record })?.status ?? 502;
 }
 
+/** Readable text of an error field that may be a string, a list (FastAPI `detail`) or an object. */
+function choicelessErrorText(value: unknown): string | undefined {
+  if (value == null) return undefined;
+  if (Array.isArray(value)) return choicelessErrorText(value.map(choicelessErrorText).join("; "));
+  if (typeof value === "object") {
+    const { msg, message } = value as JsonRecord;
+    return choicelessErrorText(msg ?? message) ?? JSON.stringify(value);
+  }
+  return String(value).trim() || undefined;
+}
+
+/**
+ * Error signal of a choice-less SSE frame: a status of 400-599 in `status`, `statusCode` or `code`
+ * (Azure APIM answers a rate limit with `{"statusCode":429,"message":...}` on HTTP 200), an
+ * `object` or `type` of "error", or a FastAPI `detail`. Prose alone is not a signal: gateways also
+ * send informational frames such as `{"message":"processing"}`. Frames with a `choices` key (even an
+ * empty one) or an `error` key are not classified here.
+ */
+export function classifyChoicelessErrorFrame(
+  frame: unknown
+): { message: string; status?: number } | null {
+  const record = asRecord(frame);
+  if ("choices" in record || record.error != null) return null;
+  const status = [record.status, record.statusCode, record.code]
+    .map(toStreamFailureStatus)
+    .find((value) => value !== null);
+  const hasDetail = record.detail != null;
+  if (status == null && !hasDetail && record.object !== "error" && record.type !== "error") {
+    return null;
+  }
+  const message =
+    choicelessErrorText(record.message) ??
+    choicelessErrorText(record.detail) ??
+    (status ? `Gateway returned status ${status} mid-stream` : "Unknown server error");
+  return { message, ...(status ? { status } : {}) };
+}
+
 export function prepareTranslatedStreamFailure(
-  payload: unknown
+  payload: unknown,
+  choicelessErrors = false
 ): PreparedTranslatedStreamFailure | null {
-  const record = asRecord(payload);
-  const projected = projectStreamFailureEvent(record);
+  let record = asRecord(payload);
+  let projected = projectStreamFailureEvent(record);
+  // OpenAI-format gateways report in-stream failures without a `choices` array.
+  const choiceless = projected || !choicelessErrors ? null : classifyChoicelessErrorFrame(record);
+  if (choiceless) {
+    record = {
+      error: {
+        message: choiceless.message,
+        ...(choiceless.status ? { status_code: choiceless.status } : {}),
+      },
+    };
+    projected = projectStreamFailureEvent(record);
+  }
   if (!projected && !record.error) return null;
   return {
     record,
