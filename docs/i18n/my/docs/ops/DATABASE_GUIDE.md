@@ -184,31 +184,94 @@ const providers = await listProviders();
 
 ---
 
-## မိုင်ဂရေးရှင်းများ
+## Migrations
 
-OmniRoute သည် `src/lib/db/migrations/` တွင် **ဗားရှင်းသတ်မှတ်ထားပြီး ထပ်ခါတလဲလဲ လုပ်ဆောင်သော်လည်း ရလဒ်မပြောင်းလဲသော မိုင်ဂရေးရှင်းများ** ကို အသုံးပြုသည်။ မိုင်ဂရေးရှင်းတစ်ခုစီသည် `NNN_description.sql` ဟု အမည်ပေးထားသော SQL ဖိုင်တစ်ဖိုင်ဖြစ်သည်။
+OmniRoute သည် `src/lib/db/migrations/` အတွင်းရှိ **ဗားရှင်းသတ်မှတ်ထားသော၊ အကြိမ်ကြိမ်အသုံးပြုနိုင်သော migrations** များကို အသုံးပြုသည်။ Migration တစ်ခုစီသည် SQL ဖိုင်တစ်ဖိုင်တည်းဖြစ်သည်။ အမည်ပေးပုံစံနှစ်မျိုးကို အတူတကွအသုံးပြုထားပြီး `_omniroute_migrations` တွင် မှတ်တမ်းတင်ထားသော ဗားရှင်းမှာ ဂဏန်းရှေ့ဆက်ဖြစ်သည်။
 
-### မိုင်ဂရေးရှင်း အမည်ပေးခြင်း
+### Migration Naming
 
-```
-001_initial_schema.sql
-002_mcp_a2a_tables.sql
-003_provider_node_custom_paths.sql
-...
-021_combo_call_log_targets.sql
-```
+| Format                                            | Example                              | Used for                                                                                                                                                                                                      |
+| ------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NNN_description.sql` (exactly 3 digits)          | `241_seen_models.sql`                | အဟောင်းစီးရီး `001`–`241` အတွက်။ Timestamp ပုံစံ စတင်အသုံးပြုချိန်တွင် ရပ်တန့်ထားသည် (`240` နှင့် `241` ကို ထိုအချိန်မတိုင်မီ မကြာမီက merge လုပ်ခဲ့သည်) — ထို့ကြောင့် အစဉ်လိုက်နံပါတ်အသစ်ဖြင့် ဖိုင်အသစ်မရပါ။ |
+| `YYYYMMDDHHMMSS_description.sql` (14 digits, UTC) | `20261113120000_add_usage_index.sql` | 2026-11-13 မှစ၍ ဖန်တီးသည့် migration အားလုံးအတွက်။                                                                                                                                                            |
 
-### မိုင်ဂရေးရှင်းများ လုပ်ဆောင်ပုံ
+ပြောင်းလဲရသည့်အကြောင်းရင်းမှာ — အစဉ်လိုက်နံပါတ်များကို အသုံးပြုသောအခါ parallel PR များက နောက်နံပါတ်တူကို ရွေးမိကြပြီး merge မလုပ်မီ တစ်ခုမှအပ အားလုံးကို နံပါတ်ပြန်ပေးရသည်။ UTC timestamp သည် PR တစ်ခုစီအတွက် ကိုယ်ပိုင်ဗားရှင်းတစ်ခုကို ပေးသည်။
 
-စတင်ချိန်တွင် `migrationRunner.ts` သည်-
+Timestamp ပုံစံအတွက် စည်းမျဉ်းများ (`scripts/check/lib/migrationNaming.mjs` ရှိ generator နှင့် မျှဝေထားသော `npm run check:migration-numbering` က စစ်ဆေးပေးသည်) —
 
-1. `_omniroute_migrations` ဇယား မရှိသေးပါက ဖန်တီးသည်
-2. အသုံးချပြီးသော မိုင်ဂရေးရှင်းများကို ရှာဖွေစစ်ဆေးသည်
-3. မိုင်ဂရေးရှင်းအသစ်များကို အစဉ်လိုက် အသုံးချပြီး တစ်ခုစီကို transaction တစ်ခုအတွင်း လုပ်ဆောင်သည်
-4. အသုံးချပြီးသော မိုင်ဂရေးရှင်းတစ်ခုစီကို timestamp နှင့်တကွ မှတ်တမ်းတင်သည်
+- Timestamp သည် အမှန်တကယ်ရှိသော UTC ရက်စွဲနှင့် အချိန်ဖြစ်ရမည်။ `20261113000000` ထက် စောမနေရ၊ လက်ရှိအချိန်ထက် 10 မိနစ်ကျော် မလွန်ရ။
+- ဖော်ပြချက်သည် စာလုံးအသေး `snake_case` ဖြစ်ရမည်။ စာလုံး (`a-z`, `0-9`) ဖြင့် စတင်ရမည်၊ စကားလုံးများကြားတွင် `_` တစ်လုံးသာ ရှိရမည်၊ စာလုံးရေ 80 ထက် မပိုရ။
+- Timestamp တူညီသော ဖိုင်နှစ်ဖိုင်ရှိပါက ထပ်နေမှုဖြစ်သည်။
+- Gap မရှိရမည့် စည်းမျဉ်းသည် အဟောင်းစီးရီးအတွက်သာ သက်ရောက်သည် — `001` မှ `241` အထိ နံပါတ်တိုင်း ရှိရမည်။ သိရှိထားသော ချန်လှပ်မှုများမှာ `026`, `055` နှင့် `121` ဖြစ်သည်။ `241` (သို့မဟုတ် အဟောင်းဖိုင်တစ်ခုခု) ကို ဖျက်ပါက gate စစ်ဆေးမှု မအောင်မြင်ပါ။ `001` နှင့် `241` ကို `KNOWN_GAPS` ခွင့်ပြုစာရင်းထဲသို့ မည်သည့်အခါမျှ ထည့်၍မရပါ။ Timestamp ပါသော ဖိုင်များသည် gap မဖြစ်စေပါ။
+- `src/lib/db/migrations/` အတွင်းရှိ entry တိုင်းသည် တရားဝင် lowercase `.sql` အမည်ရှိသော regular file ဖြစ်ရမည်။ Directory၊ symlink၊ `.SQL` သို့မဟုတ် `.sql.bak` ဖိုင်၊ hidden file သို့မဟုတ် space ပါသော အမည်များရှိပါက gate စစ်ဆေးမှု မအောင်မြင်ပါ။ အကြောင်းမှာ runner သည် ထိုအရာများကို အသံတိတ်ကျော်သွားနိုင်ခြင်း သို့မဟုတ် boot အချိန်တွင် ပျက်စီးနိုင်ခြင်းကြောင့် ဖြစ်သည်။
+
+**Apply order.** Runner သည် စာသားအလိုက်မဟုတ်ဘဲ ရှေ့ဆက်၏ ဂဏန်းတန်ဖိုးအလိုက် စီစဉ်သည် — အရင်ဆုံး အဟောင်း `001`–`241` ဖိုင်များ၊ ထို့နောက် timestamp အစဉ်အတိုင်း timestamp ပါသော ဖိုင်များ၊ ထို့နောက် `OMNIROUTE_EXTRA_MIGRATIONS_DIRS` ဖြင့် မှတ်ပုံတင်ထားသော namespace ပါသည့် directory များ (ဥပမာ `ee-001`) ဖြစ်သည်။ `_omniroute_migrations` ထဲတွင် ဗားရှင်းမပါသော ဖိုင်တိုင်းသည် pending migration ဖြစ်သည်။ ထို့ကြောင့် branch အဟောင်းမှ migration တစ်ခုသည် အသစ်တစ်ခု merge ပြီးနောက် merge ဖြစ်လာသော်လည်း ရှိပြီးသား database များတွင် ၎င်းကို အသုံးချမည်ဖြစ်သည်။
+
+**Timestamp သည် ဖန်တီးသည့်အစဉ်ဖြစ်ပြီး merge အစဉ်မဟုတ်ပါ။** သင့် migration သည် **ပိုမိုအသစ်သော** timestamp ရှိသည့် migration (ဥပမာ အခြား PR မှ migration တစ်ခုက အရင် merge ဖြစ်ထားခြင်း) ဖြင့် ဖန်တီးထားသော table သို့မဟုတ် column ပေါ်တွင် မူတည်ပါက database အသစ်တစ်ခုသည် သင့် migration ကို အရင် run လုပ်ပြီး ပျက်စီးမည်။ သင့် PR မပိတ်သေးချိန်တွင် ဖိုင်အမည်ကို `npm run db:new-migration` ဖြင့် ပြန်ဖန်တီး၍ timestamp ပိုအသစ်ရအောင်လုပ်ပါ၊ သို့မဟုတ် အခြားအရာများနှင့် မသက်ဆိုင်အောင် ပြုလုပ်ပါ။ `npm run test:migrations:fresh` သည် migration အားလုံးကို database အလွတ်တစ်ခုတွင် အသုံးချပြီး ဤပြဿနာကို ဖော်ထုတ်ပေးသည်။
+
+### A Merged Migration Is Never Deleted or Renamed
+
+Migration ဖိုင်တစ်ခုသည် release branch သို့မဟုတ် `main` ပေါ်သို့ ရောက်ရှိပြီးသည်နှင့် ၎င်းကို homolog နှင့် developer database များ၊ VPS install များနှင့် Enterprise sync တွင် အသုံးပြုပြီးဖြစ်သည်။ ထိုအချိန်မှစ၍ —
+
+- **၎င်းကို မည်သည့်အခါမျှ မဖျက်ပါနှင့်။** အသစ်တပ်ဆင်မှုများသည် ၎င်း၏ schema ကို ဆုံးရှုံးသွားမည်ဖြစ်သော်လည်း upgrade လုပ်ထားသော database များတွင် ၎င်း schema ရှိနေမည်။
+- **၎င်းကို မည်သည့်အခါမျှ အမည်မပြောင်းပါနှင့်။** `_omniroute_migrations` ရှိ ဗားရှင်းသည် ဖိုင်နှင့် ကိုက်ညီတော့မည်မဟုတ်သဖြင့် ၎င်းကို အသုံးချပြီးသား database တိုင်းတွင် ထပ်မံ run လုပ်မည်ဖြစ်သည်။ ထိုအခါ idempotent မဟုတ်သော SQL သည် data များကို ထပ်ပွားစေခြင်း သို့မဟုတ် boot ကို ရပ်တန့်စေခြင်း ဖြစ်နိုင်သည်။
+- **Schema မတူညီမှုတစ်ခု လိုအပ်ပါသလား။** `npm run db:new-migration` ဖြင့် migration အသစ်တစ်ခု ဖန်တီးပါ။
+
+Gate ၏ အကြံပြုချက်များတွင် ရည်ညွှန်းထားသည့်အတိုင်း merge မလုပ်ရသေးသော ဖိုင်တစ်ခုအတွက်သာ အမည်ပြောင်းခြင်းသည် လုံခြုံသည်။ Release tag တစ်ခုက ဤစည်းမျဉ်းကို မပြောင်းလဲစေပါ။ `release/v*` branch သို့ push တိုင်းသည် Docker `:next` image ကို ထုတ်ဝေပြီး homolog၊ VPS install များနှင့် Enterprise sync တွင် run လုပ်သောကြောင့် `vX.Y.Z` tag မရှိမီကတည်းက merge လုပ်ထားသော migration တစ်ခုသည် အမှန်တကယ် database များပေါ်တွင် run လုပ်ပြီးဖြစ်သည်။ Gate သည် tag ရှိသည်ဖြစ်စေ မရှိသည်ဖြစ်စေ base ဖိုင်တစ်ခုခုကို ဖယ်ရှားမှုတိုင်းကို မအောင်မြင်စေသည်။
+
+- **ပေါင်းစည်းပြီးသား migration ကို ပြန်လည်ဖယ်ရှားခြင်း။** ဖိုင်ကိုဖျက်သည့် `git revert` သည် gate စစ်ဆေးမှုကို မအောင်မြင်ပါ။ ဖိုင်ကိုထားရှိပြီး schema ကို migration အသစ်တစ်ခုဖြင့် ပြန်လည်ဖယ်ရှားပါ: `npm run db:new-migration -- <description>`၊ `DROP TABLE IF EXISTS`၊ `DROP INDEX IF EXISTS` စသည်တို့ကို အသုံးပြုပါ။ အဆင့်မြှင့်ထားသော database နှင့် အသစ်တည်ဆောက်ထားသော database တို့သည် နောက်ဆုံးတွင် တူညီသော schema ရှိလာမည်ဖြစ်သည်။
+- **လက်ခံထားသော တစ်ခုတည်းသော အမည်ပြောင်းခြင်း: compatibility entry နှင့် တူညီသောအကြောင်းအရာ။** ပေါင်းစည်းပြီးသားဖိုင်ကို မဖြစ်မနေ ရွှေ့ရပါက (ဥပမာ၊ ပေါင်းစည်းပြီးသားဖိုင်နှစ်ခုတွင် timestamp တူညီပြီး runner က version collision ကြောင့် ရပ်သွားပါက) နောက်ပိုင်းဖိုင်ကို ၎င်း၏ SQL ကို မထိဘဲ အမည်ပြောင်းပါ။ ထို့နောက် `src/lib/db/migrationRunner/constants.ts` ရှိ `RENAMED_MIGRATION_COMPATIBILITY` ထဲသို့ `{ fromVersion, fromName, toVersion, toName }` ကို ထည့်ပါ။ အဟောင်း version ကို အသုံးပြုပြီးသား database များတွင် ဖိုင်ကို ထပ်မံ run မည့်အစား ၎င်းတို့၏ `_omniroute_migrations` row ကို ရွှေ့ပေးမည်ဖြစ်သည်။ Gate သည် ထိုသို့သော အမည်ပြောင်းခြင်းကို သတိပေးပြီး timestamp အသစ်မည်သို့ပင်ဖြစ်စေ commutation check ကို အမြဲလုပ်ဆောင်မည်ဖြစ်သည်။ အသစ်တည်ဆောက်မှုများတွင် ဖိုင်ကို ၎င်း၏ အနေအထားအသစ်၌ အသုံးပြုမည်ဖြစ်ပြီး အဆင့်မြှင့်ထားသော database များတွင် အသုံးမပြုသည့်အတွက် timestamp အသစ်ကို အဟောင်းအနီးတွင် ရွေးချယ်ပါ။ အကြောင်းအရာပြောင်းလဲထားပါက (schema ပြောင်းလဲမှုသည် migration အသစ်ထဲတွင်သာ ထည့်ရမည်) သို့မဟုတ် entry ၏ target file ကို disk ပေါ်တွင် မတွေ့ပါက gate သည် အမည်ပြောင်းခြင်းကို မအောင်မြင်စေမည်ဖြစ်သည်။
+- **တူညီသော timestamp အတွင်း အမည်မပြောင်းပါနှင့်။** timestamp ကိုမပြောင်းဘဲ description ကိုသာ ပြောင်းသည့် အမည်ပြောင်းခြင်းသည် entry ပါသည်ဖြစ်စေ၊ မပါသည်ဖြစ်စေ gate ကို မအောင်မြင်စေမည်ဖြစ်သည်။ `toVersion` သည် `fromVersion` နှင့် တူညီသော entry ပါရှိပါက runner သည် အဆိုပါ migration ကို အသုံးပြုပြီးသား database တိုင်းတွင် အဟောင်း `_omniroute_migrations` row ကို ဖျက်ပြီး ဖိုင်ကို ထပ်မံအသုံးပြုမည်ဖြစ်သည်။ Entry မပါရှိပါက runner သည် version တစ်ခုတည်းကိုသာ မှတ်တမ်းတင်သည့်အတွက် ထို database များတွင် ဖိုင်ကို ကျော်သွားမည် (အကြောင်းအရာအသစ်သည် ထိုနေရာများတွင် မည်သည့်အခါမျှ အလုပ်လုပ်မည်မဟုတ်ပါ) ဖြစ်ပြီး boot တိုင်းတွင် renumbering error ကို မှတ်တမ်းတင်မည်ဖြစ်သည်။ အခြား timestamp တစ်ခုနှင့် compatibility entry ကို အသုံးပြုပါ၊ သို့မဟုတ် အမည်ကို မပြောင်းပါနှင့်။
+- **အမည်ပြောင်းထားသောဖိုင်ကို ထပ်မံမ run ကြောင်း gate က စစ်ဆေးသည်။** အကျုံးဝင်သော အမည်ပြောင်းမှုတစ်ခုစီအတွက် gate သည် ဖိုင်အမည်အသစ်ကို `--must-not-apply` ဖြင့် commutation check သို့ ပေးပို့သည်။ Check သည် အဆင့်မြှင့်ထားသော database ကို အမှန်တကယ် runner ဖြင့် boot လုပ်ပြီး runner က ထိုဖိုင်ကို ထပ်မံအသုံးပြုပါက (ဥပမာ၊ entry တွင် version သို့မဟုတ် name မှားယွင်းနေခြင်း၊ သို့မဟုတ် gate ၏ text parser က `constants.ts` ကို TypeScript နှင့် မတူညီစွာ ဖတ်မိခြင်းကြောင့်) gate သည် `migration renomeada rodaria de novo` ဖြင့် မအောင်မြင်ဘဲ entry ၏ အဟောင်းနှင့် အသစ် version များ၊ name များကို စစ်ဆေးရန် တောင်းဆိုမည်ဖြစ်သည်။
+
+### Gate က Base နှင့် နှိုင်းယှဉ်စစ်ဆေးသည့်အရာများ
+
+Pull request နှင့် merge-queue run များတွင် `npm run check:migration-numbering` သည် disk ပေါ်ရှိ `src/lib/db/migrations/` ကို base branch ရှိ တူညီသော directory နှင့် နှိုင်းယှဉ်သည်။ Base ကို အောက်ပါအစီအစဉ်အတိုင်း ရွေးချယ်သည်: `--base-latest-tag`၊ `--base <ref>`၊ `MIGRATION_BASE_REF` variable၊ သို့မဟုတ် `GITHUB_EVENT_NAME` သည် `pull_request`၊ `pull_request_target` သို့မဟုတ် `merge_group` ဖြစ်ပါက merge commit ၏ ပထမ parent၊ event payload ၏ `merge_group.base_sha`၊ သို့မဟုတ် `git merge-base HEAD origin/$GITHUB_BASE_REF` ဖြစ်သည်။ Pull request သို့မဟုတ် merge-queue run တွင် ဖြေရှင်းနိုင်သော base မရှိပါက gate သည် မအောင်မြင်ပါ။ CI အပြင် `--base` မပါဘဲ run လုပ်ပါက `comparação com a base: pulada (sem --base)` ကို print လုပ်ပြီး ဤစည်းမျဉ်းများကို ကျော်သွားမည်ဖြစ်သည်။
+
+`--base-latest-tag` သည် `HEAD` ၏ history ထဲတွင် ပါရှိသော နောက်ဆုံး release tag (`vX.Y.Z` ကို semver အစီအစဉ်ဖြင့် သတ်မှတ်သည်၊ nightlies ကဲ့သို့ suffix ပါသော tag များကို ထည့်သွင်းမတွက်ပါ) နှင့် နှိုင်းယှဉ်ပြီး `--base` နှင့် တူညီသော စည်းမျဉ်းများကို အသုံးပြုသည်။ Release-Green (`scripts/quality/validate-release-green.mjs`) သည် ဤနည်းလမ်းဖြင့် gate ကို run လုပ်သည်၊ အကြောင်းမှာ push နှင့် scheduled run များတွင် pull request base မရှိနိုင်သကဲ့သို့ merge တစ်ခုသည် CI run အသစ်မရှိဘဲလည်း ဝင်ရောက်နိုင်သောကြောင့် ဖြစ်သည်။ History ထဲတွင် release tag မရှိပါက gate သည် မအောင်မြင်ပါ။ `git fetch --tags` ကို run လုပ်ပါ (CI တွင် `actions/checkout` ကို `fetch-depth: 0` ဖြင့် အသုံးပြုပါက tag များကို ရရှိစေသည်)။
+
+| pull request တွင် ပြောင်းလဲမှု                                                                                                                    | ရလဒ်                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| base တွင်ရှိပြီးသား ဖိုင်ကို `RENAMED_MIGRATION_COMPATIBILITY` entry ဖြင့် အမည်ပြောင်းခြင်း                                                       | အကြောင်းအရာတူညီပါက **သတိပေးချက်** ပြမည်ဖြစ်ပြီး timestamp အသစ် မည်သို့ပင်ဖြစ်စေ commutation စစ်ဆေးမှုကို လုပ်ဆောင်မည်။ timestamp အသစ်ကြောင့် အဆုံးသတ် schema ပြောင်းလဲသွားပါက (အမည်ပြောင်းခြင်းကို ပြန်ဖျက်ပါ၊ သို့မဟုတ် commutation ဖြစ်စေမည့် အခြား timestamp အသစ်တစ်ခုကို ရွေးပါ) သို့မဟုတ် အဆင့်မြှင့်ထားသော database တွင် runner က အမည်ပြောင်းထားသည့်ဖိုင်ကို ထပ်မံအသုံးချမည်ဆိုပါက စစ်ဆေးမှု မအောင်မြင်ပါ။ အကြောင်းအရာပြောင်းလဲထားပါက **မအောင်မြင်ပါ**။ |
+| base တွင်ရှိပြီးသား ဖိုင်ကို timestamp မပြောင်းဘဲ အမည်ပြောင်းခြင်း (ဖော်ပြချက်သာ ပြောင်းလဲခြင်း)                                                  | entry ပါသည်ဖြစ်စေ၊ မပါသည်ဖြစ်စေ **မအောင်မြင်ပါ**။ entry ပါပါက runner က ၎င်းကို ထပ်မံအသုံးချမည်ဖြစ်ပြီး၊ entry မပါပါက version အရ ကျော်သွားမည်ဖြစ်သည်။ အခြား timestamp တစ်ခုနှင့် compatibility entry ကို အသုံးပြုပါ၊ သို့မဟုတ် အမည်ကို မပြောင်းပါနှင့်။                                                                                                                                                                                                        |
+| base တွင်ရှိပြီးသား ဖိုင်ကို ဖျက်ခြင်း သို့မဟုတ် entry မပါဘဲ အမည်ပြောင်းခြင်း                                                                     | ဖိုင်သည် release tag ထဲတွင် ရှိသည်ဖြစ်စေ၊ မရှိသည်ဖြစ်စေ **မအောင်မြင်ပါ**။ ၎င်းကို ပြန်လည်ရယူရန် `git checkout <base> -- src/lib/db/migrations/<file>` ကို အသုံးပြုပါ။ ၎င်း၏ schema ကို ပြန်ပြောင်းရန် `DROP ... IF EXISTS` ပါဝင်သည့် migration အသစ်တစ်ခုကို ထည့်ပါ။                                                                                                                                                                                           |
+| base တွင်ရှိပြီးသား ဖိုင်၏ အကြောင်းအရာ ကွဲပြားခြင်း                                                                                               | **သတိပေးချက်** (GitHub Actions တွင် `::warning` annotation) ပြမည်ဖြစ်ပြီး commutation စစ်ဆေးမှုကို လုပ်ဆောင်မည်။ ပြင်ဆင်မှုကြောင့် အဆုံးသတ် schema ပြောင်းလဲသွားပါက စစ်ဆေးမှု မအောင်မြင်ပါ၊ အကြောင်းမှာ အဆင့်မြှင့်ထားသော database များတွင် ပြင်ဆင်ထားသည့်ဖိုင်ကို ထပ်မံအသုံးချမည်မဟုတ်သောကြောင့် ဖြစ်သည်။ ပြောင်းလဲမှုကို migration အသစ်တစ်ခုတွင် ထည့်ပါ။ အန္တရာယ်မရှိသော ပြင်ဆင်မှု (မှတ်ချက်တစ်ခု၊ `IF NOT EXISTS`) သည် သတိပေးချက်သာ ပြမည်။                |
+| timestamp ပါသော ဖိုင်ကို base ၏ နောက်ဆုံး timestamp ထက် မအသစ်သော timestamp ဖြင့် ထည့်ခြင်း                                                        | အောက်တွင် ဖော်ပြထားသည့် commutation စစ်ဆေးမှုကို လုပ်ဆောင်မည်။                                                                                                                                                                                                                                                                                                                                                                                                |
+| အဟောင်းပုံစံ `NNN_` ဖိုင်ကို base ၏ နောက်ဆုံး အဟောင်းပုံစံဖိုင်ထက် နံပါတ်ငယ်သော နံပါတ်ဖြင့် ထည့်ခြင်း                                             | `KNOWN_GAPS` ကို pull request တစ်ခုတည်းတွင် ပြင်ဆင်ထားလျှင်ပင် **မအောင်မြင်ပါ**။ အဟောင်းစီးရီးကို မပြောင်းလဲတော့သဖြင့် migration ကို `npm run db:new-migration` ဖြင့် ဖန်တီးပါ။ base ၏ နောက်ဆုံးအဟောင်းပုံစံဖိုင်ထက် နံပါတ်ကြီးသော အဟောင်းပုံစံဖိုင်များကို (`release/v*` မှ `main` သို့ pull request) လက်ခံမည်။                                                                                                                                              |
+| အစဉ်မတကျဖြစ်နေသော၊ ပြင်ဆင်ထားသော သို့မဟုတ် အမည်ပြောင်းထားသော ဖိုင်တွင် `INSERT`, `UPDATE`, `DELETE` သို့မဟုတ် `REPLACE` statement များ ပါဝင်ခြင်း | **သတိပေးချက်**။ commutation စစ်ဆေးမှုသည် data ကို နှိုင်းယှဉ်ခြင်းမပြုသောကြောင့် အဆင့်မြှင့်ထားသော database နှင့် အသစ်စက်စက် database တို့တွင် ၎င်းကို အသုံးချသည့် အစဉ်အတိုင်းက ရလဒ်ကို ပြောင်းလဲစေခြင်း ရှိ၊ မရှိ စစ်ဆေးပါ။                                                                                                                                                                                                                                  |
+
+commutation စစ်ဆေးမှုကို တစ်ကြိမ်လုပ်ဆောင်ခြင်းဖြင့် အစဉ်မတကျဖြစ်နေသော၊ ပြင်ဆင်ထားသော နှင့် အမည်ပြောင်းထားသော ဖိုင်များအားလုံးကို အတူတကွ စစ်ဆေးပေးသည်။
+
+Commutation စစ်ဆေးမှု (`scripts/check/migration-commutation.ts`) သည် အမှန်တကယ် install လမ်းကြောင်းဖြင့် ယာယီ database နှစ်ခုကို တည်ဆောက်သည်။ တစ်ခုမှာ **အဆင့်မြှင့်ထားသော** database ဖြစ်ပြီး (အခြေခံ migrations များဖြင့် boot လုပ်ပြီးနောက် pull request ၏ migrations များဖြင့် တူညီသောဖိုင်ပေါ်တွင် ထပ်မံ boot လုပ်ခြင်း)၊ နောက်တစ်ခုမှာ **အသစ်စက်စက်** database ဖြစ်သည် (pull request ၏ migrations များဖြင့် တစ်ကြိမ်သာ boot လုပ်ခြင်း)။ ထို့နောက် ရရှိလာသော schema များကို နှိုင်းယှဉ်သည်။ နှိုင်းယှဉ်သည့်အရာများမှာ tables နှင့် columns (column အစီအစဉ်ကို လျစ်လျူရှုသည်)၊ UNIQUE / PRIMARY KEY နှင့် FOREIGN KEY constraints များ၊ table တစ်ခုချင်းစီ၏ normalized `CREATE TABLE` စာသား (CHECK constraints၊ collations၊ generated columns နှင့် table options များကို အကျုံးဝင်သည်)၊ indexes၊ triggers နှင့် views တို့ဖြစ်သည်။ Row data ကို မနှိုင်းယှဉ်ပါ။ ကိုက်ညီပါက gate သည် ဖိုင်သည် အစီအစဉ်မမှန်သော်လည်း commutation ဖြစ်ကြောင်း ထုတ်ပြပြီး ဖြတ်သန်းခွင့်ပေးသည်။ မကိုက်ညီပါက gate သည် ကွာခြားချက်နှင့် သက်ဆိုင်ရာအခြေအနေအတွက် အကြံပြုချက်ကို ဖော်ပြပြီး မအောင်မြင်စေသည်။ အစီအစဉ်မမှန်သောဖိုင်ဖြစ်ပါက `npm run db:new-migration` ဖြင့် ၎င်း၏အမည်ကို ပြန်လည်ထုတ်လုပ်ပါ။ ဖိုင်ကို မပေါင်းစည်းရသေးသောကြောင့် ၎င်းသည် လုံခြုံသည်။ ပြင်ဆင်ထားသော base ဖိုင်ဖြစ်ပါက base အကြောင်းအရာကို ပြန်ထားပြီး ပြောင်းလဲမှုကို migration အသစ်ထဲတွင် ထည့်ပါ။ အမည်ပြောင်းထားသောဖိုင်ဖြစ်ပါက အမည်ပြောင်းမှုကို ပြန်ဖျက်ပါ သို့မဟုတ် commutation ဖြစ်သည့် အခြား timestamp အသစ်တစ်ခုကို ရွေးပါ။ တူညီသော timestamp ကို အခြားအမည်ဖြင့် မသုံးပါနှင့်။ စစ်ဆေးမှုကိုယ်တိုင် မလုပ်ဆောင်နိုင်ပါက CI တွင် gate သည် မအောင်မြင်စေပြီး local တွင်သာ သတိပေးသည်။ ပြင်ဆင်ထားသော base ဖိုင်အတွက် upgraded database ကို ထိုဖိုင်၏ base အကြောင်းအရာဖြင့် တည်ဆောက်ပြီး၊ ဒုတိယ boot သည် ၎င်း၏ version ကို မှတ်တမ်းတင်ပြီးသားဖြစ်သောကြောင့် ၎င်းကို ကျော်သွားသည်။ အမည်ပြောင်းထားသောဖိုင်အတွက် upgraded database ကို ဖိုင်၏အမည်ဟောင်းဖြင့် တည်ဆောက်ပြီး၊ ဒုတိယ boot သည် ၎င်းကို ထပ်မံမလုပ်ဆောင်ဘဲ compatibility entry မှတစ်ဆင့် ၎င်း၏ `_omniroute_migrations` row ကို ရွှေ့ပြောင်းသည်။ gate သည် အမည်အသစ်ကို `--must-not-apply` ဖြင့် ဖြတ်သန်းစစ်ဆေးစေသောကြောင့် ဒုတိယ boot က ၎င်းကို အသုံးချပါက စစ်ဆေးမှု မအောင်မြင်ပါ။ Pull request migration သည် upgraded လမ်းကြောင်းတွင်—ဆိုလိုသည်မှာ base migration အားလုံးပြီးနောက် (fresh install တွင်လည်း မအောင်မြင်သည်ဖြစ်စေ မဖြစ်စေ)—အသုံးချ၍ မရပါက gate သည် `migration do PR não aplica` ကို ဖော်ပြပြီး base ၏ လက်ရှိ schema နှင့် ကိုက်ညီအောင် SQL ကို ပြင်ဆင်ရန် တောင်းဆိုသည်။ ဖိုင်သည် နောက်ကျသော timestamp ရှိသည့် အခြား pull request migration တစ်ခုအပေါ် မှီခိုနေပါက `npm run db:new-migration` ဖြင့် ၎င်း၏အမည်ကို ပြန်လည်ထုတ်လုပ်ပါ။
+
+တူညီသော နှိုင်းယှဉ်မှုကို local တွင် လုပ်ဆောင်ရန် base ကို အတိအလင်း ပေးပါ။ ဥပမာ `npm run check:migration-numbering -- --base origin/<base-branch>` သို့မဟုတ် နောက်ဆုံး release နှင့် နှိုင်းယှဉ်ရန် `npm run check:migration-numbering -- --base-latest-tag` ကို အသုံးပြုပါ။
+
+### ဖွင့်ထားသော PR တစ်ခု၏ `NNN` Migration ကို ပြောင်းလဲခြင်း
+
+ပြောင်းလဲမှုမပြုမီ ဖွင့်ထားသော pull request တစ်ခုတွင် `242_add_widgets.sql` ကဲ့သို့ sequential ဖိုင်တစ်ခု ရှိနေနိုင်သေးသည်။ `241` ထက်ကြီးသော နံပါတ်ဟောင်းများကို လက်မခံသောကြောင့် merge မလုပ်မီ ၎င်းကို ပြောင်းလဲပါ။
+
+1. **ဖော်ပြချက်ကို မပြောင်းဘဲ generator ဖြင့် ဖိုင်အမည်ပြောင်းပါ။** `npm run db:new-migration -- <same description>` ကို run လုပ်၍ အမည်အသစ်ကို ရယူပါ၊ SQL ကို ထိုဖိုင်ထဲသို့ ရွှေ့ပါ၊ ထို့နောက် အဟောင်း `NNN_` ဖိုင်ကို ဖျက်ပါ။ ဖော်ပြချက်သည် တိတိကျကျ တူညီနေရမည်။ အောက်ပါ compatibility entry သည် ၎င်းနှင့် ကိုက်ညီစစ်ဆေးသည်။
+2. **persistent database တစ်ခုက နံပါတ်ဟောင်းဖြင့် run ခဲ့ပါက compatibility entry ထည့်ပါ။** ထိန်းသိမ်းထားသော database တစ်ခုခု (homolog၊ VPS၊ contributor ၏ ကိုယ်ပိုင် install) သည် `NNN_` ဖိုင်ပါသော PR build ကို run ခဲ့ပါက `src/lib/db/migrationRunner/constants.ts` ရှိ `RENAMED_MIGRATION_COMPATIBILITY` ထဲသို့ `{ fromVersion: "<NNN>", fromName: "<description>", toVersion: "<YYYYMMDDHHMMSS>", toName: "<description>" }` ကို ထည့်ပါ။ `237` မှ `241` အထိအတွက် ၎င်းသည် **မဖြစ်မနေလိုအပ်သည်**။ ထိုနေရာများတွင် canonical `237_usage_history_calculated_cost.sql`၊ `238_codex_connection_fences.sql`၊ `239_call_logs_pending_detail_index.sql`၊ `240_provider_node_custom_json_config.sql` နှင့် `241_seen_models.sql` တို့ ရှိနေပြီး၊ entry မပါပါက ထိုကဲ့သို့သော database သည် canonical migration ကို အမြဲကျော်သွားပြီး ပြောင်းလဲထားသော migration ကို ထပ်မံ run လိမ့်မည်။ Destination သည် timestamp ဖြစ်ပြီး `242` ကဲ့သို့ slot သည် အလွတ်အဖြစ် ဆက်ရှိနေသည့်အခြေအနေတွင်လည်း ၎င်းသည် အလုပ်လုပ်သည်။ မသေချာပါက entry ကို ထည့်ပါ။ Array ထဲတွင် မည်သည့်နေရာ၌ ထည့်သည်ဖြစ်စေ အရေးမကြီးပါ။ Entry တစ်ခု၏ target slot တွင် အခြား entry တစ်ခုက ရွှေ့ထုတ်မည့် row ရှိနေသေးပါက (ဥပမာ `237` တွင် PR row ရှိနေပြီး အဟောင်း `usage_history_calculated_cost` row က `237` သို့ ရွှေ့ရန် စောင့်နေခြင်း) runner သည် slot လွတ်သည်အထိ ထို entry ကို စောင့်စေသည်။ အမှန်တကယ် conflict ဖြစ်သည့်အခြေအနေ—ဥပမာ မည်သည့် entry ကမျှ မရွှေ့ပေးသော row က slot ကို သိမ်းထားခြင်း သို့မဟုတ် entry နှစ်ခုက slot များကို အပြန်အလှန်လဲလှယ်ခြင်း—မျိုးသာ boot ကို `Cannot reconcile ...` ဖြင့် ရပ်တန့်စေသည်။
+3. **SQL ကို idempotent ဖြစ်အောင် ထားပါ** (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `INSERT OR IGNORE`)။ ပြောင်းလဲထားသော migration သည် schema ရှိပြီးသား database တစ်ခုနှင့် တွေ့နိုင်သောကြောင့် ဖြစ်သည်။
+4. **Version-keyed special cases များကို ရွှေ့ပါ။** PR က `isSchemaAlreadyApplied()` (`src/lib/db/migrationRunner.ts`) သို့မဟုတ် `OPTIONAL_FTS5_MIGRATION_VERSIONS` (`src/lib/db/migrationRunner/constants.ts`) တွင် ၎င်း၏ နံပါတ်ဟောင်းအတွက် case တစ်ခု ထည့်ထားပါက key ကို timestamp အသစ်သို့ ပြောင်းပါ။
+
+`tests/unit/db/codex-fence-migration-rename.test.ts` သည် အမည်ပြောင်းထားသော migration အတွက် test တစ်ခု၏ အလုပ်လုပ်နေသော ဥပမာဖြစ်သည်။
+
+### ပြောင်းလဲမှုမပြုမီ Branch များသို့ Backport ပြုလုပ်ခြင်း
+
+`YYYYMMDDHHMMSS_` ဖိုင်ကို ပြောင်းလဲမှုမပြုမီက branch တစ်ခု (ဥပမာ အဟောင်း `release/v*` branch) သို့ cherry-pick သို့မဟုတ် backport မလုပ်ပါနှင့်။ ထိုနေရာရှိ runner သည် ဖိုင်အမည်များကို စာသားအဖြစ် စီစဉ်သောကြောင့် timestamp ပါသောဖိုင်သည် fresh database တွင် `201_` နှင့် `202_` ကြား၌ run လိမ့်မည်။ ထို့အပြင် ထိုနေရာရှိ gate အဟောင်းသည် ဂဏန်း ၁၄ လုံးပါ prefix များကို နားမလည်ပါ။ ထိုသို့သော branch တွင် ပြောင်းလဲမှုကို ထို branch ၏ နောက်ထပ် `NNN_` ဖိုင်အဖြစ် ရေးပြီး idempotent ဖြစ်အောင်ထားပါ။ ထို့ကြောင့် timestamp ပါသော version ရောက်လာသည့်အခါ no-op ဖြစ်လိမ့်မည်။
+
+### Migrations များ Run လုပ်ပုံ
+
+Startup အချိန်တွင် `migrationRunner.ts` သည်—
+
+1. မရှိသေးပါက `_omniroute_migrations` table ကို ဖန်တီးသည်
+2. အသုံးချပြီးသား migrations များကို query လုပ်သည်
+3. အသစ်ဖြစ်သော migrations များကို အစီအစဉ်အတိုင်း တစ်ခုချင်းစီ transaction အတွင်း အသုံးချသည်
+4. အသုံးချပြီးသော migration တစ်ခုချင်းစီကို timestamp ဖြင့် မှတ်တမ်းတင်သည်
 
 ```ts
-// src/lib/db/migrationRunner.ts (ရိုးရှင်းအောင် ပြထားသည်)
+// src/lib/db/migrationRunner.ts (အကျဉ်းချုပ်)
 export async function runMigrations(db: SqliteDatabase, migrationsDir: string) {
   const applied = getAppliedMigrations(db);
   const available = readMigrationFiles(migrationsDir);
@@ -223,9 +286,9 @@ export async function runMigrations(db: SqliteDatabase, migrationsDir: string) {
 }
 ```
 
-### ထပ်ခါတလဲလဲ လုပ်ဆောင်နိုင်မှု
+### Idempotency
 
-မိုင်ဂရေးရှင်းများသည် **ထပ်ခါတလဲလဲ လုပ်ဆောင်သော်လည်း ရလဒ်မပြောင်းလဲနိုင်ရမည်** — နှစ်ကြိမ်လုပ်ဆောင်ပါက ဒုတိယအကြိမ်တွင် မည်သည့်ပြောင်းလဲမှုမျှ မဖြစ်သင့်ပါ-
+Migrations များသည် **idempotent** ဖြစ်ရမည် — ၎င်းတို့ကို နှစ်ကြိမ် run လုပ်ပါက no-op ဖြစ်ရမည်။
 
 ```sql
 -- 004_proxy_registry.sql
@@ -237,26 +300,27 @@ CREATE TABLE IF NOT EXISTS proxy_registry (
 );
 ```
 
-`IF NOT EXISTS`, `IF EXISTS` နှင့် `OR IGNORE` / `OR REPLACE` clause များကို လိုအပ်သလို ကျယ်ကျယ်ပြန့်ပြန့် အသုံးပြုပါ။
+`IF NOT EXISTS`၊ `IF EXISTS` နှင့် `OR IGNORE` / `OR REPLACE` clauses များကို လိုအပ်သလို ကျယ်ကျယ်ပြန့်ပြန့် အသုံးပြုပါ။
 
-### မိုင်ဂရေးရှင်းအသစ် ထည့်သွင်းခြင်း
+### Migration အသစ်ထည့်ခြင်း
 
-1. **နောက်ထပ်နံပါတ်ကို သတ်မှတ်ပါ**- `ls src/lib/db/migrations/ | tail -1`
-2. **ဖိုင်ကို ဖန်တီးပါ**- `NNN_my_change.sql`
-3. **လုံခြုံသော DDL ကို အသုံးပြုပါ**- `CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
-4. **ဒေတာများကို ဂရုတစိုက် ပြန်လည်ဖြည့်သွင်းပါ**- ရှိပြီးသား row များကို ကိုင်တွယ်ရန် `UPDATE ... WHERE ...` ကို အသုံးပြုပါ
-5. **မိတ္တူတစ်ခုတွင် စမ်းသပ်ပါ**- မစမ်းသပ်ရသေးသော မိုင်ဂရေးရှင်းများကို production တွင် မည်သည့်အခါမျှ မလုပ်ဆောင်ပါနှင့်
+1. **Generator ဖြင့် ဖိုင်ဖန်တီးပါ**: `npm run db:new-migration -- <description>` (ဥပမာ `npm run db:new-migration -- add combo priority`)။ ၎င်းသည် လက်ရှိ UTC အချိန်နှင့် comment header ပါဝင်သော `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` ကို ရေးသားပေးမည်ဖြစ်ပြီး၊ ထို timestamp ကို အသုံးပြုပြီးသားဖြစ်ပါက တစ်စက္ကန့်ရှေ့သို့ ရွှေ့ပေးကာ ဖိုင်ကို မည်သည့်အခါမျှ overwrite မလုပ်ပါ။ နံပါတ်ကို ကိုယ်တိုင်ရွေးချယ်ခြင်း မပြုပါနှင့်။
+2. **လုံခြုံသော DDL ကို အသုံးပြုပါ**: `CREATE TABLE IF NOT EXISTS`၊ `CREATE INDEX IF NOT EXISTS`၊ `ALTER TABLE ... ADD COLUMN`
+3. **Data backfill ကို သတိထားလုပ်ဆောင်ပါ**: ရှိပြီးသား rows များကို ကိုင်တွယ်ရန် `UPDATE ... WHERE ...` ကို အသုံးပြုပါ
+4. **အစီအစဉ်နှင့် အမည်ပေးခြင်းကို စစ်ဆေးပါ**: `npm run test:migrations:fresh` (အလွတ် database ပေါ်တွင် migrations အားလုံး) နှင့် `npm run check:migration-numbering` ကို run လုပ်ပါ။ husky pre-commit hook သည် `src/lib/db/migrations/` အောက်ရှိ ဖိုင်တစ်ဖိုင်ကို commit အတွက် stage လုပ်သောအခါ `check:migration-numbering` ကို အလိုအလျောက် run လုပ်ပေးမည်ဖြစ်သောကြောင့် ကိုယ်တိုင်ရွေးထားသော သို့မဟုတ် ဖွဲ့စည်းပုံမမှန်သော အမည် (ဥပမာ `242_x.sql`) သည် CI တွင် ပြသသည့် message အတိုင်း locally commit ကို fail ဖြစ်စေမည်။ Hook သည် အမည်များ၊ ထပ်နေမှုများနှင့် freeze လုပ်ထားသော `001`–`241` series ကိုသာ စစ်ဆေးသည်။ PR base နှင့် နှိုင်းယှဉ်ခြင်း (ဖယ်ရှားထားသော၊ အမည်ပြောင်းထားသော သို့မဟုတ် အစီအစဉ်မမှန်သော migrations) ကိုမူ CI တွင် ဆက်လက် run လုပ်မည်
+5. **Copy တစ်ခုတွင် စမ်းသပ်ပါ**: မစမ်းသပ်ရသေးသော migrations များကို production တွင် မည်သည့်အခါမျှ run မလုပ်ပါနှင့်
+6. **Code မှ ဖန်တီးထားသော table တစ်ခုအတွက် migration လည်း လိုအပ်သည်**: module တစ်ခုက table ကို lazy အနေဖြင့် ဖန်တီးနေပါက (`CREATE TABLE IF NOT EXISTS` ကို self-heal path အဖြစ် ဆက်လက်ထားရှိခြင်း) migration တစ်ခုက ထို table ကို တူညီသော DDL ဖြင့် ဖန်တီးရမည်။ ထိုသို့မဟုတ်ပါက ထို code path run လုပ်ခဲ့ခြင်း ရှိ/မရှိပေါ်မူတည်၍ clean install နှင့် upgraded install တို့တွင် schema မတူညီတော့မည်ဖြစ်သည်။ `tests/unit/db/lazy-table-migration-guard.test.ts` သည် `src/` နှင့် `open-sse/` ကို scan လုပ်ပြီး migration မရှိဘဲ lazy `CREATE` ရှိပါက fail ဖြစ်စေမည် (#20557)။ ဥပမာ: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`
 
-ဥပမာ-
+ဥပမာ:
 
 ```sql
--- 022_add_combo_priority.sql
+-- 20261113120000_add_combo_priority.sql
 ALTER TABLE combos ADD COLUMN priority INTEGER DEFAULT 100;
 UPDATE combos SET priority = 100 WHERE priority IS NULL;
 CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 ```
 
-> **နောက်ပြန်သဟဇာတမဖြစ်သော ပြောင်းလဲမှုများ** (ဥပမာ၊ column များကို ဖယ်ရှားခြင်း) သည် ကိုင်တွယ်ရန် ခက်ခဲသည်။ OmniRoute သည် downgrade ကို မပံ့ပိုးပါ — မိုင်ဂရေးရှင်းတစ်ခုကို အသုံးချပြီးသည်နှင့် schema ပြောင်းလဲမှုသည် အမြဲတမ်း အတည်ဖြစ်သွားမည်။ ထိုအချက်နှင့်အညီ ကြိုတင်စီစဉ်ပါ။
+> **Backwards-incompatible changes** (ဥပမာ columns များကို ဖျက်ခြင်း) သည် ရှုပ်ထွေးနိုင်သည်။ OmniRoute သည် downgrade ကို မပံ့ပိုးပါ — migration တစ်ခုကို apply လုပ်ပြီးသည်နှင့် schema ပြောင်းလဲမှုသည် အမြဲတမ်းတည်ရှိမည်ဖြစ်သည်။ ထို့ကြောင့် သင့်လျော်စွာ ကြိုတင်စီစဉ်ပါ။
 
 ---
 
@@ -406,24 +470,25 @@ sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 
 ### WAL မုဒ်
 
-WAL ကို ပုံမှန်အားဖြင့် ဖွင့်ထားပါသည်။ ရေးသားမှုများပြားသော အလုပ်ဝန်များအတွက် အောက်ပါတို့ကို စဉ်းစားပါ-
+WAL ကို ပုံမှန်အားဖြင့် ဖွင့်ထားသည်။ ရေးသားမှုများပြားသော workload များအတွက် အောက်ပါအတိုင်း စဉ်းစားသတ်မှတ်နိုင်သည်-
 
 ```sql
-PRAGMA wal_autocheckpoint = 1000;  -- စာမျက်နှာ 1000 တိုင်း Checkpoint ပြုလုပ်ရန်
-PRAGMA journal_size_limit = 67108864;  -- WAL ပမာဏကို 64MB အထိ ကန့်သတ်ရန်
+PRAGMA wal_autocheckpoint = 1000;  -- စာမျက်နှာ ၁,၀၀၀ တိုင်း Checkpoint လုပ်ရန်
 ```
 
-### အညွှန်းများ
+OmniRoute သည် `journal_size_limit` ကို သတ်မှတ်မထားပါ။ Checkpoint သည် WAL frame များကို အဓိကဖိုင်ထဲသို့ ရွှေ့ပေးသော်လည်း WAL ဖိုင်သည် ၎င်း၏ အကြီးဆုံး ခွဲဝေသတ်မှတ်ထားသော အရွယ်အစားကို ဆက်လက်ထိန်းသိမ်းထားသည်။ `OMNIROUTE_WAL_GUARD_MAX_MB` guard သည် သတိပေးချက်တစ်ခုသာ ပြသပြီး `wal_checkpoint(RESTART)` ကို လုပ်ဆောင်သည်။ ၎င်းသည် disk အရွယ်အစား ကန့်သတ်ချက် မဟုတ်ပါ။
 
-စွမ်းဆောင်ရည်အတွက် အဓိကအညွှန်းများ (migration များက အလိုအလျောက် ဖန်တီးပေးသည်)-
+### Index များ
 
-- `idx_models_provider` — provider အလိုက် model ရှာဖွေခြင်း
-- `idx_combo_targets_combo_id` — combo target တိုးချဲ့ခြင်း
-- `idx_usage_history_api_key_timestamp` — အသုံးပြုမှုဆိုင်ရာ ခွဲခြမ်းစိတ်ဖြာမှု
+စွမ်းဆောင်ရည်အတွက် အရေးကြီးသော index များ (migration များက အလိုအလျောက် ဖန်တီးပေးသည်)-
+
+- `idx_models_provider` — provider အလိုက် model ရှာဖွေမှုများ
+- `idx_combo_targets_combo_id` — combo target များ ချဲ့ထွင်ခြင်း
+- `idx_usage_history_api_key_timestamp` — အသုံးပြုမှု ခွဲခြမ်းစိတ်ဖြာခြင်း
 - `idx_quota_snapshots_api_key_window` — quota ခြေရာခံခြင်း
-- `idx_call_logs_timestamp` — call log query များ
+- `idx_call_logs_timestamp` — call log မေးမြန်းမှုများ
 
-အညွှန်းအသစ်တစ်ခု ထည့်ရန် migration တစ်ခု ဖန်တီးပါ-
+Index အသစ်တစ်ခု ထည့်ရန် migration တစ်ခု ဖန်တီးပါ-
 
 ```sql
 -- 023_add_my_index.sql
@@ -432,22 +497,22 @@ CREATE INDEX IF NOT EXISTS idx_my_table_my_column ON my_table(my_column);
 
 ### Memory-Mapped I/O
 
-အလွန်ကြီးမားသော database များအတွက် (>10GB) SQLite pragma မှတစ်ဆင့် memory mapping ကို ချိန်ညှိနိုင်သည်-
+အလွန်ကြီးမားသော database များ (>10GB) အတွက် memory mapping ကို SQLite pragma မှတစ်ဆင့် ချိန်ညှိနိုင်သည်-
 
 ```sql
--- SQLite pragma မှတစ်ဆင့် သတ်မှတ်ရန် (core.ts သို့မဟုတ် runtime တွင် ချိန်ညှိပါ)
+-- SQLite pragma မှတစ်ဆင့် သတ်မှတ်ပါ (core.ts သို့မဟုတ် runtime တွင် ချိန်ညှိပါ)
 PRAGMA mmap_size = 268435456;  -- 256MB
 ```
 
-### ကျစ်လျစ်အောင် ပြုလုပ်ခြင်း
+### Compaction
 
-အချိန်ကြာမြင့်စွာ လည်ပတ်နေသော OmniRoute instance များသည် ရံဖန်ရံခါ `VACUUM` ပြုလုပ်ခြင်းမှ အကျိုးရှိနိုင်သည်-
+အချိန်ကြာမြင့်စွာ လည်ပတ်နေသော OmniRoute instance များသည် အခါအားလျော်စွာ `VACUUM` လုပ်ဆောင်ခြင်းမှ အကျိုးရှိသည်-
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 ```
 
-အသုံးပြုမှုနည်းသော အချိန်ကာလများအတွင်း လစဉ် လုပ်ဆောင်ပါ။ (WAL မုဒ်က လိုအပ်ချက်ကို လျှော့ချပေးသော်လည်း လုံးဝ မပပျောက်စေပါ။)
+အသွားအလာနည်းသော အချိန်ကာလများအတွင်း လစဉ် လုပ်ဆောင်ပါ။ (WAL မုဒ်ကြောင့် လိုအပ်မှု လျော့နည်းသော်လည်း လုံးဝပျောက်ကွယ်သွားခြင်း မရှိပါ။)
 
 ---
 

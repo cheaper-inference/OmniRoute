@@ -4,11 +4,9 @@
 
 ---
 
-> **Tiesos šaltinis:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Paskutinį kartą atnaujinta:** 2026-09-02 — v3.8.51
-> **Auditorija:** inžinieriai, prižiūrintys konkretiems teikėjams skirtas maskavimo integracijas.
+> **Tiesos šaltinis:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Auditorija:** Inžinieriai, prižiūrintys konkrečiam teikėjui būdingas slaptas integracijas.
 
-„OmniRoute“ integruojamas su teikėjais, kurių perimetro sistemos aktyviai identifikuoja neoficialių klientų skaitmeninius atspaudus (TLS JA3/JA4, antraščių tvarką, JSON turinio struktūrą, vientisumo prieigos raktus). Šiame puslapyje aprašomi „OmniRoute“ suteikiami maskavimo mechanizmai ir jų įgyvendinimo vietos.
+OmniRoute integruojasi su tiekėjais, kurių kraštai aktyviai renka neoficialių klientų pirštų atspaudus (TLS JA3/JA4, antraštės užsakymas, JSON kūno forma, vientisumo žetonai). Šiame puslapyje dokumentuojami slapti paviršiai, kuriuos atskleidžia OmniRoute, ir kur jie naudojami.
 
 ## Teisinė ir etinė pastaba
 
@@ -77,103 +75,128 @@ patikrinkite pirštų atspaudų pakeitimus naudodami aiškiai autorizuotą reali
 
 ---
 
-## Claude Code maskavimo rinkinys
+## Claude Code Stealth Bundle
 
-Kai `cliCompatMode` įjungtas, OmniRoute pertvarko siunčiamas Claude užklausas taip, kad jų nebūtų galima atskirti nuo `claude-cli` srauto. Kartu veikia trys moduliai:
+Kai `cliCompatMode` įjungtas, OmniRoute pertvarko išeinančias Claude užklausas, kad jų nebūtų galima atskirti nuo `claude-cli` srauto. Bendradarbiauja trys moduliai:
 
 ### `claudeCodeFingerprint.ts`
 
-Apskaičiuoja 3 simbolių `cc_version` kontrolinį atspaudą, įterpiamą į atsiskaitymo antraštę:
+Apskaičiuoja 3 simbolių `cc_version` piršto atspaudą, įdėtą atsiskaitymo antraštėje:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (įrašyta tiesiogiai; sutampa su oficialiu klientu)
-- Įvestys: pirmojo naudotojo pranešimo teksto simboliai, esantys 4, 7 ir 20 indeksuose, bei versijos eilutė
-- Išvestis: 3 simbolių šešioliktainis prefiksas
+- `FINGERPRINT_SALT = "59cf53e54c78"` (užkoduotas; atitinka oficialų klientą)
+- Įvestys: simboliai, esantys 4, 7, 20 pirmojo vartotojo pranešimo teksto + versijos eilutėje
+- Išvestis: 3 simbolių šešioliktainis priešdėlis
 
 ### `claudeCodeCCH.ts` (kliento turinio maiša)
 
-Serverio pusės vientisumo patikra, kurią oficiali Claude Code CLI apskaičiuoja naudodama Bun/Zig. OmniRoute ją iš naujo įgyvendina su `xxhash-wasm`:
+Serverio pusės vientisumo patikrinimas oficialus Claude kodas CLI apskaičiuojamas naudojant Bun/Zig. OmniRoute reimplements su `xxhash-wasm`:
 
-1. Serializuoti turinį naudojant `cch=00000;` vietos rezervavimo reikšmę
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Nuliais iš kairės papildytas 5 simbolių mažųjų raidžių šešioliktainis skaičius
-4. Pakeisti `cch=00000;` apskaičiuotu žetonu
+1. Serijuokite korpusą naudodami `cch=00000;` rezervuotąją vietą
+2. Sukurkite maišos rodinį naudodami du paprasto teksto pakeitimus šia tvarka (`hashView()`):
+   - kiekvienas `/"model":"[^"]*"/g` atitikmuo tampa `"model":""` — atitikmuo sustoja ties pirmuoju `"`, todėl reikšmė su ištrūkusia citata (`"model":"a\"b"`) ištuštinama tik iki tos kabutės, kaip tai daro klientas
+   - pašalinamos visos `/"max_tokens":\d+,|,?"max_tokens":\d+/g` atitiktys — tik skaitinės reikšmės bet kuriame gylyje
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nulinis paminkštinimas 5 simbolių mažosiomis šešiakampėmis raidėmis
+5. Pakeiskite `cch=00000;` apskaičiuotu prieigos raktu
 
 Konstantos:
 
-- Pradinė reikšmė: `0x6e52736ac806831e`
-- Šablonas: `/\bcch=([0-9a-f]{5});/`
+- Pradinė versija: `0x4d659218e32a3268` (atitinka Claude kodų 2.1.252 ir 2.1.322 atgalinius fiksavimus)
+- Raštas: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Po pirmojo „jautrių“ klientų pavadinimų simbolio įterpia Unicode **nulinio pločio jungiklį** (`U+200D`), kad aukštesnio lygio filtrai negalėtų jų aptikti naudodami grep. Numatytasis žodžių sąrašas:
+Įterpia Unicode** nulinio pločio stalius** (`U+200D`) po pirmojo „jautrių“ klientų pavadinimų simbolio, todėl prieš srovę esantys filtrai negali jų atpažinti. Numatytasis žodžių sąrašas:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Taikoma: `system` blokams, visam `messages[].content` ir `tools[].description` / `tools[].function.description` turiniui. Operatorius gali pakeisti naudodamas `setSensitiveWords()`.
+Taikoma: `system` blokams, visiems `messages[].content` ir `tools[].description` / `tools[].function.description`. Operatoriaus nepaisoma per `setSensitiveWords()`.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` teikėjai
 
-Trečiųjų šalių Anthropic tarpinėms tarnyboms, priimančioms tik „tikrą Claude Code“ srautą:
+Trečiųjų šalių Anthropic relės, kurios priima tik „tikrojo Claude kodo“ srautą:
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- Pagal numatytuosius nustatymus `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- Kiekvieno ryšio perjungiklis „Įjungti redact-thinking beta“ prideda `redact-thinking-2026-02-12`, kai CC Compatible aukštesnio lygio tarnybai konkrečiai reikia redaguotų samprotavimo srautų
-- Kiekvieno ryšio perjungiklis „Įjungti apibendrinto samprotavimo rodymą“ išsaugo `providerSpecificData.requestDefaults.summarizeThinking` ir prideda `display: "summarized"` prie CC Compatible samprotavimo užklausų, kuriose rodymo režimas dar nenustatytas
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` pagal nutylėjimą
+- Kiekvienam ryšiui skirtas perjungiklis „Įgalinti redaguoti mąstymo beta versiją“ prideda `redact-thinking-2026-02-12` kai CC suderinamai prieš srovę konkrečiai reikalauja redaguotų mąstymo srautų
+- Kiekvienam ryšiui skirtas perjungiklis „Įgalinti apibendrintą mąstymo rodymą“ išsaugo `providerSpecificData.requestDefaults.summarizeThinking` ir prideda `display: "summarized"` prie CC Suderinamos mąstymo užklausos, kurios dar nenustatė rodymo režimo
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x šeima)
 - Numatytasis kelias: `/v1/messages?beta=true`
 
-Susiję to paties rinkinio moduliai:
+Seseriniai moduliai tame pačiame pakete:
 
-- `claudeCodeConstraints.ts` — temperatūros ir podėlio valdymo taisyklės
-- `claudeCodeToolRemapper.ts` — įrankių pavadinimų persiejimas
-- `claudeCodeExtraRemap.ts` — papildomas naudingosios apkrovos normalizavimas
+- `claudeCodeConstraints.ts` — temperatūra + talpyklos valdymo taisyklės
+- `claudeCodeToolRemapper.ts` — įrankio pavadinimo pertvarkymas
+- `claudeCodeExtraRemap.ts` — papildomos naudingosios apkrovos normalizavimas
 
 ---
 
-## Antigravity maskavimas
+## Antigravity Stealth
 
-Antigravity užklausose kviečiančiojo tekstas išsaugomas baitas į baitą. OmniRoute neįterpia nulinio pločio simbolių į užklausas ir nepervadina ar neįterpia įrankių, kad imituotų IDE klientą.
+Antigravity užklausos išsaugoti skambinančiojo tekstą baitais už baitą. OmniRoute neįterpia nulinio pločio simbolių į raginimus ar rename/inject įrankius, kad imituotų IDE klientą.
 
 ### `antigravityHeaderScrub.ts`
 
-Prieš persiunčiant pašalina Stainless SDK žymeklius (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`).
+Nerūdijančio plieno SDK žymeklius (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) prieš persiuntimą nulupame.
 
-### ⚠️ Rizika: `ANTIGRAVITY_CREDITS=always` (didelė paskyros blokavimo rizika)
+### ⚠️ rizika: `ANTIGRAVITY_CREDITS=always` (sąskaitos uždraudimo karštoji vieta)
 
-`ANTIGRAVITY_CREDITS=always` (naudojamas `open-sse/executors/antigravity.ts`) nukreipia **kiekvieną** užklausą per Antigravity AI Credit Overages (mokamus Google kreditus), užuot leidus nemokamo plano kvotai riboti naudojimą. Tai dokumentuota kaip funkcija, tačiau tai yra **viena dažniausiai mūsų gaunamų pranešimų apie paslaugų teikimo sąlygų pažeidimą priežasčių** — kelios Google Ultra paskyros buvo užblokuotos su `403 / "service disabled for ToS violation" / insufficient_quota`, kai kelias valandas veikė su `=always`.
+`ANTIGRAVITY_CREDITS=always` (sunaudoja `open-sse/executors/antigravity.ts`) maršrutai** kas** pateikite užklausą per Antigravity AI kreditų viršijimą (sumokėtus Google kreditus), o ne leiskite Google laisvos pakopos kvotos vartams. Tai dokumentuojama kaip savybė, bet taip yra** vienintelė dažniausiai matoma paslaugų teikimo sąlygų pažeidimo ataskaita** — kelios Google Ultra paskyros buvo uždraustos naudojant `403 / "service disabled for ToS violation" / insufficient_quota` po kelių valandų su `=always`.
 
-Apribojimus taiko **Google**, ir OmniRoute negali jų išvengti. Aplinkos kintamojo pavadinimas ir esama dokumentacija sudaro įspūdį, kad šią parinktį saugu įjungti, tačiau taip nėra.
+Prieš srovę vykdomas vykdymas**Google pusė** , nieko OmniRoute negali užkirsti kelio. Dėl env var pavadinimo ir esamų dokumentų jis skamba kaip saugi rankenėlė, kurią galima apversti; tai ne.
 
-**Kodėl tai piktnaudžiavimo aptikimo sistemas suaktyvina labiau nei vien nemokamo plano naudojimas:**
+**Kodėl dėl to piktnaudžiavimo aptikimas yra agresyvesnis nei naudojant tik laisvos pakopos:**
 
-- Nuolatinės automatizuotos vienos Google paskyros išlaidos pažymimos kitaip nei nemokamo plano naudojimas, kuris pasiekia kvotą ir sustoja.
-- Papildomų kreditų naudojimui netaikoma spartos riba, todėl netinkamai sukonfigūruotas klientas per kelias minutes gali išleisti kelis šimtus USD ir atrodyti kaip API rakto perpardavimas arba robotų srautas.
-- Kai keli OmniRoute naudotojai lygiagrečiai naudoja papildomus kreditus iš to paties išorinio IP adreso, signalas dar labiau sustiprėja.
+- Nuolatinės automatizuotos išlaidos vienoje Google paskyroje žymimos kitaip nei nemokamos pakopos įvykdymas-kvota ir sustojimas.
+- Kredito viršijimas neturi normos lubų, todėl netinkamai sukonfigūruotas klientas per kelias minutes gali sudeginti kelis šimtus USD ir atrodyti kaip API rakto perpardavimas arba robotų srautas.
+- Keli OmniRoute vartotojai, lygiagrečiai gaunantys perviršio kreditus iš to paties išorinio IP sujungia signalą.
 
-**Rekomenduojama praktika:**
+**Rekomenduojama laikysena:**
 
-1. Palikite numatytąją reikšmę `ANTIGRAVITY_CREDITS=off`, nebent operatorius aiškiai prisiima mokamų kreditų naudojimo ir paskyrai taikomų sankcijų riziką. `retry` pirmiausia siunčia įprastą užklausą ir ne daugiau kaip vieną kartą įterpia kreditus po tinkamos kvotos 429 klaidos; `always` įterpia kreditus jau į pirmąją užklausą.
-2. **Paskirstykite apkrovą tarp teikėjų naudodami Auto-Combo** (`model: "auto"` arba `kr/glm/etc`-combo), užuot apkrovę vieną Antigravity paskyrą iki ribos.
-3. **Nustatykite kiekvieno ryšio RPM ribas** Antigravity teikėjo redagavimo puslapyje (Dashboard → Providers → Antigravity → ryšys → spartos apribojimas). 30–60 RPM yra pagrįsta viršutinė ilgalaikio naudojimo riba.
-4. **Naudokite stabilų, operatoriaus valdomą aukštesnio lygio tinklo ryšį** ir venkite vieną paskyrą bendrinti tarp nesusijusių naudotojų ar darbo krūvių.
-5. **Jei paskyra užblokuota**: pateikite apeliaciją per `support.google.com` → „Restore Workspace/Account access“, pridėdami tikslų Google atsiųstą `quota_exceeded` / `service disabled` atsakymo turinį. Paskyros atkūrimas negarantuojamas.
+1. Išsaugokite numatytąjį `ANTIGRAVITY_CREDITS=off` nebent operatorius aiškiai prisiima apmokėto kredito ir sąskaitos vykdymo riziką. `retry` pirmiausia išsiunčia įprastą užklausą ir įveda kreditus ne daugiau kaip vieną kartą po tinkamos kvotos 429; `always` įveda kreditus pagal pirmą užklausą.
+2. **Paskirstykite apkrovą tarp paslaugų teikėjų naudodami automatinį derinimą** (`model: "auto"` arba `kr/glm/etc` -combo), užuot užpildę vieną Antigravity paskyrą.
+3. **Nustatykite jungties RPM ribas** Antigravity teikėjo redagavimo puslapyje (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM yra tinkama viršutinė riba ilgalaikiam naudojimui.
+4. **Naudokite stabilų, operatoriaus valdomą tinklo ryšį** ir venkite dalytis viena paskyra nesusijusiems naudotojams ar darbo krūviams.
+5. **Jei uždrausta** : apeliacija per `support.google.com` → „Atkurti Workspace/Account prieigą“ ir tiksliai Google `quota_exceeded` / `service disabled` atsakymo tekstas. Atkūrimas negarantuojamas.
 
-Aplinkos kintamųjų žinyne aprašytos kiekvieno kreditų režimo pasekmės paskyrai ir išlaidoms.
+Aplinkos nuoroda dokumentuoja kiekvieno kreditų režimo sąskaitą ir išlaidas.
 
-Susijusios vietos:
+#### Ne tik `=always`: Antigravity OAuth maršrutizavimas apskritai
 
-- `open-sse/executors/antigravity.ts` — nuskaito `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — prisijungimo duomenų perdavimas
-- Pradinis incidento pranešimas: diskusija [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+Sustabdymas neapsiriboja kredito perviršiu. 2026 m. lapkričio mėn. ataskaitose (#19223, #19266) aprašomos kelios Google paskyros, sustabdytos nukreipiant per `antigravity` ir `agy` (Antigravity CLI) teikėjus su:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Abu teikėjai autentifikuojasi naudodami Antigravity produkto OAuth seansą, apie kurį įspėja prietaisų skydelio pranešimas apie riziką („Šis teikėjas naudoja jūsų oficialų produktą session/OAuth, kuris nėra įgaliotas naudoti proxy/router “) prieš prijungiant ryšį. Nė viena iš aukščiau pateiktų rekomendacijų neleidžia naudoti tokio naudojimo; jie tik sumažina vienos paskyros srautą.
+
+**Įgaliotos API sąsajos Gemini modeliams.** Google siūlo programinę prieigą prie Gemini per savo APIs, kurią OmniRoute palaiko kaip įprastus API raktų teikėjus:
+
+| Teikėjo ID | Prietaisų skydelio pavadinimas | Kredencialas                                                                          |
+| ---------- | ------------------------------ | ------------------------------------------------------------------------------------- |
+| `gemini`   | Gemini (Google AI Studio)      | Gemini API raktas iš Google AI Studio (galima nemokama pakopa)                        |
+| `vertex`   | Viršūnė AI                     | Paslaugos paskyra JSON, OAuth prieigos raktas arba Vertex Express API raktas (Gemini) |
+
+Šie teikėjai naudoja kredencialų Google problemas API prieigai, skirtingai nei Antigravity produkto seanso metu. Jomis ne kiekvienas naudojimas atitinka reikalavimus arba pašalinama vykdymo rizika: kiekvienai jų taikomos atskiros sąlygos, kurias operatorius turi patikrinti, kad būtų naudojamasi. Pavyzdžiui, [Gemini API papildomos paslaugų teikimo sąlygos](https://ai.google.dev/gemini-api/terms) leidžia teikti tik mokamas paslaugas, kai API klientai yra prieinami vartotojams Europos ekonominėje erdvėje, Šveicarijoje arba Jungtinėje Karalystėje, o į nemokamoms paslaugoms išsiųstas turinys gali būti naudojamas Google produktams tobulinti. Vertex AI patenka į Google Cloud sąlygas ( [specifinės paslaugos sąlygos](https://cloud.google.com/terms/service-terms) ). Kainos ir kvotos atitinka šias API sąlygas, o ne Antigravity prenumeratą.
+
+Operatoriai, norintys išvengti anksčiau aprašytų Antigravity sustabdymų, patikrinę, ar jų naudojimas atitinka teikėjo sąlygas, turėtų nukreipti Gemini srautą per vieną iš šių teikėjų, o ne `antigravity` / `agy`.
+
+Lietimo taškai:
+
+- `open-sse/executors/antigravity.ts` — skaito `process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` — kredencialų santechnika
+- Originalus incidento pranešimas: Diskusija [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

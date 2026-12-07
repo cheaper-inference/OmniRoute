@@ -4,7 +4,7 @@
 
 ---
 
-> **Chanzo cha ukweli:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Mara ya mwisho kusasishwa:** 2026-06-28 — v3.8.40
+> **Chanzo cha ukweli:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute hunasa `reasoning_content` msaidizi inayotolewa na miundo ya modi ya kufikiri na kuirudisha kwa uwazi kwenye maombi ya zamu nyingi wakati mtoaji wa huduma ya juu anapohitaji. Hii huondoa hitilafu za HTTP 400 ambazo watoa huduma kali huibua wakati historia ya mazungumzo ya mteja inakosa hoja za zamu ya awali.
 
@@ -24,19 +24,21 @@ Lakini wateja wa kawaida (Cursor, Cline, Roo Code, OpenAI SDK) huondoa `reasonin
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 Kunasa hufanyika katika `open-sse/handlers/chatCore.ts` (tovuti mbili, kwenye tovuti mbili za simu `cacheReasoningFromAssistantMessage` ). Kucheza tena hufanyika `open-sse/translator/index.ts` baada ya kulazimishwa kwa schema lakini kabla ya kutumwa.
+
+Maingizo ya simu ya zana huhifadhiwa chini ya `buildToolCallCacheKey()`, muhtasari wa upeo wa ombi na kitambulisho cha simu ya zana, kwa hivyo kitambulisho sawa kinachotumiwa na kitufe kingine API au kipindi hakichagui ingizo. Wigo unatoka `buildReasoningCacheScope()`: kitambulisho cha API, pamoja na kitufe cha kikao wakati ombi lina moja. Kwa hivyo safu wima `tool_call_id` na dashibodi huonyesha muhtasari huu kwa maingizo hayo.
 
 Zamu za usaidizi wa kawaida (zisizo za simu) huwekwa vifunguo tofauti: `buildAssistantMessageCacheKey()` huchanganua upeo wa kipindi pamoja na manukuu ya umbizo la OpenAI iliyorekebishwa hadi zamu hiyo, kwa sababu DeepSeek inahitaji hoja ya _kila_ zamu ya awali mara `tools` inapopatikana. Kwa malengo ya Responses-API (kwa mfano `opencode-go/deepseek-v4-flash`, iliyoelekezwa kwa `/responses`) sehemu ya juu ya mkondo hubeba `input`, si `messages`, kwa hivyo `translateRequest()` (`open-sse/translator/index.ts`) huripoti nakala ya egemeo iliyochakachuliwa kupitia chaguo la kurudisha nyuma na tovuti za kunasa huchanganua nakala hiyo hiyo. Pasi ya uchezaji wa marudio ya Majibu inaendeshwa kwenye egemeo la OpenAI kwa kila umbizo la chanzo, kwa hivyo wateja wa Anthropic Messages (Claude → OpenAI → Majibu) huchezwa tena.
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) inarejesha hoja zisizo wazi za mpigaji simu (`encrypted_conte
 - Maombi yote `muse-code` yanapita kache ya semantic inasomwa na kuandika, ikijumuisha maandishi ya kutiririsha, kwa hivyo pato lisilo wazi lililo kwenye akiba haliwezi kupata mmiliki wa kipindi tofauti.
 
 Walinzi wa kurudi nyuma: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, na `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Kuanzisha tena Mtiririko wa Kata kwenye Lengo Lifuatalo (chagua kuingia)
+
+Mchanganyiko hutoa shabaha ya utiririshaji mara tu inapotoa matokeo, kwa hivyo kata ambayo huja baadaye hutumika kufikia mteja kama kutofaulu. Kwa mchanganyiko unaojijumuisha, mseto wenyewe unaweza kurudisha jibu katika shabaha yake inayofuata. Hii ni tofauti na kache ya hoja hapo juu (haiandiki kamwe) na kutoka kwa urejeshaji wa lengo moja ndani `open-sse/services/streamRecovery.ts`.
+
+- **Washa:** bendera ya kipengele `COMBO_STREAM_CHECKPOINT_ENABLED` (chaguo-msingi** imezimwa** ) na, katika combo's** kumiliki** config, `resumeStreamFromCheckpoint: true` pamoja na `reasoningCheckpointProviders` isiyo tupu . Mipangilio chaguomsingi ya Mchanganyiko wa → kamwe haitoi mojawapo.
+- **Upeo:** utiririshaji, ombi la Ukamilishaji wa Gumzo la chaguo moja lenye historia ya maandishi wazi (hakuna zana, matokeo ya zana au midia), hakuna kipindi kifupi au kielelezo kilichobandikwa, utumaji mfuatano (hakuna ua, lengo la kipaumbele lililolindwa), na lengo la baadaye ambalo mtoaji wake ameorodheshwa. Kitu kingine chochote huhifadhi tabia ya leo. Majibu, Ujumbe na mitiririko asilia Gemini haijarejeshwa.
+- **Kituo cha ukaguzi:** wakati mkondo unatiririka, kila tukio kamili husambazwa bila kubadilishwa na maandishi yake na hoja zake wazi huwekwa kwenye kumbukumbu (hasa** 64 KiB** , haijawahi kuingia). Hoja iliyotiwa saini, iliyosimbwa kwa njia fiche au iliyofichwa huashiria kuwa kituo cha ukaguzi hakijakamilika na kituo cha ukaguzi kisichokamilika hakisambazwi kamwe.
+- **Kukata:** fremu ya `stream_error` ya lango, hitilafu ya usafiri, au chombo kinachoisha bila kituo. Kushindwa huko kunazuiliwa hadi mchanganyiko ujue ikiwa kuanza tena kulifanya kazi. Simu ya zana, kukataliwa, chaguo kadhaa, terminal halali, kukatwa kwa mteja au fremu yoyote ambayo mchanganyiko haitambui humaliza dai: mtiririko unaendelea bila kuguswa.
+- **Uingizwaji:** utumaji mmoja, hadi kwa lengo linalofuata lililoorodheshwa ambalo malango ya kawaida ya mchanganyiko hukubali, kwa kutumia sehemu moja ya bajeti ya jaribio la pamoja na hakuna mchanganyiko, familia au usafiri unaojaribu tena. Inapokea maandishi yaliyowasilishwa na hoja kama data iliyonukuliwa isiyoaminika katika ujumbe unaoongoza wa mfumo (mistari yenye umbo la hati iliyorekebishwa) na halisi.** nanga** : nambari 64 za mwisho za maandishi yaliyowasilishwa. Ikiwa hakuna maandishi yamewasilishwa, uingizwaji hujibu tu kutoka kwa hoja.
+- **Mshono:** uingizwaji wote unasomwa kwanza (zaidi** 64 KiB** na** 30 s** kutoka kwa kata) na lazima iwe na terminal inayojulikana (`stop` au `length`), hakuna simu ya zana na chaguo moja. Maandishi yalipowasilishwa, herufi zake za kwanza lazima zilingane na nanga haswa (hakuna urekebishaji wa Unicode au nafasi nyeupe); echo huondolewa mara moja. Kisha mteja hupokea maneno tu baada ya kutia nanga, katika utambulisho (`id`, `model`, `created`) wa mkondo ambao ulikuwa ukisomeka tayari, sehemu moja ya mwisho, trela ya matumizi ya kibadilishaji ikiwa imetuma moja, na `[DONE]` moja. Hoja ya mbadala yenyewe haijasambazwa.
+- **Wakati haifanyi kazi:** hakuna shabaha iliyoorodheshwa, nanga iliyokosekana, uingizwaji ulioshindwa au wa ukubwa kupita kiasi, au kituo cha ukaguzi kisichokamilika. Mteja huweka kiambishi awali ambacho tayari anacho na hupokea kutofaulu kwa asili, tayari kusafishwa.
+- **Utangulizi:** ikiwa urejeshaji wa lengo sawa tayari umetatua kata, combo haioni kukatwa na haifanyi chochote. Kwa mkato, mseto unaweza kuanza tena, urejeshaji wa mseto huchukua nafasi ya kwanza juu ya mwendelezo wa mtiririko wa katikati unaolengwa (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): mchanganyiko huashiria utumaji kwa uga wa ndani wa mwili ambao huondolewa kabla ya ombi la juu la mto, na kidhibiti cha juu cha mkondo kinaruka mwendelezo huo (jaribu tena kabla ya matokeo yoyote kuathiriwa).
+- **Uhasibu:** kila jaribio la kweli, ikijumuisha uingizwaji ambao hautoi chochote kwa mteja, hutumwa kupitia njia ya kawaida ya muundo mmoja na kurekodiwa kama ombi la mchanganyiko.
+
+Mlinzi wa kurudi nyuma: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Tazama Pia
 

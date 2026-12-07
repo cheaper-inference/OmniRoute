@@ -125,88 +125,50 @@ Nkọwa ọrụ maka ihe nzacha omenala, ntụkwasị obi, nyocha, na mgbake mme
 RTK na-akọ na `60-90%` nchekwa maka mkpakọ mmepụta iwu. Ihe atụ README ya na-egosi
 nnọkọ Claude Code nkeji 30 na-aga site na `~118,000` akara ngosi gaa na `~23,900`, ma ọ bụ `79.7%` echekwa.
 
-## LLMLingua-2 (Mkpụmkpụ Semantic)
+## LLMLingua-2 (Semantic kwachaa)
 
-Ụdị LLMLingua-2 na-eme **mkpụmkpụ akara ngosi semantic** na ederede site na iji obere ONNX akara ngosi
-classifier, na-agbakwunye Caveman na RTK engines dabere na iwu:
+LLMLingua-2 mode na-arụ ọrụ** semantic token kwachaa** na prose na-eji obere ọkwa ọkwa ONNX, na-emeju injin Caveman na RTK dabere na iwu:
 
-- na-akpakọ ederede na ozi na-abụghị sistemụ naanị; ngọngọ koodu echedoro na ihe ndị ọzọ echekwara
-  anaghị agbanwe agbanwe
-- na-agba ọsọ `@atjsh/llmlingua-2` backend (ONNX site na `@huggingface/transformers`) na
-  eriri ọrụ, yabụ nkwubi okwu ihe nlereanya anaghị egbochi loop ihe omume arịrịọ
-- bụ **stackable** (`stackPriority` 35): na pipeline stacked ọ na-agba ọsọ mgbe
-  engines nhazi (CCR, session-dedup, headroom, Caveman) mana tupu `ultra`, ebe ọ bụ na
-  mkpụmkpụ semantic kacha dị irè na ederede echekwara na nhazi — dịka ọmụmaatụ
-  `rtk -> caveman -> llmlingua`
-- **na-emeghe na-ada ada na njehie ọ bụla** (deps nhọrọ na-efu, ọrụ spawn, nbudata ihe nlereanya, nkwubi okwu,
-  ma ọ bụ oge agwụla) → a na-eweghachi ederede mbụ na-agbanweghị, ọ dịghị njehie
+- na-akpakọ prose na ozi na-abụghị sistemụ naanị; A naghị agbanwe ngọngọ koodu gbara agba na ihe ndị ọzọ echekwara
+- na-agba azụ azụ `@atjsh/llmlingua-2` (ONNX via `@huggingface/transformers`) na eriri onye ọrụ, yabụ ntinye ihe atụ anaghị egbochi loop mmemme arịrịọ.
+- bụ** stackable** (`stackPriority` 35): n'ime pipeline a chịkọtara, ọ na-aga n'azụ engines nhazi (CCR, session-dedup, headroom, Caveman) ma tupu `ultra`, ebe ọ bụ na semantic kwachaa kacha dị irè na ugbua-nhazi-mmetụta ederede — eg `rtk -> caveman -> llmlingua`
+- **ọdịda-emepe na njehie ọ bụla** (nhọrọ nhọrọ na-efu efu, spawn onye ọrụ, ibu ihe nlereanya, ntinye aka, ma ọ bụ oge nkwụsị) → eweghachite ederede mbụ na-agbanweghị agbanwe, ọ nweghịkwa njehie.
 
-Ebe engine: `open-sse/services/compression/engines/llmlingua/`. Elu dashboard
-bụ `Dashboard -> Context & Cache -> LLMLingua`.
+Ebe injin: `open-sse/services/compression/engines/llmlingua/`. Elu dashboard bụ `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Ihe Nlereanya
+### Ụdị
 
-Ihe nlereanya ndabara bụ **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-ngwa ngwa). Ihe nlereanya **BERT-base** nwere izi ezi dị elu (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) dị site na nhazi engine `model` field. `@huggingface/transformers`
-na-ebudata ihe nlereanya ahọpụtara n'ụzọ dị nwayọ site na HuggingFace Hub n'ime
-`${DATA_DIR}/models/llmlingua` na oku mbụ (`modelStore.ts`); nhazi `modelPath`
-na-emeri na-atụ aka na nnomi mpaghara kama (offline / air-gapped installs).
+Ụdị ndabara bụ**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, ngwa ngwa). A elu-nkenke** BERT-base** nlereanya (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) dị site na engine config `model` ubi. `@huggingface/transformers` na-ebudata ụdị ahọpụtara n'ime umengwụ site na HuggingFace Hub n'ime `${DATA_DIR}/models/llmlingua` na oku izizi (`modelStore.ts`); Nhazi `modelPath` na-atụ aka ya na nnomi mpaghara kama (nwụnye na-anọghị n'ịntanetị / ikuku nwere oghere).
 
-### Nkwado nhọrọ & ntinye na-achọ
+### Ndabere na nhọrọ & wụnye ihe achọrọ
 
-Stack peer runtime LLMLingua nwere ike ịkpụcha bụ **nhọrọ**. A na-ekwupụta ngwugwu abụọ dị ka
-`optionalDependencies` na `package.json` ma debe ya **n'èzí** site na nrụpụta mmepụta
-(`scripts/build/prepublish.ts` anaghị agbakọta ha):
+Ngwunye ndị ọgbọ LLMLingua a na-egbutu ya bụ** nhọrọ** . A na-ekwupụta ngwugwu abụọ dị ka `optionalDependencies` na `package.json` ma debe ya** mpụga** site na mmepụta mmepụta (`scripts/build/prepublish.ts` anaghị ejikọta ha):
 
-| Ngwugwu              | Ụdị (pin) | Ihe edeturu                                     |
-| -------------------- | --------- | ----------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`   | Ngwugwu ntinye; na-ekwupụta ndị ọzọ dị ka peers |
-| `js-tiktoken`        | `^1.0.20` | Tokenizer                                       |
+| ngwugwu              | Ụdị (pin) | Ihe ndetu                                          |
+| -------------------- | --------- | -------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`   | ngwugwu ntinye; na-ekwupụta ndị ọzọ dị ka ndị ọgbọ |
+| `js-tiktoken`        | `^1.0.20` | Tokenizer                                          |
 
-`@huggingface/transformers` ka etinyere na `^4.2.0` (ekekọrịtara ya na ụzọ ntinye mpaghara na
-nke a na-achọpụtakwa n'ime ngwugwu kwụ ọtọ); `@atjsh/llmlingua-2@2.0.5` peers na ya na
-`"^3.5.2 || ^4.0.0"`, yabụ a na-akwado ma Transformers.js v3 na v4. Kemgbe 2.0.4,
-`@atjsh/llmlingua-2` anaghịzi achọ `@tensorflow/tfjs`, nke wepụrụ onye kacha enye aka (TensorFlow.js)
-site na stack SLM. Naanị ngwugwu abụọ dị n'elu bụ peers SLM nwere ike ịkpụcha. `npm install` ọkọlọtọ
-(dev) na-etinye stack nhọrọ na-akpaghị aka ma ọ bụrụ na ewepụghị nkwado nhọrọ.
+A na-atụnye `@huggingface/transformers` na `^4.2.0` (nke a na-ekekọrịta ya na ụzọ ntinye mpaghara yana achọpụtara ya na ngwugwu kwụ ọtọ); `@atjsh/llmlingua-2@2.0.5` ndị ọgbọ na ya na `"^3.5.2 || ^4.0.0"`, yabụ a na-akwado ma Transformers.js v3 na v4. Ebe ọ bụ na 2.0.4, `@atjsh/llmlingua-2` anaghịzi achọ `@tensorflow/tfjs`, nke wepụrụ nnukwu otu onye ntinye aka (TensorFlow.js) na nchịkọta SLM. Naanị ngwungwu abụọ dị n'elu bụ ndị ọgbọ SLM a na-egbutu ya. Ọkọlọtọ `npm install` (dev) na-etinye nchịkọta nhọrọ na-akpaghị aka ma ọ bụrụ na ahapụghị ihe ndabere nhọrọ.
 
-**Kedu ihe kpatara na-achọ:** ngwugwu npm e bipụtara, ngwugwu kwụ ọtọ, na onyonyo Docker
-na-ebufe **na-enweghị** deps ndị a ka ọ dị gịrịgịrị. Mgbe ha na-anọghị, ọnụ ụzọ nkwado onye ọrụ
-(nnyocha mkpebi `@atjsh/llmlingua-2` na `worker.ts`) na-ada ada na engine
-**na-emeghe na-ada ada n'ụzọ dị jụụ** — ịhọrọ LLMLingua na-aghọ no-op (ederede eweghachitere na-agbanweghị, ọ dịghị
-njehie edere). Iji mee ka ọ rụọ ọrụ na gburugburu ebe a kpụchara, tinye stack nhọrọ:
+**Ihe kpatara na-achọ:** ngwugwu nke ebipụtara npm, ùkwù guzoro ọtọ, na ụgbọ ihe oyiyi Docker** na-enweghị** ndị a deps na-anọ ebughibu. Mgbe ha na-anọghị, ọnụ ụzọ adabere na onye ọrụ (a `@atjsh/llmlingua-2` resolve probe in `worker.ts`) daa na engine.** ada-emepe nkiti** — na-ahọpụta LLMLingua na-aghọ no-op (ederede eweghachiri agbanweghị, enweghị mperi abanyela). Iji mee ka ọ rụọ ọrụ n'ebe a kpachara, wụnye nchịkọta nhọrọ:
 
 ```bash
-# pin na ụdị e kwupụtara na package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Mwepụ `@tensorflow/tfjs` (2.0.4+) na-ewepụ onye kacha enye aka na mbụ ~800 MB
-— akara ukwu fọdụrụ bụ transformers.js + onnxruntime-node runtimes,
-gbakwunyere ihe nlereanya TinyBERT (~57 MB) ebudatara na ojiji mbụ (ọ bụghị site na npm).
+Mwepụ `@tensorflow/tfjs` (2.0.4 +) na-ewepụ ~ 800 MB onye na-enye aka na mbụ — akara ụkwụ fọdụrụnụ bụ transformers.js + onnxruntime-node runtimes, gbakwunyere ụdị TinyBERT (~ 57 MB) ebudatara na mbụ (ọ bụghị site npm).
 
 Kwa gburugburu:
 
-- **Dev / `npm install`** — arụnyere ya na-akpaghị aka ma ọ bụrụ na ị gafere `--omit=optional`
-  (ma ọ bụ `--no-optional`). Ọ dịghị ihe ọ bụla a ga-eme.
-- **Global npm (`npm i -g omniroute`) / standalone** — mee iwu ntinye n'elu n'ime
-  ndekọ ngwugwu arụnyere, ma ọ bụ tinyegharịa ya na-ewepụghị ihe ndị na-abụghị iwu.
-- **Docker** — tinye iwu ntinye n'ime oyi akwa onyonyo ewepụtara; onyonyo e bipụtara
-  na-abịa dị gịrịgịrị site na nhazi.
-- **VPS (PM2)** — tinye n'ime `node_modules` nke ngwa, wee malitegharịa usoro ahụ ka
-  onye ọrụ wee nyochaa ọnụ ụzọ ahụ ọzọ.
-- **Raw Next standalone (`npm run build` → `.build/next/standalone/server.js`)** —
-  trace standalone anaghị ebupu onye ọrụ ma ọ bụ ihe ndị na-abụghị iwu, ya mere injin ahụ na-emeghe na-agbachi nkịtị.
-  `scripts/build/colocate-standalone.mjs` na-etinyeghachi ha abụọ (esbuild onye ọrụ +
-  mmechi ihe na-abụghị iwu n'ime osisi standalone); ọ na-agba ọsọ na-akpaghị aka site na
-  nko npm `postbuild` mgbe emechara ihe owuwu ọ bụla. Idempotent, na-ada ada nwayọ mgbe ihe ndị dị mkpa na-adịghị.
+- **Dev / `npm install`** — arụnyere na-akpaghị aka ma ọ bụrụ na ị gafere `--omit=optional` (ma ọ bụ `--no-optional`). Ọ nweghị ihe achọrọ.
+- **Global npm (`npm i -g omniroute`) / guzoro ọtọ** — na-agba ọsọ iwu wụnye n'elu n'ime ndekọ ngwugwu arụnyere, ma ọ bụ tinyegharịa na-ahapụghị deps nhọrọ.
+- **Docker** — tinye iwu wụnye na oyi akwa onyonyo ewepụtara; na-ebipụta image ụgbọ mmiri ebughibu site imewe.
+- **VPS (PM2)** — tinye n'ime `node_modules` ngwa ahụ, malitegharịa usoro ka onye ọrụ wee nyochaa ọnụ ụzọ ámá ahụ ọzọ.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Iwu a na-enyocha ihe ndabere nwa amaala, na-ewu Next.js, wee na-agba `scripts/build/colocate-standalone.mjs` mgbe ihe nrụpụta gachara. Edemede colocation na-ejikọta onye ọrụ na esbuild wee depụta ihe ndabere nhọrọ ya n'ime osisi kwụ ọtọ n'ihi na akara Next.js na-ahapụ ha. Agba bụ nke nwere ike, injin ahụ anaghị emeghe mgbe ndabere ya na-anọghị.
 
-**Chọpụta na ọ na-arụ ọrụ:** mgbe ahọpụtara LLMLingua, ezigbo ederede na-ebelata (injin
-ahụ na-akwụsị imeghe na-ada ada), na arịrịọ mbụ na-ebute nbudata ihe nlereanya ahụ n'ime
-`${DATA_DIR}/models/llmlingua`. Ọnụ ụzọ ahụ na-achọpụta naanị `@atjsh/llmlingua-2` —
-ndị ọzọ bụ naanị ESM na `require.resolve` na-atụfu ha ọbụlagodi mgbe ha dị — ya mere
-onye ọrụ ka na-emeghe na-ada ada ma ọ bụrụ na onye ọ bụla na-efu n'ezie n'oge `import()` ahụ.
+**Chọpụta na ọ na-arụ ọrụ:** na LLMLingua ahọpụtara, ezigbo prose na-ebelata (njin ahụ kwụsịrị imeghe), na arịrịọ mbụ na-ebute nbudata ụdị n'ime `${DATA_DIR}/models/llmlingua`. Ọnụ ụzọ ámá na-ama ụma na-enyocha naanị `@atjsh/llmlingua-2` — ndị ọgbọ ndị ọzọ bụ ESM-naanị na `require.resolve` na-atụba ha ọbụna mgbe — dị ugbu a ka onye ọrụ ka na-emepe emepe ma ọ bụrụ na onye ọgbọ ọ bụla na-efu efu n'oge `import()`.
 
 ## Pipelines Ndị E Kpokọtara
 
@@ -293,7 +255,7 @@ Ebe ngosi Dashboard: `Dashboard -> Context & Cache -> Compression Combos`.
 
 ## Ntuziaka ndị achọrọ / onye ọrụ (CCR & session-dedup)
 
-CCR (`ccr`) na `session-dedup` dochie ma ọ bụ wepụ ederede wee hapụ a** akara** n'azụ. Nkebi a bụ nrụtụ aka nke onye na-arụ ọrụ maka ijikọ onye ahịa elu, na-agụ akara abụọ, na iweghachite ma ọ bụ chọpụta ọdịnaya ekpuchirila. A na-ekpuchi ígwè ọrụ nke injin ọ bụla n'elu; Nke a bụ oyi akwa "kedu ka m ga-esi agba ya".
+CCR (`ccr`) na `session-dedup` dochie ma ọ bụ wepụ ederede wee hapụ a** akara** n'azụ. Nkebi a bụ nrụtụ aka nke onye na-ahụ maka ịgbakọ onye ahịa, na-agụ akara abụọ, na iweghachite ma ọ bụ chọpụta ọdịnaya ekpuchirila. Mechanics nke engine ọ bụla na-ekpuchi n'elu; Nke a bụ oyi akwa "kedu ka m ga-esi agba ya".
 
 ### Ụgbọ njem & ebe njedebe
 
@@ -309,8 +271,8 @@ Enwere ike iru ihe nkesa MCP nke na-ekpughe ngwá ọrụ CCR n'ụzọ atọ. U
 
 CCR bu a** okpukpu abụọ** ụlọ ahịa, ọ bụghị naanị na ebe nchekwa:
 
-- **Ọkwa ebe nchekwa dị ọkụ** — kwa ngọngọ okpu 2 MiB, kwa onye isi 16 MiB, zuru ụwa ọnụ 64 MiB. Ndenye ndabara na 24 h TTL (oke ụbọchị 7). Mweghachi MCP zuru ezu site na ebe nchekwa na-ekpuchi na 256 KiB; A ka na-enweta ihe ọ bụla buru ibu site na ụdịdị grep/grep.
-- **Tier SQLite na-adịgide adịgide** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, na ndabara) — na-akwado ọkwa in-ncheta ka ngọngọ na-adị ndụ LRU nchụpụ, ịmalitegharịa, ma ọ bụ weghachite ọdịda na oge ọzọ. Ahịrị ahụ na-edobe TTL ngọngọ ahụ, yabụ ngọngọ gafere TTL ya pụọ na ọkwa abụọ ahụ.
+- **Ọkwa ebe nchekwa dị ọkụ** — kwa ngọngọ okpu 2 MiB, kwa onye isi 16 MiB, zuru ụwa ọnụ 64 MiB. Ndenye ndabara na 24 h TTL (oke ụbọchị 7). Mweghachi MCP zuru ezu site na ebe nchekwa na-ekpuchi na 256 KiB; A ka na-enweta ihe ọ bụla buru ibu site na ụdịdị / grep.
+- **Tier SQLite na-adịgide adịgide** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, na ndabara) — na-akwado ọkwa in-ncheta ka ngọngọ na-adị ndụ LRU nchụpụ, ịmalitegharịa, ma ọ bụ weghachite ọdịda na oge ọzọ. Ahịrị na-edobe TTL ngọngọ ahụ, yabụ ngọngọ gafere TTL ya esila n'ọkwa abụọ ahụ pụọ.
 
 Ndị nche atọ na-edobe ọkwa na-adịgide adịgide — ihe mgbochi na-edobe ebe nchekwa-naanị mgbe:
 
@@ -318,14 +280,14 @@ Ndị nche atọ na-edobe ọkwa na-adịgide adịgide — ihe mgbochi na-edobe
 2. oge ịgba ọsọ bụ oge ịgba ọsọ ígwé ojii (enweghị diski mpaghara);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Ya mere, "ngbochi ahụ kwụsịrị" abụghị akụkọ mmalite mmalite: ihe mgbochi sub-512 KB na mpaghara, oge na-adịghị na ígwé ojii na-adị ndụ ma malitegharịa site na ọkwa na-adịgide adịgide ruo mgbe TTL ya ga-agwụ. Lee [ntụaka gburugburu](../reference/ENVIRONMENT.md) maka mgbanwe.
+Yabụ "ngbochi ahụ furu efu" abụghị akụkọ mmalite mmalite: ihe mgbochi sub-512 KB na mpaghara, oge oge na-adịghị na ígwé ojii na-adị ndụ ịmalitegharị site na ọkwa na-adịgide adịgide ruo mgbe TTL ya gwụchara, ma ọ bụrụhaala na ihe odide ya na-adịgide adịgide ga-aga nke ọma. Edemede ahụ bụ mgbalị kachasị mma ma gbapụ n'ụzọ arịrịọ: a na-atụba ya mgbe 1,000 na-adịgide adịgide na-ede na-echere, abanyelarị njehie SQLite (`[ccr] durable persist failed`) ma ghara ịnwale ya, na mkpọka tupu idefera dee na-agba ọsọ na-efunahụ ya. Ihe mgbochi dị otú ahụ na-anọ naanị ebe nchekwa ma ọ ga-apụkwa ma malitegharịa. Lee [ntụaka gburugburu](../reference/ENVIRONMENT.md) maka mgbanwe.
 
 ### Ihe nrịbama abụọ ahụ
 
-| Ihe nrịbama                           | Pụtara                                                                                                                                | Ihe nlereanya kwesịrị ime                                                                                                                                                                         |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[CCR retrieve hash=<24hex> chars=N]` | A na-echekwa ọdịnaya nke nnukwu ngọngọ.                                                                                               | Kpọọ `omniroute_ccr_retrieve` na ya** 24-hex hash depụtaghachiri verbatim** iji nwetaghachi ederede izizi.                                                                                        |
-| `[dedup:ref sha=…]`                   | `session-dedup` elided ederede ezigarala n'oge mbụ nke otu nnọkọ ahụ. Nke a bụ ihe** ụma ele anya azụ** , ọ bụghị mfu ma ọ bụ njehie. | Mee** ọ bụghị** kpọọ ngwá ọrụ ọ bụla ma mee** ọ bụghị** gbalịa 'ịrụgharịa' ya. Ihe omume mbụ nke ederede bụ akwụkwọ edemede; A naghị edegharị ntụgharị nke ugbu a, a na-ewepụ ya na ntụgharị ọzọ. |
+| Ihe nrịbama                           | Pụtara                                                                                                                                  | Ihe nlereanya kwesịrị ime                                                                                                                                                                        |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `[CCR retrieve hash=<24hex> chars=N]` | A na-echekwa ọdịnaya nke nnukwu ngọngọ.                                                                                                 | Kpọọ `omniroute_ccr_retrieve` na ya** 24-hex hash depụtaghachiri verbatim** iji nwetaghachi ederede izizi.                                                                                       |
+| `[dedup:ref sha=…]`                   | `session-dedup` elided ederede eziterelarị n'oge mbụ nke otu nnọkọ ahụ. Nke a bụ ihe** ụma ele anya azụ** , ọ bụghị mfu ma ọ bụ njehie. | Mee** ọ bụghị** kpọọ ngwá ọrụ ọ bụla ma mee** ọ bụghị** gbalịa 'ịrụgharịa' ya. Ihe omume mbụ nke ederede bụ akwụkwọ edemede; A naghị edegharị ntụgharị dị ugbu a, a na-ewepụ ya na ntụgharị ọzọ. |
 
 The `[dedup:ref]` anya-azụ bụ a kpachaara anya protocol mkpebi — ọ dịghị tupu ezipụ nwughari. Were ya dị ka "edemede a adịlarị na waya na mbụ na nnọkọ a."
 
@@ -333,7 +295,7 @@ The `[dedup:ref]` anya-azụ bụ a kpachaara anya protocol mkpebi — ọ dịg
 
 - **Igodo (stdio):** onye na-akpọ stdio anaghị eburu njirimara onye ọ bụla, yabụ ọ na-eji `OMNIROUTE_API_KEY` gosi ya (nke edobere na `env` nkesa MCP ). Na-enweghị ya, onye na-akpọ oku enweghị aha yana ngwaọrụ ndị chọrọ onye isi ụlọ akwụkwọ nwere ike weda ya ala.
 - **`tools[]` bụ ntụ ntụ ntụ.** A na-agbaba ntuziaka CCR eweghachi-protocol (#8033).** naanị** mgbe `tools[]` kpọsara arịrịọ ahụ gosipụtara na onye ahịa nwere ike iru `omniroute_ccr_retrieve` n'ezie. Egwuregwu a bụ egwuregwu nzọ ụkwụ nke onye nkewa ga-eke (`__`, `.`, `/`, `:`) — enwebeghị eriri obere — nke mere na aha enweghị aha dịka `mcp__gateway__omniroute_ccr_retrieve` ka na-agụ. `tools[]` na-anọghị ma ọ bụ nke na-adakọghị pụtara na agbanyeghị ntuziaka _not_, site na imewe.
-- **`codemode:false` (ndị ahịa OpenCode ).** OpenCode na-adabara na Usoro Koodu, nke na-akpọsa naanị ngwa ala ya na ihe nlereanya yana** adịghị** tinye ngwa MCP na ndepụta `tools[]` nke ala. Tọọ `codemode: false` na ntinye nkesa MCP ka akpọsa ngwá ọrụ `omniroute_ccr_*`. Nke a bụ a** onye ahịa** ntọala, ọ bụghị otu OmniRoute. Ọ nwetaghị ntụziaka CCR ahụ: OpenCode na-akpọ ngwá ọrụ `<server>_<tool>`, ya mere sava a na-akpọ `omniroute` na-ekpughe `omniroute_omniroute_ccr_retrieve`, na `_` abụghị otu n'ime ndị na-ekewapụta ya.
+- **`codemode:false` (ndị ahịa OpenCode ).** OpenCode na-adabara na Usoro Koodu, nke na-akpọsa naanị ngwa ala ya na ihe nlereanya yana** adịghị** tinye ngwa MCP na ndepụta `tools[]` nke ala. Tọọ `codemode: false` na ntinye nkesa MCP ka akpọsa ngwá ọrụ `omniroute_ccr_*`. Nke a bụ a** onye ahịa** ntọala, ọ bụghị otu OmniRoute. OpenCode na-akpọ ngwá ọrụ `<server>_<tool>`, ya mere sava a na-akpọ `omniroute` na-ekpughe `omniroute_omniroute_ccr_retrieve`; `_` bụ otu n'ime ndị nkewa dabara adaba, yabụ a na-agbanye ntuziaka CCR n'okpuru aha ahụ mgbe arịrịọ na-ebu akara CCR.
 - **Ndị isi.** Nchekwa na iweghachi dịpụrụ adịpụ maka onye isi ụlọ akwụkwọ (kwa igodo API ). Igodo na-ahụ naanị ngọngọ nke ya.
 
 ### Mpaghara kwa ngwá ọrụ
@@ -353,16 +315,16 @@ Oghere efu na-eweghachite otu**MCP ngwaọrụ njehie nsonaazụ** (`isError: tr
 
 ### Matriks ndị ahịa
 
-| Onye ahịa         | Ụgbọ njem                             | Config iji                                                                                                                                                                                                                                      | `tools[]` kpọsara? (ntụziaka → CCR agbanyere)                                                                                                                                       |
-| ----------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| koodu Claude      | streamable-http                       | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                               | Ee — MCP-nwere ike; igba ogwu.                                                                                                                                                      |
-| Cursor / Cline    | `stdio`** ma ọ bụ** `streamable-http` | stdio: `omniroute --mcp` nwere `OMNIROUTE_API_KEY` na `env`; ma ọ bụ ntinye MCP dịpụrụ adịpụ na-atụ aka na `http://localhost:20128/api/mcp/stream` (lee [Nhazi Nhazi → MCP Nhazi ndị ahịa](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ee — kpọsaa ngwá ọrụ `omniroute_ccr_*`.                                                                                                                                             |
-| OpenCode          | streamable-http                       | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, gbakwunyere `codemode: false`                                                                                                                                         | Ngwa ndị ejiri `codemode: false` kpọsa ozi; A ka etinyeghị ntuziaka ahụ, n'ihi na `omniroute_omniroute_ccr_retrieve` adabaghị (lee [prerequisites Client](#client-prerequisites) ). |
-| Mepee AI-dakọtara | OpenAI dakọtara HTTP (mmecha nkata)   | Ọkọlọtọ nkata-emecha ahịa megide ebe njedebe dakọtara OpenAI                                                                                                                                                                                    | **Ọ dịghị mgbe** — a naghị agwa onye na-akpọ OpenAI dakọtara ka ọ kpọọ ngwá ọrụ ahụ, a naghị agbanye ntụziaka ahụ.                                                                  |
+| Onye ahịa         | Ụgbọ njem                             | Config iji                                                                                                                                                                                                                                      | `tools[]` kpọsara? (ntụziaka → CCR agbanyere)                                                                                                             |
+| ----------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| koodu Claude      | streamable-http                       | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                               | Ee — MCP-nwere ike; igba ogwu.                                                                                                                            |
+| Cursor / Cline    | `stdio`** ma ọ bụ** `streamable-http` | stdio: `omniroute --mcp` nwere `OMNIROUTE_API_KEY` na `env`; ma ọ bụ ntinye MCP dịpụrụ adịpụ na-atụ aka na `http://localhost:20128/api/mcp/stream` (lee [Nhazi Nhazi → MCP Nhazi ndị ahịa](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ee — kpọsaa ngwá ọrụ `omniroute_ccr_*`.                                                                                                                   |
+| OpenCode          | streamable-http                       | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, gbakwunyere `codemode: false`                                                                                                                                         | Ngwa ndị ejiri `codemode: false` kpọsa ozi; wee gbanye ya, na-akpọ `omniroute_omniroute_ccr_retrieve` (lee [ihe ndị ahịa chọrọ](#client-prerequisites) ). |
+| Mepee AI-dakọtara | OpenAI dakọtara HTTP (mmecha nkata)   | Ọkọlọtọ nkata-emecha ahịa megide ebe njedebe dakọtara OpenAI                                                                                                                                                                                    | **Ọ dịghị mgbe** — a naghị agwa onye na-akpọ OpenAI dakọtara ka ọ kpọọ ngwá ọrụ ahụ, a naghị agbanye ntụziaka ahụ.                                        |
 
 ### Oke iweghachi & pagination
 
-A na-ebibiri nsonaazụ ederede MCP gburugburu `mcpAccessibility.maxTextChars` ( `50000` ndabara). Mweghachi `full` nke ngọngọ bụ 256 KiB —** enweghị oke iweghachite n'uju** . Mgbe `chars=N` ngọngọ buru ibu, depụta ya kama ịdọrọ ihe niile:
+A na-ebibiri nsonaazụ ederede ngwa MCP gburugburu `mcpAccessibility.maxTextChars` ( `50000` ndabara). Mweghachi `full` nke ngọngọ bụ 256 KiB —** enweghị oke iweghachite n'uju** . Mgbe `chars=N` ngọngọ buru ibu, depụta ya kama ịdọrọ ihe niile:
 
 - Iwu nke isi mkpịsị aka:**`chars > 40000` → jiri a `mode`** , ọ dịghị mgbe iferi juru.
 - `mode:"grep"` — regex `pattern` dabara n'ahịrị n'ahịrị, ruo 1,000 ahịrị dakọtara (`unique: true` drops repeats), dị ọnụ ala maka "chọta otu ahịrị m chọrọ."
@@ -374,11 +336,11 @@ Jiri `mode:"lines"` jiri `start`/`end` gaa ije ogologo ngọngọ na ibe kama �
 
 ### Ịkpọ aha ngwá ọrụ
 
-A na-akpọ ngwá ọrụ eweghachite ugbu a `omniroute_ccr_retrieve` (ngọnarị `omniroute_` bụ ihe arụrụ arụ ụbọchị maka ndakọrịta aha ihe nkesa). Aha ngwa suffix nwere oke dị ọcha yana ndozi maka nsonaazụ MCP JSON mkpirisi etiti eriri ka a na-esochi ihe nleba anya elu; ibe a na-edekọ omume ugbu a, naanị mbupu.
+A na-akpọ ngwá ọrụ eweghachite ugbu a `omniroute_ccr_retrieve` (ngọnarị `omniroute_` bụ ihe arụrụ arụ ụbọchị maka ndakọrịta aha ihe nkesa). Aha ngwa suffix kpuchiri ihe dị ọcha yana ndozi maka nsonaazụ MCP JSON gbajiri eriri etiti ka a na-esochi ihe nleba anya elu; ibe a na-edekọ omume dị ugbu a, naanị mbupu.
 
 ### okirikiri ndụ nke oge
 
-Streamable-HTTP sessions na-abaghị uru ma ihe nkesa na-aghọrọ ha; A na-edozi windo na-abaghị uru site na `OMNIROUTE_MCP_SESSION_IDLE_MS` (nkeji 5 ndabara; ejiri aha na-ezo aka, ọ bụghị uru nwere koodu siri ike, ya mere ibe a anaghị akpafu mgbe ọ gbanwere). Ihe mgbaàmà nke nnọkọ a na-eweghị ihe ubi bụ HTTP 404 nwere `Unknown Mcp-Session-Id` — ọgwụgwọ bụ ijikọ ma ọ bụ malitegharịa nnọkọ ahụ,** ọ bụghị** ka ịtụgharị igodo, gbanwee oghere, ma ọ bụ nyegharịa ngwaọrụ aha.
+Streamable-HTTP sessions na-abaghị uru ma ihe nkesa na-aghọrọ ha; A na-edozi windo na-adịghị arụ ọrụ site na `OMNIROUTE_MCP_SESSION_IDLE_MS` (nkeji 5 ndabara; ejiri aha na-ezo aka, ọ bụghị uru nwere koodu siri ike, ya mere ibe a anaghị akpafu mgbe ọ gbanwere). Ihe mgbaàmà nke nnọkọ a na-eweghị ihe ubi bụ HTTP 404 nwere `Unknown Mcp-Session-Id` — ọgwụgwọ bụ ijikọ ma ọ bụ malitegharịa nnọkọ ahụ,** ọ bụghị** ka ịtụgharị igodo, gbanwee oghere, ma ọ bụ nyegharịa ngwaọrụ aha.
 
 ## Ebe API
 

@@ -4,53 +4,44 @@
 
 ---
 
-> **Sors awtorevoli:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Aġġornat l-aħħar:** 2026-06-28 — v3.8.40
+> **Sors tal-verità:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute jista’ jattiva webhooks HTTP meta jseħħu avvenimenti tal-pjattaforma. Użahom biex tintegra ma’
-Slack, PagerDuty, Datadog, servizzi interni ta’ twissijiet, jew kwalunkwe riċevitur HTTP.
+OmniRoute jista' jispara HTTP webhooks fuq avvenimenti tal-pjattaforma. Użahom biex tintegra ma' Slack, PagerDuty, Datadog, servizzi interni ta' twissija, jew kwalunkwe riċevitur HTTP.
 
-Id-dispatcher jiffirma kull konsenja b’HMAC-SHA256, jerġa’ jipprova f’każ ta’
-fallimenti temporanji, isegwi l-istat tal-konsenji għal kull webhook, u jiddiżattiva awtomatikament endpoints li
-jibqgħu jfallu.
+Id-dispaċċ jiffirma kull konsenja HMAC-SHA256, jerġa' jipprova fuq fallimenti temporanji, isegwi s-saħħa tal-kunsinna għal kull webhook, u jiddiżattiva awtomatikament l-endpoints li jibqgħu jonqsu.
 
 ## Avvenimenti Appoġġjati
 
-It-tip `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, użat minn `src/lib/webhookDispatcher.ts`) bħalissa jimmudella eżattament erba’ avvenimenti:
+It-tip `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) jiddefinixxi l-avvenimenti appoġġjati:
 
-| Avveniment          | Jiġi attivat meta                                                               |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `request.completed` | Talba mibgħuta permezz ta’ proxy titlesta b’suċċess                             |
-| `request.failed`    | Talba mibgħuta permezz ta’ proxy tfalli wara l-provi mill-ġdid/fallbacks kollha |
-| `quota.exceeded`    | Ċavetta API taqbeż limitu ta’ baġit/kwota                                       |
-| `test.ping`         | Avveniment sintetiku użat mill-endpoint tat-test                                |
+| Avveniment                | Nirien meta                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Talba b'prokura titlesta b'suċċess                                                                                        |
+| `request.failed`          | Talba prokura jonqos wara kollox retries/fallback                                                                         |
+| `quota.exceeded`          | Ċavetta API taqsam limitu budget/quota                                                                                    |
+| `proxy.set_aside`         | Membru tal-grupp ta' prokura jitwarrab wara rifjuti ripetuti (tranżizzjoni biss)                                          |
+| `proxy.pool.exhausted`    | Kull membru ta' ambitu ta' pool ta' prokura jitwarrab                                                                     |
+| `provider.reset_redeemed` | L-applikazzjoni awtomatika ta' resets bankarji mifdija kreditu ta' reset jew ir-reset tas-sessjoni ta' kull ġimgħa Claude |
+| `provider.exhausted`      | Kull kont ta' fornitur qed jonqos (l-aktar darba għal kull fornitur kull 10 minuti)                                       |
+| `token.refresh_failed`    | Aġġornar token OAuth ifalli għal konnessjoni tal-fornitur (abbonament espliċitu meħtieġ)                                  |
+| `test.ping`               | Avveniment sintetiku użat mill-endpoint tat-test                                                                          |
 
-L-abbonamenti jaċċettaw il-valur litterali `"*"` biex jirċievu kull avveniment. Ismijiet ta’
-avvenimenti mhux magħrufa f’`events` jiġu injorati waqt id-dispaċċ.
+Abbonamenti jaċċettaw `"*"` għal avvenimenti standard. Żid `"token.refresh_failed"` b'mod espliċitu biex tirċievi twissijiet ta' aġġornament OAuth, inkluż meta tissottoskrivi ma' `"*"`. It-twissijiet ta 'aġġornament iġorru l-fornitur, il-konnessjoni ID u l-klassifikazzjoni `refresh_failed` fissa. Il-kredenzjali u d-dettalji tal-iżball upstream huma esklużi.
 
-> Nota: l-API tad-dispatcher hija mqabbda, iżda s-siti tas-sejħiet tal-produzzjoni għal uħud mill-
-> avvenimenti li mhumiex `test.ping` għadhom qed jiġu implimentati. Iċċekkja `grep dispatchEvent` biex tara
-> liema mogħdijiet bħalissa jsejħu lid-dispatcher fir-rilaxx tiegħek.
+> Nota: id-dispatcher API huwa bil-fili, iżda s-siti tas-sejħiet tal-produzzjoni għal xi wħud mill-avvenimenti mhux `test.ping` għadhom qed jinżlu. Iċċekkja `grep dispatchEvent` biex tara liema mogħdijiet bħalissa jinvokaw lid-dispaċċ fir-rilaxx tiegħek.
 
 ## Arkitettura
 
 ```
-Min isejjaħ (handler, servizz, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> iffiltra skont webhook.events
-    -> għal kull qbil (b’mod parallel):
-       deliverWebhook(url, payload, secret)
-         ibni l-payload { event, timestamp, data }
-         iffirma l-body b’HMAC-SHA256 (jekk hemm secret)
-         POST b’timeout ta’ 10s
-         erġa’ pprova sa 3 darbiet għal 5xx / żball tan-network
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Id-dispaċċ jaħdem mingħajr ma min isejjaħ joqgħod jistenna r-riżultat: `Promise.allSettled` jassorbi
-l-iżbalji ta’ kull webhook sabiex riċevitur wieħed difettuż ma jkunx jista’ jimblokka lill-oħrajn.
+Il-ħaddiem jibda bis-server Node.js u jerġa’ jibda bil-konsenji pendenti wara li jerġa’ jibda. Kull konsenja fil-kju ġġorr l-istess `X-Webhook-Id` fuq kull tentattiv. Restart wara li r-riċevitur jaċċetta t-talba u qabel ma SQLite jirreġistra r-riżultat jista 'jikkawża duplikat. Ir-riċevituri jistgħu jużaw l- ID biex jiddeduplikaw.
 
 ## Iffirmar HMAC
 
@@ -85,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Dejjem ivverifika billi tuża l-body **mhux ipproċessat** tat-talba, qabel kwalunkwe parsing ta’ JSON.
 
-## Politika ta’ Tentattivi Mill-Ġdid u Ħsarat
+## Ipprova mill-ġdid u Politika ta' Falliment
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Kunsinni fil-kju jużaw il-politika li ġejja:
 
-- Limitu ta’ żmien ta’ 10 sekondi għal kull tentattiv (`AbortController`).
-- Status HTTP 2xx jitqies bħala suċċess.
-- Status HTTP 3xx/4xx jitqies bħala status finali li ma jistax jerġa’ jiġi ppruvat — jiġi rreġistrat bħala mwassal
-  b’`success = res.ok`.
-- Żbalji HTTP 5xx u żbalji tan-network jerġgħu jiġu ppruvati b’dewmien esponenzjali:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Wara `maxRetries`, it-twassil jiġi rreġistrat bħala fallut.
-- Kull twassil jaġġorna `last_triggered_at`, `last_status`, u jew jirrisettja
-  jew iżid `failure_count`.
-- Id-dispaċċatur isejjaħ `disableWebhooksWithHighFailures(10)` wara kull fan-out,
-  għalhekk kwalunkwe webhook b’`failure_count >= 10` jiġi diżattivat awtomatikament.
+- 10 second timeout kull tentattiv (`AbortController`).
+- HTTP 2xx jghodd bhala success.
+- HTTP 4xx u destinazzjonijiet imblukkati jfallu mingħajr ma jerġgħu jippruvaw. Ir-ridirezzjonijiet huma ċċekkjati mill-gwardja URL barra f'kull hop.
+- HTTP 5xx u żbalji tan-netwerk jerġgħu jiġu ppruvati b'backoff esponenzjali: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Wara erba' tentattivi, il-kunsinna tiġi rreġistrata bħala falluta.
+- Kull kunsinna taġġorna `last_triggered_at`, `last_status`, u jew reset jew iżid `failure_count`.
+- Webhook `failure_count >= 10` huwa awtomatikament diżattivat.
 
-## Bażi tad-Data
+## Database
 
 Tabella `webhooks` (migrazzjoni `011_webhooks.sql`):
 
-| Kolonna             | Tip     | Noti                                                      |
-| ------------------- | ------- | --------------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                      |
-| `url`               | TEXT    | URL tad-destinazzjoni                                     |
-| `events`            | TEXT    | Array JSON; valur default `["*"]`                         |
-| `secret`            | TEXT    | Sigriet HMAC (iġġenerat awtomatikament jekk ma jingħatax) |
-| `enabled`           | INT     | 0/1; valur default 1                                      |
-| `description`       | TEXT    | Tikketta umana fakultattiva                               |
-| `created_at`        | TEXT    | `datetime('now')`                                         |
-| `last_triggered_at` | TEXT    | Aġġornat ma’ kull tentattiv ta’ twassil                   |
-| `last_status`       | INT     | Status HTTP tal-aħħar tentattiv (0 = network)             |
-| `failure_count`     | INT     | Jirrisettja għal 0 mas-suċċess, +1 mal-falliment          |
+| Kolonna             | Tip     | Noti                                                    |
+| ------------------- | ------- | ------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                    |
+| `url`               | TEXT    | Destinazzjoni URL                                       |
+| `events`            | TEXT    | JSON array; default `["*"]`                             |
+| `secret`            | TEXT    | HMAC sigriet (ġenerat awtomatikament jekk ma jingħatax) |
+| `enabled`           | INT     | 0/1; default għal 1                                     |
+| `description`       | TEXT    | Tikketta umana mhux obbligatorja                        |
+| `created_at`        | TEXT    | `datetime('now')`                                       |
+| `last_triggered_at` | TEXT    | Aġġornat fuq kull tentattiv ta' kunsinna                |
+| `last_status`       | INT     | HTTP status tal-aħħar tentattiv (0 = network)           |
+| `failure_count`     | INT     | Resets għal 0 fuq suċċess, + 1 fuq falliment            |
 
-L-istorja tat-twassil tinħażen fit-tabella ddedikata `webhook_deliveries`
-(migrazzjoni `069_webhook_deliveries.sql`, miktuba permezz ta’
-`src/lib/db/webhookDeliveries.ts::insertDelivery` ma’ kull tentattiv), flimkien
-mal-counters aggregati fir-ringiela `webhooks`. Il-metadata tat-tip (Slack / Discord /
-Telegram / trasformaturi personalizzati tal-payload) ġiet miżjuda minn `070_webhooks_kind_metadata.sql`.
+L-istorja tal-konsenja tibqa' tippersisti fit-tabella `webhook_deliveries` ddedikata (migrazzjoni `069_webhook_deliveries.sql`) meta konsenja tilħaq riżultat finali, flimkien mal-counters aggregati fuq il-filliera `webhooks`. It-tabella `webhook_delivery_queue` taħżen it-tagħbija pendenti, l-għadd ta' tentattivi u l-iskedi ta' prova mill-ġdid sakemm jitlestew. Metadata tip (Slack / Discord / Telegram / custom payload transformers) ġiet miżjuda minn `070_webhooks_kind_metadata.sql`.
 
 ## API REST
 

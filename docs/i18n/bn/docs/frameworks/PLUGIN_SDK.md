@@ -29,32 +29,32 @@ export default definePlugin({
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-ডিফল্ট মানসহ একটি Plugin অবজেক্ট তৈরি করে এমন ফ্যাক্টরি ফাংশন।
+ফ্যাক্টরি ফাংশন যা ডিফল্ট সহ একটি প্লাগইন অবজেক্ট তৈরি করে।
 
-**প্যারামিটারসমূহ:**
+**পরামিতি:**
 
-- `name` (string, আবশ্যক) — kebab-case-এ Plugin-এর নাম
-- `priority` (number, ঐচ্ছিক, ডিফল্ট: 100) — কম মানেরটি আগে চলে
-- `enabled` (boolean, ঐচ্ছিক, ডিফল্ট: true) — সক্রিয় অবস্থায় শুরু হবে কি না
-- `onRequest` (function, ঐচ্ছিক) — chat handler-এর আগে চলে
-- `onResponse` (function, ঐচ্ছিক) — chat handler-এর পরে চলে
-- `onError` (function, ঐচ্ছিক) — handler-এ ত্রুটি হলে চলে
+- কাবাব-কেসে`name` (স্ট্রিং, প্রয়োজনীয়) — প্লাগইন নাম
+- `priority` (সংখ্যা, ঐচ্ছিক, ডিফল্ট: 100) — লোয়ার প্রথমে রান করে
+- `enabled` (বুলিয়ান, ঐচ্ছিক, ডিফল্ট: সত্য) — স্টার্ট সক্ষম?
+- `onRequest` (ফাংশন, ঐচ্ছিক) — চ্যাট হ্যান্ডলারের আগে চলে
+- `onResponse` (ফাংশন, ঐচ্ছিক) — চ্যাট হ্যান্ডলারের পরে চলে
+- `onError` (ফাংশন, ঐচ্ছিক) — হ্যান্ডলার ত্রুটির উপর চলে
 
 ### `blockRequest(response?): BlockingHookResult`
 
-অনুরোধটি ব্লক করে এবং ঐচ্ছিকভাবে একটি কাস্টম response ফেরত দেয়।
+অনুরোধ ব্লক করুন এবং ঐচ্ছিকভাবে একটি কাস্টম প্রতিক্রিয়া ফেরত দিন।
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-অনুরোধটি provider-এর কাছে পৌঁছানোর আগে request body পরিবর্তন করে।
+প্রদানকারীর কাছে পৌঁছানোর আগে অনুরোধের মূল অংশটি পরিবর্তন করুন।
 
 ```ts
 onRequest: (ctx) => {
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-অনুরোধের context-এ metadata যুক্ত করে।
+অনুরোধের প্রসঙ্গে মেটাডেটা সংযুক্ত করুন।
 
 ```ts
 onRequest: (ctx) => {
@@ -72,17 +72,20 @@ onRequest: (ctx) => {
 };
 ```
 
-## Plugin Context (`PluginContext`)
+## প্লাগইন প্রসঙ্গ (`PluginContext`)
 
-| ফিল্ড       | ধরন                       | বিবরণ                     |
-| ----------- | ------------------------- | ------------------------- |
-| `requestId` | `string`                  | অনুরোধের অনন্য শনাক্তকারী |
-| `model`     | `string`                  | অনুরোধ করা model-এর নাম   |
-| `provider`  | `string`                  | লক্ষ্য provider ID        |
-| `body`      | `Record<string, unknown>` | Request body              |
-| `headers`   | `Record<string, string>`  | Request headers           |
-| `metadata`  | `Record<string, unknown>` | পরিবর্তনযোগ্য metadata    |
-| `timestamp` | `number`                  | অনুরোধের timestamp        |
+| মাঠ          | টাইপ                      | বর্ণনা                           |
+| ------------ | ------------------------- | -------------------------------- |
+| `requestId`  | `string`                  | অনন্য অনুরোধ শনাক্তকারী          |
+| `model`      | `string`                  | মডেল নাম অনুরোধ করা হয়েছে       |
+| `provider`   | `string`                  | লক্ষ্য প্রদানকারী ID             |
+| `body`       | `Record<string, unknown>` | শরীরের অনুরোধ                    |
+| `headers`    | `Record<string, string>`  | অনুরোধ শিরোনাম (দ্রষ্টব্য দেখুন) |
+| `metadata`   | `Record<string, unknown>` | পরিবর্তনযোগ্য মেটাডেটা           |
+| `timestamp`  | `number`                  | অনুরোধ টাইমস্ট্যাম্প             |
+| `apiKeyInfo` | `object` (ঐচ্ছিক)         | API কী মেটাডেটা (নোট দেখুন)      |
+
+প্রসঙ্গটি কখনই ক্লায়েন্টের শংসাপত্র বহন করে না: `authorization`, `x-api-key`, `proxy-authorization` এবং `cookie` শিরোনামগুলি সরানো হয় (যেকোন কেসিং), এবং `apiKeyInfo` কী এর মেটাডেটা রাখে (যেমন `id`, `name` এবং `scopes`) কিন্তু মূল মান বা এর আঙুলের ছাপ `src/lib/plugins/hooks.ts` `redactPluginContext()` নয়। এটি `onRequest`, `onResponse` এবং `onError` ক্ষেত্রে প্রযোজ্য।
 
 ## Manifest (`plugin.json`)
 
@@ -138,19 +141,28 @@ Hook-গুলো priority দিয়ে কনফিগার করা য�
 }
 ```
 
-## অনুমতি ব্যবস্থা
+## অনুমতি সিস্টেম
 
-প্লাগইনগুলো একটি স্যান্ডবক্সযুক্ত VM প্রসঙ্গে চলে। বাহ্যিক রিসোর্সে অ্যাক্সেসের জন্য সুস্পষ্ট অনুমতি প্রয়োজন:
+ডিফল্ট প্লাগইন হয়** স্যান্ডবক্সযুক্ত নয়** . প্রতিটি সক্রিয় প্লাগইন একটি পৃথক, সাধারণ Node.js চাইল্ড প্রক্রিয়া ( `src/lib/plugins/loader.ts` তে`loadPlugin()` ) OmniRoute মতো একই অপারেটিং-সিস্টেম ব্যবহারকারীর অধীনে চলে, কোনো VM প্রসঙ্গ এবং কোনো Node.js অনুমতি পতাকা ছাড়াই। প্লাগইন কোড `node:fs`, `node:child_process`, `fetch` এবং অন্যান্য Node.js API ব্যবহার করতে পারে: এটি OmniRoute ব্যবহারকারী (ডেটা ডিরেক্টরি সহ) যেকোন ফাইল পড়তে এবং লিখতে পারে, প্রোগ্রাম চালাতে পারে এবং নেটওয়ার্কে পৌঁছাতে পারে।
 
-| অনুমতি       | যা ব্যবহারের অনুমতি দেয়                                     |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | শুধুমাত্র-পঠনযোগ্য `process.env` প্রক্সি                     |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+ম্যানিফেস্টের `requires.permissions` `network`, `file-read`, `file-write`, `env` এবং `exec` গ্রহণ করে। ডিফল্ট সেটিংসের সাথে রানটাইমে শুধুমাত্র `env` প্রভাব থাকে।
 
-কোনো অনুমতি না থাকলে, সংশ্লিষ্ট গ্লোবালগুলো স্যান্ডবক্সে একেবারেই উপলভ্য থাকে না।
+### অপ্ট-ইন অনুমতি মডেল (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+`PLUGIN_PERMISSION_MODEL_ENABLED` বৈশিষ্ট্য পতাকা (শ্রেণি `security`,** ডিফল্টরূপে বন্ধ** ) [Node.js অনুমতি মডেলের](https://nodejs.org/api/permissions.html) সাথে প্রতিটি প্লাগইন প্রক্রিয়া শুরু করে (`--permission`, প্রতিটি সমর্থিত Node.js লাইন দ্বারা গৃহীত: 22.22 +, 24 এবং 26)। পতাকাগুলি `src/lib/plugins/permissionModel.ts` এ `buildPermissionModelArgs()` দ্বারা ম্যানিফেস্ট থেকে তৈরি করা হয়। একটি প্লাগইন সক্রিয় করা হলে পতাকা পড়া হয়, তাই এটি পরিবর্তনের পরে সক্রিয় করা প্লাগইনগুলিতে প্রযোজ্য হয়; এটি প্রয়োগ করতে একটি চলমান প্লাগইন নিষ্ক্রিয় এবং সক্রিয় করুন।
+
+প্লাগইন ডেটা ডিরেক্টরিটি প্লাগইন রুটের পাশে `plugin-data/<plugin-name>` ( ডিফল্টরূপে`~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`)। পতাকা চালু থাকলে, এর পাথ প্লাগইনে `PLUGIN_DATA_DIR` হিসাবে পাস করা হয়।
+
+| অনুমতি       | ফ্ল্যাগ অফ (ডিফল্ট)                                                                                                                                                                                                                      | পতাকা চালু করুন                                                                                                                                                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (কোনও)       | OmniRoute ব্যবহারকারীর সম্পূর্ণ সুবিধা।                                                                                                                                                                                                  | ফাইলটি শুধুমাত্র প্লাগইন ডিরেক্টরির মধ্যে পড়ে। কোনও ফাইল লেখা নেই, কোনও চাইল্ড প্রসেস নেই, কোনও কর্মী থ্রেড নেই, কোনও নেটিভ অ্যাডঅন নেই, কোনও WASI নেই।                                                                                                |
+| `env`        | The plugin process also receives `PORT`, `HOSTNAME`, `TZ` and `TMPDIR`. Without it, it receives only `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` and `PLUGIN_NAME` (plus `SystemRoot` and `windir` on Windows). | পতাকা বন্ধ সঙ্গে একই.                                                                                                                                                                                                                                   |
+| `file-read`  | কোনটিই নয় (শুধুমাত্র ঘোষণা)।                                                                                                                                                                                                            | প্লাগইন ডেটা ডিরেক্টরিও পঠনযোগ্য হয়ে ওঠে (অনুপস্থিত থাকলে এটি তৈরি করা হয়)।                                                                                                                                                                           |
+| `file-write` | কোনটিই নয় (শুধুমাত্র ঘোষণা)।                                                                                                                                                                                                            | প্লাগইন ডেটা ডিরেক্টরি পাঠযোগ্য এবং লেখার যোগ্য হয়ে ওঠে (`--allow-fs-write`)। আর কিছুই লেখার যোগ্য নয়।                                                                                                                                                |
+| `exec`       | কোনটিই নয় (শুধুমাত্র ঘোষণা)।                                                                                                                                                                                                            | শিশু প্রক্রিয়া অনুমোদিত (`--allow-child-process`)। Node.js `NODE_OPTIONS` এর মাধ্যমে চাইল্ড Node.js প্রক্রিয়াগুলিতে অনুমতি ফ্ল্যাগগুলি পাস করে, কিন্তু অন্য কোনও প্রোগ্রাম সীমাবদ্ধতা ছাড়াই চলে, তাই `exec` কার্যকরভাবে ফাইল-সিস্টেম সীমা তুলে নেয়। |
+| `network`    | কোনটিই নয় (শুধুমাত্র ঘোষণা)।                                                                                                                                                                                                            | কোনোটিই নয়। Node.js অনুমতি মডেল আউটবাউন্ড নেটওয়ার্ক অ্যাক্সেসকে সীমাবদ্ধ করে না, তাই `network` একটি ঘোষণা থেকে যায় এবং কখনই প্রয়োগ করা হয় না।                                                                                                      |
+
+ফ্ল্যাগ চালু করা ব্রেক প্লাগইনগুলি তাদের নিজস্ব ডিরেক্টরির বাইরের ফাইলগুলি পড়তে পারে (উদাহরণস্বরূপ একটি প্যারেন্ট `node_modules` থেকে সমাধান করা একটি মডিউল), তাদের ডেটা ডিরেক্টরি ছাড়া অন্য কোথাও লিখুন, বা `exec` ঘোষণা না করেই প্রসেস তৈরি করুন। এমনকি প্লাগইনটিতে পতাকা থাকা সত্ত্বেও নেটওয়ার্ক অ্যাক্সেস রাখে এবং OmniRoute ব্যবহারকারী হিসাবে চলে, তাই শুধুমাত্র সেই প্লাগইনগুলি ইনস্টল করুন যার উত্স আপনি বিশ্বাস করেন৷
 
 ## কনফিগ স্কিমা
 
@@ -194,7 +206,7 @@ Hook-গুলো priority দিয়ে কনফিগার করা য�
 
 ## উদাহরণ
 
-### অনুরোধ লগার
+### লগার অনুরোধ করুন
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // ১ মিনিট
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### প্রতিক্রিয়া রূপান্তরকারী
+### রেসপন্স ট্রান্সফরমার
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

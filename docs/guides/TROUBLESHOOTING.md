@@ -102,48 +102,61 @@ The warnings come from stale peer-dependency ranges in third-party packages Omni
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-When running `npm install -g omniroute`, newer npm versions (v11+ and v12+) block package lifecycle scripts by default and display an install-scripts warning:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Can this warning be ignored?
-
-**Partially, but running without scripts is not recommended.** OmniRoute includes graceful fallbacks: if native `better-sqlite3` bindings cannot be loaded from the standalone bundle, the application falls back through alternative drivers such as `node:sqlite` or `sql.js` (see [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md)). The server will still start, but running on WASM fallbacks like `sql.js` disables SQLite WAL (Write-Ahead Logging) mode and increases memory and disk-sync overhead.
-
-### Which scripts are actually required?
-
-Not all blocked scripts are essential for running OmniRoute:
-
-- **Essential (`omniroute`, `better-sqlite3`):** OmniRoute runs from a Next.js standalone application bundle (`dist/`). During installation, npm downloads or compiles the host-specific native SQLite driver in the top-level `node_modules/better-sqlite3/`. OmniRoute's `postinstall` script (`scripts/build/postinstall.mjs`) then verifies and copies these host-specific binaries into `dist/node_modules/` so the standalone server can access them. If `omniroute`'s postinstall script is blocked, this copy step is skipped.
-- **Optional/transitive (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** These are build helpers, watcher tools, or system keychain utilities. Allowing them prevents build warnings, but they are not required for core routing functionality.
-- **Excluded (`onnxruntime-node`):** An optional dependency for local AI embeddings and is **not** required for OmniRoute to run. Its postinstall script downloads ~300MB of CUDA assets from NuGet; do not include it in the allow-list unless you explicitly intend to use local ONNX acceleration on supported hardware.
-
-### Recommended fix
-
-To allow the required install scripts during a global install and silence warnings, pass `--allow-scripts` for OmniRoute and its native dependencies:
+Newer npm versions can warn about blocked dependency hooks. Install with the
+platform optionals enabled and lifecycle hooks blocked.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Alternatively, to configure this permanently for all global installations on your user account:
+`better-sqlite3.serverReady` in the diagnostic output reports whether the
+server can load `better-sqlite3` from the npm install, open `:memory:`, and
+complete a query. The published package resolves dependencies from the consumer's
+`node_modules`. The matching wreq binding arrives as a platform optional.
+
+### Existing credentials in the system keychain
+
+If you already use the keychain for CLI credentials, prepare the installed
+`keytar@7.9.0` binding before using those contexts:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Verify your installation
-
-After installation, run the built-in diagnostic tool to ensure that native bindings and the runtime environment are healthy:
+This explicit compatibility operation can fetch keytar's prebuild from GitHub
+outside npm's package-integrity check. If the prebuild is unavailable, the keytar
+hook can use a local toolchain. On npm 12, you can instead opt into just the
+reviewed version during a global install.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Optional ONNX CPU runtime
+
+The ONNX package includes its CPU binaries. On older npm releases with
+lifecycles enabled, the Linux x64 ONNX hook can attempt a CUDA download from
+NuGet. npm can drop that optional dependency chain if the hook fails.
+Reinstall with `--ignore-scripts --include=optional` to use the packaged CPU
+runtime. If you need to test with legacy lifecycles active, set the environment
+variable `ONNXRUNTIME_NODE_INSTALL=skip` before running npm.
+
+ONNX Runtime 1.30.0 has CPU bindings for Linux glibc and Windows on x64 and
+arm64, and macOS on arm64. Intel macOS, Linux musl, and Android/Termux are
+outside that CPU binary set. LLMLingua compression fails open if its optional
+runtime is unavailable. The core server and wreq can operate independently.
+
+### From a source checkout
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+The checkout blocks lifecycle hooks by default. `setup:dev` prepares the
+reviewed dev tools, validates native dependencies, syncs `.env` from
+`.env.example`, and installs the Git hooks.
 
 ---
 
@@ -258,7 +271,7 @@ until it lands, new releases can repeat this.
    [Convert]::ToBase64String($b)
    ```
    The output must match `latest.yml` → `sha512`. If it does not, delete the file and
-   re-download only from the [GitHub releases page](https://github.com/diegosouzapw/OmniRoute/releases).
+   re-download only from the [GitHub releases page](https://github.com/cheaper-inference/OmniRoute/releases).
 2. **Restore + exclude** — restore the rolled-back items from quarantine and add an exclusion
    for `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
    then reinstall.
@@ -298,57 +311,41 @@ until it lands, new releases can repeat this.
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Cause:** npm v11 (shipped with Node.js 24+) blocks install scripts for optional
-dependencies by default. Since `better-sqlite3` is listed in `optionalDependencies`
-and requires native compilation (`node-gyp rebuild`), npm silently skips it.
+The optional package can be missing if the install omitted optional
+dependencies. A usable prebuild comes in the `better-sqlite3` package for the
+supported platform and architecture.
 
-**Symptoms:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Server crashes on startup with `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` shows "No such file or directory"
-- `npm ls better-sqlite3` shows `(empty)`
+If the expected package is installed and its native query fails, stop the
+server and run `omniroute runtime repair`. This runs the reviewed source build
+inside the installed SQLite package and checks the resulting binding. A source
+build needs write access to that package, a C++ toolchain, and Node.js headers.
+On Termux, install the local build tools (`pkg install python clang make`)
+before requesting repair.
 
-**Fix:**
-
-1. Approve the install scripts and reinstall:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Or install the prebuilt manually:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Verify it works: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
+OmniRoute can fall back to the other available SQLite drivers. See
+[SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) for the fallback order.
 
 ### macOS: `dlopen` / "slice is not valid mach-o file"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Cause:** After a global `npm install -g omniroute`, the `better-sqlite3` native binary inside the package may have been compiled for a different architecture or Node.js ABI than what is running locally. This is common on macOS (both Apple Silicon and Intel) when the pre-built binary does not match your environment.
-
-**Symptoms:**
-
-- Server fails immediately on startup with a `dlopen` error
-- Error contains `slice is not valid mach-o file`
-- Full example:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Fix — rebuild for your local environment (no Node.js downgrade required):**
+A binding from a different CPU architecture can fail with
+`slice is not valid mach-o file`. Use the same Node.js architecture for install
+and serve. On Apple Silicon, check `process.arch` before reinstalling.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Note:** This recompiles the native binding against your local Node.js version and CPU architecture, resolving the binary mismatch. The officially supported runtime range is **`>=22.22.2 <23` or `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`, aligned with the `package.json` `engines` field). Node.js 24.x LTS (Krypton) and Node.js 26 are fully supported with `better-sqlite3` v12.x.
+If the expected SQLite package is present and the binding still fails its query,
+install Xcode Command Line Tools and run `omniroute runtime repair`.
 
 ---
 
@@ -472,7 +469,7 @@ see [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 2. **Permanent fix:** Bind to IPv4 explicitly by using `-p 127.0.0.1:20128:20128` in your `docker run` command:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    This forces the IPv4 bind and also avoids exposing the proxy on all host interfaces.
 
@@ -858,13 +855,13 @@ Diagnostic matrix for the compression CCR (`ccr`) and `session-dedup` tools. For
 operator reference (markers, prerequisites, per-tool scopes, retrieval pagination) see
 [Compression Engines → Prerequisites / operator guide](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-| Symptom                                                                                                 | Likely cause                                                                                                                                 | Verify                                                                                                                        | Fix                                                                                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MCP 403** — `403 LOCAL_ONLY`                                                                          | Route-guard loopback auth, not a transport bug. No `Bearer`, or a key without `mcp:connect`/`manage`/`admin`, reached the `/api/mcp/` route. | The request carried no/invalid `Authorization` header.                                                                        | Send a valid `Bearer` key. A remote key can hold `mcp:connect` (authorizes the `/api/mcp/` local-only carve-out) plus the specific read/write scope it needs.                                                                                                 |
-| **block not found** — `omniroute_ccr_retrieve` rejects the hash                                         | Hash is not a 24-hex value or was copied wrong, or the block already expired / was evicted.                                                  | Compare the hash against the 24-hex value in the `[CCR retrieve hash=…]` marker; check `omniroute_ccr_stats` for store state. | Copy the 24-hex hash verbatim from the marker. If the block is genuinely gone, it was past its TTL or never reached the durable store (blocks over 512 KB, and every block on a cloud runtime, stay memory-only and do not survive a restart).                |
-| **CCR no-op** — a block is not compressed (text comes back unchanged)                                   | Block below the compression threshold, or the CCR engine / mode is inactive.                                                                 | Check the active compression `strategy`/`enabled` and the block size vs the threshold.                                        | Enable CCR (or a stacked mode that runs it) and confirm the block is large enough to be worth storing. A no-op is not an error — it is "nothing to compress."                                                                                                 |
-| **dedup marker** — `[dedup:ref sha=…]` appears in output                                                | **Intentional look-back**, not a loss or an error. `session-dedup` elided text already sent in an earlier turn of the same session.          | Confirm the same text appears earlier in the session.                                                                         | Do nothing — do not call a tool and do not try to reconstruct it. The first occurrence is the canonical copy; the current turn is never rewritten, it is deduped on a later turn.                                                                             |
-| **Code Mode** — `omniroute_ccr_*` tools absent from `tools[]` / CCR instruction not injected (OpenCode) | OpenCode Code Mode (the default) advertises only native tools to the model, hiding MCP tools from `tools[]`.                                 | Check the OpenCode MCP server entry for `codemode`.                                                                           | Set `codemode: false` on the server entry (a **client** setting) so the MCP tools are advertised. The CCR retrieve-protocol instruction stays off: a server named `omniroute` exposes `omniroute_omniroute_ccr_retrieve`, and `_` is not a matched separator. |
+| Symptom                                                                                                 | Likely cause                                                                                                                                 | Verify                                                                                                                        | Fix                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MCP 403** — `403 LOCAL_ONLY`                                                                          | Route-guard loopback auth, not a transport bug. No `Bearer`, or a key without `mcp:connect`/`manage`/`admin`, reached the `/api/mcp/` route. | The request carried no/invalid `Authorization` header.                                                                        | Send a valid `Bearer` key. A remote key can hold `mcp:connect` (authorizes the `/api/mcp/` local-only carve-out) plus the specific read/write scope it needs.                                                                                                                                |
+| **block not found** — `omniroute_ccr_retrieve` rejects the hash                                         | Hash is not a 24-hex value or was copied wrong, or the block already expired / was evicted.                                                  | Compare the hash against the 24-hex value in the `[CCR retrieve hash=…]` marker; check `omniroute_ccr_stats` for store state. | Copy the 24-hex hash verbatim from the marker. If the block is genuinely gone, it was past its TTL or never reached the durable store (blocks over 512 KB, and every block on a cloud runtime, stay memory-only and do not survive a restart).                                               |
+| **CCR no-op** — a block is not compressed (text comes back unchanged)                                   | Block below the compression threshold, or the CCR engine / mode is inactive.                                                                 | Check the active compression `strategy`/`enabled` and the block size vs the threshold.                                        | Enable CCR (or a stacked mode that runs it) and confirm the block is large enough to be worth storing. A no-op is not an error — it is "nothing to compress."                                                                                                                                |
+| **dedup marker** — `[dedup:ref sha=…]` appears in output                                                | **Intentional look-back**, not a loss or an error. `session-dedup` elided text already sent in an earlier turn of the same session.          | Confirm the same text appears earlier in the session.                                                                         | Do nothing — do not call a tool and do not try to reconstruct it. The first occurrence is the canonical copy; the current turn is never rewritten, it is deduped on a later turn.                                                                                                            |
+| **Code Mode** — `omniroute_ccr_*` tools absent from `tools[]` / CCR instruction not injected (OpenCode) | OpenCode Code Mode (the default) advertises only native tools to the model, hiding MCP tools from `tools[]`.                                 | Check the OpenCode MCP server entry for `codemode`.                                                                           | Set `codemode: false` on the server entry (a **client** setting) so the MCP tools are advertised. A server named `omniroute` exposes `omniroute_omniroute_ccr_retrieve`; `_` is a matched separator, so the CCR instruction is injected under that name once a request carries a CCR marker. |
 
 More symptoms:
 
@@ -880,7 +877,7 @@ More symptoms:
 
 ## Still Stuck?
 
-- **GitHub Issues**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **GitHub Issues**: [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
 - **Architecture**: See [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) for internal details
 - **API Reference**: See [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) for all endpoints
 - **Health Dashboard**: Check **Dashboard → Health** for real-time system status
