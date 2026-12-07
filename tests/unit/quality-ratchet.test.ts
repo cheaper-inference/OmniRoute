@@ -268,3 +268,119 @@ test("--mode=pr on the command line wins over the environment", () => {
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /mode=pr \(flag: --mode=pr\)/);
 });
+
+// ─── --only / --except: one CI job judges one slice of the baseline ───────────
+// ci.yml splits the baseline between two jobs: Coverage judges `--only coverage.` right after
+// it builds the report, Quality Ratchet judges `--except coverage.` without waiting for it.
+
+const SPLIT = {
+  metrics: {
+    eslintWarnings: { value: 100, direction: "down" },
+    "coverage.lines": { value: 80, direction: "up" },
+    "coverage.auth.lines": { value: 70, direction: "up" },
+    "openapiCoverage.pct": { value: 30, direction: "up" },
+  },
+};
+const SPLIT_OK = {
+  eslintWarnings: 100,
+  "coverage.lines": 80,
+  "coverage.auth.lines": 70,
+  "openapiCoverage.pct": 30,
+};
+
+test("--only judges just the metrics whose name starts with the prefix", () => {
+  // A regression outside the slice belongs to the other job.
+  const outside = run(SPLIT, { ...SPLIT_OK, eslintWarnings: 150 }, ["--only", "coverage."]);
+  assert.equal(outside.code, 0, outside.out);
+  assert.match(outside.out, /OK \(2 métricas/);
+  const inside = run(SPLIT, { ...SPLIT_OK, "coverage.auth.lines": 60 }, ["--only", "coverage."]);
+  assert.equal(inside.code, 1);
+  assert.match(inside.out, /coverage\.auth\.lines/);
+});
+
+test("--only without --allow-missing fails closed when a metric of the slice is absent", () => {
+  const none = run(SPLIT, { eslintWarnings: 100, "openapiCoverage.pct": 30 }, [
+    "--only",
+    "coverage.",
+  ]);
+  assert.equal(none.code, 1);
+  assert.match(none.out, /"coverage\.lines" ausente/);
+  assert.match(none.out, /"coverage\.auth\.lines" ausente/);
+  const one = run(SPLIT, { ...SPLIT_OK, "coverage.auth.lines": undefined }, [
+    "--only",
+    "coverage.",
+  ]);
+  assert.equal(one.code, 1);
+  assert.match(one.out, /"coverage\.auth\.lines" ausente/);
+});
+
+test("--except ignores the metrics with the prefix and judges the rest", () => {
+  // Coverage absent and no --allow-missing: the slice is simply not this run's.
+  const absent = run(SPLIT, { eslintWarnings: 100, "openapiCoverage.pct": 30 }, [
+    "--except",
+    "coverage.",
+  ]);
+  assert.equal(absent.code, 0, absent.out);
+  assert.match(absent.out, /OK \(2 métricas/);
+  assert.doesNotMatch(absent.out, /coverage\.lines/);
+  const regressedThere = run(SPLIT, { ...SPLIT_OK, "coverage.lines": 10 }, [
+    "--except",
+    "coverage.",
+  ]);
+  assert.equal(regressedThere.code, 0, regressedThere.out);
+  const regressedHere = run(SPLIT, { ...SPLIT_OK, eslintWarnings: 101 }, ["--except", "coverage."]);
+  assert.equal(regressedHere.code, 1);
+  assert.match(regressedHere.out, /eslintWarnings/);
+  // The prefix is the metric name's start: openapiCoverage.pct is not a coverage.* metric.
+  const openapi = run(SPLIT, { ...SPLIT_OK, "openapiCoverage.pct": 10 }, ["--except", "coverage."]);
+  assert.equal(openapi.code, 1);
+  assert.match(openapi.out, /openapiCoverage\.pct/);
+});
+
+test("without a filter every baseline metric is judged, as before", () => {
+  assert.equal(run(SPLIT, SPLIT_OK).code, 0);
+  assert.equal(run(SPLIT, { ...SPLIT_OK, "coverage.lines": 10 }).code, 1);
+  assert.equal(run(SPLIT, { ...SPLIT_OK, eslintWarnings: 101 }).code, 1);
+  assert.equal(run(SPLIT, { eslintWarnings: 100, "openapiCoverage.pct": 30 }).code, 1);
+});
+
+test("a filter that selects no baseline metric is an error, never a pass", () => {
+  // A typo in the workflow (`covrage.`) must not turn the gate into "0 metrics, OK".
+  const typo = run(SPLIT, SPLIT_OK, ["--only", "covrage."]);
+  assert.equal(typo.code, 2);
+  assert.match(typo.out, /covrage\./);
+  const everything = run(
+    { metrics: { "coverage.lines": SPLIT.metrics["coverage.lines"] } },
+    SPLIT_OK,
+    ["--except", "coverage."]
+  );
+  assert.equal(everything.code, 2);
+});
+
+test("--only / --except need a prefix and exclude each other", () => {
+  for (const args of [
+    ["--only"],
+    ["--only", "--allow-missing"],
+    ["--except"],
+    ["--only", "coverage.", "--except", "eslint"],
+    ["--only", "coverage.", "--only", "eslint"],
+  ]) {
+    const r = run(SPLIT, SPLIT_OK, args);
+    assert.equal(r.code, 2, `${args.join(" ")}: ${r.out}`);
+  }
+});
+
+test("--summary and --require-tighten see only the judged slice", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ratchet-summary-"));
+  const summary = path.join(dir, "summary.md");
+  assert.equal(run(SPLIT, SPLIT_OK, ["--only", "coverage.", "--summary", summary]).code, 0);
+  const md = fs.readFileSync(summary, "utf8");
+  assert.match(md, /\| coverage\.lines \|/);
+  assert.doesNotMatch(md, /eslintWarnings/);
+  // An un-banked improvement outside the slice is the other job's to report.
+  const improvedOutside = { ...SPLIT_OK, eslintWarnings: 50 };
+  assert.equal(run(SPLIT, improvedOutside, ["--only", "coverage.", "--require-tighten"]).code, 0);
+  assert.equal(run(SPLIT, improvedOutside, ["--except", "coverage.", "--require-tighten"]).code, 1);
+  const improvedInside = { ...SPLIT_OK, "coverage.lines": 95 };
+  assert.equal(run(SPLIT, improvedInside, ["--only", "coverage.", "--require-tighten"]).code, 1);
+});
