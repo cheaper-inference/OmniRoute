@@ -110,14 +110,17 @@ node scripts/ops/actions-queue-guard.mjs --repo cheaper-inference/OmniRoute
 - `--json` prints the result as JSON.
 
 The read-only check requests up to 100 runs per status from the Actions REST API, starting with
-`requested` and continuing through `pending`, `waiting`, `queued`, and `in_progress`. It keeps
-the last listing of each candidate by ID and reads one jobs page for each of up to six candidates,
-oldest first. Candidates are runs seen on a branch starting with `omni-queue/`. The budget is
-12 requests, or 11 with `--repo` to skip the lookup.
+`requested` and continuing through `pending`, `waiting`, `queued`, and `in_progress`. For each
+candidate ID it reports the `omni-queue/` branch it saw and the status of the last list that showed
+the run, and it reads one jobs page for each of up to six candidates, oldest first. Candidates
+are runs seen on a branch starting with `omni-queue/`. The budget is 12 requests, or 11 with
+`--repo` to skip the lookup.
 
-- `go` (exit `0`) requires complete, consistent reads of all five lists and every candidate's jobs,
-  the sum of the first four list totals (`queuedRuns` in JSON) below the limit, and every
-  candidate in `in_progress` with no job in `requested`, `pending`, `waiting`, or `queued`.
+- `go` (exit `0`) requires that all five lists and every candidate's jobs page pass the checks
+  behind the `could not read` reasons below (counts that match the page, statuses that match the
+  list, no repeated ID), the sum of the first four list totals (`queuedRuns` in JSON) below the
+  limit, and every candidate in `in_progress` with no job in `requested`, `pending`, `waiting`,
+  or `queued`.
 - `wait` (exit `3`) applies if any of those conditions fails.
 - Exit `2` indicates a usage error.
 
@@ -134,17 +137,20 @@ The reason appears after `wait:` in plain text or in the `reason` field with `--
   `gh command failed`, `invalid JSON`, `missing or invalid nameWithOwner`,
   `missing or invalid total_count`, `missing or invalid workflow_runs array`,
   `expected <N> workflow runs, received <N>`, `run <N> reports another status`,
-  `run <N> listed twice`, `run <N> has no readable head_branch` (the ID may be `<unknown>`),
+  `run <N> listed twice`, `run <N> has no readable head_branch` (the ID may be `<unknown>` in
+  all three `run <N>` messages),
   `invalid candidate id or created_at`,
   `invalid candidate workflow name or status`, `missing or invalid jobs array`,
   `jobs page is incomplete`, `total_count is smaller than jobs array length`,
+  `jobs page is larger than the page size`, `missing or invalid job id`, `job <N> listed twice`,
   `missing or invalid job status`, or `unknown job status`.
 
 Work in batches of at most 30 pull requests and run the check before each batch. On `wait`, hold
 the batch and run the check again after waiting. Never cancel a run to make room. The five lists
 are read one after another at different times, so the check can miss a run created during the read
-or a run whose status changes against the reading order. The result reflects what the check
-observed at the time and provides no guarantee.
+or a run whose status changes against the reading order. Each candidate's jobs page is read
+after the lists, at yet another time, so the check misses a job queued after its page was read.
+The result reflects what the check observed at the time and provides no guarantee.
 If the reason includes `expected <N> workflow runs, received <N>`, the API's count and its page
 disagreed. This can happen briefly while a run changes status, so run the check again.
 
