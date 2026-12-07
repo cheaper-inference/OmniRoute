@@ -103,5 +103,9 @@ test("installed services auto-start only in the standard edition", async (t) => 
   delete process.env.OMNIROUTE_STORE_EDITION;
   await bootstrapEmbeddedServices();
   assert.equal(start.mock.callCount(), 1);
-  assert.deepEqual(getServiceModels("llmlingua"), [{ id: "persisted-model", available: true }]);
+  assert.deepEqual(
+    getServiceModels("llmlingua"),
+    [{ id: "persisted-model", available: true }],
+    "standard-edition bootstrap must not mark stored models as unavailable"
+  );
 });
