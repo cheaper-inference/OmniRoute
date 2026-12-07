@@ -4,15 +4,9 @@
 
 ---
 
-> **Status:** Aċċettat · **Kuntest:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Kuntratt:** `domain/routing/routerBackends.ts`
-> (reġistru tipizzat — il-kodiċi jasal ma’ [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Status:** Aċċettati ·** Kuntest:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Kuntratt:** `domain/routing/routerBackends.ts` (il-kodiċi — tar-reġistru ittajpjat jinżel [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Dan l-ADR jistabbilixxi kif `ts` (nattiv), `bifrost`, `cliproxy`, `9router`, u
-magni kompatibbli ma’ VibeProxy jirrelataw ma’ xulxin, sabiex il-kontributuri ma
-jibqgħux iħalltu żewġ affarijiet li huma arkitettonikament distinti. Jiddokumenta
-r-reġistru tipizzat introdott mill-ħidma tar-router-backend-registry bħala s-sors
-uniku tal-verità għal dak il-mudell.
+Din ADR tindika kif `ts` (nattivi), `bifrost`, `cliproxy`, `9router`, u magni kompatibbli ma 'VibeProxy jirrelataw ma' xulxin, sabiex il-kontributuri jieqfu jgħaqqdu żewġ affarijiet li huma arkitettonikament distinti. Jiddokumenta r-reġistru ittajpjat introdott mix-xogħol tar-router-backend-reġistru bħala s-sors uniku tal-verità għal dak il-mudell.
 
 ## Id-distinzjoni ewlenija — żewġ assi ortogonali
 
@@ -36,31 +30,21 @@ ma’ fornitur użata mill-pipeline nattiv**, mhux backend alternattiv għad-dis
 tar-relay. `bifrost` huwa l-maqlub — backend għad-dispaċċ tar-relay li (storikament)
 kien `external` biss.
 
-## Ir-reġistru — sors uniku tal-verità
+## Ir-reġistru — sors wieħed tal-verità
 
-Il-kuntratt `domain/routing/routerBackends.ts` (il-kodiċi jasal ma’
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) jiddikjara kull magna darba waħda, biċ-ċiklu
-tal-ħajja, il-kapaċitajiet, l-identità tas-servizz, il-port default, il-konfigurazzjoni
-tas-saħħa, u l-appoġġ għat-telemetrija tagħha. Il-konsumaturi jfittxu l-magni permezz ta’
-`getRouterBackend(id)`, `listRouterBackends()`, u `listRouterBackendsByCapability(cap)` minflok
-ma jimmaniġġjaw kull sidecar b’każijiet speċjali.
+Il-kuntratt `domain/routing/routerBackends.ts` (code lands with [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) jiddikjara kull magna darba, biċ-ċiklu tal-ħajja, il-kapaċitajiet, l-identità tas-servizz, il-port default, il-konfigurazzjoni tas-saħħa, u l-appoġġ tat-telemetrija tagħha. Il-konsumaturi jfittxu l-magni permezz ta' `getRouterBackend(id)`, `listRouterBackends()`, u `listRouterBackendsByCapability(cap)` minflok ma jġorru speċjali għal kull sidecar.
 
 | Backend     | Ċiklu tal-ħajja | Servizz (assi A) | Backend tar-relay (assi B) | Saħħa         | Port default |
 | ----------- | --------------- | ---------------- | -------------------------- | ------------- | ------------ |
-| `ts`        | `in-process`    | —                | `ts` (nattiv)              | —             | —            |
+| `ts`        | `in-process`    | —                | `ts` (nattivi)             | —             | —            |
 | `bifrost`   | `external`¹     | —¹               | `bifrost` / `auto`         | `/health`     | —            |
 | `cliproxy`  | `supervised`    | `cliproxy`       | — (fornitur)               | `/v1/models`  | 8317         |
 | `9router`   | `supervised`    | `9router`        | — (fornitur)               | `/api/health` | 20130        |
 | `vibeproxy` | `external`      | —                | — (adapter tal-fornitur)   | `/v1/models`  | —            |
 
-¹ Il-promozzjoni ta’ Bifrost għal servizz inkorporat `supervised` (li jista’ jiġi installat/jinbeda
-minn `/api/services/bifrost/`) hija segwita f’
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); sakemm din tingħaqad,
-Bifrost huwa `external` biss (aċċessibbli esklussivament permezz ta’ `BIFROST_BASE_URL`).
+¹ Il-promozzjoni ta' Bifrost għal servizz inkorporat `supervised` (installable/startable minn `/api/services/bifrost/`) tiġi ssorveljata [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; sakemm jingħaqad, Bifrost huwa `external` -only (li jista' jintlaħaq biss permezz ta' `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) jippermettu lil min isejjaħ
-jiffiltra skont dak li magna tista’ tassew tagħmel minflok ma jikkodifika b’mod fiss fergħat għal kull id.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ħalli lil min iċempel jiffiltra minn dak li magna tista' attwalment tagħmel aktar milli hard-coding fergħat per-id.
 
 ## Assi A — servizzi integrati (in-naħa tal-proċess sorveljat)
 
@@ -107,30 +91,18 @@ minn loopback / LAN privat **qabel l-awtentikazzjoni**, minħabba li dawn ir-rot
 joħolqu proċessi wlied (Regoli Stretti 15 u 17). Li jintlaħqu permezz ta’ mina
 pubblika jagħti `403` apposta.
 
-## Assi B — backend tar-routing tar-relay (in-naħa tad-dispaċċ)
+## Assi B — relay routing backend (naħa tad-dispaċċ)
 
-Il-path tal-proxy tar-relay `/api/v1/relay/chat/completions` biss jagħżel backend
-tad-dispaċċ; is-superfiċje ewlenija `/api/v1/chat/completions` qatt ma tikkonsulta
-`routingBackend.ts`.
+Ir-relay proxy path `/api/v1/relay/chat/completions` biss jagħżel backend tad-dispaċċ; il-wiċċ prinċipali `/api/v1/chat/completions` qatt ma jikkonsulta `routingBackend.ts`.
 
-- **Għażla** (`resolveRelayRoutingBackend`): toggle globali wieħed tal-env —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Jekk ma jkunx issettjat, ikun `auto` meta Bifrost ikun ikkonfigurat+attivat,
-  inkella `ts`.
-- **Imġiba:**
-  - `bifrost` (sfurzat): falliment ta’ Bifrost → `502` definittiv, mingħajr fallback.
-  - `auto`: jipprova Bifrost u, f’każ ta’ falliment/cooldown, jgħaddi b’mod sieket
-    għan-native.
-  - `ts` / wara l-fallback: il-pipeline native ta’ traduzzjoni/eżekuzzjoni `open-sse`.
-- **Cooldown:** cooldown għal kull falliment ta’ `baseUrl` f’`bifrostCooldown.ts`.
+- **Għażla** (`resolveRelayRoutingBackend`): env globali wieħed toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jekk mhux issettjat, `auto` meta Bifrost huwa kkonfigurat + attivat, inkella `ts`.
+- **Imġieba:**
+  - `bifrost` (sfurzat): Bifrost failure → hard `502`, no fallback.
+  - `auto`: ipprova Bifrost, fuq failure/cooldown skiet waqghu ghal native.
+  - `ts` / post-fallback: il-pipeline nattiv `open-sse` translator/executor.
+- **Tkessiħ:** per-`baseUrl` failure cooldown `bifrostCooldown.ts`.
 
-Bħalissa l-għażla hija **kollox jew xejn fil-livell tar-relay** — ma hemm ebda bidla
-tal-engine għal kull provider jew għal kull request fuq `release/v3.8.43`. Il-gate
-għal kull request qiegħed jiżdied permezz tax-xogħol fuq is-sidecar manifest
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-li jippermetti lil `auto` jgħaddi minn Bifrost biss il-providers eliġibbli skont
-il-manifest.
+L-għażla hija** kollox jew xejn fil-livell tar-relay illum** — m'hemm l-ebda tpartit tal-magna għal kull fornitur jew għal kull talba fuq `release/v3.8.43`. Il-bieb għal kull talba qed jiġi miżjud mix-xogħol sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), li jippermetti `auto` imur biss fornituri eliġibbli għall-manifest permezz ta' Bifrost.
 
 ## Integrazzjoni tad-dashboard
 

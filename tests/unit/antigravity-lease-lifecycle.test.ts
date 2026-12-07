@@ -168,3 +168,66 @@ test("trackAntigravityLeaseBusy memoizes the account and the earliest retry hint
   assert.deepEqual([...state.attempted], ["account-a", "account-b", "account-c"]);
   assert.equal(state.earliestRetryHintAtMs, 3_000);
 });
+
+test("the request state records the saturated width even without credentials", async () => {
+  const { trackAntigravityLeaseBusy, buildAntigravityPoolBusyResponse } =
+    await import("@/sse/services/antigravityLeaseLifecycle.ts");
+  const state = {
+    on: true,
+    requestId: "r",
+    attempted: new Set<string>(),
+    earliestRetryHintAtMs: null,
+    saturatedWidth: null,
+  };
+  trackAntigravityLeaseBusy(state, {
+    leaseUnavailable: true,
+    selectedConnectionId: "a",
+    retryHintAtMs: 5_000,
+    width: 2,
+  });
+  trackAntigravityLeaseBusy(state, {
+    leaseUnavailable: true,
+    selectedConnectionId: "b",
+    retryHintAtMs: 6_000,
+    width: 4,
+  });
+  // The largest reported width wins, and it survives into the pool-saturated 503
+  // even on the path where no credential record is available at all.
+  assert.equal(state.saturatedWidth, 4);
+  // A later, narrower busy verdict must not lower the recorded maximum.
+  trackAntigravityLeaseBusy(state, {
+    leaseUnavailable: true,
+    selectedConnectionId: "c",
+    retryHintAtMs: 7_000,
+    width: 1,
+  });
+  assert.equal(state.saturatedWidth, 4);
+  const response = buildAntigravityPoolBusyResponse(
+    state.earliestRetryHintAtMs ?? Date.now(),
+    state.saturatedWidth ?? undefined
+  );
+  assert.match(await response.text(), /lease width 4 saturated/);
+
+  const empty = buildAntigravityPoolBusyResponse(Date.now(), null ?? undefined);
+  assert.doesNotMatch(await empty.text(), /lease width/);
+  // At the default width the body stays byte-identical to the pre-knob response:
+  // an unconfigured connection must not grow a new suffix. (Fresh responses:
+  // a body can only be read once.)
+  const atDefault = buildAntigravityPoolBusyResponse(Date.now(), 1);
+  const noWidth = buildAntigravityPoolBusyResponse(Date.now());
+  assert.equal(await atDefault.text(), await noWidth.text());
+});
+
+test("every chat.ts pool-busy call site reports the recorded saturated width", async () => {
+  // The 503 bodies are produced inside chat.ts, which unit tests cannot drive
+  // end-to-end. This guard pins the wiring itself: no call site may fall back to
+  // a hard-coded or missing width, which would otherwise pass every suite.
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("../../src/sse/handlers/chat.ts", import.meta.url), "utf8");
+  const callSites = source.split("buildAntigravityPoolBusyResponse(").slice(1);
+  assert.ok(callSites.length >= 2, "expected both 503 call sites to be present");
+  for (const site of callSites) {
+    const call = site.slice(0, site.indexOf(");"));
+    assert.match(call, /saturatedWidth/, "a 503 call site lost the saturated width");
+  }
+});

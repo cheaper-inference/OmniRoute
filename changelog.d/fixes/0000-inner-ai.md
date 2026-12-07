@@ -1,0 +1,1 @@
+- **fix(executors):** Inner.ai streaming requests that declare `tools` now return a `tool_calls` delta with `finish_reason: "tool_calls"` when the model answers with a `<tool>` block, instead of streaming the raw `<tool>` text with `finish_reason: "stop"`; a credits or rate-limit error on that path now answers with its HTTP status
