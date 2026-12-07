@@ -115,6 +115,17 @@ export function isSameIpv6Address(a: string, b: string): boolean {
   return !!first && !!second && first.every((value, index) => value === second[index]);
 }
 
+/** True for localhost and IPv4 or IPv6 loopback literals. */
+export function isLoopbackHost(hostname: string): boolean {
+  const host = normalizeHost(hostname);
+  const ipv4 = embeddedIpv4Host(host, true) ?? host;
+  return (
+    host === "localhost" ||
+    (ipv4.startsWith("127.") && ipVersion(ipv4) === 4) ||
+    isSameIpv6Address(host, "::1")
+  );
+}
+
 /**
  * 198.18.0.0/15 (RFC 2544 benchmarking) is never routed publicly, but it stays public by default:
  * fake-IP proxies (Clash, Mihomo, Surge in TUN mode) answer every name with an address in it, so

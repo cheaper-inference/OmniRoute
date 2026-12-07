@@ -271,10 +271,16 @@ const firecrawlPolicyCases = [
     allowed: true,
   },
   {
-    name: "honors the local URL opt-in",
-    baseUrl: "http://firecrawl.test.internal:3002",
+    name: "allows a stored Firecrawl loopback URL with only the local opt-in",
+    baseUrl: "http://127.0.0.1:3002",
     env: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true" },
     allowed: true,
+  },
+  {
+    name: "blocks a stored Firecrawl LAN URL with only the local opt-in",
+    baseUrl: "http://firecrawl.test.internal:3002",
+    env: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true" },
+    allowed: false,
   },
   {
     name: "honors the legacy outbound guard opt-out",

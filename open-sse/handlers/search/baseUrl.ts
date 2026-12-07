@@ -29,6 +29,7 @@ import {
   parseAndValidatePublicUrl,
 } from "@/shared/network/outboundUrlGuard";
 import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
+import { isLoopbackHost } from "@/shared/network/privateHost";
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 
 interface BaseUrlParams {
@@ -36,10 +37,29 @@ interface BaseUrlParams {
   providerSpecificData?: Record<string, unknown>;
 }
 
-/** Read one string setting from a SINGLE source, so callers can distinguish trust. */
+type FirecrawlBaseUrlParams = Pick<BaseUrlParams, "providerSpecificData"> & { baseUrl?: string };
+
+function nonBlankString(value: unknown): string | undefined {
+  return typeof value === "string" ? value.trim() || undefined : undefined;
+}
+
+/** Read one string setting from a single source, so callers can distinguish trust. */
 function readSetting(source: Record<string, unknown> | undefined, key: string): string | undefined {
-  const value = source?.[key];
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+  return nonBlankString(source?.[key]);
+}
+
+/** Select the Firecrawl override in request order and record who controls it. */
+export function resolveFirecrawlBaseUrl(
+  params: FirecrawlBaseUrlParams
+): { url: string; operatorConfigured: boolean } | undefined {
+  const envBaseUrl = nonBlankString(process.env.FIRECRAWL_BASE_URL);
+  if (envBaseUrl) return { url: envBaseUrl, operatorConfigured: true };
+
+  const callerBaseUrl = nonBlankString(params.baseUrl);
+  if (callerBaseUrl) return { url: callerBaseUrl, operatorConfigured: false };
+
+  const storedBaseUrl = readSetting(params.providerSpecificData, "baseUrl");
+  return storedBaseUrl ? { url: storedBaseUrl, operatorConfigured: true } : undefined;
 }
 
 /** Refusal for a caller-supplied `provider_options.baseUrl` (GHSA-3f8g-pfh9-j687). */
@@ -79,24 +99,32 @@ export function resolveSearchBaseUrl(config: SearchProviderConfig, params: BaseU
   return config.baseUrl.replace(/\/+$/, "");
 }
 
-export type SearchUrlGuard = "public-only" | "block-metadata";
+export type SearchUrlGuard = "public-only" | "local-only" | "block-metadata";
 
 export function firecrawlSearchUrlGuard(): SearchUrlGuard {
-  // Require an explicit opt-in for Firecrawl and keep the search metadata block in either mode.
-  return getProviderOutboundGuard({ allowLocalByDefault: false }) === "public-only"
-    ? "public-only"
-    : "block-metadata";
+  switch (getProviderOutboundGuard({ allowLocalByDefault: false })) {
+    case "none":
+      return "block-metadata";
+    case "block-metadata":
+      return "local-only";
+    case "public-only":
+      return "public-only";
+  }
 }
 
 /**
- * Guard for every hop of a request. Caller-supplied URLs use public-only;
- * Firecrawl also uses it unless an operator opts into private hosts.
+ * Guard for every hop of a request. Firecrawl uses public-only for the default
+ * endpoint and caller URLs. Operator overrides can opt into loopback or private hosts.
  */
 export function searchBaseUrlGuard(
   config: SearchProviderConfig,
-  params: BaseUrlParams
+  params: BaseUrlParams & FirecrawlBaseUrlParams
 ): SearchUrlGuard {
-  if (config.id === "firecrawl") return firecrawlSearchUrlGuard();
+  if (config.id === "firecrawl") {
+    return resolveFirecrawlBaseUrl(params)?.operatorConfigured
+      ? firecrawlSearchUrlGuard()
+      : "public-only";
+  }
   if (config.fixedBaseUrl) return "block-metadata";
   if (readSetting(params.providerSpecificData, "baseUrl")) return "block-metadata";
   return readSetting(params.providerOptions, "baseUrl") && config.allowClientBaseUrlOverride
@@ -106,7 +134,16 @@ export function searchBaseUrlGuard(
 
 /** Apply the search host policy to a configured endpoint or redirect target. */
 export function validateSearchUrl(url: string | URL, guard: SearchUrlGuard): URL {
-  return guard === "public-only"
-    ? parseAndValidatePublicUrl(url)
-    : parseAndValidateNonMetadataUrl(url);
+  const parsedUrl = parseAndValidateNonMetadataUrl(url);
+  if (
+    guard === "block-metadata" ||
+    (guard === "local-only" && isLoopbackHost(parsedUrl.hostname))
+  ) {
+    return parsedUrl;
+  }
+  return parseAndValidatePublicUrl(parsedUrl);
+}
+
+export function validateSearchRedirectUrl(url: URL, guard: SearchUrlGuard = "block-metadata"): URL {
+  return validateSearchUrl(url, guard);
 }

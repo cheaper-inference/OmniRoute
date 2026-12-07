@@ -11,6 +11,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
+import {
+  searchBaseUrlGuard,
+  validateSearchRedirectUrl,
+} from "../../open-sse/handlers/search/baseUrl.ts";
 import { buildFirecrawlSearchRequest } from "../../open-sse/handlers/search/firecrawlSearch.ts";
 import type { SearchProviderConfig } from "../../open-sse/config/searchRegistry.ts";
 
@@ -30,6 +34,8 @@ const MALICIOUS_BASE_URLS = [
   "http://10.0.0.5:6379",
   "http://localhost:20128/api/admin",
 ];
+
+const requestParams = { query: "test", searchType: "web", maxResults: 5 };
 
 describe("buildFirecrawlSearchRequest — SSRF guard on configured and direct URLs", () => {
   for (const maliciousBase of MALICIOUS_BASE_URLS) {
@@ -77,6 +83,85 @@ describe("buildFirecrawlSearchRequest — SSRF guard on configured and direct UR
       () => buildFirecrawlSearchRequest(config, { ...params, baseUrl: "http://localhost:3002" }),
       { code: "OUTBOUND_URL_GUARD_BLOCKED" }
     );
+  });
+
+  it("allows only loopback among private hosts with the local opt-in alone", (t) => {
+    t.mock.property(process, "env", {
+      ...process.env,
+      FIRECRAWL_BASE_URL: "",
+      OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true",
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "",
+      OUTBOUND_SSRF_GUARD_ENABLED: "",
+    });
+    for (const baseUrl of ["http://127.0.0.1:3002", "http://localhost:3002", "http://[::1]:3002"]) {
+      const request = buildFirecrawlSearchRequest(config, {
+        ...requestParams,
+        baseUrl: "  ",
+        providerSpecificData: { baseUrl },
+      });
+      assert.equal(request.url, baseUrl + "/v2/search");
+    }
+    for (const baseUrl of [
+      "http://10.0.0.5:3002",
+      "http://172.16.0.5:3002",
+      "http://192.168.1.50:3002",
+      "http://[fc00::5]:3002",
+      "http://169.254.169.254",
+    ]) {
+      assert.throws(
+        () =>
+          buildFirecrawlSearchRequest(config, {
+            ...requestParams,
+            providerSpecificData: { baseUrl },
+          }),
+        { code: "OUTBOUND_URL_GUARD_BLOCKED" },
+        baseUrl
+      );
+    }
+  });
+
+  it("only widens the guard when the selected URL is operator-configured", (t) => {
+    t.mock.property(process, "env", {
+      ...process.env,
+      FIRECRAWL_BASE_URL: "  ",
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "true",
+    });
+    const providerSpecificData = { baseUrl: "http://10.0.0.5:3002" };
+    const callerParams = {
+      ...requestParams,
+      baseUrl: "https://search.example",
+      providerSpecificData,
+    };
+
+    assert.equal(searchBaseUrlGuard(config, {}), "public-only");
+    assert.equal(
+      searchBaseUrlGuard(config, { providerSpecificData: { baseUrl: "  " } }),
+      "public-only"
+    );
+    assert.equal(searchBaseUrlGuard(config, callerParams), "public-only");
+    assert.equal(
+      buildFirecrawlSearchRequest(config, callerParams).url,
+      "https://search.example/v2/search"
+    );
+    assert.equal(searchBaseUrlGuard(config, { providerSpecificData }), "block-metadata");
+
+    process.env.FIRECRAWL_BASE_URL = " http://localhost:4000/ ";
+    assert.equal(searchBaseUrlGuard(config, callerParams), "block-metadata");
+    assert.equal(
+      buildFirecrawlSearchRequest(config, callerParams).url,
+      "http://localhost:4000/v2/search"
+    );
+  });
+
+  it("keeps the redirect validator export and its metadata-blocking default", () => {
+    const loopback = new URL("http://localhost:3002");
+    assert.equal(validateSearchRedirectUrl(loopback), loopback);
+    assert.throws(() => validateSearchRedirectUrl(loopback, "public-only"), {
+      code: "OUTBOUND_URL_GUARD_BLOCKED",
+    });
+    assert.throws(() => validateSearchRedirectUrl(new URL("http://169.254.169.254")), {
+      code: "OUTBOUND_URL_GUARD_BLOCKED",
+    });
   });
 
   it("still allows the default public Firecrawl base URL", () => {

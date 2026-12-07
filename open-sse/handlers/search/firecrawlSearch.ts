@@ -1,5 +1,5 @@
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
-import { firecrawlSearchUrlGuard, validateSearchUrl } from "./baseUrl.ts";
+import { resolveFirecrawlBaseUrl, searchBaseUrlGuard, validateSearchUrl } from "./baseUrl.ts";
 
 export interface FirecrawlSearchParams {
   query: string;
@@ -70,22 +70,9 @@ export function buildFirecrawlSearchRequest(
   config: SearchProviderConfig,
   params: FirecrawlSearchParams
 ): { url: string; init: RequestInit } {
-  const envBase = process.env.FIRECRAWL_BASE_URL?.trim().replace(/\/+$/, "");
-  const paramBase = params.baseUrl ?? params.providerSpecificData?.baseUrl;
-  const customBase =
-    typeof paramBase === "string" && paramBase.trim()
-      ? paramBase.trim().replace(/\/+$/, "")
-      : undefined;
-  const rawBase = envBase || customBase;
-  // The legacy direct argument is untrusted. The environment and stored connection are
-  // operator configuration and may use a private host only with an explicit opt-in.
-  if (customBase && typeof params.baseUrl === "string") {
-    validateSearchUrl(customBase, "public-only");
-  }
-  if (rawBase) {
-    validateSearchUrl(rawBase, firecrawlSearchUrlGuard());
-  }
-  const url = rawBase ? `${rawBase}/v2/search` : config.baseUrl;
+  const baseUrl = resolveFirecrawlBaseUrl(params)?.url;
+  validateSearchUrl(baseUrl ?? config.baseUrl, searchBaseUrlGuard(config, params));
+  const url = baseUrl ? `${baseUrl.replace(/\/+$/, "")}/v2/search` : config.baseUrl;
   const { includes, excludes } = parseDomainFilter(params.domainFilter);
   const source = params.searchType === "news" ? "news" : "web";
 

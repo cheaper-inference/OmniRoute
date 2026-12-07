@@ -6,6 +6,7 @@ import {
   isPrivateHost,
   type OutboundUrlGuardMode,
 } from "@/shared/network/outboundUrlGuard";
+import { isLoopbackHost } from "@/shared/network/privateHost";
 import { getDispatcherOptions, isUpstreamHttp1Only } from "./proxyDispatcher.ts";
 
 /**
@@ -17,7 +18,7 @@ import { getDispatcherOptions, isUpstreamHttp1Only } from "./proxyDispatcher.ts"
  * with — there is no second lookup to race, and no address is remembered or pinned.
  */
 
-export type ConnectGuardMode = Exclude<OutboundUrlGuardMode, "none">;
+export type ConnectGuardMode = Exclude<OutboundUrlGuardMode, "none"> | "local-only";
 
 export const CONNECT_GUARD_BLOCKED_CODE = "ERR_OUTBOUND_HOST_BLOCKED";
 
@@ -43,7 +44,14 @@ type LookupImpl = (
 ) => void;
 
 function blockedAddress(guard: ConnectGuardMode, address: string): boolean {
-  return guard === "public-only" ? isPrivateHost(address) : isCloudMetadataHost(address);
+  switch (guard) {
+    case "block-metadata":
+      return isCloudMetadataHost(address);
+    case "local-only":
+      return isCloudMetadataHost(address) || (isPrivateHost(address) && !isLoopbackHost(address));
+    case "public-only":
+      return isPrivateHost(address);
+  }
 }
 
 /**
@@ -62,7 +70,7 @@ export function createGuardedLookup(
       const blocked = addresses.find(({ address }) => blockedAddress(guard, address));
       if (blocked || addresses.length === 0) {
         const reason = blocked
-          ? `resolves to a blocked ${guard === "public-only" ? "private" : "cloud-metadata"} address (DNS rebinding)`
+          ? `resolves to a blocked ${guard === "block-metadata" ? "cloud-metadata" : "private"} address (DNS rebinding)`
           : "could not be resolved";
         return callback(
           Object.assign(new Error(`Outbound host ${reason}: ${hostname}`), {
