@@ -20,6 +20,7 @@ import {
   requireResponsesCallId,
 } from "../../helpers/responsesToolHistory.ts";
 import { chatStrictForResponses } from "../../helpers/toolStrict.ts";
+import { getSystemPromptConfig } from "../../../services/systemPrompt.ts";
 import {
   JsonRecord,
   RESPONSES_STORE_MARKER,
@@ -121,6 +122,21 @@ function buildInstructionsText(content: unknown): string {
     .map((partValue) => toString(toRecord(partValue).text))
     .filter((text) => text.length > 0)
     .join("\n\n");
+}
+
+// GPT-6.2 never caches a Responses request's top-level `instructions`; the same text as the
+// leading developer message of `input` caches from the second step. Chat and Messages clients
+// reaching these OpenAI-family routes therefore send their system prompt in `input`. Native
+// Responses clients never pass through this translator, so their own `instructions` stay as sent.
+// An enabled global system prompt wraps `instructions` (prefix, agent prompt, suffix) after
+// translation; moving the agent prompt out would break that order, so that setup keeps today's shape.
+const SYSTEM_AS_DEVELOPER_PROVIDERS = new Set(["openai", "github", "ghe-copilot"]);
+
+function sendsSystemAsDeveloper(provider: unknown, model: unknown): boolean {
+  if (typeof provider !== "string" || !SYSTEM_AS_DEVELOPER_PROVIDERS.has(provider)) return false;
+  if (typeof model !== "string" || !/^gpt-/i.test(model.trim())) return false;
+  const globalPrompt = getSystemPromptConfig();
+  return !(globalPrompt.enabled && (globalPrompt.prefixPrompt || globalPrompt.suffixPrompt));
 }
 
 // Convert a Chat-Completions content block (string or text-part array) into the
@@ -264,6 +280,8 @@ export function openaiToOpenAIResponsesRequest(
     : REPAIRING_TOOL_HISTORY;
 
   // Extract first system message as instructions
+  const systemAsDeveloper = sendsSystemAsDeveloper(credentialRecord._provider, model);
+  let leadingDeveloperText = "";
   let hasSystemMessage = false;
   const messages = toArray(root.messages);
 
@@ -278,7 +296,9 @@ export function openaiToOpenAIResponsesRequest(
         // send that shape. Reading only the string case turned the entire
         // system prompt into "" — accepted upstream, so the model answered
         // with no instructions at all and nothing in the response said so.
-        result.instructions = buildInstructionsText(msg.content);
+        const systemText = buildInstructionsText(msg.content);
+        if (systemAsDeveloper && systemText) leadingDeveloperText = systemText;
+        else result.instructions = systemText;
         hasSystemMessage = true;
         continue;
       }
@@ -571,6 +591,14 @@ export function openaiToOpenAIResponsesRequest(
         },
       ];
     }
+  }
+  if (leadingDeveloperText && Array.isArray(result.input)) {
+    result.input.unshift({
+      type: "message",
+      role: "developer",
+      content: [{ type: "input_text", text: leadingDeveloperText }],
+      status: "completed",
+    });
   }
   // Only Codex accepts this Responses extension; direct Zed translation shares this helper.
   const summaryDelivery = toRecord(root.stream_options).reasoning_summary_delivery;
