@@ -56,8 +56,9 @@ export function saveServedResponsesOutput(
   apiKeyId: string | null | undefined,
   clientResponse: unknown
 ): void {
-  if (!apiKeyId || !isFeatureFlagEnabled("RESPONSES_ITEM_REFERENCE_RESOLVE")) return;
+  if (!apiKeyId) return;
   try {
+    if (!isFeatureFlagEnabled("RESPONSES_ITEM_REFERENCE_RESOLVE")) return;
     const { responseId, rows } = storableItems(clientResponse);
     if (rows.length === 0) return;
 
