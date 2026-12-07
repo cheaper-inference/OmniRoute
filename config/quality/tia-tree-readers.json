@@ -1,0 +1,49 @@
+{
+  "$comment": "This additive registry declares repository paths read by tests, never triggers __RUN_ALL__, and is checked by tests/unit/select-impacted-tests-tree-readers.test.ts.",
+  "tests": {
+    "tests/unit/pack-artifact-entrypoint-closures.test.ts": {
+      "reads": ["bin/**", "scripts/**/*.{mjs,cjs}", "{src,open-sse}/**/*.{mjs,cjs}"],
+      "why": "localImports() reads bin/omniroute.mjs in the CLI entrypoint check, and shippedScripts() walks package.json files entries to find published .mjs and .cjs files."
+    },
+    "tests/unit/hard-session-lease-bypass-inventory.test.ts": {
+      "reads": ["{src,open-sse,bin}/**/*.{cjs,js,mjs,ts,tsx}"],
+      "why": "sourceFiles() walks src/, open-sse/, and bin/ to inventory call sites."
+    },
+    "tests/unit/fal-boundary.test.ts": {
+      "reads": [
+        "open-sse/handlers/fal/client.ts",
+        "open-sse/handlers/imageGeneration/providers/fal.ts",
+        "open-sse/handlers/mediaGeneration/fal.ts",
+        "open-sse/handlers/imageGeneration.ts",
+        "src/app/api/v1/images/generations/route.ts",
+        "src/app/api/v1/images/edits/route.ts",
+        "src/app/api/v1/providers/[provider]/images/generations/route.ts",
+        "src/app/api/v1/videos/generations/route.ts",
+        "src/app/api/v1/music/generations/route.ts",
+        "open-sse/services/imageCombo.ts",
+        "open-sse/services/videoCombo.ts"
+      ],
+      "why": "The boundary checks call readFileSync() on engine modules, compatibility routes, and combo strategies at lines 14, 34, 46, and 48."
+    },
+    "tests/unit/error-public-boundaries-hardening.test.ts": {
+      "reads": ["{src,open-sse}/**/*.{ts,tsx}"],
+      "why": "runIsolatedBoundaryFixture() runs tests/unit/fixtures/error-public-boundaries-hardening.fixture.ts in a child process outside the import map, where collectTypeScriptFiles() walks open-sse/ and src/."
+    },
+    "tests/unit/podman-machine-guidance-8497.test.ts": {
+      "reads": [
+        "docs/i18n/zh-CN/README.md",
+        "docs/i18n/zh-TW/README.md",
+        "docs/i18n/pl/README.md",
+        "docs/i18n/zh-CN/docs/reference/ENVIRONMENT.md"
+      ],
+      "why": "read() loads localized quick-start guides and the Chinese environment reference at lines 124 and 131."
+    },
+    "tests/unit/cycle-docs-mirror-contract.test.ts": {
+      "reads": [
+        "docs/i18n/*/docs/architecture/QUALITY_GATES.md",
+        "docs/i18n/*/docs/ops/RELEASE_CHECKLIST.md"
+      ],
+      "why": "read() loads the quality-gates and release-checklist mirrors at lines 48 and 54 for the applicable locales from config/i18n.json."
+    }
+  }
+}
