@@ -859,16 +859,14 @@ test("linkNodeModules rejects a cp that exits 0 but did not produce a real direc
   }
 });
 
-test("linkNodeModules says so when the partial copy cannot be removed", async (t) => {
-  if (process.getuid && process.getuid() === 0) {
-    t.skip("root ignores directory modes, so the removal cannot be made to fail");
-    return;
-  }
+test("linkNodeModules says so when the partial copy cannot be removed", async () => {
   const { linkNodeModules } = await import("../../scripts/release/sync-next-cycle.mjs");
   const { base, source, dest } = makeFakeNodeModules();
   const locked = path.join(dest, "locked");
+  const note = `(the partial copy could not be removed: delete ${dest} by hand)`;
   try {
     // A cp that leaves a read-only directory holding a file: rmSync cannot unlink inside it.
+    // (root ignores directory modes and does remove it; then the message must NOT carry the note.)
     withFakeCp(
       base,
       'mkdir -p "$4/locked"; echo x > "$4/locked/f"; chmod 555 "$4/locked"; echo "cp: boom" >&2; exit 1',
@@ -877,9 +875,14 @@ test("linkNodeModules says so when the partial copy cannot be removed", async (t
           () => linkNodeModules({ source, dest }),
           (e) =>
             e.message.includes("cp: boom") &&
-            e.message.endsWith(`(the partial copy could not be removed: delete ${dest} by hand)`)
+            (existsSync(dest)
+              ? e.message.endsWith(note)
+              : !e.message.includes("could not be removed"))
         )
     );
+    if (!(process.getuid && process.getuid() === 0)) {
+      assert.ok(existsSync(locked), "without root the locked directory survives the cleanup");
+    }
   } finally {
     if (existsSync(locked)) execFileSync("chmod", ["755", locked]);
     rmSync(base, { recursive: true, force: true });
