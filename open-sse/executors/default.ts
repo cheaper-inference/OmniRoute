@@ -72,6 +72,7 @@ import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
 import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
+import { applyDashScopeRequestShape, dashScopeCacheHeaders } from "./default/dashscopeRequest.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
@@ -684,6 +685,7 @@ export class DefaultExecutor extends BaseExecutor {
     maybeAppendSkillsBeta(headers, this.provider, body, this.usesClaudeCodeProtocol(credentials));
 
     normalizeAnthropicHeaderVariants(headers);
+    Object.assign(headers, dashScopeCacheHeaders(this.provider));
 
     if (this.provider === "workbuddy") {
       withWorkbuddyHeaders(headers, body);
@@ -834,6 +836,8 @@ export class DefaultExecutor extends BaseExecutor {
       withDefaults = defaultPerplexityAgentMaxOutputTokens(withDefaults);
     }
     if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
+
+    withDefaults = applyDashScopeRequestShape(this.provider, model, withDefaults, stream);
 
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
     if (this.provider === "openai") {

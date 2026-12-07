@@ -15995,6 +15995,10 @@
         "label": "Credential Gate: Auth Diagnoses Only",
         "description": "Narrow the combo credential gate so a cached failed credential probe blocks a connection only when its diagnosis proves bad credentials (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required). Inconclusive failures (timeouts, rate limits, outages, unsupported probes and untyped scheduler errors) are then treated as unknown and the connection keeps receiving traffic. Off by default: any cached probe error blocks the connection for the cache TTL (5 minutes)."
       },
+      "DASHSCOPE_REQUEST_EXTRAS_ENABLED": {
+        "label": "DashScope: Cache Breakpoints, Tool Stream and Preserved Thinking",
+        "description": "For the alibaba, alibaba-cn, qwen-cloud and qwen-cloud-token-plan providers (qwen models), add what Qwen Code sends to DashScope: the X-DashScope-CacheControl header with ephemeral cache_control markers on the system message (and the latest message when streaming), tool_stream true for qwen4-max, qwen3.8-max, qwen3.8-flash and qwen3.7-plus when streaming with tools, and preserve_thinking true when reasoning is requested. Off by default: none of it is added and a client value is never overwritten. The enable_thinking field and the tool_choice drop under thinking are not behind this flag."
+      },
       "CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED": {
         "label": "Combo: Stop on Content-Policy Refusal",
         "description": "When a combo target answers with an exact content-policy refusal (code or type cyber_policy / content_policy_violation), stop the combo and return that refusal even when the remaining targets are different models, instead of advancing to the next target. Off by default: the refusal never cools the account or trips the provider breaker, and the combo advances to its next target exactly as before."
