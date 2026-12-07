@@ -168,15 +168,40 @@ function rejectUnsupportedDocumentInput(
   return null;
 }
 
-async function resolveOcrSubmission(
-  transformation: OcrTransformation,
+async function resolveOcrResult(
   response: Response,
-  requestUrl: string
-): Promise<{ pollUrl: string | null | undefined; data: unknown }> {
+  requestUrl: string,
+  {
+    transformation,
+    authHeader,
+    token,
+    fetchImpl,
+    sleepImpl,
+  }: {
+    transformation: OcrTransformation;
+    authHeader: string;
+    token: string;
+    fetchImpl: typeof fetch;
+    sleepImpl: typeof defaultSleep;
+  }
+): Promise<unknown> {
   const headerPollUrl = transformation.pollUrl?.(response);
   const data: unknown = headerPollUrl ? undefined : await response.json();
   const pollUrl = headerPollUrl || transformation.pollUrlFromBody?.(data, requestUrl);
-  return { pollUrl, data };
+  if (!pollUrl) return data;
+
+  // The poll carries provider credentials, so only poll the origin that received the submit.
+  if (!isSameOrigin(pollUrl, requestUrl)) {
+    return errorResponse(502, "OCR provider returned a poll URL outside its endpoint");
+  }
+  return pollOcrOperation({
+    pollUrl,
+    requestUrl,
+    authHeader: buildAuthHeader(authHeader, token),
+    fetchImpl,
+    sleepImpl,
+    transformation,
+  });
 }
 
 /**
@@ -263,24 +288,14 @@ export async function handleOcr({
       });
     }
 
-    const { pollUrl, data: submissionData } = await resolveOcrSubmission(transformation, res, url);
-    let data = submissionData;
-    if (pollUrl) {
-      // The poll carries provider credentials, so only poll the origin that received the submit.
-      if (!isSameOrigin(pollUrl, url)) {
-        return errorResponse(502, "OCR provider returned a poll URL outside its endpoint");
-      }
-      const authHeader = buildAuthHeader(providerConfig.authHeader, token);
-      data = await pollOcrOperation({
-        pollUrl,
-        requestUrl: url,
-        authHeader,
-        fetchImpl,
-        sleepImpl,
-        transformation,
-      });
-      if (data instanceof Response) return data;
-    }
+    const data = await resolveOcrResult(res, url, {
+      transformation,
+      authHeader: providerConfig.authHeader,
+      token,
+      fetchImpl,
+      sleepImpl,
+    });
+    if (data instanceof Response) return data;
 
     const parsed = transformation.parseResponse(data);
     return await buildOcrSuccessResponse({
