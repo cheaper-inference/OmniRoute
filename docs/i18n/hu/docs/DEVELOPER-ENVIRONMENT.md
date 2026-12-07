@@ -6,15 +6,24 @@
 
 Ez az oldal ismerteti a projekt helyi `.env`-viselkedését, valamint azt, hogyan kell kezelni a környezeti fájlokat és a titkos adatokat az OmniRoute fejlesztése során.
 
-## Az .env postinstall viselkedése
+## Checkout beállítása
 
-A projekt fejlesztői kényelmi okokból létrehozhat egy helyi `.env` fájlt az `npm install` / `postinstall` során. Ez a fájl kizárólag helyi fejlesztésre és tesztelésre szolgál, és soha nem szabad verziókezelő rendszerbe beküldeni.
+Futtassa ezeket a parancsokat egy pénztárban, saját függőségi fával.
 
-Főbb tudnivalók:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- A repository `.gitignore` fájlja már figyelmen kívül hagyja a `.env*` fájlokat (lásd a `.gitignore` bejegyzését). Ne távolítsa el és ne módosítsa ezt a szabályt, kivéve, ha szándékosan be kíván küldeni egy konkrét példafájlt, és ehhez dokumentált folyamattal rendelkezik.
-- Ha véletlenül valódi titkos adat kerül a repóba, azonnal cserélje le vagy vonja vissza a hitelesítő adatot, és távolítsa el a repository előzményeiből (például a `git filter-repo` vagy egy azzal egyenértékű helyreállítási munkafolyamat használatával). Ha segítségre van szüksége, forduljon a biztonsági vagy kapcsolattartási felelőshöz.
-- CI- és éles környezetben használja a CI titkosadat-kezelését vagy egy titkosadat-kezelő szolgáltatást (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault stb.) ahelyett, hogy titkos adatokat fájlokba küldene be.
+A telepítő parancsfájl előkészíti a `root-dev` profilt, ellenőrzi a telepített függőségeket, szinkronizálja `.env` `.env.example` ből, és telepíti a Husky-t. Futtassa újra `npm run env:sync` a sablon módosításainak behúzása után. A meglévő értékeket megőrzik.
+
+CI `npm ci --ignore-scripts` vel telepít, és [a felülvizsgált házirendet](../config/quality/npm-install-scripts.json) használja Bun vagy OpenCode igénylő feladatokhoz. Futtatja a natív futásidejű ellenőrzéseket, és szinkronizálja `.env` mind a friss telepítések, mind a visszaállított függőségi gyorsítótárak esetében. A profil által kiválasztott horog megtekintéséhez futtassa `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run` parancsot.
+
+Főbb pontok:
+
+- A repository `.gitignore` már figyelmen kívül hagyja `.env*` fájlokat (lásd a `.gitignore` bejegyzést). Ne távolítsa el vagy módosítsa ezt a szabályt, kivéve, ha szándékosan egy adott példafájlt kíván végrehajtani, és nincs dokumentált folyamata hozzá.
+- Ha véletlenül valódi titkot helyeztek el a repoban, azonnal rotate/revoke a hitelesítő adatot, és távolítsa el a lerakat előzményei közül (például `git filter-repo` vagy azzal egyenértékű javítási munkafolyamat segítségével). Ha segítségre van szüksége, forduljon a security/contact tulajdonosához.
+- CI és az éles verzió esetén használja a CI titkokat vagy egy titkosításkezelőt (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault stb.), ahelyett, hogy titkokat tárolna a fájlokban.
 
 ## Ajánlott helyi munkafolyamat
 

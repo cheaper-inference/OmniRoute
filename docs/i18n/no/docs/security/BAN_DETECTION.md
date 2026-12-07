@@ -24,7 +24,7 @@ samt `open-sse/services/errorClassifier.ts` for den ikke-terminale verifiserings
 
 ## Innebygde nøkkelord
 
-Disse 7 delstrengene gjelder alltid (uavhengig av store og små bokstaver), uansett eventuell egendefinert liste:
+Disse 7 understrengene gjelder alltid (uavhengig av store og små bokstaver), uavhengig av egendefinerte lister:
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Denne listen utvikler seg etter hvert som leverandørene endrer ordlyden i utestengelsesmeldingene sine. Den autoritative
-> kopien er `ACCOUNT_DEACTIVATED_SIGNALS` i `open-sse/services/accountFallback.ts`;
-> behandle blokken ovenfor som et øyeblikksbilde.
+> Denne listen utvikler seg etter hvert som leverandørene endrer forbudsteksten. Den autoritative kopien er `ACCOUNT_DEACTIVATED_SIGNALS` i `open-sse/services/accountFallback.ts`; behandle blokken ovenfor som et øyeblikksbilde.
 
-### Ikke en utestengelse: verifiseringsforespørsler operatøren kan håndtere
+### Ikke et forbud: forespørsler om bekreftelse fra operatøren
 
-`verify your account to continue` **pleide å være** i listen ovenfor. Det er ikke et
-utestengelsessignal og finnes nå i `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, som klassifiseres som
-en gjenopprettbar `PROJECT_ROUTE_ERROR` i stedet for å avslutte forbindelsen permanent.
+`verify your account to continue`** pleide å være** i listen ovenfor. Det er ikke et forbudssignal og lever nå i `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, som klassifiseres som utvinnbar `PROJECT_ROUTE_ERROR` i stedet for å terminalere forbindelsen.
 
-Google Cloud Code / Antigravity returnerer dette som `403 VALIDATION_REQUIRED`. Det er
-**forbigående og utløses på velfungerende kontoer med full kvote** — målt i en aktiv
-distribusjon (2026-09-25, `proxy_logs`): Én Antigravity-forbindelse returnerte 33 av disse
-403-feilene i løpet av 10 minutter og forble `active`, mens en parallell forbindelse med 100 % av
-kvoten sin i alle de 17 vinduene ble permanent utestengt av **én enkelt** slik feil. Den eneste
-forskjellen var hvilket forsøk som tilfeldigvis ble håndtert.
+Google Cloud Code/ Antigravity returnerer den som `403 VALIDATION_REQUIRED`. Det er det** forbigående og avfyrer på sunne, fullt kvoterte kontoer** — målt på en live-distribusjon (2026-09-25, `proxy_logs`): én Antigravity tilkobling returnerte 33 av disse 403-ene i løpet av 10 minutter og forble `active`, mens en søskenforbindelse som inneholdt 100 % av kvoten sin på alle 17 vinduene ble permanent forbudt av en** enkelt** en. Den eneste forskjellen var hvilket forsøk som tilfeldigvis ble servert.
 
-Forskjellen er viktig fordi et terminalt treff er `permanent: true` (1 års nedkjøling,
-gjenopprettes aldri automatisk), mens operatøren fjerner en verifiseringsforespørsel i en nettleser.
-Ved å beholde frasen i utestengelseslisten ble også den gjenopprettbare cloud-code-403-grenen i
-`classifyProviderError` utilgjengelig for denne ordlyden, fordi `accountDeactivated`
-evalueres først — dermed kunne prosjektrute-gjenopprettingen som ble lagt til for Gemini Code Assist i
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) og
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) aldri kjøre.
+Skillet er viktig fordi en terminalmatch er `permanent: true` (1-års nedkjøling, gjenoppretter aldri automatisk), mens operatøren sletter en bekreftelsesmelding i en nettleser. Ved å beholde uttrykket i forbudslisten ble også den utvinnbare skykoden 403-grenen i `classifyProviderError` utilgjengelig for denne formuleringen, fordi `accountDeactivated` evalueres først — slik at prosjektrutegjenopprettingen lagt til for Gemini Code Assist i [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) og [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) aldri kunne kjøre.
 
-Tre tilgrensende, **separate** signaltabeller er _ikke_ en del av gjenkjenningen av utestengelsesnøkkelord:
+Tre tilstøtende,** skille** signaltabeller er _ikke_ en del av deteksjon av forbudte søkeord:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — fakturering/kvote oppbrukt (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **ikke-terminal**; en tokenoppdatering kan gjenopprette tilstanden.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **ikke-terminal**; operatøren må
-  verifisere kontoen på nytt hos oppstrømsleverandøren. Finnes i `open-sse/services/errorClassifier.ts`
-  (de to andre finnes i `accountFallback.ts`). Se avsnittet ovenfor.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota depleted (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** ikke-terminal** ; en token-oppdatering kan gjenopprettes.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** ikke-terminal** ; operatøren må verifisere kontoen oppstrøms på nytt. Bor i `open-sse/services/errorClassifier.ts` (de to andre bor i `accountFallback.ts`). Se avsnittet ovenfor.
 
-Merk: Vanlige forbigående fraser som **`rate limit`** / `429` håndteres av
-hastighetsbegrensnings-/forbindelsesnedkjølingsbanen og er **ikke** utestengelsessignaler.
+Merk: vanlige forbigående fraser som**`rate limit`** / `429` håndteres av rate-limit / forbindelse-nedkjølingsbanen og er** ikke** forbudssignaler.
 
 ## Deteksjonsflyt
 
 ```
-feilsvar fra oppstrømstjenesten
-  → brødteksten konverteres til en streng og til små bokstaver
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [delstrengssamsvar]
-  → samsvar?
-      → tilkoblingens testStatus = "banned"      (permanent — 1 års nedkjøling, gjenopprettes aldri automatisk)
-      → hvis innstillingen `autoDisableBannedAccounts` er på og `autoDisableBannedScope`
-        inkluderer denne tilkoblingen (`all`, eller `subscription` for OAuth/informasjonskapsel/økt)
-        → settes også isActive = false. Forhåndsbetalte API-nøkler forblir aktive når omfanget er
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → tilkoblingen hoppes over under kontovalg (kombinerte QUOTA_BLOCKING-statuser)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Samsvaret er et **søk etter delstrenger uavhengig av store og små bokstaver** i responsens **brødtekst**
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- Den permanente terminaliseringen som `banned` utløses av en brødtekst med et utestengelsessignal ved **enhver
-  HTTP-status** (via `markAccountUnavailable` → `checkFallbackError`). Den
-  snevrere etiketten **`deactivated`** (`isActive=false` når tilkoblingen ikke har
-  ekstra API-nøkler) skrives av den innebygde `chatCore.ts`-flyten ved **HTTP 401 / 403**
-  (klassifisert via `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Merk at
-  `markAccountUnavailable()`-flyten skriver en _annen_ terminalstatus —
-  **`expired`** — for det samme `ACCOUNT_DEACTIVATED`-signalet (via
-  `resolveTerminalConnectionStatus`), så den samme utestengelsen kan vises som enten
-  `deactivated` eller `expired`, avhengig av hvilken flyt som håndterte responsen. (Den
-  eldre kodekommentaren sier «når en 401-brødtekst inneholder disse strengene» — dette
-  underdriver den nåværende virkemåten.)
-- En `banned`-tilkobling utelukkes fra utvalget alle steder der terminalstatuser
-  filtreres (`isTerminalConnectionStatus`, kombinert `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Kampen er en** substreng som ikke skiller mellom store og små bokstaver** søk på svaret** kropp** (`isAccountDeactivated`, `accountFallback.ts`).
+- Den permanente `banned` -terminaliseringen skyter på et forbudt-signallegeme ved enhver HTTP status** unntatt 408, 429 og 5xx** (en forbigående status som bare siterer en forbudsfrase er ikke et forbud), via `markAccountUnavailable` → `checkFallbackError`. Jo smalere**`deactivated`** etikett (`isActive=false` når tilkoblingen ikke har noen ekstra API nøkler) er skrevet av den innebygde `chatCore.ts` banen på**HTTP 401 / 403** (klassifisert via `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Merk at `markAccountUnavailable()` -banen skriver en _different_ terminalstatus —**`expired`** — for det samme `ACCOUNT_DEACTIVATED` signalet (via `resolveTerminalConnectionStatus`), så det samme forbudet kan dukke opp som enten `deactivated` eller `expired` avhengig av hvilken bane som behandlet svaret. (Den eldre kodekommentaren sier "når en 401-kropp inneholder disse strengene" — som underdriver gjeldende oppførsel.)
+- En `banned` -tilkobling er ekskludert fra valg overalt hvor terminalstatuser filtreres (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Omfang — hvilke leverandører som skannes
 

@@ -4,18 +4,17 @@
 
 ---
 
-> **Hiteles forrás:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Legutóbb frissítve:** 2026-06-28 — v3.8.40
+> **Az igazság forrása:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-Az OmniRoute egy általános kiértékelési keretrendszert biztosít, amellyel teljesítménytesztelhetők az útválasztási konfigurációk, az egyes szolgáltatók/modellek, illetve a mellékelt „golden set” tesztcsomagok. Segítségével ellenőrizhetők az útválasztási módosítások, validálhatók az új szolgáltatók, és kiadási feltételek szabhatók meg, mielőtt a változtatások éles forgalomba kerülnének.
+OmniRoute egy általános értékelési keretrendszert szállít, amellyel összehasonlíthatja az útválasztási konfigurációkat, az egyetlen providers/models vagy a csomagban lévő "aranykészlet" csomagokat. Használja az útválasztási módosítások ellenőrzésére, az új szolgáltatók és a kapukiadások érvényesítésére, mielőtt azokat az éles forgalomba emelné.
 
-A keretrendszer a következő elemekből áll:
+A keretrendszer a következőképpen valósul meg:
 
-- Egy tiszta futtató (`src/lib/evals/evalRunner.ts`), amely regisztrálja a memóriában tárolt, beépített tesztcsomagokat, a kimeneteket az elvárt feltételek alapján értékeli ki, és összesíti a pontozólapokat.
-- Egy perzisztenciaréteg (`src/lib/db/evals.ts`) az egyéni (felhasználó által definiált) tesztcsomagok és a korábbi futtatások SQLite-adatbázisban történő tárolásához.
-- Egy vezérlési réteg (`src/lib/evals/runtime.ts`), amely minden esetet a `POST /v1/chat/completions` végpontra küldött valós hívással hajt végre, rögzíti a késleltetést és a kimeneteket, majd tartósan tárolja a futtatást.
-- REST-végpontok az `/api/evals/*` alatt (kizárólag felügyeleti hitelesítéssel).
-- Egy irányítópult-felület a `Dashboard → Usage → Evals` helyen (`EvalsTab.tsx`).
+- Egy tiszta futtató (`src/lib/evals/evalRunner.ts`), amely regisztrálja a memóriába beépített programcsomagokat, kiértékeli a kimeneteket az elvárt kritériumok alapján, és összesíti a pontozókártyákat.
+- Perzisztencia réteg (`src/lib/db/evals.ts`) az egyéni (felhasználó által meghatározott) csomagokhoz és SQLite történeti futtatásához.
+- Egy hangszerelési réteg (`src/lib/evals/runtime.ts`), amely minden esetet úgy hajt végre, hogy valódi hívásokat küld `POST /v1/chat/completions` nek, rögzíti a várakozási időt és a kimeneteket, és folytatja a futást.
+- REST végpontok `/api/evals/*` alatt (csak menedzsment hitelesítés).
+- A műszerfal felülete a `Dashboard → Usage → Evals` nál (`EvalsTab.tsx`).
 
 ## Fogalmak
 

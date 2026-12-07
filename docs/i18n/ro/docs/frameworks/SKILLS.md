@@ -4,34 +4,33 @@
 
 ---
 
-> **Sursa de referință:** `src/lib/skills/` și `src/app/api/skills/`
-> **Ultima actualizare:** 2026-06-28 — v3.8.40
+> **Sursa adevărului:** `src/lib/skills/` și `src/app/api/skills/`
 
-OmniRoute oferă un cadru extensibil pentru Skills, care permite modelelor lingvistice (și operatorilor) să compună capabilități reutilizabile — de la citirea sistemului de fișiere și solicitări HTTP până la executarea codului într-un mediu izolat și utilizarea skill-urilor atent selecționate din marketplace.
+OmniRoute expune un cadru de competențe extensibil care permite modelelor de limbaj (și operatorilor) să compună capabilități reutilizabile — de la citirile sistemului de fișiere și solicitările HTTP până la execuția codului în sandbox și abilitățile de piață curate.
 
-Un skill este o unitate de lucru versionată, definită printr-o schemă. OmniRoute poate injecta skill-uri sub formă de definiții de instrumente în solicitările trimise, poate intercepta apelurile instrumentelor returnate de model, poate executa handler-ul corespunzător și poate transmite rezultatul înapoi modelului, astfel încât conversația să poată continua. Modelul nu vede niciodată implementarea — doar interfața instrumentului.
+O abilitate este o unitate de lucru versiunea, definită de schemă. OmniRoute poate injecta abilități ca definiții de instrumente în cererile de ieșire, poate intercepta apelurile de instrumente care revin de la model, poate rula gestionarea de potrivire și poate transmite rezultatul înapoi către model, astfel încât conversația să poată continua. Modelul nu vede niciodată implementarea — doar interfața instrumentului.
 
 ---
 
-## Agent Skills vs Omni Skills
+## Abilități de agent vs abilități omni
 
-OmniRoute are două sisteme de skill-uri distincte, dar complementare:
+OmniRoute are două sisteme de abilități distincte, dar complementare:
 
-| Dimensiune         | **Omni Skills** (acest document)                                                         | **Agent Skills**                                                                                    |
-| :----------------- | :--------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| Scop               | Injectarea instrumentelor LLM + execuție în mediu izolat                                 | Catalog SKILL.md pentru descoperire și utilizare de către agenți externi                            |
-| Sursa de referință | `src/lib/skills/` + marketplace                                                          | `src/lib/agentSkills/` + directorul `skills/`                                                       |
-| Mod de rulare      | Injectate în solicitările trimise, executate la evenimentele de apelare a instrumentelor | Catalog Markdown static + endpoint-uri REST/MCP/A2A pentru descoperire                              |
-| Cine le utilizează | OmniRoute însuși (rutare combo, apeluri LLM de intrare)                                  | Agenți externi, clienți MCP, orchestratoare A2A                                                     |
-| Număr              | Variabil (determinat de marketplace)                                                     | 45 de intrări în catalog (23 API + 21 CLI + 1 config)                                               |
-| Format             | `SkillDefinition` cu schema instrumentului + handler                                     | Frontmatter `SKILL.md` + corp Markdown                                                              |
-| Descoperire        | REST `/api/skills/*` + instrumentele MCP `omniroute_skills_*`                            | REST `/api/agent-skills/*` + instrumentele MCP `omniroute_agent_skills_*` + `list-capabilities` A2A |
+| Dimensiune       | **Abilități Omni** (acest document)                                           | **Abilități de agent**                                                                            |
+| :--------------- | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| Scop             | LLM tool injection + sandboxed execution                                      | catalog SKILL.md pentru descoperirea și consumarea agenților externi                              |
+| Sursa adevărului | `src/lib/skills/` +                                                           | directorul `src/lib/agentSkills/` + `skills/`                                                     |
+| Modul de rulare  | Injectat în cererile de ieșire, executat pe evenimente de apelare instrumente | Catalog de reducere statică puncte finale de descoperire + REST/MCP/A2A                           |
+| Cine o folosește | OmniRoute în sine (rutare combinată, apeluri LLM de intrare)                  | Agenți externi, clienți MCP, orchestratori A2A                                                    |
+| Conta            | Variabilă (condusă de piață)                                                  | 45 de intrări în catalog (23 API + 21 CLI + 1 config)                                             |
+| Format           | `SkillDefinition` cu schemă de instrumente + handler                          | `SKILL.md` frontmatter + markdown body                                                            |
+| Descoperire      | `/api/skills/*` REST + `omniroute_skills_*` MCP instrumente                   | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP instrumente + A2A `list-capabilities` |
 
-**Omni Skills** reprezintă motorul de execuție — acestea definesc ce _poate face_ OmniRoute atunci când un LLM invocă un instrument.
+**Abilități Omni** sunt motorul de execuție — ei definesc ce OmniRoute _poate face_ atunci când un LLM invocă un instrument.
 
-**Agent Skills** reprezintă catalogul de documentație — acestea explică agenților externi _cum să utilizeze_ API-ul REST și CLI-ul OmniRoute, prin fișiere SKILL.md structurate care pot fi introduse direct în prompturile agenților.
+**Abilități de agent** sunt catalogul de documentație — pe care le explică agenților externi _cum să folosească_ OmniRouteREST API și CLI, cu fișiere SKILL.md structurate care pot fi introduse direct în solicitările agentului.
 
-Pentru catalogul Agent Skills, generator, instrumentele MCP și skill-ul A2A, consultați [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Pentru catalogul de abilități de agent, generator, instrumente MCP și abilitate A2A, consultați [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -201,26 +200,26 @@ Valoarea `skill_executions.status` este restricționată la nivelul bazei de dat
 
 ---
 
-## API REST
+## REST API
 
-Toate endpointurile se află în `src/app/api/skills/`. Endpointurile de administrare (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) necesită **autentificare de administrare** prin `requireManagementAuth()`. Fluxurile pentru marketplace/instalare utilizează varianta mai permisivă `isAuthenticated()` (sesiune sau cheie API).
+Toate punctele finale trăiesc sub `src/app/api/skills/`. Punctele finale de management (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) necesită** autentificare de management** prin `requireManagementAuth()`. Fluxurile marketplace/install folosesc `isAuthenticated()` mai ușor (sesiune sau cheie API ).
 
-| Endpoint | Metodă | Scop |
+| Punct final | Metodă | Scop |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Listează skill-urile înregistrate. Acceptă `?q=`, `?mode=on              | off | auto`, `?source=skillsmp | skillssh | local`, paginare |
-| `/api/skills/[id]` | PUT | Actualizează `enabled` sau `mode` |
-| `/api/skills/[id]` | DELETE | Anulează înregistrarea după ID |
-| `/api/skills/install` | POST | Instalează un skill personalizat (codul handlerului + schema) |
-| `/api/skills/marketplace` | GET | Caută în catalogul SkillsMP (returnează opțiunile populare implicite când `q` este gol) |
-| `/api/skills/marketplace/install` | POST | Instalează un skill SkillsMP (necesită furnizorul activ = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Caută în catalogul skills.sh (`?q=&limit=`, limitat la 100) |
-| `/api/skills/skillssh/install` | POST | Instalează un skill skills.sh (necesită furnizorul activ = `skillssh`) |
-| `/api/skills/executions` | GET | Istoric paginat al execuțiilor (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Execută ad-hoc un skill înregistrat |
+| `/api/skills` | GET | Listați abilitățile înregistrate. Suportă `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, paginare |
+| `/api/skills/[id]` | PUT | Actualizați `enabled` sau `mode` |
+| `/api/skills/[id]` | DELETE | Anulați înregistrarea după id |
+| `/api/skills/install` | POST | Instalați o abilitate personalizată (schema + cod de gestionar) |
+| `/api/skills/marketplace` | GET | Căutați în catalogul SkillsMP (returnează valorile implicite populare când `q` este gol) |
+| `/api/skills/marketplace/install` | POST | Instalați o abilitate SkillsMP (necesită furnizorul activ = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Căutați în catalogul skills.sh (`?q=&limit=`, limitat la 100) |
+| `/api/skills/skillssh/install` | POST | Instalați o abilitate skills.sh (necesită furnizorul activ = `skillssh`) |
+| `/api/skills/executions` | GET | Istoricul de execuție paginat (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Executați o abilitate înregistrată ad-hoc |
 
-Endpointul `POST /api/skills/executions` returnează HTTP `503` cu `{ error: "Skills execution is disabled..." }` când `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatorii pot comuta întrerupătorul principal din **Setări → AI**.
+Punctul final `POST /api/skills/executions` returnează HTTP `503` cu `{ error: "Skills execution is disabled..." }` când `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatorii pot opri comutatorul principal de la** Setări → AI** .
 
-### Exemplu: instalarea unui skill personalizat
+### Exemplu: instalați o abilitate personalizată
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Șirul `handlerCode` reprezintă o **căutare după numele handlerului** — nu cod executabil. Executorul îl mapează prin `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Instalările din marketplace stochează textul SKILL.md în acest câmp drept documentație și direcționează execuția prin apeluri de instrumente generate de model. Codul sursă arbitrar furnizat de utilizator nu este evaluat prin `eval`.
+`handlerCode` este a** căutarea numelui handlerului** — nu este un cod executabil. Executorul îl mapează prin `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Instalările de pe piață stochează textul SKILL.md în acest câmp ca documentație și execuția rutei prin apeluri de instrumente generate de model. Sursa arbitrară furnizată de utilizator nu este evaluată.
 
 ---
 

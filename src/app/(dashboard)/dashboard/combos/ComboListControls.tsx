@@ -1,10 +1,87 @@
 "use client";
 
+import { useState } from "react";
 import type { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
+import Checkbox from "@/shared/components/Checkbox";
+import Pager from "@/shared/components/Pager";
+import Select from "@/shared/components/Select";
 import { getI18nOrFallback } from "./comboPageHelpers";
+import { BULK_STRATEGY_LABELS, type BulkComboStrategy } from "./useComboBulkActions";
 
 type Translator = ReturnType<typeof useTranslations>;
+
+type ComboBulkControlsProps = {
+  t: Translator;
+  total: number;
+  count: number;
+  busy: "strategy" | "delete" | null;
+  onToggleAll: () => void;
+  onApply: (strategy: BulkComboStrategy) => void;
+  onDelete: () => void;
+};
+
+function ComboBulkControls({
+  t,
+  total,
+  count,
+  busy,
+  onToggleAll,
+  onApply,
+  onDelete,
+}: ComboBulkControlsProps) {
+  const [strategy, setStrategy] = useState<BulkComboStrategy | "">("");
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Checkbox
+        label={t("bulkSelectAll")}
+        checked={count === total}
+        indeterminate={count > 0 && count < total}
+        disabled={busy !== null}
+        onChange={onToggleAll}
+      />
+      {count > 0 && (
+        <>
+          <span className="text-xs text-text-muted" aria-live="polite">
+            {t("bulkSelectedCount", { count })}
+          </span>
+          <Select
+            native
+            nativeSize="sm"
+            aria-label={t("bulkStrategyLabel")}
+            placeholder={t("routingStrategy")}
+            options={Object.entries(BULK_STRATEGY_LABELS).map(([value, key]) => ({
+              value,
+              label: t(key),
+            }))}
+            value={strategy}
+            onChange={(event) => setStrategy(event.target.value as BulkComboStrategy)}
+            disabled={busy !== null}
+          />
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!strategy || busy !== null}
+            loading={busy === "strategy"}
+            onClick={() => strategy && onApply(strategy)}
+          >
+            {t("bulkSetStrategy")}
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={busy !== null}
+            loading={busy === "delete"}
+            onClick={onDelete}
+          >
+            {t("bulkDeleteSelected")}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
 
 type ComboListToolbarProps = {
   t: Translator;
@@ -15,6 +92,7 @@ type ComboListToolbarProps = {
   reordering: boolean;
   savingOrder: boolean;
   onToggleReorder: () => void;
+  bulk: Omit<ComboBulkControlsProps, "t" | "total">;
 };
 
 /** Page summary + the "Reorder all" switch above the combo inventory. */
@@ -27,6 +105,7 @@ export function ComboListToolbar({
   reordering,
   savingOrder,
   onToggleReorder,
+  bulk,
 }: ComboListToolbarProps) {
   const summary = reordering
     ? getI18nOrFallback(
@@ -47,16 +126,21 @@ export function ComboListToolbar({
       className="flex flex-col gap-2 rounded-xl border border-border bg-bg-subtle p-3 sm:flex-row sm:items-center sm:justify-between"
       data-testid="combo-list-toolbar"
     >
-      <p className="text-xs text-text-muted" aria-live="polite">
-        {summary}
-      </p>
+      <div className="flex min-w-0 flex-col gap-2">
+        <p className="text-xs text-text-muted" aria-live="polite">
+          {summary}
+        </p>
+        {!reordering && filteredCount > 0 && (
+          <ComboBulkControls t={t} total={filteredCount} {...bulk} />
+        )}
+      </div>
       {comboCount > 1 && (
         <Button
           size="sm"
           variant={reordering ? "primary" : "secondary"}
           icon={reordering ? "check" : "swap_vert"}
           onClick={onToggleReorder}
-          disabled={savingOrder}
+          disabled={savingOrder || bulk.busy !== null}
           aria-pressed={reordering}
           data-testid="combo-reorder-all-toggle"
         >
@@ -86,39 +170,25 @@ export function ComboPaginationNav({
   onPageChange,
 }: ComboPaginationNavProps) {
   return (
-    <nav
-      className="flex flex-wrap items-center justify-center gap-3 pt-2"
-      aria-label={getI18nOrFallback(t, "paginationLabel", "Combo pages")}
+    <Pager
+      variant="summary"
+      className="pt-2"
       data-testid="combo-pagination"
-    >
-      <Button
-        size="sm"
-        variant="secondary"
-        icon="chevron_left"
-        onClick={() => onPageChange(Math.max(1, page - 1))}
-        disabled={page <= 1}
-        aria-label={getI18nOrFallback(t, "previousPage", "Previous combo page")}
-        data-testid="combo-pagination-previous"
-      >
-        {getI18nOrFallback(tc, "previous", "Previous")}
-      </Button>
-      <span className="text-sm tabular-nums text-text-muted" aria-current="page">
-        {getI18nOrFallback(t, "paginationPage", `Page ${page} of ${pageCount}`, {
-          page,
-          totalPages: pageCount,
-        })}
-      </span>
-      <Button
-        size="sm"
-        variant="secondary"
-        iconRight="chevron_right"
-        onClick={() => onPageChange(Math.min(pageCount, page + 1))}
-        disabled={page >= pageCount}
-        aria-label={getI18nOrFallback(t, "nextPage", "Next combo page")}
-        data-testid="combo-pagination-next"
-      >
-        {getI18nOrFallback(tc, "next", "Next")}
-      </Button>
-    </nav>
+      page={page}
+      pageCount={pageCount}
+      onPageChange={onPageChange}
+      labels={{
+        navigation: getI18nOrFallback(t, "paginationLabel", "Combo pages"),
+        previous: getI18nOrFallback(tc, "previous", "Previous"),
+        next: getI18nOrFallback(tc, "next", "Next"),
+        previousPage: getI18nOrFallback(t, "previousPage", "Previous combo page"),
+        nextPage: getI18nOrFallback(t, "nextPage", "Next combo page"),
+        summary: (current, count) =>
+          getI18nOrFallback(t, "paginationPage", `Page ${current} of ${count}`, {
+            page: current,
+            totalPages: count,
+          }),
+      }}
+    />
   );
 }
