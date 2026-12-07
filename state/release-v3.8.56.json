@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b40",
+    "batchId": "b41",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b40-9e6a63c1aa59",
-    "candidateSha": "9e6a63c1aa590a0478fadacd65042817996895be",
-    "baseSha": "5b32976a4ec0ab9b6f59d871606306ecd120eda9",
-    "treeSha": "b4acab4c57dae9f46ea863aff8883f68bc5bc826",
+    "candidateRef": "omni-queue/release-v3.8.56/b41-5936e0dfd260",
+    "candidateSha": "5936e0dfd2609fa1efb246cdfa7fac32e609cfe4",
+    "baseSha": "9e6a63c1aa590a0478fadacd65042817996895be",
+    "treeSha": "95188276fd8f772a48573087e354596cc0d32857",
     "prs": [
+      {
+        "n": 22323,
+        "head": "86310e215301986447a2e8fc4ffb39fcb03683f1",
+        "title": "fix(ci): check the install-scripts policy once before the unit shard matrix",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T01:35:50Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-07T01:36:59.205Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "5b32976a4ec0ab9b6f59d871606306ecd120eda9",
+    "chainPrs": [
       {
         "n": 22347,
         "head": "21f429139aaddb6c499debffd447826d67e2b1d3",
@@ -17,14 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-07T01:16:13Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T01:21:25.623Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9e6a63c1aa590a0478fadacd65042817996895be",
+      "ref": "omni-queue/release-v3.8.56/b40-9e6a63c1aa59",
+      "status": "green",
+      "startedAt": "2026-12-07T01:21:25.623Z",
+      "signatures": []
+    },
     {
       "baseSha": "5b32976a4ec0ab9b6f59d871606306ecd120eda9",
       "ref": "omni-queue/release-v3.8.56/b39-5b32976a4ec0",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-06T22:01:40.880Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
-      "ref": "omni-queue/release-v3.8.56/b30-f83b000a73ca",
-      "status": "green",
-      "startedAt": "2026-12-06T21:04:37.851Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,8 +111,8 @@
   "counters": {
     "batchSeq": 41,
     "ciRuns": 41,
-    "landedPrs": 73,
-    "landedBatches": 36,
+    "landedPrs": 74,
+    "landedBatches": 37,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -2319,43 +2328,30 @@
       ],
       "sha": "9e6a63c1aa590a0478fadacd65042817996895be",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47730743101"
-    }
-  ],
-  "updatedAt": "2026-12-07T01:42:49.486Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-07T01:36:31.947Z",
-  "stack": [
+    },
     {
-      "batchId": "b41",
-      "candidateRef": "omni-queue/release-v3.8.56/b41-5936e0dfd260",
-      "candidateSha": "5936e0dfd2609fa1efb246cdfa7fac32e609cfe4",
-      "baseSha": "9e6a63c1aa590a0478fadacd65042817996895be",
-      "compareSha": "5b32976a4ec0ab9b6f59d871606306ecd120eda9",
-      "treeSha": "95188276fd8f772a48573087e354596cc0d32857",
+      "at": "2026-12-07T01:42:51.751Z",
+      "type": "land-blessed",
+      "batchId": "b40",
       "prs": [
-        {
-          "n": 22323,
-          "head": "86310e215301986447a2e8fc4ffb39fcb03683f1",
-          "title": "fix(ci): check the install-scripts policy once before the unit shard matrix",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T01:35:50Z"
-        }
+        22347
       ],
-      "chainPrs": [
-        {
-          "n": 22347,
-          "head": "21f429139aaddb6c499debffd447826d67e2b1d3",
-          "title": "docs(i18n): drop the third-party plugin mapping from the Free Tiers Guide mirrors",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T01:16:13Z"
-        }
+      "sha": "9e6a63c1aa590a0478fadacd65042817996895be",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47730743101"
+    },
+    {
+      "at": "2026-12-07T01:42:55.256Z",
+      "type": "landed",
+      "batchId": "b40",
+      "prs": [
+        22347
       ],
-      "startedAt": "2026-12-07T01:36:59.205Z",
-      "status": "testing"
+      "sha": "9e6a63c1aa590a0478fadacd65042817996895be",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47730743101"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T01:42:49.486Z"
-  }
+  "updatedAt": "2026-12-07T01:43:08.022Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-07T01:43:03.189Z"
 }
