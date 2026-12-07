@@ -23,6 +23,8 @@
 //   provider-reference docs/reference/PROVIDER_REFERENCE.md (gen-provider-reference.ts, run in a
 //                      scratch tree; the "generated on" date alone never counts as a change)
 //   facts              collect the facts, write docs/reference/derived-facts.json
+//   docker-pulls       sum both Docker Hub pull counts, write docs/badges/docker-pulls.json
+//                      (skipped in --check or when Docker Hub is unreachable)
 //   numbers            the counts gate's planDerivedRewrites() applied to the source files, then
 //                      carried to docs/i18n mirrors (scripts/release/lib/derived-mirrors.mjs)
 //   readme-diagrams    every docs/diagrams/*.svg generator, rendered from the new facts
@@ -31,7 +33,9 @@
 //                      the same run (OMNIROUTE_TRANSLATION_* from the environment or .env, or the
 //                      Google engine). Without a backend it never writes __MISSING__ markers: the
 //                      release profile fails, the nightly skips the keys (--allow-untranslated
-//                      writes them on purpose)
+//                      writes them on purpose). The nightly leaves a failed translation out (a
+//                      new key) or as it was (a stale translation), retries it on the next run,
+//                      and fails the step only above its per-catalog failure limit.
 //   llm-mirrors        docs/i18n/*/llm.txt copies of llm.txt (scripts/i18n/sync-llm-mirrors.mjs)
 //   verify-generated   after a write, every generated artifact must equal its generator:
 //                      check:generated-artifacts (README SVGs, e2e-timings.json) and
@@ -64,6 +68,13 @@ import {
   refreshI18nStateEntry,
   refreshI18nTargetHash,
 } from "./lib/derived-mirrors.mjs";
+import {
+  DOCKER_PULLS_BADGE_PATH,
+  buildDockerPullsBadge,
+  fetchDockerPullCounts,
+  serializeDockerPullsBadge,
+} from "./lib/docker-pulls-badge.mjs";
+import { compareStringsByCodeUnit } from "../lib/compare-strings-by-code-unit.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -72,6 +83,7 @@ export const STEP_IDS = [
   "changelog",
   "provider-reference",
   "facts",
+  "docker-pulls",
   "numbers",
   "readme-diagrams",
   "skills",
@@ -92,6 +104,7 @@ const HELP = `Usage: npm run release:refresh-derived [-- options]
   --profile=<p>        release (default) | nightly — nightly never touches the changelog
                        nor version claims
   --only=<ids>         run only these steps (comma-separated): ${STEP_IDS.join(", ")}
+                       docker-pulls requires network and is excluded from --check
   --rewritten-since=<ref>
                        UI keys whose English value changed since <ref> go back to translation
                        (default origin/main — the last shipped release; skipped if unresolvable)
@@ -339,6 +352,30 @@ async function stepFacts(ctx) {
     status: changed ? "changed" : "clean",
     detail: changed ? `${FACTS_SNAPSHOT_PATH} rewritten` : `${FACTS_SNAPSHOT_PATH} up to date`,
   };
+}
+
+async function stepDockerPulls(ctx) {
+  if (ctx.check)
+    return {
+      status: "skipped",
+      detail: "requires network and the pull count changes over time (excluded from --check)",
+    };
+
+  const fetchCounts = ctx.fetchDockerPullCounts ?? fetchDockerPullCounts;
+  let total;
+  try {
+    ({ total } = await fetchCounts());
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    return {
+      status: "skipped",
+      detail: `Docker Hub unreachable (${reason}): ${DOCKER_PULLS_BADGE_PATH} kept as is`,
+    };
+  }
+
+  const badge = buildDockerPullsBadge(total);
+  const changed = ctx.vfs.write(DOCKER_PULLS_BADGE_PATH, serializeDockerPullsBadge(badge));
+  return { status: changed ? "changed" : "clean", detail: `${total} pulls (${badge.message})` };
 }
 
 async function loadPlanner(ctx) {
@@ -648,7 +685,7 @@ function loadTranslationEnv(root, loadDotEnv) {
     process.env[key] = value;
     loaded.push(key);
   }
-  return loaded.sort();
+  return loaded.sort(compareStringsByCodeUnit);
 }
 
 // Phase 5 (generated files and baselines): the e2e shard timings are refreshed here when the
@@ -669,6 +706,10 @@ async function stepE2eTimings(ctx) {
   await mod.syncE2eTimings({ root: ctx.root, dryRun: false });
   for (const [rel, b] of before) ctx.vfs.noteExternal(rel, b);
   return { status: "changed", detail: `${files.length || "some"} timing file(s) updated` };
+}
+
+export function nightlyTranslationFailureLimit(attempted) {
+  return Math.max(10, Math.ceil(attempted * 0.005));
 }
 
 async function stepUiKeys(ctx) {
@@ -693,6 +734,7 @@ async function stepUiKeys(ctx) {
         catalog,
         pruneExtra: true,
         ...(rewrittenSinceRef ? { rewrittenSinceRef } : {}),
+        ...(ctx.profile === "nightly" ? { dropFailed: true } : {}),
       };
       if (!ctx.check && !canTranslate) {
         // Never write __MISSING__ markers by accident: they reach users as English and fail
@@ -718,16 +760,34 @@ async function stepUiKeys(ctx) {
       const files = Array.isArray(r.changedFiles) ? r.changedFiles : [];
       const n = files.length || Number(r.added) || (r.changed ? 1 : 0);
       if (n) changed = true;
-      details.push(
-        `${catalog}: ${n ? `${files.length || r.added || "some"} change(s)` : "in sync"}`
-      );
+      let detail = `${catalog}: ${n ? `${files.length || r.added || "some"} change(s)` : "in sync"}`;
       if (ctx.check) ctx.extraChanged.push(...files);
       else for (const [rel, b] of before) ctx.vfs.noteExternal(rel, b);
-      if (canTranslate && Number(r.failed || 0) > 0) {
-        throw new StepFailure(
-          `${catalog}: ${r.failed} value(s) failed to translate and were left as __MISSING__ markers — rerun bash scripts/i18n/translate-new-keys.sh${catalog === "cli" ? " --catalog=cli" : ""}`
-        );
+      const failed = Number(r.failed || 0);
+      if (canTranslate && failed > 0) {
+        if (ctx.profile === "release") {
+          throw new StepFailure(
+            `${catalog}: ${r.failed} value(s) failed to translate and were left as __MISSING__ markers — rerun bash scripts/i18n/translate-new-keys.sh${catalog === "cli" ? " --catalog=cli" : ""}`
+          );
+        }
+        const attempted = r.translated + failed;
+        const limit = nightlyTranslationFailureLimit(attempted);
+        if (failed > limit) {
+          throw new StepFailure(
+            `${catalog}: ${failed} value(s) failed to translate out of ${attempted} attempted (nightly limit: ${limit})`
+          );
+        }
+        detail += `; ${failed} value(s) could not be translated (${r.dropped} left out, ${r.restored} kept as before), the next run retries`;
+        for (const { file, dropped, restored } of r.locales) {
+          if (dropped.length + restored.length === 0) continue;
+          ctx.manual.push({
+            path: file,
+            label: `${catalog} translations`,
+            detail: `${dropped.length} key(s) left out and ${restored.length} kept with the previous translation, the next run retries`,
+          });
+        }
       }
+      details.push(detail);
     }
   } else {
     const flagOk = supportsFlag(scriptAbs, "--dry-run");
@@ -855,6 +915,7 @@ const STEP_IMPL = {
   changelog: stepChangelog,
   "provider-reference": stepProviderReference,
   facts: stepFacts,
+  "docker-pulls": stepDockerPulls,
   numbers: stepNumbers,
   "readme-diagrams": stepReadmeDiagrams,
   skills: stepSkills,
@@ -873,6 +934,7 @@ const STEP_IMPL = {
  *   facts?: object,                      // inject instead of collecting (tests)
  *   collectFacts?: Function,             // replace the collector (tests)
  *   planDerivedRewrites?: Function,      // inject instead of the gate's export (tests)
+ *   fetchDockerPullCounts?: () => Promise<{ total: number }>, // replace the Docker Hub query (tests)
  *   steps?: Record<string, Function>,    // replace a step implementation (tests)
  *   runNode?: Function,                  // replace the child-process runner (tests)
  *   log?: (line: string) => void,
@@ -902,6 +964,7 @@ export async function refreshDerived(opts = {}) {
     factsError: null,
     collect: opts.collectFacts ?? collectFacts,
     planDerivedRewrites: opts.planDerivedRewrites ?? null,
+    fetchDockerPullCounts: opts.fetchDockerPullCounts ?? null,
     runNode: opts.runNode ?? null,
   };
   const log = opts.log ?? (() => {});
