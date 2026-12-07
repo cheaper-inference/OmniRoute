@@ -34,6 +34,9 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   github: () => import("./github.ts").then((m) => new m.GithubExecutor()),
   "ghe-copilot": () => import("./ghe-copilot.ts").then((m) => new m.GheCopilotExecutor()),
   qoder: () => import("./qoder.ts").then((m) => new m.QoderExecutor()),
+  qwenwork: () => import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork")),
+  "qwenwork-enterprise": () =>
+    import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork-enterprise")),
   kiro: () => import("./kiro.ts").then((m) => new m.KiroExecutor()),
   "amazon-q": () => import("./kiro.ts").then((m) => new m.KiroExecutor("amazon-q")),
   bedrock: () => import("./bedrock.ts").then((m) => new m.BedrockExecutor()),
@@ -70,6 +73,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   nlpcloud: () => import("./nlpcloud.ts").then((m) => new m.NlpCloudExecutor()),
   replicate: () => import("./replicate.ts").then((m) => new m.ReplicateExecutor()),
   cerebrium: () => import("./cerebrium.ts").then((m) => new m.CerebriumExecutor()),
+  inferbase: () => import("./inferbase.ts").then((m) => new m.InferbaseExecutor()),
+  jamaibase: () => import("./jamaibase.ts").then((m) => new m.JamaiBaseExecutor()),
   oneminai: () => import("./oneminai.ts").then((m) => new m.OneMinAiExecutor()),
   "1min": () => import("./oneminai.ts").then((m) => new m.OneMinAiExecutor()), // Alias
   pollinations: () => import("./pollinations.ts").then((m) => new m.PollinationsExecutor()),

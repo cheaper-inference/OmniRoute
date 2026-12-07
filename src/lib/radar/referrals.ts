@@ -13,17 +13,26 @@
  */
 
 import type { RadarReferral } from "./feedSchema";
+import type { RadarReferralWithDisclosure } from "./referralsFeedSchema";
 
 /**
  * Find the fixed, isDefault:true referral link for a provider.
  *
- * Only looks at `fixed` referrals by design — campaigns are never used as
- * the "default" link on the provider name (they are temporary/opt-in extras
- * surfaced separately on the Radar "free credits" tab).
+ * Campaigns have their own section on the Radar "Free credits" tab.
  */
-export function findDefaultReferral(
-  fixed: RadarReferral[],
-  provider: string,
-): RadarReferral | null {
+export function findDefaultReferral<T extends RadarReferral>(
+  fixed: T[],
+  provider: string
+): T | null {
   return fixed.find((r) => r.provider === provider && r.isDefault === true) ?? null;
+}
+
+export function filterLiveCampaigns(
+  campaigns: RadarReferralWithDisclosure[],
+  now: Date
+): RadarReferralWithDisclosure[] {
+  const nowMs = now.getTime();
+  return campaigns.filter(
+    ({ validUntil }) => validUntil === null || nowMs < Date.parse(validUntil)
+  );
 }
