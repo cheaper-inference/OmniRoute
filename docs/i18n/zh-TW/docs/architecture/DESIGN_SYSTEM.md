@@ -16,30 +16,101 @@
 > 西里爾字母、希臘字母與越南文使用 Inter，而阿拉伯文字僅在 `html[dir="rtl"]` 下使用 Vazirmatn。
 > 每個圖示皆為 Lucide 字形。
 
-## 1. 事物存在的地方
+## 1. 各項內容的位置
 
-- **成套工具。** `packages/ui-kit/src`是`packages/ui-kit/UPSTREAM.md`中固定的提交處上游`src/`的逐字節副本（也記錄許可證授權）； `PATCHES.md`列出本地補丁（無）。它作為源使用，無需構建： `next.config.mjs`對其進行轉譯， `tsconfig.json`映射`@omniroute/ui-kit` → `packages/ui-kit/src`和`@omniroute/ui-kit/*` → `packages/ui-kit/src/*` （`vitest.config.ts`和`vitest.mcp.config.ts`具有相同的別名）。透過其子路徑（`@omniroute/ui-kit/table`、 `@omniroute/ui-kit/page-header`...）導入套件元件，而不是透過`@omniroute/ui-kit`桶：桶將每個元件（包括日期選擇器）拉入每個導入器。套件樣式表透過`src/app/globals.css` （`@import "../../packages/ui-kit/src/ci-styles.css"`，完整的表：核心`ci-ui.css`加上每個模式系列）進入。
-- **代幣。** `packages/ui-kit/src/ci-tokens.css`聲明`--ci-*`代幣； `src/app/globals.css`將它們橋接到舊的OmniRoute名稱（`--color-*`、 `--radius-*`、 `--font-sans`/`--font-mono`、 `--table-*`、 `--orch-status-*`、 `--color-fd-*`），因此現有的`var(--color-*)`讀取和Tailwind實用程式繼續工作。新程式碼使用Tailwind實用程式（`bg-surface`、 `text-text-muted`、 `border-border`、 `text-success`、 `bg-success-bg`、 `bg-chart-1`…）或套件類別—從不使用十六進位值（`tests/unit/design-kit-bridge.test.ts`強制橋接）。 `text-primary`透過`--text-color-primary`解析為`--color-primary-ink` ，因此主要文字保持可讀，而`bg-primary`/`border-primary`保留重音表面：在版本下，它是套件的`--ci-color-accent-active` （淺色深銅`#99562f` ，深色銅重音）；在經典下， lime-800在淺色下，石灰口音在深色下。圖表系列使用`--color-chart-1` … `--color-chart-8`，每個都有一個文字安全的`--color-chart-N-ink`和一個不透明的`--color-chart-N-subtle`晶片色調，按套件系列順序（`ciChartSeriesOrder`）分配。
-- **主題。** `<html className="ci-theme">` (`src/app/layout.tsx`) 將文件選擇為套件主題。優選的是`light`、 `dark`或`system` （`THEME_CONFIG.defaultTheme = "system"`位於`src/shared/constants/appConfig.ts`中； `system`跟隨`prefers-color-scheme`）。 `src/store/themeStore.ts`中的`applyTheme()` （由`THEME_BOOT_SCRIPT`鏡像，內聯在`src/app/layout.tsx`中，在水合之前運行）設定`data-theme="dark"|"light"`並一起切換`<html>`上的`.dark`類別。此套件的暗令牌集以`data-theme="dark"` (`packages/ui-kit/src/ci-tokens.css`) 為密鑰； OmniRoute自己的暗覆蓋（ `globals.css`中的`.dark`塊）和`.dark`類別上的舊Tailwind `dark:`實用程式鍵。沒有強調色預設：強調色始終來自套件，並且在商店加載時會刪除舊版本中保留的預設。
-- **調色板。**兩個，均來自套件 (`src/shared/constants/appearancePalette.ts`)：預設值`editions`和`classic`。 Editions 是`<html>`上套件的`data-ci-appearance="editions"`屬性， `ci-editions.css` （由`ci-ui.css`導入）與`data-theme`組合；經典就是該屬性的缺失。根佈局伺服器渲染屬性，因此沒有儲存任何內容（或沒有JS）的訪客在每個表面—儀表板、登入、 `/status`、錯誤頁面、 `/docs`和PWA上獲得版本。該選擇將保留在同一個`theme`存儲中的主題旁邊（`palette`、 `setPalette()`、 `src/store/themeStore.ts`中的`applyPalette()` ），並在`THEME_BOOT_SCRIPT`繪製之前應用（`src/shared/utils/themeBootScript.ts`，內聯在佈局的`<head>`中），僅當存儲的調色板為`"classic"`時才會刪除該屬性； `src/app/global-error.tsx`位於同一佈局它時才會刪除該屬性；不要將`data-ci-appearance`放在任何其他元素上：該套件將其與`html:root:has([data-ci-appearance="editions"])`匹配，因此一個後代將切換整個文件。 Editions `data-ci-editions-variant="landing"`變體適用於行銷頁面，而不是儀表板。瀏覽器 chrome：伺服器在`viewport.themeColor`中呈現預設版本（每個`prefers-color-scheme`一個標籤），並在`src/shared/constants/pwaThemeColors.ts`中呈現 Web 清單— `PWA_THEME_COLORS` ，這是版本`--ci-color-background` (`#f3f1e9` / `#11120f`) 的一個鏡像，由`tests/unit/pwa-theme-colors.test.ts`固定到`ci-editions.css` 。然後，即時`<meta name="theme-color">`遵循儲存的調色板和模式： `THEME_BOOT_SCRIPT`在繪製之前重寫標籤，主題商店的操作在每次變更時執行此操作（ `src/shared/utils/themeColorMeta.ts`中的`resolveThemeColor()` / `applyThemeColor()` ，其中`CLASSIC_PAGE_BACKGROUND`從套件的`ciTokens`讀取）。明確的light/dark主題將每個標籤設定為該模式； `system`為每個方案保留一種顏色。清單保留版本：每次安裝都會取得一次，沒有首選項。摩納哥從探針（`monacoKitTheme.ts`）讀取顏色；在版本下，探針讀取會翻轉一次同步傳遞的根`data-theme` ，因為該套件從根解析版本light/dark 。
-- **組件（適配器）。** `src/shared/components/index.tsx`保留OmniRoute元件API （相同的名稱、預設導出和 props），其背後的原語是套件上的適配器`InfoTooltip`表單（`Button`、 `Input`、 `Textarea`、 `Checkbox`、 `Select`、 `Toggle`、 `Badge`、 `Card`）、覆蓋和`DataTable`（`Modal` `ConfirmModal`），結構（`Collapsible`、 `NotificationToast`、 `CollapsibleSection`、 `SegmentedControl`、 `Loading` `Avatar`和表（ `Breadcrumbs`、 `FilterBar`、 `ColumnToggle` `EmptyState` `FilterPills`、 `PresetSlider`） `Tooltip`適配器透過`warning`路徑導入 kit 元件，並將舊版 props 映射到它—上，例如`Button variant="primary"`是 kit `default`按鈕（`--ci-button-primary-*`：亮色下的反面，暗色下帶有`--ci-color-accent-foreground`墨水的重音）， `danger` ， `destructive`是 kit `warning` 。 `Badge`狀態變體是套件音調，帶有`<option>`子項的`Select`呈現套件`NativeSelect`。兩個適配器透過路徑導入，而不是從索引導入： `InteractiveTableRow` (`src/shared/components/InteractiveTableRow.tsx`)，一個工具包`TableRow` ，它接受`onActivate`和`selected`並回答 Tab、Enter 和 Space，以及`CodePreview` (`src/shared/components/CodePreview.tsx`)，工具包代碼區塊及其複製標籤已翻譯。 `tests/unit/ui/adapters/*.test.tsx`固定每個轉接器。
-- **殼。** `src/app/(dashboard)/layout.tsx`呈現`DashboardLayout`，後者呈現`src/shared/components/layouts/DashboardShell.tsx`：套件`SidebarProvider` / `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`)， OmniRoute的導航邏輯位於`src/shared/components/Sidebar.tsx`。指向`#main-content` 「跳到內容」連結是第一個可聚焦元素。 `src/shared/components/Header.tsx`包含`SidebarTrigger`套件（shell 唯一的側邊欄切換開關）、Keak `ProductSwitcher`和命令面板開啟器；它僅在`#main-content`內沒有安裝套件`PageHeader` (`.ci-page-header`) 時顯示路由標題，因此具有自己的`PageHeader`頁面有一個`h1`。 `src/shared/components/CommandPalette.tsx`是`Dialog`一個套件。
-- **圖示.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) 透過`ICON_MAP` (`src/shared/constants/iconMap.ts`) 將名稱（螢幕使用的材質符號詞彙表）解析為 Lucide 字形。材質符號字體和套件消失了：地圖中缺少的名稱會呈現中性佔位符字形 (`data-icon-missing="true"`) 並在生產之外記錄控制台警告。 `npm run gen:icon-map`列印地圖中缺少的正在使用的名稱（`tests/unit/icon-map-coverage.test.ts`在沒有 Lucide 圖示的任何名稱上失敗； `tests/unit/icon-map-object-values.test.ts`涵蓋儲存在尋找物件中的名稱）； `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]`將文字`<span className="material-symbols-outlined">` spans 重寫為`<Icon>`。
-- **品牌。** `src/shared/components/OmniRouteLogo.tsx`包裝套件：預設導出`OmniRouteLogo`呈現`ProductIcon product="omniroute" variant="glyph"` （內聯SVG、 `basePath` -safe）， `OmniRouteLockup`呈現`ProductLockup product="omniroute"` （可訪問名稱“Keak OmniRoute”），或者，對於白標籤運營商，他們自己的`name`/`logoSrc`。產品切換器目標位於`src/shared/constants/keakProducts.ts` （`KEAK_PRODUCT_LINKS`、 `KEAK_ACTIVE_PRODUCT`）。獨立螢幕— `src/app/login/page.tsx`、 `src/app/status/page.tsx`、 `src/app/maintenance/page.tsx`、 `src/app/offline/page.tsx`、 `src/app/not-found.tsx`和`src/shared/components/ErrorPageScaffold.tsx` —顯示鎖定； `tests/unit/brand-pages-static.test.ts`守護著它。
+- **套件。** `packages/ui-kit/src` 是上游 `src/` 在 `packages/ui-kit/UPSTREAM.md` 所固定之提交版本的逐位元組副本（其中也記錄了授權許可）；`PATCHES.md` 列出本機修補程式（無）。它以原始碼形式使用，不進行建置：`next.config.mjs` 會轉譯它，而 `tsconfig.json` 將 `@omniroute/ui-kit` → `packages/ui-kit/src` 以及 `@omniroute/ui-kit/*` → `packages/ui-kit/src/*`（`vitest.config.ts` 和 `vitest.mcp.config.ts` 也帶有相同的別名）。請透過子路徑匯入套件元件（`@omniroute/ui-kit/table`、`@omniroute/ui-kit/page-header`…），不要透過 `@omniroute/ui-kit` barrel 匯入：barrel 會將所有元件（包括日期選擇器）拉入每個匯入者。套件樣式表透過 `src/app/globals.css` 載入（`@import "../../packages/ui-kit/src/ci-styles.css"`，完整樣式表：核心 `ci-ui.css` 加上每個模式系列）。
+- **Token。** `packages/ui-kit/src/ci-tokens.css` 宣告 `--ci-*` token；`src/app/globals.css` 將它們橋接至舊版 OmniRoute 名稱（`--color-*`、`--radius-*`、`--font-sans`/`--font-mono`、`--table-*`、`--orch-status-*`、`--color-fd-*`），因此現有的 `var(--color-*)` 讀取和 Tailwind 工具類別仍能正常運作。新程式碼使用 Tailwind 工具類別（`bg-surface`、`text-text-muted`、`border-border`、`text-success`、`bg-success-bg`、`bg-chart-1`…）或套件類別 — 絕不使用十六進位值（`tests/unit/design-kit-bridge.test.ts` 會強制執行橋接）。`text-primary` 會透過 `--text-color-primary` 解析為 `--color-primary-ink`，因此主要文字仍保持可讀性，而 `bg-primary`/`border-primary` 維持強調色表面：在 Editions 下，它是套件的 `--ci-color-accent-active`（淺色模式中的深銅色 `#99562f`，深色模式中的銅色強調色）；在 Classic 下，淺色模式為 lime-800，深色模式為 lime 強調色。圖表系列使用 `--color-chart-1` … `--color-chart-8`，每個系列都有適合文字使用的 `--color-chart-N-ink` 和不透明的 `--color-chart-N-subtle` 標籤色，並依套件系列順序（`ciChartSeriesOrder`）配置。
+- **主題。** `<html className="ci-theme ci-scrollbars">`（`src/app/layout.tsx`）會讓文件採用套件主題及套件捲軸（`--ci-scrollbar-*` token；`globals.css` 自身沒有捲軸規則，且元素不得設定 `scrollbar-width` 或 `scrollbar-color`，否則在 Chromium 和 Safari 中會停用套件樣式；`tests/unit/design-kit-bridge.test.ts` 會防護這兩項）。偏好設定為 `light`、`dark` 或 `system`（`src/shared/constants/appConfig.ts` 中的 `THEME_CONFIG.defaultTheme = "system"`）；`system` 會遵循 `prefers-color-scheme`。`src/store/themeStore.ts` 中的 `applyTheme()`（由內嵌於 `src/app/layout.tsx`、在 hydration 前執行的 `THEME_BOOT_SCRIPT` 同步）會設定 `data-theme="dark"|"light"`，並同時切換 `<html>` 上的 `.dark` 類別。套件的深色 token 集合以 `data-theme="dark"` 為鍵（`packages/ui-kit/src/ci-tokens.css`）；OmniRoute 自身的深色覆寫（`globals.css` 中的 `.dark` 區塊）以及舊版 Tailwind `dark:` 工具類別則以 `.dark` 類別為鍵。沒有強調色預設集：強調色一律來自套件，且舊版建置中持久化的預設集會在 store 載入時捨棄。
+- **調色盤。** 共有兩種，皆來自套件（`src/shared/constants/appearancePalette.ts`）：預設的 `editions` 和 `classic`。Editions 是 `<html>` 上的套件 `data-ci-appearance="editions"` 屬性，由 `ci-ui.css` 匯入的 `ci-editions.css` 將其與 `data-theme` 結合；Classic 則是不具備該屬性。根版面配置會在伺服器端渲染此屬性，因此沒有儲存任何設定的訪客（或沒有 JavaScript 的訪客）會在所有表面取得 Editions — 儀表板、登入頁、`/status`、錯誤頁面、`/docs` 及 PWA。選擇會與主題一同持久化至相同的 `theme` store（`src/store/themeStore.ts` 中的 `palette`、`setPalette()`、`applyPalette()`），並由 `THEME_BOOT_SCRIPT`（`src/shared/utils/themeBootScript.ts`，內嵌於版面配置的 `<head>`）在繪製前套用；只有在儲存的調色盤為 `"classic"` 時才會移除該屬性；位於根版面配置之外的 `src/app/global-error.tsx` 也會從相同 store 套用它。請勿在其他元素上放置 `data-ci-appearance`：套件會以 `html:root:has([data-ci-appearance="editions"])` 比對它，因此單一後代元素就會切換整份文件。Editions 的 `data-ci-editions-variant="landing"` 變體供行銷頁面使用，不適用於儀表板。瀏覽器外觀：伺服器會在 `viewport.themeColor`（每個 `prefers-color-scheme` 各一個標籤）和 web manifest 中渲染預設的 Editions — `src/shared/constants/pwaThemeColors.ts` 中的 `PWA_THEME_COLORS`，這是 Editions `--ci-color-background`（`#f3f1e9` / `#11120f`）的唯一鏡像，並由 `tests/unit/pwa-theme-colors.test.ts` 鎖定至 `ci-editions.css`。接著即時的 `<meta name="theme-color">` 會遵循儲存的調色盤和模式：`THEME_BOOT_SCRIPT` 會在繪製前重寫標籤，而 theme store 的動作會在每次變更時執行相同操作（`src/shared/utils/themeColorMeta.ts` 中的 `resolveThemeColor()` / `applyThemeColor()`，其中 `CLASSIC_PAGE_BACKGROUND` 取自套件的 `ciTokens`）。明確指定的淺色/深色主題會將每個標籤設定為該模式；`system` 則維持每種色彩方案各一種顏色。manifest 維持為 Editions：它每次安裝只會擷取一次，不帶有偏好設定。Monaco 會從探測元件（`monacoKitTheme.ts`）讀取其色彩；在 Editions 下，探測讀取會翻轉根元素的 `data-theme` 一次同步處理，因為套件會從根元素解析 Editions 的淺色/深色模式。
+- **元件（轉接器）。** `src/shared/components/index.tsx` 維持 OmniRoute 元件 API（相同名稱、預設匯出和 props），其背後的 primitive 是套件的轉接器：表單（`Button`、`Input`、`Textarea`、`Checkbox`、`Select`、`Toggle`、`Badge`、`Card`）、覆蓋層與回饋（`Modal`/`ConfirmModal`、`Tooltip`/`InfoTooltip`、`NotificationToast`、`EmptyState`、`Loading`）、結構（`Collapsible`、`CollapsibleSection`、`SegmentedControl`、`Breadcrumbs`、`Avatar`）以及表格（`DataTable`、`FilterBar`、`ColumnToggle`、`FilterPills`、`PresetSlider`）。轉接器會依子路徑匯入套件元件，並將舊版 props 對映至其中 — 例如 `Button variant="primary"` 是套件的 `default` 按鈕（`--ci-button-primary-*`：淺色模式中的反向表面，深色模式中帶有其 `--ci-color-accent-foreground` 文字色的強調色），`danger` 對應 `destructive`，而 `warning` 是套件的 `warning` 按鈕。`Badge` 狀態變體是套件色調，而帶有 `<option>` 子項目的 `Select` 會渲染套件的 `NativeSelect`。
+  有一個轉接器是依路徑匯入，而非從 index 匯入：`CodePreview`（`src/shared/components/CodePreview.tsx`），它是套件的程式碼區塊，其複製標籤已翻譯。
+  可點擊的表格列沒有轉接器：它是帶有 `onActivate` 和 `selected` 的套件 `TableRow`。
+  `tests/unit/ui/adapters/*.test.tsx` 會鎖定每個轉接器。
+- **Shell。** `src/app/(dashboard)/layout.tsx` 會呈現 `DashboardLayout`，其中以
+  `KitLabelsProvider` 包裝 shell（每個畫面只設定一次 kit 文字：描述資料表永久捲軸的翻譯句子），並呈現
+  `src/shared/components/layouts/DashboardShell.tsx`：kit 的 `SidebarProvider` / `Sidebar` /
+  `SidebarInset`（`packages/ui-kit/src/sidebar.tsx`），以及位於 `src/shared/components/Sidebar.tsx` 的 OmniRoute
+  導覽邏輯。「跳至內容」連結指向 `#main-content`，是第一個可取得焦點的元素。`src/shared/components/Header.tsx`
+  包含 kit 的 `SidebarTrigger`（shell 唯一的側邊欄切換控制項）、Keak 的 `ProductSwitcher` 和命令面板開啟器；
+  只有在 `#main-content` 內未掛載 kit 的 `PageHeader`（`.ci-page-header`）時才顯示路由標題，因此具有自訂
+  `PageHeader` 的頁面會只有單一個 `h1`。`src/shared/components/CommandPalette.tsx` 是 kit 的 `Dialog`。
+- **圖示。** `<Icon name="material_name">`（`src/shared/components/Icon.tsx`）會透過 `ICON_MAP`
+  （`src/shared/constants/iconMap.ts`）將名稱（畫面使用的 Material Symbols 詞彙）解析為 Lucide 圖示。
+  Material Symbols 字型與套件已移除：對應表中找不到的名稱會呈現中性的預留圖示（`data-icon-missing="true"`），
+  並在非 production 環境記錄主控台警告。`npm run gen:icon-map` 會列印目前使用但對應表中缺少的名稱
+  （`tests/unit/icon-map-coverage.test.ts` 會在任何名稱沒有 Lucide 圖示時失敗；
+  `tests/unit/icon-map-object-values.test.ts` 會涵蓋儲存在查找物件中的名稱）；
+  `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` 會將字面值
+  `<span className="material-symbols-outlined">` 元素重寫為 `<Icon>`。
+- **品牌。** `src/shared/components/OmniRouteLogo.tsx` 包裝 kit：預設匯出 `OmniRouteLogo` 會呈現
+  `ProductIcon product="omniroute" variant="glyph"`（對 `basePath` 安全的內嵌 SVG），而 `OmniRouteLockup`
+  會呈現 `ProductLockup product="omniroute"`（無障礙名稱為「Keak OmniRoute」），或對白牌營運商呈現其自身的
+  `name`/`logoSrc`。產品切換器的目的地位於 `src/shared/constants/keakProducts.ts`
+  （`KEAK_PRODUCT_LINKS`、`KEAK_ACTIVE_PRODUCT`）。獨立畫面——`src/app/login/page.tsx`、
+  `src/app/status/page.tsx`、`src/app/maintenance/page.tsx`、`src/app/offline/page.tsx`、
+  `src/app/not-found.tsx` 和 `src/shared/components/ErrorPageScaffold.tsx`——會顯示 lockup；
+  `tests/unit/brand-pages-static.test.ts` 會確保這項行為。
 
 ## 2. 規則
 
-1. 令牌，絕不是字面意思。刻意保留的例外：始終黑暗的控制台終端和`STATUS_HEX` (`src/shared/constants/statusColors.ts`)，工具包狀態調色板的解析十六進位鏡像，供需要文字十六進制的呼叫者使用。分類調色板不再例外：它們依賴套件的八個圖表標記（`--color-chart-1..8`，加上`-ink`/`-subtle`），按照套件系列順序，透過`src/shared/utils/categoricalPalette.ts` ，以及用於路由策略的`src/app/(dashboard)/dashboard/combos/strategyPalette.ts`； ReactFlow邊緣和編排畫布讀取主題感知`--orch-status-*`變數 (`src/shared/components/flow/edgeStyles.ts`)。
-2. 切勿手動修補`packages/ui-kit/src` ：與`scripts/dev/sync-ui-kit.sh <commit>`同步；預先提交門`npm run check:ui-kit-snapshot` (`.husky/pre-commit`) 在與固定的上游提交不同的任何位元組上失敗（當上游克隆`UI_KIT_CLONE`或`_references/cheaper-inference-ui-kit`不存在時，它會跳過並發出警告）。當套件缺少某些內容時，請在適配器或螢幕中解決它並向上游詢問。
-3. 套件文字預設為英文（`label = "Loading"`、 `loadingLabel = "Loading table"`...） 每當套件元件呈現文字時， —都會傳遞來自`useTranslations(...)`的翻譯字串。
-4. Tailwind實用程式勝過套件元件類別（套件宣告`@layer theme, base, components, utilities`及其規則位於`components`） —使用公用程式進行間距和佈局，而不是重新著色套件元件。排版是個例外： `packages/ui-kit/src/ci-typography.css`是在任何層之外導入的，因此它的標籤規則擊敗了實用程式。 Weight、 `tracking-*`和`leading-*`類別對`h1`沒有影響 –`h6`、weight 和`tracking-*`對表格單元格沒有影響，而weight 對按鈕沒有影響（`tests/unit/dead-typography-classes.test.ts`在那裡拒絕它們）； `font-mono`對`th`、 `td`、 `button`、 `input`和`textarea`沒有影響。尺寸、顏色和`uppercase`實用程式仍然適用。
-5. 標題： `.ci-heading`用於頁面和章節標題； `.ci-dashboard-display`僅適用於大而稀疏的顯示文本，例如錯誤頁面狀態代碼。兩者都使用瑞士語。
-6. `tests/unit/dashboard-kit-sweep.test.ts`保護套件採用： `src/app`或`src/shared/components`下沒有材料結紮跨度；在儀表板樹（`src/app/(dashboard)`和`src/shared/components`）中，沒有原始`<select>`、 `<textarea>`或`<table>` ，並且在列出的例外之外沒有手工製作的`role="dialog"` （ `Select`的本機分支具有`dark:` `RequestLoggerDetail` `kit-exception:` `<button>` `<input>`測試列出的文件中。
-7. 在PR之前驗證兩個主題和 390 px 視口（螢幕截圖）； `tests/e2e/a11y.spec.ts`運行斧頭。
-8. 顏色實用程式必須在`src/app/globals.css`中命名`@theme`區塊的標記：不存在的名稱（`text-text`、 `bg-bg-muted`、 `text-danger`...）不會產生CSS且元素保留繼承的顏色（`tests/unit/theme-color-classes.test.ts`）。沒有`card`類別：使用`Card`適配器 (`tests/unit/no-bare-card-class.test.ts`)。圖表顏色中的文字使用`text-chart-N-ink`； `text-chart-N`用於圖示和筆畫 (`tests/unit/chart-ink-for-text.test.ts`)。半透明顏色是使用`color-mix`建構的，而不是透過將十六進位 alpha 附加到可能是`var()` (`tests/unit/color-alpha-concatenation.test.ts`) 的值來建構。
-9. 表：每個套件`Table`在繪製持久滾動條（`tests/unit/kit-tables-have-accessible-name.test.ts`）時都會傳遞`scrollLabel`（其滾動區域的名稱）和`scrollbarLabel` 。可點擊的行是帶有`onActivate` `InteractiveTableRow` ，而不是`<TableRow onClick>` (`tests/unit/table-row-click-needs-keyboard.test.ts`)。卡片內或任何邊框框內的表格會使用`containerClassName="rounded-none border-0"` (`tests/unit/datatable-not-framed-inside-card.test.ts`) 刪除自己的框架。
-10. 顯示金額的條是套件`Progress`，或當套件條無法繪製它時（`tests/unit/progress-bars-have-semantics.test.ts`），則帶有帶有名稱和值的`role="progressbar"` 。選單、彈出視窗和工具提示來自套件（`Popover`、 `SearchableSelect`、 `Tooltip`適配器），而不是來自本地狀態（`tests/unit/hand-positioned-overlays.test.ts`）開啟的絕對定位面板。
-11. 在`Input`適配器上`className`樣式化欄位包裝器；用於控制的類別位於`inputClassName` (`tests/unit/input-adapter-classname-destination.test.ts`) 中。
+1. 一律使用 token，絕不使用字面值。有意保留的例外：永遠為深色的主控台終端機，以及
+   `STATUS_HEX`（`src/shared/constants/statusColors.ts`），後者是 kit 狀態
+   palette 的解析後十六進位鏡像，供需要字面十六進位值的呼叫端使用。分類 palette 不再是例外：
+   它們透過 `src/shared/utils/categoricalPalette.ts`，以及路由策略所使用的
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`，依照 kit 系列順序使用 kit 的八個圖表
+   token（`--color-chart-1..8`，加上 `-ink`/`-subtle`）。ReactFlow 邊線和協調畫布則讀取具備主題感知能力的
+   `--orch-status-*` 變數（`src/shared/components/flow/edgeStyles.ts`）。
+2. 絕不要手動修改 `packages/ui-kit/src`：請使用 `scripts/dev/sync-ui-kit.sh <commit>` 同步；若與釘選的上游 commit
+   有任何位元組差異，pre-commit 關卡 `npm run check:ui-kit-snapshot`（`.husky/pre-commit`）就會失敗（當上游複製庫、
+   `UI_KIT_CLONE` 或 `_references/cheaper-inference-ui-kit` 不存在時，會發出警告並跳過）。當 kit 缺少某項功能時，
+   請在 adapter 或畫面中繞過，並向上游提出需求。
+3. Kit 的文字預設值為英文（`label = "Loading"`、`loadingLabel = "Loading table"`…）——每當 kit 元件要呈現文字時，
+   請從 `useTranslations(...)` 傳入翻譯後的字串。
+4. Tailwind 工具類別優先於 kit 元件類別（kit 宣告了
+   `@layer theme, base, components, utilities`，且其規則位於 `components`）——請使用工具類別處理間距與版面配置，
+   不要用來重新著色 kit 元件。Typography 是例外：
+   `packages/ui-kit/src/ci-typography.css` 在任何 layer 外匯入，因此其標籤預設值會勝過工具類別。在 `h1`–`h6` 上，
+   粗細、`tracking-*` 和 `leading-*` 類別不會生效；在表格儲存格上，粗細和 `tracking-*` 不會生效；在按鈕上，
+   粗細不會生效（`tests/unit/dead-typography-classes.test.ts` 會拒絕這些用法）；`font-mono` 對
+   `th`、`td`、`button`、`input` 和 `textarea` 不會生效。尺寸、色彩和 `uppercase` 工具類別仍會套用。
+   標籤預設值有兩個例外，而且兩者都不表示應以工具類別設定粗細或字距：
+   - 帶有 kit type 類別的元素會被標籤預設值跳過，因此該類別在任何標籤上讀取結果都相同。角色類別（`type-heading`、
+     `type-body`、`type-reading`、`type-control`、`type-data`、`type-caption`）也位於未分層規則中，因此工具類別在
+     與它們衝突時仍會失效。`ci-eyebrow` 是 `components` 規則：`<h3 className="ci-eyebrow">` 現在會取得眉標類型，
+     且其上的工具類別會生效（守門檢查不會標記它），但請優先使用眉標自身的
+     `data-size` 和 `data-weight`。`ci-heading` 不是例外：標題預設值仍會套用。
+   - 容器上的 `data-ci-type-roles="layered"` 會將其下所有元素的標籤預設值移入
+     `@layer utilities.ci-type-roles`，位置低於主機工具類別。dashboard 不會設定它：設定後會使其下所有粗細、字距與行高
+     工具類別立即生效，因此必須在同一項變更中一併檢視此規則和守門檢查（當該屬性出現在 `src/` 下時，守門檢查會失敗）。
+5. 標題：頁面和區段標題使用 `.ci-heading`；只有像錯誤頁面狀態碼這類大型、稀疏的展示文字才使用
+   `.ci-dashboard-display`。兩者都使用 Switzer。
+6. `tests/unit/dashboard-kit-sweep.test.ts` 會守護 kit 的採用情況：`src/app` 或 `src/shared/components` 下不得有 Material ligature
+   span；在 dashboard 樹狀目錄（`src/app/(dashboard)` 和 `src/shared/components`）中，不得使用原生 `<select>`、`<textarea>` 或
+   `<table>`，也不得在列出的例外之外手寫 `role="dialog"`（例外為 `Select` adapter 的原生分支、
+   `RequestLoggerDetail`）；其中每個原生 `<button>` 或 `<input>` 都必須有一則包含 `kit-exception:` 的註解（並說明原因），
+   且該註解距離元素最多 3 行；palette 色相和 `dark:` 變體只能出現在測試列出的檔案中。
+7. 在 PR 前確認兩種主題以及 390 px 視窗寬度（截圖）；`tests/e2e/a11y.spec.ts` 會執行
+   axe。
+8. 色彩工具類別必須命名 `src/app/globals.css` 中 `@theme` 區塊的 token：不在其中的名稱（`text-text`、`bg-bg-muted`、
+   `text-danger`…）不會產生 CSS，元素會保留繼承的色彩（`tests/unit/theme-color-classes.test.ts`）。沒有 `card` 類別：
+   請使用 `Card` adapter（`tests/unit/no-bare-card-class.test.ts`）。圖表色彩中的文字使用 `text-chart-N-ink`；
+   `text-chart-N` 用於圖示和描邊（`tests/unit/chart-ink-for-text.test.ts`）。半透明色彩必須使用 `color-mix` 建立，
+   絕不要將十六進位 alpha 直接附加到可能是 `var()` 的值上
+   （`tests/unit/color-alpha-concatenation.test.ts`）。
+9. 表格：每個 kit `Table` 都必須傳入 `scrollLabel`（滾動區域的名稱），並在繪製持續顯示的捲軸時傳入
+   `scrollbarLabel`（`tests/unit/kit-tables-have-accessible-name.test.ts`）。可點擊的資料列應使用 kit 的
+   `<TableRow onActivate>`（可取得 tab 焦點、點擊、Enter 和 Space；資料列內的控制項、從資料列開啟的 portal，以及結束文字選取的點擊
+   都不會啟動它），選取的資料列則使用 `selected`，絕不要使用僅支援指標操作的 `<TableRow onClick>`
+   （`tests/unit/table-row-click-needs-keyboard.test.ts`）。位於 card 內或任何有邊框的盒子內的表格，應移除自身外框：
+   kit `Table` 或 `DataTableShell` 使用 `variant="plain"`，`DataTable` adapter 使用 `framed={false}`
+   （`containerClassName="rounded-none border-0"` 是較舊的寫法，仍受支援）
+   （`tests/unit/datatable-not-framed-inside-card.test.ts`）。
+10. 顯示數值的長條應使用 kit `Progress`；若 kit 長條無法繪製該數值，則必須帶有 `role="progressbar"`、名稱和值
+    （`tests/unit/progress-bars-have-semantics.test.ts`）。選單、popover 和工具提示都必須來自 kit（`Popover`、`SearchableSelect`、
+    `Tooltip` adapter），不可使用由本機狀態開啟的絕對定位面板
+    （`tests/unit/hand-positioned-overlays.test.ts`）。
+11. 在 `Input` 配接器中，`className` 樣式會套用至欄位包裝器；用於控制項的類別應放在
+    `inputClassName`（`tests/unit/input-adapter-classname-destination.test.ts`）。
 
 ## 3.添加螢幕
 

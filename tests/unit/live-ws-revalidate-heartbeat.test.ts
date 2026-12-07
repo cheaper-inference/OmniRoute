@@ -307,6 +307,39 @@ describe("LiveWS heartbeat re-check: timing and failures", () => {
     assert.equal(await closeCodeWithin(client, SETTLE_MS), 4001);
   });
 
+  test("a failed revalidation close discards the client without an unhandled rejection", async (t) => {
+    const key = await mkKey("close-error");
+    const client = await connectAccepted(port, bearer(key.key));
+    let failedSocket: WebSocket | undefined;
+    let removedBeforeTerminate = false;
+    const { close, terminate } = WebSocket.prototype;
+    t.mock.method(
+      WebSocket.prototype,
+      "close",
+      function (this: WebSocket, code?: number, reason?: string | Buffer) {
+        if (code === 4001) {
+          failedSocket = this;
+          throw new TypeError("simulated close failure");
+        }
+        return close.call(this, code, reason);
+      }
+    );
+    t.mock.method(WebSocket.prototype, "terminate", function (this: WebSocket) {
+      if (this === failedSocket) {
+        const send = t.mock.method(this, "send");
+        // A ping to a registered client would send a pong while the socket is still open.
+        this.emit("message", Buffer.from('{"type":"ping"}'));
+        removedBeforeTerminate = send.mock.callCount() === 0;
+      }
+      return terminate.call(this);
+    });
+
+    assert.equal(await apiKeysDb.revokeApiKey(key.id), true);
+    mock.timers.tick(HEARTBEAT_MS);
+    assert.equal(await closeCodeWithin(client, SETTLE_MS), 1006);
+    assert.equal(removedBeforeTerminate, true);
+  });
+
   test("a connection that has not subscribed is re-checked too", async () => {
     // Nothing is streamed before a subscribe, but a later subscribe replays the backlog,
     // so an idle connection must not outlive its credential either.

@@ -96,52 +96,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## npm install-scripts のブロック警告（グローバルインストール）
+## npm install-scripts のブロックされた警告 (グローバル インストール)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-`npm install -g omniroute` を実行すると、新しいバージョンの npm（v11+ および v12+）では、デフォルトでパッケージのライフサイクルスクリプトがブロックされ、install-scripts 警告が表示されます。
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### この警告は無視できますか？
-
-**一部は無視できますが、スクリプトを実行せずに使用することは推奨されません。** OmniRoute には正常に機能するフォールバックが用意されています。スタンドアロンバンドルからネイティブの `better-sqlite3` バインディングを読み込めない場合、アプリケーションは `node:sqlite` や `sql.js` などの代替ドライバーへ順次フォールバックします（[SQLite ランタイム解決](../ops/SQLITE_RUNTIME.md)を参照）。サーバーは引き続き起動しますが、`sql.js` のような WASM フォールバック上で実行すると、SQLite の WAL（Write-Ahead Logging）モードが無効になり、メモリ使用量とディスク同期のオーバーヘッドが増加します。
-
-### 実際に必要なスクリプトはどれですか？
-
-ブロックされるすべてのスクリプトが OmniRoute の実行に必須というわけではありません。
-
-- **必須（`omniroute`、`better-sqlite3`）：** OmniRoute は Next.js のスタンドアロンアプリケーションバンドル（`dist/`）から実行されます。インストール中に、npm はホスト固有のネイティブ SQLite ドライバーをトップレベルの `node_modules/better-sqlite3/` にダウンロードまたはコンパイルします。その後、OmniRoute の `postinstall` スクリプト（`scripts/build/postinstall.mjs`）が、これらのホスト固有バイナリを検証して `dist/node_modules/` にコピーし、スタンドアロンサーバーからアクセスできるようにします。`omniroute` の postinstall スクリプトがブロックされると、このコピーステップはスキップされます。
-- **任意／推移的（`keytar`、`@parcel/watcher`、`@swc/core`、`protobufjs`、`esbuild`）：** これらはビルドヘルパー、監視ツール、またはシステムキーチェーンユーティリティです。これらを許可するとビルド警告を防げますが、コアのルーティング機能には必要ありません。
-- **除外（`onnxruntime-node`）：** ローカル AI 埋め込み用の任意の依存関係であり、OmniRoute の実行には**必要ありません**。その postinstall スクリプトは、NuGet から約 300MB の CUDA アセットをダウンロードします。対応ハードウェアでローカル ONNX アクセラレーションを明示的に使用する場合を除き、許可リストに含めないでください。
-
-### 推奨される修正方法
-
-グローバルインストール時に必要なインストールスクリプトを許可して警告を抑制するには、OmniRoute とそのネイティブ依存関係を指定して `--allow-scripts` を渡します。
+新しい npm バージョンでは、ブロックされた依存関係フックについて警告することができます。プラットフォーム オプションを有効にし、ライフサイクル フックをブロックしてインストールします。
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-または、ユーザーアカウントにおけるすべてのグローバルインストールに対して恒久的に設定するには、次のコマンドを実行します。
+診断出力の`better-sqlite3.serverReady` 、サーバーが npm install から`better-sqlite3`をロードし、 `:memory:`を開いてクエリを完了できるかどうかを報告します。公開されたパッケージは、コンシューマーの`node_modules`からの依存関係を解決します。一致する wreq バインディングは、プラットフォームのオプションとして提供されます。
+
+### Existing credentials in the system keychain
+
+CLI認証情報のキーチェーンをすでに使用している場合は、これらのコンテキストを使用する前に、インストールされた`keytar@7.9.0`バインディングを準備します。
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### インストールの確認
-
-インストール後、組み込みの診断ツールを実行して、ネイティブバインディングとランタイム環境が正常であることを確認します。
+この明示的な互換性操作により、npm のパッケージ整合性チェックの外でGitHubから keytar のプリビルドをフェッチできます。プリビルドが利用できない場合、keytar フックはローカル ツールチェーンを使用できます。 npm 12 では、グローバル インストール中にレビュー済みバージョンのみをオプトインすることができます。
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### オプションのONNX CPUランタイム
+
+The ONNX package includes its CPU binaries.ライフサイクルが有効になっている古い npm リリースでは、 Linux x64 ONNXフックはNuGetからのCUDAダウンロードを試行できます。フックが失敗した場合、npm はそのオプションの依存関係チェーンを削除できます。パッケージ化されたCPUランタイムを使用するには、 `--ignore-scripts --include=optional`を使用して再インストールします。従来のライフサイクルをアクティブにしてテストする必要がある場合は、npm を実行する前に環境変数`ONNXRUNTIME_NODE_INSTALL=skip`を設定します。
+
+ONNXランタイム 1.30.0 には、x64 および arm64 上のLinux glibc およびWindows 、および arm64 上のmacOS用のCPUバインディングがあります。 Intel macOS、 Linux musl 、およびAndroid/Termux 、そのCPUバイナリ セットの外にあります。オプションのランタイムが利用できない場合、 LLMLingua圧縮は失敗します。コア サーバーと wrq は独立して動作できます。
+
+### ソースチェックアウトから
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+The checkout blocks lifecycle hooks by default. `setup:dev` 、レビュー済みの開発ツールを準備し、ネイティブの依存関係を検証し、 `.env.example`から`.env`同期し、Git フックをインストールします。
 
 ---
 
@@ -178,168 +173,107 @@ npx playwright install chromium
 
 ---
 
-## アンチウイルスソフトによる誤検知
+## ウイルス対策の誤検知
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG が `README.md` を `MD:HttpRequest-inf[Susp]` として隔離する
+### Avast/AVG `README.md`を`MD:HttpRequest-inf[Susp]`で隔離
 
-**これは誤検知です。何も感染しておらず、対応は不要です。**
+**これは誤検知です。何も感染していないため、アクションは必要ありません。**
 
-Avast と AVG は、HTTP リクエストのように見えるリンクを多数含むプレーンテキスト/Markdown ファイルを
-検出するヒューリスティックを実行します。OmniRoute の `README.md` は npm パッケージ内に同梱され
-（`package.json` → `files` に記載されています）、グローバルインストール時に
-`node_modules/omniroute/README.md` に配置されます。また、このファイルには約15個の
-`http://localhost:20128/...` の例（MCP HTTP/SSE エンドポイント、A2A `.well-known` URL、
-および `curl` スニペット）が含まれています。このリンク密度だけでヒューリスティックの検出条件を
-満たしてしまいます。
+アバストとAVG HTTP リクエストと思われるリンクを多数含むplain-text/Markdownファイルにフラグを付けるヒューリスティックを実行します。 OmniRouteの`README.md`は npm パッケージ内に同梱されているため ( `package.json` → `files`にリストされています)、グローバル インストール—の`node_modules/omniroute/README.md`に配置され、 ~ 15 `http://localhost:20128/...`例 ( MCP HTTP/SSEエンドポイント、 A2A `.well-known` URL、および`curl`スニペット) が含まれています。そのリンク密度は、ヒューリスティックをトリップさせるのに十分です。
 
-この問題が最近になって発生し始めた場合でも、ファイルの性質が変わったわけではありません。README の
-エンドポイント表が拡充され（MCP HTTP + SSE + A2A が追加され）、`curl` の例も増えたことで、
-しきい値を超えただけです。
+これが最近始まった場合: ファイルの種類は変更されていません。 READMEエンドポイント テーブルを拡張し (MCP HTTP + SSE + A2Aが追加されました)、さらに多くの`curl`サンプルが追加され、しきい値を超えました。
 
-このファイルは実行可能な内容を一切含まない、無害なドキュメントです。隔離から安全に復元できます。
+このファイルは、実行可能コンテンツがまったく含まれていない不活性なドキュメントです。隔離から安全に復元できます。
 
-**対処方法：**
+**何をするか：**
 
-1. **通知を停止する** — アンチウイルスソフトでインストールディレクトリを除外し
-   （Avast: 設定 → 例外）、グローバル `node_modules` のパスや
-   OmniRoute のデータディレクトリ（`~/.omniroute/`）を追加してください。
-2. **誤検知を報告する** — <https://www.avast.com/false-positive-file-form.php> から、
-   隔離された `README.md` を添付して報告してください。これはベンダーのヒューリスティックが
-   テキストファイルに過剰反応している問題であるため、この対応がすべてのユーザーに役立つ解決策となります。
+1. **通知を停止する**—アンチウイルスのインストール ディレクトリを除外し (アバスト: 設定→例外)、グローバル`node_modules`パスand/or OmniRouteデータ ディレクトリ (`~/.omniroute/`) に追加します。
+2. **誤検知を報告する**— <https://www.avast.com/false-positive-file-form.php>、隔離された`README.md`を接続します。これはベンダーのヒューリスティックによるテキスト ファイルへの過剰反応であるため、誰にとっても役立つ修正です。
 
-**こちら側で「修正」しない理由：** 例はすべて `http://localhost` であり、
-自己署名証明書に伴う煩雑さなしに localhost を `https` にすることはできません。あるベンダーの
-ヒューリスティックを回避するためにドキュメントを不自然に改変すると、スキャナーの不具合に合わせる代わりに
-すべての読者の利便性を損なうことになります。
+**私たちがこれを「修正」しない理由:**例はすべて`http://localhost`であり、自己署名証明書の摩擦がなければ localhost を`https`にすることはできません。 1 つのベンダーのヒューリスティックを回避するためにドキュメントを破壊すると、スキャナーのバグを満たすすべての読者に損害を与えることになります。
 
-### Kaspersky がデスクトップアプリを `PDM:Trojan.Win32.Generic` として検出する
+### カスペルスキーはデスクトップ アプリに`PDM:Trojan.Win32.Generic`としてフラグを立てます
 
-**これは動作ヒューリスティックによる誤検知です。何も感染していません。** Kaspersky の
-`PDM:` プレフィックスは、その判定が既知のマルウェアとの照合ではなく、インストーラーの
-_動作_ を評価する Proactive Defense Module（System Watcher）によるものであることを意味します。
-検出が発生すると、Kaspersky はインストール全体を「ロールバック」し、すでに書き込まれたファイルも
-削除するため、アプリが破損したり消失したりします。
+**これは、行動ヒューリスティックからの誤検知です。何も感染していません。** Kaspersky の`PDM:`プレフィックスは、既知のマルウェアと照合するのではなく、インストーラーの「動作」を判断するプロアクティブ ディフェンス モジュール (システム ウォッチャー) によって判定が下されることを意味します。カスペルスキーが起動すると、インストール全体が「ロールバック」 —すでに書き込まれていたファイルが削除されます—ので、アプリが壊れるか、見つからなくなります。
 
-検出されるファイルは、デスクトップアプリに同梱された、明示済みのオープンソース依存関係に含まれる
-標準的な構成要素です。例：
+フラグを付けるファイルは、デスクトップ アプリにバンドルされている、宣言されたオープンソースの依存関係のストック部分です。次に例を示します。
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` および
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev)。アプリ内でのプロバイダーログインと、
-  ブラウザーを利用したチャットに使用されるブラウザー自動化ライブラリです。
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — Web Cookie を使用するプロバイダーで、ブラウザーのフィンガープリントを模倣した HTTP 通信に使用する、
-  バージョン固定済みの `wreq-js` ネイティブバインディングです（`<arch>` は `x64` または `arm64`）。
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js`および`workerProcessEntry.js` — [Playwright](https://playwright.dev) 、アプリ内プロバイダーのログインとブラウザーを使用したチャットに使用されるブラウザー自動化ライブラリです。
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — Web Cookie プロバイダー (`<arch>`は`x64`または`arm64`) 上のブラウザーフィンガープリントHTTPに使用されるピン留めされた`wreq-js`ネイティブ バインディング。
 
-**検出される理由：** Windows インストーラーは**まだコード署名されていない**ため、署名のない NSIS
-インストーラーにはレピュテーションがまったくなく、動作ヒューリスティックが最も厳しい設定で実行されます。
-さらに、同梱されたネイティブ DLL と、`%LOCALAPPDATA%\Programs\OmniRoute` 配下に書き込まれる
-数百個の `.js` ファイル（Next.js スタンドアロンビルドによるハッシュサフィックス付きのパッケージ
-ディレクトリを含む）が組み合わさることで、ヒューリスティックの検出条件を満たしてしまいます。
-コード署名は予定されていますが、導入されるまでは新しいリリースでもこの問題が繰り返される可能性があります。
+**発火する理由:** Windowsインストーラーは**まだコード署名されていない**したがって、署名されていないNSISインストーラーにはレピュテーションがゼロであり、動作ヒューリスティックは最大の攻撃性で実行されます。バンドルされたネイティブDLLと、 `%LOCALAPPDATA%\Programs\OmniRoute`で作成された数百の`.js`ファイル ( Next.jsスタンドアロン ビルドのハッシュ サフィックスが付いたパッケージ ディレクトリを含む) を組み合わせると、ヒューリスティックをトリップするには十分です。コード署名が計画されています。それがリリースされるまで、新しいリリースはこれを繰り返す可能性があります。
 
-**対処方法：**
+**何をするか：**
 
-1. **まずダウンロードを検証する**（ファイルが改ざんされていないことを確認します）。各リリースでは、
-   `OmniRoute.Setup.<version>.exe` インストーラー全体を対象とした base64 形式の `sha512`
-   フィールドを含む `latest.yml` が公開されています。PowerShell で、インストーラーがある
-   フォルダーから次を実行してください：
+1. **まずダウンロードを確認してください**(改ざんされたファイルを除外します)。すべてのリリースで`latest.yml`が公開され、その`sha512`フィールド (base64) が`OmniRoute.Setup.<version>.exe`インストーラーをカバーします。 PowerShellで、インストーラーを含むフォルダーから次のようにします。
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   出力は `latest.yml` → `sha512` と一致する必要があります。一致しない場合はファイルを削除し、
-   [GitHub リリースページ](https://github.com/diegosouzapw/OmniRoute/releases)からのみ再ダウンロードしてください。
-2. **復元して除外する** — ロールバックされて隔離された項目を復元し、
-   `%LOCALAPPDATA%\Programs\OmniRoute` を除外対象に追加して（Kaspersky → 設定 → 脅威と除外）、
-   再インストールしてください。
-3. **誤検知を報告する** — <https://opentip.kaspersky.com/>。ユーザーが送信する誤検知報告は、
-   実際に許可リストへの登録を迅速化します。
+   出力は`latest.yml` → `sha512`と一致する必要があります。そうでない場合は、ファイルを削除し、 [GitHubリリース ページ](https://github.com/cheaper-inference/OmniRoute/releases)からのみ再ダウンロードしてください。
+2. **+除外を復元する**— 、隔離からロールバックされたアイテムを復元し、 `%LOCALAPPDATA%\Programs\OmniRoute`の除外 (カスペルスキー→設定→脅威と除外) を追加してから、再インストールします。
+3. **誤検知を報告する**— <https://opentip.kaspersky.com/>。ユーザーが送信したFPレポートにより、ホワイトリストへの登録が大幅に高速化されます。
 
 ---
 
-## Node.js の互換性
+## Node.js互換性
 
 <a name="nodejs-compatibility"></a>
 
-### ログインページがクラッシュする、または「Module self-registration」エラーが表示される
+### ログイン ページがクラッシュするか、「モジュールの自己登録」エラーが表示される
 
-**原因:** OmniRoute が承認している安全なランタイムの最低要件を満たしていない Node.js バージョンを実行しています。最も一般的なケースは、OmniRoute が必須としているセキュリティ修正済みの最低バージョンを下回る、古い Node 22 または 24 のパッチバージョンを実行している場合です。
+**原因：** OmniRouteの承認されたセキュア ランタイム フロアの外でNode.jsバージョンを実行しています。最も一般的なケースは、 OmniRouteが必要とするパッチ適用済みのセキュリティ フロアを下回る古いノード 22 または 24 のパッチ レベルを実行している場合です。
 
-**症状:**
+**症状：**
 
-- ログインページに何も表示されない、またはサーバーエラーが表示される
-- コンソールに `Error: Module did not self-register` または同様のネイティブバインディングエラーが表示される
-- ランタイムがサポート対象のセキュリティポリシー範囲外の場合、ログインページに使用中の Node バージョンを示す**オレンジ色の警告バナー**が表示される
+- ログイン ページに空白の画面が表示されるか、サーバー エラーが表示される
+- コンソールに`Error: Module did not self-register`または同様のネイティブ バインディング エラーが表示される
+- ログインページには、**オレンジ色の警告バナー**ランタイムがサポートされている安全なポリシーの範囲外にある場合は、ノードのバージョンを変更します。
 
-**修正方法:**
+**修理：**
 
-1. サポート対象の Node.js LTS リリースをインストールします（推奨: Node.js 24.x）。
+1. サポートされているNode.js LTSリリースをインストールします (推奨: Node.js 24.x)。
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. バージョンを確認します。`node --version` で、24.x LTS 系列の `v24.0.0` 以降が表示される必要があります
-3. OmniRoute を再インストールします: `npm install -g omniroute`
-4. 再起動します: `omniroute`
+2. Verify your version: `node --version` should show `v24.0.0` or newer on the 24.x LTS line
+3. OmniRouteを再インストールします: `npm install -g omniroute`
+4. 再起動: `omniroute`
 
-> **サポート対象の安全なバージョン:** `>=22.22.2 <23` または `>=24.0.0 <27`。Node.js 24.x LTS (Krypton) および Node.js 26 は完全にサポートされています。
+> **サポートされている安全なバージョン:** `>=22.22.2 <23`または`>=24.0.0 <27`。 Node.js 24.x LTS (クリプトン) およびNode.js 26 は完全にサポートされています。
 
-### npm v11+: `better-sqlite3` がインストールされない（Cannot find module）
+### npm v11 +: `better-sqlite3`がインストールされていません (モジュールが見つかりません)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**原因:** npm v11（Node.js 24+ に同梱）は、オプション依存関係のインストールスクリプトをデフォルトでブロックします。`better-sqlite3` は `optionalDependencies` に記載されており、ネイティブコンパイル（`node-gyp rebuild`）を必要とするため、npm によって警告なしにスキップされます。
+インストールでオプションの依存関係が省略された場合、オプションのパッケージが失われる可能性があります。使用可能なプリビルドは、サポートされているプラットフォームとアーキテクチャの`better-sqlite3`パッケージに含まれています。
 
-**症状:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- サーバーが起動時に `Cannot find module 'better-sqlite3'` エラーでクラッシュする
-- `ls node_modules/better-sqlite3` で「No such file or directory」と表示される
-- `npm ls better-sqlite3` で `(empty)` と表示される
+予期したパッケージがインストールされていて、そのネイティブ クエリが失敗した場合は、サーバーを停止して`omniroute runtime repair`を実行します。これにより、インストールされたSQLiteパッケージ内でレビューされたソース ビルドが実行され、結果のバインディングがチェックされます。ソース ビルドには、そのパッケージ、C ++ツールチェーン、およびNode.jsヘッダーへの書き込みアクセスが必要です。 Termux では、修復を要求する前にローカル ビルド ツール (`pkg install python clang make`) をインストールします。
 
-**修正方法:**
+OmniRoute 、他の利用可能なSQLiteドライバーにフォールバックできます。フォールバック順序については、 [SQLiteランタイム解決」を](../ops/SQLITE_RUNTIME.md)参照してください。
 
-1. インストールスクリプトを承認し、再インストールします。
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. または、ビルド済みパッケージを手動でインストールします。
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. 正常に動作することを確認します: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / 「slice is not valid mach-o file」
+### macOS: `dlopen` / "スライスは有効な mach-o ファイルではありません"
 
 <a name="macos-native-module-rebuild"></a>
 
-**原因:** グローバルで `npm install -g omniroute` を実行した後、パッケージ内の `better-sqlite3` ネイティブバイナリが、ローカルで実行されているものとは異なるアーキテクチャまたは Node.js ABI 向けにコンパイルされている場合があります。これは、ビルド済みバイナリが環境と一致しない場合に、macOS（Apple Silicon と Intel の両方）でよく発生します。
-
-**症状:**
-
-- サーバーが起動直後に `dlopen` エラーで停止する
-- エラーに `slice is not valid mach-o file` が含まれる
-- 完全な例:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**修正方法 — ローカル環境向けに再ビルドします（Node.js のダウングレードは不要です）:**
+別のCPUアーキテクチャからのバインディングは、 `slice is not valid mach-o file`で失敗する可能性があります。インストールと提供には同じNode.jsアーキテクチャを使用します。 Apple Silicon では、再インストールする前に`process.arch`を確認してください。
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **注:** これにより、ローカルの Node.js バージョンおよび CPU アーキテクチャに合わせてネイティブバインディングが再コンパイルされ、バイナリの不一致が解消されます。公式にサポートされているランタイム範囲は **`>=22.22.2 <23` または `>=24.0.0 <27`** です（`src/shared/utils/nodeRuntimeSupport.ts` の `SUPPORTED_NODE_RANGE`。`package.json` の `engines` フィールドと整合しています）。Node.js 24.x LTS (Krypton) および Node.js 26 は、`better-sqlite3` v12.x で完全にサポートされています。
+予期したSQLiteパッケージが存在し、バインディングが依然としてクエリに失敗する場合は、Xcode コマンド ライン ツールをインストールして`omniroute runtime repair`を実行します。
 
 ---
 
@@ -861,10 +795,10 @@ Diagnostic matrix for the compression CCR (`ccr`) and `session-dedup` tools. For
 
 ---
 
-## まだ解決しない場合
+## まだ行き詰まっていますか?
 
-- **GitHub Issues**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **アーキテクチャ**: 内部の詳細については、[`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) を参照してください
-- **API リファレンス**: すべてのエンドポイントについては、[`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) を参照してください
-- **ヘルスダッシュボード**: リアルタイムのシステム状態を確認するには、**Dashboard → Health** を確認してください
-- **トランスレーター**: フォーマットの問題をデバッグするには、**Dashboard → Translator** を使用してください
+- **GitHub問題**: [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **建築**: 内部の詳細については、 [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)参照してください。
+- **APIリファレンス**: すべてのエンドポイントについては[`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)参照してください。
+- **ヘルスダッシュボード**： チェック**ダッシュボード→ヘルス**リアルタイムのシステムステータス用
+- **翻訳者**： 使用**ダッシュボード→トランスレーター**フォーマットの問題をデバッグするには
