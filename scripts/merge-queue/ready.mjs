@@ -1365,17 +1365,18 @@ function refusal(ctx, list, item, res) {
 }
 
 /**
- * Apply `labels` to `item` in order, pinned to its listed head: read the head before the first
- * POST and check the head and labels after the last one. The pin read also refuses, before any
- * POST, a base ref that is unreadable or is not `base`, the base of the list.
- * A POST that throws ends the item at once: one read reports the sent labels, and nothing is
- * removed. When every POST succeeded and the read after them does not confirm the listed head,
- * attempt once to remove each sent label, last sent first, because the approval job binds
- * approval to the head of the label event; then read once more.
- * On failure, `left` lists the sent labels present in the last read, or `maybe` lists every sent
- * label when that read failed or its labels were unreadable. After a removal pass,
- * `removalAttempted` lists the labels it tried to remove and `beforePosts` those of them the pin
- * read already listed.
+ * Apply `labels` to `item` in order. Before the first label POST, read and check the listed head
+ * and base (`base`, the base of the list). The label POST carries no head or base precondition.
+ * If a label POST call throws, make one PR read for presence reporting and issue no removal
+ * calls. Report observed attempted labels as `left`, or all attempted labels as `maybe` if the
+ * read fails or the labels are unreadable. When every POST call succeeds and the next read
+ * confirms the listed head, succeed only if that read lists every label; otherwise report the
+ * same way, with no removal call. When every POST call succeeds and the next read fails to
+ * confirm the listed head, make one removal call per attempted label in reverse order, because
+ * the approval job binds approval to the head of the label event, then read the PR once more
+ * and report from that read the same way.
+ * After a removal pass, `removalAttempted` lists the labels it tried to remove and `beforePosts`
+ * those of them the pin read already listed.
  */
 async function labelPinned(ctx, item, labels, base) {
   const { gh } = ctx;
@@ -1455,17 +1456,18 @@ async function labelPinned(ctx, item, labels, base) {
  * labeled read, in the order read, followed by each pull request this run labeled, with the REST
  * files of that assessment: the algorithm, the chain and the order of a run without rereads.
  * Nothing removes, updates or reorders an entry of that set during the run. The labeled set is
- * read again before each pin read (never in a dry run). Given the same responses, a reread can
- * only keep the decision of the first assessment or stop the item: it stops the batch, or it
- * asks for a second assessment of the item over that same set followed by `newcomers`, the
- * labeled pull requests no earlier read listed and this run did not label. The rereads are extra
- * requests, so the later reads of the run happen later and can return a different answer than a
- * run without them would have got (a check that finished, a label someone removed). The REST
- * client also decides from the clock whether it retries a rate-limited response that carries an
- * absolute reset, so that time can turn a response a run without rereads gives up on into one
- * that is retried, or the reverse. A label POST retried with success on a head that moved leads
- * to the cleanup, whose removal attempts include a protected-approved that was already on the
- * pull request.
+ * read again before each pin read (never in a dry run): a reread stops the batch, or it asks for
+ * a second assessment of the item over that same set followed by `newcomers`, the labeled pull
+ * requests no earlier read listed and this run did not label. With the same common inputs, chain
+ * results and client outcomes, an item that reaches the same labeling path makes the same label
+ * calls in the same order as in a run without rereads. The rereads, the second assessment and
+ * the base check at the pin can stop the item earlier. The rereads are extra requests, so the
+ * later reads of the run happen later and can return a different answer than a run without them
+ * would have got (a check that finished, a label someone removed). A later arrival of the same
+ * rate-limited response with the same absolute reset can shorten the wait enough for the client
+ * to retry a label POST or DELETE. If all label POST calls then succeed and the next read fails
+ * to confirm the listed head, cleanup can attempt to remove a `protected-approved` observed at
+ * the pin.
  * The first assessment decides the labels; the batch stops when the two assessments disagree on
  * whether the item is protected.
  * A pull request a reread leaves out keeps counting, and one it lists with other file paths
