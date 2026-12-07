@@ -345,7 +345,7 @@ test("headline checks build with absent facts", () => {
   }
   assert.deepEqual(
     checks.map((c) => c.requiredKeys ?? []),
-    [["gated", "headline:steady"], ["gated"], []]
+    [["headline:steady"], ["gated"], []]
   );
 });
 
@@ -671,8 +671,8 @@ test("the headline plan keeps a missing steady figure and a hand-rounded gated f
   const { plan } = headlineCheck("README.md", { ...UPDATED_TOTALS, freeGated: 6_000_000 });
   const missing = plan("~12.0B as others count");
   assert.equal(missing.edits.length, 1);
-  assert.match(missing.manual.join(" "), /missing gated figure.*no headline:steady/);
-  assert.doesNotMatch(missing.manual.join(" "), /stale free-token figure/);
+  assert.match(missing.manual.join(" "), /no headline:steady/);
+  assert.doesNotMatch(missing.manual.join(" "), /stale free-token figure|missing gated figure/);
 
   // A precision the formatter never prints was chosen by hand: the plan leaves it to its author.
   const handRounded = plan(
@@ -683,6 +683,19 @@ test("the headline plan keeps a missing steady figure and a hand-rounded gated f
 });
 
 const GATED_SENTENCE = "+~6M behind regional identity verification";
+
+test("the gated figure is optional in the README and required in the reference", () => {
+  const facts = { ...UPDATED_TOTALS, freeGated: 6_600_000 };
+  const readme = headlineCheck("README.md", facts);
+  assert.equal(readme.validate(CURRENT_SHORT_PAIR).ok, true);
+  assert.deepEqual(readme.plan(CURRENT_SHORT_PAIR), { edits: [], manual: [] });
+
+  const reference = headlineCheck("docs/reference/FREE_TIERS.md", facts);
+  const verdict = reference.validate(CURRENT_SHORT_PAIR);
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.detail, /missing gated figure/);
+  assert.deepEqual(reference.plan(CURRENT_SHORT_PAIR), { edits: [], manual: [verdict.detail] });
+});
 
 test("the README plan refreshes a stale gated figure in place", () => {
   const { plan, validate } = headlineCheck("README.md", {

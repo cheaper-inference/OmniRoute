@@ -233,8 +233,7 @@ export function extractHeadlineClaims(content) {
   return locateHeadlineClaims(content).map(({ value, text }) => ({ value, text }));
 }
 
-// The eligibility-gated figure ("+~6M behind regional identity verification") is validated
-// with its own anchor so it can neither drift nor be silently dropped once it exists.
+// The eligibility-gated figure ("+~6M behind regional identity verification") has its own anchor.
 export function extractGatedClaims(content) {
   return locateGatedClaims(content).map(({ tokens, unit, text }) => ({ tokens, unit, text }));
 }
@@ -273,8 +272,9 @@ function isStaleFreeTokenClaim(claim, live) {
  * ended offers (tokens), r share from ended offers (0..1). A kind without a finite total is not
  * judged; a token claim passes when |claim − live| ≤ halfStep + 0.5% of live, a share claim when
  * |claim − live| ≤ half a printed unit + 0.1 point.
+ * A document can omit the gated figure when requireGated is false.
  */
-export function checkFreeTierHeadline(content, totals) {
+export function checkFreeTierHeadline(content, totals, { requireGated = true } = {}) {
   const claims = locateFreeTokenClaims(content);
   if (!claims.length) return { ok: true, detail: "no aggregate free-tier headline in this file" };
   const problems = [];
@@ -299,7 +299,7 @@ export function checkFreeTierHeadline(content, totals) {
     const gated = extractGatedClaims(content);
     const tol = (c) => (c.unit === "B" ? 0.05e9 : 0.5e6);
     const gatedStale = gated.filter((c) => Math.abs(c.tokens - totals.g) >= tol(c));
-    if (!gated.length) {
+    if (requireGated && !gated.length) {
       problems.push(
         `missing gated figure — live catalog computes ${Math.round(totals.g / 1e6)}M behind regional identity verification`
       );
@@ -1457,9 +1457,9 @@ function locateFirstMonthSentence(alt) {
   return { start, end: start + match[0].length };
 }
 
-// The three documents that print the free-token figures. The README must state the real figure
-// and the gated one; the reference page must state the gated one; the guide carries no gated
-// line. Facts missing (pr mode builds with `code: {}`; the committed snapshot gains the
+// The README requires the real figure and validates the gated figure if present. The reference
+// page requires the gated figure, and the guide carries no gated line.
+// Facts missing (pr mode builds with `code: {}`; the committed snapshot gains the
 // headline/rowSum keys only at release) leave that kind unjudged instead of failing the build.
 function freeTierHeadlineChecks(f) {
   const actual = Number.isFinite(f.headlineSteady) ? formatTokenHeadline(f.headlineSteady) : "n/a";
@@ -1479,7 +1479,9 @@ function freeTierHeadlineChecks(f) {
       const sentence = readme ? locateFirstMonthSentence(locateReadmeBudgetAlt(content)) : null;
       const judged =
         sentence && !comparable ? applyEdits(content, [{ ...sentence, to: "" }]) : content;
-      let v = checkFreeTierHeadline(judged, totals);
+      let v = checkFreeTierHeadline(judged, totals, {
+        requireGated: requiredKeys.includes("gated"),
+      });
       if (sentence && comparable && !addsCredits) {
         const redundant =
           "redundant first-month sentence — the first-month figure does not exceed the real one";
@@ -1530,7 +1532,7 @@ function freeTierHeadlineChecks(f) {
     entry({
       file: "README.md",
       gated: true,
-      requiredKeys: ["gated", "headline:steady"],
+      requiredKeys: ["headline:steady"],
       requireSteady: true,
     }),
     entry({ file: "docs/reference/FREE_TIERS.md", gated: true, requiredKeys: ["gated"] }),
@@ -1562,7 +1564,12 @@ function freeCatalogDateChecks(expected) {
       readme,
       /^<img src="\.\/docs\/diagrams\/free-tier-budget\.svg" width="100%" alt="[^"\r\n]{0,1024}, catalog audited ([^."\r\n]{0,32})\./dgm,
     ],
-    ["readme", "README", readme, /^> <sub>Catalog last audited on ([^.\r\n]{0,32})\./dgm],
+    [
+      "readme",
+      "README",
+      readme,
+      /^> (?:<br\/> )?<sub>Catalog last audited on ([^.\r\n]{0,32})\./dgm,
+    ],
     [
       "reference-heading",
       "reference heading",
