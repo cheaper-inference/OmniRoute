@@ -27,6 +27,26 @@ function getLimit(value: string | null): number {
   return Math.max(1, Math.min(parsed, 500));
 }
 
+async function parseCreateTaskBody(request: NextRequest) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON body" },
+      { status: 400, headers: getCloudAgentCorsHeaders(request) }
+    );
+  }
+  const validation = CreateCloudAgentTaskSchema.safeParse(body);
+  if (!validation.success) {
+    return NextResponse.json(
+      { error: "Validation failed", details: validation.error.issues },
+      { status: 400, headers: getCloudAgentCorsHeaders(request) }
+    );
+  }
+  return validation.data;
+}
+
 export async function OPTIONS(request: NextRequest) {
   return new NextResponse(null, { headers: getCloudAgentCorsHeaders(request) });
 }
@@ -75,16 +95,8 @@ export async function POST(request: NextRequest) {
     const authError = await requireCloudAgentManagementAuth(request);
     if (authError) return authError;
 
-    const body = await request.json();
-    const validation = CreateCloudAgentTaskSchema.safeParse(body);
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: validation.error.issues },
-        { status: 400, headers: getCloudAgentCorsHeaders(request) }
-      );
-    }
-
-    const validated = validation.data;
+    const validated = await parseCreateTaskBody(request);
+    if (validated instanceof Response) return validated;
 
     const agent = getAgent(validated.providerId);
     if (!agent) {
