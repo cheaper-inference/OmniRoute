@@ -101,7 +101,32 @@ test("controller output on a non-TTY stdout is byte-identical to the uncolored l
   });
 });
 
-test("controller with APP_LOG_COLORS=true colors only the status, keeping lifecycle callbacks", (t) => {
+test("controller colors the entire completed STREAM line for every provider", (t) => {
+  withColorEnv({ colors: "true", isTTY: false }, () => {
+    const lines: string[] = [];
+    t.mock.method(console, "log", (line: string) => lines.push(line));
+    const cases = [
+      ["codex", "gpt-6.2-sol"],
+      ["gemini-web", "gemini-4-hydrogen"],
+    ];
+    for (const [provider, model] of cases) {
+      createStreamController({ provider, model }).handleComplete();
+    }
+
+    assert.equal(lines.length, cases.length);
+    for (const [index, [provider, model]] of cases.entries()) {
+      const line = lines[index];
+      assert.ok(line.startsWith(COLORS.green), `green must start before the clock: ${line}`);
+      assert.match(line.slice(COLORS.green.length), /^\[\d{2}:\d{2}:\d{2}\] 🌊 \[STREAM\] /);
+      assert.ok(line.includes(` | ${model} | `));
+      assert.ok(line.includes(`[STREAM] ${provider.toUpperCase()} |`));
+      assert.ok(line.endsWith(`ms | complete${COLORS.reset}`));
+      assert.equal(line.split("\x1b").length, 3);
+    }
+  });
+});
+
+test("controller colors only the error or interrupt status and keeps lifecycle callbacks", (t) => {
   withColorEnv({ colors: "true", isTTY: false }, () => {
     const lines: string[] = [];
     t.mock.method(console, "log", (line: string) => lines.push(line));
@@ -116,7 +141,6 @@ test("controller with APP_LOG_COLORS=true colors only the status, keeping lifecy
     assert.match(lines[0], /\[STREAM\] UNKNOWN \| unknown \| \d+ms \| \x1b\[31merror: .*\x1b\[0m$/);
     assert.equal(lines[0].indexOf("\x1b"), lines[0].lastIndexOf(" | ") + 3);
     controller.handleComplete();
-    assert.ok(lines[1].endsWith(`${COLORS.green}complete${COLORS.reset}`));
     controller.handleError(new Error("late error"));
     assert.ok(lines[2].endsWith(`${COLORS.yellow}client_disconnect (post-abort)${COLORS.reset}`));
     assert.equal(errorCalls, 1);

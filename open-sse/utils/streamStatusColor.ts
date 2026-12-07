@@ -3,7 +3,7 @@ import { COLORS } from "./usageTracking.ts";
 type ColorEnv = Record<string, string | undefined>;
 
 /**
- * Whether the terminal `[STREAM]` status gets an ANSI color. Opt-in only:
+ * Whether the terminal `[STREAM]` output gets ANSI color. Opt-in only:
  * - `APP_LOG_COLORS=true|1|yes|on` forces it on, `false|0|no|off` forces it off;
  * - otherwise it is on only when stdout is a TTY and `NO_COLOR` is not set.
  * Docker, journald and log collectors (non-TTY stdout) therefore keep plain text by default.
@@ -28,4 +28,12 @@ export function formatStreamStatus(status: string, colored = shouldColorStreamSt
   else if (status.startsWith("client_disconnect") || status === "aborted") color = COLORS.yellow;
   else if (status.startsWith("error:")) color = COLORS.red;
   return color ? `${color}${status}${COLORS.reset}` : status;
+}
+
+export function formatStreamLogLine(prefix: string, status: string): string {
+  const colored = shouldColorStreamStatus();
+  if (colored && status === "complete") {
+    return `${COLORS.green}${prefix}${status}${COLORS.reset}`;
+  }
+  return `${prefix}${formatStreamStatus(status, colored)}`;
 }
