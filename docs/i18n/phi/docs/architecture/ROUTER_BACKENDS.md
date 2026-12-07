@@ -4,11 +4,9 @@
 
 ---
 
-> **Katayuan:** Tinanggap · **Konteksto:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Kontrata:** `domain/routing/routerBackends.ts`
-> (may-type na registry — kasama ang code sa [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Katayuan:** Tinanggap ·** Konteksto:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Kontrata:** `domain/routing/routerBackends.ts` (naka-type na registry — code ay lumapag na may [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Itinatakda ng ADR na ito kung paano nauugnay sa isa't isa ang `ts` (native), `bifrost`, `cliproxy`, `9router`, at mga engine na compatible sa VibeProxy, upang hindi na pag-isahin ng mga contributor ang dalawang bagay na magkaiba sa arkitektura. Idinudokumento nito ang may-type na registry na ipinakilala ng gawain sa router-backend-registry bilang nag-iisang source of truth para sa modelong iyon.
+ADR na ito ay nagpapakita kung paano nauugnay `ts` (native), `bifrost`, `cliproxy`, `9router`, at VibeProxy-compatible engine sa isa't isa, kaya huminto ang mga contributor sa pagsasama-sama ng dalawang bagay na naiiba sa arkitektura. Itinatala nito ang nai-type na registry na ipinakilala ng router-backend-registry work bilang nag-iisang pinagmulan ng katotohanan para sa modelong iyon.
 
 ## Ang pangunahing pagkakaiba — dalawang orthogonal na axis
 
@@ -26,21 +24,21 @@ Inilalarawan ang tungkulin ng isang engine gamit ang **dalawang hiwalay na axis*
 
 Ang pagkakamaling dapat iwasan: ang pagturing sa "embedded service" at "routing backend" bilang iisang listahan. Hindi magkapareho ang mga ito. Ang isang `supervised` na engine (9router/cliproxy) ay isang **provider connection na ginagamit ng native pipeline**, hindi isang alternatibong relay dispatch backend. Kabaligtaran naman ang `bifrost` — isa itong relay dispatch backend na (sa kasaysayan) ay `external`-only.
 
-## Ang registry — nag-iisang source of truth
+## Ang registry — iisang pinagmulan ng katotohanan
 
-Idinedeklara nang isang beses ng kontratang `domain/routing/routerBackends.ts` (kasama ang code sa [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) ang bawat engine, kasama ang lifecycle, capabilities, service identity, default port, health config, at suporta sa telemetry nito. Hinahanap ng mga consumer ang mga engine sa pamamagitan ng `getRouterBackend(id)`, `listRouterBackends()`, at `listRouterBackendsByCapability(cap)` sa halip na maglagay ng espesyal na kundisyon para sa bawat sidecar.
+Ang `domain/routing/routerBackends.ts` contract (code lands with [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) ay nagdedeklara ng bawat engine nang isang beses, kasama ang lifecycle nito, mga kakayahan, pagkakakilanlan ng serbisyo, default na port, health config, at suporta sa telemetry. Tinitingnan ng mga mamimili ang mga makina sa pamamagitan ng `getRouterBackend(id)`, `listRouterBackends()`, at `listRouterBackendsByCapability(cap)` sa halip na i-special-casing ang bawat sidecar.
 
-| Backend     | Lifecycle    | Serbisyo (axis A) | Relay backend (axis B) | Kalagayan     | Default na port |
-| ----------- | ------------ | ----------------- | ---------------------- | ------------- | --------------- |
-| `ts`        | `in-process` | —                 | `ts` (native)          | —             | —               |
-| `bifrost`   | `external`¹  | —¹                | `bifrost` / `auto`     | `/health`     | —               |
-| `cliproxy`  | `supervised` | `cliproxy`        | — (provider)           | `/v1/models`  | 8317            |
-| `9router`   | `supervised` | `9router`         | — (provider)           | `/api/health` | 20130           |
-| `vibeproxy` | `external`   | —                 | — (provider adapter)   | `/v1/models`  | —               |
+| Backend     | Ikot ng buhay | Serbisyo (axis A) | Relay backend (axis B) | Kalusugan     | Default na port |
+| ----------- | ------------- | ----------------- | ---------------------- | ------------- | --------------- |
+| `ts`        | `in-process`  | —                 | `ts` (katutubo)        | —             | —               |
+| `bifrost`   | `external`¹   | —¹                | `bifrost` / `auto`     | `/health`     | —               |
+| `cliproxy`  | `supervised`  | `cliproxy`        | — (tagapagbigay)       | `/v1/models`  | 8317            |
+| `9router`   | `supervised`  | `9router`         | — (tagapagbigay)       | `/api/health` | 20130           |
+| `vibeproxy` | `external`    | —                 | — (provider adapter)   | `/v1/models`  | —               |
 
-¹ Ang pag-promote sa Bifrost bilang isang `supervised` na embedded service (maaaring i-install/simulan mula sa `/api/services/bifrost/`) ay sinusubaybayan sa [#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); hanggang sa ma-merge ito, ang Bifrost ay `external`-only (maaabot lamang sa pamamagitan ng `BIFROST_BASE_URL`).
+¹ Ang pag-promote ng Bifrost sa isang `supervised` na naka-embed na serbisyo (installable/startable mula sa `/api/services/bifrost/`) ay sinusubaybayan sa [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; hanggang sa ito ay magsanib, ang Bifrost ay `external` -only (maaabot lamang sa pamamagitan `BIFROST_BASE_URL`).
 
-Nagbibigay-daan ang `capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) sa mga caller na mag-filter batay sa kung ano talaga ang kayang gawin ng isang engine sa halip na mag-hard-code ng mga branch para sa bawat id.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) hayaan ang mga tumatawag na mag-filter ayon sa kung ano talaga ang magagawa ng engine kaysa sa hard-coding per-id na mga branch.
 
 ## Axis A — mga naka-embed na serbisyo (panig ng pinangangasiwaang proseso)
 
@@ -85,27 +83,18 @@ discriminator na maaaring aksiyunan ng makina. Paunang sina-sanitize ang mga men
 **bago ang auth**, dahil naglulunsad ng mga child process ang mga route na ito (Mahihigpit na Panuntunan 15
 at 17). Ang pag-access sa mga ito sa pamamagitan ng pampublikong tunnel ay sadyang nagbabalik ng `403`.
 
-## Axis B — backend ng relay routing (panig ng dispatch)
+## Axis B — relay routing backend (dispatch side)
 
-Tanging ang relay proxy path na `/api/v1/relay/chat/completions` ang pumipili ng dispatch
-backend; hindi kailanman kumokonsulta sa `routingBackend.ts` ang pangunahing
-surface na `/api/v1/chat/completions`.
+Tanging ang relay proxy path `/api/v1/relay/chat/completions` ang pumipili ng dispatch backend; ang pangunahing ibabaw `/api/v1/chat/completions` ay hindi kailanman kumunsulta `routingBackend.ts`.
 
-- **Pagpili** (`resolveRelayRoutingBackend`): iisang pandaigdigang env toggle —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Kung hindi nakatakda, `auto` kapag naka-configure+naka-enable ang Bifrost, kung hindi ay `ts`.
+- **Pagpili** (`resolveRelayRoutingBackend`): iisang global env toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Kung hindi nakatakda, `auto` kapag ang Bifrost ay na-configure + pinagana, kung hindi `ts`.
 - **Pag-uugali:**
-  - `bifrost` (sapilitan): pagkabigo ng Bifrost → hard `502`, walang fallback.
-  - `auto`: subukan ang Bifrost; kapag nabigo/nasa cooldown, tahimik na lumipat sa native.
-  - `ts` / pagkatapos ng fallback: ang native na `open-sse` translator/executor pipeline.
-- **Cooldown:** cooldown sa pagkabigo para sa bawat `baseUrl` sa `bifrostCooldown.ts`.
+  - `bifrost` (sapilitang): Bifrost failure → hard `502`, walang fallback.
+  - `auto`: subukan ang Bifrost, sa failure/cooldown ay tahimik na nahuhulog sa native.
+  - `ts` / post-fallback: ang katutubong `open-sse` translator/executor pipeline.
+- **Cooldown:** per-`baseUrl` failure cooldown sa `bifrostCooldown.ts`.
 
-Ang pagpili ay **all-or-nothing sa antas ng relay sa kasalukuyan** — walang per-provider
-o per-request na pagpapalit ng engine sa `release/v3.8.43`. Idinaragdag ang per-request gate
-sa pamamagitan ng sidecar-manifest work
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-na nagbibigay-daan sa `auto` na idaan lamang sa Bifrost ang mga provider na kuwalipikado ayon sa manifest.
+Ang pagpili ay** all-or-nothing sa relay level ngayon** — walang per-provider o per-request na engine swap sa `release/v3.8.43`. The per-request gate is being added by the sidecar-manifest work ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), which lets `auto` route only manifest-eligible providers through Bifrost.
 
 ## Integrasyon ng dashboard
 

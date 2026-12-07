@@ -4,9 +4,7 @@
 
 ---
 
-**Статус:** пропозиція (очікує на перевірку від @diegosouzapw)
-**Дата:** 2026-06-20
-**Посилання:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Статус:** пропозиція (очікує перегляд @diegosouzapw)** Дата:** 2026-06-20** посилання:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## Коротко
 
