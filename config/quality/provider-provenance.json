@@ -870,9 +870,9 @@
       "providerId": "ifm",
       "addedOn": "2026-12-07",
       "discoveredVia": "provider-page",
-      "sourceUrl": "https://docs.ifm.ai/docs/quickstart.md",
+      "sourceUrl": "https://docs.ifm.ai/limits/",
       "checkedAt": "2026-12-07",
-      "checkedExcerpt": "Create an API key in the IFM Platform. Store it securely.",
+      "checkedExcerpt": "Every API key gets 10,000,000 tokens per day, counting prompt and completion tokens together. The counter resets at 00:00 UTC.",
       "tos": {
         "verdict": "caution",
         "url": "https://platform.ifm.ai/terms",
@@ -888,7 +888,7 @@
       "checkedExcerpt": "Compatible with OpenAI Chat Completions API.",
       "tos": {
         "verdict": "caution",
-        "url": "https://open.ospreyai.cn/terms",
+        "url": "https://docs.ospreyai.cn/zh/docs/apps/claude-code",
         "checkedAt": "2026-12-07"
       }
     },
@@ -953,7 +953,7 @@
       "checkedExcerpt": "注意一定要替换为我们的api base和api key，差一个都是不对的。",
       "tos": {
         "verdict": "avoid",
-        "url": "https://doc.closeai-asia.com/legal/terms-of-service.html",
+        "url": "https://doc.closeai-asia.com/tutorial/introduction.html",
         "checkedAt": "2026-12-07"
       }
     },
@@ -966,7 +966,7 @@
       "checkedExcerpt": "OpenAI Chat Completions 非流式调用",
       "tos": {
         "verdict": "avoid",
-        "url": "https://www.dmxapi.cn/user-agreement",
+        "url": "https://doc.dmxapi.cn/jichu.html",
         "checkedAt": "2026-12-07"
       }
     }

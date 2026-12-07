@@ -25,8 +25,9 @@ const providers = [
   {
     id: "ifm",
     base: "https://api.ifm.ai/v1",
-    source: "https://docs.ifm.ai/docs/quickstart.md",
-    excerpt: "Create an API key in the IFM Platform. Store it securely.",
+    source: "https://docs.ifm.ai/limits/",
+    excerpt:
+      "Every API key gets 10,000,000 tokens per day, counting prompt and completion tokens together. The counter resets at 00:00 UTC.",
     terms: "https://platform.ifm.ai/terms",
   },
   {
@@ -34,7 +35,7 @@ const providers = [
     base: "https://open.ospreyai.cn/v1",
     source: "https://docs.ospreyai.cn/en/docs/api/ai-model/chat/openai/createchatcompletion",
     excerpt: "Compatible with OpenAI Chat Completions API.",
-    terms: "https://open.ospreyai.cn/terms",
+    terms: "https://docs.ospreyai.cn/zh/docs/apps/claude-code",
   },
   {
     id: "refuseless",
@@ -71,14 +72,14 @@ const providers = [
     base: "https://api.openai-proxy.org/v1",
     source: "https://doc.closeai-asia.com/tutorial/api/openai.html",
     excerpt: "注意一定要替换为我们的api base和api key，差一个都是不对的。",
-    terms: "https://doc.closeai-asia.com/legal/terms-of-service.html",
+    terms: "https://doc.closeai-asia.com/tutorial/introduction.html",
   },
   {
     id: "dmxapi",
     base: "https://www.dmxapi.cn/v1",
     source: "https://doc.dmxapi.cn/openai-chat.html",
     excerpt: "OpenAI Chat Completions 非流式调用",
-    terms: "https://www.dmxapi.cn/user-agreement",
+    terms: "https://doc.dmxapi.cn/jichu.html",
   },
 ] as const;
 const ids = providers.map(({ id }) => id);
