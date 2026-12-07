@@ -23,6 +23,7 @@ import {
   validateDatalabProvider,
   validateLlamaParseProvider,
   validateOcrWithoutKeyProbe,
+  validateUnstructuredProvider,
 } from "./validation/mediaCoverageProviders";
 import { validateImageProviderApiKey } from "@/lib/providers/imageValidation";
 import { usesCcWireImage } from "@omniroute/open-sse/services/ccWireImageBuiltins.ts";
@@ -283,6 +284,7 @@ export async function validateProviderApiKey({
     "ocr-space": validateOcrWithoutKeyProbe,
     llamaparse: validateLlamaParseProvider,
     datalab: validateDatalabProvider,
+    unstructured: validateUnstructuredProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),

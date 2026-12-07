@@ -320,3 +320,63 @@ test("Datalab validates the key with the authenticated health endpoint", (t) =>
     "x-api-key",
     fixtureKey
   ));
+
+const unstructuredUrl = "https://transform.unstructured.io/api/v2/parse";
+expectOcrProvider(
+  "unstructured",
+  unstructuredUrl,
+  "unstructured-api-key",
+  { amount: 150, unit: "usd", period: "once" },
+  ["data-url"],
+  ["balanced", "best"]
+);
+
+test("Unstructured reads both synchronous Markdown and same-origin jobs in the same transformation", async () => {
+  const sync = { markdown: "# Document", metadata: { page_count: 3 }, profile: "best" };
+  const jobPath = "/api/v2/jobs/fixture";
+  const jobUrl = new URL(jobPath, unstructuredUrl).href;
+  for (const location of [null, jobPath, jobUrl]) {
+    const calls: string[] = [];
+    const response = await runOcr("unstructured/best", async (url, init) => {
+      calls.push(String(url));
+      assert.equal(new Headers(init?.headers).get("unstructured-api-key"), fixtureKey);
+      if (calls.length === 1) {
+        assert.equal(init?.method, "POST");
+        const form = await expectUpload(init?.body, "input");
+        assert.equal(form.get("profile"), "best");
+        assert.equal(form.get("output"), "markdown");
+        return location
+          ? new Response(null, { status: 202, headers: { Location: location } })
+          : Response.json({ status: "completed", ...sync });
+      }
+      assert.equal(init?.method, "GET");
+      return calls.length === 2
+        ? Response.json({ status: "processing" })
+        : Response.json({ status: "completed_with_warnings", result: sync });
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(calls, location ? [unstructuredUrl, jobUrl, jobUrl] : [unstructuredUrl]);
+    const { pages, usage_info } = await response.json();
+    assert.deepEqual(pages, [{ index: 0, markdown: "# Document" }]);
+    assert.deepEqual(usage_info, { pages_processed: 3 });
+  }
+});
+
+test("Unstructured hides a failed job's details", async () => {
+  const response = await runOcr("unstructured/balanced", async (_url, init) =>
+    init?.method === "POST"
+      ? new Response(null, { status: 202, headers: { Location: "/api/v2/jobs/fixture" } })
+      : Response.json({ status: "failed", error: { message: "private upstream detail" } })
+  );
+  assert.equal(response.status, 502);
+  assert.doesNotMatch(await response.text(), /private upstream detail/);
+});
+
+test("Unstructured validates the key by listing at most one job", (t) =>
+  expectReadOnlyValidation(
+    t,
+    "unstructured",
+    "https://transform.unstructured.io/api/v2/jobs?limit=1",
+    "unstructured-api-key",
+    fixtureKey
+  ));

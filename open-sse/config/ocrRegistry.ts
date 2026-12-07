@@ -1,4 +1,5 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { UNSTRUCTURED_TRANSFORMATION } from "./ocrTransformations/unstructured.ts";
 import { DATALAB_TRANSFORMATION } from "./ocrTransformations/datalab.ts";
 import { LLAMAPARSE_TRANSFORMATION } from "./ocrTransformations/llamaparse.ts";
 import { OCR_SPACE_TRANSFORMATION } from "./ocrTransformations/ocrSpace.ts";
@@ -198,6 +199,17 @@ export const VERTEX_DEEPSEEK_TRANSFORMATION: OcrTransformation = {
 };
 
 export const OCR_PROVIDERS: Record<string, OcrProvider> = {
+  unstructured: {
+    id: "unstructured",
+    baseUrl: "https://transform.unstructured.io/api/v2/parse",
+    authType: "apikey",
+    authHeader: "unstructured-api-key",
+    models: [
+      { id: "balanced", name: "Balanced" },
+      { id: "best", name: "Best" },
+    ],
+    transformation: UNSTRUCTURED_TRANSFORMATION,
+  },
   llamaparse: {
     id: "llamaparse",
     baseUrl: "https://api.cloud.llamaindex.ai/api/v2/parse/upload",

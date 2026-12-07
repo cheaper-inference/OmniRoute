@@ -82,7 +82,7 @@ const P = await import("../../src/shared/constants/providers.ts");
 // MartLLM adds one apikey/gateways entry (289 → 290).
 // W11 adds JamAI Base in apikey/coverage-jamaibase.ts (290 → 291).
 // Radar v2 plan 09 W01 adds seven API-key providers (291 → 298).
-const APIKEY_PROVIDER_COUNT = 301;
+const APIKEY_PROVIDER_COUNT = 302;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

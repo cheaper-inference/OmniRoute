@@ -43,3 +43,14 @@ export function validateDatalabProvider({ apiKey, providerSpecificData }: MediaV
     providerSpecificData
   );
 }
+
+export function validateUnstructuredProvider({
+  apiKey,
+  providerSpecificData,
+}: MediaValidationInput) {
+  return validateMediaRead(
+    "https://transform.unstructured.io/api/v2/jobs?limit=1",
+    { "unstructured-api-key": apiKey },
+    providerSpecificData
+  );
+}

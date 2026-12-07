@@ -51,4 +51,21 @@ export const APIKEY_PROVIDERS_COVERAGE_D1 = {
       { kind: "ocr", amount: 5, unit: "usd", period: "once", checkedAt: "2026-12-07" },
     ] satisfies readonly MediaFreeQuota[],
   },
+  unstructured: {
+    id: "unstructured",
+    alias: "unstructured",
+    name: "Unstructured",
+    icon: "router",
+    color: "#4338CA",
+    textIcon: "UN",
+    website: "https://unstructured.io",
+    serviceKinds: ["ocr"],
+    hasFree: true,
+    freeNote:
+      "$150 in one-time credit. No card required. Unstructured may use customer data to train its models (section 3.2(a)).",
+    authHint: "Create an API key in Unstructured Transform.",
+    freeQuotas: [
+      { kind: "ocr", amount: 150, unit: "usd", period: "once", checkedAt: "2026-12-07" },
+    ] satisfies readonly MediaFreeQuota[],
+  },
 } as const;
