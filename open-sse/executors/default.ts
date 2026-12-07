@@ -70,7 +70,10 @@ import { isForceStreamProvider } from "./default/forceStreamBody.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
-import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
+import {
+  AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH,
+  normalizeOpenAIToolCallIds,
+} from "./default/openaiToolCallIds.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
@@ -838,6 +841,9 @@ export class DefaultExecutor extends BaseExecutor {
     if (this.provider === "openai") {
       withDefaults = normalizeOpenAIToolCallIds(withDefaults);
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
+    }
+    if (this.provider === "azure-openai") {
+      withDefaults = normalizeOpenAIToolCallIds(withDefaults, AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH);
     }
 
     // Port of decolua/9router commit d652300e:
