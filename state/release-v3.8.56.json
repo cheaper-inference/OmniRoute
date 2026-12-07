@@ -2,158 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b60",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b60-907e4099bd78",
-    "candidateSha": "907e4099bd7877ea441d529452a08e9b7a05787a",
-    "baseSha": "388dc589231fc205e8c8169234e6b57572eae353",
-    "treeSha": "1738f11d2afa131aa08fe13898ec393f7628857f",
-    "prs": [
-      {
-        "n": 22383,
-        "head": "91c90b7086a76c326388108ca40df5a89e63ff40",
-        "title": "fix(quality): make the brace alternative of the TIA glob tokenizer linear",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T07:59:25Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T08:00:19.895Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "689dec8cd85f73663dae7c0ac84a396610acb97f",
-    "chainPrs": [
-      {
-        "n": 22345,
-        "head": "a3f1ea83214e0dfdad8282c37dc4b39061d3f6c4",
-        "title": "fix(ci): omni-queue culprit by elimination holds only in the order the red set was composed",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T05:59:27Z"
-      },
-      {
-        "n": 22364,
-        "head": "9e375ff0be49ce09026cc659b21c9068f954498b",
-        "title": "perf(ci): omni-queue approve reads only the labeled pull requests",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T06:24:49Z"
-      },
-      {
-        "n": 20766,
-        "head": "f428f5a2c1ac6a6045557c16dcec34bfbc72673c",
-        "title": "fix(providers): admit compatible-node free rows with the import predicate so free-only nodes keep their models",
-        "author": "asror-z",
-        "labeledAt": "2026-12-07T06:31:44Z"
-      },
-      {
-        "n": 22372,
-        "head": "b41111a9004aad1e57fc8abbd48607df2cab3b15",
-        "title": "feat(providers): add Radar v2 plan 09 wave 1 chat providers",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T06:31:58Z"
-      },
-      {
-        "n": 22373,
-        "head": "09e39559c9f45cf3656225250dbd56bb37373abe",
-        "title": "fix(quality): let the TIA selection reach tests that read the repository tree",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T06:32:24Z"
-      },
-      {
-        "n": 22375,
-        "head": "192164da72b2b8d5be154e84b619ab8204dcfc74",
-        "title": "test: compare exact values in two unit tests",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T06:32:44Z"
-      },
-      {
-        "n": 22355,
-        "head": "09c8fd2f6781fe6e141631b9588d814b5f8640cb",
-        "title": "fix(dashboard): clear settings feedback reset timers on unmount",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T06:45:55Z"
-      },
-      {
-        "n": 22210,
-        "head": "596c2ed83a491ec95e446a73dec51e414377b1fb",
-        "title": "fix(gemini): send one finish_reason chunk when the final chunk repeats",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:01:45Z"
-      },
-      {
-        "n": 22218,
-        "head": "51575917565e3793750612238b8ae1fc7a984fb9",
-        "title": "fix(translator): read batched web search queries and skip non-search actions",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:01:52Z"
-      },
-      {
-        "n": 22219,
-        "head": "f39fe558f2bc68bc64e4a5470096eb265aca042b",
-        "title": "fix(responses): end a Responses stream with response.failed on finish_reason error",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:01:58Z"
-      },
-      {
-        "n": 22221,
-        "head": "4d9ec10c520689d0356cad4ccf9e6584ab695724",
-        "title": "fix(streaming): keep every choice, split data fields and reused tool-call indexes in the buffered chat SSE parser",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:02:06Z"
-      },
-      {
-        "n": 20828,
-        "head": "67118606669c50c52ae696f66b956710f3c98764",
-        "title": "fix(build): keep the image optimizer from creating a disk cache in the install tree",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-07T07:14:26Z"
-      },
-      {
-        "n": 22212,
-        "head": "3a0db06c2d27cd8cb1a819db07640f8b43b94a49",
-        "title": "fix(inner-ai): cut a pasted cookie line at the token and skip model entries without llm_model",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:14:32Z"
-      },
-      {
-        "n": 22222,
-        "head": "fdc94d501aae963da0cceb39ff841e1bac00f6b9",
-        "title": "fix(images): reject a Stability upscale reply whose image is not a valid image",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:14:37Z"
-      },
-      {
-        "n": 22224,
-        "head": "a0de0626b22f7bc2723fad1e2ee1e6d4330772c1",
-        "title": "fix(streaming): stop the open Claude content block before a graceful truncation close",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:14:42Z"
-      },
-      {
-        "n": 22362,
-        "head": "0bee456825d122a691cd5b9bee7b03106282700c",
-        "title": "docs(dashboard): make the built-in privacy and terms text match what the app does",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T07:27:51Z"
-      },
-      {
-        "n": 22380,
-        "head": "37a62489d013c16d945fa38de3bab268799c81a9",
-        "title": "fix(providers): move GigaChat to its new API host before the old one stops on 2026-12-24",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T07:27:57Z"
-      },
-      {
-        "n": 22223,
-        "head": "3449a7994775369fb6487c1ff58cc5cd630b601d",
-        "title": "fix(stream): keep the last unterminated frame, every n>1 finish, CR-only lines and [DONE] finish in SSE streams",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:38:42Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "907e4099bd7877ea441d529452a08e9b7a05787a",
+      "ref": "omni-queue/release-v3.8.56/b60-907e4099bd78",
+      "status": "green",
+      "startedAt": "2026-12-07T08:00:19.895Z",
+      "signatures": []
+    },
     {
       "baseSha": "388dc589231fc205e8c8169234e6b57572eae353",
       "ref": "omni-queue/release-v3.8.56/b59-388dc589231f",
@@ -216,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-07T05:36:52.404Z",
       "signatures": []
-    },
-    {
-      "baseSha": "581a8c28e590929e9d1efff939c2f2c9ef435abc",
-      "ref": "omni-queue/release-v3.8.56/b50-581a8c28e590",
-      "status": "green",
-      "startedAt": "2026-12-07T05:29:11.109Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -231,34 +81,13 @@
   "counters": {
     "batchSeq": 60,
     "ciRuns": 60,
-    "landedPrs": 109,
-    "landedBatches": 56,
+    "landedPrs": 110,
+    "landedBatches": 57,
     "redBatches": 5,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T06:05:46.715Z",
-      "type": "land-blessed",
-      "batchId": "b11",
-      "prs": [
-        22285
-      ],
-      "sha": "5f1a0d1a81a0a398b2f5dae311677fdfd6968827",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47616153296"
-    },
-    {
-      "at": "2026-12-06T06:05:50.282Z",
-      "type": "landed",
-      "batchId": "b11",
-      "prs": [
-        22285
-      ],
-      "sha": "5f1a0d1a81a0a398b2f5dae311677fdfd6968827",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47616153296"
-    },
     {
       "at": "2026-12-06T06:54:40.607Z",
       "type": "batch-started",
@@ -2899,13 +2728,29 @@
       ],
       "sha": "907e4099bd7877ea441d529452a08e9b7a05787a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47779723192"
+    },
+    {
+      "at": "2026-12-07T08:23:03.081Z",
+      "type": "land-blessed",
+      "batchId": "b60",
+      "prs": [
+        22383
+      ],
+      "sha": "907e4099bd7877ea441d529452a08e9b7a05787a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47779723192"
+    },
+    {
+      "at": "2026-12-07T08:23:07.579Z",
+      "type": "landed",
+      "batchId": "b60",
+      "prs": [
+        22383
+      ],
+      "sha": "907e4099bd7877ea441d529452a08e9b7a05787a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47779723192"
     }
   ],
-  "updatedAt": "2026-12-07T08:23:00.092Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T08:21:02.328Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T08:23:00.092Z"
-  }
+  "updatedAt": "2026-12-07T08:23:18.927Z",
+  "batchWindow": 8
 }
