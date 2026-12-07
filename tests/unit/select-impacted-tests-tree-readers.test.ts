@@ -14,12 +14,13 @@ import { selectImpacted } from "../../scripts/quality/select-impacted-tests.mjs"
 
 const root = path.resolve(import.meta.dirname, "../..");
 const treeReaders = loadTreeReaders(root);
+const packReader = "tests/unit/pack-artifact-entrypoint-closures.test.ts";
 
 const replays = [
   {
     prs: "#22276/#22268",
     changed: ["bin/omniroute.mjs", "bin/cli/launch-env.mjs"],
-    expected: ["tests/unit/pack-artifact-entrypoint-closures.test.ts"],
+    expected: [packReader],
   },
   {
     prs: "#20762",
@@ -46,6 +47,16 @@ const replays = [
     changed: ["src/app/api/radar/star/route.ts"],
     expected: ["tests/unit/error-public-boundaries-hardening.test.ts"],
   },
+  {
+    prs: "fixture-only",
+    changed: ["tests/unit/fixtures/error-public-boundaries-hardening.fixture.ts"],
+    expected: ["tests/unit/error-public-boundaries-hardening.test.ts"],
+  },
+  {
+    prs: "published-script-only",
+    changed: ["scripts/build/assembleStandalone.mjs"],
+    expected: [packReader],
+  },
 ];
 
 for (const { prs, changed, expected } of replays) {
@@ -64,6 +75,28 @@ for (const { prs, changed, expected } of replays) {
     }
   });
 }
+
+test("the pack tree reader declares exactly the published scripts", () => {
+  const { files }: { files: string[] } = JSON.parse(
+    fs.readFileSync(path.join(root, "package.json"), "utf8")
+  );
+  const publishedScripts = [...new Set(files.filter((file) => /^scripts\/.*\.[mc]js$/.test(file)))];
+  const pack = treeReaders.find(({ test }) => test === packReader);
+  assert.ok(pack, `${packReader} needs a tree-reader declaration`);
+  assert.deepEqual(
+    pack.reads.filter((file) => file.startsWith("scripts/")),
+    publishedScripts.sort()
+  );
+});
+
+test("an unpublished script does not select the pack tree reader", () => {
+  const selected = selectImpacted({
+    changed: ["scripts/check/check-pr-derived-paths.mjs"],
+    map: { sources: {}, artifacts: {} },
+    treeReaders,
+  });
+  assert.ok(!selected.includes(packReader));
+});
 
 test("hub changes keep RUN_ALL precedence over tree-reader hits", () => {
   assert.deepEqual(

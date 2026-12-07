@@ -2,8 +2,34 @@
   "$comment": "This additive registry declares repository paths read by tests, never triggers __RUN_ALL__, and is checked by tests/unit/select-impacted-tests-tree-readers.test.ts.",
   "tests": {
     "tests/unit/pack-artifact-entrypoint-closures.test.ts": {
-      "reads": ["bin/**", "scripts/**/*.{mjs,cjs}", "{src,open-sse}/**/*.{mjs,cjs}"],
-      "why": "localImports() reads bin/omniroute.mjs in the CLI entrypoint check, and shippedScripts() walks package.json files entries to find published .mjs and .cjs files."
+      "reads": [
+        "bin/**",
+        "scripts/build/assembleStandalone.mjs",
+        "scripts/build/backendOnlyPages.mjs",
+        "scripts/build/betterSqlitePrebuildTarget.mjs",
+        "scripts/build/build-next-isolated.mjs",
+        "scripts/build/build-tproxy-native.mjs",
+        "scripts/build/colocateOptionals.mjs",
+        "scripts/build/fixPlaywrightAndroid.mjs",
+        "scripts/build/native-binary-compat.mjs",
+        "scripts/build/postinstall.mjs",
+        "scripts/build/postinstallSupport.mjs",
+        "scripts/build/publicOpenApi.mjs",
+        "scripts/build/runtime-env.mjs",
+        "scripts/build/sqliteRebuildPlan.mjs",
+        "scripts/build/sync-env.mjs",
+        "scripts/build/wreqJsNative.mjs",
+        "scripts/dev/peer-stamp.mjs",
+        "scripts/dev/responses-ws-proxy.mjs",
+        "scripts/dev/sync-env.mjs",
+        "scripts/dev/tls-options.mjs",
+        "scripts/i18n/generate-global-error-messages.mjs",
+        "scripts/packs/optionalPackInstaller.mjs",
+        "scripts/packs/optionalPackManifest.mjs",
+        "scripts/postinstall.mjs",
+        "{src,open-sse}/**/*.{mjs,cjs}"
+      ],
+      "why": "The test checks the CLI entrypoint and walks the package.json files entries to inspect published .mjs and .cjs scripts and their local imports."
     },
     "tests/unit/hard-session-lease-bypass-inventory.test.ts": {
       "reads": ["{src,open-sse,bin}/**/*.{cjs,js,mjs,ts,tsx}"],
@@ -26,8 +52,11 @@
       "why": "The boundary checks call readFileSync() on engine modules, compatibility routes, and combo strategies at lines 14, 34, 46, and 48."
     },
     "tests/unit/error-public-boundaries-hardening.test.ts": {
-      "reads": ["{src,open-sse}/**/*.{ts,tsx}"],
-      "why": "runIsolatedBoundaryFixture() runs tests/unit/fixtures/error-public-boundaries-hardening.fixture.ts in a child process outside the import map, where collectTypeScriptFiles() walks open-sse/ and src/."
+      "reads": [
+        "tests/unit/fixtures/error-public-boundaries-hardening.fixture.ts",
+        "{src,open-sse}/**/*.{ts,tsx}"
+      ],
+      "why": "The test launches the fixture in a child process outside the import map to scan TypeScript files in open-sse/ and src/."
     },
     "tests/unit/podman-machine-guidance-8497.test.ts": {
       "reads": [
