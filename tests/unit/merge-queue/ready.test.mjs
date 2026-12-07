@@ -158,7 +158,7 @@ function fakeChain(fake, verdict = () => ({ clean: true, skipped: [] })) {
   };
 }
 
-async function setup(t, { sonar = {}, config: cliConfig = config, maxRetries } = {}) {
+async function setup(t, { sonar = {}, config: cliConfig = config, maxRetries, client = {} } = {}) {
   const fake = await startFakeGitHub({ token: "ready-token" });
   t.after(() => fake.close());
   let tip = TIP;
@@ -198,6 +198,8 @@ async function setup(t, { sonar = {}, config: cliConfig = config, maxRetries } =
     apiUrl: fake.url,
     maxRetries,
     fetchImpl: counter.wrap(transport),
+    // Options of the REST client itself, such as its clock (nowMs) and its sleep.
+    ...client,
   });
   const outDir = tempDir(t, "omni-queue-ready-");
   const lines = { out: [], err: [] };
@@ -2031,11 +2033,7 @@ for (const cause of ["a moved head", "an unreadable head", "a failed final GET"]
         ctx.lines.out.filter((line) =>
           /^(?:removal attempted|on #|left on|may be on|#10 may still carry )/.test(line)
         ),
-        [
-          attempted,
-          `left on #10: ${protectedLabel}`,
-          `#10 may still carry ${protectedLabel} on a head this run did not confirm: remove them by hand`,
-        ]
+        [attempted, `left on #10: ${protectedLabel}`]
       );
       assert.equal(
         ctx.lines.err[0],
@@ -2185,6 +2183,101 @@ test("approve keeps an approval that was on the pull request when the queue labe
   );
   assert.ok(ctx.lines.out.includes("labeled: none"));
 });
+
+// The REST client decides from the clock whether it retries a rate-limited response: the reset
+// time is absolute, and a wait above the client's 120 s cap is given up on. The time the labeled
+// rereads take can therefore move one same 403 from one side of that cap to the other.
+for (const [timing, waitMs] of [
+  ["the reset is beyond the retry cap when the 403 arrives", 121_000],
+  ["the reset is within the retry cap when the 403 arrives", 119_000],
+]) {
+  test(`approve follows the client's retry of a rate-limited label POST, which depends on the clock (${timing})`, async (t) => {
+    // The reset is absolute, in seconds; the client waits until one second past it.
+    const resetAt = 1_800_000_000;
+    const clock = { ms: resetAt * 1000 + 1000 - waitMs };
+    const sleeps = [];
+    const ctx = await setup(t, {
+      client: {
+        nowMs: () => clock.ms,
+        sleep: async (ms) => {
+          sleeps.push(ms);
+          clock.ms += ms;
+        },
+      },
+    });
+    const queueLabel = config.label;
+    const protectedLabel = config.protectedApprovalLabel;
+    const pull = readyPull(ctx.fake, 10, {
+      files: [".github/workflows/ci.yml"],
+      labels: [protectedLabel],
+    });
+    const listedHead = pull.head.sha;
+    const movedHead = sha("pushed-during-rate-limit");
+    const list = await readyList(ctx);
+    const post = "/issues/10/labels";
+    ctx.fake.inject({ method: "POST", path: post, status: 200, apply: true });
+    ctx.fake.inject({
+      method: "POST",
+      path: post,
+      status: 403,
+      headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(resetAt) },
+      body: { message: "API rate limit exceeded" },
+    });
+    // The head moves while the queue label is sent: the read after labeling shows another head.
+    const addLabels = ctx.gh.addLabels.bind(ctx.gh);
+    ctx.gh.addLabels = (n, labels) => {
+      if (labels.includes(queueLabel)) pull.head.sha = movedHead;
+      return addLabels(n, labels);
+    };
+    const before = ctx.fake.requests.length;
+
+    assert.equal(await ctx.run(["approve", "--list", list]), 1);
+    const requests = ctx.fake.requests
+      .slice(before)
+      .filter(({ method, path }) => method === "DELETE" || path === "/pulls/10" || path === post)
+      .map(({ method, path }) => `${method} ${path}`);
+    const get = "GET /pulls/10";
+    if (waitMs > 120_000) {
+      // The client gives up: the POST throws, and a POST that throws removes nothing.
+      assert.deepEqual(sleeps, []);
+      assert.match(
+        ctx.lines.err[0],
+        /^stopped at #10: labeling failed: .*403.*retry after 121 s \(over the 120000 ms retry cap\)/
+      );
+      assert.deepEqual(requests, [get, get, `POST ${post}`, `POST ${post}`, get]);
+      assert.deepEqual(stopReport(ctx.lines), [`left on #10: ${protectedLabel}`]);
+      assert.deepEqual(
+        pull.labels,
+        [{ name: protectedLabel }],
+        "the approval stays on the pull request"
+      );
+    } else {
+      // The client waits and sends the POST again; it succeeds, on the head that moved.
+      assert.deepEqual(sleeps, [waitMs]);
+      assert.equal(
+        ctx.lines.err[0],
+        `stopped at #10: head moved to ${movedHead.slice(0, 12)} while labeling (listed ${listedHead.slice(0, 12)})`
+      );
+      assert.deepEqual(requests, [
+        get,
+        get,
+        `POST ${post}`,
+        `POST ${post}`,
+        `POST ${post}`,
+        get,
+        `DELETE ${post}/${queueLabel}`,
+        `DELETE ${post}/${protectedLabel}`,
+        get,
+      ]);
+      assert.deepEqual(stopReport(ctx.lines), [
+        `removal attempted on #10: ${queueLabel}, ${protectedLabel}`,
+        `on #10 before the POSTs: ${protectedLabel}`,
+      ]);
+      assert.deepEqual(pull.labels, [], "the approval that was on the pull request is gone");
+    }
+    assert.ok(ctx.lines.out.includes("labeled: none"));
+  });
+}
 
 for (const [phase, reason, labels] of [
   ["failed POST with effect", /^stopped at #10: labeling failed: .*502/, undefined],
@@ -2517,7 +2610,6 @@ for (const kept of [
     assert.deepEqual(stopReport(ctx.lines), [
       `removal attempted on #10: ${queue}, ${protectedLabel}`,
       `left on #10: ${stays}`,
-      `#10 may still carry ${stays} on a head this run did not confirm: remove them by hand`,
     ]);
   });
 }

@@ -1493,12 +1493,6 @@ export async function cmdApproveList(ctx) {
     if (beforePosts.length) out(`on #${item.number} before the POSTs: ${beforePosts.join(", ")}`);
     if (left.length) out(`left on #${item.number}: ${left.join(", ")}`);
     if (maybe.length) out(`may be on #${item.number}: ${maybe.join(", ")}`);
-    const remaining = [...new Set([...left, ...maybe])];
-    if (removalAttempted.length && remaining.length) {
-      out(
-        `#${item.number} may still carry ${remaining.join(", ")} on a head this run did not confirm: remove them by hand`
-      );
-    }
     out(`labeled: ${hashes(done) || "none"}`);
     const rest = chosen.slice(chosen.indexOf(item) + 1).map((i) => i.number);
     out(`not attempted: ${hashes(rest) || "none"}`);
