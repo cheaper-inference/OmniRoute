@@ -22,11 +22,10 @@ import {
   CLAUDE_FABLE_5_PRICING,
   CLAUDE_OPUS_5_5_PRICING,
   CLAUDE_OPUS_5_PRICING,
-  CLAUDE_OPUS_4_PRICING,
-  CLAUDE_SONNET_4_PRICING,
   CLAUDE_OPUS_46_PRICING,
   CLAUDE_SONNET_46_PRICING,
   CLAUDE_SONNET_5_PRICING,
+  CLAUDE_SONNET_5_5_PRICING,
   CLAUDE_HAIKU_5_PRICING,
   withOpenAiLongContextTier,
 } from "./shared-tiers";
@@ -183,27 +182,6 @@ export const DEFAULT_PRICING_FRONTIER = {
     },
   },
   anthropic: {
-    "claude-sonnet-4-20250514": {
-      input: 3.0,
-      output: 15.0,
-      cached: 1.5,
-      reasoning: 15.0,
-      cache_creation: 3.0,
-    },
-    "claude-opus-4-20250514": {
-      input: 15.0,
-      output: 75.0,
-      cached: 7.5,
-      reasoning: 112.5,
-      cache_creation: 15.0,
-    },
-    "claude-3-5-sonnet-20241022": {
-      input: 3.0,
-      output: 15.0,
-      cached: 1.5,
-      reasoning: 15.0,
-      cache_creation: 3.0,
-    },
     // Claude 4.5 Haiku — modelo eco mais recente da Anthropic (2025-10)
     // Cache read $0.10 / 5-minute cache write $1.25 per MTok:
     // https://platform.claude.com/docs/en/about-claude/pricing
@@ -211,7 +189,7 @@ export const DEFAULT_PRICING_FRONTIER = {
       input: 1.0,
       output: 5.0,
       cached: 0.1,
-      reasoning: 7.5,
+      reasoning: 5.0,
       cache_creation: 1.25,
     },
     "claude-haiku-4.5": {
@@ -221,36 +199,10 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 7.5,
       cache_creation: 1.25,
     },
-    // Claude Sonnet 4.6 — maxOutput 64k tokens, $3/$15/M
-    "claude-sonnet-4-6-20251031": {
-      input: 3.0,
-      output: 15.0,
-      cached: 1.5,
-      reasoning: 22.5,
-      cache_creation: 3.0,
-    },
-    "claude-sonnet-4.6": {
-      input: 3.0,
-      output: 15.0,
-      cached: 1.5,
-      reasoning: 22.5,
-      cache_creation: 3.0,
-    },
-    // Claude Opus 4.6 — mais barato que Opus 4 ($5/$25 vs $15/$75)
-    "claude-opus-4-6-20251031": {
-      input: 5.0,
-      output: 25.0,
-      cached: 2.5,
-      reasoning: 37.5,
-      cache_creation: 5.0,
-    },
-    "claude-opus-4.6": {
-      input: 5.0,
-      output: 25.0,
-      cached: 2.5,
-      reasoning: 37.5,
-      cache_creation: 5.0,
-    },
+    "claude-sonnet-4-6-20251031": CLAUDE_SONNET_46_PRICING,
+    "claude-sonnet-4.6": CLAUDE_SONNET_46_PRICING,
+    "claude-opus-4-6-20251031": CLAUDE_OPUS_46_PRICING,
+    "claude-opus-4.6": CLAUDE_OPUS_46_PRICING,
     // Common model IDs (without dates) used across providers
     // Intentional duplicates of dot-notation variants (e.g. claude-opus-4.6)
     // to cover hyphen-notation IDs (claude-opus-4-6) used by some clients
@@ -260,18 +212,14 @@ export const DEFAULT_PRICING_FRONTIER = {
     "claude-opus-5-5": CLAUDE_OPUS_5_5_PRICING,
     "claude-opus-5": CLAUDE_OPUS_5_PRICING,
     "claude-sonnet-5": CLAUDE_SONNET_5_PRICING,
-    "claude-sonnet-5-5": CLAUDE_SONNET_5_PRICING,
+    "claude-sonnet-5-5": CLAUDE_SONNET_5_5_PRICING,
     "claude-haiku-5-5": CLAUDE_HAIKU_5_PRICING,
     "claude-haiku-5.5": CLAUDE_HAIKU_5_PRICING,
-    "claude-opus-4.8": CLAUDE_OPUS_4_PRICING,
-    "claude-opus-4-8": CLAUDE_OPUS_4_PRICING,
-    "claude-opus-4-7": CLAUDE_OPUS_4_PRICING,
+    "claude-opus-4.8": CLAUDE_OPUS_46_PRICING,
+    "claude-opus-4-8": CLAUDE_OPUS_46_PRICING,
+    "claude-opus-4-7": CLAUDE_OPUS_46_PRICING,
     "claude-opus-4-6": CLAUDE_OPUS_46_PRICING,
     "claude-sonnet-4-6": CLAUDE_SONNET_46_PRICING,
-    "claude-opus-4-5-20251101": CLAUDE_OPUS_4_PRICING,
-    "claude-sonnet-4-5-20250929": CLAUDE_SONNET_4_PRICING,
-    "claude-sonnet-4": CLAUDE_SONNET_4_PRICING,
-    "claude-opus-4": CLAUDE_OPUS_4_PRICING,
   },
   gemini: {
     "gemini-4-argon": GEMINI_4_ARGON_PROMO_PRICING,
