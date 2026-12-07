@@ -81,7 +81,7 @@ test("matches only blocked prefixes at path boundaries and preserves safe method
   }
 });
 
-test("normalizes path variants before matching Store restrictions", () => {
+test("normalizes path variants and blocks a dot-dot segment instead of resolving it", () => {
   for (const path of [
     "/API//Services//9router/install/",
     "/api/local/./redis/start",
@@ -91,7 +91,37 @@ test("normalizes path variants before matching Store restrictions", () => {
   ]) {
     assert.equal(isStoreEditionBlocked(path, "POST"), true, path);
   }
-  assert.equal(isStoreEditionBlocked("/api/services/../health", "GET"), false);
+  // A ".." segment blocks every method. A legitimate URL never arrives with one.
+  assert.equal(isStoreEditionBlocked("/api/services/../health", "GET"), true);
+});
+
+test("blocks an encoded dot-dot segment that stays under a restricted prefix", () => {
+  const encodedDotDotSlash = "%2e%2e%2f";
+  const encodedDotDotSlashUpper = "%2E%2E%2F";
+  const doubleEncodedDotDotSlash = "%252e%252e%252f";
+  const encodedDotDot = "%2e%2e";
+  const encodedBackslash = "%5c";
+  const prefix = "/api/vnc-session/";
+  const tail = "session-id/start";
+
+  for (const segment of [encodedDotDotSlash.repeat(2), encodedDotDotSlashUpper.repeat(2)]) {
+    const path = `${prefix}${segment}${tail}`;
+    assert.equal(isStoreEditionBlocked(path, "POST"), true, path);
+    assert.equal(isStoreEditionBlocked(path, "GET"), true, path);
+  }
+
+  const doubleEncoded = `${prefix}${doubleEncodedDotDotSlash.repeat(2)}${tail}`;
+  assert.equal(isStoreEditionBlocked(doubleEncoded, "POST"), true, doubleEncoded);
+  assert.equal(isStoreEditionBlocked(doubleEncoded, "GET"), false, doubleEncoded);
+
+  const encodedDotDotBackslash = `${encodedDotDot}${encodedBackslash}`;
+  const backslashPath = `${prefix}${encodedDotDotBackslash.repeat(2)}${tail}`;
+  assert.equal(isStoreEditionBlocked(backslashPath, "POST"), true, backslashPath);
+  assert.equal(isStoreEditionBlocked(backslashPath, "GET"), true, backslashPath);
+
+  const backslashSeparated = `/api/vnc-session${encodedBackslash}..${encodedBackslash}${tail}`;
+  assert.equal(isStoreEditionBlocked(backslashSeparated, "GET"), true, backslashSeparated);
+  assert.equal(isStoreEditionBlocked(backslashSeparated, "POST"), true, backslashSeparated);
 });
 
 function setEnv(t: TestContext, name: string, value: string | undefined) {

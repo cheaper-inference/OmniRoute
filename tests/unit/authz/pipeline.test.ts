@@ -479,6 +479,16 @@ test("runAuthzPipeline blocks Store edition paths for authenticated loopback req
     assert.equal((await response.json()).error.code, "STORE_EDITION_DISABLED", pathname);
   }
 
+  const encodedDotDotSlash = "%2e%2e%2f";
+  const encodedTraversal = `/api/vnc-session/${encodedDotDotSlash.repeat(2)}session-id/start`;
+  const traversal = await pipeline.runAuthzPipeline(
+    request(`http://localhost${encodedTraversal}`, { method: "POST", headers }),
+    { enforce: true }
+  );
+  assert.equal(traversal.status, 403, encodedTraversal);
+  assert.equal(traversal.headers.get("x-omniroute-route-class"), "MANAGEMENT", encodedTraversal);
+  assert.equal((await traversal.json()).error.code, "STORE_EDITION_DISABLED", encodedTraversal);
+
   const remote = await pipeline.runAuthzPipeline(
     request(`http://localhost${canonical}`, {
       method: "POST",
