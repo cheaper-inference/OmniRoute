@@ -12,6 +12,7 @@ import { isRestoredClaudeThinkingBlock } from "../../services/claudeThinkingStor
 import { getThinkingReplayOverride, type ThinkingReplayMode } from "./thinkingReplayMode.ts";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { unpairedClaudeToolResultText } from "./claudeToolResultText.ts";
+import { volatileSystemSegmentStart } from "./volatileSystemSegment.ts";
 
 /**
  * The DEFAULT blob is a real encrypted thought from an unrelated
@@ -715,9 +716,12 @@ export function prepareClaudeRequest(
 
   const systemBlocks = body.system;
   if (systemBlocks && Array.isArray(systemBlocks) && !preserveCacheControl) {
+    // The marker goes on the last block, or on the last stable one when a volatile segment trails.
+    const volatileStart = volatileSystemSegmentStart(systemBlocks);
+    const anchorIndex = volatileStart > 0 ? volatileStart - 1 : systemBlocks.length - 1;
     body.system = systemBlocks.map((block, i) => {
       const { cache_control, ...rest } = block;
-      if (i === systemBlocks.length - 1 && supportsPromptCaching) {
+      if (i === anchorIndex && supportsPromptCaching) {
         return { ...rest, cache_control: createDefaultClaudeCacheControl(provider) };
       }
       return rest;

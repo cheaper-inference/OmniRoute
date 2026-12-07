@@ -16,6 +16,7 @@ import { claudeThinkingFromOpenAIRequest } from "./openai-to-claude/thinkingConf
 import { enforceToolResultAdjacency } from "./openai-to-claude/toolResultAdjacency.ts";
 import { unwrapOpenAIToolDefinition } from "./openai-to-claude/unwrapToolDefinition.ts";
 import { forwardClientExtraBody } from "./openai-to-claude/extraBody.ts";
+import { volatileSystemSegmentStart } from "../helpers/volatileSystemSegment.ts";
 import { resolveToolResultId } from "./openai-to-claude/sanitizeToolResultId.ts";
 import {
   openAiImagePartToClaudeBlock,
@@ -597,19 +598,26 @@ export function openaiToClaudeRequest(
   // Anthropic array through the /chat/completions endpoint). Without this, the system
   // prompt is silently dropped when no role="system" messages exist in body.messages.
   if (systemParts.length > 0) {
-    const systemText = systemParts.join("\n");
+    // A trailing volatile segment (<memories>, <project-context>) stays its own unmarked block, so
+    // a changed recall does not rewrite the stable block's cache entry.
+    const volatileStart = volatileSystemSegmentStart(systemParts.map((text) => ({ text })));
+    const stableParts = volatileStart > 0 ? systemParts.slice(0, volatileStart) : systemParts;
     const systemBlock = {
       type: "text",
-      text: systemText,
+      text: stableParts.join("\n"),
       cache_control: createDefaultClaudeCacheControl(routedProvider),
     };
+    const systemBlocks =
+      volatileStart > 0
+        ? [systemBlock, { type: "text", text: systemParts.slice(volatileStart).join("\n") }]
+        : [systemBlock];
     // Merge with existing body.system if present
     if (Array.isArray(body.system)) {
-      result.system = [...body.system, systemBlock];
+      result.system = [...body.system, ...systemBlocks];
     } else if (typeof body.system === "string" && body.system.length > 0) {
-      result.system = [{ type: "text", text: body.system }, systemBlock];
+      result.system = [{ type: "text", text: body.system }, ...systemBlocks];
     } else {
-      result.system = [systemBlock];
+      result.system = systemBlocks;
     }
   } else if (body.system) {
     // No role="system" messages, but body.system exists — pass through as-is

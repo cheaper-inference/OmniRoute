@@ -16007,6 +16007,10 @@
         "label": "Forward Client extra_body To Claude Targets",
         "description": "When a request translated to the Claude Messages format carries an `extra_body` object, copy its keys onto the upstream body as top-level fields, as the OpenAI SDK does when it merges `extra_body`. Fields OmniRoute builds itself (model, messages, system, tools, tool_choice, max_tokens, stream, temperature, top_p, stop_sequences, thinking, output_config, metadata) and keys that start with an underscore are never replaced or taken. Off by default: `extra_body` is dropped, as before. A strict upstream answers 400 to a field it does not know, so enable this only for keys the target accepts."
       },
+      "CLAUDE_SYSTEM_SEGMENT_SPLIT_CACHE": {
+        "label": "Claude System Cache: Split Volatile Segments",
+        "description": "For requests sent in the Claude Messages format, put the system cache marker on the last system block that does not start with '<memories>' or '<project-context>', so a changed recall or working-directory block after it does not rewrite the cached system entry. Where OmniRoute joins the system messages itself, the stable text stays one marked block and the volatile tail becomes a separate unmarked block. Off by default: the marker sits on the last system block, as before. The number of cache markers does not change. Client-managed (passthrough) markers are never moved."
+      },
       "CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED": {
         "label": "Credential Health: Retest Auto-Disabled Connections",
         "description": "Let the credential health sweep retest connections the gateway switched off by itself (marked autoDisabledAt; at most once per 6 h each and 5 per sweep) and switch a connection back on when its retest passes (#16190). Off by default: switched-off connections stay off until an operator re-enables or re-tests them, exactly like before. Operator-disabled connections and connections switched off after a permanent ban are never retested."
