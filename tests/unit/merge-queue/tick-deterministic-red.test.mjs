@@ -456,17 +456,33 @@ test("the shipped list and the shipped window together: a red root batch of six 
   );
 });
 
-test("the shipped list classifies an Install-scripts policy failure while unit tests are still running", async () => {
+test("Install-scripts policy fails with Build running and unit shards skipped: the shipped list bisects at once, removing the entry allows a re-run", async () => {
   const { deterministicChecks } = loadConfig();
   const name = "Install-scripts policy";
   assert.ok(deterministicChecks.includes(name), `${name} is in the shipped list`);
+  const workflow = workflowJobs();
+  const policy = workflow.get(name);
+  assert.ok(policy, `${name} is a workflow job`);
+  assert.equal(policy.file, "ci.yml");
+  assert.equal(policy.id, "install-scripts-policy");
+  const policySteps = policy.steps.filter((step) =>
+    step.run?.includes("check-install-scripts.mjs")
+  );
+  assert.equal(policySteps.length, 1, "the policy has one lockfile check step");
+  const [{ name: stepName }] = policySteps;
+  assert.ok(stepName, "the lockfile check step is named");
+
+  const buildName = "Build";
+  assert.ok(workflow.has(buildName), `${buildName} is a workflow job`);
+  assert.ok(!workflow.get(buildName).needs.includes(policy.id), "Build can run in parallel");
+  const unit = workflow.get("Unit Tests (${{ matrix.shard }}/16)");
+  assert.equal(unit?.id, "test-unit");
+  assert.ok(unit.needs.includes(policy.id), "unit shards depend on the policy");
+
   const jobs = [
-    {
-      name,
-      conclusion: "failure",
-      failedSteps: ["Check the lockfiles against the reviewed install-scripts list"],
-    },
-    UNIT_RUNNING,
+    { name, conclusion: "failure", failedSteps: [stepName] },
+    { name: buildName },
+    { name: "Unit Tests (3/16)", conclusion: "skipped" },
   ];
   const prs = [1, 2];
 
@@ -479,7 +495,26 @@ test("the shipped list classifies an Install-scripts policy failure while unit t
   const withoutPolicy = harness({
     deterministicChecks: deterministicChecks.filter((check) => check !== name),
   });
-  assertWaitsForTheRerun(withoutPolicy, await redWhileRunning(withoutPolicy, jobs, { prs }));
+  const waiting = await redWhileRunning(withoutPolicy, jobs, { prs });
+  assertWaitsForTheRerun(withoutPolicy, waiting);
+  const { f } = waiting;
+  const run = withoutPolicy.gh.workflowRuns.find((r) => r.headBranch === f.candidateRef);
+  const buildRun = withoutPolicy.gh.checkRuns
+    .get(f.candidateSha)
+    .find((job) => job.name === buildName);
+  Object.assign(buildRun, {
+    status: "completed",
+    conclusion: "success",
+    completedAt: withoutPolicy.clock.now(),
+  });
+  withoutPolicy.concludeRun(f.candidateSha);
+  await withoutPolicy.tick();
+  assert.deepEqual(rerunCalls(withoutPolicy), [run.id]);
+  assert.deepEqual(types(await withoutPolicy.state()), [
+    "batch-started",
+    "checks-red",
+    "flaky-rerun",
+  ]);
 });
 
 for (const [title, deterministicChecks] of [
@@ -777,7 +812,7 @@ test("deterministicChecks: optional, default []; a list of distinct non-empty ch
 
 /**
  * The jobs of ci.yml and quality.yml by the `name:` GitHub gives each job's check run: the
- * workflow file, the job id and its steps.
+ * workflow file, the job id, its dependencies and its steps.
  */
 function workflowJobs() {
   const jobs = new Map();
@@ -785,7 +820,12 @@ function workflowJobs() {
     const url = new URL(`../../../.github/workflows/${file}`, import.meta.url);
     const workflow = load(readFileSync(url, "utf8"));
     for (const [id, job] of Object.entries(workflow.jobs)) {
-      jobs.set(String(job.name ?? id), { file, id, steps: job.steps ?? [] });
+      jobs.set(String(job.name ?? id), {
+        file,
+        id,
+        needs: [].concat(job.needs ?? []),
+        steps: job.steps ?? [],
+      });
     }
   }
   return jobs;

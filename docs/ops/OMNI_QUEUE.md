@@ -1413,9 +1413,14 @@ deterministic failure.
   `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)`, `Candidate Pre-flight (static)` and
   `Install-scripts policy`.
   (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.)
-  Because `Install-scripts policy` (`ci.yml` → `install-scripts-policy`) checks the tracked
-  lockfiles against `config/quality/npm-install-scripts.json` without `npm ci`, a re-run cannot
-  change a policy rejection.
+  The check step of `Install-scripts policy` (`ci.yml` → `install-scripts-policy`) reads only
+  the tracked lockfiles and `config/quality/npm-install-scripts.json`, without `npm ci`.
+  This entry applies to the root batch and ordinary bisection segments. There, the queue skips
+  the re-run for any `failure` confined to the job's own non-preparation steps, without an
+  infrastructure signature or a step timeout. That includes transient failures, as with the
+  other listed jobs.
+  For a parallel round prefix, `probeRerunRefused` in `scripts/merge-queue/tick.mjs` already
+  refuses a re-run for any failure outside `confirmedRetryChecks`.
   `Candidate Pre-flight (static)` (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
   (`omni-queue/<base>/pf<N>-<sha12>`). It runs seven static gates of `Lint` after `npm ci`.
   The three cross-file gates are `typecheck:core`, `check:migration-numbering` and
