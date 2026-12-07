@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b81",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b81-d9a8af820866",
+    "candidateSha": "d9a8af8208660f39a37566c3ca75988ef930c3fe",
+    "baseSha": "e2d923ad7f9ef3f3b783fe4bca890eef282f833b",
+    "treeSha": "7256762a8e6e6a55a4fe36155264b6429c6023fb",
+    "prs": [
+      {
+        "n": 22455,
+        "head": "5019f2cf7995551f1f3aab0bf90ed357dd5ab066",
+        "title": "fix(providers): refresh free notes for 15 API-key providers",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T22:19:37Z"
+      },
+      {
+        "n": 22464,
+        "head": "8f6f5220e324db89eea686d078c952046d496dfc",
+        "title": "test(providers): add a wave helper for media, voice, search and local providers",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T22:27:33Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-07T22:28:27.740Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "e2d923ad7f9ef3f3b783fe4bca890eef282f833b",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 80,
-    "ciRuns": 80,
+    "batchSeq": 81,
+    "ciRuns": 81,
     "landedPrs": 131,
     "landedBatches": 77,
     "redBatches": 7,
@@ -88,21 +115,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T23:01:16.265Z",
-      "type": "land-blessed",
-      "batchId": "b32",
-      "prs": [
-        22168,
-        22169,
-        22171,
-        22172,
-        22173
-      ],
-      "sha": "4235194775b86932000226a002fdea216eea72c8",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47713493013"
-    },
     {
       "at": "2026-12-06T23:01:18.789Z",
       "type": "landed",
@@ -2631,8 +2643,26 @@
       ],
       "sha": "e2d923ad7f9ef3f3b783fe4bca890eef282f833b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47928229922"
+    },
+    {
+      "at": "2026-12-07T22:28:32.049Z",
+      "type": "batch-started",
+      "batchId": "b81",
+      "prs": [
+        22455,
+        22464
+      ],
+      "sha": "d9a8af8208660f39a37566c3ca75988ef930c3fe",
+      "detail": "2 PR(s) on e2d923ad7f9e; window 8",
+      "labeledAt": {
+        "22455": "2026-12-07T22:19:37Z",
+        "22464": "2026-12-07T22:27:33Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47934279812"
     }
   ],
-  "updatedAt": "2026-12-07T21:55:49.193Z",
+  "updatedAt": "2026-12-07T22:28:33.741Z",
   "batchWindow": 8
 }
