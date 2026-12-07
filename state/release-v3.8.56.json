@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b64",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b64-7b4f646e5169",
-    "candidateSha": "7b4f646e51694810ad080a06be02ae7bef12a104",
-    "baseSha": "bd7b887c7e7f971474407f55bb20e83ece381ec0",
-    "treeSha": "e54ee5fd1d670491ea116eea8034f8e7ff684023",
-    "prs": [
-      {
-        "n": 22396,
-        "head": "22aba6b006a3b96bf8de8d7c4bf89a447795695c",
-        "title": "fix(dashboard): show skeleton rows while audit and CLI tools load (KEA-9717)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T11:31:30Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T11:32:40.874Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "f3d69da562b828ffcbe012d85ab6eed07a4425e0",
-    "chainPrs": [
-      {
-        "n": 22399,
-        "head": "eea511c2770547857dbc50fd5b735d760b3145f7",
-        "title": "fix(providers): stop marking providers without a free offer as free and deprecate services that are gone",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T11:20:07Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "7b4f646e51694810ad080a06be02ae7bef12a104",
+      "ref": "omni-queue/release-v3.8.56/b64-7b4f646e5169",
+      "status": "green",
+      "startedAt": "2026-12-07T11:32:40.874Z",
+      "signatures": []
+    },
     {
       "baseSha": "bd7b887c7e7f971474407f55bb20e83ece381ec0",
       "ref": "omni-queue/release-v3.8.56/b63-bd7b887c7e7f",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-07T06:49:30.099Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b43db159759f1d95181f4876dfafa0794e7812e9",
-      "ref": "omni-queue/release-v3.8.56/b54-b43db159759f",
-      "status": "green",
-      "startedAt": "2026-12-07T06:43:04.609Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,40 +81,13 @@
   "counters": {
     "batchSeq": 64,
     "ciRuns": 64,
-    "landedPrs": 113,
-    "landedBatches": 60,
+    "landedPrs": 114,
+    "landedBatches": 61,
     "redBatches": 5,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T11:59:04.664Z",
-      "type": "landed",
-      "batchId": "b15",
-      "prs": [
-        22299,
-        22296
-      ],
-      "sha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47646626697"
-    },
-    {
-      "at": "2026-12-06T11:59:23.046Z",
-      "type": "batch-started",
-      "batchId": "b16",
-      "prs": [
-        22297
-      ],
-      "sha": "b46e3c94c198b89e465ef39d677e247228043705",
-      "detail": "bisect of b13: 1 PR(s) on ee200dd1e2a3",
-      "labeledAt": {
-        "22297": "2026-12-06T11:12:07Z"
-      },
-      "kind": "segment",
-      "root": "b13",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47646626697"
-    },
     {
       "at": "2026-12-06T12:17:57.983Z",
       "type": "checks-red",
@@ -2742,13 +2684,29 @@
       ],
       "sha": "7b4f646e51694810ad080a06be02ae7bef12a104",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47814746015"
+    },
+    {
+      "at": "2026-12-07T11:55:30.512Z",
+      "type": "land-blessed",
+      "batchId": "b64",
+      "prs": [
+        22396
+      ],
+      "sha": "7b4f646e51694810ad080a06be02ae7bef12a104",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47814746015"
+    },
+    {
+      "at": "2026-12-07T11:55:33.043Z",
+      "type": "landed",
+      "batchId": "b64",
+      "prs": [
+        22396
+      ],
+      "sha": "7b4f646e51694810ad080a06be02ae7bef12a104",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47814746015"
     }
   ],
-  "updatedAt": "2026-12-07T11:55:27.944Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T11:46:49.326Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T11:55:27.944Z"
-  }
+  "updatedAt": "2026-12-07T11:55:43.270Z",
+  "batchWindow": 8
 }
