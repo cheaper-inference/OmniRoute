@@ -119,7 +119,7 @@ npm-publish वर्कफ्लो यापुढे थेट प्रक�
 - [ ] `npm run lint` — 0 त्रुटी (इशारे आधीच अस्तित्वात आहेत)
 - [ ] `npm run typecheck:core` — स्वच्छ
 - [ ] `npm run typecheck:noimplicit:core` — स्वच्छ (कडक)
-- [ ] गोठलेल्या `metrics.cycles` कमाल मर्यादेत `npm run check:cycles:ratchet` — (कोणत्याही सायकलवर बेअर `check:cycles` 1 मधून बाहेर पडते, #15281)
+- [ ] `npm run check:cycles:ratchet` — गोठवलेल्या `metrics.cycles` कमाल मर्यादेत (साधा `check:cycles` कोणतेही सायकल आढळल्यास 1 ने बाहेर पडतो, #15281)
 - [ ] बजेटमध्ये`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — स्वच्छ
 - [ ] `npm run check:node-runtime` — समर्थित रनटाइम फ्लोर मेट (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` मध्ये प्रति `SUPPORTED_NODE_RANGE` ; `package.json` `engines` सह संरेखित )

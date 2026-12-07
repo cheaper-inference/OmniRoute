@@ -118,7 +118,7 @@ matrix එක ස්වයංක්රීයව මඟහරියි.
 - [ ] `npm run lint` — 0 දෝෂ (අනතුරු ඇඟවීම් කලින් පවතී)
 - [ ] `npm run typecheck:core` — පිරිසිදු
 - [ ] `npm run typecheck:noimplicit:core` — පිරිසිදු (දැඩි)
-- [ ] ශීත කළ `metrics.cycles` සිවිලිම තුළ `npm run check:cycles:ratchet` — (ඕනෑම චක්‍රයක් මත හිස් `check:cycles` 1 පිටවීම, #15281)
+- [ ] `npm run check:cycles:ratchet` — frozen `metrics.cycles` ceiling තුළ පවතී (bare `check:cycles` ඕනෑම cycle එකකදී 1 exit code එකක් ලබා දෙයි, #15281)
 - [ ] අයවැය තුළ `npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — පිරිසිදු
 - [ ] `npm run check:node-runtime` — සහය දක්වන ධාවන කාල තට්ටුව හමු විය (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` හි `SUPPORTED_NODE_RANGE` එකකට; `package.json` `engines` සමඟ පෙළගැසී ඇත)

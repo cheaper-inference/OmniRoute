@@ -123,7 +123,7 @@ green হওয়া।
 - [ ] `npm run lint` — 0 ত্রুটি (সতর্কতা আগে থেকে বিদ্যমান)
 - [ ] `npm run typecheck:core` — পরিষ্কার
 - [ ] `npm run typecheck:noimplicit:core` — পরিষ্কার (কঠোর)
-- [ ] হিমায়িত `metrics.cycles` সিলিং এর মধ্যে`npm run check:cycles:ratchet` — (যেকোন সাইকেলে বেয়ার `check:cycles` 1 থেকে বের হয়, #15281)
+- [ ] `npm run check:cycles:ratchet` — frozen `metrics.cycles` ceiling-এর মধ্যে (bare `check:cycles` যেকোনো cycle-এ 1 exit করে, #15281)
 - [ ] বাজেটের মধ্যে`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — পরিষ্কার
 - [ ] `npm run check:node-runtime` — সমর্থিত রানটাইম ফ্লোর মেট (`>=22.22.2 <23`, `>=24.0.0 <27`, per `SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`; `package.json` `engines` সাথে সারিবদ্ধ)

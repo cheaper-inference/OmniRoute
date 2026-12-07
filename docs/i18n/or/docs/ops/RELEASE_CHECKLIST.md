@@ -120,7 +120,7 @@ unit shards, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifac
 - [ ] `npm run lint` — 0 ତ୍ରୁଟି (ଚେତାବନୀଗୁଡ଼ିକ ପୂର୍ବରୁ ବିଦ୍ୟମାନ)
 - [ ] `npm run typecheck:core` — ସଫା
 - [ ] `npm run typecheck:noimplicit:core` — ପରିଷ୍କାର (କଠୋର)
-- [ ] ଫ୍ରିଜ୍ ହୋଇଥିବା `metrics.cycles` ଛାତ ମଧ୍ୟରେ`npm run check:cycles:ratchet` — (ଖାଲି `check:cycles` ଯେକ cycle ଣସି ଚକ୍ରରେ 1 ବାହାରିଥାଏ, #15281)
+- [ ] `npm run check:cycles:ratchet` — ଫ୍ରୋଜେନ୍ `metrics.cycles` ସୀମା ମଧ୍ୟରେ (ସାଧାରଣ `check:cycles` କୌଣସି cycle ଥିଲେ 1 ସହିତ ବନ୍ଦ ହୁଏ, #15281)
 - [ ] ବଜେଟ୍ ମଧ୍ୟରେ`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — ସଫା
 - [ ] `npm run check:node-runtime` — ସମର୍ଥିତ ଚାଲିବା ସମୟ ଚଟାଣ ସାକ୍ଷାତ ହେଲା (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` ରେ `SUPPORTED_NODE_RANGE` ପ୍ରତି; `package.json` `engines` ସହିତ ସମାନ୍ତରାଳ)

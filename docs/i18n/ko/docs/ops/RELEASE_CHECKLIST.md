@@ -122,7 +122,7 @@ unit shards, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifac
 - [ ] `npm run lint` — 0 오류(경고가 이미 존재함)
 - [ ] `npm run typecheck:core` — 청소
 - [ ] `npm run typecheck:noimplicit:core` — 정리(엄격)
-- [ ] 고정된 `metrics.cycles` 천장 내의 `npm run check:cycles:ratchet` — (베어 `check:cycles` 임의의 사이클, #15281 에서 1을 종료합니다)
+- [ ] `npm run check:cycles:ratchet` — 고정된 `metrics.cycles` 상한 이내 (`check:cycles`를 단독으로 실행하면 모든 사이클에서 1로 종료됨, #15281)
 - [ ] 예산 내에서 `npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — 청소
 - [ ] `npm run check:node-runtime` — 지원 런타임 층 충족(`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` 의 `SUPPORTED_NODE_RANGE` 당, `package.json` `engines` 와 정렬됨)

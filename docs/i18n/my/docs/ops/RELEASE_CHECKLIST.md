@@ -121,7 +121,7 @@ matrix ကို အလိုအလျောက် ကျော်သည်။
 - [ ] `npm run lint` — 0 အမှားများ (သတိပေးချက်များသည် နဂိုရှိပြီးသား)
 - [ ] `npm run typecheck:core` — သန့်
 - [ ] `npm run typecheck:noimplicit:core` — သန့်ရှင်းမှု (တင်းကျပ်)၊
-- [ ] အေးခဲနေသော `metrics.cycles` မျက်နှာကျက်အတွင်း`npm run check:cycles:ratchet` — ( `check:cycles` 1 ကို လွတ်ထွက်သွားသည်၊ #15281)
+- [ ] `npm run check:cycles:ratchet` — သတ်မှတ်ထားသော `metrics.cycles` အမြင့်ဆုံးကန့်သတ်ချက်အတွင်း ရှိရမည် (cycle တစ်ခုခုရှိပါက သီးခြား `check:cycles` သည် 1 ဖြင့် အဆုံးသတ်သည်၊ #15281)
 - [ ] ဘတ်ဂျက်အတွင်း`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — သန့်
 - [ ] `npm run check:node-runtime` — ပံ့ပိုးထားသော runtime floor met (`>=22.22.2 <23`, `>=24.0.0 <27`, per `SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`; `package.json` `engines` နှင့် aligned )

@@ -27,16 +27,17 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { load } from "js-yaml";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const workflowDir = path.join(repoRoot, ".github/workflows");
 
 /**
- * The GitHub owner of this repository (transferred to the organization on 2026-10-21): every
- * `github.repository` guard and every GHCR namespace must name it.
+ * The upstream GitHub organization. Its workflows also run in forks.
  */
 const OWNER = "cheaper-inference";
 /**
@@ -54,6 +55,53 @@ const REGISTRY_OWNERS: Record<string, string[]> = {
   "docker.io": DOCKERHUB_OWNERS,
   "index.docker.io": DOCKERHUB_OWNERS,
 };
+
+const MANUAL_VALIDATION_TRIGGERS = new Map([
+  ["manual-contribution-validation.yml", "workflow_dispatch"],
+  ["manual-image-validation.yml", "workflow_call"],
+  ["manual-sol-validation.yml", "workflow_call"],
+]);
+
+function checkoutRepository(): string | undefined {
+  if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY.toLowerCase();
+  try {
+    const origin = execFileSync("git", ["config", "--get", "remote.origin.url"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    return /^(?:https:\/\/github\.com\/|ssh:\/\/git@github\.com\/|git@github\.com:)([\w.-]+\/[\w.-]+)$/i
+      .exec(origin)?.[1]
+      ?.replace(/\.git$/i, "")
+      .toLowerCase();
+  } catch {
+    return undefined;
+  }
+}
+
+function isOwnManualValidation(
+  file: string,
+  text: string,
+  repository: string | undefined,
+  target: string
+): boolean {
+  const trigger = MANUAL_VALIDATION_TRIGGERS.get(path.basename(file));
+  if (!trigger || target.toLowerCase() !== repository) return false;
+  const workflow = load(text) as {
+    on?: Record<string, unknown>;
+    permissions?: Record<string, string>;
+    jobs?: Record<string, { permissions?: unknown }>;
+  };
+  const triggers = Object.keys(workflow.on ?? {});
+  const permissions = workflow.permissions ?? {};
+  return (
+    triggers.length === 1 &&
+    triggers[0] === trigger &&
+    Object.keys(permissions).length === 1 &&
+    permissions.contents === "read" &&
+    Object.values(workflow.jobs ?? {}).every((job) => job.permissions === undefined)
+  );
+}
 
 function workflowFiles(): string[] {
   return fs
@@ -87,6 +135,7 @@ test("no workflow publishes to another owner's container registry", () => {
 });
 
 test("no workflow job is gated on a different repository", () => {
+  const repository = checkoutRepository();
   const offenders: string[] = [];
 
   for (const file of workflowFiles()) {
@@ -95,7 +144,7 @@ test("no workflow job is gated on a different repository", () => {
     // the workflow was written for a fork.
     for (const m of text.matchAll(/github\.repository\s*[=!]=\s*['"]([^'"]+)['"]/g)) {
       const [owner] = m[1].split("/");
-      if (owner.toLowerCase() !== OWNER) {
+      if (owner.toLowerCase() !== OWNER && !isOwnManualValidation(file, text, repository, m[1])) {
         offenders.push(`${path.basename(file)} → ${m[0]}`);
       }
     }
@@ -107,5 +156,28 @@ test("no workflow job is gated on a different repository", () => {
     `workflow(s) gate on a foreign repository:\n  ${offenders.join("\n  ")}\n` +
       `Note the failure mode: a job-level guard still instantiates a run on every ` +
       `matching trigger, so the workflow shows up as a skipped check forever.`
+  );
+});
+
+test("manual validation may name only the checkout repository and must stay read-only", () => {
+  const file = "manual-contribution-validation.yml";
+  const fork = "example/omniroute";
+  const manual = "on: {workflow_dispatch: {}}\npermissions: {contents: read}";
+
+  assert(isOwnManualValidation(file, manual, fork, fork));
+  assert(!isOwnManualValidation(file, manual, `${OWNER}/omniroute`, fork));
+  assert(!isOwnManualValidation(file, manual, "another/omniroute", fork));
+  assert(!isOwnManualValidation("docker-publish.yml", manual, fork, fork));
+  assert(!isOwnManualValidation(file, manual.replace("workflow_dispatch", "push"), fork, fork));
+  assert(
+    !isOwnManualValidation(file, manual.replace("contents: read", "contents: write"), fork, fork)
+  );
+  assert(
+    !isOwnManualValidation(
+      file,
+      `${manual}\njobs: {publish: {permissions: {packages: write}}}`,
+      fork,
+      fork
+    )
   );
 });

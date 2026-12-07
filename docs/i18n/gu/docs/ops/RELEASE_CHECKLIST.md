@@ -118,7 +118,7 @@ E2E મેટ્રિક્સને આપમેળે સ્કિપ કર�
 - [ ] `npm run lint` — 0 ભૂલો (ચેતવણીઓ પહેલાથી અસ્તિત્વમાં છે)
 - [ ] `npm run typecheck:core` — સ્વચ્છ
 - [ ] `npm run typecheck:noimplicit:core` — સ્વચ્છ (કડક)
-- [ ] સ્થિર `metrics.cycles` સીલિંગની અંદર `npm run check:cycles:ratchet` — (કોઈપણ ચક્ર પર એકદમ `check:cycles` 1 બહાર નીકળે છે, #15281)
+- [ ] `npm run check:cycles:ratchet` — સ્થિર `metrics.cycles` મર્યાદાની અંદર (સાદું `check:cycles` કોઈપણ cycle પર 1 સાથે બહાર નીકળે છે, #15281)
 - [ ] બજેટની અંદર `npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — સ્વચ્છ
 - [ ] `npm run check:node-runtime` — સપોર્ટેડ રનટાઇમ ફ્લોર મેટ (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` માં `SUPPORTED_NODE_RANGE` દીઠ; `package.json` `engines` સાથે સંરેખિત)

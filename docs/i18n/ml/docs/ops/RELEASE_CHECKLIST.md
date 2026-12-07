@@ -118,7 +118,7 @@ E2E matrix സ്വയമേവ ഒഴിവാക്കും.
 - [ ] `npm run lint` — 0 പിശകുകൾ (മുന്നറിയിപ്പുകൾ മുമ്പേ നിലവിലുണ്ട്)
 - [ ] `npm run typecheck:core` — ക്ലീൻ
 - [ ] `npm run typecheck:noimplicit:core` — ക്ലീൻ (കർശനമായ)
-- [ ] ശീതീകരിച്ച `metrics.cycles` പരിധിക്കുള്ളിൽ `npm run check:cycles:ratchet` — (ഏത് സൈക്കിളിലും ബെയർ `check:cycles` 1 പുറത്തുകടക്കുന്നു, #15281)
+- [ ] `npm run check:cycles:ratchet` — ഫ്രീസ് ചെയ്ത `metrics.cycles` പരിധിക്കുള്ളിൽ (സാധാരണ `check:cycles` ഏതെങ്കിലും cycle ഉണ്ടെങ്കിൽ 1-ൽ പുറത്തുകടക്കും, #15281)
 - [ ] ബജറ്റിനുള്ളിൽ `npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — ക്ലീൻ
 - [ ] `npm run check:node-runtime` — പിന്തുണയുള്ള റൺടൈം ഫ്ലോർ മീറ്റ് (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` ൽ ഓരോ `SUPPORTED_NODE_RANGE` ; `package.json` `engines` മായി വിന്യസിച്ചിരിക്കുന്നു)

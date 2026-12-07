@@ -115,7 +115,7 @@ Tests-only diffs (ಎಲ್ಲಾ files `tests/` ಅಡಿಯಲ್ಲಿ, `test
 - [ ] `npm run lint` — 0 ದೋಷಗಳು (ಎಚ್ಚರಿಕೆಗಳು ಮೊದಲೇ ಇವೆ)
 - [ ] `npm run typecheck:core` — ಕ್ಲೀನ್
 - [ ] `npm run typecheck:noimplicit:core` — ಕ್ಲೀನ್ (ಕಟ್ಟುನಿಟ್ಟಾದ)
-- [ ] ಹೆಪ್ಪುಗಟ್ಟಿದ `metrics.cycles` ಸೀಲಿಂಗ್ನಲ್ಲಿ`npm run check:cycles:ratchet` — (ಯಾವುದೇ ಚಕ್ರದಲ್ಲಿ ಬೇರ್ `check:cycles` ನಿರ್ಗಮಿಸುತ್ತದೆ 1, #15281)
+- [ ] `npm run check:cycles:ratchet` — frozen `metrics.cycles` ceiling ಒಳಗೆ (bare `check:cycles` ಯಾವುದೇ cycle ಇದ್ದರೂ 1 ಅನ್ನು exit ಮಾಡುತ್ತದೆ, #15281)
 - [ ] ಬಜೆಟ್ ಒಳಗೆ`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — ಕ್ಲೀನ್
 - [ ] `npm run check:node-runtime` — ಬೆಂಬಲಿತ ರನ್ಟೈಮ್ ಫ್ಲೋರ್ ಮೆಟ್ (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` ನಲ್ಲಿ ಪ್ರತಿ `SUPPORTED_NODE_RANGE` ; `package.json` `engines` ನೊಂದಿಗೆ ಜೋಡಿಸಲಾಗಿದೆ)

@@ -116,7 +116,7 @@ Tests-only diffs (`tests/` కింద ఉన్న అన్ని files, `tes
 - [ ] `npm run lint` — 0 లోపాలు (హెచ్చరికలు ముందే ఉన్నాయి)
 - [ ] `npm run typecheck:core` — శుభ్రంగా
 - [ ] `npm run typecheck:noimplicit:core` — క్లీన్ (స్ట్రిక్ట్)
-- [ ] ఘనీభవించిన `metrics.cycles` సీలింగ్లో`npm run check:cycles:ratchet` — (బేర్ `check:cycles` ఏదైనా చక్రంలో 1 నుండి నిష్క్రమిస్తుంది, #15281)
+- [ ] `npm run check:cycles:ratchet` — frozen `metrics.cycles` ceilingలోపు ఉండాలి (bare `check:cycles` ఏ cycle ఉన్నా 1తో exit అవుతుంది, #15281)
 - [ ] బడ్జెట్లో`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — శుభ్రంగా
 - [ ] `npm run check:node-runtime` — మద్దతు ఉన్న రన్టైమ్ ఫ్లోర్ మెట్ (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` లో `SUPPORTED_NODE_RANGE` కి; `package.json` `engines` తో సమలేఖనం చేయబడింది)

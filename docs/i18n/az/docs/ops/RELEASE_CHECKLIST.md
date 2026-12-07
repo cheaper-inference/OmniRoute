@@ -119,7 +119,7 @@ E2E matrisini avtomatik ötürür, bunun üçün heç bir etiket tələb olunmur
 - [ ] `npm run lint` — 0 xəta (xəbərdarlıqlar əvvəlcədən mövcuddur)
 - [ ] `npm run typecheck:core` — təmiz
 - [ ] `npm run typecheck:noimplicit:core` — təmiz (ciddi)
-- [ ] donmuş `metrics.cycles` tavanı daxilində `npm run check:cycles:ratchet` — (çılpaq `check:cycles` istənilən dövrədə 1-dən çıxır, #15281)
+- [ ] `npm run check:cycles:ratchet` — dondurulmuş `metrics.cycles` tavanı daxilində (sadə `check:cycles` istənilən cycle zamanı 1 ilə çıxır, #15281)
 - [ ] büdcə daxilində `npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — təmiz
 - [ ] `npm run check:node-runtime` — dəstəklənən icra zamanı mərtəbəsi qarşılandı (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts`-də hər `SUPPORTED_NODE_RANGE` ; `package.json` `engines` ilə düzülmüş )

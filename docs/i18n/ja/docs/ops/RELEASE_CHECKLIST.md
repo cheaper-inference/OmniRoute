@@ -116,7 +116,7 @@ quality-gate、quality-extended）をスキップし、ビルド、
 - [ ] `npm run lint` — 0 エラー (警告はすでに存在します)
 - [ ] `npm run typecheck:core` —クリーン
 - [ ] `npm run typecheck:noimplicit:core` —クリーン (厳密)
-- [ ] 凍結された`metrics.cycles`天井内の`npm run check:cycles:ratchet` — (裸の`check:cycles`はどのサイクルでも 1 で終了します、 #15281)
+- [ ] `npm run check:cycles:ratchet` — 固定された `metrics.cycles` の上限以内である（単独の `check:cycles` はサイクルが 1 つでもあると終了コード 1 になる、#15281）
 - [ ] 予算内で`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` —クリーン
 - [ ] `npm run check:node-runtime` —サポートされるランタイムフロアを満たす (`>=22.22.2 <23`、 `>=24.0.0 <27`、 `src/shared/utils/nodeRuntimeSupport.ts`の`SUPPORTED_NODE_RANGE`ごと、 `package.json` `engines`と調整される)
