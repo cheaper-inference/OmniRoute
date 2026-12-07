@@ -66,6 +66,7 @@ export const COMPRESSION_COMBO_ENGINE_IDS: readonly string[] = [
   "session-dedup",
   "ccr",
   "llmlingua",
+  "lean-ctx",
   "relevance",
   "codex-responses",
 ];

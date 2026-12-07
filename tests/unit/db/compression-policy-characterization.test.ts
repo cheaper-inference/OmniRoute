@@ -298,6 +298,33 @@ test("combos: stored rows are normalized on read", () => {
   assert.equal(combos.getCompressionCombo("missing"), null);
 });
 
+test("combos: every engine on the stacked pipeline survives a read, lean-ctx included", () => {
+  const engines = [
+    "lite",
+    "caveman",
+    "aggressive",
+    "ultra",
+    "rtk",
+    "headroom",
+    "session-dedup",
+    "ccr",
+    "llmlingua",
+    "lean-ctx",
+    "relevance",
+    "codex-responses",
+  ];
+  const combo = combos.createCompressionCombo({ name: "all-engines" });
+  core
+    .getDbInstance()
+    .prepare("UPDATE compression_combos SET pipeline = ? WHERE id = ?")
+    .run(JSON.stringify(engines.map((engine) => ({ engine }))), combo.id);
+  const read = combos.getCompressionCombo(combo.id);
+  assert.deepEqual(
+    read?.pipeline.map((step) => step.engine),
+    engines
+  );
+});
+
 test("combos: an untouched legacy seed is upgraded once per DB instance", () => {
   const db = core.getDbInstance();
   combos.listCompressionCombos();
