@@ -153,8 +153,10 @@ test("Vertex authorization API key detects and persists its project for curated 
   // real failure reason instead of silently falling back to a 200 with no warning at all.
   assert.match(body.warning, /HTTP 403/);
   assert.equal(byId.get("xai/grok-4.6")?.targetFormat, "openai");
-  assert.equal(byId.get("zai-org/glm-5-maas")?.targetFormat, "openai");
-  assert.equal(byId.get("qwen/qwen3-next-80b-a3b-instruct-maas")?.targetFormat, "openai");
+  // The open-model MaaS endpoints were deactivated on 2026-10-21, so the curated list no longer
+  // offers them: https://docs.cloud.google.com/gemini/platform/models/deprecations/open-models
+  assert.ok(!byId.has("zai-org/glm-5-maas"));
+  assert.ok(!byId.has("qwen/qwen3-next-80b-a3b-instruct-maas"));
   assert.ok(!byId.has("GLM-5.1-FP8"));
   assert.ok(!byId.has("Qwen3.6-35B-A3B"));
   assert.equal(calledUrls.length, 1);
