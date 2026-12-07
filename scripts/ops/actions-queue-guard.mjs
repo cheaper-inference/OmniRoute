@@ -145,7 +145,7 @@ function findCandidates(lists) {
       if (candidateBranch === undefined) continue;
 
       const { name: workflow, status, created_at: created } = run;
-      const createdAt = typeof created === "string" ? Date.parse(created) : NaN;
+      const createdAt = typeof created === "string" ? Date.parse(created) : Number.NaN;
       if (!validId || !Number.isFinite(createdAt)) {
         throw new Error("invalid candidate id or created_at");
       }
