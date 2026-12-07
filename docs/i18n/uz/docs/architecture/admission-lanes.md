@@ -140,23 +140,10 @@ moslashuvchan yo‘laklar esa har bir tenant uchun jo‘natish xarajatini chekla
 1-mezon («bitta sessiyadagi keskin yuklama boshqasiga 503 qaytarmaydi») 1-tizim tomonidan
 so‘zsiz, 2-tizim tomonidan esa ixtiyoriy yoqish faollashtirilgach ta’minlanadi.
 
-## 4. Bitta jarayondagi uzoq `/v1/responses` (sog‘lom zaxira)
+## 4. Bir jarayonli uzoq `/v1/responses` (sog'lom bosh xonasi)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) heap
-`OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` dan past bo‘lganda tuzilma jihatidan og‘ir
-ikkinchi so‘rovni qabul qilish uchun `tryAcquireHealthyHeadroom` funksiyasini qo‘shdi.
-`admitChatRequest` ishlatadigan BYTE yo‘li (`OMNIROUTE_CHAT_LARGE_BODY_BYTES` dan
-katta yoki unga teng body’lar, standart qiymati 256 KiB, jumladan `POST /v1/responses`)
-**xuddi shu** istisnodan foydalanadi.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` qo'shdi, shuning uchun to'p `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` past bo'lganda ikkinchi tizimli og'ir so'rov qabul qilinadi. `admitChatRequest` tomonidan ishlatiladigan BYTE yo‘li (jismlar ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, standart 256 KiB, shu jumladan `POST /v1/responses`)** bir xil** qochish.
 
-Bu ikkitadan ortiq parallel uzoq SSE `/v1/responses` uchun qo‘llab-quvvatlanadigan
-**bitta jarayonli** usuldir: asosiy limit va sog‘lom zaxirani faqat heap hamda
-butun jarayon bo‘yicha bajarilayotgan so‘rovlar baytlari budjeti
-(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) imkon beradigan darajagacha oshiring.
-O‘nlab uzoq SSE mijozlari (40–50 ta) — bu qat’iy «maksimal 2 ta» mahsulot cheklovi
-emas, balki xotira budjeti masalasidir. Bosim ostidagi heap hali ham qayta urinish
-mumkin bo‘lgan `503` bilan so‘rovlarni rad etadi, shuning uchun #7849 qaytib kelmaydi.
+Bu qo'llab-quvvatlanadi** bir jarayon** Bir vaqtning o'zida ikkitadan ortiq uzun SSE `/v1/responses` uchun retsept: birlamchi + sog'lom bo'sh joyni faqat yig'indi va jarayon bo'ylab parvoz bayti byudjeti (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) imkoni boricha ko'taring. O'nlab uzoq SSE mijozlari (40–50) - bu xotira byudjeti masalasi, bu qattiq "maksimal 2" mahsulot chegarasi emas. Bosimdagi to'p hali ham qayta urinib ko'riladigan `503` bilan to'kiladi, shuning uchun #7849 qaytmaydi.
 
-Heap’lar sonini **ko‘paytirish** uchun N ta mustaqil `DATA_DIR` bilan ishga tushiring
-(#11024). Bitta SQLite faylida hech qachon `replicas > 1` ishlatmang (#10350).
-Ushbu bo‘lim DATA_DIR orqali masshtablash usulini qayta ko‘rib chiqmaydi.
+Kimga** to'plamlarni ko'paytiring** , N mustaqil `DATA_DIR` s (#11024) ni ishga tushiring. Hech qachon bitta SQLite faylida `replicas > 1` (#10350). Ushbu bo'lim DATA_DIR ko'lamini kengaytirish retseptining qayta ochilishi emas.

@@ -24,6 +24,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2563EB",
     textIcon: "GL",
     website: "https://z.ai/subscribe",
+    hasFree: false,
+    freeNote:
+      "This connection uses the international Coding Plan. Free Flash access is available through the standard Z.AI API with a Standard API Key.",
   },
   "glm-cn": {
     id: "glm-cn",
@@ -34,6 +37,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#DC2626",
     textIcon: "GC",
     website: "https://open.bigmodel.cn",
+    hasFree: false,
+    freeNote:
+      "The China Coding Plan requires a subscription. Use the standard BigModel API for free GLM-4.7-Flash and glm-4-flash-250414.",
+    apiHint: "Connect a China Coding Plan subscription with its API key.",
   },
   bigmodel: {
     id: "bigmodel",
@@ -44,6 +51,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2563EB",
     textIcon: "BM",
     website: "https://open.bigmodel.cn",
+    hasFree: true,
+    freeNote:
+      "The standard API lists zero input and output prices for GLM-4.7-Flash, GLM-4-Flash-250414, GLM-Z1-Flash, GLM-4.6V-Flash, GLM-4V-Flash and GLM-4.1V-Thinking-Flash. Account phone verification and model rate limits apply.",
     apiHint:
       "Create an API key at https://bigmodel.cn/usercenter/proj-mgmt/apikeys. OmniRoute uses BigModel.cn's OpenAI-compatible chat API.",
     passthroughModels: true,
@@ -79,6 +89,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#615CED",
     textIcon: "QC",
     website: "https://www.qwencloud.com/",
+    hasFree: true,
+    freeNote:
+      "New accounts in Singapore typically get 1 million tokens per eligible model for 90 days. Qwen Cloud's free-quota and billing guides give conflicting payment setup instructions. A separate allowance from Model Studio has not been verified for this connection.",
     apiHint: "Use a Qwen Cloud API key and select its Global or Beijing region.",
   },
   "qwen-cloud-token-plan": {
@@ -149,8 +162,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#4D6BFE",
     textIcon: "DS",
     website: "https://platform.deepseek.com",
-    hasFree: true,
-    freeNote: "5M free tokens on signup - no credit card required",
+    hasFree: false,
+    freeNote:
+      "API usage is billed on your account balance. DeepSeek has no published signup grant (checked 2026-11-27).",
+    apiHint: "Create a DeepSeek API key and check your balance before making requests.",
   },
   zai: {
     id: "zai",
@@ -161,7 +176,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2563EB",
     textIcon: "ZA",
     website: "https://z.ai/model-api",
-    apiHint: "Create an API key at https://z.ai/manage-apikey/apikey-list.",
+    hasFree: true,
+    freeNote:
+      "GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash are free on the standard API. Z.AI's terms allow model improvement using individual users' content and require explicit consent for API customers' content.",
+    apiHint:
+      "GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash use the standard API. Create a Standard API Key at https://z.ai/manage-apikey/apikey-list.",
   },
   alibaba: {
     id: "alibaba",
@@ -172,7 +191,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#FF6600",
     textIcon: "AL",
     website: "https://bailian.console.alibabacloud.com/",
-    hasFree: false,
+    hasFree: true,
+    freeNote:
+      "First-time Model Studio activation in Singapore grants 1 million tokens per eligible model for 90 days. Complete signup with a phone number and a payment method (card or PayPal, depending on country). Enable Free Quota Only to stop when the grant runs out.",
     apiHint: "Use a Model Studio API key and select its Singapore or Beijing region.",
   },
   "alibaba-cn": {
@@ -184,7 +205,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#FF6600",
     textIcon: "AL",
     website: "https://dashscope.console.aliyun.com/",
-    hasFree: false,
+    hasFree: true,
+    freeNote:
+      "First-time Model Studio activation in Beijing grants 1 million tokens per eligible model for 90 days. Real-name verification is required. Enable Free Quota Only where supported to stop when the grant runs out.",
     hiddenFromDashboard: true,
   },
   longcat: {
@@ -196,9 +219,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#FF6B9D",
     textIcon: "LC",
     website: "https://longcat.chat/platform/docs",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free: one-time 10M-token grant after account signup + KYC verification (LongCat-2.0). One-time only — not a recurring daily/monthly allowance.",
+      "API usage is paid through balance top-ups or prepaid token packs (checked 2026-11-27).",
+    apiHint: "Get an API key from the LongCat console and fund the account for inference.",
   },
   moonshot: {
     id: "moonshot",
@@ -261,6 +285,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#10B981",
     textIcon: "GC",
     website: "https://developers.sber.ru",
+    hasFree: true,
+    freeNote:
+      "365 million tokens over 12 months across Lite (250M), Pro (40M), Max (25M) and Ultra (50M) for individual, non-commercial use. Russian phone verification applies on the Sber ID signup path.",
   },
   "xiaomi-mimo": {
     id: "xiaomi-mimo",
@@ -293,10 +320,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2932E1",
     textIcon: "BD",
     website: "https://ernie.baidu.com/",
-    hasFree: true,
-    freeNote: "Free ERNIE Speed/Lite models. China's #2 LLM.",
+    hasFree: false,
+    freeNote: "Qianfan bills online inference by usage.",
     passthroughModels: true,
     authHint: "Get API key at console.bce.baidu.com",
+    apiHint: "Create a Qianfan API key in the Baidu Cloud console.",
   },
   tencent: {
     id: "tencent",
@@ -321,11 +349,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#0066FF",
     textIcon: "IF",
     website: "https://xinghuo.xfyun.cn",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote:
-      "Spark Lite is free (2 QPS rate-limited), but iFlytek ToS §2.4(3) prohibits programmatic extraction and requires Chinese real-name auth — use with caution.",
+      "Spark Lite is free with an APIPassword. Use caution with automation. iFlytek's API terms prohibit automated extraction of data or outputs. Check the platform's real-name verification requirements.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
+    apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
   },
   baichuan: {
     id: "baichuan",
@@ -336,8 +367,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#6366F1",
     textIcon: "BC",
     website: "https://www.baichuan-ai.com/",
-    hasFree: true,
-    freeNote: "Free Baichuan models. Popular Chinese LLM startup.",
+    hasFree: false,
+    freeNote:
+      "API inference is pay-as-you-go. Baichuan4 costs ¥0.10 per 1,000 tokens for input and output. No current signup credit for this route was verified.",
     passthroughModels: true,
     authHint: "Get API key at platform.baichuan-ai.com",
   },
@@ -365,8 +397,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#8B5CF6",
     textIcon: "SF",
     website: "https://stepfun.com",
-    hasFree: true,
-    freeNote: "Free Step-2 models. Chinese AI company.",
+    hasFree: false,
+    freeNote: "Pay-per-use pricing only; no free API models (checked 2026-11-23).",
     passthroughModels: true,
     authHint: "Get API key at platform.stepfun.com",
     // #5462 — this integration calls StepFun's China platform (api.stepfun.com),
@@ -390,10 +422,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#3B82F6",
     textIcon: "CZ",
     website: "https://coze.com",
-    hasFree: true,
-    freeNote: "Free ByteDance agent platform. Bot building + LLM access.",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    hasFree: false,
+    freeNote: "Coze documents APIs for agents and workflows. The model chat route is unavailable.",
     passthroughModels: true,
     authHint: "Get API key at coze.com/open/api",
+    apiHint:
+      "Coze offers agent and workflow APIs. Its OpenAI-compatible chat route is unavailable.",
   },
   "360ai": {
     id: "360ai",
@@ -418,10 +454,12 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#FE2C55",
     textIcon: "DB",
     website: "https://doubao.com",
-    hasFree: true,
-    freeNote: "Free Doubao models. ByteDance's chatbot.",
     passthroughModels: true,
     authHint: "Get API key at console.volcengine.com",
+    hasFree: true,
+    freeNote:
+      "Volcengine Ark offers new accounts a free inference trial per model. Check your quota in the console. Real-name verification is required to continue after the trial.",
+    apiHint: "Get an API key and check model trial quotas in the Volcengine Ark console.",
   },
   sensenova: {
     id: "sensenova",
@@ -455,13 +493,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     website: "https://xinghuo.xfyun.cn",
     hasFree: true,
     freeNote:
-      "Spark Lite free (alias for iflytek), but ToS restricts to personal/non-commercial use and prohibits relaying access to third parties — use with caution.",
+      "Spark Lite is free with an APIPassword. New platform accounts require phone verification.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
+    apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
   },
   hcnsec: {
     id: "hcnsec",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "embedding", "tts"],
     alias: "hcnsec",
     name: "Huancheng Public API",
     icon: "security",
@@ -483,9 +522,12 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#10B981",
     textIcon: "AG",
     website: "https://agnes-ai.com",
-    hasFree: true,
-    freeNote: "Permanently free API - no credit card required.",
+    hasFree: false,
+    freeNote:
+      "Agnes 3.0 Flash has a trial price for default accounts. Agnes may use prompts for training unless you opt out where available.",
     authHint: "Get API key at agnes-ai.com",
+    apiHint:
+      "Use an API key issued for apihub.agnes-ai.com. Trial pricing depends on your account.",
   },
   "agnes-cn": {
     id: "agnes-cn",
@@ -496,9 +538,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#047857",
     textIcon: "AC",
     website: "https://api.agnes-ai.cn",
-    hasFree: true,
-    freeNote: "Permanently free, no API credit card required.",
+    hasFree: false,
+    freeNote:
+      "Agnes 3.0 Flash has a trial price for default accounts. Agnes may use prompts for training unless you opt out where available.",
     authHint: "Get API key from the Agnes CN site.",
+    apiHint: "Use an API key issued for api.agnes-ai.cn. Trial pricing depends on your account.",
   },
   sealion: {
     id: "sealion",
@@ -536,8 +580,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#4F46E5",
     textIcon: "IL",
     website: "https://internlm.intern-ai.org.cn/",
-    hasFree: true,
-    freeNote: "Free monthly quota ~1M input / 3M output tokens (~10 RPM)",
+    hasFree: false,
+    freeNote:
+      "The legacy InternLM API routes requests to Intern-S2 and retires on 2027-01-26. The replacement service handles its testing quota separately.",
+    apiHint: "Use a legacy InternLM API key for this endpoint before it retires on 2027-01-26.",
   },
   "ant-ling": {
     id: "ant-ling",
@@ -549,7 +595,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     textIcon: "AL",
     website: "https://developer.ant-ling.com/en/docs/",
     hasFree: true,
-    freeNote: "500,000 free tokens per day per account (resets 02:00 UTC+8, no rollover)",
+    freeNote:
+      "The new billing platform issues one ¥10 inference coupon per account on the first of each month, expiring at month end. Link Alipay before your first API call. The former daily token allowance ended.",
     authHint:
       "Register and create an API key at the Ant Ling API console (https://chat.ant-ling.com/open), then paste it here. OmniRoute routes chat traffic to https://api.ant-ling.com/v1/chat/completions; the provider is OpenAI-compatible and also exposes an Anthropic-compatible surface.",
   },
@@ -590,9 +637,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     textIcon: "TY",
     website: "https://docs.opentyphoon.ai",
     apiHint:
-      "Typhoon is OpenAI-compatible on /v1. Built by SCB 10X (Thailand); typhoon-v2.5-30b-a3b-instruct is a thai-first, multilingual model.",
+      "Create a free Typhoon API key and use typhoon-v2.5-30b-a3b-instruct. Typhoon uses API inputs to improve its models.",
     hasFree: true,
-    freeNote: "Free API key with a 5 req/s and 200 req/m rate limit.",
+    freeNote:
+      "The free research API allows 5 requests per second and 200 per minute. Typhoon uses inputs to improve the model.",
   },
   apmix: {
     id: "apmix",

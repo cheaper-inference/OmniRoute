@@ -5,9 +5,8 @@
 ---
 
 > **Pinagmulan:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Huling na-update:** 2026-06-28 — v3.8.40
 
-Nagbibigay ang OmniRoute ng tatlong magkakaibang interface na nauugnay sa mga agent. Sa unang tingin, magkakahawig ang mga ito ngunit magkakaibang problema ang nilulutas ng mga ito. Gamitin ang pahinang ito upang piliin ang naaangkop.
+Inilalantad OmniRoute ang tatlong magkakaibang surface na nauugnay sa ahente. Magkamukha sila sa unang sulyap ngunit malulutas ang iba't ibang mga problema. Gamitin ang page na ito para pumili ng tama.
 
 ## TL;DR
 

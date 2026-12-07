@@ -4,12 +4,9 @@
 
 ---
 
-> **Posledná aktualizácia:** 2026-08-28 — v3.8.51
-> Zjednodušený proces vydávania, ktorý využíva zručnosti Claude Code na automatizáciu.
+> Zjednodušený tok uvoľňovania, ktorý využíva zručnosti Claude Code pre automatizáciu.
 >
-> **Udržiavajte frontu/vetvu zelenú medzi vydaniami:** pozrite si [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (rodina `/green-prs` + `npm run check:release-green` + `/babysit` + nočné spúšťanie). Pravidelné
-> spúšťanie — a najmä **pred** týmto kontrolným zoznamom — zabezpečí, že PR vydania začne zelený.
+> **Medzi vydaniami ponechajte queue/branch zelenú:** pozri [RELEASE_GREEN.md](./RELEASE_GREEN.md) ( rodina `/green-prs` + `npm run check:release-green` + `/babysit` + za noc). Spustenie tohto pravidelne — a najmä** predtým** tento kontrolný zoznam — robí spustenie PR zeleným.
 
 ## V skratke
 
@@ -41,6 +38,8 @@ npm run test:e2e           # voliteľné, ale odporúčané
 
 **Jednorazové nastavenie (vlastník):** npmjs.com → balík `omniroute` → Nastavenia → _Trusted Publisher_ → GitHub: vlastník `diegosouzapw`, repo `OmniRoute`, pracovný postup `npm-publish.yml` (prostredie: žiadne). Kým to neexistuje, automatický krok zlyhá so `ENEEDAUTH`: opätovné odoslanie so `publish_mode=staged` (nižšie) alebo `direct`.
 
+Odošlite `npm-publish.yml` na kandidáta ref s `dry_run=true`, aby ste overili jeho tarball a nainštalujte maticu bez zverejnenia. Súhrn behu zaznamenáva SHA-256.
+
 ### Postupné publikovanie (na požiadanie — `publish_mode=staged`)
 
 Pracovný postup npm-publish už nezverejňuje priamo: spustí zbalený tarball (`check:pack-boot`) a potom spustí `npm stage publish` — pričom presné bajty sú zaparkované v registri,** nie je možné nainštalovať** kým vlastník neschváli. Ľudská brána 2FA sa presunula k dôkazu AFTER, nie pred ním.
@@ -60,7 +59,9 @@ Pracovný postup npm-publish už nezverejňuje priamo: spustí zbalený tarball 
 
 **Docker Hub `latest` (vyžaduje sa pri každom stabilnom zverejnení SemVer ):** pracovný postup `docker-publish` musí označiť** oboje** `X.Y.Z` a keď `should-promote-latest.sh` súhlasí, toto je najvyššia stabilná SemVer, `:latest` s** rovnaký digest** . Po vykonaní úlohy: Hub `latest` digest sa rovná novému SemVer digest a `last_updated` presunutý. Nenechávajte `:latest` na staršej zostave, kým poznámky k vydaniu hovoria o opravách, ktoré existujú iba na git. Rýchle spustenie vytvárania použite `:latest`; GitOps by mal naďalej pripínať `X.Y.Z`. Pozrite si [kanály vydania Docker](../guides/DOCKER_GUIDE.md#release-channels) a #10317.
 
-**Úložisko organizácie Docker Hub (`cheaperinference/omniroute`):** Docker Hub nemôže presúvať úložisko medzi mennými priestormi, takže `diegosouzapw/omniroute` uchováva svoju históriu sťahovania a každé vydanie a úloha `mirror-org-dockerhub` `docker-publish` skopíruje každú vydanú verziu (a `:latest` pri povýšení) zo `ghcr.io/cheaper-inference/omniroute` do organizačného úložiska. Potrebuje tajomstvá `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich zostane úloha zelená s upozornením „Docker Hub org mirror skipped“ a ostatné registre sa zverejnia normálne. Ak chcete neskôr zverejniť vydanú verziu, spustite** Akcie → Zrkadliť obrázok Docker do Docker Hub org → Spustiť pracovný postup** s `version=X.Y.Z` (a `promote_latest` pre najvyššiu stabilnú verziu): skopíruje existujúce obrázky, bez prestavby.
+**Úložisko organizácie Docker Hub (`cheaperinference/omniroute`):** Docker Hub nemôže presúvať úložisko medzi mennými priestormi, takže `diegosouzapw/omniroute` uchováva svoju históriu sťahovania a každé vydanie a úloha `mirror-org-dockerhub` `docker-publish` skopíruje každú vydanú verziu (a `:latest` pri povýšení) zo `ghcr.io/cheaper-inference/omniroute` do organizačného úložiska. Potrebuje tajomstvá `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich zostane úloha zelená s upozornením „Docker Hub org mirror skipped“ a ostatné registre sa zverejnia normálne. Ak chcete neskôr zverejniť vydanú verziu, spustite** Akcie → Zrkadliť obrázok Docker do Docker Hub org → Spustiť pracovný postup** s `version=X.Y.Z` (a `promote_latest` pre najvyššiu stabilnú verziu): skopíruje existujúce obrázky, bez prestavby. Prehľad Docker centra tohto úložiska je nastavený ručne: API ktorý ho upravuje, odmieta prístupové tokeny organizácie.
+
+Rovnaký pracovný postup tiež skopíruje každé vydanie do staršieho balíka GHCR `ghcr.io/diegosouzapw/omniroute` do 30. 6. 2027, takže inštalácie, ktoré sú k nemu stále pripojené, sa neustále aktualizujú; jeho index nesie popis "presunuté do `ghcr.io/cheaper-inference/omniroute`". Potrebuje tajomstvo `GHCR_LEGACY_TOKEN` (klasický osobný prístupový token `diegosouzapw` s `write:packages`); bez toho táto úloha preskočí s upozornením „Preskočené zrkadlo GHCR “.
 
 ## Zrýchlený režim pre hotfixy (štítok `hotfix`)
 
@@ -102,7 +103,7 @@ automaticky bez akéhokoľvek štítku.
   - Aktualizuje odznaky README.md
 - [ ] Manuálne skontrolujte CHANGELOG.md a v prípade potreby vyčistite správy odovzdania
 - [ ] Uistite sa, že najnovšia sekcia semver v `CHANGELOG.md` sa rovná verzii `package.json`
-- [ ] Ponechajte si `## [Unreleased]` ako prvú sekciu changelogu pre nadchádzajúcu prácu
+- [ ] Ponechajte `## [Unreleased]` ako prvú sekciu changelogu pre nadchádzajúcu prácu
 - [ ] Aktualizácia `docs/openapi.yaml` → `info.version` sa musí rovnať verzii `package.json`
 
 ### Kvalita kódu
@@ -136,7 +137,7 @@ Husky hooks žijú v `.husky/` a spúšťajú sa automaticky pri operáciách gi
 - **predtlačenie:** rýchle deterministické brány — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktivované 2026-06-13). Zámerne vylučuje `test:unit` (pomalé; pokryté úlohou CI `test-unit` ).
   - Pred stlačením uvoľňovacích vetiev spustite `npm run test:unit` manuálne.
 
-Ak háčik zlyhá: opravte základný problém, neobíďte ho pomocou `--no-verify`.
+Ak hák zlyhá: opravte základný problém, neobíďte ho pomocou `--no-verify`.
 
 ### Konvenčné záväzky
 
@@ -151,7 +152,7 @@ Prerušenie zmien: pridajte pätu `BREAKING CHANGE:` alebo `!` za rozsah (napr. 
 ### Dokumentácia
 
 - [ ] `npm run check:docs-sync` passy (automatické spustenie predbežným potvrdením)
-- [ ] `npm run check:docs-all` passy (dáždnik: docs-sync + docs-counts + env-doc-sync + zastarané verzie + doc-links)
+- [ ] `npm run check:docs-all` prechádza. Jeho poradný znak `check:deprecated-versions` označuje verzie výslovne priradené k OmniRoute (3.6.xa staršie) a ignoruje dátumy.
 - [ ] `npm run check:env-doc-sync` výstupy 0 — kód ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env zmluva je nedotknutá
 - [ ] `npm run check:doc-links` končí 0 — žiadne nefunkčné interné referencie znižovania po reštrukturalizácii
 - [ ] `docs/architecture/ARCHITECTURE.md` recenzované na storage/runtime drift
@@ -223,14 +224,14 @@ npm run build:release
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-NOT spustite `npm run build` nasledované samostatným `npm run build:cli` na nasadenie — použite `npm run build:release`, ktoré vykoná čisté prebudovanie + sentinelu v jednom príkaze.
+Spustite NOT `npm run build` nasledované samostatným `npm run build:cli` na nasadenie — použite `npm run build:release` ktoré vykoná čisté prebudovanie + sentinelu v jednom príkaze.
 
 ### Overenie artefaktov
 
 - [ ] `npm run build:release` uspeje a `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, alebo iné lokálne zvyšky
 - [ ] `dist/server.js` existuje po zostavení
-- [ ] Voliteľné miestne zabalené-runtime dym: `npm run dev:candidate -- validate` potom, čo `npm run dev:candidate -- build` spustí zbalený tarball na izolovanom `DATA_DIR` a skontroluje `/api/health` + `/v1/models` (pozri [Príspevok Zlatá cesta](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Voliteľné miestne zabalené-runtime dym: `npm run dev:candidate -- validate` potom, čo `npm run dev:candidate -- build` spustí zbalený tarball na izolovanom `DATA_DIR` a skontroluje `/api/health` + `/v1/models` (pozri [Príspevok Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Označenie a uvoľnenie
 
@@ -276,7 +277,7 @@ Nasaďte zručnosti pomocou ľahkého toku rsync — no `npm pack`, no `npm i -g
 Radarové oznámenie je úmyselne spáchané s `active: false`. Aktivácia je samostatnou zmenou po preukázaní každej položky nižšie:
 
 - [ ] Všetky naskladané Radar PRs sú zlúčené a uvoľňovacia špička CI je zelená
-- [ ] Nasadzujte a fajčite trasy radaru OSS, pričom `RADAR_ENABLED` je predvolene stále vypnuté
+- [ ] Nasaďte a potvrďte, že obrazovky radaru sú predvolene viditeľné a synchronizácia informačného kanála zostane nečinná, kým sa neprihlásite
 - [ ] Smoke `GET /planos`, `/termos`, `/privacidade` a `/reembolso` na pomenovanom radarovom hostiteľovi
 - [ ] Operátor záznamu identity/contact/address a vlastníkom schválené právne preskúmanie v súkromnej službe
 - [ ] Cvičenie Stripe Checkout a podpísaný webhook iba v testovacom režime
@@ -355,116 +356,70 @@ Pred vydaním akejkoľvek verzie v3.8.x overte aj tieto položky:
 
 ---
 
-## Oddelenie 3.9.0 LTS (nacvičené vo verzii 3.8.58)
+## 3.9.0 LTS strih (nacvičené v 3.8.58)
 
-Po verzii v3.8.59 nasleduje verzia 3.9.0 a jej špička sa stane základom dvoch dlhodobých vetiev:
-`stable/v3` (línia v3 LTS, npm `latest`) a `develop` (v4, povýšená na 4.0.0, npm
-`nightly`). Model vetiev/kanálov, dopredný prenos zmien a štítky sú opísané v
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); plán sa nachádza v dokumente [ROADMAP](../../ROADMAP.md) (fáza 3). Oddelenie sa vykoná raz;
-verzia 3.8.58 ho kompletne nacvičuje na forku a verzia 3.8.59 sa uzatvára pomocou
-[kontrolného zoznamu GO/NO-GO](./LTS_GO_NO_GO.md).
+Po verzii 3.8.59 je ďalšou verziou 3.9.0 a jej špičkou sa stávajú dve vetvy s dlhou životnosťou: `stable/v3` (riadok v3 LTS, npm `latest`) a `develop` (v4, nabitý na 4.0.0, npm `nightly`). Model branch/channel, dopredný port a štítky sú v [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; plán je v [ROADMAP](../../ROADMAP.md) (3. fáza). Rez prebieha raz; 3.8.58 si to nacvičí na vidličku a 3.8.59 to uzavrie [kontrolným zoznamom GO/NO-GO](./LTS_GO_NO_GO.md).
 
-### Skúšobný beh (iba na čítanie, bezpečný kedykoľvek)
+### Spustenie nasucho (iba na čítanie, bezpečné kedykoľvek)
 
 ```bash
-npm run release:dry-run-lts-cut                       # skutočné oddelenie: 3.9.0 z HEAD, predchádzajúci tag v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pripnutie zdrojového commitu
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` nič nevykonáva: číta údaje z git a `gh` a vypíše
-celú postupnosť — predpoklady (zdroj sa dá rozpoznať, zdrojový repozitár má úplnú históriu —
-plytký klon nemôže odoslať `stable/v3`, prijímajúca strana odmietne balík pri prvom
-navrúbľovanom rodičovi, preto oddelenie vykonajte z úplného klonu alebo najskôr spustite
-`git fetch --unshallow origin` — predchádzajúci tag existuje, `package.json` obsahuje cieľovú verziu,
-je otvorený problém `release-freeze`, na existujúcej vydávacej vetve nie je otvorený žiadny
-problém `Release branch not green`
-— vetva, ktorá neexistuje, hlási `?` ako neznámy stav, nikdy nie zelený — front Mergify
-`release` je nakonfigurovaný (G11: `queue_rules`, `checks_timeout`,
-štítok `queue`), súprava pravidiel `release/*` stále blokuje odstránenie a vynútené odoslanie
-a vetvy `stable/v3` a `develop` ešte neexistujú), dva kroky vytvorenia vetiev, ktoré spúšťače
-neaktívnych pracovných postupov a podmienky `if:` sa stanú pravdivými (a ktoré zostanú
-blokované premennou repozitára alebo pripnuté ku kanonickému repozitáru), očakávané
-dist-tagy (`latest` → 3.9.0, `next` a `nightly` prázdne) a vrátenie zmien. Návratový kód
-`0` = `RESULT: READY`, `1` = zlyhal blokujúci predpoklad (`✗`), `2` = chyba použitia.
-`--advisory <id,...>` zmení kontrolu na upozornenie (`!`) bez toho, aby ju skryl.
+`scripts/release/dry-run-lts-cut.mjs` nevykoná nič: prečíta git a `gh` a vypíše celú sekvenciu — predpoklady (zdroj sa vyrieši, zdrojové úložisko má úplnú históriu — plytký klon nemôže vložiť `stable/v3`, prijímajúca strana odmietne balík pri prvom naštepenom rodičovi, takže vystrihne z úplného klonu alebo `git fetch --unshallow origin` prvý — existuje predchádzajúca značka, `package.json`, problém s existujúcou `release-freeze` verziou je otvorený `Release branch not green` vetva, ktorá neexistuje PRs hlási `?` neznámy, nikdy zelený — omni-queue ukončí vydanie — (G11: `config/merge-queue/config.json` platné, jeho `bases` riadi vetvu vydania, `mode` `live`, jeho štítok existuje), sada pravidiel `release/*` stále blokuje vymazanie a vynútené zatlačenie a `stable/v3` a `develop` vetva spusti dva kroky a `if:` zatiaľ neexistujú, podmienky turnflow (a ktoré zostávajú hradené premennou úložiska alebo sú pripnuté ku kanonickému úložisku), očakávané značky dist (`latest` → 3.9.0, `next` a `nightly` prázdne) a vrátenie späť. Ukončite `0` = `RESULT: READY`, `1` = zlyhala podmienka blokovania (`✗`), chyba použitia `2` =. `--advisory <id,...>` zníži kontrolu na varovanie (`!`) bez toho, aby ho skrylo.
 
-Skúšobný beh skutočného oddelenia spustite, kým je zmrazenie vydania 3.9.0 stále aktívne —
-vetvy sa vytvárajú po tagu a pred tým, ako fáza 12c zruší zmrazenie.
+Spustite suchý chod skutočného rezu, kým je zmrazenie verzie 3.9.0 stále otvorené — vetvy sa vytvoria po tagu a predtým, ako fáza 12c zruší zmrazenie.
 
-### Nácvik verzie 3.8.58 (iba fork)
+### 3.8.58 skúška (iba vidlica)
 
 ```bash
-# 1. Skúšobný beh na aktuálnej špičke s parametrami nácviku
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Vykonanie voči vzdialenému FORKU (`origin` alebo akýkoľvek vzdialený repozitár, ktorého URL
-#    patrí kanonickému repozitáru, bude odmietnutý; každý krok si v termináli vyžiada potvrdenie)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Vyskúšanie neaktívnych pracovných postupov vo forku (`workflow_dispatch` tam, kde skúšobný
-#    beh hlási pripnutie ku kanonickému repozitáru), potom vrátenie zmien
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-Commit povýšenia vetvy develop sa vytvára pomocou nízkoúrovňových mechanizmov git (pracovný
-strom sa nemení) a aktualizuje rovnakých päť súborov ako commit otvorenia cyklu:
-`package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` a
-`docs/openapi.yaml`. Sekcia `[4.0.0]` v CHANGELOG-u a jej i18n zrkadlá sa následne otvoria
-vo vetve `develop` ešte pred jej prvým PR. Skript nikdy nemení npm dist-tagy — nacvičte ich
-na pomocnom balíku.
+Vyvinutie bump commit je vytvorené pomocou git inštalatérstva (nedotkne sa žiadneho pracovného stromu) a zrazí tých istých päť súborov ako cyklicky otvorené odovzdanie: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` a `docs/openapi.yaml`. Sekcia `[4.0.0]` CHANGELOG a jej zrkadlá i18n sa následne otvoria na `develop`, pred prvým PR. Skript sa nikdy nemení npm dist-tags — skúšajú tie na stieracom balíčku.
 
-### Artefakt náhľadu PR (zostavte raz, propagujte rovnaké bajty)
+### artefakt ukážky PR (vybudujte raz, propagujte rovnaké bajty)
 
-`.github/workflows/preview-artifact.yml` zostaví jeden produkčný tarball zo špičky PR a
-overí presne túto zostavu (časť (a) úlohy #8084). Iba PR z rovnakého repozitára; nič sa
-nepublikuje.
+`.github/workflows/preview-artifact.yml` vytvorí jeden produkčný tarball z hlavy PR a overí toto presné zostavenie (#8084 rez (a)). Iba rovnaké úložisko PRs ; nič nie je zverejnené.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # alebo pridajte štítok `preview-artifact`
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # inštalácia náhľadu
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Beh vykoná `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, zabalí tarball,
-spustí `npm run check:pack-boot` (falošné tajné údaje, dočasný dátový adresár), znova ho
-zabalí a zlyhá, ak kontrolný súčet nie je identický. Potom zaznamená
-`artifact-identity.json` (SHA špičky, SHA základu, hash súboru zámku, platforma,
-architektúra, ABI node, nástroj na vytváranie balíkov, politika zostavenia —
-`scripts/release/artifact-identity.mjs`) a v samostatnej úlohe vytvorí atestáciu tarballu.
-Propagovanie náhľadu znamená inštaláciu daného tarballu: nikdy ho znova nezostavujte zo
-zdrojového kódu.
+Spustenie vykoná `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, zabalí tarball, spustí `npm run check:pack-boot` (falošné tajomstvá, prechodný dátový adresár), znova sa zabalí a zlyhá, pokiaľ nie je súhrn identický, potom zaznamená `artifact-identity.json` (head SHA, základ SHA, hash lockfile, platforma, oblúk, uzol ABI, zväzok zq a ztarball v úlohe zostavy zásad — `scripts/release/artifact-identity.mjs` Propagácia ukážky znamená inštaláciu tohto tarballu: nikdy ho neprestavujte zo zdroja.
 
-### Oddelenie (3.9.0, po GO)
+### Strih (3.9.0, po GO)
 
-1. GO je zaznamenané v [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` vypíše `RESULT: READY`.
-3. Vetvy na `origin` vytvorte manuálne pomocou príkazov vypísaných skúšobným behom —
-   skript odmietne odosielať zmeny na `origin`. Ak chcete znova použiť skontrolovaný commit
-   vetvy develop, najskôr na špičke verzie 3.9.0 spustite nácvik s `--execute` voči svojmu
-   forku; vypíše obe SHA a rovnaké commity potom možno odoslať:
+1. GO zaznamenané v [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` vytlačí `RESULT: READY`.
+3. Vytvorte vetvy na `origin` ručne pomocou príkazov dry-run vypíše — skript odmieta vložiť do `origin`. Ak chcete znovu použiť skontrolovaný vývojový commit, spustite najprv skúšku `--execute` na tipe 3.9.0 na vašej vidlici; vypíše obe SHAs a môžu sa vložiť rovnaké potvrdenia:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Pred zlúčením prvého PR chráňte vetvy `stable/v3` a `develop` (súbory pravidiel + front zlúčení).
-5. Neaktívne pracovné postupy sa zapnú po vytvorení príslušnej vetvy: `forward-port.yml` (push do
-   `stable/v3`), `validate-stable-pr.yml` (PR do `stable/v3`) a `nightly-v4-build.yml`
-   (zostavenia vetvy `develop`). Pred spustením nastavte tajný údaj repozitára `secrets.FORWARD_PORT_TOKEN` (aby sa CI spúšťalo pri
-   PR na prenos zmien dopredu); nočné publikovanie zostane vypnuté, kým vlastník nenastaví premennú
-   repozitára `vars.NIGHTLY_PUBLISH` na `true` a npm Trusted Publishing nepovolí
-   `nightly-v4-build.yml`. Kanál určuje `scripts/release/dist-tag.mjs`, teda rovnaký
-   mechanizmus, aký používa `npm-publish.yml`.
-6. Overte kanály: `npm view omniroute dist-tags --json` zobrazí `latest` = 3.9.0 a žiadne
-   `next` / `nightly`, kým nebude publikovaná verzia v4.
-7. V prípade potreby vykonajte návrat späť: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   a `npm dist-tag add omniroute@3.8.59 latest`.
+4. Chráňte `stable/v3` a `develop` (rulessets + merge queue) skôr, ako pristane prvý PR.
+5. Spiace pracovné toky sa zapínajú existenciou vetvy: `forward-port.yml` (push to `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) a `nightly-v4-build.yml` (zostaví `develop`). Pred spustením nastavte tajomstvo úložiska `secrets.FORWARD_PORT_TOKEN` (takže CI beží na porte PRs); nočné publikovanie zostane vypnuté, kým vlastník nenastaví premennú úložiska `vars.NIGHTLY_PUBLISH` na `true` a npm Trusted Publishing akceptuje `nightly-v4-build.yml`. Rozlíšenie kanála je `scripts/release/dist-tag.mjs`, rovnaký resolver používa `npm-publish.yml`.
+6. Overte kanály: `npm view omniroute dist-tags --json` zobrazuje `latest` = 3.9.0 a žiadne `next` / `nightly` až do zverejnenia verzie 4.
+7. Vrátenie, ak je to potrebné: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` a `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 
