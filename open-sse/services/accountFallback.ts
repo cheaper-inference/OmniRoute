@@ -159,6 +159,7 @@ export function isAuthoritativeRetryHintSource(
 }
 import {
   isSubscriptionQuotaText,
+  isTypedAccountCap,
   buildSubscriptionQuotaFallback,
   buildWeeklyQuotaFallback,
   buildSessionQuotaFallback,
@@ -2534,6 +2535,21 @@ export function checkFallbackError(
         : {}),
       ruleScope: m365Scope,
       skipProviderBreaker: true,
+    };
+  }
+  // A typed account-cap 429 (OpenCode Zen / Go, Z.ai codes 1308/1310) is a spent cap, not a throttle: lock for the
+  // upstream's own window when it gives one, else the subscription-quota window.
+  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider)) {
+    const hint = getUpstreamRetryHint();
+    const cooldownMs = hint?.retryAfterMs ?? SUBSCRIPTION_QUOTA_COOLDOWN_MS;
+    return {
+      shouldFallback: true,
+      cooldownMs,
+      baseCooldownMs: cooldownMs,
+      newBackoffLevel: 0,
+      usedUpstreamRetryHint: Boolean(hint),
+      retryHintSource: hint?.provenance,
+      reason: RateLimitReason.QUOTA_EXHAUSTED,
     };
   }
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
