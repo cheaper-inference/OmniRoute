@@ -26,16 +26,37 @@ process.env.REQUIRE_API_KEY = "false";
 process.env.FAL_NATIVE_ENABLED = "true";
 
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
-const { createApiKey, resetApiKeyState } = await import("../../src/lib/db/apiKeys.ts");
+const {
+  createApiKey,
+  getApiKeyMetadata,
+  resetApiKeyState,
+  revokeApiKey,
+  setApiKeyExpiry,
+  updateApiKeyPermissions,
+} = await import("../../src/lib/db/apiKeys.ts");
+const { createKeyGroup } = await import("../../src/lib/db/apiKeyGroups.ts");
+const { getSsoIdentity, provisionSsoIdentity, setSsoKeyActive } =
+  await import("../../src/lib/db/ssoIdentities.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { createFile, getFile, countFiles } = await import("../../src/lib/db/files.ts");
 const { createBatch, getBatch, countBatches } = await import("../../src/lib/db/batches.ts");
 const { ANONYMOUS_OWNER_ID } = await import("../../src/shared/constants/anonymousOwner.ts");
+const { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } =
+  await import("../../src/server/authz/headers.ts");
 const { clientApiPolicy, isAuthRequiredClientMutation } =
   await import("../../src/server/authz/policies/clientApi.ts");
+const { enforceClientApiMutationAuth, enforceClientApiRouteAuth } =
+  await import("../../src/shared/utils/clientApiRouteAuth.ts");
+const {
+  canAccessOwnedRecord,
+  resolveAuthenticatedItemScope,
+  resolveAuthenticatedMutationScope,
+  resolveListScope,
+} = await import("../../src/app/api/v1/_helpers/apiKeyScope.ts");
 
 const filesRoute = await import("../../src/app/api/v1/files/route.ts");
 const fileByIdRoute = await import("../../src/app/api/v1/files/[id]/route.ts");
+const fileContentRoute = await import("../../src/app/api/v1/files/[id]/content/route.ts");
 const batchesRoute = await import("../../src/app/api/v1/batches/route.ts");
 const batchByIdRoute = await import("../../src/app/api/v1/batches/[id]/route.ts");
 const batchCancelRoute = await import("../../src/app/api/v1/batches/[id]/cancel/route.ts");
@@ -563,5 +584,330 @@ describe("#21012 — clientApiPolicy rejects anonymous resource mutations while 
         assert.equal(out.subject.id, "local");
       }
     }
+  });
+});
+
+describe("#21012 — revoked manage key reactivated via isActive=true cannot leak manage scopes under REQUIRE_API_KEY=false", () => {
+  it("rejects bare x-api-key when a revoked manage key has isActive toggled back to true while preserving active bare manage keys", async () => {
+    const victimFile = createFile({
+      bytes: 11,
+      filename: "victim-secret.jsonl",
+      purpose: "batch",
+      content: Buffer.from("victim-data"),
+      apiKeyId: keyOwner.id,
+    });
+    const victimBatch = createBatch({
+      endpoint: "/v1/chat/completions",
+      completionWindow: "24h",
+      inputFileId: victimFile.id,
+      status: "completed",
+      apiKeyId: keyOwner.id,
+    });
+
+    const revokedManage = await createApiKey("sec-21012-revoked-manage", "machine-rev-mgr", [
+      "manage",
+    ]);
+    assert.equal(await revokeApiKey(revokedManage.id), true);
+    // Toggling isActive back to true leaves revoked_at intact in SQLite.
+    await updateApiKeyPermissions(revokedManage.id, { isActive: true });
+    const meta = await getApiKeyMetadata(revokedManage.key, { bypassCache: true });
+    assert.equal(meta?.isActive, true);
+    assert.ok(meta?.revokedAt, "revokedAt must remain populated after isActive=true");
+
+    const bareRevokedHeaders = { "x-api-key": revokedManage.key };
+
+    const getFileRes = await fileByIdRoute.GET(
+      new Request(`http://localhost/api/v1/files/${victimFile.id}`, {
+        headers: bareRevokedHeaders,
+      }),
+      idParams(victimFile.id)
+    );
+    assert.equal(getFileRes.status, 403, "revoked manage key cannot read foreign file metadata");
+    assert.equal(((await getFileRes.json()) as { id?: string }).id, undefined);
+
+    const getContentRes = await fileContentRoute.GET(
+      new Request(`http://localhost/api/v1/files/${victimFile.id}/content`, {
+        headers: bareRevokedHeaders,
+      }),
+      idParams(victimFile.id)
+    );
+    assert.equal(getContentRes.status, 403, "revoked manage key cannot download foreign file");
+
+    const getBatchRes = await batchByIdRoute.GET(
+      new Request(`http://localhost/api/v1/batches/${victimBatch.id}`, {
+        headers: bareRevokedHeaders,
+      }),
+      idParams(victimBatch.id)
+    );
+    assert.equal(getBatchRes.status, 403, "revoked manage key cannot read foreign batch");
+
+    const listFilesRes = await filesRoute.GET(
+      new Request("http://localhost/api/v1/files?limit=100", { headers: bareRevokedHeaders })
+    );
+    assert.equal(listFilesRes.status, 403, "revoked manage key cannot list files");
+
+    const listBatchesRes = await batchesRoute.GET(
+      new Request("http://localhost/api/v1/batches?limit=100", { headers: bareRevokedHeaders })
+    );
+    assert.equal(listBatchesRes.status, 403, "revoked manage key cannot list batches");
+
+    const deleteFileRes = await fileByIdRoute.DELETE(
+      new Request(`http://localhost/api/v1/files/${victimFile.id}`, {
+        method: "DELETE",
+        headers: bareRevokedHeaders,
+      }),
+      idParams(victimFile.id)
+    );
+    assert.equal(deleteFileRes.status, 403, "revoked manage key cannot delete foreign file");
+    assert.ok(getFile(victimFile.id), "victim file survives revoked manage key");
+
+    const deleteBatchRes = await batchByIdRoute.DELETE(
+      new Request(`http://localhost/api/v1/batches/${victimBatch.id}`, {
+        method: "DELETE",
+        headers: bareRevokedHeaders,
+      }),
+      idParams(victimBatch.id)
+    );
+    assert.equal(deleteBatchRes.status, 403, "revoked manage key cannot delete foreign batch");
+    assert.ok(getBatch(victimBatch.id), "victim batch survives revoked manage key");
+
+    // Defense-in-depth: scope helpers themselves reject revokedAt fallback metadata directly.
+    const emptyScope = {
+      apiKey: null,
+      apiKeyId: null,
+      apiKeyMetadata: null,
+      keyState: "none" as const,
+      rejection: null,
+      isSessionAuth: false,
+    };
+    const revokedPolicy = {
+      apiKey: revokedManage.key,
+      apiKeyInfo: {
+        id: revokedManage.id,
+        scopes: ["manage"],
+        isActive: true,
+        isBanned: false,
+        revokedAt: meta?.revokedAt ?? new Date().toISOString(),
+      },
+    };
+    const itemResult = resolveAuthenticatedItemScope(emptyScope, revokedPolicy);
+    assert.equal(itemResult.ok, false, "resolveAuthenticatedItemScope rejects revoked fallback");
+    if (itemResult.ok === false) assert.equal(itemResult.response.status, 401);
+
+    const mutResult = resolveAuthenticatedMutationScope(emptyScope, revokedPolicy);
+    assert.equal(mutResult.ok, false, "resolveAuthenticatedMutationScope rejects revoked fallback");
+    if (mutResult.ok === false) assert.equal(mutResult.response.status, 401);
+
+    const listResult = resolveListScope(emptyScope, revokedPolicy);
+    assert.equal(listResult.mode, "rejected", "resolveListScope rejects revoked fallback");
+
+    assert.equal(
+      canAccessOwnedRecord(
+        {
+          isSessionAuth: false,
+          apiKeyId: null,
+          apiKeyMetadata: revokedPolicy.apiKeyInfo,
+        },
+        keyOwner.id
+      ),
+      false,
+      "canAccessOwnedRecord must never grant manage scope to revoked metadata"
+    );
+
+    // Valid (unrevoked) bare x-api-key manage keys keep instance-wide read support.
+    const activeManage = await createApiKey("sec-21012-active-manage", "machine-act-mgr", [
+      "manage",
+    ]);
+    const validFileRes = await fileByIdRoute.GET(
+      new Request(`http://localhost/api/v1/files/${victimFile.id}`, {
+        headers: { "x-api-key": activeManage.key },
+      }),
+      idParams(victimFile.id)
+    );
+    assert.equal(validFileRes.status, 200, "active bare manage key keeps file access");
+
+    const validBatchRes = await batchByIdRoute.GET(
+      new Request(`http://localhost/api/v1/batches/${victimBatch.id}`, {
+        headers: { "x-api-key": activeManage.key },
+      }),
+      idParams(victimBatch.id)
+    );
+    assert.equal(validBatchRes.status, 200, "active bare manage key keeps batch access");
+  });
+});
+
+describe("#21012 — verified Entra SSO identities (sso_user) work through enforceClientApiMutationAuth", () => {
+  it("admits verified sso_user JWT with active shadow key while rejecting bogus, unknown, deactivated, revoked, and expired SSO credentials", async () => {
+    const group = createKeyGroup("sec-21012-sso-group", "Entra SSO test group");
+    const oid = "sec-21012-sso-oid-active";
+    const shadowSecret = await provisionSsoIdentity({
+      oid,
+      tenantId: "11111111-2222-3333-4444-555555555555",
+      upn: "sso-user@example.com",
+      displayName: "SSO User",
+      keyGroupIds: [group.id],
+    });
+    assert.ok(shadowSecret, "shadow key provisioned");
+    const identity = getSsoIdentity(oid);
+    assert.ok(identity, "SSO identity persisted");
+
+    const fakeEntraJwt = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJzZWMtMjEwMTIifQ.signature";
+
+    for (const headers of [
+      {
+        Authorization: `Bearer ${fakeEntraJwt}`,
+        [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+        [AUTHZ_HEADER_AUTH_ID]: oid,
+      },
+      {
+        Authorization: `Bearer ${fakeEntraJwt}`,
+        "x-api-key": fakeEntraJwt,
+        [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+        [AUTHZ_HEADER_AUTH_ID]: oid,
+      },
+    ]) {
+      const req = new Request("http://localhost/api/v1/providers/fishaudio/voices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({}),
+      });
+      assert.equal(
+        await enforceClientApiMutationAuth(req),
+        null,
+        "verified sso_user must pass enforceClientApiMutationAuth"
+      );
+
+      // Route-level proof: Fish Audio voice POST advances past auth to multipart validation (400, not 401).
+      const voiceRes = await providerVoicesRoute.POST(req, {
+        params: Promise.resolve({ provider: "fishaudio" }),
+      });
+      assert.equal(voiceRes.status, 400, "SSO user reaches Fish Audio handler past mutation guard");
+
+      // Route-level proof: FAL POST advances past auth to payload validation (400, not 401).
+      const falRes = await falRunRoute.POST(
+        new Request("http://localhost/api/v1/fal/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify({}),
+        })
+      );
+      assert.equal(falRes.status, 400, "SSO user reaches FAL handler past mutation guard");
+    }
+
+    // enforceClientApiRouteAuth also accepts verified sso_user even under REQUIRE_API_KEY=true.
+    const prevRequireKey = process.env.REQUIRE_API_KEY;
+    process.env.REQUIRE_API_KEY = "true";
+    try {
+      const routeAuthResult = await enforceClientApiRouteAuth(
+        new Request("http://localhost/api/v1/providers/fishaudio/voices", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${fakeEntraJwt}`,
+            [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+            [AUTHZ_HEADER_AUTH_ID]: oid,
+          },
+        })
+      );
+      assert.equal(routeAuthResult, null, "verified sso_user passes enforceClientApiRouteAuth");
+    } finally {
+      if (prevRequireKey === undefined) delete process.env.REQUIRE_API_KEY;
+      else process.env.REQUIRE_API_KEY = prevRequireKey;
+    }
+
+    // Without the trusted sso_user stamp, the same JWT is rejected as an invalid API key.
+    const unstampedRes = await enforceClientApiMutationAuth(
+      new Request("http://localhost/api/v1/providers/fishaudio/voices", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${fakeEntraJwt}` },
+      })
+    );
+    assert.ok(unstampedRes, "unstamped JWT must fail closed");
+    assertUnauthorized(
+      unstampedRes,
+      (await unstampedRes.json()) as ErrorEnvelope,
+      "Invalid API key",
+      "unstamped JWT"
+    );
+
+    // Unknown SSO oid fails closed with 401.
+    const unknownOidRes = await enforceClientApiMutationAuth(
+      new Request("http://localhost/api/v1/providers/fishaudio/voices", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${fakeEntraJwt}`,
+          [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+          [AUTHZ_HEADER_AUTH_ID]: "oid-never-provisioned",
+        },
+      })
+    );
+    assert.ok(unknownOidRes, "unknown sso_user oid must fail closed");
+    assertUnauthorized(
+      unknownOidRes,
+      (await unknownOidRes.json()) as ErrorEnvelope,
+      "Invalid API key",
+      "unknown sso_user oid"
+    );
+
+    // Deactivated shadow key fails closed with 401.
+    setSsoKeyActive(identity.apiKeyId, false);
+    const deactivatedRes = await enforceClientApiMutationAuth(
+      new Request("http://localhost/api/v1/providers/fishaudio/voices", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${fakeEntraJwt}`,
+          [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+          [AUTHZ_HEADER_AUTH_ID]: oid,
+        },
+      })
+    );
+    assert.ok(deactivatedRes, "deactivated shadow key must fail closed");
+    assertUnauthorized(
+      deactivatedRes,
+      (await deactivatedRes.json()) as ErrorEnvelope,
+      "Invalid API key",
+      "deactivated sso shadow key"
+    );
+
+    // Reactivate then expire shadow key -> fails closed with 401.
+    setSsoKeyActive(identity.apiKeyId, true);
+    await setApiKeyExpiry(identity.apiKeyId, new Date(Date.now() - 60_000).toISOString());
+    const expiredRes = await enforceClientApiMutationAuth(
+      new Request("http://localhost/api/v1/providers/fishaudio/voices", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${fakeEntraJwt}`,
+          [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+          [AUTHZ_HEADER_AUTH_ID]: oid,
+        },
+      })
+    );
+    assert.ok(expiredRes, "expired shadow key must fail closed");
+    assertUnauthorized(
+      expiredRes,
+      (await expiredRes.json()) as ErrorEnvelope,
+      "Invalid API key",
+      "expired sso shadow key"
+    );
+
+    // Clear expiry then revoke shadow key -> fails closed with 401.
+    await setApiKeyExpiry(identity.apiKeyId, null);
+    await revokeApiKey(identity.apiKeyId);
+    const revokedSsoRes = await enforceClientApiMutationAuth(
+      new Request("http://localhost/api/v1/providers/fishaudio/voices", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${fakeEntraJwt}`,
+          [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+          [AUTHZ_HEADER_AUTH_ID]: oid,
+        },
+      })
+    );
+    assert.ok(revokedSsoRes, "revoked shadow key must fail closed");
+    assertUnauthorized(
+      revokedSsoRes,
+      (await revokedSsoRes.json()) as ErrorEnvelope,
+      "Invalid API key",
+      "revoked sso shadow key"
+    );
   });
 });

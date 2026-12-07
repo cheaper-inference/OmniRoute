@@ -47,7 +47,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   // resolved key id (LEDGER-27), an unresolvable key 401s, and anonymous reads
   // fail closed to 404 via canAccessOwnedRecord().
   const itemScope = resolveAuthenticatedItemScope(scope, policy, request);
-  if (!itemScope.ok) return itemScope.response;
+  if (itemScope.ok === false) return itemScope.response;
 
   const { id } = await params;
   const file = getFile(id);

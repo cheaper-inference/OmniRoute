@@ -115,13 +115,55 @@ export async function getApiKeyRequestScope(request: Request): Promise<ApiKeyReq
  * itself (#13881) — do not reintroduce a path that trusts `apiKeyId` without
  * that lifecycle gate.
  */
+interface KeyLifecycleMetadata {
+  isActive?: boolean;
+  isBanned?: boolean;
+  revokedAt?: string | null;
+  expiresAt?: string | null;
+}
+
+type PolicyFallbackMetadata = KeyLifecycleMetadata & {
+  id: string;
+  scopes?: string[];
+};
+
+type PolicyFallbackArg = {
+  apiKey: string | null;
+  apiKeyInfo: PolicyFallbackMetadata | null;
+};
+
+function isExpiredTimestamp(expiresAt: string | null | undefined): boolean {
+  if (typeof expiresAt !== "string" || expiresAt.trim() === "") return false;
+  const expiresMs = Date.parse(expiresAt);
+  return Number.isFinite(expiresMs) && expiresMs <= Date.now();
+}
+
+function isLifecycleValidMetadata(
+  metadata: KeyLifecycleMetadata | null | undefined
+): metadata is KeyLifecycleMetadata {
+  if (!metadata) return false;
+  if (metadata.isActive === false || metadata.isBanned === true) return false;
+  if (typeof metadata.revokedAt === "string" && metadata.revokedAt.trim() !== "") return false;
+  return !isExpiredTimestamp(metadata.expiresAt);
+}
+
+function resolveValidPolicyFallback(policy?: PolicyFallbackArg): PolicyFallbackMetadata | null {
+  const info = policy?.apiKeyInfo;
+  return info && isLifecycleValidMetadata(info) ? info : null;
+}
+
 export function canAccessOwnedRecord(
   scope: Pick<ApiKeyRequestScope, "isSessionAuth" | "apiKeyId"> & {
-    apiKeyMetadata?: { scopes?: string[] } | null;
+    apiKeyMetadata?: (KeyLifecycleMetadata & { scopes?: string[] }) | null;
   },
   recordApiKeyId: string | null | undefined
 ): boolean {
-  if (hasManageScope(scope.apiKeyMetadata?.scopes ?? [])) return true;
+  if (
+    isLifecycleValidMetadata(scope.apiKeyMetadata) &&
+    hasManageScope(scope.apiKeyMetadata.scopes ?? [])
+  ) {
+    return true;
+  }
   if (scope.apiKeyId) return recordApiKeyId === scope.apiKeyId;
   if (scope.isSessionAuth) return true;
   return false;
@@ -154,10 +196,12 @@ export function canAccessOwnedRecord(
  */
 export function resolveEffectiveApiKeyId(
   scope: Pick<ApiKeyRequestScope, "apiKeyId" | "isSessionAuth">,
-  policyApiKeyInfo: { id: string } | null
+  policyApiKeyInfo: (KeyLifecycleMetadata & { id: string }) | null
 ): string | null {
   if (scope.apiKeyId) return scope.apiKeyId;
-  if (policyApiKeyInfo?.id) return policyApiKeyInfo.id;
+  if (policyApiKeyInfo?.id && isLifecycleValidMetadata(policyApiKeyInfo)) {
+    return policyApiKeyInfo.id;
+  }
   if (scope.isSessionAuth) return null;
   return ANONYMOUS_OWNER_ID;
 }
@@ -166,7 +210,7 @@ export type AuthenticatedMutationScope =
   | {
       ok: true;
       apiKeyId: string | null;
-      apiKeyMetadata: { id?: string; scopes?: string[] } | null;
+      apiKeyMetadata: (KeyLifecycleMetadata & { id?: string; scopes?: string[] }) | null;
       isSessionAuth: boolean;
     }
   | { ok: false; response: Response };
@@ -179,8 +223,8 @@ export type AuthenticatedMutationScope =
  * State mutations fail closed with 401 for unauthenticated callers even when
  * `REQUIRE_API_KEY=false` (#21012), and never fall back to `ANONYMOUS_OWNER_ID`:
  *   - a presented key (Bearer, `x-api-key`, `x-goog-api-key`) that did not
- *     resolve to a valid key → 401 "Invalid API key" (even alongside a
- *     dashboard session cookie);
+ *     resolve to a lifecycle-valid key → 401 "Invalid API key" (even
+ *     alongside a dashboard session cookie);
  *   - a valid API key → `{ ok: true, apiKeyId, apiKeyMetadata, isSessionAuth }`;
  *   - an authenticated dashboard session without a key →
  *     `{ ok: true, apiKeyId: null, apiKeyMetadata: null, isSessionAuth: true }`;
@@ -189,15 +233,13 @@ export type AuthenticatedMutationScope =
  */
 export function resolveAuthenticatedMutationScope(
   scope: ApiKeyRequestScope,
-  policy?: {
-    apiKey: string | null;
-    apiKeyInfo: { id: string; scopes?: string[] } | null;
-  },
+  policy?: PolicyFallbackArg,
   request?: Request
 ): AuthenticatedMutationScope {
+  const validPolicyInfo = resolveValidPolicyFallback(policy);
   const apiKey = scope.apiKey ?? policy?.apiKey;
-  const apiKeyId = scope.apiKeyId ?? policy?.apiKeyInfo?.id ?? null;
-  const apiKeyMetadata = scope.apiKeyMetadata ?? policy?.apiKeyInfo ?? null;
+  const apiKeyId = scope.apiKeyId ?? validPolicyInfo?.id ?? null;
+  const apiKeyMetadata = scope.apiKeyMetadata ?? validPolicyInfo ?? null;
   if (apiKey && !apiKeyId) {
     return { ok: false, response: unauthorized("Invalid API key", request) };
   }
@@ -224,7 +266,7 @@ export type AuthenticatedItemScope =
   | {
       ok: true;
       apiKeyId: string | null;
-      apiKeyMetadata: { id?: string; scopes?: string[] } | null;
+      apiKeyMetadata: (KeyLifecycleMetadata & { id?: string; scopes?: string[] }) | null;
       isSessionAuth: boolean;
     }
   | { ok: false; response: Response };
@@ -232,23 +274,21 @@ export type AuthenticatedItemScope =
 /**
  * Resolve the caller scope for single-item `/v1/files/[id]` and
  * `/v1/batches/[id]` reads without falling back to `ANONYMOUS_OWNER_ID`
- * (#21012). An unresolvable presented key (including bare `x-api-key`) fails
- * closed with 401; an anonymous caller resolves to `{ apiKeyId: null,
- * isSessionAuth: false }` so `canAccessOwnedRecord()` denies every record
- * (including legacy `ANONYMOUS_OWNER_ID` rows) with the uniform 404
- * anti-probing response (GHSA-2jm2-mpx8-6523).
+ * (#21012). An unresolvable or lifecycle-invalid presented key (including bare
+ * `x-api-key`) fails closed with 401; an anonymous caller resolves to
+ * `{ apiKeyId: null, isSessionAuth: false }` so `canAccessOwnedRecord()` denies
+ * every record (including legacy `ANONYMOUS_OWNER_ID` rows) with the uniform
+ * 404 anti-probing response (GHSA-2jm2-mpx8-6523).
  */
 export function resolveAuthenticatedItemScope(
   scope: ApiKeyRequestScope,
-  policy?: {
-    apiKey: string | null;
-    apiKeyInfo: { id: string; scopes?: string[] } | null;
-  },
+  policy?: PolicyFallbackArg,
   request?: Request
 ): AuthenticatedItemScope {
+  const validPolicyInfo = resolveValidPolicyFallback(policy);
   const apiKey = scope.apiKey ?? policy?.apiKey;
-  const apiKeyId = scope.apiKeyId ?? policy?.apiKeyInfo?.id ?? null;
-  const apiKeyMetadata = scope.apiKeyMetadata ?? policy?.apiKeyInfo ?? null;
+  const apiKeyId = scope.apiKeyId ?? validPolicyInfo?.id ?? null;
+  const apiKeyMetadata = scope.apiKeyMetadata ?? validPolicyInfo ?? null;
   if (apiKey && !apiKeyId) {
     return { ok: false, response: unauthorized("Invalid API key", request) };
   }
@@ -303,18 +343,16 @@ function unauthorized(message: string, request?: Request): Response {
  */
 export function resolveListScope(
   scope: ApiKeyRequestScope,
-  policy?: {
-    apiKey: string | null;
-    apiKeyInfo: { id: string; scopes?: string[] } | null;
-  },
+  policy?: PolicyFallbackArg,
   request?: Request
 ): OwnedListScope {
   // Call only after policy.rejection has been handled. Bare x-api-key is
   // resolved by policy even when the legacy extractor cannot see it (#14481).
-  // Preserve the presented key so an unknown key cannot fall back to a session.
+  // Preserve the presented key so an unknown or revoked key cannot fall back to a session.
+  const validPolicyInfo = resolveValidPolicyFallback(policy);
   const apiKey = scope.apiKey ?? policy?.apiKey;
-  const apiKeyId = scope.apiKeyId ?? policy?.apiKeyInfo?.id;
-  const metadata = scope.apiKeyMetadata ?? policy?.apiKeyInfo;
+  const apiKeyId = scope.apiKeyId ?? validPolicyInfo?.id;
+  const metadata = scope.apiKeyMetadata ?? validPolicyInfo;
   if (apiKey && !apiKeyId) {
     return { mode: "rejected", response: unauthorized("Invalid API key", request) };
   }

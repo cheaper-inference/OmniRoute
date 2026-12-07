@@ -102,7 +102,7 @@ export async function POST(request: Request) {
   // An unresolvable key fails closed with 401; a valid key resolved only via
   // bare x-api-key/x-goog-api-key still inherits policy.apiKeyInfo.id (LEDGER-27).
   const auth = resolveAuthenticatedMutationScope(scope, policy, request);
-  if (!auth.ok) return auth.response;
+  if (auth.ok === false) return auth.response;
   const apiKeyId = auth.apiKeyId;
 
   try {

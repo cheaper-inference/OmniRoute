@@ -55,14 +55,14 @@ async function authorizeBatchCreate(request: Request) {
   // (#21012). Valid bare x-api-key/x-goog-api-key callers keep policy.apiKeyInfo.id
   // (LEDGER-27); anonymous or unresolvable-key callers fail closed with 401.
   const auth = resolveAuthenticatedMutationScope(scope, policy, request);
-  if (!auth.ok) return { ok: false as const, response: auth.response };
+  if (auth.ok === false) return { ok: false as const, response: auth.response };
 
   return { ok: true as const, scope, auth };
 }
 
 export async function POST(request: Request) {
   const authorized = await authorizeBatchCreate(request);
-  if (!authorized.ok) return authorized.response;
+  if (authorized.ok === false) return authorized.response;
   const { scope, auth } = authorized;
   const effectiveApiKeyId = auth.apiKeyId;
 

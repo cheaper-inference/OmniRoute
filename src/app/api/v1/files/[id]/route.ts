@@ -48,7 +48,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   // resolved key id (LEDGER-27), an unresolvable key 401s, and anonymous reads
   // fail closed to 404 via canAccessOwnedRecord().
   const itemScope = resolveAuthenticatedItemScope(scope, policy, request);
-  if (!itemScope.ok) return itemScope.response;
+  if (itemScope.ok === false) return itemScope.response;
 
   const { id } = await params;
   const file = getFile(id);
@@ -104,7 +104,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   // Require an authenticated API key or dashboard session before deleting any
   // file even when REQUIRE_API_KEY=false (#21012).
   const auth = resolveAuthenticatedMutationScope(scope, policy, request);
-  if (!auth.ok) return auth.response;
+  if (auth.ok === false) return auth.response;
 
   const { id } = await params;
   const file = getFile(id);

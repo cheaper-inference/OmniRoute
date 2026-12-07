@@ -47,7 +47,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // any batch even when REQUIRE_API_KEY=false (#21012). Valid bare
   // x-api-key/x-goog-api-key callers keep policy.apiKeyInfo.id (LEDGER-27).
   const auth = resolveAuthenticatedMutationScope(scope, policy, request);
-  if (!auth.ok) return auth.response;
+  if (auth.ok === false) return auth.response;
   const effectiveApiKeyId = auth.apiKeyId;
 
   const { id } = await params;

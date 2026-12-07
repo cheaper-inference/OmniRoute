@@ -61,7 +61,7 @@ export async function DELETE(request: Request) {
   // key scopes the sweep to that key only; only a pure dashboard session sweeps
   // the whole instance.
   const auth = resolveAuthenticatedMutationScope(scope, policy, request);
-  if (!auth.ok) return auth.response;
+  if (auth.ok === false) return auth.response;
   const effectiveApiKeyId = auth.apiKeyId;
 
   let sweepScope: DeleteCompletedBatchesScope;
