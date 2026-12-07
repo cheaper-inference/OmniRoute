@@ -65,12 +65,12 @@ const mentionsVazirmatn = (d: Declaration) => /vazirmatn/i.test(d.text);
 test("globals.css self-hosts Vazirmatn through @fontsource (no Google Fonts / next/font)", () => {
   const imports = VAZIRMATN_WEIGHTS.map((w) => `@import "@fontsource/vazirmatn/${w}.css";`);
   for (const line of imports) assert.ok(css.includes(line), `globals.css has ${line}`);
-  const interImport = css.indexOf('@import "@fontsource/inter/700.css";');
+  const interImport = css.lastIndexOf('@import "@fontsource/inter/');
   const firstRule = css.indexOf(":root,");
   assert.ok(interImport > -1 && firstRule > -1);
   assert.ok(
     imports.every((line) => css.indexOf(line) > interImport && css.indexOf(line) < firstRule),
-    "Vazirmatn is imported after the Inter script fallback, ahead of the first style rule"
+    "Vazirmatn is imported after Inter, ahead of the first style rule"
   );
   assert.doesNotMatch(css, /fonts\.googleapis\.com/);
   assert.doesNotMatch(css, /next\/font/);
@@ -100,7 +100,7 @@ test("every reference to Vazirmatn in globals.css is scoped to html[dir=rtl]", (
   }
 });
 
-test("the RTL rule overrides the kit font token with Switzer, Inter, then Vazirmatn, at 0 tracking", () => {
+test("the RTL rule adds Vazirmatn after Inter and resets tracking", () => {
   const rtl = declarations(css).filter((d) => {
     const selectors = splitSelectors(d.scopes[d.scopes.length - 1] ?? "");
     return selectors.includes(RTL_SCOPE) && selectors.includes(`${RTL_SCOPE} .ci-theme`);
@@ -114,8 +114,8 @@ test("the RTL rule overrides the kit font token with Switzer, Inter, then Vazirm
   assert.ok(stack, "--ci-font-ui is redefined for html[dir=rtl] (the kit sets it on .ci-theme)");
   assert.match(
     stack,
-    /^"Switzer",\s*"Inter",\s*"Vazirmatn",/,
-    "Latin stays Switzer; Inter keeps its scripts; Arabic script falls to Vazirmatn"
+    /^"Inter",\s*"Vazirmatn",/,
+    "Inter covers its scripts and Arabic script falls to Vazirmatn"
   );
   assert.match(stack, /sans-serif$/);
   assert.equal(value("--font-sans"), "var(--ci-font-ui)");

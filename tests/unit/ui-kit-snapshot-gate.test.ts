@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertNoSwitzer } from "../../scripts/dev/prepare-ui-kit-snapshot.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -38,6 +39,10 @@ test("vendored sources carry no .js suffix on relative imports (sync transform a
     const text = fs.readFileSync(path.join(src, f), "utf8");
     assert.doesNotMatch(text, /from "\.{1,2}\/[^"]+\.js"/, `${f} still imports with a .js suffix`);
   }
+});
+
+test("the public UI kit contains no Switzer files or references", () => {
+  assertNoSwitzer(path.join(ROOT, "packages/ui-kit/src"));
 });
 
 test("the snapshot gate script exists and is wired in package.json", () => {
