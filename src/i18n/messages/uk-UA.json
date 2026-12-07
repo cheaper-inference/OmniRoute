@@ -12814,6 +12814,7 @@
     "gheDescription": "Введіть базову URL-адресу вашого екземпляра GitHub Enterprise (наприклад, <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "Ім'я хоста QwenWork Enterprise",
     "gheUrlRequired": "Необхідно вказати URL-адресу GitHub Enterprise",
     "gitlabDuoSetupTitle": "Налаштування Duo OAuth для GitLab",
     "gitlabDuoSetupMessage": "Не налаштовано Duo OAuth для GitLab. Зареєструйте OAuth-додаток за адресою {applicationsUrl} з URI перенаправлення {redirectUri} та обсягами \"{scopes}\", потім встановіть {clientIdEnv} (і, за бажанням, {clientSecretEnv}) та перезапустіть.",

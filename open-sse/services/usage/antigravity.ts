@@ -498,13 +498,12 @@ async function probeAntigravityCreditBalanceUncached(
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
-        Accept: "text/event-stream",
       };
-      applyAntigravityClientProfileHeaders(
-        headers,
-        { connectionId: accountId, projectId, providerSpecificData },
-        body
-      );
+      applyAntigravityClientProfileHeaders(headers, {
+        connectionId: accountId,
+        projectId,
+        providerSpecificData,
+      });
 
       try {
         const res = await fetch(url, {

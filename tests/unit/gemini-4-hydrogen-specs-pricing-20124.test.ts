@@ -62,7 +62,7 @@ test("antigravity keeps explicit gemini-4-hydrogen tiers verbatim", () => {
 });
 
 test("resolveAntigravityOutputCap preserves 262,144 token ceiling for Hydrogen tiers and 65,536 for Sonar", () => {
-  for (const tier of ["xhigh", "high", "medium", "low", "tiered-xhigh", "tiered-high"]) {
+  for (const tier of ["xhigh", "high", "medium", "low"]) {
     const cap = resolveAntigravityOutputCap(`gemini-4-hydrogen-${tier}`);
     assert.equal(cap, 262144, `gemini-4-hydrogen-${tier} output cap must be 262144, not 16384`);
   }

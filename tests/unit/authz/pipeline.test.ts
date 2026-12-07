@@ -447,6 +447,67 @@ test("runAuthzPipeline gates the DB health API on loopback, not on the session a
   assert.equal(loopback.headers.get("x-omniroute-route-class"), "MANAGEMENT");
 });
 
+test("runAuthzPipeline blocks Store edition paths for authenticated loopback requests", async (t) => {
+  const originalEdition = process.env.OMNIROUTE_STORE_EDITION;
+  t.after(() => {
+    if (originalEdition === undefined) delete process.env.OMNIROUTE_STORE_EDITION;
+    else process.env.OMNIROUTE_STORE_EDITION = originalEdition;
+  });
+  process.env.OMNIROUTE_STORE_EDITION = "1";
+  process.env.OMNIROUTE_PEER_STAMP_TOKEN = "pipeline-test-peer-stamp-token";
+  await forceAuthRequired();
+  const headers = {
+    cookie: await dashboardCookie(),
+    "x-omniroute-peer-ip": "pipeline-test-peer-stamp-token|127.0.0.1",
+    "x-omniroute-via-proxy": "pipeline-test-peer-stamp-token|0",
+  };
+  const canonical = "/api/services/9router/install";
+
+  for (const pathname of [
+    canonical,
+    `${canonical}/`,
+    "/API/Services/9router/install",
+    "/api/services%2f9router/install",
+    "/api/local%2fredis/start",
+  ]) {
+    const response = await pipeline.runAuthzPipeline(
+      request(`http://localhost${pathname}`, { method: "POST", headers }),
+      { enforce: true }
+    );
+    assert.equal(response.status, 403, pathname);
+    assert.equal(response.headers.get("x-omniroute-route-class"), "MANAGEMENT", pathname);
+    assert.equal((await response.json()).error.code, "STORE_EDITION_DISABLED", pathname);
+  }
+
+  const encodedDotDotSlash = "%2e%2e%2f";
+  const encodedTraversal = `/api/vnc-session/${encodedDotDotSlash.repeat(2)}session-id/start`;
+  const traversal = await pipeline.runAuthzPipeline(
+    request(`http://localhost${encodedTraversal}`, { method: "POST", headers }),
+    { enforce: true }
+  );
+  assert.equal(traversal.status, 403, encodedTraversal);
+  assert.equal(traversal.headers.get("x-omniroute-route-class"), "MANAGEMENT", encodedTraversal);
+  assert.equal((await traversal.json()).error.code, "STORE_EDITION_DISABLED", encodedTraversal);
+
+  const remote = await pipeline.runAuthzPipeline(
+    request(`http://localhost${canonical}`, {
+      method: "POST",
+      headers: { ...headers, "x-omniroute-peer-ip": "pipeline-test-peer-stamp-token|203.0.113.9" },
+    }),
+    { enforce: true }
+  );
+  assert.equal(remote.status, 403);
+  assert.equal((await remote.json()).error.code, "LOCAL_ONLY");
+
+  delete process.env.OMNIROUTE_STORE_EDITION;
+  const standard = await pipeline.runAuthzPipeline(
+    request(`http://localhost${canonical}`, { method: "POST", headers }),
+    { enforce: true }
+  );
+  assert.equal(standard.status, 200);
+  assert.equal(standard.headers.get("x-middleware-next"), "1");
+});
+
 test("runAuthzPipeline accepts dashboard mutations from configured public origin", async () => {
   await forceAuthRequired();
   process.env.NEXT_PUBLIC_BASE_URL = "https://gateway.example.test";

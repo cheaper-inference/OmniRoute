@@ -4,8 +4,9 @@
  * Tests that `isLocalOnlyPath` and `isSpawnCapablePath` return the expected
  * values for all embedded-service prefixes — no running server required.
  *
- * Run as part of the integration/services suite:
- *   node --import tsx/esm --test tests/integration/services/*.test.ts
+ * Needs no server and no RUN_SERVICES_INT, so it lives with the suite CI runs
+ * (`npm run test:integration:ci`):
+ *   node --import tsx/esm --test tests/integration/route-guard-services.int.test.ts
  */
 
 import { describe, it } from "node:test";
@@ -17,7 +18,11 @@ import {
   isLocalOnlyBypassableByManageScope,
   LOCAL_ONLY_API_PREFIXES,
   SPAWN_CAPABLE_PREFIXES,
-} from "../../../src/server/authz/routeGuard.ts";
+} from "../../src/server/authz/routeGuard.ts";
+import {
+  applyRuntimeSettings,
+  resetRuntimeSettingsStateForTests,
+} from "../../src/lib/config/runtimeSettings.ts";
 
 // ---------------------------------------------------------------------------
 // isLocalOnlyPath — /api/services/* coverage
@@ -161,14 +166,12 @@ describe("LOCAL_ONLY_API_PREFIXES constant integrity", () => {
     );
   });
 
-  it("has exactly 5 entries (no silent regressions adding or removing prefixes)", () => {
-    // 4 baseline entries (/api/mcp/, /api/cli-tools/runtime/, /api/services/,
-    // /dashboard/providers/services/) + /api/copilot/ added in the v3.8.4
-    // semgrep MCP hardening pass (commit 21f8dc4b3).
-    assert.equal(
-      LOCAL_ONLY_API_PREFIXES.length,
-      5,
-      `Expected 5 LOCAL_ONLY_API_PREFIXES, got ${LOCAL_ONLY_API_PREFIXES.length}: ${JSON.stringify(LOCAL_ONLY_API_PREFIXES)}`
+  it("includes /api/copilot/ (v3.8.4 semgrep MCP hardening pass)", () => {
+    // The list grows with every route that can spawn, so its length is not pinned here:
+    // the entries the Hard Rules name are, and `check-route-guard-membership` covers the rest.
+    assert.ok(
+      LOCAL_ONLY_API_PREFIXES.includes("/api/copilot/"),
+      "Expected /api/copilot/ in LOCAL_ONLY_API_PREFIXES"
     );
   });
 });
@@ -188,12 +191,35 @@ describe("SPAWN_CAPABLE_PREFIXES constant integrity", () => {
     );
   });
 
-  it("has exactly 2 entries (no silent regressions)", () => {
-    assert.equal(
-      SPAWN_CAPABLE_PREFIXES.length,
-      2,
-      `Expected 2 SPAWN_CAPABLE_PREFIXES, got ${SPAWN_CAPABLE_PREFIXES.length}: ${JSON.stringify(SPAWN_CAPABLE_PREFIXES)}`
+  it("every entry is LOCAL_ONLY (Hard Rules #15 and #17)", () => {
+    // Judged without an HTTP method, the conservative form `check-route-guard-membership`
+    // uses: a route can be local-only for one method (/api/cli-tools/codex-profiles: PUT).
+    assert.ok(SPAWN_CAPABLE_PREFIXES.length > 0);
+    assert.deepEqual(
+      SPAWN_CAPABLE_PREFIXES.filter((prefix) => !isLocalOnlyPath(prefix)),
+      []
     );
+  });
+
+  it("no entry is bypassable by manage-scope, even when the operator lists all of them", async () => {
+    await applyRuntimeSettings(
+      {
+        localOnlyManageScopeBypassEnabled: true,
+        localOnlyManageScopeBypassPrefixes: ["/api/mcp/", ...SPAWN_CAPABLE_PREFIXES],
+      },
+      { force: true }
+    );
+    try {
+      // The switch is on and honoured for a bypass-eligible prefix...
+      assert.equal(isLocalOnlyBypassableByManageScope("/api/mcp/tools"), true);
+      // ...and for none of the spawn-capable ones.
+      assert.deepEqual(
+        SPAWN_CAPABLE_PREFIXES.filter((prefix) => isLocalOnlyBypassableByManageScope(prefix)),
+        []
+      );
+    } finally {
+      resetRuntimeSettingsStateForTests();
+    }
   });
 
   it("does NOT include /api/mcp/ (bypassable, not spawn-capable)", () => {
@@ -203,10 +229,12 @@ describe("SPAWN_CAPABLE_PREFIXES constant integrity", () => {
     );
   });
 
-  it("does NOT include /dashboard/providers/services/ (local-only but separate concern)", () => {
+  it("includes /dashboard/providers/services/ (Hard Rule #17 pairs it with /api/services/)", () => {
+    // The reverse proxy reaches the same embedded services, so it is held to the same
+    // never-bypassable bar (#16479).
     assert.ok(
-      !SPAWN_CAPABLE_PREFIXES.includes("/dashboard/providers/services/"),
-      "/dashboard/providers/services/ should NOT be in SPAWN_CAPABLE_PREFIXES"
+      SPAWN_CAPABLE_PREFIXES.includes("/dashboard/providers/services/"),
+      "Expected /dashboard/providers/services/ in SPAWN_CAPABLE_PREFIXES"
     );
   });
 });

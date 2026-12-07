@@ -12814,6 +12814,7 @@
     "gheDescription": "உங்கள் GitHub Enterprise நிகழ்வின் அடிப்படை URL ஐ உள்ளிடவும் (எடுத்துக்காட்டு: <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise URL",
+    "qwenworkEnterpriseDomain": "QwenWork எண்டர்பிரைஸ் ஹோஸ்ட்பெயர்",
     "gheUrlRequired": "GitHub Enterprise URL தேவைப்படுகிறது",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth அமைப்பு",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth அமைக்கப்படவில்லை. {applicationsUrl} இல் ஒரு OAuth பயன்பாட்டை பதிவு செய்யவும், மறுபடியும் URI {redirectUri} மற்றும் அளவைகள் \"{scopes}\" உடன், பின்னர் {clientIdEnv} (மற்றும் விருப்பமாக {clientSecretEnv}) ஐ அமைத்து மீண்டும் தொடங்கவும்.",

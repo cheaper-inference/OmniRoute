@@ -107,28 +107,6 @@ Ceangail roinnt soláthraithe a bhfuil a dtéarmaí agus a múnla príobháideac
 
 ---
 
-## Ag teacht ó dsh "Ár Múnla Saor"
-
-Sroicheann an breiseán [múnla dsh-our-free-](https://github.com/Ebony-Vinyl/dsh-our-free-model) don ósta gníomhaire dsh dhá in aghaidh an tsrutha. Tá soláthraí OmniRoute do gach ceann acu cheana féin, ach níl ach ceann amháin acu ina chonair saor in aisce i OmniRoute:
-
-| Lána breiseán      | In aghaidh srutha                         | soláthraí OmniRoute           | Saor in aisce i OmniRoute? | Conas a nascadh                                                          |
-| ------------------ | ----------------------------------------- | ----------------------------- | -------------------------- | ------------------------------------------------------------------------ |
-| Cainéal Kilo       | Geata Kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` ( ailias `kg`) | Tá                         | API key roghnach: fág folamh é chun linn snámha saor an gheata a úsáid   |
-| Lána saor in aisce | OpenCode Zen (`opencode.ai`)              | `opencode-zen`                | Níl                        | D'eochair OpenCode API féin ó [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Cile.** Glaoigh ar an linn snámha saor in aisce mar `kilo-gateway/<model>` nó `kg/<model>`, mar shampla `kg/kilo-auto/free` (uathródaire saor in aisce Kilo) nó ceann de mhúnlaí `:free` an gheata. Rothlaíonn an tsraith saor in aisce; Téann `kilo-gateway` trí aitheantas samhlacha nach bhfuil ar liosta ionsuite OmniRoute, agus mar sin is féidir samhail ar liostaí geataí inniu a ghlaoch sula n-áirítear sa chatalóg é. Deir cártaí samhail saor in aisce Kilo go bhféadfaidh an soláthraí réamhtheachtacha leideanna a logáil agus a úsáid chun a sheirbhísí a fheabhsú, mar sin ná seol sonraí íogaire.
-
-**OpenCode.** Is é lána saor in aisce an bhreiseáin tairiscint saor ó eochair OpenCode. Ní sholáthraíonn OmniRoute an tairiscint sin mar rochtain in aisce:
-
-- Baineadh soláthraí OpenCode gan eochair OmniRoute ar iarratas ón oibreoir OpenCode(féach [Soláthraithe Bainte](../reference/REMOVED_PROVIDERS.md) ).
-- Ceanglaíonn [doiciméadú críochphointe](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode a chuid tairiscintí comhrá saor in aisce le cliant OpenCode féin, mar sin ní chomhaireamh nó suaitheantas OmniRoute iad saor in aisce.
-
-Tá na haitheantas samhail a thaispeánann an breiseán, mar `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` agus `nemotron-3.5-lightning-free`, sa chatalóg `opencode-zen`. Ceangail `opencode-zen` le d'eochair OpenCode féin chun iad a úsáid faoi théarmaí do chuntais OpenCode.
-
-**Port áitiúil an bhreiseáin.** Is féidir leis an mbreiseán a mhúnlaí a nochtadh ar chalafort áitiúil OpenAI-comhoiriúnach (réamhshocraithe `18899`). Is féidir aon chríochphointe den sórt sin a chur leis mar [sholáthraí saincheaptha OpenAI-comhoiriúnach](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ach ní dhéanann OmniRoute an breiseán a shuiteáil, a thosú nó a nuashonrú, agus cinneann an breiseán cé acu réamhtheachtacha a fhreastalaíonn ar gach iarratas. Baineann na srianta OpenCode thuas le tairiscint OpenCode cibé cliant a sheolann an t-iarratas.
-
----
-
 ## An Chatalóg a Léamh i gCeart
 
 - Ciallaíonn `NOAUTH` nach n-iarrann OmniRoute dintiúr soláthraí ort; ní thugann sé

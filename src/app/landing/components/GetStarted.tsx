@@ -1,22 +1,15 @@
 "use client";
-import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { copyToClipboard } from "@/shared/utils/clipboard";
 import { useDisplayBaseUrl } from "@/shared/hooks";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 export default function GetStarted() {
   const t = useTranslations("landing");
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   const endpoint = useDisplayBaseUrl();
   const dashboardUrl = `${endpoint}/dashboard`;
   const command = "npx omniroute";
-
-  const handleCopy = async (text: string) => {
-    await copyToClipboard(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <section className="py-24 px-6 bg-surface">
@@ -81,7 +74,7 @@ export default function GetStarted() {
               <div className="p-6 font-mono text-sm leading-relaxed overflow-x-hidden">
                 <div
                   className="flex items-center gap-2 mb-4 group cursor-pointer min-w-0"
-                  onClick={() => handleCopy(command)}
+                  onClick={() => void copy(command)}
                 >
                   <span className="text-[var(--ci-code-string)]">$</span>
                   <span className="text-text-main break-all">{command}</span>

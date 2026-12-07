@@ -12814,6 +12814,7 @@
     "gheDescription": "మీ GitHub Enterprise ఉదాహరణ యొక్క ప్రాథమిక URL ను నమోదు చేయండి (ఉదాహరణకు <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub ఎంటర్‌ప్రైజ్ URL",
+    "qwenworkEnterpriseDomain": "QwenWork ఎంటర్ప్రైజ్ హోస్ట్ పేరు",
     "gheUrlRequired": "GitHub ఎంటర్‌ప్రైజ్ URL అవసరం",
     "gitlabDuoSetupTitle": "GitLab డ్యూ OAuth సెటప్",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth కాన్ఫిగర్ చేయబడలేదు. {applicationsUrl} వద్ద ఒక OAuth అప్లికేషన్ నమోదు చేయండి, దిశా URI {redirectUri} మరియు స్కోప్స్ \"{scopes}\" తో, తరువాత {clientIdEnv} (మరియు ఐచ్ఛికంగా {clientSecretEnv}) సెట్ చేసి పునఃప్రారంభించండి.",

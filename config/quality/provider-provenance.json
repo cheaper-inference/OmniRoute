@@ -644,6 +644,19 @@
         "url": "https://inferbase.ai/terms",
         "checkedAt": "2026-12-06"
       }
+    },
+    {
+      "providerId": "jamaibase",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.jamaibase.com/pricing",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "3 M Tokens for ELLM-hosted models (input+output)",
+      "tos": {
+        "verdict": "ambiguous",
+        "url": "https://www.jamaibase.com/privacy",
+        "checkedAt": "2026-12-06"
+      }
     }
   ],
   "contributorPending": [
@@ -655,7 +668,8 @@
     "cloudgpu",
     "subq",
     "dothoosh",
-    "llmtr"
+    "llmtr",
+    "martllm"
   ],
   "factsByProvider": {
     "zylo-api": {
@@ -4750,6 +4764,67 @@
           "fact": { "scope": "model", "modelId": "auto", "field": "freeEligibility" },
           "source": "official-doc",
           "sourceUrl": "https://inferbase.ai/docs/organization-and-account/billing#the-free-plan",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "jamaibase": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.jamaibase.com/privacy",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/EmbeddedLLM/JamAIBase/blob/66adc8893ab1102c9facd010fb55417ac2fefef3/services/api/src/owl/routers/serving.py#L148-L159",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/EmbeddedLLM/JamAIBase/blob/66adc8893ab1102c9facd010fb55417ac2fefef3/services/api/src/owl/routers/serving.py#L63-L94",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.jamaibase.com/introducing-jamai-base-v2/new-features-and-required-actions",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "ellm/meta-llama/Llama-3.1-8B-Instruct",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/EmbeddedLLM/JamAIBase/blob/66adc8893ab1102c9facd010fb55417ac2fefef3/clients/python/tests/oss/gen_table/test_row_ops.py#L84-L89",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "ellm/meta-llama/Llama-3.1-8B-Instruct",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.jamaibase.com/pricing",
           "checkedAt": "2026-12-06"
         }
       ],
