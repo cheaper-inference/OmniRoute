@@ -149,6 +149,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "aihubmix",
   "infron",
   "inferbase",
+  "jamaibase",
   "crazyrouter",
   "dreamprompting",
   "rewind",

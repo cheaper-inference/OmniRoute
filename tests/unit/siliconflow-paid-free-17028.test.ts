@@ -68,18 +68,19 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W08z adds three Z.AI Flash identities: 669 → 672. Recurring pools stay at 29.
     // W10 adds Inferbase's identity and numeric pool: 678 → 679 and 32 → 33. The four Gemini 4
     // Hydrogen tiers of the Antigravity Free & Plus plans add four more identities: 679 → 683.
+    // W11 adds the JamAI Base model and monthly pool: 683 → 684.
     // Radar v2 plan 09 W01 adds five rows and two ungated recurring pools.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 688);
+    assert.equal(new Set(identities).size, 689);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "9f1326c68c274955f684e81242f00fbe508d06391b0c59ecdbe531d9915d97e6"
+      "d97d24ef41eeadf53f642517cc252695576171223207c0832169129687839471"
     );
-    assert.equal(totals.modelCount, 688);
+    assert.equal(totals.modelCount, 689);
     // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
-    // now, so the agy pool no longer counts as a steady monthly pool.
-    assert.equal(totals.poolCount, 34);
+    // now, so the agy pool no longer counts as a steady monthly pool. W11 and W01 add three pools.
+    assert.equal(totals.poolCount, 35);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

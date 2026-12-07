@@ -321,6 +321,31 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     /50 managed requests.*\$0\.50.*per day.*\$2.*million output tokens.*10.*requests per minute.*402.*free_plan_limit.*email or Google.*no card/i,
     { lastWave: "W10" }
   ),
+  // https://www.jamaibase.com/pricing (2026-12-06)
+  jamaibase: {
+    live: [
+      {
+        modelId: "ellm/meta-llama/Llama-3.1-8B-Instruct",
+        freeType: "recurring-monthly",
+        monthlyTokens: 3_000_000,
+        poolKey: "jamai-ellm",
+        tos: "ambiguous",
+      },
+    ],
+    unit: "tokens",
+    hasFree: true,
+    freeNote: /3,000,000 input and output tokens per month shared across ELLM-hosted chat models/i,
+    contribution: {
+      real: 3_000_000,
+      firstMonth: 3_000_000,
+      gated: 0,
+      socialGated: 0,
+      boost: 0,
+      rowSumLive: 3_000_000,
+      publishedPools: 1,
+    },
+    lastWave: "W11",
+  },
   cherryin: {
     ...e2({ live: [], hasFree: false, freeNote: /paying users after their first payment/i }),
     lastWave: "C1",

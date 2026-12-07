@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { INFERBASE_AUTO_MODEL } from "@omniroute/open-sse/config/providers/registry/inferbase/index.ts";
+import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
+import { asRecord } from "./discovery/helpers";
 import {
   parseCheaperInferenceModels,
   parseRegistryModelsResponse,
@@ -22,6 +24,18 @@ export function deriveConfigFromRegistryModelsUrl(
 ): ProviderModelsConfigEntry | undefined {
   const entry = getRegistryEntry(provider);
   if (typeof entry?.modelsUrl === "string" && entry.modelsUrl.length > 0) {
+    if (entry.id === "jamaibase") {
+      return {
+        url: `${entry.modelsUrl}?capabilities=chat`,
+        method: "GET",
+        headers: {},
+        buildHeaders: (token, connection) => ({
+          Authorization: `Bearer ${token}`,
+          ...buildJamaiBaseProjectHeaders(asRecord(connection?.providerSpecificData).projectId),
+        }),
+        parseResponse: parseRegistryModelsResponse,
+      };
+    }
     let parseResponse = parseRegistryModelsResponse;
     if (entry.id === "cheaperinference") parseResponse = parseCheaperInferenceModels;
     // Inferbase lists paid and pinned models upstream, while the executor exposes Auto.

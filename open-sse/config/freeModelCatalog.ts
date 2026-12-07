@@ -513,6 +513,7 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   "bee-heossi": "tokens",
   miapi: "requests",
   inferbase: "requests",
+  jamaibase: "tokens",
   dahl: "tokens",
   regolo: "tokens",
   crazyrouter: "credits",

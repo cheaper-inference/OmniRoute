@@ -1,22 +1,8 @@
 /**
  * Behavioral regression test for warmModelCatalogCache() (src/instrumentation-node.ts).
  *
- * The original PR warmed getUnifiedModelsResponse()'s top-level Response
- * cache with an unauthenticated dummy request. That cache (`catalogCache` in
- * catalogCache.ts) is keyed by prefix/isCodex/apiKey fingerprint (60 s default
- * TTL), so warming it does not help real traffic, which typically DOES send an
- * Authorization header — a different cache key.
- *
- * The one genuinely durable, apiKey-independent cost in the catalog build is
- * getOpenRouterCatalog()'s 24h disk-cached network fetch — buildUnifiedModelsResponseCore()
- * calls it unconditionally whenever an OpenRouter connection is configured,
- * decoupled entirely from the per-key Response cache. warmModelCatalogCache()
- * now warms that explicitly. These tests prove:
- *   1. warmup fetches the OpenRouter catalog exactly once when a connection exists,
- *   2. a REAL request using a DIFFERENT apiKey than the warmup afterwards reuses
- *      that warmed cache instead of re-fetching (the actual claimed benefit),
- *   3. warmup makes no OpenRouter network call at all when no connection is configured,
- *   4. warmup never rejects even when the OpenRouter fetch fails.
+ * Covers the shared base on password-protected installs, success and failure
+ * logging, and the conditional OpenRouter disk-cache warmup.
  *
  * mock.module() is unavailable in this tsx/ESM + Node native test-runner setup
  * (see tests/unit/proxyfetch-undici-retry.test.ts), so globalThis.fetch — a
@@ -35,12 +21,15 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-warm-cata
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
+const apiKeys = await import("../../src/lib/db/apiKeys.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const { warmModelCatalogCache, isBackgroundServicesDisabled, shouldStartE2EBatchProcessor } =
   await import("../../src/instrumentation-node.ts");
-const { getUnifiedModelsResponse } = await import("../../src/app/api/v1/models/catalog.ts");
+const { getUnifiedModelsResponse, getCatalogBaseBuildCountForTests } =
+  await import("../../src/app/api/v1/models/catalog.ts");
 
 async function resetStorage() {
+  apiKeys.resetApiKeyState();
   core.resetDbInstance();
   for (let attempt = 0; attempt < 10; attempt++) {
     try {
@@ -61,6 +50,7 @@ async function resetStorage() {
 }
 
 test.after(async () => {
+  apiKeys.resetApiKeyState();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
@@ -111,14 +101,13 @@ test("warmModelCatalogCache warms the OpenRouter catalog once, and a real reques
     await warmModelCatalogCache();
     assert.equal(fetchCallCount, 1, "warmup should fetch the OpenRouter catalog exactly once");
 
-    // A real client authenticating with a DIFFERENT apiKey than the warmup's
-    // anonymous request must NOT re-trigger the network fetch — this is the
-    // actual, durable, apiKey-independent benefit warmModelCatalogCache()
-    // delivers, unlike the top-level per-key Response cache.
+    const key = await apiKeys.createApiKey("OpenRouter warmup client", "warm-catalog-test");
     const realReq = new Request("http://127.0.0.1/v1/models", {
-      headers: { Authorization: "Bearer sk-a-totally-different-real-client-key" },
+      headers: { Authorization: `Bearer ${key.key}` },
     });
-    await (await getUnifiedModelsResponse(realReq)).text();
+    const response = await getUnifiedModelsResponse(realReq);
+    assert.equal(response.status, 200);
+    await response.text();
     assert.equal(
       fetchCallCount,
       1,
@@ -164,9 +153,6 @@ test("warmModelCatalogCache never rejects, even when the OpenRouter fetch fails"
   }
 });
 
-// 136 b: with a password configured, /v1/models requires auth, so the anonymous warmup
-// request gets a 401 and builds nothing. The warmup must say so instead of claiming
-// the catalog was warmed.
 async function captureWarmupLogs(): Promise<string[]> {
   const lines: string[] = [];
   const originalLog = console.log;
@@ -186,39 +172,50 @@ async function captureWarmupLogs(): Promise<string[]> {
   return lines;
 }
 
-test("warmModelCatalogCache does not claim a warm catalog when /v1/models requires auth", async () => {
+test("warmModelCatalogCache builds the base and logs success when /v1/models requires auth", async () => {
   await resetStorage();
   const originalPassword = process.env.INITIAL_PASSWORD;
   process.env.INITIAL_PASSWORD = "warmup-test-password";
   try {
+    const request = new Request("http://127.0.0.1/v1/models");
+    assert.equal((await getUnifiedModelsResponse(request)).status, 401);
+    const before = getCatalogBaseBuildCountForTests();
     const lines = await captureWarmupLogs();
-    assert.ok(
-      !lines.some((line) => line.includes("[STARTUP] Model catalog cache warmed")),
-      `a 401 warmup must not log "warmed": ${JSON.stringify(lines)}`
+    assert.equal(getCatalogBaseBuildCountForTests(), before + 1);
+    assert.equal(lines.filter((line) => line === "[STARTUP] Model catalog cache warmed").length, 1);
+    const key = await apiKeys.createApiKey("Password-protected warmup client", "warm-catalog-test");
+    const response = await getUnifiedModelsResponse(
+      new Request(request, { headers: { authorization: `Bearer ${key.key}` } })
     );
-    assert.ok(
-      lines.some((line) => line.includes("[STARTUP] Model catalog warmup skipped")),
-      `a 401 warmup must log why it skipped: ${JSON.stringify(lines)}`
-    );
+    assert.equal(response.status, 200);
+    await response.text();
+    assert.equal(getCatalogBaseBuildCountForTests(), before + 1);
   } finally {
     if (originalPassword === undefined) delete process.env.INITIAL_PASSWORD;
     else process.env.INITIAL_PASSWORD = originalPassword;
   }
 });
 
-test("warmModelCatalogCache logs a warm catalog when the anonymous build succeeds", async () => {
+test("warmModelCatalogCache warns on a failed base build and never logs it as warmed", async (t) => {
   await resetStorage();
-  const originalPassword = process.env.INITIAL_PASSWORD;
-  delete process.env.INITIAL_PASSWORD;
-  try {
-    const lines = await captureWarmupLogs();
-    assert.ok(
-      lines.some((line) => line.includes("[STARTUP] Model catalog cache warmed")),
-      `a 200 warmup must log "warmed": ${JSON.stringify(lines)}`
-    );
-  } finally {
-    if (originalPassword !== undefined) process.env.INITIAL_PASSWORD = originalPassword;
-  }
+  t.mock.method(
+    globalThis,
+    "setImmediate",
+    () => {
+      throw new Error("simulated catalog build failure");
+    },
+    { times: 1 }
+  );
+  const lines = await captureWarmupLogs();
+  assert.ok(
+    lines.some((line) =>
+      line.includes(
+        "[STARTUP] Model catalog warmup failed (non-fatal): simulated catalog build failure"
+      )
+    ),
+    JSON.stringify(lines)
+  );
+  assert.ok(!lines.some((line) => line.includes("[STARTUP] Model catalog cache warmed")));
 });
 
 test("isBackgroundServicesDisabled correctly parses environment flag values", () => {

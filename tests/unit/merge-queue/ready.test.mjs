@@ -23,6 +23,7 @@ import {
   defaultReadyDir,
   mergeTreeProbe,
   parseHolds,
+  reviewHeadState,
   reviewOf,
   touchesAgentSurface,
 } from "../../../scripts/merge-queue/ready.mjs";
@@ -820,7 +821,7 @@ test("ready --external puts in the block only the PRs whose review plan says mer
   );
   const md = readMd(outDir);
   assert.match(md, /^## Ready \(1\)$/m);
-  assert.match(md, /^1\. #11 .*external; review merge-ready, 4 stars, older head$/m);
+  assert.match(md, /^1\. #11 .*external; review merge-ready, 4 stars, head not recorded$/m);
   assert.match(md, /^## Not ready \(2\)$/m);
   assert.match(
     md,
@@ -858,6 +859,163 @@ test("ready --external counts a plan that is unanalyzed, or has no verdict, as n
   const md = readMd(outDir);
   assert.match(md, /^1\. #11 .*external; review merge-ready$/m);
   assert.match(md, /^Without a review \(no plan, or a plan not analyzed yet; left out\): 3$/m);
+});
+
+/**
+ * `ready --external` over external PRs that each have a merge-ready, 4-star review plan:
+ * `headsOf` maps a PR number to the front matter lines that name the head its plan reviewed.
+ */
+async function externalReady(t, headsOf) {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  for (const [n, front] of Object.entries(headsOf)) {
+    readyPull(fake, Number(n), { fork: true });
+    writePlan(plans, n, ["kind: pr", "verdict: merge-ready", "stars: 4", ...front]);
+  }
+  assert.equal(
+    await run(["ready", "--base", BASE, "--external", "--plans", plans]),
+    0,
+    lines.err.join("\n")
+  );
+  return { fake, list: readList(outDir), md: readMd(outDir) };
+}
+
+/** The reason that keeps out PR `n`, reviewed at `reviewed` and pushed to since. */
+const olderHead = (n, reviewed) => ({
+  code: "review-older-head",
+  detail: `review at ${reviewed.slice(0, 12)}, head is ${sha(`head-${n}`).slice(0, 12)}`,
+});
+const blockOf = (list) => list.items.map((i) => i.number);
+const notReadyOf = (list) => list.notReady.map((p) => [p.number, p.reasons]);
+/** The line of the only item of the block ends with `flags`. */
+const blockLineEnds = (md, flags) =>
+  assert.match(md, new RegExp(`^1\\. #11 .*external; ${flags}$`, "m"));
+
+test("ready --external leaves out a PR whose review plan names another head in fixed_head", async (t) => {
+  const reviewed = sha("reviewed-11");
+  const { fake, list, md } = await externalReady(t, { 11: [`fixed_head: "${reviewed}"`] });
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [[11, [olderHead(11, reviewed)]]]);
+  assert.match(
+    list.notReady[0].reasons[0].detail,
+    /^review at [0-9a-f]{12}, head is [0-9a-f]{12}$/
+  );
+  assert.equal(list.notReady[0].headSha, sha("head-11"));
+  assert.equal(list.withoutReview, 0);
+  assert.deepEqual(list.held, []);
+  assert.match(md, /^## Ready \(0\)$/m);
+  assert.match(
+    md,
+    /^- #11 @ [0-9a-f]{12} feat: change 11: review-older-head: review at [0-9a-f]{12}, head is [0-9a-f]{12}$/m
+  );
+  // Turned away in the triage, as a verdict is: no REST request names the PR or its head.
+  assert.deepEqual(restReadsOf(fake, 11), []);
+});
+
+test("ready --external lists a PR whose review plan names the current head in fixed_head", async (t) => {
+  const { fake, list, md } = await externalReady(t, {
+    11: [`head: "${sha("first-11")}"`, `fixed_head: "${sha("head-11")}"`],
+  });
+  assert.deepEqual(blockOf(list), [11]);
+  assert.deepEqual(list.notReady, []);
+  assert.equal(list.items[0].review.reviewedHead, sha("head-11"));
+  blockLineEnds(md, "review merge-ready, 4 stars");
+  assert.ok(restReadsOf(fake, 11).includes("/pulls/11/files"), "the PR is read");
+});
+
+test("ready --external reads head_sha when the review plan names no other head: current", async (t) => {
+  const { list, md } = await externalReady(t, { 11: [`head_sha: ${sha("head-11")}`] });
+  assert.deepEqual(blockOf(list), [11]);
+  assert.deepEqual(list.notReady, []);
+  assert.equal(list.items[0].review.reviewedHead, sha("head-11"));
+  blockLineEnds(md, "review merge-ready, 4 stars");
+});
+
+test("ready --external reads head_sha when the review plan names no other head: older", async (t) => {
+  const reviewed = sha("reviewed-11");
+  const { fake, list } = await externalReady(t, { 11: [`head_sha: ${reviewed}`] });
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [[11, [olderHead(11, reviewed)]]]);
+  assert.deepEqual(restReadsOf(fake, 11), []);
+});
+
+test("ready --external: a branch name in head is no recorded head, and the PR is listed", async (t) => {
+  const { list, md } = await externalReady(t, { 11: ['head: "feat/some-branch"'] });
+  assert.deepEqual(blockOf(list), [11]);
+  assert.deepEqual(list.notReady, []);
+  assert.equal(list.items[0].review.reviewedHead, null);
+  blockLineEnds(md, "review merge-ready, 4 stars, head not recorded");
+});
+
+test("ready --external: a branch name in head is skipped and head_sha decides", async (t) => {
+  const reviewed = sha("reviewed-11");
+  const { fake, list } = await externalReady(t, {
+    11: ['head: "feat/some-branch"', `head_sha: "${reviewed}"`],
+  });
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [[11, [olderHead(11, reviewed)]]]);
+  assert.deepEqual(restReadsOf(fake, 11), []);
+});
+
+test("ready --external: an abbreviated sha is current when it starts the head, older when it does not", async (t) => {
+  const other = sha("reviewed-12").slice(0, 8);
+  const { fake, list, md } = await externalReady(t, {
+    11: [`fixed_head: ${sha("head-11").slice(0, 9)}`],
+    12: [`head: "${other}"`],
+  });
+  assert.deepEqual(blockOf(list), [11]);
+  assert.equal(list.items[0].review.reviewedHead, sha("head-11").slice(0, 9));
+  blockLineEnds(md, "review merge-ready, 4 stars");
+  assert.deepEqual(notReadyOf(list), [
+    [
+      12,
+      [
+        {
+          code: "review-older-head",
+          detail: `review at ${other}, head is ${sha("head-12").slice(0, 12)}`,
+        },
+      ],
+    ],
+  ]);
+  assert.deepEqual(restReadsOf(fake, 12), []);
+});
+
+test("ready --external lists a PR whose review plan names no head, and says so", async (t) => {
+  const { list, md } = await externalReady(t, { 11: [] });
+  assert.deepEqual(blockOf(list), [11]);
+  assert.deepEqual(list.notReady, []);
+  assert.equal(list.items[0].review.reviewedHead, null);
+  blockLineEnds(md, "review merge-ready, 4 stars, head not recorded");
+});
+
+test("the head a review plan names is read for external PRs only, and only with --external", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  readyPull(fake, 10);
+  writePlan(plans, 10, ["kind: pr", "verdict: merge-ready", `fixed_head: "${sha("reviewed-10")}"`]);
+
+  assert.equal(await run(["ready", "--base", BASE, "--plans", plans]), 0, lines.err.join("\n"));
+  const own = readList(outDir);
+  assert.equal(own.scope, "own");
+  assert.deepEqual(
+    own.items.map((i) => [i.number, "review" in i]),
+    [[10, false]]
+  );
+  assert.deepEqual(own.notReady, []);
+  assert.match(readMd(outDir), /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own$/m);
+
+  // With --external our own PR is out of scope: neither listed nor turned away for its plan.
+  const externalDir = tempDir(t, "omni-queue-ready-external-");
+  assert.equal(
+    await run(["ready", "--base", BASE, "--external", "--plans", plans, "--out", externalDir]),
+    0,
+    lines.err.join("\n")
+  );
+  const external = readList(externalDir);
+  assert.equal(external.scope, "external");
+  assert.deepEqual(external.items, []);
+  assert.deepEqual(external.notReady, []);
+  assert.equal(external.withoutReview, 0);
 });
 
 test("ready without --external does not read the review plans of our own PRs", async (t) => {
@@ -1422,6 +1580,38 @@ test("touchesAgentSurface, reviewOf and parseHolds", (t) => {
       [42, "held"],
     ]
   );
+});
+
+test("reviewHeadState and the head reviewOf reads from a plan", (t) => {
+  const head = sha("head-1");
+  assert.equal(reviewHeadState({ reviewedHead: null }, head), "unrecorded");
+  assert.equal(reviewHeadState({ reviewedHead: head }, head), "current");
+  assert.equal(reviewHeadState({ reviewedHead: head.slice(0, 7) }, head), "current");
+  assert.equal(reviewHeadState({ reviewedHead: head }, head.toUpperCase()), "current");
+  assert.equal(reviewHeadState({ reviewedHead: sha("other") }, head), "older");
+  assert.equal(reviewHeadState({ reviewedHead: sha("other").slice(0, 7) }, head), "older");
+  assert.equal(reviewHeadState({ reviewedHead: head }, head.slice(0, 12)), "older");
+
+  const plans = tempDir(t, "omni-queue-plans-");
+  // Lowercased: a plan that records the sha in upper case still compares with the head.
+  writePlan(plans, 1, ["verdict: merge-ready", `fixed_head: ${head.toUpperCase()}`]);
+  assert.equal(reviewOf(plans, 1).reviewedHead, head);
+  assert.equal(reviewHeadState(reviewOf(plans, 1), head), "current");
+  // The first field whose value is a sha, in the order fixed_head, head, head_sha.
+  writePlan(plans, 2, [
+    "fixed_head: after the rebase",
+    'head: "feat/some-branch"',
+    `head_sha: "${head.slice(0, 9)}"`,
+  ]);
+  assert.equal(reviewOf(plans, 2).reviewedHead, head.slice(0, 9));
+  writePlan(plans, 3, [`head_sha: ${sha("c")}`, `head: ${sha("b")}`, `fixed_head: ${sha("a")}`]);
+  assert.equal(reviewOf(plans, 3).reviewedHead, sha("a"));
+  writePlan(plans, 4, [`head_sha: ${sha("c")}`, `head: ${sha("b")}`]);
+  assert.equal(reviewOf(plans, 4).reviewedHead, sha("b"));
+  // Not a sha: six hex digits, 41 of them, a sha with text around it.
+  writePlan(plans, 5, ["fixed_head: abc123", `head: ${head}0`, `head_sha: "fork:fix/x @ ${head}"`]);
+  assert.equal(reviewOf(plans, 5).reviewedHead, null);
+  assert.equal(reviewHeadState(reviewOf(plans, 5), head), "unrecorded");
 });
 
 // ───────────────────────────── git chain ─────────────────────────────

@@ -21,6 +21,7 @@ export const PROVIDER_ENDPOINTS = {
   infron: "https://llm.onerouter.pro/v1/chat/completions",
   zro: "https://zro.moonmath.ai/v1/chat/completions",
   inferbase: "https://api.inferbase.ai/v1/chat/completions",
+  jamaibase: "https://api.jamaibase.com/api/v1/chat/completions",
   crazyrouter: "https://api.crazyrouter.com/v1/chat/completions",
   dreamprompting: "https://dreamprompting.com/api/v1/chat/completions",
   rewind: "https://api.rewind.ai/v1/chat/completions/",

@@ -1060,6 +1060,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // 50 managed requests/day × 800 tokens/request × 30 days = 1.2M estimated monthly tokens per organization.
   { provider: "inferbase", modelId: "auto", displayName: "Inferbase Auto", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "inferbase", tos: "caution" },
 
+  // evidence: public-page https://www.jamaibase.com/pricing (2026-12-06)
+  // Shared monthly chat allowance across ELLM-hosted models, counting input and output together.
+  { provider: "jamaibase", modelId: "ellm/meta-llama/Llama-3.1-8B-Instruct", displayName: "ELLM Meta Llama 3.1 8B", monthlyTokens: 3_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "jamai-ellm", tos: "ambiguous" },
   // Radar v2 plan 09 W01 (2026-12-04). Monthly daily quotas use a 30-day window.
   // Signup credits denominated in currency carry no token balance in this catalog.
   // evidence: public-page https://apidocs.crazyrouter.com/en/api-quick-start-guide-7892814m0 (2026-12-04)

@@ -22,6 +22,7 @@ import { aihubmixProvider } from "./registry/aihubmix/index.ts";
 import { infronProvider } from "./registry/infron/index.ts";
 import { zroProvider } from "./registry/zro/index.ts";
 import { inferbaseProvider } from "./registry/inferbase/index.ts";
+import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
@@ -591,6 +592,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   infron: infronProvider,
   zro: zroProvider,
   inferbase: inferbaseProvider,
+  jamaibase: jamaibaseProvider,
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,

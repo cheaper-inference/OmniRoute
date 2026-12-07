@@ -257,10 +257,11 @@ test("the live catalog publishes the expected provider rows, public pools and si
   // W08z: 66 → 67 provider rows. Z.AI adds no public pool.
   // W09 adds six rows, including three public pools.
   // W10 adds one row with the Inferbase public pool.
+  // W11 adds one row with the JamAI Base public pool.
   // Radar v2 plan 09 W01 adds four provider rows and two public pools.
-  assert.equal(rows.length, 78);
-  assert.equal(budget.pools.length, 29);
-  assert.equal(tildeRows.length, 29);
+  assert.equal(rows.length, 79);
+  assert.equal(budget.pools.length, 30);
+  assert.equal(tildeRows.length, 30);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -305,9 +306,9 @@ test("the live table differs from the hand-maintained table only in the recorded
     );
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
-  // The derived refresh (#22285) wrote the generated table with the W07, W08 and W08z rows (67 rows).
-  // W09 adds six more and W10 adds Inferbase.
-  assert.equal(oldRows.size, 67);
+  // The derived refresh (#22367) wrote the generated table with every row through MartLLM and the
+  // Antigravity roster (74 rows). W11 adds JamAI Base.
+  assert.equal(oldRows.size, 74);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
@@ -316,23 +317,9 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
-  // W09 and W10 add their rows. The agy row changes with the Antigravity roster: Gemini 4
-  // Hydrogen is free on the Free & Plus plans and metered by time windows, with no published
-  // token cap.
-  // Radar v2 plan 09 W01 adds its four catalog offers.
-  // Every other row already matches the refreshed table.
+  // W11 and Radar v2 plan 09 W01 account for every difference from the refreshed table.
   assert.deepEqual(differences, {
-    "bee-heossi": { before: undefined, after: ["recurring", "~2M", "—", "caution", "1"] },
-    synap: { before: undefined, after: ["recurring", "~1.5M", "—", "caution", "1"] },
-    inferbase: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "1"] },
-    miapi: { before: undefined, after: ["recurring", "~80K", "—", "caution", "1"] },
-    aihubmix: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
-    infron: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
-    zro: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "1"] },
-    agy: {
-      before: ["keyless", "—", "—", "avoid", "3"],
-      after: ["uncapped", "uncapped\\*", "—", "avoid", "4"],
-    },
+    jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
     crazyrouter: { before: undefined, after: ["signup credit", "—", "—", "caution", "1"] },
     dreamprompting: { before: undefined, after: ["recurring", "~15M", "—", "caution", "1"] },
     rewind: { before: undefined, after: ["recurring", "~150K", "—", "caution", "1"] },
