@@ -364,6 +364,7 @@ export class DefaultExecutor extends BaseExecutor {
       case "jan":
       case "koboldcpp":
       case "gpt4all":
+      case "sglang":
       case "oobabooga": {
         // #3197 (residual of #3136): for self-hosted/local providers, prefer the
         // catalog's localDefault when no explicit baseUrl is set. `this.config`
