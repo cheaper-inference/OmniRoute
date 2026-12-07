@@ -1,1 +1,0 @@
-- **feat(providers):** add seven OpenAI-compatible chat providers and document their free quotas, signup credits, and usage restrictions
