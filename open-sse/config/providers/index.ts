@@ -22,6 +22,14 @@ import { aihubmixProvider } from "./registry/aihubmix/index.ts";
 import { infronProvider } from "./registry/infron/index.ts";
 import { zroProvider } from "./registry/zro/index.ts";
 import { inferbaseProvider } from "./registry/inferbase/index.ts";
+import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
+import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
+import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
+import { rewindProvider } from "./registry/rewind/index.ts";
+import { siliconflowCnProvider } from "./registry/siliconflow-cn/index.ts";
+import { netwrckProvider } from "./registry/netwrck/index.ts";
+import { amuxProvider } from "./registry/amux/index.ts";
+import { apimartProvider } from "./registry/apimart/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -331,6 +339,7 @@ import { ttokenProvider } from "./registry/ttoken/index.ts";
 import { cloudgpuProvider } from "./registry/cloudgpu/index.ts";
 import { subqProvider } from "./registry/subq/index.ts";
 import { llmtrProvider } from "./registry/llmtr/index.ts";
+import { martllmProvider } from "./registry/martllm/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -583,6 +592,14 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   infron: infronProvider,
   zro: zroProvider,
   inferbase: inferbaseProvider,
+  jamaibase: jamaibaseProvider,
+  crazyrouter: crazyrouterProvider,
+  dreamprompting: dreampromptingProvider,
+  rewind: rewindProvider,
+  "siliconflow-cn": siliconflowCnProvider,
+  netwrck: netwrckProvider,
+  amux: amuxProvider,
+  apimart: apimartProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
@@ -665,6 +682,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   cloudgpu: cloudgpuProvider,
   subq: subqProvider,
   llmtr: llmtrProvider,
+  martllm: martllmProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,

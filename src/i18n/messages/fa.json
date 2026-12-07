@@ -12814,6 +12814,7 @@
     "gheDescription": "آدرس پایه URL نمونه GitHub Enterprise خود را وارد کنید (به عنوان مثال <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "آدرس GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise hostname",
     "gheUrlRequired": "آدرس URL گیت‌هاب سازمانی الزامی است",
     "gitlabDuoSetupTitle": "تنظیم OAuth دوگانه GitLab",
     "gitlabDuoSetupMessage": "پیکربندی OAuth دوگانه GitLab انجام نشده است. یک برنامه OAuth در {applicationsUrl} با URI بازگشت {redirectUri} و دامنه‌های \"{scopes}\" ثبت کنید، سپس {clientIdEnv} (و به‌طور اختیاری {clientSecretEnv}) را تنظیم کرده و دوباره راه‌اندازی کنید.",

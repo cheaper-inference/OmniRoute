@@ -110,28 +110,6 @@ Yhdistä useita palveluntarjoajia, joiden ehdot ja tietosuojamalli sopivat käyt
 
 ---
 
-## Lähde: dsh "Ilmainen mallimme"
-
-[Dsh-our-free-mallin](https://github.com/Ebony-Vinyl/dsh-our-free-model) laajennus dsh-agenttiisännälle saavuttaa kaksi ylävirtaa. OmniRoute on jo palveluntarjoaja jokaiselle, mutta vain yksi niistä on ilmainen polku OmniRoute:ssä:
-
-| Plugin kaista | Vastavirtaan                                      | OmniRoute palveluntarjoaja  | Ilmainen OmniRoute? | Kuinka muodostaa yhteys                                                              |
-| ------------- | ------------------------------------------------- | --------------------------- | ------------------- | ------------------------------------------------------------------------------------ |
-| Kilo kanava   | Kilo AI -yhdyskäytävä (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Kyllä               | API -avain valinnainen: jätä se tyhjäksi käyttääksesi yhdyskäytävän ilmaista allasta |
-| Vapaa kaista  | OpenCode Zen (`opencode.ai`)                      | `opencode-zen`              | Ei                  | Your own OpenCode API key from [opencode.ai/zen](https://opencode.ai/zen)            |
-
-**Kilo.** Kutsu ilmaista poolia nimellä `kilo-gateway/<model>` tai `kg/<model>`, esimerkiksi `kg/kilo-auto/free` (Kilon ilmainen automaattireititin) tai jokin yhdyskäytävän `:free` malleista. Vapaa sarja pyörii; `kilo-gateway` kulkee mallitunnisteiden läpi, jotka eivät ole OmniRoute:n sisäänrakennetussa luettelossa, joten malli, jota yhdyskäytäväluettelot nykyään ovat, voidaan kutsua ennen kuin luettelo sisältää sen. Kilon ilmaisissa mallikorteissa sanotaan, että ylävirran toimittaja voi kirjata kehotteet ja käyttää niitä palvelujensa parantamiseen, joten älä lähetä arkaluonteisia tietoja.
-
-**OpenCode.** Laajennuksen vapaa kaista on OpenCode:n avaimeton tarjous. OmniRoute ei tarjoa tätä tarjousta ilmaisena pääsynä:
-
-- OmniRoute avaimeton OpenCode palveluntarjoaja poistettiin OpenCode:n operaattorin pyynnöstä (katso [Poistetut palveluntarjoajat](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode[päätepisteen dokumentaatio](https://opencode.ai/v2/docs/console/models/#endpoints) sitoo sen ilmaiset chat-tarjoukset OpenCode:n omaan asiakkaaseen, joten OmniRoute ei laske tai mainitse niitä ilmaisiksi.
-
-Liitännäisen näyttämät mallitunnukset, kuten `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` ja `nemotron-3.5-lightning-free`, ovat `opencode-zen` -luettelossa. Yhdistä `opencode-zen` omaan OpenCode -avaimeesi käyttääksesi niitä OpenCode -tilisi ehtojen mukaisesti.
-
-**Laajennuksen paikallinen portti.** Plugin voi paljastaa mallinsa paikallisessa OpenAI-yhteensopivassa portissa (oletus `18899`). Mikä tahansa tällainen päätepiste voidaan lisätä [mukautetuksi OpenAI-yhteensopivaksi palveluntarjoajaksi](../guides/USER_GUIDE.md#custom-openai-compatible-providers), mutta OmniRoute ei asenna, käynnistä tai päivitä laajennusta, ja laajennus päättää, mikä ylävirtaan palvelee kutakin pyyntöä. Yllä olevat OpenCode rajoitukset koskevat OpenCode:n tarjousta riippumatta siitä, kumpi asiakas lähettää pyynnön.
-
----
-
 ## Katalogin lukeminen oikein
 
 - `NOAUTH` tarkoittaa, että OmniRoute ei kysy sinulta palveluntarjoajan tunnistetietoja; se ei takaa käytettävyyttä, yksityisyyttä tai rajatonta kapasiteettia.

@@ -12814,6 +12814,7 @@
     "gheDescription": "输入您的 GitHub Enterprise 实例的基础 URL（例如 <code>https://ghe.yourcompany.com</code>）。",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub 企业版 URL",
+    "qwenworkEnterpriseDomain": "QwenWork企业主机名",
     "gheUrlRequired": "必须提供 GitHub Enterprise URL",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth 设置",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth 尚未配置。在 {applicationsUrl} 注册一个 OAuth 应用，使用重定向 URI {redirectUri} 和范围 \"{scopes}\"，然后设置 {clientIdEnv}（可选地设置 {clientSecretEnv}）并重启。",

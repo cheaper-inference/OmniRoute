@@ -3470,6 +3470,7 @@ const PREFLIGHT_SKIPS = [
   "build",
   "package-artifact",
   "electron-package-smoke",
+  "install-scripts-policy",
   "test-unit",
   "test-bun-sqlite",
   "test-vitest",
@@ -3618,7 +3619,7 @@ test("ci.yml: the changes job reports a preflight ref in its `preflight` output"
 test("every ci.yml job runs on a preflight ref only if it is on the allow-list", () => {
   const ci = loadWorkflow("ci.yml");
   assert.deepEqual(preflightFindings(ci), []);
-  assert.equal(PREFLIGHT_SKIPS.length, 20);
+  assert.equal(PREFLIGHT_SKIPS.length, 21);
   const ctx = preflightContext();
   const scheduled = scheduledJobs(ci, ctx);
   const running = Object.keys(ci.jobs).filter((id) => scheduled[id]);
@@ -3652,12 +3653,20 @@ test("every ci.yml job runs on a preflight ref only if it is on the allow-list",
     }),
     ["new-job: in no class of the preflight profile", "new-job: runs on a preflight ref"]
   );
-  // The term taken off one job: that job runs, and so does the one that waits for it.
+  // The term taken off the unit chain: those jobs run, and so does the one that waits for them.
+  // test-unit also waits for install-scripts-policy (same condition), so the chain loses the term
+  // on both; with the term off test-unit alone, the skipped policy job still holds it back.
   assert.deepEqual(
-    findingsOf((jobs) => strip(jobs["test-unit"])),
+    findingsOf((jobs) => {
+      strip(jobs["install-scripts-policy"]);
+      strip(jobs["test-unit"]);
+    }),
     [
+      "install-scripts-policy: the term is not in front of the condition",
+      "install-scripts-policy: reads the preflight output 0 times",
       "test-unit: the term is not in front of the condition",
       "test-unit: reads the preflight output 0 times",
+      "install-scripts-policy: runs on a preflight ref",
       "test-unit: runs on a preflight ref",
       "test-coverage: runs on a preflight ref",
     ]

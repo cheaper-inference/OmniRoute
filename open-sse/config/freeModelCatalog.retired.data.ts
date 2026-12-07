@@ -76,6 +76,22 @@ function retireUnmetered(
 }
 
 export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
+  ...retireUnmetered(
+    "baichuan",
+    "baichuan",
+    ["Baichuan4"],
+    "paid-only",
+    "public-page https://platform.baichuan-ai.com/prices (2026-12-07) — Baichuan4: 0.1元/千tokens",
+    "2026-12-07"
+  ),
+  ...retireUnmetered(
+    "glm",
+    "zhipu-flash-free",
+    ["glm-4.7-flash", "glm-4.5-flash"],
+    "unverifiable",
+    "public-page https://docs.z.ai/devpack/overview (2026-12-07) — the Coding Plan is a subscription separate from the standard API prices at https://docs.z.ai/guides/overview/pricing.md",
+    "2026-12-07"
+  ),
   ...block(
     "mistral",
     "mistral",
@@ -396,6 +412,14 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     ],
     "id-retired",
     "public-page https://antigravity.google/docs/models?app=antigravity (2026-12-02) — Gemini 3.8 Flash ❌ ❌ ❌ ✅; Claude 4.6 and GPT-OSS 120B are absent from the current reasoning table"
+  ),
+  ...retireUnmetered(
+    "agy",
+    "agy",
+    ["gemini-pro-agent", "gemini-3.1-pro-low", "gemini-3.1-flash-lite"],
+    "id-retired",
+    'public-page https://antigravity.google/docs/models?app=antigravity (2026-12-05) — the "Free & Plus" selector lists Gemini 4 Hydrogen only; Gemini 3.1 Pro and Gemini 3.1 Flash Lite are absent from it and from the live agy model list',
+    "2026-12-05"
   ),
   ...retireUnmetered(
     "baidu",

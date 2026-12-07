@@ -43,9 +43,15 @@ test("flag off (default): the resolved id is returned unchanged, whatever the ef
 test("flag on: reasoning_effort picks the tier sibling when the catalog has it", () => {
   process.env[ENV] = "true";
   assert.equal(isAntigravityEffortTierSelectionEnabled(), true);
-  assert.equal(selectAntigravityEffortTier("gemini-4-argon-medium", "high"), "gemini-4-argon-high");
-  assert.equal(selectAntigravityEffortTier("gemini-3.8-flash-high", "low"), "gemini-3.8-flash-low");
-  assert.equal(selectAntigravityEffortTier("gemini-4-argon-high", "low"), "gemini-4-argon-low");
+  assert.equal(
+    selectAntigravityEffortTier("gemini-4-carbon-medium", "high"),
+    "gemini-4-carbon-high"
+  );
+  assert.equal(
+    selectAntigravityEffortTier("gemini-4-hydrogen-high", "low"),
+    "gemini-4-hydrogen-low"
+  );
+  assert.equal(selectAntigravityEffortTier("gemini-4-neon-high", "low"), "gemini-4-neon-low");
 });
 
 test("flag on: missing sibling, non-tier model or odd effort keeps the resolved id", () => {

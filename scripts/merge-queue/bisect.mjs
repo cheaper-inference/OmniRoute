@@ -340,23 +340,45 @@ function finish(bisect, next, { land, culprit, culprits, landed }) {
 // ─────────────── culprit by elimination (config.parallel.elimination, M6c) ───────────────
 //
 // M6 kept one rule: a PR is blamed only after its OWN red run, so a range narrowed down to one PR
-// still costs a run (b137 of 2026-11-30: #21696 alone, ~12 min, to confirm what b136 already
-// proved). That rule guards against a flaky red blaming an innocent PR. It can go when the red
-// that narrowed the range cannot have been a flake and the tree the PR would be tested on is the
-// tree that was red:
-//  - the red verdict is DETERMINISTIC: a check of config.deterministicChecks that failed in a step
-//    of its own (a lint, a ratchet: a re-run cannot change it). A test that failed twice in its
-//    job (M11) is NOT a proof: both runs shared one runner, and a fault of that runner fails them
-//    both; M11 is safe only because the bisection still runs each PR on a new runner. Only
-//    config.confirmedRetryProof (off by default) accepts it as a proof, and that risk with it
-//    (tick confirmedRetryProofOn). A flaky, timed-out or infrastructure red is never a proof;
+// still costs a run (b137 of 2026-11-30: #21696 alone, ~12 min). Elimination skips that run.
+// The proof is sound only where every check that can prove a red judges the candidate's tree
+// alone. In ci.yml, the shipped config.deterministicChecks include Lint and Candidate Pre-flight
+// (static), which run check:boundary:ratchet against the candidate base. Lint also uses that base
+// for check:ai-attribution (commit range) and check:test-masking. In PR mode, Lint's
+// check:agent-skills-sync and check:generated-artifacts use the diff against the resolved base
+// to choose what to check. i18n UI Coverage checks changed UI and CLI catalogs against the
+// merge base when it resolves. With the shipped checks, elimination can dequeue a PR whose
+// own run would be green.
+// On a base with 770 open-sse -> src edges and a ceiling of 774, A adds one edge and passes,
+// then B lowers the ceiling to 770 and [A, B] fails with 771 > max(770, 770). After A lands, B
+// alone has the same tree with 771 edges and passes against max(770, 771).
+//
+// The engine accepts a red and follows its landings under these conditions:
+//  - A check of config.deterministicChecks failed in a step of its own. A rerun with the
+//    same inputs cannot change its verdict. Both runs of an M11 retry share a runner, so a
+//    fault on that runner can fail them both. The bisection normally runs each PR on a new
+//    runner. config.confirmedRetryProof (off by default) accepts the M11 verdict as proof
+//    along with that risk (tick confirmedRetryProofOn). A flaky, timed-out or infrastructure
+//    red is never a proof.
 //  - every other PR of that red set landed green afterwards, each landing composed on the tip
-//    the one before it left, starting from the tip the red set was composed on. The tip then holds
-//    the red set minus the PR, and nothing else new: composing the PR on it rebuilds the red set.
-// The proof (`redProof`) is kept by the bisection while that chain holds and dropped as soon as
-// anything else happens (a landing outside the set, a tip that moved, another red, a culprit).
-// A PR left alone in that state is dequeued without a run, and its culprit-found event names the
-// red candidate and the green landings that prove it.
+//    the one before it left, starting from the tip the red set was composed on. The landed PRs
+//    in landing order, followed by the PR left alone, must match the original composition order.
+//    merge-ff keeps the landed heads in the ancestry. Elimination requires merge-ff.
+// The bisection's proof (`redProof`) follows green landings on that chain. A landing outside
+// the set breaks the chain, and a later red or culprit replaces or clears the proof.
+// On the live path, immediately before the label removal, the tick makes one GraphQL read of
+// the base tip and the pull request's head, state and base ref. If the base ref changed,
+// the PR keeps its label and leaves the segment through the same advance as a head move.
+// The proof is dropped and the log names the base change. A rate limit on the GraphQL read
+// activates the client's shared pause and takes the ordinary bisection path without the proof.
+// Other read failures and missing or moved tips also drop the proof before ordinary composition.
+// The same drop happens when the earlier tip read already sees another base.
+// A head that moved keeps the label. A closed pull request is dequeued as any other culprit.
+// Its culprit-found event names the red candidate and the green landings. What the one read
+// leaves uncovered is the instant between the answer
+// and the label removal: GitHub does not document the query as a transaction over the ref and
+// the pull request. Under voice "owner", a label removal refused for the owner is retried as
+// the App without another read.
 
 /**
  * The proof a deterministic red candidate gives (`checks`, the deterministic check names; none =
@@ -397,17 +419,24 @@ export function proofAfterGreen(proof, green, tipAfter) {
   };
 }
 
-/**
- * True when `proof` blames `pr` without a run: the PR is in the red set, every other PR of the
- * set landed green through the proof's chain, and `tip` (what the PR would be composed on) is
- * the tip that chain left.
- */
-export function eliminates(proof, pr, tip) {
+/** True when all other PRs of the red set landed green on the chain that left `tip`. */
+export function eliminationChainHolds(proof, pr, tip) {
   if (!proof || !Array.isArray(proof.checks) || !proof.checks.length || !tip) return false;
   if (tip !== proof.tip || !proof.prs.includes(pr.n)) return false;
   const landed = new Set(proof.greens.flatMap((g) => g.prs));
   if (landed.has(pr.n)) return false;
   return proof.prs.every((n) => n === pr.n || landed.has(n));
+}
+
+/**
+ * True when `proof` blames `pr` without a run. Every other PR landed green through the proof's
+ * chain up to `tip`. Those PRs in landing order, followed by `pr`, match the red set's composition
+ * order element by element.
+ */
+export function eliminates(proof, pr, tip) {
+  if (!eliminationChainHolds(proof, pr, tip)) return false;
+  const rebuilt = [...proof.greens.flatMap((g) => g.prs), pr.n];
+  return rebuilt.length === proof.prs.length && rebuilt.every((n, i) => n === proof.prs[i]);
 }
 
 /** `bisect` without its redProof (unchanged when it has none). */

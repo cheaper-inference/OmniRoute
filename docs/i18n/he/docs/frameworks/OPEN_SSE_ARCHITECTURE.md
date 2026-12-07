@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | קוֹבֶץ                        | מַטָרָה                            |
 | ----------------------------- | ---------------------------------- |
-| `providerRegistry.ts`         | רישום מודל צ'אט מעל קטלוג ספקי 412 |
+| `providerRegistry.ts`         | רישום מודל צ'אט מעל קטלוג ספקי 423 |
 | `providerModels.ts`           | כינויים של מודלים, מיפוי פורמטים   |
 | `constants.ts`                | פסק זמן, מגבלות, קודי סטטוס        |
 | `defaultThinkingSignature.ts` | חתימת חשיבה Claude ברירת מחדל      |

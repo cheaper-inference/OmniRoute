@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-12-06";
+export const FREE_CATALOG_CURATED_AT = "2026-12-07";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -37,14 +37,23 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "agentrouter", modelId: "claude-opus-4-8", displayName: "Claude Opus 4.8", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agentrouter", tos: "caution" },
   { provider: "agentrouter", modelId: "claude-opus-5", displayName: "Claude Opus 5", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agentrouter", tos: "caution" },
   { provider: "agentrouter", modelId: "gpt-5.6-sol", displayName: "GPT-5.6 Sol", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "agentrouter", tos: "caution" },
-  // evidence: public-page https://antigravity.google/docs/models?app=antigravity (2026-12-02)
-  // Gemini 3.8 Flash is Enterprise-only. The older Claude and GPT-OSS entries left the reasoning table.
+  // evidence: public-page https://antigravity.google/docs/models?app=antigravity (2026-12-05), "Free & Plus" tab
+  // Gemini 4 Hydrogen (Low, Medium, High, Extra) is the only selectable model on the Free & Plus plans:
+  // "Greyed-out models are shown for reference and require a paid Google AI Pro or Google AI Ultra plan."
+  // Gemini 4 Neon, Gemini 4 Carbon and Claude 5.5 are marked "Paid Pro". No token cap is published; the
+  // plan is metered by a weekly and a five-hour limit.
+  { provider: "agy", modelId: "gemini-4-hydrogen-xhigh", displayName: "Gemini 4 Hydrogen (XHigh)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-4-hydrogen-high", displayName: "Gemini 4 Hydrogen (High)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-4-hydrogen-medium", displayName: "Gemini 4 Hydrogen (Medium)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-4-hydrogen-low", displayName: "Gemini 4 Hydrogen (Low)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "agy", tos: "avoid" },
+  // Left the consumer Antigravity roster: absent from the "Free & Plus" selector on the same page and from
+  // the live `agy models` list (CLI 1.5.25, 2026-12-05). Gemini 3.8 Flash remains Enterprise-only.
   { provider: "agy", modelId: "gemini-3.8-flash-high", displayName: "Gemini 3.8 Flash (High)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "gemini-3.8-flash-medium", displayName: "Gemini 3.8 Flash (Medium)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "gemini-3.8-flash-low", displayName: "Gemini 3.8 Flash (Low)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
-  { provider: "agy", modelId: "gemini-pro-agent", displayName: "Gemini 3.1 Pro (High)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "agy", tos: "avoid" },
-  { provider: "agy", modelId: "gemini-3.1-pro-low", displayName: "Gemini 3.1 Pro (Low)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "agy", tos: "avoid" },
-  { provider: "agy", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash Lite", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-pro-agent", displayName: "Gemini 3.1 Pro (High)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-3.1-pro-low", displayName: "Gemini 3.1 Pro (Low)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
+  { provider: "agy", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash Lite", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "claude-opus-4-6-thinking", displayName: "Claude Opus 4.6 (Thinking)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "claude-sonnet-4-6", displayName: "Claude Sonnet 4.6 (Thinking)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "gpt-oss-120b-medium", displayName: "GPT-OSS 120B (Medium)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agy", tos: "avoid" },
@@ -64,7 +73,8 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://docs.arcee.ai/get-started/pricing (2026-11-23) — paid prices only, no free,
   // trial or credit. Retired on 2026-11-23 (reason paid-only); last quota in freeModelCatalog.retired.data.ts.
   { provider: "arcee-ai", modelId: "arcee-ai/trinity-large-preview:free", displayName: "Arcee Trinity Large Preview (free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "arcee-free", tos: "caution" },
-  { provider: "baichuan", modelId: "Baichuan4", displayName: "Baichuan 4", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "baichuan", tos: "ambiguous" },
+  // evidence: public-page https://platform.baichuan-ai.com/prices (2026-12-07) — Baichuan4 costs 0.1元/千tokens.
+  { provider: "baichuan", modelId: "Baichuan4", displayName: "Baichuan 4", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "baichuan", tos: "ambiguous" },
   // evidence: public-page https://cloud.baidu.com/product/qianfan.html (2026-12-02)
   // “在线推理支持按量后付费、按量包、按 TPM”
   { provider: "baidu", modelId: "ernie-4.0-8k", displayName: "ERNIE 4.0 8K", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "baidu", tos: "caution" },
@@ -136,25 +146,25 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "bluesminds", modelId: "gemini-2.5-pro", displayName: "Gemini 2.5 Pro (VIP)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "bluesminds", tos: "ambiguous" },
   { provider: "bluesminds", modelId: "grok-3", displayName: "Grok-3 (VIP)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "bluesminds", tos: "ambiguous" },
   { provider: "bluesminds", modelId: "qwen-max", displayName: "Qwen Max (VIP)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "bluesminds", tos: "ambiguous" },
-  // evidence: public-page https://ai.byteplus.com/ark/region:ap-southeast-1/docs/free-tokens-only-mode (2026-11-27).
+  // evidence: public-page https://ai.byteplus.com/ark/region:ap-southeast-1/docs/free-tokens-only-mode (2026-12-07).
   // "In this mode, calls to the inference API consume only the 500k free tokens granted by the platform."
   // https://ai.byteplus.com/ark/region:ap-southeast-1/docs/free-inference-quota:
   // "Free inference quota is calculated separately for different models and shared under the primary account."
   // Only verified new accounts qualify. Free Tokens Only mode is opt-in, so the catalog does not promise a hard stop.
-  { provider: "byteplus", modelId: "dola-seed-2-1-turbo-260628", displayName: "Dola Seed 2.1 Turbo", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "seed-2-0-lite-260428", displayName: "Seed 2.0 Lite", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "seed-2-0-mini-260428", displayName: "Seed 2.0 Mini", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "seed-2-0-code-preview-260328", displayName: "Seed 2.0 Code Preview", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "seed-2-0-pro-260328", displayName: "Seed 2.0 Pro", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "deepseek-v4-1-flash-economy-261017", displayName: "DeepSeek V4.1 Flash Economy", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "deepseek-v4-1-flash-261017", displayName: "DeepSeek V4.1 Flash", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "deepseek-v4-1-flash-260910", displayName: "DeepSeek V4.1 Flash (260910)", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "deepseek-v4-pro-ga-260813", displayName: "DeepSeek V4 Pro GA", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "deepseek-v4-flash-ga-260731", displayName: "DeepSeek V4 Flash GA", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "deepseek-v4-flash-260425", displayName: "DeepSeek V4 Flash", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "deepseek-v4-pro-260425", displayName: "DeepSeek V4 Pro", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "glm-5-3-flash-260828", displayName: "GLM 5.3 Flash", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  { provider: "byteplus", modelId: "glm-5-2-260617", displayName: "GLM 5.2", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "dola-seed-2-1-turbo-260628", displayName: "Dola Seed 2.1 Turbo", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "seed-2-0-lite-260428", displayName: "Seed 2.0 Lite", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "seed-2-0-mini-260428", displayName: "Seed 2.0 Mini", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "seed-2-0-code-preview-260328", displayName: "Seed 2.0 Code Preview", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "seed-2-0-pro-260328", displayName: "Seed 2.0 Pro", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-1-flash-economy-261017", displayName: "DeepSeek V4.1 Flash Economy", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-1-flash-261017", displayName: "DeepSeek V4.1 Flash", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-1-flash-260910", displayName: "DeepSeek V4.1 Flash (260910)", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-pro-ga-260813", displayName: "DeepSeek V4 Pro GA", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-flash-ga-260731", displayName: "DeepSeek V4 Flash GA", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-flash-260425", displayName: "DeepSeek V4 Flash", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-pro-260425", displayName: "DeepSeek V4 Pro", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "glm-5-3-flash-260828", displayName: "GLM 5.3 Flash", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "glm-5-2-260617", displayName: "GLM 5.2", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "new-accounts-only"] },
   // evidence: public-page https://docs.bytez.com/model-api/docs/billing.md (2026-12-04).
   // The Free plan publishes $1 in credits and "Credits refresh every 4 weeks."
   // This is a currency balance for inference by the second. The authenticated model list is required
@@ -628,8 +638,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "agnes-cn", modelId: "agnes-2.0-flash", displayName: "Agnes 2.0 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agnes-cn-free", tos: "caution", trainsOnPrompts: true },
   { provider: "agnes-cn", modelId: "agnes-2.5-flash", displayName: "Agnes 2.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agnes-cn-free", tos: "caution", trainsOnPrompts: true },
   { provider: "agnes-cn", modelId: "agnes-3.0-flash", displayName: "Agnes 3.0 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "agnes-cn-free", tos: "caution", trainsOnPrompts: true },
-  { provider: "glm", modelId: "glm-4.7-flash", displayName: "GLM-4.7-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zhipu-flash-free", tos: "ok" },
-  { provider: "glm", modelId: "glm-4.5-flash", displayName: "GLM-4.5-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zhipu-flash-free", tos: "ok" },
+  // The standard API prices do not apply to the Coding Plan endpoint used by glm.
+  { provider: "glm", modelId: "glm-4.7-flash", displayName: "GLM-4.7-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "zhipu-flash-free", tos: "ok" },
+  { provider: "glm", modelId: "glm-4.5-flash", displayName: "GLM-4.5-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "zhipu-flash-free", tos: "ok" },
   // evidence: public-page https://api.navy/#pricing (2026-12-01) — 150,000 tokens/day × 30 = 4.5M, one pool.
   // https://api.navy/docs/authentication requires Discord sign-in. api-public https://api.navy/v1/models
   // lists the four chat IDs below with premium: false and token_multiplier: 1.
@@ -1050,4 +1061,61 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://inferbase.ai/pricing and https://inferbase.ai/docs/organization-and-account/billing#the-free-plan (2026-12-06)
   // 50 managed requests/day × 800 tokens/request × 30 days = 1.2M estimated monthly tokens per organization.
   { provider: "inferbase", modelId: "auto", displayName: "Inferbase Auto", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "inferbase", tos: "caution" },
+
+  // evidence: public-page https://www.jamaibase.com/pricing (2026-12-06)
+  // Shared monthly chat allowance across ELLM-hosted models, counting input and output together.
+  { provider: "jamaibase", modelId: "ellm/meta-llama/Llama-3.1-8B-Instruct", displayName: "ELLM Meta Llama 3.1 8B", monthlyTokens: 3_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "jamai-ellm", tos: "ambiguous" },
+
+  // evidence: public-page https://www.alibabacloud.com/help/en/model-studio/model-pricing and
+  // https://www.alibabacloud.com/help/en/model-studio/new-free-quota (2026-12-07).
+  // Singapore first activation, 90 days, separate grant for each listed model. Complete signup
+  // requires a phone and payment method. PayPal may be available alongside cards.
+  { provider: "alibaba", modelId: "qwen3.8-max", displayName: "Qwen 3.8 Max", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["card", "region", "new-accounts-only", "phone"] },
+  { provider: "alibaba", modelId: "qwen3.7-plus", displayName: "Qwen 3.7 Plus", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["card", "region", "new-accounts-only", "phone"] },
+
+  // evidence: public-page https://help.aliyun.com/zh/model-studio/model-pricing and
+  // https://help.aliyun.com/zh/model-studio/new-free-quota (2026-12-07).
+  // Beijing's real-name-verified first activation grants each listed allowance separately for 90 days.
+  { provider: "alibaba-cn", modelId: "qwen3.8-max", displayName: "Qwen 3.8 Max", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "region", "new-accounts-only"] },
+  { provider: "alibaba-cn", modelId: "qwen3.7-plus", displayName: "Qwen 3.7 Plus", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "region", "new-accounts-only"] },
+  { provider: "alibaba-cn", modelId: "kimi-k2.7-code", displayName: "Kimi K2.7 Code", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "region", "new-accounts-only"] },
+
+  // evidence: public-page https://logfare.ai/docs#request-limits and api-public
+  // https://logfare.ai/v1/models (2026-12-07). Regular (Standard) chat access after Discord verification.
+  // One account pool: 2,500 requests/day × 800 estimated tokens/request × 30 days.
+  { provider: "logfare", modelId: "logfare/auto", displayName: "Logfare Auto", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
+  { provider: "logfare", modelId: "deepseek-v4.1-flash", displayName: "DeepSeek V4.1 Flash", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
+  { provider: "logfare", modelId: "deepseek-v4.1-flash-1017", displayName: "DeepSeek V4.1 Flash 1017", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
+  { provider: "logfare", modelId: "stealth/psychotic-killer", displayName: "Psychotic Killer (Stealth)", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
+
+  // evidence: public-page https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs (2026-12-07).
+  // Divide each 12-month allowance by 12, rounding down. One pool per tier, no alias duplicates.
+  // Lite's documented request IDs differ from the registry. Ultra requires the new API host.
+  { provider: "gigachat", modelId: "GigaChat-2-Pro", displayName: "GigaChat 2 Pro", monthlyTokens: 3_333_333, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gigachat-pro", tos: "caution", gates: ["phone", "region"] },
+  { provider: "gigachat", modelId: "GigaChat-2-Max", displayName: "GigaChat 2 Max", monthlyTokens: 2_083_333, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gigachat-max", tos: "caution", gates: ["phone", "region"] },
+
+  // evidence: public-page https://docs.bigmodel.cn/cn/guide/start/pricing.md (2026-12-07).
+  // Input and output are zero-priced for these exact IDs on the standard API. The limited-time
+  // label is for cache storage. https://docs.bigmodel.cn/cn/terms/privacy-policy.md requires
+  // a phone number and SMS verification for platform account registration.
+  { provider: "bigmodel", modelId: "glm-4.7-flash", displayName: "GLM-4.7-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "bigmodel-flash-free", tos: "caution", gates: ["phone"] },
+  { provider: "bigmodel", modelId: "glm-4-flash-250414", displayName: "GLM-4-Flash-250414", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "bigmodel-flash-free", tos: "caution", gates: ["phone"] },
+  { provider: "bigmodel", modelId: "glm-z1-flash", displayName: "GLM-Z1-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "bigmodel-flash-free", tos: "caution", gates: ["phone"] },
+  { provider: "bigmodel", modelId: "glm-4.6v-flash", displayName: "GLM-4.6V-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "bigmodel-flash-free", tos: "caution", gates: ["phone"] },
+  { provider: "bigmodel", modelId: "glm-4v-flash", displayName: "GLM-4V-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "bigmodel-flash-free", tos: "caution", gates: ["phone"] },
+  { provider: "bigmodel", modelId: "glm-4.1v-thinking-flash", displayName: "GLM-4.1V-Thinking-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "bigmodel-flash-free", tos: "caution", gates: ["phone"] },
+  // Radar v2 plan 09 W01 (2026-12-04). Monthly daily quotas use a 30-day window.
+  // Signup credits denominated in currency carry no token balance in this catalog.
+  // evidence: public-page https://apidocs.crazyrouter.com/en/api-quick-start-guide-7892814m0 (2026-12-04)
+  { provider: "crazyrouter", modelId: "gpt-4o-mini", displayName: "GPT-4o Mini (signup credit)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "crazyrouter-signup", tos: "caution", gates: ["new-accounts-only"] },
+  // evidence: public-page https://dreamprompting.com/pricing (2026-12-04)
+  { provider: "dreamprompting", modelId: "auto", displayName: "DreamPrompting Auto", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "dreamprompting-free", tos: "caution" },
+  // evidence: public-page https://rewind.ai/pricing/ (2026-12-04)
+  { provider: "rewind", modelId: "qwen/qwen3.5-9b", displayName: "Qwen3.5-9B", monthlyTokens: 150000, creditTokens: 0, freeType: "recurring-daily", poolKey: "rewind-free", tos: "caution" },
+  // evidence: public-page https://www.siliconflow.cn/models/Qwen%2FQwen3.5-4B (2026-12-04)
+  // Identity gate: https://api-docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation
+  { provider: "siliconflow-cn", modelId: "Qwen/Qwen3.5-4B", displayName: "Qwen3.5-4B (identity verified)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "siliconflow-cn-free", tos: "caution", gates: ["kyc"] },
+  // evidence: public-page https://www.siliconflow.cn/news/aa52fbe4-3577-4929-8934-b4f3d4981e91 (2026-12-04)
+  // Identity gate: https://api-docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation
+  { provider: "siliconflow-cn", modelId: "Qwen/Qwen3.5-9B", displayName: "Qwen3.5-9B (signup credit)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "siliconflow-cn-signup", tos: "caution", gates: ["kyc", "new-accounts-only"] },
 ];

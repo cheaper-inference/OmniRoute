@@ -12814,6 +12814,7 @@
     "gheDescription": "Zadajte základnú URL adresu vašej inštancie GitHub Enterprise (napr. <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL pre GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise názov hostiteľa",
     "gheUrlRequired": "Je potrebné zadať URL adresu GitHub Enterprise",
     "gitlabDuoSetupTitle": "Nastavenie Duo OAuth pre GitLab",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth nie je nakonfigurovaný. Zaregistrujte OAuth aplikáciu na {applicationsUrl} s URI na presmerovanie {redirectUri} a rozsahmi \"{scopes}\", potom nastavte {clientIdEnv} (a voliteľne {clientSecretEnv}) a reštartujte.",
