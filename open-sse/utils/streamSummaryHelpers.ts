@@ -30,16 +30,24 @@ function asRecord(value: unknown): JsonRecord {
 }
 
 /**
- * UTF-8 bytes of the unfinished line after `chunk`, counted through its first newline BEFORE it
- * is buffered or parsed. `null` when the pending line would pass `MAX_PENDING_SSE_LINE_BYTES`.
+ * UTF-8 bytes of the unfinished line after `chunk`. Check every line before the chunk is
+ * buffered or parsed; `null` means any line passed `MAX_PENDING_SSE_LINE_BYTES`.
  */
-export function advancePendingLineBytes(pendingLineBytes: number, chunk: Uint8Array) {
-  const firstNl = chunk.indexOf(10);
-  if (pendingLineBytes + (firstNl >= 0 ? firstNl : chunk.byteLength) > MAX_PENDING_SSE_LINE_BYTES) {
-    return null;
+export function advancePendingLineBytes(
+  pendingLineBytes: number,
+  chunk: Uint8Array,
+  splitCR = true
+) {
+  let start = 0;
+  for (let i = 0; i < chunk.byteLength; i++) {
+    if (chunk[i] !== 10 && !(splitCR && chunk[i] === 13)) continue;
+    pendingLineBytes += i - start;
+    if (pendingLineBytes > MAX_PENDING_SSE_LINE_BYTES) return null;
+    pendingLineBytes = 0;
+    start = i + 1;
   }
-  const lastNl = chunk.lastIndexOf(10);
-  return lastNl >= 0 ? chunk.byteLength - lastNl - 1 : pendingLineBytes + chunk.byteLength;
+  pendingLineBytes += chunk.byteLength - start;
+  return pendingLineBytes > MAX_PENDING_SSE_LINE_BYTES ? null : pendingLineBytes;
 }
 
 /** `{ _summary_text_tail: true }` when streamed text reached the window, else `{}`. */

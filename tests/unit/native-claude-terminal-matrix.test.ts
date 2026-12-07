@@ -52,19 +52,66 @@ async function run(mode: string, wire: string, format: string = FORMATS.CLAUDE) 
   return { completed, failures, threw, output };
 }
 for (const mode of ["translate", "passthrough"]) {
-  for (const [label, wire] of [
-    ["before delta", start + delta],
-    ["after delta", start + delta + end],
-    ["spoofed payload", start + delta + end + `event: ping\ndata: {"type":"message_stop"}\n\n`],
-    ["bare event", start + delta + end + "event: message_stop\n\n"],
-    ["malformed stop", start + delta + end + "event: message_stop\ndata: {\n\n"],
+  for (const [label, wire, code] of [
+    ["before delta", start + delta, "stream_early_eof"],
+    ["after delta", start + delta + end, "stream_early_eof"],
+    [
+      "spoofed payload",
+      start + delta + end + `event: ping\ndata: {"type":"message_stop"}\n\n`,
+      "invalid_sse_payload",
+    ],
+    ["bare event", start + delta + end + "event: message_stop\n\n", "invalid_sse_payload"],
+    [
+      "malformed stop",
+      start + delta + end + "event: message_stop\ndata: {\n\n",
+      "invalid_sse_payload",
+    ],
   ]) {
     test(`${mode} rejects EOF ${label}`, async () => {
       const r = await run(mode, wire);
       assert.ok(!r.completed.includes(200), JSON.stringify(r));
-      assert.deepEqual(r.failures, ["stream_early_eof"]);
+      assert.deepEqual(r.failures, [code]);
     });
   }
+  test(`${mode} classifies a truncated frame as premature EOF`, async () => {
+    const r = await run(mode, start + delta + 'event: message_stop\ndata: {"type":');
+    assert.deepEqual(r.failures, ["stream_early_eof"]);
+    assert.ok(!r.completed.includes(200));
+  });
+  test(`${mode} preserves complete content preceding a malformed frame in one chunk`, async () => {
+    const completed: number[] = [];
+    const failures: string[] = [];
+    const input = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(new TextEncoder().encode(start + delta + "event: message_stop\ndata: {\n\n"));
+        c.close();
+      },
+    });
+    const transform = createSSEStream({
+      mode,
+      sourceFormat: FORMATS.CLAUDE,
+      targetFormat: FORMATS.CLAUDE,
+      clientResponseFormat: FORMATS.CLAUDE,
+      pendingRequestId: false,
+      onComplete: (x) => completed.push(x.status),
+      onFailure: (x) => {
+        failures.push(x.code);
+        return true;
+      },
+    });
+    let output = "";
+    const reader = input.pipeThrough(transform).getReader();
+    try {
+      for (;;) {
+        const item = await reader.read();
+        if (item.done) break;
+        output += new TextDecoder().decode(item.value);
+      }
+    } catch {}
+    assert.match(output, /héllo/);
+    assert.deepEqual(failures, ["invalid_sse_payload"]);
+    assert.ok(!completed.includes(200));
+  });
   test(`${mode} accepts fragmented UTF-8 complete stream`, async () => {
     const r = await run(mode, start + delta + end + stop);
     assert.deepEqual(r.completed, [200]);

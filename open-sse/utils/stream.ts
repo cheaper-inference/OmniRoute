@@ -18,7 +18,6 @@ import { createUsageGuard } from "./streamUsageGuard.ts";
 import { createByteLengthQueueStrategies } from "./byteQueueStrategy.ts";
 import { initTranslateStreamState } from "./streamTranslateState.ts";
 import { createNativeClaudeUsageTracker } from "./nativeClaudeUsage.ts";
-import { createClaudeTerminalTracker } from "./claudeTerminalTracker.ts";
 import {
   extractUsage,
   hasValidUsage,
@@ -902,6 +901,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   let buffer = "";
   /** UTF-8 bytes of the unfinished line held in `buffer`, counted per chunk. */
   let pendingLineBytes = 0;
+  let previousChunkEndedCR = false;
   let usage: UsageLike | null = null;
   const mergePassthroughCacheCreationUsage = (value: unknown) => {
     if (!value) return;
@@ -1128,10 +1128,13 @@ export function createSSEStream(options: StreamOptions = {}) {
   });
   // Per-stream instances to avoid shared state with concurrent streams
   const decoder = new TextDecoder();
-  const claudeTerminal =
-    providerWireFormat === FORMATS.CLAUDE && clientExpectsClaudeStream
-      ? createClaudeTerminalTracker()
-      : null;
+  // Framing validation applies to every Claude-wire upstream: a forged or
+  // malformed frame must never become a success terminal, whichever client
+  // format is being served. Requiring an actual message_stop before EOF is
+  // scoped to Claude-format clients (the native reviewer path); translated
+  // clients keep their pre-existing end-of-stream policy.
+  const guardClaude = providerWireFormat === FORMATS.CLAUDE;
+  const requireClaudeStop = guardClaude && clientExpectsClaudeStream;
   const encoder = new TextEncoder();
 
   // Idle timeout state — closes stream if provider stops sending data
@@ -1159,7 +1162,10 @@ export function createSSEStream(options: StreamOptions = {}) {
       clientResponseFormat === FORMATS.OPENAI_RESPONSES || clientResponseFormat === FORMATS.CLAUDE,
   });
   const normalizeDsml = createDeepSeekDsmlNormalizer(providerWireFormat, provider, model, body);
-  const multilineSseDataLineNormalizer = createSSEDataLineNormalizer(normalizeDsml);
+  const multilineSseDataLineNormalizer = createSSEDataLineNormalizer(normalizeDsml, {
+    guardClaude,
+  });
+  const claudeTerminal = guardClaude ? multilineSseDataLineNormalizer : null;
 
   const clearIdleTimer = () => {
     // Every end-of-stream path (flush, cancel, idle timeout, failure abort) calls this, so the
@@ -1559,10 +1565,15 @@ export function createSSEStream(options: StreamOptions = {}) {
       streamSnapshot: buildStreamFailureSnapshot(providerPayloadCollector),
     };
     try {
-      const output = formatTranslatedStreamError(
+      const formatted = formatTranslatedStreamError(
         failure,
         (mode === STREAM_MODE.PASSTHROUGH ? clientResponseFormat : sourceFormat) ?? undefined
       );
+      // An incomplete native Claude stream must not emit a success terminator.
+      const output =
+        claudeTerminal && (code === "stream_early_eof" || code === "invalid_sse_payload")
+          ? formatted.replace(/data: \[DONE\]\n\n$/, "")
+          : formatted;
       reqLogger?.appendConvertedChunk?.(output);
       forward(controller, encoder.encode(output));
     } catch (e) {
@@ -1572,7 +1583,9 @@ export function createSSEStream(options: StreamOptions = {}) {
     doneSent = true;
     abortStreamFailure(controller, failure, message, {
       notifyComplete: true,
-      ...failureBoundaryOptions(),
+      ...(claudeTerminal && code === "invalid_sse_payload"
+        ? { preserveQueuedChunks: true, terminate: !flushing }
+        : failureBoundaryOptions()),
     });
   };
 
@@ -1655,7 +1668,7 @@ export function createSSEStream(options: StreamOptions = {}) {
       },
 
       transform(chunk, controller, final = false) {
-        if (streamTimedOut) return;
+        if (streamTimedOut || upstreamErrorForwarded) return;
         const now = Date.now();
         if (!final) {
           timing.markByte();
@@ -1665,9 +1678,15 @@ export function createSSEStream(options: StreamOptions = {}) {
         if (nextPendingLineBytes === null) return abortOversizePendingLine(controller);
         pendingLineBytes = nextPendingLineBytes;
         const text = final ? decoder.decode() : decoder.decode(chunk, { stream: true });
-        claudeTerminal?.push(text);
         if (!final || text) reqLogger?.appendProviderChunk?.(text);
-        const framedText = final ? `${text}\n\n` : text;
+        const normalizedText = text
+          ? (previousChunkEndedCR && text.startsWith("\n") ? text.slice(1) : text).replace(
+              /\r\n?/g,
+              "\n"
+            )
+          : text;
+        if (text) previousChunkEndedCR = text.endsWith("\r");
+        const framedText = final && !guardClaude ? `${normalizedText}\n\n` : normalizedText;
         buffer += framedText;
         // Scan only the new text: a line without a newline must not be re-walked per chunk.
         const textNlIdx = framedText.lastIndexOf("\n");
@@ -1675,7 +1694,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         const lines = nlIdx >= 0 ? buffer.slice(0, nlIdx).split("\n") : [];
         if (nlIdx >= 0) buffer = buffer.slice(nlIdx + 1);
 
-        for (const line of multilineSseDataLineNormalizer.normalize(lines, final)) {
+        for (const line of multilineSseDataLineNormalizer.normalize(lines, final && !guardClaude)) {
           const trimmed = line.trim();
 
           // Passthrough mode: normalize and forward
@@ -2949,6 +2968,9 @@ export function createSSEStream(options: StreamOptions = {}) {
             deferredCompletionTimer.unref?.();
           }
         }
+        if (claudeTerminal?.invalid()) {
+          abortWithPublicStreamError(controller, "Invalid Claude SSE frame", "invalid_sse_payload");
+        }
       },
 
       async flush(controller) {
@@ -2957,20 +2979,37 @@ export function createSSEStream(options: StreamOptions = {}) {
         if (idleTimer) clearIdleTimer();
         if (streamTimedOut) return;
         try {
-          if (normalizeDsml && !upstreamErrorForwarded)
+          const remaining = decoder.decode();
+          if (remaining) buffer += remaining;
+          // A complete trailing line without a blank delimiter is still a valid
+          // final event: flush it through the normalizer, then decide from the
+          // framing state (message_stop seen / invalid frame) rather than from
+          // the mere presence of an unterminated buffer.
+          if ((normalizeDsml || guardClaude) && !upstreamErrorForwarded)
             this.transform(new Uint8Array(), controller, true);
           if (upstreamErrorForwarded) {
             clearPendingRequestFromStream();
             return;
           }
-          const remaining = decoder.decode();
-          claudeTerminal?.push(remaining);
-          if (remaining) buffer += remaining;
           let normalizedTailLines: string[] = [];
-          if (multilineSseDataLineNormalizer.hasPending()) {
+          if (multilineSseDataLineNormalizer.hasPending() || guardClaude) {
+            const unterminatedTail = buffer !== "";
             const tailLines = buffer ? [buffer, ""] : [""];
-            normalizedTailLines = multilineSseDataLineNormalizer.normalize(tailLines);
+            normalizedTailLines = multilineSseDataLineNormalizer.normalize(tailLines, guardClaude);
             buffer = "";
+            if (claudeTerminal?.invalid()) {
+              // An invalid frame that only became visible in the final,
+              // unterminated tail is a premature EOF; a complete frame with
+              // invalid framing is a payload error.
+              abortWithPublicStreamError(
+                controller,
+                unterminatedTail
+                  ? "Claude stream ended before message_stop"
+                  : "Invalid Claude SSE frame",
+                unterminatedTail ? "stream_early_eof" : "invalid_sse_payload"
+              );
+              return;
+            }
           }
 
           if (mode === STREAM_MODE.PASSTHROUGH) {
@@ -3187,7 +3226,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               emitClaudeEmptyStreamErrorAndAbort(controller);
               return;
             }
-            if (claudeTerminal && !claudeTerminal.stopped()) {
+            if (requireClaudeStop && claudeTerminal && !claudeTerminal.stopped()) {
               abortWithPublicStreamError(
                 controller,
                 "Claude stream ended before message_stop",
@@ -3676,7 +3715,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           }
           // Never let translator flush synthesize success for an incomplete native Claude stream.
-          if (claudeTerminal && !claudeTerminal.stopped()) {
+          if (requireClaudeStop && claudeTerminal && !claudeTerminal.stopped()) {
             abortWithPublicStreamError(
               controller,
               "Claude stream ended before message_stop",
