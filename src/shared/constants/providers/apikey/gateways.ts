@@ -893,7 +893,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "No free tier for most accounts since 2026-11-10 (https://docs.freetheai.org/faq, checked 2026-12-07): the gateway is now a paid marketplace funded in crypto; a few older accounts keep free access.",
     passthroughModels: true,
     authHint:
-      "Sign up at https://freetheai.org/signup for a free API key. A daily check-in unlocks the free models; linking Discord is optional and only raises the daily limit.",
+      "Sign up at https://freetheai.org/signup and create an API key. Since 2026-11-10 most accounts need a crypto top-up before requests work; only a few older accounts keep free access.",
   },
   "g4f-groq": {
     id: "g4f-groq",
