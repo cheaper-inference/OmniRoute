@@ -100,42 +100,49 @@ reviewers and CI babysitters do not chase ghosts.
 
 Run the check before each batch of a mass retarget, mass branch update, or mass reopen that starts
 CI on many pull requests at once. On 2026-12-06, a mass retarget started about 1,300 CI runs in a
-burst, and a merge-queue candidate waited 24.5 minutes for a runner before its 78-minute CI run.
+burst. A merge-queue candidate waited 24.5 minutes for a runner, and its CI took 78 minutes.
 
 ```bash
 node scripts/ops/actions-queue-guard.mjs --repo cheaper-inference/OmniRoute
 ```
 
-- `--max-queued-runs N` sets the limit to a positive integer.
+- `--max-queued-runs N` sets the limit to a positive safe integer (default `10`).
 - `--json` prints the result as JSON.
 
-The check reads the first 100 queued and first 100 in-progress workflow runs and the jobs of at
-most six merge-queue candidate runs (branches starting with `omni-queue/`). It is read-only and
-makes at most 9 requests, or 8 with `--repo`. The run and job reads use the Actions REST API.
+The read-only check requests up to 100 runs per status from the Actions REST API, starting with
+`requested` and continuing through `pending`, `waiting`, `queued`, and `in_progress`. It keeps
+the last listing of each candidate by ID and reads one jobs page for each of up to six candidates,
+oldest first. Candidates have a branch starting with `omni-queue/` and either match the repository
+name case-insensitively or lack a head repository name. The budget is 12 requests, or 11 with
+`--repo` to skip the lookup.
 
-- `go` (exit `0`) requires a complete read, fewer queued runs than the limit (default `10`), and no
-  queued job in any candidate run.
-- `wait` (exit `3`) applies if a read is incomplete or either queue condition fails.
+- `go` (exit `0`) requires complete, consistent reads of all five lists and every candidate's jobs,
+  the sum of the first four list totals (`queuedRuns` in JSON) below the limit, and every
+  candidate in `in_progress` with no job in `requested`, `pending`, `waiting`, or `queued`.
+- `wait` (exit `3`) applies if any of those conditions fails.
 - Exit `2` indicates a usage error.
 
 The reason appears after `wait:` in plain text or in the `reason` field with `--json`.
 
-- `<N> candidate runs, only <N> read`
+- `at least <N> candidate runs seen, only 6 read`
 - `<N> queued runs (limit <N>)`
+- `candidate run <N> on <branch> is <status>`
 - `<N> candidate jobs queued in <branch>` (branches are comma-separated)
-- `could not read all queued workflow runs: only the first <N> requested`
-- `could not read all in_progress workflow runs: only the first <N> requested`
-- `could not read <what>: <error>`, where `<what>` is `repository`, `queued workflow runs`,
-  `in_progress workflow runs`, `candidate workflow runs`, or `jobs for candidate run <N>`.
+- `could not read all <status> workflow runs: only the first 100 requested`
+- `could not read <what>: <error>`, where `<what>` is `repository`, `<status> workflow runs`,
+  `candidate workflow runs`, or `jobs for candidate run <N>`.
   The `<error>` text can be `gh executable unavailable`, `gh exited with status <N>`,
-  `gh command failed`, `invalid JSON`, `missing or invalid nameWithOwner`, `missing or invalid total_count`,
-  `missing or invalid workflow_runs array`, `invalid head_branch`, `invalid candidate id or created_at`,
-  `invalid candidate workflow name or status`, `missing or invalid jobs array`, `jobs page is incomplete`,
-  or `missing or invalid job status`.
+  `gh command failed`, `invalid JSON`, `missing or invalid nameWithOwner`,
+  `missing or invalid total_count`, `missing or invalid workflow_runs array`,
+  `expected <N> workflow runs, received <N>`, `run <N> has no readable head_branch`
+  (the ID may be `<unknown>`), `invalid candidate id or created_at`,
+  `invalid candidate workflow name or status`, `missing or invalid jobs array`,
+  `jobs page is incomplete`, `total_count is smaller than jobs array length`,
+  `missing or invalid job status`, or `unknown job status`.
 
 Work in batches of at most 30 pull requests and run the check before each batch. On `wait`, hold
-the batch and run the check again after waiting. Never cancel a run to make room. The check reads
-the queue at one moment, and the queue can change afterward.
+the batch and run the check again after waiting. Never cancel a run to make room. The check can
+miss a run created after the first list was read.
 
 ## Sync-back landings are merge commits, never squash
 
