@@ -15856,6 +15856,10 @@
       "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
         "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
         "description": "Route Antigravity and agy cli profile outbound HTTPS requests through an optional Go net/http crypto/tls HTTP/1.1 sidecar bridge when the compiled helper binary is present. Preserves Go HTTP/1.1 TLS fingerprinting, gzip auto-negotiation, and cli-profile headers while silently falling back to standard fetch if the helper is unavailable or fails pre-response. Off by default."
+      },
+      "OMNIROUTE_BLOCK_BENCHMARK_RANGE": {
+        "label": "Antigravity sidecar: block benchmark IP range",
+        "description": "Let the Go crypto/tls sidecar refuse the Google benchmark address range in its connect guard. Off by default; only applies when the sidecar transport is enabled."
       }
     }
   },

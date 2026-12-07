@@ -29,7 +29,7 @@ export function getOAuthTestFetcher(connection: {
 }): AntigravityFetchLike {
   const provider =
     typeof connection?.provider === "string" ? connection.provider.toLowerCase() : "";
-  if (provider === "antigravity" || provider === "agy") {
+  if (provider === "antigravity" || provider === "agy" || provider === "agy-acp") {
     return createAntigravityCliFetch(getAntigravityClientProfile(connection as never), {
       provider,
     });

@@ -1,7 +1,6 @@
-import type { FeatureFlagDefinition } from "./featureFlagTypes";
+import type { FeatureFlagDefinition } from "../featureFlagTypes";
 
-/** Kept in its own module so featureFlagDefinitions.ts stays under the file-size cap. */
-export const ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED_FLAG: FeatureFlagDefinition = {
+export default {
   key: "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED",
   label: "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
   description:
@@ -12,4 +11,4 @@ export const ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED_FLAG: FeatureFlagDefinition = 
   type: "boolean",
   requiresRestart: false,
   warningLevel: "info",
-};
+} satisfies FeatureFlagDefinition;

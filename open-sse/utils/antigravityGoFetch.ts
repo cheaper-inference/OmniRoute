@@ -27,7 +27,7 @@ import { withUpstreamStatusCapture } from "./upstreamStatusCapture.ts";
 export const ANTIGRAVITY_GO_TLS_FLAG = "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED";
 
 const SUPPORTED_GO_PROXY_PROTOCOLS = new Set(["http:", "https:", "socks5:", "socks5h:"]);
-const ANTIGRAVITY_PROVIDERS = new Set(["antigravity", "agy"]);
+const ANTIGRAVITY_PROVIDERS = new Set(["antigravity", "agy", "agy-acp"]);
 
 export type AntigravityFetchLike = (
   input: RequestInfo | URL,
