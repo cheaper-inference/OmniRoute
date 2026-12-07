@@ -22,27 +22,28 @@ export function getAntigravityQuotaFamily(
   const slashIndex = normalized.indexOf("/");
   const bare = slashIndex >= 0 ? normalized.slice(slashIndex + 1) : normalized;
 
-  if (
-    bare === "argon_weekly" ||
-    bare === "gemini_4_argon_weekly" ||
-    bare.includes("argon") ||
-    bare.startsWith("gemini-4")
-  ) {
+  // Argon and Carbon draw from the Gemini 4 Argon pool; other gemini-4-* ids (Neon, Hydrogen)
+  // use the regular Gemini family (#20832).
+  if (bare.includes("argon") || bare.startsWith("gemini-4-carbon")) {
     return "argon";
   }
   if (bare.startsWith("gemini-") || bare.includes("/gemini-") || bare.includes("gemini")) {
     return "gemini";
   }
-  if (
-    bare.startsWith("claude-") ||
-    bare.startsWith("cloud-") ||
-    bare.includes("/claude-") ||
-    bare.includes("/cloud-") ||
-    bare.includes("anthropic")
-  ) {
-    return "claude";
-  }
-  return "other";
+  return isClaudeFamilyModel(bare) ? "claude" : "other";
+}
+
+const CLAUDE_FAMILY_PREFIXES = ["claude-", "cloud-", "gpt-oss-"];
+const CLAUDE_FAMILY_FRAGMENTS = ["/claude-", "/cloud-", "anthropic"];
+const CLAUDE_FAMILY_WINDOWS = new Set(["claude_gpt_session", "claude_gpt_weekly"]);
+
+/** Claude/Cloud family: Claude and legacy cloud aliases plus the GPT-OSS models that share its pool. */
+function isClaudeFamilyModel(bare: string): boolean {
+  return (
+    CLAUDE_FAMILY_WINDOWS.has(bare) ||
+    CLAUDE_FAMILY_PREFIXES.some((prefix) => bare.startsWith(prefix)) ||
+    CLAUDE_FAMILY_FRAGMENTS.some((fragment) => bare.includes(fragment))
+  );
 }
 
 export function getQuotaScopedModelForProvider(

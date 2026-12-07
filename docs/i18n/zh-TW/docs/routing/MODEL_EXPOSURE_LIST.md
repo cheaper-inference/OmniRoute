@@ -26,9 +26,9 @@
 
 ## 兩個阻塞點，不是一個
 
-#6512 中的教訓（ `hidePaidModels` -only目錄過濾器仍然讓`auto/*`路由到付費模型，因為組合候選池是獨立建構的）在這裡同樣適用。匹配謂詞`isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) 是從BOTH呼叫的：
+#6512的教訓（ `hidePaidModels` -only目錄過濾器仍然讓`auto/*`路由到付費模型，因為組合候選池是獨立建構的）在這裡同樣適用。匹配謂詞`isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) 是從BOTH呼叫的：
 
-- `src/app/api/v1/models/catalog.ts` — `/v1/models`清單本身，在相同的 5 個每個來源阻塞點`shouldHidePaid()`已經有閘門（靜態`PROVIDER_MODELS`、同步提供者行、自訂行、別名支援行、託管後備行）。
+- `src/app/api/v1/models/catalog.ts` — `/v1/models`清單本身，在相同的 5 個每個來源阻塞點`shouldHidePaid()`已經有門（靜態`PROVIDER_MODELS`、同步提供者行、自訂行、別名支援行、託管後備行），加上 Codex 原生裸 ID 迴圈 (`CODEX_NATIVE_UNPREFIXED_MODELS`) 和OpenRouter即時目錄聊天行 (#20970)。
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` —在等效的`filterPaidOnlyCandidates()`呼叫之後立即從`virtualFactory.ts::buildPreparedPool`呼叫，因此被拒絕的模型也永遠不能被選入`auto/*`候選池。
 
 ## NOT過濾了什麼
@@ -48,3 +48,16 @@
 - 顯式的`provider/model` id 仍會調度， `GET /v1/models/{id}`仍會解析它；
 - 儀表板目錄（`GET /api/models/catalog`，由模型選擇器使用）沒有縮小；
 - 它不會鏡像到`auto/*`候選池中，因此`auto/*`組合保留其完整池。
+
+## 精實目錄（`leanCatalog`）
+
+第三個選擇布林值，預設為`false` ，適用於那些因充滿合成變體（#9418、 #13562）的長`/v1/models`列表而窒息的客戶端。一種開關僅適用於公開上市：
+
+- `hideAutoCombos` —內建`auto/*`組合不做廣告；
+- `hideNoThinkVariants` — `no-think/*`鏡像不做廣告；
+- 無努力後綴變體（`-low` / `-medium` / `-high`），與`OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`效果相同；
+- 規範前綴僅—每個模型在其真實提供者 ID 下列出一次，而不是兩次（別名+ canonical）。明確的`?prefix=alias|canonical|dual`查詢仍然會獲勝。
+
+您自己的組合保留在清單中。切換它**設定→路由→型號API列表**，或使用`PATCH /api/settings {"leanCatalog": true}`。
+
+與此頁面上的其他清單一樣，它僅更改廣告：每個隱藏的 id 在明確發送時仍會路由，且儀表板目錄（`GET /api/models/catalog`）不會縮小。

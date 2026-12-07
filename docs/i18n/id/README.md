@@ -6,53 +6,53 @@
 
 <div align="center">
 
-<img src="./docs/screenshots/MainOmniRoute.png" alt="Dasbor OmniRoute" width="820"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="Dasbor OmniRoute" width="820"/>
+</picture>
 
 <br/>
 <br/>
 
-# 🚀 OmniRoute — Gateway AI Gratis
+# OmniRoute — Gateway AI Gratis
 
 **Dibuat oleh [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Jangan pernah berhenti membuat kode. Setiap alat AI → 394 penyedia — 150+ gratis — melalui satu endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity ke Claude / GPT / Gemini GRATIS dengan fallback otomatis. Kompresi bertingkat RTK + Caveman menghemat 15–95% token (rata-rata ~89%) — jangan pernah mencapai batas. 394 penyedia AI · 150+ tingkat gratis · ~1,62 miliar token gratis/bln · 22 strategi perutean · mulai dari $0."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Jangan pernah berhenti coding. Setiap alat AI → 412 provider — 130+ dengan penawaran gratis — melalui satu endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity menjadi Claude / GPT / Gemini GRATIS dengan fallback otomatis. Kompresi bertingkat RTK + Caveman menghemat 15–95% token (rata-rata ~89%) — jangan pernah mencapai batas. 412 provider AI · 130+ dengan penawaran gratis · 22 strategi routing · $0 untuk memulai. ~11,7B token gratis per bulan dengan menjumlahkan setiap baris katalog, termasuk penawaran yang telah berakhir; ~111M per bulan dengan menghitung setiap kuota bersama satu kali."/>
 
 </div>
 
+<a id="free-tokens"></a>
 <div align="center">
 
-## 💰 ~1,62B Token / Bulan di Seluruh Tingkat Gratis Pihak Ketiga
+## ~11,7B\* Token Gratis / Bulan di Seluruh Tingkat Gratis Pihak Ketiga
 
 </div>
 
-> **Gunakan akun penyedia Anda sendiri.** Ini adalah estimasi agregat dari tingkat gratis pihak ketiga yang memenuhi syarat secara terpisah, bukan pemberian token dari OmniRoute. Mendaftarlah, dapatkan kredensial jika diperlukan, lalu hubungkan penyedia yang dapat Anda gunakan; setiap penyedia mengendalikan batas, ketersediaan, dan ketentuannya sendiri.
->
-> Menumpuk tingkat gratis secara manual itu merepotkan — puluhan SDK, puluhan batas laju, dan tidak ada gambaran berapa banyak yang sebenarnya Anda miliki. OmniRoute mengatalogkan **465 entri tingkat gratis di 34 kunci pool berulang** dan menghitung angka utama token dari **17 pool dengan anggaran bulanan positif yang dipublikasikan, ditambah lima batas Groq per model**, dengan deduplikasi berdasarkan pool bersama. Kuota yang hanya terbuka setelah pemeriksaan identitas regional (saat ini: ModelScope) ditampilkan secara terpisah, +~6M di balik verifikasi identitas regional, dan tidak pernah dijumlahkan ke angka utama. Hasilnya tetap terlihat di dasbor (`/dashboard/free-tiers`).
+> **Semua yang ada di sini gratis. Tanpa paywall.**<br/>
+> ★ [Suka? Beri kami bintang di GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Kartu anggaran tingkat gratis OmniRoute: ~1,62B token gratis per bulan secara tetap, hingga ~2,22B pada bulan pertama dengan kredit pendaftaran, dari 34 kunci pool berulang yang terdokumentasi dan mencakup 465 entri tingkat gratis yang dikatalogkan di balik satu endpoint. Perhitungan yang jujur dengan deduplikasi pool — setiap pool bersama dihitung sekali, termasuk 17 pool berulang dengan anggaran token bulanan positif yang dipublikasikan, ditambah lima batas Groq per model; 12 penyedia ditandai hindari dalam katalog risiko ketentuan sehingga Anda yang memutuskan. Bilah anggaran mencakup Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (lima batas per model) dan pool yang lebih kecil, ditambah kredit pendaftaran bulan pertama serta penyedia gratis permanen tanpa batas token yang ditampilkan secara terpisah sehingga tidak pernah menggelembungkan angka utama. Penggunaan/sisa secara langsung di /dashboard/free-tiers."/>
+Katalog lain mengenakan biaya mulai dari US$ 19 per tahun hingga US$ 49 untuk akses seumur hidup ke data langsung. Di sini semuanya gratis. <sub>Harga diperiksa pada 2026-11-18.</sub>
 
-> Ringkasan animasi halaman `/dashboard/free-tiers` secara langsung. Metodologi lengkap (deduplikasi pool, tingkatan kredit, ketentuan penyedia): **[docs/reference/FREE_TIERS.md](docs/reference/FREE_TIERS.md)**.
+> **Gunakan akun provider Anda sendiri.** Ini adalah tingkat gratis pihak ketiga, bukan pemberian token dari OmniRoute. Daftar, dapatkan kredensial jika provider memintanya, lalu hubungkan provider yang dapat Anda gunakan. Setiap provider menetapkan batas, ketersediaan, dan ketentuannya sendiri.
 >
-> <sub>Angka-angka ini diaudit ulang setiap dua minggu berdasarkan katalog secara langsung dan **dapat bergerak ke dua arah** — penyedia mengakhiri tingkat gratis dan angkanya turun; penyedia baru hadir dan angkanya naik. Kami menerbitkan hasil yang benar-benar dihitung oleh katalog, bukan skenario terbaik yang dibulatkan ke atas.</sub>
+> Menggabungkan tingkat gratis secara manual berarti harus menangani puluhan SDK, puluhan batas laju, dan tidak ada gambaran yang jelas tentang sisa kuota Anda. OmniRoute menyimpan 296 baris katalog dengan akses gratis dan menghitung angka sebenarnya dari 26 pool dengan kuota yang dipublikasikan, dengan setiap pool bersama dihitung satu kali. Kuota yang hanya terbuka setelah pemeriksaan identitas regional (saat ini, ModelScope) ditampilkan secara terpisah, +~7M setelah verifikasi identitas regional, dan tidak pernah ditambahkan ke angka sebenarnya. Sisa kuota ditampilkan di dasbor (`/dashboard/free-tiers`).
+
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Kartu anggaran tingkat gratis OmniRoute. ~11,7B token gratis per bulan dengan menjumlahkan setiap baris katalog, termasuk penawaran yang telah berakhir; ~111M per bulan dengan menghitung setiap kuota bersama satu kali. 26 pool dengan kuota yang dipublikasikan dan 296 baris katalog dengan akses gratis di balik satu endpoint, katalog diaudit pada 2026-12-04. Bilah menunjukkan asal angka sebenarnya, satu segmen per pool. Kredit pendaftaran dan provider gratis tanpa batas token tercantum secara terpisah dan tidak pernah ditambahkan ke angka tersebut. Token yang digunakan dan tersisa secara langsung tersedia di /dashboard/free-tiers."/>
+
+<sub>\* Jumlah dari setiap baris dalam katalog, termasuk penawaran yang telah berakhir, sesuai cara katalog tingkat gratis menghitungnya. Dengan menghitung setiap kuota bersama satu kali, satu akun per provider saat ini mencapai sekitar ~111M per bulan. [Cara kami menghitung →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+> Ringkasan animasi halaman langsung `/dashboard/free-tiers`. Cara setiap angka dihitung: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+>
+> <sub>Katalog terakhir diaudit pada 2026-12-04. Angka-angka ini dapat berubah naik maupun turun. Sebuah provider mengakhiri tingkat gratis dan jumlah sebenarnya berkurang. Provider baru hadir dan jumlahnya meningkat. Kami memublikasikan hasil perhitungan katalog, bukan skenario terbaik yang dibulatkan ke atas.</sub>
 
 <br/>
 
 <div align="center">
 
-<h3>
+### Bergabung dengan komunitas
 
-⭐ Beri bintang pada repo ini jika OMNIROUTE membantu Anda menghemat uang dan mempermudah pekerjaan.
-
-</h3>
-
-[![Bintang](https://img.shields.io/github/stars/diegosouzapw/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw/OmniRoute)
-<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="diegosouzapw%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Peringkat Riwayat Bintang](https://api.star-history.com/badge?repo=diegosouzapw/OmniRoute&theme=dark)](https://www.star-history.com/diegosouzapw/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-
-### 💬 Bergabunglah dengan komunitas
-
-**👋 Ikuti pengelola — dapatkan penyedia baru, rilis & kiat terbaru lebih dahulu:**
+**👋 Ikuti maintainer — dapatkan informasi tentang provider baru, rilis & tips lebih awal:**
 
 [![Ikuti Diego di LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
 [![Ikuti @diegosouzapw di GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
@@ -63,209 +63,187 @@
 [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
 [![Situs web](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
 
-**Pertanyaan, kiat penyedia, peta jalan & dukungan → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Saluran Resmi](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Pertanyaan, tips provider, roadmap & dukungan → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Kanal Resmi](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-<br/>
+[![Bintang](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+[![Peringkat Riwayat Bintang](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
+[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
+[![Peringkat GitHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Gateway LLM sumber terbuka](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
 
-## 📈 Gateway Terus Berkembang
-
-<div align="center">
-
-|                            |         v3.8.50         | **v3.8.51** |      `v3.8.55+`       |
-| -------------------------- | :---------------------: | :---------: | :-------------------: |
-| 🌐 Penyedia                |           352           |   **358**   |          394          |
-| 🧠 ID model chat unik      |          1320           |  **1374**   |         1491          |
-| 🖼️ Jembatan modalitas      | 🆕 visi + audio + video |      ✓      |           ✓           |
-| 📡 Katalog gratis Radar    |      🆕 ikut serta      |      ✓      |           ✓           |
-| ⚖️ Penjadwalan sadar kuota |     🆕 Quota-Share      |      ✓      |           ✓           |
-| 📊 Telemetri kuota         |       🆕 langsung       |      ✓      |           ✓           |
-| 🧰 Mode headless           |            —            |      —      | 🆕 `serve --headless` |
-| 🛤️ Infrastruktur rail LTS  |            —            |      —      |   🆕 saluran rilis    |
-| 🔎 API penemuan model      |            —            |      —      | 🆕 `/v1/models/query` |
-
-**→ [Peta jalan](ROADMAP.md) — menyusuri rail menuju `v3.9.0 LTS`**
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="Peringkat bintang OmniRoute: lima gateway LLM sumber terbuka teratas berdasarkan bintang GitHub, dengan hanya OmniRoute yang disebutkan. Diperbarui setiap hari dari GitHub API."/></a>
 
 </div>
 
 <br/>
 
-## 🧩 Tersedia
+## Gateway Terus Berkembang
 
-[![versi npm](https://img.shields.io/npm/v/omniroute?color=cb3837&logo=npm)](https://www.npmjs.com/package/omniroute)
-![NPM Bulanan](https://img.shields.io/npm/dm/omniroute?label=npm/month&color=cb3837&logo=npm)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/cheaperinference/omniroute)
-![Lisensi: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-![Unduhan Docker](https://img.shields.io/docker/pulls/diegosouzapw/omniroute?label=docker%20pulls&logo=docker&color=2496ED)
-![Unduhan Electron](https://img.shields.io/github/downloads/diegosouzapw/omniroute/total?style=flat&label=electron%20downloads&logo=electron&color=47848F)
+<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="Jalur rilis OmniRoute. Jendela persiapan: v3.8.50 hingga v3.8.53 (registri, dekomposisi, mode headless) dan v3.8.54 (infrastruktur rilis, rilis persiapan terakhir). Jendela validasi, perbaikan, dokumentasi, terjemahan, dan pembaruan provider saja: v3.8.55 pengujian karakterisasi dan batasan, v3.8.56 canary dan baseline performa, v3.8.57 penyisiran keamanan dan kepatuhan, v3.8.58 dry run pemotongan 3.9.0, v3.8.59 pembekuan final dan GO/NO-GO. Kemudian v3.9.0 LTS: lini stable/v3, dengan v4 dibuka di develop. Tidak ada v3.8.60."/>
 
 <table>
   <tr>
-    <td align="right"><b>🚀 Mulai</b></td>
-    <td align="center"><a href="#-quick-start">🚀 Mulai Cepat</a></td>
-    <td align="center"><a href="#-more-install-methods--docker-source-pnpm-arch">📦 Instal</a></td>
-    <td align="center"><a href="#first-run">🆓 Hubungkan penyedia</a></td>
+    <td align="center" width="25%"><b>412</b><br/><sub>provider</sub></td>
+    <td align="center" width="25%"><b>1,614</b><br/><sub>ID model chat unik</sub></td>
+    <td align="center" width="25%"><b>130+</b><br/><sub>provider yang ditandai memiliki penawaran gratis</sub></td>
+    <td align="center" width="25%"><b>22</b><br/><sub>strategi perutean publik</sub></td>
   </tr>
   <tr>
-    <td align="right"><b>💡 Pelajari</b></td>
-    <td align="center"><a href="#-the-promise">💥 Janji</a></td>
-    <td align="center"><a href="#-why-omniroute">🤔 Mengapa OmniRoute</a></td>
-    <td align="center"><a href="#-what-sets-omniroute-apart">🏆 Keunggulan Utama</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>⚙️ Fitur</b></td>
-    <td align="center"><a href="#-combos--the-flagship">🎯 Kombinasi</a></td>
-    <td align="center"><a href="#-394-ai-providers--153-catalog-marked-free">🌐 Penyedia</a></td>
-    <td align="center"><a href="#-full-cli--a2a--mcp">🔌 CLI &amp; MCP</a></td>
-  </tr>
-  <tr>
-    <td align="right"></td>
-    <td align="center"><a href="#%EF%B8%8F-save-1595-tokens--automatically">🗜️ Kompresi</a></td>
-    <td align="center"><a href="#%EF%B8%8F-where-omniroute-runs--anywhere">🖥️ Tempat Menjalankan</a></td>
-    <td align="center"><a href="#-private--local-first">🔒 Privat</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>👀 Lihat</b></td>
-    <td align="center"><a href="#-omniroute-in-action">🎬 Dalam Aksi</a></td>
-    <td align="center"><a href="#-whats-new">✨ Apa yang Baru</a></td>
-    <td align="center"><a href="#-compatible-clis--coding-agents">🤖 CLI yang Kompatibel</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>💚 Dukungan</b></td>
-    <td align="center"><a href="#-support-omniroute">💚 Dukung / Donasi</a></td>
-    <td align="center"><a href="#-community--help">💬 Komunitas</a></td>
-    <td align="center"><a href="#-sponsors">💖 Sponsor</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>📦 Proyek</b></td>
-    <td align="center"><a href="#%EF%B8%8F-tech-stack">🛠️ Tumpukan Teknologi</a></td>
-    <td align="center"><a href="#-documentation">📖 Dokumentasi</a></td>
-    <td align="center"><a href="#-1000-contributors">👥 Kontributor</a></td>
+    <td colspan="4" align="center"><sub>Jumlah chat diukur pada v3.8.55 (5 Desember 2026): 1,614 ID di 3,335 pasangan provider/model. Label penawaran gratis mengikuti audit katalog di bawah.</sub></td>
   </tr>
 </table>
 
+Total provider dan model untuk v3.8.55 hingga v3.8.59 diukur saat setiap rilis dibuat. Tidak ada target.
+
+<p align="center"><b><a href="ROADMAP.md">Peta jalan</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Strategi rilis</a> · <a href="docs/ops/LTS_GO_NO_GO.md">Daftar periksa GO/NO-GO LTS</a> · <a href="SECURITY.md#lts-support-window-v39x">Periode dukungan LTS</a></p>
+
+<br/>
+
+## Tersedia
+
+<div align="center">
+
+[![versi npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![unduhan npm per bulan](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Rilis terbaru](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Unduhan Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Unduhan aset rilis](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Lisensi: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
+
 </div>
+
+Setiap bagian README ini dikelompokkan berdasarkan hal yang ingin Anda lakukan.
+
+| Tujuan                  | Bagian                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mulai**               | [Instal, hubungkan, lalu teruskan melalui satu endpoint](#install-connect-a-provider-then-route-through-one-endpoint) · [Mulai Cepat](#quick-start) · [Metode instalasi lainnya](#more-install-methods--docker-source-pnpm-arch) · [Anggaran token tingkat gratis](#free-tokens) · [Bahasa](#languages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Pahami**              | [Janji](#the-promise) · [Mengapa OmniRoute?](#why-omniroute) · [Hal yang membedakan OmniRoute](#what-sets-omniroute-apart) · [Gateway terus berkembang](#the-gateway-keeps-growing) · [Yang baru](#whats-new)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Routing**             | [Kombinasi](#combos-the-flagship) · [`auto` tanpa konfigurasi](#zero-config-just-use-auto) · [22 strategi routing](#routing-strategies) · [Lapisan ketahanan](#resilience-is-built-in-3-independent-layers) · [OmniRoute Radar](#omniroute-radar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Provider dan alat**   | [Provider AI](#ai-providers) · [Setiap lab besar](#every-major-lab--through-one-endpoint) · [Gratis setiap hari atau bulan](#free-every-day-or-month) · [Uji coba dan kredit pendaftaran](#trial-and-signup-credits) · [CLI dan agen coding yang kompatibel](#compatible-clis--coding-agents)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Jalankan**            | [Tempat OmniRoute berjalan](#where-omniroute-runs) · [OmniCopilot untuk VS Code](#omnicopilot-omniroute-inside-vs-codes-native-copilot-chat) · [OmniRouteTray untuk macOS](#omniroutetray-omniroute-in-the-macos-menu-bar) · [Privat dan mengutamakan lokal](#private--local-first)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **CLI dan protokol**    | [CLI, MCP, dan A2A lengkap](#full-cli-mcp-and-a2a) · [CLI](#a-real-cli-not-just-start) · [Mode jarak jauh](#remote-mode-the-cli-on-your-laptop-omniroute-on-a-server) · [Hubungkan agen](#connect-an-agent)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Hemat token**         | [Gambaran umum kompresi](#save-1595-tokens--automatically) · [Cara kerjanya](#how-it-works--pipeline-architecture--savings-math) · [Stack 13 mesin](#engine-stack) · [Gaya output dan kontrol per permintaan](#beyond-the-engines--output-styles-the-adaptive-dial--per-request-control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Lihat**               | [OmniRoute dalam aksi](#omniroute-in-action) · [Panduan video](#video-guides)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Referensi**           | [Stack teknologi](#tech-stack) · [Dokumentasi](#documentation) · [Pengguna baru](#if-you-are-new-to-omniroute) · [Operator](#if-you-are-deploying-or-operating-a-server) · [Dokumentasi perutean](#if-you-want-to-control-how-requests-are-routed) · [Pengeluaran dan kuota](#if-you-want-to-track-spend-and-quota) · [Panduan penyedia](#if-you-are-connecting-a-specific-provider) · [Token dan konteks](#if-you-want-to-save-tokens-or-add-context) · [Alat coding dan CLI](#if-you-use-a-coding-tool-or-the-omniroute-cli) · [API](#if-you-are-building-against-the-api) · [Ekstensi dan lalu lintas](#if-you-want-to-extend-omniroute-or-watch-its-traffic) · [Proksi upstream](#if-you-route-upstream-traffic-through-proxies) · [Tinjauan keamanan](#if-you-are-reviewing-security) · [Kode](#if-you-want-to-understand-the-code) · [Berkontribusi](#if-you-want-to-contribute) · [Catatan aset](#if-you-are-looking-for-asset-notes) |
+| **Komunitas**           | [Komunitas dan bantuan](#community--help) · [Bergabung dengan komunitas](#join-the-community) · [Kontributor teratas](#top-contributors) · [Menurut pull request yang digabungkan](#external-contributors-by-merged-pull-requests) · [Menurut commit yang diatribusikan ke GitHub](#github-attributed-commits) · [Semua kontributor](#1200-contributors) · [Cara berkontribusi](#how-to-contribute) · [Merilis versi baru](#releasing-a-new-version) · [Bintang](#stars) · [StarMapper](#starmapper)                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Dukungan dan kredit** | [Dukung OmniRoute](#support-omniroute) · [Sponsor](#sponsors) · [Teman Open Source](#supported-by-our-open-source-friends) · [Lisensi](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Ucapan terima kasih** | [Ikhtisar](#acknowledgments) · [Silsilah dan gateway](#lineage--gateway) · [Mesin kompresi](#context--token-compression--engines) · [Format ringkas dan alat yang memahami kode](#compact-formats-token-research--code-aware-tooling) · [Memori dan RAG](#memory--rag) · [Inspeksi lalu lintas dan MITM](#traffic-inspection-mitm--transparent-proxy) · [Data model, observabilitas, dan UI](#model-data-observability--ui) · [Keamanan](#security) · [Alat pelengkap](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+<a id="languages"></a>
 
 <div align="center">
   <b>🌐 Dalam 67 bahasa</b>
   <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Inggris (en)" title="Inggris (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Portugis — Brasil (pt-BR)" title="Portugis — Brasil (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Portugis (pt)" title="Portugis (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Spanyol (es)" title="Spanyol (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Prancis (fr)" title="Prancis (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Italia (it)" title="Italia (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Jerman (de)" title="Jerman (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Belanda (nl)" title="Belanda (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Rusia (ru)" title="Rusia (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Ukraina (uk-UA)" title="Ukraina (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Polandia (pl)" title="Polandia (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Ceko (cs)" title="Ceko (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slowakia (sk)" title="Slowakia (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Rumania (ro)" title="Rumania (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Hungaria (hu)" title="Hungaria (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Bulgaria (bg)" title="Bulgaria (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Denmark (da)" title="Denmark (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Finlandia (fi)" title="Finlandia (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norwegia (no)" title="Norwegia (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Swedia (sv)" title="Swedia (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Tionghoa — Sederhana (zh-CN)" title="Tionghoa — Sederhana (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Tionghoa — Tradisional (zh-TW)" title="Tionghoa — Tradisional (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="Jepang (ja)" title="Jepang (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="Korea (ko)" title="Korea (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="Thailand (th)" title="Thailand (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Vietnam (vi)" title="Vietnam (vi)"></a>
+  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Bahasa Inggris (en)" title="Bahasa Inggris (en)"></a>
+  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Bahasa Portugis — Brasil (pt-BR)" title="Bahasa Portugis — Brasil (pt-BR)"></a>
+  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Bahasa Portugis (pt)" title="Bahasa Portugis (pt)"></a>
+  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Bahasa Spanyol (es)" title="Bahasa Spanyol (es)"></a>
+  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Bahasa Prancis (fr)" title="Bahasa Prancis (fr)"></a>
+  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Bahasa Italia (it)" title="Bahasa Italia (it)"></a>
+  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Bahasa Jerman (de)" title="Bahasa Jerman (de)"></a>
+  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Bahasa Belanda (nl)" title="Bahasa Belanda (nl)"></a>
+  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Bahasa Rusia (ru)" title="Bahasa Rusia (ru)"></a>
+  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Bahasa Ukraina (uk-UA)" title="Bahasa Ukraina (uk-UA)"></a>
+  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Bahasa Polandia (pl)" title="Bahasa Polandia (pl)"></a>
+  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Bahasa Ceko (cs)" title="Bahasa Ceko (cs)"></a>
+  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Bahasa Slowakia (sk)" title="Bahasa Slowakia (sk)"></a>
+  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Bahasa Rumania (ro)" title="Bahasa Rumania (ro)"></a>
+  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Bahasa Hungaria (hu)" title="Bahasa Hungaria (hu)"></a>
+  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Bahasa Bulgaria (bg)" title="Bahasa Bulgaria (bg)"></a>
+  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Bahasa Denmark (da)" title="Bahasa Denmark (da)"></a>
+  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Bahasa Finlandia (fi)" title="Bahasa Finlandia (fi)"></a>
+  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Bahasa Norwegia (no)" title="Bahasa Norwegia (no)"></a>
+  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Bahasa Swedia (sv)" title="Bahasa Swedia (sv)"></a>
+  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Bahasa Tionghoa — Sederhana (zh-CN)" title="Bahasa Tionghoa — Sederhana (zh-CN)"></a>
+  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Bahasa Tionghoa — Tradisional (zh-TW)" title="Bahasa Tionghoa — Tradisional (zh-TW)"></a>
+  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="Bahasa Jepang (ja)" title="Bahasa Jepang (ja)"></a>
+  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="Bahasa Korea (ko)" title="Bahasa Korea (ko)"></a>
+  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="Bahasa Thai (th)" title="Bahasa Thai (th)"></a>
+  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Bahasa Vietnam (vi)" title="Bahasa Vietnam (vi)"></a>
   <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Bahasa Indonesia (id)" title="Bahasa Indonesia (id)"></a>
   <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Bahasa Melayu (ms)" title="Bahasa Melayu (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filipino (phi)" title="Filipino (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Hindi (hi)" title="Hindi (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Gujarat (gu)" title="Gujarat (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Marathi (mr)" title="Marathi (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Tamil (ta)" title="Tamil (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Telugu (te)" title="Telugu (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="Bengali (bn)" title="Bengali (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="Urdu (ur)" title="Urdu (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="Persia (fa)" title="Persia (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="Arab (ar)" title="Arab (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="Ibrani (he)" title="Ibrani (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Turki (tr)" title="Turki (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Azerbaijan (az)" title="Azerbaijan (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Swahili (sw)" title="Swahili (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Yunani (el)" title="Yunani (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Kroasia (hr)" title="Kroasia (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Serbia (sr)" title="Serbia (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Lituania (lt)" title="Lituania (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Estonia (et)" title="Estonia (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Latvia (lv)" title="Latvia (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Slovenia (sl)" title="Slovenia (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Malta (mt)" title="Malta (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Irlandia (ga)" title="Irlandia (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Kannada (kn)" title="Kannada (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Malayalam (ml)" title="Malayalam (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Odia (or)" title="Odia (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Punjabi (pa)" title="Punjabi (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="Nepali (ne)" title="Nepali (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="Sinhala (si)" title="Sinhala (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="Myanmar (my)" title="Myanmar (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="Khmer (km)" title="Khmer (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Yoruba (yo)" title="Yoruba (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="Amharik (am)" title="Amharik (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Uzbek (uz)" title="Uzbek (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="Georgia (ka)" title="Georgia (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Armenia (hy)" title="Armenia (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosnia (bs)" title="Bosnia (bs)"></a>
+  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Bahasa Filipino (phi)" title="Bahasa Filipino (phi)"></a>
+  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Bahasa Hindi (hi)" title="Bahasa Hindi (hi)"></a>
+  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Bahasa Gujarat (gu)" title="Bahasa Gujarat (gu)"></a>
+  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Bahasa Marathi (mr)" title="Bahasa Marathi (mr)"></a>
+  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Bahasa Tamil (ta)" title="Bahasa Tamil (ta)"></a>
+  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Bahasa Telugu (te)" title="Bahasa Telugu (te)"></a>
+  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="Bahasa Bengali (bn)" title="Bahasa Bengali (bn)"></a>
+  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="Bahasa Urdu (ur)" title="Bahasa Urdu (ur)"></a>
+  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="Bahasa Persia (fa)" title="Bahasa Persia (fa)"></a>
+  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="Bahasa Arab (ar)" title="Bahasa Arab (ar)"></a>
+  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="Bahasa Ibrani (he)" title="Bahasa Ibrani (he)"></a>
+  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Bahasa Turki (tr)" title="Bahasa Turki (tr)"></a>
+  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Bahasa Azerbaijan (az)" title="Bahasa Azerbaijan (az)"></a>
+  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Bahasa Swahili (sw)" title="Bahasa Swahili (sw)"></a>
+  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Bahasa Yunani (el)" title="Bahasa Yunani (el)"></a>
+  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Bahasa Kroasia (hr)" title="Bahasa Kroasia (hr)"></a>
+  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Bahasa Serbia (sr)" title="Bahasa Serbia (sr)"></a>
+  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Bahasa Lituania (lt)" title="Bahasa Lituania (lt)"></a>
+  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Bahasa Estonia (et)" title="Bahasa Estonia (et)"></a>
+  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Bahasa Latvia (lv)" title="Bahasa Latvia (lv)"></a>
+  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Bahasa Slovenia (sl)" title="Bahasa Slovenia (sl)"></a>
+  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Bahasa Malta (mt)" title="Bahasa Malta (mt)"></a>
+  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Bahasa Irlandia (ga)" title="Bahasa Irlandia (ga)"></a>
+  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Bahasa Kannada (kn)" title="Bahasa Kannada (kn)"></a>
+  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Bahasa Malayalam (ml)" title="Bahasa Malayalam (ml)"></a>
+  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Bahasa Odia (or)" title="Bahasa Odia (or)"></a>
+  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Bahasa Punjabi (pa)" title="Bahasa Punjabi (pa)"></a>
+  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="Bahasa Nepal (ne)" title="Bahasa Nepal (ne)"></a>
+  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="Bahasa Sinhala (si)" title="Bahasa Sinhala (si)"></a>
+  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="Bahasa Burma (my)" title="Bahasa Burma (my)"></a>
+  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="Bahasa Khmer (km)" title="Bahasa Khmer (km)"></a>
+  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Bahasa Hausa (ha)" title="Bahasa Hausa (ha)"></a>
+  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Bahasa Yoruba (yo)" title="Bahasa Yoruba (yo)"></a>
+  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Bahasa Igbo (ig)" title="Bahasa Igbo (ig)"></a>
+  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="Bahasa Amharik (am)" title="Bahasa Amharik (am)"></a>
+  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Bahasa Uzbek (uz)" title="Bahasa Uzbek (uz)"></a>
+  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="Bahasa Georgia (ka)" title="Bahasa Georgia (ka)"></a>
+  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Bahasa Armenia (hy)" title="Bahasa Armenia (hy)"></a>
+  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bahasa Bosnia (bs)" title="Bahasa Bosnia (bs)"></a>
 </div>
 
 <br/>
 <br/>
-
-<div align="center">
 
 <a id="first-run"></a>
 
-## 🆓 Instal, hubungkan penyedia, lalu rutekan melalui satu endpoint
+## Instal, hubungkan penyedia, lalu rutekan melalui satu endpoint
 
-</div>
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Tiga langkah: instal dan jalankan OmniRoute, hubungkan penyedia yang memenuhi syarat dengan akun atau kunci API Anda sendiri, lalu arahkan alat Anda ke localhost:20128/v1 menggunakan kunci API OmniRoute dan model auto. Perutean bergantung pada koneksi yang memenuhi syarat dan batas penyedia yang tersedia."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Empat langkah untuk menggunakan OmniRoute. Instal dengan npm install -g omniroute, jalankan omniroute, hubungkan penyedia dan buat kunci API di dasbor, lalu panggil http://localhost:20128/v1 dengan model auto."/>
 
 ```bash
-# Setelah menghubungkan penyedia, salin kunci OmniRoute Anda dari Dasbor → Endpoint:
+# Setelah menghubungkan penyedia, buat kunci OmniRoute Anda di Dasbor → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` memerlukan rute yang memenuhi syarat. Instalasi baru mungkin tidak memiliki target tanpa kunci yang memenuhi syarat, dan penyedia tanpa kunci mungkin menolak klien pihak ketiga. Penyedia yang ditandai `tos: avoid`, termasuk Kiro, secara default dikecualikan dari perutean otomatis; menghubungkan akun tidak akan mengesampingkan pengaturan tersebut. Lihat [Panduan Tingkatan Gratis](docs/getting-started/FREE-TIERS-GUIDE.md) sebelum memilih penyedia.</sub>
+<sub>`auto` memerlukan rute yang memenuhi syarat. Instalasi baru mungkin tidak memiliki target tanpa kunci yang memenuhi syarat, dan penyedia tanpa kunci dapat menolak klien pihak ketiga. Penyedia yang ditandai `tos: avoid`, termasuk Kiro, secara default dikecualikan dari perutean otomatis; menghubungkan akun tidak menggantikan pengaturan tersebut. Lihat [Panduan Tingkat Gratis](docs/getting-started/FREE-TIERS-GUIDE.md) sebelum memilih penyedia.</sub>
 
-<sub>📦 Skrip quickstart siap salin-tempel untuk **Python, Node.js, PHP, dan cURL** → [`examples/quickstart/`](examples/quickstart/)</sub>
+<sub>Skrip quickstart siap salin-tempel untuk **Python, Node.js, PHP dan cURL**: [`examples/quickstart/`](examples/quickstart/). Versi langkah demi langkah: [Mulai Cepat](#quick-start).</sub>
 
 <br/>
 
-<div align="center">
+<br/>
 
-# 💥 Janji Kami
+# Janji Kami
 
-</div>
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Janji Kami — Satu endpoint dan 394 penyedia. Fallback otomatis menjaga perutean tetap berjalan selama target sehat lainnya tersedia. Enam pilar: fallback tangguh di 394 penyedia · penghematan token hingga 95% pada beban kerja yang memenuhi syarat · $0 untuk memulai dengan lebih dari 150 tingkatan gratis dan 40 penyedia gratis selamanya yang berulang/tanpa kunci · 39 integrasi CLI/agen melalui satu konfigurasi · kompatibilitas dengan API OpenAI, Claude, Gemini, dan Responses di /v1 · kontrol produksi termasuk pemutus sirkuit, stealth TLS, 110 alat MCP, A2A, memori, guardrail, evaluasi, dan lebih dari 56.000 deklarasi pengujian statis di lebih dari 7.800 berkas pengujian yang dilacak."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Janji Kami — Satu endpoint dan 412 penyedia. Fallback otomatis menjaga perutean selama masih tersedia target sehat lainnya. Enam pilar: fallback tangguh di 412 penyedia · penghematan token hingga 95% pada beban kerja yang memenuhi syarat · $0 untuk memulai dengan 130+ penyedia yang menawarkan layanan gratis dan 40 penyedia gratis selamanya yang berulang/tanpa kunci · 39 integrasi CLI/agen melalui satu konfigurasi · kompatibilitas dengan OpenAI, Claude, Gemini dan Responses API di /v1 · kontrol produksi termasuk circuit breaker, stealth TLS, 110 alat MCP, A2A, memori, guardrail, evaluasi dan 65.000+ deklarasi pengujian statis di lebih dari 9.500 berkas pengujian yang dilacak."/>
 
 <br/>
 <br/>
 
-<div align="center">
+# Mengapa OmniRoute?
 
-# 🤔 Mengapa OmniRoute?
-
-</div>
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Mengapa OmniRoute — berhenti mengelola 10 dasbor, kunci API yang mati, dan tagihan tak terduga. Sepuluh masalah harian dan solusinya: kuota kedaluwarsa tanpa digunakan → maksimalkan langganan; batas laju tercapai saat coding → fallback otomatis 4 tingkat (Langganan → API → Murah → Gratis); output alat menghabiskan token → kompresi RTK + Caveman (15–95%); API mahal → perutean yang dioptimalkan untuk biaya; setiap alat memiliki pengaturan sendiri → satu endpoint, satu dasbor; AI diblokir → proxy 3 tingkat + stealth TLS; kunci mati → ketahanan 3 lapis (pemutus sirkuit, pendinginan kunci, penguncian model); tim berbagi satu langganan → kumpulan kunci dengan kuota pembagian yang adil; prompt melewati cloud seseorang → lokal sebagai prioritas dengan kunci terenkripsi AES-256-GCM; tidak ada visibilitas pengeluaran → analitik langsung (penggunaan, kuota, penghematan, latensi p95)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Mengapa OmniRoute — berhenti mengelola 10 dasbor, kunci API yang tidak berfungsi, dan tagihan tak terduga. Sepuluh masalah harian beserta solusinya: kuota kedaluwarsa tanpa digunakan → maksimalkan langganan; batas laju tercapai saat coding → fallback otomatis 4 tingkat (Langganan → API → Murah → Gratis); keluaran alat menghabiskan token → kompresi RTK + Caveman (15–95%); API mahal → perutean yang dioptimalkan berdasarkan biaya dan mencoba harga token input yang lebih rendah terlebih dahulu; setiap alat memerlukan pengaturan sendiri → satu endpoint, satu dasbor; AI diblokir → proxy 3 tingkat + stealth TLS; kunci tidak berfungsi → ketahanan 3 lapis (circuit breaker, pendinginan kunci, penguncian model); tim berbagi satu langganan → kumpulan kunci dengan kuota pembagian adil; prompt melewati cloud seseorang → mengutamakan lokal dengan kunci terenkripsi AES-256-GCM; tidak ada visibilitas pengeluaran → analitik langsung (penggunaan, kuota, penghematan, latensi p95)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Alur permintaan OmniRoute: IDE atau CLI Anda (Claude Code, Cursor, Cline…) memanggil satu endpoint lokal (http://localhost:20128/v1); Smart Router OmniRoute (kompresi RTK + Caveman, 22 strategi perutean, pemutus sirkuit, stealth TLS, MCP, A2A, guardrail) dapat melakukan fallback di 4 tingkat penyedia selama masih ada target sehat yang memenuhi syarat — Tingkat 1 Langganan, Tingkat 2 Kunci API, Tingkat 3 Murah, dan Tingkat 4 Gratis."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Alur permintaan OmniRoute: IDE atau CLI Anda (Claude Code, Cursor, Cline…) memanggil satu endpoint lokal (http://localhost:20128/v1); Smart Router OmniRoute (kompresi RTK + Caveman, 22 strategi perutean, circuit breaker, stealth TLS, MCP, A2A, guardrail) dapat melakukan fallback di 4 tingkat penyedia selama masih tersedia target sehat yang memenuhi syarat — Tingkat 1 Langganan, Tingkat 2 Kunci API, Tingkat 3 Murah dan Tingkat 4 Gratis."/>
 
 </div>
 
@@ -273,17 +251,17 @@ curl http://localhost:20128/v1/chat/completions \
 
 <div align="center">
 
-## 🤝 Didukung oleh Teman-teman Sumber Terbuka Kami
+## Didukung oleh Teman Open Source kami
 
 </div>
 
 <p align="center">
   <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Open Frontier Intelligence · 2.8T parameter · Konteks 1M-token"/>
+    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Kecerdasan Frontier Terbuka · 2,8T parameter · konteks 1 juta token"/>
   </a>
 </p>
 
-> **Ingin bergabung sebagai Teman Sumber Terbuka?** Ini adalah perusahaan-perusahaan yang mendukung sumber terbuka dan membantu OmniRoute terus bergerak — dan kami menyatakan secara publik ke mana setiap token yang mereka berikan kepada kami. Hubungi: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+> **Ingin bergabung sebagai Teman Open Source?** Inilah perusahaan-perusahaan yang mendukung open source dan membantu OmniRoute terus berjalan — dan kami menyampaikan secara publik ke mana setiap token yang mereka berikan digunakan. Hubungi kami: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
 
 <table>
   <tr>
@@ -295,12 +273,12 @@ curl http://localhost:20128/v1/chat/completions \
         </picture>
       </a>
       <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Teman Sumber Terbuka Pendiri"/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Teman Open Source Pendiri"/>
     </td>
     <td>
-      Terima kasih kepada <b>Kimi (Moonshot AI)</b>, Teman Sumber Terbuka pendiri kami, karena mendukung proyek ini! Kimi adalah lab AI di balik keluarga model K2 dan K3 dengan bobot terbuka — <b>Kimi K3</b> menghadirkan jendela konteks 1M-token, visi asli, dan pengkodean tingkat perbatasan dengan harga yang lebih murah dari model tertutup, dan berfungsi langsung dengan Claude Code, Codex, dan setiap alat pengkodean yang dilayani OmniRoute.
+      Terima kasih kepada <b>Kimi (Moonshot AI)</b>, Teman Open Source pendiri kami, karena telah mendukung proyek ini! Kimi adalah lab AI di balik keluarga model K2 dan K3 dengan bobot terbuka — <b>Kimi K3</b> menyediakan jendela konteks 1 juta token, visi native, dan kemampuan coding tingkat frontier dengan harga yang jauh lebih rendah daripada model tertutup, serta langsung dapat digunakan dengan Claude Code, Codex, dan setiap alat coding yang dilayani OmniRoute.
       <br/><br/>
-      <b>Apa yang didukung oleh dukungan Kimi:</b> Kredit API Kimi mendukung pipeline rilis yang divalidasi AI OmniRoute — tahap <i>validasi gabungan yang didukung oleh Kimi K3</i> yang meninjau setiap permintaan tarik sebelum dikirim — ditambah pengembangan fitur sehari-hari. Dukungan Kimi kelas satu dikirimkan pada kedua jalur: <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">API Kimi</a> langsung (<code>kimi-k3</code>) dan <a href="https://www.kimi.ai/code?aff=omniroute">paket pengkodean Kimi Code</a> (OAuth dan kunci API). OmniRoute juga merupakan proyek sumber terbuka Brasil pertama dalam program dukungan Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Dapatkan kunci API Kimi dengan tambahan 15% kredit →</b></a>
+      <b>Dukungan Kimi mendukung:</b> Kredit API Kimi mendukung pipeline rilis OmniRoute yang divalidasi AI — tahap <i>validasi merge yang didukung oleh Kimi K3</i> yang meninjau setiap pull request sebelum dirilis — serta pengembangan fitur sehari-hari. Dukungan Kimi kelas utama tersedia melalui kedua jalur: <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> langsung (<code>kimi-k3</code>) dan <a href="https://www.kimi.ai/code?aff=omniroute">paket coding Kimi Code</a> (OAuth dan API key). OmniRoute juga merupakan proyek open source Brasil pertama dalam program dukungan Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Dapatkan API key Kimi dengan kredit ekstra 15% →</b></a>
     </td>
   </tr>
   <tr>
@@ -309,24 +287,24 @@ curl http://localhost:20128/v1/chat/completions \
         <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
       </a>
       <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Teman Sumber Terbuka"/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Teman Open Source"/>
     </td>
     <td>
-      Terima kasih kepada <b>Cheaper Inference</b>, Teman Sumber Terbuka OmniRoute, karena mendukung proyek ini! Cheaper Inference adalah gateway berperingkat biaya yang menjual kembali 42 model perbatasan — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok, dan MiniMax — di balik satu titik akhir yang kompatibel dengan OpenAI, merutekan setiap permintaan ke penyedia yang memenuhi syarat termurah tanpa pernah mengenakan biaya di atas harga daftar pembuat model.
+      Terima kasih kepada <b>Cheaper Inference</b>, Teman Open Source OmniRoute, karena telah mendukung proyek ini! Cheaper Inference adalah gateway yang mengurutkan berdasarkan biaya dan menjual kembali 42 model frontier — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok, dan MiniMax — melalui satu endpoint yang kompatibel dengan OpenAI, dengan merutekan setiap permintaan ke provider yang memenuhi syarat dan paling murah tanpa pernah mengenakan biaya di atas harga resmi pembuat model.
       <br/><br/>
-      <b>Dukungan kelas satu di OmniRoute:</b> Chat Completions, titik akhir <code>/v1/responses</code> asli, visi, panggilan alat, dan 3 model gambar (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, dapat dijangkau sebagai <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Dapatkan kunci API →</b></a>
+      <b>Dukungan kelas utama di OmniRoute:</b> Chat Completions, endpoint native <code>/v1/responses</code>, visi, pemanggilan alat, dan 3 model gambar (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, yang dapat diakses sebagai <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Dapatkan API key →</b></a>
     </td>
   </tr>
 </table>
 
-<sub>Tautan yang ditandai <code>aff=omniroute</code> adalah tautan mitra. Mereka mendanai proyek tanpa biaya tambahan untuk Anda.</sub>
+<sub>Tautan yang diberi tag <code>aff=omniroute</code> adalah tautan mitra. Tautan tersebut mendanai proyek ini tanpa biaya tambahan bagi Anda.</sub>
 
 <br/>
 
 <details open>
-<summary><sub><b>🎟️ Promo Afiliasi</b> — kupon pendaftaran gratis dari penyedia yang tidak kami sponsori (klik untuk memperluas)</sub></summary>
+<summary><sub><b>🎟️ Promo Afiliasi</b> — kupon pendaftaran gratis dari provider yang tidak mensponsori kami (klik untuk memperluas)</sub></summary>
 
-<sub><i>Bagian ini hanya untuk kode rujukan/kupon. Kemitraan yang disponsori ada di <b>🤝 Didukung oleh Teman-teman Sumber Terbuka Kami</b> di atas. OmniRoute tidak memiliki sponsor atau kemitraan dengan penyedia yang tercantum di sini — ini adalah kupon publik yang dapat digunakan siapa saja.</i></sub>
+<sub><i>Bagian ini hanya untuk kode referral/kupon. Kemitraan bersponsor tercantum di bagian <b>🤝 Didukung oleh Teman Open Source kami</b> di atas. OmniRoute tidak memiliki sponsorship atau kemitraan dengan provider yang tercantum di sini — ini adalah kupon publik yang dapat digunakan siapa saja.</i></sub>
 
 <table>
   <tr>
@@ -337,210 +315,154 @@ curl http://localhost:20128/v1/chat/completions \
       <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
     </td>
     <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — pendaftaran afiliasi · <b>$100 kredit gratis</b> saat mendaftar (server gratis, harapkan latensi lebih tinggi — terbaik untuk pengujian, bukan produksi). Dukungan kelas satu di OmniRoute sejak <b>v3.8.50</b>: Chat Completions, format kabel yang kompatibel dengan Anthropic, dan jalur yang kompatibel dengan OpenAI. Model yang tersedia termasuk <code>claude-opus-4-8</code>, <code>claude-opus-5</code>, <code>gpt-5.6-sol</code>, dan lainnya. <b><a href="https://agentrouter.org/register?aff=70LM">Ambil $100 Anda →</a></b></sub>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Tautan referral (situs resmi: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>kredit check-in harian $25</b>, dan pendaftaran dengan kode undangan mendapatkan tambahan $50 (diperiksa 2026-11-28; server gratis, harapkan latensi yang lebih tinggi — paling cocok untuk pengujian, bukan produksi). Dukungan kelas utama di OmniRoute sejak <b>v3.8.50</b>: Chat Completions, format wire yang kompatibel dengan Anthropic, dan jalur yang kompatibel dengan OpenAI. Daftar model publiknya saat ini menampilkan <code>gpt-6.1-sol</code> dan <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Daftar →</a></b></sub>
       <br/><br/>
-      <sub>⚠️ <i>Tautan afiliasi — OmniRoute tidak memiliki sponsor atau kemitraan dengan penyedia ini.</i></sub>
+      <sub>⚠️ <i>Tautan afiliasi — OmniRoute tidak memiliki sponsorship atau kemitraan dengan provider ini.</i></sub>
     </td>
   </tr>
 </table>
 
-<sub>Tahu penyedia lain dengan kupon pendaftaran gratis yang murah hati yang menguntungkan pengguna OmniRoute? Buka masalah dan kami akan menambahkannya di sini.</sub>
+<sub>Mengetahui provider lain dengan kupon pendaftaran gratis yang besar dan bermanfaat bagi pengguna OmniRoute? Buat issue dan kami akan menambahkannya di sini.</sub>
 
 </details>
 
 <br/>
 
-<div align="center">
+## Combo: fitur unggulan
 
-## 🎯 Combo — Andalan Utama
+1. **Mulai dengan `auto`.** Atur model di klien yang kompatibel dengan OpenAI Anda. OmniRoute membangun combo virtual dari provider yang terhubung dan menilai kandidat secara langsung.
+2. **Simpan combo untuk kontrol lebih besar.** Pilih nama, daftar target, dan strategi, lalu gunakan nama tersebut sebagai model. Strategi menentukan target mana yang dicoba terlebih dahulu dan bagaimana target lainnya dicoba.
 
-</div>
+Combo melakukan perutean lintas model secara otomatis. Saat kuota habis, provider gagal, atau model terkunci, combo akan mencoba target berikutnya yang memenuhi syarat dan dalam kondisi sehat.
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Contoh animasi untuk 18 dari 22 strategi perutean combo — satu ubin per strategi: priority, fill-first, weighted, round-robin, p2c, least-used, random, strict-random, cost-optimized, headroom, reset-window, reset-aware, context-relay, context-optimized, lkgp, auto, fusion, pipeline. cache-optimized, quota-weighted, expiry-first, dan jev tidak dianimasikan; tabel di bawah menjelaskan semua 22 strategi."/>
+### Tanpa konfigurasi: cukup gunakan `auto`
 
-> **Combo** adalah rangkaian model yang dirutekan OmniRoute secara **otomatis**. Jika kuota habis, penyedia gagal, atau biaya melonjak, combo dapat beralih ke model sehat berikutnya yang memenuhi syarat. 🛡️
+```bash
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer <your-omniroute-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "auto", "messages": [{"role": "user", "content": "Hello"}]}'
+```
 
-### ⚡ Tanpa konfigurasi — cukup gunakan `auto`
+Varian menyesuaikan bobot. Perutean last-known-good tetap menggunakan provider terakhir yang berhasil hingga provider tersebut gagal, lalu melakukan penilaian ulang. `auto/fast` dan `auto/cheap` menyatakan preferensi tanpa menjamin model yang paling cepat atau paling murah.
 
-Tidak perlu membuat combo. Atur model Anda ke `auto` (atau salah satu variannya), dan OmniRoute akan membangun combo virtual dari penyedia yang terhubung, dengan penilaian secara langsung:
+| ID Model            | Perilaku                                                                                                                                                                                                                                                                                                             |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Bobot default yang seimbang.                                                                                                                                                                                                                                                                                         |
+| `auto/fast`         | Mengutamakan latensi rendah dan kesehatan provider.                                                                                                                                                                                                                                                                  |
+| `auto/cheap`        | Mengutamakan harga katalog yang lebih rendah.                                                                                                                                                                                                                                                                        |
+| `auto/coding`       | Bobot yang mengutamakan kualitas untuk pembuatan kode.                                                                                                                                                                                                                                                               |
+| `auto/smart`        | Bobot yang mengutamakan kualitas dengan eksplorasi 10% (default 5%).                                                                                                                                                                                                                                                 |
+| `auto/lkgp`         | Perutean last-known-good eksplisit dengan bobot yang sama seperti `auto`.                                                                                                                                                                                                                                            |
+| `auto/subscription` | Hanya menggunakan kuota paket yang diverifikasi secara langsung. Mengembalikan HTTP 503 jika tidak ada kuota yang tersedia dan menghindari fallback berbayar.                                                                                                                                                        |
+| `auto/thrifty`      | Paket → tanpa kunci → gratis → murah → premium. Dapat mencapai model berbayar dan kembali ke paket saat kuota dan cooldown memungkinkan.                                                                                                                                                                             |
+| `auto/offline`      | Mengutamakan kelonggaran kuota dan batas laju. Permintaan tetap dikirim ke provider Anda.                                                                                                                                                                                                                            |
+| `auto/chaos`        | Satu model per provider secara paralel, hingga lima secara default atau sepuluh jika dikonfigurasi. Satu panggilan upstream per model. Mengembalikan balasan dengan peringkat tertinggi atau balasan panel terakhir yang berhasil jika model teratas gagal. Gunakan `fusion` untuk menyintesis balasan dengan judge. |
 
-<table>
-  <tr><th align="left">ID Model</th><th align="left">Yang dioptimalkan</th></tr>
-  <tr><td align="left" nowrap><code>auto</code></td><td align="left">🎯 Default seimbang (LKGP — tetap menggunakan penyedia terakhir yang berfungsi baik)</td></tr>
-  <tr><td align="left" nowrap><code>auto/coding</code></td><td align="left">🧑💻 Bobot yang mengutamakan kualitas untuk pembuatan kode</td></tr>
-  <tr><td align="left" nowrap><code>auto/fast</code></td><td align="left">⚡ Latensi terendah terlebih dahulu</td></tr>
-  <tr><td align="left" nowrap><code>auto/cheap</code></td><td align="left">💰 Biaya per token termurah terlebih dahulu</td></tr>
-  <tr><td align="left" nowrap><code>auto/subscription</code></td><td align="left">🎟️ Hanya kuota langganan yang sudah Anda bayar — gagal secara tertutup, tidak pernah menjadi fallback yang dapat ditagihkan (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">panduan</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/thrifty</code></td><td align="left">🪜 Kuota paket terlebih dahulu, lalu satu tingkat demi satu tingkat ke opsi berbayar termurah — kembali ke paket setelah direset (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">panduan</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/offline</code></td><td align="left">🔋 Ruang tersisa kuota / batas laju terbesar terlebih dahulu</td></tr>
-  <tr><td align="left" nowrap><code>auto/smart</code></td><td align="left">🔭 Mengutamakan kualitas + eksplorasi 10% untuk menemukan model yang lebih baik</td></tr>
-  <tr><td align="left" nowrap><code>auto/lkgp</code></td><td align="left">📌 Mempertahankan penyedia terakhir yang diketahui berfungsi baik secara eksplisit</td></tr>
-  <tr><td align="left" nowrap><code>auto/chaos</code></td><td align="left">🧪 Fan-out paralel ke panel model (satu per penyedia, 5 secara default), mengembalikan satu jawaban; satu panggilan upstream per model panel, bukan injeksi kesalahan</td></tr>
-</table>
+Contoh kategori dan tier opsional mencakup `auto/coding:fast`, `auto/coding:free`, `auto/reasoning:pro`, dan `auto/vision`. Jika tidak ada kandidat terhubung yang cocok, permintaan mengembalikan HTTP 503 dan pool tetap terbatas. [Panduan Auto-Combo](./docs/routing/AUTO-COMBO.md) · [Perutean yang mengutamakan langganan](./docs/routing/SUBSCRIPTION_LADDER.md)
 
-##
+<a id="routing-strategies"></a>
 
-### 🔀 Atau buat sendiri — 22 strategi perutean
+### Atau buat sendiri: 22 strategi perutean
 
-Semua **22** strategi — gabungkan & padukan untuk setiap langkah combo:
+```bash
+omniroute combo create my-pool --strategy fill-first \
+  --models "provider-a/model-1,provider-b/model-2"
+```
 
-<table>
-  <tr>
-    <th>#</th>
-    <th align="left">Strategi</th>
-    <th align="left">Fungsinya</th>
-  </tr>
-  <tr>
-    <td align="center">1</td>
-    <td nowrap><code>priority</code></td>
-    <td>Daftar berurutan berdasarkan target pertama — habiskan masing-masing sebelum beralih ke berikutnya 🥇</td>
-  </tr>
-  <tr>
-    <td align="center">2</td>
-    <td nowrap><code>fill-first</code></td>
-    <td>Isi kuota setiap target sepenuhnya sebelum beralih ke target berikutnya</td>
-  </tr>
-  <tr>
-    <td align="center">3</td>
-    <td nowrap><code>weighted</code></td>
-    <td>Acak berbobot berdasarkan bobot per target</td>
-  </tr>
-  <tr>
-    <td align="center">4</td>
-    <td nowrap><code>round-robin</code></td>
-    <td>Bergiliran melalui target sesuai urutan</td>
-  </tr>
-  <tr>
-    <td align="center">5</td>
-    <td nowrap><code>p2c</code></td>
-    <td>Penyeimbangan beban acak dengan pilihan dua</td>
-  </tr>
-  <tr>
-    <td align="center">6</td>
-    <td nowrap><code>least-used</code></td>
-    <td>Pilih target dengan beban saat ini paling rendah</td>
-  </tr>
-  <tr>
-    <td align="center">7</td>
-    <td nowrap><code>random</code></td>
-    <td>Pilihan acak seragam (tanpa duplikasi)</td>
-  </tr>
-  <tr>
-    <td align="center">8</td>
-    <td nowrap><code>strict-random</code></td>
-    <td>Acak tanpa menghapus duplikasi 🎲</td>
-  </tr>
-  <tr>
-    <td align="center">9</td>
-    <td nowrap><code>cost-optimized</code></td>
-    <td>Minimalkan $ per permintaan berdasarkan harga katalog langsung 💸</td>
-  </tr>
-  <tr>
-    <td align="center">10</td>
-    <td nowrap><code>headroom</code></td>
-    <td>Pilih target dengan kuota tersisa paling banyak</td>
-  </tr>
-  <tr>
-    <td align="center">11</td>
-    <td nowrap><code>quota-weighted</code></td>
-    <td>Lewati akun yang kuotanya habis, lalu pilih secara proporsional terhadap kuota tersisa ÷ beban yang sedang berjalan — percakapan yang sudah ada tetap terikat ⚖️</td>
-  </tr>
-  <tr>
-    <td align="center">12</td>
-    <td nowrap><code>reset-window</code></td>
-    <td>Prioritaskan target yang jendela kuotanya akan direset paling cepat</td>
-  </tr>
-  <tr>
-    <td align="center">13</td>
-    <td nowrap><code>reset-aware</code></td>
-    <td>Urutkan berdasarkan waktu reset kuota — jendela pendek diprioritaskan 📊</td>
-  </tr>
-  <tr>
-    <td align="center">14</td>
-    <td nowrap><code>context-relay</code></td>
-    <td>Serahkan konteks antar-target untuk percakapan panjang 🧠</td>
-  </tr>
-  <tr>
-    <td align="center">15</td>
-    <td nowrap><code>context-optimized</code></td>
-    <td>Pilih yang paling sesuai dengan ukuran konteks saat ini</td>
-  </tr>
-  <tr>
-    <td align="center">16</td>
-    <td nowrap><code>cache-optimized</code></td>
-    <td>Ikat setiap awalan prompt yang dapat digunakan kembali ke akun yang sama — maksimalkan hit cache prompt 🎯</td>
-  </tr>
-  <tr>
-    <td align="center">17</td>
-    <td nowrap><code>lkgp</code></td>
-    <td>Last-Known-Good Path — mengikat ke provider yang terakhir berhasil, lalu kembali ke aturan</td>
-  </tr>
-  <tr>
-    <td align="center">18</td>
-    <td nowrap><code>auto</code></td>
-    <td>Penilaian langsung dengan 16 faktor di seluruh koneksi 🤖</td>
-  </tr>
-  <tr>
-    <td align="center">19</td>
-    <td nowrap><code>fusion</code></td>
-    <td>Mendistribusikan permintaan ke panel model + juri menyintesis satu jawaban 🧬</td>
-  </tr>
-  <tr>
-    <td align="center">20</td>
-    <td nowrap><code>pipeline</code></td>
-    <td>Rangkaikan langkah — keluaran setiap target menjadi masukan target berikutnya 🔗</td>
-  </tr>
-  <tr>
-    <td align="center">21</td>
-    <td nowrap><code>expiry-first</code></td>
-    <td>Gunakan akun yang kuotanya akan kedaluwarsa tanpa terpakai terlebih dahulu — sisa kuota terbanyak dengan reset terdekat menjadi prioritas ⏳</td>
-  </tr>
-  <tr>
-    <td align="center">22</td>
-    <td nowrap><code>jev</code></td>
-    <td>Daftar peringkat Anda; TypeSafe Jev memilih entri mana yang dijalankan untuk setiap permintaan, dengan kembali ke urutan Anda (flag opt-in) ⚖️</td>
-  </tr>
-</table>
+CLI menerima 15 dari 22 strategi. Dashboard dan API combos menerima seluruh 22 strategi.
 
-<sub>Mesin Auto-Combo menilai setiap kandidat berdasarkan **16 faktor** (kesehatan, kuota, biaya, latensi, kesesuaian tugas, kualitas, ketersediaan sesi…) — lihat [`docs/routing/AUTO-COMBO.md`](docs/routing/AUTO-COMBO.md).</sub>
+| Strategy            | Behavior                                                                                                                                                                                                                                                       |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Mengurutkan kandidat secara langsung dengan penilai Auto-Combo 16 faktor.                                                                                                                                                                                      |
+| `cache-optimized`   | Memprioritaskan akun yang kemungkinan besar menyimpan awalan prompt di cache.                                                                                                                                                                                  |
+| `context-optimized` | Mencoba jendela konteks terbesar yang diketahui terlebih dahulu.                                                                                                                                                                                               |
+| `context-relay`     | Mempertahankan urutan Anda dan meneruskan ringkasan percakapan saat berpindah akun.                                                                                                                                                                            |
+| `cost-optimized`    | Mengurutkan berdasarkan harga token input dalam katalog, dengan yang tidak diketahui di urutan terakhir. Biaya permintaan akhir dapat berbeda.                                                                                                                 |
+| `expiry-first`      | Menghabiskan kuota yang kemungkinan akan kedaluwarsa, dengan sisa kuota per jam tertinggi hingga pengaturan ulang diprioritaskan.                                                                                                                              |
+| `fill-first`        | Tetap menggunakan target pertama yang tersedia hingga kuotanya habis atau gagal, lalu beralih ke target berikutnya.                                                                                                                                            |
+| `fusion`            | Mengkueri beberapa target secara paralel dan meminta juri menyintesis satu jawaban.                                                                                                                                                                            |
+| `headroom`          | Memilih kapasitas paling longgar di seluruh jendela 5 jam dan mingguan.                                                                                                                                                                                        |
+| `jev`               | TypeSafe Jev memilih entri mana dalam daftar yang Anda urutkan untuk dijalankan. Aktifkan `COMBO_JEV_STRATEGY_ENABLED` untuk mengirimkan cuplikan per permintaan dan menggunakan panggilan TypeSafe berbayar. Jika dinonaktifkan, urutan Anda akan diterapkan. |
+| `least-used`        | Memilih target dengan jumlah permintaan tercatat paling sedikit dalam combo ini.                                                                                                                                                                               |
+| `lkgp`              | Mencoba provider yang terakhir berhasil terlebih dahulu; jika tidak, mempertahankan urutan Anda.                                                                                                                                                               |
+| `p2c`               | Mengambil sampel dua target dan memilih berdasarkan tingkat keberhasilan serta latensi.                                                                                                                                                                        |
+| `pipeline`          | Meneruskan output setiap langkah ke target berikutnya secara berurutan dan hanya mengembalikan jawaban akhir.                                                                                                                                                  |
+| `priority`          | Mencoba target sesuai urutan Anda. Kelekatan sesi mempertahankan urutan tersebut.                                                                                                                                                                              |
+| `quota-weighted`    | Melewati akun yang kuotanya habis dan memilih berdasarkan sisa kuota serta beban yang sedang berjalan.                                                                                                                                                         |
+| `random`            | Mengacak untuk setiap permintaan. Target pertama yang sama dapat terpilih kembali.                                                                                                                                                                             |
+| `reset-aware`       | Menilai sisa kuota dan waktu hingga pengaturan ulang di seluruh jendela sesi dan mingguan.                                                                                                                                                                     |
+| `reset-window`      | Mencoba akun yang jendela kuotanya paling cepat diatur ulang.                                                                                                                                                                                                  |
+| `round-robin`       | Berotasi sesuai urutan, dengan tiga keberhasilan per target secara default.                                                                                                                                                                                    |
+| `strict-random`     | Mengambil dari dek yang diacak sehingga setiap target menjadi yang utama satu kali sebelum pengulangan.                                                                                                                                                        |
+| `weighted`          | Memilih target pertama berdasarkan bobot dan mempertahankan sisanya sebagai cadangan. Pembagiannya bersifat statistik. Gunakan `round-robin` untuk rotasi ketat.                                                                                               |
 
-##
+Strategi kuota menggunakan data langsung saat provider melaporkannya, termasuk jendela langganan 5 jam dan mingguan. `fusion` dan `pipeline` melakukan beberapa panggilan upstream per permintaan.
 
-### 🧱 Ketahanan sudah terintegrasi (3 lapisan independen)
+Penilai 16 faktor menggunakan kuota, kesehatan, biaya, latensi, kesesuaian tugas, stabilitas, prioritas tingkatan, afinitas tingkatan, kecocokan spesifisitas, afinitas konteks, afinitas cache, ketersediaan sesi, afinitas jendela pengaturan ulang, kepadatan koneksi, kualitas, dan keandalan. Bobotnya bervariasi menurut profil. Afinitas cache, afinitas jendela pengaturan ulang, dan keandalan memiliki bobot nol secara default. [Faktor penilaian](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Ketahanan OmniRoute — 3 lapisan pemulihan mandiri yang independen, lapisan yang tepat untuk setiap kegagalan. Lapisan 1 pemutus sirkuit provider (seluruh provider): aktif hanya pada 408/5xx, ambang OAuth 8× / API-key 12× / lokal 2×, direset setelah 60 d/30 d/15 d ke probe HALF-OPEN, pemulihan lambat; saat OPEN, combo mengalihkan rute ke provider berikutnya. Lapisan 2 cooldown koneksi (satu key/akun): dasar OAuth 5 d / API-key 3 d, backoff eksponensial ×2 dengan perlindungan anti-gelombang-serentak, 429 menghormati Retry-After, keberhasilan menghapus seluruh status error; satu key yang sedang cooldown dilewati sementara key lain tetap melayani. Lapisan 3 penguncian model (satu model): 429 per model, 404 lokal, atau penolakan mode hanya mengunci model tersebut — tidak pernah seluruh koneksi. Status terminal (dilarang, kedaluwarsa, kredit habis) ditujukan untuk operator, bukan cooldown."/>
+<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Grid animasi yang menunjukkan cara semua 22 strategi perutean combo publik OmniRoute memilih, mengurutkan, atau menghubungkan target."/>
 
-<sub>📖 [Mesin Auto-Combo](docs/routing/AUTO-COMBO.md) · [Panduan Ketahanan](docs/architecture/RESILIENCE_GUIDE.md)</sub>
+Dalam combo tersimpan dengan `strategy: "auto"`, `config.routerStrategy` memilih `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir`, atau `decision`. [Strategi router otomatis](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
+
+<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Delapan strategi router otomatis dengan pilihan contoh dan alias yang dikelompokkan. Nadir dan decision kembali ke rules jika decider-nya tidak tersedia."/>
+
+### Ketahanan sudah terintegrasi: 3 lapisan independen
+
+Kegagalan ditangani pada tiga cakupan, sehingga satu model yang bermasalah tidak melumpuhkan akunnya, dan satu akun yang bermasalah tidak melumpuhkan providernya.
+
+<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Resiliensi OmniRoute: 3 lapisan pemulihan mandiri yang independen, dengan lapisan yang tepat untuk setiap kegagalan. Lapisan 1, pemutus sirkuit provider (seluruh provider): aktif hanya pada 408/500/502/503/504, terbuka setelah 8 kegagalan untuk provider OAuth atau 12 untuk provider dengan kunci API, diatur ulang setelah 60 dtk atau 30 dtk menjadi probe HALF-OPEN, pemulihan malas; saat OPEN combo mengalihkan rute ke provider berikutnya. Lapisan 2, cooldown koneksi (satu kunci atau akun): dasar 5 dtk untuk OAuth atau 3 dtk untuk kunci API, backoff eksponensial dengan perlindungan anti-kerumunan, keberhasilan menghapus status error; satu kunci yang sedang cooldown dilewati sementara kunci saudara tetap melayani. Lapisan 3, penguncian model (satu model): 429, 404, atau penolakan akses per model hanya mengunci model tersebut, tidak pernah seluruh koneksi. Status terminal (dilarang, kedaluwarsa, kredit habis) menunggu operator; status tersebut bukan cooldown."/>
+
+#### Jika seluruh provider sedang tidak aktif
+
+**Pemutus sirkuit provider** terbuka setelah 8 kegagalan (OAuth) atau 12 kegagalan (kunci API) dengan status 408, 500, 502, 503, atau 504. Combo melewati provider tersebut selama sirkuitnya terbuka. Setelah 60 dtk atau 30 dtk, satu permintaan probe menentukan apakah sirkuit ditutup.
+
+#### Jika satu kunci atau akun terkena pembatasan laju
+
+**Cooldown koneksi** hanya menonaktifkan sementara koneksi tersebut, dengan backoff eksponensial mulai dari 5 dtk (OAuth) atau 3 dtk (kunci API). Kunci lain untuk provider yang sama tetap melayani.
+
+#### Jika satu model ditolak
+
+**Penguncian model** hanya memblokir model tersebut pada koneksi itu setelah terjadi 429, 404, atau penolakan akses per model. Model lain pada koneksi yang sama tetap melayani.
+
+Koneksi yang dilarang, kedaluwarsa, dan kehabisan kredit merupakan status terminal, bukan cooldown: koneksi tersebut menunggu Anda memperbaikinya.
+
+<sub>[Mesin Auto-Combo](docs/routing/AUTO-COMBO.md) · [Panduan resiliensi](docs/architecture/RESILIENCE_GUIDE.md)</sub>
 
 <br/>
 
-<div align="center">
+## Apa yang Membedakan OmniRoute
 
-## 🏆 Keunggulan OmniRoute
-
-</div>
-
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Keunggulan OmniRoute — snapshot fitur bertanggal vs 9router, OpenRouter, CLIProxyAPI, dan LiteLLM di 13 kapabilitas. OmniRoute: 394 penyedia, lebih dari 150 tingkat gratis bawaan, 22 strategi perutean, kompresi token dengan 12 mesin, server MCP bawaan dengan 110 alat, protokol agen A2A, memori persisten, guardrail, agen cloud, stealth sidik jari TLS, Desktop/Termux/PWA, dan 67 lokal UI i18n. OmniRoute berlisensi MIT dan dapat di-host sendiri. Kapabilitas dan jumlah kompetitor dapat berubah; lihat metodologi yang ditautkan."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Apa yang membedakan OmniRoute — snapshot fitur bertanggal vs 9router, OpenRouter, CLIProxyAPI, dan LiteLLM di 13 kapabilitas. OmniRoute: 412 penyedia, 130+ penyedia dengan penawaran gratis, 22 strategi perutean, kompresi token 13 engine, server MCP bawaan dengan 110 alat, protokol agen A2A, memori persisten, guardrail, agen cloud, stealth sidik jari TLS, Desktop/Termux/PWA, dan 67 lokal UI i18n. OmniRoute berlisensi MIT dan dapat di-host sendiri. Kapabilitas dan jumlah kompetitor dapat berubah; lihat metodologi yang ditautkan."/>
 
 <sub>📊 Metodologi lengkap &amp; detail per fitur vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
-## 💚 Dukung OmniRoute
+<a id="-support-omniroute"></a>
+<a id="support"></a>
 
-OmniRoute berlisensi MIT dan dipelihara secara terbuka. Jika proyek ini menghemat waktu atau uang Anda, berikut cara untuk menjaganya tetap independen — pilih apa pun yang sesuai bagi Anda. Sponsor tidak pernah memengaruhi prioritas perutean; sponsor memberikan visibilitas, bukan peringkat.
+## Dukung OmniRoute
+
+OmniRoute berlisensi MIT dan dikembangkan secara terbuka. Jika OmniRoute menghemat waktu atau biaya Anda, berikut adalah cara untuk membantu menjaganya tetap independen. Sponsorship tidak pernah memengaruhi perutean: sponsorship membeli visibilitas, bukan peringkat.
 
 <table>
-  <tr><td nowrap>⭐ <b>Beri bintang pada repositori</b></td><td>Gratis — benar-benar membantu visibilitas</td><td><a href="https://github.com/diegosouzapw/OmniRoute">Beri bintang pada OmniRoute</a></td></tr>
-  <tr><td nowrap>🐙 <b>GitHub Sponsors</b></td><td>Sekali bayar atau bulanan · tanpa biaya platform</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
-  <tr><td nowrap>☕ <b>Ko-fi</b></td><td>Tip sekali bayar dengan cepat, donatur tidak perlu mendaftar</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🧋 <b>Buy Me a Coffee</b></td><td>Dukungan kecil dan informal</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🖐 <b>Liberapay</b></td><td>Berulang · nirlaba · sumber terbuka</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🇧🇷 <b>PIX</b> (Brasil)</td><td>Instan, tanpa biaya</td><td>kunci &amp; QR di bawah</td></tr>
-  <tr><td nowrap>₿ <b>Kripto</b></td><td>BTC · ETH · USDT-TRC20 · USDC-Solana</td><td>alamat di bawah</td></tr>
+  <tr><th align="left">Metode</th><th align="left">Terbaik untuk</th><th align="left">Tautan</th></tr>
+  <tr><td nowrap><b>Beri bintang pada repo</b></td><td>Gratis, dan membantu visibilitas</td><td><a href="https://github.com/cheaper-inference/OmniRoute">Beri bintang pada OmniRoute</a></td></tr>
+  <tr><td nowrap><b>GitHub Sponsors</b></td><td>Sekali bayar atau bulanan. Tanpa biaya platform untuk sponsorship dari akun pribadi</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Ko-fi</b></td><td>Tip sekali bayar dengan cepat, tanpa perlu mendaftar bagi donatur</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Buy Me a Coffee</b></td><td>Gestur kecil dan informal</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Liberapay</b></td><td>Berkala, dikelola oleh organisasi nirlaba</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Open Collective</b><br/><sub>perusahaan, faktur</sub></td><td>Segera dibuka: kolektif sedang menunggu persetujuan host fiskal dan belum menerima kontribusi</td><td><a href="https://opencollective.com/omniroute">opencollective.com/omniroute</a></td></tr>
+  <tr><td nowrap><b>PIX</b> (Brasil)</td><td>Instan, tanpa biaya</td><td>Kunci dan QR di bawah</td></tr>
+  <tr><td nowrap><b>Kripto</b></td><td>BTC, ETH, USDT-TRC20, USDC-Solana (Monero segera tersedia)</td><td>Alamat di bawah</td></tr>
 </table>
 
-**🇧🇷 PIX** — instan, tanpa biaya (Brasil)
+### Sponsorship sebagai perusahaan
+
+Perusahaan dapat melakukan sponsorship hari ini dari akun organisasi GitHub melalui GitHub Sponsors, yang menyediakan penagihan dengan faktur untuk organisasi. [Halaman Open Collective](https://opencollective.com/omniroute) disiapkan untuk perusahaan yang memerlukan faktur dan pembukuan publik, tetapi baru dibuka setelah host fiskal menyetujuinya. Perlakuan pajak akan bergantung pada host tersebut dan negara Anda. OmniRoute tidak menjanjikan bahwa kontribusi dapat dikurangkan dari pajak.
+
+### PIX (Brasil)
 
 <img src="docs/assets/pix-qr.png" width="140" align="right" alt="Kode QR PIX OmniRoute"/>
 
@@ -554,160 +476,236 @@ Pix salin-tempel:
 
 <br clear="right"/>
 
-<details>
-<summary><b>₿ Kripto</b> — BTC · ETH · USDT-TRC20 · USDC-Solana (klik untuk memperluas)</summary>
+### Kripto
 
 <table>
-  <tr><td nowrap><b>₿ BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
-  <tr><td nowrap><b>Ξ ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
-  <tr><td nowrap><b>₮ USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
-  <tr><td nowrap><b>$ USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><th align="left">Koin</th><th align="left">Jaringan</th><th align="left"><img width="2000" height="0" alt=""> Alamat</th></tr>
+  <tr><td nowrap><b>BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
+  <tr><td nowrap><b>ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
+  <tr><td nowrap><b>USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
+  <tr><td nowrap><b>USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><td nowrap><b>XMR</b></td><td nowrap>Monero</td><td>Alamat segera tersedia</td></tr>
 </table>
 
-<sub>⚠️ Kirim setiap koin hanya melalui jaringan yang ditampilkan — pengiriman melalui jaringan yang salah dapat menyebabkan dana hilang.</sub>
+> [!IMPORTANT]
+> Kirim setiap koin hanya melalui jaringan yang ditampilkan. Transfer melalui jaringan yang salah dapat menyebabkan dana hilang.
 
-</details>
-
-🐛 Menemukan bug atau memiliki masukan? Buka [Diskusi](https://github.com/diegosouzapw/OmniRoute/discussions).
-
-<br/>
-
-<p><strong>Catatan pengembang:</strong> Proyek ini dapat menghasilkan file <code>.env</code> lokal selama npm install/postinstall untuk memudahkan pengembang. File ini sengaja diabaikan melalui <code>.gitignore</code> (lihat <code>.gitignore</code>) dan tidak boleh pernah di-commit — jika tidak sengaja di-commit, rotasi semua rahasia yang terekspos dan hapus file tersebut dari riwayat. Lihat <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a> untuk panduan tentang pengelolaan file lingkungan lokal dan rahasia.</p>
-
-## 📡 Radar OmniRoute
-
-Sorotan utama tingkat gratis tetap **~1,62 miliar token/bulan** dari katalog yang terdokumentasi dan telah dideduplikasi berdasarkan kumpulan di atas. Kredit pendaftaran penyedia yang bersifat sementara dapat secara terpisah meningkatkan jumlah pada bulan pertama menjadi **~2,22 miliar**. Radar adalah overlay katalog bertanda tangan yang bersifat opsional bagi pengguna yang menginginkan informasi ketersediaan model gratis yang lebih mutakhir di antara rilis OmniRoute; katalog komunitas dan setiap fitur gratis yang sudah ada tetap gratis.
-
-Pendukung dapat menerima katalog langsung dan peluang tambahan dari penyedia. Batas atasnya yang terpisah dan dapat berubah adalah **maksimal sekitar 3 miliar token/bulan**, bergantung pada ketersediaan penyedia. Batas atas tersebut bukan jaminan: penyedia dapat mengubah kuota, kelayakan, model, atau wilayah kapan saja.
-
-Radar bersifat pilihan dan hanya menggunakan GET. Klien OmniRoute tidak mengunggah prompt, lalu lintas, konfigurasi penyedia, telemetri penggunaan, atau status lokal penutupan pengumuman. Pelajari kelayakan dan katalog terkini di **[radar.omniroute.online/planos](https://radar.omniroute.online/planos)**.
+Menemukan bug atau memiliki masukan? Buka [Diskusi](https://github.com/cheaper-inference/OmniRoute/discussions).
 
 <br/>
 
-<div align="center">
+<p><strong>Catatan pengembang:</strong> Proyek ini dapat membuat file lokal <code>.env</code> selama npm install/postinstall demi kenyamanan pengembang. File ini sengaja diabaikan melalui <code>.gitignore</code> dan tidak boleh di-commit. Jika file tersebut tidak sengaja di-commit, ganti semua secret yang terekspos dan hapus file tersebut dari riwayat. Lihat <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a> untuk panduan mengelola file environment lokal dan secret.</p>
 
-## ✨ Yang Baru
+## OmniRoute Radar
 
-</div>
+Radar adalah salinan langsung bertanda tangan dari katalog tingkat gratis di atas, dan tersedia gratis untuk semua orang. Tidak ada paywall dan tidak ada masa tunggu. Fitur ini bersifat opt-in dan hanya GET. Klien OmniRoute tidak mengirim apa pun ke Radar: tidak ada prompt, lalu lintas, konfigurasi penyedia, atau telemetri penggunaan.
 
-> Sorotan terbaru dari **v3.8.20 → v3.8.55**. Riwayat lengkap tersedia di [`CHANGELOG.md`](CHANGELOG.md).
+Angka-angka di atas berasal dari katalog yang disertakan dalam rilis ini. Radar dapat menampilkan data yang lebih baru di antara rilis. Penawaran dan promosi gratis baru ditambahkan setiap minggu. Pantau pertumbuhan angka sebenarnya di Radar.
 
-- **⚖️ Routing `quota-weighted`** — strategi combo ke-20 melewati akun yang kuotanya habis, lalu memilih di antara akun yang tersisa secara proporsional berdasarkan kuota tersisa ÷ beban yang sedang berjalan, dengan percakapan yang ada tetap dipasangkan ke akun semula. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **🧰 Mode headless** — `omniroute serve --headless` (atau `OMNIROUTE_HEADLESS=1`) hanya menjalankan mesin proksi `/v1/*`, dengan dasbor dan subsistem khusus dasbor dinonaktifkan. → [Mode Headless](docs/guides/HEADLESS.md)
-- **🔎 Penemuan model** — `/v1/models` memfilter berdasarkan kapabilitas, konteks, jenis, dan teks, sedangkan `POST /v1/models/query` mengembalikan daftar pilihan singkat deterministik dengan visibilitas per kunci yang sama. → [Referensi API](docs/reference/API_REFERENCE.md)
-- **🔑 Kontrol routing per kunci** — sematkan kunci API ke satu model atau combo dengan `forcedModel`, serta tambahkan atau hapus model dan combo milik suatu kunci secara atomik (`/api/keys/{id}/access`). → [Referensi API](docs/reference/API_REFERENCE.md) · [OpenAPI](docs/openapi.yaml)
-- **🛡️ Kontrol PII yang lebih terperinci** — pemilihan per jenis, hingga 20 pola masking kustom yang divalidasi, dan penghitung deteksi per jenis; masking itu sendiri tetap bersifat opt-in. → [Guardrails](docs/security/GUARDRAILS.md)
-- **🌍 67 bahasa** — dasbor, cermin dokumentasi, dan CLI, dengan `npm run i18n:add-locale` yang menambahkan bahasa ke semua bagian melalui satu perintah. → [Panduan i18n](docs/guides/I18N.md)
-- **🎛️ OmniConductor** — delegasi A2A masuk ke armada agen Anda, skill Conductor pada Agent Card, serta panel dasbor dengan obrolan suara push-to-talk Faro. → [Server A2A](docs/frameworks/A2A-SERVER.md)
-- **🛂 Penerimaan adaptif & perlindungan dari overload** — permintaan chat yang berat dimasukkan ke antrean alih-alih menghasilkan 503, dengan lease rolling RPM atomik per koneksi. → [Panduan Resiliensi](docs/architecture/RESILIENCE_GUIDE.md)
-- **🗂️ Pengurutan `/v1/models` kanonis** — satu blok berurutan yang dikelompokkan berdasarkan provider untuk setiap provider (combo diposisikan lebih dahulu), konsisten di semua sumber katalog. → [Referensi API](docs/reference/API_REFERENCE.md)
-- **🗜️ Penguatan kompresi** — perlindungan inflasi aktif secara default, Caveman packs untuk DE / FR / JA + bahasa Tionghoa (wényán), filter RTK untuk Gradle & .NET. → [Kompresi](docs/compression/COMPRESSION_ENGINES.md)
-- **💸 Biaya tarif tetap yang transparan** — provider subscription / coding-plan tercatat dengan biaya **$0** dalam analitik biaya; anggaran, kuota, dan routing tetap melakukan estimasi. → [Referensi API](docs/reference/API_REFERENCE.md)
-- **⚖️ Routing Quota-Share** — membagi kuota akun bersama secara adil di antara kunci yang dikumpulkan, dengan prinsip work-conserving sehingga bagian yang menganggur dapat dipinjamkan. → [Panduan Resiliensi](docs/architecture/RESILIENCE_GUIDE.md)
-- **🤖 Penyiapan CLI/agen dengan satu perintah** — 15 perintah `setup-*` terdaftar; `omniroute run` meluncurkan 7 CLI (Claude Code, Codex, Aider, Goose, OpenCode, Qwen Code, Gemini CLI); `omniroute configure` mendukung 11 target dengan pemilih provider+model interaktif dan favorit per konteks. → [Integrasi CLI](docs/guides/CLI-INTEGRATIONS.md)
-- **🛰️ Mode remote** — kendalikan OmniRoute jarak jauh dengan token terbatas (`connect` / `contexts` / `tokens`) + helper OAuth `antigravity` untuk instalasi VPS. → [Mode Remote](docs/guides/REMOTE-MODE.md)
-- **🧭 Auto-routing yang lebih cerdas** — combo `auto/<category>:<tier>`, **Fusion** (panel model + judge), routing yang memahami tugas, serta override model / mode / anggaran USD per permintaan. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **🗜️ Kompresi yang dapat dipasang** — 12 mesin yang dapat dikomposisikan + Compression Studios: LLMLingua-2, Ultra dua tingkat, omniglyph, gerbang fidelitas per langkah, GCF v3.2, dan editor seret-urut. → [Kompresi](docs/compression/COMPRESSION_ENGINES.md)
-- **🕵️ Dekripsi MITM transparan (TPROXY)** — CLI penangkap untuk aplikasi yang mengabaikan variabel lingkungan proksi, dengan CA per-SNI + penginstal trust store. → [MITM/TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)
-- **💸 Telemetri biaya di semua tempat** — header biaya/penggunaan `X-OmniRoute-*` pada setiap endpoint, header penghematan cache-HIT, dan kuota pengeluaran USD per kunci. → [Referensi API](docs/reference/API_REFERENCE.md)
-- **🧠 Memori yang dapat Anda kendalikan** — nonaktif secara default, kuantisasi vektor int8 opt-in + peluruhan bertipe, serta `x-omniroute-no-memory` per permintaan. → [Memori](docs/frameworks/MEMORY.md)
-- **🛡️ Keamanan** — perlindungan prompt injection pada setiap rute LLM (suite red-team), guardrail masking kredensial opt-in (menyamarkan kunci API/secret yang bocor di kedua arah), pencarian web DuckDuckGo gratis sebagai pilihan terakhir, serta gerbang login OIDC opsional untuk dasbor (login dengan kata sandi selalu tersedia). → [Guardrails](docs/security/GUARDRAILS.md)
-- **🖼️ Endpoint baru** — `/v1/ocr` (Mistral OCR) dan `/v1/audio/translations` (bergaya Whisper) melengkapi cakupan media. → [Referensi API](docs/reference/API_REFERENCE.md)
-- **🎨 Generasi gambar / video / audio** — satu API untuk media: xAI Grok Imagine & video Novita AI, ComfyUI, Magnific, Adobe Firefly, Segmind, serta provider ucapan seperti ElevenLabs. → [Referensi API](docs/reference/API_REFERENCE.md)
-- **🌍 Deployment & operasi** — `basePath` reverse-proxy, deteksi otomatis bahasa browser, pelacakan perangkat per kunci, trust MITM tanpa root, dan lokalisasi zh-TW. → [Environment](docs/reference/ENVIRONMENT.md)
-- **🤝 Lebih banyak provider & agen** — agen cloud (Codex Cloud, Cursor, Devin, Jules), Grok Build (xAI) dengan browser + login OAuth, kartu Ollama kelas utama, Claude Opus 5 & Sonnet 5, kemitraan resmi Kimi (Code/Web/Moonshot), Zed, Requesty, SenseNova, Yuanbao, Agnes AI… serta **katalog 394 provider** yang diperbarui. → [Provider](docs/reference/PROVIDER_REFERENCE.md)
-- **📡 Transparansi routing** — setiap respons membawa header `X-OmniRoute-Decision` yang menyebutkan strategi/provider/latensi yang melayaninya; strategi combo `cache-optimized` baru + faktor route `cacheAffinity` Auto-Combo mengarahkan permintaan berulang kembali ke koneksi yang menyimpan prefiks dalam cache; dan endpoint hanya-baca `/v1/auto-combo/{channel}/candidates` menampilkan kumpulan kandidat aktif dari channel `auto/*`. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **⚡ Performa lokal & infrastruktur** — Redis lokal sekali klik, penggelar relay Cloudflare Workers / Deno Deploy, Bifrost & Mux sebagai layanan tertanam yang diawasi. → [Layanan Tertanam](docs/frameworks/EMBEDDED-SERVICES.md)
-- **🧩 Juga tersedia** — kerangka kerja plugin + marketplace, kerangka kerja skill Omni/Agent/GitHub, integrasi vault Obsidian (22 alat MCP), API Batch & Files yang kompatibel dengan OpenAI, cache respons semantik, gamifikasi dengan papan peringkat, penemuan agen ACP (15 agen bawaan), ekspor log terjadwal ke BigQuery, fan-out paralel multi-model `auto/chaos`, jembatan bot Telegram, pengelola versi dalam aplikasi, dan peringkat penyedia gratis LMArena-ELO. → [Dokumentasi](docs/README.md)
+**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
-<div align="center">
+## Apa yang Baru
 
-## 🤖 CLI & Agen Koding yang Kompatibel
+<a id="v3854"></a>
 
-> Satu konfigurasi — `http://localhost:20128/v1` — dan **setiap** AI IDE atau CLI berjalan pada model gratis & berbiaya rendah.
+### v3.8.54 (2026-11-17)
 
-<div align="center">
+Rilis terbaru. [Catatan rilis](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
+
+- **Perutean akun.** Tandai akun combo Auto sebagai Preferred, Normal, Reserve, atau Excluded. Aktifkan failover ke akun saudara ketika akun pilihan lambat merespons. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
+- **Strategi combo baru.** `expiry-first` memprioritaskan kuota yang akan segera kedaluwarsa. `jev` menggunakan System One untuk memilih target dan fallback-nya. [Auto-Combo](docs/routing/AUTO-COMBO.md)
+- **Combo berdasarkan endpoint.** Tetapkan target dan strategi terpisah untuk chat, search dan fetch, embeddings, rerank, images, video, music, OCR, dan audio. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
+- **Pipeline agentik.** Putaran tool berulang dengan hasil yang tidak berubah atau kegagalan berturut-turut mengembalikan kontrol ke perencana. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
+- **Kontrol kunci API.** Simpan kebijakan yang dapat digunakan kembali tanpa rahasia dan tetapkan batas pengeluaran bergulir lima jam untuk setiap kunci. [Templat Kunci](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
+- **Masuk ke penyedia.** Gunakan Sign in with ChatGPT untuk Responses API publik atau masuk ke Microsoft 365 Copilot dengan akun kerja atau sekolah. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
+- **Penyedia baru.** Replicate menambahkan chat, bersama konektor baru untuk Cerebrium, Hetzner Inference, dan Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+
+<a id="v3853"></a>
+
+### v3.8.53 (2026-11-06)
+
+Dasbor yang didesain ulang, pusat biaya tim, Entra ID untuk akses API, masuk dasbor dengan autentikasi dua faktor, dan manifest Kubernetes. [Catatan rilis](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.53).
+
+<a id="v3852"></a>
+
+### v3.8.52 (2026-10-19)
+
+Mode tanpa antarmuka, filter penemuan model, penyematan model per kunci, router Nadir, dan sidecar kompresi LLMLingua. [Catatan rilis](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.52).
+
+<a id="v3851"></a>
+
+### v3.8.51 (2026-09-30)
+
+Perutean yang memprioritaskan langganan, strategi `quota-weighted`, dasbor orkestrasi, dukungan bahasa yang diperluas, dan plugin OpenCode v2. [Catatan rilis](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.51).
+
+<a id="v3850"></a>
+
+### v3.8.50 (2026-08-26)
+
+Modality Bridge, katalog Radar opt-in, delegasi armada OmniConductor, dan dukungan untuk menghubungkan aplikasi desktop ke server yang sedang berjalan. [Catatan rilis](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
+
+Lihat [CHANGELOG.md](CHANGELOG.md) untuk semua perubahan dan [ROADMAP.md](ROADMAP.md) untuk pekerjaan yang direncanakan.
+
+<br/>
+
+## CLI & Agen Coding yang Kompatibel
+
+Katalog dasbor mencantumkan **39 integrasi** (28 alat coding dan 11 agen). Manifest CLI menambahkan Gemini CLI, yang dijalankan dengan `omniroute run`, serta empat alat yang hanya dapat dideteksi olehnya. Dari semuanya, **8** dapat dijalankan dengan `omniroute run`, **12** dapat disiapkan dengan `omniroute configure`, dan **16** memiliki perintah `setup-*` khusus. Pilih jalur yang sesuai dengan kebutuhan Anda.
+
+### Jika Anda ingin menjalankan alat dengan satu perintah
+
+`omniroute run` memulai alat dengan URL dan kunci OmniRoute di lingkungannya. Tidak ada apa pun yang ditulis ke disk.
+
 <table>
   <tr>
-    <td align="center" width="76"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/Kilo-Org/kilocode"><img src="./public/providers/cli-generic.svg" width="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./public/providers/cli-generic.svg" width="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><img src="./public/providers/continue.svg" width="40" alt="Continue"/><br/><sub><b>Continue</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Aider"/><br/><sub><b>Aider</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="jcode"/><br/><sub><b>jcode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/deepseek.svg" width="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/anomalyco/opencode"><img src="./public/providers/cli-generic.svg" width="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub><br/><sub>                           </sub></a></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/copilot.svg" width="40" alt="GitHub Copilot CLI"/><br/><sub><b>Copilot CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cursor.svg" width="40" alt="Cursor CLI"/><br/><sub><b>Cursor CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Pi (pi-coding-agent)"/><br/><sub><b>Pi</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/grok.svg" width="40" alt="Grok Build (xAI)"/><br/><sub><b>Grok Build</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" alt="Hermes Agent (Nous Research)"/></picture><br/><sub><b>Hermes Agent</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/openclaw.svg" width="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub><br/><sub>                           </sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
-</div>
-
-<div align="center">
-<b>＋ juga bekerja dengan</b> · Agent Deck · Kiro · Command Code · Antigravity · Windsurf · AMP · <b>alat apapun yang kompatibel dengan OpenAI</b>
-</div>
-
-<sub>📖 Pengaturan per-alat untuk semua 39 alat (28 CLI Code + 11 CLI Agents) → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · 🧩 Plugin OpenCode → [`@omniroute/opencode-provider`](https://www.npmjs.com/package/@omniroute/opencode-provider)</sub>
-
-</div>
-
-<br/>
-
-**Jalankan CLI apa pun yang didukung melalui OmniRoute dalam satu perintah** — tanpa file konfigurasi yang ditulis,
-kredensial disuntikkan per proses, Qwen/Gemini mendapatkan home terisolasi sementara:
 
 ```bash
 omniroute run claude   --model openai/gpt-5.4          # Claude Code
-omniroute run codex    --model glm/glm-5.2             # OpenAI Codex CLI
+omniroute run codex    --model glm/glm-5.2             # Codex CLI
 omniroute run aider    --model glm/glm-5.2 -- --message "reply OK"
 omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
-# Atau pilih provider+model secara interaktif dan tulis konfigurasi alatnya sendiri:
-omniroute configure codex          # juga: claude opencode qwen aider goose gemini cline continue kilo 5dive
+# Atau pilih penyedia dan model secara interaktif, lalu tulis konfigurasi milik alat tersebut:
+omniroute configure codex   # juga: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
 ```
 
-Setiap perintah mengikuti konteks remote aktif (`omniroute connect <host>`), `--dry-run`
-menampilkan pratinjau env/args persis tanpa mengeksekusi, dan `--api-key-env NAME` menjaga rahasia
-tetap aman dari riwayat shell Anda. → [Integrasi CLI](docs/guides/CLI-INTEGRATIONS.md)
+Setiap perintah menggunakan konteks jarak jauh yang aktif (`omniroute connect <host>`). `--dry-run` mencetak env dan argumen yang persis tanpa menjalankan apa pun, sedangkan `--api-key-env NAME` menjaga kunci agar tidak tercatat dalam riwayat shell Anda. Qwen Code dan Gemini CLI berjalan di home sementara yang dihapus saat keluar. WhyCodes hanya membaca penyedianya dari `config.toml`, jadi jalankan `setup-whycodes` sekali sebelum `run whycodes`. → [Integrasi CLI](docs/guides/CLI-INTEGRATIONS.md)
 
-<br/>
+### Jika Anda ingin OmniRoute menulis konfigurasi alat
+
+`omniroute configure <tool>` memungkinkan Anda memilih penyedia dan model, lalu menulis file konfigurasi milik alat tersebut. Semua delapan target peluncuran mendukungnya, ditambah empat alat di bawah ini. Empat alat lainnya memiliki perintah `setup-*` khusus.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+  </tr>
+</table>
+
+| <img width="2000" height="0" alt=""> Alat                                                    | Perintah                       | Yang ditulis                                          |
+| -------------------------------------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------- |
+| [Claude Code](https://github.com/anthropics/claude-code)                                     | `omniroute configure claude`   | ~/.claude/settings.json                               |
+| [Codex CLI](https://github.com/openai/codex)                                                 | `omniroute configure codex`    | ~/.codex/config.toml                                  |
+| Gemini CLI                                                                                   | `omniroute configure gemini`   | ~/.gemini/settings.json                               |
+| [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/) | `omniroute configure qwen`     | ~/.qwen/settings.json                                 |
+| [OpenCode](https://github.com/anomalyco/opencode)                                            | `omniroute configure opencode` | ~/.config/opencode/opencode.json                      |
+| [Aider](https://aider.chat/docs/config/options.html)                                         | `omniroute configure aider`    | ~/.aider.conf.yml                                     |
+| [Goose](https://block.github.io/goose/)                                                      | `omniroute configure goose`    | ~/.config/goose/config.yaml                           |
+| [WhyCodes](https://github.com/whycorporation/whycodes)                                       | `omniroute configure whycodes` | ~/.whycodes/config.toml                               |
+| [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json                        |
+| [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml                               |
+| [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json                         |
+| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | Profil autentikasi 5dive                              |
+| [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | Tidak ada; mencetak langkah-langkah pengaturan Cursor |
+| [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | JSON impor Roo dan pointer autoImport                 |
+| [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json                            |
+| [Zed](https://zed.dev/docs/ai/llm-providers#openai-api-compatible)                           | `omniroute setup-zed`          | Zed settings.json                                     |
+
+### Jika alat Anda hanya menerima URL dasar
+
+Entri katalog ini memiliki panduan khusus alat di dasbor. Atur URL dasar alat yang kompatibel dengan OpenAI atau Anthropic ke `http://localhost:20128/v1` dan gunakan kunci API OmniRoute. Tiga di antaranya (Factory Droid, Cursor Agent CLI, dan Warp AI) hanya mendukung URL dasar kustom secara sebagian.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+  </tr>
+</table>
+
+```bash
+export OPENAI_BASE_URL=http://localhost:20128/v1
+export OPENAI_API_KEY=<your OmniRoute API key>
+```
+
+### Jika alat Anda tidak memiliki pengaturan URL dasar, atau hanya terdeteksi
+
+Alat-alat ini tidak menerima URL dasar khusus. ZCode terhubung melalui server aplikasi lokalnya, Antigravity dan Kiro melalui target MITM OmniRoute, sedangkan Hermes memiliki entri khusus panduan (gunakan Hermes Agent untuk pengaturan URL dasar). Amp, Devin CLI, Qoder CLI, dan Windsurf terdeteksi di mesin Anda, tetapi tidak ada dalam katalog.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+  </tr>
+</table>
+
+### Juga dilaporkan berfungsi
+
+deyin.ai dan Zoo Code tidak ada dalam katalog atau manifes CLI. Konfigurasikan keduanya sebagai klien yang kompatibel dengan OpenAI generik.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+  </tr>
+</table>
+
+<sub>Ubin teks berwarna abu-abu menandai alat yang ikonnya tidak disimpan di repositori ini; ubin tersebut adalah placeholder, bukan logo proyek. Penyiapan per alat → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · Paket OpenCode: [`@omniroute/opencode-plugin`](https://www.npmjs.com/package/@omniroute/opencode-plugin) (OpenCode v1, diinstal oleh `omniroute setup opencode`) dan [`@omniroute/opencode-plugin-v2`](https://www.npmjs.com/package/@omniroute/opencode-plugin-v2) (OpenCode v2). `@omniroute/opencode-provider` yang lebih lama sudah tidak digunakan lagi.</sub>
+
+<a id="ai-providers"></a>
+
+## 412 Penyedia AI, 50 Dengan Akses Gratis
+
+Setiap angka menghitung hal yang berbeda. Tidak ada satu pun yang dijumlahkan dengan angka lainnya.
+
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Apa yang dihitung oleh setiap angka. 412 penyedia terdaftar. 130+ ditandai memiliki penawaran gratis. 50 dengan akses gratis: 47 dengan kunci API, 2 tanpa kunci, 1 melalui akun alat, dan 0 melalui obrolan web. 296 baris katalog dengan akses gratis, 262 model gratis yang berbeda, 40 penyedia berulang atau tanpa kunci, dan 26 kumpulan dengan kuota yang dipublikasikan. ~11,7B token gratis per bulan jika menjumlahkan setiap baris katalog, termasuk penawaran yang telah berakhir; ~111M per bulan jika setiap kuota bersama dihitung satu kali."/>
+
+<sub>Katalog obrolan: daftar model statis dari 255 penyedia, 3.335 pasangan penyedia/model, 1.614 ID model mentah yang berbeda.</sub>
+
+### Setiap lab besar — melalui satu endpoint
 
 <div align="center">
-
-## 🌐 394 Penyedia AI — 153 Ditandai Katalog sebagai Gratis
-
-</div>
-
-> **394 penyedia terdaftar** di seluruh koleksi kanonis chat, media, pencarian, lokal, agen cloud, dan sistem, termasuk **153 yang memiliki metadata penemuan `hasFree: true`**. Registri model chat mencakup **239 penyedia / 3.059 pasangan penyedia-model yang berbeda / 1.475 ID model mentah**; katalog anggaran gratis terpisah memiliki **465 baris per model**, **34 pool berulang**, dan **40 penyedia gratis selamanya yang berulang/tanpa kunci**. Penyebut ini memang berbeda berdasarkan desain; definisi dan perhitungan yang dideduplikasi berdasarkan pool tersedia di [Referensi Penyedia](docs/reference/PROVIDER_REFERENCE.md) dan [Tingkat Gratis](docs/reference/FREE_TIERS.md).
-
-<div align="center">
-
-### 🏢 Semua lab besar — melalui satu endpoint
 
 <table>
   <tr>
@@ -736,216 +734,268 @@ tetap aman dari riwayat shell Anda. → [Integrasi CLI](docs/guides/CLI-INTEGRAT
   </tr>
 </table>
 
-<sub>…dan 350+ lainnya — setiap ikon dimuat secara langsung dari katalog penyedia dashboard. 📖 [Referensi Penyedia](docs/reference/PROVIDER_REFERENCE.md)</sub>
+<sub>18 dari 412 penyedia terdaftar ditampilkan. Lihat semuanya di [Referensi Penyedia](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
-<br/>
+</div>
 
-### 🆓 Gratis Selamanya — $0, tanpa kartu
+### Gratis setiap hari atau bulan
+
+Penyedia ini menawarkan akses gratis berulang atau tanpa kunci.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="OpenCode Zen"/><br/><b>OpenCode Zen</b><br/><sub>DeepSeek V4, Nemotron 3<br/>Tanpa batas token</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="Kilo Code"/><br/><b>Kilo Code</b><br/><sub>Router otomatis, Tencent Hy3<br/>Gratis selamanya</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>GPT-OSS 120B, Nemotron<br/>Gratis selamanya</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>DeepSeek V3.2 / R1<br/>Tingkat gratis</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>GLM-4.7 / 4.5-Flash<br/>Gratis selamanya</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ERNIE 4.0<br/>Gratis selamanya</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Berulang<br/>Kilo Auto Free, Tencent Hy3<br/>12 model gratis, tanpa batas token yang dipublikasikan</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Berulang<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Sekitar 200 permintaan/hari</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Berulang<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Tanpa batas token yang dipublikasikan</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Berulang<br/>ERNIE 4.0 8K<br/>Tanpa batas token yang dipublikasikan</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Tanpa kunci<br/>24 model, tanpa kunci<br/>Akses anonim bersifat best-effort</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Harian<br/>9 model<br/>10K Neuron/hari</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder AI"/><br/><b>Qoder AI</b><br/><sub>Qwen3-Max, Kimi-K2<br/>GRATIS tanpa batas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/pollinations.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>GPT, Llama, Claude<br/>Tidak memerlukan kunci</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare AI"/><br/><b>Cloudflare AI</b><br/><sub>50+ model<br/>10K neuron/hari</sub></td>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>GLM, MiniMax<br/>~40 RPM gratis</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS<br/>Kredit $5 satu kali; kartu diperlukan</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>model :free<br/>+$10 → RPM lebih tinggi</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Berulang<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Sekitar 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Harian<br/><code>:free</code> model<br/>Isi saldo satu kali sebesar $10 meningkatkan batas menjadi 1.000 permintaan/hari</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Berulang<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Dibatasi berdasarkan laju, tanpa batas token yang dipublikasikan</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Harian<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Batas harian per model</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Bulanan<br/>Keluarga Command A<br/>Sekitar 800K token/bulan</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Bulanan<br/>morph-v3-large, morph-v3-fast<br/>200 permintaan/bulan</sub></td>
   </tr>
 </table>
 
-📖 Katalog lengkap yang dapat dibaca mesin → [`docs/reference/PROVIDER_REFERENCE.md`](docs/reference/PROVIDER_REFERENCE.md)
+### Kredit uji coba dan pendaftaran
 
-<br/>
-</div>
-
-<div align="center">
-
-## 🖥️ Tempat OmniRoute Berjalan — Di Mana Saja
-
-</div>
-
-> Aplikasi yang sama, mesin Anda, aturan Anda. Mulai dari instalasi npm global hingga **ponsel Anda** melalui Termux.
+Uji coba dan kredit pendaftaran ini adalah penawaran satu kali yang akan habis atau kedaluwarsa.
 
 <table>
-  <tr><th align="left">Platform</th><th align="left">Instalasi</th><th align="left">Keunggulan</th></tr>
-  <tr><td align="left" nowrap>📦 <b>npm (global)</b></td><td align="left" nowrap><code>npm install -g omniroute</code></td><td align="left">Satu perintah, OS apa pun</td></tr>
-  <tr><td align="left" nowrap>⚡ <b>Bun (global)</b></td><td align="left" nowrap><code>bun add -g omniroute</code></td><td align="left">Tarball registry yang sama, instalasi lebih cepat</td></tr>
-  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … cheaperinference/omniroute</code></td><td align="left">Multi-arsitektur <b>AMD64 + ARM64</b></td></tr>
-  <tr><td align="left" nowrap>🖥️ <b>Desktop (Electron)</b></td><td align="left" nowrap><code>npm run electron:build</code></td><td align="left">Jendela native + baki sistem — <b>Windows / macOS / Linux</b></td></tr>
-  <tr><td align="left" nowrap>🎩 <b>Menu-bar (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Memantau &amp; memperbarui server secara otomatis — <b>macOS</b></td></tr>
-  <tr><td align="left" nowrap>💪 <b>ARM</b></td><td align="left" nowrap><code>arm64</code> native</td><td align="left">Raspberry Pi, server ARM, Apple Silicon</td></tr>
-  <tr><td align="left" nowrap>📱 <b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs && npx -y omniroute</code></td><td align="left">Berjalan <b>di ponsel Anda</b>, 24/7, tanpa root</td></tr>
-  <tr><td align="left" nowrap>📲 <b>PWA</b></td><td align="left" nowrap>"Tambahkan ke Layar Utama"</td><td align="left">Layar penuh, offline, dapat diinstal dari browser</td></tr>
-  <tr><td align="left" nowrap>🧩 <b>Plugin OpenCode</b></td><td align="left" nowrap><code>@omniroute/opencode-provider</code></td><td align="left">Integrasi OpenCode native</td></tr>
-  <tr><td align="left" nowrap>🤖 <b>VS Code Copilot Chat</b></td><td align="left" nowrap>instal ekstensi <b>OmniCopilot</b></td><td align="left">Setiap model OmniRoute di pemilih model Copilot Chat native — stable &amp; Insiders</td></tr>
-  <tr><td align="left" nowrap>🛠️ <b>Dari source</b></td><td align="left" nowrap><code>npm install && npm run dev</code></td><td align="left">Kembangkan, berkontribusi</td></tr>
+  <tr>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kredit satu kali sebesar $5, berlaku selama 30 hari. Kartu diperlukan.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Kredit pendaftaran untuk 9 model</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Model $0 yang tercantum di SiliconFlow<br/>Kredit $1, ditambah model $0 setelah verifikasi identitas</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M token saat pendaftaran, tanpa kartu</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Kredit awal $1</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Kredit uji coba $1–5</sub></td>
+  </tr>
 </table>
 
-<sub>📖 [Panduan Docker](docs/guides/DOCKER_GUIDE.md) · [Desktop](electron/README.md) · [Baki menu](https://github.com/zoispag/omniroute-tray) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md)</sub>
+Batas dan kelayakan provider dapat berubah; periksa provider sebelum mengandalkan kuota. Katalog lengkap → [Referensi Provider](docs/reference/PROVIDER_REFERENCE.md) · Batas, pool, dan perhitungan anggaran → [Tingkat Gratis](docs/reference/FREE_TIERS.md) · Penggunaan langsung → <code>/dashboard/free-tiers</code>
 
-<br/>
+## Tempat OmniRoute Berjalan
 
-<div align="center">
+> Satu server, banyak tempat: instalasi npm global, container, aplikasi desktop, menu bar macOS, atau ponsel Android. Klien kemudian terhubung ke server tersebut dari browser, VS Code, atau OpenCode.
 
-### 🧩 Baru: OmniRoute di dalam Copilot Chat native VS Code
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="unduhan npm per bulan"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="pull Docker gabungan dari diegosouzapw/omniroute dan cheaperinference/omniroute"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="unduhan aset rilis GitHub"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="versi OmniCopilot di Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="unduhan DMG OmniRouteTray"/></a>
+</p>
 
-</div>
-
-> Tanpa sidebar baru, tanpa UI chat baru — setiap model yang disediakan OmniRoute muncul langsung di
-> **pemilih model Copilot Chat yang sudah Anda gunakan**. Sejak VS Code 1.122, model provider dapat
-> digunakan tanpa login GitHub atau langganan Copilot — mode agen, pemanggilan alat, dan visi, secara
-> gratis.
-
-Instal ekstensi **[OmniCopilot](https://github.com/diegosouzapw/OmniCopilot)**, arahkan ke
-server OmniRoute Anda (default-nya `localhost:20128`), lalu buka Copilot Chat → pemilih model
-→ **Kelola Model…** → **OmniRoute**.
+### Jalankan server
 
 <table>
-  <tr><th align="left">Toko</th><th align="left">Tautan</th><th align="left">Kompatibel dengan</th></tr>
-  <tr><td align="left" nowrap>🧩 <b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">Instal →</a></td><td align="left">VS Code — stable &amp; Insiders</td></tr>
-  <tr><td align="left" nowrap>🔓 <b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">Instal →</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro…</td></tr>
+  <tr><th align="left">Platform</th><th align="left">Instalasi</th><th align="left">Catatan</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS, dan Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> atau <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> dan <code>linux/arm64</code>. Image sebelumnya dan channel <code>next</code> tetap berada di <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> atau Quadlet</td><td align="left">Unit siap pakai tersedia di <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Server headless / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Hanya API, dasbor nonaktif. Bundle Compose yang diperkuat tersedia di <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Aplikasi desktop (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Unduh dari Releases</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel dan Apple Silicon), Linux <code>.AppImage</code> dan <code>.deb</code> (x64 dan arm64)</td></tr>
+  <tr><td align="left" nowrap><b>System tray dari CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows, dan Linux grafis. Menu tray membuka dasbor dan log, mengaktifkan atau menonaktifkan mulai otomatis, serta menghentikan server</td></tr>
+  <tr><td align="left" nowrap><b>Menu bar macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Aplikasi komunitas. Memantau dan memperbarui server secara otomatis. Apple Silicon, macOS 13+. <a href="#omniroutetray">Detail di bawah</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Tidak memerlukan root. Memerlukan Node 22.x atau 24.x+ serta build tools untuk modul native. Nonaktifkan optimasi baterai agar tetap berjalan</td></tr>
+  <tr><td align="left" nowrap><b>Dari source</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Modifikasi dan kontribusikan</td></tr>
 </table>
 
-Dari dalam editor: buka tampilan **Ekstensi**, cari **"OmniRoute"**, klik **Instal**
-— cara kerjanya sama di kedua toko. Source, issue, dan runbook publikasi tersedia di
-[diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot).
+> [!NOTE]
+> **Node.js adalah runtime yang didukung.** Jalur kompatibilitas dengan upaya terbaik memungkinkan `bun install -g omniroute` berjalan di `bun:sqlite`, tanpa jaminan dukungan yang sama.
 
-<sub>📖 [Panduan Copilot Chat VS Code](docs/guides/VSCODE-COPILOT.md) — penyiapan, hal yang ditampilkan pemilih, dashboard dalam tab, pemecahan masalah</sub>
+### Hubungkan ke server yang sedang berjalan
+
+<table>
+  <tr><th align="left">Klien</th><th align="left">Cara</th><th align="left">Catatan</th></tr>
+  <tr><td align="left" nowrap><b>Browser / PWA</b></td><td align="left" nowrap>Buka dasbor → "Tambahkan ke Layar Utama" / "Instal aplikasi"</td><td align="left">Android, iOS, serta Chrome/Edge desktop. Berjalan dalam layar penuh dan menyimpan aset statis di cache; server harus tetap dapat dijangkau untuk melakukan routing</td></tr>
+  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Instal ekstensi <b>OmniCopilot</b></td><td align="left">Model OmniRoute tersedia di pemilih Copilot Chat native. <a href="#omnicopilot">Detail di bawah</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> atau <code>@omniroute/opencode-provider</code></td><td align="left">Menulis konfigurasi provider OpenCode untuk gateway Anda</td></tr>
+</table>
+
+### Ringkasan distribusi
+
+Dikumpulkan pada 2026-12-04.
+
+| Metrik                              |     Jumlah | Cakupan                                                                                           |
+| ----------------------------------- | ---------: | ------------------------------------------------------------------------------------------------- |
+| Unduhan npm, 30 hari terakhir       |   312.000+ | `omniroute`, 30 hari sebelum tanggal pengumpulan                                                  |
+| Pull Docker, kedua image            | 2.284.000+ | `diegosouzapw/omniroute` dan `cheaperinference/omniroute`, sejak Februari 2026                    |
+| Semua unduhan aset rilis GitHub     |   668.000+ | Installer serta manifes pembaruan, arsip sumber, SBOM, dan paket opsional                         |
+| Unduhan npm sejak publikasi pertama | 1.450.000+ | `omniroute`, 14 Februari – 15 November 2026                                                       |
+| Pull Docker, image historis         |  2.167.893 | `diegosouzapw/omniroute`, Februari – 29 November 2026                                             |
+| Pull Docker, image organisasi       |      7.906 | `cheaperinference/omniroute`, image resmi, 16 – 29 November 2026                                  |
+| Unduhan installer desktop           |   201.000+ | Aset rilis yang diakhiri `.exe`, `.dmg`, `.AppImage` atau `.deb`, 283 rilis, per 16 November 2026 |
+| OmniCopilot, VS Code Marketplace    |    54.400+ | Statistik `install` Marketplace, per 2 Desember 2026                                              |
+| OmniCopilot, Open VSX               |    23.800+ | `downloadCount` Open VSX, per 2 Desember 2026                                                     |
+| Unduhan DMG OmniRouteTray           |     1.600+ | Semua rilis `zoispag/omniroute-tray`, per 16 November 2026                                        |
+
+<sub>Pengumpul memperbarui tiga baris pertama setiap hari, dan setiap baris berikutnya merupakan survei manual yang tanggalnya tercantum di sel Cakupan. Unduhan, instalasi, dan pull bukan pengguna unik, dan setiap baris memiliki cakupannya sendiri, sehingga baris-baris tersebut tidak dijumlahkan. Sumber: API unduhan npm, API Docker Hub, API GitHub Releases, API galeri Visual Studio Marketplace, API Open VSX. Lencana di atas diperbarui secara langsung.</sub>
+
+<sub>Panduan: [Docker](docs/guides/DOCKER_GUIDE.md) · [Mode headless](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tray bilah menu](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
-<div align="center">
+<a id="omnicopilot"></a>
 
-### 🎩 Baru: OmniRouteTray — gateway Anda, tinggal di bilah menu
+### OmniCopilot: OmniRoute di dalam Copilot Chat native VS Code
 
-</div>
+> Tidak ada sidebar baru dan tidak ada UI chat baru. Setiap model chat yang disediakan OmniRoute muncul di **pemilih model Copilot Chat yang sudah Anda gunakan**, dan mode agen Copilot, pemanggilan alat, server MCP, serta instruksi khusus tetap berfungsi pada model yang Anda pilih.
 
-> `omniroute serve` paling optimal jika selalu aktif. **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**
-> mengubahnya menjadi aplikasi bilah menu macOS yang cukup diatur sekali dan dapat dilupakan: aplikasi ini menjalankan server, menjaganya tetap aktif
-> setelah reboot, memperbaruinya langsung, dan menempatkan anggaran token aktif Anda cukup dengan satu klik — **tanpa
-> jendela terminal yang harus tetap terbuka, tanpa `npm install -g omniroute` yang harus terus dipantau.**
-
-Dibuat dengan [Tauri v2](https://v2.tauri.app/) (inti Rust sebesar kesalahan pembulatan), aplikasi ini menyertakan
-runtime Node 24 bertanda tangan sendiri dan mengelola instalasi OmniRoute milik aplikasi, sehingga tidak pernah berbenturan dengan
-`node`/`bun` global Anda. Aplikasi ini **menggunakan konfigurasi dan database `~/.omniroute/` yang sudah ada** — jadi
-ini adalah OmniRoute yang sama seperti yang sudah Anda jalankan, hanya memakai topi. 🎩
+Instal **OmniCopilot**, jalankan server OmniRoute Anda (ekstensi secara default menggunakan `http://localhost:20128`), lalu buka Copilot Chat → pemilih model → **Kelola Model…** → **OmniRoute** dan centang model yang Anda inginkan. Di editor, Anda juga dapat membuka tampilan **Ekstensi**, mencari **"OmniRoute"**, lalu mengeklik **Instal**.
 
 <table>
-  <tr><th align="left">Fungsinya</th><th align="left">Cara kerja</th></tr>
-  <tr><td align="left" nowrap>🟢 <b>Memantau server</b></td><td align="left">Menjalankan <code>omniroute serve</code>, dan menggunakan instance yang sudah berjalan alih-alih membuat duplikat</td></tr>
-  <tr><td align="left" nowrap>📊 <b>Ringkasan penggunaan secara langsung</b></td><td align="left">Bilah kuota penyedia, batas sesi/mingguan Claude dengan hitung mundur reset, serta perincian biaya 30 hari</td></tr>
-  <tr><td align="left" nowrap>🔄 <b>Pembaruan otomatis di tempat</b></td><td align="left">Instalasi bertahap, penggantian atomik, pengembalian saat gagal — selalu menggunakan rilis terbaru</td></tr>
-  <tr><td align="left" nowrap>🚀 <b>Mulai saat login</b></td><td align="left">Peluncuran opsional saat login; hanya di tray, tanpa ikon dock</td></tr>
-  <tr><td align="left" nowrap>🩺 <b>Diagnostik &amp; log</b></td><td align="left">Diagnostik sekali klik dan akses ke log server</td></tr>
+  <tr><th align="left">Toko</th><th align="left">Instalasi</th><th align="left">Editor</th><th align="right">Snapshot, 2 Desember 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stabil dan Insiders</td><td align="right">54.400+ instalasi</td></tr>
+  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23.800+ unduhan</td></tr>
+</table>
+
+<sub>Rilis saat ini di kedua toko: <b>1.5.3</b> (dipublikasikan pada 29 November 2026). Instalasi Marketplace dan unduhan Open VSX merupakan metrik yang berbeda dan tidak dijumlahkan. Fork harus mengimplementasikan API penyedia chat VS Code agar model dapat muncul.</sub>
+
+<table>
+  <tr><th align="left">Kemampuan</th><th align="left">Yang Anda dapatkan</th></tr>
+  <tr><td align="left" nowrap><b>Mode agen dan pemanggilan alat</b></td><td align="left">Berjalan pada API penyedia model bahasa native VS Code, sehingga mode agen Copilot, alat, server MCP, dan instruksi berfungsi tanpa perubahan. Nama alat MCP yang terdiri dari lebih dari 64 karakter dipersingkat saat dikirim dan dipulihkan</td></tr>
+  <tr><td align="left" nowrap><b>Visi</b></td><td align="left">Model yang ditandai memiliki kemampuan visi dalam katalog OmniRoute dapat menerima lampiran gambar dalam chat</td></tr>
+  <tr><td align="left" nowrap><b>Penalaran streaming</b></td><td align="left">Model yang berpikir menampilkan penalarannya di atas jawaban saat dialirkan. Pada VS Code 1.120+, menu <b>Upaya berpikir</b> mengirimkan <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Harga dan kombinasi di pemilih</b></td><td align="left">Setiap model menampilkan harganya dan jendela konteksnya. Kombinasi OmniRoute muncul sebagai model, beserta strateginya dan langkah-langkahnya</td></tr>
+  <tr><td align="left" nowrap><b>Koneksi dan penggunaan</b></td><td align="left">Titik di bilah status, persentase batas harian, dan panel Activity Bar dengan pengeluaran kunci Anda serta kuota penyedia (memerlukan server OmniRoute versi v3.8.50 atau yang lebih baru)</td></tr>
+  <tr><td align="left" nowrap><b>Kunci tetap aman</b></td><td align="left">Kunci API di VS Code SecretStorage (keychain OS), ditautkan ke server tempat kunci tersebut disimpan. Kunci opsional per ruang kerja</td></tr>
+  <tr><td align="left" nowrap><b>CLI pengodean</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> menulis profil OmniRoute untuk Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, dan lainnya</td></tr>
+  <tr><td align="left" nowrap><b>Dasbor di tab</b></td><td align="left">Membuka dasbor OmniRoute di tab editor saat server dibuat dengan <code>DASHBOARD_ALLOW_EMBED=vscode</code>; jika tidak, akan beralih ke browser</td></tr>
+  <tr><td align="left" nowrap><b>42 bahasa</b></td><td align="left">UI ekstensi mengikuti bahasa tampilan VS Code Anda</td></tr>
+</table>
+
+> [!NOTE]
+> **Persyaratan.** OmniCopilot memerlukan **VS Code 1.104+**. Mulai **VS Code 1.122**, model penyedia dapat digunakan tanpa login GitHub atau paket Copilot; versi yang lebih lama juga memerlukan paket Copilot yang sudah digunakan untuk login. Penyelesaian inline dan fitur berbasis embedding tetap berada di luar API penyedia dan masih memerlukan GitHub Copilot. Pada Copilot Business/Enterprise, admin dapat menonaktifkan penyedia model pihak ketiga. Penggunaan upstream mengikuti harga dan kuota masing-masing penyedia.
+
+<sub>Sumber, issue, dan rilis: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Penyiapan, jumlah di pemilih, tab dasbor, dan pemecahan masalah: [panduan VS Code Copilot Chat](docs/guides/VSCODE-COPILOT.md).</sub>
+
+<br/>
+
+<a id="omniroutetray"></a>
+
+### OmniRouteTray: OmniRoute di bilah menu macOS
+
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** menjaga `omniroute serve` tetap berjalan dari bilah menu: memulai server, menjaganya tetap aktif saat reboot, dan memperbaruinya langsung, tanpa terminal yang dibiarkan terbuka. Dibuat dengan [Tauri v2](https://v2.tauri.app/), aplikasi ini menyertakan runtime Node 24 bertanda tangan miliknya sendiri dan instalasi OmniRoute milik aplikasi, serta menggunakan konfigurasi dan basis data `~/.omniroute/` yang sudah ada.
+
+<table>
+  <tr><th align="left">Fitur</th><th align="left">Fungsinya</th></tr>
+  <tr><td align="left" nowrap><b>Pemantauan server</b></td><td align="left">Menjalankan <code>omniroute serve</code> atau mengambil alih instans yang sudah berjalan; mulai ulang dengan satu klik</td></tr>
+  <tr><td align="left" nowrap><b>Kesehatan gateway</b></td><td align="left">Penyedia aktif, latensi p95, tingkat cache prompt, dan pemutus sirkuit yang terbuka dalam satu baris status</td></tr>
+  <tr><td align="left" nowrap><b>Kuota</b></td><td align="left">Bilah kuota penyedia dan batas sesi/mingguan Claude dengan hitung mundur reset, ditampilkan sebagai % tersisa atau % terpakai; sembunyikan akun yang tidak Anda perlukan</td></tr>
+  <tr><td align="left" nowrap><b>Biaya dan tren</b></td><td align="left">Pengeluaran untuk Hari Ini, Kemarin, 1H, 7H, atau 30H, dalam dolar atau token, ditambah grafik mini penggunaan selama 30 hari</td></tr>
+  <tr><td align="left" nowrap><b>Pembaruan otomatis</b></td><td align="left">Menginstal rilis OmniRoute baru langsung: instalasi bertahap, pertukaran atomik, dan pemulihan jika gagal. Juga memberi tanda jika ada rilis tray yang lebih baru</td></tr>
+  <tr><td align="left" nowrap><b>Doctor, log, dasbor</b></td><td align="left">Diagnostik sekali klik, log server, dan dasbor dari tautan port</td></tr>
+  <tr><td align="left" nowrap><b>Hanya tray, mulai saat login</b></td><td align="left">Tanpa ikon dock; mengikuti space aktif, termasuk aplikasi layar penuh; peluncuran saat login bersifat opsional</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Lebih suka mengunduh? Dapatkan <code>.dmg</code> terbaru dari
-<a href="https://github.com/zoispag/omniroute-tray/releases">Rilis</a>. Kode sumber, isu, dan dokumentasi
-build tersedia di <a href="https://github.com/zoispag/omniroute-tray">zoispag/omniroute-tray</a>.
-<br/>💛 Proyek komunitas oleh <a href="https://github.com/zoispag">@zoispag</a> — bukan rilis resmi OmniRoute.</sub>
+<sub>Apple Silicon, macOS 13 Ventura atau yang lebih baru. Rilis terbaru <b>v0.1.22</b>; <b>lebih dari 1.600 unduhan DMG</b> di seluruh rilis per 16 November 2026. Lebih suka mengunduh? Dapatkan <code>.dmg</code> dari <a href="https://github.com/zoispag/omniroute-tray/releases">Rilis</a>; build ini ditandatangani secara ad-hoc, jadi jalankan <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> sekali (Homebrew melakukannya untuk Anda).<br/>Proyek komunitas oleh <a href="https://github.com/zoispag">@zoispag</a> (MIT), bukan rilis resmi OmniRoute.</sub>
 
 <br/>
 
-<div align="center">
+## Privat & Lokal Terlebih Dahulu
 
-## 🔒 Privat & Mengutamakan Lokal
+<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Privat dan mengutamakan lokal — gateway dan control plane OmniRoute berjalan di mesin Anda. Prompt dikirim ke penyedia upstream yang dipilih untuk setiap permintaan; OmniRoute tidak menambahkan hop pemrosesan prompt ter-host dan telemetri dinonaktifkan secara default. Kredensial dienkripsi saat disimpan dengan AES-256-GCM; kontrol mencakup pembatasan cakupan kunci API, pemfilteran IP, batas laju, perlindungan terhadap injeksi prompt, pembersihan header upstream, penyamaran PII secara opsional, error yang telah disanitasi, serta jejak audit SQLite lokal. OmniRoute berlisensi MIT dan dapat di-host sendiri."/>
 
-</div>
-
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Privat dan mengutamakan lokal — gateway dan bidang kontrol OmniRoute berjalan di mesin Anda. Prompt dikirim ke penyedia upstream yang dipilih untuk setiap permintaan; OmniRoute tidak menambahkan perantara pemrosesan prompt yang di-host dan telemetri dinonaktifkan secara default. Kredensial dienkripsi saat disimpan dengan AES-256-GCM; kontrol mencakup pembatasan cakupan kunci API, pemfilteran IP, batas laju, perlindungan terhadap injeksi prompt, pembersihan header upstream, redaksi PII opsional, galat yang telah disanitasi, dan jejak audit SQLite lokal. OmniRoute berlisensi MIT dan dapat di-host secara mandiri."/>
-
-<sub>📖 [Otorisasi](docs/architecture/AUTHZ_GUIDE.md) · [Pagar Pengaman](docs/security/GUARDRAILS.md) · [Kepatuhan](docs/security/COMPLIANCE.md)</sub>
+<sub>📖 [Otorisasi](docs/architecture/AUTHZ_GUIDE.md) · [Guardrail](docs/security/GUARDRAILS.md) · [Kepatuhan](docs/security/COMPLIANCE.md)</sub>
 
 <br/>
 
-<div align="center">
+<a id="-full-cli--a2a--mcp"></a>
+<a id="cli-protocols"></a>
 
-## 🔌 CLI Lengkap + A2A & MCP
+## CLI Lengkap, MCP, dan A2A
 
-</div>
+> OmniRoute menyediakan klien baris perintah dengan **91 perintah dan grup perintah tingkat teratas** (754 perintah jika subperintah dihitung), **server MCP dengan 110 alat dan 33 cakupan**, serta **agen A2A dengan 6 keterampilan**. Skrip, terminal, dan agen AI semuanya dapat mengoperasikan gateway yang sama.
 
-> Selain server, OmniRoute adalah **kokpit baris perintah lengkap** dengan **lebih dari 80 perintah**, ditambah protokol agen terbuka sehingga agen AI dapat mengendalikannya **secara mandiri**.
-
-### ⌨️ CLI sungguhan (bukan hanya `start`)
+### CLI sungguhan, bukan hanya `start`
 
 ```bash
-omniroute               # melayani gateway + dasbor (port 20128)
-omniroute chat          # klien chat TUI interaktif (slash: /model /combo /skill /memory)
-omniroute setup         # wizard terpandu untuk proses pertama kali
-omniroute doctor        # mendiagnosis provider, port, dependensi native
+omniroute                 # memulai gateway dan dasbor (port 20128)
+omniroute setup           # wizard terpandu untuk proses pertama
+omniroute repl            # chat interaktif di terminal (/model /combo /skill /memory)
+omniroute chat "hello"    # prompt sekali jalan; juga membaca --file atau --stdin
+omniroute doctor          # memeriksa konfigurasi, basis data, port, runtime Node, dan dependensi native
 ```
 
-### 🛰️ Mode jarak jauh — jalankan CLI di sini, OmniRoute di VPS
+Flag global `--output table|json|jsonl|csv` membuat perintah yang sama dapat digunakan dari skrip dan CI.
 
-OmniRoute berjalan di server? Kendalikan dari laptop Anda dengan **CLI yang sama**. Masuk sekali
-dengan token akses berskop; setiap perintah selanjutnya akan menargetkan server jarak jauh.
+### Mode jarak jauh: CLI di laptop Anda, OmniRoute di server
+
+Masuk sekali ke server jarak jauh. CLI menyimpannya sebagai **konteks**, dan perintah berikutnya dijalankan terhadap server tersebut hingga Anda beralih kembali.
 
 ```bash
-omniroute connect 192.168.0.15            # kata sandi → token berskop, disimpan sebagai konteks
-omniroute models                         # ← dijalankan terhadap server JARAK JAUH
-omniroute configure codex                 # ← memilih model jarak jauh, menulis profil Codex lokal
+omniroute connect omniroute.example.com          # meminta kata sandi, menyimpan token dengan cakupan terbatas sebagai konteks
+omniroute models                                 # dijalankan terhadap server jarak jauh
+omniroute configure codex                        # memilih model jarak jauh, menulis profil Codex lokal
 omniroute tokens create --name ci --scope read   # membuat token yang lebih terbatas untuk mesin lain
-omniroute contexts use default            # ← beralih kembali ke server lokal
+omniroute contexts use default                   # beralih kembali ke server lokal
 ```
 
-Token memiliki cakupan `read` / `write` / `admin`; rute yang membuat proses tetap hanya dapat diakses melalui loopback.
-<sub>📖 [Mode Jarak Jauh](docs/guides/REMOTE-MODE.md)</sub>
+| Cakupan token | <img width="2000" height="0" alt=""> Yang diizinkan                            |
+| ------------- | ------------------------------------------------------------------------------ |
+| `read`        | Mencantumkan dan memeriksa: model, status, log, penggunaan                     |
+| `write`       | `read` ditambah konfigurasi dan penerapan: penyiapan klien, kunci, konfigurasi |
+| `admin`       | `write` ditambah pengelolaan: token, penyedia, layanan, kebijakan              |
+
+Host tanpa skema akan mendapatkan `http://` dan port 20128; berikan URL `https://` lengkap jika server berada di balik TLS. Rute yang dapat menjalankan proses tetap hanya tersedia melalui loopback, apa pun tokennya.
+<sub>[Panduan Mode Jarak Jauh](docs/guides/REMOTE-MODE.md)</sub>
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Demo terminal animasi yang menampilkan CLI OmniRoute — omniroute providers list, omniroute combo list, dan omniroute health — bergulir di seluruh permukaan tingkat teratas dengan 89 perintah: providers · oauth · keys · combo · nodes · models · cache · compression · cost · usage · quota · health · resilience · telemetry · logs · audit · mcp · a2a · cloud · memory · skills · eval · tunnel · backup · sync · webhooks · policy · pricing · translator · simulate …"/>
+<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Demo terminal animasi CLI OmniRoute yang menjalankan omniroute providers list, omniroute combo list, dan omniroute health dengan data contoh, di atas ticker berisi 91 perintah dan grup tingkat teratas: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate, dan lainnya."/>
 
 </div>
 
-### 🤝 Hubungkan agen — dan biarkan agen tersebut mengendalikan OmniRoute itu sendiri
+### Hubungkan agen
 
-Tampilkan OmniRoute melalui **MCP**, **A2A**, **REST API**, **webhook**, atau **CLI jarak jauh** — agen apa pun yang mumpuni (atau kode Anda sendiri) mendapatkan akses ke seluruh gateway: perutean, provider, combo, cache, kompresi, memori — secara mandiri. Endpoint HTTP di bawah ini disediakan melalui `http://localhost:20128`.
+Agen, atau kode Anda sendiri, dapat mengendalikan routing, penyedia, combo, cache, kompresi, dan memori melalui salah satu antarmuka berikut. Jalur HTTP disediakan oleh gateway, secara default di `http://localhost:20128`.
 
-<table>
-  <tr><th align="left">Antarmuka</th><th align="left">Endpoint / perintah</th><th align="left">Gunakan untuk</th></tr>
-  <tr><td align="left" nowrap>🧰 <b>MCP (stdio)</b></td><td align="left" nowrap><code>omniroute --mcp</code></td><td align="left">Hubungkan ke Claude Desktop, Cursor, atau klien MCP apa pun</td></tr>
-  <tr><td align="left" nowrap>🌊 <b>MCP (HTTP)</b></td><td align="left" nowrap><code>/api/mcp/stream</code></td><td align="left">MCP jarak jauh — <b>110 alat</b>, 33 cakupan (pemberlakuan bersifat opsional), jejak audit lengkap</td></tr>
-  <tr><td align="left" nowrap>📡 <b>MCP (SSE)</b></td><td align="left" nowrap><code>/api/mcp/sse</code></td><td align="left">Transportasi MCP streaming</td></tr>
-  <tr><td align="left" nowrap>🤝 <b>A2A</b></td><td align="left" nowrap><code>/.well-known/agent.json</code></td><td align="left">Agen-ke-agen, <b>JSON-RPC 2.0</b> + SSE, 6 keahlian</td></tr>
-  <tr><td align="left" nowrap>🌐 <b>REST API</b></td><td align="left" nowrap><code>/v1/*</code></td><td align="left">Kompatibel dengan OpenAI — chat, embedding, gambar, audio, OCR</td></tr>
-  <tr><td align="left" nowrap>🔔 <b>Webhook</b></td><td align="left" nowrap><code>/api/webhooks</code></td><td align="left">Kirim peristiwa permintaan / kuota ke Slack, Discord, Telegram, atau URL apa pun</td></tr>
-  <tr><td align="left" nowrap>🛰️ <b>CLI Jarak Jauh</b></td><td align="left" nowrap><code>omniroute connect <host></code></td><td align="left">Kendalikan instans jarak jauh dengan token akses berskop</td></tr>
-</table>
+| Antarmuka                   | Endpoint atau perintah     | Gunakan untuk                                                                     |
+| --------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| MCP melalui stdio           | `omniroute --mcp`          | Claude Desktop, Cursor, dan klien MCP lokal lainnya                               |
+| MCP melalui Streamable HTTP | `/api/mcp/stream`          | Klien MCP jarak jauh: 110 alat, 33 cakupan, setiap panggilan ditulis ke log audit |
+| MCP melalui SSE             | `/api/mcp/sse`             | Klien yang masih menggunakan transportasi SSE                                     |
+| Penemuan A2A                | `/.well-known/agent.json`  | Agent Card: memberi tahu agen lain tentang kemampuan OmniRoute                    |
+| Eksekusi A2A                | `POST /a2a`                | Tugas JSON-RPC 2.0, sinkron atau dialirkan melalui SSE, di 6 keterampilan         |
+| REST API                    | `/v1/*`                    | Chat, Responses, embeddings, gambar, audio, dan OCR yang kompatibel dengan OpenAI |
+| Webhook                     | `/api/webhooks`            | Event ke Slack, Discord, Telegram, atau URL apa pun dengan penandatanganan HMAC   |
+| CLI jarak jauh              | `omniroute connect <host>` | Mengendalikan instans jarak jauh dengan token akses bercakupan                    |
+
+Enam keterampilan A2A tersebut adalah `smart-routing`, `quota-management`, `provider-discovery`, `cost-analysis`, `health-report`, dan `list-capabilities`.
+
+**Sebelum menghubungkan:**
+
+- **MCP melalui HTTP dimulai dalam keadaan dinonaktifkan.** Aktifkan dengan `omniroute mcp enable --transport streamable-http` atau dari halaman Endpoints di dasbor. Satu transportasi HTTP aktif pada satu waktu: `streamable-http` menyediakan `/api/mcp/stream`, sedangkan `sse` menyediakan `/api/mcp/sse`.
+- **A2A dimulai dalam keadaan dinonaktifkan.** Aktifkan dari halaman Endpoints di dasbor. `POST /a2a` kemudian mengikuti aturan kunci API yang sama seperti `/v1`.
+- **MCP jarak jauh memerlukan kunci yang sesuai.** `/api/mcp/*` hanya merespons loopback secara default. Dari host lain, kirim kunci dengan `manage` atau `admin` (semua alat), atau dengan `mcp:connect` ditambah cakupan alat yang Anda perlukan. Untuk kunci tanpa `manage`/`admin`, cakupan alat selalu diberlakukan.
 
 ```bash
-# Berikan Claude Code seluruh rangkaian alat OmniRoute melalui MCP:
+# Berikan Claude Code perangkat OmniRoute melalui MCP:
 omniroute mcp enable --transport streamable-http
 claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
   --header "Authorization: Bearer <api-key-with-manage-scope>"
 ```
 
-<sub>📖 [Server MCP](docs/frameworks/MCP-SERVER.md) · [Server A2A](docs/frameworks/A2A-SERVER.md) · [Protokol Agen](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)</sub>
+<sub>[Server MCP](docs/frameworks/MCP-SERVER.md) · [Server A2A](docs/frameworks/A2A-SERVER.md) · [Protokol Agen](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) · [Webhook](docs/frameworks/WEBHOOKS.md) · [Tingkat pengamanan rute](docs/security/ROUTE_GUARD_TIERS.md)</sub>
 
 <br/>
 
-<div align="center">
+## Hemat 15–95% Token — Secara Otomatis
 
-## 🗜️ Hemat 15–95% Token — Secara Otomatis
+### Cara kerjanya — pipeline, arsitektur & perhitungan penghematan
 
-</div>
+<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Pipeline kompresi OmniRoute: permintaan klien 10.000 token yang ilustratif melewati 13 engine yang dapat dikomposisikan — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra, dan OmniGlyph — dan dapat mencapai provider dengan sekitar 1.080 token dalam contoh bertumpuk yang didokumentasikan. Konten terstruktur dilindungi oleh guard preservasi dan gate fidelitas per langkah; mode lossy atau eksperimental eksplisit dapat mengubah konten yang memenuhi syarat."/>
 
-### 📖 Cara kerjanya — pipeline, arsitektur & perhitungan penghematan
-
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Pipeline kompresi OmniRoute: permintaan klien ilustratif berisi 10.000 token melewati 12 engine yang dapat dikomposisikan — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra, dan OmniGlyph — dan dapat mencapai provider dengan sekitar 1.080 token dalam contoh bertingkat yang didokumentasikan. Konten terstruktur dilindungi oleh guard preservasi dan gate fidelitas di setiap langkah; mode lossy atau eksperimental yang eksplisit dapat mengubah konten yang memenuhi syarat."/>
-
-Kombinasi bertingkat default menjalankan `RTK → Caveman`. Saat keduanya bekerja pada payload tool/konteks yang sama, penghematannya terakumulasi:
+Kombinasi bertumpuk default menjalankan `RTK → Caveman`. Saat keduanya bekerja pada payload tool/konteks yang sama, penghematan terakumulasi:
 
 ```txt
 combined = 1 − (1 − RTK) × (1 − Caveman_input)
@@ -955,32 +1005,34 @@ range    = 78.4 – 94.6%
 
 Blok kode, URL, JSON, dan data terstruktur **selalu dilindungi** oleh engine preservasi.
 
-> **Mengapa menggunakan banyak token jika sedikit token sudah cukup?** Setiap permintaan melewati pipeline kompresi OmniRoute **secara transparan** — tanpa perubahan pada klien. Kini pipeline ini merupakan **tumpukan 12 engine yang dapat dikomposisikan** yang berjalan secara berurutan dan dapat dipadupadankan untuk setiap kombinasi routing — dibangun berdasarkan gagasan dari [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua), dan [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
+> **Mengapa menggunakan banyak token jika beberapa token sudah cukup?** Setiap permintaan melewati **pipeline kompresi** OmniRoute secara **transparan** — tanpa perubahan pada klien. Kini pipeline ini merupakan **tumpukan 13 engine yang dapat dikomposisikan** dan berjalan secara berurutan serta dapat dipadupadankan untuk setiap kombinasi routing — dibangun berdasarkan ide dari [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua), dan [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
 
-### 🧱 Tumpukan 12 engine
+<a id="engine-stack"></a>
+
+### Tumpukan 13 engine
 
 Engine berjalan sesuai urutan pipeline; masing-masing dapat diaktifkan/nonaktifkan dan dikonfigurasi secara independen untuk setiap kombinasi:
 
 <table>
   <tr><th align="center">#</th><th align="left">Engine</th><th align="left">Fungsinya</th></tr>
-  <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">Menghapus konten yang diulang di antara giliran (berbasis alamat konten, lintas giliran)</td></tr>
-  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Mengarsipkan blok besar di balik marker pengambilan, yang diambil sesuai permintaan</td></tr>
+  <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">Menghapus konten yang berulang di antara giliran (berbasis alamat konten, lintas giliran)</td></tr>
+  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Mengarsipkan blok besar di balik penanda pengambilan, yang diambil sesuai permintaan</td></tr>
   <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">Pemangkasan whitespace + URL gambar (baseline ringan dengan latensi rendah)</td></tr>
-  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Pemfilteran, deduplikasi, dan pemotongan hasil tool secara cerdas (memahami perintah)</td></tr>
-  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">JSON yang mengutamakan lossless + kompresi diagnostik terbatas untuk output shell/patch/search/build (Responses API)</td></tr>
-  <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Pemadatan array JSON tabular secara lossless (~30%) melalui codec <b>GCF</b> vendored</td></tr>
+  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Pemfilteran, deduplikasi & pemotongan hasil tool secara cerdas (memahami perintah)</td></tr>
+  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">JSON lossless-first + kompresi diagnostik terbatas untuk output shell/patch/search/build (Responses API)</td></tr>
+  <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Pemadatan array JSON tabular tanpa kehilangan data (~30%) melalui codec <b>GCF</b> yang disertakan</td></tr>
   <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Penilaian kalimat ekstraktif berdasarkan kueri pengguna terakhir</td></tr>
   <tr><td align="center" nowrap>8</td><td align="left" nowrap><b>Caveman</b></td><td align="left">Kompresi prosa berbasis aturan (~65–75% pada output)</td></tr>
   <tr><td align="center" nowrap>9</td><td align="left" nowrap><b>Aggressive</b></td><td align="left">Perangkuman + penuaan progresif pada giliran lama</td></tr>
-  <tr><td align="center" nowrap>10</td><td align="left" nowrap><b>LLMLingua-2</b></td><td align="left">Pemangkasan semantik ML melalui MobileBERT ONNX — aman untuk kode, asinkron</td></tr>
-  <tr><td align="center" nowrap>11</td><td align="left" nowrap><b>Ultra</b></td><td align="left">Pemangkasan token heuristik dengan tier small-model (SLM) opsional</td></tr>
-  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Encoding konteks-sebagai-gambar eksperimental untuk Claude Fable 5 yang telah diukur pada wire Anthropic langsung; transformer GPT 5.6 tetap fail-closed sambil menunggu tanda terima provider. Empat profil kompresi (default agresif, seimbang, aman untuk coding, passthrough) (paling agresif; opt-in)</td></tr>
+  <tr><td align="center" nowrap>10</td><td align="left" nowrap><b>LLMLingua-2</b></td><td align="left">Pruning semantik ML melalui MobileBERT ONNX — aman untuk kode, asinkron</td></tr>
+  <tr><td align="center" nowrap>11</td><td align="left" nowrap><b>Ultra</b></td><td align="left">Pruning token heuristik dengan tier small-model (SLM) opsional</td></tr>
+  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Encoding konteks-sebagai-gambar eksperimental untuk Claude Fable 5 yang diukur pada wire Anthropic langsung; transformer GPT 5.6 tetap fail-closed sambil menunggu bukti penerimaan dari provider. Empat profil kompresi (default agresif, seimbang, aman untuk coding, passthrough) (paling agresif; opt-in)</td></tr>
 </table>
 
 Blok kode, URL, dan data terstruktur **selalu dipertahankan** secara byte-perfect. **Preset sekali klik** menggabungkan berbagai engine:
 
 <table>
-  <tr><th align="left">Mode</th><th align="left">Penghematan</th><th align="left">Terbaik untuk</th></tr>
+  <tr><th align="left">Mode</th><th align="left">Penghematan</th><th align="left"><img width="2000" height="0" alt=""> Terbaik untuk</th></tr>
   <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15%</td><td align="left">Default aman yang selalu aktif</td></tr>
   <tr><td align="left" nowrap>🪨 <b>Standard (Caveman)</b></td><td align="left" nowrap>~30%</td><td align="left">Coding sehari-hari</td></tr>
   <tr><td align="left" nowrap>⚡ <b>Aggressive</b></td><td align="left" nowrap>~50%</td><td align="left">Sesi panjang yang banyak menggunakan tool</td></tr>
@@ -991,97 +1043,133 @@ Blok kode, URL, dan data terstruktur **selalu dipertahankan** secara byte-perfec
 
 **Contoh nyata — mode Standard:**
 
-> **Sebelum (69 token):** _"Alasan komponen React Anda dirender ulang kemungkinan karena Anda membuat referensi objek baru pada setiap siklus render. Saat Anda meneruskan objek inline sebagai prop, perbandingan dangkal React melihatnya sebagai objek yang berbeda setiap kali, sehingga memicu render ulang. Saya menyarankan penggunaan useMemo untuk melakukan memoization pada objek tersebut."_
+> **Sebelum (69 token):** _"Alasan komponen React Anda dirender ulang kemungkinan karena Anda membuat referensi objek baru pada setiap siklus render. Saat Anda meneruskan objek inline sebagai prop, perbandingan dangkal React melihatnya sebagai objek yang berbeda setiap kali, sehingga memicu render ulang. Saya menyarankan penggunaan useMemo untuk memoize objek tersebut."_
 >
-> **Sesudah (19 token):** _"Referensi objek baru di setiap render. Prop objek inline = referensi baru = render ulang. Bungkus dengan useMemo."_
+> **Sesudah (19 token):** _"Referensi objek baru setiap render. Prop objek inline = referensi baru = render ulang. Bungkus dengan useMemo."_
 >
-> **Jawaban sama. 72% lebih sedikit token. Tidak ada kehilangan akurasi.** ✅
+> **Jawaban sama. 72% lebih sedikit token. Tanpa kehilangan akurasi.** ✅
 
 **Contoh PT-BR — mode [Troglodita](https://github.com/leninejunior/troglodita):**
 
-> **Sebelum (42 token):** _"Masalahnya adalah komponen melakukan re-render karena referensi objek baru dibuat pada setiap siklus rendering. Saya menyarankan untuk menggunakan useMemo."_
+> **Sebelum (42 token):** _"Masalahnya adalah komponen melakukan render ulang karena referensi objek baru dibuat pada setiap siklus render. Saya menyarankan untuk menggunakan useMemo."_
 >
-> **Sesudah (12 token):** _"Re-render: ref baru setiap siklus (objek inline dibuat ulang). Gunakan `useMemo`."_
+> **Sesudah (12 token):** _"Render ulang: ref baru setiap siklus (objek inline dibuat ulang). Gunakan `useMemo`."_
 >
-> **Jawaban sama. ~70% lebih sedikit token. Presisi teknis tetap utuh.** ✅
+> **Jawaban sama. ~70% lebih sedikit token. Ketepatan teknis tetap terjaga.** ✅
 
 <br/>
 
-### 🎚️ Melampaui engine — gaya output, dial adaptif & kontrol per permintaan
+### Melampaui engine — gaya output, kenop adaptif & kontrol per permintaan
 
-Ke-12 engine di atas meringkas apa yang **masuk**. Tiga lapisan tambahan membentuk **bagaimana**, **kapan**, dan apa yang **keluar**:
+Bentuk balasan, targetkan jendela konteks model, atau pilih rencana kompresi untuk setiap permintaan.
 
-- **🪄 Gaya Output** _(pengarahan sumbu output)_ — menyuntikkan instruksi pembentukan respons yang deterministik dan aman untuk cache; dapat dikombinasikan, masing-masing dengan intensitas `lite` / `full` / `ultra`. Menambahkan gaya hanya memerlukan satu entri registry:
-  - **Prosa ringkas** — hilangkan pengisi / artikel / bahasa yang bertele-tele; pertahankan substansi teknis secara tepat.
-  - **Lebih sedikit kode** — YAGNI ala "senior dev malas": perubahan terkecil yang berfungsi, tanpa scaffolding yang tidak diminta.
-  - **Ponytail (senior dev malas)** — naikkan tingkat YAGNI, perbaiki akar masalah, gunakan diff terkecil yang berfungsi.
-  - **Saya memiliki ADHD (utamakan tindakan)** — tindakan berikutnya diutamakan, langkah-langkah diberi nomor, satu langkah berikutnya yang konkret, tanpa pendahuluan.
-  - **CJK ringkas (文言)** — gaya ultra-ringkas bahasa Tionghoa klasik (dibatasi locale ke `zh`).
-- **🎯 Anggaran konteks adaptif** _(dial)_ — alih-alih satu ambang token aktif/nonaktif, tingkatkan engine yang paling murah dan paling minim kehilangan hanya sejauh yang diperlukan untuk **memuat respons ke dalam jendela konteks model**. Kebijakan: `reserve-output` (default, sadar-model) · `percentage` · `absolute`. Mode: `floor` (menjamin muat) · `replace-autotrigger` (pilihan eksplisit Anda menang) · `off` (ambang lama).
-- **🎛️ Tempat kompresi ditentukan** _(prioritas, tinggi → rendah)_ — header per permintaan `x-omniroute-compression` › penggantian routing-combo › profil bernama yang aktif › pemicu otomatis / adaptif › default panel › off. Rencana yang diterapkan dikembalikan melalui header respons `X-OmniRoute-Compression: <mode>; source=<source>`.
+#### Gaya output
 
-Aktifkan pemicu otomatis berdasarkan ambang token, nyalakan dial adaptif, tetapkan profil bernama, atur satu kali per permintaan, atau tetapkan pipeline untuk setiap routing combo — mana pun yang sesuai dengan beban kerja. **eval harness** offline opsional (`npm run eval:compression`) menilai fidelitas dibanding penghematan pada korpus yang dipatok sebelum Anda mempromosikan perubahan.
+| Gaya                                | <img width="2000" height="0" alt=""> Fungsinya                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Prosa ringkas                       | Mengurangi pengisi dan keraguan sambil mempertahankan detail teknis.                                |
+| Lebih sedikit kode                  | Meminta perubahan terkecil yang berfungsi dan menggunakan kembali kode yang ada.                    |
+| Ponytail (developer senior malas)   | Memeriksa apa yang dapat digunakan kembali atau dihapus dan meminta perbaikan akar masalah.         |
+| Saya punya ADHD (utamakan tindakan) | Mengawali dengan tindakan, menomori langkah, dan mengakhiri dengan satu langkah konkret berikutnya. |
+| CJK ringkas (文言)                  | Menggunakan bahasa Tionghoa klasik yang ringkas. Tersedia untuk `zh`.                               |
 
-📖 [`COMPRESSION_GUIDE.md`](docs/compression/COMPRESSION_GUIDE.md) · [`RTK_COMPRESSION.md`](docs/compression/RTK_COMPRESSION.md) · [`COMPRESSION_ENGINES.md`](docs/compression/COMPRESSION_ENGINES.md)
+Setiap gaya memiliki intensitas `lite`, `full`, dan `ultra`. Tambahkan gaya dengan entri di registri gaya output.
+
+#### Anggaran konteks adaptif
+
+| Pengaturan | Opsi                                                                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kebijakan  | `reserve-output` (default) menyisihkan ruang untuk balasan dan margin keamanan. `percentage` menggunakan sebagian dari jendela konteks. `absolute` menetapkan target token tetap.                                   |
+| Mode       | `floor` dapat meningkatkan rencana yang dipilih agar sesuai dengan jendela konteks. `replace-autotrigger` menggunakan anggaran untuk eskalasi otomatis. `off` mempertahankan pemicu otomatis berbasis ambang token. |
+
+#### Di mana kompresi ditentukan
+
+| Urutan | <img width="2000" height="0" alt=""> Sumber                         |
+| ------ | ------------------------------------------------------------------- |
+| 1      | Header permintaan `x-omniroute-compression` yang dikenali           |
+| 2      | Penggantian kombinasi routing                                       |
+| 3      | Profil bernama yang aktif                                           |
+| 4      | Anggaran konteks adaptif atau pemicu otomatis berbasis ambang token |
+| 5      | Default panel kompresi                                              |
+| 6      | Nonaktif jika tidak ada rencana yang berlaku                        |
+
+Sakelar kompresi global memiliki prioritas atas tabel ini. Header respons `X-OmniRoute-Compression` melaporkan `<mode>; source=<source>`.
+
+[Panduan kompresi](docs/compression/COMPRESSION_GUIDE.md) · [Kompresi RTK](docs/compression/RTK_COMPRESSION.md) · [Engine kompresi](docs/compression/COMPRESSION_ENGINES.md)
+
+Harness evaluasi opt-in (`npm run eval:compression`) membandingkan kesetiaan respons dan penghematan token pada korpus tetap.
 
 <br/>
 
-<div align="center">
+<a id="quick-start"></a>
 
-# ⚡ Mulai Cepat
+# Mulai Cepat
 
-</div>
+<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Mulai Cepat OmniRoute dalam enam langkah. Periksa dengan node --version untuk Node.js 22.22.2 atau yang lebih baru dalam 22.x, atau 24.x, 25.x, atau 26.x. Jalankan npm install -g omniroute, lalu omniroute. Buka dasbor di http://localhost:20128, tetapkan kata sandi, dan hubungkan provider. Di API Keys, buat kunci OmniRoute dan simpan saat ditampilkan. Kirim POST ke /v1/chat/completions dengan model auto. GET /v1/models mencantumkan apa saja yang dapat dijangkau oleh kunci Anda. Jalankan omniroute configure codex atau omniroute run claude --model auto untuk menghubungkan alat coding Anda.">
 
-**1) Instal & jalankan**
+<sub>Rentang Node.js berasal dari <code>engines.node</code> di <a href="package.json">package.json</a>. Tanpa kata sandi dasbor, Anda tidak dapat menambahkan provider selama penyiapan. Penyiapan alat secara manual: <a href="docs/guides/CLI-INTEGRATIONS.md">Integrasi CLI</a>.</sub>
+
+**Permintaan pertama**
 
 ```bash
-npm install -g omniroute
-omniroute
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-> 💡 Melihat `npm warn ERESOLVE` atau peringatan peer-dep? [Peringatan tersebut tidak berbahaya](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
-> **Menggunakan npm 11 atau yang lebih baru?** npm mungkin memblokir skrip lifecycle paket kecuali diizinkan. `postinstall` OmniRoute (`node scripts/build/postinstall.mjs`) diperlukan untuk menyiapkan berkas runtime native-nya. Izinkan paket yang disebutkan dalam peringatan npm saat melakukan instalasi secara global. Untuk set paket yang dilaporkan oleh OmniRoute 3.8.55:
->
-> ```bash
-> npm install -g --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute
-> ```
->
-> Untuk menggunakan kembali daftar izin ini pada instalasi global berikutnya, konfigurasikan sekali, lalu instal seperti biasa:
->
-> ```bash
-> npm config set allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-> npm install -g omniroute
-> ```
->
-> Daftar dependensi dapat berubah antar-rilis; jika npm melaporkan daftar yang berbeda, gunakan nama paket dari peringatan tersebut. Mengizinkan sebuah paket berarti skrip instalasinya dapat dijalankan.
-> **Menggunakan Gemini Web atau penyedia cookie web lainnya?** Paket npm menyertakan
-> Playwright, tetapi tidak menyertakan biner Chromium-nya. Lihat catatan
-> [penyiapan Playwright Chromium](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium)
-> sebelum membuat permintaan penyedia web pertama.
+**Periksa model mana yang dapat dijangkau oleh kunci Anda**
 
-Dashboard di `http://localhost:20128` · API di `http://localhost:20128/v1`.
+```bash
+curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_OMNIROUTE_KEY"
+```
 
-**2) Hubungkan penyedia yang memenuhi syarat menggunakan akun Anda sendiri**
-
-Dashboard → **Penyedia** → pilih penyedia yang ketentuan dan kuotanya saat ini sesuai dengan kasus penggunaan Anda → tambahkan kunci API atau selesaikan alur akunnya. Tingkat gratis mungkin memerlukan pendaftaran, persetujuan, atau metode pembayaran. Tinjau [Panduan Tingkat Gratis](docs/getting-started/FREE-TIERS-GUIDE.md); ketersediaan tanpa kunci tidak dijamin, dan penyedia yang ditandai `tos: avoid` secara default dikecualikan dari `auto`.
-
-**3) Arahkan alat coding Anda**
+**Pengaturan alat manual**
 
 ```txt
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key from Dashboard → API Keys]
 Model:    auto            (routes among eligible connections — or choose provider/model)
 ```
 
-**4) Verifikasi bahwa semuanya berfungsi**
+> [!IMPORTANT]
+> **Memilih provider.** Pilih provider yang syarat dan kuotanya saat ini sesuai dengan kasus penggunaan Anda. Tingkat gratis mungkin memerlukan pendaftaran, persetujuan, atau metode pembayaran. Tinjau [Panduan Tingkat Gratis](docs/getting-started/FREE-TIERS-GUIDE.md); ketersediaan tanpa kunci tidak dijamin, dan provider yang ditandai `tos: avoid` secara default dikecualikan dari `auto`.
 
-```bash
-curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
-```
+> [!TIP]
+> **Peringatan instalasi.** `npm warn ERESOLVE` dan peringatan dependensi peer [tidak berbahaya](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+>
+> **Instalasi dengan hook siklus hidup diblokir.**
+>
+> ```bash
+> npm install -g --ignore-scripts --include=optional omniroute
+> omniroute
+> ```
+>
+> Pohon konsumen npm menyediakan prebuild SQLite, binding wreq khusus platform,
+> dan runtime CPU ONNX opsional. Jika Anda sudah menyimpan kredensial CLI di keychain
+> sistem, jalankan `omniroute runtime repair --keytar` untuk menyiapkan binding tersebut
+> secara eksplisit. Lihat [pemecahan masalah instalasi npm](docs/guides/TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+>
+> **Gemini Web dan penyedia cookie web lainnya.** Paket npm menyertakan Playwright, tetapi bukan biner Chromium-nya. Lihat catatan [penyiapan Chromium Playwright](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium) sebelum membuat permintaan ke penyedia web untuk pertama kalinya.
 
-Anda akan melihat model yang terhubung tercantum. 🎉 Selesai — mulai coding, dan OmniRoute akan melakukan routing serta fallback secara otomatis untuk Anda.
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <b>Metode instalasi lainnya</b><br/>
+      Docker, source, pnpm, Arch Linux, dan aplikasi desktop.<br/>
+      <sub><a href="docs/guides/SETUP_GUIDE.md#install-methods">Panduan Penyiapan → Metode Instalasi</a> · <a href="docs/guides/DOCKER_GUIDE.md">Panduan Docker</a></sub>
+    </td>
+    <td valign="top" width="50%">
+      <b>Ada yang tidak berfungsi?</b><br/>
+      <code>omniroute doctor</code> memeriksa database dan endpoint kesehatan server.<br/>
+      <sub><a href="docs/guides/TROUBLESHOOTING.md">Pemecahan Masalah</a></sub>
+    </td>
+  </tr>
+</table>
 
-Jika klien Anda tidak dapat mengirim header khusus, OmniRoute juga menyediakan alias kompatibilitas bertoken:
+**Klien yang tidak dapat mengirim header kustom**
+
+OmniRoute juga menyediakan alias kompatibilitas bertoken:
 
 ```txt
 OpenAI catalog:   http://localhost:20128/vscode/YOUR_KEY/
@@ -1092,11 +1180,13 @@ Ollama chat:      http://localhost:20128/vscode/YOUR_KEY/api/chat
 Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
 ```
 
-Gunakan ini hanya untuk klien yang tidak dapat menyertakan `Authorization: Bearer ...`. Autentikasi header tetap menjadi mode yang disarankan.
+Gunakan ini hanya untuk klien yang tidak dapat melampirkan `Authorization: Bearer ...`. Autentikasi header tetap merupakan mode yang disarankan.
 
 <br/>
 
-## 📦 Metode instalasi lainnya — Docker, sumber, pnpm, Arch
+<br/>
+
+## Metode instalasi lainnya — Docker, source, pnpm, Arch
 
 **🐳 Docker**
 
@@ -1105,13 +1195,13 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-`:latest` mengikuti SemVer stabil **yang dipublikasikan** dengan versi tertinggi. Tag ini tidak mengikuti git `main`. Gunakan `:X.Y.Z` untuk GitOps. Lihat [Kanal Rilis Docker](docs/guides/DOCKER_GUIDE.md#release-channels).Image ini menetapkan **`OMNIROUTE_MEMORY_MB=1024`**. Nilai tersebut cukup untuk dasbor dan percakapan ringan. **Agen coding** (`POST /v1/responses` dari Claude Code, Codex, Grok, …) memerlukan heap V8 yang jauh lebih besar, atau proses akan mengalami `FATAL ERROR` pada sekitar 12 GiB saat menjalankan dua konteks panjang yang saling tumpang tindih. Atur ukuran container lebih besar daripada heap (buffer native berada di luar V8):
+`:latest` mengikuti SemVer stabil **yang dipublikasikan** tertinggi. Tag ini tidak mengikuti git `main`. Gunakan `:X.Y.Z` untuk GitOps. Lihat [Docker Release Channels](docs/guides/DOCKER_GUIDE.md#release-channels). Image ini menetapkan **`OMNIROUTE_MEMORY_MB=1024`**. Jumlah tersebut cukup untuk dasbor dan chat ringan. **Agen coding** (`POST /v1/responses` dari Claude Code, Codex, Grok, …) memerlukan heap V8 yang jauh lebih besar, atau proses akan mengalami `FATAL ERROR` pada sekitar 12 GiB saat menjalankan dua konteks panjang yang saling tumpang tindih. Ukuran container harus melebihi heap (buffer native berada di luar V8):
 
-| Beban kerja                           | Heap (`-e OMNIROUTE_MEMORY_MB`) | Container (`--memory`) |
-| ------------------------------------- | ------------------------------- | ---------------------- |
-| Dasbor / percakapan ringan            | `1024` (default image)          | ≥2 g                   |
-| Satu agen coding                      | `8192`                          | ≥10 g                  |
-| Dua `/v1/responses` panjang bersamaan | `10240`–`12288`                 | ≥12–16 g               |
+| <img width="2000" height="0" alt=""> Beban kerja    | Heap (`-e OMNIROUTE_MEMORY_MB`) | Container (`--memory`) |
+| --------------------------------------------------- | ------------------------------- | ---------------------- |
+| Dasbor / chat ringan                                | `1024` (default image)          | ≥2 g                   |
+| Satu agen coding                                    | `8192`                          | ≥10 g                  |
+| Dua `/v1/responses` panjang yang berjalan bersamaan | `10240`–`12288`                 | ≥12–16 g               |
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -1119,21 +1209,21 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-Tabel lengkap: [Panduan Docker — RAM runtime](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
+Tabel lengkap: [Docker Guide — runtime RAM](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
 
-> **Kanal Docker prarilis:** `diegosouzapw/omniroute:next` dan
-> `diegosouzapw/omniroute:next-web` mengikuti branch default `release/v*`
-> saat ini. Tag yang dapat berubah ini hanya ditujukan untuk menguji perbaikan yang
-> belum dirilis dan **tidak didukung untuk produksi**. Lihat
-> [Kanal Rilis Docker](docs/guides/DOCKER_GUIDE.md#release-channels).
+> **Saluran Docker pra-rilis:** `diegosouzapw/omniroute:next` dan
+> `diegosouzapw/omniroute:next-web` mengikuti branch `release/v*` default saat ini.
+> Tag yang dapat berubah ini hanya ditujukan untuk menguji perbaikan yang belum dirilis dan
+> **tidak didukung untuk produksi**. Lihat
+> [Docker Release Channels](docs/guides/DOCKER_GUIDE.md#release-channels).
 
 **🥟 Bun**
 
 `bun install` standar dan instalasi global (`bun install -g omniroute`) didukung melalui deteksi runtime Bun:
 
 - **`bun:sqlite` bawaan**: OmniRoute menggunakan driver `bun:sqlite` bawaan Bun saat berjalan di bawah Bun, dan menggunakan `better-sqlite3` pada Node.js atau `sql.js` sebagai fallback.
-- **Pemilihan bundler Webpack otomatis dalam mode dev**: Development (`bun run dev`) secara otomatis mendeteksi Bun dan menonaktifkan Turbopack, lalu menggunakan Webpack untuk mencegah inkompatibilitas binding V8 native. Build production (`bun run build`) mengikuti `OMNIROUTE_USE_TURBOPACK` secara persis seperti pada Node: Turbopack secara default, `OMNIROUTE_USE_TURBOPACK=0` untuk melakukan build dengan Webpack (`Dockerfile.bun` mengeksposnya sebagai `--build-arg`).
-- **Dockerfile khusus Bun**: `Dockerfile.bun` multi-stage untuk deployment production Bun native (`docker build -f Dockerfile.bun -t omniroute:bun .`).
+- **Pemilihan bundler Webpack otomatis dalam mode dev**: Development (`bun run dev`) secara otomatis mendeteksi Bun dan menonaktifkan Turbopack demi Webpack untuk mencegah ketidakcocokan binding V8 native. Build produksi (`bun run build`) mengikuti `OMNIROUTE_USE_TURBOPACK` sama persis seperti pada Node: Turbopack secara default, `OMNIROUTE_USE_TURBOPACK=0` untuk melakukan build dengan Webpack (`Dockerfile.bun` mengeksposnya sebagai `--build-arg`).
+- **Dockerfile khusus Bun**: `Dockerfile.bun` multi-tahap untuk deployment produksi Bun native (`docker build -f Dockerfile.bun -t omniroute:bun .`).
 
 ```bash
 # Instal dan jalankan dengan Bun
@@ -1141,7 +1231,7 @@ bun install
 bun run dev
 ```
 
-**🛠️ Dari sumber**
+**🛠️ Dari source**
 
 ```bash
 cp .env.example .env && npm install
@@ -1171,285 +1261,576 @@ npm run dev
 devbox run npm run dev
 ```
 
-📖 [Panduan Docker](docs/guides/DOCKER_GUIDE.md) — profil Compose, HTTPS Caddy, tunnel Cloudflare.
+📖 [Docker Guide](docs/guides/DOCKER_GUIDE.md) — profil Compose, HTTPS Caddy, tunnel Cloudflare.
 
 **🦭 Podman**
 
 ```bash
-# 1. Siapkan direktori data yang di-bind mount
+# 1. Siapkan direktori data yang di-mount sebagai bind
 mkdir -p data
 
 # 2. Hanya Linux + Podman rootless lokal (jangan pernah gunakan klien Podman Machine jarak jauh):
 podman unshare chown 1000:1000 ./data
 
-# 3. Atur petunjuk runtime, build image Compose lokal, dan mulai
+# 3. Tetapkan petunjuk runtime, build image Compose lokal, dan mulai
 echo "CONTAINER_HOST=podman" >> .env
 podman compose --profile base up -d --build
 ```
 
-Di macOS atau Windows, Podman menggunakan Podman Machine jarak jauh: lewati
-`podman unshare` dan ikuti [panduan direktori data khusus topologi](contrib/podman/README.md#data-directory-permissions-by-topology).
+Di macOS atau Windows, Podman menggunakan Podman Machine jarak jauh: lewati `podman unshare` dan
+ikuti [panduan direktori data khusus topologi](contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Panduan Podman](contrib/podman/README.md) — build Compose, Podman Machine, dan
+📖 [Podman Guide](contrib/podman/README.md) — build Compose, Podman Machine, dan
 penyiapan Linux/systemd Quadlet.
 
-**⚡ Instalasi lebih cepat / lebih ringan (lewati build native)**
+**Pengembangan lokal**
 
-Engine SQLite native (`better-sqlite3`) adalah dependensi **opsional**, sehingga instalasi global
-tidak pernah terhenti karena kompilasi dari sumber: engine ini menggunakan binary yang telah
-dibuat sebelumnya jika tersedia untuk platform/Node Anda, dan jika tidak, secara transparan
-menggunakan engine pure-JS (`node:sqlite` pada Node 22+, atau `sql.js` WASM yang disertakan) — tidak memerlukan build tools.
+Jalankan `npm ci`, lalu `npm run setup:dev` di checkout source. Perintah setup
+menyiapkan tooling dev yang telah ditinjau, memeriksa dependensi native, membuat atau memperbarui
+`.env`, dan memasang hook Husky. Mulai aplikasi dengan `npm run dev`.
 
-Untuk sepenuhnya melewati **pemanasan** native setelah instalasi (CI, headless, atau mesin lambat).
-Catatan: ini hanya melewati langkah pemanasan SQLite native (`scripts/postinstall.mjs`); hook
-penyalinan/perbaikan binary (`scripts/build/postinstall.mjs`) tetap berjalan secara normal:
-
-```bash
-OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 juga melewatinya
-```
-
-Untuk instalasi tercepat, pilih **pnpm** (store beralamat konten + hard link — lihat di atas).
 Untuk runtime headless tanpa dasbor, gunakan profil Docker `base` (di atas) atau
-[Panduan Termux](docs/guides/TERMUX_GUIDE.md). CLI dan dasbor web dilayani oleh
+[Termux guide](docs/guides/TERMUX_GUIDE.md). CLI dan dasbor web disajikan oleh
 proses yang sama pada satu port, sehingga saat ini tidak ada paket khusus CLI saja.
 
 <br/>
 
-<div align="center">
+# OmniRoute dalam Aksi
 
-# 🎬 OmniRoute dalam Aksi
+## Panduan Video
 
-</div>
+Para kreator komunitas telah menerbitkan ribuan video tentang OmniRoute. Gunakan daftar yang sesuai dengan kebutuhan Anda.
 
-## 📹 Panduan Video
+### Jika Anda ingin melihat seseorang menyiapkannya
 
-<div align="center">
-
-<sub>Cuplikan dasbor pada 2026-10-18 · Katalog mentah: YT 1.352 | TT 334 | IG 290 · Kebaruan (hari): YT 5 | TT 48 | IG 49</sub>
+Panduan terbaru. Setiap tautan telah diperiksa melalui endpoint oEmbed YouTube pada 2026-11-16.
 
 <table>
   <tr>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Da8ZthUPK98/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram Reel — nick_saraev" width="300"/>
-      </a><br/>
-      <b>🎬 #1 — Instagram</b><br/>
-      <sub>nick_saraev — 3,042,474 tayangan</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Dbp7wv_CIO0/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram Reel — nnapier7" width="300"/>
-      </a><br/>
-      <b>🎬 #2 — Instagram</b><br/>
-      <sub>nnapier7 — 1,454,535 tayangan</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY">
-        <img src="https://img.youtube.com/vi/NJ0TQ-pyMDY/maxresdefault.jpg" alt="YouTube — Amidia AI & Tech" width="300"/>
-      </a><br/>
-      <b>🎬 #3 — YouTube</b><br/>
-      <sub>Amidia AI & Tech — 794,974 tayangan</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/DaSs65mMrHk/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram Reel — theopenstack" width="300"/>
-      </a><br/>
-      <b>🎬 #4 — Instagram</b><br/>
-      <sub>theopenstack — 692,419 tayangan</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="300"/>
-      </a><br/>
-      <b>🎬 #5 — TikTok</b><br/>
-      <sub>migue.baena — 685,788 tayangan</sub>
-    </td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-</div>
+| Kreator                                                           | Yang dibahas                                                                    | Diterbitkan | Jumlah tontonan saat snapshot |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------- | ----------------------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Menginstal dan mengonfigurasi OmniRoute dengan API LLM gratis untuk Claude Code | 2026-11-04  |                        55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Menghubungkan Claude, GPT, dan Gemini ke OmniRoute                              | 2026-10-23  |                         1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Menjalankan Hermes Agent melalui OmniRoute (dalam bahasa Arab)                  | 2026-11-05  |                        12,711 |
 
-**Peringkat lengkap (URL kanonis yang telah dideduplikasi, `v > 0`, jangkauan tertinggi):**
+### Jika Anda ingin menonton video dengan jumlah penonton terbanyak
 
-| #1                                                                                     | #2                                                                                  | #3                                                                                      | #4                                                                                    | #5                                                                                                  |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [nick_saraev — Instagram](https://www.instagram.com/reel/Da8ZthUPK98/) — **3,042,474** | [nnapier7 — Instagram](https://www.instagram.com/reel/Dbp7wv_CIO0/) — **1,454,535** | [Amidia AI & Tech — YouTube](https://www.youtube.com/watch?v=NJ0TQ-pyMDY) — **794,974** | [theopenstack — Instagram](https://www.instagram.com/reel/DaSs65mMrHk/) — **692,419** | [migue.baena — TikTok](https://www.tiktok.com/@migue.baena/video/7670919268216622358) — **685,788** |
+<table>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+  </tr>
+</table>
 
-| #6                                                                                                      | #7                                                                                                  | #8                                                                                     | #9                                                                                        | #10                                                                                 |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [milesreevesai — TikTok](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) — **620,400** | [nikothetech — TikTok](https://www.tiktok.com/@nikothetech/video/7671890769665477918) — **610,803** | [Vaibhav Sisinty — YouTube](https://www.youtube.com/watch?v=QucgvbO5gsM) — **509,281** | [buildwithai.club — Instagram](https://www.instagram.com/reel/DbIt9AjK7-U/) — **347,652** | [nivedan.ai — Instagram](https://www.instagram.com/reel/DbIrCksJiqq/) — **331,973** |
+|   # | <img width="2000" height="0" alt=""> Creator                                     | Platform       | Dipublikasikan | Tayangan yang diketahui |
+| --: | -------------------------------------------------------------------------------- | -------------- | -------------- | ----------------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18     |               3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05     |               1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21     |               1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26     |                 785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02     |                 692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06     |                 685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29     |                 620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09     |                 610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22     |                 547,609 |
+|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18     |                 426,596 |
 
-Metrik kanonis pada 2026-10-18: **1.976 video unik** · **20.220.289 tayangan yang diketahui** (`v > 0`) · **1.210 kanal/profil berdasarkan platform**. Dasbor mentah berisi 1.976 baris (YouTube 1.352 = 740 video berdurasi panjang + 612 Shorts · TikTok 334 · Instagram 290); tidak ada duplikat yang tersisa setelah normalisasi berdasarkan URL kanonis, yang mempertahankan jumlah tayangan tertinggi per video. Pengumpulan data YouTube dibekukan pada 2026-10-13 (kuota API habis dari 14 hingga 18/10), sedangkan TikTok/Instagram sejak 2026-09-02 (tanpa kredit pengumpulan data); 76 video masih belum memiliki jumlah tayangan.
+Judul dan keterangan creator adalah milik mereka sendiri. Beberapa menjanjikan lebih dari yang dijamin OmniRoute; kuota dan ketentuan penyedia menentukan apa yang sebenarnya Anda dapatkan.
 
-> 🎬 **Membuat video tentang OmniRoute?** Buka [isu](https://github.com/diegosouzapw/OmniRoute/issues/new) atau [diskusi](https://github.com/diegosouzapw/OmniRoute/discussions) dengan menyertakan tautannya — kami akan menampilkannya di sini.
+### Jika Anda ingin melihat angkanya
+
+| <img width="2000" height="0" alt=""> Platform |     Video | Tayangan yang diketahui |
+| --------------------------------------------- | --------: | ----------------------: |
+| YouTube                                       |     2,221 |              15,629,909 |
+| Instagram                                     |       613 |              17,481,636 |
+| TikTok                                        |       687 |              11,554,438 |
+| **Total**                                     | **3,521** |          **44,665,983** |
+
+Cuplikan per 2026-12-04: **3,521 video unik** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 tayangan yang diketahui**, **2,129 kanal dan profil**. Duplikat digabung berdasarkan URL kanonis, dengan mempertahankan jumlah tertinggi; video yang belum memiliki jumlah tayangan tidak dihitung. Waktu pengumpulan berbeda-beda menurut platform.
+
+### Jika Anda membuat video
+
+**Membuat video tentang OmniRoute?** Buka [issue](https://github.com/cheaper-inference/OmniRoute/issues/new) atau [diskusi](https://github.com/cheaper-inference/OmniRoute/discussions) dengan tautannya dan kami akan menambahkannya di sini.
+
+<br/>
 
 <br/>
 
 <div align="center">
 
-# 📧 Komunitas & Bantuan
+# Komunitas & Bantuan
 
-> Semuanya dalam satu tempat — ikuti pengelola, mengobrol dengan komunitas, atau buka isu.
+> Semuanya tersedia di satu tempat — ikuti maintainer, mengobrol dengan komunitas, atau buka issue.
 
-| Saluran                                     | Di mana / bagaimana                                                                                                      |
+| Kanal                                       | Di mana / bagaimana                                                                                                      |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 💼 **LinkedIn** — ikuti pengelola           | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                |
-| 🐙 **GitHub** — ikuti untuk rilis & kiat    | [@diegosouzapw](https://github.com/diegosouzapw)                                                                         |
+| 💼 **LinkedIn** — ikuti maintainer          | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                |
+| 🐙 **GitHub** — ikuti untuk rilis & tips    | [@diegosouzapw](https://github.com/diegosouzapw)                                                                         |
 | 💬 **Discord**                              | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                   |
 | ✈️ **Telegram**                             | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                   |
-| 🟢 **WhatsApp — 🌍 Global**                 | [bergabung dengan grup](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                 |
-| 🟢 **WhatsApp — 🇧🇷 Brasil**                 | [bergabung dengan grup](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                 |
+| 🟢 **WhatsApp — 🌍 Global**                 | [gabung ke grup](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                        |
+| 🟢 **WhatsApp — 🇧🇷 Brasil**                 | [masuk ke grup](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                         |
 | 🌍 **Situs web**                            | [omniroute.online](https://omniroute.online)                                                                             |
-| 🌍 **🌍Komunitas StHub OmniRoute (gratis)** | [portal StHub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                    |
-| 📦 **Kode sumber**                          | [github.com/diegosouzapw/OmniRoute](https://github.com/diegosouzapw/OmniRoute)                                           |
-| 🐛 **Laporkan bug**                         | [buka isu](https://github.com/diegosouzapw/OmniRoute/issues) — lampirkan keluaran `npm run system-info`                  |
+| 🌍 **🌍StHub OmniRoute Community (gratis)** | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                    |
+| 📦 **Kode sumber**                          | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                 |
+| 🐛 **Laporkan bug**                         | [buka issue](https://github.com/cheaper-inference/OmniRoute/issues) — lampirkan output `npm run system-info`             |
 | 🤝 **Berkontribusi**                        | [CONTRIBUTING.md](CONTRIBUTING.md) · [Model Percabangan & Rilis](docs/ops/BRANCHING_MODEL.md) · pilih `good first issue` |
-| 💚 **Dukung proyek ini**                    | [Cara mendukung ↑](#-support-omniroute) · [Sponsor GitHub](https://github.com/sponsors/diegosouzapw)                     |
+| 💚 **Dukung proyek ini**                    | [Cara mendukung ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                    |
 
 </div>
 
 ---
 
 <br/>
-<div align="center">
+<br/>
 
-## 🛠️ Tumpukan Teknologi
+## Tumpukan Teknologi
 
-</div>
+Teknologi yang digunakan untuk membangun OmniRoute, sebagaimana dideklarasikan dalam [`package.json`](package.json) pada `release/v3.8.55`.
 
 <table>
   <tr><th align="left">Lapisan</th><th align="left">Teknologi</th></tr>
-  <tr><td nowrap><b>Runtime</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
-  <tr><td nowrap><b>Bahasa</b></td><td>TypeScript 6.0 — <b>100% TypeScript</b> di seluruh <code>src/</code> dan <code>open-sse/</code> (tanpa <code>any</code> di inti sejak v2.0)</td></tr>
-  <tr><td nowrap><b>Kerangka kerja</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Basis data</b></td><td>better-sqlite3 (SQLite, jurnal WAL) + LowDB (JSON legacy) — 147 modul domain, 252 migrasi</td></tr>
-  <tr><td nowrap><b>Memori</b></td><td>Pencarian teks penuh SQLite FTS5 + embedding vektor terkuantisasi int8, peluruhan bertipe</td></tr>
-  <tr><td nowrap><b>Skema</b></td><td>Zod 4 — validasi I/O alat MCP + kontrak API</td></tr>
-  <tr><td nowrap><b>Protokol</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
+  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x mulai dari 22.22.2, dan 24.x hingga 26.x). Bun 1.4.2 dikunci versinya hanya untuk menjalankan beberapa skrip build dan jalur kompatibilitas dengan upaya terbaik; bukan runtime yang didukung</td></tr>
+  <tr><td nowrap><b>Bahasa</b></td><td>TypeScript 6 untuk aplikasi dan mesin streaming (<code>src/</code> dan <code>open-sse/</code>); CLI <code>omniroute</code> di <code>bin/</code> adalah JavaScript modul ES</td></tr>
+  <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, dengan Keak CI UI Kit yang disertakan vendornya (<code>packages/ui-kit</code>)</td></tr>
+  <tr><td nowrap><b>Basis data</b></td><td>SQLite dengan journaling WAL melalui better-sqlite3, dengan rantai fallback driver — 178 modul di <code>src/lib/db/</code>, 269 migrasi</td></tr>
+  <tr><td nowrap><b>Memori</b></td><td>Pencarian teks lengkap SQLite FTS5 + embedding vektor terkuantisasi int8 dengan peluruhan bertipe; Qdrant opsional</td></tr>
+  <tr><td nowrap><b>Skema</b></td><td>Zod 4 — kontrak API dan validasi input/output alat MCP</td></tr>
+  <tr><td nowrap><b>Protokol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 alat) + A2A v0.3 (JSON-RPC 2.0 + SSE) dengan kompatibilitas klien A2A v1.0</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + jembatan WebSocket (<code>/v1/ws</code>)</td></tr>
-  <tr><td nowrap><b>Kompresi</b></td><td>Pipeline 12 mesin — RTK, Caveman, LLMLingua-2 (MobileBERT ONNX), GCF, OmniGlyph</td></tr>
-  <tr><td nowrap><b>Autentikasi &amp; keamanan</b></td><td>OAuth 2.0 (PKCE) + JWT + Kunci API + autentikasi terbatas MCP · AES-256-GCM saat tersimpan · DOMPurify</td></tr>
+  <tr><td nowrap><b>Kompresi</b></td><td>15 mesin bawaan, termasuk RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT secara default), headroom, dan OmniGlyph</td></tr>
+  <tr><td nowrap><b>Autentikasi &amp; keamanan</b></td><td>OAuth 2.0 (PKCE) + JWT + kunci API + autentikasi berskop MCP · sign-in Entra ID, OIDC, dan TOTP opsional · AES-256-GCM saat disimpan · DOMPurify</td></tr>
   <tr><td nowrap><b>Stealth</b></td><td>wreq-js — impersonasi sidik jari TLS JA3 / JA4, proksi 3 tingkat</td></tr>
-  <tr><td nowrap><b>Ketahanan</b></td><td>Pemutus sirkuit, backoff eksponensial, pencegahan thundering herd, pemulihan mandiri auto-combo</td></tr>
+  <tr><td nowrap><b>Ketahanan</b></td><td>circuit breaker penyedia, cooldown koneksi, penguncian model, exponential backoff, admission adaptif</td></tr>
   <tr><td nowrap><b>Pencatatan</b></td><td>pino — log JSON terstruktur dengan konteks permintaan</td></tr>
-  <tr><td nowrap><b>Pengujian</b></td><td>Pelari pengujian Node.js + Vitest — <b>60.000+ deklarasi pengujian statis</b> di lebih dari 8.400 berkas pengujian yang dilacak (unit, integrasi, E2E, keamanan, ekosistem)</td></tr>
-  <tr><td nowrap><b>Platform</b></td><td>Desktop (Electron) · Android (Termux) · PWA (browser apa pun)</td></tr>
-  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — publikasi npm otomatis + Docker Hub saat rilis</td></tr>
+  <tr><td nowrap><b>Pengujian</b></td><td>Node.js test runner + Vitest + Playwright — lebih dari 9.500 file pengujian di bawah <code>tests/</code> (unit, integrasi, E2E, keamanan, ekosistem)</td></tr>
+  <tr><td nowrap><b>Platform</b></td><td>npm (Windows / macOS / Linux) · Docker (linux/amd64, linux/arm64) · Kubernetes (Kustomize + Helm) · Desktop (Electron) · Android (Termux) · PWA</td></tr>
+  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — publikasi npm melalui Trusted Publishing (OIDC) dan image Docker Hub saat rilis</td></tr>
   <tr><td nowrap><b>Tautan</b></td><td><a href="https://omniroute.online">Situs web</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/cheaperinference/omniroute">Docker Hub</a></td></tr>
 </table>
 
-<div align="center">
+<br/>
+
+## Dokumentasi
+
+Setiap file Markdown di [`docs/`](docs/) di luar terjemahan ditautkan di bawah ini, bersama dokumen yang berada di tempat lain dalam repositori (panduan kontribusi, changelog, README paket, dan file OpenAPI). Indeks yang dapat ditelusuri adalah [`docs/README.md`](docs/README.md). Terjemahan ke dalam 66 bahasa tersedia di [`docs/i18n/`](docs/i18n/README.md).
+
+| Jika Anda…                                         | <img width="2000" height="0" alt=""> Baca terlebih dahulu     | Kemudian jelajahi               |
+| -------------------------------------------------- | ------------------------------------------------------------- | ------------------------------- |
+| baru mengenal OmniRoute                            | [Indeks dokumentasi](docs/README.md)                          | [13 dokumen](#docs-start)       |
+| menerapkan atau mengoperasikan server              | [Panduan Docker](docs/guides/DOCKER_GUIDE.md)                 | [24 dokumen](#docs-deploy)      |
+| ingin mengontrol cara permintaan dirutekan         | [Mesin Auto-Combo](docs/routing/AUTO-COMBO.md)                | [20 dokumen](#docs-routing)     |
+| ingin melacak pengeluaran dan kuota                | [Pelacakan Biaya & Pengeluaran](docs/guides/COST_TRACKING.md) | [10 dokumen](#docs-usage)       |
+| menghubungkan provider tertentu                    | [Referensi Provider](docs/reference/PROVIDER_REFERENCE.md)    | [33 dokumen](#docs-providers)   |
+| ingin menghemat token atau menambahkan konteks     | [Panduan Kompresi](docs/compression/COMPRESSION_GUIDE.md)     | [11 dokumen](#docs-compression) |
+| menggunakan alat coding atau CLI omniroute         | [Integrasi CLI](docs/guides/CLI-INTEGRATIONS.md)              | [17 dokumen](#docs-cli)         |
+| mengembangkan aplikasi dengan API                  | [Referensi API](docs/reference/API_REFERENCE.md)              | [17 dokumen](#docs-api)         |
+| ingin memperluas OmniRoute atau memantau trafiknya | [Marketplace Plugin](docs/frameworks/PLUGIN_MARKETPLACE.md)   | [16 dokumen](#docs-extend)      |
+| merutekan trafik upstream melalui proxy            | [Panduan Proxy](docs/ops/PROXY_GUIDE.md)                      | [6 dokumen](#docs-network)      |
+| sedang meninjau keamanan                           | [Kebijakan Keamanan](SECURITY.md)                             | [17 dokumen](#docs-security)    |
+| ingin memahami kode                                | [Arsitektur](docs/architecture/ARCHITECTURE.md)               | [10 dokumen](#docs-internals)   |
+| ingin berkontribusi                                | [Kontribusi](CONTRIBUTING.md)                                 | [25 dokumen](#docs-project)     |
+| mencari catatan aset                               | [Ikon bendera](docs/assets/flags/README.md)                   | [1 dokumen](#docs-records)      |
+
+<a id="docs-start"></a>
+
+### Jika Anda baru mengenal OmniRoute
+
+Instal, hubungkan provider pertama, dan pelajari dashboard. Topik: **Memulai**.
+
+| Dokumen                                                            | <img width="2000" height="0" alt=""> Yang dijawab                                                 | File                                       |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Indeks dokumentasi](docs/README.md)                               | Indeks yang dapat dinavigasi untuk seluruh kumpulan dokumentasi, dikelompokkan berdasarkan tujuan | `docs/README.md`                           |
+| [Panduan Mulai Cepat](docs/getting-started/QUICK-START.md)         | Menginstal, menghubungkan provider yang memenuhi syarat, dan mengarahkan IDE Anda ke OmniRoute    | `docs/getting-started/QUICK-START.md`      |
+| [Panduan Provider](docs/getting-started/PROVIDERS-GUIDE.md)        | Apa itu provider dan cara menghubungkan model AI ke OmniRoute                                     | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Panduan Tingkat Gratis](docs/getting-started/FREE-TIERS-GUIDE.md) | Cara kerja akses gratis provider dan cara menggabungkannya secara bertanggung jawab               | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Panduan Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)     | Pengenalan bagi pemula untuk membiarkan OmniRoute memilih model untuk setiap permintaan           | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Provider Cookie Web](docs/getting-started/WEB-COOKIE-GUIDE.md)    | Menggunakan layanan AI melalui sesi browser yang sudah ada, bukan melalui kunci API               | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Panduan Self-Host](docs/getting-started/SELF_HOST_GUIDE.md)       | Penerapan self-hosted dalam lima menit dengan Docker Compose                                      | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Panduan Pengguna](docs/guides/USER_GUIDE.md)                      | Provider, combo, integrasi CLI, dan penerapan                                                     | `docs/guides/USER_GUIDE.md`                |
+| [Panduan Penyiapan](docs/guides/SETUP_GUIDE.md)                    | Setiap metode instalasi, konfigurasi alat CLI, penyiapan MCP/A2A, dan penyesuaian waktu habis     | `docs/guides/SETUP_GUIDE.md`               |
+| [Galeri Fitur](docs/guides/FEATURES.md)                            | Tur visual untuk setiap bagian dashboard                                                          | `docs/guides/FEATURES.md`                  |
+| [Tingkat](docs/guides/TIERS.md)                                    | Cara provider dikelompokkan ke dalam tiga tingkat ekonomi untuk perutean                          | `docs/guides/TIERS.md`                     |
+| [Pemecahan Masalah](docs/guides/TROUBLESHOOTING.md)                | Masalah umum dan solusinya, termasuk peringatan instalasi                                         | `docs/guides/TROUBLESHOOTING.md`           |
+| [Panduan Penghapusan Instalasi](docs/guides/UNINSTALL.md)          | Penghapusan bersih untuk setiap metode instalasi                                                  | `docs/guides/UNINSTALL.md`                 |
+
+<a id="docs-deploy"></a>
+
+### Jika Anda sedang menerapkan atau mengoperasikan server
+
+Jalankan OmniRoute di laptop, VPS, platform container, atau ponsel, lalu konfigurasikan. Subjek: **Instal, deploy, dan konfigurasi**.
+
+| <img width="2000" height="0" alt=""> Dokumen                      | Menjawab pertanyaan tentang                                                  | File                                      |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------- |
+| [Panduan Docker](docs/guides/DOCKER_GUIDE.md)                     | Menjalankan Docker, profil Compose, HTTPS Caddy, tunnel, dan tag image       | `docs/guides/DOCKER_GUIDE.md`             |
+| [Panduan Podman](contrib/podman/README.md)                        | Compose Podman dan integrasi Quadlet systemd, catatan SELinux                | `contrib/podman/README.md`                |
+| [Bundel VPS Linux headless](contrib/vps/README.md)                | Menjalankan image server yang dipublikasikan di VPS Linux tanpa desktop      | `contrib/vps/README.md`                   |
+| [Bantuan Windows](contrib/windows/README.md)                      | Skrip klik dua kali untuk menjalankan OmniRoute dari checkout sumber Windows | `contrib/windows/README.md`               |
+| [Deployment VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                  | Deployment VM + nginx + Cloudflare, dari awal hingga akhir                   | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Deployment Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)          | Deploy ke Fly.io dengan penyimpanan persisten                                | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Deployment Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)  | Overlay Kustomize untuk k3s dan k8s, serta chart Helm                        | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Mode Headless](docs/guides/HEADLESS.md)                          | Menjalankan hanya proxy `/v1/*` tanpa dashboard                              | `docs/guides/HEADLESS.md`                 |
+| [Panduan Desktop Electron](docs/guides/ELECTRON_GUIDE.md)         | Aplikasi desktop untuk Windows, macOS, dan Linux                             | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Sumber aplikasi Electron](electron/README.md)                    | Cara wrapper desktop dibuat dan dikemas                                      | `electron/README.md`                      |
+| [Panduan Termux](docs/guides/TERMUX_GUIDE.md)                     | Menjalankan OmniRoute sebagai server headless di Android                     | `docs/guides/TERMUX_GUIDE.md`             |
+| [Panduan PWA](docs/guides/PWA_GUIDE.md)                           | Menginstal dashboard sebagai Progressive Web App                             | `docs/guides/PWA_GUIDE.md`                |
+| [Ollama lokal + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)       | OmniRoute di Docker dengan Ollama yang berjalan di host                      | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)         | Menggunakan Docker Model Runner sebagai provider lokal                       | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Container login browser](docker/vnc-browser/README.md)           | Browser terisolasi untuk provider yang memerlukan login web interaktif       | `docker/vnc-browser/README.md`            |
+| [Mode Remote](docs/guides/REMOTE-MODE.md)                         | Mengendalikan OmniRoute remote dari CLI laptop dengan token terbatas         | `docs/guides/REMOTE-MODE.md`              |
+| [Panduan Tunnel](docs/ops/TUNNELS_GUIDE.md)                       | Mengekspos server lokal secara publik melalui tunnel                         | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Konfigurasi Redis Produksi](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Redis opsional untuk cache, afinitas, dan pengaturan multi-instance          | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Panduan Database](docs/ops/DATABASE_GUIDE.md)                    | Skema, migrasi, dan operasi database                                         | `docs/ops/DATABASE_GUIDE.md`              |
+| [Runtime SQLite](docs/ops/SQLITE_RUNTIME.md)                      | Cara driver SQLite ditentukan saat startup                                   | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Variabel Environment](docs/reference/ENVIRONMENT.md)             | Setiap variabel `.env` dan nilai default-nya                                 | `docs/reference/ENVIRONMENT.md`           |
+| [Feature Flag](docs/reference/FEATURE_FLAGS.md)                   | Toggle runtime dan cara mengubahnya                                          | `docs/reference/FEATURE_FLAGS.md`         |
+| [Autentikasi Manajemen](docs/guides/MANAGEMENT-AUTH.md)           | Empat kelompok kredensial yang dapat mengotorisasi rute manajemen            | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [Panduan i18n](docs/guides/I18N.md)                               | Dukungan 67 bahasa, alur kerja penerjemahan, dan RTL                         | `docs/guides/I18N.md`                     |
+
+<a id="docs-routing"></a>
+
+### Jika Anda ingin mengontrol bagaimana permintaan dirutekan
+
+Kombinasi, strategi, fallback, dan tiga mekanisme ketahanan. Subjek: **Routing, kombinasi, dan ketahanan**.
+
+| <img width="2000" height="0" alt=""> Dokumen                                  | Yang dijelaskan                                                                     | File                                            |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Mesin Auto-Combo](docs/routing/AUTO-COMBO.md)                                | Faktor penilaian, strategi, paket mode, dan pemulihan mandiri                       | `docs/routing/AUTO-COMBO.md`                    |
+| [Perutean yang mengutamakan langganan](docs/routing/SUBSCRIPTION_LADDER.md)   | Memprioritaskan koneksi yang termasuk dalam paket sebelum koneksi berbayar          | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                          | Menolak target apa pun yang tidak dapat diverifikasi gratis                         | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Mesin Berbagi Kuota](docs/routing/QUOTA_SHARE.md)                            | Membagi kuota berbasis waktu dari satu akun bersama ke beberapa key                 | `docs/routing/QUOTA_SHARE.md`                   |
+| [Preferensi koneksi API-key](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)   | Merutekan setiap proyek ke akun utama masing-masing dengan fallback                 | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Daftar izinkan/tolak eksposur model](docs/routing/MODEL_EXPOSURE_LIST.md)    | Menentukan model yang diiklankan oleh `/v1/models`                                  | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Intelijen Model](docs/routing/MODEL_INTELLIGENCE.md)                         | Sinyal kualitas ELO dari kontribusi komunitas yang digunakan oleh perutean          | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Perutean Penalaran](docs/routing/REASONING_ROUTING.md)                       | Aturan untuk merutekan berdasarkan kebutuhan penalaran                              | `docs/routing/REASONING_ROUTING.md`             |
+| [Pemutaran Ulang Penalaran](docs/routing/REASONING_REPLAY.md)                 | Memutar ulang konten penalaran ke provider yang memerlukannya pada giliran lanjutan | `docs/routing/REASONING_REPLAY.md`              |
+| [Perutean deterministik](docs/routing/DETERMINISTIC_ROUTING.md)               | Strategi deterministik untuk entry yang di-host sendiri                             | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Entry OpenAI yang di-host sendiri](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | Merutekan `/v1/chat/completions` ke server kompatibel OpenAI milik Anda             | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Giliran kosong yang valid](docs/routing/EMPTY_TURNS.md)                      | Cara mempertahankan giliran asisten tanpa teks yang terlihat                        | `docs/routing/EMPTY_TURNS.md`                   |
+| [Mode Chaos](docs/guides/CHAOS-MODE.md)                                       | Mengirim satu tugas ke beberapa provider sekaligus                                  | `docs/guides/CHAOS-MODE.md`                     |
+| [Anggaran Berpikir](docs/guides/THINKING_BUDGET.md)                           | Menulis ulang parameter berpikir dan penalaran klien saat menuju provider           | `docs/guides/THINKING_BUDGET.md`                |
+| [Panduan Ketahanan](docs/architecture/RESILIENCE_GUIDE.md)                    | Circuit breaker, cooldown koneksi, dan penguncian model                             | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Perutean Adaptif](docs/architecture/ADAPTIVE_ROUTING.md)                     | Peristiwa perutean, umpan balik kualitas, dan keterjelasan                          | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Jalur admission](docs/architecture/admission-lanes.md)                       | Dua sistem jalur, hal yang menjadi gerbang masing-masing, dan lokasi pelaporannya   | `docs/architecture/admission-lanes.md`          |
+| [Kebijakan Perutean](docs/OMNIROUTE_ROUTING_POLICY.md)                        | Urutan penerapan aturan alokasi, kesehatan, kuota, dan latensi                      | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Failover Provider](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                      | Cara kegagalan diklasifikasikan sebelum keputusan percobaan ulang                   | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Serah Terima Alokasi](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                  | Alokasi dibandingkan dengan kuota provider                                          | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+
+<a id="docs-usage"></a>
+
+### Jika Anda ingin melacak pengeluaran dan kuota
+
+Estimasi biaya, pelacakan kuota, anggaran tim, dan data free-tier. Subjek: **Penggunaan, kuota, dan biaya**.
+
+| <img width="2000" height="0" alt=""> Dokumen                            | Yang dijawab                                                                       | File                                       |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Pelacakan Biaya & Pengeluaran](docs/guides/COST_TRACKING.md)           | Cara biaya permintaan diperkirakan, dicatat, dan dilaporkan                        | `docs/guides/COST_TRACKING.md`             |
+| [Penggunaan, Kuota & Pengeluaran](docs/guides/USAGE_QUOTA_GUIDE.md)     | Analitik penggunaan, kartu kuota, dan batas per kunci                              | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Pusat Biaya Tim](docs/guides/TEAM_COST_CENTERS.md)                     | Mengelompokkan kunci di bawah satu pemilik penagihan dengan anggaran bersama       | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Templat Kunci](docs/guides/KEY-TEMPLATES.md)                           | Snapshot pengaturan kunci API yang dapat digunakan kembali dan bebas rahasia       | `docs/guides/KEY-TEMPLATES.md`             |
+| [Pelaporan input yang di-cache](docs/ops/CACHED_INPUT_REPORTING.md)     | Cara token pembacaan cache ditampilkan dalam analitik                              | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Telemetri Kuota](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                    | Telemetri kuota penyedia dibandingkan dengan akuntansi                             | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Tingkat Gratis & Anggaran Token Gratis](docs/reference/FREE_TIERS.md)  | 26 pool dengan kuota yang dipublikasikan dan 296 baris katalog dengan akses gratis | `docs/reference/FREE_TIERS.md`             |
+| [Peringkat Penyedia Gratis](docs/guides/FREE_PROVIDER_RANKINGS.md)      | Peringkat Arena ELO dan keandalan lalu lintas nyata untuk penyedia gratis          | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Pemantauan & Observabilitas](docs/ops/MONITORING_GUIDE.md)             | Endpoint kesehatan, metrik, dan log                                                | `docs/ops/MONITORING_GUIDE.md`             |
+| [Navigasi Pemantauan & Biaya](docs/architecture/MONITORING_SECTIONS.md) | Struktur halaman pemantauan dan biaya                                              | `docs/architecture/MONITORING_SECTIONS.md` |
+
+<a id="docs-providers"></a>
+
+### Jika Anda terhubung ke penyedia tertentu
+
+Katalog penyedia beserta panduan untuk penyedia dengan penyiapan khusus. Subjek: **Penyedia**.
+
+| <img width="2000" height="0" alt=""> Dokumen                                  | Yang dijawab                                                                      | File                                               |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Referensi Provider](docs/reference/PROVIDER_REFERENCE.md)                    | Katalog yang dibuat secara otomatis untuk setiap provider yang terdaftar          | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Provider yang Dihapus](docs/reference/REMOVED_PROVIDERS.md)                  | Provider yang dihapus atas permintaan operatornya                                 | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Manifest Plugin Provider](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)        | Manifest kapabilitas provider yang aman untuk JSON                                | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                          | Menyediakan model Claude melalui akun Claude Code                                 | `docs/providers/CLAUDE_CODE.md`                    |
+| [Token setup Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)          | Terhubung dengan token `claude setup-token`                                       | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                    | Permintaan berformat OpenAI melalui sesi claude.ai yang terautentikasi            | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                          | Menjembatani giliran Responses Codex melalui ChatGPT Web                          | `docs/providers/CHATGPT_WEB.md`                    |
+| [Profil CDP ChatGPT Web persisten](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Menggunakan kembali profil Chrome DevTools yang persisten                         | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Provider Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)         | Dua cara menggunakan OpenAI Codex melalui OmniRoute                               | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                            | Provider Copilot eksperimental dan batasan kebijakannya                           | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                       | Permintaan berformat OpenAI melalui Microsoft 365 Copilot                         | `docs/providers/COPILOT-M365.md`                   |
+| [Kunci API dan CLI Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)          | Menempatkan Cursor di balik OmniRoute tanpa sesi IDE                              | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor di Docker](docs/providers/CURSOR-DOCKER.md)                           | Penyiapan provider Cursor saat OmniRoute berjalan dalam container                 | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Pembuatan gambar Cursor](docs/providers/CURSOR_IMAGE.md)                     | Gambar dari paket Cursor di `/v1/images/generations`                              | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed di Docker](docs/providers/ZED-DOCKER.md)                                 | Impor akun Zed saat OmniRoute berjalan dalam container                            | `docs/providers/ZED-DOCKER.md`                     |
+| [Orientasi Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                | Menghubungkan akun Google One AI (Antigravity)                                    | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Penyiapan Kiro](docs/guides/KIRO_SETUP.md)                                   | Menambahkan akun Kiro (asisten coding yang di-host AWS)                           | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                  | Menyiapkan relay AgentRouter yang kompatibel dengan Anthropic                     | `docs/providers/AGENTROUTER.md`                    |
+| [Keluarga Alibaba dan Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) | Cara keluarga provider Alibaba dan Qwen dibagi                                    | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                            | Merutekan melalui endpoint Azure, LMSYS, dan Perplexity milik ChatPlayground      | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](docs/providers/DEMON_ROUTE.md)                                  | Gateway kompatibel dengan OpenAI yang di-host secara eksternal                    | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                | Merutekan chat melalui gateway langganan MiniMax terkelola                        | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate dan Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)              | Provider chat yang ditambahkan dari direktori Free-LLM                            | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Media OAuth Grok Build](docs/providers/grok-cli-media.md)                    | Gambar, video, dan ucapan melalui koneksi Grok Build                              | `docs/providers/grok-cli-media.md`                 |
+| [Pembuatan gambar Grok](docs/guides/GROK_IMAGES.md)                           | Gambar Grok di `/v1/images/generations`                                           | `docs/guides/GROK_IMAGES.md`                       |
+| [Input gambar ZCode](docs/ops/ZCODE_IMAGES.md)                                | Blok gambar native untuk eksekutor ZCode                                          | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                            | Jalankan runtime Claude Code yang sebenarnya melalui endpoint Anthropic OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [API native fal](docs/integrations/FAL_NATIVE.md)                             | API model multimodal fal yang diaktifkan secara opsional                          | `docs/integrations/FAL_NATIVE.md`                  |
+| [Node API JSON kustom](docs/guides/CUSTOM_JSON_API.md)                        | Hubungkan endpoint JSON yang tidak menggunakan format OpenAI                      | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Impor provider dari CSV atau JSON](docs/providers/CSV-IMPORT.md)             | Buat banyak koneksi kunci API dari satu file                                      | `docs/providers/CSV-IMPORT.md`                     |
+| [Ekstensi Browser Session Sync](docs/guides/SESSION-SYNC-EXTENSION.md)        | Jaga agar sesi penyedia web tetap sinkron                                         | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Sumber ekstensi Session Sync](contrib/session-sync/README.md)                | Ekstensi Chrome dan bridge loopback yang menyinkronkan cookie sesi                | `contrib/session-sync/README.md`                   |
+| [Validasi model kustom](docs/guides/MODEL-VALIDATION.md)                      | `omniroute models test-add` sebelum menambahkan model                             | `docs/guides/MODEL-VALIDATION.md`                  |
+
+<a id="docs-compression"></a>
+
+### Jika Anda ingin menghemat token atau menambahkan konteks
+
+Mesin kompresi prompt, sumber konteks, dan memori persisten. Topik: **Kompresi, konteks, dan memori**.
+
+| <img width="2000" height="0" alt=""> Dokumen                                 | Menjawab pertanyaan tentang                                         | File                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ |
+| [Panduan Kompresi](docs/compression/COMPRESSION_GUIDE.md)                    | Mode, pemicu, dan pipeline kompresi proaktif                        | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Mesin Kompresi](docs/compression/COMPRESSION_ENGINES.md)                    | Kontrak mesin, pipeline bertingkat, dan permukaan dashboard/API/MCP | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [Kompresi RTK](docs/compression/RTK_COMPRESSION.md)                          | Kompresi output perintah, filter, dan pemulihan output mentah       | `docs/compression/RTK_COMPRESSION.md`            |
+| [Format Aturan Kompresi](docs/compression/COMPRESSION_RULES_FORMAT.md)       | Skema paket aturan JSON untuk Caveman dan RTK                       | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Paket Bahasa Kompresi](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)      | Deteksi bahasa dan penulisan paket aturan Caveman                   | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Memperluas Kompresi](docs/compression/EXTENDING_COMPRESSION.md)             | Tambahkan mesin atau langkah Anda sendiri ke pipeline               | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Pengeditan Konteks yang Didelegasikan](docs/compression/CONTEXT_EDITING.md) | Manajemen konteks khusus Claude yang didelegasikan ke Anthropic     | `docs/compression/CONTEXT_EDITING.md`            |
+| [Memori](docs/frameworks/MEMORY.md)                                          | Memori percakapan persisten dengan FTS5 dan vektor                  | `docs/frameworks/MEMORY.md`                      |
+| [Konteks Korpus Lokal](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | Tampilkan satu direktori file teks yang disetujui sebagai konteks   | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Konteks Notion](docs/frameworks/NOTION_CONTEXT.md)                          | Gunakan ruang kerja Notion sebagai sumber konteks                   | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Konteks Obsidian](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Gunakan vault Obsidian sebagai sumber konteks                       | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+
+<a id="docs-cli"></a>
+
+### Jika Anda menggunakan alat coding atau CLI omniroute
+
+Konfigurasikan CLI coding dan editor, lalu gunakan perintah `omniroute`. Topik: **Alat CLI dan agen coding**.
+
+| <img width="2000" height="0" alt=""> Dokumen                             | Yang dijawab                                                     | File                                          |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------- | --------------------------------------------- |
+| [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                      | `setup-*`, `configure` dan `run` untuk setiap alat yang didukung | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools reference](docs/reference/CLI-TOOLS.md)                       | Catatan penyiapan per alat untuk CLI dan editor pengodean        | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude Code configuration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | Mengarahkan Claude Code ke OmniRoute lokal atau jarak jauh       | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI configuration](docs/guides/CODEX-CLI-CONFIGURATION.md)        | Menggunakan Codex CLI dengan OmniRoute sebagai backend-nya       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode integration](docs/frameworks/OPENCODE.md)                      | Cara OpenCode membaca katalog OmniRoute                          | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                  | Memasang dan mengonfigurasi `@omniroute/opencode-plugin-v2`      | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 package](@omniroute/opencode-plugin-v2/README.md)    | README paket untuk plugin OpenCode v2                            | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin package](@omniroute/opencode-plugin/README.md)          | README paket untuk plugin OpenCode v1                            | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider package](@omniroute/opencode-provider/README.md)      | Generator konfigurasi lama untuk OpenCode                        | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode session identity](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Cara id percakapan OpenCode dipertahankan antar giliran          | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)      | Model OmniRoute di pemilih Copilot Chat bawaan VS Code           | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Companion](docs/guides/CLI-COMPANION.md)                            | Pendamping dasbor khusus penyalinan untuk CLI                    | `docs/guides/CLI-COMPANION.md`                |
+| [CLI model catalog](docs/guides/CLI-MANUAL-MODELS.md)                    | Membaca katalog dan mengelola metadata model manual dari CLI     | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI launch contracts](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | Manifest bersama untuk id CLI, peluncuran, dan konfigurasi       | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI smoke tests](docs/guides/CLI-SMOKE-TESTS.md)                        | Harness terisolasi untuk CLI pengodean yang terpasang            | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI configuration previews](docs/security/CLI-CONFIGURATION.md)         | Cara pratinjau dan penulisan konfigurasi diotorisasi             | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI machine-ID token](docs/security/CLI_TOKEN.md)                       | Cara perintah CLI melakukan autentikasi ke API manajemen lokal   | `docs/security/CLI_TOKEN.md`                  |
+
+<a id="docs-api"></a>
+
+### Jika Anda membangun berdasarkan API
+
+API HTTP, OpenAPI, MCP, A2A, ACP, dan agen cloud. Subjek: **API dan protokol agen**.
+
+| <img width="2000" height="0" alt=""> Dokumen                       | Menjawab pertanyaan apa                                                    | File                                       |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------ |
+| [Referensi API](docs/reference/API_REFERENCE.md)                   | Permukaan publik `/v1` dan endpoint manajemen yang paling sering digunakan | `docs/reference/API_REFERENCE.md`          |
+| [Spesifikasi OpenAPI](docs/openapi.yaml)                           | Spesifikasi OpenAPI 3.1 yang dapat dibaca mesin                            | `docs/openapi.yaml`                        |
+| [Kompatibilitas OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)    | API klien berbentuk OpenAI di `/v1`                                        | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Runbook Embeddings](docs/reference/EMBEDDINGS.md)                 | Catatan operator untuk `POST /v1/embeddings`                               | `docs/reference/EMBEDDINGS.md`             |
+| [Contoh kode Quickstart](examples/quickstart/README.md)            | Skrip Python, Node.js, PHP, dan cURL yang siap disalin-tempel              | `examples/quickstart/README.md`            |
+| [Strategi backend Relay](docs/reference/RELAY_BACKEND_STRATEGY.md) | Tiga mode relay untuk `/api/v1/relay/chat/completions`                     | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Pemecahan masalah Relay](docs/reference/RELAY_TROUBLESHOOTING.md) | Masalah relay Vercel, Deno, dan Cloudflare                                 | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [Panduan MCP Server](docs/frameworks/MCP-SERVER.md)                | Instalasi, transport, dan referensi 110 alat                               | `docs/frameworks/MCP-SERVER.md`            |
+| [README MCP Server](open-sse/mcp-server/README.md)                 | 110 alat MCP, konfigurasi IDE, klien Python/TS/Go                          | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)              | Integrasi server MCP konversi dokumen ke Markdown                          | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Indeks integrasi](docs/integrations/README.md)                    | Layanan dan alat eksternal yang terintegrasi dengan OmniRoute              | `docs/integrations/README.md`              |
+| [Panduan A2A Server](docs/frameworks/A2A-SERVER.md)                | Kartu agen, tugas, kemampuan, dan streaming                                | `docs/frameworks/A2A-SERVER.md`            |
+| [README A2A Server](src/lib/a2a/README.md)                         | Protokol JSON-RPC 2.0, kemampuan, dan manajemen tugas                      | `src/lib/a2a/README.md`                    |
+| [Panduan Protokol Agen](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)  | Kapan menggunakan agen A2A, ACP, atau cloud                                | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                      | Registry Agent Client Protocol dan peluncur CLI                            | `docs/frameworks/ACP.md`                   |
+| [Agen Cloud](docs/frameworks/CLOUD_AGENT.md)                       | Mengorkestrasi Codex Cloud, Cursor, Devin, dan Jules                       | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                      | Mengalihkan lalu lintas HTTPS agen IDE melalui OmniRoute                   | `docs/frameworks/AGENTBRIDGE.md`           |
+
+<a id="docs-extend"></a>
+
+### Jika Anda ingin memperluas OmniRoute atau memantau lalu lintasnya
+
+Plugin, kemampuan, layanan tersemat, webhook, ekspor, dan studio. Subjek: **Perluas dan amati**.
+
+| <img width="2000" height="0" alt=""> Dokumen                  | Apa yang dijawab                                                   | File                                     |
+| ------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------- |
+| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)   | Plugin server mandiri dan cara memasangnya                         | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI Plugin System](docs/frameworks/PLUGINS.md)               | Memperluas CLI `omniroute` dengan plugin `omniroute-cmd-*`         | `docs/frameworks/PLUGINS.md`             |
+| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                   | Referensi API plugin                                               | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Contoh plugin Langfuse](examples/plugins/langfuse/README.md) | Menghasilkan trace Langfuse untuk setiap completion yang dirutekan | `examples/plugins/langfuse/README.md`    |
+| [Skills Framework](docs/frameworks/SKILLS.md)                 | Kapabilitas yang dapat digunakan ulang untuk model dan operator    | `docs/frameworks/SKILLS.md`              |
+| [Katalog Agent Skills](docs/frameworks/AGENT-SKILLS.md)       | File SKILL.md yang mengajarkan agen untuk menggunakan OmniRoute    | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)     | Alat sidecar yang dipasang dan diawasi oleh OmniRoute              | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Backend router](docs/architecture/ROUTER_BACKENDS.md)        | Kontrak untuk backend native, Bifrost, CLIProxy, dan lainnya       | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                       | Webhook HTTP pada peristiwa platform                               | `docs/frameworks/WEBHOOKS.md`            |
+| [Ekspor Log](docs/frameworks/LOG-EXPORT.md)                   | Ekspor berkelanjutan log panggilan ke penyimpanan analitik         | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                             | Pembandingan routing dan kualitas model                            | `docs/frameworks/EVALS.md`               |
+| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)     | Debugger traffic HTTPS yang memahami LLM                           | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)     | Playground dasbor                                                  | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | Provider pencarian dan pengambilan web dalam satu studio           | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                             | Overlay katalog model gratis bertanda tangan yang bersifat opt-in  | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)               | XP lokal, streak, dan papan peringkat                              | `docs/frameworks/GAMIFICATION.md`        |
+
+<a id="docs-network"></a>
+
+### Jika Anda merutekan traffic upstream melalui proxy
+
+Proxy outbound, kumpulan proxy, dan kontrol egress. Subjek: **Proxy dan jaringan**.
+
+| <img width="2000" height="0" alt=""> Dokumen                      | Apa yang dijawab                                     | File                                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------ |
+| [Panduan Proxy](docs/ops/PROXY_GUIDE.md)                          | Proxy HTTP, HTTPS, dan SOCKS5 untuk traffic upstream | `docs/ops/PROXY_GUIDE.md`            |
+| [Impor proxy bulk bernama](docs/ops/PROXY_BULK_IMPORT.md)         | Menempelkan banyak proxy bernama sekaligus           | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Traffic payload proxy](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)        | Penghitung payload upload dan download per proxy     | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Konfigurasi proxy-core lokal](docs/routing/PROXY_CORE_CONFIG.md) | Membuat konfigurasi core lokal dari subscription     | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [API Free Proxies](docs/reference/FREE_PROXIES_API.md)            | Kumpulan proxy gratis terkurasi dan API-nya          | `docs/reference/FREE_PROXIES_API.md` |
+| [Kebijakan keluarga IP egress](docs/security/EGRESS_POLICY.md)    | Memaksa IPv4 atau IPv6 per proxy                     | `docs/security/EGRESS_POLICY.md`     |
+
+<a id="docs-security"></a>
+
+### Jika Anda meninjau keamanan
+
+Autentikasi, guardrail, hardening, dan rantai pasokan. Subjek: **Keamanan dan kepatuhan**.
+
+| <img width="2000" height="0" alt=""> Dokumen                            | Yang dijawab                                                       | Berkas                                    |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| [Kebijakan Keamanan](SECURITY.md)                                       | Pelaporan kerentanan dan versi yang didukung                       | `SECURITY.md`                             |
+| [Guardrails](docs/security/GUARDRAILS.md)                               | Guardrails PII, injeksi prompt, dan modalitas                      | `docs/security/GUARDRAILS.md`             |
+| [Postur autentikasi inferensi](docs/security/INFERENCE_AUTH_POSTURE.md) | Bagaimana `/v1/models` dan endpoint inferensi dibatasi             | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Panduan Otorisasi](docs/architecture/AUTHZ_GUIDE.md)                   | Pipeline otorisasi yang sadar rute dan gagal secara tertutup       | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Tingkatan guard rute](docs/security/ROUTE_GUARD_TIERS.md)              | Tiga tingkatan perlindungan untuk rute manajemen                   | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                              | Token Microsoft Entra ID untuk API klien                           | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                           | Origin browser mana yang boleh membaca respons                     | `docs/security/CORS.md`                   |
+| [Kepatuhan & Audit](docs/security/COMPLIANCE.md)                        | Catatan audit untuk tindakan administratif dan penyedia            | `docs/security/COMPLIANCE.md`             |
+| [Panduan Stealth](docs/security/STEALTH_GUIDE.md)                       | Penanganan sidik jari TLS dan header                               | `docs/security/STEALTH_GUIDE.md`          |
+| [Dekripsi MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)            | Penangkapan transparan untuk CLI yang mengabaikan pengaturan proxy | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Deteksi pemblokiran](docs/security/BAN_DETECTION.md)                   | Mendeteksi pemblokiran akun dari error upstream                    | `docs/security/BAN_DETECTION.md`          |
+| [WAF AgentRouter](docs/security/AGENTROUTER_WAF.md)                     | Filter konten berbasis kata kunci pada upstream agentrouter        | `docs/security/AGENTROUTER_WAF.md`        |
+| [Sanitasi error](docs/security/ERROR_SANITIZATION.md)                   | Menjaga agar stack trace tidak masuk ke dalam respons              | `docs/security/ERROR_SANITIZATION.md`     |
+| [Kredensial publik](docs/security/PUBLIC_CREDS.md)                      | Bagaimana nilai OAuth upstream publik disematkan                   | `docs/security/PUBLIC_CREDS.md`           |
+| [Rantai pasokan](docs/security/SUPPLY_CHAIN.md)                         | Gate asal-usul dan integritas untuk npm dan Docker                 | `docs/security/SUPPLY_CHAIN.md`           |
+| [Temuan Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)               | Atestasi maintainer untuk temuan rantai pasokan                    | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [Baseline keamanan LTS](docs/security/LTS_SECURITY_BASELINE.md)         | Persiapan keamanan untuk lini LTS v3.9.x                           | `docs/security/LTS_SECURITY_BASELINE.md`  |
+
+<a id="docs-internals"></a>
+
+### Jika Anda ingin memahami kode
+
+Bagaimana sistem disusun dan bagaimana cara mengubahnya. Subjek: **Arsitektur dan internal**.
+
+| <img width="2000" height="0" alt=""> Dokumen                               | Yang dijawab                                             | Berkas                                              |
+| -------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------- |
+| [Arsitektur](docs/architecture/ARCHITECTURE.md)                            | Arsitektur sistem, aliran data, dan internal             | `docs/architecture/ARCHITECTURE.md`                 |
+| [Dokumentasi Codebase](docs/architecture/CODEBASE_DOCUMENTATION.md)        | Penjelasan tentang apa saja yang ada di repositori       | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Peta Repositori](docs/architecture/REPOSITORY_MAP.md)                     | Lokasi setiap bagian kode                                | `docs/architecture/REPOSITORY_MAP.md`               |
+| [Arsitektur open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)            | Workspace mesin streaming                                | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Skenario modifikasi](docs/architecture/MODIFICATION_SCENARIOS.md)         | Resep langkah demi langkah untuk perubahan umum          | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Sistem Desain](docs/architecture/DESIGN_SYSTEM.md)                        | Identitas visual dan kit UI vendored                     | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [ADR batas persistensi](docs/architecture/persistence-backend-boundary.md) | Persistensi yang dapat dicolokkan di balik `src/lib/db/` | `docs/architecture/persistence-backend-boundary.md` |
+| [Keputusan cluster](docs/architecture/cluster-decisions.md)                | Proposal untuk profil sidecar opsional                   | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute vs alternatif](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)    | Perbandingan fitur dengan router open-source lainnya     | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Diagram](docs/diagrams/README.md)                                         | Sumber Mermaid dan SVG yang diekspor                     | `docs/diagrams/README.md`                           |
+
+<a id="docs-project"></a>
+
+### Jika Anda ingin berkontribusi
+
+Bagaimana pekerjaan masuk ke dalam proyek dan bagaimana rilis dibuat. Subjek: **Kontribusi, kualitas, dan rilis**.
+
+| <img width="2000" height="0" alt=""> Dokumen                             | Yang dijawab                                                          | File                                             |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------ |
+| [Berkontribusi](CONTRIBUTING.md)                                         | Penyiapan dan panduan pengembangan                                    | `CONTRIBUTING.md`                                |
+| [Kode Etik](CODE_OF_CONDUCT.md)                                          | Contributor Covenant                                                  | `CODE_OF_CONDUCT.md`                             |
+| [Log Perubahan](CHANGELOG.md)                                            | Riwayat rilis per versi                                               | `CHANGELOG.md`                                   |
+| [Roadmap](ROADMAP.md)                                                    | Tonggak pencapaian yang direncanakan hingga v3.9.0 LTS dan seterusnya | `ROADMAP.md`                                     |
+| [Lingkungan pengembang](docs/DEVELOPER-ENVIRONMENT.md)                   | Perilaku `.env` lokal dan rahasia selama pengembangan                 | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Jalur emas kontribusi](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)            | Siklus pengembangan paling sederhana dan andal untuk sebuah PR        | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Model Branching & Rilis](docs/ops/BRANCHING_MODEL.md)                   | Ke mana PR ditujukan dan arti `main` serta tag                        | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Isolasi Worktree](docs/ops/WORKTREE_ISOLATION.md)                       | Satu worktree dan branch untuk setiap tugas                           | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Aturan Keras](docs/ops/HARD_RULES_DETAIL.md)                            | Teks lengkap dan alasan di balik aturan keras proyek                  | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Perlindungan branch untuk main](docs/ops/BRANCH_PROTECTION_MAIN.md)     | Pengaturan perlindungan yang diperlukan                               | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                     | Merge queue milik proyek                                              | `docs/ops/OMNI_QUEUE.md`                         |
+| [Runbook merge train](docs/ops/MERGE_TRAIN.md)                           | Prosedur merge queue dan merge train manual                           | `docs/ops/MERGE_TRAIN.md`                        |
+| [Queue integrasi Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)             | Aturan queue opsional untuk integrasi yang telah disusun sebelumnya   | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Gerbang Kualitas](docs/architecture/QUALITY_GATES.md)                   | Setiap gerbang kualitas CI                                            | `docs/architecture/QUALITY_GATES.md`             |
+| [Playbook gerbang kualitas](docs/ops/QUALITY_GATE_PLAYBOOK.md)           | Panduan penilaian dan replikasi untuk sistem gerbang                  | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Kontrak bukti kualitas](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Format berversi dari laporan penerimaan rilis                         | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Rencana Cakupan](docs/ops/COVERAGE_PLAN.md)                             | Strategi cakupan pengujian                                            | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Peringatan build](docs/ops/BUILD_WARNINGS.md)                           | Peringatan build yang diharapkan dan pemecahan masalah Bun            | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Daftar Periksa Rilis](docs/ops/RELEASE_CHECKLIST.md)                    | Langkah-langkah validasi sebelum rilis                                | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                               | Menjaga queue dan branch rilis tetap green                            | `docs/ops/RELEASE_GREEN.md`                      |
+| [Strategi rilis](docs/ops/RELEASE_STRATEGY.md)                           | Jalur LTS, channel, dan label                                         | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                           | Daftar periksa keputusan maintainer pada akhir v3.8.59                | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Baseline performa](docs/ops/PERF_BASELINE.md)                           | Baseline performa yang dapat direproduksi untuk jalur LTS             | `docs/ops/PERF_BASELINE.md`                      |
+| [Suite homologasi](docs/ops/HOMOLOGATION.md)                             | Validasi E2E di lingkungan nyata                                      | `docs/ops/HOMOLOGATION.md`                       |
+| [Operasi kotak runner](docs/ops/RUNNER_BOX.md)                           | Operasi runner CI yang di-host sendiri                                | `docs/ops/RUNNER_BOX.md`                         |
+
+<a id="docs-records"></a>
+
+### Jika Anda mencari catatan aset
+
+Catatan tentang aset gambar yang disimpan di `docs/`. Subjek: **Catatan kerja**.
+
+| Dokumen                                     | <img width="2000" height="0" alt=""> Yang dijawab | File                          |
+| ------------------------------------------- | ------------------------------------------------- | ----------------------------- |
+| [Ikon bendera](docs/assets/flags/README.md) | Bendera negara yang digunakan oleh pemilih bahasa | `docs/assets/flags/README.md` |
 
 <br/>
 
-## 📖 Dokumentasi
-
-</div>
-
-### 📘 Memulai
-
-<table>
-  <tr><th align="left">Dokumen</th><th align="left">Deskripsi</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/USER_GUIDE.md">Panduan Pengguna</a></b></td><td>Provider, kombinasi, integrasi CLI, deployment</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/SETUP_GUIDE.md">Panduan Penyiapan</a></b></td><td>Metode instalasi lengkap, konfigurasi alat CLI, penyiapan protokol, penyesuaian waktu tunggu</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/CLI-TOOLS.md">Panduan Alat CLI</a></b></td><td>Penyiapan per alat untuk Claude Code, Codex, Cursor, Cline, OpenClaw, Kilo, Copilot</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/REMOTE-MODE.md">Mode Jarak Jauh</a></b></td><td>Mengendalikan OmniRoute jarak jauh (VPS) dari CLI laptop Anda melalui token akses terbatas</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/CLAUDE-CODE-CONFIGURATION.md">Konfigurasi Claude Code</a></b></td><td>Mengarahkan Claude Code ke OmniRoute (lokal/jarak jauh) dengan <code>launch</code> + profil per model</td></tr>
-  <tr><td nowrap><b><a href="README.md#-quick-start">Mulai Cepat</a></b></td><td>Instal → hubungkan → konfigurasi dalam 3 langkah</td></tr>
-</table>
-
-### 🔧 Operasi & Deployment
-
-<table>
-  <tr><th align="left">Dokumen</th><th align="left">Deskripsi</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/DOCKER_GUIDE.md">Panduan Docker</a></b></td><td>Menjalankan Docker, profil Compose, HTTPS Caddy, tunnel, tag image</td></tr>
-  <tr><td nowrap><b><a href="contrib/podman/README.md">Panduan Podman</a></b></td><td>Integrasi systemd Quadlet, podman-compose, SELinux</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/VM_DEPLOYMENT_GUIDE.md">Deployment VM</a></b></td><td>Panduan lengkap: penyiapan VM + nginx + Cloudflare</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md">Deployment Fly.io</a></b></td><td>Deploy ke Fly.io dengan penyimpanan persisten</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/TERMUX_GUIDE.md">Panduan Termux</a></b></td><td>Menjalankan OmniRoute di Android melalui Termux</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/PWA_GUIDE.md">Panduan PWA</a></b></td><td>Instalasi, caching, dan arsitektur Progressive Web App</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/UNINSTALL.md">Panduan Penghapusan Instalasi</a></b></td><td>Penghapusan bersih untuk semua metode instalasi</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/ENVIRONMENT.md">Konfigurasi Lingkungan</a></b></td><td>Variabel dan referensi <code>.env</code> lengkap</td></tr>
-</table>
-
-### 🧠 Fitur & Arsitektur
-
-<table>
-  <tr><th align="left">Dokumen</th><th align="left">Deskripsi</th></tr>
-  <tr><td nowrap><b><a href="docs/architecture/ARCHITECTURE.md">Arsitektur</a></b></td><td>Arsitektur sistem, aliran data, dan internal</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_GUIDE.md">Panduan Kompresi</a></b></td><td>Pipeline 7 opsi: off / lite / standard / aggressive / ultra / RTK / stacked</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/RTK_COMPRESSION.md">Kompresi RTK</a></b></td><td>Kompresi output perintah, filter, kepercayaan, verifikasi, pemulihan output mentah</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_ENGINES.md">Mesin Kompresi</a></b></td><td>Pipeline Caveman, RTK, stacked, antarmuka dashboard/API/MCP</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_RULES_FORMAT.md">Format Aturan Kompresi</a></b></td><td>Skema paket aturan JSON untuk filter Caveman dan RTK</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_LANGUAGE_PACKS.md">Paket Bahasa Kompresi</a></b></td><td>Deteksi bahasa dan penulisan paket aturan Caveman</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/RESILIENCE_GUIDE.md">Panduan Ketahanan</a></b></td><td>Pemutus sirkuit, cooldown, antrean, pencegahan thundering herd, spoofing TLS</td></tr>
-  <tr><td nowrap><b><a href="docs/routing/AUTO-COMBO.md">Mesin Auto-Combo</a></b></td><td>Penilaian 16 faktor, paket mode, pemulihan mandiri</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/PROXY_GUIDE.md">Panduan Proxy</a></b></td><td>Sistem proxy 3 tingkat, marketplace 1proxy, CRUD registry</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/FREE_TIERS.md">Tingkat Gratis</a></b></td><td>Direktori terkonsolidasi: 34 kumpulan berulang yang terdokumentasi / 465 entri tingkat gratis yang dikatalogkan</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/FEATURES.md">Galeri Fitur</a></b></td><td>Tur visual dashboard dengan tangkapan layar</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/CODEBASE_DOCUMENTATION.md">Dokumentasi Codebase</a></b></td><td>Panduan codebase yang ramah bagi pemula</td></tr>
-</table>
-
-### 🤖 Protokol & API
-
-<table>
-  <tr><th align="left">Dokumen</th><th align="left">Deskripsi</th></tr>
-  <tr><td nowrap><b><a href="docs/reference/API_REFERENCE.md">Referensi API</a></b></td><td>Semua endpoint beserta contohnya</td></tr>
-  <tr><td nowrap><b><a href="docs/openapi.yaml">Spesifikasi OpenAPI</a></b></td><td>Spesifikasi OpenAPI 3.0</td></tr>
-  <tr><td nowrap><b><a href="open-sse/mcp-server/README.md">Server MCP</a></b></td><td>110 alat MCP, konfigurasi IDE, klien Python/TS/Go</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/MCP-SERVER.md">Panduan Server MCP</a></b></td><td>Instalasi MCP, transport, dan referensi alat</td></tr>
-  <tr><td nowrap><b><a href="src/lib/a2a/README.md">Server A2A</a></b></td><td>Protokol JSON-RPC 2.0, kemampuan, streaming, manajemen tugas</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/A2A-SERVER.md">Panduan Server A2A</a></b></td><td>Kartu agen A2A, tugas, kemampuan, dan streaming</td></tr>
-</table>
-
-### 📋 Proyek & Kualitas
-
-<table>
-  <tr><th align="left">Dokumen</th><th align="left">Deskripsi</th></tr>
-  <tr><td nowrap><b><a href="CONTRIBUTING.md">Kontribusi</a></b></td><td>Penyiapan dan panduan pengembangan</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/BRANCHING_MODEL.md">Model Percabangan & Rilis</a></b></td><td>Ke mana PR ditujukan (<code>release/*</code>), serta arti <code>main</code> dan tag</td></tr>
-  <tr><td nowrap><b><a href="CHANGELOG.md">Log Perubahan</a></b></td><td>Riwayat rilis lengkap per versi</td></tr>
-  <tr><td nowrap><b><a href="SECURITY.md">Kebijakan Keamanan</a></b></td><td>Pelaporan kerentanan dan praktik keamanan</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/I18N.md">Panduan i18n</a></b></td><td>Dukungan 67 bahasa, alur kerja penerjemahan, RTL</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/RELEASE_CHECKLIST.md">Daftar Periksa Rilis</a></b></td><td>Langkah validasi sebelum rilis</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/COVERAGE_PLAN.md">Rencana Cakupan</a></b></td><td>Strategi cakupan pengujian untuk lebih dari 60.000 deklarasi pengujian statis di lebih dari 8.400 file pengujian yang dilacak</td></tr>
-</table>
-
 <br/>
 
 <div align="center">
 
-# ⭐ Kontributor Teratas
+# Kontributor Teratas
 
-> OmniRoute dibentuk oleh komunitas sumber terbuka yang penuh semangat. Orang-orang ini telah memberikan kontribusi luar biasa yang berdampak langsung pada kualitas, stabilitas, dan jangkauan proyek. **Terima kasih.**
+> OmniRoute dibentuk oleh komunitas open-source yang penuh semangat. Individu-individu ini telah memberikan kontribusi luar biasa yang berdampak langsung pada kualitas, stabilitas, dan jangkauan proyek. **Terima kasih.**
 
 ### Kontributor eksternal berdasarkan pull request yang digabungkan
 
 <table>
-  <tr><th align="center">Peringkat</th><th align="left">Kontributor</th><th align="center">PR yang Digabungkan</th><th align="right">~Baris yang Diubah</th></tr>
-  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">418</td><td align="right">25,367,739</td></tr>
-  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">295</td><td align="right">13,557,796</td></tr>
+  <tr><th align="center">Peringkat</th><th align="left">Kontributor</th><th align="center">PR yang digabungkan</th><th align="right">~Baris yang diubah</th></tr>
+  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
+  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
-  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">198</td><td align="right">3,570,623</td></tr>
-  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">190</td><td align="right">411,243</td></tr>
+  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
+  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
   <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
-  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">123</td><td align="right">500,065</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">88</td><td align="right">230,872</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">85</td><td align="right">2,849,623</td></tr>
-  <tr><td align="center">12</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>
+  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
+  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Sensus dilakukan pada 2026-11-03 03:01:19 UTC dengan tip <code>release/v3.8.53</code> aktif <code>05bc048d6c</code>. Sensus GitHub GraphQL berpaginasi berisi 9.947 PR yang digabungkan: 4.130 oleh pemilik repositori, 240 oleh Dependabot, 6 oleh bot/aplikasi lain, dan <b>5.571 PR eksternal dari 883 kontributor berbeda</b>. “Baris yang diubah” adalah penambahan + penghapusan GitHub dan mencakup file yang dihasilkan, lockfile, katalog, terjemahan, serta dokumentasi; ini merupakan churn, bukan LOC yang ditulis. 53 PR melaporkan diff GitHub di atas 500.000 baris (misalnya #13399, satu penambahan provider, mencantumkan 2.347 file yang diubah), yang memperbesar beberapa total di atas. Peringkat yang sama ditempatkan bersama.</sub>
+<sub>Sensus dilakukan pada 2026-11-16 15:55:12 UTC di <code>release/v3.8.54</code> dan diperiksa kembali untuk penggabungan berikutnya pada 2026-11-17 00:12 UTC. Sensus GitHub GraphQL berpaginasi berisi 10,685 PR yang digabungkan: 4,399 oleh pemilik repositori, 249 oleh Dependabot, 6 oleh bot/aplikasi lain, dan <b>6,031 PR eksternal dari 922 kontributor berbeda</b>. “Baris yang diubah” adalah penjumlahan penambahan + penghapusan GitHub, dibaca pada 2026-11-17 untuk setiap PR yang dihitung dalam tabel ini, dan mencakup berkas yang dibuat secara otomatis, lockfile, katalog, terjemahan, serta dokumentasi; ini adalah churn, bukan LOC yang ditulis. 46 dari 2,716 PR dalam tabel ini melaporkan diff GitHub di atas 500,000 baris (misalnya #13399, satu penambahan provider, mencantumkan 2,347 berkas yang diubah), yang memperbesar beberapa total di atas. Peringkat yang sama dicantumkan bersama.</sub>
 
 ### Commit yang diatribusikan ke GitHub
 
@@ -1460,42 +1841,42 @@ Metrik kanonis pada 2026-10-18: **1.976 video unik** · **20.220.289 tayangan ya
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
         <b>Dizzle</b>
       </a><br/>
-      <sub>🥇 418 commit yang diatribusikan GitHub</sub>
+      <sub>🥇 429 commit yang diatribusikan ke GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
-        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Bob.Hou"/><br/>
-        <b>Bob.Hou</b>
+        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
+        <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 294 commit yang diatribusikan GitHub</sub>
+      <sub>🥈 345 commit yang diatribusikan ke GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 229 commit yang diatribusikan GitHub</sub>
+      <sub>🥉 230 commit yang diatribusikan ke GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>🏅 222 commit yang diatribusikan GitHub</sub>
+      <sub>🏅 222 commit yang diatribusikan ke GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 202 commit yang diatribusikan GitHub</sub>
+      <sub>🏅 202 commit yang diatribusikan ke GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 134 commit yang diatribusikan GitHub</sub>
+      <sub>🏅 137 commit yang diatribusikan ke GitHub</sub>
     </td>
   </tr>
   <tr>
@@ -1504,49 +1885,93 @@ Metrik kanonis pada 2026-10-18: **1.976 video unik** · **20.220.289 tayangan ya
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
         <b>Ravi Tharuma</b>
       </a><br/>
-      <sub>🏅 126 commit yang diatribusikan GitHub</sub>
+      <sub>🏅 128 commit yang diatribusikan ke GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
         <b>Markus Hartung</b>
       </a><br/>
-      <sub>🏅 115 commit yang diatribusikan GitHub</sub>
+      <sub>🏅 117 commit yang diatribusikan ke GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
         <b>Randi</b>
       </a><br/>
-      <sub>🏅 108 commit yang diatribusikan GitHub</sub>
+      <sub>🏅 108 commit yang diatribusikan ke GitHub</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xiaoyaner0201">
+        <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
+        <b>小妍儿</b>
+      </a><br/>
+      <sub>🏅 75 commit yang diatribusikan ke GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
         <b>Chris</b>
       </a><br/>
-      <sub>🏅 70 commit yang diatribusikan GitHub</sub>
+      <sub>🏅 70 commit yang diatribusikan ke GitHub</sub>
     </td>
+    <td align="center" width="160">
+      <a href="https://github.com/serenity-X">
+        <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
+        <b>serenity</b>
+      </a><br/>
+      <sub>🏅 69 commit yang diatribusikan ke GitHub</sub>
+    </td>
+  </tr>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/jonlwheat2-gif">
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 68 commit yang diatribusikan GitHub</sub>
+      <sub>🏅 68 commit yang diatribusikan ke GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 68 commit yang diatribusikan GitHub</sub>
+      <sub>🏅 68 commit yang diatribusikan ke GitHub</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/zen0bit">
+        <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
+        <b>zenobit</b>
+      </a><br/>
+      <sub>🏅 62 commit yang diatribusikan ke GitHub</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xz-dev">
+        <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
+        <b>Xiangzhe</b>
+      </a><br/>
+      <sub>🏅 51 commit yang diatribusikan ke GitHub</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/woodsonl">
+        <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
+        <b>Lance Woodson</b>
+      </a><br/>
+      <sub>🏅 49 commit yang diatribusikan ke GitHub</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/Bl0ck154">
+        <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
+        <b>Bl0ck</b>
+      </a><br/>
+      <sub>🏅 49 commit yang diatribusikan ke GitHub</sub>
     </td>
   </tr>
 </table>
 
-<sub>Diperiksa ulang pada 2026-11-03 02:09:16 UTC: commit yang diatribusikan GitHub sebagaimana dilaporkan oleh Contributors API repositori untuk cabang default <code>release/v3.8.53</code>. API mengembalikan 903 identitas (429 pengguna, 2 bot, 472 anonim); tabel ini mengecualikan pemelihara, bot, dan identitas anonim, serta mempertahankan peringkat yang seri. Tabel ini berbeda dari peringkat PR yang digabungkan di atas maupun sensus metadata Git di bawah.</sub>
+<sub>Diperiksa ulang pada 2026-11-17 00:12:50 UTC: commit yang diatribusikan ke GitHub, sebagaimana dilaporkan oleh Contributors API repositori untuk cabang default <code>release/v3.8.54</code>. API mengembalikan 944 identitas (430 pengguna, 2 bot, 512 anonim); tabel ini mengecualikan pemelihara, bot, dan identitas anonim, serta mempertahankan peringkat yang seri. Tabel ini berbeda dari peringkat PR yang digabungkan di atas maupun sensus metadata Git di bawah.</sub>
 
-> 🙏 Fitur, perbaikan bug, dan peningkatan infrastruktur dari para kontributor ini adalah **bagian inti** yang membuat OmniRoute andal dan kaya fitur. Setiap pull request, setiap kasus pengujian, dan setiap file terjemahan i18n sangat berarti. Sumber terbuka dibangun oleh orang-orang seperti mereka.
+> 🙏 Fitur, perbaikan bug, dan peningkatan infrastruktur dari para kontributor ini adalah **bagian inti** yang membuat OmniRoute andal dan kaya fitur. Setiap pull request, setiap kasus pengujian, dan setiap berkas terjemahan i18n sangat berarti. Sumber terbuka dibangun oleh orang-orang seperti mereka.
 
 </div>
 
@@ -1554,21 +1979,14 @@ Metrik kanonis pada 2026-10-18: **1.976 video unik** · **20.220.289 tayangan ya
 
 <br/>
 
-## 💖 Sponsor
+## Sponsor
 
 <div align="center">
 
-Terima kasih yang tulus kepada orang-orang yang mendanai OmniRoute dari kantong mereka sendiri — setiap kontribusi menjaga proyek ini tetap gratis, independen, dan terus berkembang.
+Terima kasih yang sebesar-besarnya kepada orang-orang yang mendanai OmniRoute dengan uang mereka sendiri — setiap kontribusi menjaga proyek ini tetap gratis, independen, dan terus berjalan.
 
 <table>
   <tr>
-    <td align="center" width="160">
-      <a href="https://github.com/drewbitt">
-        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
-        <b>Andrew</b>
-      </a><br/>
-      <sub>💛 Sponsor bulanan aktif</sub>
-    </td>
     <td align="center" width="160">
       <a href="https://github.com/psylligent">
         <img src="https://github.com/psylligent.png?size=140" width="72" style="border-radius:50%" alt="Vlad I"/><br/>
@@ -1584,69 +2002,95 @@ Terima kasih yang tulus kepada orang-orang yang mendanai OmniRoute dari kantong 
       <sub>💛 Sponsor bulanan aktif</sub>
     </td>
     <td align="center" width="160">
+      <a href="https://github.com/lak-is-law">
+        <img src="https://github.com/lak-is-law.png?size=140" width="72" style="border-radius:50%" alt="Lakshya Agarwal"/><br/>
+        <b>Lakshya Agarwal</b>
+      </a><br/>
+      <sub>💛 Sponsor satu kali aktif</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/rafacpti23">
+        <img src="https://github.com/rafacpti23.png?size=140" width="72" style="border-radius:50%" alt="Rafa Martins"/><br/>
+        <b>Rafa Martins</b>
+      </a><br/>
+      <sub>💛 Sponsor satu kali aktif</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/drewbitt">
+        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
+        <b>Andrew</b>
+      </a><br/>
+      <sub>💛 Pendukung bulanan sebelumnya</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="160">
       <a href="https://github.com/Guilsc">
         <img src="https://github.com/Guilsc.png?size=140" width="72" style="border-radius:50%" alt="Guilherme Costa"/><br/>
         <b>Guilherme Costa</b>
       </a><br/>
-      <sub>💛 Sponsor satu kali aktif</sub>
+      <sub>💛 Pendukung satu kali sebelumnya</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/TheVingance">
         <img src="https://github.com/TheVingance.png?size=140" width="72" style="border-radius:50%" alt="Henrique Triches Iurkiv"/><br/>
         <b>Henrique Iurkiv</b>
       </a><br/>
-      <sub>💛 Sponsor satu kali aktif</sub>
+      <sub>💛 Pendukung satu kali sebelumnya</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/somesh-ghaturle">
         <img src="https://github.com/somesh-ghaturle.png?size=140" width="72" style="border-radius:50%" alt="Somesh Ghaturle"/><br/>
         <b>Somesh Ghaturle</b>
       </a><br/>
-      <sub>💛 Sponsor satu kali aktif</sub>
+      <sub>💛 Pendukung satu kali sebelumnya</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="160">
       <a href="https://github.com/Kolonie-AI">
         <img src="https://github.com/Kolonie-AI.png?size=140" width="72" style="border-radius:50%" alt="Kolonie AI"/><br/>
         <b>Kolonie AI</b>
       </a><br/>
-      <sub>💛 Pendukung satu kali terdahulu</sub>
+      <sub>💛 Pendukung satu kali sebelumnya</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/igormorais123">
-        <img src="https://github.com/igormorais123.png?size=140" width="72" style="border-radius:50%" alt="Professor Igor Morais Vasconcelos"/><br/>
+        <img src="https://github.com/igormorais123.png?size=140" width="72" style="border-radius:50%" alt="Profesor Igor Morais Vasconcelos"/><br/>
         <b>Prof. Igor Morais</b>
       </a><br/>
-      <sub>💛 Pendukung satu kali terdahulu</sub>
+      <sub>💛 Pendukung satu kali sebelumnya</sub>
     </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/PixmaNts">
         <img src="https://github.com/PixmaNts.png?size=140" width="72" style="border-radius:50%" alt="Pixma"/><br/>
         <b>Pixma</b>
       </a><br/>
-      <sub>💛 Pendukung satu kali terdahulu</sub>
+      <sub>💛 Pendukung satu kali sebelumnya</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png?size=140" width="72" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>💛 Pendukung satu kali terdahulu</sub>
+      <sub>💛 Pendukung satu kali sebelumnya</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/longtao77">
         <img src="https://github.com/longtao77.png?size=140" width="72" style="border-radius:50%" alt="longtao"/><br/>
         <b>longtao</b>
       </a><br/>
-      <sub>💛 Pendukung satu kali terdahulu</sub>
+      <sub>💛 Pendukung satu kali sebelumnya</sub>
     </td>
   </tr>
 </table>
 
 <sub>… dan lainnya yang memilih untuk tetap anonim 💛</sub>
 
-<sub>GitHub Sponsors publik divalidasi ulang pada 2026-10-18 melalui GitHub Sponsors GraphQL API: 11 sponsor publik (6 aktif, 5 terdahulu) dari total 14. Status <code>isActive</code> GitHub menentukan label aktif di atas; pendukung publik satu kali terdahulu tetap diberi ucapan terima kasih, dan sponsor privat tetap anonim. Donasi melalui Ko-fi, Buy Me a Coffee, Liberapay, PIX, dan mata uang kripto tidak dicantumkan karena tidak memiliki catatan sponsor publik.</sub>
+<sub>Sponsor GitHub yang tercantum secara publik divalidasi ulang pada 2026-11-17 melalui GitHub Sponsors GraphQL API: 13 sponsorship publik (4 aktif, 9 sebelumnya) dari total 17 sponsorship. Status <code>isActive</code> dari GitHub menentukan label aktif di atas; pendukung publik satu kali sebelumnya tetap kami ucapkan terima kasih, sementara sponsor privat tetap anonim. Donasi Ko-fi, Buy Me a Coffee, Liberapay, PIX, dan kripto tidak dicantumkan karena tidak memiliki catatan sponsor publik.</sub>
 
 <b><a href="https://github.com/sponsors/diegosouzapw">💖 Jadilah sponsor →</a></b> — setiap dolar menjaga OmniRoute tetap gratis dan independen.
 
@@ -1656,29 +2100,29 @@ Terima kasih yang tulus kepada orang-orang yang mendanai OmniRoute dari kantong 
 
 <div align="center">
 
-## 👥 1.000+ Kontributor
+## 1.200+ Kontributor
 
 </div>
 
-[![Kontributor](https://contrib.rocks/image?repo=diegosouzapw/OmniRoute&max=1074&columns=20&anon=1)](https://github.com/diegosouzapw/OmniRoute/graphs/contributors)
+[![Kontributor](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
-<sub>Diaudit pada 2026-11-02 di tip live <code>release/v3.8.53</code> <code>1c7135e0fb</code> (7.972 commit): <b>1.074 identitas Git manusia yang dinormalisasi</b> — 759 muncul sebagai penulis commit (termasuk pengelola) dan 315 hanya dalam trailer <code>Co-authored-by</code> eksplisit. Sensus ini menerapkan <code>.mailmap</code>, membandingkan alamat surel tanpa membedakan huruf besar-kecil, menggabungkan alamat noreply GitHub numerik dan biasa hanya jika keduanya mengodekan handle yang sama, mengecualikan 29 identitas bot/agen/layanan/pengganti, serta tidak menggabungkan alamat surel biasa hanya karena nama tampilannya sama. Audit 2026-08-24 menerbitkan angka 639; metode ini yang dijalankan ulang pada basis audit tersebut, <code>ac02c5b42f</code>, menghasilkan 619, sehingga peningkatan berasal dari kontributor baru, bukan dari metode yang lebih longgar.</sub>
+<sub>Diaudit pada 2026-11-17 di commit <code>release/v3.8.54</code> <code>a9539085bd</code> (13.520 commit, riwayat lengkap): <b>1.317 identitas Git manusia yang dinormalisasi</b> — 943 muncul sebagai penulis commit (termasuk maintainer) dan 374 hanya dalam trailer <code>Co-authored-by</code> eksplisit. Sensus ini menerapkan <code>.mailmap</code>, membandingkan alamat e-mail tanpa membedakan huruf besar-kecil, menggabungkan alamat noreply GitHub numerik dan biasa hanya jika keduanya mengodekan handle yang sama, mengecualikan 138 identitas bot/agen/layanan/pengganti serta nilai trailer yang bukan alamat e-mail, dan tidak menggabungkan alamat e-mail biasa hanya karena nama tampilannya sama. Angka sebelumnya (1.074 pada <code>1c7135e0fb</code>) diukur pada riwayat yang hanya memuat 7.972 dari 12.041 commit milik commit tersebut; metode ini yang dijalankan ulang pada riwayat lengkap <code>1c7135e0fb</code> menghasilkan 1.235, sehingga peningkatan sejak saat itu berasal dari kontributor baru, bukan dari metode yang lebih longgar. Gambar di atas diambil dari GitHub Contributors API (944 identitas) dan menampilkan lebih sedikit wajah daripada sensus Git.</sub>
 
 ### Cara Berkontribusi
 
 1. Fork repositori
-2. Buat branch dari tip `release/vX.Y.Z` **aktif** (bukan `main`) — lihat [Model Branching & Rilis](docs/ops/BRANCHING_MODEL.md)
+2. Buat branch dari ujung `release/vX.Y.Z` **aktif** (bukan `main`) — lihat [Model Branching & Rilis](docs/ops/BRANCHING_MODEL.md)
 3. Buat branch fitur Anda (`git checkout -b feat/amazing-feature`)
 4. Commit perubahan Anda (`git commit -m 'feat: add amazing feature'`)
 5. Push ke branch tersebut (`git push origin feat/amazing-feature`)
 6. Buka Pull Request dengan **base = branch `release/vX.Y.Z` tersebut**
 
-Lihat [CONTRIBUTING.md](CONTRIBUTING.md) untuk panduan terperinci.
+Lihat [CONTRIBUTING.md](CONTRIBUTING.md) untuk panduan selengkapnya.
 
 ### Merilis Versi Baru
 
 ```bash
-# Buat rilis — npm publish berlangsung secara otomatis
+# Buat rilis — npm publish dilakukan secara otomatis
 VERSION=x.y.z
 gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 ```
@@ -1687,21 +2131,23 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <div align="center">
 
-## 📊 Bintang
+## Bintang
 
-<a href="https://www.star-history.com/?repos=diegosouzapw%2FOmniRoute&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=cheaper-inference%2FOmniRoute&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&theme=dark&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <img alt="Grafik Riwayat Bintang" src="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
+   <img alt="Grafik Riwayat Bintang" src="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
  </picture>
 </a>
+
+</div>
 
 <br/>
 
 <div align="center">
 
-## 🌍 StarMapper
+## StarMapper
 
 <a href="https://starmapper.bruniaux.com/diegosouzapw/omniroute">
   <picture>
@@ -1714,128 +2160,124 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
-<div align="center">
+## Ucapan Terima Kasih
 
-## 🙏 Ucapan Terima Kasih
+OmniRoute berdiri di atas bahu para raksasa. Proyek ini dimulai sebagai fork dari **[9router](https://github.com/decolua/9router)** dan port TypeScript dari proyek Go **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — dan sejak saat itu, setiap subsistem di bawah ini terinspirasi oleh proyek open source yang lebih dahulu mewujudkannya. Masing-masing membentuk bagian konkret dari OmniRoute. Inilah ucapan terima kasih kami kepada semuanya. 🙏
 
-</div>
+> ⭐ jumlah star diverifikasi dari REST API GitHub pada 16 November 2026 — silakan beri proyek-proyek ini star. Jumlah tersebut merupakan snapshot bertanggal yang akurat dan secara alami akan berubah. GrokBridge mengembalikan HTTP 404 pada tanggal tersebut; atribusinya tetap dicantumkan.
 
-OmniRoute berdiri di atas bahu para raksasa. Proyek ini dimulai sebagai fork dari **[9router](https://github.com/decolua/9router)** dan port TypeScript dari proyek Go **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — dan sejak saat itu, setiap subsistem di bawah ini terinspirasi oleh proyek sumber terbuka yang telah lebih dahulu mewujudkannya. Masing-masing membentuk bagian konkret dari OmniRoute. Ini adalah ungkapan terima kasih kami kepada semuanya. 🙏
-
-> ⭐ jumlah bintang diverifikasi dari REST API GitHub pada 3 November 2026 — silakan berikan bintang kepada proyek-proyek ini. Jumlah tersebut merupakan snapshot bertanggal yang akurat dan secara alami akan berubah.
-
-### 🧬 Silsilah & gateway
+### Silsilah & gateway
 
 <table>
   <tr><th align="left">Proyek</th><th align="center">⭐</th><th align="left">Bagaimana proyek ini menginspirasi OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">31,861</td><td>Proyek asli yang menjadi dasar fork ini — diperluas di sini dengan API multimodal dan penulisan ulang TypeScript secara menyeluruh.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">57,329</td><td>Implementasi Go yang menginspirasi port JavaScript / TypeScript ini.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">62,580</td><td>Gateway AI yang dataset harga publiknya menjadi sumber sinkronisasi pelacakan biaya kami dan model normalisasi providernya menjadi acuan bagi routing kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,435</td><td>Sumber MIT yang diadaptasi ke dalam bridge ChatGPT Web → Codex Responses yang disertakan, termasuk adapter sesi browser, pembingkaian respons, penggunaan, dan pencarian web.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">65,966</td><td>Pola yang di-port ke pemulihan stream, alias no-thinking, pencarian web fallback, batas jendela geser, penyamaran log, dan alur peluncur yang diperkuat.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">347</td><td>Pola pemilihan alat, batasan output, dan commit alat Cursor Composer yang diadaptasi ke executor Cursor native.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">561</td><td>Pola login baru dan rotasi refresh-token yang di-port ke autentikasi ulang OAuth Codex.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">562</td><td>Default transform yang kompatibel dengan Claude Code dan perilaku billing-header yang digeneralisasi ke dalam bridge berbasis konfigurasi OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>Pemetaan model Grok, generator Statsig fake-TypeError, default request dan perangkat, serta pemroses respons NDJSON-nya diadaptasi secara substansial ke dalam executor Grok Web OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">707</td><td>Sumber kode transitif utama di balik grok2api-merged; implementasi model, header, payload, Statsig, dan processornya dipertahankan dalam silsilah Grok Web.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,874</td><td>Sumber MIT yang mendasari default payload dan perangkat Grok, generator Statsig, serta processor <code>result.response</code> yang diteruskan melalui TQZHR dan grok2api-merged.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Sumber transitif yang dikreditkan oleh grok2api-merged untuk lapisan proxy-pool-nya; OmniRoute mempertahankan pemberitahuan silsilah tersebut, tetapi tidak mengklaim port proxy-pool dalam executor Grok Web-nya yang cakupannya dibatasi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">52</td><td>Proxy Grok terautentikasi cookie dan pola streaming <code>result.response.token</code>-nya menjadi acuan bagi transport Grok Web OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">5</td><td>Implementasi Grok Web asli ini menjadi rujukan untuk desain upstream HTTP/browser-nya; jalur HTTP langsungnya berasal dari GrokProxy, sehingga tidak ada port kode independen yang diklaim.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">32,509</td><td>Proyek asli yang menjadi dasar fork ini — diperluas di sini dengan API multimodal dan penulisan ulang TypeScript secara menyeluruh.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">58,717</td><td>Implementasi Go yang menginspirasi port JavaScript / TypeScript ini.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">63,346</td><td>Gateway AI yang dataset harga publiknya memasok sinkronisasi pelacakan biaya kami dan model normalisasi providernya menjadi acuan untuk perutean kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,747</td><td>Sumber MIT yang diadaptasi ke dalam bridge ChatGPT Web → Codex Responses yang dibundel, termasuk adapter sesi browser, pembingkaian respons, penggunaan, dan pencarian web.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">70,769</td><td>Pola yang di-port ke pemulihan stream, alias tanpa pemikiran, pencarian web fallback, batas sliding-window, penyamaran log, dan alur peluncur yang diperkuat.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">350</td><td>Pola pemilihan tool Cursor Composer, pembatasan output, dan commit tool yang diadaptasi ke executor Cursor native.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">565</td><td>Pola login baru dan rotasi refresh token yang di-port ke autentikasi ulang OAuth Codex.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">563</td><td>Default transform yang kompatibel dengan Claude Code dan perilaku billing header yang digeneralisasi ke dalam bridge berbasis konfigurasi OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>Pemetaan model Grok, generator Statsig fake-TypeError, default request dan device, serta pemroses respons NDJSON-nya diadaptasi secara substansial ke dalam executor Grok Web OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">703</td><td>Sumber kode transitif utama di balik grok2api-merged; implementasi model, header, payload, Statsig, dan processornya dipertahankan dalam silsilah Grok Web.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,902</td><td>Sumber dasar MIT untuk default payload dan device Grok, generator Statsig, serta processor <code>result.response</code> yang diteruskan melalui TQZHR dan grok2api-merged.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Sumber transitif yang dikreditkan oleh grok2api-merged untuk lapisan proxy-pool-nya; OmniRoute mempertahankan catatan silsilah tersebut, tetapi tidak mengklaim port proxy-pool dalam executor Grok Web yang dibatasi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">53</td><td>Proxy Grok yang diautentikasi cookie dan pola streaming <code>result.response.token</code>-nya menjadi acuan untuk transport Grok Web OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>Implementasi Grok Web asli ini menjadi rujukan untuk desain upstream HTTP/browser-nya; jalur HTTP langsungnya berasal dari GrokProxy, sehingga tidak ada port kode independen yang diklaim.</td></tr>
 </table>
 
-### 🗜️ Kompresi konteks & token — engine
+### Kompresi konteks & token — engine
 
 <table>
   <tr><th align="left">Proyek</th><th align="center">⭐</th><th align="left">Bagaimana proyek ini menginspirasi OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">116,957</td><td>Proyek viral dengan filosofi "mengapa memakai banyak token jika sedikit token sudah cukup" — filosofi gaya bicara manusia gua ini mendukung mode kompresi standar kami serta lebih dari 30 aturan penghapusan/pemadatan pengisi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">85,350</td><td>Kompresi keluaran perintah berperforma tinggi — menginspirasi mesin RTK kami, DSL filter JSON, pemulihan keluaran mentah, serta pipeline RTK → Caveman bertingkat.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">78,672</td><td>Kompresi konteks yang dapat dibalik (SmartCrusher) — menginspirasi mesin <code>headroom</code> kami dan pola penanda pengambilan <code>ccr</code>.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,797</td><td>Riset kompresi prompt (LLMLingua / LLMLingua-2) — menginspirasi mesin <code>llmlingua</code> kami yang asinkron, aman untuk kode, dan gagal secara terbuka.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">120,680</td><td>Proyek viral "mengapa menggunakan banyak token jika sedikit token sudah cukup" — filosofi bahasa manusia guanya mendukung mode kompresi standar kami serta lebih dari 30 aturan pengisi/kondensasi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">86,744</td><td>Kompresi keluaran perintah berperforma tinggi — menginspirasi mesin RTK, DSL filter JSON, pemulihan keluaran mentah, serta pipeline RTK → Caveman bertingkat.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">79,813</td><td>Kompresi konteks yang dapat dibalik (SmartCrusher) — menginspirasi mesin <code>headroom</code> dan pola penanda pengambilan <code>ccr</code>.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,823</td><td>Riset kompresi prompt (LLMLingua / LLMLingua-2) — menginspirasi mesin <code>llmlingua</code> kami yang asinkron, aman untuk kode, dan fail-open.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/atjsh/llmlingua-2-js">llmlingua-2-js</a></b></td><td align="center">33</td><td>Port JS/ONNX (MobileBERT / XLM-RoBERTa) yang digunakan sebagai backend worker-thread untuk mesin LLMLingua kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">50</td><td>Kompresi token PT-BR — mendukung paket bahasa pt-BR kami: pengurangan pleonasme dan penghapusan pengisi yang disesuaikan untuk tata bahasa Portugis-Brasil.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">182,929</td><td>Keterampilan coder YAGNI "senior dev pemalas" yang viral — menginspirasi Output Style <b>less-code</b> kami: pengarahan perubahan terkecil yang tetap berfungsi, yang mengurangi kode _yang dihasilkan_ (sisi keluaran yang menjadi pasangan prosa ringkas milik Caveman).</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">59,838</td><td>Gaya responsnya yang mengutamakan tindakan dan ramah bagi penderita ADHD diadaptasi menjadi gaya keluaran ringkas OmniRoute dalam lima bahasa.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">51</td><td>Kompresi token PT-BR — mendukung paket bahasa pt-BR kami: pengurangan pleonasme dan penghapusan pengisi yang disesuaikan untuk tata bahasa Portugis-Brasil.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>Keterampilan YAGNI-coder "developer senior malas" yang viral — menginspirasi Gaya Output <b>less-code</b> kami: pengarahan perubahan terkecil yang berfungsi, yang mengurangi kode _yang dihasilkan_ (saudara sumbu-output dari prosa ringkas Caveman).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Gaya responsnya yang mengutamakan tindakan dan ramah-ADHD diadaptasi menjadi gaya output ringkas OmniRoute dalam lima bahasa.</td></tr>
 </table>
 
-### 🧩 Format ringkas, riset token & alat yang memahami kode
+### Format ringkas, riset token & perkakas yang memahami kode
 
 <table>
   <tr><th align="left">Proyek</th><th align="center">⭐</th><th align="left">Bagaimana proyek ini menginspirasi OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,602</td><td>Token-Oriented Object Notation — model berbasis kolom dengan header dan barisnya membentuk tahap pemadatan tabular kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">61</td><td>Format graf ringkas dan desain profil generiknya menginformasikan pemadatan tabular serta format codec Headroom OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">4</td><td>Implementasi TypeScript berlisensi MIT yang langsung di-vendor dan diperluas sebagai codec profil-generik Headroom.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">566</td><td>Cache Brotli/SQLite + delta konteks per sesi — menginspirasi mesin <code>session-dedup</code> kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,203</td><td>Pemadatan keluaran Bash + profil MCP — menginspirasi disiplin pembatalan kompresi dan pengurangan manifes alat MCP kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">162</td><td>Kompresi keluaran yang memahami konten dan disesuaikan per jenis file dengan pembatalan yang mempertimbangkan kegagalan — memvalidasi dispatch per jenis dan pengabaian saat keuntungan minimum tidak tercapai.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,853</td><td>"Temukan token hantu" — pola offload + handle yang dapat dipulihkan menginformasikan pemikiran offload CCR kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">34</td><td>Blueprint graf sesi + deduplikasi baris lintas giliran yang menginformasikan desain session-dedup kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,634</td><td>Token-Oriented Object Notation — model berbentuk kolom dengan header dan barisnya membentuk tahap pemadatan tabular kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">62</td><td>Format graf ringkas dan desain profil generiknya menginformasikan pemadatan tabular serta format codec Headroom OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">5</td><td>Implementasi TypeScript berlisensi MIT yang langsung dibundel dan diperluas sebagai codec profil-generik Headroom.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">585</td><td>Cache Brotli/SQLite + delta konteks per sesi — menginspirasi mesin <code>session-dedup</code> kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,222</td><td>Pemadatan keluaran Bash + profil MCP — menginspirasi disiplin pembatalan kompresi dan pengurangan manifes alat MCP kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">166</td><td>Kompresi keluaran yang memahami konten dan disesuaikan per tipe file dengan pembatalan yang menyadari kegagalan — memvalidasi dispatch per tipe dan pengabaian saat peningkatan minimum tidak tercapai.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,998</td><td>"Temukan token hantu" — pola offload + handle yang dapat dipulihkan menginformasikan pemikiran offload CCR kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">35</td><td>Blueprint grafik sesi + deduplikasi baris lintas giliran yang menginformasikan desain session-dedup kami.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>JSON kolumnar Rust + pengambilan berbasis alamat konten + deduplikasi lintas pesan — memvalidasi desain mesin <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code> kami serta invarian "bentuk terkompresi tidak bergantung pada posisi" yang stabil terhadap cache.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">140</td><td>Kompresi skema/deskripsi alat MCP — menginformasikan pengurangan kardinalitas manifes alat MCP kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">218</td><td>Pemeringkatan repo-map bergaya Aider — menginformasikan eksplorasi repo-map / pemeringkatan pengambilan kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">143</td><td>Kompresi skema/deskripsi alat MCP — menginformasikan pengurangan kardinalitas manifes alat MCP kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">219</td><td>Pemeringkatan peta repo bergaya Aider — menginformasikan eksplorasi peta repo / pemeringkatan pengambilan kami.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>Pengurangan keluaran shell deklaratif melalui MCP — memvalidasi pemadatan keluaran bash deklaratif kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,222</td><td>Toolkit TypeScript Compiler API — menginspirasi penghapusan komentar berbasis parser kami yang mempertahankan literal string, template, dan regex.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Perkakas TypeScript Compiler API — menginspirasi penghapusan komentar berbasis parser kami yang mempertahankan literal string, template, dan regex.</td></tr>
 </table>
 
-### 🧠 Memori & RAG
+### Memori & RAG
 
 <table>
   <tr><th align="left">Proyek</th><th align="center">⭐</th><th align="left">Bagaimana proyek ini menginspirasi OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">68,294</td><td>Lapisan memori universal — model proxy sebagai batas tulis/baca membentuk arsitektur memori kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,321</td><td>Agen stateful dengan memori bertingkat — menginspirasi model bertingkat Context Control & Recovery (CCR) kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,804</td><td>Taksonomi ProblemMap yang mencakup 16 mode kegagalan RAG/LLM berulang — kosakata bersama dalam panduan pemecahan masalah kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">69,065</td><td>Lapisan memori universal — model proxy sebagai batas tulis/baca membentuk arsitektur memori kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,463</td><td>Agen stateful dengan memori bertingkat — menginspirasi model bertingkat Context Control & Recovery (CCR) kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>Taksonomi ProblemMap yang mencakup 16 mode kegagalan RAG/LLM berulang — kosakata bersama dalam panduan pemecahan masalah kami.</td></tr>
 </table>
 
-### 🛰️ Inspeksi lalu lintas, MITM & proxy transparan
+### Inspeksi lalu lintas, MITM & proxy transparan
 
 <table>
   <tr><th align="left">Proyek</th><th align="center">⭐</th><th align="left">Bagaimana proyek ini menginspirasi OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">81</td><td>Intersepsi/analisis MITM terhadap lalu lintas coding-assistant ↔ LLM menginformasikan persyaratan awal Traffic Inspector. Empat modul yang sebelumnya diturunkan — penggabungan SSE, normalisasi percakapan, penyamaran rahasia, dan sanitasi header — telah digantikan oleh implementasi clean-room independen yang didasarkan pada standar protokol publik. Dua permukaan host-passthrough (<code>passthrough.ts</code> dan <code>_internal/bypass.cjs</code>) tetap merupakan implementasi internal OmniRoute yang diklasifikasikan secara independen; keduanya tidak ditulis ulang sebagai bagian dari penggantian tersebut.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">6,978</td><td>Perutean proxy transparan per proses — menginspirasi pembongkaran MITM yang aman saat terjadi crash, batas waktu idle soket, atribusi proses <code>/proc</code>, dan penangkapan TPROXY kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>Penyadapan/analisis MITM terhadap lalu lintas coding-assistant ↔ LLM menjadi dasar persyaratan awal Traffic Inspector. Empat modul yang sebelumnya diturunkan — penggabungan SSE, normalisasi percakapan, penyamaran rahasia, dan sanitasi header — telah digantikan oleh implementasi clean-room independen yang didasarkan pada standar protokol publik. Dua permukaan host-passthrough (<code>passthrough.ts</code> dan <code>_internal/bypass.cjs</code>) tetap merupakan implementasi internal OmniRoute yang diklasifikasikan secara independen; keduanya tidak ditulis ulang sebagai bagian dari penggantian tersebut.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Perutean proxy per proses yang transparan — menginspirasi penghentian MITM yang aman saat terjadi crash, batas waktu idle socket, atribusi proses <code>/proc</code>, dan penangkapan TPROXY kami.</td></tr>
 </table>
 
-### 📚 Data model, observabilitas & UI
+### Data model, observabilitas & UI
 
 <table>
   <tr><th align="left">Proyek</th><th align="center">⭐</th><th align="left">Bagaimana proyek ini menginspirasi OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,486</td><td>Basis data terbuka berisi spesifikasi, harga, dan kapabilitas model AI — disinkronkan secara native ke katalog model kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">38,874</td><td>Pustaka graf berbasis node yang mendukung Compression Studio dan Combo/Routing Studio real-time kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">44,349</td><td>Visualisasi graf alur kerja langsung milik LangGraph Studio menginspirasi tampilan kaskade real-time di berbagai Studio kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">36,907</td><td>Model observabilitas trace → span → generation miliknya membentuk waterfall Compression Studio kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,647</td><td>Observabilitas service mesh Istio — menginspirasi badge circuit breaker dan visualisasi tepi error kami di Routing/Combo Studio.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,666</td><td>Logo merek AI/LLM yang menampilkan ikon penyedia di seluruh dasbor kami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,499</td><td>Menyediakan SVG bendera berlisensi MIT yang digunakan oleh pemilih bahasa README.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,657</td><td>Basis data terbuka berisi spesifikasi, harga, dan kemampuan model AI — disinkronkan secara native ke katalog model kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">39,037</td><td>Pustaka graf berbasis node yang mendukung Compression Studio dan Combo/Routing Studio real-time kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">45,027</td><td>Visualisasi graf alur kerja langsung dari LangGraph Studio menginspirasi tampilan kaskade real-time pada Studio kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">37,494</td><td>Model observabilitas trace → span → generation membentuk waterfall Compression Studio kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,649</td><td>Observabilitas service mesh Istio — menginspirasi lencana circuit breaker dan visualisasi edge error di Routing/Combo Studio.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,705</td><td>Logo merek AI/LLM yang merender ikon penyedia di seluruh dasbor kami.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Menyediakan bendera SVG berlisensi MIT yang digunakan oleh pemilih bahasa README.</td></tr>
 </table>
 
-### 🛡️ Keamanan
+### Keamanan
 
 <table>
   <tr><th align="left">Proyek</th><th align="center">⭐</th><th align="left">Bagaimana proyek ini menginspirasi OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">723</td><td>Daftar terkurasi pustaka secure-by-default yang memandu pilihan keamanan kami (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Daftar terkurasi pustaka secure-by-default yang memandu pilihan keamanan kami (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
 
-### 🧭 Alat pelengkap
+### Alat pelengkap
 
 <table>
   <tr><th align="left">Proyek</th><th align="center">⭐</th><th align="left">Bagaimana proyek ini menginspirasi OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,649</td><td>Menginspirasi deduplikasi permintaan, fallback darurat tanpa biaya, strategi Auto-Combo yang dapat dipasang, dan klasifikasi intent multibahasa.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">32,785</td><td>Pemetaan ulang model yang mempertimbangkan akun, validasi jalur executable, dan perilaku label paketnya menginformasikan runtime Antigravity OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>Format hitung mundur reset kuota yang ringkas menginspirasi tampilan batas penyedia yang sesuai di OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">33,996</td><td>Integrasi ACP miliknya menginspirasi deteksi otomatis agen CLI yang terpasang oleh OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">22,955</td><td>Mengidentifikasi permukaan kuota Grok Build; OmniRoute kemudian memverifikasi dan mengoreksi format wire live secara independen.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,666</td><td>Menginspirasi deduplikasi permintaan, fallback darurat tanpa biaya, strategi Auto-Combo yang dapat dipasang, dan klasifikasi intent multibahasa.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">33,173</td><td>Pemetaan ulang model berdasarkan akun, validasi jalur executable, dan perilaku label paketnya menjadi dasar runtime Antigravity OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>Format hitung mundur ringkas untuk reset kuota menginspirasi tampilan batas penyedia yang sesuai di OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">34,320</td><td>Integrasi ACP-nya menginspirasi deteksi otomatis agen CLI yang terpasang oleh OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Mengidentifikasi permukaan kuota Grok Build; OmniRoute kemudian memverifikasi dan mengoreksi format wire langsung secara independen.</td></tr>
 </table>
 
-## 📄 Lisensi
+## Lisensi
 
-Lisensi MIT - lihat [LICENSE](LICENSE) untuk detail.
+Lisensi MIT - lihat [LISENSI](LICENSE) untuk detail.
 
 ---
 
 <div align="center">
 
-**[⬆ Kembali ke atas](#-omniroute)** · Dibuat dengan ❤️ untuk komunitas AI sumber terbuka.
+**[⬆ Kembali ke atas](#omniroute--the-free-ai-gateway)** · Dibuat dengan ❤️ untuk komunitas AI sumber terbuka.
 
-<sub>Dibuat oleh <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · Lisensi MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Dibuat oleh <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Lisensi MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions diaktifkan untuk Tanya Jawab komunitas -->
