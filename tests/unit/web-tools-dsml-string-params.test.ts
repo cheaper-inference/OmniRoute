@@ -1,0 +1,117 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { parseDeepSeekToolCalls } from "../../open-sse/translator/deepseekWebTools.ts";
+import {
+  getToolNonce,
+  normalizeDsmlToolCalls,
+  parseToolCallsFromText,
+} from "../../open-sse/translator/webTools.ts";
+
+const BROWSER_TOOL = { type: "function", function: { name: "browser" } };
+
+function browserCall(nonce: string, parameters = dsmlParameter("action", "act", ' string="true"')) {
+  return (
+    `<|DSML|calls><|DSML|invoke name="browser">` +
+    dsmlParameter("_nonce", nonce, ' string="true"') +
+    parameters +
+    `</|DSML|invoke></|DSML|calls>`
+  );
+}
+
+function dsmlParameter(name: string, value: string, attributes = "") {
+  return `<|DSML|parameter name="${name}"${attributes}>${value}<|DSML|parameter>`;
+}
+
+describe("webTools — DSML string parameters", () => {
+  for (const nonce of ["12345678", "4e123456", "1e999999"]) {
+    test(`preserves the numeric-looking binding ${nonce} in the normalized envelope`, () => {
+      const normalized = normalizeDsmlToolCalls(browserCall(nonce));
+      assert.match(normalized, /^<tool>.*<\/tool>$/);
+      assert.deepEqual(JSON.parse(normalized.slice("<tool>".length, -"</tool>".length)), {
+        name: "browser",
+        _nonce: nonce,
+        arguments: { action: "act" },
+      });
+    });
+  }
+
+  test("accepts a DSML call with the binding issued for its tools", () => {
+    const tools = [BROWSER_TOOL];
+    const text = browserCall(getToolNonce(tools));
+    for (const parse of [parseToolCallsFromText, parseDeepSeekToolCalls]) {
+      const { content, toolCalls } = parse(text, "call", tools);
+      assert.equal(content, "");
+      assert.ok(toolCalls);
+      assert.equal(toolCalls.length, 1);
+      assert.equal(toolCalls[0].function.name, "browser");
+      assert.deepEqual(JSON.parse(toolCalls[0].function.arguments), { action: "act" });
+    }
+  });
+
+  test("preserves trimmed strings with either style of attribute quotes", () => {
+    const tools = [BROWSER_TOOL];
+    const text = browserCall(
+      getToolNonce(tools),
+      dsmlParameter("doubleQuoted", " 123 ", ' string="true"') +
+        dsmlParameter("singleQuoted", "123", " string='true'")
+    );
+    const { toolCalls } = parseToolCallsFromText(text, "call", tools);
+    assert.ok(toolCalls);
+    assert.deepEqual(JSON.parse(toolCalls[0].function.arguments), {
+      doubleQuoted: "123",
+      singleQuoted: "123",
+    });
+  });
+
+  test("still parses JSON and falls back to text without string=true", () => {
+    const tools = [BROWSER_TOOL];
+    const text =
+      `<|DSML|invoke name="browser">` +
+      dsmlParameter("count", "123", ' string="false"') +
+      dsmlParameter("enabled", "true") +
+      dsmlParameter("options", '{"a":1}', " string='false'") +
+      dsmlParameter("action", "click") +
+      `</|DSML|invoke>`;
+    const { toolCalls } = parseToolCallsFromText(text, "call", tools);
+    assert.ok(toolCalls);
+    assert.deepEqual(JSON.parse(toolCalls[0].function.arguments), {
+      count: 123,
+      enabled: true,
+      options: { a: 1 },
+      action: "click",
+    });
+  });
+
+  test("rejects a DSML call with a binding that was never issued", () => {
+    const text = browserCall("never-issued!");
+    const { content, toolCalls } = parseToolCallsFromText(text, "call", [BROWSER_TOOL]);
+    assert.equal(toolCalls, null);
+    assert.equal(content, text);
+  });
+});
+
+describe("getToolNonce", () => {
+  test("cannot generate JSON even when the old generator would produce digits", (t) => {
+    // The old base-36 generator emitted 12345678 for this input.
+    t.mock.method(Math, "random", () => 0.029387755102126614, { times: 1 });
+    const nonce = getToolNonce([BROWSER_TOOL]);
+    assert.throws(() => JSON.parse(nonce), SyntaxError);
+  });
+
+  test("issues distinct fixed-length non-JSON bindings for 5,000 tool arrays", () => {
+    const bindings = new Set<string>();
+    const length = getToolNonce([BROWSER_TOOL]).length;
+    assert.ok(length > 0);
+
+    for (let i = 0; i < 5_000; i++) {
+      const tools = [BROWSER_TOOL];
+      const nonce = getToolNonce(tools);
+      assert.throws(() => JSON.parse(nonce), SyntaxError);
+      assert.equal(nonce.length, length);
+      assert.equal(getToolNonce(tools), nonce);
+      bindings.add(nonce);
+    }
+
+    assert.equal(bindings.size, 5_000);
+  });
+});
