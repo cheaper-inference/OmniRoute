@@ -195,6 +195,16 @@ function isRetryableGlmFallbackStatus(status: number): boolean {
   return status === 404 || status === 408 || status === 409 || status === 429 || status >= 500;
 }
 
+/**
+ * Z.AI answers `x-should-retry: false` (or `0`) when sending the request again cannot help.
+ * A 404 is a route miss on this transport, not a retry, so it still tries the other transport.
+ */
+function providerDeclinesRetry(response: Response): boolean {
+  if (response.status === 404) return false;
+  const hint = response.headers.get("x-should-retry")?.trim().toLowerCase();
+  return hint === "false" || hint === "0";
+}
+
 function isRetryableGlmFallbackError(error: unknown): boolean {
   if (!error) return false;
   const err = error instanceof Error ? error : new Error(String(error));
@@ -673,7 +683,10 @@ export class GlmExecutor extends DefaultExecutor {
     let primaryResult: GlmExecuteResult | null = null;
     try {
       primaryResult = await this.executeTransport(input, primaryTransport);
-      if (!isRetryableGlmFallbackStatus(primaryResult.response.status)) {
+      if (
+        !isRetryableGlmFallbackStatus(primaryResult.response.status) ||
+        providerDeclinesRetry(primaryResult.response)
+      ) {
         return primaryResult;
       }
       input.log?.debug?.(
