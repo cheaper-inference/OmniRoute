@@ -99,6 +99,18 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   // The provider forwards prompts to the model provider for processing.
   // https://www.jamaibase.com/privacy (2026-12-06), section 4.
   jamaibase: "ambiguous",
+  // https://88api.ai/user-agreement (2026-12-07): the partner program requires a resale agreement.
+  "88api": "avoid",
+  // https://aicodewith.ai/en/terms (2026-12-07): the terms restrict key sharing and describe proxy forwarding.
+  aicodewith: "avoid",
+  // https://www.aigocode.com/en/terms-of-service (2026-12-07): resale, aggregation, and proxying require authorization.
+  aigocode: "avoid",
+  // https://docs.aigc2d.com/en/guide/what-is-aigc2d.html (2026-12-07): API use is limited to prototypes and testing.
+  aigc2d: "avoid",
+  // https://aicoming.top/legal.html (2026-12-07): the site advertises reseller markups and the agreements could not be verified.
+  "aicoming-top": "avoid",
+  // https://alltokens.cc/ (2026-12-07): the site advertises routing across upstream accounts and its public terms could not be verified.
+  alltokens: "avoid",
 };
 
 export interface FreeTierTotals {

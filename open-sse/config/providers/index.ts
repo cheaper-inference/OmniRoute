@@ -30,6 +30,12 @@ import { siliconflowCnProvider } from "./registry/siliconflow-cn/index.ts";
 import { netwrckProvider } from "./registry/netwrck/index.ts";
 import { amuxProvider } from "./registry/amux/index.ts";
 import { apimartProvider } from "./registry/apimart/index.ts";
+import { api88Provider } from "./registry/88api/index.ts";
+import { aicodewithProvider } from "./registry/aicodewith/index.ts";
+import { aigocodeProvider } from "./registry/aigocode/index.ts";
+import { aigc2dProvider } from "./registry/aigc2d/index.ts";
+import { aicomingTopProvider } from "./registry/aicoming-top/index.ts";
+import { alltokensProvider } from "./registry/alltokens/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -600,6 +606,12 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   netwrck: netwrckProvider,
   amux: amuxProvider,
   apimart: apimartProvider,
+  "88api": api88Provider,
+  aicodewith: aicodewithProvider,
+  aigocode: aigocodeProvider,
+  aigc2d: aigc2dProvider,
+  "aicoming-top": aicomingTopProvider,
+  alltokens: alltokensProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
