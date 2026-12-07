@@ -18,10 +18,11 @@
         "labeledAt": "2026-12-07T09:20:04Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-07T09:30:43.888Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -108,36 +109,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T11:37:08.762Z",
-      "type": "checks-red",
-      "batchId": "b13",
-      "prs": [
-        22299,
-        22296,
-        22297
-      ],
-      "sha": "6ceba31ecffd0bfc08b53ca5aea49f41ce9cc710",
-      "detail": "Unit Tests (8/16); re-run skipped: deterministic failure in Unit Tests",
-      "failedChecks": [
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47644750796",
-      "suspects": [
-        {
-          "job": "Unit Tests (8/16)",
-          "rule": "R2",
-          "prs": [
-            22297
-          ],
-          "evidence": "changes the test: tests/unit/release-facts-free-tier-provider-table.test.ts"
-        }
-      ]
-    },
     {
       "at": "2026-12-06T11:37:15.902Z",
       "type": "bisect-split",
@@ -2765,9 +2736,23 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47790576152"
+    },
+    {
+      "at": "2026-12-07T09:53:03.437Z",
+      "type": "checks-green",
+      "batchId": "b62",
+      "prs": [
+        22387
+      ],
+      "sha": "f3d69da562b828ffcbe012d85ab6eed07a4425e0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47794435856"
     }
   ],
-  "updatedAt": "2026-12-07T09:49:38.778Z",
+  "updatedAt": "2026-12-07T09:53:17.597Z",
   "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T09:49:34.041Z"
+  "lastFullReadAt": "2026-12-07T09:49:34.041Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-07T09:53:17.597Z"
+  }
 }
