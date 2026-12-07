@@ -92,6 +92,27 @@ function collectText(item: unknown, out: string[]): void {
   }
 }
 
+/** Convert one content part to an image input, or null when it is not a usable `input_image`. */
+function toImageInput(part: unknown): CodexImageUserInput | null {
+  const rec = asRecord(part);
+  if (!rec || rec.type !== "input_image") return null;
+  const raw = rec.image_url;
+  const url = typeof raw === "string" ? raw : asRecord(raw)?.url;
+  if (typeof url !== "string" || url.length === 0) return null;
+  const image: CodexImageUserInput = { type: "image", url };
+  const detail = rec.detail ?? asRecord(raw)?.detail;
+  if (CODEX_IMAGE_DETAILS.includes(detail as CodexImageDetail)) {
+    image.detail = detail as CodexImageDetail;
+  }
+  return image;
+}
+
+/** The `content` parts of one message item; empty when it carries none. */
+function contentParts(item: unknown): unknown[] {
+  const content = asRecord(item)?.content;
+  return Array.isArray(content) ? content : [];
+}
+
 /**
  * Collect the `input_image` parts of a Responses body as app-server image inputs,
  * oldest first, so a vision turn does not silently reach codex as text only (#21963).
@@ -101,25 +122,10 @@ export function extractPromptImages(body: unknown): CodexImageUserInput[] {
   const input = asRecord(body)?.input;
   if (input == null || typeof input === "string") return [];
   const items = Array.isArray(input) ? input : [input];
-  const images: CodexImageUserInput[] = [];
-  for (const item of items) {
-    const content = asRecord(item)?.content;
-    if (!Array.isArray(content)) continue;
-    for (const part of content) {
-      const rec = asRecord(part);
-      if (!rec || rec.type !== "input_image") continue;
-      const raw = rec.image_url;
-      const url = typeof raw === "string" ? raw : asRecord(raw)?.url;
-      if (typeof url !== "string" || url.length === 0) continue;
-      const image: CodexImageUserInput = { type: "image", url };
-      const detail = rec.detail ?? asRecord(raw)?.detail;
-      if (CODEX_IMAGE_DETAILS.includes(detail as CodexImageDetail)) {
-        image.detail = detail as CodexImageDetail;
-      }
-      images.push(image);
-    }
-  }
-  return images;
+  return items
+    .flatMap(contentParts)
+    .map(toImageInput)
+    .filter((image): image is CodexImageUserInput => image !== null);
 }
 
 /** Optional reasoning effort carried on the Responses body (`reasoning.effort` or `reasoning_effort`). */
