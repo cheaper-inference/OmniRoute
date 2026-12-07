@@ -118,6 +118,63 @@ jobs:
                   output.write("\n".join(lines) + "\n")
 
 
+          def resolve_push_commit(workspace, revision):
+              # Batch lookup reports a missing expression without failing the Git process.
+              expression = revision + "^{commit}"
+              result = subprocess.run(
+                  ["git", "-C", str(workspace), "cat-file", "--batch-check=%(objectname) %(objecttype)"],
+                  input=expression + "\n", capture_output=True, text=True, timeout=15,
+              )
+              require(result.returncode == 0 and not result.stderr.strip(), "A pushed revision could not be checked.")
+              output = result.stdout.strip()
+              if output == expression + " missing":
+                  return None
+              commit = re.fullmatch(r"([0-9a-f]{40}) commit", output)
+              require(commit is not None, "Git did not return a valid pushed commit.")
+              return commit.group(1)
+
+
+          def push_scan_scope(workspace, head, push):
+              before = push["before"]
+              require(
+                  all(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (head, before)),
+                  "A pushed revision is invalid.",
+              )
+              head = resolve_push_commit(workspace, head)
+              require(head is not None, "The pushed head is missing from the full checkout.")
+
+              if before != "0" * 40:
+                  base = resolve_push_commit(workspace, before)
+                  if base is None:
+                      return (
+                          f" {head}",
+                          "History reachable from the pushed commit, including merge diffs (previous tip is unavailable)",
+                      )
+              else:
+                  default_branch = push["repository"]["default_branch"]
+                  require(isinstance(default_branch, str) and default_branch, "The default branch is invalid.")
+                  result = subprocess.run(
+                      ["git", "-C", str(workspace), "merge-base", head, "refs/remotes/origin/" + default_branch],
+                      capture_output=True, text=True, timeout=60,
+                  )
+                  base = result.stdout.strip()
+                  require(not result.stderr.strip(), "The pushed revision's base could not be resolved.")
+                  if result.returncode == 1 and not base:
+                      return (
+                          f" {head}",
+                          "History reachable from the pushed commit, including merge diffs (no common ancestor with the default branch)",
+                      )
+                  require(
+                      result.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", base),
+                      "The pushed revision's base could not be resolved.",
+                  )
+
+              if base == head:
+                  # Tags and new branches can point to the default branch's current commit.
+                  return f" -1 {head}", "The pushed commit, including merge diffs"
+              return f" {base}..{head}", "The pushed commit range, including merge diffs"
+
+
           def main():
               workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
               git_directory = workspace / ".git"
@@ -175,27 +232,8 @@ jobs:
                   elif event_name == "push":
                       with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event_file:
                           push = json.load(event_file)
-                      head = os.environ["GITHUB_SHA"]
-                      before = push["before"]
-                      require(all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (head, before)), "A pushed revision is invalid.")
-                      if before != "0" * 40:
-                          base = before
-                      else:
-                          # New refs have no previous tip. Cover their delta from the default branch.
-                          default_branch = push["repository"]["default_branch"]
-                          result = subprocess.run(
-                              ["git", "-C", str(workspace), "merge-base", head, "refs/remotes/origin/" + default_branch],
-                              capture_output=True, text=True, timeout=60,
-                          )
-                          require(result.returncode == 0, "The pushed revision's base could not be resolved.")
-                          base = result.stdout.strip()
-                      require(re.fullmatch(r"[0-9a-f]{40}", base), "The resolved push base is invalid.")
-                      if base == head:
-                          # A tag or a new ref can point to the default branch's current commit.
-                          log_options += f" -1 {head}"
-                      else:
-                          log_options += f" {base}..{head}"
-                      scope = "The pushed commit range, including merge diffs"
+                      suffix, scope = push_scan_scope(workspace, os.environ["GITHUB_SHA"], push)
+                      log_options += suffix
                   else:
                       log_options += " --all"
                   log("DEBUG", f"Scan scope: {scope}.")

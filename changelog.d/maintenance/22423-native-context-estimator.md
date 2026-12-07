@@ -1,0 +1,1 @@
+- **perf(sse):** Evaluate an optional Linux x64 GNU Node-API context-string estimator with a JavaScript fallback. The verified fork CI candidate tarball includes the addon. The official npm package uses the JavaScript estimator. ([#22423](https://github.com/cheaper-inference/OmniRoute/pull/22423) — thanks @KiaroSama)
