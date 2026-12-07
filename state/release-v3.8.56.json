@@ -116,8 +116,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 42,
-    "ciRuns": 42,
+    "batchSeq": 43,
+    "ciRuns": 43,
     "landedPrs": 75,
     "landedBatches": 38,
     "redBatches": 4,
@@ -2403,9 +2403,69 @@
       ],
       "sha": "5936e0dfd2609fa1efb246cdfa7fac32e609cfe4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47732423383"
+    },
+    {
+      "at": "2026-12-07T02:12:24.798Z",
+      "type": "batch-started",
+      "batchId": "b43",
+      "prs": [
+        22351
+      ],
+      "sha": "6c6d036780f20dc8a859febcb7a507cd1599c0a7",
+      "detail": "1 PR(s) on a14936823993; window 7; stacked on b42, compared with 5b32976a4ec0",
+      "labeledAt": {
+        "22351": "2026-12-07T02:11:07Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47733866623"
     }
   ],
-  "updatedAt": "2026-12-07T01:59:06.365Z",
+  "updatedAt": "2026-12-07T02:12:26.493Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-07T01:59:01.489Z"
+  "lastFullReadAt": "2026-12-07T02:11:51.368Z",
+  "stack": [
+    {
+      "batchId": "b43",
+      "candidateRef": "omni-queue/release-v3.8.56/b43-6c6d036780f2",
+      "candidateSha": "6c6d036780f20dc8a859febcb7a507cd1599c0a7",
+      "baseSha": "a14936823993e10d89204eec2c06747db42c4c09",
+      "compareSha": "5b32976a4ec0ab9b6f59d871606306ecd120eda9",
+      "treeSha": "9938ab4b541caa653616e9792e4ac364578f2f5b",
+      "prs": [
+        {
+          "n": 22351,
+          "head": "24acd35c06e9a4476db83eaa4e8b83e0461eaa80",
+          "title": "fix(models): build the /v1/models catalog once and scope it per API key",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T02:11:07Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22347,
+          "head": "21f429139aaddb6c499debffd447826d67e2b1d3",
+          "title": "docs(i18n): drop the third-party plugin mapping from the Free Tiers Guide mirrors",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T01:16:13Z"
+        },
+        {
+          "n": 22323,
+          "head": "86310e215301986447a2e8fc4ffb39fcb03683f1",
+          "title": "fix(ci): check the install-scripts policy once before the unit shard matrix",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T01:35:50Z"
+        },
+        {
+          "n": 22136,
+          "head": "edbf97bfb30daf08bab8927ee04f699055e88812",
+          "title": "fix(ci): queue ready --external leaves out a PR reviewed at an older head",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T01:54:41Z"
+        }
+      ],
+      "startedAt": "2026-12-07T02:12:19.703Z",
+      "status": "testing"
+    }
+  ]
 }
