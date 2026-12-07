@@ -1601,10 +1601,13 @@ export async function cmdApproveList(ctx) {
           const { code, detail } = alreadyLabeledReason(config.label);
           return stop(item, `${code}: ${detail}`);
         }
-        const pulls = fresh.pulls.map((pull) => withKnownFiles(labeledHere, pull));
-        const freshNumbers = new Set(pulls.map((p) => p.number));
+        const listed = new Map(
+          fresh.pulls.map((pull) => [pull.number, withKnownFiles(labeledHere, pull)])
+        );
+        // The pull requests this run labeled that the reread leaves out and REST still shows queued.
+        const confirmedHere = new Map();
         for (const [number, pull] of labeledHere) {
-          if (freshNumbers.has(number)) continue;
+          if (listed.has(number)) continue;
           const unconfirmed = `could not confirm #${number}, labeled by this run, before labeling #${item.number}`;
           let confirmed;
           try {
@@ -1628,16 +1631,29 @@ export async function cmdApproveList(ctx) {
             confirmed.merged !== true &&
             confirmed.baseRef === list.base
           ) {
-            pulls.push(pull);
+            confirmedHere.set(number, pull);
           }
         }
         for (const { number } of env.labeled) {
-          if (freshNumbers.has(number) || labeledHere.has(number) || number === item.number) {
+          if (listed.has(number) || labeledHere.has(number) || number === item.number) {
             continue;
           }
           const stillQueued = await omittedStillQueued(ctx, list, item, number);
           if (stillQueued) return stop(item, stillQueued);
         }
+        // The set keeps the order of first observation, the order the queue takes by approval
+        // time: a reread updates an entry in place, drops one that left, and appends at the end
+        // a pull request the set did not hold. It never reorders the entries it keeps.
+        const kept = env.labeled
+          .map(({ number }) => listed.get(number) ?? confirmedHere.get(number))
+          .filter(Boolean);
+        const placed = new Set(kept.map((pull) => pull.number));
+        const pulls = [
+          ...kept,
+          ...[...listed.values(), ...confirmedHere.values()].filter(
+            (pull) => !placed.has(pull.number)
+          ),
+        ];
         if (sameLabeledPulls(env.labeled, pulls)) break;
         if (attempt === 1) {
           return stop(

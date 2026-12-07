@@ -1490,8 +1490,8 @@ test("approve retains its own labeled PR in a rebuilt chain when the fresh read 
   assert.equal(checks.length, 2);
   assert.deepEqual(checks[0].steps, [{ n: 10, head: sha("head-10") }]);
   assert.deepEqual(checks[1].steps, [
-    { n: 40, head: sha("head-40") },
     { n: 10, head: sha("head-10") },
+    { n: 40, head: sha("head-40") },
   ]);
   assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`, `11:${config.label}`]);
 });
@@ -1724,34 +1724,45 @@ async function setupLabeledPathComparison(t) {
   return { ctx, list };
 }
 
-for (const [change, reassessedSteps] of [
-  ["pull request order", [41, 40]],
-  ["file paths", [41]],
-]) {
-  test(`approve reassesses when the labeled reread changes only ${change}`, async (t) => {
-    const { ctx, list } = await setupLabeledPathComparison(t);
-    const beforeChecks = ctx.chain.calls.check.length;
-    const beforeReads = ctx.graphqlRequests.length;
-    const edit = (response) => {
-      const { nodes } = response.data.repository.pullRequests;
-      if (change === "pull request order") {
-        nodes.reverse();
-      } else {
-        nodes[0].files.nodes = [{ path: "src/elsewhere.ts" }, { path: "src/different.ts" }];
-      }
-      return response;
-    };
-    ctx.graphqlFailures.push(null, edit, edit);
+test("approve does not reassess when the labeled reread lists the same pull requests in another order", async (t) => {
+  const { ctx, list } = await setupLabeledPathComparison(t);
+  const beforeChecks = ctx.chain.calls.check.length;
+  const beforeReads = ctx.graphqlRequests.length;
+  const reverse = (response) => {
+    response.data.repository.pullRequests.nodes.reverse();
+    return response;
+  };
+  ctx.graphqlFailures.push(null, reverse, reverse);
 
-    assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
-    assert.deepEqual(
-      ctx.chain.calls.check.slice(beforeChecks).map(({ steps }) => steps.map(({ n }) => n)),
-      [[40, 41], reassessedSteps]
-    );
-    assert.equal(ctx.graphqlRequests.length - beforeReads, 3);
-    assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
-  });
-}
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  // One probe, in the order of first observation: the order of the reread is not a difference.
+  assert.deepEqual(
+    ctx.chain.calls.check.slice(beforeChecks).map(({ steps }) => steps.map(({ n }) => n)),
+    [[40, 41]]
+  );
+  assert.equal(ctx.graphqlRequests.length - beforeReads, 2);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
+});
+
+test("approve reassesses when the labeled reread changes only file paths", async (t) => {
+  const { ctx, list } = await setupLabeledPathComparison(t);
+  const beforeChecks = ctx.chain.calls.check.length;
+  const beforeReads = ctx.graphqlRequests.length;
+  const edit = (response) => {
+    const { nodes } = response.data.repository.pullRequests;
+    nodes[0].files.nodes = [{ path: "src/elsewhere.ts" }, { path: "src/different.ts" }];
+    return response;
+  };
+  ctx.graphqlFailures.push(null, edit, edit);
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(
+    ctx.chain.calls.check.slice(beforeChecks).map(({ steps }) => steps.map(({ n }) => n)),
+    [[40, 41], [41]]
+  );
+  assert.equal(ctx.graphqlRequests.length - beforeReads, 3);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
+});
 
 test("approve uses one probe when the labeled reread changes only file path order", async (t) => {
   const { ctx, list } = await setupLabeledPathComparison(t);
@@ -1888,6 +1899,217 @@ test("approve reads a renamed file of a PR it labeled as the same labeled set", 
   // One reread per item: the set read as unchanged, so #20 was assessed once.
   assert.deepEqual(listedPaths, [null, null, ["src/new-name.ts"]]);
   assert.equal(ctx.graphqlRequests.length - beforeReads, 3);
+});
+
+/**
+ * A chain verdict over pull request numbers, as checkChain decides it: a step that conflicts with
+ * a step merged before it is skipped, and the candidate stops at the first merged step it
+ * conflicts with. `conflicts(a, b)` says whether two pull requests conflict.
+ */
+const verdictOf = (candidate, steps, conflicts) => {
+  const merged = [];
+  const skipped = [];
+  for (const { n } of steps) {
+    if (merged.some((m) => conflicts(m, n))) {
+      skipped.push(n);
+      continue;
+    }
+    merged.push(n);
+    if (conflicts(candidate, n)) return { clean: false, conflictWith: n, skipped };
+  }
+  return { clean: true, skipped };
+};
+
+/** The step numbers of each chain probe of #`number` since chain check `from`. */
+const probeOrders = (ctx, from, number) =>
+  ctx.chain.calls.check
+    .slice(from)
+    .filter(({ candidate }) => candidate === sha(`head-${number}`))
+    .map(({ steps }) => steps.map(({ n }) => n));
+
+/** Run `during()` once, inside the first chain probe of #`number`. */
+function duringFirstProbeOf(ctx, number, during) {
+  const check = ctx.chain.check;
+  let done = false;
+  ctx.chain.check = (input) => {
+    if (!done && input.candidate === sha(`head-${number}`)) {
+      done = true;
+      during();
+    }
+    return check(input);
+  };
+}
+
+/** Record in `listed` the pull request numbers of a labeled GraphQL answer. */
+const recordListed = (listed) => (response) => {
+  listed.push(response.data.repository.pullRequests.nodes.map(({ number }) => number));
+  return response;
+};
+
+/** GET /pulls/`number` requests since request `from`. */
+const pullReadsSince = (ctx, from, number) =>
+  ctx.fake.requests
+    .slice(from)
+    .filter(({ method, path }) => method === "GET" && path === `/pulls/${number}`).length;
+
+/** 99 paths of pull request `n` that no other pull request changes. */
+const ownPaths = (n) =>
+  Array.from({ length: 99 }, (_, i) => `src/own${n}/f${String(i).padStart(3, "0")}.ts`);
+
+test("approve keeps a PR queued before the batch ahead of an older PR this run labeled", async (t) => {
+  const ctx = await setup(t);
+  // #10 and #40 both change x at path 101, past the 100 paths the labeled read carries.
+  readyPull(ctx.fake, 10, { files: [...ownPaths(10), "src/own10/last.ts", "src/x.ts"] });
+  readyPull(ctx.fake, 20);
+  readyPull(ctx.fake, 30, { files: ["src/x.ts", "src/y.ts"] });
+  const list = await readyList(ctx);
+  // #40 was created after #10 and is queued before the batch starts; it crosses #30 on y.
+  readyPull(ctx.fake, 40, {
+    files: ["src/y.ts", ...ownPaths(40), "src/x.ts"],
+    labels: [config.label],
+  });
+  const beforeChecks = ctx.chain.calls.check.length;
+  const numberOf = new Map([10, 20, 30, 40].map((n) => [sha(`head-${n}`), n]));
+  const pairs = ["10:40", "30:40"];
+  const conflicts = (a, b) => pairs.includes(`${Math.min(a, b)}:${Math.max(a, b)}`);
+  const check = ctx.chain.check;
+  ctx.chain.check = (input) => {
+    check(input);
+    return verdictOf(numberOf.get(input.candidate), input.steps, conflicts);
+  };
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual(
+    { status, posts: labelPosts(ctx.fake), errors: ctx.lines.err },
+    {
+      status: 1,
+      posts: [`10:${config.label}`, `20:${config.label}`],
+      errors: ["stopped at #30: chain-conflict: conflicts with the tip + labeled #40"],
+    }
+  );
+  // The queue order: #40 was approved first, so its step comes before the step of #10.
+  assert.deepEqual(probeOrders(ctx, beforeChecks, 30), [[40, 10]]);
+  assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: #10 #20", "not attempted: none"]);
+});
+
+test("approve places a PR that joins the queue during the batch after the ones it already held", async (t) => {
+  const ctx = await setup(t);
+  const files = ["src/shared.ts"];
+  readyPull(ctx.fake, 10, { files });
+  readyPull(ctx.fake, 20, { files });
+  const list = await readyList(ctx);
+  readyPull(ctx.fake, 40, { files, labels: [config.label] });
+  // #50 is older than every other pull request, so a labeled read lists it first.
+  const newcomer = readyPull(ctx.fake, 50, { files, created_at: "2026-10-01T00:00:00Z" });
+  const beforeChecks = ctx.chain.calls.check.length;
+  const beforeReads = ctx.graphqlRequests.length;
+  const listed = [];
+  ctx.graphqlFailures.push(...Array.from({ length: 4 }, () => recordListed(listed)));
+  // Someone else queues #50 while #20 is assessed.
+  duringFirstProbeOf(ctx, 20, () => newcomer.labels.push({ name: config.label }));
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(listed, [[40], [40], [50, 10, 40], [50, 10, 40]]);
+  // One reassessment of #20, with the newcomer last.
+  assert.deepEqual(probeOrders(ctx, beforeChecks, 20), [
+    [40, 10],
+    [40, 10, 50],
+  ]);
+  assert.equal(ctx.graphqlRequests.length - beforeReads, 4);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`, `20:${config.label}`]);
+});
+
+test("approve keeps the position of a PR it labeled that the reread omits and REST confirms", async (t) => {
+  const ctx = await setup(t, { maxRetries: 0 });
+  const files = ["src/shared.ts"];
+  for (const n of [10, 20, 30]) readyPull(ctx.fake, n, { files });
+  const list = await readyList(ctx);
+  readyPull(ctx.fake, 40, { files, labels: [config.label] });
+  const newcomer = readyPull(ctx.fake, 50, { files, created_at: "2026-10-01T00:00:00Z" });
+  const beforeChecks = ctx.chain.calls.check.length;
+  const beforeRest = ctx.fake.requests.length;
+  const listed = [];
+  // The rereads of #30 leave #10 out, which REST still shows queued, and list the newcomer #50.
+  const omitFirst = (response) => recordListed(listed)(omitLabeledNode(10)(response));
+  ctx.graphqlFailures.push(null, null, null, omitFirst, omitFirst);
+  duringFirstProbeOf(ctx, 30, () => newcomer.labels.push({ name: config.label }));
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(listed, [
+    [50, 20, 40],
+    [50, 20, 40],
+  ]);
+  // #10 stays between #40 and #20, ahead of the newcomer the same reread lists.
+  assert.deepEqual(probeOrders(ctx, beforeChecks, 30), [
+    [40, 10, 20],
+    [40, 10, 20, 50],
+  ]);
+  assert.equal(
+    pullReadsSince(ctx, beforeRest, 10),
+    5,
+    "assessment, pin and confirmation of #10, then one REST confirmation per reread of #30"
+  );
+  assert.deepEqual(
+    labelPosts(ctx.fake),
+    [10, 20, 30].map((n) => `${n}:${config.label}`)
+  );
+});
+
+test("approve drops a PR it labeled once REST shows its label gone and keeps the order of the others", async (t) => {
+  const ctx = await setup(t, { maxRetries: 0 });
+  const files = ["src/shared.ts"];
+  const first = readyPull(ctx.fake, 10, { files });
+  readyPull(ctx.fake, 20, { files });
+  readyPull(ctx.fake, 30, { files });
+  const list = await readyList(ctx);
+  readyPull(ctx.fake, 40, { files, labels: [config.label] });
+  const beforeChecks = ctx.chain.calls.check.length;
+  const beforeRest = ctx.fake.requests.length;
+  const beforeReads = ctx.graphqlRequests.length;
+  const listed = [];
+  ctx.graphqlFailures.push(null, null, null, recordListed(listed), recordListed(listed));
+  // #10 really leaves the queue while #30 is assessed.
+  duringFirstProbeOf(ctx, 30, () => {
+    first.labels.length = 0;
+  });
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(listed, [
+    [20, 40],
+    [20, 40],
+  ]);
+  // #40, queued before the batch, stays ahead of #20, which this run labeled.
+  assert.deepEqual(probeOrders(ctx, beforeChecks, 30), [
+    [40, 10, 20],
+    [40, 20],
+  ]);
+  assert.equal(pullReadsSince(ctx, beforeRest, 10), 5);
+  assert.equal(ctx.graphqlRequests.length - beforeReads, 5);
+  assert.deepEqual(
+    labelPosts(ctx.fake),
+    [10, 20, 30].map((n) => `${n}:${config.label}`)
+  );
+});
+
+test("approve does not reassess when a reread lists a PR it labeled ahead of one queued before the batch", async (t) => {
+  const ctx = await setup(t);
+  const files = ["src/shared.ts"];
+  readyPull(ctx.fake, 10, { files });
+  readyPull(ctx.fake, 20, { files });
+  const list = await readyList(ctx);
+  readyPull(ctx.fake, 40, { files, labels: [config.label] });
+  const beforeChecks = ctx.chain.calls.check.length;
+  const beforeReads = ctx.graphqlRequests.length;
+  const listed = [];
+  ctx.graphqlFailures.push(...Array.from({ length: 3 }, () => recordListed(listed)));
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  // The reread of #20 lists #10 at its creation position, before #40.
+  assert.deepEqual(listed, [[40], [40], [10, 40]]);
+  // The initial read and one reread per item: #20 was assessed once, against the queue order.
+  assert.equal(ctx.graphqlRequests.length - beforeReads, 3);
+  assert.deepEqual(probeOrders(ctx, beforeChecks, 20), [[40, 10]]);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`, `20:${config.label}`]);
 });
 
 test("approve labels each listed head, protected-approved first, and skips agent surfaces by default", async (t) => {
@@ -4076,7 +4298,12 @@ test("approve rebuilds the chain when a departing PR had masked a conflict", asy
   readyPull(ctx.fake, 10, { files: ["g.txt"], head: { sha: repo.c } });
   readyPull(ctx.fake, 11, { files: ["f.txt"], head: { sha: repo.a } });
   const list = await readyList(ctx);
-  const masking = readyPull(ctx.fake, 39, { files: ["f.txt"], head: { sha: sameEdit } });
+  // #39 and #40 are both queued before the batch: the initial read gives the order [39, 40].
+  const masking = readyPull(ctx.fake, 39, {
+    files: ["f.txt"],
+    head: { sha: sameEdit },
+    labels: [config.label],
+  });
   readyPull(ctx.fake, 40, { files: ["f.txt"], head: { sha: repo.b }, labels: [config.label] });
   const gitProbe = createGit({
     cwd: repo.dir,
@@ -4085,15 +4312,13 @@ test("approve rebuilds the chain when a departing PR had masked a conflict", asy
   const secondItemVerdicts = [];
   ctx.chain.check = (input) => {
     const verdict = checkChain(gitProbe, input);
-    if (input.candidate === repo.c && masking.labels.length === 0) {
-      masking.labels.push({ name: config.label });
-    }
     if (input.candidate === repo.a) secondItemVerdicts.push(verdict);
     return verdict;
   };
   const addLabels = ctx.gh.addLabels.bind(ctx.gh);
   ctx.gh.addLabels = async (n, labels) => {
     await addLabels(n, labels);
+    // #39 leaves the queue once #10 is labeled.
     if (n === 10) masking.labels.length = 0;
   };
 
@@ -4113,11 +4338,15 @@ test("approve rebuilds the chain when a departing PR had masked a conflict", asy
   assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: #10", "not attempted: none"]);
 });
 
+/**
+ * #10, labeled by this run, masks the conflict of #11 with #40, which someone else queues only
+ * after #10 was labeled: the order of first observation is [10, 40]. `leaveQueue(#10)` runs at
+ * each chain probe of #11.
+ */
 async function approveWhenMaskingPullLeavesQueue(t, leaveQueue) {
   const ctx = await setup(t);
   const repo = chainRepo(t);
   const sameEdit = repo.branch("same-edit", "f.txt", "one\nTWO-A\nthree\n");
-  const beforePush = repo.branch("before-push", "g.txt", "g-c\n");
   ctx.setTip(repo.base);
   const first = readyPull(ctx.fake, 10, {
     files: ["f.txt"],
@@ -4136,9 +4365,8 @@ async function approveWhenMaskingPullLeavesQueue(t, leaveQueue) {
   });
   const list = await readyList(ctx);
   const other = readyPull(ctx.fake, 40, {
-    files: ["g.txt"],
-    head: { sha: beforePush },
-    labels: [config.label],
+    files: ["f.txt"],
+    head: { sha: repo.b },
     created_at: "2026-11-04T00:00:00Z",
   });
   const beforePrepare = ctx.chain.calls.prepare.length;
@@ -4159,10 +4387,7 @@ async function approveWhenMaskingPullLeavesQueue(t, leaveQueue) {
   const addLabels = ctx.gh.addLabels.bind(ctx.gh);
   ctx.gh.addLabels = async (n, labels) => {
     await addLabels(n, labels);
-    if (n === 10) {
-      other.head.sha = repo.b;
-      ctx.fake.files.set(40, [{ filename: "f.txt", status: "modified" }]);
-    }
+    if (n === 10) other.labels.push({ name: config.label });
   };
   const gitProbe = createGit({
     cwd: repo.dir,
@@ -4207,7 +4432,7 @@ test("approve rebuilds the chain when a PR it labeled loses the label and had ma
       errors: ["stopped at #11: chain-conflict: conflicts with the tip + labeled #40"],
     }
   );
-  assert.deepEqual(rereads, [[40], [40], [10, 40], [10, 40], [20, 40]]);
+  assert.deepEqual(rereads, [[], [], [10, 40], [10, 40], [20, 40]]);
   assert.deepEqual(ctx.chain.calls.prepare.slice(beforePrepare)[1].prs, [
     { n: 20, head: repo.c },
     { n: 11, head: sameEdit },
