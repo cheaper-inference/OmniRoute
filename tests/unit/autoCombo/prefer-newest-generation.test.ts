@@ -362,8 +362,12 @@ async function runAuto(options: {
       },
     });
   } else {
-    // Start from an empty pricing table so "unpriced" really means unpriced.
+    // Price ONLY the older generation, and do it through the user "codex" table:
+    // that key also stops getPricingForModel from falling through to the "cx"
+    // DEFAULT_PRICING alias (which now ships a gpt-6.2-sol row), so the newer
+    // generation stays genuinely unpriced and the fail-closed guard must hold.
     await resetAllPricing();
+    await updatePricing({ codex: { "gpt-6-sol": { input: 2, output: 2 } } });
   }
   const log = capturingLog();
   const result = await resolveAutoStrategyOrder({
