@@ -96,6 +96,47 @@ inside your feature branch (a base-red fix is its own freeze-gated `fix/release-
 PR); and if you must open a PR anyway, add `⚠️ base-red inherited: #<issue>` to the PR body so
 reviewers and CI babysitters do not chase ghosts.
 
+## Runner-queue check before a mass operation on pull requests
+
+Run the check before each batch of a mass retarget, mass branch update, or mass reopen that starts
+CI on many pull requests at once. On 2026-12-06, a mass retarget started about 1,300 CI runs in a
+burst, and a merge-queue candidate waited 24.5 minutes for a runner before its 78-minute CI run.
+
+```bash
+node scripts/ops/actions-queue-guard.mjs --repo cheaper-inference/OmniRoute
+```
+
+- `--max-queued-runs N` sets the limit to a positive integer.
+- `--json` prints the result as JSON.
+
+The check reads the first 100 queued and first 100 in-progress workflow runs and the jobs of at
+most six merge-queue candidate runs (branches starting with `omni-queue/`). It is read-only and
+makes at most 9 requests, or 8 with `--repo`. The run and job reads use the Actions REST API.
+
+- `go` (exit `0`) requires a complete read, fewer queued runs than the limit (default `10`), and no
+  queued job in any candidate run.
+- `wait` (exit `3`) applies if a read is incomplete or either queue condition fails.
+- Exit `2` indicates a usage error.
+
+The reason appears after `wait:` in plain text or in the `reason` field with `--json`.
+
+- `<N> candidate runs, only <N> read`
+- `<N> queued runs (limit <N>)`
+- `<N> candidate jobs queued in <branch>` (branches are comma-separated)
+- `could not read all queued workflow runs: only the first <N> requested`
+- `could not read all in_progress workflow runs: only the first <N> requested`
+- `could not read <what>: <error>`, where `<what>` is `repository`, `queued workflow runs`,
+  `in_progress workflow runs`, `candidate workflow runs`, or `jobs for candidate run <N>`.
+  The `<error>` text can be `gh executable unavailable`, `gh exited with status <N>`,
+  `gh command failed`, `invalid JSON`, `missing or invalid nameWithOwner`, `missing or invalid total_count`,
+  `missing or invalid workflow_runs array`, `invalid head_branch`, `invalid candidate id or created_at`,
+  `invalid candidate workflow name or status`, `missing or invalid jobs array`, `jobs page is incomplete`,
+  or `missing or invalid job status`.
+
+Work in batches of at most 30 pull requests and run the check before each batch. On `wait`, hold
+the batch and run the check again after waiting. Never cancel a run to make room. The check reads
+the queue at one moment, and the queue can change afterward.
+
 ## Sync-back landings are merge commits, never squash
 
 A `main → release/vX+1` sync-back (Phase 5 of `/generate-release`, or any later "bring main's
