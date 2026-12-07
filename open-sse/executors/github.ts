@@ -28,6 +28,7 @@ import {
   parseAutoDecision,
   type CopilotAutoDecision,
 } from "./github/autoModel.ts";
+import { applyCopilotRequestClamps } from "./github/requestClamps.ts";
 
 /** Correlation-id fallback for runtimes without crypto.randomUUID — still CSPRNG-backed. */
 function randomIdFallback(): string {
@@ -223,6 +224,8 @@ export class GithubExecutor extends BaseExecutor {
     // decolua/9router#2608 (author: yidecode) — see class doc comment above.
     if (!isClaudeNative) {
       this.applyChatCompletionsOnlyQuirks(model, modifiedBody);
+      // Copilot 400s on image detail "original" and on service_tier (chat and Responses bodies).
+      applyCopilotRequestClamps(modifiedBody);
     }
 
     // Config-driven strip of params unsupported by the target provider/model.
