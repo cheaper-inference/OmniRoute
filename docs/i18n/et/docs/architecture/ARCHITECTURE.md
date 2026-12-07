@@ -4,84 +4,81 @@
 
 ---
 
-# OmniRoute Arhitektuur
+🌐 **Keeled:** 🇺🇸 [Inglise](./ARCHITECTURE.md) | 🇪🇹 [Amhaari](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Araabia](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Aserbaidžaani](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bulgaaria](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Bengali](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosnia](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Tšehhi](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Taani](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Saksa](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Kreeka](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Hispaania](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Pärsia](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Soome](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Prantsuse](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Iiri](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gudžarati](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Heebrea](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hindi](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Horvaatia](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Ungari](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Armeenia](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indoneesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Ibo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Itaalia](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Jaapani](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Gruusia](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Khmeeri](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Kannada](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Korea](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Leedu](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Läti](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Malajalami](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Marathi](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Malai](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malta](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Birma](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Nepali](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Hollandi](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norra](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Odiia](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Pandžabi](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipiini](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Poola](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portugali (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portugali (Brasiilia)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Rumeenia](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Vene](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Singali](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovaki](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Sloveeni](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Serbia](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Rootsi](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Suahiili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamili](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Telugu](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Tai](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türgi](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ukraina](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urdu](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Usbeki](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vietnami](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Joruba](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Hiina (lihtsustatud)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Hiina (traditsiooniline)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+## Juhtkokkuvõte
 
-_Viimati uuendatud: 2026-06-28_
+OmniRoute on Next.js-il põhinev kohalik tehisintellekti marsruutimise lüüs ja juhtpaneel.
+See pakub üht OpenAI-ga ühilduvat lõpp-punkti (`/v1/*`) ning suunab liikluse mitme ülesvoolupakkuja vahel, pakkudes tõlget, varuühendust, žetoonide värskendamist ja kasutuse jälgimist.
 
-## Kokkuvõte
+Põhivõimalused:
 
-OmniRoute on kohalik AI marsruutimise lüüs ja armatuurlaud, mis on ehitatud Next.js. See pakub ühtset OpenAI-ga ühilduvat lõpp-punkti (`/v1/*`) ja suunab liiklust mitme ülesvoolu pakkuja vahel koos tõlke, varu, loa värskendamise ja kasutamise jälgimisega.
-
-Põhilised võimalused:
-
-- OpenAI-ga ühilduv API pind CLI/tools jaoks (395 pakkujat, 159 täitjamoodulit)
-- Request/response tõlge teenusepakkuja vormingute vahel
-- Mudeli kombineeritud varu (mitme mudeli jada)
-- Struktureeritud kombineeritud sammud (`provider + model + connection`) koos käitusaja järjestamisega `compositeTiers` järgi
-- Kontotaseme varu (mitu kontot pakkuja kohta)
-- Kvoodi eelkontrolli ja kvooditeadlik P2C konto valik põhivestluse teel
-- OAuth + API-võtme pakkuja ühenduse haldus (27 OAuth pakkuja moodulit)
-- Genereerimise manustamine `/v1/embeddings` kaudu (18 pakkujat)
-- Pildi genereerimine `/v1/images/generations` kaudu (10 + pakkujat, 20 + mudelit)
-- Heli transkriptsioon `/v1/audio/transcriptions` kaudu (18 pakkujat)
-- Tekst kõneks `/v1/audio/speech` kaudu (24 sisseehitatud pakkujat)
-- Video genereerimine `/v1/videos/generations` kaudu (ComfyUI + SD WebUI)
-- Muusika genereerimine `/v1/music/generations` kaudu (ComfyUI)
+- OpenAI-ga ühilduv API-liides CLI-tööriistadele (423 pakkujat, 159 täitmismoodulit)
+- Päringute ja vastuste tõlkimine pakkujate vormingute vahel
+- Mudelikombo varuühendus (mitme mudeli jada)
+- Struktureeritud kombo sammud (`provider + model + connection`) koos käitusaegse järjestamisega `compositeTiers` abil
+- Kontotaseme varuühendus (ühe pakkuja mitu kontot)
+- Kvoodi eelkontroll ja kvooditeadlik P2C-kontovalik peamises vestluse töövoos
+- OAuth-i ja API-võtmega pakkujaühenduste haldus (27 OAuth-pakkuja moodulit)
+- Manuste loomine `/v1/embeddings` kaudu (18 pakkujat)
+- Piltide loomine `/v1/images/generations` kaudu (10+ pakkujat, 20+ mudelit)
+- Heli transkribeerimine `/v1/audio/transcriptions` kaudu (18 pakkujat)
+- Teksti kõneks teisendamine `/v1/audio/speech` kaudu (24 sisseehitatud pakkujat)
+- Videote loomine `/v1/videos/generations` kaudu (ComfyUI + SD WebUI)
+- Muusika loomine `/v1/music/generations` kaudu (ComfyUI)
 - Veebiotsing `/v1/search` kaudu (20 pakkujat)
-- Modereerimine `/v1/moderations` kaudu
-- Ümberpaigutamine `/v1/rerank` kaudu
-- Mõelge arutlusmudelite jaoks sildi sõelumisele (`<think>...</think>`).
-- Reaktsioonide desinfitseerimine range OpenAI SDK ühilduvuse tagamiseks
-- Rollide normaliseerimine (arendaja → süsteem, süsteemi → kasutaja) pakkujatevahelise ühilduvuse tagamiseks
+- Modereerimised `/v1/moderations` kaudu
+- Ümberjärjestamine `/v1/rerank` kaudu
+- Mõtlemissiltide (`<think>...</think>`) parsimine arutlusmudelite jaoks
+- Vastuste puhastamine range OpenAI SDK ühilduvuse tagamiseks
+- Rollide normaliseerimine (developer→system, system→user) pakkujateülese ühilduvuse tagamiseks
 - Struktureeritud väljundi teisendamine (json_schema → Gemini responseSchema)
-- Pakkujate, võtmete, varjunimede, kombinatsioonide, seadete, hinnakujunduse kohalik püsivus (122 DB moodulit)
-- Usage/cost jälgimine ja taotluste logimine
-- Valikuline pilvesünkroonimine multi-device/state sünkroonimiseks
-- IP allowlist/blocklist API juurdepääsu juhtimiseks
-- Mõtlev eelarvejuhtimine (passthrough/auto/custom/adaptive)
-- Globaalne süsteemi kiire süstimine
-- Seansi jälgimine ja sõrmejälgede võtmine
-- Kontopõhine täiustatud tariifipiirang teenusepakkujapõhiste profiilidega
-- Kaitselüliti muster pakkuja vastupidavuse tagamiseks
-- Äikesevastane karjakaitse mutex-lukuga
-- Allkirjapõhine päringu deduplikatsiooni vahemälu
-- Domeenikiht: kulureeglid, varupoliitika, sulgemispoliitika
-- Konteksti edastamine: seansi üleandmise kokkuvõtted konto vaheldumise järjepidevuse jaoks
-- Domeeni oleku püsivus (SQLite läbikirjutamise vahemälu varude, eelarvete, lukustuste, kaitselülitite jaoks)
-- Tsentraliseeritud taotluste hindamise poliitikamootor (lockout → budget → backback)
-- Taotlege telemeetriat p50/p95/p99 latentsusagregatsiooniga
-- Kombineeritud sihtmärgi telemeetria ja ajalooline kombineeritud sihtmärk tervise `combo_execution_key` / `combo_step_id` kaudu
-- Korrelatsioon ID (X-Request-Id) otsast lõpuni jälgimiseks
-- Vastavusauditi logimine loobumisega API võtme kohta
-- Eval raamistik LLM kvaliteedi tagamiseks
-- Tervise armatuurlaud reaalajas teenusepakkuja kaitselüliti olekuga
-- MCP server (110 tööriista) 3 transpordiga (stdio/SSE/Streamable HTTP)
-- A2A server (JSON-RPC 2.0 + SSE) oskuste ja ülesannete elutsükliga
-- Mälusüsteem (väljavõte, süstimine, otsimine, kokkuvõte)
+- Pakkujate, võtmete, varjunimede, kombo’de, seadete ja hinnastuse lokaalne püsimälu (122 andmebaasimoodulit)
+- Kasutuse ja kulude jälgimine ning päringute logimine
+- Valikuline pilvesünkroonimine mitme seadme ja oleku sünkroonimiseks
+- IP lubatud ja blokeeritud loend API-juurdepääsu kontrolliks
+- Mõtlemise eelarve haldus (passthrough/auto/custom/adaptive)
+- Üleilmse süsteemiviiba lisamine
+- Seansside jälgimine ja sõrmejälgede loomine
+- Kontopõhine täiustatud kiiruse piiramine pakkujaspetsiifiliste profiilidega
+- Kaitselüliti muster pakkujate töökindluse tagamiseks
+- Pöördumatu koormuslaine kaitse mutex-lukustuse abil
+- Signatuuripõhine päringute deduplitseerimise vahemälu
+- Domeenikiht: kulureeglid, varuühenduse poliitika, lukustuspoliitika
+- Context Relay: seansi üleandmise kokkuvõtted konto vahetamise järjepidevuse tagamiseks
+- Domeenioleku püsimälu (SQLite’i write-through-vahemälu varuühenduste, eelarvete, lukustuste ja kaitselülitite jaoks)
+- Poliitikamootor päringute keskseks hindamiseks (lukustus → eelarve → varuühendus)
+- Päringutelemeetria p50/p95/p99 latentsuse koondamisega
+- Kombo sihtmärkide telemeetria ja kombo sihtmärkide ajalooline seisundi jälgimine `combo_execution_key` / `combo_step_id` abil
+- Korrelatsiooni ID (X-Request-Id) täielikuks jälgimiseks
+- Vastavusauditi logimine API-võtme kohta loobumise võimalusega
+- Hindamisraamistik LLM-i kvaliteedi tagamiseks
+- Tervise juhtpaneel pakkujate kaitselülitite reaalajas olekuga
+- MCP Server (110 tööriista) 3 transpordiviisiga (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) oskuste ja ülesannete elutsükliga
+- Mälusüsteem (ekstraheerimine, sisestamine, hankimine, kokkuvõtete loomine)
 - Oskuste süsteem (register, täitja, liivakast, sisseehitatud oskused)
-- MITM puhverserver sertifikaadihalduse ja DNS -käsitlusega
-- Kiire süstimiskaitse vahevara
-- Kiire tihenduskonveier Cavemani, RTK, virnastatud konveierite, tihenduskombode, keelepakettide ja analüütikaga
+- MITM-puhverserver sertifikaadihalduse ja DNS-i käsitlusega
+- Viibasüstimise kaitse vahevara
+- Viibakompressiooni töövoog Cavemani, RTK, virnastatud töövoogude, kombo-kompressiooni, keelepakettide ja analüütikaga
 - ACP (Agent Communication Protocol) register
-- Modulaarsed OAuth pakkujad (22 individuaalset moodulit `src/lib/oauth/providers/` all)
-- Uninstall/full-uninstall skriptid
-- OAuth keskkonna parandamise tegevus
-- WebSocket sild OpenAI-ga ühilduvatele WS klientidele (`/v1/ws`)
-- Sünkroonimisloa haldus (issue/revoke, ETag-versiooniga konfiguratsioonipaketi allalaadimine)
+- Modulaarseid OAuth-pakkujaid (22 individuaalset moodulit kaustas `src/lib/oauth/providers/`)
+- Desinstalli/täieliku desinstalli skriptid
+- OAuth-keskkonna parandamise toiming
+- WebSocketi sild OpenAI-ga ühilduvatele WS-klientidele (`/v1/ws`)
+- Sünkroonimisloa haldus (väljastamine/tühistamine, ETag-versiooniga konfiguratsioonipaketi allalaadimine)
 - GLM Thinking (`glmt`) esmaklassiline pakkuja eelseadistus
-- Hübriidlubade loendamine (pakkujapoolne `/messages/count_tokens` koos hinnangu tagavaraga)
-- Mudeli aliase automaatne külvamine (30 + puhverserveriülese dialekti normaliseerimine käivitamisel)
-- Ohutu väljaminev toomine SSRF valvega, privaatne URL blokeerimine ja konfigureeritav uuesti proovimine
-- Jahtumisteadlik vestluse korduskatsed konfigureeritavate `requestRetry` ja `maxRetryIntervalSec` abil
-- Käituskeskkonna valideerimine Zod käivitamisel
-- Vastavusaudit v2 koos lehekülgede, pakkuja CRUD sündmuste ja SSRF-blokeeritud valideerimise logimisega
+- Hübriidne žetoonide loendamine (pakkujapoolne `/messages/count_tokens` koos hindamisel põhineva varulahendusega)
+- Mudelialiaste automaatne algväärtustamine (käivitamisel 30+ puhverserveriteülest dialekti normaliseerimist)
+- Turvaline väljuv allalaadimine SSRF-kaitse, privaatsete URL-ide blokeerimise ja konfigureeritava korduskatsega
+- Jahtumisajast teadlikud vestluse korduskatsed konfigureeritava `requestRetry` ja `maxRetryIntervalSec` abil
+- Käituskeskkonna valideerimine Zodiga käivitamisel
+- Vastavusauditi v2 koos lehekülgede kaupa kuvamise, pakkujate CRUD-sündmuste ja SSRF-i blokeeritud valideerimise logimisega
 
-Esmane käitusaegne mudel:
+Peamine käitusmudel:
 
-- Next.js rakenduse marsruudid `src/app/api/*` all rakendavad nii armatuurlaua APIs kui ka ühilduvus APIs
-- Jagatud SSE/routing tuum rakenduses `src/sse/*` + `open-sse/*` haldab teenusepakkuja täitmist, tõlkimist, voogesitust, varundust ja kasutamist
+- Next.js-i rakenduse marsruudid asukohas `src/app/api/*` rakendavad nii juhtpaneeli API-sid kui ka ühilduvus-API-sid
+- Jagatud SSE/marsruutimise tuum asukohas `src/sse/*` + `open-sse/*` haldab pakkujate käivitamist, tõlkimist, voogedastust, varuühendust ja kasutust
 
 ## Viitediagrammid
 
@@ -516,7 +513,8 @@ Domeenioleku andmebaas (SQLite):
 - Ajastaja lähtestamine: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Perioodiline ülesanne: `src/shared/services/cloudSyncScheduler.ts`
 - Perioodiline ülesanne: `src/shared/services/modelSyncScheduler.ts`
-- Juhtimise marsruut: `src/app/api/sync/cloud/route.ts`
+- Perioodiline ülesanne (ühendusepõhiselt lubatav): `src/shared/services/modelHealthCheckScheduler.ts` — testib ühenduse mudeleid, peidab tõrked automaatselt ja taastab ainult need, mille see ise peitis (`src/lib/db/modelHealthAutoHidden.ts`)
+- Juhtmarsruut: `src/app/api/sync/cloud/route.ts`
 
 ## Päringu elutsükkel (`/v1/chat/completions`)
 

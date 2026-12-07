@@ -19,6 +19,7 @@ import { getExecutionConnectionId } from "./executionCredentials.ts";
 import {
   resolveAccountSemaphoreKey,
   resolveAccountSemaphoreMaxConcurrency,
+  resolveCappedTrackedAccountConcurrency,
   resolveModelSemaphore,
 } from "./executorHelpers.ts";
 import {
@@ -113,6 +114,8 @@ export type ChatCoreExecutorResult = {
 };
 
 export type TrustedEffortContext = {
+  modelRequestDefaultsOutputLimit?: number;
+  modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
@@ -354,9 +357,11 @@ export async function executeProviderRequest(
           const fencedCredentialsRefreshed: typeof onCredentialsRefreshed = onCredentialsRefreshed
             ? (next) => runWithCodexConnectionFence(ownerFence, () => onCredentialsRefreshed(next))
             : undefined;
+          const rateLimitProtectionEnabled =
+            typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId);
           const configuredAccountConcurrency = resolveAccountSemaphoreMaxConcurrency(
             execCreds,
-            typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId)
+            rateLimitProtectionEnabled
           );
           const accountSemaphoreKey = resolveAccountSemaphoreKey({
             provider,
@@ -375,13 +380,18 @@ export async function executeProviderRequest(
           const providerDefaultConcurrency =
             resilienceSettings.providerQuotaOverrides[canonicalProviderKey]
               ?.defaultConnectionConcurrency;
-          const accountSemaphoreMaxConcurrency = accountSemaphoreKey
-            ? resolveConnectionConcurrencyCap(
-                configuredAccountConcurrency,
-                providerDefaultConcurrency,
-                accountSemaphoreKey
-              )
-            : configuredAccountConcurrency;
+          // The resolved cap wins; an uncapped account with a fresh-session threshold stays counted.
+          const accountSemaphoreMaxConcurrency = resolveCappedTrackedAccountConcurrency(
+            accountSemaphoreKey
+              ? resolveConnectionConcurrencyCap(
+                  configuredAccountConcurrency,
+                  providerDefaultConcurrency,
+                  accountSemaphoreKey
+                )
+              : configuredAccountConcurrency,
+            execCreds,
+            rateLimitProtectionEnabled
+          );
           const providerConcurrency =
             resilienceSettings.providerQuotaOverrides[canonicalProviderKey]?.providerConcurrency ??
             0;

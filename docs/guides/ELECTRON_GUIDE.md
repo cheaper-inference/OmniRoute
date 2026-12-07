@@ -9,7 +9,7 @@ lastUpdated: 2026-06-28
 > **Source of truth:** `electron/` workspace
 
 OmniRoute ships a cross-platform desktop app (Windows / macOS / Linux) built on
-**Electron 41** + **electron-builder 26.10**. The desktop app spawns the Next.js
+**Electron 45** + **electron-builder 26.18**. The desktop app spawns the Next.js
 standalone server as a child process, points a `BrowserWindow` at it, and adds a
 system tray, auto-updater, IPC bridge, and zero-config secret bootstrap.
 
@@ -40,11 +40,11 @@ Confirmed from `electron/package.json`:
 
 | Package            | Version                                                   |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| App version        | `3.8.0`                                                   |
+| `electron`         | `^45.2.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| App version        | `3.8.56`                                                  |
 | App id             | `online.omniroute.desktop`                                |
 | Product name       | `OmniRoute`                                               |
 
@@ -284,6 +284,40 @@ Run `npm ci --ignore-scripts` in `electron/`. The desktop lockfile has no approv
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 NSIS settings: `oneClick: false`, lets the user choose the install directory, creates Desktop and Start-Menu shortcuts.
+
+### Microsoft Store edition
+
+Build the x64 MSIX on Windows. After reserving the app in Partner Center, copy the package
+identity name, publisher distinguished name, and publisher display name from the app's identity
+details. With the root and Electron dependencies installed, run these commands from the repo root
+in PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+The Store build stages the standalone bundle and writes the `.msix` to `.build/electron-store/`.
+The Store signs the submitted package when no signing certificate was supplied. Regenerate the
+tile images after changing the app icon with `node scripts/build/generate-appx-tiles.mjs`.
+
+Store packages enable this edition automatically. To exercise Store restrictions in a regular
+desktop build, set `OMNIROUTE_STORE_EDITION=1` or `true` in the Electron main process environment
+before launch. The main process sets the edition for its embedded server. Use `.env` or
+`server.env` for this flag only when running the server on its own.
+
+The Store edition disables desktop autostart, MITM and traffic interception controls, the
+managed cloudflared tunnel (binary download and launch), and the Tailscale installer. ngrok and
+a Tailscale client that is already installed stay available. It blocks all
+requests to embedded service handlers under `/api/services`, skips embedded service autostart,
+and marks their stored models unavailable. It also blocks mutations under `/api/local`
+(local service launchers), `/api/vnc-session`, and `/api/system/version`.
+
+The Microsoft Store delivers app updates. The dashboard skips release lookups and hides
+its update banner and download link. [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Smoke Testing Packaged Build
 

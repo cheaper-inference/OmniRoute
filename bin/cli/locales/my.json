@@ -13,7 +13,8 @@
     "cancelled": "ပယ်ဖျက်လိုက်သည်။",
     "jsonOpt": "JSON အဖြစ် ထုတ်ပေးရန်",
     "yesOpt": "အတည်ပြုချက် တောင်းခံမှုကို ကျော်ရန်",
-    "positiveIntegerRequired": "ကန့်သတ်ချက်သည် အပေါင်းကိန်းပြည့်ဖြစ်ရမည်။"
+    "positiveIntegerRequired": "ကန့်သတ်ချက်သည် အပေါင်းကိန်းပြည့်ဖြစ်ရမည်။",
+    "starHint": "★ OmniRoute သည်အခမဲ့ဖြစ်သည်။ ကူညီပေးလျှင် ကြယ်တစ်ပွင့်က အခြားသူများကို ရှာတွေ့အောင် ကူညီပေးသည်- {url}"
   },
   "setup": {
     "title": "OmniRoute စနစ်ထည့်သွင်းခြင်း",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "စက်တွင်း Radar ကတ်တလောက် feed များကို စစ်ဆေးပြီး ထပ်တူပြုပါ",
     "status": "စက်တွင်း Radar ဆက်တင်များနှင့် feed cache အခြေအနေကို ပြပါ",
-    "sync": "စက်တွင်းဆာဗာမှတစ်ဆင့် ကတ်တလောက်၊ referrals၊ ကမ်းလှမ်းချက်များနှင့် Intel ကို ထပ်တူပြုပါ"
+    "sync": "စက်တွင်းဆာဗာမှတစ်ဆင့် ကတ်တလောက်၊ referrals၊ ကမ်းလှမ်းချက်များနှင့် Intel ကို ထပ်တူပြုပါ",
+    "star": {
+      "description": "GitHub ဖြင့်သော့ဖွင့်ပါ။",
+      "statusOption": "ဒေသတွင်းရေဒါကြယ်ပွင့်အခြေအနေကိုပြသပါ။",
+      "forgetOption": "သိမ်းဆည်းထားသော ရေဒါကြယ်ပွင့်ခွင့်ပြုချက်အား ရှင်းလင်းပါ။",
+      "recheckOption": "သိမ်းဆည်းထားသော GitHub အကောင့်ကို အသုံးပြု၍ ကြယ်ကိုစစ်ဆေးပါ။",
+      "jsonOption": "ရလဒ်ကို JSON အဖြစ် ပရင့်ထုတ်ပါ။",
+      "prompt": "GitHub ဖြင့်သော့ဖွင့်ပါ။ {userCode} {verificationUri} တွင်ထည့်ပါ။",
+      "unlocked": "{login} အဖြစ် လော့ခ်ဖွင့်ထားသည်။ ကြယ်ပွင့်အတွက် ကျေးဇူးတင်ပါတယ်။",
+      "unlockedStatus": "ရေဒါကို လော့ခ်ဖွင့်ထားသည်။",
+      "locked": "ရေဒါကို လော့ခ်ချထားသည်။ လော့ခ်ဖွင့်ရန် omniroute ရေဒါကြယ်ပွင့်ကို ဖွင့်ပါ။",
+      "announced": "ရေဒါသည် {enforceAfter} မှ GitHub ကြယ်တစ်ပွင့် လိုအပ်မည်ဖြစ်သည်။",
+      "notRequired": "ရေဒါသည် လက်ရှိတွင် GitHub ကြယ်တစ်ပွင့်မလိုအပ်ပါ။",
+      "forgotten": "ရေဒါကြယ်ပွင့်ခွင့်ပြုချက်ကို ရှင်းပြီးပြီ။",
+      "not_starred": "မင်းရဲ့ကြယ်ကို ငါတို့မတွေ့သေးဘူး။ သိုလှောင်ခန်းကို ကြယ်ပွင့်ပြပြီးနောက် ထပ်မံစစ်ဆေးပါ။",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, သွားရောက်ပြီး omniroute ရေဒါကြယ် --recheck ကိုဖွင့်ပါ။",
+      "expired": "GitHub ခွင့်ပြုချက် သက်တမ်းကုန်သွားပါပြီ။ အမိန့်ကို နောက်တစ်ကြိမ် ပြန်ဖွင့်ပါ။",
+      "denied": "GitHub ခွင့်ပြုချက်ကို ငြင်းပယ်ခဲ့သည်။",
+      "tryLater": "ရေဒါကြယ်ပွင့် အတည်ပြုခြင်းကို ယာယီမရနိုင်ပါ။ နောက်မှ ထပ်စမ်းကြည့်ပါ။",
+      "tokenInvalid": "GitHub omniroute ရေဒါကြယ်ပွင့်ဖြင့် ထပ်မံလုပ်ပိုင်ခွင့်ပေးပါ။",
+      "notConfigured": "GitHub အကောင့်ဝင်ခြင်းကို ဒေသတွင်းဆာဗာတွင် ပြုပြင်မထားပါ။",
+      "loginRequired": "GitHub ခွင့်ပြုရန် omniroute ရေဒါကြယ်ပွင့်ကိုဖွင့်ပါ။",
+      "conflictingOptions": "--status၊ --forget သို့မဟုတ် --recheck ထဲမှ တစ်ခုကိုသာ ရွေးပါ။",
+      "error": "ရေဒါကြယ်ပွင့် လော့ခ်ဖွင့်ခြင်းကို အပြီးသတ်၍မရပါ။"
+    }
   },
   "resilience": {
     "description": "ပြန်လည်ခံနိုင်ရည်ယန္တရားများကို စစ်ဆေးပြီး စီမံပါ",
@@ -1282,7 +1307,7 @@
     "scaffold": "plugin boilerplate အသစ်တစ်ခုကို ဖန်တီးရန်"
   },
   "launch": {
-    "description": "OmniRoute သို့ ချိတ်ဆက်ထားသော Claude Code ကို စတင်ရန် (local သို့မဟုတ် remote၊ --profile ဖြင့်)",
+    "description": "OmniRoute ကို ရည်ညွှန်းထားသည့် AI ကုဒ်ရေးကိရိယာကို စတင်ပါ: omniroute launch <tool> (ကိရိယာအမည် မသတ်မှတ်ထားပါက Claude Code)",
     "token": "Claude client က ပေးပို့သင့်သည့် token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port} တွင် OmniRoute ကို ဆက်သွယ်၍မရပါ။ 'omniroute serve' ဖြင့် စတင်ပါ။",
     "notFound": "PATH တွင် 'claude' CLI ကို ရှာမတွေ့ပါ။",

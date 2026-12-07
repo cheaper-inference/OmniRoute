@@ -7,6 +7,7 @@ import {
   type CredentialSelectionOptions,
 } from "./credentialSelectionOptions";
 import { mayWriteCodexConnection } from "@/lib/db/codexConnectionFences";
+import { isMediaServiceEnabled, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 export type { CredentialSelectionOptions } from "./credentialSelectionOptions";
 import {
   canUseQoderImageCredentials,
@@ -67,8 +68,8 @@ import {
   describePeakHourWindow,
   evaluatePeakHourProtection,
 } from "@/lib/providers/peakHourProtection";
-import { buildJinaEnvCredentials } from "@/lib/providers/jina";
-import { buildGeminiEnvCredentials } from "@/lib/providers/gemini";
+import { buildInferenceEnvCredentials } from "@/lib/providers/envApiKey";
+import { isTerminalConnectionStatus as isBaseTerminalConnectionStatus } from "@/lib/providerAvailability";
 import { isSystemApiKeySecret } from "@/lib/db/apiKeys/systemKey";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import { toNumber } from "@/shared/utils/numeric";
@@ -81,6 +82,7 @@ import {
   type ProviderConnectionView,
 } from "@/lib/db/providers/lazyConnectionView";
 import { buildConnectionConcurrencyFields } from "./connectionConcurrencyFields.ts"; // #13700
+import { filterFreshSessionAdmission, needsFreshSessionAdmission } from "./freshSessionAdmission";
 import { getConnectionErrorPenalty, getConnectionRecencyPenalty } from "./p2cScoreTerms.ts";
 import { getP2CLatencyPenalties } from "@omniroute/open-sse/services/connectionLatencyTracker.ts";
 import {
@@ -115,10 +117,10 @@ import {
   persistAntigravityFamilyCooldownIfQuota,
 } from "@omniroute/open-sse/services/antigravityFamilyCooldown.ts";
 import { markQuotaPreflightAccountUnavailable } from "./quotaPreflightUnavailable.ts";
-import { buildNoAuthModelCooldown, pauseCooldownIfPaused } from "./noAuthModelCooldown.ts";
+import { buildSyntheticModelCooldown, pauseCooldownIfPaused } from "./noAuthModelCooldown.ts";
 import { isRequestShapeError } from "./requestShape.ts";
 import { getCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
-import { preferAntigravityConnectionsWithStoredProject } from "@omniroute/open-sse/services/antigravityProjectPersistence.ts";
+import { preferAntigravityConnectionsWithStoredProject } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
 import {
   isAccountUnavailable,
   getUnavailableUntil,
@@ -143,7 +145,10 @@ import { copilotRejectionFlag, lockCopilotModelNotSupported } from "./copilotMod
 import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFallback/sharedWalletCredits.ts";
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
 import { isModelScopedAccessDenial } from "@omniroute/open-sse/services/accountFallback/modelScopedAccessDenial.ts";
-import { isModelUnsupported401 } from "@omniroute/open-sse/services/accountFallback/perModelFailureScope.ts";
+import {
+  isModelUnsupported401,
+  isRequestLargerThanRateLimit,
+} from "@omniroute/open-sse/services/accountFallback/perModelFailureScope.ts";
 import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/accountFallback/postOutputFailureStreak.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
@@ -218,6 +223,7 @@ import {
   selectSessionAffinityConnection,
   planSessionAffinityConnection,
   syncSessionAffinityRuntimeFields,
+  startsNewSessionsOnLru,
 } from "./sessionAffinityPin";
 import {
   EXPLICIT_INACTIVE_PROBE_INTERVAL_MS,
@@ -316,15 +322,11 @@ function isTerminalConnectionStatus(connection: {
   provider?: string | null;
   testStatus?: string | null;
 }): boolean {
-  const status = normalizeStatus(connection.testStatus ?? null);
   return (
-    status === "credits_exhausted" ||
-    status === "banned" ||
-    status === "expired" ||
-    isKimiAccountRestricted(connection.provider, status)
+    isBaseTerminalConnectionStatus(connection) ||
+    isKimiAccountRestricted(connection.provider, normalizeStatus(connection.testStatus ?? null))
   );
 }
-
 // OpenRouter's paid balance and catalogued free-access models are billed
 // separately — a paid-model 402 locks the connection as credits_exhausted,
 // but that lock must not block catalogued free-access requests, or combo
@@ -633,7 +635,10 @@ function mergeNoAuthProviderSpecificData(
  * credentials are hydrated for an apikey-gateway id that shares its public
  * endpoint.
  */
-async function loadNoAuthProviderSpecificData(providerId: string): Promise<JsonRecord> {
+async function loadNoAuthProviderSpecificData(
+  providerId: string,
+  serviceKind?: ConnectionMediaKind
+): Promise<JsonRecord> {
   try {
     const providerIdsToQuery = getNoAuthHydrationProviderIds(providerId);
     const hydrated: JsonRecord = {};
@@ -642,7 +647,9 @@ async function loadNoAuthProviderSpecificData(providerId: string): Promise<JsonR
       const connections = (Array.isArray(connectionsRaw) ? connectionsRaw : []).map(
         toProviderConnection
       );
-      for (const conn of connections) mergeNoAuthProviderSpecificData(hydrated, conn);
+      for (const conn of filterConnectionsForServiceKind(connections, serviceKind)) {
+        mergeNoAuthProviderSpecificData(hydrated, conn);
+      }
     }
     if (Array.isArray(hydrated.accountProxies)) {
       hydrated.accountProxies = await resolveAccountProxiesFromRegistry(hydrated.accountProxies);
@@ -697,7 +704,8 @@ async function maybeSyntheticNoAuthFallback(
   allowedConnections: string[] | null = null,
   pauseAsCooldown = false,
   requestedModelForPause?: string | null,
-  restrictionSources?: readonly ConnectionRestrictionSource[]
+  restrictionSources?: readonly ConnectionRestrictionSource[],
+  serviceKind?: ConnectionMediaKind
 ) {
   if (!providerCanUseSyntheticNoAuthFallback(providerId)) return null;
   const refuse = createNoAuthRefusalLogger(providerId, allowedConnections, restrictionSources);
@@ -725,7 +733,7 @@ async function maybeSyntheticNoAuthFallback(
   }
   // #4954: hydrate per-account proxy/rotation config off the connection row so
   // no-auth executors actually honor configured proxies.
-  const providerSpecificData = await loadNoAuthProviderSpecificData(providerId);
+  const providerSpecificData = await loadNoAuthProviderSpecificData(providerId, serviceKind);
   return buildSyntheticNoAuthCredentials(providerSpecificData);
 }
 function normalizeExcludedConnectionIds(
@@ -998,11 +1006,15 @@ function isWholeProviderRateLimited(
  */
 export async function isCodexPoolPlanIneligibleForModel(
   requestedModel: string | null | undefined,
-  allowedConnections: string[] | null = null
+  allowedConnections: string[] | null = null,
+  serviceKind?: ConnectionMediaKind
 ): Promise<boolean> {
   if (!isCodexPaidOnlyModel(requestedModel)) return false;
   const rows = await getCachedRawProviderConnections({ provider: "codex", isActive: true });
-  const active = (Array.isArray(rows) ? rows : []).map(createLazyConnectionView);
+  const active = filterConnectionsForServiceKind(
+    (Array.isArray(rows) ? rows : []).map(createLazyConnectionView),
+    serviceKind
+  );
   const pool = allowedConnections?.length
     ? active.filter((connection) => allowedConnections.includes(connection.id))
     : active;
@@ -1024,6 +1036,14 @@ function skipFullAccounts<T extends { id: string; maxConcurrent?: number | null 
   return open.length > 0 ? open : connections;
 }
 
+function filterConnectionsForServiceKind(
+  connections: ProviderConnectionView[],
+  kind?: ConnectionMediaKind
+): ProviderConnectionView[] {
+  if (!kind) return connections;
+  return connections.filter((conn) => isMediaServiceEnabled(conn.providerSpecificData, kind));
+}
+
 function filterQoderCredentialCapabilities(
   provider: string,
   connections: ProviderConnectionView[],
@@ -1033,6 +1053,11 @@ function filterQoderCredentialCapabilities(
   if (options.requireQoderImagePat) return connections.filter(canUseQoderImageCredentials);
   if (options.requireToolCalling) return connections.filter(qoderSupportsCallerTools);
   return connections;
+}
+
+/** cost-optimized pick: the lowest priority value (lower = cheaper/preferred), on a copy. */
+function pickLowestPriority<T extends { priority?: number | null }>(connections: T[]) {
+  return [...connections].sort((a, b) => (a.priority || 999) - (b.priority || 999))[0];
 }
 
 /**
@@ -1086,7 +1111,11 @@ export async function getProviderCredentials(
         excludeConnectionId,
         options.excludeConnectionIds
       );
-      const optionalKey = await loadOptionalNoAuthApiKeyCredentials(resolvedId, excludedForNoAuth);
+      const optionalKey = await loadOptionalNoAuthApiKeyCredentials(
+        resolvedId,
+        excludedForNoAuth,
+        options.serviceKind
+      );
       if (
         optionalKey &&
         (!allowedConnections ||
@@ -1109,7 +1138,7 @@ export async function getProviderCredentials(
           // Not-found style locks stay a plain "no credentials"; any other lock is a
           // temporary cooldown that the chat handler can wait out or answer with a 429.
           return isRetryableModelLockoutReason(modelLockout.reason)
-            ? buildNoAuthModelCooldown(
+            ? buildSyntheticModelCooldown(
                 resolvedId,
                 requestedModel!,
                 modelLockout,
@@ -1123,7 +1152,8 @@ export async function getProviderCredentials(
           allowedConnections,
           true,
           requestedModel,
-          options.connectionRestrictionSources
+          options.connectionRestrictionSources,
+          options.serviceKind
         );
       }
     }
@@ -1153,9 +1183,13 @@ export async function getProviderCredentials(
     );
     const connectionsRaw = connectionResults.filter(Array.isArray).flat();
 
-    let connections = (Array.isArray(connectionsRaw) ? connectionsRaw : [])
+    const activeInventoryConnections = (Array.isArray(connectionsRaw) ? connectionsRaw : [])
       .map(createLazyConnectionView)
       .filter((conn) => conn.id.length > 0 && !isKimiOperatorPaused(conn));
+    let connections = filterConnectionsForServiceKind(
+      activeInventoryConnections,
+      options.serviceKind
+    );
     if (isAlibabaModelStudioProvider(provider)) {
       for (const conn of connections) {
         rehydrateAlibabaFreeDrainedModelLocks(
@@ -1166,7 +1200,6 @@ export async function getProviderCredentials(
       }
     }
     rehydrateAntigravityFamilyLocksForConnections(provider, connections);
-    const activeInventoryConnections = connections;
     // allowedConnections: restrict to specific connection IDs (from API key policy, #363)
     if (allowedConnections && allowedConnections.length > 0) {
       connections = connections.filter((conn) => allowedConnections.includes(conn.id));
@@ -1182,7 +1215,12 @@ export async function getProviderCredentials(
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
     if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
       const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
-      const pinnedRow = pinnedRaw ? toProviderConnection(pinnedRaw) : null;
+      const candidate = pinnedRaw ? toProviderConnection(pinnedRaw) : null;
+      const pinnedRow =
+        !options.serviceKind ||
+        isMediaServiceEnabled(candidate?.providerSpecificData, options.serviceKind)
+          ? candidate
+          : null;
       const nowMs = Date.now();
       const decision = selectExplicitInactiveProbe({
         forcedConnectionId,
@@ -1288,7 +1326,7 @@ export async function getProviderCredentials(
       }
     }
     // The provider's whole active pool, before a request-specific capability filter narrows it.
-    const providerPool = connections;
+    const providerPool = options.serviceKind ? activeInventoryConnections : connections;
     connections = filterQoderCredentialCapabilities(resolvedId, connections, options);
     if (requestedModel && options.modelAvailability?.shouldFilter()) {
       const availability = await options.modelAvailability.filterConnections({
@@ -1350,6 +1388,7 @@ export async function getProviderCredentials(
       if (forcedConnectionId) {
         allConnections = allConnections.filter((conn) => conn.id === forcedConnectionId);
       }
+      allConnections = filterConnectionsForServiceKind(allConnections, options.serviceKind);
       allConnections = filterQoderCredentialCapabilities(resolvedId, allConnections, options);
       // An ineligible Codex plan cannot make a paid-only model appear rate-limited.
       allConnections = filterCodexPlanEligible(provider, allConnections, requestedModel);
@@ -1391,7 +1430,8 @@ export async function getProviderCredentials(
             allowedConnections,
             false,
             requestedModel,
-            options.connectionRestrictionSources
+            options.connectionRestrictionSources,
+            options.serviceKind
           );
           if (syntheticFallback) return syntheticFallback;
           return buildAllExpiredCredentials(terminalConnections);
@@ -1403,26 +1443,33 @@ export async function getProviderCredentials(
         allowedConnections,
         false,
         requestedModel,
-        options.connectionRestrictionSources
+        options.connectionRestrictionSources,
+        options.serviceKind
       );
       if (syntheticFallback) return syntheticFallback;
-      const jinaEnvCredentials = buildJinaEnvCredentials(resolvedId, {
+      const envCredentials = buildInferenceEnvCredentials(resolvedId, {
         forcedConnectionId,
         allowedConnections,
         excludedConnectionIds,
       });
-      if (jinaEnvCredentials) {
-        log.info("AUTH", `${provider} | using ${jinaEnvCredentials.connectionId} env fallback`);
-        return jinaEnvCredentials;
-      }
-      const geminiEnvCredentials = buildGeminiEnvCredentials(resolvedId, {
-        forcedConnectionId,
-        allowedConnections,
-        excludedConnectionIds,
-      });
-      if (geminiEnvCredentials) {
-        log.info("AUTH", `${provider} | using ${geminiEnvCredentials.connectionId} env fallback`);
-        return geminiEnvCredentials;
+      if (envCredentials) {
+        const modelLockout =
+          requestedModel && !allowSuppressedConnections
+            ? getModelLockoutInfo(resolvedId, envCredentials.connectionId, requestedModel)
+            : null;
+        if (requestedModel && modelLockout && modelLockout.remainingMs > 0) {
+          invalidateManagedLease(options, "MODEL_INELIGIBLE");
+          return isRetryableModelLockoutReason(modelLockout.reason)
+            ? buildSyntheticModelCooldown(
+                resolvedId,
+                requestedModel,
+                modelLockout,
+                envCredentials.connectionId
+              )
+            : null;
+        }
+        log.info("AUTH", `${provider} | using ${envCredentials.connectionId} env fallback`);
+        return envCredentials;
       }
       invalidateManagedLease(options, "CONNECTION_INELIGIBLE");
       if (blockedByKeyPolicyCount > 0 && keyPolicyDeniesTarget) {
@@ -1745,7 +1792,8 @@ export async function getProviderCredentials(
         allowedConnections,
         false,
         requestedModel,
-        options.connectionRestrictionSources
+        options.connectionRestrictionSources,
+        options.serviceKind
       );
       if (syntheticFallback) return syntheticFallback;
 
@@ -1987,9 +2035,28 @@ export async function getProviderCredentials(
     }
 
     const subscriptionFirst = holdBackCodexCreditOnlyAccounts(provider, withQuota, requestedModel);
-    const policyValidLeaseCandidates = options._leaseCandidateIds
-      ? subscriptionFirst.filter((candidate) => options._leaseCandidateIds!.includes(candidate.id))
+    const admissionPool = needsFreshSessionAdmission(subscriptionFirst, options)
+      ? await filterFreshSessionAdmission(
+          subscriptionFirst,
+          provider,
+          options,
+          sessionAffinityTtlMs
+        )
       : subscriptionFirst;
+    if (admissionPool.length === 0 && subscriptionFirst.length > 0) {
+      // Configured but busy: a retryable capacity result, not "no credentials".
+      const retryAfter = new Date(Date.now() + 3000).toISOString();
+      return {
+        allRateLimited: true,
+        retryAfter,
+        retryAfterHuman: formatRetryAfter(retryAfter),
+        lastError: `All ${provider} accounts are at their new-session routing threshold`,
+        lastErrorCode: 503,
+      };
+    }
+    const policyValidLeaseCandidates = options._leaseCandidateIds
+      ? admissionPool.filter((candidate) => options._leaseCandidateIds!.includes(candidate.id))
+      : admissionPool;
     if (policyValidLeaseCandidates.length === 0) return null;
     const leasePolicy = await applyExclusiveConnectionLeasePolicy(
       policyValidLeaseCandidates,
@@ -2055,6 +2122,14 @@ export async function getProviderCredentials(
         log.debug("AUTH", `${provider} api-key preference selected ${preferred.id.slice(0, 8)}...`);
       }
     }
+    // A session without a live pin starts where this strategy routes unpinned requests
+    // (fill-first: the first eligible account by priority); spreading strategies keep LRU.
+    const pickNewSessionPin = startsNewSessionsOnLru(strategy)
+      ? undefined
+      : (pool: ProviderConnectionView[]) => {
+          const open = skipFullAccounts(provider, pool);
+          return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
+        };
     // Redis lease planning can use a pin evicted after prefetch (accepted synchronous window).
     // After claim, rejected CAS keeps the claimed account; it never overwrites the shared winner.
     const affinityPlan =
@@ -2064,7 +2139,8 @@ export async function getProviderCredentials(
             options.sessionKey,
             allOrderedConnections,
             sessionAffinityTtlMs,
-            affinityRecord
+            affinityRecord,
+            pickNewSessionPin
           )
         : null;
     const affinityConnection = connection
@@ -2075,14 +2151,16 @@ export async function getProviderCredentials(
             provider,
             options.sessionKey,
             allOrderedConnections,
-            sessionAffinityTtlMs
+            sessionAffinityTtlMs,
+            undefined,
+            pickNewSessionPin
           );
     if (affinityConnection) {
       connection = affinityConnection;
       if (options.lease) commitSelectionSideEffects = affinityPlan?.commit;
       else syncSessionAffinityRuntimeFields(connectionsRaw, connection);
     } else if (options.sessionKey) {
-      // Selection falls back to LRU, so a miss means affinity is off or no candidate is left.
+      // A miss gets a new pin, so null means affinity is off or no candidate is left.
       log.debug(
         "AUTH",
         `session_key=${formatSessionKeyForLog(options.sessionKey)} has no available affinity target`,
@@ -2253,10 +2331,7 @@ export async function getProviderCredentials(
     } else if (strategy === "cost-optimized") {
       // Cost Optimized: sort by priority ascending (lower = cheaper/preferred)
       // Future: can be enhanced with actual cost data per provider
-      const sorted = [...orderedConnections].sort(
-        (a, b) => (a.priority || 999) - (b.priority || 999)
-      );
-      connection = sorted[0];
+      connection = pickLowestPriority(orderedConnections);
     } else if (strategy === "strict-random") {
       // Strict Random: shuffle deck — uses each account once before reshuffling
       const ids = orderedConnections.map((c) => c.id);
@@ -2768,6 +2843,10 @@ export async function markAccountUnavailable(
     return { shouldFallback: false, cooldownMs: 0 };
   if (isAntigravityRequestRefusal(provider, status, options.structuredError?.code))
     return { shouldFallback: false, cooldownMs: 0 };
+  // #21049: a request above the account's whole rate limit fails the same on every sibling.
+  // The account is healthy: return the 413 as-is, with no rotation and no model lockout.
+  if (isRequestLargerThanRateLimit(status, errorText))
+    return { shouldFallback: false, cooldownMs: 0 };
 
   const currentMutex = markMutexes.get(connectionId) || Promise.resolve();
   let resolveMutex: (() => void) | undefined;
@@ -2967,7 +3046,7 @@ export async function markAccountUnavailable(
     // "does not have permission to access this model"), which can be an ACCOUNT-scoped
     // entitlement gap (PRO vs free tier) rather than a provider-wide unsupported model — those
     // must keep rotating to other accounts normally.
-    if (isProviderModelUnsupported400(status, errorText)) {
+    if (isProviderModelUnsupported400(status, errorText, provider, options.structuredError?.code)) {
       lockCopilotModelNotSupported(provider, connectionId, model, errorText);
       log.info(
         "AUTH",

@@ -20,6 +20,7 @@ import {
   type DateLike,
   type JsonRecord,
 } from "./apiKeySelfServiceShared";
+import type { TokenLimitMetric } from "@/shared/constants/tokenLimitMetrics";
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -38,6 +39,7 @@ export interface SelfServiceLimitEntry {
   id: string;
   source: SelfServiceLimitSource;
   metric: SelfServiceLimitMetric;
+  tokenMetric?: TokenLimitMetric;
   window: SelfServiceLimitWindow;
   scope: { type: SelfServiceLimitScopeType; value: string | null };
   limit: number;
@@ -92,6 +94,7 @@ export interface TokenLimitLike {
   id: string;
   scopeType: string;
   scopeValue: string;
+  metric?: TokenLimitMetric;
   tokenLimit: number;
   resetInterval: string;
   resetTime?: string;
@@ -313,6 +316,30 @@ async function usageLimitEntries(
 
 function budgetEntries(apiKeyId: string, deps: SelfServiceLimitDeps): SelfServiceLimitEntry[] {
   const verdict: JsonRecord = asRecord(deps.checkBudget(apiKeyId)) ?? {};
+  // One entry per enforced limit, each against the spend of its own period. The
+  // resetInterval limit keeps the id "budget"; the others are "budget:<period>".
+  if (Array.isArray(verdict.limits)) {
+    return verdict.limits.flatMap((raw): SelfServiceLimitEntry[] => {
+      const periodLimit: JsonRecord = asRecord(raw) ?? {};
+      const periodLimitUsd = positiveOrNull(periodLimit.limitUsd);
+      const periodWindow = toWindow(periodLimit.period);
+      if (periodLimitUsd === null || periodWindow === null) return [];
+      return [
+        makeLimitEntry({
+          id: periodWindow === verdict.resetInterval ? "budget" : `budget:${periodWindow}`,
+          source: "budget",
+          metric: "usd",
+          window: periodWindow,
+          limit: periodLimitUsd,
+          used: toNumber(periodLimit.usedUsd),
+          exceeded: periodLimit.exceeded === true,
+          periodStartAt: periodLimit.periodStartAt as DateLike,
+          resetAt: periodLimit.resetAt as DateLike,
+        }),
+      ];
+    });
+  }
+
   const limit = positiveOrNull(verdict.activeLimitUsd);
   const window = toWindow(verdict.resetInterval);
   if (limit === null || window === null) return [];
@@ -348,14 +375,15 @@ function tokenLimitEntries(
   const entries: SelfServiceLimitEntry[] = [];
   for (const limit of deps.listTokenLimits(apiKeyId)) {
     if (!limit || limit.enabled === false) continue;
-    const limitValue = positiveOrNull(limit.tokenLimit);
+    const directional = limit.metric === "input" || limit.metric === "output";
+    const limitValue = directional && limit.tokenLimit === 0 ? 0 : positiveOrNull(limit.tokenLimit);
     const window = toWindow(limit.resetInterval);
     if (limitValue === null || window === null || !limit.id) continue;
 
     const used = toNumber(deps.getWindowUsage(limit, now));
     const { periodStartAt, nextResetAt } = deps.resetWindowIfElapsed(limit, now);
-    entries.push(
-      makeLimitEntry({
+    entries.push({
+      ...makeLimitEntry({
         id: `token_limit:${limit.id}`,
         source: "token_limit",
         metric: "tokens",
@@ -367,8 +395,9 @@ function tokenLimitEntries(
         exceeded: used >= limitValue,
         periodStartAt,
         resetAt: nextResetAt,
-      })
-    );
+      }),
+      ...(directional ? { tokenMetric: limit.metric } : {}),
+    });
   }
   return entries;
 }

@@ -76,7 +76,11 @@ type FakeResponse = { ok: boolean; status: number; json: () => Promise<unknown> 
 
 interface FetchOptions {
   /** Answer for the Nth (0-based) GET of the key; default: the current server copy. */
-  keyGet?: (callIndex: number, serverKey: KeyRecord) => Promise<FakeResponse> | FakeResponse;
+  keyGet?: (
+    callIndex: number,
+    serverKey: KeyRecord,
+    cache: RequestCache | undefined
+  ) => Promise<FakeResponse> | FakeResponse;
   /** Answer for PATCH; default: 200 and the body is merged into the server copy. */
   patch?: (body: Record<string, unknown>) => Promise<FakeResponse> | FakeResponse;
   /** Answer for GET /v1/models; default: a two-model catalog. */
@@ -117,7 +121,7 @@ describe("ApiKeyAccessEditorClient", () => {
       }
       if (urlStr.includes("/api/keys/test-key-id")) {
         const index = keyGetCount++;
-        if (options.keyGet) return options.keyGet(index, serverKey);
+        if (options.keyGet) return options.keyGet(index, serverKey, init?.cache);
         return jsonResponse(serverKey);
       }
       if (urlStr.includes("/v1/models")) {
@@ -421,6 +425,21 @@ describe("ApiKeyAccessEditorClient", () => {
     otherPageHashLink.remove();
   });
 
+  it("saves a selected compression engine and can return the key to inheritance", async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole("tab", { name: /behaviour/i }));
+    const override = screen.getByRole("switch", { name: "Override compression engines" });
+    fireEvent.click(override);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Headroom" }));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(patchCalls[0]?.body.compressionEngines).toEqual(["headroom"]));
+    await waitForSaveToSettle();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Override compression engines" }));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(patchCalls[1]?.body.compressionEngines).toBeNull());
+  });
+
   it("Save sends the full PATCH body", async () => {
     await renderLoaded();
     await makeDirty("New Patched Name");
@@ -467,6 +486,19 @@ describe("ApiKeyAccessEditorClient", () => {
       chaosModeEnabled: false,
       forcedModel: null,
     });
+  });
+
+  it("refreshes the saved name in the page heading and form without a reload", async () => {
+    installFetch({
+      keyGet: (_index, stored, cache) => jsonResponse(cache === "no-store" ? stored : sampleKey),
+    });
+    await renderLoaded();
+    await makeDirty("Renamed Test Key");
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await screen.findByRole("heading", { name: /Renamed Test Key/i });
+    expect(screen.queryByDisplayValue("Renamed Test Key")).not.toBeNull();
+    expect(patchCalls).toHaveLength(1);
   });
 
   it("an expiry preset sets 23:59 local, that many days from today, even for an expired key", async () => {

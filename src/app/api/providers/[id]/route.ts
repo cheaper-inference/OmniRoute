@@ -6,6 +6,7 @@ import {
 } from "@/lib/compliance/providerAudit";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { updateProviderConnection } from "@/lib/db/providers";
+import { getDisabledMediaKinds } from "@/shared/constants/serviceKinds";
 import { clearRequestRejectedStreak } from "@omniroute/open-sse/services/requestRejectedStreak.ts";
 import { deleteProviderConnection } from "@/lib/db/providers/deletion";
 import { isCloudEnabled } from "@/lib/db/settings";
@@ -188,6 +189,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       quotaVisible,
       projectId,
       providerSpecificData: rawIncomingPsd,
+      mediaService,
       rateLimitOverrides,
     } = body;
 
@@ -345,6 +347,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       }
       const mergedPsd = { ...existingPsd, ...incomingPsd };
       keepServerOwnedPsd(mergedPsd, existingPsd);
+      if (existing.provider === "qwenwork-enterprise") {
+        delete mergedPsd.enterpriseHost;
+        if (typeof existingPsd.enterpriseHost === "string") {
+          mergedPsd.enterpriseHost = existingPsd.enterpriseHost;
+        }
+      }
       if (m365Token.data.refreshToken) delete mergedPsd.refreshToken;
       delete mergedPsd.validationId;
       delete mergedPsd.runtimeKey;
@@ -437,6 +445,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // operator-intent marker below, which is bookkeeping for isActive and not a
     // providerSpecificData edit by the caller.
     const changedFields = Object.keys(updateData);
+    if (mediaService) changedFields.push("mediaService");
 
     // Record the operator's explicit on/off intent so automated activation paths
     // (the connection test) do not turn a deliberately disabled connection back on.
@@ -452,6 +461,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       // Saving credentials can carry a successful token test. Only an explicit, health-only
       // management edit acknowledges a provider-confirmed reinstatement.
       operatorHealthReset: testStatus === "active" && Object.keys(rawBody).length === 1,
+      disabledMediaKinds:
+        rawIncomingPsd?.disabledKinds === undefined
+          ? undefined
+          : getDisabledMediaKinds(rawIncomingPsd),
+      mediaServiceChange: mediaService,
     });
 
     // A new key starts with a clean quota state: the old key's exhausted snapshot must not pause

@@ -80,6 +80,11 @@ import {
   isCompatibleQuotaProvider,
 } from "@/shared/utils/compatibleQuotaCheck";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { getProviderNodeById } from "@/lib/db/providers/nodes";
+import {
+  SYSTEM_ONE_NODE_ID_PREFIX,
+  SYSTEM_ONE_NODE_TYPE,
+} from "@/shared/constants/systemOneProvider";
 import { parseM365RefreshToken } from "@/lib/providers/m365RefreshToken";
 import { runConnectionFollowUp } from "@/lib/providers/connectionFollowUps";
 
@@ -276,6 +281,7 @@ export async function POST(request: Request) {
       isManagedProviderConnectionId(provider) ||
       isOpenAICompatibleProvider(provider) ||
       isAnthropicCompatibleProvider(provider) ||
+      String(provider).startsWith(SYSTEM_ONE_NODE_ID_PREFIX) ||
       isNoAuthProvider;
 
     if (!isValidProvider) {
@@ -390,6 +396,13 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: sanitizeErrorMessage(hydrated.error) }, { status: 400 });
       }
       providerSpecificData = hydrated.data;
+    } else if (String(provider).startsWith(SYSTEM_ONE_NODE_ID_PREFIX)) {
+      const node = (await getProviderNodeById(provider)) as { type?: unknown } | null;
+      if (node?.type !== SYSTEM_ONE_NODE_TYPE) {
+        return NextResponse.json({ error: "System One provider node not found" }, { status: 404 });
+      }
+      // The System One route takes its destination from the node configuration.
+      providerSpecificData = null;
     }
 
     if (isCompatibleQuotaProvider(provider) && providerSpecificData) {

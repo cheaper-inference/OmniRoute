@@ -20,6 +20,7 @@ import Notice from "@/shared/components/Notice";
 import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 import { FilterSelect, HeroStat, SyncMini } from "./PricingTabHelpers";
 import {
   fetchPricingBundle,
@@ -99,11 +100,15 @@ export default function PricingTab() {
   const t = useTranslations("settings");
   const tGlobal = useTranslations();
   const { requestConfirm, confirmDialog } = useConfirmDialog();
+  const { schedule } = useResetTimeout();
 
-  const showStatus = useCallback((tone: "success" | "error" | "info", message: string) => {
-    setStatusMessage({ tone, message });
-    window.setTimeout(() => setStatusMessage(null), 4000);
-  }, []);
+  const showStatus = useCallback(
+    (tone: "success" | "error" | "info", message: string) => {
+      setStatusMessage({ tone, message });
+      schedule(() => setStatusMessage(null), 4000);
+    },
+    [schedule]
+  );
 
   const applyPricingBundle = useCallback((bundle: PricingBundle) => {
     if (bundle.catalog) setCatalog(bundle.catalog);

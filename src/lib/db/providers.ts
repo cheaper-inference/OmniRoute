@@ -13,6 +13,7 @@ import {
 } from "./codexConnectionFences";
 
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
+import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
@@ -22,7 +23,11 @@ import { invalidateConnectionUpdate, type UpdateOpts } from "./readCache";
 import { reorderConnections } from "./providers/deletion";
 import { findChatGptConnectionByRegistration } from "./chatgpt";
 import { sanitizeMergedConnectionOverrides } from "./providers/connectionUpdateSanitize";
-import { normalizeConnectionProviderSpecificData } from "./providers/providerSpecificData";
+import {
+  applyConnectionMediaSettings,
+  normalizeConnectionProviderSpecificData,
+  type MediaServiceChange,
+} from "./providers/providerSpecificData";
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import { isKimiCodingProvider } from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
@@ -54,6 +59,7 @@ import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/desi
 import { reconcileCodexUsageHistory } from "./providers/usageIdentityReconciliation";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
+import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 
 import {
@@ -534,6 +540,17 @@ export async function createProviderConnection(data: JsonRecord) {
             providerSpecificData: parseProviderSpecificData(row.provider_specific_data),
           },
           data
+        )
+      ) || null;
+  } else if (data.authType === "oauth" && data.provider === "qwenwork-enterprise") {
+    const candidates = db
+      .prepare("SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth'")
+      .all(data.provider) as JsonRecord[];
+    existing =
+      candidates.find((row) =>
+        sameQwenworkEnterpriseIdentity(
+          parseProviderSpecificData(row.provider_specific_data),
+          providerSpecificData
         )
       ) || null;
   } else if (data.authType === "oauth" && data.provider === "codex" && chatgptUserId) {
@@ -1026,6 +1043,8 @@ function _updateConnectionRow(db: DbLike, id: string, data: JsonRecord) {
 }
 
 export type ProviderConnectionUpdateOpts = UpdateOpts & {
+  disabledMediaKinds?: ConnectionMediaKind[];
+  mediaServiceChange?: MediaServiceChange;
   /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
   permanentBan?: boolean;
   /** Explicit operator edits made by the authenticated connection-management route. */
@@ -1116,6 +1135,12 @@ function buildMergedConnectionUpdate(
       }
     );
   }
+  applyConnectionMediaSettings(
+    toRecord(merged.providerSpecificData),
+    existingCamel.providerSpecificData,
+    opts?.disabledMediaKinds,
+    opts?.mediaServiceChange
+  );
   retainKimiDisposition(existingCamel, merged, opts);
   return merged;
 }
@@ -1145,7 +1170,8 @@ export async function updateProviderConnection(
     }
 
     const existingCamel = toRecord(rowToCamel(existing));
-    if (opts?.kimiProbeProvider) assertKimiProbeCanCommit(id, opts.kimiProbeProvider, existingCamel);
+    if (opts?.kimiProbeProvider)
+      assertKimiProbeCanCommit(id, opts.kimiProbeProvider, existingCamel);
     const merged = buildMergedConnectionUpdate(data, existingCamel, opts);
     const existingRecord = toRecord(existing);
 
@@ -1208,7 +1234,10 @@ export async function updateProviderConnection(
   return returnedConnection;
 }
 
-export { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
+export {
+  mergeConnectionProviderSpecificData,
+  persistConnectionProjectId,
+} from "./providers/providerSpecificDataMerge";
 
 // open-sse may not import this module (boundary ratchet). Code there that reads
 // one connection by id and patches its providerSpecificData gets both functions

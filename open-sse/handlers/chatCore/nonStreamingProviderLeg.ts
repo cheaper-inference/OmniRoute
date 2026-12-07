@@ -1290,10 +1290,10 @@ export async function runNonStreamingProviderLeg(
               connectionId: input.getCurrentConnectionId?.() ?? connectionId,
               model: nextModel,
             });
-            const errorResult = legError(502, errMsg, new Error(errMsg));
+            const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
             return {
               kind: "error",
-              upstreamHttpSelection,
+              upstreamHttpSelection: fallbackResult.upstreamHttpSelection ?? null,
               result: errorResult as ChatCoreErrorResult,
               buyerCostMicro,
               receipt,
@@ -1314,7 +1314,7 @@ export async function runNonStreamingProviderLeg(
             connectionId,
             model: currentModel,
           });
-          const errorResult = legError(502, errMsg, new Error(errMsg));
+          const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
           return {
             kind: "error",
             upstreamHttpSelection,
@@ -1337,7 +1337,7 @@ export async function runNonStreamingProviderLeg(
           connectionId,
           model: currentModel,
         });
-        const errorResult = legError(502, errMsg, new Error(errMsg));
+        const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
         return {
           kind: "error",
           upstreamHttpSelection,
@@ -1360,7 +1360,7 @@ export async function runNonStreamingProviderLeg(
         connectionId,
         model: currentModel,
       });
-      const errorResult = legError(502, errMsg, new Error(errMsg));
+      const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
       return {
         kind: "error",
         upstreamHttpSelection,

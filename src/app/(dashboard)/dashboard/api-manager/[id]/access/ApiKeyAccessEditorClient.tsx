@@ -264,7 +264,7 @@ function useSaveAccessKey({
   // keeps showing what was just saved, so it must not surface as a save error.
   const refreshSavedKey = async () => {
     try {
-      const res = await fetch(keyUrl);
+      const res = await fetch(keyUrl, { cache: "no-store" });
       if (res.ok) setApiKey(await res.json());
     } catch (err) {
       console.warn("Could not refresh the API key after saving:", err);
@@ -422,6 +422,7 @@ function AccessBehaviourPanelPanelContent({ context }: { context: AccessFormCont
       setAutoResolve={form.setAutoResolve}
       setStreamDefaultMode={form.setStreamDefaultMode}
       setCompressionEnabled={form.setCompressionEnabled}
+      setCompressionEngines={form.setCompressionEngines}
       setChaosModeEnabled={form.setChaosModeEnabled}
       setAllowUsageCommand={form.setAllowUsageCommand}
       setBypassProviderQuotaPolicyEnabled={form.setBypassProviderQuotaPolicyEnabled}
@@ -709,7 +710,9 @@ function useAccessEditorData(apiKeyId: string, t: ReturnType<typeof useTranslati
       setNotFound(false);
 
       try {
-        const keyRes = await fetch(`/api/keys/${encodeURIComponent(apiKeyId)}`);
+        const keyRes = await fetch(`/api/keys/${encodeURIComponent(apiKeyId)}`, {
+          cache: "no-store",
+        });
         if (cancelled) return;
 
         if (keyRes.status === 404) {
