@@ -6,15 +6,24 @@
 
 Ipinapaliwanag ng pahinang ito ang lokal na gawi ng `.env` sa proyekto at kung paano pangasiwaan ang mga environment file at lihim habang dine-develop ang OmniRoute.
 
-## Gawi ng .env sa postinstall
+## Setup ng checkout
 
-Maaaring bumuo ang proyekto ng lokal na `.env` file habang isinasagawa ang `npm install` / `postinstall` para sa kaginhawahan ng developer. Ang file na ito ay para lamang sa lokal na development at testing at hindi kailanman dapat i-commit sa version control.
+Patakbuhin ang mga command na ito sa isang checkout na may sarili nitong dependency tree.
 
-Mahahalagang punto:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Binabalewala na ng `.gitignore` ng repository ang mga `.env*` file (tingnan ang entry sa `.gitignore`). Huwag alisin o baguhin ang panuntunang iyon maliban kung sinasadya mong mag-commit ng isang partikular na halimbawang file at mayroon kang dokumentadong proseso para rito.
-- Kung aksidenteng na-commit sa repo ang isang tunay na lihim, agad na palitan/bawiin ang credential at alisin ito mula sa history ng repository (halimbawa, gamit ang `git filter-repo` o isang katumbas na remediation workflow). Makipag-ugnayan sa may-ari ng seguridad/contact kung kailangan mo ng tulong.
-- Para sa CI at production, gamitin ang mga lihim ng CI o isang secrets manager (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, atbp.) sa halip na mag-commit ng mga lihim sa mga file.
+Inihahanda ng script ng setup ang `root-dev` profile, bini-verify ang mga naka-install na dependencies, sini-sync `.env` mula sa `.env.example`, at ini-install ang Husky. Patakbuhin muli `npm run env:sync` pagkatapos hilahin ang mga pagbabago sa template. Ang mga kasalukuyang halaga ay pinapanatili.
+
+Nag-i-install CI gamit ang `npm ci --ignore-scripts` at ginagamit [ang nasuri na patakaran](../config/quality/npm-install-scripts.json) para sa mga trabahong nangangailangan Bun o OpenCode. Pinapatakbo nito ang mga native na runtime na pagsusuri at sini-sync `.env` para sa parehong mga bagong pag-install at naibalik na mga cache ng dependency. Upang makita kung aling hook ang pipiliin ng isang profile, patakbuhin `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Mga pangunahing punto:
+
+- Binabalewala na `.gitignore` ng repositoryo ang mga `.env*` file (tingnan ang `.gitignore` entry). Huwag tanggalin o baguhin ang panuntunang iyon maliban kung sinasadya mong gumawa ng isang partikular na halimbawang file at magkaroon ng dokumentadong proseso para dito.
+- Kung ang isang tunay na sikreto ay hindi sinasadyang naibigay sa repo, rotate/revoke kaagad ang kredensyal at alisin ito sa kasaysayan ng repositoryo (halimbawa, gamit `git filter-repo` o isang katumbas na daloy ng trabaho sa remediation). Makipag-ugnayan sa may-ari security/contact kung kailangan mo ng tulong.
+- Para sa CI at produksyon, gamitin ang CI secrets o secrets manager (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, atbp.) sa halip na gumawa ng mga lihim sa mga file.
 
 ## Inirerekomendang lokal na workflow
 
