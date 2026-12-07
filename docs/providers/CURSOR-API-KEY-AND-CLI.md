@@ -78,6 +78,10 @@ This does not change effort normalization for direct Claude, Claude-compatible,
 or Vertex routes. Availability still depends on the selected Cursor account's
 catalog and entitlement.
 
+## Token usage and cached tokens
+
+Cursor reports exact token counts, cache reads and cache writes only in the `turn_ended` update that closes a turn. A segment that pauses on `tool_calls` and resumes on the same stream has no such update, so OmniRoute estimates its usage: `usage.estimated` is `true`, the prompt is counted from the request, and `prompt_tokens_details.cached_tokens` is the prompt of the previous segment, capped at this segment's prompt (the first segment reports no cached tokens). This is deliberate: the final segment reports at most its own prompt as cached and subtracts what the earlier segments reported (`buildCursorUsage` in `open-sse/executors/cursor.ts`), so without the estimate the cache reads of the earlier segments would be cut off by that cap and never appear. Treat `cached_tokens` on a segment with `estimated: true` as an estimate, not as Cursor's own figure.
+
 ## Cursor CLI passthrough
 
 Route: `src/app/api/cursor-cli/[...path]/route.ts` →
