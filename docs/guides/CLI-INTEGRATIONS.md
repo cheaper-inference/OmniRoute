@@ -597,3 +597,4 @@ Optional: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen"` restricts the sweep;
 - [Remote Mode](./REMOTE-MODE.md) — contexts, scoped access tokens, driving a remote server
 - [CLI Tools reference](../reference/CLI-TOOLS.md) — the full catalog of supported tools + dashboard pages
 - [Setup Guide](./SETUP_GUIDE.md) — install methods and first-run onboarding
+- [Session affinity](./CODEX-CLI-CONFIGURATION.md#1-session-affinity--pin-one-conversation-to-one-account) — `sessionAffinityTtlMs` keeps one account per session for any provider, including Qoder; the default `0` leaves it off
