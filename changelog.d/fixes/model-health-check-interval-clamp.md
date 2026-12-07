@@ -1,0 +1,1 @@
+- **fix(health-check):** a `MODEL_HEALTH_CHECK_INTERVAL_HOURS` above 596 (about 24.8 days, such as 720 for a monthly check) is clamped to the longest timer Node can arm. Before, Node armed it as 1ms, so the scheduler probed every opted-in model back to back instead of once a month.
