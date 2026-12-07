@@ -8,6 +8,7 @@ import {
   ensureV1,
   findFlag,
   findTokenSites,
+  stripTrailingSlash,
 } from "../contract.mjs";
 import { requireLaunchModel } from "./_shared/gemini-preflight.mjs";
 
@@ -47,6 +48,24 @@ const ALWAYS_UNSET = [
 ];
 
 const MODEL_HINT = "use omniroute launch kimi --model <id>";
+
+// Opt-in (launch env, default off): Claude-routed models use Kimi's Anthropic protocol, so Kimi's own
+// cache markers reach the gateway on /v1/messages instead of the gateway guessing them on chat.
+const ANTHROPIC_PROTOCOL_ENV = "KIMI_ANTHROPIC_PROTOCOL";
+const CLAUDE_ROUTED = /^(?:cc|claude|anthropic)\//;
+
+/** Provider type and base URL Kimi gets for the model; the Anthropic SDK appends /v1/messages itself. */
+function modelRoute(ctx, id, notes) {
+  const raw = ctx.baseEnv?.[ANTHROPIC_PROTOCOL_ENV];
+  const on = typeof raw === "string" && ["1", "true", "yes"].includes(raw.trim().toLowerCase());
+  if (!on || !CLAUDE_ROUTED.test(id)) {
+    return { type: "openai", baseUrl: ensureV1(ctx.gateway.rootUrl) };
+  }
+  notes.push(
+    `${ANTHROPIC_PROTOCOL_ENV}: Kimi talks to ${id} over the Anthropic protocol (/v1/messages), so its cache markers reach the gateway.`
+  );
+  return { type: "anthropic", baseUrl: stripTrailingSlash(ctx.gateway.rootUrl) };
+}
 
 function preflightSpec(ctx) {
   const version = ctx.tool.version;
@@ -141,11 +160,12 @@ export default defineAdapter({
     const maxContext = contextSize(model, notes);
     notes.push("Your own config.toml models stay visible in /model (merged with the overlay).");
 
+    const route = modelRoute(ctx, id, notes);
     const set = {
       KIMI_MODEL_NAME: id,
       KIMI_MODEL_API_KEY: ctx.auth.token,
-      KIMI_MODEL_PROVIDER_TYPE: "openai",
-      KIMI_MODEL_BASE_URL: ensureV1(ctx.gateway.rootUrl),
+      KIMI_MODEL_PROVIDER_TYPE: route.type,
+      KIMI_MODEL_BASE_URL: route.baseUrl,
       KIMI_MODEL_MAX_CONTEXT_SIZE: String(maxContext),
       KIMI_MODEL_CAPABILITIES: capabilityList(model),
       KIMI_MODEL_DISPLAY_NAME: `OmniRoute ${id}`,

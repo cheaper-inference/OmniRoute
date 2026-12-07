@@ -87,6 +87,7 @@ this session only, `both` does both.
 - `goose`: Isolated config, sessions and keyring (`GOOSE_PATH_ROOT`). If the model's context is unknown, `GOOSE_CONTEXT_LIMIT` is left unset and a warning is shown.
 - `crush`: Models without a known context window are left out of the list.
 - `continue`: Needs Node 20 or newer (preflight).
+- `kimi`: Set `KIMI_ANTHROPIC_PROTOCOL=1` in the launch environment to let Kimi talk to Claude models (`cc/`, `claude/`, `anthropic/` ids) over the Anthropic protocol. Kimi then calls `/v1/messages` and sends its own cache markers, which the gateway forwards as written. Other models keep the OpenAI protocol. Off by default. Needs a Kimi Code CLI that accepts `KIMI_MODEL_PROVIDER_TYPE=anthropic` (2.9.0 does).
 
 ## How the model list is scoped
 
