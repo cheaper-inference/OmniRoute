@@ -3,6 +3,7 @@ import {
   getActiveBillingTeamForApiKey,
   getTeam,
   getTeamBudgetWindowStart,
+  type Team,
 } from "@/lib/db/teams";
 import { loadTeamCostRows } from "@/lib/db/teamCostRows";
 import {
@@ -58,10 +59,18 @@ export async function getTeamUsageLimitStatusForTeam(
   teamId: string,
   nowMs = Date.now()
 ): Promise<TeamUsageLimitStatus | null> {
-  let team = getTeam(teamId);
-  if (team?.status !== "active") return null;
-  if (!team?.maxBudgetUsd || !team.budgetDuration || !team.budgetResetAt) return null;
-  team = advanceTeamBudgetWindow(team, nowMs);
+  const { budgetStatus } = await getTeamWithBudgetStatus(teamId, nowMs);
+  return budgetStatus;
+}
+
+export async function getTeamWithBudgetStatus(teamId: string, nowMs = Date.now()) {
+  const current = getTeam(teamId);
+  if (current?.status !== "active") return { team: current, budgetStatus: null };
+  const team = advanceTeamBudgetWindow(current, nowMs);
+  return { team, budgetStatus: await calculateTeamUsageLimitStatus(team) };
+}
+
+async function calculateTeamUsageLimitStatus(team: Team): Promise<TeamUsageLimitStatus | null> {
   const { maxBudgetUsd, budgetDuration } = team;
   const windowStartIso = getTeamBudgetWindowStart(team);
   if (!maxBudgetUsd || !budgetDuration || !windowStartIso || !team.budgetResetAt) return null;

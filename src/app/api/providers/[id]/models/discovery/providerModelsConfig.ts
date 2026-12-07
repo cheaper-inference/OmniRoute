@@ -25,6 +25,7 @@ import {
 } from "@omniroute/open-sse/config/providers/registry/kimi/coding/runtime.ts";
 import { ALIBABA_MODEL_STUDIO_MODELS } from "@omniroute/open-sse/config/providers/registry/alibaba/index.ts";
 import { QWEN_CLOUD_TEXT_MODELS } from "@omniroute/open-sse/config/providers/registry/qwen-cloud/index.ts";
+import { LLMTR_MODELS_URL } from "@omniroute/open-sse/config/providers/registry/llmtr/index.ts";
 import { filterAlibabaFreeEligibleModels } from "@omniroute/open-sse/services/alibabaFreeTierDiscovery.ts";
 import { shouldUseLiveAlibabaFreeModelDiscovery } from "@omniroute/open-sse/services/alibabaFreeTier.ts";
 import { isDashscopeTextModelId } from "@omniroute/open-sse/services/dashscopeTextModels.ts";
@@ -33,7 +34,7 @@ import { buildOpencodeBackgroundHeaders } from "@omniroute/open-sse/utils/openco
 import { CODEBUDDY_CN_USER_AGENT } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { applyConnectionCustomHeaders } from "./connectionCustomHeaders";
-import { toNonEmptyString } from "./helpers";
+import { asRecord, toNonEmptyString } from "./helpers";
 import {
   CLOUDFLARE_MODELS_SEARCH_URL,
   nextCloudflareModelsPageUrl,
@@ -167,6 +168,28 @@ export function parseEmpirioLabsChatModels(data: any): any[] {
         ? { supportsVision: true }
         : {}),
     }));
+}
+
+function parseLlmtrChatModels(data: unknown): Record<string, unknown>[] {
+  const { data: rows } = asRecord(data);
+  if (!Array.isArray(rows)) return [];
+
+  return rows.flatMap((row: unknown) => {
+    const model = asRecord(row);
+    const id = toNonEmptyString(model.id);
+    if (!id) return [];
+    const operations = model.supported_operations;
+    if (
+      Array.isArray(operations) &&
+      operations.length > 0 &&
+      !operations.includes("CHAT_COMPLETIONS")
+    ) {
+      return [];
+    }
+
+    // Discovery stores upstream IDs. Public listings add the routing prefix.
+    return [{ ...model, id, name: toNonEmptyString(model.name ?? model.display_name) ?? id }];
+  });
 }
 
 export function parseRegistryModelsResponse(data: unknown): unknown[] {
@@ -931,6 +954,12 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authHeader: "Authorization",
     authPrefix: "Bearer ",
     parseResponse: parseEmpirioLabsChatModels,
+  },
+  llmtr: {
+    url: LLMTR_MODELS_URL,
+    method: "GET",
+    headers: {},
+    parseResponse: parseLlmtrChatModels,
   },
   openference: {
     url: "https://api.openference.com/v1/models",

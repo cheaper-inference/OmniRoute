@@ -93,7 +93,11 @@ async function resolveCredentials(
   providerId: WebFetchProviderId
 ): Promise<WebFetchCredentials | null> {
   try {
-    return normalizeWebFetchCredentials(await getProviderCredentialsWithQuotaPreflight(providerId));
+    return normalizeWebFetchCredentials(
+      await getProviderCredentialsWithQuotaPreflight(providerId, null, null, null, {
+        serviceKind: "webFetch",
+      })
+    );
   } catch {
     return null;
   }

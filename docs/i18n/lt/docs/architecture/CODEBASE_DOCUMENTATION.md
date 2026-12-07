@@ -4,18 +4,11 @@
 
 ---
 
-> **Versija:** v3.8.51
-> **Paskutinį kartą atnaujinta:** 2026-06-28
-> **Auditorija:** inžinieriai, prisidedantys prie „OmniRoute“ kūrimo arba kuriantys jo pagrindu veikiančias integracijas.
+> **Versija:** v3.8.51** Auditorija:** Inžinieriai, prisidedantys prie OmniRoute arba kuriantys integracijas.
 >
-> Aukšto lygio architektūros diagramas ir kiekvieno posistemio pagrindimą rasite
-> faile [ARCHITECTURE.md](./ARCHITECTURE.md). Išsamią informaciją apie atskirus posistemius
-> („Auto Combo“, MCP serverį, A2A serverį, įgūdžius, atmintį, debesijos agentus, atsparumą,
-> glaudinimą ir kt.) rasite jiems skirtuose šio `docs/` katalogo failuose.
+> Norėdami sužinoti aukšto lygio architektūros diagramas ir kiekvieno posistemio motyvus, skaitykite [ARCHITECTURE.md](./ARCHITECTURE.md). Norėdami giliai pasinerti į atskirus posistemius (Auto Combo, MCP serveris, A2A serveris, įgūdžiai, atmintis, debesų agentai, atsparumas, glaudinimas ir kt.), žiūrėkite jiems skirtus failus šiame `docs/` kataloge.
 
-Šiame faile aprašoma, **kas šiuo metu yra saugykloje**, kad naujas inžinierius
-galėtų orientuotis jos struktūroje, suprasti vykdymo aplinkos sluoksnius ir žinotų, kur pridėti kodą,
-nekuriant naujų modulių.
+Šiame faile aprašoma** kas šiandien yra saugykloje** kad naujas inžinierius galėtų naršyti medyje, suprasti vykdymo laiko sluoksniavimą ir žinoti, kur pridėti kodą, neišradęs naujų modulių.
 
 ---
 
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, plius `devin-desktop`(bendras tapatybės pagalbininkas) ir `claudeIdentity.ts` (registras) `index.ts`
 
-> Pastaba: čia neišvardytus teikėjus aptarnauja `default.ts`, naudodamas bendrąjį su OpenAI suderinamą vykdytoją. Visas teikėjų katalogas (395 teikėjai) yra `src/shared/constants/providers.ts`.
+> Pastaba: čia neišvardytus teikėjus aptarnauja `default.ts`, naudodamas bendrąjį su OpenAI suderinamą vykdytoją. Visas teikėjų katalogas (423 teikėjų) yra `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -469,7 +462,7 @@ Svarbiausi dalykai (visas sąrašas po `open-sse/services/`):
 ### 4.6 `open-sse/mcp-server/`
 
 - **110 unikalių įrankių** laidinis `server.ts` (45 kanoniniai `schemas/tools.ts` + atmintis, įgūdžiai, GitHub įgūdžiai, telkinys, žaidimai, papildinys, Notion, Obsidian, vietinio korpuso ir glaudinimo moduliai — sąjunga, skaičiuojama pagal `countUniqueMcpTools`).
-- **3 pervežimai** : stdio, HTTP srautinis, SSE.
+- **3 pervežimai** : stdio, HTTP Streamable, SSE.
 - **33 taikikliai** vykdomas — baziniame sąraše `src/shared/constants/mcpScopes.ts`, visas rinkinys yra kiekvieno įrankio modulio deklaruojamų apimčių sąjunga.
 - Audito lentelė: `mcp_tool_audit` (užpildyta `audit.ts`).
 - Failai: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plius testai pagal `__tests__/`.
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Srautinio perdavimo pradmenys ir teikėjų pagalbinės priemonės: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts` `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
+Srautinio perdavimo pradmenys ir teikėjų pagalbinės priemonės: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts` `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
 
 ---
 
@@ -566,35 +559,14 @@ Dažniausiai naudojamos komandos:
 
 ## 8. `scripts/`
 
-Pagal paskirtį suskirstytas į 6 poaplankius.
+Suskirstytas į 6 poaplankius pagal paskirtį.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, taip pat tik skaitymui skirti PR priežiūros pagalbiniai scenarijai:
-  `ci-discriminate.sh` (suskirsto nesėkmingų PR patikrų požymius į nuosavus / paveldėtus /
-  nežinomus, palygindamas su etaloniniu PR arba bazinės šakos klaidos užduotimi) ir `audit-worktree.sh`
-  (nešvarūs failai, apsaugotos sritys, pašalinti patvirtinimai, slopinimų skaičius, likę
-  laikinieji tsconfig failai, PR viršūnė ir vietinė HEAD — prieš priimant vykdytojo PR).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plius tik skaitomos PR `ci-discriminate.sh` pagalbininkai nepavyko patikrinti parašų į nuosavus / paveldėtus / nežinomus, palyginti su nuoroda PR arba bazinės raudonos spalvos problema) ir `audit-worktree.sh` (nešvarūs failai, apsaugoti paviršiai PR pašalinti tvirtinimai, blokavimo skaičiai, likusios tmp tsconfigs, PR head prieš vietinį HEAD — prieš priimant darbuotojo PR ).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` pažymi versijas, aiškiai priskirtas OmniRoute (3.6.x ir senesnėms). Čekis nepaiso datų.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

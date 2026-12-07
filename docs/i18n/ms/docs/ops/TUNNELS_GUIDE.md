@@ -4,20 +4,15 @@
 
 ---
 
-> **Sumber rujukan utama:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Kemas kini terakhir:** 2026-06-28 — v3.8.40
+> **Sumber kebenaran:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute boleh mendedahkan pelayan setempatnya (`http://localhost:20128`) kepada
-internet awam melalui tiga bahagian belakang terowong. Ini berguna untuk:
+OmniRoute boleh mendedahkan pelayan setempatnya (`http://localhost:20128`) kepada internet awam melalui tiga hujung belakang terowong. Ini berguna untuk:
 
-- Panggil balik OAuth daripada penyedia awan (Antigravity, Gemini, Cursor) yang
-  memerlukan URL ubah hala yang boleh dicapai secara awam.
-- Berkongsi tika setempat anda dengan rakan sepasukan tanpa menggunakan VM.
-- Pengujian mudah alih, jauh atau merentas rangkaian.
+- panggilan balik OAuth daripada pembekal awan (Antigravity, Gemini, Cursor) yang memerlukan URL ubah hala yang boleh dicapai secara umum.
+- Berkongsi contoh tempatan anda dengan rakan sepasukan tanpa menggunakan VM.
+- Ujian mudah alih, jauh atau merentas rangkaian.
 
-Ketiga-tiga bahagian belakang diurus dalam proses — OmniRoute memulakan/menghentikan
-binari atau SDK yang mendasarinya daripada papan pemuka atau REST API. Tiada
-konfigurasi proksi songsang atau systemd diperlukan.
+Ketiga-tiga hujung belakang diuruskan dalam proses — OmniRoute starts/stops binari asas atau SDK daripada papan pemuka atau REST API. Tiada persediaan proksi terbalik atau sistemd diperlukan.
 
 ## Ringkasan bahagian belakang
 

@@ -40,6 +40,9 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#FF9900",
     textIcon: "BR",
     website: "https://aws.amazon.com/bedrock",
+    hasFree: true,
+    freeNote:
+      "New AWS Free Tier accounts get $100 in credits at signup and can earn up to $100 more over 6 months; eligible Bedrock usage draws from those credits, which expire (https://aws.amazon.com/free, checked 2026-12-07).",
     authHint:
       "Use your Amazon Bedrock API key and configure the AWS region where your models are enabled (for example eu-west-2). OmniRoute calls Bedrock's native Converse API directly.",
     apiHint:
@@ -55,6 +58,8 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#0F62FE",
     textIcon: "WX",
     website: "https://www.ibm.com/products/watsonx-ai",
+    freeNote:
+      "IBM's watsonx.ai free plan advertises up to 300,000 foundation-model tokens per month. That allowance has not been confirmed for the Model Gateway at /ml/gateway/v1.",
     authHint:
       "Use your watsonx bearer token. Base URL can be https://<region>.ml.cloud.ibm.com/ml/gateway/v1/ or a self-managed /ml/gateway/v1 endpoint.",
     apiHint:
@@ -101,12 +106,15 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#7C3AED",
     textIcon: "MDL",
     website: "https://modal.com/docs",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     authHint:
       "Use the bearer token that protects your Modal deployment, if enabled. Base URL should point to your OpenAI-compatible Modal app, for example https://<workspace>--<app>.modal.run/v1.",
     apiHint:
       "Modal commonly serves user-hosted OpenAI-compatible apps on /v1. OmniRoute will probe /v1/models and route chat traffic to /v1/chat/completions.",
     hasFree: true,
-    freeNote: "$30/month free credits for new accounts",
+    freeNote:
+      "Starter includes $30/month of compute; a valid payment method is required (https://modal.com/pricing, checked 2026-12-07).",
     passthroughModels: true,
   },
   vertex: {
@@ -175,6 +183,9 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#2563EB",
     textIcon: "OVH",
     website: "https://www.ovhcloud.com",
+    hasFree: true,
+    freeNote:
+      "AI Endpoints answer anonymous requests on eligible models at 2 requests per minute per IP and per model; an API access key raises it to 400 per minute per project (OVHcloud docs, checked 2026-12-07).",
   },
   heroku: {
     id: "heroku",
@@ -195,6 +206,8 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#F97316",
     textIcon: "DB",
     website: "https://www.databricks.com",
+    freeNote:
+      "The 14-day Databricks trial includes up to $400 in credits with no credit card required. Free Edition is for non-commercial use.",
   },
   datarobot: {
     id: "datarobot",
@@ -205,6 +218,7 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#6D28D9",
     textIcon: "DR",
     website: "https://docs.datarobot.com",
+    freeNote: "DataRobot's one-time 30-day trial includes up to 1,000 LLM API calls.",
     authHint:
       "Use your DataRobot API token. Optional Base URL can be the account root (for LLM Gateway) or a deployment URL under /api/v2/deployments/<id>.",
     apiHint:

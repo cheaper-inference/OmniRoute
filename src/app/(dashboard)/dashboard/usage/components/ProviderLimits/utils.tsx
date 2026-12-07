@@ -37,7 +37,7 @@ const QUOTA_LABEL_MAP: Record<string, string> = {
   time_limit: "Time Limit",
   banked_reset_credits: "Banked Reset Credits",
   gemini_weekly: "Gemini Weekly",
-  claude_gpt_weekly: "Claude & GPT Weekly",
+  claude_gpt_weekly: "Claude Weekly",
   code_5h: "Code · 5h",
   code_7d: "Code · 7d",
 };

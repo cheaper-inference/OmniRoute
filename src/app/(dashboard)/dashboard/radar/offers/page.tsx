@@ -10,11 +10,23 @@ import { filterVisiblePromotions } from "@/lib/radar/promotionsCompute";
 import type { RadarPromotion } from "@/lib/radar/promotionsSchema";
 import Button from "@/shared/components/Button";
 import { Card } from "@/shared/components";
+import {
+  showStarUnlockCard,
+  StarUnlockCard,
+  type RadarStarStatus,
+} from "@/shared/components/StarUnlockCard";
 import { PromotionCard } from "./components/PromotionCard";
 
 interface PromotionsMeta {
   version: string;
   fetchedAt: string;
+}
+
+async function loadStarStatus() {
+  const response = await fetch("/api/radar/status", { cache: "no-store" });
+  if (!response.ok) return undefined;
+  const body: { star?: RadarStarStatus } = await response.json();
+  return body.star ?? null;
 }
 
 function useRadarPromotions() {
@@ -24,9 +36,14 @@ function useRadarPromotions() {
   const [refreshing, setRefreshing] = useState(false);
   const [flagOff, setFlagOff] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [star, setStar] = useState<RadarStarStatus | null>(null);
 
   const loadPromotions = useCallback(async () => {
-    const response = await fetch("/api/radar/promotions");
+    const [response, status] = await Promise.all([
+      fetch("/api/radar/promotions"),
+      loadStarStatus().catch(() => undefined),
+    ]);
+    if (status !== undefined) setStar(status);
     if (response.status === 404) {
       setFlagOff(true);
       return;
@@ -52,7 +69,8 @@ function useRadarPromotions() {
         }
         if (!response.ok) throw new Error("promotions_sync_failed");
         const { status } = (await response.json()) as { status?: string };
-        if (status !== "updated" && status !== "stale" && status !== "opt_out") setFailed(true);
+        if (!["updated", "stale", "opt_out", "star_required"].includes(status ?? ""))
+          setFailed(true);
       } catch {
         setFailed(true);
       }
@@ -86,17 +104,24 @@ function useRadarPromotions() {
     void load();
   }, [loadPromotions, syncAndLoad]);
 
-  return { promotions, meta, loading, refreshing, flagOff, failed, syncAndLoad };
+  return { promotions, meta, loading, refreshing, flagOff, failed, star, syncAndLoad };
 }
 
 export default function RadarPromotionsPage() {
   const t = useTranslations("radarOffersPage");
   const locale = useLocale();
-  const { promotions, meta, loading, refreshing, flagOff, failed, syncAndLoad } =
+  const { promotions, meta, loading, refreshing, flagOff, failed, star, syncAndLoad } =
     useRadarPromotions();
+  const [justUnlocked, setJustUnlocked] = useState(false);
   const visiblePromotions = filterVisiblePromotions(promotions, new Date());
 
   if (flagOff) notFound();
+  const locked = star?.state === "locked";
+
+  function handleUnlocked() {
+    setJustUnlocked(true);
+    void syncAndLoad();
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -128,22 +153,32 @@ export default function RadarPromotionsPage() {
           {t("loadFailed")}
         </p>
       )}
-      {loading ? (
-        <div className="flex min-h-48 items-center justify-center text-text-muted">
-          {t("loading")}
-        </div>
-      ) : visiblePromotions.length === 0 ? (
-        <Card>
-          <p className="py-8 text-center text-text-muted">{t("empty")}</p>
-        </Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visiblePromotions.map((promotion) => (
-            <PromotionCard key={`${promotion.provider}:${promotion.id}`} promotion={promotion} />
-          ))}
-        </div>
+      {showStarUnlockCard(star, justUnlocked) && (
+        <StarUnlockCard
+          key={star.login ?? "authorization"}
+          state={star.state}
+          enforceAfter={star.enforceAfter}
+          login={star.login}
+          onUnlocked={handleUnlocked}
+        />
       )}
-      {meta && (
+      {!locked &&
+        (loading ? (
+          <div className="flex min-h-48 items-center justify-center text-text-muted">
+            {t("loading")}
+          </div>
+        ) : visiblePromotions.length === 0 ? (
+          <Card>
+            <p className="py-8 text-center text-text-muted">{t("empty")}</p>
+          </Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {visiblePromotions.map((promotion) => (
+              <PromotionCard key={`${promotion.provider}:${promotion.id}`} promotion={promotion} />
+            ))}
+          </div>
+        ))}
+      {!locked && meta && (
         <p className="text-xs text-text-muted">
           {meta.version} · {new Date(meta.fetchedAt).toLocaleString(locale)}
         </p>

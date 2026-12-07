@@ -7,6 +7,10 @@ import type { CredentialSelectionOptions } from "./credentialSelectionOptions";
  * has its own credit pool and accepts only PAT connections.
  */
 export function imageQuotaPreflightOptions(provider: string): CredentialSelectionOptions {
-  if (provider === "qoder") return { bypassQuotaPolicy: true, requireQoderImagePat: true };
-  return provider === "codex" ? { bypassQuotaPolicy: true, requirePaidCodexPlan: true } : {};
+  if (provider === "qoder") {
+    return { serviceKind: "image", bypassQuotaPolicy: true, requireQoderImagePat: true };
+  }
+  return provider === "codex"
+    ? { serviceKind: "image", bypassQuotaPolicy: true, requirePaidCodexPlan: true }
+    : { serviceKind: "image" };
 }
