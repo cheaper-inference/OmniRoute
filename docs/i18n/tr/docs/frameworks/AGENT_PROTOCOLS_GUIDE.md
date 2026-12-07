@@ -5,9 +5,8 @@
 ---
 
 > **Kaynak:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Son güncelleme:** 2026-06-28 — v3.8.40
 
-OmniRoute, ajanlarla ilgili üç farklı arayüz sunar. İlk bakışta benzer görünseler de farklı sorunları çözerler. Doğru olanı seçmek için bu sayfayı kullanın.
+OmniRoute ajanla ilgili üç farklı yüzeyi ortaya çıkarır. İlk bakışta benzer görünüyorlar ancak farklı sorunları çözüyorlar. Doğru olanı seçmek için bu sayfayı kullanın.
 
 ## Kısaca
 

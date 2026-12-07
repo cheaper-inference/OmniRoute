@@ -8,8 +8,16 @@
 //
 // Nothing here force-pushes. Candidate refs are unique per SHA (contracts.candidateRef), so a
 // push either creates a new ref or finds it already at the same SHA.
+//
+// SIGNED MERGE COMMITS (config landing.signing "ssh"): composeCandidate signs each merge commit
+// with `commit-tree -S`, the SSH key file the workflow writes under RUNNER_TEMP
+// (signingKeyPath) given to git as configuration of that one command (gpg.format=ssh,
+// user.signingkey=<path>) through the environment, so neither the key nor its path is ever an
+// argument, a log line, an event or an error message. A missing key or a signature git cannot
+// make never blocks the queue: the commit is composed unsigned, exactly as without signing, and
+// the result says so (`signing`), for the tick to report once per batch.
 
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import {
@@ -42,6 +50,55 @@ import {
  *                                        commits are on the base already): NOT included, nothing to
  *                                        test or land; the tick drops it from the queue
  */
+
+/**
+ * Where the tick job's "Write the merge-commit signing key" step leaves the key, under
+ * RUNNER_TEMP (.github/workflows/omni-queue.yml; tests/unit/merge-queue/workflows.test.mjs pins
+ * both). The step removes the directory at the end of the job, failed or cancelled included.
+ */
+export const SIGNING_KEY_DIR = "omni-queue-signing";
+export const SIGNING_KEY_FILE = "signing-key";
+
+/** The signing key file of a job whose RUNNER_TEMP is `runnerTemp`; null without one. */
+export function signingKeyPath(runnerTemp) {
+  if (typeof runnerTemp !== "string" || !runnerTemp) return null;
+  return join(runnerTemp, SIGNING_KEY_DIR, SIGNING_KEY_FILE);
+}
+
+/** Why a batch was composed unsigned although signing is asked for: no key in the job. */
+export const SIGNING_KEY_MISSING_CAUSE =
+  "no signing key file in the job (is the OMNI_QUEUE_SIGNING_KEY secret set?)";
+
+/**
+ * The signer of one composition: `config` (git configuration of the commit-tree call) while
+ * signing works, `cause` once it does not. Never holds anything but the path.
+ * @param {{keyPath: string|null}} signing
+ */
+function createSigner(signing) {
+  const keyPath = typeof signing?.keyPath === "string" ? signing.keyPath : null;
+  let file = false;
+  try {
+    file = keyPath !== null && statSync(keyPath).isFile();
+  } catch {
+    file = false;
+  }
+  const report = { signed: 0, unsigned: 0, cause: file ? null : SIGNING_KEY_MISSING_CAUSE };
+  return {
+    report,
+    /** The configuration that signs, or null once signing is known not to work. */
+    config: () =>
+      report.cause === null
+        ? [
+            ["gpg.format", "ssh"],
+            ["user.signingkey", keyPath],
+          ]
+        : null,
+    fail(code) {
+      // The exit code only: git's message would carry the key path.
+      report.cause = `git could not sign a merge commit (exit ${code})`;
+    },
+  };
+}
 
 /** Local refs of the scratch repository (never pushed anywhere). */
 export const LOCAL_BASE_REF = "refs/omni-queue/base";
@@ -257,6 +314,106 @@ export function mergeTree(git, ours, theirs) {
   throw new Error(`git merge-tree failed (exit ${res.code}): ${res.stderr.trim().slice(0, 2000)}`);
 }
 
+/**
+ * Ceiling of each fetch landingDiffFiles runs: a stalled fetch would otherwise hold the tick in its
+ * eligibility phase. Past it git is stopped and the read throws (that source failed).
+ */
+export const LANDING_FETCH_TIMEOUT_MS = 120_000;
+
+/** Refs landingDiffFiles may fetch a missing commit from (fetched with no destination). */
+const LANDING_SOURCE_RE = /^refs\/(?:heads|pull)\/[A-Za-z0-9._/-]+$/;
+
+/**
+ * The paths a PR head changes from `mergeBase`, read with git: with mergeBase the merge base of
+ * the base tip and the head (GitHub's compare merge_base_commit), this is the three-dot diff
+ * `<tip>...<head>` (git defines it as the diff from their merge base), what merging the head into
+ * the tip changes: the same diff as GET /compare/<tip>...<head> without its 300-file cap
+ * (github.readLandingFiles, step 1).
+ *
+ * `git` is a scratch repository of its own, NEVER the compose repository: each missing commit is
+ * fetched shallow (--depth=1: that commit and its trees, no history; 1.6 MB for a 680-file
+ * diff of this repository, where the compose repository's full partial fetch of the history took
+ * minutes), which would graft a shallow boundary into a repository that merges. Fetched by SHA,
+ * then from each of `sources` (refs such as refs/pull/<n>/head), always with no destination and
+ * --no-write-fetch-head: no ref is written or moved; each fetch is stopped past `fetchTimeoutMs`
+ * (LANDING_FETCH_TIMEOUT_MS). The diff is the plumbing `git diff-tree -r`, which no user or
+ * runner configuration filters (the porcelain `git diff` drops a submodule change under
+ * diff.ignoreSubmodules=all). `--no-renames` lists a rename as its deletion and its addition, so
+ * both names are judged, and no rename detection runs: the diff reads trees only, never file
+ * contents. `-z` keeps unusual paths unquoted. GIT_NO_LAZY_FETCH: an object still missing in a
+ * partial clone fails the read instead of being fetched one at a time from the promisor remote.
+ * Throws when a commit cannot be fetched (a fetch past its ceiling included) or git fails.
+ * @param {{git: Git, mergeBase: string, headSha: string, sources?: string[],
+ *          fetchTimeoutMs?: number}} input
+ * @returns {string[]}
+ */
+export function landingDiffFiles({
+  git,
+  mergeBase,
+  headSha,
+  sources = [],
+  fetchTimeoutMs = LANDING_FETCH_TIMEOUT_MS,
+}) {
+  if (!isSha(mergeBase) || !isSha(headSha)) {
+    throw new Error("landingDiffFiles: expected the merge base and the head as SHAs");
+  }
+  const g = scratchGit(git);
+  const noLazy = { env: { GIT_NO_LAZY_FETCH: "1" }, allowFail: true };
+  const present = (sha) => g.run(["cat-file", "-e", `${sha}^{commit}`], noLazy).code === 0;
+  const fetchArgs = [
+    "fetch",
+    "--no-tags",
+    "--no-write-fetch-head",
+    "--quiet",
+    "--depth=1",
+    "origin",
+  ];
+  const refs = (sources ?? []).filter((ref) => LANDING_SOURCE_RE.test(String(ref)));
+  for (const sha of [mergeBase, headSha]) {
+    const found =
+      present(sha) ||
+      [sha, ...refs].some((source) => {
+        try {
+          g.run([...fetchArgs, source], { allowFail: true, timeoutMs: fetchTimeoutMs });
+        } catch (err) {
+          throw new Error(`landingDiffFiles: fetch of ${source} failed: ${err.message}`);
+        }
+        return present(sha);
+      });
+    if (!found) throw new Error(`landingDiffFiles: ${sha.slice(0, 12)} could not be fetched`);
+  }
+  const res = g.run(
+    ["diff-tree", "-r", "--name-only", "--no-renames", "-z", mergeBase, headSha],
+    noLazy
+  );
+  if (res.code !== 0) {
+    throw new Error(`git diff-tree failed (exit ${res.code}): ${res.stderr.trim().slice(0, 500)}`);
+  }
+  return [...new Set(res.stdout.split("\0").filter(Boolean))];
+}
+
+/**
+ * Local confirmation of a conflict GitHub reports (tick confirmConflict, config
+ * localConflictCheck): `git merge-tree --write-tree ours theirs` → "clean" | "conflict".
+ * Exit 0 with a tree = clean; exit 1 WITH the toplevel tree on the first line of stdout =
+ * conflict (git writes the conflicted tree too). Anything else throws, exit 1 without a tree
+ * included (git also exits 1 for "not something we can merge"), so a failed check never reads
+ * as a conflict and never takes a PR out of the queue.
+ * @returns {"clean"|"conflict"}
+ */
+export function probeMerge(git, ours, theirs) {
+  const g = scratchGit(git);
+  const args = ["merge-tree", "--write-tree", "--no-messages", "--name-only", ours, theirs];
+  const opts = { allowFail: true };
+  let res = g.run(args, opts);
+  if (canRetryPromisorMerge(g, res)) res = g.run(args, opts);
+  const tree = res.stdout.split("\n")[0].trim();
+  if (res.code === 0 && isSha(tree)) return "clean";
+  if (res.code === 1 && isSha(tree)) return "conflict";
+  const stderr = res.stderr.trim().slice(0, 500);
+  throw new Error(`git merge-tree failed (exit ${res.code}): ${stderr || "no tree written"}`);
+}
+
 /** True when the two commits share history (`git merge-base` finds a common ancestor). */
 export function haveCommonAncestor(git, a, b) {
   const res = scratchGit(git).run(["merge-base", a, b], { allowFail: true });
@@ -282,12 +439,35 @@ export function haveCommonAncestor(git, a, b) {
  * The merge commits take their author/committer identity from the Git runner (createGit
  * `identity`, the App bot). Their message is built only from validated fields.
  *
+ * `signing` (config landing.signing "ssh"; absent = no signing, and no `signing` field in the
+ * result): each merge commit is signed with the SSH key at `signing.keyPath`. A key that is not
+ * there, or a signature git cannot make, leaves that commit and the rest of the batch unsigned,
+ * byte for byte what the composition is without signing; the result's `signing` says how many
+ * commits were signed and why the others were not ({signed, unsigned, cause}; cause null when
+ * every one was signed). A signature changes nothing else: same tree, parents, identity, message.
+ *
  * @param {{git: Git, base: string, baseSha: string, prs: PrRef[], batchId: string,
- *          heads: Object<number, string|null>}} input   heads = fetchInputs().heads
- * @returns {ComposeResult}
+ *          heads: Object<number, string|null>, signing?: {keyPath: string|null}|null}} input
+ *          heads = fetchInputs().heads
+ * @returns {ComposeResult & {signing?: {signed: number, unsigned: number, cause: string|null}}}
  */
-export function composeCandidate({ git, base, baseSha, prs, batchId, heads }) {
+export function composeCandidate({
+  git,
+  base,
+  baseSha,
+  prs,
+  batchId,
+  heads,
+  signing = null,
+  trailerBaseSha = null,
+}) {
   if (!isSha(baseSha)) throw new Error("composeCandidate: invalid baseSha");
+  if (trailerBaseSha !== null && !isSha(trailerBaseSha)) {
+    throw new Error("composeCandidate: invalid trailerBaseSha");
+  }
+  // A stacked link (tick extendStack) is composed on the link below and names the landed tip in
+  // its Omni-Queue-Base trailers: its CI compares the whole chain with that tip.
+  const trailerBase = trailerBaseSha ?? baseSha;
   const g = scratchGit(git);
   /** @type {ComposeResult} */
   const result = {
@@ -300,6 +480,23 @@ export function composeCandidate({ git, base, baseSha, prs, batchId, heads }) {
     excludedHeadMoved: [],
     alreadyContained: [],
     alreadyInBase: [],
+  };
+  const signer = signing ? createSigner(signing) : null;
+  /** commit-tree of one merge commit: signed while the signer works, else as without signing. */
+  const commitMerge = (tree, ours, theirs, message) => {
+    const config = signer?.config();
+    if (config) {
+      const args = ["commit-tree", tree, "-p", ours, "-p", theirs, "-S", "-F", "-"];
+      const res = g.run(args, { input: message, config, allowFail: true });
+      const sha = res.stdout.trim();
+      if (res.code === 0 && isSha(sha)) {
+        signer.report.signed += 1;
+        return sha;
+      }
+      signer.fail(res.code);
+    }
+    if (signer) signer.report.unsigned += 1;
+    return g.out(["commit-tree", tree, "-p", ours, "-p", theirs, "-F", "-"], { input: message });
   };
   let current = baseSha;
   for (const pr of prs ?? []) {
@@ -328,10 +525,8 @@ export function composeCandidate({ git, base, baseSha, prs, batchId, heads }) {
       else result.excludedBaseConflict.push(pr);
       continue;
     }
-    const message = buildMergeMessage({ pr, base, baseSha, batchId });
-    current = g.out(["commit-tree", merged.tree, "-p", current, "-p", pr.head, "-F", "-"], {
-      input: message,
-    });
+    const message = buildMergeMessage({ pr, base, baseSha: trailerBase, batchId });
+    current = commitMerge(merged.tree, current, pr.head, message);
     if (!isSha(current)) throw new Error("git commit-tree returned no commit id");
     result.included.push(pr);
   }
@@ -342,6 +537,7 @@ export function composeCandidate({ git, base, baseSha, prs, batchId, heads }) {
     result.candidateSha = current;
     result.treeSha = g.out(["rev-parse", `${current}^{tree}`]);
   }
+  if (signer) result.signing = { ...signer.report };
   return result;
 }
 
