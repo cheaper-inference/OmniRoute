@@ -284,6 +284,21 @@ function isGraphQLRateLimited(status, headers, data) {
   );
 }
 
+function retryAfterMs(headers) {
+  const retryAfter = headers?.get("retry-after")?.trim();
+  return retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : null;
+}
+
+/** Honor both deadlines when a GraphQL rate limit carries both headers. */
+function graphQLRateLimitDelayMs(headers, nowMs) {
+  const retryAfter = retryAfterMs(headers);
+  const resetMs = Number(headers.get("x-ratelimit-reset") ?? NaN) * 1000;
+  if (headers.get("x-ratelimit-remaining") === "0" && Number.isFinite(resetMs) && resetMs > nowMs) {
+    return Math.max(retryAfter ?? 0, resetMs - nowMs + 1000);
+  }
+  return retryAfter ?? GRAPHQL_RATE_LIMIT_FALLBACK_MS;
+}
+
 /**
  * Delay before retry `attempt` (0-based): Retry-After seconds, else the primary-limit reset
  * time, else exponential backoff. Only the local backoff is capped at maxDelayMs: a delay the
@@ -295,8 +310,8 @@ function isGraphQLRateLimited(status, headers, data) {
 export function retryDelayMs(attempt, headers, { baseDelayMs, maxDelayMs, nowMs }) {
   const clamp = (ms) => Math.min(maxDelayMs, Math.max(0, Math.round(ms)));
   const server = (ms) => Math.max(0, Math.round(ms));
-  const retryAfter = headers?.get("retry-after")?.trim();
-  if (retryAfter && /^\d+$/.test(retryAfter)) return server(Number(retryAfter) * 1000);
+  const retryAfter = retryAfterMs(headers);
+  if (retryAfter !== null) return server(retryAfter);
   if (headers?.get("x-ratelimit-remaining") === "0") {
     const reset = Number(headers.get("x-ratelimit-reset"));
     if (Number.isFinite(reset) && reset > 0) return server(reset * 1000 - nowMs + 1000);
@@ -843,7 +858,7 @@ export function createGitHubClient(options) {
   const graphqlUrl = `${apiBase.replace(/\/api\/v3$/, "/api")}/graphql`;
   /**
    * Shared rate-limit pause. A rate-limited REST or GraphQL response holds EVERY request of
-   * this client until the wait it asks for (retryDelayMs) has passed, not only the refused one:
+   * this client until the response's rate-limit pause has elapsed:
    * readers running side by side (tick readSnapshots) would otherwise each send a request into
    * the same limit window, and GitHub asks for requests in series there. A request that would
    * have to wait longer than maxDelayMs, or that may not be retried (retry: false), is not sent:
@@ -971,12 +986,11 @@ export function createGitHubClient(options) {
       }
       if (rateLimited) {
         rateLimitHits += 1;
-        const pause = retryDelayMs(attempt, res.headers, {
-          baseDelayMs: graphql ? GRAPHQL_RATE_LIMIT_FALLBACK_MS : baseDelayMs,
-          maxDelayMs: graphql ? GRAPHQL_RATE_LIMIT_FALLBACK_MS : maxDelayMs,
-          nowMs: nowMs(),
-        });
-        pausedUntilMs = Math.max(pausedUntilMs, nowMs() + pause);
+        const now = nowMs();
+        const deadline = graphql
+          ? now + graphQLRateLimitDelayMs(res.headers, now)
+          : retryDelayMs(attempt, res.headers, { baseDelayMs, maxDelayMs, nowMs: now }) + nowMs();
+        pausedUntilMs = Math.max(pausedUntilMs, deadline);
       }
       // REST retries as before. An elimination read abandons its proof on a rate limit.
       const retryable =

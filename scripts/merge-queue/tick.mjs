@@ -902,6 +902,8 @@ class Tick {
     this.episodeEmails = [];
     /** PRs whose queue label this tick removed (GitHub may still list them for a while). */
     this.touched = new Set();
+    /** PRs the elimination read found on another base, even if REST still lists them here. */
+    this.retargetedByElimination = new Set();
     /** Conflicts GitHub reported that this tick checked with git (confirmConflict). */
     this.conflictChecks = 0;
     /** The base tip confirmConflict read this tick (once, at its first reported conflict). */
@@ -4752,6 +4754,7 @@ class Tick {
       }
     }
     if (snapshot && snapshot.baseRef !== this.base) {
+      this.retargetedByElimination.add(pr.n);
       this.note(
         `#${pr.n}: no culprit by elimination (PR base changed from ${this.base} to ${snapshot.baseRef}): leaving the segment, label kept`
       );
@@ -6357,9 +6360,12 @@ class Tick {
     this.pruneConflictChecked(pulls);
     await this.pruneParked(pulls);
     this.prunePreflights(pulls);
-    const lean = this.leanSnapshot(pulls);
+    const selectable = this.retargetedByElimination.size
+      ? pulls.filter((pull) => !this.retargetedByElimination.has(pull.number))
+      : pulls;
+    const lean = this.leanSnapshot(selectable);
     this.trackFullRead(lean === null);
-    const labeled = pulls.filter(
+    const labeled = selectable.filter(
       (p) =>
         p.baseRef === this.base &&
         (p.labels ?? []).includes(label) &&

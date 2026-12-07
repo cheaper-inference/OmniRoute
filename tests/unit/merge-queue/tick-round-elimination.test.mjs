@@ -576,6 +576,24 @@ for (const { shape, status, headers, errors, pauseMs } of [
     errors: [{ message: "You have exceeded a secondary rate limit" }],
     pauseMs: 60_000,
   },
+  {
+    shape: "HTTP 200 with a secondary limit and an expired primary reset",
+    status: 200,
+    headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "990" },
+    errors: [{ message: "You have exceeded a secondary rate limit" }],
+    pauseMs: 60_000,
+  },
+  {
+    shape: "HTTP 403 with Retry-After shorter than the primary reset",
+    status: 403,
+    headers: {
+      "retry-after": "5",
+      "x-ratelimit-remaining": "0",
+      "x-ratelimit-reset": "1060",
+    },
+    errors: [{ message: "You have exceeded a secondary rate limit" }],
+    pauseMs: 61_000,
+  },
 ]) {
   test(`elimination abandons the proof and pauses the client on ${shape}`, async () => {
     const h = await queued(
@@ -733,6 +751,80 @@ for (const change of ["both tip and head moved", "PR retargeted"]) {
         { composed: [], published: [], culprits: [], labelKept: true, labelRemoved: false }
       );
     }
+  });
+}
+
+for (const roundTrip of [false, true]) {
+  const scenario = roundTrip ? "a retarget back to the old base" : "a stale REST snapshot";
+  test(`a confirmed retarget stays out for the tick even with ${scenario}`, async () => {
+    const h = await queued(
+      { prs: ORDER_BATCH, culprits: [[3, LINT]] },
+      { elimination: true, suspectFirst: true }
+    );
+    const pull = h.gh.pulls.get(3);
+    const otherBase = "release/v9.9.8";
+    const { listOpenPulls, getPull } = h.gh;
+    const oldSummary = (await listOpenPulls({ base: BASE })).find(({ number }) => number === 3);
+    let staleRest = false;
+    h.gh.listOpenPulls = async ({ base } = {}) => {
+      const listed = await listOpenPulls({ base });
+      return staleRest && base === BASE ? [...listed, oldSummary] : listed;
+    };
+    h.gh.getPull = async (n) => {
+      const result = await getPull(n);
+      return staleRest && n === 3 ? { ...result, baseRef: BASE } : result;
+    };
+
+    let beforeRetarget;
+    onCombinedEliminationRead(h, () => {
+      beforeRetarget = { compositions: h.world.composeCalls.length, pushes: h.world.pushes.length };
+      pull.baseRef = otherBase;
+    });
+    const { getEliminationSnapshot } = h.gh;
+    h.gh.getEliminationSnapshot = async (base, n) => {
+      const snapshot = await getEliminationSnapshot(base, n);
+      if (n === 3 && snapshot.baseRef === otherBase) {
+        if (roundTrip) pull.baseRef = BASE;
+        else staleRest = true;
+      }
+      return snapshot;
+    };
+
+    await step(h);
+    let state = await step(h);
+    await nameSuspects(h, [[LINT, 3]]);
+    while (!beforeRetarget && (state.inFlight || state.round)) state = await step(h);
+    assert.ok(beforeRetarget, "the combined read saw the retarget");
+    const afterRetarget = {
+      composed: h.world.composeCalls
+        .slice(beforeRetarget.compositions)
+        .filter(({ base, prs }) => base === BASE && prs.includes(3))
+        .map(({ prs }) => prs),
+      published: h.world.pushes
+        .slice(beforeRetarget.pushes)
+        .map(({ sha }) => h.world.compositions.get(sha).prs)
+        .filter((prs) => prs.includes(3)),
+      culprits: culpritsOf(state),
+      labelKept: pull.labels.includes(h.config.label),
+    };
+
+    staleRest = false;
+    const next = await step(h);
+    assert.deepEqual(
+      {
+        afterRetarget,
+        nextCulprits: culpritsOf(next),
+        labelKept: pull.labels.includes(h.config.label),
+        labelRemoved: h.writesOf("removeLabel").some(({ args }) => args[0] === 3),
+      },
+      {
+        afterRetarget: { composed: [], published: [], culprits: [], labelKept: true },
+        nextCulprits: [],
+        labelKept: true,
+        labelRemoved: false,
+      }
+    );
+    assert.deepEqual(nums(next.inFlight?.prs ?? []), roundTrip ? [3] : []);
   });
 }
 
