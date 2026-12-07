@@ -609,9 +609,12 @@ export class BaseExecutor {
       if (Array.isArray(cloned.input)) {
         // #17834: native openai-compatible Responses passthrough keeps assistant commentary
         // history, like the native Codex path (#3107). Other bodies keep the default drop.
+        // It also keeps Codex `agent_message` items whose text lives in `encrypted_content`
+        // only the OpenAI upstream can decrypt; converting them loses the sub-agent's task.
+        const nativePassthrough = cloned._nativeOpenAICompatibleResponsesPassthrough === true;
         cloned.input = sanitizeResponsesInputItems(cloned.input, false, {
-          dropInternalAssistantMessages:
-            cloned._nativeOpenAICompatibleResponsesPassthrough !== true,
+          dropInternalAssistantMessages: !nativePassthrough,
+          preserveAgentMessages: nativePassthrough,
         });
       }
 
