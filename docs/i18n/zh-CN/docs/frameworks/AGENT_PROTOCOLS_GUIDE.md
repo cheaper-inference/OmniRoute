@@ -4,10 +4,9 @@
 
 ---
 
-> **来源：** `src/lib/{a2a,acp,cloudAgent}/`、`src/app/api/{a2a,acp,cloud}/`、`src/app/api/v1/agents/`
-> **最后更新：** 2026-06-28 — v3.8.40
+> **来源：** `src/lib/{a2a,acp,cloudAgent}/`, , , `src/app/api/{a2a,acp,cloud}/`, , , , , , `src/app/api/v1/agents/`
 
-OmniRoute 提供了三个不同的智能体相关接口。它们乍看之下很相似，但解决的是不同的问题。请使用本页选择合适的接口。
+OmniRoute公开了三个不同的与代理相关的表面。乍一看它们很相似，但解决的问题不同。使用此页面选择正确的一个。
 
 ## 简要概述
 
@@ -180,15 +179,15 @@ DELETE /api/v1/agents/tasks/[id]
 
 ## 集成示例
 
-### 探索 OmniRoute 的 A2A 能力
+### 探索OmniRoute的A2A功能
 
 ```bash
 curl http://localhost:20128/.well-known/agent.json
 ```
 
-返回包含全部 6 项技能、传输方式和版本信息的 Agent Card。
+返回包含全部 6 种技能、运输方式和版本的特工卡。
 
-### 将 OmniRoute 作为 A2A 智能体调用
+### 致电OmniRoute作为A2A代理
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -204,14 +203,14 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-### 通过 ACP 列出已安装的 CLI 智能体
+### 通过ACP列出已安装的CLI代理
 
 ```bash
 curl http://localhost:20128/api/acp/agents \
   -H "Authorization: Bearer <api-key>"
 ```
 
-### 添加自定义 CLI 智能体
+### 添加自定义CLI代理
 
 ```bash
 curl -X POST http://localhost:20128/api/acp/agents \
@@ -227,7 +226,7 @@ curl -X POST http://localhost:20128/api/acp/agents \
   }'
 ```
 
-### 提交 Cloud Agent 任务
+### 提交云代理任务
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/agents/tasks \

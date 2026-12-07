@@ -26,7 +26,8 @@ const providers = [
 
 // dxnt.com/free (2026-11-23): the signup bonus exists, but "No bonus-eligible
 // models are currently configured", so DXNT offers no usable free access today.
-const NO_FREE_OFFER_TODAY = new Set<string>(["dxnt"]);
+// LiteRouter's updated terms exclude scripted pipelines and sharing free access.
+const NO_FREE_OFFER_TODAY = new Set<string>(["dxnt", "literouter"]);
 
 for (const [id, endpoint, modelIds] of providers) {
   test(`${id} is wired through registry, metadata, endpoint and default executor`, async () => {

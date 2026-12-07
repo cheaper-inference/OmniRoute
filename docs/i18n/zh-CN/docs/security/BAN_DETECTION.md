@@ -14,9 +14,9 @@ OmniRoute 会扫描上游错误响应，查找表明提供者**账户已永久�
 （`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`）和使用该类别的
 403 分支。
 
-## 内置关键字
+## 内置关键词
 
-无论是否存在任何自定义列表，以下 7 个子字符串始终适用（不区分大小写）：
+These 7 substrings always apply (case-insensitive), regardless of any custom list:
 
 ```
 account_deactivated
@@ -28,61 +28,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> 随着提供者更改其封禁措辞，此列表也会不断演变。权威版本位于 `open-sse/services/accountFallback.ts`
-> 中的 `ACCOUNT_DEACTIVATED_SIGNALS`；请将上面的代码块视为一个快照。
+> 该列表随着提供者更改其禁令措辞而不断变化。 The authoritative copy is `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts`; treat the block above as a snapshot.
 
-### 并非封禁：可由运维人员处理的验证提示
+### 不是禁令：操作员可操作的验证提示
 
-`verify your account to continue` **过去曾**包含在上述列表中。它并不是封禁
-信号，现在已归入 `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`，该信号会被分类为
-可恢复的 `PROJECT_ROUTE_ERROR`，而不是终止连接。
+`verify your account to continue`**曾经是**在上面的列表中。 It is not a ban signal and now lives in `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, which classifies as recoverable `PROJECT_ROUTE_ERROR` rather than terminalizing the connection.
 
-Google Cloud Code / Antigravity 会将其作为 `403 VALIDATION_REQUIRED` 返回。它是
-**暂时性的，并且会在健康、额度充足的账户上触发**——在实时部署环境中测得
-（2026-09-25，`proxy_logs`）：一个 Antigravity 连接在 10 分钟内返回了 33 次此类
-403，并且仍保持 `active`；与此同时，另一个在全部 17 个窗口中均保有 100% 额度的
-同类连接，却因**仅一次**这样的响应而被永久封禁。二者唯一的区别在于哪一次尝试
-恰好被处理。
+Google Cloud Code / Antigravity return it as `403 VALIDATION_REQUIRED`.这是**健康、完全配额的帐户上的短暂和火灾**—在实时部署（2026-09-25， `proxy_logs`）上进行了测量：一个Antigravity连接在 10 分钟内返回了 33 个 403 并保持`active`，而在所有 17 个窗口上持有 100% 配额的同级连接被永久禁止**单身的**一。唯一的区别是哪个尝试碰巧得到了满足。
 
-这一区别很重要，因为终止性匹配会设置 `permanent: true`（冷却期为 1 年，
-且永远不会自动恢复），而运维人员可以在浏览器中处理并消除验证提示。
-将该短语保留在封禁列表中，还会导致 `classifyProviderError` 中可恢复的 cloud-code
-403 分支对于此措辞永远无法到达，因为会优先评估 `accountDeactivated`——因此，在
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) 和
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) 中为 Gemini Code Assist
-添加的项目路由恢复逻辑永远无法运行。
+这种区别很重要，因为终端匹配是`permanent: true` （1 年冷却时间，永不自动恢复），而操作员会在浏览器中清除验证提示。将短语保留在禁止列表中还使得`classifyProviderError`中的可恢复云代码 403 分支对于此措辞无法访问，因为`accountDeactivated`首先评估—因此为[#868](https://github.com/cheaper-inference/OmniRoute/pull/868)和[#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452)中的Gemini Code Assist 添加的项目路由恢复永远无法运行。
 
-以下三个相邻但**彼此独立**的信号表并不属于封禁关键字检测：
+三个相邻，**分离**信号表不是禁止关键字检测的一部分：
 
-- `CREDITS_EXHAUSTED_SIGNALS` — 账单/额度已耗尽（`insufficient_quota`、
-  `credit_balance_too_low`、`payment required`、……）→ 终止性 `credits_exhausted`。
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **非终止性**；刷新令牌后可以恢复。
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **非终止性**；运维人员必须在上游
-  重新验证账户。位于 `open-sse/services/errorClassifier.ts`
-  （另外两个位于 `accountFallback.ts`）。请参阅上面的章节。
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota已耗尽（`insufficient_quota`、 `credit_balance_too_low`、 `payment required`……） →终端`credits_exhausted`。
+- `OAUTH_INVALID_TOKEN_SIGNALS` —**非终结符**; a token refresh can recover.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —**非终结符**;运营商必须重新验证上游帐户。 Lives in `open-sse/services/errorClassifier.ts` (the other two live in `accountFallback.ts`).请参阅上面的部分。
 
-注意：诸如 **`rate limit`** / `429` 之类的常见暂时性短语由
-速率限制/连接冷却路径处理，并且**不属于**封禁信号。
+Note: common transient phrases like**`rate limit`** / `429`由速率限制/连接冷却路径处理，并且是**不是**禁止信号。
 
 ## 检测流程
 
 ```
-上游错误响应
-  → 将响应正文转换为字符串并转为小写
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [子字符串匹配]
-  → 是否匹配？
-      → 连接 testStatus = "banned"      （永久——冷却期为 1 年，绝不会自动恢复）
-      → 如果设置 `autoDisableBannedAccounts` 已开启，且 `autoDisableBannedScope`
-        包含此连接（`all`，或对于 OAuth/cookie/session 为 `subscription`）
-        → 同时设置 isActive = false。当范围为
-        `subscription` 时，预付费 API 密钥仍保持活动状态。
-      → 账户选择期间跳过该连接（组合 QUOTA_BLOCKING 状态）
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- 匹配方式是对响应**正文**执行**不区分大小写的子字符串**搜索
-  （`isAccountDeactivated`、`accountFallback.ts`）。
-- 只要响应正文中包含封禁信号，无论 **HTTP 状态码**为何，都会触发永久性的 `banned` 终止处理（通过 `markAccountUnavailable` → `checkFallbackError`）。范围更窄的 **`deactivated`** 标签（当连接没有备用 API 密钥时设为 `isActive=false`）由 `chatCore.ts` 的内联路径在 **HTTP 401 / 403** 时写入（通过 `classifyProviderError` → `ACCOUNT_DEACTIVATED` 进行分类）。请注意，对于相同的 `ACCOUNT_DEACTIVATED` 信号，`markAccountUnavailable()` 路径会写入一个_不同的_终止状态——**`expired`**（通过 `resolveTerminalConnectionStatus`）；因此，同一次封禁可能显示为 `deactivated` 或 `expired`，具体取决于由哪条路径处理该响应。（较早的代码注释称“当 401 响应正文包含这些字符串时”——这低估了当前行为的适用范围。）
-- 在所有过滤终止状态的位置，`banned` 连接都会被排除在选择范围之外（`isTerminalConnectionStatus`、组合 `QUOTA_BLOCKING_CONNECTION_STATUSES`）。
+- 这场比赛是一场**不区分大小写的子字符串**搜索响应**身体**（`isAccountDeactivated`， `accountFallback.ts`）。
+- 永久`banned`终端化会在任何HTTP状态下对禁止信号体进行触发**408、429 和 5xx 除外**（仅引用禁令短语的短暂状态不是禁令），通过`markAccountUnavailable` → `checkFallbackError`。越窄**`deactivated`**标签（当连接没有备用API密钥时为`isActive=false` ）由内联`chatCore.ts`路径写入**HTTP 401 / 403** （通过`classifyProviderError` → `ACCOUNT_DEACTIVATED`分类）。注意`markAccountUnavailable()`路径写入_不同_终端状态—**`expired`** —对于相同的`ACCOUNT_DEACTIVATED`信号（通过`resolveTerminalConnectionStatus`），因此相同的禁令可以作为`deactivated`或`expired`出现，具体取决于处理响应的路径。 （较旧的代码注释说“当 401 主体包含这些字符串时” —低估了当前的行为。）
+- 在任何终端状态被过滤的地方（`isTerminalConnectionStatus`、组合`QUOTA_BLOCKING_CONNECTION_STATUSES`）， `banned`连接都会被排除在选择之外。
 
 ## 范围 — 扫描哪些提供者
 

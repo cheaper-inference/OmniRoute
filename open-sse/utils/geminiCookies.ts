@@ -1,18 +1,35 @@
+import { z } from "zod";
+
 type CookieRecord = Record<string, unknown>;
 
-function cookiePairsFromJson(raw: string): string[] {
-  if (!raw.startsWith("{")) return [];
+// Exported names are HTTP tokens, and values must use cookie-octet characters.
+const cookieExportSchema = z.array(
+  z.object({
+    name: z.string().regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/),
+    value: z.string().regex(/^[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]*$/),
+  })
+);
+
+function cookiePairsFromArray(cookies: unknown[]): string[] {
+  const result = cookieExportSchema.safeParse(cookies);
+  return result.success ? result.data.map(({ name, value }) => `${name}=${value}`) : [];
+}
+
+function cookiePairsFromJson(raw: string): string[] | null {
+  if (!raw.startsWith("{") && !raw.startsWith("[")) return null;
   try {
-    const parsed = JSON.parse(raw) as CookieRecord;
-    const cookies =
-      parsed.cookies && typeof parsed.cookies === "object" && !Array.isArray(parsed.cookies)
-        ? (parsed.cookies as CookieRecord)
-        : parsed;
-    return Object.entries(cookies)
+    const parsed = JSON.parse(raw) as CookieRecord | unknown[];
+    if (Array.isArray(parsed)) return cookiePairsFromArray(parsed);
+    const wrapped = parsed.cookies;
+    if (Array.isArray(wrapped)) return cookiePairsFromArray(wrapped);
+
+    const cookies = wrapped && typeof wrapped === "object" ? wrapped : parsed;
+    const pairs = Object.entries(cookies)
       .filter(([, value]) => typeof value === "string" && value.trim().length > 0)
       .map(([name, value]) => `${name}=${String(value).trim()}`);
+    return pairs.length > 0 ? pairs : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -21,7 +38,7 @@ export function normalizeGeminiCookieInput(raw: string, cookieName = "__Secure-1
   const trimmed = raw.trim();
   if (!trimmed) return "";
   const jsonPairs = cookiePairsFromJson(trimmed);
-  if (jsonPairs.length > 0) return jsonPairs.join("; ");
+  if (jsonPairs !== null) return jsonPairs.join("; ");
   return trimmed.includes("=") ? trimmed : `${cookieName}=${trimmed}`;
 }
 

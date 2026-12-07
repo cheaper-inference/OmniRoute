@@ -301,7 +301,7 @@ async function fetchSession(
 
 async function fetchNonce(context: VeoSessionContext): Promise<string> {
   const res = await fetchSession(context, BASE_URL, {
-    headers: buildRequestHeaders(context, { includeCookie: false }),
+    headers: buildRequestHeaders(context),
   });
   const html = await res.text();
   const match = html.match(/nonce":"([a-f0-9]+)"/);
@@ -309,11 +309,17 @@ async function fetchNonce(context: VeoSessionContext): Promise<string> {
   return match[1];
 }
 
+type AjaxResponse = {
+  status: number;
+  ok: boolean;
+  text: string;
+};
+
 async function postAjax(
   context: VeoSessionContext,
   nonce: string,
   params: Record<string, string>
-): Promise<string> {
+): Promise<AjaxResponse> {
   const body = new URLSearchParams({ action: "veo_video_generator", nonce, ...params });
   const res = await fetchSession(context, AJAX_URL, {
     method: "POST",
@@ -323,7 +329,29 @@ async function postAjax(
     }),
     body: body.toString(),
   });
-  return res.text();
+  return { status: res.status, ok: res.ok, text: await res.text() };
+}
+
+function classifyAjaxFailure(
+  ajax: AjaxResponse,
+  actionLabel: string
+): Response | null {
+  const trimmed = ajax.text.trim();
+  if (ajax.status === 401 || ajax.status === 403 || trimmed === "-1") {
+    return errResp(
+      `Authentication or CSRF nonce rejected by veoaifree.com while trying to ${actionLabel}`,
+      401,
+      "authentication_required"
+    );
+  }
+  if (!ajax.ok) {
+    return errResp(
+      `veoaifree.com returned HTTP ${ajax.status} while trying to ${actionLabel}`,
+      ajax.status === 429 ? 429 : 502,
+      ajax.status === 429 ? "rate_limit_exceeded" : "upstream_error"
+    );
+  }
+  return null;
 }
 
 function buildSessionContext(signal?: AbortSignal, cookieHeader = ""): VeoSessionContext {
@@ -356,13 +384,15 @@ async function handleImage(
   prompt: string,
   aspectRatio: string
 ): Promise<Response> {
-  const result = await postAjax(context, nonce, {
+  const ajax = await postAjax(context, nonce, {
     promptIMG: prompt,
     totalVariationsIMG: "1",
     aspectRatioIMG: aspectRatio,
     actionType: "banan-image-generator",
   });
-  const trimmed = result.trim();
+  const ajaxErr = classifyAjaxFailure(ajax, "generate images");
+  if (ajaxErr) return ajaxErr;
+  const trimmed = ajax.text.trim();
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
       "Authentication required: login to veoaifree.com to generate images",
@@ -452,11 +482,13 @@ async function handleEnhance(
   nonce: string,
   prompt: string
 ): Promise<Response> {
-  const result = await postAjax(context, nonce, {
+  const ajax = await postAjax(context, nonce, {
     prompt,
     actionType: "main-prompt-generation",
   });
-  const trimmed = result.trim();
+  const ajaxErr = classifyAjaxFailure(ajax, "enhance prompts");
+  if (ajaxErr) return ajaxErr;
+  const trimmed = ajax.text.trim();
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
       "Authentication required: login to veoaifree.com to enhance prompts",
@@ -733,8 +765,16 @@ function extractCandidateUrls(value: string): string[] {
     .filter((part) => /^https?:\/\//i.test(part));
 }
 
-function validateSceneDataResponse(sceneData: string): Response | null {
-  if (isVeoAiFreeLoginRequired(sceneData)) {
+export function validateSceneDataResponse(sceneData: string): Response | null {
+  const trimmed = sceneData.trim();
+  if (trimmed === "-1") {
+    return errResp(
+      "Authentication or CSRF nonce rejected by veoaifree.com while trying to generate videos",
+      401,
+      "authentication_required"
+    );
+  }
+  if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
       "Authentication required: login to veoaifree.com to generate videos",
       401,
@@ -742,17 +782,17 @@ function validateSceneDataResponse(sceneData: string): Response | null {
     );
   }
   if (
-    sceneData.toLowerCase().includes("rate-limit-exceed") ||
-    sceneData.toLowerCase().includes("rate limit")
+    trimmed.toLowerCase().includes("rate-limit-exceed") ||
+    trimmed.toLowerCase().includes("rate limit")
   ) {
     return errResp("Veo AI Free rate limit exceeded", 429, "rate_limit_exceeded");
   }
   if (
-    !sceneData ||
-    sceneData === "0" ||
-    sceneData.toLowerCase().includes("error") ||
-    sceneData.startsWith("<") ||
-    sceneData.includes("</")
+    !trimmed ||
+    trimmed === "0" ||
+    trimmed.toLowerCase().includes("error") ||
+    trimmed.startsWith("<") ||
+    trimmed.includes("</")
   ) {
     return errResp("Video generation failed");
   }
@@ -787,11 +827,13 @@ async function pollFinalVideoResults(
   nonce: string,
   sceneData: string
 ): Promise<Response | null> {
-  const pollResult = await postAjax(context, nonce, {
+  const ajax = await postAjax(context, nonce, {
     sceneData,
     actionType: "final-video-results",
   });
-  const trimmed = pollResult.trim();
+  const ajaxErr = classifyAjaxFailure(ajax, "poll video status");
+  if (ajaxErr) return ajaxErr;
+  const trimmed = ajax.text.trim();
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
       "Authentication required: login to veoaifree.com to generate videos",
@@ -817,13 +859,15 @@ async function handleVideo(
   prompt: string,
   aspectRatio: string
 ): Promise<Response> {
-  const genResult = await postAjax(context, nonce, {
+  const genAjax = await postAjax(context, nonce, {
     prompt,
     totalVariations: "1",
     aspectRatio,
     actionType: "full-video-generate",
   });
-  const sceneData = genResult.trim();
+  const ajaxErr = classifyAjaxFailure(genAjax, "generate videos");
+  if (ajaxErr) return ajaxErr;
+  const sceneData = genAjax.text.trim();
   const earlyErr = validateSceneDataResponse(sceneData);
   if (earlyErr) return earlyErr;
 

@@ -4,293 +4,166 @@
 
 ---
 
-> **Sors awtorevoli:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Aġġornat l-aħħar:** 2026-09-01 — v3.8.51
-> **Limitu tal-evidenza tas-servizz ospitat:** ir-regoli min-naħa tas-server deskritti hawn ġew ivverifikati
-> fl-2026-09-01 mas-server Radar intenzjonalment privat fir-reviżjoni eżatta
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Dik l-implimentazzjoni mhijiex distribwita f'dan
-> ir-repożitorju OSS; id-disponibbiltà ospitata tibqa' stat operazzjonali separat.
+> **Sors tal-verità:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
+> **Limitu tal-evidenza tas-servizz ospitat:** ir-regoli fuq in-naħa tas-server deskritti hawn ġew ivverifikati fit-
+> 2026-09-01 kontra s-server Radar privat intenzjonalment fir-reviżjoni eżatta
+> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Dik l-implimentazzjoni mhijiex distribwita f’dan
+> ir-repożitorju OSS; id-disponibbiltà ospitata tibqa’ stat operazzjonali separat.
 
-Radar huwa **żieda fakultattiva** li tqiegħed katalgu ffirmat u kkurat reċentement ta'
-mudelli bla ħlas fuq il-linja bażi tar-rilaxx (`FREE_MODEL_BUDGETS` f'
-`open-sse/config/freeModelCatalog.data.ts`). Jeżisti minħabba li x-xenarju tal-livelli bla
-ħlas jinbidel aktar malajr miċ-ċiklu tar-rilaxxi — il-fornituri jżidu, inaqqsu, jew iwaqqfu
-l-kwoti bla ħlas bejn rilaxx u ieħor, filwaqt li l-katalgu bażi jista' jiġi aġġornat biss
-meta tiġi rilaxxata verżjoni ġdida.
+Radar huwa **add-on mhux obbligatorju** li jissovrappone katalgu ta’ mudelli b’xejn iffirmat u kkurat reċentement
+fuq il-linja bażi tar-rilaxx (`FREE_MODEL_BUDGETS` f’`open-sse/config/freeModelCatalog.data.ts`). Jeżisti għaliex ix-xenarju
+tal-livell b’xejn jimxi aktar malajr mir-ritmu tar-rilaxxi — il-fornituri jżidu, inaqqsu jew iwaqqfu l-kwoti b’xejn
+bejn ir-rilaxxi, u l-katalgu tal-linja bażi jista’ jiġi aġġornat biss meta toħroġ verżjoni ġdida.
 
-**Xejn li huwa bla ħlas illum ma jieqaf ikun bla ħlas minħabba l-feed remot.** Radar qatt
-ma jqiegħed entrata bażi wara ħajt ta' ħlas; huwa jaġġorna biss l-oqsma tal-limiti/tal-istatus
-waqt il-qari u jista' jżid mudelli bla ħlas skoperti ġodda bejn rilaxx u ieħor. Operatur
-xorta jista' jaħbi mudell lokalment, u jista' jirrestawrah mill-istess dashboard. Il-katalgu
-bażi nnifsu qatt ma jinbidel fuq id-diska — ara
-[Regoli tal-għaqda tas-sovrappożizzjoni waqt il-qari](#read-time-overlay-merge-rules) hawn taħt.
+Il-katalgu tar-rilaxx huwa disponibbli mingħajr Star fuq GitHub. Radar jaġġorna l-limiti u l-istatus fil-ħin tal-qari
+u jista’ jżid mudelli skoperti ġodda bejn ir-rilaxxi. L-operaturi jistgħu jaħbu u jirrestawraw mudelli lokalment. Ara [Regoli għall-għaqda tas-sovrappożizzjoni fil-ħin tal-qari](#read-time-overlay-merge-rules).
 
 ---
 
-## Status tat-twassil f'v3.8.51
+## L-istatus tal-kunsinna
 
-L-istatus li ġej jiddistingwi bejn dak li jimplimenta dan ir-rilaxx OSS u l-flussi ta'
-ħidma sussegwenti ta' Radar. Dan huwa status fil-livell tal-kodiċi, mhux wegħda li skjerament
-ospitat partikolari jew integrazzjoni esterna huma disponibbli bħalissa.
-
-| Qasam                                       | Status f'dan ir-rilaxx                                                                                                                                                                                                                                                                                |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Klijent tal-katalgu ffirmat                 | Implimentat wara `RADAR_ENABLED`, b'opt-in separat, verifika Ed25519, settings/cache lokali kriptati, sostituzzjonijiet persistenti tal-wiri/tal-attivazzjoni, tombstones riversibbli, skedatur, u dashboard.                                                                                         |
-| Attivazzjoni tal-kontributuri               | Id-dashboard jipprovdi link għall-fluss ta' talba ta' GitHub ospitat mis-server u jaċċetta key `omr_…` eżistenti. L-eliġibbiltà tal-kontributuri tiġi ddeterminata mis-servizz privat; il-klijent OSS ma fih ebda token ta' GitHub jew loġika tal-ħruġ.                                               |
-| Attivazzjoni permezz ta' supporter key      | Implimentata. Il-key mhux ipproċessata tiġi vvalidata, kriptata waqt il-ħażna, moħbija waqt il-qari, u tintbagħat biss mis-sinkronizzazzjoni min-naħa tas-server. It-tibdil jew it-tħassir tal-key jinvalida l-erba' caches tal-feed sensittivi għall-intitolament.                                   |
-| Links ta' riferiment                        | Implimentati bħala feed separat iffirmat u aġġornat kull siegħa. Links fissi huma disponibbli minnufih għal-livell tal-komunità; kampanji limitati jibqgħu data tal-livell live.                                                                                                                      |
-| Offerti għall-partitarji                    | Implimentati bħala feed separat iffirmat, disponibbli biss live, u paġna fid-dashboard. Il-klijent jerġa' jivvalida l-iskema magħluqa tal-benefiċċji, iżomm l-aħħar cache tajba, jiffiltra l-entrati skaduti, u jimmarka l-offerti tal-imsieħba b'mod espliċitu.                                      |
-| Intelliġenza u rikonoxximent tal-partitarji | Implimentati bħala feed strett iffirmat u disponibbli biss live, b'ELO proprjetà ta' Radar, informazzjoni fattwali dwar kemm il-katalgu huwa aġġornat u x-xejriet tiegħu, badge lokali vverifikat tal-partitarju, paġna fid-dashboard, u kmandi CLI lokali biss għall-istatus/għas-sinkronizzazzjoni. |
-| Pagamenti u email tranżazzjonali            | Mhux implimentati fil-klijent OSS. Ix-xiri, id-donazzjonijiet, ir-rieżami tal-irċevuti, l-irkupru, u t-twassil tal-posta elettronika jappartjenu lis-servizz privat; id-disponibbiltà ospitata xorta tiddependi mill-iskjerament sorveljat u mill-konfigurazzjoni tal-fornitur tiegħu.                |
-| Fluss ta' ħidma tal-aġent tar-riċerka       | Mhuwiex parti minn dan ir-rilaxx tal-klijent. Il-kontenut ikkurat tal-feed jibqa' data min-naħa tas-server; ebda aġent awtonomu tar-riċerka ma jaħdem f'installazzjoni ta' OmniRoute.                                                                                                                 |
+| Żona                | Imġiba tal-klijent                                                                                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Katalgu ffirmat     | `RADAR_ENABLED` juri Radar. L-għażla opt-in tibda downloads min-naħa tas-server b'verifika Ed25519, caching lokali, u overrides tal-mudell fil-ħin tal-qari.          |
+| Links ta' referenza | Feed iffirmat separat jipprovdi links fissi u kampanji skont l-iskeda ta' aġġornament tiegħu stess.                                                                   |
+| Promozzjonijiet     | Feed iffirmat jipprovdi l-paġna tal-Promozzjonijiet. Il-karti juru l-ammont, il-kundizzjonijiet, id-dati, u l-istatus tal-verifika.                                   |
+| Intel               | Feed iffirmat separat jipprovdi l-klassifiki, kemm hu aġġornat il-katalgu, u l-moviment tal-katalgu. Il-paġna ta' Radar torbot ma' Intel meta jkun disponibbli cache. |
+| CLI                 | Il-kmandi `omniroute radar status` u `omniroute radar sync` jużaw l-API lokali.                                                                                       |
 
 ---
 
-## Qarrej pubbliku tal-avviżi
+## Qarrej tal-avviżi pubbliċi
 
-Il-qarrej ġeneriku tal-avviżi huwa separat mill-feature flag ta’ Radar. Il-paġna ewlenija tad-dashboard u
-l-viżwalizzatur taċ-Changelog jiksbu l-`news.json` pubbliku tar-repożitorju permezz ta’ `GET` sempliċi lejn
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ma jibagħtu l-ebda konfigurazzjoni ta’ Radar, prompt, konfigurazzjoni
-tal-fornitur, rekord tal-użu, jew stat lokali ta’ twarrib.
+Il-qarrej ġeneriku tal-avviżi huwa separat mill-iswiċċ tal-karatteristika Radar. Id-Dar tad-dashboard u
+il-viżwalizzatur ta’ Changelog jiksbu l-`news.json` pubbliku tar-repożitorju permezz ta’
+`GET` sempliċi lejn `NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ma jibagħtu l-ebda
+issettjar ta’ Radar, pront, konfigurazzjoni tal-fornitur, rekord tal-użu, jew stat lokali ta’
+tkeċċija.
 
 `news.json` juża l-iskema magħluqa v2 implimentata minn `parseNewsPayload()`:
 
-- `schemaVersion: 2` u kollezzjoni limitata `items[]`;
+- `schemaVersion: 2` u ġabra `items[]` b’limitu massimu;
 - valuri `id` stabbli u uniċi għall-avviżi;
 - oqsma espliċiti `active` u `publishedAt` f’format ISO;
-- test bl-Ingliż obbligatorju b’test lokalizzat fakultattiv;
-- links HTTPS fakultattivi li ma jeħtiġux kredenzjali u ikona minn lista permessa;
-- għażla tal-aktar wieħed reċenti fost dawk attivi, fallback għall-Ingliż tal-locale, u twarrib lokali għal kull ID.
+- test bl-Ingliż meħtieġ b’test lokalizzat fakultattiv;
+- links HTTPS fakultattivi mingħajr kredenzjali u ikona minn lista permessa;
+- għażla tal-aktar avviż attiv ġdid l-ewwel, fallback tal-lokal għall-Ingliż, u tkeċċija lokali għal kull ID.
 
-Il-parser jaċċetta temporanjament il-format singulari preċedenti `{ active, title, message, ... }` sabiex
-forks eqdem ikunu jistgħu jemigraw mingħajr ma tinkiser il-veduta taċ-Changelog. Feeds invalidi jibqgħu inattivi. L-entrata tat-tnedija
-ta’ Radar tintbagħat b’`active: false`; il-bidla tagħha għal `true` hija azzjoni separata ta’ rilaxx wara l-merge u wara d-deploy
-u ma tibdilx `RADAR_ENABLED` jew l-opt-in indipendenti għas-sinkronizzazzjoni tal-feed.
+Il-parser jaċċetta temporanjament il-forma singulari preċedenti `{ active, title, message, ... }` sabiex
+forks eqdem ikunu jistgħu jemigraw mingħajr viżjoni tal-Changelog miksura. Feeds invalidi ma jagħmlu
+xejn. L-entrata tat-tnedija ta’ Radar tiġi b’`active: false`; li tinbidel għal `true` hija azzjoni ta’
+rilaxx separata wara l-merge u wara d-deploy u ma tbiddilx `RADAR_ENABLED` jew l-għażla indipendenti
+tal-issinkronizzar tal-feed.
+
+### Severità u skadenza (v3, b’għażla)
+
+Meta l-iswiċċ tal-karatteristika `ANNOUNCEMENT_SEVERITY_ENABLED` ikun attivat (mitfi awtomatikament), il-qarrej jifhem ukoll
+rappreżentazzjoni v3 tal-istess kanal, ippubblikata f’`public/announcements/v3.json`
+(`NEWS_V3_JSON_URL` f’`src/shared/utils/releaseNotes.ts`). Meta l-iswiċċ ikun mitfi d-dashboard jaqra
+biss `news.json`, eżatt kif deskritt hawn fuq, u qatt ma jitlob il-fajl v3.
+
+`parseSeverityNewsPayload()` jivvalida l-iskema magħluqa v3:
+
+- `schemaVersion: 3`, l-istess oqsma tal-oġġetti bħal f’v2, flimkien ma’ `severity` meħtieġa ta’
+  `info`, `warning` jew `critical` u `expiresAt` fakultattiv (data-ħin ISO, wara `publishedAt`);
+- entrata `critical` trid iġġorr `expiresAt`; m’hemm l-ebda modali li timblokka, entrata kritika hija banner
+  enfasizzat li jista’ jitkeċċa;
+- l-istess limiti bħal f’v2: IDs uniċi, links HTTPS mingħajr kredenzjali, ikona minn lista permessa, u
+  test bl-Ingliż meħtieġ.
+
+Regoli tal-qari (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- it-talba v3 hija `GET` mingħajr kredenzjali b’limitu ta’ bytes (64 KiB) u limitu ta’ ħin (5 s);
+- feed v3 validu huwa awtorevoli, inkluż jekk ikun vojt, għalhekk irtirar ippubblikat f’v3 ma jerġax
+  iġib entrata v2; fajl v3 mhux disponibbli, kbir wisq jew invalidu jaqa’ lura għal `news.json`;
+- v2 u l-forma singulari preċedenti jżommu l-imġiba tagħhom u jinqraw bħala `info`;
+- entrata tkun viżibbli waqt li `publishedAt <= now < expiresAt`; id-dashboard jerġa’ jevalwa fl-istanza
+  li jmiss tal-pubblikazzjoni jew tal-iskadenza (`nextNewsTransitionMs()`), għalhekk avviż b’limitu ta’
+  żmien jitlaq minn paġna miftuħa mingħajr reload jew talba ġdida;
+- Id-Dar turi avviż wieħed, ikklassifikat skont is-severità u mbagħad skont id-data, filwaqt li taqbeż
+  l-IDs imkeċċija (it-tkeċċija tibqa’ għal kull ID); it-tab tal-aħbarijiet ta’ Changelog iżżomm l-ordni
+  kronoloġika u ssemmi s-severità ta’ kull entrata.
+
+Il-fajl v3 għandu jżomm l-istess IDs u stat ta’ attivazzjoni bħal `news.json` (l-entrati ta’ Radar jibqgħu
+`active: false`); `tests/unit/news-feed-contract.test.ts` jistabbilixxi dan.
 
 ---
 
-## Flag: `RADAR_ENABLED` (mitfi b’mod awtomatiku)
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar huwa kkontrollat minn tarf sa tarf permezz tal-feature flag `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, kategorija `policies`,
-`defaultValue: "false"`).
+## Bandiera: `RADAR_ENABLED` (l-iskrins attivi b’mod awtomatiku; is-sinkronizzazzjoni teħtieġ għażla espliċita)
 
-**Meta l-flag ikun mitfi, l-interfaċċa ma teżistix:**
+Il-bandiera tal-karatteristika `RADAR_ENABLED` turi l-iskrins tar-Radar b’mod awtomatiku
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, kategorija `policies`,
+`defaultValue: "true"`). It-tniżżil tal-feed jeħtieġ kunsens separat.
 
-- L-endpoints kollha `/api/radar/*`, inkluż il-qari u l-kitba lokali tal-istat tal-mudell,
-  jirritornaw `404` qabel ma jaċċessaw kwalunkwe modulu ta’ Radar.
-- L-iskrins tad-dashboard (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) jirrenderjaw
-  `notFound()`.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) jirritorna l-linja bażi mhux mibdula —
-  l-istess għadd ta’ entrati, l-istess valuri, u kull entrata ttikkettata `origin: "baseline"` — u qatt
-  ma jaqra l-cache tal-feed.
-- Qatt ma ssir sejħa tan-network ta’ Radar; kull modulu ta’ sinkronizzazzjoni jirritorna `{ status: "disabled" }`
-  qabel ma jaċċessa `fetch`.
+**Meta l-bandiera tkun mitfija b’mod espliċitu:**
 
-Dan huwa kontroll strett ta’ superset: meta l-flag jinxtegħel, jinfetħu l-_iskrins_ u xejn
-aktar. Dan ma jtellax data, ma jibdiex sinkronizzazzjoni fl-isfond, u ma jibdilx
-ir-routing jew l-għażla tal-mudell — ara l-opt-in separat hawn taħt.
+- Il-qari u l-kitba tal-API tar-Radar jirritornaw `404` qabel l-awtentikazzjoni, inklużi
+  l-endpoints lokali tal-istat tal-mudell.
+- Il-paġni tal-katalgu, il-combos, l-offerti u l-Intel tar-Radar jirrendu
+  `notFound()`. Is-setup iggwidat juri messaġġ li l-bandiera hija diżattivata meta
+  jipprova jgħabbi fornitur.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) jirritorna l-baseline mhux mibdul —
+  l-istess għadd ta’ entrati, l-istess valuri, u kull entrata mmarkata bi
+  `origin: "baseline"` — u qatt ma jaqra l-cache tal-feed.
+- Kull modulu tas-sinkronizzazzjoni jirritorna `{ status: "disabled" }` qabel ma
+  jikkuntattja s-servizz tal-feed.
 
----
+## Is-sinkronizzazzjoni tad-dejta hija opt-in SEPARAT — il-wegħda tal-privatezza
 
-## Is-sinkronizzazzjoni tad-data hija opt-in SEPARAT — il-wegħda tal-privatezza
-
-Meta `RADAR_ENABLED` jinxtegħel, tinfetaħ biss l-UI. Is-sinkronizzazzjoni tal-feed teħtieġ opt-in ieħor,
-indipendenti, maħżun f’`radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migrazzjoni `136_radar_cache_settings.sql`). `syncRadar()` jiċċekkja l-flag _u_ l-opt-in
-qabel ma jagħmel kwalunkwe sejħa tan-network:
+L-opt-in tas-sinkronizzazzjoni jinħażen f’`radar_settings.opt_in` (`src/lib/db/radar.ts`,
+il-migrazzjoni `136_radar_cache_settings.sql`). `syncRadar()` jiċċekkja l-bandiera u l-kunsens qabel jikkuntattja s-servizz tal-feed:
 
 ```
-Flag mitfi     → { status: "disabled" }   — l-ebda sejħa tan-network
-Opt-in falz    → { status: "opt_out" }    — l-ebda sejħa tan-network
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-Meta t-tnejn ikunu mixgħula, il-fluss tas-sinkronizzazzjoni jkun:
+Qabel l-opt-in, l-iskedulatur jibqa’ inattiv, il-katalgu jipprovdi l-linja bażi tar-rilaxx,
+u l-qarrejja tal-feed iżommu d-dejta u l-metadejta fil-cache milli jkunu disponibbli.
 
-1. `GET <feed base URL>/v1/catalog/latest` b’`x-omniroute-radar-schema: 2` u header fakultattiv
-   `Authorization: Bearer <supporter key>` (ara hawn taħt). B’mod awtomatiku, meta l-header tal-iskema jkun assenti,
-   is-servers jużaw l-artefatt ta’ tranżizzjoni v1 iffirmat separatament, sabiex klijenti installati eqdem ikomplu
-   jirċievu aġġornamenti.
-2. Dan huwa fluss tal-applikazzjoni li jniżżel biss, iżda xorta waħda huwa rikjesta HTTPS. L-infrastruttura
-   ospitata tirċievi metadata normali tal-konnessjoni, bħall-IP tas-sors. Meta tkun ikkonfigurata ċavetta ta’ sostenitur,
-   is-sinkronizzazzjoni tibgħat ukoll dik iċ-ċavetta fil-header Bearer sabiex is-servizz ikun jista’ jiddetermina
-   l-intitolament. Fir-reviżjoni eżatta tas-server privat identifikata fil-konfini tal-evidenza msemmija hawn fuq,
-   il-kontabbiltà tar-rikjesti tal-feed tuża hashes taċ-ċwievet, użu aggregat, u HMAC maqtugħ tal-IP
-   li jinbidel kuljum għal rieżami manwali tal-abbuż; dawk it-tabelli ma jippersistu la ċ-ċavetta u lanqas l-IP fil-forma mhux ipproċessata tagħhom.
-   Ir-reġistri tal-aċċess tal-infrastruttura u l-outbox encrypted tal-konsenja huma konfini operazzjonali
-   separati.
-3. OmniRoute qatt ma jibgħat prompts, risposti, konverżazzjonijiet, kredenzjali tal-fornituri, traffiku tal-mudelli,
-   uptime, latenza, jew il-konfigurazzjoni lokali tal-fornituri lis-servizz Radar.
-4. Ir-risposta tiġi vverifikata, validata, u maħżuna lokalment fil-cache (ara
-   [Mudell tas-sigurtà](#security-model)). Radar għandu eżattament erba’ mogħdijiet tan-network fuq in-naħa tas-server:
-   `syncRadar()` għall-katalgu, `syncRadarReferrals()` għar-referrals, u
-   `syncRadarOffers()` / `syncRadarIntel()` għall-offerti u l-Intel esklussivi għas-sostenituri.
+Meta l-bandiera u l-opt-in ikunu attivati, is-sinkronizzazzjoni fuq in-naħa tas-server tniżżel il-feeds Radar ippubblikati permezz tal-HTTPS. It-talba tal-katalgu tuża `x-omniroute-radar-schema: 2`. Dawk li jospitaw is-servizz huma stess jistgħu jippubblikaw artifact v1 iffirmat separatament għall-klijenti li ma jinkludux il-header tal-iskema.
 
-Iċ-**ċavetta ta’ sostenitur** hija token Bearer fakultattiv (`radar_settings.supporter_key`)
-li jippermetti lis-servizz tal-feed jiddeċiedi liema livell jipprovdi (ara
-[Livelli](#tiers-community-and-live)). Din:
+Is-servizz tal-feed jara l-IP tas-sors. Jekk tawtorizza [il-ftuħ tal-istilla](#star-unlock),
+OmniRoute jibgħat it-token ta’ GitHub lil Radar biss biex jivverifika l-istilla. Jibgħat il-pass maħżun, li fih l-ID u l-login tal-utent ta’ GitHub tiegħek, ma’ kull sinkronizzazzjoni tal-katalgu,
+tal-promozzjonijiet, tal-offerti, jew ta’ Intel. It-talbiet għall-istatus u r-referenzi ma jġorru l-ebda pass.
 
-- Tinħażen **encrypted waqt il-ħażna** bl-istess helpers AES-256-GCM `encrypt()`/`decrypt()`
-  (`src/lib/db/encryption.ts`) użati għall-kredenzjali tal-fornituri.
-- Tiġi ssettjata permezz ta’ `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) u
-  **qatt ma tintbagħat lura** — ir-risposta tirritorna forma moħbija (`omr_****abcd`).
-- Meta tinbidel jew titneħħa, il-caches tal-katalgu, tar-referrals, tal-offerti, u tal-Intel jiġu invalidati atomikament. Is-sinkronizzazzjoni
-  jew il-qari li jmiss jiddetermina l-intitolament il-ġdid fuq in-naħa tas-server; is-salvataġġ ta’ ċavetta fih innifsu ma jagħmilx
-  rikjesta tan-network u ma jikkonsmax ċavetta ta’ attivazzjoni li tintuża darba biss.
-- Tintbagħat lis-servizz tal-feed bħala token Bearer fuq il-GET tas-sinkronizzazzjoni — l-ebda informazzjoni oħra dwar
-  iċ-ċavetta ma titlaq mill-klijent.
+Is-sinkronizzazzjoni ta’ Radar qatt ma tibgħat prompts, tweġibiet, konversazzjonijiet, kredenzjali tal-fornituri,
+traffiku tal-mudell, ħin ta’ tħaddim, latenza, jew konfigurazzjoni lokali tal-fornitur. OmniRoute jivverifika kull tweġiba tal-feed qabel ma jżomm il-payload tagħha fil-cache. Ara [il-mudell tas-sigurtà](#security-model).
+
+L-iskedulatur jiċċekkja l-katalgu, l-offerti leġati, u Intel madwar darba kuljum. Għal dawn
+il-feeds, verżjoni li taqbel tista’ ġġedded `fetchedAt` mingħajr ma tissostitwixxi l-payload fil-cache.
+Ir-referenzi u l-promozzjonijiet għandhom twieqi ta’ validità ta’ sitt sigħat. Ir-referenzi jistgħu wkoll jiġġeddu meta jinqraw.
+It-tifi tas-sinkronizzazzjoni jħassar il-caches iffirmati tal-feed, il-pass tal-istilla, u t-token ta’ GitHub.
+Is-sostituzzjonijiet lokali tal-mudelli jinżammu.
 
 ---
 
-## Regoli ta’ aċċess u sikurezza murija qabel l-għażla ta’ parteċipazzjoni
+## Regoli tal-aċċess u s-sikurezza murija qabel l-għażla
 
-Id-dashboard inattiv juri dawn ir-regoli minn
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **qabel** kwalunkwe azzjoni ta’ attivazzjoni.
-L-iskala kanonika tal-aċċess hija:
-
-| Livell                    | Eliġibbiltà                                                                                | Aċċess                                            | Regola dwar ir-ripetizzjoni/l-iskadenza                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Komunità                  | Kulħadd; mingħajr ċavetta                                                                  | Katalgu sħiħ imdewwem b’madwar 30 jum             | Dejjem disponibbli; ma tinħareġ l-ebda ċavetta                                 |
-| Stilla + segwitu          | GitHub OAuth jivverifika kemm stilla fuq ir-repożitorju kif ukoll li s-sid qed jiġi segwit | Qari wieħed tal-katalgu dirett, imbagħad Komunità | Ħruġ wieħed għal kull login; qatt ma terġa’ tinħareġ                           |
-| Kontributur Top 10        | Pożizzjonijiet 1–10 fl-aħħar klassifika sħiħa ta’ kull ġimgħa                              | 365 jum b’aċċess dirett                           | Tintalab meta jkun meħtieġ; it-tluq mill-klassifika ma jqassarx perjodu mogħti |
-| Kontributur Top 100       | Pożizzjonijiet 11–100 f’dik il-klassifika                                                  | 90 jum b’aċċess dirett                            | L-istess regola ta’ talba fuq talba/idempotenti                                |
-| Xiri minn sostenitur      | Xiri ta’ darba għal 6 xhur, sena, jew għal għomru                                          | Katalgu dirett, offerti diretti ffirmati, u Intel | Ebda tiġdid awtomatiku                                                         |
-| Donazzjoni/għotja manwali | Donazzjoni riveduta mis-sid jew għotja mis-sid għal għadd espliċitu ta’ jiem/għal għomru   | L-istess intitolament dirett għall-perjodu mogħti | Għotja awditjata u idempotenti                                                 |
-
-PRs magħquda, commits, u linji mibdula huma **inputs għall-klassifika biss**. Login barra mill-Top 100 ma jikseb
-l-ebda għotja ta’ kontributur, irrispettivament mill-għadd ta’ PRs. Xirjiet għal żmien limitat, donazzjonijiet, perjodi ta’ kontributur, u
-għotjiet manwali jakkumulaw mill-iskadenza attwali; l-aċċess għal għomru jieħu preċedenza. Bidla fil-klassifika qatt ma
-tirrevoka jew tqassar retroattivament iż-żmien diġà mogħti.
-
-Il-liċenzja ospitata hija personali u r-regola murija lill-utent hija installazzjoni attiva waħda kull darba. Din
-ir-rilaxx **ma** jallegax li hemm restrizzjoni marbuta mal-ħardwer: is-sinkronizzazzjoni OSS ma tiħux marki tas-swaba’ tal-ħardwer u lanqas iżżomm
-kirja kriptografika tal-apparat. Fir-reviżjoni verifikata tas-server privat imsemmija hawn fuq, l-infurzar implimentat
-jikkonsisti fil-validazzjoni tal-intitolament flimkien ma’ sinjal għal reviżjoni manwali meta l-istess ċavetta attiva tidher minn
-raba’ IP distint fi żmien 24 siegħa. Dak is-sinjal qatt ma jimblokka jew jirrevoka ċavetta awtomatikament. L-irkupru
-jirrevoka u jissostitwixxi ċ-ċavetta mitlufa filwaqt li jżomm l-iskadenza eżistenti; ma jerġax jibda l-
-perjodu mixtri jew mogħti.
-
-L-offerti diretti huma kkurati manwalment u jistgħu jinbidlu jew jiskadu. L-iskrin tal-għażla ta’ parteċipazzjoni jsemmi wkoll il-
-konfini eżatti tal-privatezza: titniżżel metadata ffirmata tal-katalgu/tar-riferimenti; ċavetta valida tiftaħ ukoll
-offerti ffirmati u Intel; iċ-ċavetta Bearer u l-metadata normali tal-konnessjoni jaslu għand is-servizz ospitat;
-prompts, tweġibiet, konversazzjonijiet, kredenzjali tal-fornituri, traffiku tal-mudelli, uptime, latency, u l-
-konfigurazzjoni lokali tal-fornituri ma jaslux għandu.
+Id-dashboard inattiv juri r-regoli tal-aċċess għas-sinkronizzazzjoni u tal-privatezza qabel il-buttuna tal-għażla. Ara [Nisfruttaw l-istilla](#star-unlock) għar-regoli tal-aċċess tas-server tal-feed. Il-promozzjonijiet b’data tat-tmiem jiskadu fil-ħin indikat fil-feed.
 
 ---
 
-## Kif tikseb ċavetta ta' sostenitur
+## Attivazzjoni minn tarf sa tarf u setup iggwidat
 
-L-iskrin tal-attivazzjoni (`/dashboard/radar`) jinkludi links għal żewġ flussi biex **tikseb** ċavetta ta'
-sostenitur. Ir-repo OSS innifsu qatt ma joħroġ ċavetta, qatt ma jħaddem kodiċi tal-ħlas, u
-**qatt ma jsemmi prezz** — l-ipprezzar jiġi deċiż u muri kompletament fil-paġni tad-destinazzjoni,
-mhux f'dan ir-repo (deċiżjoni tal-ispeċifikazzjoni D14).
+1. Iftaħ `/dashboard/radar` u agħżel **Żomm il-katalgu aġġornat**, jew aċċetta
+   aġġornamenti diretti fuq `/dashboard/free-tiers`. Iż-żewġ azzjonijiet isalvaw il-kunsens permezz ta’
+   `POST /api/radar/settings` u `{ optIn: true }`.
+2. Ħalli l-paġna tissinkronizza l-katalgu jew agħżel **Issinkronizza issa**, imbagħad ikkonferma l-verżjoni murija u l-ħin tal-irkupru. `GET /api/radar/status` awtentikat juri l-istat tal-għażla u l-istat tal-cache għal kull feed. `POST /api/radar/sync-all` jista’ jaġġorna l-feeds kollha.
+3. Iftaħ `/dashboard/radar/setup?provider=<provider>` u segwi l-gwida tas-setup tal-fornitur. Issejvja l-konnessjoni tiegħek permezz tad-dashboard tal-Fornituri, erġa’ lura lejn Radar, u agħżel **Ittestja l-konnessjoni**.
+4. Iftaħ `/dashboard/radar/combos` ladarba jkunu attivi konnessjonijiet kompatibbli tal-fornituri.
+   Irrevedi l-familja ssuġġerita u oħloq combo.
+5. Erġa’ għabbi Radar u l-paġna tas-setup biex tikkonferma li l-għażla, il-katalgu fil-cache, u l-konnessjoni tal-fornitur jibqgħu ppreservati.
 
-- **"Jien kontributur"** — jiftaħ `RADAR_CONTRIBUTOR_CLAIM_URL` (b'mod awtomatiku
-  `https://radar.omniroute.online/auth/github`), fluss ta' talba permezz ta' GitHub OAuth ospitat fuq
-  is-server privat ta' Radar. Dan jiċċekkja l-aħħar klassifika kompluta ta' kull ġimgħa: l-ewwel 10 jirċievu 365 jum
-  u l-pożizzjonijiet 11–100 jirċievu 90 jum. Barra mill-ewwel 100, l-għadd ta' PRs qatt ma jagħti aċċess; minflok, il-fluss
-  jiċċekkja l-livell separat ta' użu wieħed ibbażat fuq stilla + segwitu.
-- **"Appoġġja l-proġett"** — jiftaħ `RADAR_SUPPORTER_PLANS_URL` (b'mod awtomatiku
-  `https://radar.omniroute.online/planos`), il-paġna ospitata għall-għażliet ta' darba ta' 6 xhur, sena, u
-  għal għomrok. Il-paġna OSS xorta ma turi l-ebda valur monetarju.
+## Link privat għall-pannell tal-amministrazzjoni
 
-Iż-żewġ URLs jiġu riżolti min-naħa tas-server (`src/lib/radar/links.ts`, bl-istess mudell ta'
-sovrascrittura permezz tal-ambjent bħal `RADAR_FEED_URL`) u mgħoddija lid-dashboard permezz tar-rispons eżistenti
-`GET /api/radar/settings` (`contributorClaimUrl`, `supporterPlansUrl`) — il-komponent tal-klijent
-qatt ma jaqra `process.env` huwa stess.
+`RADAR_ADMIN_URL` iżid b’mod fakultattiv **Radar Admin ↗** immedjatament wara l-oġġett Radar viżibbli għall-utent fit-taqsima tal-istrixxa laterali tal-Ispejjeż. M’għandux valur awtomatiku apposta: meta l-varjabbli ma tkunx issettjata jew tkun invalida, l-istrixxa laterali statika, il-paletta tal-kmandi, u l-iskrin tal-personalizzazzjoni tal-istrixxa laterali ma jkun fihom l-ebda oġġett tal-amministrazzjoni u l-ebda URL privat.
 
-| Var                           | Għan                                                                                                            |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Jissovrascrivi l-URL tat-talba tal-kontributur (b'mod awtomatiku `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Jissovrascrivi l-URL tal-pjanijiet tas-sostenituri (b'mod awtomatiku `https://radar.omniroute.online/planos`).  |
+Il-valur jiġi solvut min-naħa tas-server u jintbagħat permezz tar-rispons `GET /api/settings` awtentikat bil-management biss lil sessjoni awtentikata tad-dashboard, jew lis-sid fdat tal-loopback waqt bootstrap lokali mingħajr login. L-awtentikazzjoni permezz tas-CLI, tas-servizzi interni, u taċ-ċwievet API bl-ambitu manage ma tirċevihx. Il-browser jivvalida r-rispons mill-ġdid qabel ma joħloq il-link estern, li jinfetaħ b’`noopener noreferrer`.
 
-### Kif tirkupra ċavetta ta' sostenitur mitlufa
-
-Il-punt tad-dħul għall-irkupru tas-servizz ospitat huwa `https://radar.omniroute.online/recover`; hemm ukoll
-link għalih mill-paġna tal-pjanijiet. L-irkupru jibqa' kompletament barra mill-klijent OSS minħabba li l-installazzjoni
-lokali qatt ma tirċievi l-email tax-xerrej/kontributur u ma tistax tibni mill-ġdid ċavetta mhux ipproċessata
-mis-settings kriptati tagħha.
-
-1. Ibgħat l-email assoċjata maċ-ċavetta. Is-servizz jirritorna l-istess paġna ta' aċċettazzjoni kemm jekk
-   teżisti liċenzja li tista' tiġi rkuprata kif ukoll jekk le, sabiex il-formola ma tiżvelax liema kontijiet jeżistu.
-2. Jekk tkun eliġibbli, il-ħaddiem tal-konsenja jibgħat link ta' użu wieħed u b'ħajja qasira. Meta tinfetaħ, din minnufih tmexxi
-   t-token għal cookie kriptata tranżitorja `HttpOnly`/`Secure` u tirridirezzjona lejn il-URL nadif
-   `/recover`; il-paġna ma jkun fiha l-ebda token, email, ċavetta l-qadima, jew ċavetta sostituttiva.
-3. Ikkonferma r-revoka. Is-servizz privat jirrevoka ċ-ċavetta preċedenti, joħloq is-sostituzzjoni bl-istess
-   pjan/skadenza, u jqegħedha fil-kju biex tintbagħat bl-email fi tranżazzjoni waħda. Is-sostituzzjoni qatt ma
-   tintbagħat lura lill-browser.
-4. Waħħal is-sostituzzjoni f'`/dashboard/radar`. Iċ-ċavetta l-qadima issa trid tiddegrada għal `community`; is-
-   sostituzzjoni trid tipproduċi sinkronizzazzjoni `live` verifikata. Jekk terġa' tiftaħ l-istess link tal-irkupru, dan irid ifalli
-   b'rispons ġeneriku li jgħid li mhuwiex validu jew li skada.
-
-Ir-rotta tal-irkupru ospitata u l-ħaddiem tal-posta jistgħu jkunu preżenti fil-kodiċi iżda xorta ma jkunux disponibbli fi
-skjerament partikolari. Tqisx il-fluss bħala lest għall-produzzjoni qabel ma s-server ikun ġie skjerat, il-fornitur
-tal-konsenja jkun ġie kkonfigurat b'riċevitur ikkontrollat, u jkun ġie ttestjat il-link sħiħ ta' użu wieħed.
-
-Ladarba viżitatur ikollu ċavetta (`omr_` + 40 karattru eżadeċimali), l-iskrin tal-attivazzjoni
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) ikollu input biex titwaħħal iċ-ċavetta bħala l-mogħdija
-primarja: it-twaħħil ta' ċavetta u s-sottomissjoni jibagħtu `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) f'sejħa waħda — it-twaħħil ta' ċavetta kemm jistabbilixxiha kif ukoll jagħmel opt-in,
-u b'hekk jiftaħ l-iskrin. Il-format (`omr_` + 40 karattru eżadeċimali) l-ewwel jiġi ċċekkjat min-naħa tal-klijent
-bil-helper kondiviż `isValidSupporterKeyFormat()` (`src/lib/radar/supporterKey.ts`)
-bħala titjib żgħir tal-UX; l-iskema Zod tas-server tibqa' l-verifika awtorevoli fi kwalunkwe każ. Ladarba
-tiġi stabbilita ċavetta, l-iskrin tal-attivazzjoni juri l-forma moħbija (`supporterKeyMasked` minn
-`GET /api/radar/settings`) minflok input vojt, b'kontroll "ibdel iċ-ċavetta" biex
-titwaħħal waħda ġdida — iċ-ċavetta mhux ipproċessata qatt ma terġa' tintwera. Iż-żewġ buttuni tat-talba/tal-pjanijiet ta' hawn fuq
-jibqgħu l-mod kif _tikseb_ ċavetta fl-ewwel lok; dan l-input huwa fejn operatur
-li diġà għandu waħda jattivaha.
-
-### Attivazzjoni minn tarf sa tarf u konfigurazzjoni ggwidata
-
-Is-servizz privat tal-feed u dan il-klijent OSS għandhom fruntiera deliberatament limitata: is-servizz
-joħroġ u jivvalida ċ-ċavetta tas-sostenitur, filwaqt li l-installazzjoni lokali ta' OmniRoute tikkodifika ċ-ċavetta,
-tissinkronizza artefatti ffirmati min-naħa tas-server, u tiggwida l-konfigurazzjoni tal-fornitur. L-ordni tal-validazzjoni assistita hija:
-
-1. Ikseb ċavetta maħruġa mill-ġdid jew irkuprata mit-talba tal-kontributur, plans/checkout, il-proċess
-   ta’ rkupru, jew mingħand operatur awtorizzat ta’ server privat. Twaħħalx iċ-ċavetta mhux ipproċessata fil-logs,
-   screenshots, kummenti tal-issues, jew argumenti tal-linja tal-kmand.
-2. Attiva l-feature flag `RADAR_ENABLED` fuq l-installazzjoni lokali ta’ OmniRoute. Dan jesponi l-UI
-   iżda jibqa’ inattiv fuq in-network sakemm jiġi ssejvjat l-opt-in separat.
-3. Iftaħ `/dashboard/radar`, waħħal iċ-ċavetta, u attiva. Il-browser jibgħat talba lokali waħda
-   `POST /api/radar/settings` b’`{ optIn: true, supporterKey }`; iċ-ċavetta tiġi kkodifikata lokalment u
-   r-risposta jkun fiha biss `omr_****<last4>`.
-4. Ħalli l-iskrin tal-attivazzjoni jwettaq is-sinkronizzazzjoni tal-katalgu, jew agħżel **Issinkronizza issa**. Ikkonferma li l-paġna
-   tirrapporta `live`, verżjoni tal-feed, u l-ħin meta nġiebet id-data. Għal dijanjostika lokali awtentikata,
-   `GET /api/radar/status` jirrapporta l-opt-in/il-preżenza taċ-ċavetta u l-erba’ stati tal-cache mingħajr ma jirritorna
-   ċ-ċavetta. `POST /api/radar/sync-all` jista’ jaġġorna b’mod espliċitu l-katalgu, ir-referrals, l-offerti, u Intel.
-5. Iftaħ `/dashboard/radar/setup?provider=<provider>`. Segwi l-URL tal-kredenzjali tal-fornitur,
-   agħżel **Żid ċavetta tal-API**, issejvja permezz tal-formola reali tal-fornitur, erġa’ lura għall-gwida, u ħaddem
-   **Ittestja l-konnessjoni**. Il-gwida tuża r-rotot normali `/api/providers` u
-   `/api/providers/<connection-id>/test`; ma toħloqx kredenzjali parallela ta’ Radar.
-6. Iftaħ `/dashboard/radar/combos` wara li jkunu attivi mill-inqas żewġ konnessjonijiet kompatibbli tal-fornituri.
-   Irrevedi l-familja ssuġġerita u oħloq il-combo permezz tal-API eżistenti tal-combos. L-offerti u
-   Intel jibqgħu caches iffirmati separati u disponibbli biss f’`live`, u jistgħu jiġu ċċekkjati fil-paġni ddedikati tagħhom ta’ Radar.
-7. Erġa’ tella’ `/dashboard/radar` u l-paġna tas-setup. L-opt-in, l-istat taċ-ċavetta moħbija, il-cache vverifikat, il-konnessjoni
-   issejvjata tal-fornitur, u l-azzjoni tat-test iridu jibqgħu wara li l-paġna terġa’ tittella’. Aqbad l-evidenza biss wara li
-   ċ-ċavetta mhux ipproċessata u l-kredenzjali tal-fornitur ma jibqgħux viżibbli.
-
-Is-sejvjar ta’ ċavetta mhuwiex fih innifsu prova ta’ intitolament `live`. Il-prova hija l-kombinazzjoni tar-riżultat ta’
-`GET /v1/license/check` tas-servizz privat, it-tier `live` servut mill-katalgu OSS, cache iffirmat
-u vverifikat, u l-fluss reali tal-konnessjoni/test tal-fornitur. Ċavetta invalida, skaduta, jew revokata
-tbaxxi b’mod sikur il-katalgu għal `community`; ma għandhiex tiġi rrappurtata bħala validazzjoni b’suċċess ta’ ċavetta `live`.
-
-### Link għall-pannell privat tal-amministrazzjoni
-
-`RADAR_ADMIN_URL` b’mod fakultattiv iżid **Amministrazzjoni ta’ Radar ↗** immedjatament wara l-element ta’ Radar għall-utent
-fit-taqsima tal-Ispejjeż tal-sidebar. Intenzjonalment ma għandu l-ebda valur predefinit: meta l-varjabbli
-ma tkunx issettjata jew tkun invalida, is-sidebar statika, il-paletta tal-kmandi, u l-iskrin għall-personalizzazzjoni tas-sidebar ma jkun fihom l-ebda
-element tal-amministrazzjoni u l-ebda URL privat.
-
-Il-valur jiġi riżolt fuq in-naħa tas-server u mgħoddi permezz tar-risposta
-`GET /api/settings`, awtentikata għall-ġestjoni, biss lil sessjoni awtentikata tad-dashboard, jew lis-sid fdat
-fuq il-loopback waqt bootstrap lokali mingħajr login. L-awtentikazzjoni permezz tas-CLI, tas-servizz intern, u taċ-ċavetta tal-API
-bl-ambitu tal-ġestjoni ma jirċevuhx. Il-browser jerġa’ jivvalida r-risposta qabel joħloq
-il-link esterna, li tinfetaħ b’`noopener noreferrer`.
-
-Uża URL ta’ tunnel/tailnet HTTPS mingħajr kredenzjali. HTTP sempliċi huwa aċċettat biss għal forward SSH fuq il-loopback
-bħal `http://127.0.0.1:9351`; skemi oħra, kredenzjali inkorporati, URLs ifformattjati ħażin, u
-destinazzjonijiet HTTP remoti jingħalqu b’mod sikur u jħallu n-navigazzjoni inattiva.
+Uża URL ta’ tunnel/tailnet HTTPS mingħajr kredenzjali. HTTP sempliċi jiġi aċċettat biss għal forwarding SSH tal-loopback bħal `http://127.0.0.1:9351`; skemi oħra, kredenzjali inkorporati, URLs ifformattjati ħażin, u destinazzjonijiet HTTP remoti jonqsu b’mod sigur u jħallu n-navigazzjoni inattiva.
 
 ---
 
@@ -298,482 +171,531 @@ destinazzjonijiet HTTP remoti jingħalqu b’mod sikur u jħallu n-navigazzjoni 
 
 ### Firma Ed25519 fuq il-bytes eżatti
 
-Il-kontenut tal-feed jiġi ffirmat b’Ed25519. `verifyFeedBytes()`
+Il-payload tal-feed huwa ffirmat b’Ed25519. `verifyFeedBytes()`
 (`src/lib/radar/verify.ts`) jivverifika l-firma fuq il-**bytes eżatti tar-rispons**
-riċevuti fuq il-konnessjoni — il-kontenut qatt ma jerġa’ jiġi sserjalizzat qabel il-verifika, għalhekk
-kodifikazzjoni mill-ġdid byte b’byte ma tistax tinvalida jew tevita bla ma jidher il-kontroll tal-firma.
-Falliment fil-verifika (`invalid_signature`) iwaqqaf is-sinkronizzazzjoni qabel ma l-kontenut
-jiġi analizzat jew maħżun fil-cache.
+riċevuti mill-wire — il-payload qatt ma jerġa’ jiġi sserializzat qabel il-verifika, għalhekk
+kodifikazzjoni mill-ġdid byte-byte ma tistax tinvalida jew tevita l-kontroll tal-firma
+mingħajr ma tinduna. Nuqqas ta’ verifika (`invalid_signature`) iwaqqaf is-sinkronizzazzjoni qabel ma
+l-payload qatt jiġi analizzat jew ikkalċjat fil-cache.
 
-### Ċavetta pubblika fissa + rotazzjoni
+### Ċavetta pubblika ffissata + rotazzjoni
 
-Iċ-ċavetta pubblika tal-verifika hija ffissata f’`src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`), array sabiex ċavetta ġdida tkun tista’ tiżdied fil-bidu qabel
-rotazzjoni filwaqt li feeds qodma fil-cache ffirmati b’ċavetta preċedenti jibqgħu validi sakemm
-jerġgħu jiġu sinkronizzati.
+Iċ-ċwievet pubbliċi li jintużaw għall-verifika huma ffissati f’`src/lib/radar/pinnedKeys.ts`
+(`PINNED_FEED_PUBLIC_KEYS`). Iċ-ċavetta li tiffirma llum tiġi l-ewwel, u ċavetta ta’
+riżerva offline hija diġà ffissata warajha, sabiex rotazzjoni ma tistenniex rilaxx tal-klijent. Feed jiġi
+vverifikat meta kwalunkwe ċavetta ffissata taċċetta l-firma tiegħu. Waqt rotazzjoni, iċ-ċavetta l-ġdida
+li tiffirma titmexxa fuq quddiem u l-qadima tibqa’ sakemm kull feed fil-cache jkun ġie ffirmat mill-ġdid.
+`RADAR_FEED_PUBKEY` tissostitwixxi l-array kollu, għalhekk fork ma jirtix iċ-ċavetta ta’
+riżerva.
 
-### Sostituzzjonijiet permezz ta’ varjabbli tal-ambjent li jiffaċilitaw il-forks
+### Overrides tal-ambjent li jiffaċilitaw il-forks
 
-Żewġ varjabbli tal-ambjent jippermettu lill-forks u lil min iħaddem is-servizz fuq l-infrastruttura tiegħu jippuntaw il-klijent lejn il-feed tagħhom stess minflok
-is-servizz predefinit OmniRoute — ara
-[Kif tospita feed int stess](#how-to-self-host-a-feed) hawn taħt:
+Żewġ varjabbli tal-ambjent jippermettu lil forks u self-hosters jindikaw lill-klijent lejn il-feed tagħhom
+stess minflok is-servizz OmniRoute awtomatiku — ara
+[How to self-host a feed](#how-to-self-host-a-feed) hawn taħt:
 
-| Var                 | Għan                                                                                                                   |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Jissostitwixxi l-URL bażi tal-feed (predefinit `https://radar.omniroute.online`).                                      |
-| `RADAR_FEED_PUBKEY` | Jissostitwixxi ċ-ċavetta pubblika fissa (SPKI base64-DER jew PEM), u jibdel l-array inkorporat b’din iċ-ċavetta waħda. |
+| Var                 | Għan                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Jissostitwixxi l-URL bażi tal-feed (default `https://radar.omniroute.online`).                                                  |
+| `RADAR_FEED_PUBKEY` | Jissostitwixxi ċ-ċavetta pubblika ffissata (base64-DER SPKI jew PEM), u jissostitwixxi l-array integrat b’din iċ-ċavetta waħda. |
 
-### Limitu minimu tal-verżjoni
+### Limitu tal-verżjoni
 
-`syncRadar()` jirrifjuta feed imniżżel li l-`version` tiegħu mhijiex strettament aktar ġdida mill-
-verżjoni attwalment fil-cache (paragun `compareVersions()`, bit-tikek `YYYY.MM.DD.n`) —
+`syncRadar()` jirrifjuta feed imniżżel li l-`version` tiegħu ma jkunx strettament aktar ġdid mill-
+verżjoni li bħalissa tinsab fil-cache (`compareVersions()`, tqabbil bit-tikek ta’ `YYYY.MM.DD.n`) —
 `{ status: "stale" }`. Dan jipprevjeni endpoint tal-feed kompromess jew ikkonfigurat ħażin milli
-jreġġa’ klijent lura għal kontenut eqdem u ffirmat b’mod differenti.
+jreġġa’ klijent lura għal payload eqdem, iffirmat b’mod differenti.
 
 ### Żewġ dati, u għaliex jinżammu t-tnejn
 
-Feed fil-cache jinkludi żewġ dati distinti, u l-possibbiltà li jitħawdu hija proprju r-raġuni għaliex
+Feed fil-cache għandu żewġ dati distinti, u l-konfużjoni bejniethom hija r-raġuni ewlenija għaliex
 jinżammu t-tnejn:
 
-| Qasam         | Jiġi minn                         | Iwieġeb                                |
-| ------------- | --------------------------------- | -------------------------------------- |
-| `generatedAt` | il-korp iffirmat tal-feed         | kemm hi qadima d-**data**              |
-| `fetchedAt`   | l-arloġġ ta’ din l-installazzjoni | meta din l-installazzjoni **niżżlitu** |
+| Field         | Minn fejn ġej                     | Għal xiex jagħti tweġiba                              |
+| ------------- | --------------------------------- | ----------------------------------------------------- |
+| `generatedAt` | il-kontenut iffirmat tal-feed     | kemm hi antika d-**data**                             |
+| `fetchedAt`   | l-arloġġ ta’ din l-installazzjoni | meta din l-installazzjoni kkonfermat il-cache l-aħħar |
 
-Feed miġjub ftit minuti ilu jista’ jkun fih ċifri li ilhom ġimgħat, għalhekk `fetchedAt` waħdu ma jistax
-jgħid lil operatur jekk l-overlay huwiex aktar riċenti mil-linja bażi li jinsab fuqha. It-tnejn
-jinħażnu f’`radar_feed_cache`, jiġu rritornati minn `getRadarCatalog().meta`, u jiġu rrappurtati
-separatament minn `GET /api/radar/status`. Ringiela maħżuna fil-cache qabel ma kienet teżisti l-kolonna
-`generated_at` (migrazzjoni 163) tinqara lura bħala `null` — dak li mhux magħruf jibqa’ mhux magħruf minflok
-ma jissellef il-ħin tat-tniżżil. `radar_referrals_cache` żamm id-`generated_at` tiegħu stess sa mill-
-migrazzjoni 142.
+Feed miġbur ftit minuti ilu jista’ jkun fih ċifri ta’ ġimgħat ilu, għalhekk `fetchedAt` waħdu ma jistax
+jgħid lil operatur jekk l-overlay huwiex aktar frisk mill-baseline li fuqu jinsab. It-tnejn jiġu
+ppersistiti f’`radar_feed_cache`, irritornati minn `getRadarCatalog().meta`, u rrappurtati
+separatament minn `GET /api/radar/status`. Ringiela kkalkulata fil-cache qabel ma kienet teżisti l-kolonna
+`generated_at` (migrazzjoni 163) tinqara lura bħala `null` — dak li mhux magħruf jibqa’ mhux magħruf
+minflok ma jissellef il-ħin tal-ġbir. `radar_referrals_cache` żammet il-`generated_at` tagħha stess
+mill-migrazzjoni 142.
 
-Il-limitu minimu tal-verżjoni ta’ hawn fuq iqabbel `version`, mhux xi waħda mid-dati.
+Il-limitu tal-verżjoni msemmi hawn fuq iqabbel `version`, mhux l-ebda wieħed miż-żewġ dati.
 
-Jibqgħu żewġ lakuni, it-tnejn intenzjonati: id-dashboard għadu juri biss `Last fetched`, għalhekk biex tinqara
-d-data tal-build hemmhekk hemm bżonn tikketta ġdida (u l-41 entrata tal-lingwi tagħha); u l-caches tal-offerti u tal-informazzjoni
-ma jżommu l-ebda data tal-build, għalkemm l-iskemi tal-feed tagħhom jinkludu waħda — għalhekk `GET
-/api/radar/status` iħalli barra l-qasam għal dawk it-tnejn minflok ma jirrapporta `null`
-li jinftiehem bħala “mhux magħruf”.
+Id-dashboard juri `Last fetched`. Il-caches tal-offerti u tal-Intel jaħżnu biss
+`fetchedAt`, għalhekk l-entrati tagħhom f’`GET /api/radar/status` iħallu barra `generatedAt`.
 
 ### Validazzjoni tal-iskema
 
 Il-bytes imniżżla jiġu analizzati u vvalidati kontra `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, skema Zod) **wara** l-verifika tal-firma. Nuqqas ta’
-qbil mal-iskema jirritorna `{ status: "invalid_schema" }` u l-cache jitħalla
-mhux mittiefes. Il-kontenut fil-cache jerġa’ jiġi vvalidat b’mod difensiv ma’ kull qari
-(`getRadarCatalog()`) — ringiela tal-cache korrotta jew editjata manwalment taqa’ lura għal-
-linja bażi minflok ma tiġi servuta.
+(`src/lib/radar/feedSchema.ts`, skema Zod) **wara** l-verifika tal-firma. Nuqqas ta’ qbil fl-iskema
+jirritorna `{ status: "invalid_schema" }` u l-cache jitħalla kif inhu. Il-payload fil-cache jerġa’
+jiġi vvalidat b’mod difensiv kull darba li jinqara (`getRadarCatalog()`) — ringiela tal-cache korrotta
+jew editjata manwalment taqa’ lura għall-baseline minflok ma tiġi pprovduta.
 
 ### Limitu fuq id-daqs tar-rispons (10 MB)
 
-`syncRadar()` jinforza **limitu assolut ta’ 10 MB** fuq il-korp tar-rispons tal-feed — il-feed
-iffirmat huwa dokument JSON ta’ daqs ta’ ftit KB, għalhekk kull ħaġa akbar minn hekk tindika
-`RADAR_FEED_URL` ikkonfigurat ħażin jew ostili (jew sors upstream li qed iservi data bla sens),
-mhux katalogu leġittimu. L-infurzar għandu żewġ saffi:
+`syncRadar()` jinforza limitu iebes ta’ **10 MB** fuq il-korp tar-rispons tal-feed — il-feed iffirmat huwa
+dokument JSON ta’ daqs f’KB, għalhekk kull ħaġa ’l fuq minn dan tindika `RADAR_FEED_URL` ikkonfigurat
+ħażin jew ostili (jew upstream li qed jipprovdi żibel), mhux katalgu leġittimu.
+L-infurzar isir f’żewġ saffi:
 
-1. Kontroll preliminari ta’ `Content-Length` jaqbeż kompletament il-qari tal-korp meta l-
-   header diġà jiddikjara valur ogħla mil-limitu.
-2. Kontroll tat-total akkumulat waqt il-qari tal-korp jinforza l-limitu anke meta
-   `Content-Length` ikun nieqes jew jiddikjara daqs iżgħar minn dak reali — qatt ma wieħed
-   joqgħod fuq il-header waħdu. Il-konkatenazzjoni tal-biċċiet akkumulati tippreserva l-
-   bytes eżatti meħtieġa għall-kontroll tal-firma Ed25519 wara.
+1. Kontroll preliminari ta’ `Content-Length` jaqbeż il-qari kollu tal-korp meta l-header diġà jiddikjara valur ’il fuq mil-limitu.
+2. Kontroll tat-total li jinġabar waqt il-qari tal-korp jinforza l-limitu anki meta `Content-Length` ma jkunx preżenti jew inaqqas id-daqs reali — il-header qatt ma jiġi fdat waħdu. Il-konkatenazzjoni tal-biċċiet akkumulati tippreserva l-bytes eżatti meħtieġa għall-kontroll tal-firma Ed25519 wara.
 
-Meta jinqabeż il-limitu jiġi rritornat `{ status: "too_large" }` u l-cache jitħalla mhux mittiefes,
-skont l-istess mudell mhux distruttiv bħal kull falliment ieħor tas-sinkronizzazzjoni
+Il-qbiż tal-limitu jirritorna `{ status: "too_large" }` u jħalli l-cache kif inhu, skont l-istess mudell
+mhux distruttiv bħal kull falliment ieħor tas-sinkronizzazzjoni
 (`invalid_signature`, `invalid_schema`, `stale`).
-
----
 
 ## Livelli: `community` u `live`
 
-L-iskema tal-feed iġġorr qasam `tier: "community" | "live"`, deċiż **min-naħa tas-server**
-mis-servizz tal-feed abbażi tat-talba (il-preżenza u l-validità taċ-ċavetta tas-sostenitur)
-— il-klijent qatt ma jiddeċiedi l-livell tiegħu stess.
+L-iskema tal-katalgu taċċetta `community` u `live`. Feeds aktar antiki xorta jistgħu jipprovdu snapshot ta’ `community`. Meta l-infurzar tal-istilla jkun attiv, talba għall-feed live teħtieġ pass validu. Jekk is-servizz jirrifjuta t-talba minħabba li m’hemmx pass validu, is-sinkronizzazzjoni tista’ tirritorna `star_required` u żżomm il-cache eżistenti.
 
-- **`community`** — il-katalgu bla ħlas li jittardja b’madwar 30 jum meta mqabbel
-  mal-aktar data reċenti. Dan huwa dak li tirċievi talba mhux awtentikata jew b’ċavetta invalida.
-- **`live`** — l-aktar katalgu reċenti, ipprovdut lil talbiet li jġorru ċavetta valida
-  ta’ sostenitur.
+### Kif OmniRoute jaqra l-livell ipprovdut
 
-**Ċavetta ta’ sostenitur invalida jew skaduta taqa’ lura għal `community` — qatt ma
-tkun żball.** Il-fluss tas-sinkronizzazzjoni jiddistingwi biss fallimenti tal-firma/tal-iskema/tal-verżjoni (kollha
-rkuprabbli, u kollha mhux fatali għall-istat fil-cache) minn `{ status:
-"updated", version, tier }` b’suċċess. Ma hemm l-ebda fluss ta’ żball speċifiku għal livell li klijent jeħtieġ
-jimmaniġġja.
+`syncRadar()` jaċċetta `community` jew `live` mill-header tar-rispons `x-omniroute-feed-tier`. Jekk il-header ikun nieqes jew invalidu, juża l-qasam `tier` tal-korp iffirmat. OmniRoute jaħżen fil-cache l-valur riżolt u jurih fid-dashboard.
 
-### Il-livell ipprovdut jiġi minn header tar-rispons, mhux mill-body iffirmat
+## Żblokk bi stilla
 
-Il-qasam `tier` fil-**body** iffirmat tal-feed huwa dejjem `"live"` — is-servizz tal-feed jqassam
-**żewġ artefatti ffirmati għal kull verżjoni**: live jinkludi l-kampanji attwali u community
-iħallihom barra. Kull artefatt jiġi ffirmat fuq il-bytes eżatti tiegħu stess. Il-body xorta ma
-jservix bħala d-deċiżjoni dwar l-intitolament; il-livell magħżul effettivament għal talba jinġarr
-fil-**header tar-rispons `x-omniroute-feed-tier`**, deċiż min-naħa tas-server miċ-ċavetta
-`Authorization` tat-talba.
+Il-`GET /health` tal-feed jirrapporta `starGate` b’`mode` (`off` jew `enforce`) u
+`enforceAfter` (timestamp jew `null`). Il-gate bħalissa huwa `off`. L-aċċess jinbidel
+biss meta s-server tal-feed jistabbilixxi `mode` għal `enforce` u kwalunkwe timestamp
+ta’ `enforceAfter` ikun intlaħaq. Meta `enforceAfter` ikun issettjat għal `null`,
+l-infurzar jibda immedjatament.
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) huwa l-post uniku
-li jiddetermina l-livell li klijent għandu jafda:
+Ladarba jibda l-infurzar, l-aġġornamenti diretti tal-katalgu, il-promozzjonijiet, l-offerti u l-Intel
+jeħtieġu stilla fuq ir-[repożitorju ta’ OmniRoute fuq GitHub](https://github.com/cheaper-inference/OmniRoute).
+Il-paġni pubbliċi, it-totali u l-metodoloġija tal-katalgu, ir-referenzi, u s-saħħa tal-feed
+huma miftuħin mingħajr stilla. Il-katalgu tar-rilaxx jibqa’ disponibbli wkoll. Ir-routing,
+`/v1/models`, u `auto` jużaw il-katalgu tar-rilaxx.
 
-1. Analizza `x-omniroute-feed-tier` permezz ta’ `RadarTierSchema` (Zod) — header nieqes, jew
-   valur li mhuwiex eżattament `"community"` jew `"live"`, jitqies bħala **mhux
-   preżenti** (qatt ma jiġi fdat fil-cache/UI kif inhu; dan ikopri wkoll servers tal-feed
-   aktar antiki li nħolqu qabel l-header).
-2. Uża l-qasam `tier` tal-body iffirmat (dejjem `"live"`) bħala alternattiva biss meta l-pass 1
-   ma jipproduċi xejn.
-3. Il-livell iddeterminat huwa dak li jinħażen fil-cache u jiġi rritornat bħala `{ status: "updated",
-version, tier }` — dan huwa l-valur li juri d-dashboard, qatt il-qasam mhux ipproċessat
-   tal-body.
+### Awtorizza u vverifika
+
+1. Agħżel **Unlock with GitHub** fuq id-dashboard ta’ Radar jew Free Tiers meta tidher
+   il-karta tal-iżblokk. F’terminal, ħaddem `omniroute radar star`.
+2. Daħħal il-kodiċi muri fuq [github.com/login/device](https://github.com/login/device)
+   u awtorizza l-apparat. Il-fluss tal-apparat ta’ GitHub ma jitlob l-ebda ambitu OAuth.
+3. OmniRoute jibgħat it-token lis-server tal-feed ta’ Radar. Radar jiċċekkja l-istilla tiegħek u
+   jirritorna pass iffirmat. Id-dashboard terġa’ tipprova tissinkronizza meta l-verifika
+   tirnexxi u s-sinkronizzazzjoni tkun attivata. Jekk Radar ma jsibx l-istilla, żid stilla mar-repożitorju
+   u agħżel **Check again** jew uża `--recheck` biex terġa’ tuża t-token maħżun.
+
+OmniRoute isejjaħ `POST https://github.com/login/device/code` biex jitlob il-kodiċi u
+`POST https://github.com/login/oauth/access_token` biex jivverifika jekk wasalx it-token. Radar
+jieħu ħsieb il-verifika tal-istilla tar-repożitorju fuq is-server tal-feed tiegħu. Waqt is-sinkronizzazzjoni,
+OmniRoute jipprova jġedded pass qrib l-iskadenza jew wara li l-feed jirrapporta li skada.
+
+### Ħażna u tneħħija
+
+OmniRoute jaħżen il-pass, it-token ta’ GitHub, il-login, u l-iskadenza tal-pass fit-tabella
+SQLite lokali `radar_settings`. Jikkripta l-pass u t-token waqt il-ħażna meta
+`STORAGE_ENCRYPTION_KEY` ikun ikkonfigurat. Mingħajr dik iċ-ċavetta, jaħżinhom bħala
+test sempliċi. Is-server tal-feed ma jippersistix it-token jew il-pass.
+
+Biex tneħħi l-awtorizzazzjoni, ħaddem `omniroute radar star --forget`, jew ibgħat
+`DELETE /api/radar/star` awtentikat lid-dashboard. It-tnejn ineħħu l-pass u t-token maħżunin,
+flimkien mal-login u l-iskadenza tal-pass. It-tifi tas-sinkronizzazzjoni ta’ Radar ineħħihom ukoll.
+
+### Għażliet tas-CLI
+
+| Għażla      | Imġiba                                                                |
+| ----------- | --------------------------------------------------------------------- |
+| `--status`  | Uri l-istatus attwali tal-iżblokk.                                    |
+| `--forget`  | Neħħi l-awtorizzazzjoni lokali.                                       |
+| `--recheck` | Ivverifika l-istilla mill-ġdid bit-token maħżun.                      |
+| `--json`    | Ikteb ir-riżultat bħala JSON. Ibgħat il-pront tal-apparat lil stderr. |
+
+Uża waħda minn `--status`, `--forget`, jew `--recheck` għal kull invokazzjoni. `--json` jista’
+jiġi kkombinat ma’ kwalunkwe waħda minnhom.
+
+### Rotot lokali tad-dashboard
+
+Dawn ir-rotot jeħtieġu awtentikazzjoni u flag `RADAR_ENABLED` attivat.
+
+| Metodu   | Rotta                     | Imġiba                                                            |
+| -------- | ------------------------- | ----------------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Ibda l-awtorizzazzjoni tal-apparat u rritorna l-kodiċi tal-utent. |
+| `POST`   | `/api/radar/star/poll`    | Iċċekkja l-awtorizzazzjoni u vverifika l-istilla.                 |
+| `POST`   | `/api/radar/star/recheck` | Ivverifika l-istilla billi tuża t-token salvat.                   |
+| `DELETE` | `/api/radar/star`         | Neħħi l-awtorizzazzjoni salvata.                                  |
 
 ---
 
-## Regoli tal-inkorporazzjoni tal-overlay fil-ħin tal-qari
+## Regoli tal-għaqda tal-overlay fil-ħin tal-qari
 
-`applyFeed()` (`src/lib/radar/applyFeed.ts`) jinkorpora l-feed fil-cache **fuq** il-
-linja bażi statika fil-**ħin tal-qari**, ġewwa `getRadarCatalog()`. L-array tal-linja bażi
-(`FREE_MODEL_BUDGETS`) qatt ma jinbidel — `MergedEntry[]` jiġi kkalkolat mill-ġdid ma’ kull
-sejħa.
+`applyFeed()` (`src/lib/radar/applyFeed.ts`) tgħaqqad il-feed maħżun **fuq** il-linja bażi statika fil-**ħin tal-qari**, ġewwa `getRadarCatalog()`. Il-firxa tal-linja bażi (`FREE_MODEL_BUDGETS`) qatt ma tiġi mmodifikata — `MergedEntry[]` tiġi kkalkulata mill-ġdid f’kull sejħa.
 
-Erba’ regoli, skont l-ordni tal-preċedenza:
+Erba’ regoli, fl-ordni tal-preċedenza:
 
-1. **Il-feed qatt ma jissostitwixxi override lokali.** Għal kull qasam: jekk l-operatur
-   ikun ippersonalizza qasam f’entrata (il-map `localOverrides`, bil-key `provider:modelId`),
-   il-valur tal-feed għal dak il-qasam speċifiku jinqabeż — jipprevali l-valur tal-operatur.
-2. **`enabled: false` jiddiżattiva l-entrata, bil-provenjenza.** Entrata fil-feed li titfi
-   entrata tissettja `enabled: false` u `disabledBy: "radar"` fir-riżultat inkorporat,
-   sabiex l-UI tkun tista’ tispjega _għaliex_ entrata għaddiet minn disponibbli għal diżattivata.
-3. **Entrata miżjuda mill-utent li mhix preżenti fil-feed tibqa’ intatta.** Entrati li
-   jeżistu biss fil-linja bażi (jew li ġew miżjuda lokalment) u ma għandhom l-ebda entrata korrispondenti fil-feed
-   jgħaddu mingħajr bidliet.
-4. **Entrata mmarkata bħala mħassra qatt ma terġa’ titqajjem.** Jekk l-operatur ikun ħassar b’mod espliċitu
-   entrata (is-set `tombstones`), iż-żieda mill-ġdid ta’ dak il-`provider:modelId` mill-feed f’verżjoni
-   sussegwenti ma ġġibhiex lura.
+1. **Il-feed qatt ma jissostitwixxi override lokali.** Għal kull qasam: jekk l-operatur ippersonalizza qasam fuq entrata (`localOverrides` map, indiċjata b’`provider:modelId`), il-valur tal-feed għal dak il-qasam speċifiku jinqabeż — il-valur tal-operatur jirbaħ.
+2. **`enabled: false` jiddiżattiva l-entrata, bil-provenjenza.** Entrata tal-feed li titfi entrata tissettja `enabled: false` u `disabledBy: "radar"` fuq ir-riżultat magħqud, sabiex il-UI tkun tista’ tispjega _għaliex_ entrata marret minn disponibbli għal diżattivata.
+3. **Entrata miżjuda mill-utent li mhijiex preżenti fil-feed tibqa’ kif inhi.** Entrati li jeżistu biss fil-linja bażi (jew li ġew miżjuda lokalment) u li m’għandhomx entrata korrispondenti fil-feed jgħaddu mingħajr tibdil.
+4. **Entrata mmarkata bħala tombstone qatt ma terġa’ tiġi rxoxtata.** Jekk l-operatur ħassar entrata b’mod espliċitu (sett `tombstones`), il-feed li jerġa’ jżid dik `provider:modelId` f’verżjoni aktar tard ma jġibhiex lura.
 
-L-oqsma editjabbli u t-tombstones jinżammu b’mod persistenti f’
-`radar_local_model_state` (il-migrazzjoni `153_radar_local_model_state.sql`). L-adapter pubbliku tad-DB
-(`src/lib/db/radar.ts`) jikkonverti dawk ir-ringieli fil-map `localOverrides` u fis-set
-`tombstones` użati minn `applyFeed()`; fil-produzzjoni, `getRadarCatalog()` jgħabbi dak l-istat
-wara li jgħaddu l-kontrolli tal-flag, tal-cache, u tal-iskema. `displayName` u `enabled` biss jistgħu
-jiġu editjati mill-operatur. L-identità tal-fornitur/tal-mudell, il-provenjenza tal-feed, il-kwota, il-kapaċitajiet, it-ToS,
-u d-data tas-setup ma jistgħux jinkitbu minn din l-interfaċċa.
+L-oqsma editjabbli u t-tombstones jinżammu f’
+`radar_local_model_state` (migrazzjoni `153_radar_local_model_state.sql`). L-adapter pubbliku tad-DB (`src/lib/db/radar.ts`) jikkonverti dawk ir-ringieli fil-mappa `localOverrides` u s-sett `tombstones` użati minn `applyFeed()`; fil-produzzjoni, `getRadarCatalog()` jgħabbi dak l-istat wara li jgħaddu l-gates tal-flag, tal-cache, u tal-iskema. Huma editjabbli mill-operatur biss `displayName` u `enabled`. L-identità tal-provider/mudell, il-provenjenza tal-feed, il-kwota, il-kapaċitajiet, it-ToS, u d-dejta tas-setup ma jistgħux jinkitbu permezz ta’ din l-interfaċċa.
 
-Id-dashboard jipprovdi erba’ azzjonijiet lokali:
+Id-dashboard tesponi erba’ azzjonijiet lokali:
 
-- **Editja** jibdel l-isem lokali għall-wiri u l-istat attivat.
-- **Irrisettja l-bidliet lokali** ineħħi ż-żewġ oqsma editjabbli mingħajr ma jibdel tombstone.
-- **Aħbi** joħloq tombstone, sabiex aġġornamenti sussegwenti tal-feed ma jkunux jistgħu jerġgħu joħolqu r-ringiela.
-- **Irrestawra** jneħħi t-tombstone; kwalunkwe override issejvjat separatament jibqa’ fis-seħħ.
+- **Edit** ibiddel l-isem lokali tal-wiri u l-istat attivat.
+- **Reset local changes** ineħħi ż-żewġ oqsma editjabbli mingħajr ma jbiddel tombstone.
+- **Hide** joħloq tombstone, sabiex aġġornamenti futuri tal-feed ma jkunux jistgħu jerġgħu joħolqu r-ringiela.
+- **Restore** ineħħi t-tombstone; kwalunkwe override salvat separatament jibqa’ effettiv.
 
-`enabled: false` mill-feed jibqa’ l-eċċezzjoni ta’ sikurezza: jipprevali fuq
-`enabled: true` lokali skadut, iżomm l-entrata inkorporata diżattivata, u jirreġistra `disabledBy: "radar"`.
+Feed `enabled: false` jibqa’ l-eċċezzjoni ta’ sikurezza: jirbaħ fuq `enabled: true` lokali skadut, iżomm l-entrata magħquda diżattivata, u jirreġistra `disabledBy: "radar"`.
 
 Il-pubblikazzjonijiet tal-katalgu jużaw `schemaVersion: 2`. `contextWindow` u kull wieħed minn `tools`, `vision`, u
 `thinking` huma indipendentement `number | null` / `boolean | null`: `null` ifisser mhux magħruf, filwaqt li
-`false` jfisser li sors uffiċjali tal-fornitur ikkonfermat minn D16 jgħid b’mod espliċitu li l-kapaċità hija nieqsa.
-Il-flags interni tar-reġistru/tal-ispeċifikazzjoni tal-mudell ta’ OmniRoute qatt ma jiġu promossi direttament għal fatti tal-feed. Il-klijent
-xorta jaċċetta snapshots v1; minħabba li l-builder l-antik kien juża `false` bħala placeholder għal nuqqas, `false` f’v1 jiġi
-normalizzat għal mhux magħruf filwaqt li `true` f’v1 jibqa’ fattwali. Verżjonijiet mhux magħrufa tal-iskema jfallu b’mod sigur u l-
-aħħar cache validu jibqa’ disponibbli. Kull mudell v2 b’kuntest/kapaċità mhux null għandu jġorr
-`metadataEvidenceUrls[]` HTTPS mingħajr kredenzjali; inkella l-validazzjoni tal-iskema tfalli u l-cache
-ma jiġix sostitwit. It-tabella tal-katalgu turi t-tliet stati kollha bħala `✓`, `✕`, u `?`.
+`false` ifisser li sors uffiċjali tal-provider ikkonfermat minn D16 jgħid b’mod espliċitu li l-kapaċità hija nieqsa.
+Il-flaggs interni tar-reġistru/spec tal-mudelli ta’ OmniRoute qatt ma jiġu promossi direttament għal fatti tal-feed. Il-klijent xorta jaċċetta snapshots v1; peress li l-builder l-antik kien juża `false` bħala placeholder għan-nuqqas, `false` ta’ v1 jiġi normalizzat għal mhux magħruf filwaqt li `true` ta’ v1 jibqa’ fattwali. Verżjonijiet tal-iskema mhux magħrufa jfallu b’mod sikur u l-aħħar cache valida tibqa’ disponibbli. Kull mudell v2 b’kuntest/kapaċità mhux null irid ikollu `metadataEvidenceUrls[]` HTTPS mingħajr kredenzjali; inkella l-validazzjoni tal-iskema tfalli u l-cache ma tiġix sostitwita. It-tabella tal-katalgu tirrendi t-tliet stati kollha bħala `✓`, `✕`, u `?`.
 
-### Kombinazzjonijiet iggwidati u aċċess għall-MCP
+### Kombinazzjonijiet iggwidati u aċċess għal MCP
 
-Il-valuri kkonfermati ta’ `familyId` jibqgħu preżenti fl-overlay fil-ħin tal-qari u jħaddmu l-modulu pur
-`buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Familja tiġi ssuġġerita
-biss meta mill-inqas żewġ fornituri distinti jkollhom konnessjonijiet attivi u jipprovdu l-ID eżatt tal-mudell ikkurat.
-Mudelli diżattivati, fornituri inattivi, IDs tal-mudelli neqsin, familji b’membru wieħed, u
-tqabbil ambigwu ta’ alias/prefiss ifallu b’mod sigur. Is-suġġerimenti jużaw l-istrateġija eżistenti `priority`, billi jordnaw
-l-akbar baġit rikorrenti ta’ kull xahar l-ewwel; l-UI toħloqhom biss permezz ta’ `POST /api/combos`.
+Il-valuri kkonfermati ta’ `familyId` jibqgħu ħajjin fl-overlay fil-ħin tal-qari u jmexxu l-modulu pur
+`buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Familja tiġi ssuġġerita biss meta mill-inqas żewġ providers distinti jkollhom konnessjonijiet attivi u jesponu l-ID tal-mudell ikkurat eżatt. Mudelli diżattivati, providers inattivi, IDs tal-mudelli nieqsa, familji singleton, u tqabbiliet ambigwi ta’ alias/prefix ifallu b’mod sikur. Is-suġġerimenti jużaw l-istrateġija `priority` eżistenti, billi jordnaw l-akbar baġit rikorrenti ta’ kull xahar l-ewwel; il-UI toħloqhom biss permezz ta’ `POST /api/combos`.
 
-L-UI ggwidata tinsab f’`/dashboard/radar/combos`. Hija taqra biss l-endpoints lokali
-`GET /api/radar/catalog` u `GET /api/combos/builder/options`. Qatt ma tiskatta sinkronizzazzjoni tar-Radar,
-ma taqrax il-kredenzjali tal-fornitur, u ma tiktebx direttament fid-database tal-combos.
+Il-UI iggwidata tinsab f’`/dashboard/radar/combos`. Taqra biss l-endpoints lokali
+`GET /api/radar/catalog` u `GET /api/combos/builder/options`. Qatt ma tħaddem is-sinkronizzazzjoni ta’ Radar, ma taqrax il-kredenzjali tal-provider, u ma tiktebx direttament fid-database tal-combos.
 
-Il-klijenti MCP jistgħu jaqraw l-istess projezzjoni lokali permezz ta’ `omniroute_radar_catalog` (`read:radar`). Il-filtri
-fakultattivi `provider`, `familyId`, u `enabledOnly` jiġu evalwati wara qari lokali wieħed ta’
-`GET /api/radar/catalog`. L-output magħluq tiegħu jinkludi l-metadata tal-katalgu flimkien mal-fornitur/mudell,
-l-isem għall-wiri, `familyId`, il-kwota, il-kapaċitajiet, l-istat ta’ attivazzjoni, l-oriġini, u `disabledBy`; l-URLs tal-konfigurazzjoni,
-il-passi, il-konnessjonijiet, l-indirizzi tal-posta elettronika, iċ-ċwievet, u d-data ta’ riferiment qatt ma jiġu rritornati. Din l-għodda
-hija għall-qari biss u qatt ma tinvoka `/api/radar/sync`.
+Il-klijenti MCP jistgħu jaqraw l-istess projezzjoni lokali b’`omniroute_radar_catalog` (`read:radar`). Il-filtri mhux obbligatorji `provider`, `familyId`, u `enabledOnly` jiġu evalwati wara qari lokali wieħed ta’ `GET /api/radar/catalog`. L-output magħluq tiegħu jinkludi l-metadata tal-katalgu flimkien mal-provider/mudell, l-isem tal-wiri, `familyId`, il-kwota, il-kapaċitajiet, l-istat attivat, l-oriġini, u `disabledBy`; URLs tas-setup, passi, konnessjonijiet, indirizzi tal-e-mail, ċwievet, u dejta ta’ riferiment qatt ma jintbagħtu lura. Din l-għodda hija taqra biss u qatt ma ssejjaħ `/api/radar/sync`.
+Meta l-feed maħżun ikun eqdem mill-katalgu installat, `meta.olderThanRelease` ikun `true` u
+l-għodda tirritorna l-mudelli mill-katalgu installat bl-overrides lokali u t-tombstones applikati.
 
 ### Markaturi tal-provenjenza
 
-Kull entrata magħquda għandha field `origin` li l-UI tirrendi bħala badge:
+Kull entrata magħquda ġġorr qasam `origin` li l-UI tirrendi bħala badge:
 
 - `"baseline"` — mhux mibdula mill-katalgu statiku tar-rilaxx.
-- `"radar"` — field wieħed jew aktar ġew aġġornati mill-feed.
-- `"local"` — l-operatur għandu mill-inqas override lokali wieħed fuq din l-entrata (l-overrides
-  lokali dejjem jieħdu preċedenza fuq il-feed skont ir-regola 1, irrispettivament minn dak li jgħid il-feed).
+- `"radar"` — qasam wieħed jew aktar ġew aġġornati mill-feed.
+- `"local"` — l-operatur għandu mill-inqas override lokali wieħed fuq din l-entrata (l-overrides lokali dejjem jirbħu fuq il-feed skont ir-regola 1, irrispettivament minn dak li jgħid il-feed).
 
 ---
 
-## Superfiċji lokali — qatt proxy tal-feed
+## Uċuħ lokali — qatt prokura ta’ feed
 
-Il-familji tar-rotot lokali ta’ Radar hawn taħt jappoġġjaw l-UI taħt `src/app/api/radar/`:
+Il-familji tar-rotot lokali ta’ Radar hawn taħt iservu l-UI taħt `src/app/api/radar/`:
 
-| Rotta                          | Metodu | Għan                                                                                                                                  |
-| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Jirritorna l-katalgu magħqud (`getRadarCatalog()`) mill-cache lokali.                                                                 |
-| `/api/radar/sync`              | POST   | Jiskatta `syncRadar()` fuq in-naħa tas-server; jirritorna l-istatus li jirriżulta.                                                    |
-| `/api/radar/settings`          | GET    | Jirritorna `{ optIn, hasSupporterKey, supporterKeyMasked }` — qatt iċ-ċavetta mhux ipproċessata.                                      |
-| `/api/radar/settings`          | POST   | Jissettja l-opt-in u/jew iċ-ċavetta tal-partitarju (kripta).                                                                          |
-| `/api/radar/referrals`         | GET    | Jirritorna `{ fixed, campaigns, tier }` mill-cache lokali — ara [Links ta’ riferiment](#referral-links-free-credits) hawn taħt.       |
-| `/api/radar/offers`            | GET    | Jirritorna offerti attivi mill-cache lokali live vverifikat; qatt ma jirritorna ċ-ċavetta tal-partitarju.                             |
-| `/api/radar/offers/sync`       | POST   | Jiskatta l-pipeline `syncRadarOffers()` fuq in-naħa tas-server u għal ċavetta live biss.                                              |
-| `/api/radar/intel`             | GET    | Jirritorna Intel live lokali u vverifikat flimkien ma’ valur Boolean ta’ rikonoxximent tal-partitarju; qatt identità jew ċavetta.     |
-| `/api/radar/intel/sync`        | POST   | Jiskatta l-pipeline `syncRadarIntel()` fuq in-naħa tas-server u għal ċavetta live biss.                                               |
-| `/api/radar/status`            | GET    | Jirritorna l-istatus lokali tas-settings/cache, għall-qari biss, għall-katalgu, ir-riferimenti, l-offerti u Intel, mingħajr sigrieti. |
-| `/api/radar/sync-all`          | POST   | Iħaddem l-erba’ moduli ta’ sinkronizzazzjoni fuq in-naħa tas-server u jirritorna status separat għal kull feed.                       |
-| `/api/radar/local-model-state` | GET    | Jelenka l-overrides u t-tombstones ippersistiti għall-kontrolli tal-editjar/restawr.                                                  |
-| `/api/radar/local-model-state` | PATCH  | Jissettja jew ineħħi l-fields tal-override vvalidati `displayName`/`enabled`.                                                         |
-| `/api/radar/local-model-state` | PUT    | Joħloq jew ineħħi tombstone b’`{ provider, modelId, tombstoned }`.                                                                    |
-| `/api/radar/local-model-state` | DELETE | Ineħħi l-fields tal-override li jistgħu jiġu editjati filwaqt li jippreserva kwalunkwe tombstone.                                     |
+| Rotta                                 | Metodu | Għan                                                                                                                                                            |
+| ------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Tirritorna l-katalgu magħqud (`getRadarCatalog()`) mill-cache lokali.                                                                                           |
+| `/api/radar/sync`                     | POST   | Tattiva `syncRadar()` fuq in-naħa tas-server; tirritorna l-istatus li jirriżulta.                                                                               |
+| `/api/radar/settings`                 | GET    | Tirritorna `{ optIn }`.                                                                                                                                         |
+| `/api/radar/settings`                 | POST   | Tissettja l-opt-in minn `{ optIn: boolean }`.                                                                                                                   |
+| `/api/radar/referrals`                | GET    | Tirritorna `{ fixed, campaigns, tier }` mill-cache lokali — ara [Links ta’ referenza](#referral-links-free-credits) hawn taħt.                                  |
+| `/api/radar/promotions`               | GET    | Tirritorna `{ promotions, meta }` mill-cache lokali tal-promozzjonijiet.                                                                                        |
+| `/api/radar/promotions/sync`          | POST   | Tħaddem `syncRadarPromotions()` fuq in-naħa tas-server meta jkun hemm opt-in.                                                                                   |
+| `/api/radar/promotions/{id}/feedback` | POST   | Tibgħat vot anonimu `works` jew `ended` meta jkun hemm opt-in għas-sinkronizzazzjoni ta’ Radar.                                                                 |
+| `/api/radar/offers`                   | GET    | Tirritorna l-entrati attivi mill-cache legacy tal-offerti.                                                                                                      |
+| `/api/radar/offers/sync`              | POST   | Tħaddem `syncRadarOffers()` fuq in-naħa tas-server meta jkun hemm opt-in.                                                                                       |
+| `/api/radar/intel`                    | GET    | Tirritorna Intel lokali vverifikat u l-metadata tal-cache tiegħu.                                                                                               |
+| `/api/radar/intel/sync`               | POST   | Tattiva `syncRadarIntel()` fuq in-naħa tas-server meta jkun hemm opt-in.                                                                                        |
+| `/api/radar/status`                   | GET    | Tirritorna status li jinqara biss tas-settings/cache lokali għall-katalgu, ir-referenzi, l-offerti u l-Intel, mingħajr sigrieti.                                |
+| `/api/radar/sync-all`                 | POST   | Tħaddem sinkronizzazzjoni fuq in-naħa tas-server għall-katalgu, ir-referenzi, l-offerti legacy, il-promozzjonijiet u l-Intel. Tirritorna status għal kull feed. |
+| `/api/radar/local-model-state`        | GET    | Telenka l-overrides u t-tombstones persistenti għall-kontrolli tal-editjar/ir-restawr.                                                                          |
+| `/api/radar/local-model-state`        | PATCH  | Tissettja jew tneħħi l-oqsma vvalidati tal-override `displayName`/`enabled`.                                                                                    |
+| `/api/radar/local-model-state`        | PUT    | Toħloq jew tneħħi tombstone bi `{ provider, modelId, tombstoned }`.                                                                                             |
+| `/api/radar/local-model-state`        | DELETE | Tneħħi l-oqsma tal-override editjabbli filwaqt li tippreserva kwalunkwe tombstone.                                                                              |
 
-**Regola stretta: dawn ir-rotot qatt ma jagħmluha ta’ proxy għas-servizz tal-feed.** Il-browser jikkomunika biss
-mas-server OmniRoute lokali. L-erba’ moduli li jikkomunikaw mas-servizz Radar huma
-`src/lib/radar/sync.ts` (katalgu), `src/lib/radar/referralsSync.ts` (riferimenti), u
-`src/lib/radar/offersSync.ts` (offerti) flimkien ma’
-`src/lib/radar/intelSync.ts` (Intel); kollha jitħaddmu fuq in-naħa tas-server, qatt fuq in-naħa tal-klijent. Dan iżomm
-il-URL tal-feed u kwalunkwe ċavetta tal-partitarju kompletament barra mit-traffiku tan-network espost għall-klijent.
+Il-browser jikkomunika mas-server lokali ta’ OmniRoute. It-tniżżil tal-feeds jitħaddem fuq in-naħa tas-server f’
+`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, u
+`intelSync.ts`.
 
 L-endpoints kollha ta’ Radar jirritornaw `404` meta `RADAR_ENABLED` ikun mitfi (ara
-[Flag](#flag-radar_enabled-default-off) hawn fuq), u jgħaddu r-risposti tal-iżbalji minn
-`buildErrorBody()`/`sanitizeErrorMessage()` skont ir-regola ta’ sanitizzazzjoni tal-iżbalji
-applikata fir-repo kollu (`docs/security/ERROR_SANITIZATION.md`).
+[Bandiera](#flag-radar_enabled-default-off) hawn fuq), u jgħaddu r-risposti tal-iżbalji minn
+`buildErrorBody()`/`sanitizeErrorMessage()` skont ir-regola ta’ repo kollu għas-sanitizzazzjoni tal-iżbalji
+(`docs/security/ERROR_SANITIZATION.md`).
 
 ### Awtentikazzjoni
 
 L-endpoints kollha ta’ Radar jeħtieġu awtentikazzjoni permezz ta’ `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — cookie tas-sessjoni tad-dashboard jew ċavetta tal-API
-bl-ambitu ta’ ġestjoni, l-istess gate li jipproteġi l-bqija ta’ `/api/settings/*`. Il-verifika
-`404` għall-flag mitfi dejjem titħaddem **qabel** il-verifika tal-awtentikazzjoni, sabiex installazzjoni b’`RADAR_ENABLED`
-mitfi tibqa’ identika byte b’byte (l-ebda prompt ta’ awtentikazzjoni sempliċement biex wieħed isir jaf li s-superfiċje ma teżistix);
-ladarba l-flag jinxtegħel, talba mhux awtentikata tirċievi `401` qabel kwalunkwe qari jew
-kitba fid-DB. `GET /api/radar/settings` qatt ma jirritorna ċ-ċavetta mhux ipproċessata tal-partitarju, ikun xi jkun
-l-istat tal-awtentikazzjoni — jirritorna biss il-forma moħbija u valur Boolean `hasSupporterKey`.
+(`src/shared/utils/apiAuth.ts`) — cookie ta’ sessjoni tad-dashboard jew ċavetta API b’ambitu ta’ ġestjoni, l-istess kontroll li jipproteġi l-bqija ta’ `/api/settings/*`. Il-kontroll ta’ `404` meta l-bandiera tkun mitfija dejjem jitħaddem **qabel** il-kontroll tal-awtentikazzjoni, għalhekk installazzjoni b’`RADAR_ENABLED`
+mitfi tibqa’ identika byte b’byte (l-ebda talba għall-awtentikazzjoni biss biex wieħed isir jaf li l-wiċċ ma jeżistix);
+ladarba l-bandiera tkun mixgħula, talba mhux awtentikata tirċievi `401` qabel kwalunkwe qari jew kitba fid-DB.
+
+`GET /api/free-tier/summary` iservi l-katalgu tal-free-tier użat mid-dashboard.
+Overlay attwali ta’ Radar huwa disponibbli għal kull min jagħmel it-talba. Il-katalgu tar-rilaxx iservi bħala fallback
+meta overlay attwali ma jkunx disponibbli.
+It-totali eżistenti u `perModel` jirrispettaw `?excludeTosAvoid=1`. L-użu tal-istanza
+u t-tokens li fadal huma disponibbli biss bl-awtentikazzjoni.
+
+- `source` jagħti l-`kind` tal-katalgu (`release` jew `radar`), il-`version`,
+  `generatedAt`, u `servedAt` f’UTC. Għal rilaxx, `version` huwa `null` u
+  `generatedAt` hija d-data tal-kurazzjoni tal-katalgu tar-rilaxx.
+- `realTokens` jgħodd it-tokens rikorrenti eliġibbli, b’kull kwota kondiviża magħduda darba,
+  esklużi l-entrati ToS-`avoid`. `socialGatedTokens` jirrapporta t-total separat
+  wara l-ostakli soċjali. It-tnejn jużaw il-katalgu moqdi u japplikaw ir-regoli pubbliċi
+  ewlenin irrispettivament mill-filtru tal-mistoqsija.
+- `rowSum` fih il-metodu `row-sum-v1`, `liveTokens`, `retiredTokens`,
+  `totalTokens`, u `retiredShare`. Iżid il-kwoti rikorrenti ringiela b’ringiela,
+  inklużi offerti eliġibbli li ntemmu. `rowSumSource` jidentifika l-feed jew il-kalkolu
+  tar-rilaxx. Feed nieqes jew mhux appoġġat juża l-kalkolu tar-rilaxx. Il-klijenti
+  għandhom juru s-somma tar-ringieli flimkien ma’ `realTokens` biss meta
+  `rowSumSource` jaqbel ma’ `source.kind`.
+- `priceReference` huwa `{ yearlyUsd, lifetimeUsd, checkedAt }` meta l-feed Radar moqdi
+  jinkludi referenza valida. Inkella huwa `null`. `checkedAt` juża `YYYY-MM-DD`.
+- Kull ringiela `perModel` tinkludi `inRelease` għas-sħubija fil-katalgu tal-mudelli
+  b’xejn mibgħut, u `routable` għas-sħubija tal-fornitur fir-reġistru lokali.
+- `activePromotions` jirrapporta `{ tokens, count, nextExpiry, asOf }` mill-cache lokali
+  tal-promozzjonijiet. Huwa `null` meta Radar ikun diżattivat jew il-cache ma jkunx disponibbli.
+  Ir-regoli tal-eliġibbiltà huma elenkati taħt [Promozzjonijiet](#promotions).
+
+### Kif tibgħat informazzjoni dwar promozzjoni
+
+Uża l-[formola ta’ GitHub għall-informazzjoni dwar promozzjonijiet ta’ Radar](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
+biex tgħidilna dwar offerta ta’ fornitur. Daħħal l-isem tal-fornitur, il-link għall-offerta fuq is-sit tiegħu stess, u
+x’tinkludi l-offerta. Jekk il-fornitur ma jkollux paġna tal-offerta, linkja l-paġna ewlenija tiegħu u spjega
+fejn rajt l-offerta fid-dettalji.
+
+Żid id-data tat-tmiem jekk tafha, fejn rajt l-offerta, u link separat għas-sors jekk
+għandek wieħed. Imla ż-żewġ konfermi. Il-kaxxa ta’ kontroll tal-premju hija fakultattiva.
+L-oqsma tal-link ta’ riferiment u tat-termini tal-programm ta’ riferiment huma t-tnejn fakultattivi u pubbliċi.
+
+Persuna tiċċekkja kull informazzjoni qabel ma tiġi ppubblikata kwalunkwe offerta.
+
+### Politika tal-klabb tal-offerti
+
+1. Post huwa informazzjoni dwar offerta, mhux prova. Niċċekkjaw kull offerta qabel ma tidħol fil-lista. Jekk insibuha fuq is-sit proprju tal-fornitur, tingħata badge “Verifikata” u d-data meta ċċekkjajnieha. Jekk ma nsibuhiex hemm, xorta tista’ tidħol fil-lista, immarkata bħala mhux verifikata.
+2. X’jidħol: krediti ta’ reġistrazzjoni, krediti rikorrenti, promozzjonijiet għal żmien limitat, mudelli li jkunu b’xejn għal żmien limitat, bonuses mill-programm uffiċjali ta’ riferiment ta’ fornitur, u ftehimiet li nnegozjajna aħna stess.
+3. X’qatt ma jidħol: kodiċijiet ta’ partijiet terzi, ċwievet kondiviżi, links imqassra, links barra mid-dominju tal-fornitur, tricks b’diversi kontijiet, lakuni fil-kontijiet, offerti “qabbad il-kartiera tiegħek”, u kull ħaġa li teħtieġ softwer ta’ parti terza. Offerti reali biss. L-ebda trick.
+4. Xi links huma links ta’ riferiment. Ħafna minnhom huma tagħna. Jekk tissuġġerixxi offerta li napprovaw u tibgħat il-link ta’ riferiment tiegħek magħha, nuru l-link tiegħek fuq dik l-offerta għal 7 ijiem, sakemm it-termini tal-programm jippermettu l-pubblikazzjoni pubblika. Wara dan, l-offerta terġa’ tmur għal-link tagħna jew għall-paġna uffiċjali. Kull link ta’ riferiment tgħid “Link ta’ riferiment” ħdejn il-buttuna, bil-link uffiċjali maġenbha. Aħna nelenkaw biss programmi ta’ riferiment li t-termini tagħhom jippermettu l-pubblikazzjoni pubblika.
+5. Il-promozzjonijiet ma jbiddlux in-numri tagħna tat-tokens b’xejn. Waqt li promozzjoni tkun attiva, tidher bħala żieda mmarkata fuq in-numru uffiċjali, u tisparixxi meta tintemm il-promozzjoni. Huma jgħoddu għal dik iż-żieda biss il-promozzjonijiet li l-fornitur jiddikjara f’tokens. Il-krediti f’dollari jibqgħu f’dollari.
+6. Il-bots isibu biss l-offerti. Persuna tapprova kull waħda, waħda waħda. Bot ineħħi offerta biss meta tiskadi jew meta l-paġna li ċċekkjajna tkun ma tistax tintlaħaq darbtejn wara xulxin.
+7. B’mod awtomatiku ma nżommux l-isem, il-username jew it-test ta’ min jibgħat informazzjoni dwar offerta. Trid premju? Immarka l-kaxxa fil-formola, żid il-link ta’ riferiment tiegħek, jew it-tnejn. L-ewwel persuna li tibgħat offerta li tirriżulta valida tirċievi premju ladarba l-offerta ssir attiva. Link ta’ riferiment li tibgħat tibqa’ fuq l-offerta għal 7 ijiem (ara l-punt 4), u dak kollu li jħallas il-programm għar-reġistrazzjonijiet permezz tagħha jmur għandek. Iż-żewġ oqsma ta’ riferiment huma pubbliċi, bħal kull parti oħra tal-issue.
+8. Kulħadd jista’ jimmarka offerta bħala “Taħdem” jew “Intemmet”. L-għadd jidher fuq il-karta u jerġa’ jibda kull darba li nerġgħu niċċekkjaw l-offerta. Tliet voti jew aktar ta’ “Intemmet”, li jkunu aktar minn dawk ta’ “Taħdem”, iġibu l-offerta fuq quddiem tal-kontrolli tagħna u jżidu nota “Qed niċċekkjaw”. Il-voti qatt ma jneħħu offerta. Ma naħżnux min ivvota. Vot iżomm biss ID mħawda, u l-limitu kontra l-abbuż iżomm forma mħawda tal-indirizz IP tiegħek għal 10 minuti.
+
+## Promozzjonijiet
+
+Iftaħ **Promozzjonijiet** f'Radar biex tara offerti mill-feed iffirmat ta'
+`GET /v1/promotions/latest`. Il-paġna tad-dashboard tinsab f'`/dashboard/radar/offers`.
+Taħbi l-entrati meta jasal il-ħin tat-tmiem tagħhom u turi d-dati tal-bidu u tat-tmiem meta
+l-feed jipprovdihom.
+
+Kull karta telenka l-kundizzjonijiet, inklużi restrizzjonijiet bħal karta jew numru tat-telefon
+meħtieġ. L-offerti disponibbli biss ġewwa għodda ta' fornitur għandhom il-badge
+**Biss ġewwa l-għodda**. Il-karti juru **Verifikat fil-paġna tal-fornitur** jew **Mhux verifikat**
+skont `verified`. Id-data tal-verifika tidher separatament wara **Iċċekkjat fil-paġna tal-fornitur fi**
+jew **Iċċekkjat manwalment fi**, skont il-metodu tal-verifika.
+Il-krediti ddikjarati f'dollari jintwerew f'dollari.
+Meta karta jkollha link ta' referenza, **Link ta' referenza** tidher maġenb **Irreġistra**.
+Il-link **Paġna uffiċjali (mingħajr referenza)** tinsab maġenbha.
+
+Il-browser jaqra `GET /api/radar/promotions` biex jgħabbi l-cache lokali. Jista' jitlob
+aġġornament permezz ta' `POST /api/radar/promotions/sync`. `syncRadarPromotions()` iniżżel
+il-feed wara l-għoti tal-kunsens u jivverifika l-firma qabel ma janalizza u jqiegħed fil-cache
+it-tagħbija. L-iskedar ta' kull siegħa jaġġorna l-cache tal-promozzjonijiet ladarba tkun ilha
+tal-inqas sitt sigħat. Verżjoni ugwali tal-feed taġġorna l-ħin tat-tniżżil. Aġġornament li
+jfalli jħalli l-cache disponibbli.
+
+`GET /api/free-tier/summary` jgħodd il-promozzjonijiet attivi separatament f'`activePromotions`.
+Offerta tikkwalifika jekk tkun bdiet, ikollha data futura tat-tmiem, tipprovdi tokens tal-API, u
+ma jkollha l-ebda restrizzjoni. Is-somma taċċetta ammonti ta' tokens ta' kuljum, ta' kull xahar u
+ta' darba. L-ammonti ta' kuljum jużaw 30 jum. Għal kull fornitur, is-somma tieħu l-akbar ammont
+eliġibbli. Iż-żewġ stati tal-verifika jistgħu jikkwalifikaw. Iċ-ċifra rikorrenti, `rowSum`, u
+`socialGatedTokens` jiġu kkalkulati mill-katalgu tal-livell b'xejn.
+
+## Intel ta' Radar, badge ta' sostenitur, u CLI
+
+Intel huwa artifact iffirmat f’`GET /v1/intel/latest`. Ir-`RadarIntelFeedSchema` magħluqa taċċetta
+biss klassifikazzjonijiet ELO proprjetà ta’ Radar, derivati mill-kuratur privat minn tqabbil ikkonfermat, u
+differenzi fattwali fl-età/fl-għadd tal-katalgu derivati minn snapshots iffirmati tal-katalgu. Il-metodoloġija
+hija ffissata għal klassifikazzjoni inizjali ta’ 1000 u K=32. Klassifikazzjoni vojta hija valida meta ma jkun ġie
+kkonfermat l-ebda tqabbil; il-klijent qatt ma jiġġenera waħda.
+
+`syncRadarIntel()` iniżżel il-feed pubbliku wara l-għażla espliċita u jivverifika l-bytes eżatti
+tat-tweġiba b’Ed25519 qabel il-validazzjoni tal-iskema. Verżjoni aktar ġdida tissostitwixxi
+l-snapshot lokali, u verżjoni ugwali taġġorna biss il-ħin tal-ksib tiegħu. `404` upstream jirritorna
+`{ status: "unpublished" }` u jneħħi l-cache tal-Intel. Żbalji HTTP oħra jżommu l-cache. Il-paġna
+ewlenija ta’ Radar turi l-link tal-Intel meta l-istatus lokali jindika cache disponibbli. Il-ftuħ dirett ta’
+`/dashboard/radar/intel` juri l-istat vojt meta ma jkun disponibbli l-ebda snapshot.
+
+Il-badge `radar-supporter` tagħraf lis-sostenituri bikrin ta’ Radar. Il-premjijiet eżistenti jibqgħu rreġistrati.
+Is-sinkronizzazzjoni ta’ Radar ma tibqax tagħti l-badge.
+
+Il-CLI tesponi `omniroute radar status` u `omniroute radar sync`. It-tnejn jikkomunikaw mal-API lokali ta’
+OmniRoute. `status` jaqra `GET /api/radar/status`. `sync` jibgħat `POST /api/radar/sync-all` wieħed u jistampa
+r-riżultat għal kull feed.
 
 ---
 
-## Offerti għall-partitarji
+## Links ta’ referenza (krediti b’xejn)
 
-L-offerti jużaw l-artifatt iffirmat tagħhom stess, `GET /v1/offers/latest`, u qatt ma jaqsmu l-cache tal-katalgu jew tar-riferimenti. L-endpoint tas-server jeħtieġ ċavetta Bearer valida u attiva ta’ partitarju; ma hemm l-ebda alternattiva tal-komunità. Għalhekk, `syncRadarOffers()` jieqaf qabel ma jaċċessa n-network meta l-feature flag ikun mitfi, l-operatur ma jkunx għażel li jipparteċipa, jew ma tkun ikkonfigurata l-ebda ċavetta ta’ partitarju.
-
-Wara GET li jirnexxi, il-klijent jivverifika l-firma Ed25519 fuq il-bytes eżatti tar-rispons, jivvalida `RadarOffersFeedSchema`, jeħtieġ li kemm il-body iffirmat kif ukoll il-header `x-omniroute-feed-tier` jgħidu `live`, jinforza verżjoni bit-tikek strettament aktar ġdida, u mbagħad biss jissostitwixxi b’mod atomiku `radar_offers_cache` (migrazzjoni `144_radar_offers_cache.sql`). Japplika l-istess limitu ta’ 10 MB fuq il-header flimkien mal-istream li jintuża mill-feeds l-oħra. Fallimenti tal-firma, tal-iskema, tal-livell, tar-replay, tad-daqs, tal-HTTP, u tan-network kollha jżommu l-aħħar cache vverifikata.
-
-L-istruttura magħluqa tal-offerta tappoġġja tliet tipi ta’ benefiċċji li jistgħu jitqabblu: perċentwal f’punti bażi, kreditu f’unitajiet monetarji minuri, jew jiem ta’ prova. Offerta ta’ sieħeb trid tinkludi linja bażi pubblika tal-istess tip u l-benefiċċju tagħha jrid ikun strettament akbar; l-offerti uffiċjali ma għandhomx linja bażi ta’ sieħeb. Il-URLs iridu jkunu HTTPS u mingħajr kredenzjali. `getRadarOffers()` jerġa’ jivvalida b’mod difensiv il-payload fil-cache u jiffiltra l-entrati skaduti ma’ kull qari lokali; `/dashboard/radar/offers` jerġa’ jiffiltra l-iskadenza qabel ir-rendering, juża test bil-Portugiż meta jkun disponibbli b’alternattiva bl-Ingliż, u jimmarka b’mod espliċitu l-offerti tal-imsieħba.
-
-Il-browser isejjaħ biss rotot lokali: jaqra s-snapshot moħbi tas-settings, jitlob lil `POST /api/radar/offers/sync` biex iġedded fuq in-naħa tas-server, u mbagħad jaqra `GET /api/radar/offers`. Mingħajr ċavetta, juri l-links eżistenti għall-kontributuri/għall-appoġġ minflok ma jipprova jagħmel talba lill-feed. Links esterni tal-offerti jinfetħu f’tab ġdida b’`noopener noreferrer`. F’din ir-rilaxx ma hija esposta l-ebda għodda MCP `radar_offers`.
-
----
-
-## Radar Intel, badge tal-partitarju, u CLI
-
-Intel huwa artifatt iffirmat f’`GET /v1/intel/latest`. Ir-`RadarIntelFeedSchema` magħluqa taċċetta biss klassifiki ELO proprjetà ta’ Radar derivati mill-kuratur privat minn paraguni kkonfermati, u differenzi fattwali fl-età/fl-għadd tal-katalgu derivati minn snapshots iffirmati tal-katalgu. Il-metodoloġija hija ffissata għal klassifikazzjoni inizjali ta’ 1000 u K=32. Klassifika vojta hija valida meta ma jkun ġie kkonfermat l-ebda paragun; il-klijent qatt ma joħloq waħda b’mod sintetiku.
-
-`syncRadarIntel()` japplika l-istess Bearer fuq in-naħa tas-server, timeout ta’ 30 sekonda, limitu ta’ stream ta’ 10 MiB, verifika Ed25519 tal-bytes eżatti, skema stretta, rekwiżit ta’ `live` fil-body/header, limitu minimu tal-verżjoni, u preservazzjoni tal-aħħar cache valida bħall-offerti. Wara li snapshot attiva u vverifikata tiġi ppersistita, il-klijent jidderiva `radar:<sha256(supporter key)>`, jaħżen biss dik l-identità unidirezzjonali, u joħroġ l-avveniment dedikat ta’ rikonoxximent `radar_supporter`. Il-badge `radar-supporter` tiegħu hija idempotenti u tagħti żero XP; qatt ma taġġorna l-leaderboards jew terġa’ tuża `token_share`. `/dashboard/radar/intel` jirrendi l-badge biss minn metadata vverifikata tal-cache lokali.
-
-Is-CLI tesponi `omniroute radar status` u `omniroute radar sync`. It-tnejn jikkomunikaw biss mal-API lokali ta’ OmniRoute. `status` iwettaq `GET /api/radar/status` għall-qari biss; `sync` jibgħat `POST /api/radar/sync-all` wieħed u jistampa riżultat għal kull feed. L-ebda kmand ma jaqra, jaċċetta, jew jistampa ċ-ċavetta tal-partitarju, u l-ebda wieħed minnhom ma jikkuntattja direttament lis-servizz Radar.
-
----
-
-## Links ta’ riferiment (krediti b’xejn)
-
-Il-links ta’ riferiment jiġu pprovduti minn feed **awtonomu u dejjem aġġornat** —
-`GET /v1/referrals/latest` — separat mill-feed tal-katalgu. Dan huwa intenzjonat: il-
-feed tal-katalgu fil-livell community huwa snapshot li jista’ jkun qadim sa 30 jum, għalhekk
-link ta’ riferiment estratt minnu kien jibqa’ lura mil-lista reali ta’ links tas-server bl-istess
-ammont ta’ żmien (riferiment li jkun għadu kif ġie miżjud seta’ jdum sa xahar biex jasal għand
-utent free/community). Il-feed tar-riferimenti jelimina dak id-dewmien billi jissinkronizza
-bil-kadenza tiegħu stess, li hija ħafna iqsar.
+Radar jissinkronizza l-links ta’ referenza mill-feed indipendenti `GET /v1/referrals/latest`
+skont l-iskeda tiegħu. Il-feed huwa miftuħ mingħajr star fuq GitHub.
 
 ```ts
-// Il-body tar-rispons ta’ GET /v1/referrals/latest (iffirmat b’Ed25519, bl-istess ċavetta pinned
-// bħall-feed tal-katalgu):
+// Korp tar-rispons ta' GET /v1/referrals/latest (iffirmat b'Ed25519, bl-istess ċavetta
+// pinned bħall-feed tal-katalgu):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministiku: max(updatedAt) fost il-links ta’
-                                  // riferiment, biex żewġ talbiet identiċi jipproduċu eżattament
-                                  // l-istess bytes/firma ffirmati
+  generatedAt: string,           // ISO — deterministiku: max(updatedAt) fost il-links ta' referenza
+                                  // sabiex żewġ talbiet identiċi jipproduċu l-istess eżatt
+                                  // bytes/iffirmar iffirmati
   referrals: {
-    fixed: RadarReferral[],      // preżenti f’KULL livell, inklużi no-auth/community
-    campaigns: RadarReferral[],  // jimtela biss għal ċavetta Bearer live (supporter) valida;
-                                  // talbiet no-auth/b’ċavetta skaduta jirċievu []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure jestendi RadarReferral b'oqsma ta' disclosure mhux obbligatorji.
 ```
 
-Għall-kuntrarju tal-feed tal-katalgu, dan il-body ma fih l-ebda field `tier` — is-server
-jiddeċiedi x’jinkludi għal kull talba abbażi taċ-ċavetta `Authorization`, għalhekk il-header
-tar-rispons `x-omniroute-feed-tier` huwa l-UNIKU sors għal-livell ipprovdut
-(`referralsSync.ts::syncRadarReferrals`); header nieqes/mhux rikonoxxut jirritorna għal
+Il-korp ma fih l-ebda qasam `tier`. Il-header tar-rispons `x-omniroute-feed-tier` huwa
+s-sors għat-tier servut
+(`referralsSync.ts::syncRadarReferrals`); header nieqes jew mhux rikonoxxut jinżel għal
 `"community"`, l-assunzjoni bl-inqas privileġġi. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) jivvalida l-body kollu, filwaqt li jerġa’ juża
-l-istess `RadarReferralSchema` għal kull riferiment esportat minn `feedSchema.ts` sabiex
-iż-żewġ feeds jivvalidaw riferimenti individwali bl-istess mod. Kull `RadarReferral.url`
-għandu jkun `https://` — url `http://` ifalli l-validazzjoni tal-iskema.
+(`src/lib/radar/referralsFeedSchema.ts`) jivvalida l-korp kollu. Iż-żewġ listi jużaw
+`RadarReferralWithDisclosureSchema`, li jestendi `RadarReferralSchema` b’oqsma mhux obbligatorji
+`officialUrl`, `userBenefit`, `projectBenefit`, u `termsUrl`. Il-parser jinjora qasam mhux obbligatorju
+formatat ħażin u jżomm il-bqija tal-entrata. Kull URL ta’ referenza għandu juża HTTPS.
 
-Il-field L-ANTIK `referrals` inkorporat fil-katalgu fuq `RadarFeedSchema` (`feedSchema.ts`)
-jinżamm għall-kompatibbiltà retroattiva ma’ feeds tal-katalgu li diġà jinsabu fil-cache,
-iżda `getRadarReferrals()` m’għadux jaqrah — ara [Aċċessur](#accessor) hawn taħt.
+Il-qasam `referrals` inkorporat fil-katalgu l-QADIM fuq `RadarFeedSchema` (`feedSchema.ts`)
+jinżamm għall-kompatibbiltà b’lura mal-feeds tal-katalgu li diġà ġew cache-izzati, iżda `getRadarReferrals()`
+m’għadux jaqrah — ara [Accessor](#accessor) hawn taħt.
 
 ### Sinkronizzazzjoni
 
 `syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) huwa l-UNIKU modulu li
-jaċċessa n-network għar-riferimenti, u jirrifletti eżattament il-kuntratt ta’
-`syncRadar()`: flag mitfi → `disabled`; opt-in false → `opt_out`; iniżżel
-`${RADAR_FEED_URL}/v1/referrals/latest` (bl-istess overrides tal-fork
-`RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` bħall-katalgu), jivverifika l-firma Ed25519
-fuq il-bytes eżatti tar-rispons (`verifyFeedBytes`), jivvalida ma’
-`RadarReferralsFeedSchema`, u jqiegħed fil-cache fit-tabella `radar_referrals_cache`
+jmiss in-network għal-links ta’ referenza, u jirrifletti eżattament il-kuntratt ta’
+`syncRadar()`: flag diżattivat → `disabled`; opt-in falz → `opt_out`; iniżżel `${RADAR_FEED_URL}/v1/referrals/latest`
+(l-istess overrides tal-fork `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` bħall-katalgu), jivverifika
+l-iffirmar Ed25519 fuq il-bytes eżatti tar-rispons (`verifyFeedBytes`), jivvalida kontra
+`RadarReferralsFeedSchema`, u jcache-izza f’tabella `radar_referrals_cache`
 (migrazzjoni `142_radar_referrals_cache.sql`) — tabella kompletament separata minn
-`radar_feed_cache` tal-katalgu. Limitu ta’ 10 MB għar-rispons u limitu minimu għal
-`generatedAt` jirrifjutaw feed li jkun dieħel u li jkun eqdem minn dak fil-cache, biex
-jipproteġu kontra replay ta’ artifact iffirmat eqdem. Timestamp ugwali jiġi aċċettat:
-is-server intenzjonalment jagħti lill-varjanti community u live tar-riferimenti l-istess
-`generatedAt` deterministiku, sabiex il-payload iffirmat u l-livell ipprovdut ikunu jistgħu
-jinbidlu wara bidla fiċ-ċavetta supporter mingħajr ma jinbidel is-sett ta’ links sottostanti.
-Qatt ma jitfa’ eċċezzjoni — dejjem jirritorna oġġett ta’ status; l-iżbalji qatt ma jinkludu
-stack trace f’`reason`.
+`radar_feed_cache` tal-katalgu. Limitu ta’ 10 MB fuq ir-rispons u limitu ta’ `generatedAt`
+jirrifjutaw feed dieħel li huwa eqdem minn dak cache-izzat, u b’hekk jipproteġu kontra replay ta’
+artefatt iffirmat eqdem. Timestamp ugwali jiġi aċċettat: is-server intenzjonalment jagħti lill-varjanti
+tal-komunità u tal-live referral l-istess `generatedAt` deterministiku, sabiex il-payload iffirmat
+u t-tier servut ikunu jistgħu jinbidlu mingħajr ma jinbidel is-sett ta’ links sottostanti. Qatt ma jitfa’
+eċċezzjoni — dejjem jirritorna oġġett tal-istatus; l-iżbalji qatt ma jkollhom stack trace
+f’`reason`.
 
-Żewġ triggers iżommu l-cache tar-riferimenti aġġornata, it-tnejn indipendenti mill-kadenza
-ta’ 24h tal-katalgu:
+Żewġ triggers iżommu l-cache tal-links ta’ referenza aġġornat, it-tnejn indipendenti mill-kadenza ta’
+24 siegħa tal-katalgu stess:
 
-- **Sinkronizzazzjoni waqt il-qari** — `GET /api/radar/referrals` innifsu jsejjaħ
-  `syncRadarReferrals()` inline kull meta l-cache tkun nieqsa jew eqdem minn
-  `REFERRALS_STALE_MS` (1h, `shouldSyncReferralsOnRead()`), qabel jipprovdi r-rispons.
-  Dan huwa dak li jagħmel il-links fissi “dejjem aġġornati” għat-tagħbija li jmiss
-  tad-dashboard, mingħajr ma wieħed joqgħod jistenna xi timer fl-isfond.
-- **Sinkronizzazzjoni sekondarja tal-iskedatur** — `radarSchedulerTick()` (`scheduler.ts`)
-  jevalwa b’mod indipendenti kemm huma riċenti r-riferimenti fl-istess tick ta’ kull siegħa
-  użat għall-katalgu, u jsejjaħ `syncRadarReferrals()` meta jkun dovut. Dan jitħaddem
-  irrispettivament minn jekk il-katalgu nnifsu kienx dovut f’dak it-tick, u qatt ma jaffettwa
-  l-forma ta’ `RadarTickResult` (effett sekondarju best-effort biss, bl-iżbalji jinbelgħu).
+- **Sinkronizzazzjoni waqt il-qari** — wara l-opt-in, `GET /api/radar/referrals` isejjaħ `syncRadarReferrals()`
+  inline kull meta l-cache jkun nieqes jew ikollu mill-inqas `REFERRALS_STALE_MS` età (6 sigħat,
+  `shouldSyncReferralsOnRead()`), qabel ma jservi r-rispons. Dan huwa dak li jagħmel il-links fissi
+  "dejjem kurrenti" għall-load li jmiss tad-dashboard, mingħajr ma jistenna timer fl-isfond.
+- **Side-sync tal-iskedar** — `radarSchedulerTick()` (`scheduler.ts`) jevalwa b’mod indipendenti
+  l-istat ta’ skadenza tal-links ta’ referenza fuq l-istess tick ta’ kull siegħa użat għall-katalgu,
+  u jsejjaħ `syncRadarReferrals()` meta jkun dovut. Dan jaħdem irrispettivament minn jekk il-katalgu
+  nnifsu kienx dovut f’dak it-tick, u qatt ma jaffettwa l-forma ta’ `RadarTickResult` (effett sekondarju
+  best-effort biss, li jiġi injorat f’każ ta’ żball).
 
 ### Aċċessur
 
-`src/lib/radar/index.ts` jesporta żewġ aċċessuri read-only, u l-ebda wieħed minnhom qatt
-ma jitfa’ eċċezzjoni (l-istess kuntratt difensiv bħal `getRadarCatalog()` — flag mitfi,
-ebda cache, jew payload korrott fil-cache kollha jirriżultaw fil-forma vojta minflok fi
-żball):
+`src/lib/radar/index.ts` jesporta żewġ aċċessuri li jinqraw biss. Huma jirritornaw riżultati vojta
+meta l-flag ikun diżattivat, is-sinkronizzazzjoni ma jkollhiex kunsens, jew il-cache jkun nieqes jew invalidu.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  jaqra minn `radar_referrals_cache` (permezz ta’ `getRadarReferralsCache()`) u jivvalida
-  permezz ta’ `RadarReferralsFeedSchema` — **mhux** il-cache tal-katalgu.
-- `getDefaultReferralFor(provider)` → ir-riferiment `fixed` b’`isDefault: true` għal
-  dak il-provider, jew `null`. Iħares biss lejn `fixed` — campaign qatt ma tintuża bħala
-  l-link “default” ta’ provider.
+- `getRadarReferrals()` jaqra links fissi u campaigns minn `radar_referrals_cache`
+  u jivvalidahom b’`RadarReferralsFeedSchema`. `filterLiveCampaigns()` iżomm campaigns
+  mingħajr data ta’ tmiem u dawk li `validUntil` tagħhom tinsab fil-futur. Campaign
+  jitneħħa mir-rispons fil-ħin tat-tmiem tiegħu.
+- `getDefaultReferralFor(provider)` → ir-referral `fixed` b’`isDefault: true` għal
+  dak il-provider, jew `null`. Iħares biss lejn `fixed` — campaign qatt ma jintuża bħala l-link
+  "default" ta’ provider.
 
-Ir-regola effettiva dwar “liema riferiment huwa d-default għal provider” tinsab f’
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), funzjoni pura żgħira **mingħajr
-import tad-DB** — tista’ tiġi importata b’mod sikur f’komponent `"use client"`.
-`getRadarReferrals`/`getDefaultReferralFor` (f’`index.ts`) jinkludu `@/lib/db/radar`
-u għalhekk jibqgħu server-only; id-dashboard tal-providers jimporta `referrals.ts`
-direttament minflok `index.ts` (ara hawn taħt) biex jevita li jinkludi
-`better-sqlite3` fil-bundle tal-browser.
+Ir-regola attwali ta’ "liema referral huwa d-default għal provider" tinsab f’
+`findDefaultReferral()` (`src/lib/radar/referrals.ts`), funzjoni pura żgħira b’**ebda
+import tad-DB** — hija sigura biex tiġi importata f’komponent `"use client"`. `getRadarReferrals`/
+`getDefaultReferralFor` (f’`index.ts`) jinkludu `@/lib/db/radar` u għalhekk jibqgħu
+server-only; id-dashboard tal-providers timporta `referrals.ts` direttament minflok
+`index.ts` biex tevita li `better-sqlite3` jiġi bundled fil-browser.
 
 ### `GET /api/radar/referrals`
 
-Isegwi eżattament l-istess ordni tal-gates bħal kull route oħra ta’ Radar: `RADAR_ENABLED` mitfi →
-`404` (iċċekkjat l-ewwel, b’inerzja identika byte għal byte); mhux awtentikat → `401`; inkella
-jattiva sync-on-read (ara hawn fuq) meta jkun skadut, imbagħad `200` b’
-`{ fixed, campaigns, tier }` — `tier` jiġi direttament mir-ringiela tal-cache (li setgħet għadha kif ġiet aġġornata)
-u huwa purament informattiv (jikkontrolla l-messaġġ artab ta’ upsell tal-UI hawn taħt). Qatt ma
-jagħmel proxy direttament lis-server tal-feed — is-sors tar-route innifsu ma fih ebda sejħa `fetch(`;
-in-network iseħħ biss ġewwa `syncRadarReferrals()`, skont l-istess
-prinċipju ta’ cache lokali biss bħal `/api/radar/catalog`.
+Issegwi eżattament l-istess ordni ta’ gate bħal kull route oħra ta’ Radar: `RADAR_ENABLED` diżattivat →
+`404` (jiġi ċċekkjat l-ewwel, inerzja identika byte-byte); mhux awtentikat → `401`; inkella
+jiskatta sinkronizzazzjoni waqt il-qari (ara hawn fuq) meta jkun skadut, imbagħad `200` b’
+`{ fixed, campaigns, tier }` — `tier` jiġi direttament mir-ringiela tal-cache (possibbilment
+aġġornata ftit qabel) u huwa purament informattiv. Qatt ma jagħmel proxy tal-feed server direttament —
+is-sors tar-route stess ma fih l-ebda sejħa `fetch(`; in-network iseħħ biss ġewwa `syncRadarReferrals()`,
+bl-istess prinċipju ta’ cache lokali biss bħal `/api/radar/catalog`.
 
 ### UI tad-dashboard — tab "Krediti b’xejn" fuq `/dashboard/radar`
 
-Juża mill-ġdid il-paġna eżistenti ta’ Radar (`src/app/(dashboard)/dashboard/radar/page.tsx`) bħala
-t-tieni tab minflok route ġdida — inqas superfiċje ta’ routing/i18n għal funzjonalità li hija
-varjazzjoni tad-data li l-paġna diġà ġġib. Ladarba jkun sar opt-in, il-bar tat-tabs joffri
-**Katalgu** (it-tabella eżistenti) u **Krediti b’xejn**:
+Jerġa’ juża l-paġna eżistenti ta’ Radar (`src/app/(dashboard)/dashboard/radar/page.tsx`) bħala
+t-tieni tab minflok route ġdida — inqas wiċċ ta’ routing/i18n għal karatteristika li hija varjazzjoni
+fuq data li l-paġna diġà tniżżel. Ladarba jsir opt-in, il-bar tat-tabs joffri
+**Katalgu** (tabella eżistenti) u **Krediti b’xejn**:
 
-- Il-links fissi huma raggruppati skont il-fornitur, u kull wieħed juri `requiredAction` (meta jkun preżenti)
-  u buttuna `target="_blank" rel="noopener noreferrer"` għall-URL ta’ referral.
-- Il-kampanji juru l-istess, flimkien ma’ `validUntil` meta jkun preżenti.
-- Meta `campaigns` ikun vojt **u** t-tier servut ikun `community`, l-UI turi
-  nota qasira ta’ upsell ("kampanji għal żmien limitat huma benefiċċju addizzjonali għall-partitarji") — din **qatt**
-  ma taħbi jew tirrestrinġi l-lista ta’ links fissi, li tibqa’ mimlija kompletament għal kull tier. L-
-  upsell huwa biss messaġġ artab, qatt ostaklu.
+- Il-kards li `requiredAction` tagħhom jibda b’`Referral link · Prefer no referral?` juru
+  **Link ta’ riferiment** maġenb **Irreġistra**, flimkien ma’ **Paġna uffiċjali (mingħajr riferiment)**.
+  Il-link uffiċjali huwa l-azzjoni ewlenija meta `userBenefit` ma jkunx preżenti jew ikun `null`. It-termini
+  tal-programm għandhom il-link tagħhom stess meta jkun disponibbli.
+- Il-kards li l-azzjoni tagħhom tibda b’`No referral ·` juru biss il-link uffiċjali. Il-kards legacy juru l-istruzzjonijiet eżistenti tagħhom u link **Ikseb il-krediti**.
+- Il-kampanji juru d-data tat-tmiem meta tkun preżenti. Il-links jinfetħu f’tab ġdid b’`noopener noreferrer`.
 
-### Link ta’ referral fuq l-isem tal-fornitur (dashboard tal-fornituri)
+### Header tal-fornitur
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-diġà kien jorbot l-isem tal-fornitur ma’ `providerInfo.website` meta jkun preżenti, b’
-preċedent wieħed għal link monetizzat: in-nota tal-link tas-sieħeb ta’ Kimi (Moonshot AI)
-(`providers.kimiPartnerLinkNote` i18n key). D28 jerġa’ juża eżattament l-istess mudell ta’
-nota diskreta għar-referrals predefiniti ta’ Radar minflok ma jintroduċi key ġdida.
+L-isem tal-fornitur iwassal għall-websajt uffiċjali. Meta jkun disponibbli riferiment,
+`ReferralDisclosure` juri **Link ta’ riferiment** maġenb **Irreġistra**. Il-paġna uffiċjali
+hija l-azzjoni ewlenija. It-termini tal-programm għandhom il-link tagħhom stess meta jkun disponibbli.
 
-Akkoppjament laxk, apposta:
+`ProviderDetailPageClient` jaqra l-lista fissa minn `GET /api/radar/referrals`.
+Entry ta’ Radar tipprovdi l-links tal-header meta l-kind tagħha jkun `fixo`, `isDefault` ikun true,
+`referralDisclosureOf(requiredAction)` jirritorna `"referral"`, u `officialUrl` ikun preżenti.
+Il-URL uffiċjali tagħha u r-riferiment jieħdu preċedenza fuq il-links tal-katalgu.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  hija funzjoni **pura** — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — mingħajr dipendenza fuq `@/lib/radar` jew `@/lib/db/*`. `providerPageUtils.ts` kollu kemm hu
-  jibqa’ ħieles minn dawk l-imports (kif ivverifikat minn
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (komponent `"use client"`) huwa l-uniku post fejn huwa permess
-  li tinġieb data ta’ Radar — permezz ta’ `fetch("/api/radar/referrals")`, l-istess mudell ta’
-  route lokali li tuża l-paġna tad-dashboard ta’ Radar stess — u jikkalkula r-referral predefinit
-  fuq in-naħa tal-client permezz ta’ `findDefaultReferral()` minn `src/lib/radar/referrals.ts`, li ma jiddependix mid-DB.
-- Meta `RADAR_ENABLED` ikun mitfi, il-fetch jirritorna 404, `referralUrl` jibqa’ `null`, u
-  `resolveProviderHeaderLink()` jirritorna l-`website` statiku tal-katalgu mingħajr tibdil — il-
-  paġna tal-fornitur tkun identika byte għal byte għal kif kienet qabel ma kienet teżisti din il-funzjonalità. L-istess riżultat meta
-  jkun għad m’hemmx cache jew meta ma jkunx hemm referral predefinit għal dak il-fornitur speċifiku.
-- Meta jkun japplika referral predefinit, `ProviderPageHeader` jirċievi `isReferralLink`
-  u juri l-istess nota/tooltip diskreta bħall-link tas-sieħeb ta’ Kimi (b’użu mill-ġdid tal-
-  key `providers.kimiPartnerLinkNote`) — qatt trattament viżiv ġdid u separat.
+Jekk l-ebda entry ta’ Radar ma tikkwalifika, `resolveProviderHeaderLinks()` juża
+`website` tal-katalgu u `referral` fakultattiv. Dan ikopri Radar diżattivat,
+sinkronizzazzjoni mingħajr kunsens, cache vojta u fornitur mingħajr riferiment default.
+Il-links legacy tal-isponsors jużaw il-URL tal-katalgu.
+
+`ProviderSchema` jivvalida l-qasam fakultattiv `referral` fuq il-kostanti tal-fornituri:
+
+- `url` huwa l-URL HTTPS tar-riferiment.
+- `userBenefitKey` huwa ċavetta fil-messaġġi tal-UI bl-Ingliż jew `null`.
+- `termsUrl` huwa l-URL HTTPS meħtieġ għat-termini tal-programm.
 
 ---
 
-## Kif tospita feed int stess
+## Kif tospita feed lokalment
 
-Fork jew min jospita s-servizz hu stess u jixtieq kontroll sħiħ fuq il-katalgu jista’ jħaddem is-servizz
-tal-feed tiegħu stess mingħajr ma jmiss il-kodiċi tal-klijent:
+Fork jew self-hoster li jrid kontroll sħiħ fuq il-katalgu jista’ jħaddem is-servizz
+tal-feed tiegħu stess mingħajr ma jibdel il-kodiċi tal-klijent:
 
-1. Ipprovdi endpoint `GET /v1/catalog/latest` li jirritorna body JSON li jissodisfa
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — fil-livell ta’ fuq `feed:
+1. Ipprovdi endpoint `GET /v1/catalog/latest` li jirritorna korp JSON li jissodisfa
+   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — top-level `feed:
 "omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, u `totals`. Irrispetta `x-omniroute-radar-schema: 2`; server kompatibbli mat-tranżizzjoni
-   għandu jidderieġi t-talbiet mingħajru b’mod awtomatiku lejn artifact v1 iffirmat separatament.
-2. Iffirma l-bytes eżatti tar-risposta b’par ta’ ċwievet Ed25519 u rritorna l-firma base64
-   fl-header tar-risposta `x-omniroute-feed-signature`.
+   `quirks`, u `totals`. Irrispetta `x-omniroute-radar-schema: 2`; server kompatibbli
+   mat-tranżizzjoni għandu jqis it-talbiet mingħajrha bħala talbiet għal artifact v1 iffirmat
+   separatament.
+2. Iffirma l-bytes eżatti tar-rispons b’par ta’ ċwievet Ed25519 u rritorna l-firma
+   base64 fil-header tar-rispons `x-omniroute-feed-signature`.
 3. Issettja `RADAR_FEED_URL` għall-URL bażi l-ġdid u `RADAR_FEED_PUBKEY` għaċ-ċavetta
    pubblika korrispondenti (base64-DER SPKI jew PEM) — ara r-
    [referenza tal-varjabbli tal-ambjent](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Attiva `RADAR_ENABLED` u agħżel li tipparteċipa permezz ta’ `POST /api/radar/settings`
-   (`{ optIn: true }`).
+4. Meta l-iskrins tar-Radar ikunu attivati, agħżel li tipparteċipa permezz ta’
+   `POST /api/radar/settings` (`{ optIn: true }`).
 
-Mhu meħtieġ l-ebda tibdil ieħor fil-kodiċi — `verifyFeedBytes()` juża l-override
-awtomatikament (`getFeedPublicKeys()` f’`src/lib/radar/pinnedKeys.ts`), u t-tqabbil
-tal-verżjonijiet, il-validazzjoni tal-iskema, u r-regoli tal-amalgamazzjoni japplikaw bl-istess mod għal feed
+Mhuma meħtieġa l-ebda bidliet oħra fil-kodiċi — `verifyFeedBytes()` jieħu awtomatikament
+l-override (`getFeedPublicKeys()` f’`src/lib/radar/pinnedKeys.ts`), u l-paragun tal-verżjonijiet,
+il-validazzjoni tal-iskema, u r-regoli tal-amalgamazzjoni japplikaw b’mod identiku għal feed
 ospitat lokalment.
 
 Il-links ta’ riferiment (ara [Links ta’ riferiment (krediti b’xejn)](#referral-links-free-credits)
 hawn fuq) huma artifact separat u fakultattiv: fork li jipprovdi biss `/v1/catalog/latest`
-xorta jaħdem bis-sħiħ — `syncRadarReferrals()` jaqleb għal `{ status: "error" }` meta jirċievi `404`
-minn `/v1/referrals/latest` u l-cache sempliċement jibqa’ vojt, għalhekk
-`GET /api/radar/referrals` ikompli jirritorna `{ fixed: [], campaigns: [], tier: null }`
-minflok ma jikkawża l-falliment tal-bqija tal-paġna. Biex toffri wkoll links ta’ riferiment, ipprovdi
+jibqa’ jaħdem kompletament — `syncRadarReferrals()` jiddegrada għal `{ status: "error" }` meta
+jirċievi `404` minn `/v1/referrals/latest`, u l-cache sempliċement tibqa’ vojta, għalhekk
+`GET /api/radar/referrals` jibqa’ jirritorna `{ fixed: [], campaigns: [], tier: null }`
+minflok ma jfalli l-bqija tal-paġna. Biex toffri wkoll links ta’ riferiment, ipprovdi
 `GET /v1/referrals/latest` li jissodisfa `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) u ffirmah bl-istess par ta’ ċwievet Ed25519 bħall-
-feed tal-katalgu.
+(`src/lib/radar/referralsFeedSchema.ts`) u ffirmah bl-istess par ta’ ċwievet Ed25519 bħall-feed
+tal-katalgu.
 
-L-offerti għall-partitarji huma artifact fakultattiv ieħor. Biex tipprovdihom, implimenta
-`GET /v1/offers/latest` bl-`RadarOffersFeedSchema` magħluqa
-(`src/lib/radar/offersFeedSchema.ts`), irrikjedi intitolament live, irritorna
-`x-omniroute-feed-tier: live`, u ffirma l-bytes eżatti bl-istess ċavetta. Fork li jħalli barra dan l-
-endpoint iżomm l-imġiba tal-katalgu/tar-riferimenti l-istess; l-aġġornament tal-offerti jfalli mingħajr ħsara u
-l-aħħar cache lokali vverifikata tal-offerti tibqa’ disponibbli.
+Il-promozzjonijiet jużaw l-artifact fakultattiv `GET /v1/promotions/latest`. Ipprovdi l-forma
+aċċettata minn `parseRadarPromotionsFeed()` f’`src/lib/radar/promotionsSchema.ts`.
+Issettja l-header tar-rispons `x-omniroute-feed-tier` għal `live` u ffirma l-bytes eżatti
+bl-istess ċavetta.
 
-L-informazzjoni hija fakultattiva bl-istess mod. Min jospita s-servizz hu stess jista’ jipprovdi `GET /v1/intel/latest` billi juża
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), jirrikjedi intitolament live, jirritorna
-`x-omniroute-feed-tier: live`, u jiffirma l-bytes eżatti biċ-ċavetta Ed25519 kondiviża. Jekk l-
-endpoint jitħalla barra, il-katalgu, ir-riferimenti, u l-offerti jibqgħu l-istess; l-aġġornament tal-informazzjoni jippreserva kwalunkwe snapshot
-lokali vverifikata l-aħħar.
+Intel huwa fakultattiv bl-istess mod. Self-hoster jista’ jipprovdi `GET /v1/intel/latest` billi
+juża `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) u jiffirma l-bytes eżatti
+biċ-ċavetta Ed25519 kondiviża. `404` minn dan l-endpoint ineħħi l-cache lokali ta’ Intel.
 
 ---
 
