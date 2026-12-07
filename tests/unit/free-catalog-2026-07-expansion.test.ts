@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   FREE_MODEL_BUDGETS,
+  RETIRED_FREE_ROWS,
   computeFreeModelTotals,
 } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -15,26 +16,35 @@ import { AI_PROVIDERS } from "@/shared/constants/providers.ts";
 
 const byProvider = (id: string) => FREE_MODEL_BUDGETS.filter((m) => m.provider === id);
 
-test("navy is registered as ONE shared pool, never per-model", () => {
+test("navy registers exactly one quota for all five rows", () => {
   const rows = byProvider("navy");
-  assert.equal(rows.length, 1, "navy must stay a single pooled row");
-
-  const [pool] = rows;
-  // Upstream free plan: 150K tokens/day => 4.5M/month, drained by a per-model
-  // token_multiplier. Summing the ~149 free models would inflate this ~149x —
-  // exactly the overcounting we refuse to copy.
-  assert.equal(pool.monthlyTokens, 4_500_000);
-  assert.equal(pool.freeType, "recurring-daily");
-  assert.equal(pool.poolKey, "navy-free");
+  assert.equal(rows.length, 5);
+  assert.deepEqual(
+    rows.filter((r) => r.monthlyTokens > 0).map((r) => [r.modelId, r.monthlyTokens]),
+    [["shared-pool", 4_500_000]]
+  );
+  for (const row of rows) {
+    assert.equal(row.freeType, "recurring-daily");
+    assert.equal(row.poolKey, "navy-free");
+    assert.deepEqual(row.gates, ["discord"]);
+  }
+  const ledger = RETIRED_FREE_ROWS.filter((r) => r.provider === "navy");
+  assert.deepEqual(
+    ledger.map((r) => [r.modelId, r.poolKey, r.lastListedMonthlyTokens, r.reason, r.revivedAt]),
+    [["shared-pool", "navy-free", 4_500_000, "unverifiable", "2026-12-01"]]
+  );
 });
 
 test("ovhcloud and aihorde are keyless (no API key required)", () => {
   for (const id of ["ovhcloud", "aihorde"]) {
     const rows = byProvider(id);
     assert.ok(rows.length > 0, `${id} must be in the free catalog`);
+    // https://oai.aihorde.net/v1/models (2026-12-02): the worker feed dropped the old IDs.
+    const live = rows.filter(({ freeType }) => freeType !== "discontinued");
+    assert.ok(live.length > 0, `${id} has live offers`);
     assert.ok(
-      rows.every((m) => m.freeType === "keyless"),
-      `${id} free access needs no API key, so every row must be keyless`
+      live.every((m) => m.freeType === "keyless"),
+      `${id} uses keyless access`
     );
   }
 });
@@ -42,29 +52,49 @@ test("ovhcloud and aihorde are keyless (no API key required)", () => {
 test("providers without a published TOKEN quota never inflate the headline", () => {
   // These have a real free tier capped in REQUESTS (or a queue), not tokens.
   // Registering a guessed token figure is how a catalog starts lying.
-  for (const id of ["requesty", "agnes", "glm"]) {
+  for (const id of ["agnes", "glm"]) {
     const rows = byProvider(id);
     assert.ok(rows.length > 0, `${id} must be in the free catalog`);
     assert.ok(
       rows.every((m) => m.monthlyTokens === 0 && m.creditTokens === 0),
       `${id} has no published token quota — it must not carry invented numbers`
     );
-    assert.ok(rows.every((m) => m.freeType === "recurring-uncapped"));
-  }
-
-  const totals = computeFreeModelTotals();
-  for (const id of ["requesty", "agnes", "glm"]) {
     assert.ok(
-      totals.uncappedProviders.includes(id),
-      `${id} must still be surfaced as an uncapped provider`
+      rows.every((m) => m.freeType === "recurring-uncapped" || m.freeType === "discontinued")
+    );
+    assert.ok(
+      id === "agnes"
+        ? rows.every((m) => m.freeType === "discontinued")
+        : rows.some((m) => m.freeType === "recurring-uncapped"),
+      `${id} recurring access agrees with the published pricing`
     );
   }
+
+  // https://docs.requesty.ai/features/free-models.md (2026-11-27): 200 requests/day for new organizations.
+  const requesty = byProvider("requesty");
+  assert.ok(requesty.length > 0);
+  for (const row of requesty) {
+    assert.ok(row.freeType === "recurring-daily" || row.freeType === "discontinued");
+    assert.equal(row.monthlyTokens, row.freeType === "recurring-daily" ? 4_800_000 : 0);
+    assert.equal(row.creditTokens, 0);
+  }
+  assert.equal(requesty.filter((row) => row.freeType === "recurring-daily").length, 5);
+
+  const totals = computeFreeModelTotals();
+  assert.ok(
+    !totals.uncappedProviders.includes("requesty"),
+    "Requesty has a recurring request quota"
+  );
+  // https://wiki.agnes-ai.com/en/docs/pricing.md (2026-12-02): free pricing is for trials.
+  assert.equal(totals.uncappedProviders.includes("agnes"), false);
+  assert.equal(totals.uncappedProviders.includes("glm"), true);
 });
 
 test("kilo free models carry the train-on-prompts warning", () => {
   const rows = byProvider("kilo-gateway");
-  // 12 since #17028 dropped openrouter/auto-beta, which Kilo prices as variable (-1), not free.
-  assert.ok(rows.length >= 12, "kilo catalog should track the live free list");
+  // https://api.kilo.ai/api/gateway/models (2026-12-02): four of the twelve IDs still list at zero cost.
+  assert.equal(rows.length, 12, "Kilo keeps historical rows for the retired routes");
+  assert.equal(rows.filter(({ freeType }) => freeType !== "discontinued").length, 4);
   // Kilo's public catalog reports mayTrainOnYourPrompts: true on every free
   // model. The privacy cost belongs next to the quota, not hidden.
   assert.ok(

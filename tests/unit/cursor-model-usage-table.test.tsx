@@ -52,6 +52,7 @@ function renderCard(props: Record<string, unknown>) {
       onOpenCutoff={() => {}}
       onOpenCost={() => {}}
       canEditCutoff={false}
+      now={Date.UTC(2026, 0, 1)}
       hasCutoffOverrides={false}
       {...props}
     />

@@ -5,33 +5,32 @@
 ---
 
 > **Zdroj pravdy:** `src/lib/skills/` a `src/app/api/skills/`
-> **Posledná aktualizácia:** 2026-06-28 — v3.8.40
 
-OmniRoute poskytuje rozšíriteľný rámec Skills, ktorý umožňuje jazykovým modelom (a operátorom) skladať opakovane použiteľné funkcie — od čítania súborového systému a HTTP požiadaviek až po spúšťanie kódu v sandboxe a overené zručnosti z trhoviska.
+OmniRoute odhaľuje rozšíriteľný rámec zručností, ktorý umožňuje jazykovým modelom (a operátorom) zostavovať opätovne použiteľné schopnosti — od čítania súborového systému a požiadaviek HTTP až po vykonávanie kódu v izolovanom priestore a kurátorské zručnosti na trhu.
 
-Zručnosť je verzovaná, schémou definovaná jednotka práce. OmniRoute môže vložiť zručnosti ako definície nástrojov do odchádzajúcich požiadaviek, zachytiť volania nástrojov prichádzajúce späť z modelu, spustiť zodpovedajúcu obslužnú rutinu a odovzdať výsledok späť modelu, aby mohla konverzácia pokračovať. Model nikdy nevidí implementáciu — iba rozhranie nástroja.
+Zručnosť je verzovaná, schémou definovaná jednotka práce. OmniRoute môže vložiť zručnosti ako definície nástrojov do odchádzajúcich požiadaviek, zachytiť volania nástroja prichádzajúce z modelu, spustiť obslužný program zhody a odovzdať výsledok späť do modelu, aby mohla konverzácia pokračovať. Model nikdy nevidí implementáciu — iba rozhranie nástroja.
 
 ---
 
-## Agent Skills verzus Omni Skills
+## Zručnosti agentov verzus Omni Skills
 
 OmniRoute má dva odlišné, ale vzájomne sa dopĺňajúce systémy zručností:
 
-| Dimenzia       | **Omni Skills** (tento dokument)                                                       | **Agent Skills**                                                                               |
-| :------------- | :------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| Účel           | Vkladanie nástrojov LLM + spúšťanie v sandboxe                                         | Katalóg SKILL.md, ktorý môžu externí agenti objavovať a používať                               |
-| Zdroj pravdy   | `src/lib/skills/` + trhovisko                                                          | `src/lib/agentSkills/` + adresár `skills/`                                                     |
-| Režim za behu  | Vkladajú sa do odchádzajúcich požiadaviek a spúšťajú pri udalostiach volania nástrojov | Statický katalóg vo formáte markdown + koncové body REST/MCP/A2A na vyhľadávanie               |
-| Kto ho používa | Samotný OmniRoute (kombinované smerovanie, prichádzajúce volania LLM)                  | Externí agenti, klienti MCP, orchestrátory A2A                                                 |
-| Počet          | Premenlivý (riadený trhoviskom)                                                        | 45 položiek katalógu (23 API + 21 CLI + 1 konfigurácia)                                        |
-| Formát         | `SkillDefinition` so schémou nástroja + obslužnou rutinou                              | Frontmatter `SKILL.md` + telo vo formáte markdown                                              |
-| Vyhľadávanie   | REST `/api/skills/*` + nástroje MCP `omniroute_skills_*`                               | REST `/api/agent-skills/*` + nástroje MCP `omniroute_agent_skills_*` + A2A `list-capabilities` |
+| Rozmer         | **Omni Skills** (tento dokument)                                                   | **Schopnosti agentov**                                                                         |
+| :------------- | :--------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| Účel           | LLM tool injection + sandboxed prevedenie                                          | SKILL.md katalóg pre externých agentov na objavovanie a konzumáciu                             |
+| Zdroj pravdy   | trhovisko `src/lib/skills/` +                                                      | `src/lib/agentSkills/` + `skills/` adresár                                                     |
+| Runtime režim  | Vložené do odchádzajúcich požiadaviek, spustené pri udalostiach vyvolania nástroja | Koncové body zisťovania statických cien + REST/MCP/A2A                                         |
+| Kto to používa | samotné OmniRoute (kombinované smerovanie, prichádzajúce hovory LLM )              | Externí agenti, klienti MCP, orchestrátori A2A                                                 |
+| počítať        | Premenné (riadené trhom)                                                           | 45 katalógových záznamov (23 API + 21 CLI + 1 konfigurácia)                                    |
+| Formátovať     | `SkillDefinition` so schémou nástroja + handler                                    | `SKILL.md` frontmatter + markdown                                                              |
+| Discovery      | `/api/skills/*` REST + `omniroute_skills_*` MCP nástroje                           | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP nástroje + A2A `list-capabilities` |
 
-**Omni Skills** predstavujú vykonávací mechanizmus — definujú, čo OmniRoute _dokáže vykonať_, keď LLM vyvolá nástroj.
+**Omni Skills** sú spúšťacím mechanizmom — ktoré definujú, čo OmniRoute _môže urobiť_, keď LLM vyvolá nástroj.
 
-**Agent Skills** predstavujú katalóg dokumentácie — vysvetľujú externým agentom, _ako používať_ REST API a CLI systému OmniRoute, pričom používajú štruktúrované súbory SKILL.md, ktoré možno priamo vložiť do promptov agentov.
+**Schopnosti agentov** sú katalógom dokumentácie — API vysvetľujú externým agentom _ako používať_ OmniRouteREST a CLI so štruktúrovanými súbormi SKILL.md, ktoré možno vložiť priamo do výziev agentov.
 
-Informácie o katalógu Agent Skills, generátore, nástrojoch MCP a zručnosti A2A nájdete v dokumente [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Katalóg zručností agenta, generátor, nástroje MCP a zručnosť A2A nájdete [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ Hodnota `skill_executions.status` je obmedzená na úrovni databázy: `CHECK(sta
 
 ## REST API
 
-Všetky koncové body sa nachádzajú pod `src/app/api/skills/`. Koncové body na správu (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) vyžadujú **správcovské overenie** prostredníctvom `requireManagementAuth()`. Postupy pre marketplace/inštaláciu používajú menej striktné `isAuthenticated()` (relácia alebo kľúč API).
+Všetky koncové body fungujú pod `src/app/api/skills/`. Koncové body správy (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) vyžadujú** manažérske oprávnenie** cez `requireManagementAuth()`. Toky marketplace/install používajú zapaľovač `isAuthenticated()` (tlačidlo relácie alebo API ).
 
 | Koncový bod | Metóda | Účel |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Zoznam registrovaných zručností. Podporuje `?q=`, `?mode=on              | off | auto`, `?source=skillsmp | skillssh | local`, stránkovanie |
-| `/api/skills/[id]` | PUT | Aktualizácia `enabled` alebo `mode` |
-| `/api/skills/[id]` | DELETE | Zrušenie registrácie podľa ID |
-| `/api/skills/install` | POST | Inštalácia vlastnej zručnosti (kód obslužnej rutiny + schéma) |
-| `/api/skills/marketplace` | GET | Vyhľadávanie v katalógu SkillsMP (keď je `q` prázdne, vráti predvolené populárne položky) |
-| `/api/skills/marketplace/install` | POST | Inštalácia zručnosti SkillsMP (vyžaduje aktívneho poskytovateľa = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Vyhľadávanie v katalógu skills.sh (`?q=&limit=`, najviac 100) |
-| `/api/skills/skillssh/install` | POST | Inštalácia zručnosti skills.sh (vyžaduje aktívneho poskytovateľa = `skillssh`) |
+| `/api/skills` | GET | Zoznam zaregistrovaných zručností. Podporuje `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, stránkovanie |
+| `/api/skills/[id]` | PUT | Aktualizujte `enabled` alebo `mode` |
+| `/api/skills/[id]` | DELETE | Zrušiť registráciu podľa ID |
+| `/api/skills/install` | POST | Nainštalujte si vlastnú zručnosť (kód obslužného programu + schéma) |
+| `/api/skills/marketplace` | GET | Hľadať v katalógu SkillsMP (vráti obľúbené predvolené hodnoty, keď je `q` prázdne) |
+| `/api/skills/marketplace/install` | POST | Nainštalujte si SkillsMP skill (vyžaduje aktívneho poskytovateľa = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Hľadať v katalógu skills.sh (`?q=&limit=`, obmedzený na 100) |
+| `/api/skills/skillssh/install` | POST | Nainštalujte si skills.sh skill (vyžaduje aktívneho poskytovateľa = `skillssh`) |
 | `/api/skills/executions` | GET | Stránkovaná história vykonávania (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Ad hoc vykonanie registrovanej zručnosti |
+| `/api/skills/executions` | POST | Vykonajte registrovanú zručnosť ad-hoc |
 
-Koncový bod `POST /api/skills/executions` vráti HTTP `503` s `{ error: "Skills execution is disabled..." }`, keď `settings.skillsEnabled === false` (`executor.ts:42-45`). Operátori môžu hlavný prepínač zmeniť v časti **Nastavenia → AI**.
+Koncový bod `POST /api/skills/executions` vráti HTTP `503` s `{ error: "Skills execution is disabled..." }`, keď `settings.skillsEnabled === false` (`executor.ts:42-45`). Operátori môžu prepnúť hlavný vypínač z** Nastavenia → AI** .
 
-### Príklad: inštalácia vlastnej zručnosti
+### Príklad: nainštalujte si vlastnú zručnosť
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Reťazec `handlerCode` slúži na **vyhľadanie názvu obslužnej rutiny** — nejde o spustiteľný kód. Exekútor ho mapuje prostredníctvom `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Inštalácie z marketplace ukladajú text SKILL.md do tohto poľa ako dokumentáciu a smerujú vykonávanie cez volania nástrojov generované modelom. Ľubovoľný zdrojový kód dodaný používateľom sa nevyhodnocuje pomocou eval.
+Reťazec `handlerCode` je a** vyhľadávanie názvu handlera** — nie je spustiteľný kód. Exekútor to namapuje cez `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Inštalácie z Marketplace ukladajú text SKILL.md do tohto poľa ako dokumentáciu a spustenie trasy prostredníctvom volaní nástrojov generovaných modelom. Ľubovoľný zdroj dodaný používateľom sa nevyhodnocuje.
 
 ---
 

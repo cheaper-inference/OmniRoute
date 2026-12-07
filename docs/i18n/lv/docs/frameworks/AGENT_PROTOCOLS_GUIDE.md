@@ -5,9 +5,8 @@
 ---
 
 > **Avots:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Pēdējo reizi atjaunināts:** 2026-06-28 — v3.8.40
 
-OmniRoute nodrošina trīs dažādas ar aģentiem saistītas saskarnes. Sākotnēji tās šķiet līdzīgas, taču risina atšķirīgas problēmas. Izmantojiet šo lapu, lai izvēlētos piemērotāko.
+OmniRoute atklāj trīs dažādas ar aģentiem saistītas virsmas. No pirmā acu uzmetiena tie izskatās līdzīgi, taču atrisina dažādas problēmas. Izmantojiet šo lapu, lai izvēlētos pareizo.
 
 ## Īsumā
 
