@@ -1,0 +1,1 @@
+- **fix(providers):** native Bedrock streaming now gives each response its own chunk id instead of `chatcmpl-bedrock-<model>` on every reply, so Claude Code no longer merges assistant turns and prompt caching hits again ([#22458](https://github.com/cheaper-inference/OmniRoute/pull/22458)) — thanks @mynotwo
