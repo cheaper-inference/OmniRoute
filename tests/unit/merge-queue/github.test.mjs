@@ -15,6 +15,7 @@ import {
   normalizeWorkflowJob,
   parseLinkHeader,
   retryDelayMs,
+  trimTrailingSlashes,
 } from "../../../scripts/merge-queue/github.mjs";
 import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 
@@ -326,6 +327,27 @@ test("retries a 502 with backoff and then succeeds", async (t) => {
   assert.equal(pull.title, "ok");
   assert.deepEqual(sleeps, [1000, 2000]);
   assert.equal(logs.filter((l) => l.includes("502")).length, 2);
+});
+
+test("getPull marks whether the response listed readable labels", async (t) => {
+  const { fake, gh } = await setup(t);
+  for (const [labels, listed, normalized] of [
+    [[{ name: "omni-queue" }], true, ["omni-queue"]],
+    [[], true, []],
+    [undefined, false, []],
+    [null, false, []],
+    [[null, {}, { name: 7 }, "legacy"], false, [7, "legacy"]],
+  ]) {
+    fake.inject({ method: "GET", path: "/pulls/3", status: 200, body: { number: 3, labels } });
+    const pull = await gh.getPull(3);
+    assert.deepEqual(pull.labels, normalized);
+    assert.equal(pull.labelsListed, listed);
+  }
+  fake.inject({ method: "GET", path: "/pulls/3", status: 200, body: { number: 3, labels: {} } });
+  await assert.rejects(
+    gh.getPull(3),
+    (error) => error instanceof TypeError && !Object.hasOwn(error, "labelsListed")
+  );
 });
 
 test("gives up after maxRetries and throws GitHubError with the status", async (t) => {
@@ -1047,10 +1069,95 @@ test("getCommit and getBranchSha read the git object store", async (t) => {
   });
   assert.equal(await gh.getBranchSha("release/v3.8.54"), tip);
   assert.equal(await gh.getBranchSha("release/v9.9.9"), null);
+
+  const head = sha("pr-head");
+  fake.addPull({
+    number: 7,
+    base: { ref: "release/v3.8.54" },
+    head: { sha: head, ref: "feature-7" },
+  });
+  const before = fake.requests.length;
+  const open = await gh.getEliminationSnapshot("release/v3.8.54", 7);
+  assert.deepEqual(open, {
+    tip,
+    headSha: head,
+    state: "open",
+    baseRef: "release/v3.8.54",
+  });
+  const posted = fake.requests.slice(before);
+  assert.equal(posted.length, 1, "the tip and the pull request are one request");
+  assert.deepEqual(
+    posted.map((r) => [r.method, r.path]),
+    [["POST", "!/graphql"]]
+  );
+  assert.equal(posted[0].body.variables.ref, "refs/heads/release/v3.8.54");
+  assert.equal(posted[0].body.variables.number, 7);
+  assert.match(posted[0].body.query, /ref\(qualifiedName:\$ref\)/);
+  assert.match(posted[0].body.query, /pullRequest\(number:\$number\)/);
+
+  fake.pulls.get(7).state = "closed";
+  assert.equal((await gh.getEliminationSnapshot("release/v3.8.54", 7)).state, "closed");
+  fake.pulls.get(7).state = "open";
+  fake.pulls.get(7).merged = true;
+  assert.equal((await gh.getEliminationSnapshot("release/v3.8.54", 7)).state, "closed");
+
+  assert.equal((await gh.getEliminationSnapshot("release/v9.9.9", 7)).tip, null);
+  await assert.rejects(
+    gh.getEliminationSnapshot("release/v3.8.54", 8),
+    (error) => error instanceof GitHubError && /could not be read/.test(error.message)
+  );
+  fake.inject({
+    method: "POST",
+    path: "!/graphql",
+    status: 200,
+    body: {
+      data: {
+        repository: {
+          ref: { target: { oid: tip } },
+          pullRequest: { state: "OPEN", headRefOid: head, baseRefName: "release/v3.8.54" },
+        },
+      },
+      errors: [{ message: "partial" }],
+    },
+  });
+  await assert.rejects(
+    gh.getEliminationSnapshot("release/v3.8.54", 7),
+    (error) => error instanceof GitHubError && /could not be read/.test(error.message)
+  );
   const commit = await gh.getCommit(tip);
   assert.deepEqual(commit.parents, [root]);
   assert.equal(commit.message, "m");
   assert.match(commit.treeSha, /^[0-9a-f]{40}$/);
+});
+
+test("getEliminationSnapshot uses the GitHub Enterprise Server GraphQL endpoint", async () => {
+  const requests = [];
+  const branch = "release/v3.8.54";
+  const tip = sha("enterprise-tip");
+  const head = sha("enterprise-head");
+  const gh = createGitHubClient({
+    token: TOKEN,
+    repository: "acme/queue",
+    apiUrl: "https://ghes.example.invalid/api/v3/",
+    fetchImpl: async (url, { method }) => {
+      requests.push([method, url]);
+      return Response.json({
+        data: {
+          repository: {
+            ref: { target: { oid: tip } },
+            pullRequest: { state: "OPEN", headRefOid: head, baseRefName: branch },
+          },
+        },
+      });
+    },
+  });
+  assert.deepEqual(await gh.getEliminationSnapshot(branch, 7), {
+    tip,
+    headSha: head,
+    state: "open",
+    baseRef: branch,
+  });
+  assert.deepEqual(requests, [["POST", "https://ghes.example.invalid/api/graphql"]]);
 });
 
 // ───────────────────────────── contents CAS / orphan branch ─────────────────────────────
@@ -1241,6 +1348,7 @@ test("listWorkflowRunJobs lists every attempt's jobs (filter=all, every page) wi
   assert.deepEqual(Object.keys(jobs[0]).sort(), [
     "checkRunId",
     "conclusion",
+    "failedSteps",
     "htmlUrl",
     "id",
     "name",
@@ -1480,4 +1588,211 @@ test("getBranchRules: path, pagination, normalization", async (t) => {
 
   // No rule applies to a name: an empty list, not an error.
   assert.deepEqual(await gh.getBranchRules("feature/x"), []);
+});
+
+// ───────────────────────────── job logs and trees (M14 suspects) ─────────────────────────────
+
+test("readJobLogTail follows GitHub's redirect without the token and keeps the log's tail from a line start", async (t) => {
+  const { fake, gh } = await setup(t);
+  const lines = Array.from({ length: 2000 }, (_, i) => `line ${String(i).padStart(4, "0")}`);
+  fake.jobLogs.set(42, lines.join("\n"));
+  const whole = await gh.readJobLogTail(42);
+  assert.equal(whole, lines.join("\n"));
+  const tail = await gh.readJobLogTail(42, { tailBytes: 100 });
+  assert.ok(tail.length <= 100, tail);
+  assert.ok(tail.startsWith("line "), "cut at a line start");
+  assert.ok(tail.endsWith("line 1999"));
+  const asked = fake.requests.filter((r) => r.path === "/actions/jobs/42/logs");
+  assert.equal(asked.length, 2);
+  assert.equal(asked[0].headers.authorization, `Bearer ${TOKEN}`);
+  const downloads = fake.requests.filter((r) => r.path.startsWith("!/_blob/job-logs/42"));
+  assert.equal(downloads.length, 2);
+  for (const download of downloads) {
+    assert.equal(download.headers.authorization, undefined, "the token never goes to the download");
+  }
+});
+
+test("readJobLogTail refuses a log over maxBytes, a failed download and a redirect off https, without printing the download URL", async (t) => {
+  const { fake, gh } = await setup(t);
+  fake.jobLogs.set(7, "x".repeat(5000));
+  await assert.rejects(gh.readJobLogTail(7, { maxBytes: 1000 }), (error) => {
+    assert.ok(error instanceof GitHubError, "an error of the body is a GitHubError too");
+    assert.match(error.message, /\/actions\/jobs\/7\/logs .*larger than 1000 bytes/);
+    assert.doesNotMatch(error.message, /_blob|sig=/);
+    return true;
+  });
+  await assert.rejects(gh.readJobLogTail(8), (error) => {
+    assert.equal(error.status, 404);
+    return true;
+  });
+  fake.jobLogs.set(9, "gone");
+  fake.inject({ path: "!/_blob/job-logs/9", status: 404, body: { message: "BlobNotFound" } });
+  await assert.rejects(gh.readJobLogTail(9), (error) => {
+    assert.equal(error.status, 404);
+    assert.match(error.message, /\/actions\/jobs\/9\/logs/);
+    assert.doesNotMatch(error.message, /_blob|sig=/);
+    return true;
+  });
+  fake.inject({
+    path: "/actions/jobs/10/logs",
+    status: 302,
+    body: {},
+    headers: { location: "http://elsewhere.invalid/log?sig=secret" },
+  });
+  await assert.rejects(gh.readJobLogTail(10), /unexpected location/);
+});
+
+test("listTreeFiles lists every file under a directory at a commit, [] when absent, and refuses a truncated tree", async (t) => {
+  const { fake, gh } = await setup(t);
+  const commit = fake.commitFiles({
+    files: {
+      "src/app/page.tsx": "a",
+      "src/app/(dashboard)/dashboard/api-manager/page.tsx": "b",
+      "src/app/api/v1/route.ts": "c",
+      "src/lib/x.ts": "d",
+      "src/apps.ts": "e",
+    },
+  });
+  assert.deepEqual(await gh.listTreeFiles("src/app", commit), [
+    "src/app/(dashboard)/dashboard/api-manager/page.tsx",
+    "src/app/api/v1/route.ts",
+    "src/app/page.tsx",
+  ]);
+  assert.deepEqual(await gh.listTreeFiles("src/none", commit), []);
+  fake.inject({ path: /^\/git\/trees\//, status: 200, body: { tree: [], truncated: true } });
+  await assert.rejects(gh.listTreeFiles("src/app", commit), /truncated/);
+});
+
+test("readJobLogTail stops at the caller's abort, naming the API path only", async (t) => {
+  const { fake, gh } = await setup(t);
+  fake.jobLogs.set(11, "log");
+  fake.inject({ path: "!/_blob/job-logs/11", status: 200, body: {}, delayMs: 2000 });
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 30);
+  const started = Date.now();
+  await assert.rejects(gh.readJobLogTail(11, { signal: controller.signal }), (error) => {
+    assert.ok(error instanceof GitHubError);
+    assert.match(error.message, /\/actions\/jobs\/11\/logs/);
+    assert.doesNotMatch(error.message, /_blob|sig=/);
+    return true;
+  });
+  assert.ok(Date.now() - started < 1500, "it did not wait for the slow download");
+});
+
+test("getFileContent and listTreeFiles with retry false: one attempt, a 5xx is not retried", async (t) => {
+  const { fake, gh, sleeps } = await setup(t);
+  const commit = fake.commitFiles({
+    files: { "tests/unit/a.test.ts": "x", "src/app/page.tsx": "p" },
+  });
+  fake.inject({ path: "/contents/tests/unit/a.test.ts", status: 502, body: { message: "bad" } });
+  await assert.rejects(
+    gh.getFileContent("tests/unit/a.test.ts", commit, { retry: false }),
+    (error) => error.status === 502
+  );
+  assert.deepEqual(sleeps, [], "no backoff, no second attempt");
+  assert.equal(fake.requests.filter((r) => r.path === "/contents/tests/unit/a.test.ts").length, 1);
+  fake.inject({ path: "/contents/src", status: 503, body: { message: "bad" } });
+  await assert.rejects(
+    gh.listTreeFiles("src/app", commit, { retry: false }),
+    (error) => error.status === 503
+  );
+  assert.deepEqual(sleeps, []);
+  // the default still retries
+  fake.inject({ path: "/contents/tests/unit/a.test.ts", status: 502, body: { message: "bad" } });
+  assert.equal((await gh.getFileContent("tests/unit/a.test.ts", commit)).content, "x");
+  assert.equal(sleeps.length, 1);
+});
+
+test("a request's own timeoutMs and the caller's signal bound it", async (t) => {
+  const { fake, gh } = await setup(t);
+  const commit = fake.commitFiles({ files: { "tests/unit/a.test.ts": "x" } });
+  fake.inject({ path: "/contents/tests/unit/a.test.ts", status: 200, body: {}, delayMs: 2000 });
+  const started = Date.now();
+  await assert.rejects(
+    gh.getFileContent("tests/unit/a.test.ts", commit, { retry: false, timeoutMs: 50 }),
+    /timed out after 50 ms/
+  );
+  assert.ok(Date.now() - started < 1500);
+});
+
+test("getFileContent and listTreeFiles refuse a path that would leave the repository, before any request", async (t) => {
+  const { fake, gh } = await setup(t);
+  const before = fake.requests.length;
+  for (const path of [
+    "../../../../orgs/acme/x.test.ts",
+    "tests/../../x.test.ts",
+    "/abs/x.test.ts",
+    "./x",
+  ]) {
+    await assert.rejects(gh.getFileContent(path, sha("c")), /outside the repository/, path);
+  }
+  await assert.rejects(gh.listTreeFiles("../orgs/app", sha("c")), /outside the repository/);
+  assert.equal(fake.requests.length, before, "no request was made");
+});
+
+test("trimTrailingSlashes: drops every trailing slash and nothing else", () => {
+  assert.equal(trimTrailingSlashes("https://api.github.com///"), "https://api.github.com");
+  assert.equal(trimTrailingSlashes("/api/v3//"), "/api/v3");
+  assert.equal(trimTrailingSlashes("https://api.github.com"), "https://api.github.com");
+  assert.equal(trimTrailingSlashes("/a//b/"), "/a//b");
+  assert.equal(trimTrailingSlashes("///"), "");
+  assert.equal(trimTrailingSlashes(""), "");
+  const long = `${"/".repeat(50_000)}x`;
+  assert.equal(trimTrailingSlashes(long), long, "a run of slashes before the end stays");
+});
+
+test("createGitHubClient: an apiUrl with trailing slashes sends requests without them", async (t) => {
+  const fake = await startFakeGitHub({ token: TOKEN, actor: "omni-queue[bot]" });
+  t.after(() => fake.close());
+  const urls = [];
+  const gh = createGitHubClient({
+    token: TOKEN,
+    repository: fake.repository,
+    apiUrl: `${fake.url}///`,
+    sleep: async () => {},
+    fetchImpl: async (url, init) => {
+      urls.push(String(url));
+      return fetch(url, init);
+    },
+  });
+  assert.equal(await gh.getAuthenticatedLogin(), "omni-queue[bot]");
+  assert.deepEqual(urls, [`${fake.url}/user`]);
+});
+
+test("getWorkflowRun reads one run by id (GET /actions/runs/{id}): the current record, null when GitHub has none", async (t) => {
+  const { fake, gh } = await setup(t);
+  const run = fake.addWorkflowRun({
+    headSha: sha("cand"),
+    headBranch: "omni-queue/x",
+    event: "push",
+    checkSuiteId: 4242,
+    status: "in_progress",
+  });
+  const from = fake.requests.length;
+  assert.deepEqual(await gh.getWorkflowRun(run.id), {
+    id: run.id,
+    name: "CI",
+    status: "in_progress",
+    conclusion: null,
+    htmlUrl: run.html_url,
+    headSha: sha("cand"),
+    headBranch: "omni-queue/x",
+    event: "push",
+    workflowId: null,
+    checkSuiteId: 4242,
+    runAttempt: 1,
+  });
+  assert.deepEqual(
+    fake.requests.slice(from).map((r) => `${r.method} ${r.path}`),
+    [`GET /actions/runs/${run.id}`],
+    "one request, no filter: the run itself, not the filtered listing's index"
+  );
+  Object.assign(run, { status: "completed", conclusion: "success" });
+  assert.equal((await gh.getWorkflowRun(run.id)).conclusion, "success");
+  assert.equal(await gh.getWorkflowRun(987654), null, "404: no such run");
+  const before = fake.requests.length;
+  for (const bad of [0, -1, 1.5, "12", null, undefined, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(gh.getWorkflowRun(bad), /getWorkflowRun: invalid workflow run id/);
+  }
+  assert.equal(fake.requests.length, before, "a refused id never reaches the API");
 });

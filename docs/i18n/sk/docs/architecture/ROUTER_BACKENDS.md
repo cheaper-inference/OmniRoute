@@ -4,11 +4,9 @@
 
 ---
 
-> **Stav:** Prijaté · **Kontext:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Kontrakt:** `domain/routing/routerBackends.ts`
-> (typovaný register — kód bude začlenený prostredníctvom [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Stav:** Prijaté ·** kontext:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** zmluva:** `domain/routing/routerBackends.ts` (zadaný — kód registra pristane s [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Toto ADR presne určuje, ako spolu súvisia enginy `ts` (natívny), `bifrost`, `cliproxy`, `9router` a enginy kompatibilné s VibeProxy, aby prispievatelia prestali zamieňať dve architektonicky odlišné veci. Dokumentuje typovaný register zavedený v rámci práce na registri smerovacích backendov ako jediný zdroj pravdy pre tento model.
+Tento ADR ukazuje, ako spolu motory kompatibilné so `ts` (natívne), `bifrost`, `cliproxy`, `9router` a VibeProxy súvisia, takže prispievatelia prestávajú spájať dve veci, ktoré sú architektonicky odlišné. Dokumentuje typizovaný register zavedený prácou smerovača a backendového registra ako jediný zdroj pravdy pre tento model.
 
 ## Základné rozlíšenie — dve ortogonálne osi
 
@@ -27,94 +25,58 @@ Chyba, ktorej sa treba vyhnúť: považovať „vloženú službu“ a „smerov
 
 ## Register — jediný zdroj pravdy
 
-Kontrakt `domain/routing/routerBackends.ts` (kód bude začlenený prostredníctvom
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) deklaruje každý engine presne raz spolu s jeho životným cyklom, funkciami, identitou služby, predvoleným portom, konfiguráciou kontroly stavu a podporou telemetrie. Spotrebitelia vyhľadávajú enginy prostredníctvom `getRouterBackend(id)`, `listRouterBackends()` a `listRouterBackendsByCapability(cap)` namiesto osobitného spracovania každého sprievodného procesu.
+Zmluva `domain/routing/routerBackends.ts` (kód pristane so [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) deklaruje každý motor raz, s jeho životným cyklom, schopnosťami, identitou služby, predvoleným portom, konfiguráciou zdravia a podporou telemetrie. Spotrebitelia vyhľadávajú motory pomocou `getRouterBackend(id)`, `listRouterBackends()` a `listRouterBackendsByCapability(cap)` namiesto špeciálnych krytov každého postranného vozíka.
 
-| Backend     | Životný cyklus | Služba (os A) | Backend sprostredkovateľa (os B) | Kontrola stavu | Predvolený port |
-| ----------- | -------------- | ------------- | -------------------------------- | -------------- | --------------- |
-| `ts`        | `in-process`   | —             | `ts` (natívny)                   | —              | —               |
-| `bifrost`   | `external`¹    | —¹            | `bifrost` / `auto`               | `/health`      | —               |
-| `cliproxy`  | `supervised`   | `cliproxy`    | — (poskytovateľ)                 | `/v1/models`   | 8317            |
-| `9router`   | `supervised`   | `9router`     | — (poskytovateľ)                 | `/api/health`  | 20130           |
-| `vibeproxy` | `external`     | —             | — (adaptér poskytovateľa)        | `/v1/models`   | —               |
+| Backend     | Životný cyklus | Služba (os A) | Backend relé (os B)       | Zdravie       | Predvolený port |
+| ----------- | -------------- | ------------- | ------------------------- | ------------- | --------------- |
+| `ts`        | `in-process`   | —             | `ts` (domorodec)          | —             | —               |
+| `bifrost`   | `external`¹    | —¹            | `bifrost` / `auto`        | `/health`     | —               |
+| `cliproxy`  | `supervised`   | `cliproxy`    | — (poskytovateľ)          | `/v1/models`  | 8317            |
+| `9router`   | `supervised`   | `9router`     | — (poskytovateľ)          | `/api/health` | 20130           |
+| `vibeproxy` | `external`     | —             | — (adaptér poskytovateľa) | `/v1/models`  | —               |
 
-¹ Povýšenie Bifrostu na vloženú službu typu `supervised` (inštalovateľnú a spustiteľnú z `/api/services/bifrost/`) je sledované v
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); kým nebude táto zmena začlenená, Bifrost je dostupný iba ako `external` (výhradne prostredníctvom `BIFROST_BASE_URL`).
+¹ Povýšenie Bifrost na vstavanú službu `supervised` (installable/startable od `/api/services/bifrost/`) sa sleduje v [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; kým sa nezlúči, Bifrost je `external` -only (dostupný iba cez `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) umožňujú volajúcim filtrovať podľa toho, čo engine skutočne dokáže, namiesto pevne zakódovaných vetiev pre jednotlivé identifikátory.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) umožňujú volajúcim filtrovať podľa toho, čo motor skutočne dokáže, a nie napevno kódovať vetvy per-id.
 
-## Os A — vložené služby (strana dohliadaného procesu)
+## Vstavané služby Axis A — (strana procesu pod dohľadom)
 
-- **Register dohliadaných procesov:** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (aktuálne: `9router`, `cliproxy`).
-- **Vlastník životného cyklu:** `src/lib/services/ServiceSupervisor.ts` — `start()` spustí
-  podradený proces, počká na `waitForHealthy()` a zachytáva stdout/stderr do kruhového
-  buffera; `stop()` vykoná SIGTERM→SIGKILL; všetko je serializované pomocou zámku.
-- **Zjednotený typ stavu** (`src/lib/services/types.ts`):
-  `not_installed | stopped | starting | running | stopping | error` a k tomu
-  ortogonálny `HealthState = healthy | unhealthy | unknown`.
-- **Prečo samostatný proces (a nie SDK v rámci procesu)?** Izolácia procesov umožňuje
-  nezávisle ovládať inštaláciu/spustenie/zastavenie/stav/logy každého sidecaru a
-  uplatniť ochranu spúšťania cez loopback. Modelovanie adaptéra v rámci procesu je
-  úloha do budúcnosti — túto možnosť by vyjadroval príznak schopnosti
-  `native-hot-path`.
+- **Register kontrolovaných procesov:** `src/lib/services/bootstrap.ts` `SERVICES[]` (dnes: `9router`, `cliproxy`).
+- **Vlastník životného cyklu:** `src/lib/services/ServiceSupervisor.ts` — `start()` splodí dieťa, brány na `waitForHealthy()`, ťukne stdout/stderr do vyrovnávacej pamäte kruhu; `stop()` SIGTERM→SIGKILL; všetko serializované pod zámkom.
+- **Štátny zväzok** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error` plus ortogonálne `HealthState = healthy | unhealthy | unknown`.
+- **Prečo samostatný proces (nie in-proc SDK)?** Procesná izolácia je to, čo robí install/start/stop/health/logs nezávisle ovládateľným na sajdkáre a umožňuje použiť ochranu proti vzniku slučky. Modelovanie in-proc adaptéra je budúca práca — príznak schopnosti `native-hot-path` je tam, kde by to bolo vyjadrené.
 
-### Kontrakt trás životného cyklu (`/api/services/<tool>/…`)
+### zmluva o trase životného cyklu (`/api/services/<tool>/…`)
 
-Stavové kódy sú **zámerne špecifické pre stav/sloveso/cestu** — ide o kontrakt, nie
-o nekonzistentnosť:
+Stavové kódy sú**state/verb/path-specific podľa dizajnu** — toto je zmluva, nie rozpor:
 
-| Volanie                         | Podmienka                                       | Stav                                    |
-| ------------------------------- | ----------------------------------------------- | --------------------------------------- |
-| `POST .../start`                | služba je `not_installed`                       | **409** (predbežná podmienka)           |
-| `POST .../stop`                 | už zastavená                                    | **200** (idempotentná prázdna operácia) |
-| `GET .../status`                | v poriadku                                      | **200** (`live ?? row ?? "unknown"`)    |
-| `POST .../start`                | zlyhanie spustenia                              | **503** (prechodné)                     |
-| `GET .../status`, `.../stop`    | nezachytená chyba                               | **500**                                 |
-| `GET /api/services/<x>/logs`    | neznámy nástroj `<x>`                           | **404** `Service '<x>' not found`       |
-| `GET .../status?reveal=key`     | chýba `X-Reveal-Confirm: yes`                   | **403** (iba 9router)                   |
-| **ľubovoľná** `/api/services/*` | volajúci nie je z loopbacku/súkromnej siete LAN | **403 LOCAL_ONLY**                      |
+| Zavolajte                       | Podmienka                         | Stav                                 |
+| ------------------------------- | --------------------------------- | ------------------------------------ |
+| `POST .../start`                | služba `not_installed`            | **409** (predpoklad)                 |
+| `POST .../stop`                 | už zastavené                      | **200** (idempotent no-op)           |
+| `GET .../status`                | OK                                | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`                | neúspech spawn                    | **503** (prechodné)                  |
+| `GET .../status`, `.../stop`    | nezachytená chyba                 | **500**                              |
+| `GET /api/services/<x>/logs`    | neznámy nástroj `<x>`             | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`     | chýba `X-Reveal-Confirm: yes`     | **403** (iba 9 smerovač)             |
+| **akékoľvek** `/api/services/*` | volajúci nie loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
-Všetky telá chýb majú podobu vytvorenú pomocou `createErrorResponse()` →
-`{ error: { message, type }, requestId }`, kde je `type` odvodený od stavu
-(`500→server_error`, `404→not_found`, `409→conflict`, inak `invalid_request`) a slúži
-ako strojovo spracovateľný rozlišovací údaj. Správy sú vopred sanitizované
-(`sanitizeErrorMessage()`, prísne pravidlo č. 12).
+Všetky telá chýb sú tvarované `createErrorResponse()` → `{ error: { message, type }, requestId }`, kde `type` je odvodené od stavu (`500→server_error`, `404→not_found`, `409→conflict`, inak `invalid_request`) a je to strojom ovládateľný diskriminátor. Správy sú vopred dezinfikované (`sanitizeErrorMessage()`, tvrdé pravidlo #12).
 
-**Ochrana loopbacku** je najčastejším zdrojom odpovede `403`: `/api/services/` sa
-nachádza v `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) a
-`src/server/authz/policies/management.ts` odmietne každého volajúceho, ktorý nie je
-z loopbacku alebo súkromnej siete LAN, **ešte pred autentifikáciou**, pretože tieto
-trasy spúšťajú podradené procesy (prísne pravidlá 15 a 17). Prístup k nim cez verejný
-tunel zámerne vracia `403`.
+**Ochranná slučka** je najbežnejším zdrojom `403`: `/api/services/` je v `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) a `src/server/authz/policies/management.ts` odmieta akéhokoľvek volajúceho bez spätnej slučky/nie zo súkromnej siete LAN** pred autorizáciou** , pretože tieto cesty vytvárajú podriadené procesy (tvrdé pravidlá 15 a 17). Dostať sa k nim cez verejný tunel je podľa návrhu `403`.
 
-## Os B — backend smerovania relé (strana odosielania)
+## Backend smerovania relé — osi B (strana odoslania)
 
-Backend odosielania vyberá iba cesta proxy relé
-`/api/v1/relay/chat/completions`; hlavné rozhranie
-`/api/v1/chat/completions` nikdy nepoužíva `routingBackend.ts`.
+Iba prenosová proxy cesta `/api/v1/relay/chat/completions` vyberá backend odoslania; hlavný povrch `/api/v1/chat/completions` nikdy nekonzultuje `routingBackend.ts`.
 
-- **Výber** (`resolveRelayRoutingBackend`): jediný globálny prepínač prostredia —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Ak nie je nastavený, použije sa `auto`, keď je Bifrost nakonfigurovaný a povolený,
-  inak `ts`.
+- **Výber** (`resolveRelayRoutingBackend`): jeden globálny prepínač env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ak nie je nastavené, `auto` keď je nakonfigurovaný Bifrost + povolené, inak `ts`.
 - **Správanie:**
-  - `bifrost` (vynútené): zlyhanie Bifrostu → okamžité `502`, bez náhradného riešenia.
-  - `auto`: vyskúša Bifrost; pri zlyhaní alebo období čakania potichu prejde na natívne riešenie.
-  - `ts` / po prechode na náhradné riešenie: natívny reťazec prekladača/vykonávacieho
-    mechanizmu `open-sse`.
-- **Obdobie čakania:** obdobie čakania po zlyhaní pre každý `baseUrl` v
-  `bifrostCooldown.ts`.
+  - `bifrost` (vynútené): zlyhanie bifrostu → ťažké `502`, bez núdzového návratu.
+  - `auto`: skúste Bifrost, na failure/cooldown ticho prepadnite do natívneho.
+  - `ts` / post-fallback: natívny kanál `open-sse` translator/executor.
+- **Cooldown:** cooldown pri poruche per-`baseUrl` v `bifrostCooldown.ts`.
 
-Výber je dnes **na úrovni relé typu všetko alebo nič** — vo verzii
-`release/v3.8.43` neexistuje prepínanie mechanizmu podľa poskytovateľa ani podľa
-požiadavky. Brána pre jednotlivé požiadavky sa pridáva v rámci práce na manifeste
-sidecarov
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-čo režimu `auto` umožní smerovať cez Bifrost iba poskytovateľov vyhovujúcich
-manifestu.
+Výber je** všetko alebo nič na štafetovej úrovni dnes** — na `release/v3.8.43` nie je žiadna výmena motora podľa poskytovateľa alebo požiadavky. Brána pre každú požiadavku sa pridáva pomocou práce na manifeste sidecar ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), ktorá umožňuje `auto` smerovať cez Bifrost iba poskytovateľov, ktorí majú nárok na manifest.
 
 ## Integrácia dashboardu
 

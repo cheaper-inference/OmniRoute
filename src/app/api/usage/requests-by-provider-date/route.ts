@@ -1,4 +1,9 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+import { getRangeStartIso } from "@/lib/usage/analyticsDateRange";
+import { shiftDateKey } from "@/shared/utils/displayTimeZone";
+import { displayTimeZoneQuerySchema } from "@/shared/validation/displayTimeZone";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { buildUnifiedSource, getProviderDailyUsageRows } from "@/lib/db/usageAnalytics";
 
@@ -14,42 +19,8 @@ import { buildUnifiedSource, getProviderDailyUsageRows } from "@/lib/db/usageAna
  *  - range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" (default "30d")
  *  - startDate / endDate: ISO-8601, overrides `range` when both are set
  *  - date: YYYY-MM-DD, narrows the result to a single calendar date
+ *  - timeZone: IANA time zone used for raw events (default UTC)
  */
-
-function getRangeStartIso(range: string): string | null {
-  const end = new Date();
-  const start = new Date(end);
-
-  switch (range) {
-    case "1d":
-      start.setDate(start.getDate() - 1);
-      break;
-    case "7d":
-      start.setDate(start.getDate() - 7);
-      break;
-    case "30d":
-      start.setDate(start.getDate() - 30);
-      break;
-    case "90d":
-      start.setDate(start.getDate() - 90);
-      break;
-    case "180d":
-      start.setDate(start.getDate() - 180);
-      break;
-    case "365d":
-      start.setDate(start.getDate() - 365);
-      break;
-    case "ytd":
-      start.setMonth(0, 1);
-      start.setHours(0, 0, 0, 0);
-      break;
-    case "all":
-    default:
-      return null;
-  }
-
-  return start.toISOString();
-}
 
 interface DateWindow {
   sinceIso: string | null;
@@ -61,15 +32,25 @@ interface DateWindow {
  * `date` wins, then an explicit `startDate`/`endDate` pair, then falls back
  * to the named `range` preset.
  */
-function resolveDateWindow(searchParams: URLSearchParams, range: string): DateWindow {
-  const singleDate = searchParams.get("date") || undefined;
+function resolveDateWindow(
+  searchParams: URLSearchParams,
+  range: string,
+  timeZone: string | null,
+  singleDate: string | null
+): DateWindow {
   if (singleDate) {
-    return { sinceIso: `${singleDate}T00:00:00.000Z`, untilIso: `${singleDate}T23:59:59.999Z` };
+    // Scan adjacent UTC days as well, then select the requested date after bucketing.
+    // This also includes any historical summary recorded for that UTC date.
+    const margin = timeZone && timeZone !== "UTC" ? 1 : 0;
+    return {
+      sinceIso: `${shiftDateKey(singleDate, -margin)}T00:00:00.000Z`,
+      untilIso: `${shiftDateKey(singleDate, margin)}T23:59:59.999Z`,
+    };
   }
   const startDate = searchParams.get("startDate") || undefined;
   const endDate = searchParams.get("endDate") || undefined;
   return {
-    sinceIso: startDate || getRangeStartIso(range),
+    sinceIso: startDate || getRangeStartIso(range, timeZone),
     untilIso: endDate || null,
   };
 }
@@ -84,16 +65,14 @@ async function resolveRawCutoffDate(): Promise<string> {
   return rawCutoff.toISOString().split("T")[0];
 }
 
-function errorResponse(error: unknown): Promise<Response> {
+function errorResponse(error: unknown): Response {
   console.error("Error computing requests-by-provider-date:", error);
   const message = error instanceof Error ? error.message : String(error);
-  return import("@omniroute/open-sse/utils/error").then(({ buildErrorBody }) =>
-    NextResponse.json(
-      buildErrorBody(500, message || "Failed to compute requests-by-provider-date"),
-      {
-        status: 500,
-      }
-    )
+  return NextResponse.json(
+    buildErrorBody(500, message || "Failed to compute requests-by-provider-date"),
+    {
+      status: 500,
+    }
   );
 }
 
@@ -104,8 +83,21 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const range = searchParams.get("range") || "30d";
-    const singleDate = searchParams.get("date") || undefined;
-    const { sinceIso, untilIso } = resolveDateWindow(searchParams, range);
+    const zone = displayTimeZoneQuerySchema.safeParse(searchParams.get("timeZone"));
+    if (!zone.success) {
+      return NextResponse.json(buildErrorBody(400, "Unknown IANA time zone"), { status: 400 });
+    }
+    const date = z.iso
+      .date()
+      .nullable()
+      .safeParse(searchParams.get("date") || null);
+    if (!date.success) {
+      return NextResponse.json(buildErrorBody(400, "Expected date in YYYY-MM-DD format"), {
+        status: 400,
+      });
+    }
+    const timeZone = zone.data ?? "UTC";
+    const { sinceIso, untilIso } = resolveDateWindow(searchParams, range, zone.data, date.data);
     const rawCutoffDate = await resolveRawCutoffDate();
 
     const { unifiedSource, unifiedParams } = buildUnifiedSource({
@@ -116,9 +108,13 @@ export async function GET(request: Request) {
       apiKeyParams: {},
     });
 
-    const rows = getProviderDailyUsageRows(unifiedSource, unifiedParams);
+    const rows = getProviderDailyUsageRows(unifiedSource, unifiedParams, timeZone);
 
-    return NextResponse.json({ rows, range, date: singleDate ?? null });
+    return NextResponse.json({
+      rows: date.data ? rows.filter((row) => row.date === date.data) : rows,
+      range,
+      date: date.data,
+    });
   } catch (error) {
     return errorResponse(error);
   }

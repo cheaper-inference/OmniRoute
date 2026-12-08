@@ -9,6 +9,7 @@ import { Buffer } from "node:buffer";
  */
 
 import type { AudioProvider } from "../config/audioRegistry.ts";
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { buildAuthHeaders } from "../config/registryUtils.ts";
 import { errorResponse } from "../utils/error.ts";
 import { upstreamErrorResponse } from "./audioTranscription.ts";
@@ -88,11 +89,21 @@ export async function handleOpenRouterTranscription(
   if (granularities.length > 0) {
     body.timestamp_granularities = granularities.map(String);
   }
+  const preferences = formData.get("provider");
+  if (preferences !== null) {
+    try {
+      body.provider = JSON.parse(String(preferences));
+    } catch {
+      return errorResponse(400, "Invalid OpenRouter provider preferences");
+    }
+  }
+  const routing = await applyOpenRouterRouting(body, "audio");
+  if ("error" in routing) return errorResponse(routing.status, routing.error);
   try {
     const res = await fetch(provider.baseUrl, {
       method: "POST",
       headers: { ...buildAuthHeaders(provider, token), "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(routing.body),
     });
     if (!res.ok) return upstreamErrorResponse(res, await res.text());
     return new Response(await res.text(), {

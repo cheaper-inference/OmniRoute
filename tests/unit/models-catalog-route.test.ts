@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-model-catalog-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -27,6 +28,7 @@ async function resetStorage() {
   apiKeysDb.resetApiKeyState();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
   // #6408 added a 1.5s TTL response cache to getUnifiedModelsResponse keyed only by
   // (prefix, isCodex client, apiKey) — NOT by DB/settings state. Without clearing it
   // between test cases, a test running within the TTL window of a previous one gets
@@ -179,11 +181,11 @@ test("v1 models catalog includes display names by default", async () => {
     new Request("http://localhost/api/v1/models")
   );
   const body = (await response.json()) as any;
-  const model = body.data.find((item) => item.id === "unc/turboderp/Qwen3.8-27B-exl3");
+  const model = body.data.find((item) => item.id === "cfp/zai-org/glm-5.2");
 
   assert.equal(response.status, 200);
   assert.ok(model);
-  assert.equal(model.name, "Qwen3.8 27B exl3 (🆓 Free)");
+  assert.equal(model.name, "GLM 5.2 (Z.ai)");
 });
 
 test("v1 models catalog omits display names when the feature flag is disabled", async () => {
@@ -194,12 +196,12 @@ test("v1 models catalog omits display names when the feature flag is disabled", 
       new Request("http://localhost/api/v1/models")
     );
     const body = (await response.json()) as any;
-    const model = body.data.find((item) => item.id === "unc/turboderp/Qwen3.8-27B-exl3");
+    const model = body.data.find((item) => item.id === "cfp/zai-org/glm-5.2");
 
     assert.equal(response.status, 200);
     assert.ok(model);
     assert.equal("name" in model, false);
-    assert.equal(model.root, "turboderp/Qwen3.8-27B-exl3");
+    assert.equal(model.root, "zai-org/glm-5.2");
   } finally {
     featureFlagsDb.removeFeatureFlagOverride("MODEL_CATALOG_INCLUDE_NAMES");
   }
@@ -702,9 +704,9 @@ test("v1 models catalog exposes current Antigravity aliases without retired mode
   assert.equal(ids.has("antigravity/gemini-3.1-pro"), false);
   assert.equal(ids.has("antigravity/gemini-2.5-computer-use-preview-10-2025"), false);
   assert.equal(ids.has("antigravity/rev19-uic3-1p"), false);
-  assert.ok(ids.has("antigravity/gemini-3.8-flash-high"));
-  assert.ok(ids.has("antigravity/gemini-3.8-flash-medium"));
-  assert.ok(ids.has("antigravity/gemini-3.8-flash-low"));
+  assert.ok(ids.has("antigravity/gemini-4-carbon-high"));
+  assert.ok(ids.has("antigravity/gemini-4-neon-xhigh"));
+  assert.ok(ids.has("antigravity/gemini-4-hydrogen-high"));
   assert.equal(ids.has("antigravity/gemini-3.6-flash-high"), false);
   assert.equal(ids.has("antigravity/gemini-3.6-flash-medium"), false);
   assert.equal(ids.has("antigravity/gemini-3.6-flash-low"), false);
@@ -717,7 +719,7 @@ test("v1 models catalog exposes current Antigravity aliases without retired mode
   assert.equal(ids.has("antigravity/gemini-3.5-flash-preview"), false);
   assert.equal(ids.has("antigravity/gemini-3-flash-preview"), false);
   assert.equal(ids.has("antigravity/gemini-3.1-pro-high"), false);
-  assert.ok(ids.has("antigravity/gemini-pro-agent"));
+  assert.ok(ids.has("antigravity/claude-opus-5-5-high"));
   assert.equal(ids.has("antigravity/gemini-claude-sonnet-4-5"), false);
   assert.equal(ids.has("antigravity/gemini-claude-sonnet-4-5-thinking"), false);
   assert.equal(ids.has("antigravity/gemini-claude-opus-4-5-thinking"), false);
@@ -1612,7 +1614,7 @@ test("v1 models catalog computes combo context_length from known targets when so
   );
 });
 
-// Regression test for Issue #2798: noAuth providers (e.g. uncloseai/unc) have no DB connection rows
+// Regression test for Issue #2798: noAuth providers (e.g. Cloudflare Playground/cfp) have no DB connection rows
 // but their models must still appear in /v1/models.
 test("v1 models catalog includes noAuth provider models when no DB connections exist (#2798)", async () => {
   // No connections seeded — empty DB, simulating a fresh install with no credentials added.
@@ -1624,10 +1626,10 @@ test("v1 models catalog includes noAuth provider models when no DB connections e
 
   assert.equal(response.status, 200);
   // noAuth models must surface even with zero connection rows, under the
-  // provider alias (e.g. "unc/<model>").
+  // provider alias (e.g. "cfp/<model>").
   assert.ok(
-    ids.some((id) => id.startsWith("unc/")),
-    `Expected at least one unc/* model in /v1/models but got none. IDs sample: ${ids.slice(0, 10).join(", ")}`
+    ids.some((id) => id.startsWith("cfp/")),
+    `Expected at least one cfp/* model in /v1/models but got none. IDs sample: ${ids.slice(0, 10).join(", ")}`
   );
   assert.equal(
     ids.some((id) => id.startsWith("oc/")),
@@ -1637,7 +1639,9 @@ test("v1 models catalog includes noAuth provider models when no DB connections e
 });
 
 test("v1 models catalog hides disabled noAuth provider models", async () => {
-  await settingsDb.updateSettings({ blockedProviders: ["uncloseai", "duckduckgo-web"] });
+  await settingsDb.updateSettings({
+    blockedProviders: ["cloudflare-playground", "duckduckgo-web"],
+  });
 
   const response = await v1ModelsCatalog.getUnifiedModelsResponse(
     new Request("http://localhost/api/v1/models")
@@ -1647,9 +1651,9 @@ test("v1 models catalog hides disabled noAuth provider models", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(
-    ids.some((id) => id.startsWith("unc/")),
+    ids.some((id) => id.startsWith("cfp/")),
     false,
-    "UncloseAI no-auth models must be hidden while no-auth providers are disabled"
+    "Cloudflare Playground no-auth models must be hidden while no-auth providers are disabled"
   );
   assert.equal(
     ids.some((id) => id.startsWith("ddgw/")),

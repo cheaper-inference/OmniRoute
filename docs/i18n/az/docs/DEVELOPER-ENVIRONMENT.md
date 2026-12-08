@@ -6,15 +6,24 @@
 
 Bu səhifə OmniRoute-u hazırlayarkən layihənin lokal `.env` davranışını, mühit faylları və məxfi məlumatlarla necə işləməyi izah edir.
 
-## .env postinstall davranışı
+## Yoxlama quraşdırma
 
-Tərtibatçıların rahatlığı üçün layihə `npm install` / `postinstall` zamanı lokal `.env` faylı yarada bilər. Bu fayl yalnız lokal işlənmə və test üçün nəzərdə tutulub və heç vaxt versiya nəzarət sisteminə əlavə edilməməlidir.
+Bu əmrləri öz asılılıq ağacı ilə yoxlamada işlədin.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Quraşdırma skripti `root-dev` profilini hazırlayır, quraşdırılmış asılılıqları yoxlayır, `.env.example` dən `.env` sinxronlaşdırır və Husky-ni quraşdırır. Şablondakı dəyişiklikləri çəkdikdən sonra `npm run env:sync` yenidən işə salın. Mövcud dəyərlər qorunur.
+
+CI `npm ci --ignore-scripts` ilə quraşdırır və Bun və ya OpenCode tələb olunan işlər üçün [nəzərdən keçirilən siyasətdən](../config/quality/npm-install-scripts.json) istifadə edir. O, həm təzə quraşdırmalar, həm də bərpa edilmiş asılılıq keşləri üçün yerli iş vaxtı yoxlamalarını həyata keçirir və `.env` sinxronlaşdırır. Profilin hansı çəngəl seçdiyini görmək üçün `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run` işə salın.
 
 Əsas məqamlar:
 
-- Repozitoriyanın `.gitignore` faylı artıq `.env*` fayllarını nəzərə almır (`.gitignore` qeydinə baxın). Konkret nümunə faylını bilərəkdən repozitoriyaya əlavə etmək niyyətiniz və bunun üçün sənədləşdirilmiş prosesiniz olmadığı halda bu qaydanı silməyin və ya dəyişdirməyin.
-- Həqiqi məxfi məlumat təsadüfən repozitoriyaya əlavə edilərsə, autentifikasiya məlumatını dərhal yeniləyin/ləğv edin və onu repozitoriyanın tarixçəsindən silin (məsələn, `git filter-repo` və ya ekvivalent düzəliş iş axınından istifadə etməklə). Köməyə ehtiyacınız varsa, təhlükəsizlik üzrə məsul şəxs və ya əlaqələndirici ilə əlaqə saxlayın.
-- CI və istehsal mühitləri üçün məxfi məlumatları fayllara əlavə etmək əvəzinə CI məxfi məlumatlarından və ya məxfi məlumat menecerindən (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault və s.) istifadə edin.
+- Repozitoriyanın `.gitignore` artıq `.env*` fayllarına məhəl qoymur ( `.gitignore` girişinə baxın). Əgər bilərəkdən xüsusi bir nümunə faylı hazırlamaq niyyətində deyilsinizsə və onun üçün sənədləşdirilmiş proses yoxdursa, bu qaydanı silməyin və ya dəyişdirməyin.
+- Əgər real sirr təsadüfən repoya daxil olarsa, etimadnaməsini dərhal rotate/revoke və onu anbar tarixçəsindən silin (məsələn, `git filter-repo` və ya ekvivalent remediasiya iş prosesindən istifadə etməklə). Əgər köməyə ehtiyacınız varsa, security/contact sahibi ilə əlaqə saxlayın.
+- CI və istehsal üçün, fayllara sirr verməkdənsə, CI sirlərini və ya sirr menecerindən (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault və s.) istifadə edin.
 
 ## Tövsiyə olunan lokal iş axını
 

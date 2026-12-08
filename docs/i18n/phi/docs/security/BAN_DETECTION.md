@@ -24,7 +24,7 @@ kasama ang `open-sse/services/errorClassifier.ts` para sa non-terminal na verifi
 
 ## Mga built-in na keyword
 
-Palaging inilalapat ang 7 substring na ito (hindi sensitibo sa laki o liit ng titik), anuman ang anumang custom na listahan:
+Ang 7 substring na ito ay palaging nalalapat (case-insensitive), anuman ang anumang custom na listahan:
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Nagbabago ang listahang ito habang binabago ng mga provider ang pananalita ng kanilang pagbabawal. Ang opisyal
-> na kopya ay `ACCOUNT_DEACTIVATED_SIGNALS` sa `open-sse/services/accountFallback.ts`;
-> ituring ang block sa itaas bilang isang snapshot.
+> Nag-evolve ang listahang ito habang binabago ng mga provider ang kanilang pagbabawal na mga salita. Ang awtoritatibong kopya ay `ACCOUNT_DEACTIVATED_SIGNALS` sa `open-sse/services/accountFallback.ts`; ituring ang bloke sa itaas bilang isang snapshot.
 
-### Hindi isang pagbabawal: mga prompt sa pag-verify na maaaring aksiyunan ng operator
+### Hindi isang pagbabawal: mga prompt ng pag-verify na naaaksyunan ng operator
 
-Ang `verify your account to continue` ay **dating kasama** sa listahan sa itaas. Hindi ito
-signal ng pagbabawal at nasa `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` na ngayon, na inuuri bilang
-mare-recover na `PROJECT_ROUTE_ERROR` sa halip na permanenteng wakasan ang koneksyon.
+`verify your account to continue`** dati** sa listahan sa itaas. Ito ay hindi isang signal ng pagbabawal at ngayon ay nakatira sa `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, na nag-uuri bilang nare-recover `PROJECT_ROUTE_ERROR` sa halip na i-terminal ang koneksyon.
 
-Ibinabalik ito ng Google Cloud Code / Antigravity bilang `403 VALIDATION_REQUIRED`. Ito ay
-**pansamantala at nangyayari sa malulusog na account na may buong quota** — nasukat sa isang aktuwal
-na deployment (2026-09-25, `proxy_logs`): isang koneksyon sa Antigravity ang nagbalik ng 33 sa mga
-403 na ito sa loob ng 10 minuto at nanatiling `active`, samantalang ang isang kaugnay na koneksyong may 100 % ng
-quota nito sa lahat ng 17 window ay permanenteng na-ban dahil sa **iisa** lamang nito. Ang tanging
-pagkakaiba ay kung aling pagtatangka ang nagkataong naproseso.
+Google Cloud Code / Antigravity ibalik ito bilang `403 VALIDATION_REQUIRED`. Ito ay** lumilipas at sunog sa malusog, ganap na quota'd na mga account** sinusukat — sa isang live na deployment (2026-09-25, `proxy_logs`): isang Antigravity connection ang nagbalik ng 33 sa 403 na ito sa loob ng 10 minuto at nanatili `active`, habang ang isang kapatid na koneksyon na may hawak ng 100 % ng quota nito sa lahat ng 17 window ay permanenteng pinagbawalan ng isang** walang asawa** isa. Ang pagkakaiba lang ay kung aling pagtatangka ang nangyaring naihatid.
 
-Mahalaga ang pagkakaibang ito dahil ang terminal na pagtutugma ay `permanent: true` (1-taong cooldown,
-hindi kailanman awtomatikong nare-recover), samantalang maaaring alisin ng operator ang prompt sa pag-verify sa isang browser.
-Dahil sa pagpapanatili ng parirala sa listahan ng pagbabawal, hindi rin maaabot ang mare-recover na cloud-code 403 branch sa
-`classifyProviderError` para sa pananalitang ito, dahil unang sinusuri ang `accountDeactivated` — kaya hindi kailanman
-maipapatupad ang project-route recovery na idinagdag para sa Gemini Code Assist sa
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) at
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452).
+Mahalaga ang pagkakaiba dahil ang isang terminal na tugma ay `permanent: true` (1-taon na cooldown, hindi kailanman nag-auto-recover), samantalang ang operator ay nag-clear ng isang prompt sa pag-verify sa isang browser. Ang pagpapanatili ng parirala sa listahan ng pagbabawal ay naging dahilan din upang hindi maabot ang nare-recover na cloud-code 403 branch sa `classifyProviderError` para sa mga salitang ito, dahil sinusuri muna ang `accountDeactivated` sa — kaya ang pagbawi ng ruta ng proyekto para sa Gemini Code Assist sa [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) at [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) ay hindi kailanman maaaring tumakbo.
 
-Ang tatlong magkatabi ngunit **magkakahiwalay** na talahanayan ng signal ay _hindi_ bahagi ng pagtukoy sa mga ipinagbabawal na keyword:
+Tatlong magkatabi,** magkahiwalay** Ang mga talahanayan ng signal ay _hindi_ bahagi ng pag-detect ng banned-keyword:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — ubos na billing/quota (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → terminal na `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **hindi terminal**; maaari itong ma-recover sa pamamagitan ng pag-refresh ng token.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **hindi terminal**; kailangang muling
-  i-verify ng operator ang account sa upstream. Matatagpuan sa `open-sse/services/errorClassifier.ts`
-  (ang dalawa pa ay nasa `accountFallback.ts`). Tingnan ang seksyon sa itaas.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota naubos (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** hindi terminal** ; maaaring mabawi ang isang pag-refresh ng token.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** hindi terminal** ; kailangang muling i-verify ng operator ang account upstream. Nakatira sa `open-sse/services/errorClassifier.ts` (ang dalawa pang nakatira sa `accountFallback.ts`). Tingnan ang seksyon sa itaas.
 
-Tandaan: ang mga karaniwang pansamantalang parirala tulad ng **`rate limit`** / `429` ay pinangangasiwaan ng
-rate-limit / connection-cooldown path at **hindi** mga signal ng pagbabawal.
+Tandaan: karaniwang lumilipas na mga parirala tulad ng**`rate limit`** / `429` ay pinangangasiwaan ng rate-limit / connection-cooldown path at ay** hindi** mga signal ng pagbabawal.
 
-## Daloy ng pagtukoy
+## Daloy ng pagtuklas
 
 ```
-tugon ng error mula sa upstream
-  → ginawang string + ginawang lowercase ang body
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [pagtutugma ng substring]
-  → may tugma?
-      → testStatus ng koneksiyon = "banned"      (permanente — 1 taong cooldown, hindi kailanman awtomatikong nababawi)
-      → kung naka-on ang setting na `autoDisableBannedAccounts` at ang `autoDisableBannedScope`
-        ay kinabibilangan ng koneksiyong ito (`all`, o `subscription` para sa OAuth/cookie/session)
-        → magiging isActive = false din. Mananatiling aktibo ang mga prepaid API key kapag ang scope ay
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → nilalaktawan ang koneksiyon habang pumipili ng account (mga combo na estadong QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Ang pagtutugma ay isang **case-insensitive na paghahanap ng substring** sa **body** ng tugon
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- Nati-trigger ang permanenteng terminalisasyon na `banned` kapag may body na may signal ng pagbabawal sa **anumang
-  HTTP status** (sa pamamagitan ng `markAccountUnavailable` → `checkFallbackError`). Ang
-  mas limitadong label na **`deactivated`** (`isActive=false` kapag walang
-  ekstrang API key ang koneksiyon) ay isinusulat ng inline na path ng `chatCore.ts` sa **HTTP 401 / 403**
-  (inuuri sa pamamagitan ng `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Tandaan na ang
-  path na `markAccountUnavailable()` ay nagsusulat ng _ibang_ terminal na status —
-  **`expired`** — para sa parehong signal na `ACCOUNT_DEACTIVATED` (sa pamamagitan ng
-  `resolveTerminalConnectionStatus`), kaya maaaring lumitaw ang parehong pagbabawal bilang
-  `deactivated` o `expired` depende sa kung aling path ang nangasiwa sa tugon. (Sinasabi ng
-  mas lumang komento sa code na "kapag naglalaman ang isang 401 body ng mga string na ito" — hindi nito
-  ganap na inilalarawan ang kasalukuyang gawi.)
-- Ang isang koneksiyong `banned` ay hindi isinasama sa pagpili sa lahat ng lugar kung saan
-  sinasala ang mga terminal na status (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Ang laban ay a** case-insensitive na substring** hanapin ang sagot** katawan** (`isAccountDeactivated`, `accountFallback.ts`).
+- Ang permanenteng `banned` terminalization ay gumagana sa isang banned-signal body sa anumang HTTP status** maliban sa 408, 429 at 5xx** (isang pansamantalang katayuan na sumipi lamang ng isang ban na parirala ay hindi isang pagbabawal), sa pamamagitan ng `markAccountUnavailable` → `checkFallbackError`. Ang makitid**`deactivated`** ang label (`isActive=false` kapag ang koneksyon ay walang ekstrang API key) ay isinulat ng inline `chatCore.ts` path sa**HTTP 401 / 403** (naiuri sa pamamagitan ng `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Tandaan na ang `markAccountUnavailable()` path ay nagsusulat ng _different_ terminal status —**`expired`** — para sa parehong `ACCOUNT_DEACTIVATED` signal (sa pamamagitan ng `resolveTerminalConnectionStatus`), kaya ang parehong pagbabawal ay maaaring lumabas bilang alinman `deactivated` o `expired` depende sa kung aling landas ang humawak sa tugon. (Ang mas lumang komento ng code ay nagsasabing "kapag ang isang 401 na katawan ay naglalaman ng mga string na ito" — na nagpapaliit sa kasalukuyang pag-uugali.)
+- Ang koneksyong `banned` ay hindi kasama sa pagpili sa lahat ng lugar na sinasala ang mga katayuan ng terminal (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Saklaw — aling mga provider ang ini-scan
 

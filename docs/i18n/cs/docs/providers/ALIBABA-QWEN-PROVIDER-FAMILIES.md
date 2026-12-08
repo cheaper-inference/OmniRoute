@@ -4,9 +4,7 @@
 
 ---
 
-Tento dokument zaznamenává implementační rozhodnutí pro
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Veřejné produkty jsou
-reprezentovány jako čtyři rodiny poskytovatelů. Region je údaj připojení, nikoli samostatný produkt.
+Tento dokument zaznamenává rozhodnutí o implementaci pro [vydání #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Veřejné produkty jsou zastoupeny jako čtyři rodiny poskytovatelů. Region jsou data připojení, nikoli samostatný produkt.
 
 ## Rozhodnutí
 
@@ -29,15 +27,14 @@ zůstávají samostatnými ID poskytovatelů.
 
 ## Matice koncových bodů
 
-| Rodina poskytovatele    | `global-sg`                                                              | `china-beijing`                                                      | Formát přenosu |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic      |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI         |
+| Rodina poskytovatele    | `global-sg`                                                              | `china-beijing`                                                      | Formát drátu |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-Klíč API a koncový bod musí patřit ke stejnému produktu a regionu. Výběr regionu změní
-přednastavený koncový bod používaný při ověřování i běžných požadavcích.
+Klíč API a koncový bod musí patřit do stejného produktu a oblasti. Výběr oblasti změní přednastavený koncový bod používaný ověřením a normálními požadavky.
 
 ## Smlouva připojení
 

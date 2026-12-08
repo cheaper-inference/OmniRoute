@@ -2,6 +2,8 @@ type JsonRecord = Record<string, unknown>;
 
 export class ComboInvariantError extends Error {}
 
+export class ComboReferencedError extends Error {}
+
 const FAMILY_PATTERNS: ReadonlyArray<[string, RegExp]> = [
   ["gpt", /^gpt(?:-|$)/i],
   ["claude", /^claude(?:-|$)/i],

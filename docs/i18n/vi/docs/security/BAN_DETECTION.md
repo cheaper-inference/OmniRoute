@@ -22,7 +22,7 @@ cùng với `open-sse/services/errorClassifier.ts` cho lớp xác minh không ph
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) và cho
 nhánh 403 sử dụng lớp này.
 
-## Từ khóa tích hợp sẵn
+## Từ khóa tích hợp
 
 7 chuỗi con này luôn được áp dụng (không phân biệt chữ hoa chữ thường), bất kể danh sách tùy chỉnh nào:
 
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Danh sách này thay đổi khi các nhà cung cấp thay đổi cách diễn đạt thông báo cấm. Bản
-> chính thức là `ACCOUNT_DEACTIVATED_SIGNALS` trong `open-sse/services/accountFallback.ts`;
-> hãy xem khối ở trên như một bản chụp nhanh.
+> Danh sách này phát triển khi các nhà cung cấp thay đổi cách diễn đạt lệnh cấm của họ. Bản sao có thẩm quyền là `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts`; coi khối ở trên như một ảnh chụp nhanh.
 
-### Không phải lệnh cấm: lời nhắc xác minh mà người vận hành có thể xử lý
+### Không phải là lệnh cấm: lời nhắc xác minh có thể thực hiện được bởi nhà điều hành
 
-`verify your account to continue` **trước đây từng** nằm trong danh sách trên. Đây không phải
-tín hiệu cấm và hiện nằm trong `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, được phân loại là
-`PROJECT_ROUTE_ERROR` có thể khôi phục thay vì chấm dứt kết nối.
+`verify your account to continue`** đã từng là** trong danh sách trên. Đây không phải là tín hiệu cấm và hiện tồn tại trong `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, được phân loại là `PROJECT_ROUTE_ERROR` có thể phục hồi thay vì chấm dứt kết nối.
 
-Google Cloud Code / Antigravity trả về thông báo này dưới dạng `403 VALIDATION_REQUIRED`. Đây là
-lỗi **tạm thời và xảy ra trên các tài khoản bình thường, còn đầy đủ hạn ngạch** — theo số liệu
-đo trên một bản triển khai thực tế (2026-09-25, `proxy_logs`): một kết nối Antigravity đã trả về 33
-lỗi 403 như vậy trong vòng 10 phút và vẫn ở trạng thái `active`, trong khi một kết nối cùng cấp
-đang giữ 100 % hạn ngạch trên cả 17 cửa sổ đã bị cấm vĩnh viễn chỉ bởi **một** lỗi như vậy. Điểm
-khác biệt duy nhất là lần thử nào tình cờ được phục vụ.
+Google Cloud Code / Antigravity trả lại dưới dạng `403 VALIDATION_REQUIRED`. Đó là** tạm thời và kích hoạt trên các tài khoản lành mạnh, đủ hạn ngạch** — được đo trong quá trình triển khai trực tiếp (25/09/2026, `proxy_logs`): một kết nối Antigravity trả về 33 trong số 403 này trong vòng 10 phút và giữ nguyên `active`, trong khi một kết nối anh chị em nắm giữ 100% hạn ngạch trên tất cả 17 cửa sổ đã bị cấm vĩnh viễn bởi một** đơn** một. Sự khác biệt duy nhất là nỗ lực nào đã được thực hiện.
 
-Sự phân biệt này rất quan trọng vì một kết quả khớp dạng chấm dứt sẽ có `permanent: true` (thời gian
-chờ 1 năm, không bao giờ tự động khôi phục), trong khi người vận hành có thể xử lý lời nhắc xác minh
-trong trình duyệt. Việc giữ cụm từ này trong danh sách cấm cũng khiến nhánh xử lý 403 của cloud-code
-có thể khôi phục trong `classifyProviderError` không thể được thực thi đối với cách diễn đạt này, vì
-`accountDeactivated` được đánh giá trước — do đó cơ chế khôi phục tuyến dự án được thêm cho Gemini
-Code Assist trong [#868](https://github.com/diegosouzapw/OmniRoute/pull/868) và
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) không bao giờ có thể chạy.
+Sự khác biệt quan trọng vì kết quả khớp cuối cùng là `permanent: true` (thời gian hồi chiêu 1 năm, không bao giờ tự động phục hồi), trong khi người vận hành xóa lời nhắc xác minh trong trình duyệt. Việc giữ cụm từ trong danh sách cấm cũng khiến nhánh mã đám mây 403 có thể phục hồi trong `classifyProviderError` không thể truy cập được đối với từ ngữ này, vì `accountDeactivated` được đánh giá — đầu tiên nên việc khôi phục tuyến đường dự án được thêm cho Hỗ trợ mã Gemini trong [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) và [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) không bao giờ có thể chạy.
 
-Ba bảng tín hiệu liền kề nhưng **tách biệt** sau đây _không_ thuộc cơ chế phát hiện từ khóa cấm:
+Ba liền kề,** chia** bảng tín hiệu _not_ là một phần của việc phát hiện từ khóa bị cấm:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — tín dụng/hạn ngạch đã cạn (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → `credits_exhausted` dạng chấm dứt.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **không chấm dứt**; việc làm mới token có thể khôi phục.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **không chấm dứt**; người vận hành phải
-  xác minh lại tài khoản ở phía nhà cung cấp. Nằm trong `open-sse/services/errorClassifier.ts`
-  (hai bảng còn lại nằm trong `accountFallback.ts`). Xem phần ở trên.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota đã cạn kiệt (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → thiết bị đầu cuối `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** không có thiết bị đầu cuối** ; việc làm mới mã thông báo có thể phục hồi.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** không có thiết bị đầu cuối** ; nhà điều hành phải xác minh lại tài khoản ngược dòng. Sống ở `open-sse/services/errorClassifier.ts` (hai người còn lại sống ở `accountFallback.ts`). Xem phần trên.
 
-Lưu ý: các cụm từ tạm thời phổ biến như **`rate limit`** / `429` được xử lý bởi
-luồng giới hạn tốc độ / thời gian chờ kết nối và **không** phải là tín hiệu cấm.
+Lưu ý: các cụm từ thoáng qua phổ biến như**`rate limit`** / `429` được xử lý theo đường dẫn giới hạn tốc độ/thời gian hồi chiêu kết nối và được** không** tín hiệu cấm
 
 ## Luồng phát hiện
 
 ```
-phản hồi lỗi từ upstream
-  → phần thân được chuyển thành chuỗi + chuyển sang chữ thường
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [khớp chuỗi con]
-  → khớp?
-      → testStatus của kết nối = "banned"      (vĩnh viễn — thời gian chờ 1 năm, không bao giờ tự động khôi phục)
-      → nếu cài đặt `autoDisableBannedAccounts` đang bật và `autoDisableBannedScope`
-        bao gồm kết nối này (`all`, hoặc `subscription` đối với OAuth/cookie/session)
-        → đồng thời isActive = false. Các khóa API trả trước vẫn hoạt động khi phạm vi là
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → kết nối bị bỏ qua trong quá trình chọn tài khoản (các trạng thái QUOTA_BLOCKING của combo)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Việc khớp là phép tìm kiếm **chuỗi con không phân biệt chữ hoa chữ thường** trên **phần thân**
-  phản hồi (`isAccountDeactivated`, `accountFallback.ts`).
-- Việc chuyển vĩnh viễn sang trạng thái cuối cùng `banned` được kích hoạt khi phần thân chứa tín hiệu cấm ở **bất kỳ
-  mã trạng thái HTTP nào** (thông qua `markAccountUnavailable` → `checkFallbackError`). Nhãn
-  **`deactivated`** có phạm vi hẹp hơn (`isActive=false` khi kết nối không có
-  khóa API dự phòng) được ghi bởi luồng nội tuyến `chatCore.ts` trên **HTTP 401 / 403**
-  (được phân loại thông qua `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Lưu ý rằng
-  luồng `markAccountUnavailable()` ghi một trạng thái cuối cùng _khác_ —
-  **`expired`** — cho cùng tín hiệu `ACCOUNT_DEACTIVATED` (thông qua
-  `resolveTerminalConnectionStatus`), vì vậy cùng một lệnh cấm có thể xuất hiện dưới dạng
-  `deactivated` hoặc `expired` tùy thuộc vào luồng nào đã xử lý phản hồi. (Chú thích
-  cũ trong mã cho biết "khi phần thân của phản hồi 401 chứa các chuỗi này" — mô tả đó
-  chưa đầy đủ so với hành vi hiện tại.)
-- Một kết nối `banned` bị loại khỏi quá trình lựa chọn ở mọi nơi có lọc các trạng thái
-  cuối cùng (`isTerminalConnectionStatus`, `QUOTA_BLOCKING_CONNECTION_STATUSES` của combo).
+- Trận đấu là một** chuỗi con không phân biệt chữ hoa chữ thường** tìm kiếm trên phản hồi** thân hình** (`isAccountDeactivated`, `accountFallback.ts`).
+- Thiết bị đầu cuối `banned` vĩnh viễn kích hoạt trên phần thân tín hiệu bị cấm ở bất kỳ trạng thái HTTP** ngoại trừ 408, 429 và 5xx** (trạng thái nhất thời chỉ trích dẫn một cụm từ cấm không phải là lệnh cấm), qua `markAccountUnavailable` → `checkFallbackError`. Càng hẹp**`deactivated`** nhãn (`isActive=false` khi kết nối không có khóa API dự phòng) được ghi bởi đường dẫn `chatCore.ts` nội tuyến trên**HTTP 401 / 403** (được phân loại qua `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Lưu ý đường dẫn `markAccountUnavailable()` ghi trạng thái đầu cuối _other_ —**`expired`** — cho cùng một tín hiệu `ACCOUNT_DEACTIVATED` (thông qua `resolveTerminalConnectionStatus`), do đó, cùng một lệnh cấm có thể xuất hiện dưới dạng `deactivated` hoặc `expired` tùy thuộc vào đường dẫn nào xử lý phản hồi. (Nhận xét mã cũ hơn cho biết "khi nội dung 401 chứa các chuỗi này" — thể hiện rõ hành vi hiện tại.)
+- Kết nối `banned` bị loại khỏi lựa chọn ở mọi nơi trạng thái thiết bị đầu cuối được lọc (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Phạm vi — những nhà cung cấp nào được quét
 

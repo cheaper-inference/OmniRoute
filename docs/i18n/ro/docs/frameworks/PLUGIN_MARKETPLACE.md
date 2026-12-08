@@ -4,29 +4,13 @@
 
 ---
 
-> **Sursa adevărului:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/` și
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Ultima actualizare:** 2026-06-28 — v3.8.40
+> **Sursa adevărului:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/` și `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute include un sistem de pluginuri în stil WordPress. Pluginurile sunt
-directoare autonome — fiecare având un manifest `plugin.json` și un fișier de
-intrare — care se conectează la fluxul de procesare a cererilor (`onRequest` /
-`onResponse` / `onError`) și la evenimentele ciclului de viață (`onInstall` /
-`onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute oferă un sistem de plugin în stil WordPress. Pluginurile sunt directoare autonome — fiecare cu un manifest `plugin.json` și un fișier de intrare — care se conectează la conducta de solicitare (`onRequest` / `onResponse` / `onError`) și la evenimentele ciclului de viață (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-**Piața de pluginuri** este stratul de descoperire construit peste acest sistem.
-Aceasta oferă un catalog navigabil de pluginuri care pot fi instalate. În mod
-implicit, catalogul este un registru inițial restrâns, încorporat; un operator îl
-poate configura să folosească URL-ul unui registru extern personalizat, caz în
-care preluarea este securizată de o protecție SSRF care efectuează rezoluția DNS
-(consultați [Securitate](#security)).
+The** Piața de pluginuri** este stratul de descoperire de deasupra acelui sistem. Acesta expune un catalog navigabil de pluginuri instalabile. În mod implicit, catalogul este un mic registru de semințe încorporat; un operator îl poate îndrepta către un registru la distanță personalizat URL, caz în care preluarea este întărită de un gard SSRF care rezolvă DNS (vezi [Securitate](#security) ).
 
-Fiecare rută pentru pluginuri este accesibilă **numai prin loopback** (Nivelul 1 —
-`LOCAL_ONLY`): pluginurile încarcă și execută cod în procese copil, astfel încât
-rutele nu pot fi accesate dintr-o origine care nu este loopback, indiferent de
-autentificare. Consultați
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Fiecare rută de plugin este** doar loopback** (Nivelul 1 — `LOCAL_ONLY`): pluginurile încarcă și execută cod în procesele copil, astfel încât rutele nu sunt accesibile dintr-o origine non-loopback, indiferent de autentificare. Vezi [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## Cum se potrivește Together
 
@@ -88,18 +72,19 @@ inițială.
 
 Toate punctele finale necesită autentificare de gestionare (`requireManagementAuth`)** şi** sunt doar pentru buclă inversă — `/api/plugins` și `/api/plugins/` sunt listate în `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Punct final                      | Metodă | Descriere                                                                 |
-| -------------------------------- | ------ | ------------------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Listați pluginurile instalate (filtru `?status=` opțional)                |
-| `/api/plugins`                   | POST   | Instalați un plugin din directorul surse de plugin                        |
-| `/api/plugins/scan`              | POST   | Scanați directorul de pluginuri și înregistrați noi pluginuri             |
-| `/api/plugins/marketplace`       | GET    | Listați intrările din catalogul pieței                                    |
-| `/api/plugins/[name]`            | GET    | Obțineți detalii despre pluginul instalat                                 |
-| `/api/plugins/[name]`            | DELETE | Dezinstalează un plugin                                                   |
-| `/api/plugins/[name]/activate`   | POST   | Activați (încărcați cârligele de înregistrare + )                         |
-| `/api/plugins/[name]/deactivate` | POST   | Dezactivați (declanșați `onDeactivate`, anulați înregistrarea cârligelor) |
-| `/api/plugins/[name]/config`     | GET    | Obțineți schema de configurare a pluginului +                             |
-| `/api/plugins/[name]/config`     | PUT    | Actualizați configurația pluginului (validat în funcție de schemă)        |
+| Punct final                        | Metodă | Descriere                                                                 |
+| ---------------------------------- | ------ | ------------------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Listați pluginurile instalate (filtru `?status=` opțional)                |
+| `/api/plugins`                     | POST   | Instalați un plugin din directorul surse de plugin                        |
+| `/api/plugins/scan`                | POST   | Scanați directorul de pluginuri și înregistrați noi pluginuri             |
+| `/api/plugins/marketplace`         | GET    | Listați intrările din catalogul pieței                                    |
+| `/api/plugins/marketplace/install` | POST   | Instalați un plugin de piață după nume (versiunea + )                     |
+| `/api/plugins/[name]`              | GET    | Obțineți detalii despre pluginul instalat                                 |
+| `/api/plugins/[name]`              | DELETE | Dezinstalează un plugin                                                   |
+| `/api/plugins/[name]/activate`     | POST   | Activați (încărcați cârligele de înregistrare + )                         |
+| `/api/plugins/[name]/deactivate`   | POST   | Dezactivați (declanșați `onDeactivate`, anulați înregistrarea cârligelor) |
+| `/api/plugins/[name]/config`       | GET    | Obțineți schema de configurare a pluginului +                             |
+| `/api/plugins/[name]/config`       | PUT    | Actualizați configurația pluginului (validat în funcție de schemă)        |
 
 Filtrul `GET /api/plugins` `status` acceptă unul dintre `installed` / `active` / `inactive` / `error`. O valoare nevalidă returnează `400`.
 
@@ -121,7 +106,7 @@ curl -X POST http://localhost:20128/api/plugins \
 
 `path` trebuie să fie un** absolut** cale către un director** în directorul surselor pluginului** : `plugin-sources` lângă rădăcina pluginului, deci `~/.omniroute/plugin-sources/` în mod implicit, sau `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` când acea variabilă este setată (`getPluginSourcesDir()` în `src/lib/plugins/installSource.ts`). Copiați sau clonați pluginul acolo mai întâi. Instalarea este refuzată cu `400` când calea conține `..` sau un octet nul, se află în afara acelui director, se rezolvă în afara lui printr-un link simbolic, conține un link simbolic a cărui țintă este în afara acestuia sau când directorul nu există. Directorul sursă trebuie să conțină un `plugin.json` valid (sau să fie părinte al unuia). La succes, răspunsul este `201` cu rândul de plugin instalat.
 
-Spre deosebire de celelalte rute de plugin, aceasta necesită acreditările de gestionare (o sesiune de tablou de bord sau o cheie API gestionată) chiar și atunci când autentificarea este dezactivată (`requireLogin=false`): instalarea codului nu este niciodată o acțiune anonimă.
+Spre deosebire de celelalte rute de plugin, aceasta necesită acreditările de gestionare (o sesiune de tablou de bord sau o cheie API gestionată) chiar și atunci când autentificarea este dezactivată (`requireLogin=false`): instalarea codului nu este niciodată o acțiune anonimă. Același lucru este valabil și pentru `POST /api/plugins/marketplace/install` (corp `{ "name": "<plugin>" }`).
 
 ### Navigați pe piață
 
@@ -129,6 +114,41 @@ Spre deosebire de celelalte rute de plugin, aceasta necesită acreditările de g
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Instalare semnată (înscriere)
+
+În spatele indicatorului caracteristicii `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (dezactivat în mod implicit), `POST /api/plugins/marketplace/install` se instalează numai din** index oficial semnat** . Cu semnalizarea dezactivată, nimic de mai jos nu se aplică și contractul original (inclusiv un registru personalizat URL) este neschimbat.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+`version` este necesar în acest mod. Pași, toți în `src/lib/plugins/`:
+
+1. Preluați indexul și semnătura sa detașată (`marketplace.ts`, prin `safeOutboundFetch` cu gardul `public-only`, timeout-uri și limite de dimensiune).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) verifică semnătura Ed25519 peste** octeți exacti** primit, cu orice cheie de încredere în prezent și abia apoi le analizează cu o schemă Zod închisă: HTTPS download URL, SHA-256 obligatoriu per pachet, nume unic versiunea + și o fereastră `issuedAt` / `expiresAt` care trebuie să conțină ora curentă.
+3. Căutați exact `name` + `version` în indexul verificat.
+4. Descărcați pachetul și `verifyMarketplaceArchive()` își compară SHA-256 ul cu rezumatul listelor de index semnate.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) despachetează aceiași octeți într-un director de transfer privat. Scrie numai fișiere și directoare obișnuite și refuză legături, căi absolute sau `..`, bare oblice inverse, octeți NUL, căi duplicate, mai mult de 2000 de intrări și mai mult de 50 MiB despachetate. Arhiva trebuie să dețină exact un `plugin.json`, la rădăcină sau un director în jos, ale cărui `name` și `version` sunt egale cu intrarea semnată.
+6. Abia atunci este apelat `pluginManager.install()`, cu directorul extras. Aceasta include calea de actualizare a unui plugin deja instalat.
+
+Un eșec într-un pas de verificare ridică un `MarketplaceIntegrityError` înainte de a ajunge la manager, așa că un plugin instalat și versiunea sa înregistrată rămân așa cum erau. O eroare generată de `pluginManager.install()` urmează comportamentul existent al managerului și poate lăsa pluginul înregistrat. Răspunsul pentru un eșec de verificare este un mesaj fix ( eșec de verificare `400`, `404` nume necunoscut versiunea +, index `502` sau pachet inaccesibil, `503` neconfigurat) cu pasul eșuat în `error.reason`; gazdele din amonte, căile și urmele stivei nu sunt niciodată returnate.** O defecțiune a modului semnat nu permite niciodată o instalare nesemnată** : acest mod nu citește deloc setarea `pluginMarketplaceUrl`.
+
+#### Ce oferă proprietarul înainte de a porni steagul
+
+Ancora de încredere este `OFFICIAL_MARKETPLACE_TRUST` în `src/lib/plugins/marketplaceIntegrity.ts`. Se livrează** gol** :
+
+- `keys`: cheia publică oficială Ed25519, base64 SPKI-DER sau PEM. Pentru o rotație, adăugați noua cheie și dați celei vechi un `notAfter` pentru fereastra de suprapunere; cheile retrase și malformate sunt omise. Doar cheile publice aparțin depozitului.
+- `indexUrl` și `signatureUrl`: HTTPS URLs a indexului JSON și a semnăturii sale detașate (base64 Ed25519 peste octeții de index exact).
+
+În timp ce oricare dintre acestea este goală, activarea steagului face ca fiecare instalare să eșueze cu `503` ("neconfigurat"): marcajul nu poate fi folosit pentru a ocoli nimic.
+
+#### Registre personalizate (pas viitor)
+
+Verificarea semnată acoperă numai indexul oficial. Un registru personalizat care este semnat cu o cheie aleasă de operator este un pas ulterior separat: ar adăuga un al doilea `MarketplaceTrustSource` (index URL, semnătură URL, chei) selectat printr-un câmp explicit al cererii de instalare. Punctul de extensie este documentat în `marketplaceIntegrity.ts`; nu este implementat, iar setarea `pluginMarketplaceUrl` nu este niciodată tratată ca o sursă de încredere.
 
 ### Actualizați configurația pluginului
 
@@ -139,7 +159,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` validează fiecare valoare furnizată în raport cu `configSchema` pluginului (declarat în manifest): câmpurile `number` onorează `min`/`max`, câmpurile `select` trebuie să se potrivească cu `enum` declarat. Cheile care nu sunt prezente în schemă sunt permise.
+`PUT .../config` validează corpul față de `configSchema` ul pluginului (declarat în manifest) cu `validatePluginConfig()` din `src/lib/plugins/manifest.ts`: fiecare cheie trebuie să fie declarată în schemă, valorile trebuie să se potrivească cu tipul declarat, câmpurile `number` onorează `min`/`max` și câmpurile `select` trebuie să se potrivească cu `enum` declarat. Orice încălcare returnează `400` și nimic nu este stocat. Un plugin care declară că nu `configSchema` nu are chei configurabile, deci cererea este refuzată cu `400` ("Pluginul nu declară nicio cheie configurabilă").
 
 ## Configurare
 
@@ -219,14 +239,14 @@ Un URL care nu reușește niciunul dintre straturi nu anulează cererea — pia�
 
 ### Izolarea execuției pluginului
 
-> **Pluginurile nu sunt sandbox.** Copilul este un proces Node.js obișnuit care rulează ca utilizator OmniRoute, fără context VM și fără steaguri de permisiune Node.js, astfel încât codul pluginului poate citi și scrie orice fișier pe care utilizatorul îl poate, rula programe și ajunge în rețea. `requires.permissions` decide doar ce variabile de mediu primește copilul; celelalte permisiuni nu sunt aplicate. Instalați numai pluginuri în care aveți încredere. Limita procesului de mai jos conține blocări și blocări; nu este o limită de securitate.
+> **Pluginurile nu sunt sandbox în mod implicit.** Copilul este un proces Node.js obișnuit care rulează ca utilizator OmniRoute, fără context VM și fără steaguri de permisiune Node.js, astfel încât codul pluginului poate citi și scrie orice fișier pe care utilizatorul îl poate, rula programe și ajunge în rețea. `requires.permissions` decide doar ce variabile de mediu primește copilul; celelalte permisiuni nu sunt aplicate. Indicatorul caracteristicii `PLUGIN_PERMISSION_MODEL_ENABLED` de înscriere (dezactivat în mod implicit) rulează fiecare plugin sub modelul de permisiuni Node.js construit din acele permisiuni, cu excepția `network`, pe care Node.js nu îl poate restricționa (vezi [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Instalați numai pluginuri în care aveți încredere. Limita procesului de mai jos conține blocări și blocări; nu este o limită de securitate.
 
 - **Izolarea procesului** — `loadPlugin()` (`src/lib/plugins/loader.ts`) generează fiecare plugin într-un proces secundar Node.js separat și comunică prin IPC. Apelurile Hook au un timeout cu escaladare `SIGTERM` → `SIGKILL`.
 - **Lista permisă pentru Env** — copilul primește doar un set de variabile de mediu permis; setul mai larg este acordat numai atunci când manifestul solicită permisiunea `env`.
 - **Instalați reținerea sursei** — `POST /api/plugins` citește doar din directorul surselor pluginului (vezi „Instalarea de pe o cale locală”): calea este canonizată cu `realpath`, trebuie să rămână strict în acel director, iar un arbore sursă care poartă o legătură simbolică care scapă este refuzat înainte de a fi copiat ceva.
 - **Reținerea căii** — install/upgrade/uninstall afirmă că directorul pluginului și `manifest.main` se rezolvă** în** rădăcina pluginului gestionat înainte de orice copiere sau ștergere recursivă (protejează împotriva căilor DB modificate și traversării `../` în `manifest.main`). Activarea rezolvă legăturile simbolice prin `realpath` și refuză să încarce un punct de intrare care iese din directorul pluginului.
 - **Pin de integritate opțional** — un manifest poate declara un câmp `integrity` (`sha256-<base64>`, format SRI ). Când este prezent, încărcătorul verifică hash-ul fișierului de intrare la momentul încărcării și refuză să se activeze în caz de nepotrivire. Este opțiunea de detectare a falsificării,** nu** o limită de securitate: nu limitează ceea ce poate face un plugin încărcat.
-- **Fără acreditări de client în hooks** — contextul transmis la `onRequest`, `onResponse` și `onError` are antetele `authorization`, `x-api-key`, `proxy-authorization` și `cookie` eliminate, iar înregistrarea cheii API nu poartă nicio valoare a cheii (`redactPluginContext()` în `src/lib/plugins/hooks.ts`).
+- **Fără acreditări de client în hooks** — contextul transmis la `onRequest`, `onResponse` și `onError` are anteturile `authorization`, `x-api-key`, `proxy-authorization` și `cookie` eliminate, iar înregistrarea cheii API nu poartă nicio valoare a cheii (`redactPluginContext()` în `src/lib/plugins/hooks.ts`).
 
 ## Manifest (`plugin.json`)
 

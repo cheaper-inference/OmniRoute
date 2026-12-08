@@ -10,6 +10,7 @@ import {
   baseCheckRef,
   buildMergeMessage,
   candidateRef,
+  preflightIdFor,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import { inheritedGitEnvCleared } from "./integration/helpers/git-sandbox.mjs";
 
@@ -18,12 +19,12 @@ const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
 const HEAD = "0123456789ab".padEnd(40, "c");
 
-function mergeMessage(baseSha, n = 7) {
+function mergeMessage(baseSha, n = 7, batchId = "b1") {
   return buildMergeMessage({
     pr: { n, head: SHA_A, title: "fix: something", author: "someone", labeledAt: "" },
     base: BASE,
     baseSha,
-    batchId: "b1",
+    batchId,
   });
 }
 
@@ -150,6 +151,85 @@ test("a batch ref must name the pushed commit and the commit's batch", () => {
   );
 });
 
+test("a preflight ref is held to the rules of a batch ref", () => {
+  const id = preflightIdFor(21345);
+  const repeat = preflightIdFor(21345, 2);
+  const message = mergeMessage(SHA_B, 21345, id); // Omni-Queue-Batch: pf21345
+  const answer = { baseSha: SHA_B, target: BASE, source: "trailer" };
+  assert.deepEqual(
+    resolveCandidateBase({
+      message,
+      headSha: HEAD,
+      ref: `refs/heads/${candidateRef(BASE, id, HEAD)}`,
+    }),
+    answer
+  );
+  // The repeat is a new ref of the same root, whichever of the two ids the commit carries.
+  for (const batchId of [id, repeat]) {
+    assert.deepEqual(
+      resolveCandidateBase({
+        message: mergeMessage(SHA_B, 21345, batchId),
+        headSha: HEAD,
+        ref: candidateRef(BASE, repeat, HEAD),
+      }),
+      answer,
+      batchId
+    );
+  }
+  // A preflight commit is never a batch candidate, and a batch commit never a preflight: the
+  // trailer and the ref must name the same root.
+  assert.throws(
+    () => resolveCandidateBase({ message, headSha: HEAD, ref: candidateRef(BASE, "b1", HEAD) }),
+    /names b1, the commit pf21345/
+  );
+  assert.throws(
+    () =>
+      resolveCandidateBase({
+        message: mergeMessage(SHA_B),
+        headSha: HEAD,
+        ref: candidateRef(BASE, id, HEAD),
+      }),
+    /names pf21345, the commit b1/
+  );
+  // Another PR's preflight ref.
+  assert.throws(
+    () =>
+      resolveCandidateBase({
+        message,
+        headSha: HEAD,
+        ref: candidateRef(BASE, preflightIdFor(2134), HEAD),
+      }),
+    /names pf2134, the commit pf21345/
+  );
+  // A SHA suffix that names another commit, no suffix at all, another base, no trailer.
+  assert.throws(
+    () => resolveCandidateBase({ message, headSha: HEAD, ref: candidateRef(BASE, id, SHA_A) }),
+    /does not name head/
+  );
+  assert.throws(
+    () => resolveCandidateBase({ message, headSha: HEAD, ref: `omni-queue/release-v3.8.54/${id}` }),
+    /malformed batch candidate ref/
+  );
+  assert.throws(
+    () =>
+      resolveCandidateBase({
+        message,
+        headSha: HEAD,
+        ref: candidateRef("release/v3.8.55", id, HEAD),
+      }),
+    /does not belong to base release\/v3\.8\.54/
+  );
+  assert.throws(
+    () =>
+      resolveCandidateBase({
+        message: "Merge PR #21345: x\n\nSigned-off-by: a <a@b>\n",
+        headSha: HEAD,
+        ref: candidateRef(BASE, id, HEAD),
+      }),
+    /no Omni-Queue-Base trailer/
+  );
+});
+
 test("a trailer outside the last paragraph is not a trailer", () => {
   const message = `Merge PR #1: x\n\nOmni-Queue-Base: ${SHA_B}\n\nbody text after it\n`;
   assert.equal(resolveCandidateBase({ message, headSha: HEAD }).source, "self");
@@ -212,7 +292,7 @@ function gitEnv() {
   };
 }
 
-function makeRepo(t) {
+function makeRepo(t, { batchId = "b1" } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "omni-queue-candidate-base-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const git = (...args) => {
@@ -235,7 +315,7 @@ function makeRepo(t) {
     pr: { n: 12, head, title: "feat: pr change", author: "someone", labeledAt: "" },
     base: BASE,
     baseSha: base,
-    batchId: "b1",
+    batchId,
   });
   const msgFile = join(dir, ".git", "MERGE_MSG_TEST");
   writeFileSync(msgFile, message);
@@ -271,7 +351,7 @@ test("CLI prints the batch base read from the candidate's top merge commit", (t)
   const res = runMain([], { cwd: repo.dir, env: { GITHUB_REF: ref } });
   assert.equal(res.err, "");
   assert.equal(res.code, 0);
-  assert.equal(res.out, `BASE_SHA=${repo.base}\nTARGET=${BASE}\nSOURCE=trailer\n`);
+  assert.equal(res.out, `BASE_SHA=${repo.base}\nTARGET=${BASE}\nSOURCE=trailer\nPREFLIGHT=false\n`);
   // --sha / --ref flags override HEAD / GITHUB_REF.
   const flagged = runMain(["--sha", repo.candidate, "--ref", ref], { cwd: repo.dir });
   assert.equal(flagged.out, res.out);
@@ -306,7 +386,7 @@ test("CLI and fixture ignore an inherited GIT_DIR / GIT_INDEX_FILE (suite run fr
   const ref = `refs/heads/${candidateRef(BASE, "b1", repo.candidate)}`;
   const res = runMain([], { cwd: repo.dir, env: { GITHUB_REF: ref } });
   assert.equal(res.err, "");
-  assert.equal(res.out, `BASE_SHA=${repo.base}\nTARGET=${BASE}\nSOURCE=trailer\n`);
+  assert.equal(res.out, `BASE_SHA=${repo.base}\nTARGET=${BASE}\nSOURCE=trailer\nPREFLIGHT=false\n`);
 
   delete process.env.GIT_DIR;
   delete process.env.GIT_INDEX_FILE;
@@ -320,7 +400,87 @@ test("CLI resolves a base-check candidate to itself", (t) => {
   const ref = baseCheckRef(BASE, repo.candidate);
   const res = runMain(["--ref", ref], { cwd: repo.dir });
   assert.equal(res.code, 0, res.err);
-  assert.equal(res.out, `BASE_SHA=${repo.candidate}\nTARGET=\nSOURCE=self\n`);
+  assert.equal(res.out, `BASE_SHA=${repo.candidate}\nTARGET=\nSOURCE=self\nPREFLIGHT=false\n`);
+});
+
+test("a batch ref and a base-check ref print PREFLIGHT=false; a preflight ref prints true", (t) => {
+  const trailer = (repo) => `BASE_SHA=${repo.base}\nTARGET=${BASE}\nSOURCE=trailer\n`;
+  const batch = makeRepo(t); // Omni-Queue-Batch: b1
+  for (const id of ["b1", "b1-r1", "b1-r12"]) {
+    const res = runMain(["--ref", candidateRef(BASE, id, batch.candidate)], { cwd: batch.dir });
+    assert.equal(res.code, 0, res.err);
+    assert.equal(res.out, `${trailer(batch)}PREFLIGHT=false\n`, id);
+  }
+  for (const retry of [0, 1]) {
+    const ref = `refs/heads/${baseCheckRef(BASE, batch.candidate, retry)}`;
+    const res = runMain([], { cwd: batch.dir, env: { GITHUB_REF: ref } });
+    assert.equal(res.code, 0, res.err);
+    assert.equal(res.out, `BASE_SHA=${batch.candidate}\nTARGET=\nSOURCE=self\nPREFLIGHT=false\n`);
+  }
+  // No ref at all (a run by hand): the trailer decides the base, and nothing names a preflight.
+  assert.equal(runMain([], { cwd: batch.dir }).out, `${trailer(batch)}PREFLIGHT=false\n`);
+
+  const id = preflightIdFor(12);
+  const pre = makeRepo(t, { batchId: id }); // Omni-Queue-Batch: pf12
+  for (const refId of [id, preflightIdFor(12, 2)]) {
+    const branch = candidateRef(BASE, refId, pre.candidate);
+    // As the workflow passes it (GITHUB_REF), and as a flag without the refs/heads/ prefix.
+    const fromEnv = runMain([], { cwd: pre.dir, env: { GITHUB_REF: `refs/heads/${branch}` } });
+    assert.equal(fromEnv.err, "");
+    assert.equal(fromEnv.code, 0);
+    assert.equal(fromEnv.out, `${trailer(pre)}PREFLIGHT=true\n`, refId);
+    assert.equal(runMain(["--ref", branch], { cwd: pre.dir }).out, fromEnv.out, refId);
+  }
+  // The same commit without a ref is not a preflight: only the ref says so.
+  assert.equal(runMain([], { cwd: pre.dir }).out, `${trailer(pre)}PREFLIGHT=false\n`);
+});
+
+test("PREFLIGHT is printed only when the checks of the ref pass", (t) => {
+  const refused = (repo, argv, pattern) => {
+    const res = runMain(argv, { cwd: repo.dir });
+    assert.equal(res.code, 1, argv.join(" "));
+    assert.equal(res.out, "", "a refused ref prints no line, PREFLIGHT included");
+    assert.match(res.err, pattern);
+  };
+  const id = preflightIdFor(12);
+  const batch = makeRepo(t); // Omni-Queue-Batch: b1
+  const pre = makeRepo(t, { batchId: id }); // Omni-Queue-Batch: pf12
+  // A batch commit under a preflight ref would have its jobs skipped: refused.
+  refused(batch, ["--ref", candidateRef(BASE, id, batch.candidate)], /names pf12, the commit b1/);
+  // A preflight commit under a batch ref would run the full profile as a candidate: refused.
+  refused(pre, ["--ref", candidateRef(BASE, "b12", pre.candidate)], /names b12, the commit pf12/);
+  refused(
+    pre,
+    ["--ref", candidateRef(BASE, preflightIdFor(13), pre.candidate)],
+    /names pf13, the commit pf12/
+  );
+  refused(pre, ["--ref", candidateRef(BASE, id, SHA_A)], /does not name head/);
+  refused(
+    pre,
+    ["--ref", candidateRef("release/v3.8.55", id, pre.candidate)],
+    /does not belong to base/
+  );
+  // The PR's own head carries no trailer: a preflight ref fails closed on it, like a batch ref.
+  refused(
+    pre,
+    ["--sha", pre.head, "--ref", candidateRef(BASE, id, pre.head)],
+    /no Omni-Queue-Base trailer/
+  );
+});
+
+test("an id that only looks like a preflight id prints PREFLIGHT=false", (t) => {
+  // Each commit carries the id of its ref, so every check of a batch ref passes.
+  for (const batchId of ["pf0", "pfx", "pf12-r0", "xpf12", "pf12345678", "PF12"]) {
+    const repo = makeRepo(t, { batchId });
+    const ref = candidateRef(BASE, batchId, repo.candidate);
+    const res = runMain(["--ref", ref], { cwd: repo.dir });
+    assert.equal(res.code, 0, `${batchId}: ${res.err}`);
+    assert.equal(
+      res.out,
+      `BASE_SHA=${repo.base}\nTARGET=${BASE}\nSOURCE=trailer\nPREFLIGHT=false\n`,
+      batchId
+    );
+  }
 });
 
 test("CLI refuses a trailer whose base is not an ancestor of the candidate", (t) => {

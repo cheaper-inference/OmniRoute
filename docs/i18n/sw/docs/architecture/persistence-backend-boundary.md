@@ -4,9 +4,9 @@
 
 ---
 
-- **Hali:** Imependekezwa — inahitaji idhini ya mtunzaji kabla ya kazi ya runtime kuanza
-- **Suala la ufuatiliaji:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Upeo:** Usanifu wa uhifadhi pekee; uamuzi huu hauongezi wala kuchagua hifadhidata ya nje
+- **Hali:** — iliyopendekezwa inahitaji idhini ya mtunza huduma kabla ya kazi ya wakati wa kutekelezwa kuanza
+- **Suala la ufuatiliaji:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Upeo:** Usanifu wa kudumu tu; uamuzi huu hauongezi au kuchagua hifadhidata ya nje
 
 ## Muktadha
 

@@ -4,9 +4,7 @@
 
 ---
 
-Hati hii inarekodi uamuzi wa utekelezaji wa
-[Hoja #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Bidhaa za umma
-zinawakilishwa kama familia nne za watoa huduma. Eneo ni data ya muunganisho, si bidhaa tofauti.
+Hati hii inarekodi uamuzi wa utekelezaji wa [Toleo #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Bidhaa za umma zinawakilishwa kama familia nne za watoa huduma. Eneo ni data ya muunganisho, si bidhaa tofauti.
 
 ## Uamuzi
 
@@ -26,17 +24,16 @@ lakini zinaendelea kuwa vitambulisho tofauti vya watoa huduma kwa sababu watumia
 akaunti kupitia sehemu tofauti za bidhaa. Bidhaa za Alibaba na Qwen Cloud Token Plan hutumia
 familia tofauti za sehemu za mwisho, kwa hivyo bidhaa zote nne zinaendelea kuwa na vitambulisho tofauti vya watoa huduma.
 
-## Jedwali la sehemu za mwisho
+## Matrix ya mwisho
 
-| Familia ya mtoa huduma  | `global-sg`                                                              | `china-beijing`                                                      | Umbizo la mawasiliano |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic             |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI                |
+| Familia ya mtoaji       | `global-sg`                                                              | `china-beijing`                                                      | Umbizo la waya |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic      |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI         |
 
-Ufunguo wa API na sehemu ya mwisho lazima viwe vya bidhaa na eneo moja. Kuchagua eneo hubadilisha
-sehemu ya mwisho iliyowekwa mapema inayotumiwa na uthibitishaji na maombi ya kawaida.
+Kitufe API na sehemu ya mwisho lazima iwe ya bidhaa na eneo sawa. Kuchagua eneo hubadilisha sehemu ya mwisho iliyowekwa tayari inayotumiwa na uthibitishaji na maombi ya kawaida.
 
 ## Mkataba wa muunganisho
 

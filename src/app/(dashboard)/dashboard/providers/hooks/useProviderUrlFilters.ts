@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import type { ReadonlyURLSearchParams } from "next/navigation";
-import { readProviderFiltersFromUrl, syncProviderFiltersToUrl } from "../providerPageUtils";
+import {
+  readProviderFiltersFromUrl,
+  syncProviderFiltersToUrl,
+  type ProviderConnectionStatusFilter,
+} from "../providerPageUtils";
 import {
   readProviderDisplayModePreference,
   type ProviderDisplayMode,
@@ -22,6 +26,8 @@ interface UseProviderUrlFiltersArgs {
   setShowFreeOnly: (value: boolean) => void;
   activeServiceKind: string | null;
   setActiveServiceKind: (value: string | null) => void;
+  connectionStatus: ProviderConnectionStatusFilter;
+  setConnectionStatus: (value: ProviderConnectionStatusFilter) => void;
 }
 
 /**
@@ -50,6 +56,8 @@ export function useProviderUrlFilters({
   setShowFreeOnly,
   activeServiceKind,
   setActiveServiceKind,
+  connectionStatus,
+  setConnectionStatus,
 }: UseProviderUrlFiltersArgs): { displayModePreferenceReady: boolean } {
   // Snapshot of the stored display-mode preference, read once via a lazy
   // initializer (localStorage must not be read during render). After the first
@@ -74,6 +82,7 @@ export function useProviderUrlFilters({
     setActiveCategory(urlFilters.category ?? null);
     setShowFreeOnly(urlFilters.showFreeOnly ?? false);
     setActiveServiceKind(urlFilters.mediaKind ?? null);
+    setConnectionStatus(urlFilters.connectionStatus ?? "all");
   }
   const displayModePreferenceReady = hydratedFromParams !== null;
   const filtersHydrated = displayModePreferenceReady;
@@ -87,6 +96,7 @@ export function useProviderUrlFilters({
       category: activeCategory,
       showFreeOnly,
       mediaKind: activeServiceKind,
+      connectionStatus,
     });
   }, [
     filtersHydrated,
@@ -97,6 +107,7 @@ export function useProviderUrlFilters({
     activeCategory,
     showFreeOnly,
     activeServiceKind,
+    connectionStatus,
   ]);
 
   return { displayModePreferenceReady };

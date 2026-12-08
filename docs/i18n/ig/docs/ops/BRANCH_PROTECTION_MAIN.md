@@ -4,10 +4,10 @@
 
 ---
 
-Ọrụ onye nwe. Tinye ya site na Ntọala → Alaka → Tinye iwu, ma ọ bụ:
+Omume onye nwe. Tinye site na Ntọala → Alaka → Tinye iwu, ma ọ bụ:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Nke a na-ebuli akara Scorecard Branch-Protection site na 0. `enforce_admins:false` na-eme ka usoro forward-merge dị ugbu a nọgide na-arụ ọrụ; mee ka ọ sie ike site n’ịgbanwe ya ka ọ bụrụ `true` ozugbo ọ kwụsiri ike.
+Na-ebuli Alaka Scorecard-Nchedo site na 0. `enforce_admins:false` na-eme ka usoro nrịba na-aga n'ihu na-aga n'ihu na-arụ ọrụ; gbasie ike na `true` ozugbo kwụsiri ike.

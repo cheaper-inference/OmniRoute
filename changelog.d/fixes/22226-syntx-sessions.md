@@ -1,0 +1,1 @@
+- **fix(syntx):** SYNTX treats non-string message roles as absent when building prompts and continuing conversations, and returns a controlled 400 for an empty prompt ([#22226](https://github.com/cheaper-inference/OmniRoute/pull/22226))

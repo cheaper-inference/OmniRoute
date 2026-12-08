@@ -123,23 +123,10 @@ layukan masu daidaitawa kuma suna iyakance kuɗin dispatch ga kowane tenant. Sha
 na #9654 ("yawaitar buƙatun zaman guda ɗaya ba ta jawo wa wani kuskuren 503") ana
 tilasta shi ta tsarin 1 ba tare da wani sharadi ba, sannan ta tsarin 2 bayan an kunna opt-in.
 
-## 4. `/v1/responses` mai tsawo a process guda (healthy-headroom)
+## 4. Tsawon `/v1/responses` mai tsari ɗaya (lafiya-lafiya)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) ya ƙara
-`tryAcquireHealthyHeadroom` domin a karɓi buƙata ta biyu mai nauyin tsari
-idan heap yana ƙasa da `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Hanyar BYTE
-da `admitChatRequest` ke amfani da ita (bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-tsoho 256 KiB, ciki har da `POST /v1/responses`) tana amfani da hanyar tserewa
-**iri ɗaya**.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) ya kara da `tryAcquireHealthyHeadroom` don haka ana shigar da buƙatun tsari na biyu mai nauyi lokacin da tarin ke ƙasa da `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Hanyar BYTE da `admitChatRequest` ke amfani da shi (jikiyoyin ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, tsoho 256 KiB, gami da `POST /v1/responses`) yana amfani da** iri daya** tserewa.
 
-Wannan ita ce ingantacciyar dabarar **process guda** don samun fiye da
-`/v1/responses` na SSE dogaye guda biyu da ke gudana lokaci guda: ƙara primary +
-healthy-headroom gwargwadon abin da heap da kasafin inflight-byte na dukkan process
-(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) suka bari kawai. Dubunnan clients
-na SSE dogaye (40–50) batu ne na wannan kasafin ƙwaƙwalwa, ba ƙaƙƙarfan iyakar
-samfuri ta “max 2” ba. Heap da ke ƙarƙashin matsin lamba har yanzu yana zubar da
-buƙatu tare da `503` da za a iya sake gwadawa, don kada #7849 ya dawo.
+Wannan shine goyon baya** tsari daya** girke-girke na fiye da biyu na lokaci mai tsawo SSE `/v1/responses`: ɗaga firamare + lafiya-gidan kai kawai har zuwa tsibi da tsarin-faɗin inflight-byte kasafin kuɗi (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Dubun dogayen abokan ciniki SSE (40-50) ita ce tambayar tsarin kasafin kuɗi, ba ƙaƙƙarfan iyakar samfurin “max 2” ba. Har yanzu tulin matsi yana zubar da `503` mai sake gwadawa don kada #7849 ya dawo.
 
-Don **ninka heaps**, gudanar da `DATA_DIR`s masu zaman kansu guda N (#11024). Kada
-a taɓa amfani da `replicas > 1` a kan fayil ɗin SQLite guda ɗaya (#10350). Wannan
-sashen ba sake buɗe dabarar scale-out ta DATA_DIR ba ne.
+Zuwa** ninka tsibi** , gudu N mai zaman `DATA_DIR` s (#11024). Kada a `replicas > 1` akan fayil ɗin SQLite ɗaya (#10350). Wannan sashe ba sake buɗewa ba ne na girke-girken sikelin DATA_DIR.

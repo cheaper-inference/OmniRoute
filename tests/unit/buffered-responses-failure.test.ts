@@ -2,10 +2,45 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseSSEToResponsesOutput } from "../../open-sse/handlers/sseParser.ts";
 import { runNonStreamingProviderLeg } from "../../open-sse/handlers/chatCore/nonStreamingProviderLeg.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+
+test.after(() => resetDbInstance());
 
 function sse(response: Record<string, unknown>) {
   return `event: response.failed\ndata: ${JSON.stringify({ type: "response.failed", response })}\n\n`;
 }
+
+test("an HTTP 200 quota error becomes a sanitized 429 with the provider's reset hint", async (t) => {
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const error = {
+    message: "Free quota exhausted\n    at run (/app/private/server.js:1:2)",
+    reset_at: new Date(now + 120_000).toISOString(),
+  };
+  const upstreamBody = { error, choices: [] };
+  const result = await runNonStreamingProviderLeg({
+    phase: "initial",
+    provider: "openai",
+    model: "test-model",
+    sourceBody: { stream: false },
+    allowAccountRotation: false,
+    allowModelFallback: false,
+    setRequestWireState: () => {},
+    executeProviderRequest: async () => ({
+      response: Response.json(upstreamBody),
+      url: "https://example.invalid/chat/completions",
+      headers: {},
+      transformedBody: {},
+    }),
+  });
+  assert.equal(result.kind, "error");
+  if (result.kind !== "error") return;
+  assert.equal(result.receipt.httpStatus, 429);
+  assert.equal(result.result.response.headers.get("retry-after"), "120");
+  assert.equal(result.result.retryAfterMs, 120_000);
+  assert.deepEqual(result.result.upstreamErrorBody, upstreamBody);
+  assert.doesNotMatch(await result.result.response.text(), /\/app\/private\/server\.js/);
+});
 
 test("buffered Responses parser preserves terminal failure details", () => {
   const error = { code: "rate_limit_exceeded", message: "Synthetic quota exhausted" };
@@ -67,7 +102,9 @@ for (const format of ["openai", "claude", "openai-responses"]) {
       assert.equal(result.receipt.httpStatus, scenario.status);
       assert.equal(result.receipt.termination, "provider_error");
       assert.equal(result.result.rawMessage, scenario.error.message);
-      assert.deepEqual(result.result.upstreamErrorBody?.error, scenario.error);
+      const upstreamBody = result.result.upstreamErrorBody;
+      assert.ok(upstreamBody && typeof upstreamBody === "object" && "error" in upstreamBody);
+      assert.deepEqual(upstreamBody.error, scenario.error);
       assert.equal(result.usage?.total_tokens, 12);
     });
   }

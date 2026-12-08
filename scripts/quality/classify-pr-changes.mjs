@@ -15,12 +15,19 @@
  * the sorted set of real change domains a diff touches (see CHANGE_DOMAINS).
  * It is only EXPOSED (stdout `domains=<csv>` + `outputs.domains` of the
  * `changes` job in ci.yml / quality.yml); no job is gated on it yet. The legacy
- * flags above and their stdout lines stay byte-identical. Unknown paths map to
+ * flags above keep their stdout format. Unknown paths map to
  * `core` (fail-safe, same spirit as code=true).
+ *
+ * Third level — `e2eSurface` (2026-11-29): whether the diff touches what the browser E2E
+ * suite exercises directly (see touchesE2eSurface). ci.yml's `test-e2e` job and the admission
+ * condition `e2e-surface` both read this one flag, so they cannot disagree about a diff.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+// The root ledger records translated documentation hashes for the docs checks.
+const DOC_TRANSLATION_LEDGER = ".i18n-state.json";
 
 /**
  * @param {string[]} files relative paths from git diff
@@ -67,7 +74,7 @@ export function classifyPaths(files) {
       continue;
     }
 
-    if (f.startsWith("docs/") || f.endsWith(".md")) {
+    if (f === DOC_TRANSLATION_LEDGER || f.startsWith("docs/") || f.endsWith(".md")) {
       docs = true;
       continue;
     }
@@ -191,7 +198,7 @@ export function classifyDomain(raw) {
     return "i18n";
   }
 
-  if (f.startsWith("docs/") || f.endsWith(".md")) return "docs";
+  if (f === DOC_TRANSLATION_LEDGER || f.startsWith("docs/") || f.endsWith(".md")) return "docs";
 
   if (
     BUILD_ROOT_FILES.has(f) ||
@@ -237,6 +244,83 @@ export function classifyDomain(raw) {
   return "core";
 }
 
+// The browser E2E suite's own inputs outside tests/e2e/ and playwright.config.*: the shard
+// balancer the test-e2e job runs, the timings it reads and the server Playwright starts.
+const E2E_HARNESS_FILES = new Set([
+  "scripts/quality/balance-e2e-shards.mjs",
+  "config/quality/e2e-timings.json",
+  "scripts/dev/run-next-playwright.mjs",
+]);
+
+// Entries every page goes through, outside the interface paths below: the request proxy and the
+// authz pipeline it runs (it decides access to every page, the way to /login included), the Next
+// and PostCSS configs, the lockfile (a bump of next, react or @playwright/test changes the app
+// or the suite's own runner) and the i18n request config with its generated route namespaces.
+// package.json alone stays out: its scripts change often and do not change the app.
+const APP_WIDE_FILES = new Set([
+  "src/proxy.ts",
+  "package-lock.json",
+  "src/i18n/request.ts",
+  "src/i18n/routeNamespaces.generated.json",
+]);
+function isAppWideEntry(f) {
+  return (
+    APP_WIDE_FILES.has(f) ||
+    f.startsWith("src/server/authz/") ||
+    f.startsWith("next.config.") ||
+    f.startsWith("postcss.config.")
+  );
+}
+
+// tests/e2e/ also holds node:test suites of other jobs (ecosystem.test.ts,
+// protocol-clients.test.ts, system-failover.test.ts). Playwright runs **/*.spec.ts only
+// (playwright.config.ts testMatch), so a *.test.* file there is not the suite's own.
+const OTHER_SUITE_IN_E2E_DIR = /\.test\.[cm]?[jt]sx?$/;
+
+// The interface outside the `ui` domain: the pages and the app shell outside the dashboard
+// (the specs open /login, /landing, /terms, /status and the error pages; every page renders in
+// the root layout and globals.css) and the vendored kit the dashboard is built from. API routes
+// are backend, and so is a Next route handler (route.ts) anywhere else under src/app/: /a2a,
+// /healthz, /.well-known. Shared hooks and stores elsewhere stay out: no path prefix delimits
+// them.
+const APP_ROUTE_HANDLER = /\/route\.(?:ts|tsx|js|mjs)$/;
+function isInterfaceOutsideUiDomain(f) {
+  if (f.startsWith("packages/ui-kit/")) return true;
+  return f.startsWith("src/app/") && !f.startsWith("src/app/api/") && !APP_ROUTE_HANDLER.test(f);
+}
+
+/**
+ * Whether an ordinary pull request must run the browser E2E matrix itself instead of leaving
+ * it to the merge-queue candidate: the diff touches the interface (the `ui` domain of
+ * classifyDomain(), the rest of src/app/ without src/app/api/ and the route handlers,
+ * packages/ui-kit/), an entry every page goes through (APP_WIDE_FILES, src/server/authz/,
+ * next.config.*, postcss.config.*) or the suite's own files (tests/e2e/ without the other
+ * jobs' *.test.* suites). #21442 changed a dashboard modal, skipped E2E on
+ * its own CI and failed a spec in the omni-queue batch b89.
+ * Only a path that classifyPaths() calls code counts (tests/e2e/README.md is a document), and
+ * none is under tests/ outside tests/e2e/, so a true result implies code=true and
+ * testsOnly=false there: the job needs the build, which runs on code only.
+ * @param {string[]} files relative paths from git diff
+ * @returns {boolean}
+ */
+export function touchesE2eSurface(files) {
+  return files.some((raw) => {
+    const f = String(raw || "")
+      .trim()
+      .replace(/\\/g, "/");
+    if (!f) return false;
+    const domain = classifyDomain(f);
+    const onSurface =
+      (f.startsWith("tests/e2e/") && !OTHER_SUITE_IN_E2E_DIR.test(f)) ||
+      f.startsWith("playwright.config.") ||
+      E2E_HARNESS_FILES.has(f) ||
+      domain === "ui" ||
+      // A unit test beside a page or a kit component is domain `tests`, as in the ui domain.
+      (domain !== "tests" && (isInterfaceOutsideUiDomain(f) || isAppWideEntry(f)));
+    return onSurface && classifyPaths([f]).code;
+  });
+}
+
 /**
  * @param {string[]} files relative paths from git diff
  * @returns {string[]} sorted, de-duplicated domains (empty for an empty diff)
@@ -250,24 +334,47 @@ export function classifyDomains(files) {
   return CHANGE_DOMAINS.filter((d) => seen.has(d));
 }
 
+// Both CI callers pass workspace-relative files (changed-files.txt, merge-files.txt); confine
+// each to the working directory so a stray/hostile path can never read outside the checkout
+// (path-traversal guard).
+function workspacePath(listPath) {
+  const resolved = path.resolve(process.cwd(), listPath);
+  const rel = path.relative(process.cwd(), resolved);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    console.error(`[classify-pr-changes] list path escapes the workspace: ${listPath}`);
+    process.exit(1);
+  }
+  return resolved;
+}
+
+function readList(resolved) {
+  return fs
+    .readFileSync(resolved, "utf8")
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+// --e2e-surface-from <list>: e2eSurface reads that list instead of the main one (ci.yml passes
+// the files of the pull request's merge commit, see scripts/quality/pr-merge-files.mjs). No
+// readable list means no proof that the diff is off the surface: e2eSurface is then true.
+function e2eSurfaceFrom(surfaceList, files) {
+  if (surfaceList === undefined) return touchesE2eSurface(files);
+  if (!surfaceList) return true;
+  const resolved = workspacePath(surfaceList);
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return true;
+  return touchesE2eSurface(readList(resolved));
+}
+
 function main() {
-  const listPath = process.argv[2];
+  const args = process.argv.slice(2);
+  const flagAt = args.indexOf("--e2e-surface-from");
+  const surfaceList = flagAt === -1 ? undefined : (args[flagAt + 1] ?? "");
+  if (flagAt !== -1) args.splice(flagAt, 2);
+  const listPath = args[0];
   let files;
   if (listPath && listPath !== "-") {
-    // Both CI callers pass a workspace-relative file (changed-files.txt); confine
-    // the argument to the working directory so a stray/hostile path can never
-    // read outside the checkout (path-traversal guard).
-    const resolved = path.resolve(process.cwd(), listPath);
-    const rel = path.relative(process.cwd(), resolved);
-    if (rel.startsWith("..") || path.isAbsolute(rel)) {
-      console.error(`[classify-pr-changes] list path escapes the workspace: ${listPath}`);
-      process.exit(1);
-    }
-    files = fs
-      .readFileSync(resolved, "utf8")
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    files = readList(workspacePath(listPath));
   } else {
     const stdin = fs.readFileSync(0, "utf8");
     files = stdin
@@ -282,6 +389,7 @@ function main() {
     `code=${c.code}\ndocs=${c.docs}\ni18n=${c.i18n}\nworkflow=${c.workflow}\ntestsOnly=${c.testsOnly}\n`
   );
   process.stdout.write(`domains=${classifyDomains(files).join(",")}\n`);
+  process.stdout.write(`e2eSurface=${e2eSurfaceFrom(surfaceList, files)}\n`);
 }
 
 const isMain =

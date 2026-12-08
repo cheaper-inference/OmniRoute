@@ -1,0 +1,212 @@
+name: Docker install validation
+
+on:
+  pull_request:
+    branches: ["release/**", main]
+    paths:
+      - Dockerfile
+      - package-lock.json
+      - .npmrc
+      - Dockerfile.bun
+      - docker/devin-bridge/Dockerfile
+      - .github/workflows/docker-install-validation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-install-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: ${{ matrix.variant.name }} / linux/${{ matrix.arch }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        arch: [amd64, arm64]
+        variant:
+          - { name: node-base, file: Dockerfile, target: runner-base }
+          - { name: node-web, file: Dockerfile, target: runner-web }
+          - { name: node-cli, file: Dockerfile, target: runner-cli }
+          - { name: node-cli-no-docker, file: Dockerfile, target: runner-cli-no-docker }
+          - { name: bun-base, file: Dockerfile.bun, target: runner-base, best-effort: true }
+          - { name: bun-web, file: Dockerfile.bun, target: runner-web, best-effort: true }
+          - {
+              name: devin-bridge,
+              file: docker/devin-bridge/Dockerfile,
+              target: "",
+              best-effort: true,
+            }
+    env:
+      PLATFORM: linux/${{ matrix.arch }}
+      DOCKERFILE: ${{ matrix.variant.file }}
+      TARGET: ${{ matrix.variant.target }}
+      VARIANT: ${{ matrix.variant.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      # Same policy as docker-publish.yml: the Bun images are best-effort to BUILD (their build
+      # has been OOM-killed on hosted runners), and the Devin bridge downloads its CLI from
+      # static.devin.ai, which has answered 403 to hosted runners. Only their build and boot are
+      # best-effort: an image that builds always goes through the blocking Trivy gate below.
+      - name: Build a clean image for the native architecture
+        id: build
+        continue-on-error: ${{ matrix.variant.best-effort == true }}
+        shell: bash
+        run: |
+          args=()
+          if [[ -n "$TARGET" ]]; then
+            args+=(--target "$TARGET")
+          fi
+          if [[ "$DOCKERFILE" == Dockerfile || "$DOCKERFILE" == Dockerfile.bun ]]; then
+            # Same build args as docker-publish.yml: webpack, sized for a 16 GB runner.
+            args+=(--build-arg OMNIROUTE_USE_TURBOPACK=0 --build-arg OMNIROUTE_BUILD_MEMORY_MB=12288)
+          fi
+          docker buildx build --no-cache --load --platform "$PLATFORM" \
+            --file "$DOCKERFILE" --tag "omniroute-install:$VARIANT" "${args[@]}" .
+
+      - name: Boot and exercise the built image without external network access
+        id: smoke
+        if: steps.build.outcome == 'success'
+        continue-on-error: ${{ matrix.variant.best-effort == true }}
+        shell: bash
+        run: |
+          JWT_SECRET="$(openssl rand -hex 48)"
+          API_KEY_SECRET="$(openssl rand -hex 32)"
+          export JWT_SECRET API_KEY_SECRET
+          container=omniroute-install-smoke
+          trap 'docker logs "$container" || true; docker rm -f "$container" || true' EXIT
+          args=()
+          command=()
+          runtime=node
+          driver=better-sqlite3
+          case "$VARIANT" in
+            bun-*) runtime=bun; driver=bun:sqlite ;;
+            devin-bridge)
+              args+=(--health-cmd 'node scripts/dev/healthcheck.mjs' --health-interval 2s
+                --health-timeout 5s --health-retries 60)
+              command=(npm run start)
+              ;;
+          esac
+          docker run --detach --name "$container" --network none \
+            --env JWT_SECRET --env API_KEY_SECRET --env HOSTNAME=0.0.0.0 \
+            "${args[@]}" "omniroute-install:$VARIANT" "${command[@]}"
+          for ((attempt = 0; attempt < 90; attempt++)); do
+            health="$(docker inspect --format '{{.State.Health.Status}}' "$container")"
+            [[ "$health" != unhealthy && "$(docker inspect --format '{{.State.Running}}' "$container")" == true ]]
+            if [[ "$health" == healthy ]]; then break; fi
+            sleep 2
+          done
+          test "$health" = healthy
+          docker logs "$container" 2>&1 | grep -F "[DB] Driver: $driver |"
+
+          docker exec -i --env "DRIVER=$driver" "$container" "$runtime" -e '
+            const assert = require("node:assert/strict");
+            (async () => {
+              const bun = process.env.DRIVER === "bun:sqlite";
+              const Database = bun ? require("bun:sqlite").Database : require("better-sqlite3");
+              const db = new Database(":memory:");
+              try {
+                const sql = "SELECT 42 AS value";
+                const result = bun ? db.query(sql).get() : db.prepare(sql).get();
+                assert.equal(result.value, 42);
+              } finally {
+                db.close();
+              }
+              const wreq = require("wreq-js");
+              const transport = await wreq.createTransport();
+              const response = await wreq.fetch("http://127.0.0.1:20128/healthz", { transport });
+              assert.equal(response.status, 200);
+              await response.text();
+
+              const ort = require("onnxruntime-node");
+              // ONNX IR 8 / opset 13 Identity graph with one float32 input x and output y.
+              const model = Buffer.from("CAg6NwoQCgF4EgF5IghJZGVudGl0eRIBZ1oPCgF4EgoKCAgBEgQKAggBYg8KAXkSCgoICAESBAoCCAFCAhAN", "base64");
+              const session = await ort.InferenceSession.create(model, { executionProviders: ["cpu"], intraOpNumThreads: 1 });
+              try {
+                const { y } = await session.run({ x: new ort.Tensor("float32", Float32Array.of(42), [1]) });
+                assert.equal(y.data[0], 42);
+              } finally {
+                await session.release();
+              }
+              console.log("SQLite, wreq and ONNX CPU passed");
+            })().catch(error => { console.error(error); process.exitCode = 1; });
+          '
+
+          case "$VARIANT" in
+            *-web)
+              docker exec "$container" /usr/bin/chromium --headless --no-sandbox \
+                --disable-dev-shm-usage --dump-dom about:blank | grep -F '<body>'
+              ;;
+            node-cli*)
+              for cli in codex claude droid openclaw qodercli; do
+                docker exec "$container" "$cli" --version
+              done
+              ;;
+            devin-bridge)
+              for cli in claude devin; do
+                docker exec "$container" "$cli" --version
+              done
+              ;;
+          esac
+
+      # Same scan as docker-publish.yml's scan-variants job, on the locally built image:
+      # amd64 only, the four variants the publish scans. A fixable CRITICAL or HIGH fails;
+      # every severity, MEDIUM included, is counted in the job summary.
+      - name: Trivy report (all findings, JSON)
+        if: steps.build.outcome == 'success' && matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: omniroute-install:${{ matrix.variant.name }}
+          scanners: vuln
+          format: json
+          output: trivy-report.json
+          trivyignores: .trivyignore
+          exit-code: "0"
+
+      - name: Trivy job summary (total and fixable findings)
+        if: steps.build.outcome == 'success' && matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
+        run: |
+          set -euo pipefail
+          count() {
+            jq -r --arg s "$1" '[.Results[]?.Vulnerabilities[]? | select(.Severity == $s)]
+              | "\(length) | \([.[] | select((.FixedVersion // "") != "")] | length)"' trivy-report.json
+          }
+          {
+            echo "### Trivy: \`omniroute-install:$VARIANT\` (linux/amd64)"
+            echo
+            echo "| Severity | Findings | With a published fix |"
+            echo "| --- | ---: | ---: |"
+            for severity in CRITICAL HIGH MEDIUM LOW; do
+              echo "| ${severity} | $(count "$severity") |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Trivy gate, fixable CRITICAL/HIGH (blocking)
+        if: steps.build.outcome == 'success' && matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: omniroute-install:${{ matrix.variant.name }}
+          scanners: vuln
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: "1"
+
+      - name: Report a best-effort variant that did not pass
+        if: steps.build.outcome == 'failure' || steps.smoke.outcome == 'failure'
+        env:
+          BUILD: ${{ steps.build.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
+        run: |
+          echo "::warning::best-effort variant $VARIANT on $PLATFORM: build=$BUILD smoke=$SMOKE"
+          echo "Best-effort variant \`$VARIANT\` on $PLATFORM did not pass: build=$BUILD, smoke=$SMOKE." >> "$GITHUB_STEP_SUMMARY"

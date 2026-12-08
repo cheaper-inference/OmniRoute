@@ -19,12 +19,59 @@ import {
   containsModelUnavailableMessage,
   isResourceNotFoundResponse,
 } from "./errorClassifier.ts";
+import { resolveAntigravityModelId } from "../config/antigravityModelAliases.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { isModelSelectable } from "./modelLifecycle.ts";
 import { isModelLocked } from "./accountFallback.ts";
 import { createComboModelVisibility } from "./combo/comboVisibility.ts";
 
 // ── Model Family Definitions ─────────────────────────────────────────────────
+
+/**
+ * Family entries for one model served at effort tiers. A failed tier hops to the nearest
+ * lower tier first, then to the nearest higher one. When the bare id is served too, it is
+ * served at `bareTier` and shares that tier's list; omit `bareTier` when only the tier ids
+ * exist, so the entry of an unrelated bare id with the same name is left alone.
+ */
+function effortTierFamily(
+  base: string,
+  tiersHighestFirst: readonly string[],
+  bareTier?: string
+): Record<string, readonly string[]> {
+  const fallbacksFor = (tier: string) => {
+    const index = tiersHighestFirst.indexOf(tier);
+    const lower = tiersHighestFirst.slice(index + 1);
+    const higher = tiersHighestFirst.slice(0, index).reverse();
+    return [...lower, ...higher].map((sibling) => `${base}-${sibling}`);
+  };
+  const family: Record<string, readonly string[]> = bareTier
+    ? { [base]: fallbacksFor(bareTier) }
+    : {};
+  for (const tier of tiersHighestFirst) family[`${base}-${tier}`] = fallbacksFor(tier);
+  return family;
+}
+
+/**
+ * Providers whose models are served only at effort tiers. Their tier families and the
+ * tier rule of `isSameModelVersion` apply to these providers alone: every other provider
+ * keeps the shared table below.
+ */
+const EFFORT_TIER_FAMILY_PROVIDERS: ReadonlySet<string> = new Set(["antigravity", "agy"]);
+
+export function hasEffortTierFamilies(provider: string | null | undefined): boolean {
+  const id = getRegistryEntry(provider ?? "")?.id ?? provider;
+  return typeof id === "string" && EFFORT_TIER_FAMILY_PROVIDERS.has(id);
+}
+
+// The bare-id tiers mirror ANTIGRAVITY_MODEL_ALIASES (antigravityModelAliases.ts). Claude 5.5
+// has no bare id here, so the bare `claude-*-5-5` entries of the shared table still apply.
+const EFFORT_TIER_FAMILY_TEMPLATES: Record<string, readonly string[]> = {
+  ...effortTierFamily("gemini-4-neon", ["xhigh", "high", "medium", "low"], "high"),
+  ...effortTierFamily("gemini-4-hydrogen", ["xhigh", "high", "medium", "low"], "high"),
+  ...effortTierFamily("gemini-4-carbon", ["high", "medium", "low"], "medium"),
+  ...effortTierFamily("claude-opus-5-5", ["high", "medium", "low"]),
+  ...effortTierFamily("claude-sonnet-5-5", ["high", "medium", "low"]),
+};
 
 /**
  * Ordered candidate lists per model family.
@@ -119,6 +166,7 @@ const FAMILY_FALLBACK_TEMPLATES: Record<string, readonly string[]> = {
 
   // Claude Mythos family — prefer the previous Fable before falling to Opus
   // tiers and then the cheaper Sonnet, matching the flagship ordering.
+  "claude-fable-5-2": ["claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-opus-4-8"],
   "claude-fable-5-1": ["claude-fable-5", "claude-opus-5", "claude-sonnet-5"],
   "claude-fable-5": ["claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-5"],
 
@@ -234,8 +282,16 @@ function resolveFamilyContext(currentModel: string, providerHint?: string | null
   if (!registryEntry) return null;
 
   const lookupKey = bareModel.replace(/\./g, "-");
+  const tierFamily =
+    EFFORT_TIER_FAMILY_PROVIDERS.has(registryEntry.id) &&
+    Object.hasOwn(EFFORT_TIER_FAMILY_TEMPLATES, lookupKey)
+      ? EFFORT_TIER_FAMILY_TEMPLATES[lookupKey]
+      : null;
   const family =
-    FAMILY_FALLBACK_TEMPLATES[lookupKey] ?? FAMILY_FALLBACK_TEMPLATES[bareModel] ?? null;
+    tierFamily ??
+    FAMILY_FALLBACK_TEMPLATES[lookupKey] ??
+    FAMILY_FALLBACK_TEMPLATES[bareModel] ??
+    null;
   if (!family) return null;
 
   return {
@@ -257,9 +313,12 @@ function wasCandidateTried(
     const attemptedModel = parsed.model || attempted;
     const attemptedProvider = parsed.providerAlias || parsed.provider || provider;
     const registryEntry = getRegistryEntry(attemptedProvider);
+    if ((registryEntry?.id || attemptedProvider) !== provider) continue;
+    if (attemptedModel === candidateModel) return true;
+    // A bare id of these providers is served at one of its tiers, so that tier was tried too.
     if (
-      (registryEntry?.id || attemptedProvider) === provider &&
-      attemptedModel === candidateModel
+      EFFORT_TIER_FAMILY_PROVIDERS.has(provider) &&
+      resolveAntigravityModelId(attemptedModel) === candidateModel
     ) {
       return true;
     }

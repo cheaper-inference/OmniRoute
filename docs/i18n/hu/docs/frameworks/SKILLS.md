@@ -4,34 +4,33 @@
 
 ---
 
-> **Hiteles forrás:** `src/lib/skills/` és `src/app/api/skills/`
-> **Legutóbbi frissítés:** 2026-06-28 — v3.8.40
+> **Az igazság forrása:** `src/lib/skills/` és `src/app/api/skills/`
 
-Az OmniRoute egy bővíthető Skills keretrendszert biztosít, amely lehetővé teszi a nyelvi modellek (és az operátorok) számára, hogy újrafelhasználható képességeket állítsanak össze — a fájlrendszer olvasásától és a HTTP-kérésektől kezdve az izolált kódfuttatáson át a válogatott piactéri skillekig.
+OmniRoute egy bővíthető Skills keretrendszert tesz lehetővé, amely lehetővé teszi a nyelvi modellek (és az operátorok) számára, hogy újrafelhasználható — képességeket állítsanak össze a fájlrendszer olvasásaitól és HTTP kérésétől a sandbox kódvégrehajtásig és a kurált piaci készségig.
 
-Egy skill egy verziózott, séma által definiált munkaegység. Az OmniRoute eszközdefiníciókként illesztheti be a skilleket a kimenő kérésekbe, elfoghatja a modelltől visszaérkező eszközhívásokat, futtathatja a megfelelő kezelőt, majd visszaadhatja az eredményt a modellnek, hogy a beszélgetés folytatódhasson. A modell soha nem látja a megvalósítást — csak az eszköz interfészét.
+A készség egy verziózott, séma által meghatározott munkaegység. OmniRoute eszközdefiníciókként képes készségeket beilleszteni a kimenő kérésekbe, elfoghatja a modellből visszaérkező eszközhívásokat, futtathatja a megfelelő kezelőt, és visszaadhatja az eredményt a modellnek, így a beszélgetés folytatódhat. A modell soha nem látja a megvalósítást — csak az eszköz interfészt.
 
 ---
 
-## Agent Skills és Omni Skills
+## Agent Skills vs Omni Skills
 
-Az OmniRoute két különálló, de egymást kiegészítő skillrendszerrel rendelkezik:
+OmniRoute két különálló, de egymást kiegészítő képességrendszerrel rendelkezik:
 
-| Dimenzió       | **Omni Skills** (ez a dokumentum)                                 | **Agent Skills**                                                                               |
-| :------------- | :---------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| Cél            | LLM-eszközök beillesztése + izolált végrehajtás                   | SKILL.md-katalógus külső ügynökök számára, felderítéshez és használathoz                       |
-| Hiteles forrás | `src/lib/skills/` + piactér                                       | `src/lib/agentSkills/` + `skills/` könyvtár                                                    |
-| Futásidejű mód | Kimenő kérésekbe illesztve, eszközhívási eseményeknél végrehajtva | Statikus markdownkatalógus + REST/MCP/A2A felderítési végpontok                                |
-| Ki használja   | Maga az OmniRoute (kombinált útválasztás, bejövő LLM-hívások)     | Külső ügynökök, MCP-kliensek, A2A-orchestrátorok                                               |
-| Darabszám      | Változó (piactérvezérelt)                                         | 45 katalógusbejegyzés (23 API + 21 CLI + 1 konfiguráció)                                       |
-| Formátum       | `SkillDefinition` eszközsémával + kezelővel                       | `SKILL.md` frontmatter + markdown-törzs                                                        |
-| Felderítés     | `/api/skills/*` REST + `omniroute_skills_*` MCP-eszközök          | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP-eszközök + A2A `list-capabilities` |
+| Dimenzió           | **Omni készségek** (ez a doksi)                                      | **Ügynöki készségek**                                                                            |
+| :----------------- | :------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| Cél                | LLM szerszámbefecskendezés + sandbox kivitelezés                     | SKILL.md katalógus külső ügynökök felfedezéséhez és fogyasztásához                               |
+| Az igazság forrása | `src/lib/skills/` + piactér                                          | `src/lib/agentSkills/` + `skills/` könyvtár                                                      |
+| Futási mód         | Beszúrva a kimenő kérésekbe, végrehajtva az eszközhívási eseményeken | Statikus leértékelési katalógus + REST/MCP/A2A felderítési végpontok                             |
+| Ki használja       | maga OmniRoute (kombinált útválasztás, bejövő LLM hívások)           | Külső ügynökök, MCP ügyfelek, A2A hangszerelők                                                   |
+| Gróf               | Változó (piac által vezérelt)                                        | 45 katalógusbejegyzés (23 API + 21 CLI + 1 konfiguráció)                                         |
+| Formátum           | `SkillDefinition` szerszámséma + kezelővel                           | `SKILL.md` frontmatter + markdown body                                                           |
+| Felfedezés         | `/api/skills/*` REST + `omniroute_skills_*` MCP                      | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP szerszámok + A2A `list-capabilities` |
 
-Az **Omni Skills** a végrehajtási motor — azt határozza meg, hogy az OmniRoute _mit képes megtenni_, amikor egy LLM meghív egy eszközt.
+**Omni készségek** a végrehajtó motor — ezek határozzák meg, hogy OmniRoute mit tehet_, amikor a LLM meghív egy eszközt.
 
-Az **Agent Skills** a dokumentációs katalógus — strukturált SKILL.md-fájlokkal ismerteti a külső ügynökökkel, _hogyan használják_ az OmniRoute REST API-ját és CLI-jét; ezek a fájlok közvetlenül beilleszthetők az ügynökök promptjaiba.
+**Ügynöki készségek** Ezek a — dokumentációkatalógusok, amelyeket elmagyaráznak a külső ügynököknek, _hogyan kell használni_ OmniRouteREST API és CLI fájljait, strukturált SKILL.md fájlokkal, amelyek közvetlenül betáplálhatók az ügynökpromptokhoz.
 
-Az Agent Skills katalógusáról, generátoráról, MCP-eszközeiről és A2A-skilljéről lásd: [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Az Agent Skills katalógusról, a generátorról, MCP eszközökről és A2A készségekről lásd [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ A `skill_executions.status` értékét adatbázisszintű megszorítás korlátoz
 
 ## REST API
 
-Minden végpont a `src/app/api/skills/` alatt található. A kezelési végpontok (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) **kezelői hitelesítést** igényelnek a `requireManagementAuth()` használatával. A piactér/telepítési folyamatok az egyszerűbb `isAuthenticated()` ellenőrzést használják (munkamenet vagy API-kulcs).
+Minden végpont `src/app/api/skills/` alatt él. A felügyeleti végpontok (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) megkövetelik** menedzsment hitelesítés** `requireManagementAuth()` keresztül. A marketplace/install folyamok a világosabb `isAuthenticated()` (munkamenet vagy API billentyű) használják.
 
-| Végpont | Metódus | Cél |
-| --------------------------------- | ------- | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Regisztrált képességek listázása. Támogatja: `?q=`, `?mode=on            | off | auto`, `?source=skillsmp | skillssh | local`, lapozás |
-| `/api/skills/[id]` | PUT | Az `enabled` vagy a `mode` frissítése |
-| `/api/skills/[id]` | DELETE | Regisztráció törlése azonosító alapján |
-| `/api/skills/install` | POST | Egyéni képesség telepítése (kezelőkód + séma) |
-| `/api/skills/marketplace` | GET | Keresés a SkillsMP katalógusban (ha a `q` üres, népszerű alapértelmezéseket ad vissza) |
-| `/api/skills/marketplace/install` | POST | SkillsMP-képesség telepítése (az aktív szolgáltató értéke `skillsmp` kell legyen) |
-| `/api/skills/skillssh` | GET | Keresés a skills.sh katalógusban (`?q=&limit=`, legfeljebb 100) |
-| `/api/skills/skillssh/install` | POST | skills.sh-képesség telepítése (az aktív szolgáltató értéke `skillssh` kell legyen) |
-| `/api/skills/executions` | GET | Lapozott végrehajtási előzmények (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Regisztrált képesség alkalmi végrehajtása |
+| Végpont | Módszer | Cél |
+| --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
+| `/api/skills` | GET | Sorolja fel a regisztrált készségeket. Támogatja `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, oldalszámozást |
+| `/api/skills/[id]` | PUT | Frissítse `enabled` vagy `mode` |
+| `/api/skills/[id]` | DELETE | Regisztráció törlése azonosítóval |
+| `/api/skills/install` | POST | Egyéni készség telepítése (kezelőkód + séma) |
+| `/api/skills/marketplace` | GET | Keresés a SkillsMP katalógusban (a népszerű alapértelmezett értékeket adja vissza, ha `q` üres) |
+| `/api/skills/marketplace/install` | POST | Telepítsen egy SkillsMP képességet (aktív = `skillsmp` szolgáltató szükséges) |
+| `/api/skills/skillssh` | GET | Keresés a skills.sh katalógusban (`?q=&limit=`, 100-ra korlátozva) |
+| `/api/skills/skillssh/install` | POST | Telepítsen egy skills.sh képességet (aktív = `skillssh` szolgáltató szükséges) |
+| `/api/skills/executions` | GET | Lapszámozott végrehajtási előzmények (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Regisztrált készség ad-hoc végrehajtása |
 
-A `POST /api/skills/executions` végpont HTTP `503` választ ad `{ error: "Skills execution is disabled..." }` törzzsel, ha `settings.skillsEnabled === false` (`executor.ts:42-45`). Az üzemeltetők a **Beállítások → AI** menüpontban kapcsolhatják át a főkapcsolót.
+A `POST /api/skills/executions` végpont HTTP `503` adja vissza `{ error: "Skills execution is disabled..." }` vel, amikor `settings.skillsEnabled === false` (`executor.ts:42-45`). A kezelők elfordíthatják a főkapcsolót** Beállítások → AI** .
 
-### Példa: egyéni képesség telepítése
+### Példa: egyéni készség telepítése
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-A `handlerCode` karakterlánc egy **kezelőnév szerinti keresés** — nem végrehajtható kód. A végrehajtó a `skillExecutor.registerHandler(name, fn)` használatával képezi le (`executor.ts:25`). A piactérről történő telepítések dokumentációként ebben a mezőben tárolják a SKILL.md szövegét, a végrehajtást pedig modell által generált eszközhívásokon keresztül irányítják. A felhasználók által tetszőlegesen megadott forráskódot a rendszer nem értékeli ki.
+A `handlerCode` karakterlánc a** kezelőnév keresése** — nem futtatható kód. A végrehajtó leképezi `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) keresztül. A Marketplace-telepítések a SKILL.md szöveget ebben a mezőben tárolják dokumentációként és útvonal-végrehajtásként a modell által generált eszközhívásokon keresztül. A felhasználó által biztosított önkényes forrás nem értékelhető.
 
 ---
 

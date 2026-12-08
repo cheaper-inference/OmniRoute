@@ -1,0 +1,1 @@
+- **fix(images):** `/v1/images/upscale` with a Stability AI model now answers 502 when the upstream success image is not structurally valid base64, is a truncated PNG, JPEG or WebP, or does not match `output_format`, instead of returning (and billing) those bytes as an image. ([#22222](https://github.com/cheaper-inference/OmniRoute/pull/22222))

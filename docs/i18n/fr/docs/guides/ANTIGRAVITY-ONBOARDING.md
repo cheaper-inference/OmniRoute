@@ -49,51 +49,61 @@ Les deux fournisseurs partagent le **même backend Google** — client OAuth, ac
 
 ## 2. Google One AI Pro : système de quotas
 
-> Consultez [Documentation Antigravity : forfaits](https://antigravity.google/docs/plans) pour obtenir les détails officiels sur les quotas et [Modifications apportées aux forfaits Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) pour connaître les dernières mises à jour tarifaires.
+> Voir [Antigravity Docs : Plans](https://antigravity.google/docs/plans) pour les détails officiels des quotas et [Modifications des plans Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) pour les dernières mises à jour des prix.
 
-Google Antigravity utilise un **quota à deux niveaux** basé sur le « travail effectué » (poids computationnel), et non sur le nombre de messages.
+Google Antigravity utilise un** quota double couche** basé sur le « travail effectué » (poids de calcul), et non sur le nombre de messages.
 
-### Les deux niveaux
+### Google One Crédits AI
 
-| Niveau                               | Description                               | Cycle de renouvellement                                                                                            |
-| ------------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Cycle de 5 heures**                | Réserve immédiate de « travail effectué » | Se réinitialise 5 heures après la première requête d’une session                                                   |
-| **Plafond de référence sur 7 jours** | Plafond hebdomadaire strict               | Prévaut sur le renouvellement de 5 heures s’il est atteint ; bloque l’accès jusqu’à la période suivante de 7 jours |
+Dans** Tableau de bord Paramètres → Routage → → Antigravity Google One Crédits AI** , choisissez quand OmniRoute utilise les crédits pour Antigravity et Antigravity CLI:
 
-**Calcul du « travail effectué »** : les tâches faisant un usage intensif des agents (par exemple, « Refactoriser l’intégralité de ce dépôt ») épuisent le quota beaucoup plus rapidement que les tâches simples (par exemple, « Corriger cette fonction »). Aucun tableau de bord en temps réel n’affiche la consommation.
+- **Désactivé (par défaut)** (`off`) : n'utilisez pas les crédits Google One AI.
+- **Réessayer en cas d'épuisement du quota** (`retry`) : essayez d'abord le quota normal, puis réessayez avec des crédits seulement après qu'un HTTP 429 éligible épuisé par quota.
+- **Toujours (crédits en premier)** (`always`) : demander des crédits à la première demande. Cela peut consommer immédiatement les crédits payés, y compris lors des vérifications du solde créditeur. Examinez les conditions de Google et le risque de mise en application du compte avant d'autoriser l'utilisation du crédit.
 
-### Niveaux de forfait
+Un choix enregistré, comprenant** Désactivé** , s'applique sans redémarrage et remplace `ANTIGRAVITY_CREDITS`. Avant d'enregistrer un choix, le tableau de bord affiche la valeur effective héritée de cette variable d'environnement, ou** Désactivé** si la variable est manquante ou invalide.
 
-| Forfait      | Prix       | Quota                                            | Limite hebdomadaire                                 |
-| ------------ | ---------- | ------------------------------------------------ | --------------------------------------------------- |
-| Gratuit      | $0         | Quota conséquent, renouvelé chaque semaine       | Oui                                                 |
-| AI Pro       | $19.99/mo  | Quota élevé, renouvellement glissant de 5 heures | Oui (prévaut sur les 5 heures si elle est atteinte) |
-| AI Ultra 5x  | $99.99/mo  | 5x le quota Pro                                  | Aucune limite hebdomadaire                          |
-| AI Ultra 20x | $199.99/mo | 20x le quota Pro                                 | Aucune limite hebdomadaire                          |
+### Les deux couches
 
-### Modèles Gemini et non-Gemini
+| Couche                            | Qu'est-ce que c'est                   | Cycle de rafraîchissement                                                                                        |
+| --------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **sprint de 5 heures**            | Pool immédiat de « travail effectué » | Se réinitialise 5 heures après la première demande dans une session                                              |
+| **Base de référence sur 7 jours** | Plafond hebdomadaire                  | Remplace l'actualisation de 5 heures en cas d'activation ; se verrouille jusqu'à la prochaine période de 7 jours |
 
-- **Modèles Gemini** (Flash + Pro) : partagent une même limite de débit, consommée selon la tarification de l’API. Si Flash est 8x moins cher que Pro, vous obtenez 8x plus de jetons Flash.
-- **Modèles non-Gemini** (Claude, GPT-OSS) : disposent de limites de débit **distinctes**. Ils peuvent rester disponibles même lorsque Gemini est bloqué.
+**Comment le « travail effectué » est calculé** : Les tâches gourmandes en agents (par exemple « Refactoriser l'intégralité de ce référentiel ») drainent le quota beaucoup plus rapidement que les tâches simples (par exemple « Réparer cette fonction »). Il n’existe pas de tableau de bord en temps réel montrant la consommation.
 
-### Crédits IA (dépassement)
+### Niveaux du forfait
 
-> Consultez [Crédits IA Google One](https://support.google.com/googleone/answer/14534406) pour comprendre le fonctionnement des crédits.
+| Plan         | Prix       | Quota                                                   | Limite hebdomadaire                           |
+| ------------ | ---------- | ------------------------------------------------------- | --------------------------------------------- |
+| Gratuit      | $0         | Quota significatif, actualisé chaque semaine            | Oui                                           |
+| AI Pro       | $19.99/mo  | Quota élevé, actualisation continue toutes les 5 heures | Oui (remplace les 5 heures en cas d'atteinte) |
+| AI Ultra 5x  | $99.99/mo  | Quota Pro 5x                                            | Aucune limite hebdomadaire                    |
+| AI Ultra 20x | $199.99/mo | Quota Pro 20x                                           | Aucune limite hebdomadaire                    |
 
-Lorsque le quota de référence est épuisé :
+### Modèles Gemini vs non-Gémeaux
 
-- **Jamais** : attend le renouvellement du quota ; affiche « Quota de référence du modèle atteint »
-- **Toujours** : utilise automatiquement les crédits IA ; revient au quota de référence lorsqu’il est renouvelé
+- **modèles Gemini** (Flash + Pro) : partagez une limite de taux unique, réduite par la tarification API. Si Flash est 8 fois moins cher que Pro, vous obtenez 8 fois plus de jetons Flash.
+- **Modèles non Gémeaux** (Claude, GPT-OSS) : Avoir** séparé** limites de taux. Peut rester disponible même lorsque Gemini est verrouillé.
 
-Les crédits sont achetés séparément et déduits selon la tarification standard de l’API.
+### Crédits AI (excédent)
 
-### Informations importantes
+> Voir [les crédits Google One AI](https://support.google.com/googleone/answer/14534406) pour savoir comment fonctionnent les crédits.
 
-- Le quota est **partagé au niveau du compte** — un même compte Google utilisé dans l’IDE Antigravity, la CLI et OmniRoute partage une seule réserve de quota
-- Chaque compte Google dispose de son propre quota indépendant — plusieurs comptes = plusieurs réserves de quota
-- Des utilisateurs d’AI Pro ont signalé des **blocages de 7 jours** au lieu de réinitialisations après 5 heures lorsque le plafond hebdomadaire de référence est atteint (Google a confirmé que ce comportement est intentionnel afin de gérer une forte demande)
+Lorsque le quota de base est épuisé :
 
-**Lorsque le quota de votre compte est épuisé** : OmniRoute réessaie automatiquement avec le prochain compte disponible dans la route combinée. Aucune intervention manuelle n’est nécessaire.
+- **Jamais** : Attendez que le quota soit actualisé ; affiche "Quota du modèle de référence atteint"
+- **Toujours** : Utilisation automatique des crédits AI ; revient à la ligne de base lors de l'actualisation
+
+Les crédits sont achetés séparément et déduits au tarif API standard.
+
+### Détails clés
+
+- Le quota est** partagé au niveau du compte** — le même compte Google dans Antigravity IDE, CLI et OmniRoute partage un pool de quotas
+- Chaque compte Google a son propre quota indépendant — plusieurs comptes = plusieurs pools de quotas
+- Les utilisateurs de AI Pro ont signalé** Lock-out de 7 jours** au lieu de réinitialisations toutes les 5 heures lorsque la référence hebdomadaire est atteinte (Google a confirmé que cela était prévu pour une forte demande)
+
+**Lorsque votre compte est épuisé** : OmniRoute réessaye automatiquement avec le prochain compte disponible dans la route combo. Aucune intervention manuelle nécessaire.
 
 ---
 
@@ -263,14 +273,10 @@ Le compte ne fonctionne pas ?
 
 ## Référence rapide
 
-| Tâche                          | Commande / URL                                                                                     |
-| ------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Modifier la région du compte   | [Formulaire d'association de pays de Google](https://policies.google.com/country-association-form) |
-| Connexion à la CLI agy         | `agy login`                                                                                        |
-| Vérifier projectId dans la BDD | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                           |
-| Consulter les journaux         | `podman logs omniroute 2>&1 \| grep projectId`                                                     |
-| Actualiser le jeton            | Tableau de bord → Fournisseurs → agy → Cliquez sur l'icône d'actualisation                         |
-
----
-
-_Dernière mise à jour : 2026-07-31. Basé sur OmniRoute v3.8.50._
+| Tâche                       | Commande / URL                                                                                  |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| Changer la région du compte | [Formulaire d'association de pays Google](https://policies.google.com/country-association-form) |
+| agy CLI connexion           | `agy login`                                                                                     |
+| Vérifier projectId dans DB  | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                        |
+| Vérifier les journaux       | `podman logs omniroute 2>&1 \| grep projectId`                                                  |
+| Jeton d'actualisation       | Tableau de bord Fournisseurs → → agy → Cliquez sur l'icône d'actualisation                      |

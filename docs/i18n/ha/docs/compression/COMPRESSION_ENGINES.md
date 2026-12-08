@@ -127,89 +127,50 @@ Cikakkun bayanan aiki don matatu na musamman, amincewa, tabbatarwa, da dawo da d
 Rahotannin RTK na upstream sun nuna tanadin `60-90%` wajen matse fitarwar umarni. Misalin README ɗinsa ya nuna zaman Claude Code
 na mintuna 30 yana raguwa daga token `~118,000` zuwa `~23,900`, wato an tanadi `79.7%`.
 
-## LLMLingua-2 (Datsewa Bisa Ma’ana)
+## LLMLingua-2 (Pruning Semantic)
 
-Yanayin LLMLingua-2 yana yin **datse token bisa ma’ana** a kan rubutu ta amfani da ƙaramin
-mai rarraba token na ONNX, yana cike gurbin injunan Caveman da RTK masu dogaro da ƙa’idoji:
+yanayin LLMLingua-2 yayi** alamar ma'anar pruning** akan ilimantarwa ta amfani da ƙaramin rabe-raben alama ONNX, mai haɗa ƙa'idar tushen Caveman da injunan RTK :
 
-- yana matse rubutu ne kawai a saƙonnin da ba na tsarin ba; ba a taɓa canza tubalan lamba masu shinge da sauran
-  abubuwan da ake kiyayewa
-- yana gudanar da backend na `@atjsh/llmlingua-2` (ONNX ta `@huggingface/transformers`) a cikin
-  worker thread, don haka hasashen model ba zai taɓa toshe event loop na buƙata ba
-- ana iya **jerawa tare da wasu** (`stackPriority` 35): a cikin bututun aiki mai jerin injuna yana gudana bayan
-  injunan tsari (CCR, session-dedup, headroom, Caveman) amma kafin `ultra`, domin
-  datsewa bisa ma’ana ya fi tasiri a kan rubutun da aka riga aka matse ta fuskar tsari — misali
-  `rtk -> caveman -> llmlingua`
-- yana **fail-open idan kowane kuskure ya faru** (rashin optional deps, ƙaddamar da worker, loda model, inference,
-  ko timeout) → ana dawo da rubutun asali ba tare da canji ba, ba a taɓa dawo da kuskure ba
+- yana damfara rubutu a cikin saƙonnin da ba na tsarin ba kawai; Tubalan lambobin da aka katange da sauran abubuwan da aka adana ba su taɓa canzawa ba
+- yana gudanar da bayanan baya `@atjsh/llmlingua-2` (ONNX via `@huggingface/transformers`) a cikin zaren ma'aikaci, don haka ƙirar ƙira ba ta toshe madaidaicin taron buƙatun
+- shine** m** (`stackPriority` 35): a cikin bututun da aka tara yana gudana bayan injiniyoyin tsarin (CCR, session-dedup, headroom, Caveman) amma kafin `ultra`, tun da yake datsa ya fi tasiri akan riga-kafin-tsarin rubutu — misali `rtk -> caveman -> llmlingua`
+- **kasa-bude kan kowane kuskure** (bacewar zaɓi na zaɓi, ma'aikaci, nauyin ƙira, ƙididdigewa, ko ƙarewar lokaci) → an dawo da ainihin rubutun baya canzawa, ba kuskure ba.
 
-Wurin engine: `open-sse/services/compression/engines/llmlingua/`. Fuskar dashboard ɗin
-ita ce `Dashboard -> Context & Cache -> LLMLingua`.
+Wurin injin: `open-sse/services/compression/engines/llmlingua/`. Fagen dashboard shine `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Model-model
+### Samfura
 
-Tsohon model na asali shi ne **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-mai sauri). Ana samun model **BERT-base** mai inganci mafi girma (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) ta filin `model` na saitunan engine. `@huggingface/transformers`
-yana sauke zaɓaɓɓen model a hankali daga HuggingFace Hub zuwa
-`${DATA_DIR}/models/llmlingua` a kiran farko (`modelStore.ts`); maimakon haka, saitin
-`modelPath` na override yana nuna masa kwafin gida (shigarwa marar intanet / keɓantacciyar hanyar sadarwa).
+Tsohuwar samfurin shine**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, azumi). A mafi girma-daidaituwa** Farashin BERT** samfurin (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) yana samuwa ta hanyar injin daidaita filin `model`. `@huggingface/transformers` yana sauke samfurin da aka zaɓa a kasala daga HuggingFace Hub zuwa `${DATA_DIR}/models/llmlingua` akan kiran farko (`modelStore.ts`); saitin `modelPath` ya soke yana nuna shi a kwafin gida maimakon (sakawar layi / iska mai tsafta).
 
-### Optional dependencies & shigarwa lokacin buƙata
+### Abubuwan dogaro na zaɓi & shigarwa akan buƙata
 
-Tarin runtime peer na LLMLingua da za a iya cirewa **na zaɓi ne**. An ayyana package guda biyu a matsayin
-`optionalDependencies` a cikin `package.json` kuma ginin production yana barinsu a matsayin **external**
-(`scripts/build/prepublish.ts` ba ya haɗa su cikin bundle):
+The prunable LLMLingua runtime tari ne** na zaɓi** . An bayyana fakiti biyu a matsayin `optionalDependencies` a cikin `package.json` kuma an adana su** na waje** ta hanyar ginin samarwa (`scripts/build/prepublish.ts` baya haɗa su):
 
-| Package              | Siga (pin) | Bayanan kula                                          |
-| -------------------- | ---------- | ----------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`    | Package na shiga; yana ayyana sauran a matsayin peers |
-| `js-tiktoken`        | `^1.0.20`  | Mai tokenization                                      |
+| Kunshin              | Sigar (pin) | Bayanan kula                                            |
+| -------------------- | ----------- | ------------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`     | Kunshin shigarwa; bayyana sauran a matsayin takwarorina |
+| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                               |
 
-An ɗaure `@huggingface/transformers` a `^4.2.0` (ana amfani da shi tare da hanyar embeddings ta gida kuma
-ana haɗa sawunsa cikin standalone bundle); `@atjsh/llmlingua-2@2.0.5` yana buƙatar sa a matsayin peer da
-`"^3.5.2 || ^4.0.0"`, don haka ana goyon bayan Transformers.js v3 da v4 duka. Tun daga 2.0.4,
-`@atjsh/llmlingua-2` baya buƙatar `@tensorflow/tfjs`, wanda ya cire mafi girman mai ƙara
-girma guda ɗaya (TensorFlow.js) daga tarin SLM. Package biyu na sama kaɗai ne peers na SLM
-da za a iya cirewa. Daidaitaccen `npm install` (dev) yana shigar da tarin zaɓin kai tsaye sai dai idan an tsallake
-optional dependencies.
+Ana liƙa `@huggingface/transformers` a `^4.2.0` (an raba tare da hanyar haɗaɗɗen gida kuma ana binne shi cikin gunkin da aka keɓe); `@atjsh/llmlingua-2@2.0.5` takwarorinsa akan sa tare da `"^3.5.2 || ^4.0.0"`, don haka duka Transformers.js v3 da v4 ana tallafawa. Tun daga 2.0.4, `@atjsh/llmlingua-2` baya buƙatar `@tensorflow/tfjs`, wanda ya cire mafi girman mai ba da gudummawa ɗaya (TensorFlow.js) daga tarin SLM. Fakiti biyun da ke sama ne kawai takwarorinsu SLM da za a iya yankewa. Madaidaicin `npm install` (dev) yana shigar da tari na zaɓi ta atomatik sai dai idan an bar abin dogaro na zaɓi.
 
-**Dalilin shigarwa lokacin buƙata:** package da aka wallafa a npm, standalone bundle, da Docker image
-ana tura su **ba tare da** waɗannan deps ba domin su kasance ƙanana. Idan babu su, matakin tantance dependency
-na worker (gwajin resolve na `@atjsh/llmlingua-2` a cikin `worker.ts`) yana gaza kuma engine ɗin
-yana **fail-open a ɓoye** — zaɓin LLMLingua ba ya yin komai (ana dawo da rubutu ba tare da canji ba, ba a
-rubuta kuskure a log ba). Don kunna shi a muhalli da aka rage, shigar da tarin zaɓin:
+**Me yasa ake buƙata:** fakitin da aka buga npm, dam ɗin tsaye, da jirgin hoton Docker** ba tare da** wadannan deps zauna slim. Lokacin da ba su nan, ƙofar dogara ma ma'aikaci (bincike na `@atjsh/llmlingua-2` a cikin `worker.ts`) ya kasa kuma injin** kasa-bude shiru** — zabar LLMLingua ya zama no-op (rubutu da aka dawo baya canzawa, ba a shigar da kuskure ba). Don kunna shi a cikin wurin da aka datse, shigar da tari na zaɓi:
 
 ```bash
-# ɗaure zuwa sigogin da aka ayyana a package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Cire `@tensorflow/tfjs` (2.0.4+) yana kawar da wanda a baya ya fi ƙara girma da ~800 MB
-— sauran girman ya ƙunshi runtimes na transformers.js + onnxruntime-node,
-tare da model na TinyBERT (~57 MB) da ake saukewa a amfani na farko (ba ta npm ba).
+Cire `@tensorflow/tfjs` (2.0.4 +) yana kawar da mai ba da gudummawar ~ 800 MB mafi girma a baya — ragowar sawun shine transformers.js + onnxruntime-node runtimes, da samfurin TinyBERT (~ 57 MB) wanda aka sauke a farkon amfani (ba ta npm ba).
 
-Ga kowane muhalli:
+Kowane muhalli:
 
-- **Ci gaba / `npm install`** — ana shigar da shi ta atomatik sai dai idan ka wuce `--omit=optional`
-  (ko `--no-optional`). Babu wani mataki da ake buƙata.
-- **npm na duniya (`npm i -g omniroute`) / mai zaman kansa** — gudanar da umarnin shigarwa na sama a cikin
-  kundin package ɗin da aka shigar, ko sake shigarwa ba tare da barin optional deps ba.
-- **Docker** — ƙara umarnin shigarwa a cikin wani derived image layer; image ɗin da aka wallafa
-  an tsara shi ya zama siriri.
-- **VPS (PM2)** — shigar a cikin `node_modules` na manhajar, sannan sake kunna process ɗin domin
-  worker ya sake binciken gate ɗin.
-- **Raw Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — standalone
-  trace ɗin ba ya ɗauke da worker KO optional deps, don haka engine ɗin yana yin fail-open ba tare da sanarwa ba.
-  `scripts/build/colocate-standalone.mjs` yana sake amfani da dukansu biyun (worker esbuild +
-  optional-dep closure zuwa cikin standalone tree); yana gudana ta atomatik ta hanyar
-  `postbuild` npm hook bayan kowane build. Idempotent ne, kuma yana yin fail-soft idan deps ba su nan.
+- **Dev/ `npm install`** an shigar da — ta atomatik sai dai idan kun wuce `--omit=optional` (ko `--no-optional`). Babu wani mataki da ake bukata.
+- **Global npm (`npm i -g omniroute`) / tsaye** — yana gudanar da umarnin shigarwa da ke sama a cikin kundin fakitin da aka shigar, ko kuma sake shigar ba tare da barin deps na zaɓi ba.
+- **Docker** — ƙara umarnin shigarwa a cikin hoton hoto da aka samo; hoton da aka buga yana jigilar siriri ta ƙira.
+- **VPS (PM2)** shigar da — a cikin `node_modules` na app, sannan sake kunna aikin don haka ma'aikacin ya sake bincika ƙofar.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Umurnin yana duba abubuwan dogaro na asali, yana gina Next.js, sannan yana gudanar da `scripts/build/colocate-standalone.mjs` bayan ginin ya yi nasara. Rubutun launi yana haɗa ma'aikaci tare da esbuild kuma yana kwafi abubuwan dogaronsa na zaɓi a cikin bishiyar kaɗaici saboda alamar Next.js ta tsallake su. Colocation yana da ƙarfi, kuma injin yana kasa buɗewa lokacin da abin dogaronsa ba ya nan.
 
-**Tabbatar yana aiki:** idan an zaɓi LLMLingua, rubutun prose na ainihi yana raguwa (engine ɗin
-yana daina yin fail-open), kuma request na farko yana jawo sauke model zuwa
-`${DATA_DIR}/models/llmlingua`. Da gangan gate ɗin yana binciken `@atjsh/llmlingua-2` kaɗai —
-sauran peers ɗin ESM-only ne kuma `require.resolve` yana jefa kuskure a kansu ko da suna nan — don haka
-worker zai ci gaba da yin fail-open idan wani peer ba ya nan da gaske a lokacin `import()`.
+**Tabbatar yana aiki:** tare da zaɓin LLMLingua, ainihin rubutun a zahiri yana raguwa (injin ya daina buɗewa), kuma buƙatun farko yana jawo zazzage samfurin zuwa `${DATA_DIR}/models/llmlingua`. Ƙofar da gangan ta bincika kawai `@atjsh/llmlingua-2` — sauran takwarorinsu ESM-kawai kuma `require.resolve` yana jefa su ko da a lokacin — don haka har yanzu ma'aikacin ya kasa buɗewa idan kowane ɗan'uwa ya ɓace da gaske a lokacin `import()`.
 
 ## Bututun Aiki Masu Jere
 

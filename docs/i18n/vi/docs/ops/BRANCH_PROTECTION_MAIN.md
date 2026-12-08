@@ -4,10 +4,10 @@
 
 ---
 
-Hành động dành cho chủ sở hữu. Áp dụng qua Cài đặt → Nhánh → Thêm quy tắc, hoặc:
+Hành động của chủ sở hữu. Áp dụng qua Cài đặt → Chi nhánh → Thêm quy tắc hoặc:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Nâng điểm Scorecard Branch-Protection từ 0. `enforce_admins:false` giúp luồng hợp nhất chuyển tiếp hiện tại tiếp tục hoạt động; hãy siết chặt thành `true` sau khi hệ thống ổn định.
+Nâng mức Bảo vệ chi nhánh của Thẻ điểm từ 0. `enforce_admins:false` giữ cho luồng hợp nhất chuyển tiếp hiện có có thể hoạt động được; thắt chặt đến `true` một khi ổn định.

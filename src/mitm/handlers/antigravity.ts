@@ -8,7 +8,7 @@
  * converted before forwarding — otherwise the unknown fields are either
  * ignored or cause upstream providers to return a 400 "invalid argument"
  * error (especially with thinking-capable models such as
- * `ag/claude-opus-4-6-thinking`).
+ * `ag/claude-opus-5-5-high`).
  *
  * Pipeline:
  *   - parse the incoming Gemini JSON body,
@@ -150,6 +150,46 @@ export interface DynamicCatalogModel {
   description?: string;
 }
 
+// Ids a dynamic catalog entry is copied from, most current first.
+const CATALOG_TEMPLATE_PREFERRED_IDS = [
+  "gemini-4-neon-high",
+  "gemini-4-carbon-high",
+  "gemini-4-hydrogen-high",
+  "claude-sonnet-5-5-high",
+  "claude-sonnet-4-6",
+  "gemini-2.5-pro",
+  "gemini-3.7-flash-medium",
+];
+const NON_CHAT_TEMPLATE_ID = /(?:^|[-_])(image|imagen|audio|tts)(?:[-_]|$)/i;
+// The thinkingLevel the upstream gives its client-side Orchestrator entries.
+const ORCHESTRATOR_THINKING_LEVEL = 100;
+
+/** Whether an upstream catalog entry is a chat model a dynamic entry may be copied from. */
+function isChatTemplateEntry(id: string, entry: unknown): entry is Record<string, unknown> {
+  if (!entry || typeof entry !== "object") return false;
+  const row = entry as Record<string, unknown>;
+  if (row.isInternal === true || row.thinkingLevel === ORCHESTRATOR_THINKING_LEVEL) return false;
+  return !id.startsWith("tab_") && !NON_CHAT_TEMPLATE_ID.test(id);
+}
+
+/**
+ * The entry a dynamic model is copied from: a preferred id when the catalog lists it as a chat
+ * model, otherwise the first chat model. A catalog without a chat model has nothing safe to
+ * copy (an internal or autocomplete entry would lend its flags), so the result is empty and
+ * the dynamic entries carry only their own fields.
+ */
+function pickCatalogTemplate(entries: Array<[string, unknown]>): Record<string, unknown> {
+  const eligible = new Map<string, Record<string, unknown>>();
+  for (const [id, entry] of entries) {
+    if (isChatTemplateEntry(id, entry) && !eligible.has(id)) eligible.set(id, entry);
+  }
+  for (const id of CATALOG_TEMPLATE_PREFERRED_IDS) {
+    const preferred = eligible.get(id);
+    if (preferred) return preferred;
+  }
+  return eligible.values().next().value ?? {};
+}
+
 /**
  * Merge operator's configured dynamic models/combos into Google Antigravity's
  * fetchAvailableModels response.
@@ -170,7 +210,9 @@ export function mergeAntigravityCatalog(
 
   if (Array.isArray(result.models)) {
     const modelsArr = [...(result.models as Array<Record<string, unknown>>)];
-    const templateModel = (modelsArr[0] as Record<string, unknown>) || {};
+    const templateModel = pickCatalogTemplate(
+      modelsArr.map((entry) => [String(entry?.id ?? entry?.name ?? ""), entry])
+    );
     for (const m of dynamicModels) {
       if (!m.id) continue;
       // Collision guard: do not overwrite an existing upstream native model
@@ -194,12 +236,7 @@ export function mergeAntigravityCatalog(
         : {}
     ) as Record<string, Record<string, unknown>>;
 
-    const templateModel =
-      modelsObj["claude-sonnet-4-6"] ||
-      modelsObj["gemini-2.5-pro"] ||
-      modelsObj["gemini-3.7-flash-medium"] ||
-      Object.values(modelsObj)[0] ||
-      {};
+    const templateModel = pickCatalogTemplate(Object.entries(modelsObj));
 
     for (const m of dynamicModels) {
       if (!m.id) continue;

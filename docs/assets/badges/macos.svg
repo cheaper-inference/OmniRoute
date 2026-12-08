@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" role="img" aria-labelledby="t-macos">
+<title id="t-macos">Download OmniRoute for macOS</title>
+<desc>Download OmniRoute for macOS. A rounded dark button with a line icon.</desc>
+<rect x="1" y="1" width="174" height="46" rx="9" fill="#20211c" stroke="#e5ac82" stroke-width="1.5"/>
+<g fill="none" stroke="#e5ac82" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="14" width="18" height="13" rx="2"/><path d="M11 31h26l-2 3H13z"/></g>
+<text x="48" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#e5ac82">Download for</text>
+<text x="48" y="37" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#f4ede4">macOS</text>
+</svg>

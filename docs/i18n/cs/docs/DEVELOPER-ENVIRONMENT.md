@@ -6,15 +6,24 @@
 
 Tato stránka vysvětluje chování lokálního souboru `.env` v projektu a postupy pro práci se soubory prostředí a tajnými údaji při vývoji OmniRoute.
 
-## Chování .env při postinstall
+## Nastavení pokladny
 
-Projekt může během `npm install` / `postinstall` pro usnadnění práce vývojářů vygenerovat lokální soubor `.env`. Tento soubor je určen pouze pro lokální vývoj a testování a nikdy nesmí být zahrnut do správy verzí.
+Spusťte tyto příkazy v pokladně s vlastním stromem závislostí.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Instalační skript připraví profil `root-dev`, ověří nainstalované závislosti, synchronizuje `.env` z `.env.example` a nainstaluje Husky. Po stažení změn do šablony spusťte `npm run env:sync` znovu. Stávající hodnoty jsou zachovány.
+
+CI se nainstaluje pomocí `npm ci --ignore-scripts` a použije [revidovanou zásadu](../config/quality/npm-install-scripts.json) pro úlohy, které vyžadují Bun nebo OpenCode. Spouští nativní runtime kontroly a synchronizuje `.env` pro čerstvé instalace i obnovené mezipaměti závislostí. Chcete-li zjistit, který háček profil vybírá, spusťte `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Klíčové body:
 
-- Soubor `.gitignore` repozitáře již ignoruje soubory `.env*` (viz příslušná položka v `.gitignore`). Toto pravidlo neodstraňujte ani neměňte, pokud nemáte výslovný záměr zahrnout konkrétní ukázkový soubor do správy verzí a zdokumentovaný postup, jak s ním zacházet.
-- Pokud je do repozitáře omylem zahrnut skutečný tajný údaj, okamžitě příslušné přihlašovací údaje změňte nebo zneplatněte a odstraňte je z historie repozitáře (například pomocí `git filter-repo` nebo rovnocenného nápravného postupu). Pokud potřebujete pomoc, obraťte se na osobu odpovědnou za zabezpečení nebo kontaktní osobu.
-- Pro CI a produkční prostředí používejte tajné údaje CI nebo správce tajných údajů (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault atd.) namísto ukládání tajných údajů do souborů ve správě verzí.
+- `.gitignore` úložiště již ignoruje soubory `.env*` (viz položka `.gitignore` ). Toto pravidlo neodstraňujte ani neměňte, pokud úmyslně nezamýšlíte odevzdat konkrétní ukázkový soubor a nemáte pro něj zdokumentovaný proces.
+- Pokud je do repo náhodně přiděleno skutečné tajemství, okamžitě rotate/revoke pověření a odstraňte je z historie úložiště (například pomocí `git filter-repo` nebo ekvivalentního pracovního postupu nápravy). Pokud potřebujete pomoc, kontaktujte vlastníka security/contact.
+- Pro CI a produkci používejte tajné klíče CI nebo správce tajných klíčů (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault atd.), než abyste ukládali tajemství do souborů.
 
 ## Doporučený lokální pracovní postup
 

@@ -10,6 +10,7 @@ process.env.DATA_DIR = dataDir;
 process.env.API_KEY_SECRET = "synthetic-refresh-gate-secret";
 process.env.REQUIRE_API_KEY = "false";
 const core = await import("../../src/lib/db/core.ts");
+const callLogs = await import("../../src/lib/usage/callLogs.ts");
 const db = await import("../../src/lib/db/providers.ts");
 const settings = await import("../../src/lib/db/settings.ts");
 const cache = await import("../../src/lib/db/readCache.ts");
@@ -89,8 +90,10 @@ async function nonterminal(id: string) {
 }
 
 test.beforeEach(async () => {
+  // Let the previous test's fire-and-forget call-log saves settle before its DB goes away.
+  await callLogs.waitForCallLogSaves(10_000);
   core.resetDbInstance();
-  fs.rmSync(dataDir, { recursive: true, force: true });
+  fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(dataDir, { recursive: true });
   await settings.updateSettings({
     requireLogin: false,
@@ -120,11 +123,13 @@ test.beforeEach(async () => {
   dispatches = [];
   mockFetch();
 });
-test.after(() => {
+test.after(async () => {
   globalThis.fetch = originalFetch;
   delete process.env.OMNIROUTE_TOKEN_REFRESH_PASSIVE_PROVIDERS;
+  // Fire-and-forget call-log saves must settle before the DB closes and DATA_DIR is removed.
+  await callLogs.closeCallLogSaves(10_000);
   core.resetDbInstance();
-  fs.rmSync(dataDir, { recursive: true, force: true });
+  fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 for (const enabled of [true, false]) {

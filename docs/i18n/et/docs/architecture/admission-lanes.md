@@ -123,21 +123,10 @@ Baiditaseme rajad piiravad mälumahukat parsimis-/tihendusteed; adaptiivsed raja
 piiravad väljastuskulu rentniku kohta. #9654 kriteeriumi 1 („ühe seansi koormuspuhang ei põhjusta
 teisele 503 vastust“) jõustab süsteem 1 tingimusteta ja süsteem 2 pärast valikulist lubamist.
 
-## 4. Pikad `/v1/responses` päringud ühes protsessis (terve puhvermaht)
+## 4. Ühe protsessiga pikk `/v1/responses` (tervislik pearuum)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) lisas
-`tryAcquireHealthyHeadroom`, et lubada teine struktuurselt koormav päring,
-kui kuhja kasutus jääb alla `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Funktsiooni
-`admitChatRequest` kasutatav BYTE-tee (kehad ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-vaikimisi 256 KiB, sealhulgas `POST /v1/responses`) kasutab **sama** erandit.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) lisas `tryAcquireHealthyHeadroom` nii et teine struktuurselt raske taotlus võetakse vastu, kui hunnik on alla `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. `admitChatRequest` kasutatav BYTE tee (kehad ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, vaikimisi 256 KiB, sealhulgas `POST /v1/responses`) kasutab** sama** põgeneda.
 
-See on toetatud **ühe protsessi** lahendus rohkem kui kahe samaaegse pika
-SSE `/v1/responses` päringu jaoks: suurendage põhi- ja terve puhvermahu piire ainult nii palju,
-kui kuhi ja kogu protsessi lennus olevate baitide eelarve (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) võimaldavad. Kümnete pikkade SSE klientide (40–50) korral on küsimus just selles mälueelarves,
-mitte jäigas tootelimiidis „max 2“. Surve all olev kuhi jätab endiselt päringuid kõrvale,
-tagastades uuesti proovitava `503`, et #7849 ei naaseks.
+See on toetatud** ühe protsessiga** Retsept rohkem kui kahe samaaegse pika SSE `/v1/responses` jaoks: tõstke esmast + tervet pearuumi ainult nii palju, kui kuhja ja kogu protsessi hõlmav lennubaidi eelarve (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) võimaldavad. Kümned pikad SSE kliendid (40–50) on see mälu-eelarve küsimus, mitte range "max 2" tootelimiit. Survehunnik kaob endiselt uuesti proovitava `503`, nii et #7849 ei naase.
 
-**Kuhjade arvu mitmekordistamiseks** käitage N sõltumatut `DATA_DIR`-i (#11024). Ärge kunagi kasutage
-ühe SQLite-faili puhul seadet `replicas > 1` (#10350). See jaotis ei käsitle uuesti
-DATA_DIR-i horisontaalse skaleerimise lahendust.
+To** hunnikuid korrutada** , käivitage N sõltumatut `DATA_DIR` s (#11024). Ärge kunagi `replicas > 1` d ühel SQLite failil (#10350). See jaotis ei ole DATA_DIR -i vähendamise retsepti uuesti avamine.

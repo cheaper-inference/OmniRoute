@@ -4,21 +4,20 @@
 
 ---
 
-> **Источник истины:** `src/lib/agentSkills/` (каталог, генератор, парсеры) + каталог `skills/` (файлы SKILL.md)
-> **Последнее обновление:** 2026-08-02 — v3.8.50
+> **Источник истины:** `src/lib/agentSkills/` (каталог, генератор, парсеры) каталог + `skills/` файлы SKILL.md )
 
-Agent Skills — это структурированные файлы SKILL.md, которые обучают внешних агентов, клиентов MCP и оркестраторов A2A работе с REST API и CLI OmniRoute. В отличие от [Omni Skills](./SKILLS.md) (которые представляют собой определения инструментов LLM, выполняемых внутри OmniRoute), Agent Skills являются _каталогом документации_ — статическим Markdown-содержимым, которое можно напрямую передавать в контекст агента.
+Навыки агента — это структурированные файлы SKILL.md API которые обучают внешних агентов, клиентов MCP и оркестраторов A2A использованию OmniRouteREST и CLI. В отличие от [Omni Skills](./SKILLS.md) (которые представляют собой определения инструментов LLM, выполняемые внутри OmniRoute), Agent Skills представляют собой статическую уценку _каталога_ документации_ —, которую можно вводить непосредственно в контекст агента.
 
 ---
 
 ## Обзор
 
-Каталог содержит **45 Agent Skills** (23 для REST API + 21 для CLI + 1 рабочий процесс конфигурации). Каждый навык имеет:
+Каталог содержит** 45 навыков агента** (23 REST API + 21 CLI + 1 рабочий процесс настройки). Каждый навык имеет:
 
-- **Канонический ID** (`omni-auth`, `cli-serve` и т. д.)
-- Файл **SKILL.md** в `skills/{id}/SKILL.md` с YAML frontmatter (`name`, `description`) и содержательным Markdown-текстом
-- **Конечные точки REST** (навыки API) или **подкоманды CLI** (навыки CLI), полученные из спецификации OpenAPI и реестра CLI
-- **Необработанный URL GitHub** для загрузки актуальной версии: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- А** канонический ID** (`omni-auth`, `cli-serve` и т. д.)
+- А**SKILL.md** файл в `skills/{id}/SKILL.md` с фронтальной частью YAML (`name`, `description`) тело + с расширенной уценкой
+- **конечные точки REST** (навыки API ) или** подкоманды CLI** (навыки CLI ), полученные из спецификации OpenAPI и реестра CLI
+- А**GitHub необработанный URL** для прямой выборки: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## Как внешние агенты используют навыки
+## Как внешние агенты потребляют навыки
 
 ### 1. Обнаружение через REST
 
 ```bash
-# Получить полный каталог
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Получить SKILL.md для внедрения контекста
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Обнаружение через MCP
 
 ```typescript
-// В клиенте MCP для Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → массив AgentSkill, каждый из которых содержит rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Обнаружение через A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table — это Markdown-таблица со всеми 45 идентификаторами навыков и столбцами rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Прямое получение необработанного файла с GitHub (сервер не требуется)
+### 4. Прямая выборка необработанных данных GitHub (сервер не требуется)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## API покрытия
+## Покрытие API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

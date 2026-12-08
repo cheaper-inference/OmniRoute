@@ -110,6 +110,13 @@ export const QODER_CONFIG = {
   },
 };
 
+export const QWENWORK_CONFIG = {
+  clientId: resolvePublicCred("qwenwork_id", "QWENWORK_OAUTH_CLIENT_ID"),
+  redirectUri: "qwenwork-cn://",
+};
+
+export const QWENWORK_ENTERPRISE_CONFIG = { ...QWENWORK_CONFIG, redirectUri: null };
+
 // CodeBuddy CN (Tencent — copilot.tencent.com) OAuth Configuration
 // (Custom Device-Auth Flow: POST stateUrl → open authUrl → GET pollUrl?state=).
 // No client_id/secret — the upstream CLI ships none.
@@ -597,6 +604,8 @@ export const PROVIDERS = {
   CODEX: "codex",
   GEMINI: "gemini",
   QODER: "qoder",
+  QWENWORK: "qwenwork",
+  QWENWORK_ENTERPRISE: "qwenwork-enterprise",
   ANTIGRAVITY: "antigravity",
   AGY: "agy",
   KIMI_CODING: "kimi-coding",

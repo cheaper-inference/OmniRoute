@@ -138,91 +138,50 @@ Tá sonraí oibríochtúla maidir le scagairí saincheaptha, iontaoibh, fíorú 
 Tuairiscíonn RTK réamhtheachtach coigilteas `60-90%` i gcomhbhrú aschuir orduithe. Léiríonn sampla a README
 seisiún 30 nóiméad de Claude Code ag dul ó `~118,000` comhartha go `~23,900`, nó coigilteas `79.7%`.
 
-## LLMLingua-2 (Bearradh Séimeantach)
+## LLMLingua-2 (bearradh Séimeantach)
 
-Déanann mód LLMLingua-2 **bearradh séimeantach comharthaí** ar phrós trí aicmitheoir beag comharthaí
-ONNX a úsáid, mar chomhlánú ar innill riailbhunaithe Caveman agus RTK:
+Feidhmíonn modh LLMLingua-2** bearradh chomhartha shéimeantach** ar phrós ag baint úsáide as aicmitheoir comharthaí ONNX beag, a chomhlánaíonn na hinnill Caveman agus RTK atá bunaithe ar rialacha:
 
-- comhbhrúnn sé prós i dteachtaireachtaí neamhchórais amháin; ní athraítear bloic chóid fhálaithe ná déantáin chaomhnaithe
-  eile riamh
-- ritheann sé inneall `@atjsh/llmlingua-2` (ONNX trí `@huggingface/transformers`) i
-  snáithe oibrí, ionas nach gcuireann tátal na samhla bac riamh ar lúb teagmhas na hiarrata
-- tá sé **inchruachta** (`stackPriority` 35): i bpíblíne chruachta ritheann sé i ndiaidh na
-  n-inneall struchtúrach (CCR, session-dedup, headroom, Caveman) ach roimh `ultra`, mar
-  is éifeachtaí bearradh séimeantach ar théacs atá comhbhrúite go struchtúrach cheana — e.g.
-  `rtk -> caveman -> llmlingua`
-- **teipeann sé go hoscailte i gcás aon earráide** (spleáchais roghnacha ar iarraidh, sceitheadh oibrí, lódáil samhla, tátal,
-  nó teorainn ama) → seoltar an buntéacs ar ais gan athrú, agus ní sheoltar earráid riamh
+- comhbhrúiteann prós i dteachtaireachtaí neamhchórais amháin; ní athraítear bloic chóid fálaithe agus tógálacha caomhnaithe eile riamh
+- ritheann an t-inneall `@atjsh/llmlingua-2` (ONNX via `@huggingface/transformers`) i snáithe oibrí, mar sin ní bhacann tátal sa tsamhail choíche lúb imeachta an iarratais
+- tá** stackable** (`stackPriority` 35 ): i bpíblíne cruachta ritheann sé tar éis na n-innill struchtúracha (CCR, session-dedup, headroom, Caveman) ach roimh `ultra`, ós rud é go bhfuil bearradh shéimeantach is éifeachtaí ar théacs atá comhbhrúite cheana féin — eg `rtk -> caveman -> llmlingua`
+- **fail-osclaíonn ar aon earráid** (deps roghnacha ar iarraidh, sceith oibrithe, ualach an mhúnla, tátal, nó teorainn ama) → cuirtear an buntéacs ar ais gan athrú, ní earráid
 
-Suíomh an innill: `open-sse/services/compression/engines/llmlingua/`. Is é an comhéadan ar an deais
-`Dashboard -> Context & Cache -> LLMLingua`.
+Suíomh an innill: `open-sse/services/compression/engines/llmlingua/`. Is é `Dashboard -> Context & Cache -> LLMLingua` dromchla an deais.
 
-### Samhlacha
+### Múnlaí
 
-Is é **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-tapa) an tsamhail réamhshocraithe. Tá samhail **BERT-base** níos cruinne (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) ar fáil trí réimse `model` chumraíocht an innill. Íoslódálann `@huggingface/transformers`
-an tsamhail roghnaithe go mall ón HuggingFace Hub isteach i
-`${DATA_DIR}/models/llmlingua` ar an gcéad ghlao (`modelStore.ts`); díríonn sárú cumraíochta `modelPath`
-ar chóip áitiúil ina ionad sin (suiteálacha as líne / aerbhearnaithe).
+Is é an tsamhail réamhshocraithe**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, tapa). Cruinneas níos airde** BERT-bun** múnla (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ar fáil tríd an inneall config réimse `model`. íoslódálann `@huggingface/transformers` an tsamhail roghnaithe go leisciúil ón Mol HuggingFace go `${DATA_DIR}/models/llmlingua` ar an gcéad ghlao (`modelStore.ts`); cuireann config `modelPath` sáraíocht in iúl é ag cóip áitiúil ina ionad sin (suiteálacha as líne / aerbhealaithe).
 
 ### Spleáchais roghnacha & suiteáil ar éileamh
 
-Tá cruach spleáchais phiara ama rite LLMLingua inbhearrtha **roghnach**. Dearbhaítear dhá phacáiste mar
-`optionalDependencies` in `package.json` agus coinnítear **seachtrach** iad sa tiomsúchán táirgeachta
-(ní chuireann `scripts/build/prepublish.ts` i mbeart iad):
+Is é an chairn piaraí ama rite prunable LLMLingua** roghnach** . Déantar dhá phacáiste a dhearbhú mar `optionalDependencies` i `package.json` agus a choinneáil** seachtrach** de réir na tógála táirgeachta (ní chuachta `scripts/build/prepublish.ts` iad):
 
-| Pacáiste             | Leagan (seasta) | Nótaí                                                      |
-| -------------------- | --------------- | ---------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`         | Pacáiste iontrála; dearbhaíonn sé na cinn eile mar phiaraí |
-| `js-tiktoken`        | `^1.0.20`       | Comharthóir                                                |
+| Pacáiste             | Leagan (bioráin) | Nótaí                                                      |
+| -------------------- | ---------------- | ---------------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`          | Pacáiste iontrála; dearbhaíonn sé na cinn eile mar phiaraí |
+| `js-tiktoken`        | `^1.0.20`        | Tokenizer                                                  |
 
-Tá `@huggingface/transformers` socraithe ag `^4.2.0` (roinnte le conair na leabuithe áitiúla agus
-rianaithe isteach sa bheart neamhspleách freisin); tá `@atjsh/llmlingua-2@2.0.5` ag brath air mar phiara le
-`"^3.5.2 || ^4.0.0"`, mar sin tacaítear le Transformers.js v3 agus v4 araon. Ó 2.0.4 i leith,
-ní éilíonn `@atjsh/llmlingua-2` `@tensorflow/tfjs` a thuilleadh, rud a bhain an ranníocóir aonair ba mhó
-(TensorFlow.js) den chruach SLM. Níl ach an dá phacáiste thuas ina bpiaraí SLM inbhearrtha.
-Suiteálann `npm install` caighdeánach (forbairt) an chruach roghnach go huathoibríoch mura bhfágtar spleáchais
-roghnacha ar lár.
+tá `@huggingface/transformers` pinned ag `^4.2.0` (roinnte leis an cosán leabaithe áitiúil agus freisin rianaithe isteach sa bheart neamhspleách); piaraí `@atjsh/llmlingua-2@2.0.5` air le `"^3.5.2 || ^4.0.0"`, mar sin tacaítear le Transformers.js v3 agus v4 araon. Ó 2.0.4, ní éilíonn `@atjsh/llmlingua-2` `@tensorflow/tfjs` a thuilleadh, rud a bhain an ranníocóir aonair is mó (TensorFlow.js) as an gcruach SLM. Níl ach an dá phacáiste thuas ina bpiaraí SLM prunable. Déanann `npm install` caighdeánach (dev) an stack roghnach a shuiteáil go huathoibríoch mura bhfágtar spleáchais roghnacha ar lár.
 
-**Cén fáth ar éileamh:** seoltar an pacáiste atá foilsithe ar npm, an beart neamhspleách agus an íomhá Docker
-**gan** na spleáchais seo chun iad a choinneáil beag. Nuair nach mbíonn siad ann, teipeann ar gheata spleáchais
-an oibrí (tóraíocht réitigh `@atjsh/llmlingua-2` in `worker.ts`) agus **teipeann an t-inneall go hoscailte gan torann**
-— ní dhéanann roghnú LLMLingua tada (seoltar an téacs ar ais gan athrú, ní logáiltear aon earráid).
-Chun é a ghníomhachtú i dtimpeallacht bhearrtha, suiteáil an chruach roghnach:
+**Cén fáth ar éileamh:** an pacáiste foilsithe npm, an beart neamhspleách, agus an long íomhá Docker** sin** na deps chun fanacht caol. Nuair a bhíonn siad as láthair, teipeann ar gheata spleáchais an oibrí ( taiscéalaí réitigh `@atjsh/llmlingua-2` i `worker.ts`) agus an t-inneall** fail-osclaíonn go ciúin** — roghnú LLMLingua thiocfaidh chun bheith ina aon-op (téacs ar ais gan athrú, aon earráid logáilte). Chun é a ghníomhachtú i dtimpeallacht bearrtha, suiteáil an stack roghnach:
 
 ```bash
-# socraigh de réir na leaganacha atá dearbhaithe in package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Cuireann baint `@tensorflow/tfjs` (2.0.4+) deireadh leis an ranníocóir ~800 MB ba mhó roimhe seo
-— is é atá fágtha den lorg ná amanna rite transformers.js + onnxruntime-node,
-mar aon leis an tsamhail TinyBERT (~57 MB) a íoslódáiltear ar an gcéad úsáid (ní trí npm).
+Cuireann an bhaint `@tensorflow/tfjs` (2.0.4 +) deireadh leis an ranníocóir ceannasach ~ 800 MB — roimhe seo, is é an lorg atá fágtha ná amanna rite transformers.js + onnxruntime-node, móide an tsamhail TinyBERT (~ 57 MB) a íoslódáladh ar an gcéad úsáid (ní trí npm).
 
 De réir timpeallachta:
 
-- **Forbairt / `npm install`** — suiteáiltear go huathoibríoch é mura ndearna tú `--omit=optional`
-  (nó `--no-optional`) a shonrú. Ní gá aon ghníomh a dhéanamh.
-- **npm domhanda (`npm i -g omniroute`) / neamhspleách** — rith an t-ordú suiteála thuas laistigh
-  d'eolaire an phacáiste suiteáilte, nó athshuiteáil gan na spleáchais roghnacha a fhágáil ar lár.
-- **Docker** — cuir an t-ordú suiteála le sraith íomhá díorthaithe; soláthraítear an íomhá fhoilsithe
-  i bhfoirm éadrom d'aon ghnó.
-- **VPS (PM2)** — suiteáil isteach i `node_modules` na haipe é, ansin atosaigh an próiseas ionas go
-  ndéanfaidh an t-oibrí an geata a phromhadh arís.
-- **Next neamhspleách amh (`npm run build` → `.build/next/standalone/server.js`)** — NÍ
-  sholáthraíonn an rian neamhspleách an t-oibrí ná na spleáchais roghnacha, mar sin
-  osclaíonn an t-inneall ar theip gan fógra. Cuireann `scripts/build/colocate-standalone.mjs`
-  an dá rud i bhfeidhm arís (esbuild an oibrí + clabhsúr na spleáchas roghnach isteach sa chrann
-  neamhspleách); ritheann sé go huathoibríoch tríd an gcrúca npm `postbuild` tar éis gach tógála.
-  Idéimpitéinseach, agus teipeann sé go bog nuair nach mbíonn na spleáchais ann.
+- **Dev / `npm install`** — suiteáilte go huathoibríoch ach amháin má ritheann tú `--omit=optional` (nó `--no-optional`). Níl gá le gníomh.
+- **npm domhanda (`npm i -g omniroute`) / standalone** — reáchtáil an t-ordú suiteála thuas taobh istigh den eolaire pacáiste suiteáilte, nó athshuiteáil gan deps roghnacha a fhágáil ar lár.
+- **Docker** — cuir an t-ordú suiteála i gciseal íomhá díorthaithe; na longa íomhá foilsithe caol le dearadh.
+- **VPS (PM2)** — a shuiteáil isteach i `node_modules` an aip , ansin atosú ar an bpróiseas ionas go ndéanfaidh an t-oibrí an geata a athscrúdú.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Seiceálann an t-ordú spleáchais dhúchasacha, tógann sé Next.js, ansin ritheann `scripts/build/colocate-standalone.mjs` nuair a éiríonn leis an tógáil. Déanann an script comhshuímh an t-oibrí a chumhdach le esbuild agus cóipeáil a spleáchais roghnacha isteach sa chrann aonair mar go bhfágann an rian Next.js ar lár iad. Tá comhshuíomh dothuigthe, agus teipeann ar an inneall a oscailt nuair a bhíonn a spleáchais as láthair.
 
-**Deimhnigh go bhfuil sé gníomhach:** agus LLMLingua roghnaithe, crapann fíorphrós i ndáiríre
-(stopann an t-inneall de bheith ag oscailt ar theip), agus spreagann an chéad iarratas íoslódáil
-na samhla isteach i `${DATA_DIR}/models/llmlingua`. D'aon ghnó, ní phromhann an geata ach
-`@atjsh/llmlingua-2` — is ESM amháin iad na piaraí eile agus caitheann `require.resolve`
-eisceacht orthu fiú nuair atá siad i láthair — mar sin osclaíonn an t-oibrí ar theip fós má bhíonn
-aon phiara ar iarraidh i ndáiríre ag am `import()`.
+**Fíoraigh go bhfuil sé gníomhach:** le LLMLingua roghnaithe, crapadh iarbhír prós (stopann an t-inneall oscailt theip), agus cuireann an chéad iarratas tús leis an íoslódáil múnla isteach `${DATA_DIR}/models/llmlingua`. Ní dhéanann an geata iniúchadh d'aon ghnó ach `@atjsh/llmlingua-2` — níl na piaraí eile ach ESM-amháin agus caitheann `require.resolve` orthu fiú nuair a bhíonn — i láthair ionas go dteipeann ar an oibrí fós - osclaíonn má tá aon phiara ar iarraidh i ndáiríre ag am `import()`.
 
 ## Píblínte Cruachta
 

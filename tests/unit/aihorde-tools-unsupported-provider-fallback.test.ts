@@ -39,10 +39,8 @@ test("getUnsupportedParams strips tools for any other live-discovered aihorde mo
 });
 
 test("getUnsupportedParams still returns the per-model entry for a statically-catalogued aihorde model", () => {
-  // Cydonia-24B already had its own model-level unsupportedParams before this
-  // fix — the provider-level fallback must not change that, only fill the gap
-  // for models with no per-model entry.
-  const result = getUnsupportedParams("aihorde", "aphrodite/TheDrummer/Cydonia-24B-v4.3");
+  // https://oai.aihorde.net/v1/models (2026-12-02): Apertus replaces the prior static worker.
+  const result = getUnsupportedParams("aihorde", "koboldcpp/Apertus-v1.5-8B");
   assert.deepEqual(result, ["tools", "tool_choice", "parallel_tool_calls"]);
 });
 

@@ -1,22 +1,15 @@
 "use client";
-import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { copyToClipboard } from "@/shared/utils/clipboard";
 import { useDisplayBaseUrl } from "@/shared/hooks";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 export default function GetStarted() {
   const t = useTranslations("landing");
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   const endpoint = useDisplayBaseUrl();
   const dashboardUrl = `${endpoint}/dashboard`;
   const command = "npx omniroute";
-
-  const handleCopy = async (text: string) => {
-    await copyToClipboard(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <section className="py-24 px-6 bg-surface">
@@ -79,16 +72,17 @@ export default function GetStarted() {
 
               {/* Terminal content */}
               <div className="p-6 font-mono text-sm leading-relaxed overflow-x-hidden">
-                <div
-                  className="flex items-center gap-2 mb-4 group cursor-pointer min-w-0"
-                  onClick={() => handleCopy(command)}
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 mb-4 group cursor-pointer min-w-0 text-left"
+                  onClick={() => void copy(command)}
                 >
                   <span className="text-[var(--ci-code-string)]">$</span>
                   <span className="text-text-main break-all">{command}</span>
                   <span className="ml-auto text-text-muted text-xs opacity-0 group-hover:opacity-100">
                     {copied ? t("copied") : t("copy")}
                   </span>
-                </div>
+                </button>
 
                 <div className="text-text-muted mb-6">
                   <span className="text-primary">&gt;</span> {t("startingOmniRoute")}

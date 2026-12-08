@@ -15,6 +15,8 @@ import {
   isClaudeServerWebSearchTool,
   isSoleClaudeServerWebSearchTool,
 } from "../helpers/claudeServerWebSearch.ts";
+import { readClaudeOutputSchema } from "../helpers/claudeOutputFormat.ts";
+import { createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
   buildGeminiThoughtSignatureKey,
   resolveGeminiThoughtSignature,
@@ -510,11 +512,23 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
       ? [{ type: "web_search" }]
       : body.tools.filter((tool) => !isClaudeServerWebSearchTool(tool))
     : body.tools;
+  const schemaBudget = createSchemaBudget();
   const geminiTools = buildGeminiTools(geminiToolsInput, {
     toolNameMap,
+    schemaBudget,
   });
   if (geminiTools) {
     result.tools = geminiTools;
+  }
+
+  const outputSchema = readClaudeOutputSchema(body);
+  if (outputSchema) {
+    result.generationConfig.responseMimeType = "application/json";
+    result.generationConfig.responseSchema = cleanJSONSchemaForAntigravity(outputSchema, {
+      preserveNullable: true,
+      budget: schemaBudget,
+      location: "output_config.format",
+    });
   }
 
   // ── Tool choice ────────────────────────────────────────────────

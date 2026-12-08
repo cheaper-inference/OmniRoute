@@ -4,34 +4,33 @@
 
 ---
 
-> **Sumber rujukan utama:** `src/lib/skills/` dan `src/app/api/skills/`
-> **Kemas kini terakhir:** 2026-06-28 — v3.8.40
+> **Sumber kebenaran:** `src/lib/skills/` dan `src/app/api/skills/`
 
-OmniRoute menyediakan rangka kerja Skills yang boleh diperluas, yang membolehkan model bahasa (dan pengendali) menggabungkan keupayaan yang boleh digunakan semula — daripada pembacaan sistem fail dan permintaan HTTP hingga pelaksanaan kod dalam kotak pasir serta kemahiran pasaran yang dipilih susun.
+OmniRoute mendedahkan rangka kerja Kemahiran yang boleh diperluaskan yang membolehkan model bahasa (dan pengendali) menyusun keupayaan boleh guna semula — daripada pembacaan sistem fail dan permintaan HTTP kepada pelaksanaan kod kotak pasir dan kemahiran pasaran yang dipilih susun.
 
-Kemahiran ialah unit kerja berversi dan ditakrifkan oleh skema. OmniRoute boleh menyuntik kemahiran sebagai takrif alat ke dalam permintaan keluar, memintas panggilan alat yang dikembalikan oleh model, menjalankan pengendali yang sepadan, dan menyalurkan hasilnya kembali kepada model supaya perbualan boleh diteruskan. Model tidak pernah melihat pelaksanaannya — hanya antara muka alat.
+Kemahiran ialah unit kerja yang ditakrifkan dengan skema dan versi. OmniRoute boleh menyuntik kemahiran sebagai definisi alat ke dalam permintaan keluar, memintas panggilan alat yang datang semula daripada model, menjalankan pengendali yang sepadan dan menyuapkan kembali hasilnya kepada model supaya perbualan dapat diteruskan. Model tidak pernah melihat pelaksanaan — hanya antara muka alat.
 
 ---
 
-## Agent Skills berbanding Omni Skills
+## Kemahiran Ejen vs Kemahiran Omni
 
 OmniRoute mempunyai dua sistem kemahiran yang berbeza tetapi saling melengkapi:
 
-| Dimensi              | **Omni Skills** (dokumen ini)                                                              | **Agent Skills**                                                                           |
-| :------------------- | :----------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| Tujuan               | Suntikan alat LLM + pelaksanaan dalam kotak pasir                                          | Katalog SKILL.md untuk ditemui dan digunakan oleh ejen luaran                              |
-| Sumber rujukan utama | `src/lib/skills/` + pasaran                                                                | `src/lib/agentSkills/` + direktori `skills/`                                               |
-| Mod masa jalan       | Disuntik ke dalam permintaan keluar, dilaksanakan apabila peristiwa panggilan alat berlaku | Katalog markdown statik + titik akhir penemuan REST/MCP/A2A                                |
-| Pengguna             | OmniRoute sendiri (penghalaan gabungan, panggilan LLM masuk)                               | Ejen luaran, klien MCP, pengatur A2A                                                       |
-| Bilangan             | Berubah-ubah (dipacu oleh pasaran)                                                         | 45 entri katalog (23 API + 21 CLI + 1 konfigurasi)                                         |
-| Format               | `SkillDefinition` dengan skema alat + pengendali                                           | Bahagian hadapan `SKILL.md` + isi markdown                                                 |
-| Penemuan             | REST `/api/skills/*` + alat MCP `omniroute_skills_*`                                       | REST `/api/agent-skills/*` + alat MCP `omniroute_agent_skills_*` + `list-capabilities` A2A |
+| Dimensi                   | **Kemahiran Omni** (doc ini)                                                | **Kemahiran Ejen**                                                                    |
+| :------------------------ | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| Tujuan                    | suntikan alat LLM perlaksanaan kotak pasir +                                | katalog SKILL.md untuk ditemui dan dimakan oleh ejen luar                             |
+| Sumber kebenaran          | pasaran `src/lib/skills/` +                                                 | direktori `src/lib/agentSkills/` + `skills/`                                          |
+| Mod masa jalan            | Disuntik ke dalam permintaan keluar, dilaksanakan pada acara panggilan alat | Katalog penurunan harga statik titik akhir penemuan + REST/MCP/A2A                    |
+| Siapa yang menggunakannya | OmniRoute sendiri (penghalaan kombo, panggilan LLM masuk)                   | Ejen luar, pelanggan MCP, orkestra A2A                                                |
+| Kira                      | Pembolehubah (didorong pasaran)                                             | 45 entri katalog (23 API + 21 CLI + 1 konfigurasi)                                    |
+| Format                    | `SkillDefinition` dengan skema alat pengendali +                            | `SKILL.md` frontmatter + markdown body                                                |
+| Penemuan                  | `/api/skills/*` REST + `omniroute_skills_*` MCP                             | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills** ialah enjin pelaksanaan — ia mentakrifkan perkara yang _boleh dilakukan_ oleh OmniRoute apabila LLM menggunakan alat.
+**Kemahiran Omni** ialah enjin pelaksanaan — mereka mentakrifkan perkara yang boleh dilakukan oleh OmniRoute apabila LLM memanggil alat.
 
-**Agent Skills** ialah katalog dokumentasi — ia menerangkan kepada ejen luaran _cara menggunakan_ REST API dan CLI OmniRoute, dengan fail SKILL.md berstruktur yang boleh dimasukkan terus ke dalam prom ejen.
+**Kemahiran Ejen** adalah katalog dokumentasi — yang mereka terangkan kepada ejen luar _cara menggunakan_ OmniRouteREST dan API CLI, dengan fail SKILL.md berstruktur yang boleh disalurkan terus ke gesaan ejen.
 
-Untuk katalog Agent Skills, penjana, alat MCP, dan kemahiran A2A, lihat [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Untuk katalog Kemahiran Ejen, penjana, alat MCP dan kemahiran A2A, lihat [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -201,24 +200,24 @@ Skema berada dalam dua migrasi:
 
 ---
 
-## API REST
+## REST API
 
-Semua titik akhir berada di bawah `src/app/api/skills/`. Titik akhir pengurusan (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) memerlukan **pengesahan pengurusan** melalui `requireManagementAuth()`. Aliran marketplace/pemasangan menggunakan `isAuthenticated()` yang lebih ringan (sesi atau kunci API).
+Semua titik akhir hidup di bawah `src/app/api/skills/`. Titik akhir pengurusan (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) memerlukan** pengesahan pengurusan** melalui `requireManagementAuth()`. Aliran marketplace/install menggunakan `isAuthenticated()` yang lebih ringan (sesi atau kunci API ).
 
 | Titik akhir | Kaedah | Tujuan |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Senaraikan kemahiran berdaftar. Menyokong `?q=`, `?mode=on               | off | auto`, `?source=skillsmp | skillssh | local`, penomboran halaman |
+| `/api/skills` | GET | Senaraikan kemahiran berdaftar. Menyokong `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, penomboran |
 | `/api/skills/[id]` | PUT | Kemas kini `enabled` atau `mode` |
 | `/api/skills/[id]` | DELETE | Nyahdaftar mengikut id |
-| `/api/skills/install` | POST | Pasang kemahiran tersuai (kod pengendali + skema) |
-| `/api/skills/marketplace` | GET | Cari katalog SkillsMP (mengembalikan pilihan popular lalai apabila `q` kosong) |
-| `/api/skills/marketplace/install` | POST | Pasang kemahiran SkillsMP (memerlukan penyedia aktif = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Cari katalog skills.sh (`?q=&limit=`, dihadkan kepada 100) |
-| `/api/skills/skillssh/install` | POST | Pasang kemahiran skills.sh (memerlukan penyedia aktif = `skillssh`) |
-| `/api/skills/executions` | GET | Sejarah pelaksanaan berhalaman (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Laksanakan kemahiran berdaftar secara ad hoc |
+| `/api/skills/install` | POST | Pasang kemahiran tersuai (kod pengendali skema + ) |
+| `/api/skills/marketplace` | GET | Cari katalog SkillsMP (mengembalikan lalai popular apabila `q` kosong) |
+| `/api/skills/marketplace/install` | POST | Pasang kemahiran SkillsMP (memerlukan pembekal aktif = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Cari katalog skills.sh (`?q=&limit=`, dihadkan pada 100) |
+| `/api/skills/skillssh/install` | POST | Pasang kemahiran skills.sh (memerlukan pembekal aktif = `skillssh`) |
+| `/api/skills/executions` | GET | Sejarah pelaksanaan bernombor (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Laksanakan kemahiran berdaftar ad-hoc |
 
-Titik akhir `POST /api/skills/executions` mengembalikan HTTP `503` dengan `{ error: "Pelaksanaan kemahiran dinyahdayakan..." }` apabila `settings.skillsEnabled === false` (`executor.ts:42-45`). Pengendali boleh menukar suis induk melalui **Tetapan → AI**.
+Titik akhir `POST /api/skills/executions` mengembalikan HTTP `503` dengan `{ error: "Skills execution is disabled..." }` apabila `settings.skillsEnabled === false` (`executor.ts:42-45`). Operator boleh membalikkan suis induk daripada** Tetapan → AI** .
 
 ### Contoh: pasang kemahiran tersuai
 
@@ -229,7 +228,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   -d '{
     "name": "reverse-text",
     "version": "1.0.0",
-    "description": "Membalikkan rentetan",
+    "description": "Reverses a string",
     "schema": {
       "input":  { "type": "object", "properties": { "text": { "type": "string" } }, "required": ["text"] },
       "output": { "type": "object", "properties": { "reversed": { "type": "string" } } }
@@ -239,7 +238,9 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Rentetan `handlerCode` ialah **carian nama pengendali** — bukan kod boleh laksana. Pelaksana memetakannya melalui `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Pemasangan marketplace menyimpan teks SKILL.md dalam medan ini sebagai dokumentasi dan menghalakan pelaksanaan melalui panggilan alat yang dijana model. Sumber sewenang-wenangnya yang dibekalkan pengguna tidak dinilai dengan eval.
+Rentetan `handlerCode` ialah a** carian nama pengendali** — bukan kod boleh laku. Pelaksana memetakannya melalui `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Pemasangan Marketplace menyimpan teks SKILL.md dalam medan ini sebagai dokumentasi dan pelaksanaan laluan melalui panggilan alat yang dijana model. Sumber yang dibekalkan pengguna sewenang-wenangnya tidak dinilai.
+
+---
 
 ## Alat MCP
 

@@ -5,33 +5,32 @@
 ---
 
 > **Izvor istine:** `src/lib/skills/` i `src/app/api/skills/`
-> **Posljednje ažuriranje:** 2026-06-28 — v3.8.40
 
-OmniRoute pruža proširivi okvir Skills koji jezičnim modelima (i operaterima) omogućuje sastavljanje višekratno upotrebljivih mogućnosti — od čitanja datotečnog sustava i HTTP zahtjeva do izvršavanja koda u izoliranom okruženju i odabranih vještina s tržišta.
+OmniRoute izlaže proširivi okvir vještina koji omogućuje jezičnim modelima (i operatorima) da sastavljaju mogućnosti za višekratnu upotrebu — od čitanja datotečnog sustava i HTTP zahtjeva do izvršavanja koda u sandboxu i vještina odabranog tržišta.
 
-Vještina je verzionirana jedinica rada definirana shemom. OmniRoute može umetnuti vještine kao definicije alata u odlazne zahtjeve, presresti pozive alata koje model vraća, pokrenuti odgovarajući rukovatelj i proslijediti rezultat natrag modelu kako bi se razgovor mogao nastaviti. Model nikada ne vidi implementaciju — samo sučelje alata.
+Vještina je jedinica rada s verzijama, definirana shemom. OmniRoute može ubaciti vještine kao definicije alata u odlazne zahtjeve, presresti pozive alata koji se vraćaju iz modela, pokrenuti odgovarajući rukovatelj i poslati rezultat natrag u model kako bi se razgovor mogao nastaviti. Model nikada ne vidi implementaciju — samo sučelje alata.
 
 ---
 
-## Agent Skills i Omni Skills
+## Agentske vještine protiv Omni vještina
 
 OmniRoute ima dva različita, ali komplementarna sustava vještina:
 
-| Dimenzija       | **Omni Skills** (ovaj dokument)                                      | **Agent Skills**                                                                            |
-| :-------------- | :------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| Svrha           | Umetanje LLM alata + izvršavanje u izoliranom okruženju              | SKILL.md katalog koji vanjski agenti mogu otkrivati i koristiti                             |
-| Izvor istine    | `src/lib/skills/` + tržište                                          | `src/lib/agentSkills/` + direktorij `skills/`                                               |
-| Način izvođenja | Umeću se u odlazne zahtjeve i izvršavaju pri događajima poziva alata | Statički markdown katalog + krajnje točke za otkrivanje putem REST/MCP/A2A                  |
-| Tko ih koristi  | Sam OmniRoute (kombinirano usmjeravanje, dolazni LLM pozivi)         | Vanjski agenti, MCP klijenti, A2A orkestratori                                              |
-| Broj            | Promjenjiv (ovisi o tržištu)                                         | 45 kataloških stavki (23 API + 21 CLI + 1 konfiguracijska)                                  |
-| Format          | `SkillDefinition` sa shemom alata + rukovateljem                     | `SKILL.md` frontmatter + markdown sadržaj                                                   |
-| Otkrivanje      | `/api/skills/*` REST + `omniroute_skills_*` MCP alati                | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP alati + A2A `list-capabilities` |
+| Dimenzija      | **Sve vještine** (ovaj dokument)                                     | **Vještine agenta**                                                                   |
+| :------------- | :------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| Svrha          | LLM ubrizgavanje alata + izvođenje u sandboxed okruženju             | SKILL.md katalog za vanjske agente za otkrivanje i konzumiranje                       |
+| Izvor istine   | `src/lib/skills/` + tržnica                                          | `src/lib/agentSkills/` + `skills/` imenik                                             |
+| Način rada     | Ubrizgava se u odlazne zahtjeve, izvršava na događajima poziva alata | Krajnje točke otkrivanja kataloga statičkih oznaka + REST/MCP/A2A                     |
+| Tko ga koristi | sam OmniRoute (kombinirano usmjeravanje, dolazni LLM pozivi)         | Vanjski agenti, MCP klijenti, A2A orkestratori                                        |
+| Računati       | Varijabilno (pokrenuto tržištem)                                     | 45 kataloških unosa (23 API + 21 CLI + 1 konfiguracija)                               |
+| Format         | `SkillDefinition` sa shemom alata + rukovatelj                       | `SKILL.md` frontmatter + markdown tijelo                                              |
+| Otkriće        | `/api/skills/*` REST + `omniroute_skills_*` MCP                      | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills** su mehanizam izvršavanja — definiraju što OmniRoute _može učiniti_ kada LLM pozove alat.
+**Sve vještine** su izvršni mehanizam — oni definiraju što OmniRoute _može učiniti_ kada LLM pozove alat.
 
-**Agent Skills** su dokumentacijski katalog — vanjskim agentima objašnjavaju _kako koristiti_ OmniRouteov REST API i CLI, uz strukturirane SKILL.md datoteke koje se mogu izravno uključiti u upite agenata.
+**Vještine agenta** su dokumentacijski katalog — koji objašnjavaju vanjskim agentima _kako koristiti_ OmniRoute-ove REST API i CLI, sa strukturiranim SKILL.md datotekama koje se mogu unijeti izravno u upite agenta.
 
-Za katalog Agent Skills, generator, MCP alate i A2A vještinu pogledajte [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Za katalog Agent Skills, generator, MCP alate i A2A skill pogledajte [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ Shema se nalazi u dvjema migracijama:
 
 ## REST API
 
-Sve krajnje točke nalaze se pod `src/app/api/skills/`. Krajnje točke za upravljanje (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) zahtijevaju **autentifikaciju za upravljanje** putem `requireManagementAuth()`. Tokovi za trgovinu i instalaciju upotrebljavaju jednostavniji `isAuthenticated()` (sesija ili API ključ).
+Sve krajnje točke žive pod `src/app/api/skills/`. Krajnje točke upravljanja (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) zahtijevaju** upravljanje auth** putem `requireManagementAuth()`. marketplace/install tokovi koriste lakši `isAuthenticated()` (ključ sesije ili API ).
 
-| Krajnja točka | Metoda | Svrha |
+| Krajnja točka | metoda | Svrha |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Popis registriranih vještina. Podržava `?q=`, `?mode=on                  | off | auto`, `?source=skillsmp | skillssh | local`, straničenje |
-| `/api/skills/[id]` | PUT | Ažuriranje vrijednosti `enabled` ili `mode` |
-| `/api/skills/[id]` | DELETE | Odjava prema ID-u |
-| `/api/skills/install` | POST | Instalacija prilagođene vještine (kôd rukovatelja + shema) |
-| `/api/skills/marketplace` | GET | Pretraživanje kataloga SkillsMP (vraća popularne zadane rezultate kada je `q` prazan) |
-| `/api/skills/marketplace/install` | POST | Instalacija vještine SkillsMP (zahtijeva aktivnog pružatelja = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Pretraživanje kataloga skills.sh (`?q=&limit=`, ograničeno na 100) |
-| `/api/skills/skillssh/install` | POST | Instalacija vještine skills.sh (zahtijeva aktivnog pružatelja = `skillssh`) |
-| `/api/skills/executions` | GET | Straničena povijest izvršavanja (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Ad hoc izvršavanje registrirane vještine |
+| `/api/skills` | GET | Navedite registrirane vještine. Podržava `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, označavanje stranica |
+| `/api/skills/[id]` | PUT | Ažurirajte `enabled` ili `mode` |
+| `/api/skills/[id]` | DELETE | Odjava po ID-u |
+| `/api/skills/install` | POST | Instalirajte prilagođenu vještinu (shema + koda rukovatelja) |
+| `/api/skills/marketplace` | GET | Pretraživanje SkillsMP kataloga (vraća popularne zadane vrijednosti kada je `q` prazan) |
+| `/api/skills/marketplace/install` | POST | Instalirajte SkillsMP skill (zahtijeva aktivnog pružatelja usluga = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Pretraži skills.sh katalog (`?q=&limit=`, ograničeno na 100) |
+| `/api/skills/skillssh/install` | POST | Instalirajte skills.sh skill (zahtijeva aktivnog pružatelja usluga = `skillssh`) |
+| `/api/skills/executions` | GET | Paginirana povijest izvršenja (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Izvršite registriranu vještinu ad-hoc |
 
-Krajnja točka `POST /api/skills/executions` vraća HTTP `503` s `{ error: "Skills execution is disabled..." }` kada je `settings.skillsEnabled === false` (`executor.ts:42-45`). Operateri mogu uključiti ili isključiti glavni prekidač u odjeljku **Postavke → AI**.
+Krajnja točka `POST /api/skills/executions` vraća HTTP `503` sa `{ error: "Skills execution is disabled..." }` kada `settings.skillsEnabled === false` (`executor.ts:42-45`). Operateri mogu isključiti glavni prekidač s** Postavke → AI** .
 
-### Primjer: instalacija prilagođene vještine
+### Primjer: instalirajte prilagođenu vještinu
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Niz `handlerCode` predstavlja **traženje naziva rukovatelja** — nije izvršni kôd. Izvršitelj ga mapira putem `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Instalacije iz trgovine pohranjuju tekst datoteke SKILL.md u ovo polje kao dokumentaciju te usmjeravaju izvršavanje kroz pozive alata koje generira model. Proizvoljan izvorni kôd koji unese korisnik ne izvršava se pomoću funkcije eval.
+`handlerCode` je a** traženje imena rukovatelja** — nije izvršni kod. Izvršitelj ga mapira preko `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Instalacije na tržištu pohranjuju SKILL.md tekst u ovo polje kao dokumentaciju i usmjeravaju izvršenje putem poziva alata generiranih modelom. Proizvoljni izvor koji je naveo korisnik se ne ocjenjuje.
 
 ---
 

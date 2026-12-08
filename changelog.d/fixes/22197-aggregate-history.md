@@ -1,0 +1,1 @@
+- **fix(usage):** a request saved without a model or provider name is no longer dropped from the usage totals when the retention purge archives its day; it is now counted under `unknown` in the daily summary ([#22197](https://github.com/cheaper-inference/OmniRoute/pull/22197))

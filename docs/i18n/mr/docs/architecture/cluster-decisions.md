@@ -4,9 +4,7 @@
 
 ---
 
-**स्थिती:** प्रस्ताव ( @diegosouzapw यांच्या पुनरावलोकनाच्या प्रतीक्षेत)
-**दिनांक:** 2026-06-20
-**संदर्भ:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**स्थिती:** प्रस्ताव (@diegosouzapw पुनरावलोकनाच्या प्रतीक्षेत)** तारीख:** 2026-06-20** संदर्भ:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## थोडक्यात
 

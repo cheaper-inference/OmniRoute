@@ -4,20 +4,15 @@
 
 ---
 
-> **Sumber acuan:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Terakhir diperbarui:** 2026-06-28 — v3.8.40
+> **Sumber kebenaran:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute dapat mengekspos server lokalnya (`http://localhost:20128`) ke internet
-publik melalui tiga backend tunnel. Ini berguna untuk:
+OmniRoute dapat mengekspos server lokalnya (`http://localhost:20128`) ke internet publik melalui tiga terowongan backend. Ini berguna untuk:
 
-- Callback OAuth dari penyedia cloud (Antigravity, Gemini, Cursor) yang memerlukan
-  URL pengalihan yang dapat diakses secara publik.
-- Membagikan instans lokal Anda kepada rekan satu tim tanpa menerapkan VM.
-- Pengujian melalui perangkat seluler, jarak jauh, atau lintas jaringan.
+- panggilan balik OAuth dari penyedia cloud (Antigravity, Gemini, Cursor) yang memerlukan pengalihan yang dapat dijangkau secara publik URL.
+- Berbagi instance lokal Anda dengan rekan satu tim tanpa menerapkan VM.
+- Pengujian seluler, jarak jauh, atau lintas jaringan.
 
-Ketiga backend dikelola di dalam proses — OmniRoute memulai/menghentikan biner
-atau SDK yang mendasarinya dari dasbor atau REST API. Tidak diperlukan penyiapan
-reverse proxy atau systemd.
+Ketiga backend dikelola dalam proses — OmniRoute starts/stops biner yang mendasarinya atau SDK dari dasbor atau REST API. Tidak diperlukan pengaturan proxy terbalik atau sistem.
 
 ## Ringkasan backend
 

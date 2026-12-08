@@ -86,9 +86,10 @@ export function buildSyncedCapabilities(
   ownedBy: string
 ): Record<string, boolean | string[]> | undefined {
   const tiers = effectiveEffortTiers(sm, ownedBy);
-  if (!sm.supportsVision && !tiers) return undefined;
+  const hasVisionDeclaration = typeof sm.supportsVision === "boolean";
+  if (!hasVisionDeclaration && !tiers) return undefined;
   return {
-    ...(sm.supportsVision ? { vision: true } : {}),
+    ...(hasVisionDeclaration ? { vision: sm.supportsVision } : {}),
     ...(tiers ? { effort_tiers: tiers } : {}),
   };
 }
@@ -104,10 +105,11 @@ export function mergeSyncedCapabilities(
   ownedBy: string
 ): Record<string, unknown> | undefined {
   const tiers = effectiveEffortTiers(sm, ownedBy);
-  if (!sm.supportsVision && !tiers && !existing) return undefined;
+  const hasVisionDeclaration = typeof sm.supportsVision === "boolean";
+  if (!hasVisionDeclaration && !tiers && !existing) return undefined;
   return {
     ...(existing || {}),
-    ...(sm.supportsVision ? { vision: true } : {}),
+    ...(hasVisionDeclaration ? { vision: sm.supportsVision } : {}),
     ...(tiers ? { effort_tiers: tiers } : {}),
   };
 }

@@ -12,63 +12,53 @@ OmniRoute har tre distinkte, men relaterte motstandsmekanismer. Hver har et anne
 
 > **Env-vs-dashboard-prioritet for spenstvekslinger.** Den opt-in-resiliens veksler fra omgivelsene `QUOTA_PREFLIGHT_CUTOFF_ENABLED` — `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — leverer kun _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). En boolsk vedvarte i `resilienceSettings` (Dashboard →** Innstillinger → Resilience** / `PATCH /api/resilience`, lagret i `key_value`) vinner over env-verdien: normalisering (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) beholder den lagrede boolske verdien når en eksisterer. Å sette en slik env var til `true` på en distribusjon der dashbordet allerede har lagret `false` endrer derfor ingenting — snu bryteren inn** Innstillinger → Resilience** (eller tøm det lagrede feltet) i stedet.
 
-## 1. Leverandør-circuit breaker
+## 1. Leverandørs strømbryter
 
 **Omfang:** hele leverandøren (f.eks. `glm`, `openai`, `anthropic`).
 
-**Formål:** slutte å sende trafikk til en leverandør som gjentatte ganger feiler på upstream-/tjenestenivå.
+**Hensikt:** slutte å sende trafikk til en leverandør som gjentatte ganger svikter på upstream/service nivået.
 
-**Implementasjon:**
+**Implementering:**
 
 - Kjerneklasse: `src/shared/utils/circuitBreaker.ts`
-- Tilkobling: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Status-API: `GET /api/monitoring/health`
-- Tilbakestillings-API: `POST /api/resilience/reset`
-- Wrappere: `open-sse/services/accountFallback.ts`
-- DB-tabell: `domain_circuit_breakers`
+- Kabling: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Status API: `GET /api/monitoring/health`
+- Tilbakestill API: `POST /api/resilience/reset`
+- Innpakninger: `open-sse/services/accountFallback.ts`
+- DB tabell: `domain_circuit_breakers`
 
-**Tilstander:**
+**Stater:**
 
 - `CLOSED` — normal trafikk tillatt
-- `DEGRADED` — trafikk er fortsatt tillatt, men forhøyede leverandørfeil spores; går tilbake til `CLOSED` ved tilstrekkelig mange vellykkede forespørsler, ved en gyldig tilkoblingstest, eller etter det lengste `OPEN`-holdet for siste feiltype (dens `cooldownByKind`-verdi, ellers `resetTimeout`, × `maxBackoffMultiplier`, minst én nedkjølingsperiode) uten en ny feil
-- `OPEN` — leverandøren er midlertidig blokkert; combo-ruting hopper over den
-- `HALF_OPEN` — tilbakestillingstidsavbruddet er utløpt; en prøveforespørsel tillates
+- `DEGRADED` — -trafikk fortsatt tillatt, men forhøyede leverandørfeil spores; går tilbake til `CLOSED` ved nok suksesser, på en gyldig tilkoblingstest, eller etter den lengste `OPEN` -holdingen for den siste feiltypen (dens `cooldownByKind` verdi, ellers `resetTimeout`, × `maxBackoffMultiplier`, minst én nedkjøling) uten en ny feil
+- `OPEN` — leverandør midlertidig blokkert; combo routing hopper over det
+- `HALF_OPEN` — tidsavbrudd for tilbakestilling er utløpt; sondeforespørsel tillatt
 
-**Konfigurerbare standardverdier (`open-sse/config/constants.ts`, eksponert i Dashboard → Innstillinger → Resiliens):**
+**Konfigurerbare standarder (`open-sse/config/constants.ts`, eksponert i Dashboard → Settings → Resilience):**
 
-| Klasse     | Degradert ved | Åpnes ved | Tilbakestillingstidsavbrudd |
-| ---------- | ------------- | --------- | --------------------------- |
-| OAuth      | 5 feil        | 8 feil    | 60s                         |
-| API-nøkkel | 7 feil        | 12 feil   | 30s                         |
-| Lokal      | avledet       | 2 feil    | 15s                         |
+| Klasse     | Degradert kl | Åpner kl | Tilbakestill tidsavbrudd |
+| ---------- | ------------ | -------- | ------------------------ |
+| OAuth      | 5 feil       | 8 feil   | 60-tallet                |
+| API-nøkkel | 7 feil       | 12 feil  | 30-årene                 |
 
-`degradationThreshold` styrer når en leverandør går inn i `DEGRADED`; `failureThreshold` styrer når den åpnes og hoppes over. Lokale leverandørprofiler eksponeres ikke på innstillingssiden for resiliens ennå.
+`degradationThreshold` kontrollerer når en leverandør går inn i `DEGRADED`; `failureThreshold` kontrollerer når den åpnes og hoppes over. `PROVIDER_PROFILES.local` (2 feil / 15s) er definert i `open-sse/config/constants.ts` men** ikke kablet ennå** : `getProviderCategory()` returnerer bare `oauth` eller `apikey`, så lokale leverandører bruker OAuth eller API-nøkkelprofilen.
 
-**Utløserkoder:** kun statuskoder på leverandørnivå `[408, 500, 502, 503, 504]`. Skal IKKE utløses for feil på kontonivå (de fleste 401/403/429 — disse tilhører nedkjøling eller utestenging).
+**Reisekoder:** bare statuser på leverandørnivå `[408, 500, 502, 503, 504]`. Gjør NOT tur for feil på kontonivå (de fleste 401/403/429 — som tilhører nedkjøling eller lockout).
 
-**Lat gjenoppretting:** når `OPEN` utløper, oppdaterer `getStatus()`, `canExecute()`, `getRetryAfterMs()` tilstanden til `HALF_OPEN`. De samme avlesningene (og neste feil) fører en foreldet `DEGRADED` tilbake til `CLOSED`. Ingen bakgrunnstimer er nødvendig.
+**Lat bedring:** når `OPEN` utløper, oppdaterer `getStatus()`, `canExecute()`, `getRetryAfterMs()` tilstanden til `HALF_OPEN`. Det samme leser (og neste feil) forfalle en gammel `DEGRADED` tilbake til `CLOSED`. Ingen bakgrunnstidtaker nødvendig.
 
 ---
 
-### Valgfri global leverandør-nedkjøling (vindusport)
+### Meld deg på global leverandørkjøling (vindusport)
 
-Et fjerde, **valgfritt** lag (`PROVIDER_COOLDOWN_ENABLED`, standard **av**) holder
-et minne på tvers av forespørsler om leverandører som feiler, i
-`open-sse/services/providerCooldownTracker.ts`. Dette konsulteres av combo-måloppløsningen,
-slik at påfølgende combo-forespørsler slutter å prøve på nytt en leverandør som nettopp
-feilet. Oppføringer på leverandørnivå følger `PROVIDER_PROFILES`-vindusporten:
+En fjerde,** melde deg på** lag (`PROVIDER_COOLDOWN_ENABLED`, standard** av** ) beholder et kryssforespørselsminne over sviktende leverandører i `open-sse/services/providerCooldownTracker.ts`, konsultert av kombinasjonsmåloppløsning, slik at påfølgende kombinasjonsforespørsler slutter å gå tilbake til en leverandør som nettopp mislyktes. Oppføringer på leverandørnivå respekterer `PROVIDER_PROFILES` vindusporten:
 
-| Profil     | utløses etter (`providerFailureThreshold`) | innenfor (`providerFailureWindowMs`) | kjøles ned i (`providerCooldownMs`) |
-| ---------- | -----------------------------------------: | -----------------------------------: | ----------------------------------: |
-| OAuth      |                                       `10` |                              `15min` |                              `5min` |
-| API-nøkkel |                                       `15` |                              `30min` |                             `10min` |
+| Profil     | turer etter (`providerFailureThreshold`) | inne (`providerFailureWindowMs`) | avkjøles for (`providerCooldownMs`) |
+| ---------- | ---------------------------------------: | -------------------------------: | ----------------------------------: |
+| OAuth      |                                     `10` |                          `15min` |                              `5min` |
+| API nøkkel |                                     `15` |                          `30min` |                             `10min` |
 
-Under terskelen anses leverandøren **ikke** for å være i nedkjøling; et vellykket
-resultat nullstiller vinduet. Oppføringer på tilkoblingsnivå (`provider:connectionId`)
-beholder i stedet den eksponentielle `minRetryCooldownMs → maxRetryCooldownMs`-backoffen.
-Overstyringer:
-`OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`.
-Regresjonsvakt: `tests/unit/provider-cooldown-window-gate.test.ts`.
+Under terskelen er leverandøren** ikke** betraktet som kjøling; en suksess rydder vinduet. Oppføringer på tilkoblingsnivå (`provider:connectionId`) holder den eksponentielle `minRetryCooldownMs → maxRetryCooldownMs` backoffen i stedet. Overstyringer: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Regresjonsvakt: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 ## 2. Tilkobling Nedkjøling
 
@@ -97,23 +87,31 @@ Regresjonsvakt: `tests/unit/provider-cooldown-window-gate.test.ts`.
 - API-nøkkel 429: foretrekker oppstrøms `Retry-After`/reset headers/parseable reset-tekst
 - Backoff: `baseCooldownMs * 2 ** failureIndex`
 
-**Forsinkelse på nytt forsøk per leverandør.** Leverandørens detaljside har en** Forsinkelse på nytt** velg (Auto, 15s opptil 1t). Den sparer `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, til og med `PATCH /api/resilience`). Når en hastighetsgrensefeil ikke har noe oppstrøms-forsøks-hint, erstatter den verdien den skalerte backoffen for leverandøren og tilbakestiller `backoffLevel` til 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Forrang for en hastighetsbegrenset feil, høyest først: oppstrøms tips om nytt forsøk, deretter per tilkobling `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, deretter forsinkelsen per leverandør på nytt, deretter env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, deretter den skalerte backoff. Fjerner feltet automatisk. Det påvirker bare årsaken til satsgrensen, aldri terminaltilstander.
+**Forsinkelse på nytt forsøk per leverandør.** Leverandørens detaljside har en** Forsinkelse på nytt** velg (Auto, 15s opptil 1t). Den sparer `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, til og med `PATCH /api/resilience`). Når en hastighetsgrensefeil ikke har noe oppstrøms gjentatte hint, erstatter den verdien den skalerte tilbakekoblingen for leverandøren og tilbakestiller `backoffLevel` til 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Forrang for en hastighetsbegrenset feil, høyest først: oppstrøms tips om nytt forsøk, deretter per tilkobling `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, deretter forsinkelsen per leverandør på nytt, deretter env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, deretter den skalerte backoff. Fjerner feltet automatisk. Det påvirker bare årsaken til satsgrensen, aldri terminaltilstander.
+
+**Internt `Retry-After` -tak per leverandør.** Et valgfritt `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (heltall, 1–2592000, `PATCH /api/resilience`, tom som standard) begrenser en intern NEW -venting som kommer fra oppstrøms `Retry-After` overskriften: connection/model nedkjølingen i `checkFallbackError()`, den interne ventetiden lest av streaming- og ikke-streaming-feilbanene (`internalRetryAfterMs`), pausen for nøkkelhelserotasjon og nedkjølingen av Codex. Det går over i den effektive profilen som `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Regler:
+
+- Bare ventetider opprettet etter at innstillingen er lagret er begrenset; nedkjøling som allerede er lagret, utløper på det opprinnelige tidspunktet.
+- Med taket satt, leses `Retry-After` strengt: positive hele sekunder eller en fremtidig HTTP dato. `60junk`, `-1`, `0`, `1.5` og utløpsdatoer forkastes, og en gyldig `X-RateLimit-Reset` gjelder da fortsatt med sin opprinnelige varighet (den er aldri begrenset).
+- Eksplisitte regelnedkjølinger, de daglige (TPD), ukentlige og øktkvotebanene, body/`RetryInfo` -hint og den syntetiske gateway-omtalen holder sine egne tidsfrister.
+- `Retry-After` som sendes tilbake til klienter er ikke begrenset av denne innstillingen, med eller uten verdi, i både strømmings- og ikke-streamingfeil: den forblir som oppstrøms sendte den, kun underlagt `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- En leverandør uten verdi beholder den forrige oppførselen nøyaktig. Det er ingen funksjonsflagg.
 
 **Anti-torden-flokkvakt:** forhindrer samtidige feil fra å forlenge nedkjøling eller dobbel inkrementering `backoffLevel`.
 
-**Concurrency-limit 429s klatrer ikke opp bakoverstigen.** En `429` hvis kropp rapporterer en samtidighetsgrense ("for mange samtidige forespørsler", "samtidsgrense", "parallell anmodningsgrense", GLM `并发数过高`) betyr at kontoen er sunn, men opptatt. `checkFallbackError()` returnerer grunn `concurrency_limited`: mislykkes over til neste tilkobling nå, avkjøl denne for en fast `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) eller oppstrøms-forsøkstipset, behold `backoffLevel` uendret, og sett `skipProviderBreaker`. Et eksplisitt kvoteorgan vinner fortsatt, så et organ som også matcher et kvotemønster forblir en kvotedom. Deteksjon: `looksLikeConcurrencyLimit()` i `src/shared/utils/classify429.ts`; dom: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (bryterens `FailureKind`) er uendret og viser fortsatt `rate_limit` for disse kroppene.
+**Concurrency-limit 429s klatrer ikke opp på backoff-stigen.** En `429` hvis kropp rapporterer en samtidighetsgrense ("for mange samtidige forespørsler", "samtidsgrense", "parallell anmodningsgrense", GLM `并发数过高`) betyr at kontoen er sunn, men opptatt. `checkFallbackError()` returnerer grunn `concurrency_limited`: mislykkes over til neste tilkobling nå, avkjøl denne for en fast `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) eller oppstrøms-forsøkstipset, behold `backoffLevel` uendret, og sett `skipProviderBreaker`. Et eksplisitt kvoteorgan vinner fortsatt, så et organ som også matcher et kvotemønster forblir en kvotedom. Deteksjon: `looksLikeConcurrencyLimit()` i `src/shared/utils/classify429.ts`; dom: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (bryterens `FailureKind`) er uendret og viser fortsatt `rate_limit` for disse kroppene.
 
-**Stømmingsinnhold avkjøler ikke kontoen.** Når innholdsstall-vakthunden (`open-sse/utils/streamHandler.ts`) gir opp på en strøm som ikke sendte noen modellutdata i tide, registrerer `markAccountUnavailable()` feilen på tilkoblingen, men setter ingen nedkjøling: stallen tilhører den forespørselen, oftest en lang resonneringsvending uten utgang ennå. Operatører kan melde seg på igjen med `resilienceSettings.streamStallCooldown.enabled` (standard `false`).
+**Streaming-innholdsboder avkjøler ikke kontoen.** Når innholdsstall-vakthunden (`open-sse/utils/streamHandler.ts`) gir opp på en strøm som ikke sendte noen modellutdata i tide, registrerer `markAccountUnavailable()` feilen på tilkoblingen, men setter ingen nedkjøling: stallen tilhører den forespørselen, oftest en lang resonneringsvending uten utgang ennå. Operatører kan melde seg på igjen med `resilienceSettings.streamStallCooldown.enabled` (standard `false`).
 
-**Påmeldingsforsinkelsessignal for `p2c` kontovalg.** Hvert utsendte forsøk registrerer tid-til-første-byte og utfall per tilkobling (og per tilkobling + -modell) i et rullende vindu i minnet: de siste 20 prøvene innen 15 minutter (`open-sse/services/connectionLatencyTracker.ts`, registrert fra `safeLogEvents()` i `src/sse/handlers/chatHelpers.ts`). Når `resilienceSettings.p2cLatency.weight` er over `0` (område 0-20, standard `0` = av), summerer `compareP2CConnections()` i `src/sse/services/auth.ts` opp til `weight` poeng til hver kandidat i paret. Halvparten av dette kommer fra latens som et forhold til den raskere kandidaten (dobbelt så sakte tar hele halvparten) og halvparten fra rullende feilrate. Begrepet gjelder bare når begge kandidatene har minst 3 prøver, så nye kontoer blir ikke straffet, og taket forblir under straffene for kvoteblokkering og kvoteoppbrukt. Den legger ikke til noen egen krets: sviktende kontoer håndteres fortsatt av nedkjøling, lockout og bryterlag. Sett den med `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Meld på latenssignal for `p2c` kontovalg.** Hvert utsendte forsøk registrerer tid-til-første-byte og utfall per tilkobling (og per tilkobling + -modell) i et rullende vindu i minnet: de siste 20 prøvene innen 15 minutter (`open-sse/services/connectionLatencyTracker.ts`, registrert fra `safeLogEvents()` i `src/sse/handlers/chatHelpers.ts`). Når `resilienceSettings.p2cLatency.weight` er over `0` (område 0-20, standard `0` = av), summerer `compareP2CConnections()` i `src/sse/services/auth.ts` opp til `weight` poeng til hver kandidat i paret. Halvparten av dette kommer fra latens som et forhold til den raskere kandidaten (dobbelt så sakte tar hele halvparten) og halvparten fra rullende feilrate. Begrepet gjelder bare når begge kandidatene har minst 3 prøver, så nye kontoer blir ikke straffet, og taket forblir under straffene for kvoteblokkering og kvoteoppbrukt. Den legger ikke til noen egen krets: sviktende kontoer håndteres fortsatt av nedkjøling, lockout og bryterlag. Sett den med `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
 
-**Resonnementrammer starter innholdsstallbudsjettet på nytt.** En resonneringsmodell kan tenke i minutter før sin første synlige token: Claude streamer `thinking_delta` -rammer hvis tenketekst kan være tom, og Responses API streamer det ene resonnementet etter det andre. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) gjenkjenner disse rammene, og vakthunden starter budsjettet på nytt på hver enkelt i stedet for å avbryte turn. De er fortsatt ikke modellutgang, så en sving som ender med bare resonnement rapporteres fortsatt som tom, og en sving som stopper resonnement og bare sender hjerteslag, tripper fortsatt vaktbikkje.
+**Begrunnelsesrammer starter innholdsstallbudsjettet på nytt.** En resonneringsmodell kan tenke i minutter før sin første synlige token: Claude streamer `thinking_delta` -rammer hvis tenketekst kan være tom, og Responses API streamer det ene resonnementet etter det andre. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) gjenkjenner disse rammene, og vakthunden starter budsjettet på nytt på hver enkelt i stedet for å avbryte turn. De er fortsatt ikke modellutgang, så en sving som ender med bare resonnement rapporteres fortsatt som tom, og en sving som stopper resonnement og bare sender hjerteslag, tripper fortsatt vaktbikkje.
 
 Kiro binære `reasoningContentEvent` rammer med en ikke-tom signatur bevarer denne resonnementaktiviteten gjennom eksekveren som et tomt `reasoning_content` delta. Signaturen videresendes ikke. Metadata, ufullstendige rammer og tomme signaturer starter ikke innholdsbudsjettet på nytt; den uavhengige timeouten for aktiv strøm og klientkansellering gjelder fortsatt (`open-sse/executors/kiro/reasoning.ts`).
 
 **Terminaltilstander (NOT nedkjøling):**
 
-- `banned` — satt av deteksjon av forbudt-søkeord / kontoforbud (se [BAN_DETECTION](../security/BAN_DETECTION.md) ). Oppstrøms avslag per forespørsel (`request_rejected`, f.eks. Anthropic OAuth 403 "Forespørsel ikke tillatt") setter den aldri: de telles per tilkobling og modell og tar den modellen ut av rotasjon med en økende nedkjøling begrenset til `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 t), eller avkjøl tilkoblingen når ingen modell er kjent — `open-sse/services/requestRejectedStreak.ts`
+- `banned` — satt av forbudt-søkeord / kontoforbud-deteksjon (se [BAN_DETECTION](../security/BAN_DETECTION.md) ). Oppstrøms avslag per forespørsel (`request_rejected`, f.eks. Anthropic OAuth 403 "Forespørsel ikke tillatt") setter den aldri: de telles per tilkobling og modell og tar den modellen ut av rotasjon med en økende nedkjøling begrenset til `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 t), eller avkjøl tilkoblingen når ingen modell er kjent — `open-sse/services/requestRejectedStreak.ts`
 - `expired` (overganger til terminal etter avgrensede forsøk — `EXPIRED_RETRY_MAX = 3` med eksponentiell backoff — slik at forbigående OAuth feil kan helbrede seg selv før kontoen er permanent deaktivert)
 - `credits_exhausted`
 
@@ -130,7 +128,7 @@ Disse vedvarer til legitimasjonen endres eller en operatør tilbakestiller dem. 
 - State machine + respons klassifisering: `open-sse/services/claudeLowPriority.ts`
 - Tilbakestill status/claim klienten: `open-sse/services/claudeLimitReset.ts`
 - Executor hook (header injection + same-account repetit): `open-sse/executors/base.ts::execute()`
-- Oppt-in persistens: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
+- Oppt-in-utholdenhet: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
 **Avtrekker:** 5-timers bruksveggen — a `429` hvis overskrifter har `anthropic-ratelimit-unified-status: rejected` og, når kontoen er kvalifisert, `anthropic-ratelimit-unified-slow-offer: treatment`. Ingenting sendes før den første veggen 429; en burst 429 uten enhetlige overskrifter går gjennom den normale nedkjølingsbanen.
 
@@ -198,6 +196,7 @@ Regresjonsvakter: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-r
 
 - TTL oppløsning: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Nye pinner: `fill-first`, `priority` og `cost-optimized` fester en ny økt til den første kvalifiserte kontoen i prioritert rekkefølge (hopper over kontoer ved samtidighetsgrensen), så lavere prioriteter forblir kun failover. De andre kontostrategiene fester den til den minst nylig brukte kontoen (`startsNewSessionsOnLru()`).
 - Overskriftsutvinning (generisk, hvilken som helst leverandør): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Vedvarende pin-tabell: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Innstilling: `sessionAffinityTtlMs` (global TTL i ms, `0` deaktiverer) — `src/lib/db/settings.ts`. Omdøpt fra Codex-only `codexSessionAffinityTtlMs` ved migrering `124_generic_session_affinity_ttl.sql`, som overfører alle tidligere konfigurerte Codex TTL som ny standard.
@@ -836,6 +835,21 @@ begrensninger:
 
 ---
 
+## Når OmniRoute i seg selv er uoppnåelig
+
+Leverandørens strømbryter, tilkoblingsavkjøling og modellsperre kjører alle inne i gatewayen. Hvis klienten ikke kan nå gatewayen, får den en tilkoblingsfeil. OmniRoute kan ikke avskjære den feilen. Klienten bestemmer om den skal prøve på nytt og hvilken melding som skal vises.
+
+OmniRoute gir for øyeblikket ingen fallback på klientsiden og definerer ingen retningslinjer for det. Konfigurer en alternativ rute i klienten eller foran gatewayen.
+
+- `GET /api/health` sjekker livlighet uten autentisering.
+- `GET /api/health/ping` sjekker beredskapen, inkludert om databasen svarer.
+- `GET /api/monitoring/health` gir autentiserte innringere en dypere helseoversikt.
+- `omniroute launch <tool>` sonderer `/api/monitoring/health` før du starter klienten. Den kan starte en lokal gateway automatisk. Med `--no-start` resulterer en uoppnåelig gateway i `GatewayUnreachable` og exit-kode `69`.
+
+For å koble fra en klient fra OmniRoute, følg [Tilbakestill klientkonfigurasjon](../guides/UNINSTALL.md#revert-client-configuration).
+
+---
+
 ## Feilsøking
 
 - Vektet kombo svarer `503 all_targets_cooling_down` (`Retry-After` satt, `diagnostics.excluded` lister hvert mål med `model_lockout` / `circuit_open` / `provider_cooldown` / `unavailable`) → poolen er konfigurert og tilkoblet, hvert mål er bare utelukket av en feiltoleranse-timer; advarselen `[COMBO] Weighted selection: every target excluded before dispatch — …` oppgir årsakene og gjenværende sekunder. En `404 no_executable_targets` fra samme kombo betyr at ingen feiltoleranse-timer var involvert (ingenting å kjøre, eller hver konto feilet tilgjengelighetssonden). Bygget i `open-sse/services/combo/pinRecovery.ts` fra utelukkelsene samlet i `targetResolution.ts`.
@@ -847,94 +861,70 @@ begrensninger:
 
 ---
 
-## Kjøretidstilstand — hurtigreferanse for agent
+## Bekreftet at modellen ikke er tilgjengelig
 
-> Flyttet ordrett fra `AGENTS.md` → "Resilience Runtime State" (PR #12743) slik at
-> agentveiledningen holder seg under kontekstbudsjettet på 40k. Det er den kondenserte,
-> agentrettede visningen av seksjonene ovenfor; de nummererte seksjonene forblir den
-> fullstendige referansen.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` er av som standard og kan aktiveres uten omstart. Det gjelder vedvarende OpenAI tilkoblinger med én nøkkel og kompatible tilkoblinger med et verifiserbart oppstrøms chat-fullføringer eller Responses-endepunkt. En eksplisitt HTTP 404 må identifisere den eksakte modellen som sendes til oppstrøms. To uavhengige forespørsler innen 24 timer bekrefter fravær for den forbindelsen, revisjonen, endepunktet og modellen. Bekreftelsen utløper 30 dager etter den andre observasjonen. Et vellykket svar akseptert for samme omfang fjerner det, og endringer i legitimasjon eller endepunkt gir den oppdaterte tilkoblingen en ny revisjon. Prober kan fortsatt sjekke modellen, og feilene deres bidrar ikke til bekreftelse.
 
-OmniRoute har tre beslektede, men distinkte mekanismer for midlertidige feil. Hold
-omfanget deres adskilt ved feilsøking av rutingsatferd. Se
-[diagram over 3-lags feiltoleranse](../diagrams/exported/resilience-3layers.svg)
-(kilde: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-for et oversiktskart.
+Ruting hopper over bekreftede mål og kan fortsatt velge en annen tilkobling eller kombinasjonsmål. Hvis ingen mål fortsatt er kvalifisert på grunn av bekreftet fravær, returnerer direkte chat `404 model_not_found`. Utløpet gir aldri en klientvendt `Retry-After`. Katalogsynlighet og ordinære nedkjølinger administreres separat.
 
-### Circuit breaker for tilbyder
+## Runtime state — agent hurtigreferanse
 
-**Omfang**: hele tilbyderen, f.eks. `glm`, `openai`, `anthropic`.
+> Flyttet ordrett fra `AGENTS.md` → "Resilience Runtime State" (PR #12743) slik at agentguiden holder seg under kontekstbudsjettet på 40k. Det er den fortettede, agent-vendte visningen av seksjonene ovenfor; de nummererte delene forblir den fullstendige referansen.
 
-**Formål**: slutte å sende trafikk til en tilbyder som gjentatte ganger feiler på
-oppstrøms-/tjenestenivå, slik at én usunn tilbyder ikke bremser hver forespørsel.
+OmniRoute har tre relaterte, men distinkte midlertidige sviktmekanismer. Hold omfanget atskilt når du feilsøker rutingatferd. Se [3-lags resiliensdiagrammet](../diagrams/exported/resilience-3layers.svg) (kilde: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) for et raskt kart.
 
-**Implementasjon**:
+### Leverandørs strømbryter
+
+**Omfang** : hele leverandøren, f.eks. `glm`, `openai`, `anthropic`.
+
+**Hensikt** : slutte å sende trafikk til en leverandør som gjentatte ganger feiler på upstream/service nivået, slik at en usunn leverandør ikke bremser hver forespørsel.
+
+**Implementering** :
 
 - Kjerneklasse: `src/shared/utils/circuitBreaker.ts`
-- Kabling av chat-gate/kjøring: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API for kjøretidsstatus: `src/app/api/monitoring/health/route.ts`
-- Delte wrappere: `open-sse/services/accountFallback.ts`
-- Persistert tilstandstabell: `domain_circuit_breakers`
+- Chat gate/execution ledninger: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Kjøretidsstatus API: `src/app/api/monitoring/health/route.ts`
+- Delte innpakninger: `open-sse/services/accountFallback.ts`
+- Vedvarende tilstandstabell: `domain_circuit_breakers`
 
-**Tilstander** (4 — `src/shared/utils/circuitBreaker.ts`):
+**stater** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-- `CLOSED`: normal trafikk tillates.
-- `DEGRADED`: tidligvarslingsbånd — feilene krysset degraderingsterskelen, men ikke
-  breaker-terskelen ennå; trafikken flyter fortsatt, dashbord viser advarselen. En gyldig
-  tilkoblingstest eller et rolig vindu uten nye feil returnerer den til `CLOSED`
-  (`docs/architecture/RESILIENCE_GUIDE.md` har vinduet).
-- `OPEN`: tilbyderen er midlertidig blokkert; kallere får et provider-circuit-open-svar,
-  eller komboruting hopper til et annet mål.
-- `HALF_OPEN`: tilbakestillingens tidsavbrudd er utløpt; tillat en prøveforespørsel.
-  Vellykket lukker breakeren, feil åpner den igjen.
+- `CLOSED`: normal trafikk er tillatt.
+- `DEGRADED`: tidlig varslingsbånd — -feil passerte nedbrytningsterskelen, men ikke bryterterskelen ennå; trafikken flyter fortsatt, dashbord viser advarselen. En gyldig tilkoblingstest eller et stille vindu uten ny feil returnerer det til `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` har vinduet).
+- `OPEN`: leverandøren er midlertidig blokkert; innringere får et svar fra leverandør-kretsen eller kombinasjonsruting hopper til et annet mål.
+- `HALF_OPEN`: tidsavbrudd for tilbakestilling har utløpt; tillate en sondeforespørsel. Suksess lukker bryteren, feil åpner den igjen.
 
-**Standardverdier** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, forbrukt via
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` i `src/lib/resilience/settings.ts` →
-`getCircuitBreaker(provider, …)` i `src/sse/handlers/chatHelpers.ts`). Breakeren for hele
-tilbyderen kjører på `circuitBreakerThreshold` / `circuitBreakerReset`:
+**Standarder** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, konsumert via `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` i `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` i `src/sse/handlers/chatHelpers.ts`). Helleverandørbryteren kjører på `circuitBreakerThreshold` / `circuitBreakerReset`:
 
-| Profil     | degraderes ved | åpner ved (`circuitBreakerThreshold`) | tilbakestilling (`circuitBreakerReset`) |
-| ---------- | -------------: | ------------------------------------: | --------------------------------------: |
-| OAuth      |            `5` |                                   `8` |                                   `60s` |
-| API-nøkkel |            `7` |                                  `12` |                                   `30s` |
-| Lokal      |      (utledet) |                                   `2` |                                   `15s` |
+| Profil     | degraderer kl | åpner kl (`circuitBreakerThreshold`) | tilbakestill (`circuitBreakerReset`) |
+| ---------- | ------------: | -----------------------------------: | -----------------------------------: |
+| OAuth      |           `5` |                                  `8` |                                `60s` |
+| API nøkkel |           `7` |                                 `12` |                                `30s` |
 
-`PROVIDER_PROFILES` definerer også `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 min) og `providerCooldownMs` (5/10/1 min): disse driver
-**vindusporten til den globale tilbydernedkjølingen som må slås på** (`PROVIDER_COOLDOWN_ENABLED`, av
-som standard) — en oppføring på tilbydernivå i `open-sse/services/providerCooldownTracker.ts` regnes
-bare som nedkjølende etter `providerFailureThreshold` feil innenfor `providerFailureWindowMs`, og
-kjøles deretter ned i `providerCooldownMs`. De er IKKE tersklene til den aktive breakeren — ikke
-still dem inn i forventning om breaker-atferd. Hver standardverdi kan overstyres via
-miljøvariablene `OMNIROUTE_PROVIDER_BREAKER_*` og `OMNIROUTE_CIRCUIT_BREAKER_*`;
-referansetabellen som er nøyaktig for kjøretiden ligger i `docs/architecture/RESILIENCE_GUIDE.md`.
+En `local` profil (`2` feil / `15s`) finnes også i `PROVIDER_PROFILES`, men den er ikke koblet til bryteren: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) aksepterer bare `oauth` eller `apikey`, og `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) returnerer en av disse to (uregistrerte tilbydere får `apikey`).
 
-Bare feilstatuser på tilbydernivå skal utløse tilbyderbreakeren:
+`PROVIDER_PROFILES` definerer også `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) og `providerCooldownMs` (5/10/1 min) — OAuth/API key/local, hvor de lokale verdiene er inerte av samme grunn som ovenfor: disse gir** vindusporten til den globale leverandørens avkjøling** (`PROVIDER_COOLDOWN_ENABLED`, standard av) — en oppføring på leverandørnivå i `open-sse/services/providerCooldownTracker.ts` teller bare som avkjøling etter `providerFailureThreshold` feil inne i `providerFailureWindowMs`, og avkjøles deretter for `providerCooldownMs`. De er NOT live-bryterens terskler — ikke tuner dem forventer breaker-adferd. Hver standard kan overstyres gjennom `OMNIROUTE_PROVIDER_BREAKER_*` og `OMNIROUTE_CIRCUIT_BREAKER_*` env vars; den kjøretidsnøyaktige referansetabellen lever i `docs/architecture/RESILIENCE_GUIDE.md`.
+
+Bare feilstatuser på leverandørnivå bør utløse leverandørbryteren:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Ikke utløs breakeren for hele tilbyderen ved normale konto-/nøkkel-/modellfeil som de fleste
-tilfeller av `401`, `403` eller `429`. Disse hører vanligvis til tilkoblingsnedkjøling eller
-modellutelåsing. En generisk `403` fra en API-nøkkel-tilbyder skal være gjenopprettbar med mindre
-den klassifiseres som en endelig tilbyder-/kontofeil.
+Ikke utløs bryteren for hele leverandøren for normale account/key/model feil som de fleste `401`, `403`, eller `429` tilfeller. De tilhører vanligvis tilkoblingsavkjøling eller modellsperre. En generisk API-nøkkelleverandør `403` bør kunne gjenopprettes med mindre den er klassifisert som en terminal provider/account feil.
 
-Bryteren bruker lat gjenoppretting, ikke en bakgrunnstimer. Når `OPEN` utløper,
-oppdaterer lesinger som `getStatus()`, `canExecute()` og `getRetryAfterMs()`
-tilstanden til `HALF_OPEN`, slik at dashbord og kombinasjonskandidatbyggere ikke
-fortsetter å ekskludere en utløpt leverandør for alltid.
+Brekkeren bruker lat gjenoppretting, ikke en bakgrunnstidtaker. Når `OPEN` utløper, oppdaterer lesinger som `getStatus()`, `canExecute()` og `getRetryAfterMs()` tilstanden til `HALF_OPEN`, slik at dashbord og kombinasjonskandidatbyggere ikke fortsetter å ekskludere en utløpt leverandør for alltid.
 
-### Nedkjøling av tilkobling
+### Tilkobling Nedkjøling
 
-**Omfang**: én leverandørtilkobling/konto/nøkkel.
+**Omfang** : én leverandør connection/account/key.
 
-**Formål**: midlertidig hoppe over én dårlig nøkkel/konto mens andre tilkoblinger for
-samme leverandør kan fortsette å betjene forespørsler.
+**Hensikt** : hopper midlertidig over én dårlig key/account mens du lar andre tilkoblinger for samme leverandør fortsette å betjene forespørsler.
 
-**Implementasjon**:
+**Implementering** :
 
-- Skrive-/oppdateringssti: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Kontovalg/filtrering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Write/update bane: `src/sse/services/auth.ts::markAccountUnavailable()`
+- Konto selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
 - Nedkjølingsberegning: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - Innstillinger: `src/lib/resilience/settings.ts`
 
@@ -955,62 +945,44 @@ Under kontovalg hoppes en tilkobling over mens:
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Nedkjølinger er også late: når `rateLimitedUntil` er i fortiden, blir tilkoblingen
-kvalifisert igjen. Ved vellykket bruk tømmer `clearAccountError()` `testStatus`,
-`rateLimitedUntil`, feilfeltene og `backoffLevel`.
+Nedkjøling er også late: når `rateLimitedUntil` er i fortiden, blir tilkoblingen kvalifisert igjen. Ved vellykket bruk sletter `clearAccountError()` `testStatus`, `rateLimitedUntil`, feilfelt og `backoffLevel`.
 
-Standard oppførsel for tilkoblingsnedkjøling:
+Standard oppførsel for nedkjøling av tilkobling:
 
-- OAuth-grunnnedkjøling: `5s`.
-- Grunnnedkjøling for API-nøkkel: `3s`.
-- API-nøkkel `429` bør foretrekke oppstrøms hint om nye forsøk (`Retry-After`,
-  reset-headere eller parserbar reset-tekst) når de er tilgjengelige.
-- Gjentatte gjenopprettbare feil bruker eksponentiell backoff:
+- OAuth base nedkjøling: `5s`.
+- API-nøkkel nedkjøling: `3s`.
+- API-nøkkel `429` bør foretrekke oppstrøms gjenforsøk hint (`Retry-After`, tilbakestillingshoder eller analyserbar tilbakestillingstekst) når tilgjengelig.
+- Gjentatte utvinnbare feil bruker eksponentiell backoff:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-Beskyttelsen mot «thundering herd» forhindrer at samtidige feil på samme tilkobling
-gjentatte ganger forlenger nedkjølingen eller dobbeltinkrementerer `backoffLevel`.
+Anti-torden-besetningsvakten forhindrer samtidige feil på samme tilkobling fra å gjentatte ganger forlenge nedkjølingen eller dobbel inkrementering `backoffLevel`.
 
-Terminale tilstander er ikke nedkjølinger. `banned`, `expired` (som bare blir terminal
-etter N begrensede nye forsøk via `EXPIRED_RETRY_MAX`) og `credits_exhausted` er
-ment å forbli utilgjengelige inntil legitimasjon/innstillinger endres eller en
-operator tilbakestiller dem. Ikke overskriv terminale tilstander med forbigående
-nedkjølingstilstand.
+Terminaltilstander er ikke nedkjøling. `banned`, `expired` (som blir terminal bare etter N avgrensede forsøk via `EXPIRED_RETRY_MAX`), og `credits_exhausted` er ment å forbli utilgjengelige inntil credentials/settings endres eller en operatør tilbakestiller dem. Ikke overskriv terminaltilstander med transient nedkjølingstilstand.
 
-### Modellutestenging
+### Modellsperre
 
-**Omfang**: leverandør + tilkobling + modell.
+**Omfang** : leverandør + tilkobling + modell.
 
-**Formål**: unngå å deaktivere en hel tilkobling når bare én modell er utilgjengelig
-eller kvotebegrenset for den tilkoblingen.
+**Hensikt** : unngå å deaktivere en hel tilkobling når bare én modell er utilgjengelig eller kvotebegrenset for den tilkoblingen.
 
 Eksempler:
 
-- Leverandører med kvote per modell som returnerer `429`.
-- Lokale leverandører som returnerer `404` for én manglende modell.
-- Leverandørspesifikke modus-/modelltillatelsesfeil, som utvalgte Grok-moduser.
+- Kvoteleverandører per modell som returnerer `429`.
+- Lokale leverandører returnerer `404` for én manglende modell.
+- Leverandørspesifikke mode/model -tillatelsesfeil, for eksempel valgte Grok moduser.
 
-Modellutestenging ligger i `open-sse/services/accountFallback.ts` og lar samme
-tilkobling fortsette å betjene andre modeller.
+Modell lockout bor i `open-sse/services/accountFallback.ts` og lar den samme forbindelsen fortsette å betjene andre modeller.
 
-### Veiledning for feilsøking
+### Feilsøkingsveiledning
 
-- Hvis alle nøkler for en leverandør hoppes over, undersøk både leverandørens
-  brytertilstand og hver tilkoblings `rateLimitedUntil`/`testStatus`.
-- Hvis en leverandør ser ut til å være permanent ekskludert etter
-  tilbakestillingsvinduet, sjekk om koden leser rå `state` i stedet for å bruke
-  `getStatus()`/`canExecute()`.
-- Hvis én leverandørnøkkel feiler, men andre skulle fungert, foretrekk
-  tilkoblingsnedkjøling fremfor leverandørbryter.
-- Hvis bare én modell feiler, foretrekk modellutestenging fremfor
-  tilkoblingsnedkjøling.
-- Hvis en tilstand skal gjenopprette seg selv, bør den ha et fremtidig
-  tidsstempel/tidsavbrudd for tilbakestilling og en lesesti som oppdaterer utløpt
-  tilstand. Permanente statuser krever manuelle endringer av legitimasjon eller
-  konfigurasjon.
+- Hvis alle nøklene for en leverandør hoppes over, inspiser både leverandørens bryterstatus og hver tilkoblings `rateLimitedUntil`/`testStatus`.
+- Hvis en leverandør vises permanent ekskludert etter tilbakestillingsvinduet, sjekk om koden leser rå `state` i stedet for å bruke `getStatus()`/`canExecute()`.
+- Hvis en leverandørnøkkel svikter, men andre skulle fungere, foretrekker du tilkoblingsavkjøling fremfor leverandørbryter.
+- Hvis bare én modell svikter, foretrekk modellsperre fremfor tilkoblingsavkjøling.
+- Hvis en tilstand skulle gjenopprette seg selv, bør den ha en fremtidig timestamp/reset tidsavbrudd og en lesebane som oppdaterer utløpt tilstand. Permanente statuser krever manuelle legitimasjons- eller konfigurasjonsendringer.
 
 ---
 

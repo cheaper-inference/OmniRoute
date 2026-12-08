@@ -16,6 +16,8 @@ export const unificallyGateway = {
     // New accounts get a small one-time starting balance, not a recurring free
     // tier, so no Free badge.
     hasFree: false,
+    freeNote:
+      "New accounts get $0.50 in starting balance, plus a $5 bonus on a first top-up of $25 or more.",
     // Only the chat models are wired here. The image, video and audio models in
     // the same catalog run through an async task API (POST /v1/tasks), which
     // the default executor does not speak.

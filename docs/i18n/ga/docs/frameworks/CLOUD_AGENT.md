@@ -5,18 +5,12 @@
 ---
 
 > **Foinse na fírinne:** `src/lib/cloudAgent/` agus `src/app/api/v1/agents/tasks/`
-> **Nuashonrú is déanaí:** 2026-06-28 — v3.8.40 (athnuachan frontmatter; 4 ghníomhaire, cursor-cloud san áireamh)
 
-Déanann OmniRoute gníomhairí códúcháin tríú páirtí arna n-óstáil sa néal (Codex Cloud, Cursor,
-Devin, Jules) a chomhordú mar thascanna fadtéarmacha. Cuirtear gach gníomhaire taobh thiar de chomhéadan aonfhoirmeach ionas
-gur féidir le cliaint leid + URL stórtha a chur isteach agus torthaí a fháil gan a bheith ag plé le
-APIanna a bhaineann go sonrach leis an soláthraí.
+Déanann OmniRoute gníomhairí códaithe tríú páirtí arna óstáil ar an néal (Codex Cloud , Cursor, Devin, Jules) a chur ar bun mar thascanna fadtréimhseacha. Tá gach gníomhaire fillte taobh thiar de chomhéadan aonfhoirmeach ionas gur féidir le cliaint + repo URL pras a chur isteach agus torthaí a fháil gan déileáil le APIs atá sainiúil don soláthraí.
 
-**Ní** gnáth-chomhlánú comhrá é tasc Gníomhaire Néil. Is aonad oibre marthanach, ilchéime é
-a d'fhéadfadh nóiméid nó uaireanta a thógáil, a d'fhéadfadh Iarratas Tarraingthe a tháirgeadh mar a
-dhéantán, agus a thacaíonn le teachtaireachtaí leantacha agus (i gcás roinnt soláthraithe) geataí formheasa pleananna.
+Tá tasc Gníomhaire Cloud** nach bhfuil** críochnú comhrá rialta. Is aonad oibre marthanach, ilchéime é a d’fhéadfadh nóiméad nó uaireanta a thógáil, is féidir Iarratas Tarraingthe a tháirgeadh mar a dhéantán, agus tacaíonn sé le teachtaireachtaí leantacha agus (i roinnt soláthraithe) geataí formheasa pleanála.
 
-![Saolré thasc Gníomhaire Néil](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Foinse: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -321,19 +315,16 @@ i gconsól an tsoláthraí féin.
 
 Ní chuireann `/api/cloud/auth` `apiKey` / `accessToken` / `refreshToken` neamhfholaithe ar ais riamh. Cuireann sé `hasApiKey`, `hasAccessToken`, `hasRefreshToken` ar ais do na naisc ghníomhacha is féidir leis an eochair a úsáid (ní fheiceann eochair atá srianta le `allowedConnections` ach na naisc sin). I gcás eochair API a bhfuil an scóip `manage` nó `admin` aici, lena n-áirítear an eochair imlonnaithe ó `OMNIROUTE_API_KEY`, cuireann sé réamhamharc folaithe (`maskedApiKey`: suas le 4 charachtar ag gach ceann, níos lú i gcás eochair ghearr, agus ceann ar bith i gcás 8 gcarachtar nó níos lú) agus `projectId` an naisc ar ais freisin. Fágtar an dá réimse ar lár ón bhfreagra i gcás aon eochrach eile.
 
-## Réiteach Dintiúr
+## Rún Dintiúir
 
-`getCloudAgentCredentials(providerId)` in `src/lib/cloudAgent/api.ts`:
+`getCloudAgentCredentials(providerId)` i `src/lib/cloudAgent/api.ts`:
 
-1. Lódálann sé naisc ghníomhacha soláthraí trí `getProviderConnections({ provider: providerId, isActive: true })`.
-2. I gcás gach naisc, tugann sé tús áite do `apiKey` (agus spás bán bainte). Mura bhfuil sé sin ar fáil, úsáideann sé `accessToken`.
-3. Seolann sé an chéad chomhartha neamhfholamh ar ais fillte mar `{ apiKey: token }`.
-4. Seolann sé `null` ar ais mura bhfaightear comhartha inúsáidte — freagraíonn an API le `400` agus
-   `"Níl aon dintiúir ghníomhacha cumraithe do sholáthraí an ghníomhaire néil: <id>"`.
+1. Lódálann sé naisc soláthraithe gníomhacha trí `getProviderConnections({ provider: providerId, isActive: true })`.
+2. I gcás gach nasc, is fearr `apiKey` (bearrtha). Titeann ar ais go `accessToken`.
+3. Filleann sé an chéad chomhartha neamhfholamh fillte mar `{ apiKey: token }`.
+4. Filleann `null` mura bhfaightear comhartha inúsáidte — freagraíonn an API `400` le `"No active credentials configured for cloud agent provider: <id>"`.
 
-Ciallaíonn sé seo go n-athúsáideann Gníomhairí Néil an tábla céanna Naisc Soláthraí agus a úsáideann gnáthsholáthraithe
-LLM. Chun Jules a chumasú, cruthaigh nasc gníomhach le `provider: "jules"`
-agus `apiKey` líonta isteach.
+Ciallaíonn sé seo go n-athúsáideann Gníomhairí Cloud an tábla Ceangail Soláthraí céanna le soláthraithe rialta LLM. Chun Jules a chumasú , cruthaigh nasc gníomhach le `provider: "jules"` agus le `apiKey` daonra .
 
 ## Deais
 

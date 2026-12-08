@@ -4,11 +4,7 @@
 
 ---
 
-# Plan pokrivnosti testovima
-
-Posljednji put ažurirano: 2026-06-28
-
-> Status izmjeren 2026-05-13: linije 82.58%, naredbe (statements) 82.58%, funkcije 84.23%, grane (branches) 75.22%. Faze 1-5 su završene. Trenutni fokus je na Fazi 6 (>=85%) i Fazi 7 (>=90%).
+> Status mjereno 13.05.2026: linije 82,58%, izjave 82,58%, funkcije 84,23%, grane 75,22%. Faze 1-5 su završene. Trenutni fokus je faza 6 (>= 85%) i faza 7 (>= 90%).
 
 ## Polazna tačka (Baseline)
 

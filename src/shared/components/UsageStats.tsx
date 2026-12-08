@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import Card from "./Card";
 import CachedInputTokens from "./CachedInputTokens";
 import UsageOverview from "./UsageOverview";
@@ -17,6 +18,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from "@omniroute/u
 
 export default function UsageStats() {
   const t = useTranslations("stats");
+  const timeZone = useDisplayTimeZone();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -186,7 +188,7 @@ export default function UsageStats() {
     if (diffMins < 1) return t("justNow");
     if (diffMins < 60) return t("minutesAgo", { count: diffMins });
     if (diffMins < 1440) return t("hoursAgo", { count: Math.floor(diffMins / 60) });
-    return date.toLocaleDateString();
+    return date.toLocaleDateString(undefined, { timeZone });
   };
 
   return (

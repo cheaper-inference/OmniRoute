@@ -4,34 +4,33 @@
 
 ---
 
-> **የእውነት ምንጭ:** `src/lib/skills/` እና `src/app/api/skills/`
-> **ለመጨረሻ ጊዜ የተዘመነው:** 2026-06-28 — v3.8.40
+> **የእውነት ምንጭ፡-** `src/lib/skills/` እና `src/app/api/skills/`
 
-OmniRoute የቋንቋ ሞዴሎች (እና ኦፕሬተሮች) እንደገና ጥቅም ላይ የሚውሉ ችሎታዎችን — ከፋይል ስርዓት ንባብ እና HTTP ጥያቄዎች እስከ በsandbox የተገደበ የኮድ አፈጻጸም እና በጥንቃቄ የተመረጡ የገበያ ቦታ ክህሎቶች — እንዲያቀናብሩ የሚያስችል ሊስፋፋ የሚችል የSkills ማዕቀፍ ያቀርባል።
+OmniRoute የቋንቋ ሞዴሎች (እና ኦፕሬተሮች) እንደገና ጥቅም ላይ ሊውሉ የሚችሉ ችሎታዎች — ከፋይል ሲስተም ንባብ እና HTTP ጥያቄዎችን በማጠሪያ ኮድ አፈፃፀም እና በገቢያ ቦታ ላይ ክህሎትን እንዲያዘጋጁ የሚያስችል የችሎታ ማዕቀፍ ያጋልጣል።
 
-አንድ skill በስሪት የሚተዳደር፣ በschema የተገለጸ የሥራ አሃድ ነው። OmniRoute በወጪ ጥያቄዎች ውስጥ skillsን እንደ tool definitions ሊያስገባ፣ ከሞዴሉ ተመልሰው የሚመጡ tool callsን ሊያቋርጥ፣ ተዛማጁን handler ሊያስኬድ እና ውይይቱ እንዲቀጥል ውጤቱን መልሶ ለሞዴሉ ሊያቀርብ ይችላል። ሞዴሉ implementationን ፈጽሞ አያይም — የtool interfaceን ብቻ ነው የሚያየው።
+ክህሎት የተሻሻለ፣ በሼማ የተገለጸ የስራ ክፍል ነው። OmniRoute ችሎታን እንደ መሳሪያ ፍቺ ወደ ውጭ ለሚደረጉ ጥያቄዎች ማስገባት፣ ከአምሳያው የሚመለሱትን የመሳሪያ ጥሪዎችን ማቋረጥ፣ ተዛማጅ ተቆጣጣሪውን ማስኬድ እና ውጤቱን ወደ ሞዴሉ በመመለስ ውይይቱ እንዲቀጥል ማድረግ ይችላል። ሞዴሉ የትግበራውን — የመሳሪያውን በይነገጽ ብቻ አይመለከትም.
 
 ---
 
-## Agent Skills ከ Omni Skills ጋር ሲነጻጸሩ
+## ወኪል ችሎታ vs Omni ችሎታ
 
-OmniRoute ሁለት የተለያዩ ግን እርስ በርስ የሚደጋገፉ የskill ስርዓቶች አሉት፦
+OmniRoute ሁለት የተለያዩ ግን ተጨማሪ የክህሎት ሥርዓቶች አሉት።
 
-| መለኪያ         | **Omni Skills** (ይህ ሰነድ)                              | **Agent Skills**                                                                            |
-| :----------- | :---------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| ዓላማ          | የLLM tool ማስገባት + በsandbox የተገደበ አፈጻጸም                | ውጫዊ agents እንዲያገኙትና እንዲጠቀሙበት የSKILL.md ካታሎግ                                                 |
-| የእውነት ምንጭ    | `src/lib/skills/` + የገበያ ቦታ                           | `src/lib/agentSkills/` + `skills/` ማውጫ                                                      |
-| የruntime ሁነታ | ወደ ውጪ በሚላኩ ጥያቄዎች ውስጥ ይገባል፣ በtool-call events ላይ ይፈጸማል | የማይለወጥ markdown ካታሎግ + REST/MCP/A2A የማግኛ endpoints                                          |
-| ማን ይጠቀምበታል   | OmniRoute ራሱ (combo routing፣ ገቢ LLM calls)            | ውጫዊ agents፣ MCP clients፣ A2A orchestrators                                                  |
-| ብዛት          | ተለዋዋጭ (በገበያ ቦታ የሚመራ)                                  | 45 የካታሎግ ግቤቶች (23 API + 21 CLI + 1 config)                                                  |
-| ቅርጸት         | `SkillDefinition` ከtool schema + handler ጋር           | `SKILL.md` frontmatter + markdown body                                                      |
-| ማግኘት         | `/api/skills/*` REST + `omniroute_skills_*` MCP tools | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP tools + A2A `list-capabilities` |
+| ልኬት         | **የኦምኒ ችሎታዎች** (ይህ ሰነድ)                                 | **ወኪል ችሎታዎች**                                                                                |
+| :---------- | :------------------------------------------------------ | :------------------------------------------------------------------------------------------- |
+| ዓላማ         | LLM መሣሪያ መርፌ + ማጠሪያ አፈጻጸም                               | SKILL.md ካታሎግ ለውጫዊ ወኪሎች ፈልጎ ማግኘት እና መጠቀም                                                     |
+| የእውነት ምንጭ   | `src/lib/skills/` + የገበያ ቦታ                             | `src/lib/agentSkills/` + `skills/` ማውጫ                                                       |
+| የአሂድ ጊዜ ሁነታ | ወደ ውጪ የሚወጡ ጥያቄዎች ውስጥ ገብቷል፣ በመሳሪያ ጥሪ ዝግጅቶች ላይ ተፈፃሚ ይሆናል። | የማይንቀሳቀስ ምልክት ማድረጊያ ካታሎግ + REST/MCP/A2A የግኝት የመጨረሻ ነጥቦች                                      |
+| ማን ይጠቀምበታል። | OmniRoute ራሱ (ጥምር ማዘዋወር፣የገባ LLM ጥሪዎች)                   | የውጭ ወኪሎች፣ MCP ደንበኞች፣ A2A ኦርኬስትራዎች                                                            |
+| መቁጠር        | ተለዋዋጭ (በገበያ ቦታ የሚመራ)                                    | 45 ካታሎግ ግቤቶች (23 API + 21 CLI + 1 ውቅር)                                                       |
+| ቅርጸት        | `SkillDefinition` ከመሳሪያ ንድፍ + ተቆጣጣሪ ጋር                  | `SKILL.md` frontmatter + markdown አካል                                                        |
+| ግኝት         | `/api/skills/*` REST + `omniroute_skills_*` MCP መሳሪያዎች  | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP መሳሪያዎች + A2A `list-capabilities` |
 
-**Omni Skills** የአፈጻጸም ሞተር ናቸው — አንድ LLM toolን ሲጠራ OmniRoute _ምን ማድረግ እንደሚችል_ ይገልጻሉ።
+**የኦምኒ ችሎታዎች** የማስፈጸሚያ ሞተር — ናቸው አንድ LLM መሳሪያ ሲጠራ OmniRoute _ ማድረግ የሚችለውን ይገልፃሉ።
 
-**Agent Skills** የሰነድ ካታሎግ ናቸው — በቀጥታ ወደ agent prompts ሊገቡ በሚችሉ የተዋቀሩ SKILL.md ፋይሎች አማካኝነት፣ ውጫዊ agents የOmniRouteን REST API እና CLI _እንዴት መጠቀም እንዳለባቸው_ ያብራራሉ።
+**ወኪል ችሎታዎች** የዶክመንቴሽን ካታሎግ ናቸው — ለውጭ ወኪሎች _እንዴት_ OmniRoute's REST API እና CLI እንዴት እንደሚጠቀሙ ያብራራሉ፣ የተዋቀሩ SKILL.md ፋይሎችን በቀጥታ ወደ ወኪል መጠየቂያዎች ሊመገቡ ይችላሉ።
 
-ስለ Agent Skills ካታሎግ፣ generator፣ MCP tools እና A2A skill፣ [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md)ን ይመልከቱ።
+ለኤጀንት ክህሎት ካታሎግ፣ ጀነሬተር፣ MCP መሳሪያዎች እና A2A ችሎታ፣ [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) ይመልከቱ።
 
 ---
 
@@ -203,24 +202,24 @@ enum SkillStatus {
 
 ## REST API
 
-ሁሉም የመዳረሻ ነጥቦች በ`src/app/api/skills/` ስር ይገኛሉ። የአስተዳደር መዳረሻ ነጥቦች (`/api/skills`፣ `/api/skills/[id]`፣ `/api/skills/install`) በ`requireManagementAuth()` በኩል **የአስተዳደር ማረጋገጫ** ይፈልጋሉ። የገበያ/ጭነት ፍሰቶቹ ቀለል ያለውን `isAuthenticated()` (ክፍለ ጊዜ ወይም API ቁልፍ) ይጠቀማሉ።
+ሁሉም የመጨረሻ ነጥቦች በ `src/app/api/skills/` ስር ይኖራሉ። የአስተዳደር የመጨረሻ ነጥቦች (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) ያስፈልጋቸዋል** አስተዳደር auth** በ `requireManagementAuth()` በኩል . የ marketplace/install ፍሰቶች ቀለሉ `isAuthenticated()` (ክፍለ ጊዜ ወይም API ቁልፍ) ይጠቀማሉ።
 
-| የመዳረሻ ነጥብ | ሜተድ | ዓላማ |
+| የመጨረሻ ነጥብ | ዘዴ | ዓላማ |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | የተመዘገቡ ክህሎቶችን ዘርዝር። `?q=`፣ `?mode=onን                        | off | auto`፣ `?source=skillsmp | skillssh | local`፣ ገጽ ከፈላ |
-| `/api/skills/[id]` | PUT | `enabled` ወይም `mode`ን አዘምን |
-| `/api/skills/[id]` | DELETE | በመታወቂያ ምዝገባውን ሰርዝ |
-| `/api/skills/install` | POST | ብጁ ክህሎት ጫን (የማስተናገጃ ኮድ + ስኪማ) |
-| `/api/skills/marketplace` | GET | የSkillsMP ካታሎግን ፈልግ (`q` ባዶ ሲሆን ታዋቂ ነባሪዎችን ይመልሳል) |
-| `/api/skills/marketplace/install` | POST | የSkillsMP ክህሎት ጫን (ንቁ አቅራቢ = `skillsmp` መሆን ያስፈልጋል) |
-| `/api/skills/skillssh` | GET | የskills.sh ካታሎግን ፈልግ (`?q=&limit=`፣ ከፍተኛው 100) |
-| `/api/skills/skillssh/install` | POST | የskills.sh ክህሎት ጫን (ንቁ አቅራቢ = `skillssh` መሆን ያስፈልጋል) |
-| `/api/skills/executions` | GET | በገጽ የተከፋፈለ የአፈጻጸም ታሪክ (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | የተመዘገበ ክህሎትን እንደ አስፈላጊነቱ አስፈጽም |
+| `/api/skills` | GET | የተመዘገቡ ክህሎቶችን ይዘርዝሩ. `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination ይደግፋል |
+| `/api/skills/[id]` | PUT | `enabled` ወይም `mode` ያዘምኑ |
+| `/api/skills/[id]` | DELETE | በመታወቂያ መመዝገብ ውጣ |
+| `/api/skills/install` | POST | ብጁ ክህሎት ጫን (አስተዳዳሪ ኮድ + schema) |
+| `/api/skills/marketplace` | GET | የ SkillsMP ካታሎግ ፈልግ ( `q` ባዶ ሲሆን ታዋቂ ነባሪዎችን ይመልሳል) |
+| `/api/skills/marketplace/install` | POST | የ SkillsMP ችሎታን ጫን (ገቢር አቅራቢ = `skillsmp` ያስፈልገዋል) |
+| `/api/skills/skillssh` | GET | የ skills.sh ካታሎግ ፈልግ (`?q=&limit=`፣ በ 100 ተሸፍኗል) |
+| `/api/skills/skillssh/install` | POST | የ skills.sh ችሎታን ጫን (ገቢር አቅራቢ = `skillssh` ያስፈልገዋል) |
+| `/api/skills/executions` | GET | የተለጠፈ የአፈጻጸም ታሪክ (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | የተመዘገበ ክህሎት ማስታወቂያ ያስፈጽሙ |
 
-`settings.skillsEnabled === false` ሲሆን፣ `POST /api/skills/executions` መዳረሻ ነጥቡ HTTP `503`ን ከ`{ error: "Skills execution is disabled..." }` ጋር ይመልሳል (`executor.ts:42-45`)። ኦፕሬተሮች ዋናውን መቀየሪያ ከ**ቅንብሮች → AI** ማብራት ይችላሉ።
+`POST /api/skills/executions` የመጨረሻ ነጥብ `settings.skillsEnabled === false` (`executor.ts:42-45`) በሚሆንበት ጊዜ HTTP `503` በ `{ error: "Skills execution is disabled..." }` ይመልሳል። ኦፕሬተሮች የማስተር ማብሪያ / ማጥፊያውን ከ መገልበጥ ይችላሉ።** ቅንብሮች → AI** .
 
-### ምሳሌ፦ ብጁ ክህሎት መጫን
+### ምሳሌ፡ ብጁ ክህሎት ጫን
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-የ`handlerCode` ሕብረቁምፊ **የማስተናገጃ ስም ፍለጋ** ነው — ሊፈጸም የሚችል ኮድ አይደለም። አስፈጻሚው `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`)ን በመጠቀም ያዛምደዋል። የገበያ ጭነቶች የSKILL.md ጽሑፍን እንደ ሰነድ በዚህ መስክ ያከማቻሉ፣ እና አፈጻጸሙን በሞዴል በተፈጠሩ የመሣሪያ ጥሪዎች በኩል ያስተላልፋሉ። በተጠቃሚ የቀረበ የዘፈቀደ ምንጭ eval አይደረግም።
+የ `handlerCode` ሕብረቁምፊ ሀ** ተቆጣጣሪ ስም ፍለጋ** — ሊተገበር የማይችል ኮድ። ፈጻሚው ካርታውን በ `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) በኩል ያደርገዋል። የገበያ ቦታ ጭነቶች በዚህ መስክ የ SKILL.md ጽሁፍን እንደ ሰነድነት እና በሞዴል በመነጩ የመሳሪያ ጥሪዎች በኩል ያከማቻሉ። በዘፈቀደ በተጠቃሚ የቀረበ ምንጭ አልተሰረዘም።
 
 ---
 

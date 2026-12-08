@@ -159,6 +159,67 @@ zoskupovanie. Ide o štrukturálny náprotivok k `deduplicateThreshold`: dedupli
 kým zoskupovanie spracúva „rovnakú štruktúru s malými rozdielmi“. Oba príznaky sú súčasťou JSON `rtkConfig`
 uloženého v tabuľke `key_value` (pozri vyššie uvedenú časť Konfigurácia), takže nastavenie zostane zachované aj po reštartoch.
 
+## Štrukturálne vykresľovacie nástroje (prihlásenie)
+
+Výsledok nástroja možno zhrnúť podľa jeho formátu namiesto toho, aby bol orezaný filtrami. Toto je predvolene vypnuté a potrebuje všetky: príznak funkcie `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (pozri [príznaky funkcie](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` a požiadavku, ktorej politika kompresie umožňuje RTK (požiadavka `safe` sa nikdy nespustí RTK, takže nikdy nedosiahne túto cestu). Keď je ktorýkoľvek z nich vypnutý, výstup je bajtovo identický so starým potrubím. Príznak je načítaný raz za požiadavku na vstupnom bode kompresie a putuje s požiadavkou do pamäťového kľúča a ku komprimačnému pracovníkovi; nedá sa nastaviť z `stepConfig`.
+
+Prvý formát je zjednotený `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Zachováva každú hlavičku súboru, významné metadáta (vytvorené, odstránené, premenované, skopírované súbory a súbory so zmeneným režimom), každú hlavičku časti a každý zmenený riadok, pridá počet `# +N -M` na súbor vypočítaný z celého vstupu a zahodí ID blob a nezmenený kontext. Dispečerské životy v `engines/rtk/renderers/structural.ts`:
+
+- Beží na pôvodnom výstupe pred akýmkoľvek filtrovaním, odstránením alebo skrátením. Prijatý súhrn ide priamo do účtovníctva tokenov a uchovávania nespracovaných výstupov.
+- Formát pochádza z korelovaného príkazu shellu (`git diff` / `git show`), ak existuje, inak z podpisu rozdielu na prvom riadku. Nástroje bez shellu, pomocný text a bloky kódu sem nie sú nikdy smerované, s jednou výnimkou: natívny nástroj `Grep` (pozri „Vyhľadávanie zhôd“ nižšie), vybraný podľa názvu nástroja; v tele odpovedí je len oprávnený `local_shell_call_output`. Anthropic `tool_result` bloky označené `is_error: true` alebo nesúce `cache_control` sa vrátia nedotknuté, ako predtým.
+- Vráti sa rozpoznaný rozdiel, ktorý nemožno verne zhrnúť** nezmenené** : kombinované (zlúčené) rozdiely, značky konfliktov, binárne sekcie (`Binary files … differ`, `GIT binary patch`), kusy, ktorých deklarované počty riadkov sa nezhodujú, výstup rozdielov medzi slovami (`--word-diff`, `--color-words` alebo kus bez zmeneného riadku), skrátené sekcie alebo text na konci. To isté platí, keď súhrn presiahne `maxLinesPerResult` / `maxCharsPerResult` (po škálovaní intenzity `effectiveMaxLines`, ktoré nikdy neklesne pod jeden riadok, takže `maxLinesPerResult` `0` je tu jednoriadkový rozpočet presne ako na starej ceste) alebo nie je menší v tokenoch.
+- Strop analýzy: vstup cez 512 KiB, 8 192 riadkov alebo 16 KiB (UTF-8 bajtov) na jednom riadku preskočí syntaktický analyzátor a použije starý RTK; pravidlo `rtk:structural:over-budget` sa zaznamená, aby sa dal zmerať výskyt.
+- Projekt alebo globálny filter, ktorý sa zhoduje s príkazom, akýkoľvek explicitne povolený filter alebo zhodný filter, ktorý je explicitne zakázaný, zachováva starú cestu. Zoznam povolených `rtkConfig.renderers` sa zhoduje s názvom formátu (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, názov bežca pre výstup testu a formáty zoznamu nižšie).
+
+### Zoznamy súborov
+
+`engines/rtk/renderers/fileListing.ts` sumarizuje zoznamy adresárov a súborov. Každé meno a cesta sú zachované; vypustia sa iba stĺpce, ktoré nenesú žiadne informácie o ceste. Názvy zoznamu povolených v zátvorkách.
+
+| Zdroj (názov `rtkConfig.renderers` )                  | Rozpoznané podľa                                                                                                                                                             | Zhrnutie                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                  | korelovaný príkaz s krátkym klastrom volieb obsahujúcim `l`                                                                                                                  | riadok `total`, potom `mode size name` na položku (symbolické odkazy zachovávajú `name -> target`). Počty odkazov a dátumy sa vypustia; identické owner/group na každom riadku sa stane jedným riadkom `owner:group`, inak zostane na záznam.                           |
+| `find` (`shell-find`)                                 | korelovaný príkaz                                                                                                                                                            | Cesty zoskupené podľa adresára ako `dir/ (N)` plus N odsadené názvy v poradí prvého výskytu. Adresár s menej ako 3 položkami si zachováva svoje úplné cesty.                                                                                                            |
+| `tree` (`shell-tree`)                                 | korelovaný príkaz alebo (bez príkazu) koreňový riadok, spojnica na riadku 2 a päta, ktorých počty sa zhodujú                                                                 | Dve medzery na úroveň namiesto kreslených znakov (Unicode, ASCII a nerozložiteľné rozloženie), `/` po adresári, ktorý má potomkov, päta je doslovne zachovaná.                                                                                                          |
+| Natívne `Glob` a zoznamy adresárov (`native-listing`) | názov nástroja `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` alebo `dir` (v každom prípade) | Jedna cesta na riadok, voliteľne za hlavičkou `Found N files`, ktorej počet sa musí zhodovať. Zoskupené ako pre `find`, ale séria ciest končí, keď sa adresár zmení, pretože poradie výsledku Glob je zmysluplné. Obálky správy `tool_result` / tool sa nikdy nedotknú. |
+
+Vráti sa výpis** nezmenené** keď niektorý riadok nie je klasifikovaný: diagnostická (`find: …: Permission denied`, `ls: cannot open …`), poznámka o skrátení, zhody vyhľadávania (`path:12:text`), nesprávny počet `Found N` alebo päty stromu, zmiešané konce CRLF/LF (samotné CR môže byť súčasťou názvu) alebo možnosť, ktorá mení rozloženie (`ls -i` `-J` `-R`/`--full-time`, `find -exec` /`-printf`/`-print0` `-ls`/ `tree -f`/`-F` `-s`). Výpisy CRLF sa čítajú a sumarizujú pomocou LF. `ls` bez `-l`, potrubie do čohokoľvek okrem `head`/`tail`/`sort`/`uniq`/`cat` a výsledok `find` alebo `ls` bez korelovaného príkazu zostáva na starej ceste. Bez uloženia tokenov alebo nad limity RTK a znakov sa zachová aj originál.
+
+### Hľadať zhody (`rg`, `grep`, `ag`, natívne `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, formát `shell-grep`) sumarizuje výstup vyhľadávania v režime obsahu, kde každý riadok je `path:line:text` (`rg -n`, `grep -rn`). Pre každý súbor v poradí, v akom sa prvý zobrazí, uchováva cestu, celkový počet zhôd, prvých päť zhôd doslovne (vrátane čísla riadku) a počet `(+N omitted)` ; jednoriadková hlavička `N matches in M files` otvorí súhrn. Príkaz je rozpoznaný z korelovaného volania shellu (`rg`, `grep`, `ag`) a výstup sa musí tiež otvoriť ako zoznam zhody, inak sa spustí staršia cesta. Pre `rg` a `grep` musí príkaz požiadať aj o čísla riadkov (`-n`, `--line-number`, `--vimgrep`; posledný z `-n` / `-N` / `--no-line-number` vyhráva): bez nich je obsahom súboru číselná predpona, nie umiestnenie, takže výstup sa vráti nezmenený.
+
+Natívny nástroj `Grep` je smerovaný podľa názvu nástroja (nerozlišujú sa malé a veľké písmená) cez `NATIVE_TOOL_ROUTES` v `structural.ts`, pretože RTK nikdy nespúšťa filtre shellu na nástrojoch bez shellu. Výstup v režime obsahu je zhrnutý rovnakým spôsobom; voliteľná hlavička `Found N matches` a päta `[Showing results with pagination = …]` sa uchovávajú doslovne, takže obálka prežije. Výstupy `files_with_matches`, count a "žiadne zhody" sa neotvárajú ako zoznam zhôd a zostávajú na starej ceste.
+
+Vykresľovací modul overí celý zoznam a odmietne prvý riadok, ktorý sa nezmestí: kontextový riadok (`path-12-text`) alebo oddeľovač `--`, upozornenie `Binary file … matches`, chyba I/O ako napríklad `rg: … No such file or directory`, prázdny riadok, nenumerické riadkové pole alebo cesta s nejednoznačnou dvojbodkou (cesta jednotky Windows ). Výpis, ktorý začína platný a končí neznámym riadkom, sa preto vráti celý, nikdy nie s čiastočným počtom.
+
+### Stav Git (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, formát `git-status`) akceptuje iba textový tvar v1: voliteľný riadok `## branch`, potom položky `XY path`. Vedie doslovne vedľajšiu čiaru a rozdeľuje položky na `staged`, `unstaged`, `unmerged`, `untracked` a `ignored`, pričom každý má svoj súčet. Súbor zmenený na oboch osiach (`MM`) sa zobrazí pod oboma s písmenom každej osi; premenovanie a kópie ponechajú obe strany (`R old.ts -> new.ts`). Inscenované, neinscenované a nezlúčené položky sú uvedené v plnom znení; nesledované a ignorované súbory sú zoskupené podľa adresára s celkovým počtom a ich prvými tromi názvami. Cesty v úvodzovkách (mená s medzerami alebo špeciálnymi bajtami) sú uvedené ako zapísané, nikdy sa nepreskupujú.
+
+Príkaz musí požiadať o tento formát (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); ľudsky čitateľný `git status` zostáva na ceste dedičstva. výstup `-z` (oddelené NUL ), porcelán v2, farebné kódy, neznáme stavové písmená, premenovanie bez oboch strán, riadok `##` po prvom alebo ľubovoľnom stratenom riadku sa vrátia celé: `-z` a v2 sú rozpoznané iba z príkazu, takže nikdy nedosiahnu orezávací filter.
+
+### Výstup testovacieho bežca (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) sumarizuje test, ktorý preukázateľne prešiel. Formát je pomenovaný korelovaným príkazom (`vitest`, `jest`, `pytest`, tiež za `npx`, `pnpm exec`, `yarn`, `python -m` a `uv run`); skript balíka, ako napríklad `npm test` smeruje iba vtedy, keď samotný výstup identifikuje bežca. Bez príkazu sa nič neuhádne. Názvy zoznamu povolených `rtkConfig.renderers` sú `test-vitest`, `test-jest` a `test-pytest` a akceptované zhrnutie je označené `rtk-render:test-summary`.
+
+- **Zachované:** vlastné súčty bežca (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` a posledný riadok `N passed, M skipped in Xs` ), za jednoriadkovou poznámkou s počtom vynechaných riadkov postupu. Prechádzanie na súbor, na test a riadky s priebehom sú vypustené.
+- **Klasifikácia je prísna.** Výstup sa číta s odstránenými kódmi ANSI (súhrn neobsahuje žiadne) a každý riadok, ktorý nie je prázdny, musí byť riadok, ktorý bežec vytlačí pri prechode. Počty bežca musia súhlasiť navzájom (deklarované súčty sa rovnajú výsledkom) a s postupovými líniami (pytest bodky a `PASSED` riadky oproti konečným počtom, Vitest a Jest riadky na súbor oproti počtu súborov a balíkov) a musí byť prítomný konečný súhrn. `failed: 0` / `0 failed` je akceptovaný; počet zlyhaní alebo chýb nad nulou nie je. Ochranné zariadenia `renderTestGreen` (`hasFailureSignal`) prechádzajú cez vedenia, ktoré sú udržiavané.
+- **Všetko ostatné sa vráti celé** , ktoré nie sú odovzdané starým filtrom: zlyhanie, sledovanie rozdielu alebo zásobníka, konzola alebo blok `stdout |`, varovania pytestu, tabuľky pokrytia, chýbajúce alebo skrátené zhrnutie, podrobné nadpisy Jest, výstup v režime xdist alebo watch, kódy prekreslenia terminálu (pohyb kurzora, riadok vymazania), zmiešaný formát bežca alebo počty, ktoré sa nesčítajú.
+- Vstup cez strop analýzy vyššie stále používa starý RTK (testovací príkaz nad stropom zaznamenáva `rtk:structural:over-budget`).
+
+**Opakované protokoly** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, názov formátu `docker-logs`). Formát pochádza iba z korelovaného príkazu. Vykresľovací modul zbalí sériu riadkov `>= 3`, ktoré sú bajtovo identické, po sebe idúce a rutinné (úrovne `TRACE`, `DEBUG`, `INFO`, `NOTICE`, s voliteľnou predponou na zostavenie a časovou pečiatkou) do prvého riadka plus `[N repetições omitidas]`, kde `N` je počet vynechaných riadkov. Počíta spustenia s rovnakým pomocníkom, aký používa starý deduplikátor (`identicalRunLength`), ktorého výstup je nezmenený. Všetko ostatné sa skopíruje doslovne a v poradí: diagnostické úrovne (`WARN`, `ERROR`, `FATAL`, ...), aj keď sa opakujú, rutinné riadky, ktoré uvádzajú chybové slovo zo zdieľaného slovníka závažnosti alebo nesú výsledok (`started`, `finished`, `listening`, ...), pokračovacie riadky (zásobníky, užitočné zaťaženia, riadky rutinného záznamu, ktoré vlastnia prázdne riadky). Dva zhluky oddelené akoukoľvek inou čiarou sa počítajú oddelene. Vstup, ktorý už obsahuje čiaru v tvare značky vynechania, je nejednoznačný a vráti sa nezmenený, rovnako ako akýkoľvek text bez spustenia na zbalenie.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) zhutní jeden odsadený dokument JSON. Overí celý text pomocou `JSON.parse` a potom odstráni iba medzery medzi tokenmi (medzera, tabulátor, CR, LF) pomocou lineárneho skenovania so zreteľom na reťazce, takže výstup nie je opätovnou serializáciou: poradie kľúčov, duplicitné kľúče, číselné lexémy (`9007199254740993`, `1.50`, `1E+400`) a úniky reťazcov sú vo vnútri prázdne, bajtové medzery sú zachované.
+
+- Smerovanie: korelovaný príkaz musí byť `jq`, `cat <file>.json` alebo `aws` bez príznaku `--output` alebo `--output json` (akýkoľvek iný `--output` zostáva na starej ceste). Text musí začínať `{` alebo `[`. Hovor bez príkazu nie je nikdy smerovaný na JSON. Zoznam povolených `rtkConfig.renderers` sa zhoduje `json-output` pre `jq`/`cat` a `aws` pre `aws`, rovnaké názvy, aké používa starý detektor.
+- Vráti sa už kompaktný JSON alebo dokument bez medzier na odstránenie** nezmenené** . Neexistuje režim vzorkovania alebo vynechania.
+- Text, ktorý nie je presne jedným platným dokumentom (skrátený, koncová čiarka, niekoľko zreťazených dokumentov, koncové slová), sa vráti nezmenený.
+- Zhutnený dokument, ktorý sa nezmestí `maxCharsPerResult` sa vráti nezmenený, ako pri akomkoľvek inom formáte.
+- Vstup cez strop analýzy (512 KiB, 8 192 riadkov, 16 KiB na jednom riadku) ide do staršieho RTK bez volania syntaktického analyzátora (`rtk:structural:over-budget`).
+- Keď je štrukturálna cesta zapnutá, volanie smerované na JSON už nedosiahne starý vykresľovací modul `structured-table` : pole objektov JSON je zhutnené s každým riadkom a stĺpcom alebo je ponechané nedotknuté, namiesto toho, aby sa rozdelilo na tabuľku. Vykresľovač tabuľky je nezmenený a stále slúži v každom inom prípade (vypnutie príznaku, zadanie prekročenia rozpočtu, iný príkaz).
+
 ## Odstraňovanie komentárov z kódu (`stripCodeComments` / `preserveDocstrings`)
 
 Keď je zapnuté `rtkConfig.applyToCodeBlocks`, RTK môže odstraňovať aj komentáre z ohraničených blokov kódu:
@@ -315,9 +376,9 @@ Tajné údaje sa pred uložením redigujú vrátane bežných bearer tokenov, AP
 prístupových kľúčov AWS a hodnôt v štýle priradenia `token=...`, `secret=...`, `password=...`. Analytika
 ukladá iba identifikátor odkazu, veľkosť a metadáta hašu.
 
-## Overovacia brána
+## Overte bránu
 
-Zameraná overovacia brána spúšťa vstavané inline testy filtrov bez vyvolávania externých príkazov:
+Zameraná verifikačná brána spúšťa vstavané testy inline filtrov bez toho, aby sa museli obracať na externé príkazy:
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-verify.test.ts
@@ -332,7 +393,7 @@ node --import tsx/esm --test \
   tests/unit/compression/context-compression-api.test.ts
 ```
 
-Pred vydaním spustite rozsiahlu bránu kompresie:
+Pred uvoľnením spustite širokú kompresnú bránu:
 
 ```bash
 node --import tsx/esm --test \

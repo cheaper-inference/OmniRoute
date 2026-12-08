@@ -13,122 +13,108 @@ UI/UX, i18n, CLI, ibi ìpamọ́ dátà, àti ìkọ́/ìmúṣiṣẹ́ pọ̀ 
 
 ---
 
-## Ìṣètò Ìdàgbàsókè
+## Eto idagbasoke
 
-### Àwọn Ohun Tí A Nílò Ṣáájú
+### Awọn ibeere pataki
 
-- **Node.js** `>=22.22.2 <23`, tàbí `>=24.0.0 <27` (èyí tí a ṣeduro: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`, tabi `>=24.0.0 <27` (a ṣe iṣeduro: 24 LTS)
+- **npm** 10 +
 
-> **Windows pẹ̀lú Node 24:** lo patch release 24 LTS tó wà lọ́wọ́lọ́wọ́ (ó kéré tán 24.20.0).
-> Àwọn release àtijọ́ lè dáwọ́ dúró lẹ́yìn àwọn ìdánwò aṣeyọrí nígbà tí `--test-force-exit` bá ti pa
-> ìlànà náà. Node [Windows libuv fix](https://github.com/nodejs/node/pull/61999) ṣàtúnṣe
-> ìṣòro ìparun runtime yìí; jẹ́ kí àwọn ìdánwò assertions àti àwọn àyẹ̀wò ìjáde runner ṣiṣẹ́.
-
-> **Àwọn olumulo npm v11+ (Node 24+):** Lẹ́yìn `npm install`, ṣàyẹ̀wò pé a ti fi àwọn native modules sílò:
-> `node -e "require('better-sqlite3')"`. Tí ó bá kùnà pẹ̀lú `MODULE_NOT_FOUND`,
-> ṣiṣẹ́ `npm approve-scripts better-sqlite3 && npm install`. Wo
-> [Ìtúnṣe Àwọn Ìṣòro](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows pẹlu Node 24:** lo itusilẹ alemo 24 LTS lọwọlọwọ (o kere ju 24.20.0). Awọn idasilẹ iṣaaju le ṣe iṣẹyun lẹhin awọn idanwo aṣeyọri nigbati `--test-force-exit` tilekun ilana naa. Node's [Windows libuv fix](https://github.com/nodejs/node/pull/61999) adirẹsi jamba asiko asiko yi; pa awọn idaniloju idanwo ati awọn sọwedowo ijade olusare ṣiṣẹ.
 
 - **Git**
 
-### Kíkọ́ Àfọ̀mọ́ & Fífì Sílò
+### Clone & Fi sori ẹrọ
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### Àwọn Àyípadà Ayíká
+Lo ibi isanwo pẹlu igi igbẹkẹle tirẹ fun fifi sori ẹrọ. Lati baramu ẹya CI's npm, lo pin ni [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` ngbaradi iṣẹ ṣiṣe Bun ti o ni titiipa, ṣe idaniloju awọn akoko asiko ti a fi sori ẹrọ, `.env` muṣiṣẹpọ, ati fi awọn iwọkọ Husky sori ẹrọ. Ṣetan iṣẹ ṣiṣe OpenCode ṣaaju ṣiṣe suite iṣọpọ ni agbegbe.
 
 ```bash
-# Ṣẹ̀dá .env rẹ láti inú àpẹẹrẹ
-cp .env.example .env
-
-# Ṣẹ̀dá àwọn àṣírí tó nílò
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-Àwọn àyípadà pàtàkì fún ìdàgbàsókè:
+### Awọn iyipada Ayika
 
-| Àyípadà                | Àìpẹ́wọ̀n Ìdàgbàsókè       | Àpèjúwe                |
-| ---------------------- | ------------------------ | ---------------------- |
-| `PORT`                 | `20128`                  | Pọ́ọ̀tì server           |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | URL ìpilẹ̀ fún frontend |
-| `JWT_SECRET`           | (ṣẹ̀dá lókè)              | Àṣírí ìfọwọ́sí JWT      |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Ọ̀rọ̀ aṣínà ìwọlé àkọ́kọ́  |
-| `APP_LOG_LEVEL`        | `info`                   | Ipele ìwúwo log        |
+Ṣiṣe `npm run env:sync` lati ṣẹda `.env` lati inu awoṣe tabi ṣafikun awọn titẹ sii ti o padanu. O ṣe agbejade iyọ ID ẹrọ fun agbegbe tuntun ati tọju awọn iye to wa tẹlẹ. Olupin n pese awọn aṣiri bọtini JWT ati API ni ibẹrẹ akọkọ.
 
-### Àwọn Ètò Dashboard
+Awọn oniyipada pataki fun idagbasoke:
 
-Dashboard pèsè àwọn toggle UI fún àwọn àfidámọ́ tí a tún lè ṣètò pẹ̀lú àwọn àyípadà ayíká:
+| Ayípadà                | Aiyipada idagbasoke      | Apejuwe              |
+| ---------------------- | ------------------------ | -------------------- |
+| `PORT`                 | `20128`                  | Ibudo olupin         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Ipilẹ URL fun iwaju  |
+| `JWT_SECRET`           | (ti ipilẹṣẹ ni ibẹrẹ)    | JWT wíwọlé ìkọkọ     |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | Ọrọ igbaniwọle akọkọ |
+| `APP_LOG_LEVEL`        | `info`                   | Wọle ipele ọrọ sisọ  |
 
-| Ibi Ètò             | Toggle             | Àpèjúwe                               |
-| ------------------- | ------------------ | ------------------------------------- |
-| Settings → Advanced | Debug Mode         | Mú kí àwọn log ìbéèrè debug ṣiṣẹ́ (UI) |
-| Settings → General  | Sidebar Visibility | Fi àwọn apá sidebar hàn/tẹ́ wọn pamọ́   |
+### Awọn Eto Dasibodu
 
-A máa ń tọ́jú àwọn ètò wọ̀nyí sínú database, wọ́n sì máa ń bá a lọ lẹ́yìn àwọn ìbẹ̀rẹ̀pẹ̀yà, wọ́n ń borí àwọn àìpẹ́wọ̀n env var nígbà tí a bá ṣètò wọn.
+Dasibodu naa n pese awọn iyipada UI fun awọn ẹya ti o tun le tunto nipasẹ awọn oniyipada ayika:
 
-### Ṣíṣe Ní Agbègbè
+| Eto Ipo                  | Yipada        | Apejuwe                               |
+| ------------------------ | ------------- | ------------------------------------- |
+| Eto → To ti ni ilọsiwaju | Ipo yokokoro  | Mu awọn iwe ibeere yokokoro ṣiṣẹ (UI) |
+| Eto → Gbogbogbo          | Sidebar Hihan | Show/hide legbe ruju                  |
+
+Awọn eto wọnyi wa ni ipamọ sinu ibi ipamọ data ati tẹsiwaju kọja awọn atunbẹrẹ, ti o bori awọn aiyipada env var nigbati o ba ṣeto.
+
+### Nṣiṣẹ Agbegbe
 
 ```bash
-# Ipo ìdàgbàsókè (hot reload)
+# Development mode (hot reload)
 npm run dev
 
-# Ìkọ́lé production
+# Production build
 npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Ìkójọ backend/API-only kíákíá fún àwọn ìyípadà olùkópa
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Ìkọ́lé release (ìkọ́lé tuntun tó mọ́ + HEAD sentinel — ó ṣe pàtàkì fún deploy)
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
 npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Àṣètò ọ̀pọ̀n tó wọ́pọ̀
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Ìkọ́lé olùkópa ń ṣe ìmúdájú compile-only: kò kó distribution standalone jọ
-tàbí kọ́ àwọn ohun-ìní packaging native àṣàyàn. Lo ìkọ́lé production déédéé nígbà tí
-o bá nílò láti fìdí bundle tí a lè fi ránṣẹ́ múlẹ̀.
+Kọ olùkópa ṣe ìfọwọ́sowọ́pọ̀ àkójọ-nikan: ko ṣajọ pinpin imurasilẹ tabi kọ awọn ohun-ini iṣakojọpọ abinibi yiyan. Lo iṣelọpọ iṣelọpọ deede nigbati o nilo lati fọwọsi lapapo gbigbe.
 
-### Ìṣètò Ìjáde Ìkọ́lé
+### Kọ Output Layout
 
-| Directory | Àwọn Ohun Tó Wà Níbẹ̀                                                         | Tí A Tọ́pa |
-| --------- | ---------------------------------------------------------------------------- | --------- |
-| `src/`    | Kóòdù orísun ohun èlò (TypeScript / TSX)                                     | Béèni     |
-| `.build/` | Àwọn ohun àárín — àbájáde `next build` (gitignored, `distDir = .build/next`) | Rárá      |
-| `dist/`   | Bundle tí a lè fi ránṣẹ́ — `assembleStandalone` ló kó jọ (gitignored)         | Rárá      |
+| Itọsọna   | Awọn akoonu                                                                | Tọpinpin |
+| --------- | -------------------------------------------------------------------------- | -------- |
+| `src/`    | Orisun ohun elo (TypeScript / TSX)                                         | Bẹẹni    |
+| `.build/` | Agbedemeji — `next build` igbejade (gitignored, `distDir = .build/next`)   | Rara     |
+| `dist/`   | Apo — ti o le gbejade ti a ṣajọpọ nipasẹ `assembleStandalone` (gitignored) | Rara     |
 
-Pipeline ìkọ́lé jẹ́ ìgbésẹ̀ kan ṣoṣo:
+Opo opo gigun ti epo jẹ iwe-iwọle kan:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Àbájáde Next.js)
-  └─ assembleStandalone()                 (kọ́ standalone + static + public + native assets sí ibi míì)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` tún máa ń fọ àwọn directory méjèèjì mọ́kọ́kọ́, ó sì ń kọ
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) gẹ́gẹ́ bí sentinel ìdúróṣinṣin deploy.
+`npm run build:release` ni afikun nu awọn ilana mejeeji mọ ni akọkọ ati kọ `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) bi sentinel iduroṣinṣin.
 
-`npm run build:contributor` máa ń lo profaili ìkọ́lé backend-only. Ó máa ń rọ́pò
-àwọn fáìlì UI dashboard pẹ̀lú stub fún àkókò ìkọ́lé, ó ń pa àwọn olùmúṣẹ̀
-API route mọ́, ó sì máa ń dá àwọn fáìlì àkọ́kọ́ padà lẹ́yìn ìkọ́lé. Lo `npm run build`
-fún àwọn ìyípadà tó kan UI dashboard tàbí fún ìmúdájú release ní kíkún; profaili
-olùkópa kì í ṣe àfidípò fún ìkọ́lé release.
+`npm run build:contributor` nlo profaili kikọ lẹhin-nikan. O di awọn faili UI dasibodu fun igba diẹ lakoko ti o nkọ, tọju awọn olutọju ọna API, ati mu pada awọn faili atilẹba pada lẹhin kikọ. Lo `npm run build` fun awọn ayipada ti o kan dasibodu UI tabi fun afọwọsi ni kikun; profaili olùkópa ni ko kan rirọpo fun awọn Tu Kọ.
 
-> **Àkíyèsí deploy VPS:** directory image latọ̀nà `/usr/lib/node_modules/omniroute/app/`
-> kò yí padà. Àwọn ọgbọ́n deploy máa ń rsync àwọn ohun tó wà nínú `dist/` sínú rẹ̀.
-> Ọ̀nà àbájáde ìkọ́lé inú repository nìkan ló yí padà (`app/` → `dist/`).
+> **VPS gbe akọsilẹ:** ilana aworan latọna jijin `/usr/lib/node_modules/omniroute/app/` ko yipada. Awọn ọgbọn imuṣiṣẹ rsync awọn akoonu ti `dist/` sinu rẹ. Nikan ọna iṣelọpọ inu-repo ti a gbe (`app/` → `dist/`).
 
-Àwọn URL àìpẹ́wọ̀n:
+URLs aiyipada:
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **Dasibodu** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -178,89 +164,85 @@ refactor(db): consolidate rate limit tables
 
 ---
 
-## Ṣíṣe Àwọn Ìdánwò
+## Ṣiṣe Awọn Idanwo
 
 ```bash
-# Gbogbo ìdánwò (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Fáìlì ìdánwò kan ṣoṣo (olùṣiṣẹ́ ìdánwò abinibi Node.js — èyí ni ọ̀pọ̀ ìdánwò ń lò)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Àwọn ìdánwò unit tí àyípadà rẹ ní ipa lórí nìkan (olùyan TIA kan náà bí ẹnubodè CI, #8084)
-npm run test:scoped            # àwọn àyípadà inú commit tó kẹ́yìn (tàbí working tree)
-npm run test:scoped:staged     # àwọn àyípadà staged nìkan — ó bá ìṣiṣẹ́ pre-commit mu dáadáa
-npm run test:scoped:full       # kọ́ máàpù import-graph náà padà kọ́kọ́ (lẹ́yìn fífi fáìlì kún un/gbígbé fáìlì)
-# Exit 1 + "ṣe gbogbo suite náà" túmọ̀ sí pé fáìlì hub kan (tsconfig, package.json, …) tàbí
-# source tí kò sí nínú máàpù yí padà — olùyan náà máa ń kùnà lọ́nà ààbò, kì í fo ohunkóhun ní ìdákẹ́jẹ láé.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (server MCP, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Àwọn ìdánwò E2E (ó nílò Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E àwọn client protocol (àwọn transport MCP, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Àwọn ìdánwò ìbámu ecosystem
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Ẹnubodè coverage: 60% statements/lines/functions/branches
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Àyẹ̀wò lint + format
+# Lint + format check
 npm run lint
 npm run check
 
-# Ìdánwò smoke combo real-upstream tí gate ń ṣàkóso (ó nílò àyè sí VPS + kirẹditi provider gidi)
-# Ó ń kan àwọn provider GIDI — ó ná owó díẹ̀. KÒ ṢE ṣiṣẹ́ nínú CI LÁÉ. Ó máa ń fo lọ́nà tó mọ́ láìsí gate náà.
-# Ó nílò: àyè ssh root@192.168.0.15 (ó ń gba snapshot DB read-only láti VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Ìdánwò smoke live VPS Phase-3 — àwọn script Node ESM lásán, wọ́n ń kan server .15 live náà tààrà.
-# Ó nílò: àyè ssh root@192.168.0.15 (a ń ṣẹ̀dá/tú àwọn combo ká nípasẹ̀ SSH sqlite).
-# Ó ń kan àwọn provider GIDI (ìnáwó kékeré). Àwọn combo __live_test__* nìkan ni ó ń ṣẹ̀dá/parẹ́. KÒ ṢE ṣiṣẹ́ nínú CI LÁÉ.
-# REQUIRE_API_KEY=false lórí .15, nítorí náà kò nílò API key, ṣùgbọ́n ó ń tẹ̀lé COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY bí a bá ṣètò wọn.
-npm run test:combo:live:vps              # àwọn scenario HTTP 7 (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # ó ṣàfikún scenario failover cross-provider gidi kan (8 lápapọ̀)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Àwọn àkíyèsí coverage:
+Awọn akọsilẹ agbegbe:
 
-- `npm run test:coverage` ń díwọ̀n coverage source fún suite ìdánwò unit àkọ́kọ́, ó yọ `tests/**` kúrò, ó sì fi `open-sse/**` sínú rẹ̀
-- Àwọn pull request gbọ́dọ̀ jẹ́ kí ẹnubodè coverage dúró ní **60%+** fún statements/lines/functions/branches
-- Tí PR bá yí code production padà nínú `src/`, `open-sse/`, `electron/`, tàbí `bin/`, ó gbọ́dọ̀ ṣàfikún tàbí ṣe ìmúdójúìwọ̀n àwọn ìdánwò aládàáṣiṣẹ́ nínú PR kan náà
-- `npm run coverage:report` ń tẹ̀jáde report ẹ̀kúnrẹ́rẹ́ fún fáìlì kọ̀ọ̀kan láti inú ìṣiṣẹ́ coverage tó ṣẹ̀ṣẹ̀ parí
-- `npm run test:coverage:legacy` ń pa metric àtijọ́ mọ́ fún ìfiwéra ìtàn
-- Wo `docs/ops/COVERAGE_PLAN.md` fún roadmap ìmúdára coverage ní ìpele-ìpele
+- `npm run test:coverage` ko `coverage/` kuro ṣaaju ṣiṣe `c8`. O ṣe iwọn agbegbe orisun fun suite idanwo ẹyọkan akọkọ, yọkuro `tests/**`, ati pẹlu `open-sse/**`.
+- Awọn ibeere fifa gbọdọ tọju ẹnu-ọna agbegbe ni** 60%+** statements/lines/functions/branches
+- Ti PR ba yi koodu iṣelọpọ pada ni `src/`, `open-sse/`, `electron/`, tabi `bin/`, o gbọdọ ṣafikun tabi ṣe imudojuiwọn awọn idanwo adaṣe ni PR kanna
+- `npm run coverage:report` ṣe atẹjade ijabọ faili-nipasẹ-faili alaye lati ṣiṣe agbegbe tuntun
+- `npm run test:coverage:legacy` ṣe itọju metiriki agbalagba fun lafiwe itan
+- Wo `docs/ops/COVERAGE_PLAN.md` fun oju-ọna imudara agbegbe ti o ni ilọsiwaju
 
-### Àwọn Ohun Tí Pull Request Gbọdọ̀ Ní
+### Fa ibeere ibeere
 
-Ṣáájú ṣíṣí PR, lo
-[Ọ̀nà Àkọ́kọ́ fún Ìkópa](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) láti ṣiṣẹ́ loop tó dá lórí
-ohun tí o yí padà. Suite unit kíkún (àwọn shard CI 4), Vitest, ẹnubodè coverage **60%+**, àti
-build production jẹ́ ojúṣe CI — ṣíṣe wọn lórí ẹ̀rọ abínibí kò fi àmì tuntun kankan kún ohun tí àwọn
-àyẹ̀wò PR yóò ti fún ọ, ó sì lè mú kí host kún dé ààlà lórí àwọn ẹ̀rọ kéékèèké (#8084):
+Ṣaaju ki o to ṣii PR kan, lo [Ọna goolu ti Idasi](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) lati ṣiṣẹ lupu idojukọ fun ohun ti o yipada. Awọn ni kikun kuro suite (4 CI shards), Vitest, awọn** 60%+** ẹnu-bode agbegbe, ati iṣelọpọ iṣelọpọ jẹ ojuṣe CI's — ṣiṣe wọn ni agbegbe ko ṣe afikun ifihan agbara awọn sọwedowo PR kii yoo fun ọ tẹlẹ, ati lori awọn ẹrọ kekere o le saturate agbalejo (#8084):
 
-- Ṣiṣẹ́ àwọn fáìlì ìdánwò tó bo àyípadà rẹ: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Ṣiṣẹ́ `npm run lint`
-- Ṣàfikún tàbí ṣe ìmúdójúìwọ̀n àwọn ìdánwò aládàáṣiṣẹ́ nínú PR kan náà nígbàkigbà tí code production bá yí padà
-- Nínú àwọn fáìlì `node:test`, fi gbogbo `await` tó wà ní top-level (gẹ́gẹ́ bí `await import(...)`) ṣáájú `test()` / `describe()` àkọ́kọ́: lábẹ́ `--test-force-exit`, àwọn ìdánwò tí a forúkọsílẹ̀ lẹ́yìn rẹ̀ lè má ṣiṣẹ́ láìsí ìkìlọ̀ (#18045; `npm run check:test-tla-order` ló ń mú èyí ṣẹ)
-- Fi àwọn fáìlì ìdánwò tí a yí padà tàbí ṣàfikún sínú àpèjúwe PR nígbà tí code production bá yí padà
-- Ṣàyẹ̀wò àbájáde SonarQube lórí PR nígbà tí a bá ti ṣètò àwọn secret project nínú CI
+- Ṣiṣe awọn faili idanwo ti o bo iyipada rẹ: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Ṣiṣe `npm run lint`
+- Ṣafikun tabi ṣe imudojuiwọn awọn idanwo adaṣe ni PR kanna nigbakugba ti koodu iṣelọpọ ba yipada
+- Ninu awọn faili `node:test`, fi gbogbo `await` ipele oke (gẹgẹbi `await import(...)`) ṣaaju akọkọ `test()` / `describe()`: labẹ `--test-force-exit`, awọn idanwo ti a forukọsilẹ lẹhin ti ko le dakẹ rara (#18045; ti fi agbara mu nipasẹ `npm run check:test-tla-order`)
+- Fi awọn faili idanwo ti o yipada tabi ṣafikun ni apejuwe PR nigbati koodu iṣelọpọ yipada
+- Ṣayẹwo abajade SonarQube lori PR nigbati awọn aṣiri iṣẹ akanṣe ti wa ni tunto ni CI
 
-Ipò ìdánwò lọ́wọ́lọ́wọ́: **àwọn fáìlì ìdánwò unit 122** tó bo:
+Ipo idanwo lọwọlọwọ:** 122 kuro igbeyewo awọn faili** ibora:
 
-- Àwọn translator provider àti ìyípadà format
-- Rate limiting, circuit breaker, àti resilience
-- Semantic cache, idempotency, àti títọpa progress
-- Àwọn iṣẹ́ database àti schema (àwọn module DB 21)
-- Àwọn flow OAuth àti authentication
-- Ìfọwọ́sí endpoint API (Zod v4)
-- Àwọn tool server MCP àti fífi scope múlẹ̀
-- Àwọn system Memory àti Skills
+- Awọn onitumọ olupese ati iyipada ọna kika
+- Idiwọn oṣuwọn, fifọ Circuit, ati resilience
+- kaṣe atunmọ, idempotency, ipasẹ ilọsiwaju
+- Awọn iṣẹ ṣiṣe aaye data ati ero (awọn modulu DB 21)
+- OAuth óę ati ìfàṣẹsí
+- API afọwọsi ipari ipari (Zod v4)
+- MCP olupin irinṣẹ ati imuse dopin
+- Iranti ati ogbon awọn ọna šiše
 
 ---
 
@@ -406,6 +388,32 @@ Kọ àwọn unit test sínú `tests/unit/` tí yóò kéré tán bo:
 
 ---
 
+## Ṣe atunṣe ero ọfẹ ni iṣẹju 10
+
+1. Ṣii oju-iwe osise ti olupese. Daakọ gbolohun ọrọ tabi aaye JSON ti o fihan iyipada.
+2. Wa ila ni `open-sse/config/freeModelCatalog.data.ts`. Ṣe imudojuiwọn `monthlyTokens`, `freeType`, tabi IDs bi o ṣe nilo. Ṣe imudojuiwọn asọye `// evidence:` pẹlu URL, ọjọ, ati agbasọ ọrọ. Ṣeto `FREE_CATALOG_CURATED_AT` si ọjọ ti o ṣayẹwo orisun naa.
+3. Fun ọna kan ti o tun funni ni iwọle ọfẹ, ṣiṣe oluranlọwọ pẹlu olupese imudojuiwọn ati IDs awoṣe ati orisun osise URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Ṣafikun JSON si eto `evidence` ni `config/quality/free-catalog-evidence.json`, rọpo eyikeyi titẹsi fun ila yẹn. Kun gbogbo `TODO` pẹlu yiyan orisun ti o ba beere, akopọ, awọn idiwọn, ati orukọ rẹ tabi ọwọ GitHub. Yọ bọtini atijọ kana lati `debt` ti o ba wa. Yọ awọn igbasilẹ ti ko duro kuro fun awoṣe IDs ti a yọkuro, tunrukọ, tabi samisi `discontinued`.
+
+4. Ni PR kanna, ṣe imudojuiwọn iwadii olupese ni `scripts/quality/catalog-drift/manifest.json`. Ṣe imudojuiwọn gbolohun ti a reti tabi iṣeduro JSON, `excerpt.sha256_16`, ati `backs` bi iwulo. Ṣafikun iwadii kan ti olupese ko ba ni. Lo GET ti gbogbo eniyan si oju-iwe tabi API lori agbegbe ti olupese. Ti orisun oni ba tako katalogi ati pe atunṣe ni lati duro, maṣe yi `backs` pada lati tọju rẹ. Sọ bẹ ninu ọrọ naa ati ninu apejuwe PR. Ti iwadii naa ba tun rii iyipada kanna lẹhin ti ọrọ kan ti wa ni pipade bi o ti pari, aṣawari naa sọ asọye pe iwadii naa tun rii ipilẹṣẹ atijọ.
+5. Ṣiṣe awọn ayẹwo mejeeji.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Ṣii PR ki o ṣafikun `Closes #<issue>` si apejuwe rẹ.
+
+[Jabọ iyipada si ero ọfẹ](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Nigbati kikọ ọrọ ba ṣiṣẹ, aṣawari ojoojumọ yoo ṣii awọn ọran `catalog-drift` ti ẹnikẹni le mu.
+
+---
+
 ## Àtòjọ Àyẹ̀wò Pull Request
 
 - [ ] Àwọn ìdánwò kọjá (`npm test`)
@@ -435,10 +443,10 @@ Lẹ́yìn náà, lo àwọn skill `/deploy-vps-*-cc` tí ó máa ń lo rsync l�
 
 ---
 
-## Bí A Ṣe Lè Rí Ìrànlọ́wọ́
+## Gbigba Iranlọwọ
 
-- **Ìṣètò Àwòrán Ẹ̀rọ**: Wo [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Ìtọ́kasí API**: Wo [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Àwọn àkọsílẹ̀ ààbò**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Àwọn àkọsílẹ̀ iṣẹ́ ìṣàkóso**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Àwọn ìṣòro**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Faaji** : Wo [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Reference** : Wo [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Awọn iwe aṣẹ aabo** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops awọn iwe aṣẹ** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Awọn ọrọ** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

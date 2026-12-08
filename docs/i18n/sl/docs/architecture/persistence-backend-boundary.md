@@ -4,9 +4,9 @@
 
 ---
 
-- **Stanje:** Predlagano — pred začetkom dela na izvajanju je potrebna odobritev vzdrževalca
-- **Težava za sledenje:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Obseg:** Samo arhitektura trajnega shranjevanja; ta odločitev ne dodaja ali izbira zunanje podatkovne zbirke
+- **status:** Predlagani — zahteva odobritev vzdrževalca, preden se začne izvajalno delo
+- **Težava pri sledenju:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Področje uporabe:** Samo vztrajna arhitektura; ta odločitev ne dodaja ali izbira zunanje baze podatkov
 
 ## Kontekst
 

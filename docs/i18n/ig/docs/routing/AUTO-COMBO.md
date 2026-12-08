@@ -8,124 +8,133 @@
 
 > Usoro ụdịọrụ na-achịkwa onwe ha, nwere inye akara na-agbanwe agbanwe + iziga arịrịọ na-akpaghị aka na-enweghị nhazi ọ bụla
 
-## Ntụgharị-Ụzọ Akpaaka Na-Enweghị Nhazi (`auto/` prefix)
+## Ntugharị akpaaka na-enweghị nhazi (`auto/` prefix)
 
-> **IHE ỌHỤRỤ:** Ọ dịghị mkpa ịmepụta combo. Jiri `auto/` prefix ozugbo n'ime client ọ bụla.
+Ọ dịghị mkpa ịmepụta combo. Jiri `auto` ma ọ bụ ụdị `auto/` ozugbo n’ime client gị.
 
-### Ọmụmaatụ Ngwa Ngwa
+### Ihe atụ ngwa ngwa
 
-| ID Model       | Ụdị     | Omume                                                                                     |
-| -------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `auto`         | ndabara | Ndị na-eweta ọrụ niile ejikọrọ, atụmatụ LKGP, arọ ndị ahaziri nhata                       |
-| `auto/coding`  | coding  | Arọ ndị na-ebute ogo ụzọ, dabara maka imepụta koodu                                       |
-| `auto/fast`    | fast    | Nhọrọ nwere arọ na obere latency                                                          |
-| `auto/cheap`   | cheap   | Ntụgharị-ụzọ ahaziri iji belata ọnụ ahịa (ọnụ ahịa kacha ala na mbụ)                      |
-| `auto/offline` | offline | Na-akwado ndị na-eweta ọrụ nwere oke ojiji kacha dị ukwuu                                 |
-| `auto/smart`   | smart   | Ogo ụzọ + ọnụego nyocha dị elu (10%) iji chọpụta model ka mma                             |
-| `auto/lkgp`    | lkgp    | LKGP akọwapụtara kpọmkwem (otu ihe ahụ dị ka `auto` ndabara)                              |
-| `auto/chaos`   | chaos   | Mgbasa yiri ibe ya, otu model maka onye na-eweta ọrụ ọ bụla (ọ bụghị itinye nsogbu n'ọrụ) |
+| Model ID            | Omume                                                                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Model ndị ndị na-eweta ọrụ ruru eru, atụmatụ LKGP na ibu nha nhata                                                                                             |
+| `auto/coding`       | Ibu na-ebute ogo ụzọ maka ọrụ ide koodu                                                                                                                        |
+| `auto/fast`         | Na-ahọrọ latency dị ala na ndị na-eweta ọrụ ahụike                                                                                                             |
+| `auto/cheap`        | Ibu na-echekwa ego: na-ahọrọ ọnụ ahịa katalọgụ dị ala; na-edobe nkwụsi ike LKGP, ọ bụghị nhazi cheapest-first siri ike                                         |
+| `auto/subscription` | Naanị oke ojiji dị n’ime atụmatụ, a kwadoro ya ozugbo; pool efu na-alaghachi HTTP 503, ọ dịghị mgbe ọ na-eji fallback a na-akwụ ụgwọ                           |
+| `auto/thrifty`      | subscription → keyless → free → cheap → premium, otu rung n’otu oge; ọ nwere ike ịgba ụgwọ                                                                     |
+| `auto/offline`      | Na-ahọrọ ịdị adị quota na ahụike onye na-eweta ọrụ (`offline-friendly` pack); ọ bụghị inference offline — arịrịọ ka na-aga n’aka ndị na-eweta ọrụ dịpụrụ adịpụ |
+| `auto/smart`        | Ibu na-ebute ogo ụzọ yana ọnụego nyocha 10%                                                                                                                    |
+| `auto/lkgp`         | LKGP doro anya, nwere otu ibu ahụ dị na `auto` ndabara                                                                                                         |
+| `auto/chaos`        | Panel yiri onwe ya nke nwere otu model n’aka onye na-eweta ọrụ ọ bụla, ruo ise na ndabara, na-alaghachi otu azịza                                              |
 
-### Ngwakọta Otu × Ọkwa (`auto/<category>:<tier>`)
+Ụdị ibu ndị a na-edobe nkwụsi ike LKGP, yabụ `fast` na `cheap` na-egosipụta mmasị kama ikwe nkwa latency ma ọ bụ ọnụ ahịa kacha ala na arịrịọ ọ bụla. `auto/chaos` na-eme ọtụtụ oku upstream. `auto/thrifty` nwere ike iji ikike a na-akwụ ụgwọ; ịlaghachi na quota atụmatụ dabere na iru eru ọhụrụ na cooldown njikọ, ọ bụghị naanị oge nrụpụta. Lee
+[Subscription-first routing](./SUBSCRIPTION_LADDER.md).
 
-Suffix ndị yiri nke OpenRouter na-ekewa **ụdị ụzọ ọ bụ** (otu) na **otu esi ahazi ya nke ọma** (ọkwa), ka ị nwee ike ijikọta ha n'enweghị mgbochi (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+### Ngwakọta Category × Tier (`auto/<category>:<tier>`)
 
-- **Otu dị iche iche** (na-enyocha ọdọ ndị a ga-ahọrọ dịka ike ha si dị): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` na-edobe model ndị nwere ike vision; `reasoning` na-edobe model ndị nwere ike reasoning/thinking.
-- **Ọkwa dị iche iche** (na-ahọrọ arọ akara / ihe nzacha ọdọ): `fast` (zipụ-ngwa-ngwa) · `cheap` (aha ọzọ bụ `floor`, onye na-echekwa ọnụ ahịa) · `reliable` (ahụike circuit-breaker + nkwụsi ike latency) · `free` / `pro` (na-eji `classifyTier` enyocha ọdọ ahụ dịka ọkwa model si dị — ọkwa efu megide nke premium).
+Suffix ndị yiri OpenRouter na-ekewa **ụdị route** (category) na **otu esi ebuli ya** (tier), ka ị nwee ike ịgwakọta ha n’enweghị mgbochi (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-| Ọmụmaatụ               | Na-aghọ                                                             |
-| ---------------------- | ------------------------------------------------------------------- |
-| `auto/coding:fast`     | ọdọ coding, arọ nwere obere latency                                 |
-| `auto/coding:cheap`    | ọdọ coding, nke ahaziri maka ọnụ ahịa (aha ọzọ `auto/coding:floor`) |
-| `auto/reasoning:pro`   | naanị model reasoning/thinking, ọkwa premium                        |
-| `auto/vision`          | model ndị nwere ike vision (enweghị ọkwa → arọ ndị ahaziri nhata)   |
-| `auto/multimodal:free` | model ndị nwere ike multimodal, naanị ọkwa efu                      |
+- **Categories**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` na-edobe model ndị nwere ike vision; `reasoning` na-edobe model ndị na-eme reasoning/thinking. `coding` na `chat` anaghị etinye capability filter. Categories ndị na-abụghị chat na-ahọrọ ibu na-ebute ogo ụzọ tupu tier override ọ bụla.
+- **Tiers** (họrọ scoring weights / pool filter): `fast` (ship-fast) · `cheap` (alias `floor`, cost-saver) · `reliable` (ahụike circuit-breaker + nkwụsi ike latency) · `free` / `pro` (na-enyocha pool site na model tier site na `classifyTier` — free-tier na premium). `subscription` na `thrifty` na-etinye [subscription ladder](./SUBSCRIPTION_LADDER.md) dabere na njikọ.
 
-`auto/<category>[:<tier>]` ọ bụla ziri ezi na-edozi mgbe achọrọ ya; a na-egosi obere nchịkọta a họpụtara nke ọma na `/v1/models` nakwa na dashboard (`AUTO_SUFFIX_VARIANTS` dị na `open-sse/services/autoCombo/builtinCatalog.ts`). Nzacha a bụ **fail-open** — ọ bụrụ na iwu enweghị model ejikọrọ ọ bụla dabara na ya, a ga-eji ọdọ niile ka ntụgharị-ụzọ ghara ịkwụsị ịrụ ọrụ. Onye isi na-enye akara (`combo.ts`) agbanwebeghị; a na-etinye ihe nzacha otu/ọkwa n'ime `buildAutoCandidates`.
+| Ihe atụ                | Ihe ọ na-edozi                                                |
+| ---------------------- | ------------------------------------------------------------- |
+| `auto/coding:fast`     | pool ruru eru, ibu latency dị ala                             |
+| `auto/coding:cheap`    | pool ruru eru, ibu na-echekwa ego (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | naanị model reasoning/thinking, premium tier                  |
+| `auto/vision`          | model nwere ike vision nwere ibu na-ebute ogo ụzọ             |
+| `auto/multimodal:free` | model nwere ike multimodal, naanị free tier                   |
 
-> **Ọgụgụ isi model ozugbo:** ọkwa **Arena ELO** ndị dị ugbu a + data ọkwa **models.dev** na-enye aka n'ịtụ ịdị mma nke ntụgharị-ụzọ akpaaka mgbe flag `ARENA_ELO_SYNC_ENABLED` dị ọkụ (ma ọ bụghị ya, ọ na-alaghachi na map ịdị mma static).
+`auto/<category>[:<tier>]` ọ bụla ziri ezi na-edozi onwe ya mgbe achọrọ ya; a na-akpọsa akụkụ ahọpụtara na
+`/v1/models` na dashboard (`AUTO_SUFFIX_VARIANTS` dị na
+`open-sse/services/autoCombo/builtinCatalog.ts`). Nhicha category/tier bụ **fail-closed na ndabara**: ọ bụrụ na ọ nweghị model ruru eru dakọtara, virtual combo ahụ nwere pool efu, chat
+resolver na-alaghachi HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Filter ahụ bụ
+`narrowPoolByCategoryTier` dị na `open-sse/services/autoCombo/virtualFactory.ts`.
 
-**Otu esi eji ya:**
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` na-eweghachite fallback category/tier ochie
+gaa na pool zuru ezu mgbe filter ahụ adaghị ihe ọ bụla; nke a nwere ike tufuo tier ma ọ bụ capability constraint a rịọrọ. Model-family filters anaghị eji fallback ahụ, routing naanị maka subscription ka na-achọ ikike dị n’ime atụmatụ nke a kwadoro.
+
+> **Ọgụgụ isi model dị ndụ:** Live **Arena ELO** rankings + data tier sitere na **models.dev** na-enye ozi maka fitness nke auto-routing mgbe flag `ARENA_ELO_SYNC_ENABLED` dị n’ọrụ (ma ọ bụghị ya, ọ na-alaghachi na static fitness map).
+
+**Otu esi eji:**
 
 ```bash
-# IDE ma ọ bụ ngwa CLI ọ bụla na-akwado usoro OpenAI
+# Ngwa IDE ma ọ bụ CLI ọ bụla na-akwado usoro OpenAI
 Base URL: http://localhost:20128/v1
-API Key:  <igodo-endpoint-gị>
+API Key:  <your-endpoint-key>
 
-# N'ime koodu/nhazi gị, tọọ model ka ọ bụrụ:
-model: "auto"                 # ndabara ahaziri nhata
-model: "auto/coding"          # kacha mma maka ọrụ coding
-model: "auto/fast"            # nke kacha ọsọ dị
-model: "auto/cheap"           # nke kacha ọnụ ala kwa token
+# N'ime koodu/config gị, debe model ka ọ bụrụ:
+model: "auto"                 # ndabara nwere ibu nha nhata
+model: "auto/coding"          # họrọ ịdị mma maka ọrụ ide koodu
+model: "auto/fast"            # họrọ latency dị ala
+model: "auto/cheap"           # họrọ ọnụ ahịa katalọgụ dị ala
 ```
 
 **Ihe na-eme:**
 
-1. OmniRoute na-achọpụta `auto/` prefix n'ime `src/sse/handlers/chat.ts`
-2. Na-ajụ nchekwa data maka **njikọ ndị na-eweta ọrụ niile nọ n'ọrụ**
-3. Na-enyocha ma hapụ naanị ndị nwere nzere ziri ezi (API key ma ọ bụ OAuth token)
-4. Na-ekpebi model maka njikọ ọ bụla (`connection.defaultModel` ma ọ bụ model mbụ nke onye na-eweta ọrụ)
-5. Na-ewulite **virtual combo** n'ime ebe nchekwa (anaghị echekwa ya na DB)
-6. Na-eme ntụgharị-ụzọ site na iji profaịlụ arọ nke ụdị ahọpụtara + atụmatụ LKGP
+1. OmniRoute na-achọpụta prefix `auto/` na `src/sse/handlers/chat.ts`
+2. Ọ na-ajụ **njikọ ndị na-eweta ọrụ nọ n’ọrụ** niile site na nchekwa data
+3. Ọ na-etinye nzacha credential, visibility nke model na iru eru
+4. Ọ na-ewu ndị asọmpi provider/model ezi uche dị na model ndị dị, ebe ọ na-edobe allowlist akaụntụ ndị ruru eru maka dispatch
+5. Ọ na-ewu **virtual combo** n’ime memory (a naghị echekwa ya na DB)
+6. Ọ na-eme routing site na weight profile nke variant a họọrọ + atụmatụ LKGP
 
 **Njirimara ndị bụ isi:**
 
 - ✅ **Na-arụ ọrụ mgbe niile:** Enweghị toggle, enweghị imepụta combo, enweghị nhazi achọrọ
-- ✅ **Na-agbanwe agbanwe:** Na-egosipụta ndị na-eweta ọrụ ejikọrọ ugbu a na-akpaghị aka
-- ✅ **Ịrapara na session:** LKGP na-ahụ na a na-ebute onye na-eweta ọrụ ikpeazụ rụrụ nke ọma ụzọ
-- ✅ **Na-aghọta ọtụtụ account:** Njikọ onye na-eweta ọrụ ọ bụla na-aghọ candidate dị iche
-- ✅ **Enweghị ide na DB:** Virtual combo dị naanị maka request ahụ, enweghị ibu persistence ọ bụla
+- ✅ **Na-agbanwe agbanwe:** Ọ na-egosipụta ndị na-eweta ọrụ ejikọrọ ugbu a na-akpaghị aka
+- ✅ **Ịrapara na session:** LKGP na-ahụ na a na-ebute onye na-eweta ọrụ ikpeazụ gara nke ọma ụzọ
+- ✅ **Mara ọtụtụ akaụntụ:** Ndị ga-abụ provider/model ezi uche dị na ha na-echekwa ndepụta akaụntụ ndị tozuru etozu
+- ✅ **Achọghị combo echekwara:** Nhazi mebere na-anọ na ebe nchekwa; metrics nhazi ụzọ na ọnọdụ runtime nkịtị ka nwere ike ịga n’ihu na-adịgide
 
-### Njikwa candidate nke igodo ọ bụla (#7819, Ọkwa 1+2)
+### Njikwa ndị ga-abụ họpụtara kwa-key (#7819, Level 1+2)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = suffix na-esote `auto/`, ma ọ bụ
-`auto` kpọmkwem maka channel bụ isi) bụ endpoint **naanị maka ịgụ** nke na-edepụta
-ọdọ candidate dị ugbu a nke channel `auto/*`, tinyere ozi nnweta ozugbo, site n'iji
-ọgụgụ resilience ndị dị ugbu a emegharị (ọ bụghị breaker `state` raw):
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = suffix dị mgbe `auto/` gasịrị, ma ọ bụ
+`auto` nkịtị maka base channel) bụ endpoint **naanị ọgụgụ** nke na-edepụta pool ndị ga-abụ họpụtara nke channel
+`auto/*` ugbu a, tinyere ozi reachability dị ndụ, site n’iji reads resilience dị adị ọzọ (ọ dịghị eji raw breaker `state`):
 
-- circuit breaker nke onye na-eweta ọrụ — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- cooldown nke njikọ — `rateLimitedUntil` / `testStatus` n'ahịrị
+- provider circuit breaker — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- oge nkwụsị njikọ — `rateLimitedUntil` / `testStatus` dị n’ahịrị
   `provider_connections` e kpebiri
-- mkpọchi model — `isModelLocked(provider, connectionId, model)`
+- igbachi model — `isModelLocked(provider, connectionId, model)`
 
-Candidate ọ bụla nwekwara flag `excluded` nke API key a. A na-echekwa mwepu
-maka API-key ọ bụla (`auto_candidate_overrides` table, migration `128`) — OmniRoute bụ
-single-tenant na-enweghị table `users`, ya mere `apiKeyId` bụ njirimara onye na-akpọ oku
-kachasị nso n'ezie — a na-etinyekwa ya n'ọrụ n'ebe njedebe ọdọ candidate dị na
-`open-sse/services/autoCombo/virtualFactory.ts` site na `filterExcludedCandidates()`
-dị ọcha ma nwalee unit (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Ihe nzacha ahụ bụ **fail-open**: apiKeyId/channel a na-edobeghị ma ọ bụ ọdịda nchọta DB
-ga-ahapụ ọdọ ahụ n'enweghị nzacha, ka onye nchịkwa na-enweghị override ọ bụla ahaziri
-wee hụ ntụgharị-ụzọ nke byte ọ bụla yiri nnọọ nke dị tupu atụmatụ a.
+Onye ọ bụla ga-abụ họpụtara nwekwara flag `excluded` nke API key a. A na-echekwa exclusions kwa-API-key
+(`auto_candidate_overrides` table, migration `128`) — OmniRoute bụ single-tenant na enweghị table `users`,
+ya mere `apiKeyId` bụ njirimara kacha nso nke onye na-akpọ oku n’ezie — ma a na-etinye ya n’ọrụ n’ebe
+candidate-pool chokepoint dị na
+`open-sse/services/autoCombo/virtualFactory.ts` site na `filterExcludedCandidates()` nke dị ọcha ma nwee unit test
+(`open-sse/services/autoCombo/candidateOverrides.ts`). Filter ahụ bụ **fail-open**: apiKeyId/channel na-edoghị
+ma ọ bụ mmejọ DB lookup abụọ ahụ na-ahapụ pool ahụ n’enweghị nzacha, ya mere operator na-enweghị overrides
+ahaziri na-ahụ routing nke byte ya na nke dị tupu feature a.
 
-**Ebugharịrị gaa n'okwu a ga-esochi:** ibu arọ nke onye ndọrọ ọ bụla + nhazi pořọdụ doro anya (Ọkwa 3
-— na-abanye n'ụzọ atụmatụ ibu arọ/ebute ụzọ ndị dị ugbu a) na ịtụgide atụmatụ
-`combo.ts` akọwapụtara maka channel `auto/*` ọ bụla (Ọkwa 4). Lee atụmatụ #7819 maka ajụjụ
-ka ghe oghe gbasara ma overrides kwesịrị ịdịgide n'otu API key ọ bụla, ka ọ bụ bụrụ nke zuru ụwa ọnụ n'ihi
-ụdị single-tenant ahụ.
+**E yigharịrị ruo issue na-esote:** weights kwa-candidate + nhazi doro anya (Level 3
+— na-abanye n’ụzọ strategy weighted/priority dị adị) na ịkpọgide otu strategy `combo.ts` a kapịrị ọnụ maka channel
+`auto/*` ọ bụla (Level 4). Lee atụmatụ #7819 maka ajụjụ ka na-emeghe banyere ma overrides kwesịrị ịnọ kwa-API-key
+ma ọ bụ ghọọ nke zuru ụwa ọnụ n’ihi single-tenant model.
 
-**Ihe na-eme n'azụ:**
+**N’azụ ihe nkiri:**
 
 ```txt
 Arịrịọ: { model: "auto/coding" }
    ↓
 src/sse/handlers/chat.ts na-achọpụta prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool sitere na njikọ ndị nọ n'ọrụ
+createVirtualAutoCombo('coding') → candidatePool sitere na njikọ ndị na-arụ ọrụ
    ↓
-handleComboChat (otu engine ahụ dị ka combos echekwara)
+handleComboChat (otu engine ahụ na combos echekwara)
    ↓
-Auto-scoring na-ahọrọ provider/model kacha mma maka arịrịọ ọ bụla
+Auto-scoring na-ahọrọ provider/model kacha mma kwa arịrịọ
 ```
 
 **Faịlụ mmejuputa:**
 
-| Faịlụ                                                     | Ebumnuche                                   |
-| --------------------------------------------------------- | ------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Ihe nyocha prefix (`parseAutoPrefix`)       |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Na-emepụta objects `AutoComboConfig` mebere |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Test hook maka ịme mock provider registry   |
-| `src/sse/handlers/chat.ts`                                | Njikọ: auto prefix short-circuit            |
-| `src/shared/constants/providers.ts`                       | Ntinye sistemụ `SYSTEM_PROVIDERS.auto`      |
+| Faịlụ                                                     | Ebumnuche                                     |
+| --------------------------------------------------------- | --------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Onye na-atụgharị Prefix (`parseAutoPrefix`)   |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Ọ na-emepụta `AutoComboConfig` objects mebere |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Test hook maka mocking provider registry      |
+| `src/sse/handlers/chat.ts`                                | Njikọta: auto prefix short-circuit            |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` system entry          |
 
 ## Mmasị akaụntụ maka combos akpaaka echekwara
 
@@ -148,49 +157,46 @@ Maapụ ewepụrụ ma ọ bụ ihe efu na-ejigide ụzọ ụzọ dị adị. M
 
 Mmasị ahaziri ahazi na-eji ụzọ akpaaka maara akaụntụ: enweghị oghere- oghere, smart-pipeline, ọgba aghara na ụzọ mkpirisi onyinyo adịghị ezipụ. Akwụsịla mgbochi ntule maka arịrịọ ndị a, yabụ akaụntụ nchekwa enweghị ike ịgba ọsọ nke ndị ahọrọ. Atụmatụ ngwakọta ndị ọzọ anaghị akọwa ntọala a. Ịgbanwe combo pụọ na akpaaka na-edobe mmasị echekwara maka ngbanwe ọzọ ma emechaa.
 
-## Aha Combo Ndị Dabara na Ezigbo Model Id
+## Aha Combo Ndị Dakọtara na ID Nlereanya Dị Adị
 
-Combo nke `name` ya bụ otu ihe kpọmkwem na model id nkịtị (dịka ọmụmaatụ, combo a kpọrọ
-`gpt-5.5`) bụ **usoro e bu n’obi ma na-akwado**, ọ bụghị ntụpọ: ọ bụ
-usoro eji eme ndabere provider maka model-id ọ bụla nke akọwara na
-[#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940). Ebe ọ bụ na a na-ebu ụzọ elele
-mkpebi combo tupu mkpebi bare-model-id
-(`getComboForModel()` dị na `src/sse/services/model.ts`), a na-eziga arịrịọ maka id nkịtị
-`gpt-5.5` site na targets nke combo ahụ (dịka ọmụmaatụ
+Combo nke `name` ya na ID nlereanya efu dakọtara kpamkpam (dịka combo a kpọrọ
+`gpt-5.5`) bụ **ụkpụrụ a kpachapụrụ anya ma akwadoro**, ọ bụghị njehie: ọ bụ
+usoro maka ndaghachi onye na-eweta ọrụ dabere na ID nlereanya ọ bụla, nke e
+kọwara na [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940).
+N’ihi na a na-enyocha mkpebi combo tupu mkpebi ID nlereanya efu
+(`getComboForModel()` na `src/sse/services/model.ts`), a na-esi na targets combo
+zi arịrịọ maka ID efu `gpt-5.5` (dịka
 `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) kama iziga ya ozugbo na
-otu provider — nke a na-eji ọzọ combo-before-rewrite precedence e wuru maka
-[#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227), a na-ejikwa
-`tests/unit/responses-combo-resolution-3227.test.ts` na
-`tests/unit/combo-name-codex-responses-rewrite.test.ts` nwalee ya iji gbochie regression.
+otu onye na-eweta ọrụ — nke a na-ejigharị usoro mkpa combo-tupu-rewrite e wuru
+maka [#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227),
+ma `tests/unit/responses-combo-resolution-3227.test.ts` na
+`tests/unit/combo-name-codex-responses-rewrite.test.ts` na-enyocha ya ọzọ iji
+gbochie nlọghachi njehie.
 
-A naghị **ajụ ma ọlị** imepụta combo ma ọ bụ ịgbanwe aha ya ka ọ bụrụ aha na-ekpuchi ezigbo model id — ime nke ahụ ga-emebi usoro ọrụ a edekọtara. Kama nke ahụ
-(#8530), `POST /api/combos` na `PUT /api/combos/[id]` na-agbakwunye field
-`warning` nke na-adịghị egbochi ọrụ na response mgbe aha (ọhụrụ) ahụ dakọtara na ezigbo
-model id:
+Ịmepụta ma ọ bụ ịgbanwe aha combo ka ọ bụrụ aha na-ekpuchi ID nlereanya dị adị
+**agaghị ajụ ya ma ọlị** — ime nke ahụ ga-emebi usoro ọrụ a e depụtara. Kama
+(#8530), `POST /api/combos` na `PUT /api/combos/[id]` na-etinye mpaghara
+`warning` na-enweghị igbochi ọrụ na nzaghachi mgbe aha (ọhụrụ) ahụ dakọtara na
+ID nlereanya dị adị:
 
 ```json
-{
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
-  }
-}
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
 ```
 
-Mgbe usoro na-ebido, `scanComboModelNameCollisionsAtBoot()`
-(`src/instrumentation-node.ts`) na-edekwa ịdọ aka ná ntị `[STARTUP]` nke otu ahịrị
-nke na-edepụta combo niile dị adị na-ekpuchi model id, ka ndị na-ahụ maka sistemụ
-ndị zutere nke a na mberede (kama ime ya n’ebumnobi, dịka #6940 si kwuo) nwee ihe ngosi.
-Helper nchọpụta ahụ dị na `src/lib/combos/modelNameCollision.ts`.
+N’oge mmalite, `scanComboModelNameCollisionsAtBoot()`
+(`src/instrumentation-node.ts`) na-edekwa ịdọ aka ná ntị otu ahịrị nke
+`[STARTUP]`, na-edepụta combo ọ bụla dị adị nke na-ekpuchi ID nlereanya, ka ndị
+na-ahụ maka sistemụ ndị zutere nke a n’amaghị ama (kama iji ụma mee ya, dịka
+#6940 si dị) nwee ihe ngosi. Onye inyeaka nchọpụta ahụ dị na
+`src/lib/combos/modelNameCollision.ts`.
 
-## Ịkpọ Custom Combo Site na Client
+## Ịkpọ Ngwakọta Omenala Site n’aka Klayantị
 
-A na-eji combos echekwara (Ntọala → Combos) naanị mgbe client zigara **aha combo ahụ kpọmkwem** na field `model` — enweghị fuzzy matching ma ọ bụ partial matching nke aha combo ahụ, a naghịkwa eji prefix `auto/`. Usoro mkpebi (`getComboForModel()` dị na `src/sse/services/model.ts`):
+A na-eji naanị ngwakọta echekwara (Ntọala → Ngwakọta) mgbe klayantị zitere **aha ngwakọta ahụ kpọmkwem** n’ubi `model` — enweghị ịchọ aha ngwakọta nke yiri ya ma ọ bụ nke nwere naanị akụkụ ya, ọ dịghịkwa prefix `auto/` metụtara ya. Usoro mkpebi (`getComboForModel()` na `src/sse/services/model.ts`):
 
-1. ndakọrịta aha combo kpọmkwem (`model: "my-combo"`),
+1. dakọrịta aha ngwakọta kpọmkwem (`model: "my-combo"`),
 2. prefix `combo/<name>` (`model: "combo/my-combo"`),
-3. model→combo glob mappings (`/api/model-combo-mappings`).
+3. mapping glob nke model→combo (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -199,45 +205,48 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Nsogbu abụọ a na-ahụkarị:
+Ọnyà abụọ a na-ahụkarị:
 
-- **`auto` anaghị eji combos gị.** `auto`/`auto/*` na-ewu candidate pool nke ya na-achọghị nhazi ọ bụla, ọ na-elelekwa combos echekwara naanị ma ọ bụrụ na e nwere combo a kpọrọ `auto` kpọmkwem (anaghị atụ aro ya). Iji zipụ arịrịọ site na combo, ziga aha ya kpọmkwem — ọ bụghị `auto`.
-- **`openrouter/auto` bụ ezigbo ngwaahịa OpenRouter a na-akwụ ụgwọ maka ya** ("Auto Best Available"), ọ bụghị alias OmniRoute. Ọ bụ otu static model entry dị na registry OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`), a na-akwụkwa ụgwọ ya iche. Jiri Ntọala → Routing → Zoo models a na-akwụ ụgwọ iji wepụ ya na `auto` pools.
+- **`auto` anaghị eji ngwakọta gị.** `auto`/`auto/*` na-ewulite ọdọ mmiri nke ndị ga-abụ nhọrọ nke ya na-enweghị nhazi, ọ na-elekwa ngwakọta echekwara anya naanị ma ọ bụrụ na aha ngwakọta bụ kpọmkwem `auto` (anaghị atụ aro ya). Iji ziga arịrịọ site na ngwakọta, ziga aha ya kpọmkwem — ọ bụghị `auto`.
+- **`openrouter/auto` bụ ngwaahịa OpenRouter akwụ ụgwọ n’ezie** ("Auto Best Available"), ọ bụghị aha ọzọ OmniRoute. Ọ bụ naanị ndenye model kwụ ọtọ dị na ndekọ OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`), a na-akwụkwa ụgwọ ya iche. Jiri Ntọala → Routing → Zoo ụdị akwụ ụgwọ iji wepụ ya na ọdọ mmiri `auto`.
 
-Lee [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) na [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111) maka mgbagwoju anya mbụ nke akwụkwọ a na-akọwa.
+Lee [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) na [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) maka mgbagwoju anya mbụ akwụkwọ a na-akọwa.
 
-## Otu ọ na-arụ ọrụ (na-adịgide adịgide Auto-Combos)
+## Otu Ọ Si Arụ Ọrụ (Auto-Combo Echekwara)
 
-Igwe nchikota akpaaka na-ahọrọ provider/model kacha mma maka arịrịọ ọ bụla site na iji a** Ọrụ akara 16** (akọwapụtara na `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Nchikota arọ nke ndabara na `1.0`; A na-emezigharị ịdị arọ omenala site na `normalizeScoringWeights()`. Abụọ n'ime iri na isii — `cacheAffinity` na `resetWindowAffinity` — na-ebu ibu arọ nke `0`; `reliability` na-ebu `0` na `DEFAULT_WEIGHTS` mana `0.03` na ngwugwu jeneriki na `0.04` na `reliability-first`, na `quality` na-ebu `0.02` na ngwugwu (`0.03` na `quality-first`): a ka na-agbakọ ha maka onye ọ bụla na-eme ntuli aka, na `cacheAffinity` gates Quick-cache deduplication na-abụghị akara, ya mere ihe efu efu anaghị eme votu na ndabara mgbe ngwugwu na-eme.
+Injin Auto-Combo na-agbakọ akara ndị na-achọ provider/model n’usoro dị ike site n’iji **ihe iri na isii e kwuru** (a kọwara ha na `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Arọ ndabara na-agbakọta ruo `1.0`; a na-ahazigharị arọ omenala site na `normalizeScoringWeights()`. Ihe atọ nwere arọ efu na ndabara bụ `cacheAffinity`, `resetWindowAffinity` na `reliability`. Ngwugwu ọnọdụ na-enye `reliability` arọ `0.03`, ma ọ bụ `0.04` na `reliability-first`; `quality` nwere `0.03` na ndabara na na `quality-first`, yana `0.02` na ngwugwu ndị ọzọ.
+`cacheAffinity` na-achịkwa deduplication nke prompt-cache na mpụga akara arọ.
 
-![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
+![Akara Auto-Combo nwere ihe iri na isii](../diagrams/exported/auto-combo-scoring.svg)
 
-> Isi mmalite: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (megharia site na `npm run docs:render-diagrams`). Aha faịlụ bụ akụkọ ihe mere eme; isi mmalite na eserese eserese na-egosi ihe niile 16 ekwuputara na `DEFAULT_WEIGHTS`.
+> Isi mmalite: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (megharịa site na `npm run docs:render-diagrams`). Aha faịlụ ahụ bụ nke akụkọ ihe mere eme; isi mmalite na eserese e megharịrị na-egosi ihe iri na isii niile e kwuru na `DEFAULT_WEIGHTS`.
 
-| Ihe kpatara ya        | Ibu nke ndabara | Nkọwa                                                                                                                                                                                                                      |
-| :-------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429          | Isi ụlọ oke oke/ọnụego fọdụrụnụ [0..1]                                                                                                                                                                                     |
-| `health`              | 0.1605          | Akara ahụike sitere na mgbawa sekit (CLOSED= 1.0, HALF_OPEN= 0.5, OPEN= 0.0)                                                                                                                                               |
-| `costInv`             | 0.1429          | Ngbanwe** agwakọta** ọnụ ahịa (60% ntinye + 40% ọnụ ahịa akara mmepụta, emebere) — dị ọnụ ala = akara dị elu                                                                                                               |
-| `latencyInv`          | 0.1143          | Inverse p95 latency emebere ka ọ bụrụ ọdọ mmiri — ọsọ ọsọ = akara dị elu                                                                                                                                                   |
-| `taskFit`             | 0.0762          | Ụdị mgbatị ahụ nke ọrụ (ntụgharị, nyocha, atụmatụ, nyocha, nbibi, akwụkwọ)                                                                                                                                                 |
-| `stability`           | 0.0476          | Nkwụsi ike dabere na mgbanwe site na ọkọlọtọ latency ndahie — onye ndoro-ndoro nke oge nzaghachi ya na-agbada ntakịrị                                                                                                      |
-| `tierPriority`        | 0.0476          | Ihe dị mkpa na ọkwa akaụntụ — Ultra = 1.0, Pro = 0.67,= ọkọlọtọ 0.33,= efu 0.0                                                                                                                                             |
-| `tierAffinity`        | 0.0476          | Mmekọrịta dị n'etiti ọkwa onye nyocha na ọkwa akwadoro gosipụtara                                                                                                                                                          |
-| `specificityMatch`    | 0.0476          | Dakọtara n'etiti nkọwapụta arịrịọ (ndụmọdụ pụtara ìhè) na ọkwa nlereanya                                                                                                                                                   |
-| `contextAffinity`     | 0.0476          | Mmekọrịta dị n'etiti mkpa ihe gbara ya gburugburu-window na mpio ihe nlereanya ahụ                                                                                                                                         |
-| `sessionAvailability` | 0.0476          | nnweta nnọkọ OAuth nke njikọ onye nyocha maka nnọkọ a (`getOAuthSessionAvailability()`; akara njikọ na-abụghị OAuth 1.0)                                                                                                   |
-| `connectionDensity`   | 0.0476          | Na-agbasa ibu n'ofe njikọ nke otu onye na-eweta (mgbochi ntinye uche)                                                                                                                                                      |
-| `cacheAffinity`       | 0.00            | Rendezvous-hash affinity na njikọ ahụ yikarịrị ka ọ ga-ejiderịrị prefix ngwa-ngwa cache arịrịọ a (`open-sse/services/combo/promptCacheAffinity.ts`); agbanyụrụ na ndabara (#8008)                                          |
-| `resetWindowAffinity` | 0.00            | Ọhụụ maka njikọ ndị mpio nrụpụta oke oke ha dị mma (nnwere nkwarụ na ndabara)                                                                                                                                              |
-| `quality`             | 0.03            | Nzaghachi na-ebute nsonaazụ-mma mgbama sitere na ihe nleba anya omume omume; Ndị na-aga ime na-enweghị nlele anya na-enweta 0.5 na-anọpụ iche                                                                              |
-| `reliability`         | 0.00            | Achọpụtara òkè ihe ịga nke ọma, `1 - failureRate`, site na 24h nke akụkọ ihe mere eme n'azụ ala ihe nlele iri (n'ezie metrics ma ọ bụghị); Ndị na-eme ntuli aka na-enweghị nlele anya gụrụ dị ka 1.0. Agbanyụrụ na ndabara |
+| Ihe na-emetụta akara  | Arọ Ndabara | Nkọwa                                                                                                                                                                                                     |
+| :-------------------- | :---------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quota`               | 0.1429      | Quota fọdụrụ / ohere rate-limit [0..1]                                                                                                                                                                    |
+| `health`              | 0.1605      | Akara ahụike sitere na circuit breaker (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                              |
+| `costInv`             | 0.1429      | Ọnụ ego **agwakọtara** nke tụgharịrị (60% ọnụ ahịa token ntinye + 40% ọnụ ahịa token mmepụta, ahaziri) — ọnụ ala = akara dị elu                                                                           |
+| `latencyInv`          | 0.1143      | p95 latency nke tụgharịrị, ahaziri n’ime pool — ngwa ngwa = akara dị elu                                                                                                                                  |
+| `taskFit`             | 0.0762      | Adaba ọrụ (coding, review, planning, analysis, debugging, docs)                                                                                                                                           |
+| `stability`           | 0.0476      | Nkwụsi ike dabere na variance sitere na ọkọlọtọ-ndapụ nke latency — onye na-achọ nke oge nzaghachi ya na-agbanwe agbanwe na-enweta akara dị ala                                                           |
+| `tierPriority`        | 0.0476      | Ihe kacha mkpa nke ọkwa akaụntụ — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                            |
+| `tierAffinity`        | 0.0476      | Ndakọrịta dị n’etiti ọkwa onye na-achọ na ọkwa manifest tụrụ aro                                                                                                                                          |
+| `specificityMatch`    | 0.0476      | Ndakọrịta dị n’etiti nkọwapụta arịrịọ (ndụmọdụ manifest) na ọkwa model                                                                                                                                    |
+| `contextAffinity`     | 0.0476      | Ndakọrịta dị n’etiti mkpa arịrịọ maka context-window na context window nke model                                                                                                                          |
+| `sessionAvailability` | 0.0476      | Ọnụnọ OAuth session nke njikọ onye na-achọ maka session a (`getOAuthSessionAvailability()`; njikọ na-abụghị OAuth na-enweta akara 1.0)                                                                    |
+| `connectionDensity`   | 0.0476      | Na-ekesa ibu n’ofe njikọ nke otu provider (mgbochi nchịkọta n’otu ebe)                                                                                                                                    |
+| `cacheAffinity`       | 0.00        | Ndakọrịta rendezvous-hash n’ebe njikọ ahụ nwere ike ịbụ nke jideworị prefix prompt-cache nke arịrịọ a (`open-sse/services/combo/promptCacheAffinity.ts`); agbanyụrụ na ndabara (#8008)                    |
+| `resetWindowAffinity` | 0.00        | Ịnye mmasị n’ebe njikọ ndị quota reset window ha dị mma nọ (agbanyụrụ na ndabara)                                                                                                                         |
+| `quality`             | 0.03        | Ihe mgbaàmà ogo mmepụta nke sitere na nzaghachi, nke quality tracker nke routing-event na-achịkwa; ndị na-achọ na-enweghị nlele na-enweta 0.5 na-anọpụ iche                                               |
+| `reliability`         | 0.00        | Oke ihe ịga nke ọma a hụrụ, `1 - failureRate`, sitere na akụkọ ojiji nke awa 24 nke nwere oke nlele iri (metrics oge ozugbo ka dịkwa); ndị na-achọ na-enweghị nlele na-agụ dị ka 1.0. Akwụsịrị na ndabara |
 
-Ihe nchekwa `quality` tracker (`open-sse/services/routing/quality.ts`) bụ ihe tọgbọrọ chakoo ka ịmalitegharịa oyi, yabụ onye ọ bụla na-eme ntuli aka na-enweta akara `0.5` na-anọpụ iche ruo mgbe nlele mbụ ga-ada.
+`quality` tracker dị n’ime ebe nchekwa (`open-sse/services/routing/quality.ts`) na-adị oghere
+mgbe a malitegharịrị usoro oyi, yabụ onye ọ bụla na-achọ na-enweta akara na-anọpụ iche `0.5` ruo mgbe
+nlele mbụ rutere.
 
-> **Oke enweghị ike ịgụ (#15347).** Mgbe onye na-enye ọrụ nwere oke nfeta mana ọ naghị eweghachi ihe ọ bụla nwere ike ịgụta (ịnweta dara ada, nzere na-efu efu, ozi-nanị ojiji, ma ọ bụ foto na-adịghị mma na-enweghị `windows` parseable na enweghị ngwụcha `percentUsed`, gụnyere `percentUsed: null`), onye ndoro-ndoro akara `0` na axis `quota` na akara ikpeazụ ya na-amụba site na `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` -pen ( `autoStrategy.ts`-5). ntaramahụhụ njikọ-ọnọdụ. Ojiji agụghị akwụkwọ bụ ihe akaebe gbasara telemetry, ọ bụghị onye na-eweta ya, yabụ ọ nọ n'okpuru agụ akwụkwọ ọ bụla, gụnyere 100%-used nke enwetara, mana anaghị egbochi ya ma ọ bụ chụpụ ya. Onye na-eweta enweghị okpu na-akọ `unlimited: true` na akara dị ka oke oke; onye na-eweta na-enweghị onye na-ebubata oke edebanyere aha enweghị isi mmalite telemetry ma ọlị ma na-edobe ndabara nke `100`.
+> **Kvóta a na-apụghị ịgụpụta (#15347).** Mgbe onye na-eweta ọrụ nwere onye na-anakọta kvóta mana ọ naghachi ihe a pụrụ ịgụpụta (nchịkọta dara, nzere nbanye na-efu, ojiji nwere naanị ozi, ma ọ bụ snapshot mebiri emebi nke na-enweghị `windows` a pụrụ ịtụgharị ma ọ bụ `percentUsed` nwere uru zuru ezu, gụnyere `percentUsed: null`), onye a họpụtara na-enweta akara `0` n'akụkụ `quota`, a na-amụbakwa akara ikpeazụ ya na `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` (0.5, `autoStrategy.ts`), dịka usoro ntaramahụhụ dị nro nke ọnọdụ njikọ. Ọgụgụ ojiji dara ada bụ ihe akaebe gbasara telemetry, ọ bụghị onye na-eweta ọrụ ahụ, ya mere a na-ahazi ya n'okpuru ọgụgụ ziri ezi ọ bụla, gụnyere nke akwadoro na ejirila 100% ya, mana a naghị egbochi ya kpamkpam ma ọ bụ chụpụ ya. Onye na-eweta ọrụ na-enweghị oke na-akọ `unlimited: true` ma na-enweta akara dị ka kvóta zuru ezu; onye na-eweta ọrụ na-enweghị onye na-anakọta kvóta edebanyere aha enweghị isi telemetry ọ bụla ma na-ejigide ndabara nke `100`.
 
-**Nchikota:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` dika ekwuputara na `DEFAULT_WEIGHTS`; A na-emezigharị ihe ọ̀tụ̀tụ̀ ndị ọrụ ahaziri ka ọ bụrụ nkesa site na `normalizeScoringWeights()` tupu ị nweta akara.
+**Ngụkọta:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` dịka ekwuputara na `DEFAULT_WEIGHTS`; a na-ahazigharị ịdị arọ ndị onye ọrụ haziri ka ha bụrụ nkesa site na `normalizeScoringWeights()` tupu akara amalite.
 
 ## Ngwugwu Ọnọdụ
 
@@ -302,53 +311,70 @@ e kpebiri na-abanye na ntinye `config.modePack` / `config.budgetCap` /
 `config.budgetFallback` ndị engine ahụ nwere ugbu a. `config.budgetFallback` echekwara nke combo ("strict" |
 "cheapest") na-edobe amụma na-adịgide adịgide; nkụnyeisi ahụ na-akagbu ya maka naanị otu arịrịọ.
 
-## Atụmatụ ụzọ ụzọ niile
+## Atụmatụ Routing Niile
 
-OmniRoute's combo engine na-akwado** 22 ụzọ aghụghọ** (kwuru na `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). The Auto Combo engine n'onwe ya na-ekpughe n'okpuru `auto` atụmatụ; ndị ọzọ dị maka combos na-adịgide adịgide.
+Ngwaọrụ combo nke OmniRoute na-akwado **atụmatụ routing 22** (akpọpụtara na `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). A na-enye ngwaọrụ Auto Combo n’onwe ya site na atụmatụ `auto`; atụmatụ ndị ọzọ dị maka combos echekwara.
 
-| Atụmatụ             | Nkọwa                                                                                                                                                                                                            |
-| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Ndepụta enyere iwu nke izizi nwere mkpa doro anya                                                                                                                                                                |
-| `weighted`          | A na-atụ aro na-enweghị usoro site na ibu ebumnuche ọ bụla                                                                                                                                                       |
-| `round-robin`       | Gagharịa n'usoro ebumnuche (batched; lee n'okpuru)                                                                                                                                                               |
-| `context-relay`     | Wepụ ihe gbara ya gburugburu n'ofe ebumnuche (mkparịta ụka ogologo)                                                                                                                                              |
-| `fill-first`        | Dejupụta oke ebumnuche nke ọ bụla tupu ịkwaga na-esote                                                                                                                                                           |
-| `p2c`               | Power-of-2-choices random ibu itule                                                                                                                                                                              |
-| `random`            | Nhọrọ enweghị usoro                                                                                                                                                                                              |
-| `least-used`        | Họrọ ebumnuche nwere ibu dị ugbu a kacha ala                                                                                                                                                                     |
-| `cost-optimized`    | Wedata $ kwa arịrịọ enyere ọnụahịa katalọgụ                                                                                                                                                                      |
-| `reset-aware` ⭐    | Wepụta ụzọ site na oke nrụpụta oge — mkpirisi nrụpụta windo dị elu                                                                                                                                               |
-| `reset-window`      | Họrọ ebumnuche ndị mpio oke ha ga-atọgharị ngwa ngwa                                                                                                                                                             |
-| `expiry-first`      | Wepụta akaụntụ ahụ nke oke ya ga-agwụ na-ejighi ya — nke mbụ fọdụrụnụ na oge nrụgharị kacha nso na-ebu ụzọ.                                                                                                      |
-| `headroom`          | Họrọ ihe mgbaru ọsọ nke nwere isi ụlọ oke kacha fọdụrụ                                                                                                                                                           |
-| `quota-weighted`    | Mafere akaụntụ ndị ike gwụrụ, wee họrọ n'etiti ndị ọzọ dịka oke oke nke furu efu nke ibu ụgbọ elu kewara; Mkparịta ụka ndị dị adị na-akọrọ                                                                       |
-| `strict-random`     | Random na-enweghị deduplication nke ikwugharị                                                                                                                                                                    |
-| `auto`              | Jiri akara nchikota akpaaka (ihe iri na isii) —** kwadoro**                                                                                                                                                      |
-| `lkgp`              | Ụzọ Ikpeazụ mara-ezigbo (ntụnye na onye na-eweta ihe ịga nke ọma ikpeazụ, wee daa azụ na iwu)                                                                                                                    |
-| `context-optimized` | Họrọ ebumnuche nke dabara nke ọma maka nha ọnọdụ ọnọdụ ugbu a                                                                                                                                                    |
-| `cache-optimized`   | Dọgharịa ebumnuche site na cache ngwa ngwa — njikọ kacha nwee ike ijide prefix cache nke arịrịọ a ka a na-anwale nke mbụ (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                               |
-| `fusion` 🧬         | Gaa na otu panel nke ụdị n'otu oge, wee mepụta otu azịza site na onye ọka ikpe (lee n'okpuru)                                                                                                                    |
-| `pipeline`          | Na-agba ọsọ lekwasịrị anya n'usoro, na-agbanye mmepụta nke ọ bụla n'ime ntinye nzọụkwụ ọzọ; naanị azịza ikpeazụ ka eweghachiri (#6396)                                                                           |
-| `jev`               | Ndepụta mmasị onye ọrụ; TypeSafe Jev kwetara nke ndenye na-agba maka arịrịọ a. Onye meriri na mbụ, ebumnuche ndị ọzọ anabatara na-edobe usoro onye ọrụ. Ọdabara mepere n'usoro onye ọrụ mgbe Jev adịghị (#15276) |
+| Strategy            | Nkọwa                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `priority`          | Ndepụta ebumnuche ahaziri site na nke mbụ, nwere mkpa akọwapụtara nke ọma                                                                                                                                                                                                                                                                                                                                                             |
+| `weighted`          | Nhọpụta random dabere na oke ịdị arọ nke ebumnuche maka arịrịọ ọ bụla; ebumnuche ndị ọzọ na-abụ fallback (lee n’okpuru)                                                                                                                                                                                                                                                                                                               |
+| `round-robin`       | Ịgafe ebumnuche n’usoro, n’ìgwè ndị na-adịgide (ihe ịga nke ọma 3 maka ebumnuche ọ bụla na ndabara; lee n’okpuru)                                                                                                                                                                                                                                                                                                                     |
+| `context-relay`     | Usoro mkpa yana nchịkọta nnyefe mgbe mkparịta ụka gafere na akaụntụ ọzọ                                                                                                                                                                                                                                                                                                                                                               |
+| `fill-first`        | Jupụta oke ebumnuche ọ bụla tupu ịga na nke ọzọ                                                                                                                                                                                                                                                                                                                                                                                       |
+| `p2c`               | Họrọ ebumnuche abụọ ma nye nke ahụike ka mma na nke ọsọ karịa mmasị                                                                                                                                                                                                                                                                                                                                                                   |
+| `random`            | Ịgwakọta Fisher-Yates ọhụrụ maka arịrịọ ọ bụla; arịrịọ ndị sochirinụ nwere ike ịmalite n’otu ebumnuche ahụ                                                                                                                                                                                                                                                                                                                            |
+| `least-used`        | Họrọ ebumnuche nwere arịrịọ ole na ole e dekọrọ n’ime combo a (kwa model + akaụntụ)                                                                                                                                                                                                                                                                                                                                                   |
+| `cost-optimized`    | Gbalịa ọnụahịa ntinye-token kacha ala na katalọgụ mbụ; ọnụahịa amaghị na-aga n’azụ (ọ bụghị ọnụ ahịa arịrịọ ikpeazụ)                                                                                                                                                                                                                                                                                                                  |
+| `reset-aware` ⭐    | Gụọ quota nnọkọ na nke izu fọdụrụ yana ngwa ngwa reset; ndị dị nso n’ọnụego na-agbanwe ibe ha                                                                                                                                                                                                                                                                                                                                         |
+| `reset-window`      | Nye mmasị na ebumnuche ndị windo quota ha ga-reset ngwa ngwa                                                                                                                                                                                                                                                                                                                                                                          |
+| `expiry-first`      | Buru ụzọ jiri akaụntụ nke quota ya ga-agwụ ma ọ bụrụ na ejighị ya — nke nwere quota kacha ukwuu fọdụrụ na deadline reset kacha nso na-aga mbụ                                                                                                                                                                                                                                                                                         |
+| `headroom`          | Họrọ ebumnuche nwere ohere quota fọdụrụ kacha ukwuu                                                                                                                                                                                                                                                                                                                                                                                   |
+| `quota-weighted`    | Kesaa arịrịọ site n’ịdị quota dị na ibu ọrụ ndị na-aga n’ihu; chekwaa njikọ session                                                                                                                                                                                                                                                                                                                                                   |
+| `strict-random`     | Oche kaadị a gwakọtara kwa combo: a na-eji target ọ bụla otu ugboro tupu a gwakọta ya ọzọ; nke ikpeazụ n’usoro otu anaghị abụ mmalite nke ọzọ                                                                                                                                                                                                                                                                                         |
+| `auto`              | Jiri akara Auto Combo (ihe 16) — **a na-atụ aro ya**                                                                                                                                                                                                                                                                                                                                                                                  |
+| `lkgp`              | Ụzọ Nke A Kachasị Mara Ọma Ikpeazụ (na-ejikọta ya na provider ikpeazụ gara nke ọma, ma mesịa laghachi n’iwu)                                                                                                                                                                                                                                                                                                                          |
+| `context-optimized` | Bido na windo context kasị ukwuu a maara (oke ikike model ndị a chọpụtara)                                                                                                                                                                                                                                                                                                                                                            |
+| `cache-optimized`   | Họrọ njikọ tozuru etozu nke nwere ike ịnwe prefix prompt n’ime cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                                        |
+| `fusion` 🧬         | Zipụ arịrịọ n’otu oge nye panel nke models, ma mesịa mepụta otu azịza site n’aka onye ikpe (lee n’okpuru)                                                                                                                                                                                                                                                                                                                             |
+| `pipeline`          | Gbaa targets n’usoro, na-etinye nsonaazụ nzọụkwụ ọ bụla n’ime input nke nzọụkwụ na-esote; naanị azịza ikpeazụ ka a na-eweghachi (#6396)                                                                                                                                                                                                                                                                                               |
+| `jev`               | Ndepụta mmasị onye ọrụ haziri n’usoro; TypeSafe Jev na-ekpebi entries ndị ga-agba maka arịrịọ a. Onye meriri na-abụ nke mbụ, ebe targets ndị ọzọ a nabatara na-edobe usoro gị. Ọ bụ nhọrọ a ga-agbanye ma bụrụ nke a na-akwụ ụgwọ: a na-akpọ ya naanị mgbe `COMBO_JEV_STRATEGY_ENABLED` dị ON (ndabara bụ OFF); oku ọ bụla na-eziga akụkụ ederede nwere oke na api.typesafe.ai. Ọ bụrụ na ọ dịghị, ọ na-alaghachi n’usoro gị (#15276) |
 
-⭐ = ọhụrụ na v3.8.0 · 🧬 = ọhụrụ na v3.8.36
+⭐ = Ọhụrụ na v3.8.0 · 🧬 = Ọhụrụ na v3.8.36
 
-### `weighted` semantics
+Atụmatụ `jev` na-eme oku TypeSafe a na-akwụ ụgwọ naanị mgbe agbanyere `COMBO_JEV_STRATEGY_ENABLED`.
+Ịchekwa igodo TypeSafe naanị ya anaghị agbanye ya. Mgbe flag ahụ dị OFF, combo na-edobe
+usoro operator ahụ n’enweghị ịkpọ oku ahụ (`open-sse/services/combo/jevAsk.ts`).
 
-`weighted` bu a** nhata random eserese kwa arịrịọ** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), ọ bụghị ihe nhata:
+### Nkọwa `weighted`
 
-- Arịrịọ ọ bụla na-adọta** otu** nzọụkwụ na puru omume `weight / totalWeight`; A na-enye iwu usoro ndị fọdụrụ site n'ịgbadata ibu dị ka agbụ azụ azụ maka arịrịọ ahụ.
-- Nzọụkwụ nke ibu ya bụ `0` (ma ọ bụ efu) bụ** mgbe e sere** ebe nzọụkwụ ọ bụla ọzọ nwere oke > 0 — ọ nwere ike bụrụ naanị ọdịda mgbe nzọụkwụ a dọtara ada ada. Naanị mgbe** niile** arọ bụ 0 ka nhọrọ na-aghọ otu.
-- A na-ewepụ nzọụkwụ ndị ebumnuche ha niile adịghịzi — onye na-eweta sekit sekit `OPEN`, njikọ cooldown, ụdị mkpọchi — na-ewepụ na eserese ahụ tupu ya emee (`open-sse/services/combo/targetResolution.ts`), yabụ otu nzọụkwụ ahụike nwere ike imeri arịrịọ ọ bụla nwa oge.
-- `stickyWeightedLimit` (nhazi combo, ndabara `1` = gbanyụọ) na-atụnye nzọụkwụ adọtara maka ọtụtụ ihe ịga nke ọma n'usoro tupu ịdegharịa.
+`weighted` bụ **nhọrọ random dabere n’oke maka arịrịọ ọ bụla**
+(`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), ọ bụghị ihe nhata:
 
-Maka ntụgharị siri ike jiri `round-robin`; nha nha nha na `weighted` na-enye — statistical ọ bụghị nguzozi — siri ike.
+- Arịrịọ ọ bụla na-ahọrọ **otu** nzọụkwụ nwere ohere `weight / totalWeight`; a na-ahazi nzọụkwụ ndị fọdụrụ
+  site na weight kacha elu ruo na nke kacha ala ka ha bụrụ fallback chain maka arịrịọ ahụ.
+- Nzọụkwụ nwere weight `0` (ma ọ bụ nke na-adịghị adị) **agaghị ahọrọ ya** mgbe nzọụkwụ ọzọ ọ bụla nwere
+  weight karịrị 0 — ọ nwere ike ịrụ ọrụ naanị dị ka fallback mgbe nzọụkwụ a họọrọ dara. Ọ bụ naanị mgbe
+  weights niile bụ 0 ka nhọpụta na-abụ uniform.
+- A na-ewepụ targets ndị nzọụkwụ ha niile adịghị maka ojiji — provider circuit breaker `OPEN`, oge
+  njikọ jụrụ oyi, ma ọ bụ model kpọchiri — tupu nhọpụta amalite
+  (`open-sse/services/combo/targetResolution.ts`), ya mere otu nzọụkwụ dị mma nwere ike imeri arịrịọ niile nwa oge.
+- `stickyWeightedLimit` (nhazi combo, ndabara `1` = off) na-ejikọta nzọụkwụ a họọrọ maka ọtụtụ ihe ịga nke ọma
+  n’usoro ahụ tupu a họrọ ọzọ.
 
-### Ụdị pipeline
+Maka ntụgharị siri ike jiri `round-robin`; weights nhata na `weighted` na-enye nguzozi nke sitere na ọnụ ọgụgụ —
+ọ bụghị — nke siri ike.
 
-Ngwakọta `pipeline` nwere opekata mpe ụdị abụọ nwere ike ịbanye na planner/executor routing na `config.agenticOrchestration.enabled`. Ebumnuche nke mbụ nwere atụmatụ na azịza ikpeazụ; ebumnobi nke abụọ na-ebute oku ngwa ngwa nke ndị ahịa. OmniRoute na-achọpụta na-aga n'ihu na nsonaazụ ngwa site na usoro arịrịọ ahụ, jụọ onye nhazi ma ọ dị mkpa okirikiri ngwaọrụ ọzọ, ma na-eme ka onye ọrụ ma ọ bụ onye na-eme atụmatụ bụrụ onye ahịa na-eche nzọụkwụ ikpeazụ ihu.
+### Ọnọdụ pipeline nke nwere onye ọrụ ọgụgụ isi
 
-Nhọrọ `config.agenticOrchestration.contextCompaction` na-etinye mmefu ego ịkwụ ụgwọ dị iche tupu onye nhazi ọ bụla ma ọ bụ onye mmebe ezipụ. Kwado ya nke ọma:
+Combo `pipeline` nwere opekata mpe models abụọ nwere ike ịhọrọ routing planner/executor site na
+`config.agenticOrchestration.enabled`. Target mbụ na-ahụ maka atụmatụ na azịza ikpeazụ;
+target nke abụọ na-emepụta oku ngwaọrụ nke dabara na client. OmniRoute na-achọpụta continuation ndị na-alaghachi
+nsonaazụ ngwaọrụ site na request protocol, jụọ planner ma achọrọ gburugburu ngwaọrụ ọzọ, ma gbanwee n’ụzọ dị ike
+ma executor ma ọ bụ planner ka ọ bụrụ nzọụkwụ ikpeazụ client ga-ahụ.
+
+Nhọrọ `config.agenticOrchestration.contextCompaction` na-etinye mmefu payload dị iche tupu dispatch planner
+ma ọ bụ executor ọ bụla. Gbanye ya n’ụzọ doro anya:
 
 ```json
 {
@@ -360,11 +386,30 @@ Nhọrọ `config.agenticOrchestration.contextCompaction` na-etinye mmefu ego �
 }
 ```
 
-Ndị a bụ usoro mmefu ego agwa JSON ahaziri nke onye na-arụ ọrụ ahọpụtara, ọ bụghị mpio ihe ngosi akara ma ọ bụ oke elu ekwenyere. Ụdị IDs ziri ezi na-ewepụ ndabara. N'elu ọnụ ụzọ ahụ, kọmpat na-ewepụ nkọwa ngwa ọrụ yiri nke ahụ, jiri mgbari na-ewepụ ihe akaebe ngwaọrụ buru ibu, ma wepụ otu akụkọ ihe mere eme ochie zuru oke na oke ebumnuche. Ọ na-ejigide ntụzịaka system/developer, arịrịọ onye ọrụ kachasị ọhụrụ, ngwa ọrụ ikpeazụ gụnyere calls/results yiri ya, yana nkuzi ụzọ Gemini nke na-eduga. A na-echekwa ntuziaka ọkwa dị elu na ntọala ngwaọrụ. Ihe ndekọ ihe nrịbama ewepụrụ akụkọ ihe mere eme; Nke a bụ trimming deterministic, ọ bụghị nchịkọta nke semantic. Ọ bụrụ na ọnọdụ pinned ka karịrị mmefu ego, arịrịọ ahụ ga-alaghachi 413 tupu ịkpọtụrụ ihe nlereanya ahụ. Na mkpịsị aka nwere nkwarụ ma ọ bụ n'okpuru ọnụ ụzọ, arịrịọ ahụ na-agafe na-agbanweghị agbanwe.
+Ndị a bụ oke mkpụrụedemede JSON a serialize-gara nke operator họpụtara, ọ bụghị windo token
+context ma ọ bụ oke upstream e kwere nkwa. Model ID kpọmkwem na-emeri ndabara. Mgbe ọ gafere oke ahụ,
+compaction na-ewepụ nkọwa ngwaọrụ yiri ibe ya, na-ebelata ihe akaebe ngwaọrụ buru ibu site na digest,
+ma na-ewepụ otu akụkọ ihe mere eme zuru ezu ochie gaa n’akụkụ target ratio. Ọ na-echekwa ntuziaka system/developer,
+arịrịọ user kacha ọhụrụ, gburugburu ngwaọrụ ikpeazụ gụnyere oku/nsonaazụ ndị yiri ibe ha n’otu oge, na ntuziaka routing
+na-ebute ụzọ nke Gemini. A na-echekwa ntuziaka ndị dị n’elu na nhazi ngwaọrụ. Marker omission na-edekọ akụkọ ihe mere eme
+e wepụrụ; nke a bụ mbelata deterministic, ọ bụghị nchịkọta semantic. Ọ bụrụ na context a kpọkọtara ka karịrị oke ahụ,
+arịrịọ ahụ na-alaghachi 413 tupu e kpọtụrụ model. Mgbe agbanyụrụ compaction ma ọ bụ mgbe ọ dị n’okpuru oke ahụ,
+arịrịọ ahụ na-agafe n’enweghị mgbanwe.
 
-N'ịga n'ihu na nsonaazụ ngwa, OmniRoute na-akwụsịkwa ogbugbu mgbe agba abụọ emechara n'otu oge na-emegharị otu oku ngwaọrụ na-enwe nsonaazụ agbanweghị, ma ọ bụ mgbe nsonaazụ ọ bụla akara n'ụzọ doro anya na agba abụọ sochiri anya dara. Nsonaazụ gbanwere na-enye ohere oku ugboro ugboro (dịka ọmụmaatụ, ntuli aka). Onye nche na-amalitegharị na arịrịọ onye ọrụ ọhụrụ, otu oku na-adakọ na otu okirikiri, ma na-akwado Anthropic, Mkparịta ụka mmecha, nzaghachi na akụkọ Gemini. Onye na-eme atụmatụ na-enweta ihe kpatara ya ma nwee azịza ikpeazụ ọ bụrụgodị na ọ na-arịọ ngwá ọrụ ọzọ gburugburu.
+Na nkwado tool-result na-aga n’ihu, OmniRoute na-akwụsịkwa mmezu mgbe rounds abụọ
+mezuru n’usoro kwughachiri oku ngwaọrụ ndị ahụ na nsonaazụ agbanwebeghị, ma ọ bụ mgbe
+nsonaazụ niile e depụtara n’ụzọ doro anya na rounds abụọ sochirinụ dara. Nsonaazụ gbanwere
+na-ekwe ka oku a na-eme ugboro ugboro (dịka, polling). Guard ahụ na-amalitegharị na arịrịọ
+onye ọrụ ọhụrụ, na-achịkọta oku ndị yiri ibe ha n’otu round, ma na-akwado akụkọ ihe mere eme
+Anthropic, Chat Completions, Responses na Gemini. Planner ahụ na-enweta ihe kpatara ya ma
+ọ bụ ya nwe azịza ikpeazụ, ọbụna ma ọ rịọ maka round ngwaọrụ ọzọ.
 
-Ụdị agbakwunyere mgbe ebumnuche nke abụọ gachara ka a na-enye iwu nkwado ndabere nke ndị mmebe. Nzaghachi HTTP dara ada ma ọ bụ mbugharị mwepu na-aga n'ihu na onye ọrụ na-esote, na-ebu otu mkpebi onye nhazi yana ngwa ala mana nzọụkwụ nke onye mmebe ahụ ozugbo wee kpebie njikọ. A na-eweghachi nzaghachi nke ọma nke mbụ na-agbanweghị agbanwe, gụnyere SSE gụgharia; Enweghị ike ịnwagharị ọdịda mgbe mmiri malitere ịga nke ọma ebe a. Ọ bụrụ na ndị mmebe niile daa, ọdịda ikpeazụ ga-eweghachite. Ndị ahịa ite ime kwụsị izipu.
+Ụdị ndị ọzọ mgbe target nke abụọ gasịrị bụ ndị na-anọchi executor n’usoro. Nzaghachi HTTP dara
+ma ọ bụ njehie njem na-ebuga mmezu na executor na-esote, na-eburu otu mkpebi planner na
+ngwaọrụ obodo, mana na-eji step prompt nke executor ahụ na njikọ e dozielara ya. A na-eweghachi
+nzaghachi mbụ gara nke ọma n’enweghị mgbanwe, gụnyere mgbasa ozi SSE; enweghị ike ịnwale ọzọ
+mmejọ ndị mere mgbe iyi gara nke ọma malitere. Ọ bụrụ na executors niile daa, a na-eweghachi
+mmejọ ikpeazụ. Ịkwụsị nke client na-akwụsị dispatch.
 
 ```json
 {
@@ -376,17 +421,101 @@ N'ịga n'ihu na nsonaazụ ngwa, OmniRoute na-akwụsịkwa ogbugbu mgbe agba a
 }
 ```
 
-Onye mmebe ahụ nwere ike ịkpọnye ọtụtụ oku nọọrọ onwe ha n'otu nzaghachi. A na-edozi oku dabere na ntụgharị ngwa ọrụ ndị ahịa mechara, onye nhazi na-enyocha nsonaazụ ọ bụla. `maxToolRounds` ndabara na `8` wee nabata `1`–`32`; ozugbo iru eru, onye na-eme atụmatụ aghaghị iwepụta azịza ikpeazụ kacha mma dị. A na-echekwa mkpebi ndị na-eme atụmatụ ime, ebe nzaghachi ndị ahịa ahọpụtara na-echekwa mmasị mbugharị mbugharị.
+Executor nwere ike iwepụta oku nọọrọ onwe ha ọtụtụ n’otu nzaghachi. A na-ejikwa oku ndị dabere
+na ibe ha na tool-result turns ndị client na-esote, ebe planner na-enyocha nsonaazụ ọ bụla.
+`maxToolRounds` na-adị na `8` na ndabara ma na-anabata `1`–`32`; ozugbo ọ ruru ya, planner
+ga-emepụta azịza ikpeazụ kacha mma dị. A na-echekwa mkpebi ime nke planner n’akụkụ, ebe
+nzaghachi a họpụtara na-echekwa mmasị mgbasa ozi mbụ nke client.
 
-### `round-robin` nnyapade ogbe na mgbasawanye akaụntụ
+### `round-robin` sticky batch na mgbasawanye akaụntụ
 
-A na-achịkọta gburugburu-robin, ọ bụghị otu arịrịọ-kwa-nzọụkwụ:
+Round-robin bụ nke a na-achịkọta n’otu batch, ọ bụghị otu arịrịọ maka step ọ bụla:
 
-- `stickyRoundRobinLimit` (nhazi combo, wee `comboStickyRoundRobinLimit`, wee `settings.stickyRoundRobinLimit`, ndabara** 3** ) na-edobe otu ebumnuche ahụ maka ọtụtụ ihe ịga nke ọma n'usoro tupu ịtụgharị. Tọọ mbufe ngwakọta na `1` maka ntụgharị otu arịrịọ. Onye nchịkọta akụkọ combo na-egosi uru bara uru yana oyi akwa ọ si na ya pụta.
-- `connectionAwareExpansion` (nhazi nhazi, wee ntọala, ndabere** ụgha** ) na-agbasa ọkwa ọkwa onye ọ bụla n'ime ebumnuche akaụntụ ọ bụla tupu ntụgharị. Atụmatụ otu-B (ihe dị mkpa, arọ, gburugburu-robin, random, p2c, obere-eji, ọnụ ahịa kacha mma, lkgp, fill-akpa, siri ike-random, ọnọdụ-kachasị mma, cache-optimized, context-relay, fusion, pipeline, jev) debe nlele ọkwa onye na-eweta ruo mgbe nke a ga-eme. Onye nchịkọta akụkọ combo na-ekpughe ihe nketa / gbanye / gbanyụọ; eketa na-eji ndabara zuru ụwa ọnụ ( gbanyụọ).
-- Ntugharị mpaghara cache ozugbo (`promptCacheAffinityEnabled`, ndabara** eziokwu** ) na-enyegharị njikọ ndị etinyere iwu ka igodo cache dabara adaba nọrọ n'otu akaụntụ. Ọ na-ebute ụzọ karịa gburugburu-robin na ngbanwe dị arọ gafere usoro akaụntụ ọ bụla etinyere. Gbanyụọ ya n'okpuru Ntọala → Combo ndabara ma ọ bụrụ na ịchọrọ ntụgharị siri ike. Enweghị nfefe n'otu n'otu.
+- `stickyRoundRobinLimit` (combo config, ma emesịa `comboStickyRoundRobinLimit`, ma emesịa
+  `settings.stickyRoundRobinLimit`, ndabara **3**) na-edobe otu target ahụ maka ihe ịga nke ọma
+  na-esochi ruo ọnụ ọgụgụ ahụ tupu ọ tụgharịa. Tọọ combo override ka ọ bụrụ `1` maka ntụgharị
+  otu-arịrịọ. Combo editor na-egosi uru dị irè na layer o si bịa.
+- `connectionAwareExpansion` (combo config, ma emesịa settings, ndabara **false**) na-agbasawanye
+  step ọ bụla nke ọkwa provider ka ọ bụrụ targets nke akaụntụ n’otu n’otu tupu ntụgharị.
+  Atụmatụ Group-B (priority, weighted, round-robin, random, p2c, least-used, cost-optimized, lkgp,
+  fill-first, strict-random, context-optimized, cache-optimized, context-relay, fusion,
+  pipeline, jev) na-edobe nlele ọkwa provider ruo mgbe a gbanyere nke a. Combo editor na-enye
+  inherit / on / off; inherit na-eji ndabara zuru ụwa ọnụ (off).
+- Prompt-cache locality routing (`promptCacheAffinityEnabled`, ndabara **true**) na-ahazigharị
+  njikọ ndị a kpọgidere ka igodo cache dakọtara wee nọgide n’otu akaụntụ. Ọ na-ebute ụzọ karịa
+  round-robin na ntụgharị weighted n’ofe steps kwa-akaụntụ ndị a kpọgidere. Gbanyụọ ya n’okpuru
+  Settings → Combo defaults ma ọ bụrụ na ịchọrọ ntụgharị siri ike. Enweghị override kwa-combo.
 
-Maka ntụgharị akaụntụ ọtụtụ n'otu ụdị, masịrị** otu dynamic-akaụntụ nzọụkwụ** ( `connectionId` efu, ọdọ mmiri dum) nwere oke nnyapade `1`, ọ bụghị atọ `connectionId` s pinned. Nzọụkwụ agbakwunyere gbakwunyere mmekọrịta na-adaba na otu akaụntụ ọbụlagodi mgbe RR counter na-aga n'ihu.
+Maka ntụgharị ọtụtụ akaụntụ n’otu model, họrọ **otu step dynamic-account** (`connectionId` efu,
+ọdọkọ niile) nwere sticky limit `1`, kama `connectionId` atọ a kpọgidere. Steps a kpọgidere tinyere
+affinity na-agbakọta n’otu akaụntụ ahụ ọbụna mgbe counter RR na-aga n’ihu.
+
+### Reasoning holdback (nhọrọ)
+
+Na ndabara, combo na-akwado streaming target ozugbo event mbụ ya buru reasoning. Target nke na-eme
+reasoning nwa oge ma e mesịa ebipụ ya abanyela na iyi ahụ, ya mere combo enweghị ike ịga n’ihu
+n’ụzọ dị ọcha. Holdback a na-emechi oghere ahụ maka combos ndị rịọrọ ya:
+
+- Ọ chọrọ feature flag `COMBO_REASONING_HOLDBACK_ENABLED` (ndabara **off**) na
+  `retainReasoningBeforeAnswer: true` n’ime config nke combo ahụ n’onwe ya. Settings → Combo
+  defaults anaghị enye ya ikike.
+- Oke: arịrịọ Chat Completions na-streaming, nke nwere nhọrọ otu, nwere akụkọ plain-text (enweghị
+  tools, tool results ma ọ bụ media), enweghị session ejikọtara ma ọ bụ model a kpọgidere, yana
+  dispatch na-aga n’usoro (enweghị hedging, enweghị protected priority target). Ihe ọ bụla ọzọ
+  na-edobe omume nke taa. Ọ na-arụ n’ime per-target first-output gate, ya mere ọ chọkwara
+  per-target timeout karịrị `0`: mgbe timeout gbanyụrụ, a naghị etinye holdback (reasoning na-aga
+  dịka ọ na-adị) ma runner na-edekọ ịdọ aka ná ntị nke na-akpọ target ahụ aha.
+- Mgbe target na-ezipụ naanị reasoning, role events ma ọ bụ comments, a na-ejide iyi ahụ. Token
+  azịza mbụ, tool call, refusal, finish reason ma ọ bụ frame a na-amaghị na-akwado ya, byte ọ bụla
+  e jidere erutekwa client otu ugboro, n’usoro. A na-ejide ihe karịrị **64 KiB**, mmefu ego
+  first-output fọdụrụ nke target ahụ ka na-emetụta.
+- Ọ bụrụ na ebipụ target ahụ, timeout mee ma ọ bụ ọ gafee oke mgbe ọ na-eme reasoning, combo na-aga
+  na target na-esote. Naanị ebipụ ma ọ bụ timeout na-ahapụ draft; overflow anaghị ebufe ya. A na-ebufe
+  draft naanị na target onye provider ya dị na `reasoningCheckpointProviders` nke combo, dị ka
+  data JSON a na-atụkwasịghị obi n’ime system message na-eduga, ebe a na-ezobe strings yiri
+  nzere. Target na-adịghị na ndepụta ahụ, ma ọ bụ arịrịọ nwere ike ịkpọ tools, na-enweta body mbụ.
+  Reasoning a bịanyere aka, ezoro ezo ma ọ bụ zoro ezo adịghị abụ akụkụ nke draft.
+- Draft ahụ na-adị n’ebe nchekwa maka arịrịọ ahụ naanị. A naghị edekọ ya ma ọlị, dispatch nke na-ebufe
+  ya na-ejikwa ya dịka arịrịọ no-log: ọ dịghị call log, pipeline capture ma ọ bụ retained request
+  payload na-edobe body na-eburu ya (a ka na-edekọ counters ojiji na nsonaazụ).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### Ịga n’ihu na iyi ebipụ (nhọrọ)
+
+Holdback dị n’elu na-ejikwa ebipụ mere mgbe reasoning na-aga. Ebipụ mere mgbe akụkụ nke
+azịza rutere na client bụ ọnọdụ dị iche: combo nwere ike ịga n’ihu na ya na target na-esote.
+
+- Ọ chọrọ ọkọlọtọ njirimara `COMBO_STREAM_CHECKPOINT_ENABLED` (nke ndabara ya bụ **gbanyụrụ**),
+  `resumeStreamFromCheckpoint: true` na nhazi **nke combo ahụ n'onwe ya** yana `reasoningCheckpointProviders` na-abụghị efu; naanị target nke e depụtara n'ikpeazụ nke onye na-enye ọrụ nwere ike ịnata ọrụ ahụ.
+  Ọ chọghị `retainReasoningBeforeAnswer`.
+- Oke ya bụ otu nke holdback (streaming, Chat Completions nke nwere naanị nhọrọ otu, akụkọ ihe mere eme plain-text, enweghị session ejikọtara ma ọ bụ model a kpọgidere, dispatch n'usoro).
+- Otu nnọchi kwa cut, nke ọnụ ụzọ nkịtị nabatara, na-eji otu oghere n'ime `maxGlobalAttempts`. Ọ ghaghị ịlaghachi na anchor ziri ezi sitere n'ihe e nyefere; mgbe ahụ client na-enweta naanị ihe na-esote ya. Ọ bụrụ na anchor kwekọrọ adịghị, ma ọ bụ ọdịda ọ bụla emee, client na-edebe prefix ya ma nata ọdịda mbụ.
+
+Nkọwa, oke na mkpa ya karịa continuation nke otu target:
+[`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## Ngwakọta Strategy
 
@@ -465,56 +594,53 @@ A na-eziga 5% nke arịrịọ (enwere ike ịhazi ya) n'aka provider ndị ah�
 
 ## API
 
-Ọ dịghị **ebe njedebe `POST /api/combos/auto` pụrụ iche** — a na-eji Auto-Combo eme ihe n'ụzọ abụọ:
+Ọ dịghị endpoint `POST /api/combos/auto` pụrụ iche — a na-eji Auto-Combo eme ihe n’ụzọ abụọ:
 
-1. **Nhazi-efu (a tụrụ aro):** Zipụ arịrịọ mmecha nkata ọ bụla nwere `model: "auto"` ma ọ bụ `model: "auto/<variant>"`. Ụlọ nrụpụta mebere na-emepụta kombọ ahụ maka arịrịọ ọ bụla — enweghị nchekwa na-adịgide adịgide ma ọ bụ oku API achọrọ.
+1. **Enweghị nhazi (a na-atụ aro):** Zipu arịrịọ mmezu nkata ọ bụla nwere `model: "auto"` ma ọ bụ `model: "auto/<variant>"`. Ụlọ ọrụ mebere emepe na-ewulite combo ahụ maka arịrịọ ọ bụla — enweghị nchekwa na-adịgide adịgide, ọ dịghịkwa oku API achọrọ.
 
-2. **Kombiso echekwara nwere `strategy: "auto"`:** Mepụta kombọ nkịtị site na `POST /api/combos` ma tọọ `strategy: "auto"` tinyere `config.auto.weights` / `config.auto.candidatePool`. A na-eji otu injin akara ahụ; a na-echekwa kombọ ahụ na `combos`, a pụkwara iji ID ya mee ihe ọzọ.
+2. **Combo echekwara nwere `strategy: "auto"`:** Mepụta combo nkịtị site na `POST /api/combos` wee tọọ `strategy: "auto"` tinyere `config.auto.weights` / `config.auto.candidatePool`. A na-eji igwe akara ahụ bụ otu; a na-echekwa combo ahụ na `combos`, a pụkwara iji ya ọzọ site na ID.
 
-Maka nchọpụta, `GET /api/combos/auto` na-edepụta ụdịdị niile tinyere ọdọ ndị ndoro-ndoro edoziworo ya yana `context_length` / `max_output_tokens` — uru kacha elu n'ime windo niile nke ọdọ ndị ndoro-ndoro ahụ. Ndị ahịa (dịka ọmụmaatụ, ngwa mgbakwunye opencode) ga-akpọsa ụkpụrụ ndị a kama `0`: ogologo ọnọdụ efu na-agbanyụ mkpakọ-akpaka nke opencode kpamkpam, na-eme ka nnọkọ na-eto ruo mgbe nhichapụ akụkọ ihe mere eme nke gateway bibiri ọnọdụ ahụ. Ọ dị nchebe ịkpọsa uru kacha elu n'ihi na ihe nzacha ọnọdụ tupu nhọpụta nke auto-combo na-eziga arịrịọ ndị buru oke ibu na ndị ndoro-ndoro nwere windo buru ibu.
+Maka nchọpụta, `GET /api/combos/auto` na-edepụta variant ọ bụla tinyere candidate pool e dozielara, yana `context_length` / `max_output_tokens` — MAX nke windo ndị dị na candidate pool. Ndị ahịa (dịka opencode plugin) ga-akpọsa ụkpụrụ ndị a kama `0`: context nke bụ efu na-eme ka auto-compaction nke opencode kwụsị kpamkpam, na-ahapụ sessions ka ha too ruo mgbe nhichapụ akụkọ ihe mere eme nke gateway bibiri context. Ọ dị mma ịkpọsa MAX n’ihi na pre-filter nke auto-combo na-ebuga arịrịọ karịrị akarị na candidates nwere windo buru ibu.
 
 ```bash
-# Ojiji nhazi-efu (enweghị imepụta kombọ)
+# Ojiji na-enweghị nhazi (enweghị imepụta combo)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Kombọ auto echekwara site na ebe njedebe combos nkịtị
+# Combo auto echekwara site na endpoint combos nkịtị
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Atụmatụ router auto
+### Usoro atụmatụ auto router
 
-Kombiso `strategy: "auto"` echekwara nwere ike ịtọ `config.routerStrategy` (ma ọ bụ nke ochie
-`config.auto.routerStrategy`) ka ọ bụrụ otu n'ime ndị a:
+Combos nwere `strategy: "auto"` echekwara nwere ike ịtọ `config.routerStrategy` (ma ọ bụ legacy
+`config.auto.routerStrategy`) ka ọ bụrụ otu n’ime ndị a:
 
-- `rules` — akara ndabara e nyere ibu
-- `score` — na-ahọrọ akara kachasị elu e nyere ibu nke ahaziri. Mgbe akara hà nhata kpọmkwem, a na-edobe
-  usoro ndị ndoro-ndoro ahaziri; `explorationRate` dị ugbu a na-ahọrọ n'omume site n'ọdọ niile a haziri n'usoro.
-- `cost` / `eco` — onye na-eweta ọrụ ahụike dị ọnụ ala karịa
-- `latency` / `fast` — latency p95 kacha ala nwere ntaramahụhụ ntụkwasị obi
-- `sla-aware` / `sla` — na-ahọrọ ndị ndoro-ndoro na-emezu latency p95, ọnụọgụ njehie, yana
-  SLO ọnụahịa ma ọ bụrụ na e nyere ya
-- `lkgp` — onye na-eweta ọrụ ikpeazụ a maara na ọ dị mma ga-ebu ụzọ
-- `nadir` — jụọ API mkpebi nke [Nadir](https://getnadir.com) ụdị model dị n'ọdọ ahụ nke
-  prompt chọrọ; a ga-ahọrọ ịgbanye ya, ma ọ bụrụ na ọ daa, ọ ga-emeghe laghachi na `rules`
+- `rules` — akara dị arọ nke ndabara
+- `score` — na-ahọrọ akara dị arọ kacha elu e haziri. Ọ bụrụ na akara hà nhata kpọmkwem, a na-echekwa usoro candidates e haziri; `explorationRate` na-ahọrọ sample site na pool a haziri n’usoro zuru ezu.
+- `cost` / `eco` — provider ahụike kacha dị ọnụ ala
+- `latency` / `fast` — p95 latency kacha ala tinyere ntaramahụhụ ntụkwasị obi
+- `sla-aware` / `sla` — na-ahọrọ candidates na-emezu p95 latency, error-rate, na SLO ọnụahịa nhọrọ
+- `lkgp` — provider ikpeazụ a maara na ọ dị mma na mbụ
+- `nadir` — jụọ decision API nke [Nadir](https://getnadir.com) ụdị model dị na pool chọrọ prompt ahụ; a ga-ahọrọ ya naanị ma ọ bụrụ na e nyere ikike, ọ bụrụ na ọ daa, ọ laghachi na `rules`
+- `decision` — jụọ decider ahaziri (TypeSafe System One, URL mkpebi nke gị, ma ọ bụ otu n’ime models nke combo n’onwe ya) ụdị model dị na pool dabara arịrịọ ahụ; ọ dị n’azụ ọkọlọtọ `COMBO_DECISION_ROUTER_ENABLED` nke ndabara bụ off, ọ bụrụ na ọ daa, ọ laghachi na `rules`
 
-### Nkọwa zuru ezu banyere atụmatụ router
+### Usoro router n’uju
 
-Injin auto-combo na-enye mmejuputa **RouterStrategy** 7 a pụrụ itinye ma gbanwee,
-nke ị nwere ike ịgbanwe site na `config.routerStrategy` (ma ọ bụ nke ochie `config.auto.routerStrategy`).
-Atụmatụ ọ bụla na-ahọrọ otu onye na-eweta ọrụ site n'ọdọ ndị ndoro-ndoro, dabere na `RoutingContext`
-(ụdị ọrụ, ntụnye ngwá ọrụ/ọhụụ, atụmatụ token, iwu SLA ma ọ bụrụ na e nyere ya, yana
-onye na-eweta ọrụ ikpeazụ a maara na ọ dị mma ma ọ bụrụ na e nyere ya).
+Igwe auto-combo na-ekpughe mmejuputa **RouterStrategy** 7 nwere ike ịgbanwe, nke
+ị nwere ike ịgbanwe site na `config.routerStrategy` (ma ọ bụ legacy `config.auto.routerStrategy`).
+Strategy ọ bụla na-ahọrọ otu provider site na candidate pool, site na `RoutingContext`
+(ụdị ọrụ, ndụmọdụ tool/vision, atụmatụ token, iwu SLA nhọrọ, na provider ikpeazụ a maara na ọ dị mma).
 
-#### 1. `rules` (ndabara) — akara e nyere ibu nke ihe 16
+#### 1. `rules` (ndabara) — akara dị arọ nwere ihe 16
 
-Ọ na-ekpuchi injin akara dị ugbu a. Ọ na-ewepụ ndị ndoro-ndoro circuit-breaker
-ha bụ `OPEN`, wee jiri ụdị ọrụ dị ugbu a na `getTaskFitness()` kpọọ `scorePool()`,
-na-ahọrọ onye na-eweta ọrụ nwere akara kacha elu.
+Ọ na-ekpuchi igwe akara dị ugbu a. Ọ na-ewepụ candidates ndị nọ na `OPEN` circuit-breaker,
+wee jiri ụdị ọrụ dị ugbu a na `getTaskFitness()` gbaa `scorePool()`,
+na-ahọrọ provider nwere akara kacha elu.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -534,16 +660,16 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Mgbe e kwesịrị iji ya**: Ndabara. Jiri ya mgbe ịchọrọ nguzozi kwesịrị ekwesị n'etiti mgbaàmà niile.
+**Mgbe a ga-eji ya**: Nke ndabara. Jiri ya mgbe ịchọrọ nguzozi n’etiti akara niile.
 
 **Aha ọzọ**: `rules` (enweghị aha ọzọ)
 
 ---
 
-#### 2. `cost` / `eco` — onye na-eweta ọrụ ahụike dị ọnụ ala karịa
+#### 2. `cost` / `eco` — provider ahụike kacha dị ọnụ ala
 
-Ọ na-ahazi ọdọ ndị ndoro-ndoro site na `costPer1MTokens` (site na nke kacha nta ruo nke kacha ukwuu) wee họrọ nke dị ọnụ ala karịa.
-Ọ na-ebu ụzọ wepụ ndị ndoro-ndoro `OPEN`.
+Ọ na-ahazi candidate pool site na `costPer1MTokens` (site na nke nta gaa na nke ukwuu) wee họrọ nke dị ọnụ ala kacha.
+Ọ na-ewepụ candidates `OPEN` tupu nke ahụ.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -558,16 +684,16 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Mgbe e kwesịrị iji ya**: Ọrụ ndị na-elekwasị anya n'ọnụahịa, nhazi ogbe, ma ọ bụ ọrụ ndabere.
+**Mgbe a ga-eji ya**: Ọrụ ndị na-elekwasị anya na ọnụahịa, nhazi batch, ma ọ bụ ọrụ na-agba n’azụ.
 
 **Aha ndị ọzọ**: `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — latency p95 kacha ala nwere ntaramahụhụ ntụkwasị obi
+#### 3. `latency` / `fast` — p95 latency kacha ala tinyere ntaramahụhụ ntụkwasị obi
 
-Ọ na-ahazi site na `p95LatencyMs + (errorRate * 1000)`. Ntaramahụhụ ọnụọgụ njehie na-eme ka
-ndị na-eweta ọrụ a na-apụghị ịdabere na ha nọrọ n'ọkwa dị ala, ọbụna ma latency aha ha dị ala.
+Ọ na-ahazi site na `p95LatencyMs + (errorRate * 1000)`. Ntaramahụhụ error-rate na-eme ka
+a họpụta providers na-enweghị ntụkwasị obi n’okpuru ndị ọzọ ọbụna ma latency aha ha dị ala.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -584,28 +710,27 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Mgbe e kwesịrị iji ya**: Ọrụ ndị na-elekwasị anya na latency dịka nkata ozugbo, mmecha-akpaka, ma ọ bụ
-ndị enyemaka ide koodu mmekọrịta.
+**Mgbe a ga-eji ya**: Ọrụ ndị latency dị mkpa, dịka nkata ozugbo, autocomplete, ma ọ bụ ndị enyemaka coding na-emekọrịta ihe.
 
 **Aha ndị ọzọ**: `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — nrubeisi na SLO latency/njehie/ọnụahịa
+#### 4. `sla-aware` / `sla` — imezu SLO latency/error/cost
 
-Ọ na-enye onye ndoro-ndoro ọ bụla akara dabere n'otú o si emezu iwu SLO ahaziri:
+Ọ na-enye candidate ọ bụla akara dabere n’otú ọ si emezu iwu SLO ahaziri:
 
-| Ihe na-emetụta   | Arọ | Usoro mgbakọ                                                   |
-| ---------------- | --- | -------------------------------------------------------------- |
-| Akara igbu oge   | 35% | `threshold / max(value, ε)`                                    |
-| Akara njehie     | 35% | `threshold / max(value, ε)`                                    |
-| Akara ahụike     | 15% | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)              |
-| Akara ọnụ ahịa   | 10% | `threshold / max(value, ε)` ma ọ bụ nke ahaziri n'ụzọ ntụgharị |
-| Akara nkwụsi ike | 5%  | stddev nke igbu oge ahaziri n'ụzọ ntụgharị                     |
+| Ihe na-emetụta   | Ibu | Usoro                                                  |
+| ---------------- | --- | ------------------------------------------------------ |
+| Akara latency    | 35% | `threshold / max(value, ε)`                            |
+| Akara njehie     | 35% | `threshold / max(value, ε)`                            |
+| Akara ahụike     | 15% | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)      |
+| Akara ọnụ ahịa   | 10% | `threshold / max(value, ε)` ma ọ bụ inverse normalized |
+| Akara nkwụsi ike | 5%  | inverse normalized latency stddev                      |
 
-Mgbe `hardConstraints: true`, a na-ahazi ndị ndoro-ndoro ọkachasị site na **akara mmebi**
-(ókè ha gafere SLO ọ bụla), emesịa site na akara ngwakọta. Ma ọ bụghị ya, a na-eji naanị
-akara ngwakọta ahụ.
+Mgbe `hardConstraints: true` dị, a na-ahazi ndị ga-abụ nhọrọ nke mbụ site na **akara mmebi**
+(ogo ha gafere SLO ọ bụla), ma mesịa site na akara ngwakọta. Ma ọ bụghị ya, ọ bụ naanị
+akara ngwakọta ka a na-eji.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -614,12 +739,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... na-enye onye ndoro-ndoro ọ bụla akara dabere na iwu: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... na-enyocha onye ọ bụla ga-abụ nhọrọ megide policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**Oghere SLA** (a na-etinye ha na nhazi combo):
+**Akụkụ SLA** (a na-edobe ha na nhazi combo):
 
 ```json
 {
@@ -634,17 +759,16 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Mgbe a ga-eji ya**: Ibu ọrụ mmepụta nwere oke siri ike maka igbu oge, ọnụọgụ njehie, ma ọ bụ mmefu ego.
+**Mgbe a ga-eji ya**: Ọrụ mmepụta nwere oke siri ike gbasara latency, ọnụego njehie, ma ọ bụ mmefu.
 
-**Aha nnọchi**: `sla-aware`, `sla`
+**Aha ndị ọzọ**: `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — buru ụzọ jiri onye na-eweta ọrụ ikpeazụ a maara na ọ dị mma
+#### 5. `lkgp` — onye na-enye ọrụ ikpeazụ a maara na ọ dị mma na mbụ
 
-Ọ na-ebu ụzọ nwalee **onye na-eweta ọrụ ikpeazụ a maara na ọ dị mma** (ọ bụrụ na edobere ya), emesịa ọ laghachi na
-atụmatụ `rules`. Ọ bara uru maka ijigide otu onye na-eweta ọrụ n'ime nnọkọ — otu onye na-eweta ọrụ ahụ na-ahụ maka
-arịrịọ ndị na-esochi n'ime mkparịta ụka.
+Ọ na-anwale **onye na-enye ọrụ ikpeazụ a maara na ọ dị mma** (ọ bụrụ na edozila ya) na mbụ, ma mesịa laghachi na atụmatụ
+`rules`. Ọ bara uru maka idobe otu nnọkọ — otu onye na-enye ọrụ ahụ na-ahụ maka arịrịọ ndị na-esochi n’ime mkparịta ụka.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -671,21 +795,21 @@ class LKGPStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Mgbe a ga-eji ya**: Mkparịta ụka nwere ọtụtụ ntụgharị ebe ịchọrọ ka otu onye na-eweta ọrụ ahụ na-ahụ maka
-arịrịọ ndị na-esochi (dịka ọmụmaatụ, maka caching, ịga n'ihu nke context, ma ọ bụ ịdị n'otu nke ọnụ ahịa).
+**Mgbe a ga-eji ya**: Mkparịta ụka nwere ọtụtụ ntụgharị ebe ịchọrọ ka otu onye na-enye ọrụ ahụ na-ahụ maka
+arịrịọ ndị na-esochi (dịka, maka caching, ịga n’ihu nke gburugburu mkparịta ụka, ma ọ bụ ịdịgidesi ike nke ọnụ ahịa).
 
-**Aha nnọchi**: `lkgp` (enweghị aha nnọchi)
+**Aha ọzọ**: `lkgp` (enweghị aha ọzọ)
 
 ---
 
-#### 6. `nadir` — ịhọrọ model dabere na prompt site na Nadir
+#### 6. `nadir` — nhọrọ ụdị dabere na prompt site na Nadir
 
-Atụmatụ ọ bụla dị n'elu na-ahazi ndị ndoro-ndoro site na telemetry nke ya; ọ dịghị nke ọ bụla n'ime ha na-agụ
-arịrịọ ahụ. `nadir` na-eziga ntụgharị ikpeazụ nke onye ọrụ yana model ids dị na pool ahụ na
-API mkpebi nke [Nadir](https://getnadir.com) (`POST /v1/bucket`) ma duru arịrịọ ahụ gaa na model
-Nadir họọrọ n'ime ndepụta ahụ (`simple` → model kacha ọnụ ala nke nwere ike ịrụ ọrụ ahụ, `complex` → model
-frontier). A ka na-eji `rules` ahọrọ njikọ na-enye model ahụ, yabụ quota,
-ahụike na ọnụ ahịa ka na-ekpebi account a ga-eji.
+Atụmatụ niile dị n’elu na-ahazi ndị ga-abụ nhọrọ site na telemetry nke ha; ọ dịghị nke na-agụ
+arịrịọ ahụ. `nadir` na-eziga ntụgharị onye ọrụ ikpeazụ yana model ids nke pool ahụ na
+API mkpebi nke [Nadir](https://getnadir.com) (`POST /v1/bucket`) ma na-eduga na ụdị nke
+Nadir họọrọ n’ime ndepụta ahụ (`simple` → ụdị kacha dị ọnụ ala nke nwere ike ime ya, `complex` →
+ụdị frontier). A ka na-ahọrọ njikọ na-eje ozi ụdị ahụ site na `rules`, ya mere quota,
+ahụike na ọnụ ahịa ka na-ekpebi akaụntụ a ga-eji.
 
 ```json
 {
@@ -701,33 +825,118 @@ ahụike na ọnụ ahịa ka na-ekpebi account a ga-eji.
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` na `OMNIROUTE_NADIR_BASE_URL` bụ env fallbacks maka string abụọ ahụ.
-`baseUrl` dị mkpa naanị maka Nadir ị na-akwado n'onwe gị (a na-anabata `/v1` dị na njedebe).
-Oku ndị na-enweghị key na-abanye na ọkwa anonymous nke Nadir, nke nwere mmachi ọnụego maka IP ọ bụla. Site na key
-([mepụta otu](https://app.getnadir.com/dashboard/api-keys)), a na-edekọ mkpebi ọ bụla
+`OMNIROUTE_NADIR_API_KEY` na `OMNIROUTE_NADIR_BASE_URL` bụ env fallback maka eriri abụọ ahụ.
+`baseUrl` dị mkpa naanị maka Nadir nke a na-akwado n’onwe gị (a na-anabata `/v1` dị na njedebe).
+Oku na-enweghị igodo na-erute n’ọkwa anonymous nke Nadir, nke a na-amachi ọnụego ya site na IP.
+Site na igodo ([mepụta otu](https://app.getnadir.com/dashboard/api-keys)), a na-edekọ mkpebi ọ bụla
 na dashboard Nadir gị. Nhazi na nkwenye zuru ezu:
 [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-Ihe na-apụ na sistemụ: ederede nke ozi ikpeazụ onye ọrụ zitere (mkpụrụedemede 16k mbụ), model ids
-ndị ndoro-ndoro na channel tag `source: "omniroute"`. A naghị eziga system prompt, akụkọ gara aga, tools ma ọ bụ
+Ihe na-apụ n’ime igbe ahụ: ederede ozi onye ọrụ ikpeazụ (mkpụrụedemede 16k mbụ), model ids nke ndị ga-abụ
+nhọrọ, na mkpado ọwa `source: "omniroute"`. Enweghị system prompt, akụkọ gara aga, ngwaọrụ ma ọ bụ
 headers.
 
-Omume mgbe ọdịda mere bụ fail-open: timeout (ndabara bụ 2000 ms), nzaghachi na-abụghị 2xx, host
-a na-apụghị iru, nzaghachi na-adịghị n'ụdị ziri ezi, ma ọ bụ nhọrọ na-adịghị n'ime pool ga-alaghachi na mkpebi `rules`,
-a ga-etinyekwa `NadirStrategy: fallback (…)` na mbido ihe kpatara ya. Mgbe oku dara, atụmatụ ahụ na-awụli netwọkụ
-maka 30 s, ya mere outage na-efu naanị otu timeout kwa 30 s kama ịbụ otu maka arịrịọ ọ bụla. Routing events na-akọ
-`strategy: "nadir"` naanị mgbe Nadir mere nhọrọ ahụ n'ezie.
+Omume mgbe ọdịda dara bụ fail-open: timeout (ndabara 2000 ms), azịza na-abụghị 2xx, host a na-apụghị iru,
+azịza mebiri emebi, ma ọ bụ nhọrọ na-adịghị n’ime pool na-eduga na mkpebi `rules`, a na-etinyekwa ihe kpatara ya
+n’ihu `NadirStrategy: fallback (…)`. Mgbe oku dara, atụmatụ ahụ na-amapụ netwọk maka 30 s, ya mere outage
+na-efu otu timeout kwa sekọnd 30 kama otu kwa arịrịọ. Ihe omume routing na-akọ
+`strategy: "nadir"` naanị mgbe Nadir mere nhọrọ ahụ n’ezie.
 
-**Mgbe a ga-eji ya**: traffic nwere ogo isi ike dị iche iche n'ime pool nke nwere ọkwa model dị iche iche (obere model, model etiti
-na model frontier), ebe iji frontier mgbe niile bụ ọnụ ahịa ịchọrọ ibelata.
+**Mgbe a ga-eji ya**: Okporo ụzọ nwere ogo isi ike dị iche iche n’elu pool nke nwere ọkwa ụdị dị iche iche
+(ụdị pere mpe, nke etiti na frontier), ebe ihe ịchọrọ ibelata bụ iji frontier mgbe niile.
 
-**Aha nnọchi**: `nadir` (enweghị aha nnọchi)
+**Aha ọzọ**: `nadir` (enweghị aha ọzọ)
 
 ---
 
-### Atụmatụ router ahaziri iche
+#### 7. `decision` — onye na-ekpebi ihe nwere ike ịgbakwunye na-ahọrọ ụdị ahụ
 
-Ị nwere ike idebanye mmejuputa `RouterStrategy` nke gị site na public API:
+`decision` na-ajụ **onye na-ekpebi ihe** ụdị dị n’ime pool dabara na arịrịọ ahụ, ma mesịa belata
+pool ahụ ka ọ bụrụ ụdị ahụ ma hapụ `rules` ka ọ họrọ njikọ ahụ (quota, ahụike na ọnụ ahịa ka na-ahọrọ
+akaụntụ ahụ). A na-edobe onye na-ekpebi ihe n’ime ngọngọ decision nke combo — `config.decision`
+mgbe knobs router dị n’elu `config` (ihe dashboard na-ede), ma ọ bụ
+`config.auto.decision` n’akụkụ `config.auto.routerStrategy`:
+
+| `decider`     | Onye na-aza                                                                                                       | Ihe achọrọ                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), ụdị ndabara `jev-latest`                       | njikọ `typesafe` ma ọ bụ igodo gburugburu      |
+| `http`        | decider nke gị na `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) ma ọ bụ `"openai-chat"` (mmezu nkata) | `baseUrl` + `model`; igodo bụ nhọrọ            |
+| `combo-model` | otu n’ime ụdị ndị na-eweta ọrụ gị, a na-akpọ ya n’ime usoro dị ka onye ikpe fusion                                | `model` dị ka `provider/model` (enweghị combo) |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Nhazi ngwa ngwa na azịza dị mkpirikpi" }
+    }
+  }
+}
+```
+
+Ubi (atụmatụ siri ike na-akwado ha mgbe a na-echekwa ya na ọzọ n’oge arịrịọ):
+
+- `decider` — `systemone`, `http` ma ọ bụ `combo-model`.
+- `model` — ụdị TypeSafe, ụdị mkpebi dị na URL gị, ma ọ bụ `provider/model` nke oku
+  combo-model (ruo mkpụrụedemede 200).
+- `baseUrl` — naanị `http`: URL `http(s)` ruru mkpụrụedemede 500, na-enweghị nzere,
+  ajụjụ ma ọ bụ akụkụ. A na-ajụ URL na-atụ aka na OmniRoute a (loopback + `PORT`).
+- `wire` — naanị `http`: `systemone` (ndabara) ma ọ bụ `openai-chat`.
+- `connectionId` — njikọ echekwara nke a na-eji igodo ya (naanị n’ime njikọ ndị igodo
+  API na-akpọ nwere ikike iji). Ọ bụrụ na ọ bụghị ya, `systemone` na-agụ njikọ `typesafe`,
+  decider netwọkụ ọ bụla na-alaghachikwa na `OMNIROUTE_DECISION_API_KEY`. Enweghị ubi
+  `apiKey`: a naghị echekwa igodo n’ime combo.
+- `timeoutMs` — integer, 100–5000, ndabara 2000.
+- `minConfidence` — 0–1; azịza nwere ntụkwasị obi dị ala na-alaghachi na `rules` (decider
+  na-akọghị ntụkwasị obi na-agụta dị ka 0).
+- `descriptions` — ntinye ruru 50 (igodo ruru 300, ederede ruru mkpụrụedemede 1000),
+  nke `model id` ma ọ bụ `provider/model` na-akọwa; ntinye a na-edobeghị na-enweta nkọwa
+  a rụpụtara site n’ọkwa ọnụahịa.
+
+**Ọkọlọtọ.** `COMBO_DECISION_ROUTER_ENABLED` (ndabara `false`) na-achịkwa decider ọ bụla. Mgbe ọ
+gbanyụrụ, combo `decision` anaghị agụ nzere ọ bụla, anaghị akpọ oku ọ bụla, ma na-eji
+`rules` eme njem; ndekọ ahụ na-ekwu `fallback (disabled)`. Igodo echekwara naanị ya anaghị
+agbanyere ya. Combos na-enweghị ngọngọ decision emetụtaghị ma ọlị.
+
+**Ihe na-apụ n’ime sistemụ.** Naanị ederede nke ozi onye ọrụ ikpeazụ (ruo mkpụrụedemede 8000;
+`messages` chat/Claude ma ọ bụ `input` Responses) na ndepụta model ids tinyere nkọwa ha.
+Ọ dịghị mgbe a na-ezipụ system prompt, `instructions` Responses, ngwaọrụ, akụkọ gara aga,
+headers ma ọ bụ data akaụntụ. Oku netwọkụ na-agafe na nchekwa outbound nke onye na-eweta ọrụ,
+na-enweghị retries, redirects ma ọ bụ oke nzaghachi karịrị 64 KB. Oku `combo-model` anaghị
+asọpụta, enweghị ngwaọrụ, `temperature: 0`, nwere mmefu ego token 256; a na-ajụ mkpebi
+amalitere n’ime oku mkpebi.
+
+**Omume ọdịda** bụ fail-open: ọdịda ọ bụla na-edozi gaa na mkpebi `rules`, ihe kpatara ya
+gụnyere `decision(<decider>): fallback (<reason>)`, ebe `<reason>` bụ otu n’ime
+`disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`,
+`invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`,
+`low_confidence`, `single_option` ma ọ bụ `no_user_text`. Mgbe timeout, njehie HTTP ma ọ bụ
+njehie netwọkụ gasịrị, a na-amapụ endpoint ahụ ruo sekọnd 30. Nhọrọ gara nke ọma na-agụ
+`decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Ọ dịghị URL,
+igodo, prompt ma ọ bụ ahụ upstream na-erute ndekọ ahụ.
+
+Onye na-ewu combo na-egosi ubi ndị a mgbe atụmatụ router bụ `decision`, jiri nkọwa ndị a
+rụpụtara dị ka placeholders, yana bọtịnụ **Test decision** nke na-akpọ
+`POST /api/combos/decision-preview` otu ugboro site na ntọala a na-echekwabeghị (otu ọkọlọtọ ahụ).
+
+**Mgbe a ga-eji ya**: okporo ụzọ nwere ihe isi ike dị iche iche ebe ịchọrọ ka onye classifier
+ị họọrọ họrọ ọkwa maka arịrịọ ọ bụla, ọ bụghị Nadir kpọmkwem.
+
+**Aha ọzọ**: `decision` (enweghị aha ọzọ)
+
+---
+
+### Atụmatụ router omenala
+
+Ị nwere ike ịdebanye aha mmejuputa `RouterStrategy` nke gị site na API ọha:
 
 ```ts
 import {
@@ -737,10 +946,10 @@ import {
 
 class MyCustomStrategy implements RouterStrategy {
   readonly name = "my-custom";
-  readonly description = "My custom routing strategy";
+  readonly description = "Atụmatụ njem omenala m";
 
   select(pool, context) {
-    // Tinye routing logic gị ebe a
+    // Usoro njem gị ebe a
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -755,7 +964,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Mgbe ahụ jiri ya:
+Jiri ya otu a:
 
 ```json
 {
@@ -768,18 +977,19 @@ Mgbe ahụ jiri ya:
 
 ---
 
-### Ntuziaka ịhọrọ atụmatụ router
+### Ntuziaka nhọrọ atụmatụ router
 
-| Ọnọdụ ojiji                 | Atụmatụ     | Ihe kpatara ya                                           |
-| --------------------------- | ----------- | -------------------------------------------------------- |
-| Ibu ọrụ ziri ezi            | `rules`     | Nke ndabara — na-atụle ihe niile                         |
-| Belata ọnụ ahịa             | `cost`      | Na-ahọrọ nke dị ọnụ ala mgbe niile                       |
-| Belata igbu oge             | `latency`   | Na-ahọrọ onye na-eweta ọrụ a pụrụ ịtụkwasị obi kacha ọsọ |
-| SLO ndị siri ike            | `sla-aware` | Na-enyocha site n’oke p95/mperi/ọnụ ahịa                 |
-| Mkparịta ụka ọtụtụ ntụgharị | `lkgp`      | Ịrapara na nnọkọ                                         |
-| Ogo isi ike dị iche iche    | `nadir`     | Na-ahọrọ ọkwa model maka prompt ọ bụla                   |
+| Ọnọdụ iji                  | Atụmatụ     | Ihe kpatara ya                                                |
+| -------------------------- | ----------- | ------------------------------------------------------------- |
+| Ọrụ kwesịrị ekwesị         | `rules`     | Ndabara — na-atụle ihe niile                                  |
+| Belata ọnụ ahịa            | `cost`      | Na-ahọrọ nke kacha dị ọnụ ala mgbe niile                      |
+| Belata oge igbu oge        | `latency`   | Na-ahọrọ onye na-eweta ọrụ a pụrụ ịdabere na ya nke kacha ọsọ |
+| SLO siri ike               | `sla-aware` | Na-ewepụ ndị gafere oke p95/njehie/ọnụ ahịa                   |
+| Nkata nwere ọtụtụ ntụgharị | `lkgp`      | Ịrapara na nnọkọ                                              |
+| Ihe isi ike dị iche iche   | `nadir`     | Na-ahọrọ ọkwa model dabere na prompt                          |
+| Classifier nke gị          | `decision`  | Onye decider gị na-ahọrọ model                                |
 
-Fịldụ SLA-aware:
+Ubi SLA-aware:
 
 ```json
 {
@@ -798,13 +1008,18 @@ Fịldụ SLA-aware:
 
 E nyere ụdịdị 30+ akara n’ofe ụdị ọrụ 6 (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`). Ọ na-akwado ụkpụrụ wildcard (dịka, `*-coder` → akara coding dị elu).
 
-## Nchịkọta Auto Variants
+## Nchịkọta ụdị Auto
 
-Mgbe a gụnyere `auto` nkịtị (ndabara) tinyere ụkpụrụ `AutoVariant` 6 e kwupụtara na `autoPrefix.ts`, e nwere **NJ ụdị ID 7 enwere ike ịkpọ**:
+`AutoVariant` dị na `autoPrefix.ts` na-ekwupụta **ụkpụrụ 7** (`coding`, `fast`, `cheap`, `offline`,
+`smart`, `lkgp`, `chaos`). Tinyere `auto` nke nkịtị (nke `parseAutoPrefix()` na-edozi dị ka
+`variant: undefined`) na overlays tier abụọ dị larịị `auto/subscription` na `auto/thrifty`
+(`FLAT_TIER_OVERLAY_IDS` dị na `builtinCatalog.ts`), e nwere **ID ụdị dị larịị 10**:
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`,
+`auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` n’onwe ya depụtara ụkpụrụ 6; nhọrọ nke 7 bụ "enweghị variant" — `auto` nkịtị — nke `parseAutoPrefix()` na-ahazi dịka `variant: undefined`.)
+Na mgbakwunye na ndị a, ngwakọta `auto/<category>[:<tier>]`, ID ezinụlọ ụdị (dịka ọmụmaatụ
+`auto/claude-opus`) na aliases `auto/best-*` / `auto/pro-*` dị na `builtinCatalog.ts` na-edozikwa.
 
 ## Otu tiers si daba na Auto-Combo
 
@@ -824,27 +1039,32 @@ Iji nye Tier 1 (ndebanye aha) nnukwu uru, bulie ibu `tierPriority`:
 
 Lee [`docs/guides/TIERS.md`](../guides/TIERS.md) maka nkọwa tier na nhazi ndị na-eweta ọrụ.
 
-## Nnwale & mkpuchi
+## Nnwale & Mkpuchi
 
-### Matriks nke na-ekpebi ụzọ ntụgharị (`npm run test:combo:matrix`)
+### Matrịkị mkpebi nhazi ụzọ deterministic (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` na-egosi ụzọ** mkpebi** nke atumatu ọha ọ na-ekpuchi site na njedebe ruo na njedebe site na ezigbo combo pipeline na elu ịkwa emo. Mkpuchi gụnyere:
+`tests/integration/combo-matrix/*.test.ts` na-egosi **mkpebi** nhazi ụzọ nke atụmatụ ọha
+ọ na-ekpuchi site na mmalite ruo na njedebe site na ezigbo pipeline combo, tinyere upstream a kpọrọ nkụ.
+Mkpuchi gụnyere:
 
-- Atụmatụ `ROUTING_STRATEGY_VALUES` 21 niile (nyere iwu, nha, ọnụ ahịa, okirikiri, ngwakọta,…).
-- `quota-share` (n'ime) njedebe ruo na njedebe: DRR ziri ezi + saturation deprioritization site na ezigbo `selectQuotaShareTarget` seam (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
-- `context-relay` mkpuchi aka zuru ụwa ọnụ gafee ọnụọgụ ebumnuche ọ bụla.
+- Atụmatụ 18 n’ime 22 `ROUTING_STRATEGY_VALUES` ọha (ordered, weighted, cost, context,
+  fusion, …); `quota-weighted`, `cache-optimized`, `pipeline` na `jev` adịghị na matrịkị a ma na-adabere na unit tests nke ha.
+- `quota-share` (nke ime) site na mmalite ruo na njedebe: izi ezi DRR + ibelata mkpa mgbe saturation dị site na seam `selectQuotaShareTarget` n’ezie (`registerQuotaFetcher` / `setLKGP` /
+  `__setHeadroomSaturationFetcherForTests`).
+- Mkpuchi `context-relay` nke universal-handoff n’ofe ọnụọgụ target niile.
 
-Ụlọ ọrụ a na-agba ọsọ na CI (ọrụ `test:integration` ) na `--test-concurrency=1` na `--test-force-exit` ya mere ọ na-ekpebi ma ọ dịghị achọ nzere ndụ.
+Suite a na-agba na CI (ọrụ `test:integration`) site na `--test-concurrency=1` na
+`--test-force-exit`, ya mere ọ na-adị deterministic ma ọ chọghị nzere ndị dị ndụ.
 
-### Anwụrụ ọkụ dị ndụ (NOT na CI — ezigbo ndị na-eweta ya)
+### Nnwale smoke live nwere gate (Ọ DỊGHỊ na CI — providers ndị dị ndụ)
 
-| Iwu                                    | Ihe ọ na-eme                                                                  |
-| :------------------------------------- | :---------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | Na-arụ ọrụ n'ezie routing na `RUN_COMBO_LIVE=1`; snapshots a ndụ OmniRoute DB |
-| `npm run test:combo:live:vps`          | HTTP na-akpọ megide sava OmniRoute dị ndụ (tọọ `COMBO_LIVE_BASE_URL`)         |
-| `npm run test:combo:live:vps:failover` | Otu ahụ, ya na ndapụta ndapụta nke ọma                                        |
+| Iwu                                    | Ihe ọ na-eme                                                                                             |
+| :------------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | Nhazi ụzọ combo dị n’ime process site na `RUN_COMBO_LIVE=1`; na-echekwa snapshot nke OmniRoute DB dị ndụ |
+| `npm run test:combo:live:vps`          | Oku HTTP megide sava OmniRoute dị ndụ (tọọ `COMBO_LIVE_BASE_URL`)                                        |
+| `npm run test:combo:live:vps:failover` | Otu ihe ahụ, tinyere ọnọdụ failover a haziri ụma                                                         |
 
-Nnwale anwụrụ ọkụ ndị a na-egosipụta ụzọ waya n'ezie (combo → provider → completion). A kpachapụrụ ha na CI n'ihi na ha chọrọ nzere ndụ yana ohere VPS.
+Nnwale smoke ndị a na-enyocha ezigbo ụzọ wire (combo → provider → completion). A kpachapụrụ anya wepụ ha na CI n’ihi na ha chọrọ nzere ndị dị ndụ na nnweta VPS.
 
 ---
 

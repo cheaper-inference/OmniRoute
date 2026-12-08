@@ -251,6 +251,21 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 You can reorder combo cards directly in **Dashboard → Combos** by dragging the handle on each card. The order is stored in SQLite and restored on reload.
 
+### Find a provider, model, or account
+
+In Create or Edit Combo, the step-by-step Provider, Model, Account, and combo-reference
+pickers include a local search field. Search by a displayed name, identifier, provider alias,
+or model source, then click a result or use the arrow keys and Enter. Multiple search terms
+must all match. Clearing the search or pressing Escape leaves the selected value unchanged.
+
+The automatic account choice stays visible while searching. Its optional account restriction
+list has a separate filter: selected accounts outside the visible results stay selected, and
+the count includes them. Hidden email fragments are not searchable while email privacy is on.
+Add the step and save the combo as usual; typing a query does not save or test anything.
+
+The same local search is available for connection-test models, Custom CLI default and alias
+models, and saved-proxy choices. Existing save, apply, and test actions remain separate.
+
 ### Example 1: Maximize Subscription → Cheap Backup
 
 ```
@@ -436,7 +451,7 @@ When you no longer need OmniRoute, we provide two quick scripts for a clean remo
 ### VPS Deployment
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -518,8 +533,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -661,7 +676,7 @@ For the full environment variable reference, see the [README](../README.md).
 
 **xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
 
 **Perplexity (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -680,6 +695,35 @@ For the full environment variable reference, see the [README](../README.md).
 **Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
 **Gemini (Google Cloud `gemini/`)**: Synced live per API key from Google — no static list. Connect a key in **Dashboard → Providers** then use **Available Models** to import the current catalog (e.g. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+
+#### Vertex AI with Application Default Credentials
+
+ADC is off by default. Set `OMNIROUTE_VERTEX_ADC=true` on the server first: it lets a keyless Vertex
+connection use the OmniRoute host's own Google Cloud identity.
+
+For a local OmniRoute server, run these commands as the user who runs the server:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Start OmniRoute with that environment. In **Dashboard → Providers**, add a **Vertex AI** or
+**Vertex AI Partners** connection. Leave the credential field blank, enter a Google Cloud project ID
+if you want to override the server's project, and choose a region. The default region is
+`us-central1`. Use **Check** to confirm the server can obtain a token before saving.
+
+A supplied API key or service account credential takes precedence. When the field is blank,
+OmniRoute checks `GOOGLE_APPLICATION_CREDENTIALS` for a service account or authorized user JSON
+file, then the local ADC file created by gcloud, then the attached service account on Google Cloud.
+Run gcloud where the OmniRoute process can read its ADC file. For a remote server or container,
+provide credentials in that environment.
+
+The connection project takes precedence over `GOOGLE_CLOUD_PROJECT` and `GCLOUD_PROJECT`. If
+none is set, a service account file or the Google Cloud runtime can supply its project. A gcloud
+user ADC file can set a quota project separately from the Vertex resource project. See
+[Google Cloud's ADC setup guide](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)
+and [REST quota project requirements](https://docs.cloud.google.com/docs/authentication/rest).
 
 **Other compatible providers** (selected): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Each maintains its own model list in `providerRegistry.ts` and can be auto-synced when the provider exposes a `/models` endpoint.
 
@@ -916,8 +960,8 @@ Configure via **Dashboard → Settings → Routing**. The dashboard exposes the 
 - `least-used` and `cost-optimized`
 - `auto` — score-driven across all candidates
 - `lkgp` (Last Known Good Provider) — pins to the last successful provider, then falls back to rules
-- `context-optimized` — picks the model with the largest free context window
-- `context-relay` — chains long-context models for follow-up turns
+- `context-optimized` — tries the model with the largest known context window first
+- `context-relay` — priority order plus a handoff summary when the conversation moves to another account
 
 #### External Sticky Session Header
 
@@ -1078,6 +1122,12 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 ```
 
 **Import Validation:** The imported file is validated for integrity (SQLite pragma check), required tables (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), and size (max 100MB).
+
+**System API keys:** both downloads leave out the secret of system-owned API keys (keys that a
+server feature creates and uses only inside the server). The `.sqlite` file and the archive hold a
+non-secret marker instead, so after importing a downloaded file those keys can no longer be used
+(`required_api_key_unavailable`) and the feature that owns them has to bind a new key. Restoring a
+server backup by id (`POST /api/db-backups`) keeps them. Ordinary API keys are exported as before.
 
 **Use Cases:**
 
@@ -1386,7 +1436,9 @@ OmniRoute ships an internal CLI (`omniroute …`) for setup, diagnostics, and ru
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)
 omniroute setup --non-interactive  # CI-friendly
-omniroute doctor                   # Health diagnostics (data dir, DB, providers, ports)
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
 omniroute providers available      # List supported providers
 omniroute providers list           # List configured connections
 omniroute providers test <id>      # Live test a provider connection
@@ -1406,7 +1458,7 @@ omniroute --mcp                    # Start MCP server over stdio
 omniroute --port 3000              # Start the server on a custom port
 ```
 
-Tip: pair `omniroute doctor --json` with your monitoring tool to alert on unhealthy provider connections.
+Tip: pair `omniroute doctor --json` with your monitoring tool to alert on a broken local install. `doctor` does not test provider connections; use `omniroute providers test <id>` for that.
 
 ---
 

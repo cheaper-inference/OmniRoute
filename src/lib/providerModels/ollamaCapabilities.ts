@@ -8,6 +8,18 @@ const ollamaShowResponseSchema = z
   })
   .passthrough();
 
+// GGUF metadata is a flat map: `general.architecture` names the key
+// `<architecture>.context_length`. That value is the model's trained window.
+// A server PARAMETER num_ctx can be smaller at runtime and is not a substitute
+// for a missing or invalid architecture window.
+const ollamaArchitectureNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/);
+const ollamaArchitectureContextLengthSchema = z.number().int().positive().max(4_294_967_295);
+
 const OLLAMA_CAPABILITY_TO_ENDPOINT: Readonly<Record<string, string>> = {
   completion: "chat",
   embedding: "embeddings",
@@ -28,10 +40,31 @@ export function buildOllamaShowUrl(openAiBaseUrl: string): string {
   return `${base}/api/show`;
 }
 
-export function applyOllamaShowCapabilities(model: unknown, showResponse: unknown): JsonRecord {
-  const record = asRecord(model);
+function readOllamaArchitectureContextLength(showResponse: unknown): number | undefined {
+  const modelInfo = asRecord(asRecord(showResponse).model_info);
+  const architecture = ollamaArchitectureNameSchema.safeParse(modelInfo["general.architecture"]);
+  if (!architecture.success) return undefined;
+  const contextLength = ollamaArchitectureContextLengthSchema.safeParse(
+    modelInfo[`${architecture.data}.context_length`]
+  );
+  return contextLength.success ? contextLength.data : undefined;
+}
+
+function withOllamaShowContext(record: JsonRecord, showResponse: unknown): JsonRecord {
+  const contextLength = readOllamaArchitectureContextLength(showResponse);
+  if (contextLength === undefined) return record;
+  return { ...record, context_length: contextLength };
+}
+
+function ollamaApiFormat(supportedEndpoints: readonly string[]): string {
+  if (supportedEndpoints.includes("chat")) return "chat-completions";
+  if (supportedEndpoints.includes("embeddings")) return "embeddings";
+  return "images-generations";
+}
+
+function readOllamaCapabilityPatch(showResponse: unknown): JsonRecord | null {
   const parsed = ollamaShowResponseSchema.safeParse(showResponse);
-  if (!parsed.success || !parsed.data.capabilities) return record;
+  if (!parsed.success || !parsed.data.capabilities) return null;
 
   const capabilities = Array.from(
     new Set(parsed.data.capabilities.map((value) => value.trim().toLowerCase()).filter(Boolean))
@@ -43,22 +76,21 @@ export function applyOllamaShowCapabilities(model: unknown, showResponse: unknow
         .filter((endpoint): endpoint is string => Boolean(endpoint))
     )
   );
-  if (supportedEndpoints.length === 0) return record;
-
-  const apiFormat = supportedEndpoints.includes("chat")
-    ? "chat-completions"
-    : supportedEndpoints.includes("embeddings")
-      ? "embeddings"
-      : "images-generations";
+  if (supportedEndpoints.length === 0) return null;
 
   return {
-    ...record,
-    apiFormat,
+    apiFormat: ollamaApiFormat(supportedEndpoints),
     supportedEndpoints,
     ...(capabilities.includes("vision") ? { supportsVision: true } : {}),
     ...(capabilities.includes("tools") ? { supportsTools: true } : {}),
     ...(capabilities.includes("thinking") ? { supportsThinking: true } : {}),
   };
+}
+
+export function applyOllamaShowCapabilities(model: unknown, showResponse: unknown): JsonRecord {
+  const record = withOllamaShowContext(asRecord(model), showResponse);
+  const patch = readOllamaCapabilityPatch(showResponse);
+  return patch ? { ...record, ...patch } : record;
 }
 
 export async function enrichOllamaModelsWithCapabilities(

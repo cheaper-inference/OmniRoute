@@ -4,10 +4,10 @@
 
 ---
 
-Tindakan pemilik. Terapkan melalui Settings → Branches → Add rule, atau:
+Tindakan pemilik. Terapkan melalui Pengaturan → Cabang → Tambahkan aturan, atau:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Meningkatkan nilai Branch-Protection Scorecard dari 0. `enforce_admins:false` menjaga agar alur
-forward-merge yang ada tetap dapat digunakan; perketat menjadi `true` setelah stabil.
+Meningkatkan Perlindungan Cabang Kartu Skor dari 0. `enforce_admins:false` menjaga aliran penggabungan maju yang ada dapat diterapkan; kencangkan ke `true` setelah stabil.

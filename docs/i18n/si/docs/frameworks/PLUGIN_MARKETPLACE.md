@@ -4,26 +4,26 @@
 
 ---
 
-> **සත්යයේ මූලාශ්රය:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, සහ
+> **සත්යයේ මූලාශ්රය:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`,
+> `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`),
+> `src/app/api/plugins/`, සහ
 > `src/app/(dashboard)/dashboard/plugins/`
-> **අවසන් වරට යාවත්කාලීන කළේ:** 2026-06-28 — v3.8.40
 
-OmniRoute සමඟ WordPress-ආකාරයේ ප්ලගින පද්ධතියක් සපයනු ලැබේ. ප්ලගින යනු ස්වයං-අන්තර්ගත
-නාමාවලි වේ — සෑම එකකම `plugin.json` මැනිෆෙස්ටයක් සහ ප්රවේශ ගොනුවක් ඇත — ඒවා
-ඉල්ලීම් නළ මාර්ගයට (`onRequest` / `onResponse` / `onError`) සහ
-ජීවන චක්ර සිදුවීම්වලට (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`)
+OmniRoute, WordPress-ශෛලියේ ප්ලගින පද්ධතියක් සපයයි. ප්ලගින යනු ස්වයං අන්තර්ගත
+නාමාවලි වේ — ඒ සෑම එකකම `plugin.json` මැනිෆෙස්ට් එකක් සහ ඇතුළත් වීමේ ගොනුවක්
+ඇති අතර, ඒවා ඉල්ලීම් නලිකාවට (`onRequest` / `onResponse` / `onError`) සහ
+ජීවනචක්ර සිදුවීම්වලට (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`)
 සම්බන්ධ වේ.
 
-**Plugin Marketplace** යනු එම පද්ධතිය මත ඇති සොයාගැනීමේ ස්තරයයි. එය
-ස්ථාපනය කළ හැකි ප්ලගිනවල පිරික්සිය හැකි නාමාවලියක් නිරාවරණය කරයි. පෙරනිමියෙන් නාමාවලිය
-කුඩා, අන්තර්නිර්මිත seed registry එකකි; මෙහෙයුම්කරුවෙකුට එය අභිරුචි දුරස්ථ
-registry URL එකක් වෙත යොමු කළ හැකි අතර, එවැනි අවස්ථාවක DNS-විසඳන SSRF ආරක්ෂකයක්
-මඟින් ලබාගැනීම දැඩි ලෙස ආරක්ෂා කරනු ලැබේ ([ආරක්ෂාව](#security) බලන්න).
+**Plugin Marketplace** යනු එම පද්ධතිය මත ගොඩනගා ඇති සොයාගැනීමේ ස්තරයයි. එය
+ස්ථාපනය කළ හැකි ප්ලගින සඳහා බ්රවුස් කළ හැකි නාමාවලියක් නිරාවරණය කරයි. පෙරනිමියෙන්
+නාමාවලිය කුඩා, අන්තර්ගතව ගොඩනගා ඇති seed registry එකකි; ක්රියාකරුට එය අභිරුචි
+දුරස්ථ registry URL එකකට යොමු කළ හැකි අතර, එවිට DNS විසඳන SSRF ආරක්ෂකයකින් fetch
+ක්රියාවලිය දැඩි ලෙස ආරක්ෂා කරනු ලැබේ ([ආරක්ෂාව](#security) බලන්න).
 
-සෑම ප්ලගින මාර්ගයක්ම **loopback සඳහා පමණි** (Tier 1 — `LOCAL_ONLY`): ප්ලගින child processes තුළ
-කේතය පූරණය කර ක්රියාත්මක කරන බැවින්, සත්යාපනය කුමක් වුවත් loopback නොවන
-මූලාශ්රයකින් මෙම මාර්ග වෙත ළඟා විය නොහැක. බලන්න
+සෑම ප්ලගින මාර්ගයක්ම **loopback-පමණි** (`LOCAL_ONLY` — Tier 1): ප්ලගින
+child processes තුළ කේතය පූරණය කර ක්රියාත්මක කරන බැවින්, සත්යාපනය නොසලකා
+loopback නොවන මූලයකින් එම මාර්ග වෙත ළඟා විය නොහැක. බලන්න
 [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## එය Together ට ගැලපෙන ආකාරය
@@ -82,31 +82,32 @@ registry එක වෙත ළඟා විය නොහැකි නම්, `200
 
 ## REST API
 
-සියලුම අන්ත ලක්ෂ්‍ය සඳහා කළමනාකරණ සත්‍යාපනය අවශ්‍ය වේ (`requireManagementAuth`)** සහ** loopback-only — `/api/plugins` සහ `/api/plugins/` `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) හි ලැයිස්තුගත කර ඇත.
+සියලු endpoint සඳහා කළමනාකරණ සත්යාපනය (`requireManagementAuth`) **සහ** loopback-only ප්රවේශය අවශ්ය වේ — `/api/plugins` සහ `/api/plugins/` `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) තුළ ලැයිස්තුගත කර ඇත.
 
-| අන්ත ලක්ෂ්‍යය                    | ක්රමය  | විස්තරය                                                         |
-| -------------------------------- | ------ | --------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | ස්ථාපිත ප්ලගීන ලැයිස්තුගත කරන්න (විකල්ප `?status=` පෙරහන)       |
-| `/api/plugins`                   | POST   | ප්ලගින මූලාශ්‍ර නාමාවලියෙන් ප්ලගිනයක් ස්ථාපනය කරන්න             |
-| `/api/plugins/scan`              | POST   | ප්ලගින නාමාවලිය පරිලෝකනය කර නව ප්ලගීන ලියාපදිංචි කරන්න          |
-| `/api/plugins/marketplace`       | GET    | වෙළඳපල නාමාවලි ඇතුළත් කිරීම් ලැයිස්තුගත කරන්න                   |
-| `/api/plugins/[name]`            | GET    | ස්ථාපිත ප්ලගින විස්තර ලබා ගන්න                                  |
-| `/api/plugins/[name]`            | DELETE | ප්ලගිනයක් අස්ථාපනය කරන්න                                        |
-| `/api/plugins/[name]/activate`   | POST   | සක්රිය කරන්න ( + රෙජිස්ටර් කොකු පටවන්න)                         |
-| `/api/plugins/[name]/deactivate` | POST   | අක්රිය කරන්න (ගිනි `onDeactivate`, කොකු ලියාපදිංචි නොකරන්න)     |
-| `/api/plugins/[name]/config`     | GET    | Plugin config + config schema ලබා ගන්න                          |
-| `/api/plugins/[name]/config`     | PUT    | ප්ලගින වින්‍යාසය යාවත්කාලීන කරන්න (ක්‍රමලේඛනයට එරෙහිව වලංගු වේ) |
+| Endpoint                           | Method | Description                                                        |
+| ---------------------------------- | ------ | ------------------------------------------------------------------ |
+| `/api/plugins`                     | GET    | ස්ථාපිත plugins ලැයිස්තුගත කරන්න (විකල්ප `?status=` පෙරහන)         |
+| `/api/plugins`                     | POST   | plugin sources directory වෙතින් plugin එකක් ස්ථාපනය කරන්න          |
+| `/api/plugins/scan`                | POST   | plugin directory පරිලෝකනය කර නව plugins ලියාපදිංචි කරන්න           |
+| `/api/plugins/marketplace`         | GET    | marketplace catalog entries ලැයිස්තුගත කරන්න                       |
+| `/api/plugins/marketplace/install` | POST   | නාමය (+ version) අනුව marketplace plugin එකක් ස්ථාපනය කරන්න        |
+| `/api/plugins/[name]`              | GET    | ස්ථාපිත plugin විස්තර ලබාගන්න                                      |
+| `/api/plugins/[name]`              | DELETE | plugin එකක් අස්ථාපනය කරන්න                                         |
+| `/api/plugins/[name]/activate`     | POST   | සක්රිය කරන්න (load + register hooks)                               |
+| `/api/plugins/[name]/deactivate`   | POST   | අක්රිය කරන්න (`onDeactivate` ක්රියාත්මක කර hooks unregister කරන්න) |
+| `/api/plugins/[name]/config`       | GET    | plugin config + config schema ලබාගන්න                              |
+| `/api/plugins/[name]/config`       | PUT    | plugin config යාවත්කාලීන කරන්න (schema අනුව වලංගුකරණය කර)          |
 
-`GET /api/plugins` `status` පෙරහන `installed` / `active` / `inactive` / `error` වලින් එකක් පිළිගනී. වලංගු නොවන අගයක් `400` ලබා දෙයි.
+`GET /api/plugins` හි `status` පෙරහන `installed` / `active` / `inactive` / `error` වලින් එකක් පිළිගනී. වලංගු නොවන අගයක් `400` ප්රතිචාරයක් ලබා දෙයි.
 
-### ස්ථාපිත ප්ලගීන ලැයිස්තුගත කරන්න
+### ස්ථාපිත plugins ලැයිස්තුගත කිරීම
 
 ```bash
 curl http://localhost:20128/api/plugins \
   -H "Cookie: auth_token=..."
 ```
 
-### දේශීය මාර්ගයකින් ස්ථාපනය කරන්න
+### දේශීය path එකකින් ස්ථාපනය කිරීම
 
 ```bash
 curl -X POST http://localhost:20128/api/plugins \
@@ -115,18 +116,65 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-`path` an විය යුතුය** නිරපේක්ෂ** නාමාවලියකට මාර්ගය** ප්ලගින මූලාශ්‍ර නාමාවලිය ඇතුළත** : `plugin-sources` ප්ලගින මූලය අසල, එබැවින් පෙරනිමියෙන් `~/.omniroute/plugin-sources/`, හෝ එම විචල්‍යය සකසා ඇති විට `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` (`getPluginSourcesDir()` හි `src/lib/plugins/installSource.ts`). මුලින්ම එහි ඇති ප්ලගිනය පිටපත් කරන්න හෝ ක්ලෝන කරන්න. මාර්ගයෙහි `..` හෝ null byte අඩංගු වන විට, එම නාමාවලියෙන් පිටත පිහිටා ඇති විට, symlink එකක් හරහා ඉන් පිටත විසඳන විට, ඊට පිටතින් ඉලක්කය ඇති symlink එකක් අඩංගු වන විට, හෝ නාමාවලිය නොපවතින විට ස්ථාපනය `400` සමඟ ප්‍රතික්ෂේප වේ. මූලාශ්‍ර නාමාවලියෙහි වලංගු `plugin.json` අඩංගු විය යුතුය (හෝ එක් අයෙකුගේ මාපියෙකු විය යුතුය). සාර්ථක වූ විට ප්‍රතිචාරය ස්ථාපිත ප්ලගින පේළිය සමඟ `201` වේ.
+`path` යනු **plugin sources directory** තුළ ඇති directory එකකට යොමු වන **නිරපේක්ෂ** path එකක් විය යුතුය: plugin root එකට යාබද `plugin-sources`, එබැවින් පෙරනිමියෙන් `~/.omniroute/plugin-sources/`, නැතහොත් එම variable එක සකසා ඇති විට `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` (`src/lib/plugins/installSource.ts` හි `getPluginSourcesDir()`). පළමුව plugin එක එහි copy හෝ clone කරන්න. path තුළ `..` හෝ null byte එකක් තිබේ නම්, එය එම directory එකෙන් පිටත පිහිටන්නේ නම්, symlink එකක් හරහා එම directory එකෙන් පිටතට resolve වන්නේ නම්, එහි target එක එම directory එකෙන් පිටත ඇති symlink එකක් අඩංගු නම්, හෝ directory එක නොපවතින්නේ නම්, ස්ථාපනය `400` සමඟ ප්රතික්ෂේප කෙරේ. source directory තුළ වලංගු `plugin.json` එකක් තිබිය යුතුය (හෝ එය එහි parent එකක් විය යුතුය). සාර්ථක වූ විට ප්රතිචාරය ස්ථාපිත plugin row සමඟ `201` වේ.
 
-අනෙකුත් ප්ලගින මාර්ග මෙන් නොව, මෙයට පුරනය වීම අක්‍රිය වූ විට පවා කළමනාකරණ අක්තපත්‍ර (උපකරණ පුවරුවේ සැසියක් හෝ කළමණාකරන-විප්ලවීය API යතුරක්) අවශ්‍ය වේ (`requireLogin=false`): කේතය ස්ථාපනය කිරීම කිසි විටෙක නිර්නාමික ක්‍රියාවක් නොවේ.
+අනෙකුත් plugin routes මෙන් නොව, login අක්රිය කර ඇති විට (`requireLogin=false`) පවා මෙයට කළමනාකරණ credential එකක් (dashboard session එකක් හෝ manage-scoped API key එකක්) අවශ්ය වේ: code ස්ථාපනය කිරීම කිසිවිටෙක anonymous ක්රියාවක් නොවේ. `POST /api/plugins/marketplace/install` සඳහාද එයම අදාළ වේ (body `{ "name": "<plugin>" }`).
 
-### වෙළඳපල පිරික්සන්න
+### Marketplace පිරික්සීම
 
 ```bash
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
 
-### ප්ලගින වින්‍යාසය යාවත්කාලීන කරන්න
+### අත්සන් කළ ස්ථාපනය (විකල්පයෙන් සක්රිය කළ හැකි)
+
+පෙරනිමියෙන් අක්රිය කර ඇති `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` feature flag එක යටතේ, `POST /api/plugins/marketplace/install` ස්ථාපනය කරන්නේ **නිල වශයෙන් අත්සන් කළ index** වෙතින් පමණි. flag එක අක්රිය නම් පහත කිසිවක් අදාළ නොවන අතර, custom registry URL එක ඇතුළුව මුල් contract එක නොවෙනස්ව පවතී.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+මෙම mode එකේ `version` අවශ්ය වේ. සියලු පියවර `src/lib/plugins/` තුළ සිදු වේ:
+
+1. index එක සහ එහි detached signature එක ලබාගනී (`marketplace.ts`, `public-only` guard, timeouts සහ size caps සහිත `safeOutboundFetch` හරහා).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) මඟින් දැනට විශ්වාස කරන ඕනෑම key එකක් සමඟ ලැබුණු **නිශ්චිත bytes** මත ඇති Ed25519 signature එක පරීක්ෂා කරයි, ඉන්පසුව පමණක් ඒවා closed Zod schema එකක් සමඟ parse කරයි: HTTPS download URL, සෑම package එකක් සඳහාම අනිවාර්ය SHA-256, අනන්ය name+version, සහ වත්මන් වේලාව අඩංගු විය යුතු `issuedAt` / `expiresAt` කාල කවුළුව.
+3. සත්යාපනය කළ index එක තුළ නිශ්චිත `name` + `version` සොයයි.
+4. package එක download කර `verifyMarketplaceArchive()` මඟින් එහි SHA-256, අත්සන් කළ index එකේ ලැයිස්තුගත කර ඇති digest එක සමඟ සසඳයි.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) මඟින් එම bytes ම private staging directory එකකට unpack කරයි. එය සාමාන්ය files සහ directories පමණක් ලියන අතර links, absolute හෝ `..` paths, backslashes, NUL bytes, duplicate paths, entries 2000කට වැඩි ප්රමාණයක් සහ unpack කළ ප්රමාණය 50 MiB ඉක්මවීම ප්රතික්ෂේප කරයි. archive එකේ හරියටම එක් `plugin.json` එකක් තිබිය යුතුය — root එකේ හෝ එක් directory එකක් පහළින් — එහි `name` සහ `version` අත්සන් කළ entry එකට සමාන විය යුතුය.
+6. ඉන්පසුව පමණක්, extract කළ directory එක සමඟ `pluginManager.install()` කැඳවනු ලැබේ. දැනටමත් ස්ථාපිත plugin එකක upgrade path එකද මෙයට ඇතුළත් වේ.
+
+සත්යාපන පියවරක අසමත් වීමක් manager වෙත ළඟා වීමට පෙර `MarketplaceIntegrityError` එකක් මතු කරයි, එබැවින් ස්ථාපිත plugin එක සහ එහි ලියාපදිංචි කළ version එක පෙර තිබූ ආකාරයෙන්ම පවතී. `pluginManager.install()` මඟින් මතු කරන දෝෂයක් manager හි පවතින හැසිරීම අනුගමනය කරන අතර plugin එක ලියාපදිංචිව තිබීමට ඉඩ ඇත. සත්යාපන අසමත් වීමක ප්රතිචාරය ස්ථාවර පණිවිඩයකි (`400` verification failure, `404` unknown name+version, `502` index or package unreachable, `503` not configured), අසමත් වූ පියවර `error.reason` තුළ දක්වයි; upstream hosts, paths සහ stack traces කිසිවිටෙක ආපසු නොයවයි. **අත්සන් කළ mode එකේ අසමත් වීමක් කිසිවිටෙක unsigned install එකක් සක්රිය නොකරයි**: මෙම mode එක `pluginMarketplaceUrl` setting එක කිසිසේත් කියවන්නේ නැත.
+
+#### flag එක සක්රිය කිරීමට පෙර owner සපයන දේ
+
+විශ්වාසයේ මූලික නැංගුරම `src/lib/plugins/marketplaceIntegrity.ts` තුළ ඇති `OFFICIAL_MARKETPLACE_TRUST` වේ. එය **හිස්ව** නිකුත් කරයි:
+
+- `keys`: නිල Ed25519 පොදු යතුර(ය), base64 SPKI-DER හෝ PEM ආකෘතියෙන්. යතුරු
+  මාරුවක් සඳහා, නව යතුර එක් කර අතිච්ඡාදන කාල කවුළුව සඳහා පැරණි යතුරට
+  `notAfter` අගයක් ලබා දෙන්න; විශ්රාමගත සහ වැරදි ආකෘතියේ යතුරු මඟහැරේ. පොදු
+  යතුරු පමණක් repository තුළ තිබිය යුතුය.
+- `indexUrl` සහ `signatureUrl`: index JSON හි සහ එහි වෙන් කළ අත්සනෙහි HTTPS URL,
+  (නිශ්චිත index bytes මත යෙදූ base64 Ed25519 අත්සන).
+
+මේවායින් ඕනෑම එකක් හිස්ව පවතින අතරතුර, flag එක සක්රීය කිරීමෙන් සෑම ස්ථාපනයක්ම
+`503` ("not configured") සමඟ අසාර්ථක වේ: කිසිවක් මඟහැරීමට flag එක භාවිත කළ
+නොහැක.
+
+#### අභිරුචි registry (අනාගත පියවර)
+
+අත්සන් කළ සත්යාපනය නිල index එකට පමණක් අදාළ වේ. ක්රියාකරු විසින් තෝරාගත්
+යතුරකින් අත්සන් කළ අභිරුචි registry එකක් වෙනම, පසුව සිදු කරන පියවරකි: එය
+ස්ථාපන ඉල්ලීමේ පැහැදිලි field එකක් මඟින් තෝරාගන්නා දෙවන
+`MarketplaceTrustSource` (index URL, signature URL, keys) එකක් එක් කරනු ඇත.
+දිගුකිරීමේ ස්ථානය `marketplaceIntegrity.ts` තුළ ලේඛනගත කර ඇත; එය ක්රියාත්මක
+කර නොමැති අතර, `pluginMarketplaceUrl` setting එක කිසිවිටෙක trust source එකක්
+ලෙස සලකනු නොලැබේ.
+
+### Plugin config යාවත්කාලීන කිරීම
 
 ```bash
 curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
@@ -135,7 +183,15 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` ප්ලගිනයේ `configSchema` (මැනිෆෙස්ටයේ ප්‍රකාශ කර ඇත): `number` ක්ෂේත්‍ර ගෞරව `min`/`max`, `select` ක්ෂේත්‍ර ප්‍රකාශිත `enum` ට අනුරූප විය යුතුය. යෝජනා ක්‍රමයේ නොමැති යතුරු වලට ඉඩ දෙනු ලැබේ.
+`PUT .../config` මඟින් request body එක plugin හි manifest තුළ ප්රකාශිත
+`configSchema` එකට එරෙහිව `src/lib/plugins/manifest.ts` හි
+`validatePluginConfig()` භාවිතයෙන් සත්යාපනය කරයි: සෑම key එකක්ම schema එක තුළ
+ප්රකාශිත විය යුතුය, values ප්රකාශිත type එකට ගැළපිය යුතුය, `number` fields
+`min`/`max` අගයන්ට අනුකූල විය යුතුය, සහ `select` fields ප්රකාශිත `enum` එකට
+ගැළපිය යුතුය. ඕනෑම උල්ලංඝනයක් `400` ප්රතිචාරයක් ලබා දෙන අතර කිසිවක්
+ගබඩා නොකෙරේ. `configSchema` එකක් ප්රකාශ නොකරන plugin එකකට වින්යාස කළ හැකි
+keys නොමැති බැවින්, ඉල්ලීම `400` ("Plugin does not declare any configurable keys")
+සමඟ ප්රතික්ෂේප කෙරේ.
 
 ## වින්යාසය
 
@@ -194,35 +250,60 @@ dashboard එකේ "Marketplace" tab එක මෙම URL සඳහා field �
 
 ## ආරක්ෂාව
 
-### මාර්ග ස්ථර — loopback පමණි
+### මාර්ග ස්ථරය — loopback පමණි
 
-ප්ලගීන බිහි වූ ළමා ක්‍රියාවලි තුළ කේතය ක්‍රියාත්මක කරයි, එබැවින් මුළු `/api/plugins` මතුපිටම `LOCAL_ONLY` (Tier 1) වර්ගීකරණය කර ඇත. ලූප්බැක් බලාත්මක කිරීම කොන්දේසි විරහිතව ක්‍රියාත්මක වේ** පෙර** ඕනෑම සත්‍යාපන පරීක්‍ෂණයක්, එම නිසා කාන්දු වූ කළමනාකරණ ටෝකනයකට උමගක් හරහා පෙට්ටිය වෙත ළඟා වීමට තවමත් ප්ලගිනයක් ස්ථාපනය කිරීමට, සක්‍රිය කිරීමට හෝ අස්ථාපනය කිරීමට නොහැකිය. [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) සහ Hard Rules #15 / #17 බලන්න.
+ප්ලගින ක්රියාත්මක වන්නේ spawn කරන ලද child process තුළ කේතය ධාවනය කරමිනි. එබැවින් සම්පූර්ණ `/api/plugins`
+surface එක `LOCAL_ONLY` (Tier 1) ලෙස වර්ගීකරණය කර ඇත. Loopback enforcement සෑම විටම
+ඕනෑම auth පරීක්ෂාවකට **පෙර** ක්රියාත්මක වන බැවින්, tunnel එකක් හරහා box එකට ළඟා වන
+කාන්දු වූ management token එකකට පවා plugin එකක් install, activate හෝ uninstall කළ නොහැක.
+[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) සහ
+Hard Rules #15 / #17 බලන්න.
 
-### වෙළඳපල රෙජිස්ට්රි SSRF ආරක්ෂකයා
+### Marketplace registry SSRF ආරක්ෂකය
 
-අභිරුචි රෙජිස්ට්‍රි URL යනු ප්‍රහාරකයාට බලපෑම් කළ හැකි වින්‍යාසයකි, එබැවින් එය ලබා ගැනීමට පෙර `listMarketplacePlugins()` එය ස්ථර දෙකක් හරහා ධාවනය කරයි:
+Custom registry URL එක attacker කෙනෙකුට බලපෑම් කළ හැකි configuration එකක් බැවින්, එය fetch කිරීමට පෙර
+`listMarketplacePlugins()` එය layers දෙකක් හරහා යවයි:
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
-   - `http:` / `https:` නොවන ඕනෑම දෙයක් ප්‍රතික්ෂේප කරයි.
-   - වචනාර්ථයෙන් private/loopback/link-local/ULA ධාරක ප්‍රතික්ෂේප කරයි (IPv4** සහ** IPv6, IPv4-mapped ඇතුළුව ) කැනොනිකල් `isPrivateHost` (`src/shared/network/outboundUrlGuard.ts`) හරහා.
-   - විසඳයි** දෙකම** `A` සහ `AAAA` වාර්තා කර ඇත්නම් ප්‍රතික්ෂේප කරයි** ඕනෑම** විසඳන ලද ලිපිනය පුද්ගලික — පොදු-ධාරක නාමය වන → private-IP බයිපාස් වසා දමයි.
-   - **අසාර්ථකයි වසා ඇත** : DNS විභේදනය අසාර්ථක වීම URL ප්‍රතික්ෂේප කරයි.
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): ගෙන්වන අවස්ථාවේ දී පොදු-පමණි URL ආරක්ෂකය නැවත යොදයි සහ** හරවා යැවීම් අවහිර කරයි** (පොදු → පුද්ගලික `30x` හැරීමක් නැත).
+   - `http:` / `https:` නොවන ඕනෑම දෙයක් ප්රතික්ෂේප කරයි.
+   - canonical `isPrivateHost`
+     (`src/shared/network/outboundUrlGuard.ts`) හරහා literal private/loopback/link-local/ULA hosts (IPv4 **සහ** IPv6,
+     IPv4-mapped ද ඇතුළුව) ප්රතික්ෂේප කරයි.
+   - `A` සහ `AAAA` records **දෙකම** resolve කර, resolve කළ ඕනෑම
+     address එකක් private නම් ප්රතික්ෂේප කරයි — public-hostname → private-IP bypass එක වළක්වයි.
+   - **Fails closed**: DNS resolution එක අසාර්ථක වුවහොත් URL එක ප්රතික්ෂේප කරයි.
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
+   (`src/shared/network/safeOutboundFetch.ts`): fetch කරන අවස්ථාවේදී public-only URL
+   guard එක නැවත යොදන අතර **redirects අවහිර කරයි** (public → private `30x`
+   pivot එකක් නොමැත).
 
-URL එක් ස්ථරයක් අසමත් වන අතර ඉල්ලීම — නවත්වන්නේ නැත, වෙළඳපල නිශ්ශබ්දව බිල්ට්-ඉන් බීජ රෙජිස්ට්‍රිය වෙත ආපසු ගොස් අනතුරු ඇඟවීමක් ලොග් කරයි.
+Layer එකකින් හෝ අසමත් වන URL එකක් request එක නවත්වන්නේ නැත — marketplace එක
+නිහඬව built-in seed registry වෙත fallback වී warning එකක් log කරයි.
 
-> A + AAAA විසඳීමට සහ IPv4-only චෙක්පතක් වෙනුවට කැනොනිකල් `isPrivateHost` භාවිතා කිරීමට මෙම ආරක්ෂකය PR #3774 හි දැඩි කරන ලදී.
+> A + AAAA resolve කිරීම සහ IPv4-only check එකක් වෙනුවට canonical `isPrivateHost` භාවිත කිරීම සඳහා
+> මෙම guard එක PR #3774 හිදී විශේෂයෙන් harden කරන ලදී.
 
-### ප්ලගින ක්රියාත්මක කිරීම හුදකලා කිරීම
+### Plugin execution isolation
 
-> **ප්ලගීන වැලිපිල්ලට දමා නැත.** දරුවා යනු OmniRoute පරිශීලකයා ලෙස ක්‍රියාත්මක වන සාමාන්‍ය Node.js ක්‍රියාවලියකි, VM සන්දර්භය සහ Node.js අවසර ධජ නොමැතිව, එබැවින් ප්ලගින කේතයට පරිශීලකයාට හැකි ඕනෑම ගොනුවක් කියවීමට සහ ලිවීමට, වැඩසටහන් ක්‍රියාත්මක කිරීමට සහ ජාලයට ළඟා වීමට හැකිය. `requires.permissions` තීරණය කරන්නේ දරුවාට ලැබෙන පරිසර විචල්‍යයන් පමණි; අනෙකුත් අවසරයන් බලාත්මක නොවේ. ඔබ විශ්වාස කරන ප්ලගීන පමණක් ස්ථාපනය කරන්න. පහත ක්‍රියාවලි මායිමේ බිඳ වැටීම් සහ එල්ලීම් අඩංගු වේ; එය ආරක්ෂක මායිමක් නොවේ.
+> **Plugins are not sandboxed by default.** Child එක OmniRoute user ලෙස ක්රියාත්මක වන සාමාන්ය Node.js
+> process එකක් වන අතර, VM context එකක් හෝ Node.js permission flags නොමැති බැවින්, plugin code එකට එම user හට හැකි
+> ඕනෑම file එකක් කියවීමට සහ ලිවීමට, programs ධාවනය කිරීමට සහ network වෙත ළඟා වීමට හැකිය. `requires.permissions`
+> තීරණය කරන්නේ child එකට ලැබෙන environment variables පමණි; අනෙකුත් permissions enforce නොකෙරේ. පෙරනිමියෙන් off කර ඇති
+> opt-in `PLUGIN_PERMISSION_MODEL_ENABLED` feature flag එක මඟින් සෑම plugin එකක්ම එම permissions මත පදනම්ව ගොඩනගන
+> Node.js permission model එක යටතේ ධාවනය කරයි; නමුත් Node.js හට සීමා කළ නොහැකි `network` එයට ව්යතිරේකයකි
+> ([`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) බලන්න). ඔබ විශ්වාස කරන plugins පමණක් install කරන්න.
+> පහත process boundary එක crashes සහ hangs පාලනය කරයි; එය security boundary එකක් නොවේ.
 
-- **ක්රියාවලිය හුදකලා කිරීම** — `loadPlugin()` (`src/lib/plugins/loader.ts`) එක් එක් ප්ලගිනය වෙනම Node.js ළමා ක්‍රියාවලියක් තුළ ඇති කර IPC හරහා සන්නිවේදනය කරයි. හූක් ඇමතුම් `SIGTERM` → `SIGKILL` උත්සන්න වීම සමඟ කල් ඉකුත්වීමක් ඇත.
-- **Env අවසර ලැයිස්තුව** — දරුවාට ලැබෙන්නේ අවසර ලත් පරිසර විචල්‍ය සමූහයක් පමණි; පුළුල් කට්ටලය ලබා දෙන්නේ මැනිෆෙස්ටය `env` අවසරය ඉල්ලා සිටින විට පමණි.
-- **මූලාශ්‍ර අන්තර්ගත ස්ථාපනය කරන්න** — `POST /api/plugins` කියවන්නේ ප්ලගින මූලාශ්‍ර නාමාවලියෙන් පමණි ("දේශීය මාර්ගයකින් ස්ථාපනය කරන්න" බලන්න): මාර්ගය `realpath` සමඟ කැනොනිකල් කර ඇත, එම නාමාවලිය තුළ දැඩි ලෙස රැඳී සිටිය යුතු අතර, එයින් ගැලවී යන symlink එකක් රැගෙන යන මූලාශ්‍ර ගසක් කිසිවක් පිටපත් කිරීමට පෙර ප්‍රතික්ෂේප කරනු ලැබේ.
-- **මාර්ගය සීමා කිරීම** — install/upgrade/uninstall ප්ලගින නාමාවලිය සහ `manifest.main` නිරාකරණය කරන බව ප්‍රකාශ කරයි** ඇතුළත** කිසියම් පිටපතක් හෝ පුනරාවර්තන මකාදැමීමකට පෙර කළමනාකරණය කරන ලද ප්ලගින මූලය ( DB පථ සහ `manifest.main` හි `../` traversal වලට එරෙහිව ආරක්ෂා කරයි). සක්‍රිය කිරීම `realpath` හරහා symlinks විසඳන අතර ප්ලගින නාමාවලියෙන් ගැලවී යන ඇතුල්වීමේ ලක්ෂ්‍යයක් පැටවීම ප්‍රතික්ෂේප කරයි.
-- **විකල්ප අඛණ්ඩතා පින්** — මැනිෆෙස්ටය `integrity` (`sha256-<base64>`, SRI ආකෘතිය) ක්ෂේත්‍රයක් ප්‍රකාශ කළ හැක. පවතින විට, පූරකය පැටවීමේ වේලාවේදී ඇතුල් කිරීමේ ගොනු හැෂ් සත්‍යාපනය කරන අතර නොගැලපීම මත සක්‍රිය කිරීම ප්‍රතික්ෂේප කරයි. එය විකෘති හඳුනාගැනීමයි,** නැත** ආරක්ෂක මායිම: එය පටවන ලද ප්ලගිනයකට කළ හැකි දේ සීමා නොකරයි.
-- **කොකු තුළ සේවාදායක අක්තපත්‍ර නොමැත** — `onRequest`, `onResponse` සහ `onError` වෙත යවන ලද සන්දර්භය `authorization`, `x-api-key`, `proxy-authorization` සහ `cookie` ශීර්ෂයන් ඉවත් කර ඇති අතර API යතුරු වාර්තාවේ කිසිදු ප්‍රධාන අගයක් නොමැත ( `src/lib/plugins/hooks.ts` හි`redactPluginContext()` ).
+- **Process isolation** — `loadPlugin()` (`src/lib/plugins/loader.ts`) සෑම plugin එකක්ම වෙනම Node.js child
+  process එකක spawn කර IPC හරහා සන්නිවේදනය කරයි. Hook calls සඳහා `SIGTERM` → `SIGKILL` escalation සහිත timeout එකක් ඇත.
+- **Env allowlist** — child එකට ලැබෙන්නේ allowlist කර ඇති environment variables කට්ටලයක් පමණි; පුළුල් කට්ටලය ලබා දෙන්නේ
+  manifest එක `env` permission ඉල්ලා සිටින විට පමණි.
+- **Install source containment** — `POST /api/plugins` plugin sources directory එකෙන් පමණක් කියවයි ( “Install from a local path” බලන්න): path එක `realpath` මඟින් canonicalize කර, එම directory එක තුළ දැඩිව රැඳී තිබිය යුතු අතර, එයින් පිටතට escape වන symlink එකක් සහිත source tree එකක් කිසිවක් copy කිරීමට පෙර ප්රතික්ෂේප කරයි.
+- **Path containment** — install/upgrade/uninstall මඟින් ඕනෑම copy කිරීමක් හෝ recursive delete එකක් කිරීමට පෙර plugin directory එක සහ `manifest.main` managed plugin root එක **තුළ** resolve වන බව assert කරයි (tampered DB paths සහ `manifest.main` තුළ ඇති `../` traversal වලට එරෙහි ආරක්ෂාව). Activation මඟින් symlinks `realpath` භාවිතයෙන් resolve කර, plugin directory එකෙන් පිටතට escape වන entry point එකක් load කිරීම ප්රතික්ෂේප කරයි.
+- **Optional integrity pin** — manifest එකක `integrity` (`sha256-<base64>`, SRI format) field එකක් ප්රකාශ කළ හැක. එය තිබේ නම්, loader එක load කරන අවස්ථාවේ entry file hash එක verify කර mismatch එකක් තිබේ නම් activate කිරීම ප්රතික්ෂේප කරයි. මෙය opt-in tamper-detection එකක් වන අතර **security boundary එකක් නොවේ**: loaded plugin එකකට කළ හැකි දේ මෙය සීමා නොකරයි.
+- **No client credentials in hooks** — `onRequest`, `onResponse` සහ `onError` වෙත යවන context එකෙන්
+  `authorization`, `x-api-key`, `proxy-authorization` සහ `cookie` headers ඉවත් කර ඇති අතර, API key record එකෙහි key
+  value එකක් නොමැත (`redactPluginContext()` in `src/lib/plugins/hooks.ts`).
 
 ## ප්රකාශනය (`plugin.json`)
 

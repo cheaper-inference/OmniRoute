@@ -26,9 +26,9 @@ Prioritāte: vispirms tiek pārbaudīts aizlieguma saraksts (liegtais ieraksts v
 
 ## Divi čokpunkti, nevis viens
 
-Mācība no #6512 ( `hidePaidModels` -only kataloga filtrs joprojām ļauj `auto/*` novirzīt uz apmaksātu modeli, jo kombinētais kandidātu kopums tika izveidots neatkarīgi) šeit attiecas identiski. Atbilstošais predikāts `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) tiek izsaukts no BOTH:
+Mācība no #6512 ( `hidePaidModels` -only kataloga filtrs joprojām ļauj `auto/*` novirzīt uz maksas modeli, jo kombinētais kandidātu pūls tika izveidots neatkarīgi) šeit ir identiski. Atbilstošais predikāts `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) tiek izsaukts no BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — pats `/v1/models` ieraksts, pie tiem pašiem 5 katra avota aizsprostošanās punktiem `shouldHidePaid()` jau ir vārti (statiskās `PROVIDER_MODELS`, sinhronizētās nodrošinātāja rindas, pielāgotās rindas, aizstājvārda atbalstītās rindas, pārvaldītās atkāpšanās rindas).
+- `src/app/api/v1/models/catalog.ts` — pats `/v1/models` ieraksts, pie tiem pašiem 5 avota aizrīšanās punktiem `shouldHidePaid()` jau ir vārti (statiskā `PROVIDER_MODELS`, sinhronizētās nodrošinātāja rindas, pielāgotās rindas, aizstājvārda atbalstītās rindas, pārvaldītās atkāpšanās rindas), kā arī Codex native tukšā ID OpenRouter (`CODEX_NATIVE_UNPREFIXED_MODELS`) un the-rowsqt #20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — izsauca no `virtualFactory.ts::buildPreparedPool` tūlīt pēc līdzvērtīgā `filterPaidOnlyCandidates()` izsaukuma, tāpēc arī liegto modeli nekad nevar atlasīt `auto/*` kandidātu pūlā.
 
 ## Kas ir NOT filtrēts
@@ -48,3 +48,16 @@ Tāpat kā iepriekš minētie saraksti, tas maina tikai reklāmu:
 - nepārprotams `provider/model` id joprojām tiek nosūtīts, un `GET /v1/models/{id}` joprojām to atrisina;
 - informācijas paneļa katalogs (`GET /api/models/catalog`, izmanto modeļu atlasītāji) nav sašaurināts;
 - tas netiek atspoguļots `auto/*` kandidātu grupās, tāpēc `auto/*` kombinācijas saglabā pilnu kopu.
+
+## Lean katalogs (`leanCatalog`)
+
+Trešā izvēles Būla vērtība, pēc noklusējuma `false`, klientiem, kuri aizrīties ar garu `/v1/models` sarakstu, kas pilns ar sintētiskiem variantiem (#9418, #13562). Viens slēdzis attiecas tikai uz publisko ierakstu:
+
+- `hideAutoCombos` — iebūvētās `auto/*` kombinācijas netiek reklamētas;
+- `hideNoThinkVariants` — `no-think/*` spoguļi netiek reklamēti;
+- bez piepūles sufiksa variantiem (`-low` / `-medium` / `-high`), tāds pats efekts kā `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanoniskie prefiksi tikai — katrs modelis ir norādīts vienreiz zem tā reālā nodrošinātāja ID, nevis divreiz (alias + canonical). Skaidrs `?prefix=alias|canonical|dual` vaicājums joprojām uzvar.
+
+Jūsu kombinācijas paliek sarakstā. Ieslēdziet to** Iestatījumi → Maršrutēšana → Modeļi API saraksts** , vai ar `PATCH /api/settings {"leanCatalog": true}`.
+
+Tāpat kā citi šīs lapas saraksti, tas maina tikai reklāmu: katrs slēptais ID joprojām tiek maršrutēts, kad tas ir skaidri nosūtīts, un informācijas paneļa katalogs (`GET /api/models/catalog`) nav sašaurināts.

@@ -1,7 +1,6 @@
 /**
  * sync.ts — Radar feed sync: download, verify, validate, cache.
  *
- * This is the ONLY module that touches the network for Radar.
  * Every step is gated: flag off / opt-out / bad sig / bad schema /
  * stale version all bail early without touching the cache.
  *
@@ -11,33 +10,15 @@
  * Deps are injectable for testing.
  */
 
-import { RadarFeedSchema, RadarTierSchema, type RadarFeed, type RadarTier } from "./feedSchema";
-import { verifyFeedBytes } from "./verify";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-/**
- * Default feed base URL.  Forks and self-hosters point this at their own
- * signed feed with the `RADAR_FEED_URL` env var (see docs/frameworks/RADAR.md).
- */
-const DEFAULT_FEED_BASE_URL = "https://radar.omniroute.online";
-
-const SYNC_TIMEOUT_MS = 30_000;
-
-/**
- * Hard cap on the Radar feed response body. The signed feed is a small JSON
- * document (KB-scale) — anything past this is either a misconfigured/hostile
- * `RADAR_FEED_URL` or an upstream serving garbage. Enforced both via a
- * `Content-Length` preflight (skip reading the body entirely when the
- * server already declares an oversized payload) AND a running-total check
- * while reading the body (an absent/lying Content-Length must not bypass
- * the cap).
- */
-const MAX_FEED_BYTES = 10 * 1024 * 1024; // 10 MB
+import { RadarFeedSchema, RadarTierSchema, type RadarFeed, type RadarTier } from "./feedSchema";
+import { readBoundedBytes } from "./readBoundedBytes";
+import { fetchStarGatedFeed } from "./starFeedRequest";
+import { fetchRadarStarGateFromHealth } from "./starGateStatus";
+import { verifyFeedBytes } from "./verify";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -46,6 +27,7 @@ const MAX_FEED_BYTES = 10 * 1024 * 1024; // 10 MB
 export type SyncStatus =
   | { status: "disabled" }
   | { status: "opt_out" }
+  | { status: "star_required" }
   | { status: "invalid_signature" }
   | { status: "invalid_schema" }
   | { status: "stale" }
@@ -65,7 +47,6 @@ export interface RadarCacheEntry {
 
 export interface RadarSettingsSnapshot {
   optIn: boolean;
-  supporterKey: string | null;
 }
 
 export interface SyncDeps {
@@ -75,6 +56,7 @@ export interface SyncDeps {
   getSettings?: () => RadarSettingsSnapshot;
   getCache?: () => RadarCacheEntry | null;
   setCache?: (entry: RadarCacheEntry) => void;
+  touchCache?: (fetchedAt: string) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -84,17 +66,8 @@ export interface SyncDeps {
 /**
  * Parse & validate the `x-omniroute-feed-tier` response header.
  *
- * This header is the AUTHORITATIVE source for which tier was actually
- * served to this caller — the server decides per-request based on the
- * `Authorization` key, and an invalid/expired key degrades to
- * `"community"`. The signed body's `tier` field is always `"live"` by
- * design (see `feedSchema.ts`) and must never be shown to the user.
- *
- * Returns `null` when the header is absent, or holds a value that is not
- * exactly `"community"` or `"live"` — an arbitrary/garbage header string
- * is never trusted into the UI/DB; callers must fall back to the body's
- * `tier` field in that case (also covers older servers that predate this
- * header).
+ * The header takes precedence when present. A missing or unrecognized value
+ * falls back to the signed body's tier.
  */
 function parseServedTierHeader(value: string | null): RadarTier | null {
   const result = RadarTierSchema.safeParse(value);
@@ -151,6 +124,36 @@ export function nextSyncTime(lastSyncAt: string | null): Date {
 // syncRadar
 // ---------------------------------------------------------------------------
 
+async function downloadRadarCatalog(
+  fetchImpl: typeof fetch,
+  now: () => Date
+): Promise<{ response: Response; rawBytes: Buffer } | SyncStatus> {
+  const fetched = await fetchStarGatedFeed("catalog", {
+    fetchImpl,
+    now,
+    headers: { "x-omniroute-radar-schema": "2" },
+  });
+  if ("status" in fetched) return fetched;
+
+  const { response } = fetched;
+  if (!response.ok) {
+    return { status: "error", reason: `Feed request failed with status ${response.status}` };
+  }
+  const rawBytes = await readBoundedBytes(response);
+  return rawBytes ? { response, rawBytes } : { status: "too_large" };
+}
+
+async function observeRadarStarGate(fetchImpl: typeof fetch) {
+  const gate = await fetchRadarStarGateFromHealth({ fetchImpl });
+  if (gate !== undefined) {
+    const { setRadarStarGateFromHealth } = await import("@/lib/db/radar");
+    // Without strictNullChecks, z.infer marks nullable fields as optional.
+    setRadarStarGateFromHealth(
+      gate && { mode: gate.mode, enforceAfter: gate.enforceAfter ?? null }
+    );
+  }
+}
+
 /**
  * Download, verify, validate, and cache the Radar feed.
  *
@@ -160,8 +163,8 @@ export function nextSyncTime(lastSyncAt: string | null): Date {
  *  3. GET feed with timeout.
  *  4. Verify Ed25519 signature over exact bytes.
  *  5. Parse+validate with RadarFeedSchema.
- *  6. Version floor: incoming must be strictly newer than cache.
- *  7. Cache the result.
+ *  6. Check the version floor and refresh the fetch time on a matching version and tier.
+ *  7. Cache a replacement when the version, served tier, or schema allows it.
  *
  * @param deps - Injectable dependencies for testing.
  */
@@ -173,6 +176,7 @@ export async function syncRadar(deps: SyncDeps = {}): Promise<SyncStatus> {
     getSettings: getSettingsFn,
     getCache: getCacheFn,
     setCache: setCacheFn,
+    touchCache: touchCacheFn,
   } = deps;
 
   try {
@@ -194,71 +198,13 @@ export async function syncRadar(deps: SyncDeps = {}): Promise<SyncStatus> {
       return { status: "opt_out" };
     }
 
-    // Step 3: Download feed
-    const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
-    const url = `${baseUrl}/v1/catalog/latest`;
-
-    const headers: Record<string, string> = { "x-omniroute-radar-schema": "2" };
-    if (settings.supporterKey) {
-      headers["Authorization"] = `Bearer ${settings.supporterKey}`;
-    }
-
-    const res = await fetchFn(url, {
-      headers,
-      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
-    });
-
-    if (!res.ok) {
-      return { status: "error", reason: `Feed request failed with status ${res.status}` };
-    }
-
-    // Step 3b: Content-Length preflight — skip reading an already-oversized
-    // body entirely. The header is untrusted (may be absent or wrong), so
-    // this is a fast-path only; the real enforcement is the running-total
-    // check below.
-    const contentLengthHeader = res.headers.get("content-length");
-    if (contentLengthHeader !== null) {
-      const declaredLength = Number(contentLengthHeader);
-      if (Number.isFinite(declaredLength) && declaredLength > MAX_FEED_BYTES) {
-        return { status: "too_large" };
-      }
-    }
-
-    // Step 4: Read exact bytes + signature header, enforcing MAX_FEED_BYTES
-    // while reading so an absent/lying Content-Length cannot bypass the cap.
-    // Concatenating the accumulated chunks preserves the exact bytes needed
-    // for signature verification below.
-    let rawBytes: Buffer;
-    const body = res.body as ReadableStream<Uint8Array> | null | undefined;
-    if (body && typeof body.getReader === "function") {
-      const reader = body.getReader();
-      const chunks: Uint8Array[] = [];
-      let total = 0;
-      let tooLarge = false;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          total += value.byteLength;
-          if (total > MAX_FEED_BYTES) {
-            tooLarge = true;
-            await reader.cancel().catch(() => {});
-            break;
-          }
-          chunks.push(value);
-        }
-      }
-      if (tooLarge) {
-        return { status: "too_large" };
-      }
-      rawBytes = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)));
-    } else {
-      const buffered = Buffer.from(await res.arrayBuffer());
-      if (buffered.byteLength > MAX_FEED_BYTES) {
-        return { status: "too_large" };
-      }
-      rawBytes = buffered;
-    }
+    // Step 3: Observe the gate and download the signed feed in parallel.
+    const [fetched] = await Promise.all([
+      downloadRadarCatalog(fetchFn, now),
+      observeRadarStarGate(fetchFn),
+    ]);
+    if ("status" in fetched) return fetched;
+    const { response: res, rawBytes } = fetched;
 
     const signature = res.headers.get("x-omniroute-feed-signature") ?? "";
 
@@ -277,14 +223,10 @@ export async function syncRadar(deps: SyncDeps = {}): Promise<SyncStatus> {
       return { status: "invalid_schema" };
     }
 
-    // Step 7: Resolve the served tier before the version floor. A single-use
-    // supporter key deliberately transitions from live to community after its
-    // first catalog pull, and the community snapshot can be older.
+    // Resolve the served tier before comparing versions. A legacy feed may
+    // serve an older community snapshot to an installation with a live cache.
     const servedTier = parseServedTierHeader(res.headers.get("x-omniroute-feed-tier")) ?? feed.tier;
 
-    // Step 8: Version floor. Same/older versions are rejected within a tier,
-    // but a verified live -> community transition must replace the privileged
-    // cache even when the community snapshot is older.
     let existingCache: RadarCacheEntry | null = null;
     if (getCacheFn) {
       existingCache = getCacheFn();
@@ -293,7 +235,7 @@ export async function syncRadar(deps: SyncDeps = {}): Promise<SyncStatus> {
       existingCache = mod.getRadarCache();
     }
 
-    const isEntitlementDowngrade = existingCache?.tier === "live" && servedTier === "community";
+    const isLegacyTierDowngrade = existingCache?.tier === "live" && servedTier === "community";
     const versionComparison = existingCache
       ? compareVersions(feed.version, existingCache.version)
       : 1;
@@ -305,10 +247,19 @@ export async function syncRadar(deps: SyncDeps = {}): Promise<SyncStatus> {
       cachedSchemaVersion(existingCache) === 1;
     if (
       existingCache &&
-      !isEntitlementDowngrade &&
+      !isLegacyTierDowngrade &&
       !isSameVersionSchemaUpgrade &&
       versionComparison <= 0
     ) {
+      if (versionComparison === 0 && existingCache.tier === servedTier) {
+        const fetchedAt = now().toISOString();
+        if (touchCacheFn) {
+          touchCacheFn(fetchedAt);
+        } else {
+          const mod = await import("@/lib/db/radar");
+          mod.touchRadarCacheFetchedAt(fetchedAt);
+        }
+      }
       return { status: "stale" };
     }
 

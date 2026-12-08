@@ -1,0 +1,1 @@
+- **fix(db):** shortening a team budget duration aligns the current window to the existing reset cadence, keeping committed spend inside that window counted. The first team details response for a repaired budget returns matching reset timestamps.

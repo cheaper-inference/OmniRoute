@@ -4,9 +4,9 @@
 
 ---
 
-> **Tõe allikas:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Viimati värskendatud:** 2026-06-28 — v3.8.40
+> **Tõe allikas:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute jäädvustab mõtlemisrežiimi mudelite toodetud assistendi `reasoning_content` ja esitab selle läbipaistvalt uuesti mitme pöörde päringu korral, kui ülesvoolu pakkuja seda nõuab. See välistab HTTP 400 vead, mida ranged pakkujad tõstatavad, kui kliendi vestluste ajaloost puudub eelneva pöörde põhjendus.
+OmniRoute jäädvustab mõtlemisrežiimi mudelite toodetud assistent `reasoning_content` ja esitab selle läbipaistvalt uuesti mitme pöörde päringu korral, kui ülesvoolu pakkuja seda nõuab. See välistab HTTP 400 vead, mida ranged pakkujad tõstatavad, kui kliendi vestluste ajaloost puudub eelneva pöörde põhjendus.
 
 ## Miks see eksisteerib
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) tagastab helistajaga seotud läbipaistmatu arutluskäigu (`en
 - Kõik `muse-code` -päringud mööduvad semantilise vahemälu lugemisest ja kirjutamisest, sealhulgas voogesituse kirjutamisest, nii et vahemällu salvestatud läbipaistmatu väljund ei saa omandada teist seansi omanikku.
 
 Regressioonikaitsed: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` ja `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Lõika voo jätkamine järgmisel sihtmärgil (lubamine)
+
+Kombo rakendab voogesituse sihtmärki kohe, kui see on tootnud väljundit, nii et hiljem saabuvat kärpi kasutatakse kliendini jõudmiseks ebaõnnestumisena. Lubatud kombinatsioonide puhul võib kombinatsioon ise jätkata vastust järgmiselt sihtmärgilt. See on eraldi ülaltoodud arutlusvahemälust (sellesse ei kirjuta kunagi) ja `open-sse/services/streamRecovery.ts` sama sihtmärgi taastamisest.
+
+- **Luba:** funktsiooni lipp `COMBO_STREAM_CHECKPOINT_ENABLED` (vaikimisi** välja** ) ja kombinatsioonis** oma** config, `resumeStreamFromCheckpoint: true` pluss mittetühi `reasoningCheckpointProviders`. Seaded → Combo vaikeseaded ei anna kunagi kumbagi.
+- **Ulatus:** voogesituse, ühe valikuga vestluse lõpuleviimise taotlus lihtteksti ajalooga (ilma tööriistade, tööriistade tulemuste või meediata), seotud seansi või kinnitatud mudelita, järjestikuse saatmisega (ilma riskimaandamiseta, kaitstud prioriteedita sihtmärgita) ja hilisema sihtmärgiga, mille pakkuja on loetletud. Kõik muu hoiab tänapäeva käitumist. Vastuseid, sõnumeid ja Gemini omakeelseid vooge ei jätkata.
+- **Kontrollpunkt:** voo voolamise ajal edastatakse iga täielik sündmus muutmata kujul ning selle tekst ja arutlused jäetakse mällu (maksimaalselt** 64 KiB** , pole kunagi sisse logitud). Allkirjastatud, krüptitud või peidetud arutluskäik märgib kontrollpunkti mittetäielikuks ja mittetäielikku kontrollpunkti ei edastata kunagi.
+- **Lõige:** lüüsi `stream_error` raam, transpordiviga või korpus, mis lõpeb ilma terminalita. Seda ebaõnnestumist hoitakse tagasi seni, kuni kombinatsioon teab, kas jätkamine toimis. Tööriistakutse, keeldumine, mitu valikut, legitiimne terminal, kliendi katkestamine või mis tahes kaader, mida kombinatsioon ei tunne ära, lõpetab nõude: voog jätkub puutumata.
+- **Asendus:** üks väljasaatmine järgmisele loetletud sihtmärgile, mida kombo tavalised väravad lubavad, kasutades ühte jagatud katse eelarve pesa ja mitte ühtegi kombinatsiooni, perekonda või transporti. See saab edastatud teksti ja põhjendused tsiteeritud ebausaldusväärsete andmetena juhtivas süsteemisõnumis (mandaadikujulised stringid redigeeritud) ja täpse** ankur** : edastatud teksti viimased 64 koodipunkti. Kui teksti pole edastatud, vastab asendaja lihtsalt arutluskäigust.
+- **Õmblus:** kõigepealt loetakse kogu asendus läbi (kõige rohkem** 64 KiB** ja** 30 s** lõikest) ja sellel peab olema teadaolev klemm (`stop` või `length`), ilma tööriistakutsinguta ja üks valik. Kui tekst on edastatud, peavad selle esimesed märgid täpselt võrduma ankruga (ei Unicode'i ega tühikute normaliseerimist); kaja eemaldatakse üks kord. Seejärel saab klient ainult ankru järel olevad sõnad, voo identiteedis (`id`, `model`, `created`), mida ta juba luges, ühe terminali tüki, asendustreileri, kui see selle saatis, ja ühe `[DONE]`. Asendaja enda põhjendusi ei edastata.
+- **Kui see ei tööta:** nimekirjas pole sihtmärki, puuduv ankur, ebaõnnestunud või liiga suur asendus või mittetäielik kontrollpunkt. Klient säilitab juba olemasoleva eesliide ja saab algse, juba puhastatud vea.
+- **Tähtsus:** kui sama sihtmärgiga taastamine on lõike juba lahendanud, ei näe kombinatsioon lõiget ega tee midagi. Lõike puhul, mille kombinatsiooni võib jätkata, on kombinatsiooni jätkamine ülimuslik sama sihtmärgiga keskmise voo jätkumise (`STREAM_RECOVERY_MIDSTREAM_ENABLED`) ees: kombinatsioon tähistab lähetamist sisemise kehaväljaga, mis eemaldatakse enne ülesvoolu päringut, ja ülesvoolu käitleja jätab selle jätku vahele (uuesti proovimine enne, kui väljund jääb mõjutamata).
+- **Raamatupidamine:** iga tegelik katse, sealhulgas asendus, mis ei anna kliendile midagi, saadetakse tavalise ühe mudeli tee kaudu ja registreeritakse kombineeritud päringuna.
+
+Regressioonikaitsja: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Vaata ka
 

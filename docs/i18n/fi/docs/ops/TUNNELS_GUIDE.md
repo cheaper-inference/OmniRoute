@@ -5,19 +5,14 @@
 ---
 
 > **Totuuden lähde:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Viimeksi päivitetty:** 2026-06-28 — v3.8.40
 
-OmniRoute voi julkaista paikallisen palvelimensa (`http://localhost:20128`) julkiseen
-internetiin kolmen tunnelitaustajärjestelmän kautta. Tästä on hyötyä seuraavissa tilanteissa:
+OmniRoute voi paljastaa paikallisen palvelimensa (`http://localhost:20128`) julkiselle Internetille kolmen tunnelin taustajärjestelmän kautta. Tästä on hyötyä:
 
-- Pilvipalveluntarjoajien (Antigravity, Gemini, Cursor) OAuth-takaisinkutsut, jotka tarvitsevat
-  julkisesti saavutettavan uudelleenohjaus-URL-osoitteen.
-- Paikallisen instanssin jakaminen tiimin jäsenille ilman virtuaalikoneen käyttöönottoa.
-- Mobiili-, etä- tai verkkojen välinen testaus.
+- OAuth -puhelut pilvipalveluntarjoajilta (Antigravity, Gemini, Cursor), jotka tarvitsevat julkisesti tavoitettavan uudelleenohjauksen URL.
+- Paikallisen ilmentymän jakaminen joukkuetovereiden kanssa ilman VM käyttöönottoa.
+- Mobiili-, etä- tai verkkotestaus.
 
-Kaikkia kolmea taustajärjestelmää hallitaan prosessin sisällä — OmniRoute käynnistää ja pysäyttää
-taustalla olevan binääritiedoston tai SDK:n hallintapaneelista tai REST API:n kautta. Käänteisen välityspalvelimen tai systemd:n
-määritystä ei tarvita.
+Kaikkia kolmea taustaohjelmaa hallitaan prosessin aikana — OmniRoute starts/stops taustalla oleva binaari tai SDK kojelaudalta tai REST API. Käänteistä välityspalvelinta tai systemd-asetuksia ei tarvita.
 
 ## Taustajärjestelmät lyhyesti
 

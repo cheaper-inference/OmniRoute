@@ -1,4 +1,5 @@
 import { OPENAI_SERVICE_TIERS, SERVICE_TIER_PROVIDERS } from "../../config/serviceTier.ts";
+import { ADAPTIVE_EFFORT, isAdaptiveEffort } from "../../services/adaptiveEffort.ts";
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
@@ -6,6 +7,10 @@ import {
   isClaudeServerWebSearchTool,
   isSoleClaudeServerWebSearchTool,
 } from "../helpers/claudeServerWebSearch.ts";
+import {
+  isOpenAIStrictCompatibleSchema,
+  readClaudeOutputSchema,
+} from "../helpers/claudeOutputFormat.ts";
 import { chatStrictFrom } from "../helpers/toolStrict.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -43,6 +48,16 @@ function normalizeOpenAIReasoningEffort(effort: unknown): string | undefined {
   if (typeof effort !== "string") return undefined;
   const normalized = effort.trim().toLowerCase();
   return normalized || undefined;
+}
+
+function hasAutomaticEffortForOpenAITarget(body: JsonRecord, credentials: unknown): boolean {
+  const target =
+    credentials && typeof credentials === "object"
+      ? (credentials as JsonRecord)._targetFormat
+      : null;
+  if (target !== FORMATS.OPENAI && target !== FORMATS.OPENAI_RESPONSES) return false;
+  const thinking = body.thinking as JsonRecord | null | undefined;
+  return thinking?.type === "adaptive" || isAdaptiveEffort(body.reasoning_effort);
 }
 
 // The turn's effort is the last role=system directive that carries one (Claude Code
@@ -192,6 +207,18 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
   }
   if (body.stop_sequences !== undefined) {
     result.stop = body.stop_sequences;
+  }
+
+  const outputSchema = readClaudeOutputSchema(body);
+  if (outputSchema) {
+    result.response_format = {
+      type: "json_schema",
+      json_schema: {
+        name: "structured_output",
+        schema: outputSchema,
+        strict: isOpenAIStrictCompatibleSchema(outputSchema),
+      },
+    };
   }
 
   // System message
@@ -411,6 +438,8 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
     normalizeOpenAIReasoningEffort(body.reasoning_effort) === "none"
   ) {
     result.reasoning_effort = "none";
+  } else if (hasAutomaticEffortForOpenAITarget(body, credentials)) {
+    result.reasoning_effort = ADAPTIVE_EFFORT;
   }
 
   // Keep a client-sent tier across the pivot: billing reads it from the source body,

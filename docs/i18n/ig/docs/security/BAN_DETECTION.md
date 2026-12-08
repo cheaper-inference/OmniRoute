@@ -22,9 +22,9 @@ tinyere `open-sse/services/errorClassifier.ts` maka klaasị nkwenye na-abụgh�
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) nakwa maka
 ngalaba 403 nke na-eji ya.
 
-## Okwu igodo arụnyere n'ime ya
+## Mkpụrụokwu arụnyere n'ime
 
-Ụdọ nta 7 ndị a na-emetụta mgbe niile (n'agbanyeghị mkpụrụedemede ukwu ma ọ bụ nta), n'agbanyeghị ndepụta ahaziri iche ọ bụla:
+Mkpụrụokwu iri asaa ndị a na-etinye oge niile (ọnọdụ enweghị mmetụta), n'agbanyeghị ndepụta omenala ọ bụla:
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Ndepụta a na-agbanwe ka ndị na-eweta ọrụ na-agbanwe mkpụrụokwu ha ji egosi mmachibido. Ụdị
-> a tụkwasịrị obi bụ `ACCOUNT_DEACTIVATED_SIGNALS` dị na `open-sse/services/accountFallback.ts`;
-> were ngọngọ dị n'elu dịka foto ọnọdụ ya n'otu oge.
+> Ndepụta a na-etolite ka ndị na-eweta na-agbanwe okwu mmachibido iwu ha. Mpempe akwụkwọ ikike bụ `ACCOUNT_DEACTIVATED_SIGNALS` na `open-sse/services/accountFallback.ts`; were ngọngọ dị n'elu dị ka foto foto.
 
-### Ọ bụghị mmachibido: arịrịọ nkwenye onye njikwa nwere ike ime ihe banyere ha
+### Ọ bụghị mmachibido iwu: mkpali nkwenye nke onye ọrụ na-arụ ọrụ
 
-`verify your account to continue` **dịbu** na ndepụta dị n'elu. Ọ bụghị akara
-mmachibido, ma ọ dị ugbu a na `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, nke na-ekewa ya dịka
-`PROJECT_ROUTE_ERROR` enwere ike idozi kama imechi njikọ ahụ kpamkpam.
+`verify your account to continue`** na-adịbu** na ndepụta dị n'elu. Ọ bụghị akara mmachibido iwu ma ugbu a bi na `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, nke na-ekewa dị ka `PROJECT_ROUTE_ERROR` na-enwetaghachi kama ịkwụsị njikọ ahụ.
 
-Google Cloud Code / Antigravity na-eweghachi ya dịka `403 VALIDATION_REQUIRED`. Ọ bụ
-**nke na-adịru nwa oge ma na-eme na akaụntụ dị mma, ndị nwere oke ojiji ha zuru ezu** — dịka e tụrụ na
-ntinye ọrụ dị ndụ (2026-09-25, `proxy_logs`): otu njikọ Antigravity weghachiri 33 n'ime
-403 ndị a n'ime nkeji 10 ma nọgide bụrụ `active`, ebe njikọ ibe ya nke nwere 100 % nke
-oke ojiji ya na windo 17 niile ka otu nke **naanị otu** machibidoro kpamkpam. Naanị
-ihe dị iche bụ mbọ nke e mere ka sava zaa n'oge ahụ.
+Google Cloud Code / Antigravity weghachi ya ka `403 VALIDATION_REQUIRED`. Ọ bụ** na-adịte aka ma na-agba ọkụ na akaụntụ ndị nwere ahụike zuru oke** — tụrụ na ntinye ndụ (2026-09-25, `proxy_logs`): otu njikọ Antigravity weghachiri 33 n'ime 403 ndị a n'ime nkeji iri wee nọrọ `active`, ebe njikọ nwanne na-ejide 100% nke oke ya na windo 17 niile amachibidoro ya kpamkpam.** otu** otu. Naanị ihe dị iche bụ ụdị mbọ a ga-eme.
 
-Ọdịiche a dị mkpa n'ihi na ndakọrịta ikpeazụ bụ `permanent: true` (oge nchere otu afọ,
-ọ naghị agbake n'onwe ya ma ọlị), ebe onye njikwa na-edozi arịrịọ nkwenye n'ime ihe nchọgharị.
-Ịhapụ nkebiokwu ahụ na ndepụta mmachibido mekwara ka ngalaba cloud-code 403 enwere ike idozi dị na
-`classifyProviderError` bụrụ nke a na-apụghị iru maka mkpụrụokwu a, n'ihi na a na-enyocha `accountDeactivated`
-mbụ — ya mere mgbake ụzọ ọrụ ahụ agbakwunyere maka Gemini Code Assist na
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) na
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) enweghị ike ịrụ ọrụ ma ọlị.
+Ihe dị iche iche bụ n'ihi na egwuregwu njedebe bụ `permanent: true` (1 afọ jụrụ oyi, ọ dịghị eweghachi onwe ya), ebe onye ọrụ na-ehichapụ ngwa ngwa nkwenye na ihe nchọgharị. Idobe ahịrịokwu ahụ na ndepụta mmachibido iwu ahụ mekwara ka ngalaba 403 ígwé ojii na-enwetaghachi na `classifyProviderError` enweghị ike iru maka okwu a, n'ihi na a na-enyocha `accountDeactivated` nke mbụ — ka agbakwunyere usoro mgbake maka Gemini Code Assist na [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) na [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) enweghị ike ịgba ọsọ.
 
-Tebụl akara atọ ndị dị ya nso, ma **dị iche**, abụghị akụkụ nke nchọpụta okwu igodo mmachibido:
+Atọ n'akụkụ,** kewapụ** Tebụlụ mgbama bụ akụkụ _not_ nke nchọpụta isiokwu amachibidoro:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — ego ịkwụ ụgwọ/oke ojiji agwụla (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → `credits_exhausted` ikpeazụ.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **ọ bụghị nke ikpeazụ**; ime ka token dị ọhụrụ nwere ike idozi ya.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **ọ bụghị nke ikpeazụ**; onye njikwa ga-
-  ekwenyeghachi akaụntụ ahụ n'akụkụ onye na-eweta ọrụ. Ọ dị na `open-sse/services/errorClassifier.ts`
-  (abụọ ndị ọzọ dị na `accountFallback.ts`). Lee ngalaba dị n'elu.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota agwụla (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → ọnụ `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** na-abụghị ọnụ** ; ume ọhụrụ nwere ike nwetaghachi.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** na-abụghị ọnụ** ; onye ọrụ ga-enyochagharị akaụntụ ahụ n'elu. Bi na `open-sse/services/errorClassifier.ts` (abụọ ndị ọzọ bi na `accountFallback.ts`). Lee ngalaba dị n'elu.
 
-Rịba ama: a na-ejikwa nkebiokwu ndị na-adịru nwa oge dịka **`rate limit`** / `429` site na
-ụzọ rate-limit / oge-nchere njikọ, ha **abụghịkwa** akara mmachibido.
+Mara: Akpaokwu na-agafe agafe dị ka**`rate limit`** A na-edozi / `429` site na ọnụego-oke / njikọ-njikọ ụzọ ma bụrụ** ọ bụghị** mmachibido iwu.
 
-## Usoro nchọpụta
+## Nchọpụta eruba
 
 ```
-nzaghachi njehie sitere n'aka onye na-eweta ọrụ dị n'elu
-  → atụgharị body ka ọ bụrụ string + gbanwee ya niile ka ọ bụrụ obere mkpụrụedemede
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [ntụnyere substring]
-  → ọ dabara?
-      → connection testStatus = "banned"      (na-adịgide adịgide — oge nchere otu afọ, anaghị eweghachi onwe ya)
-      → ọ bụrụ na agbanyere ntọala `autoDisableBannedAccounts` ma `autoDisableBannedScope`
-        gụnyere njikọ a (`all`, ma ọ bụ `subscription` maka OAuth/cookie/session)
-        → isActive = false kwa. Igodo API akwụgoro ụgwọ tupu oge eruo ka na-arụ ọrụ mgbe scope bụ
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → a na-amafere njikọ ahụ mgbe a na-ahọrọ akaụntụ (ọnọdụ combo QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Ntụnyere ahụ bụ ọchụchọ **substring na-adịghị ele nnukwu mkpụrụedemede ma ọ bụ obere mkpụrụedemede anya** n'ime **body**
-  nke nzaghachi (`isAccountDeactivated`, `accountFallback.ts`).
-- Mmechi na-adịgide adịgide `banned` na-amalite mgbe body nwere akara mmachibido na **ọnọdụ
-  HTTP ọ bụla** (site na `markAccountUnavailable` → `checkFallbackError`). Akara
-  **`deactivated`** nke nwere oke karịa (`isActive=false` mgbe njikọ ahụ enweghị
-  igodo API ọzọ) ka ụzọ inline `chatCore.ts` na-ede naanị na **HTTP 401 / 403**
-  (a na-ekewa ya site na `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Rịba ama na
-  ụzọ `markAccountUnavailable()` na-ede ọnọdụ njedebe _dị iche_ —
-  **`expired`** — maka otu akara `ACCOUNT_DEACTIVATED` ahụ (site na
-  `resolveTerminalConnectionStatus`), ya mere otu mmachibido ahụ nwere ike ịpụta dịka
-  `deactivated` ma ọ bụ `expired` dabere n'ụzọ doziri nzaghachi ahụ. (Nkọwa koodu
-  ochie na-ekwu "mgbe body nke 401 nwere string ndị a" — nke ahụ anaghị akọwa omume
-  dị ugbu a n'uju.)
-- A na-ewepụ njikọ `banned` na nhọrọ n'ebe niile a na-enyocha ọnọdụ njedebe
-  (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Egwuregwu ahụ bụ a** eriri-enweghị mmetụta** chọọ na nzaghachi** ahu** (`isAccountDeactivated`, `accountFallback.ts`).
+- Nkwụsị `banned` na-adịgide adịgide na-agba ọkụ n'ahụ-mgbama amachibidoro n'ọkwa HTTP ọ bụla** ma e wezụga 408, 429 na 5xx** (Ọnọdụ na-adịru nwa oge nke na-ekwu naanị okwu mmachibido iwu abụghị mmachibido), site na `markAccountUnavailable` → `checkFallbackError`. Nke warara**`deactivated`** akara (`isActive=false` mgbe njikọ enweghị igodo API mapụtara) bụ ụzọ `chatCore.ts` inline dere na**HTTP 401/403** (nkewa site na `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Rịba ama na ụzọ `markAccountUnavailable()` na-ede ọkwa _different_ njedebe —**`expired`** — maka otu mgbama `ACCOUNT_DEACTIVATED` (site na `resolveTerminalConnectionStatus`), yabụ otu mmachibido iwu ahụ nwere ike ịpụta dị ka `deactivated` ma ọ bụ `expired` dabere n'ụzọ e si edozi nzaghachi. (Nkwupụta koodu ochie na-ekwu "mgbe ahụ 401 nwere eriri ndị a" — nke na-ekwupụta omume dị ugbu a.)
+- A na-ewepụ njikọ `banned` na nhọrọ ebe ọ bụla a na-enyocha ọkwa njedebe (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Oke ọrụ — ndị provider a na-enyocha
 

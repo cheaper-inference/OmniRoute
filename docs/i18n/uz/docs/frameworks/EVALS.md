@@ -4,18 +4,17 @@
 
 ---
 
-> **Asosiy manba:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Oxirgi yangilanish:** 2026-06-28 — v3.8.40
+> **Haqiqat manbai:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute marshrutlash konfiguratsiyalari, alohida provayderlar/modellar yoki toʻplamga kiritilgan “golden set” sinov majmualarini taqqoslab baholash uchun foydalanishingiz mumkin boʻlgan universal baholash freymvorki bilan taqdim etiladi. Undan marshrutlashdagi oʻzgarishlarni tekshirish, yangi provayderlarni sinovdan oʻtkazish va relizlarni ishlab chiqarish trafigiga chiqarishdan oldin nazoratdan oʻtkazish uchun foydalaning.
+OmniRoute marshrutlash konfiguratsiyalari, bitta providers/models yoki to'plamdagi "oltin to'plam" to'plamlarini taqqoslash uchun foydalanishingiz mumkin bo'lgan umumiy baholash tizimini yuboradi. Undan marshrutdagi o'zgarishlarni tekshirish, yangi provayderlarni tekshirish va ularni ishlab chiqarish trafigiga targ'ib qilishdan oldin gate relizlar uchun foydalaning.
 
-Freymvork quyidagicha amalga oshirilgan:
+Ramka quyidagicha amalga oshiriladi:
 
-- Xotirada saqlanadigan ichki sinov majmualarini roʻyxatdan oʻtkazadigan, natijalarni kutilgan mezonlar asosida baholaydigan va baholash jadvallarini umumlashtiradigan mustaqil bajaruvchi (`src/lib/evals/evalRunner.ts`).
-- Maxsus (foydalanuvchi belgilagan) sinov majmualari va SQLite ichidagi tarixiy ishga tushirishlar uchun saqlash qatlami (`src/lib/db/evals.ts`).
-- Har bir holatni `POST /v1/chat/completions` manziliga haqiqiy soʻrovlar yuborish orqali bajaradigan, kechikish va natijalarni qayd etadigan hamda ishga tushirishni saqlaydigan boshqaruv qatlami (`src/lib/evals/runtime.ts`).
-- `/api/evals/*` ostidagi REST soʻnggi nuqtalari (faqat boshqaruv autentifikatsiyasi bilan).
-- `Dashboard → Usage → Evals` manzilidagi boshqaruv paneli interfeysi (`EvalsTab.tsx`).
+- Xotiraga o'rnatilgan to'plamlarni ro'yxatdan o'tkazadigan, natijalarni kutilgan mezonlar bo'yicha baholaydigan va ko'rsatkichlar kartalarini jamlaydigan sof yuguruvchi (`src/lib/evals/evalRunner.ts`).
+- SQLite dagi maxsus (foydalanuvchi tomonidan belgilangan) to'plamlar va tarixiy ishga tushirish uchun qat'iylik qatlami (`src/lib/db/evals.ts`).
+- `POST /v1/chat/completions` ga haqiqiy qo'ng'iroqlarni jo'natish orqali har bir ishni bajaradigan, kechikish va chiqishlarni ushlaydigan va ishga tushirishni davom ettiradigan orkestrlash qatlami (`src/lib/evals/runtime.ts`).
+- `/api/evals/*` ostida REST so'nggi nuqtalari (faqat boshqaruv-auth).
+- `Dashboard → Usage → Evals` (`EvalsTab.tsx`) da asboblar paneli yuzasi.
 
 ## Tushunchalar
 

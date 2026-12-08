@@ -89,11 +89,16 @@ export function extractSyntxMessageText(content: unknown): string {
   return parts.join("\n");
 }
 
+/** Lowercased role of a message; "" when the client sent a non-string role. */
+export function syntxMessageRole(message: { role?: unknown } | null | undefined): string {
+  return typeof message?.role === "string" ? message.role.toLowerCase() : "";
+}
+
 export function conversationPrefixBeforeLastUser(messages: SyntxChatMessage[]): SyntxChatMessage[] {
   if (!messages.length) return [];
   let lastUser = -1;
   for (let i = messages.length - 1; i >= 0; i--) {
-    const role = (messages[i]?.role || "").toLowerCase();
+    const role = syntxMessageRole(messages[i]);
     if (role === "user") {
       lastUser = i;
       break;
@@ -105,7 +110,7 @@ export function conversationPrefixBeforeLastUser(messages: SyntxChatMessage[]): 
 
 export function lastUserMessage(messages: SyntxChatMessage[]): SyntxChatMessage | null {
   for (let i = messages.length - 1; i >= 0; i--) {
-    if ((messages[i]?.role || "").toLowerCase() === "user") return messages[i];
+    if (syntxMessageRole(messages[i]) === "user") return messages[i];
   }
   return null;
 }
@@ -117,7 +122,7 @@ export function hashSyntxConversation(
 ): string {
   const payload = messages
     .map((message) => {
-      const role = (message.role || "").toLowerCase();
+      const role = syntxMessageRole(message);
       let text = extractSyntxMessageText(message.content);
       if (role === "user" || role === "human") text = canonicalizeSyntxUserText(text);
       return `${role}:${text}`;
@@ -144,7 +149,7 @@ export function lookupSyntxChatUuid(key: string): string | null {
 export function syntxUserSpine(messages: SyntxChatMessage[]): SyntxChatMessage[] {
   const spine: SyntxChatMessage[] = [];
   for (const message of messages) {
-    const role = (message?.role || "").toLowerCase();
+    const role = syntxMessageRole(message);
     if (role !== "user" && role !== "human") continue;
     spine.push({
       role: "user",
@@ -211,7 +216,7 @@ function userHasToolResult(content: unknown): boolean {
 
 export function isSyntxFollowUpHistory(messages: SyntxChatMessage[]): boolean {
   for (const message of messages || []) {
-    const role = (message?.role || "").toLowerCase();
+    const role = syntxMessageRole(message);
     if (role === "assistant" || role === "model" || role === "tool" || role === "function")
       return true;
     if ((role === "user" || role === "human") && userHasToolResult(message.content)) return true;

@@ -1,0 +1,1 @@
+- **ci:** run `go vet` and `go test` for the native Antigravity sidecar when it changes ([#22315](https://github.com/cheaper-inference/OmniRoute/pull/22315))

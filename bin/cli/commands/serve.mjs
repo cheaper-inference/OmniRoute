@@ -2,8 +2,9 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { platform, totalmem } from "node:os";
+import { totalmem } from "node:os";
 import { t } from "../i18n.mjs";
+import { EXIT_CODES, exitWith } from "../output.mjs";
 import {
   writePidFile,
   cleanupPidFile,
@@ -18,6 +19,8 @@ import {
   BUN_PRELOAD_PATH,
 } from "../runtime/processSupervisor.mjs";
 import { isTermux } from "../../../scripts/build/postinstallSupport.mjs";
+import { fixPlaywrightAndroid } from "../../../scripts/build/fixPlaywrightAndroid.mjs";
+import { installedAppDir, probeBetterSqlite } from "../runtime/nativeDeps.mjs";
 import {
   ensureAndroidCacheDir,
   isFatalInstrumentationHookFailure,
@@ -49,9 +52,7 @@ const ROOT = join(__dirname, "..", "..", "..");
 // refactor). Fall back to the legacy `app/` location so an upgrade over a
 // partially-replaced install — or a package built before the rename — still
 // boots. Backward-compatible by design: every deployed runtime keeps its path.
-const APP_DIR = existsSync(join(ROOT, "dist", "server.js"))
-  ? join(ROOT, "dist")
-  : join(ROOT, "app");
+const APP_DIR = installedAppDir(ROOT);
 
 /**
  * Headless mode (R0.1, rail 3.8.53): `--headless` hands the server process
@@ -220,8 +221,6 @@ export async function runServe(opts = {}) {
   // (tests / programmatic) still gets a writable Next.js cache dir before spawn.
   ensureAndroidCacheDir({ env: process.env });
 
-  const { isNativeBinaryCompatible } =
-    await import("../../../scripts/build/native-binary-compat.mjs");
   const { getNodeRuntimeSupport, getNodeRuntimeWarning } =
     await import("../../nodeRuntimeSupport.mjs");
 
@@ -249,8 +248,7 @@ export async function runServe(opts = {}) {
 
      Supported secure runtimes: ${nodeSupport.supportedDisplay}
      Recommended: use Node.js ${nodeSupport.recommendedVersion} or newer on the 22.x LTS line.
-     Workaround:  npm rebuild better-sqlite3
-     Or run:      omniroute runtime repair  (rebuilds into a user-writable runtime; works without a C++ toolchain)\x1b[0m
+     Native SQLite repair: omniroute runtime repair\x1b[0m
 `);
   }
 
@@ -290,31 +288,20 @@ export async function runServe(opts = {}) {
     process.exit(1);
   }
 
-  const sqliteBinary = join(
-    APP_DIR,
-    "node_modules",
-    "better-sqlite3",
-    "build",
-    "Release",
-    "better_sqlite3.node"
-  );
-  if (
-    !process.versions.bun &&
-    existsSync(sqliteBinary) &&
-    !isNativeBinaryCompatible(sqliteBinary)
-  ) {
-    console.error(
-      "\x1b[31m✖ better-sqlite3 native module is incompatible with this platform.\x1b[0m"
+  // npm dependencies are resolved from the consumer tree above dist/. The
+  // server owns the fallback order when the preferred native driver is absent.
+  if (!process.versions.bun && !probeBetterSqlite(APP_DIR)) {
+    console.warn(
+      "[omniroute] better-sqlite3 could not open an in-memory database. " +
+        "The server will try its SQLite fallbacks. Run: omniroute runtime repair"
     );
-    console.error(`  Run: cd ${APP_DIR} && npm rebuild better-sqlite3`);
-    console.error(
-      "  Or run: \x1b[36momniroute runtime repair\x1b[0m" +
-        "  (rebuilds into a user-writable runtime; works without a C++ toolchain)"
-    );
-    if (platform() === "darwin") {
-      console.error("  If build tools are missing: xcode-select --install");
+  }
+  if (process.platform === "android" || isTermux()) {
+    try {
+      fixPlaywrightAndroid({ rootDir: ROOT });
+    } catch (err) {
+      console.warn(`[omniroute] Playwright Android patch failed: ${err.message}`);
     }
-    process.exit(1);
   }
 
   // Refuse to start a second instance on a port something else already owns,
@@ -533,14 +520,17 @@ function runWithoutRecovery(serverJs, env, memoryLimit, dashboardPort, apiPort, 
     process.exit(1);
   });
 
-  server.on("exit", (code) => {
-    if (code !== 0 && code !== null) {
-      console.error(`\x1b[31m✖ Server exited with code ${code}\x1b[0m`);
-    }
-    process.exit(code ?? 0);
+  let shuttingDown = false;
+  server.on("exit", (code, signal) => {
+    if (shuttingDown) return exitWith(EXIT_CODES.SUCCESS);
+    if (signal) return exitWith(EXIT_CODES.ERROR, `Server terminated by signal ${signal}`);
+    if (code) return exitWith(code, `Server exited with code ${code}`);
+    exitWith(code ?? EXIT_CODES.ERROR);
   });
 
   const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log("\n\x1b[33m⏹ Shutting down OmniRoute...\x1b[0m");
     cleanupPidFile("server");
     server.kill("SIGTERM");

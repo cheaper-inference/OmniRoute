@@ -4,9 +4,9 @@
 
 ---
 
-- **Status:** Vorgeschlagen — erfordert die Genehmigung eines Maintainers, bevor mit der Laufzeitimplementierung begonnen wird
-- **Tracking-Issue:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Geltungsbereich:** Ausschließlich Persistenzarchitektur; diese Entscheidung fügt keine externe Datenbank hinzu und wählt auch keine aus
+- **Status:** Das vorgeschlagene — erfordert die Genehmigung des Betreuers, bevor mit der Laufzeitarbeit begonnen werden kann
+- **Tracking-Problem:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Umfang:** Nur Persistenzarchitektur; Durch diese Entscheidung wird keine externe Datenbank hinzugefügt oder ausgewählt
 
 ## Kontext
 

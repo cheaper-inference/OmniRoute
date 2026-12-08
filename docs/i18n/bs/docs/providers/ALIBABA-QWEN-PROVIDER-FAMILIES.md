@@ -4,9 +4,7 @@
 
 ---
 
-# Alibaba i Qwen porodice provajdera
-
-Ovaj dokument bilježi odluku o implementaciji za [Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Javni proizvodi su predstavljeni kao četiri porodice provajdera. Regija je podatak o konekciji, a ne poseban proizvod.
+Ovaj dokument bilježi odluku o implementaciji za [izdanje #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Javni proizvodi su predstavljeni kao četiri porodice dobavljača. Region su podaci o vezi, a ne poseban proizvod.
 
 ## Odluka
 
@@ -21,16 +19,16 @@ Postojeći `alibaba-cn` ID ostaje alias za kompatibilnost tokom izvršavanja za 
 
 Qwen Cloud (plaćanje po korištenju) i Alibaba Cloud Model Studio trenutno dijele DashScope-kompatibilne runtime hostove, ali ostaju odvojeni identiteti provajdera jer korisnici dobijaju ključeve i upravljaju nalozima putem različitih sučelja proizvoda. Proizvodi Alibaba i Qwen Cloud Token Plan koriste različite porodice krajnjih tačaka (endpoint), tako da sva četiri proizvoda ostaju odvojeni ID-ovi provajdera.
 
-## Matrica krajnjih tačaka
+## Matrica krajnje tačke
 
-| Porodica provajdera     | `global-sg`                                                              | `china-beijing`                                                      | Format prenosa |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic      |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI         |
+| Porodica provajdera     | `global-sg`                                                              | `china-beijing`                                                      | Format žice |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-API ključ i krajnja tačka moraju pripadati istom proizvodu i regiji. Odabir regije mijenja unaprijed postavljenu krajnju tačku koja se koristi za validaciju i normalne zahtjeve.
+Ključ API i krajnja tačka moraju pripadati istom proizvodu i regiji. Odabir regije mijenja unaprijed postavljenu krajnju tačku koju koriste validacija i normalni zahtjevi.
 
 ## Ugovor o konekciji
 

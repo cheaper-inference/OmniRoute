@@ -137,90 +137,50 @@ Kohandatud filtrite, usalduse, kontrollimise ja toorväljundi taastamise tööp�
 RTK lähteprojekt teatab käsuväljundi tihendamisel `60-90%` säästust. Selle README näites väheneb
 30-minutilise Claude Code'i seansi maht `~118,000` tokenilt `~23,900` tokenile ehk sääst on `79.7%`.
 
-## LLMLingua-2 (semantiline kärpimine)
+## LLMLingua-2 (semantiline pügamine)
 
-LLMLingua-2 režiim teostab proosal väikese ONNX-i tokeniklassifikaatori abil **semantilist tokenite kärpimist**,
-täiendades reeglipõhiseid Cavemani ja RTK mootoreid:
+LLMLingua-2 režiim toimib** semantilise märgi pügamine** proosas, kasutades väikest ONNX märgiklassifikaatorit, mis täiendab reeglipõhiseid Cavemani ja RTK mootoreid:
 
-- tihendab proosat ainult süsteemivälistes sõnumites; piirdega koodiplokke ja muid säilitatavaid
-  konstruktsioone ei muudeta kunagi
-- käitab `@atjsh/llmlingua-2` taustsüsteemi (ONNX `@huggingface/transformers` kaudu)
-  töölõimes, mistõttu mudeli järeldamine ei blokeeri kunagi päringu sündmusetsüklit
-- on **kombineeritav** (`stackPriority` 35): kombineeritud konveieris käivitub see pärast
-  struktuurseid mootoreid (CCR, session-dedup, headroom, Caveman), kuid enne režiimi `ultra`, sest
-  semantiline kärpimine on kõige tõhusam juba struktuurselt tihendatud tekstil — nt
-  `rtk -> caveman -> llmlingua`
-- **jätkab iga vea korral algandmetega** (puuduvad valikulised sõltuvused, töölõime loomine, mudeli laadimine, järeldamine
-  või ajalõpp) → algtekst tagastatakse muutmata kujul, mitte kunagi veateatena
+- tihendab proosa ainult süsteemivälistes sõnumites; tarastatud koodiplokke ja muid säilinud konstruktsioone ei muudeta kunagi
+- käivitab `@atjsh/llmlingua-2` taustaprogrammi (ONNX `@huggingface/transformers` kaudu ) töölõimes, nii et mudeli järeldus ei blokeeri kunagi päringu sündmuse tsüklit
+- on** virnastatav** (`stackPriority` 35): virnastatud konveier töötab pärast struktuurimootoreid (CCR, session-dedup, headroom, Caveman), kuid enne `ultra`, kuna semantiline pügamine on kõige tõhusam juba struktuurselt tihendatud teksti puhul — nt `rtk -> caveman -> llmlingua`
+- **tõrkeavaneb mis tahes vea korral** (puuduvad valikulised deps, töötaja kude, mudeli laadimine, järeldus või aegumine) → algtekst tagastatakse muutmata kujul, mitte kunagi viga
 
-Mootori asukoht: `open-sse/services/compression/engines/llmlingua/`. Juhtpaneelil asub see jaotises
-`Dashboard -> Context & Cache -> LLMLingua`.
+Mootori asukoht: `open-sse/services/compression/engines/llmlingua/`. Armatuurlaua pind on `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Mudelid
 
-Vaikemudel on **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-kiire). Täpsem **BERT-base** mudel (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) on saadaval mootori konfiguratsiooni välja `model` kaudu. `@huggingface/transformers`
-laadib valitud mudeli esimesel väljakutsel laisalt HuggingFace Hubist kausta
-`${DATA_DIR}/models/llmlingua` (`modelStore.ts`); konfiguratsiooni `modelPath` ülekirjutus
-suunab selle hoopis kohalikule koopiale (võrguühenduseta / õhuvahega paigaldused).
+Vaikimisi mudel on**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, kiire). Suurem täpsus** BERT-baas** mudel (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) on saadaval mootori konfiguratsiooni `model` välja kaudu. `@huggingface/transformers` laadib valitud mudeli esimesel kõnel laisalt alla HuggingFace Hubist `${DATA_DIR}/models/llmlingua` -sse (`modelStore.ts`); `modelPath` konfiguratsiooni alistamine suunab selle hoopis kohalikule koopiale (võrguühenduseta / õhuvahega installid).
 
-### Valikulised sõltuvused ja nõudmisel paigaldamine
+### Valikulised sõltuvused ja nõudmisel installimine
 
-Kärbitav LLMLingua käituskeskkonna partnersõltuvuste kogum on **valikuline**. Kaks paketti on failis
-`package.json` deklareeritud kui `optionalDependencies` ja tootmisjärgus jäetud **väliseks**
-(`scripts/build/prepublish.ts` ei pakenda neid kaasa):
+Kärbitav LLMLingua käitusaegne sarnaste rakenduste virn on** valikuline** . Kaks pakki deklareeritakse `optionalDependencies` - `package.json` ja neid hoitakse alles** välised** tootmisjärgu järgi (`scripts/build/prepublish.ts` ei koonda neid):
 
-| Pakett               | Versioon (fikseeritud) | Märkused                                                |
-| -------------------- | ---------------------- | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`                | Sisenemispakett; deklareerib teised partnersõltuvustena |
-| `js-tiktoken`        | `^1.0.20`              | Tokeniseerija                                           |
+| pakett               | Versioon (pin) | Märkmed                                         |
+| -------------------- | -------------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`        | Sissepääsupakett; kuulutab teised eakaaslasteks |
+| `js-tiktoken`        | `^1.0.20`      | Tokenisaator                                    |
 
-`@huggingface/transformers` on fikseeritud versioonile `^4.2.0` (jagatud kohalike manuste teega ja
-ka eraldiseisvasse paketti jälitatud); `@atjsh/llmlingua-2@2.0.5` kasutab seda partnersõltuvusena vahemikuga
-`"^3.5.2 || ^4.0.0"`, seega toetatakse nii Transformers.js-i versiooni 3 kui ka versiooni 4. Alates versioonist 2.0.4
-ei vaja `@atjsh/llmlingua-2` enam paketti `@tensorflow/tfjs`, mis eemaldas SLM-i kogumist suurima üksiku
-komponendi (TensorFlow.js). Ainult kaks ülaltoodud paketti on kärbitavad SLM-i
-partnersõltuvused. Tavaline `npm install` (arendus) paigaldab valikulise kogumi automaatselt, kui valikulisi
-sõltuvusi ei jäeta välja.
+`@huggingface/transformers` on kinnitatud `^4.2.0` -sse (jagatud kohaliku manustamisteega ja jälgitud ka eraldiseisvasse kogumisse); `@atjsh/llmlingua-2@2.0.5` sarnaneb sellel `"^3.5.2 || ^4.0.0"` ga, seega toetatakse nii Transformers.js v3 kui ka v4. Alates versioonist 2.0.4 ei nõua `@atjsh/llmlingua-2` enam `@tensorflow/tfjs`, mis eemaldas SLM pinust suurima üksiku kaastöölise (TensorFlow.js). Ainult kaks ülaltoodud paketti on kärbitavad SLM kaaslased. Tavaline `npm install` (dev) installib valikulise virna automaatselt, kui valikulisi sõltuvusi ei jäeta välja.
 
-**Miks nõudmisel:** npm-is avaldatud pakett, eraldiseisev komplekt ja Dockeri tõmmis
-tarnitakse mahu vähendamiseks **ilma** nende sõltuvusteta. Kui need puuduvad, nurjub töölõime sõltuvuste
-kontroll (`@atjsh/llmlingua-2` lahendamise proov failis `worker.ts`) ja mootor
-**jätkab vaikides algandmetega** — LLMLingua valimine ei tee midagi (tekst tagastatakse muutmata kujul ja
-viga ei logita). Selle aktiveerimiseks kärbitud keskkonnas paigaldage valikuline kogum:
+**Miks nõudmisel:** npm-i avaldatud pakett, eraldiseisev komplekt ja Docker pildisaadetis** ilma** need depid saledaks jääda. Kui nad puuduvad, siis töötaja sõltuvusvärav ( `@atjsh/llmlingua-2` lahenduse sond `worker.ts`) ebaõnnestub ja mootor** ebaõnnestub-avaneb vaikselt** — LLMLingua valimine muutub no-op (tekst tagastatakse muutmata kujul, viga ei logita). Selle aktiveerimiseks kärbitud keskkonnas installige valikuline virn:
 
 ```bash
-# fikseerige versioonid package.json-i optionalDependencies väljal deklareeritud versioonidele
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` eemaldamine (2.0.4+) kõrvaldab varem domineerinud ~800 MB
-komponendi — allesjääva mahu moodustavad transformers.js-i ja onnxruntime-node'i käituskeskkonnad
-ning esmakasutusel allalaaditav TinyBERT-i mudel (~57 MB) (mitte npm-i kaudu).
+`@tensorflow/tfjs` eemaldamine (2.0.4 +) kõrvaldab varem domineerinud ~ 800 MB kaasautori — järelejäänud jalajälg on transformers.js + onnxruntime-node käitusajad, pluss TinyBERT mudel (~ 57 MB), mis laaditi alla esmakordsel kasutamisel (mitte np kaudu).
 
-Keskkonniti:
+Keskkonna kohta:
 
-- **Arendus / `npm install`** — installitakse automaatselt, välja arvatud juhul, kui kasutasite suvandit `--omit=optional`
-  (või `--no-optional`). Midagi pole vaja teha.
-- **Globaalne npm (`npm i -g omniroute`) / autonoomne install** — käivitage ülaltoodud installikäsk
-  installitud paketi kataloogis või installige uuesti ilma valikulisi sõltuvusi välja jätmata.
-- **Docker** — lisage installikäsk tuletatud tõmmise kihti; avaldatud tõmmis
-  on teadlikult minimaalne.
-- **VPS (PM2)** — installige rakenduse kataloogi `node_modules`, seejärel taaskäivitage protsess,
-  et tööprotsess kontrolliks lüüsi uuesti.
-- **Nexti töötlemata autonoomne versioon (`npm run build` → `.build/next/standalone/server.js`)** — autonoomse
-  versiooni jälg ei sisalda EI tööprotsessi EGA valikulisi sõltuvusi, mistõttu mootor läheb tõrke korral
-  märkamatult avatud režiimi. `scripts/build/colocate-standalone.mjs` lisab mõlemad uuesti (tööprotsessi esbuild +
-  valikuliste sõltuvuste sulund autonoomse versiooni kataloogipuusse); see käivitub pärast iga koostamist
-  automaatselt npm-i `postbuild`-haagi kaudu. Idempotentne ja jätkab puuduvate sõltuvuste korral tööd ilma veata.
+- **Arendaja / `npm install`** — installitakse automaatselt, välja arvatud juhul, kui olete läbinud `--omit=optional` (või `--no-optional`). Tegevust pole vaja.
+- **Globaalne npm (`npm i -g omniroute`) / eraldiseisev** — käivitage ülaltoodud installikäsk installitud paketi kataloogis või installige uuesti ilma valikulisi deps-i jätmata.
+- **Docker** — lisab tuletatud pildikihile installikäskluse; avaldatud pilt on disainilt sale.
+- **VPS (PM2)** — installige rakenduse `node_modules`, seejärel taaskäivitage protsess, et töötaja kontrolliks väravat uuesti.
+- **Next.js eraldiseisev (`npm run build` → `.build/next/standalone/server.js`)** . Käsk kontrollib natiivseid sõltuvusi, ehitab Next.js ja käivitab seejärel `scripts/build/colocate-standalone.mjs` pärast ehitamise õnnestumist. Kolokatsiooniskript koondab töötaja esbuildiga ja kopeerib selle valikulised sõltuvused eraldiseisvasse puusse, kuna Next.js jälg jätab need välja. Kolokatsioon on idempotentne ja mootor ei avane, kui selle sõltuvused puuduvad.
 
-**Kontrollige, et see oleks aktiivne:** kui LLMLingua on valitud, muutub tegelik proosatekst tõepoolest
-lühemaks (mootor ei lähe enam tõrke korral avatud režiimi) ning esimene päring käivitab mudeli allalaadimise
-kataloogi `${DATA_DIR}/models/llmlingua`. Lüüs kontrollib teadlikult ainult paketti `@atjsh/llmlingua-2` —
-teised partnerpaketid on ainult ESM-vormingus ja `require.resolve` tekitab nende puhul erindi isegi siis,
-kui need on olemas — seega läheb tööprotsess endiselt tõrke korral avatud režiimi, kui mõni partnerpakett
-on funktsiooni `import()` käitamise ajal tegelikult puudu.
+**Kontrollige, kas see on aktiivne:** kui LLMLingua on valitud, siis pärisproosa tegelikult kahaneb (mootor peatab tõrkeavamise) ja esimene päring käivitab mudeli allalaadimise `${DATA_DIR}/models/llmlingua`-sse. Värav uurib tahtlikult ainult `@atjsh/llmlingua-2` — teised partnerid on ainult ESM-iga ja `require.resolve` viskab neile peale isegi siis, kui — on olemas, nii et töötaja avab ikka tõrgeteta, kui mõni partner on `import()` ajal tõesti puudu.
 
 ## Virnastatud konveierid
 
