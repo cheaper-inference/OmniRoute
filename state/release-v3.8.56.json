@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b94",
+    "batchId": "b95",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b94-08c42fcc607d",
-    "candidateSha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
-    "baseSha": "ba22c6e40fa7ff0db2e1ee81914e770932a21daf",
-    "treeSha": "6a984ab3d1e010ef9bf8250e5bd1b11e8fd26818",
+    "candidateRef": "omni-queue/release-v3.8.56/b95-84e545b40cd6",
+    "candidateSha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
+    "baseSha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
+    "treeSha": "6dd2e01b065193c449fd26b7b7060a5bf9951098",
     "prs": [
       {
-        "n": 21986,
-        "head": "171764f1432c31e91f9498562d5b86010ba4a62c",
-        "title": "fix(sse): hash the output-token limit under every wire name in request dedup",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-08T05:55:54Z"
+        "n": 21319,
+        "head": "c64cb23230c62cb52f3652540549c2a815ce7e24",
+        "title": "feat(dashboard): expose independent MCP and CCR key grants",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-08T06:14:47Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T06:06:57.148Z",
+    "stage": "testing",
+    "startedAt": "2026-12-08T06:15:56.487Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "543a313b88927712cb4a53df4392ee2203c5b4a3",
@@ -44,11 +44,24 @@
         "title": "fix(cli): honor serve readiness timeout overrides",
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-08T05:42:19Z"
+      },
+      {
+        "n": 21986,
+        "head": "171764f1432c31e91f9498562d5b86010ba4a62c",
+        "title": "fix(sse): hash the output-token limit under every wire name in request dedup",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-08T05:55:54Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
+      "ref": "omni-queue/release-v3.8.56/b94-08c42fcc607d",
+      "status": "green",
+      "startedAt": "2026-12-08T06:06:57.148Z",
+      "signatures": []
+    },
     {
       "baseSha": "ba22c6e40fa7ff0db2e1ee81914e770932a21daf",
       "ref": "omni-queue/release-v3.8.56/b93-ba22c6e40fa7",
@@ -111,13 +124,6 @@
       "status": "green",
       "startedAt": "2026-12-08T01:54:07.028Z",
       "signatures": []
-    },
-    {
-      "baseSha": "875a39219b07748f596906745f39dec5a7018da6",
-      "ref": "omni-queue/release-v3.8.56/b84-875a39219b07",
-      "status": "green",
-      "startedAt": "2026-12-08T00:11:57.159Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,34 +132,13 @@
   "counters": {
     "batchSeq": 95,
     "ciRuns": 95,
-    "landedPrs": 151,
-    "landedBatches": 89,
+    "landedPrs": 152,
+    "landedBatches": 90,
     "redBatches": 8,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T03:54:21.193Z",
-      "type": "land-blessed",
-      "batchId": "b46",
-      "prs": [
-        22361
-      ],
-      "sha": "5cd12da3d105f5c1137f02d05a8825ffe86708db",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47745471704"
-    },
-    {
-      "at": "2026-12-07T03:54:23.364Z",
-      "type": "landed",
-      "batchId": "b46",
-      "prs": [
-        22361
-      ],
-      "sha": "5cd12da3d105f5c1137f02d05a8825ffe86708db",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47745471704"
-    },
     {
       "at": "2026-12-07T03:54:51.996Z",
       "type": "batch-started",
@@ -2688,64 +2673,30 @@
       ],
       "sha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48002546463"
-    }
-  ],
-  "updatedAt": "2026-12-08T06:29:19.241Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T06:15:33.505Z",
-  "stack": [
+    },
     {
-      "batchId": "b95",
-      "candidateRef": "omni-queue/release-v3.8.56/b95-84e545b40cd6",
-      "candidateSha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
-      "baseSha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
-      "compareSha": "543a313b88927712cb4a53df4392ee2203c5b4a3",
-      "treeSha": "6dd2e01b065193c449fd26b7b7060a5bf9951098",
+      "at": "2026-12-08T06:29:21.748Z",
+      "type": "land-blessed",
+      "batchId": "b94",
       "prs": [
-        {
-          "n": 21319,
-          "head": "c64cb23230c62cb52f3652540549c2a815ce7e24",
-          "title": "feat(dashboard): expose independent MCP and CCR key grants",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-08T06:14:47Z"
-        }
+        21986
       ],
-      "chainPrs": [
-        {
-          "n": 20996,
-          "head": "8dc2c246abaf3b717247bed7a06be8bff001b2ab",
-          "title": "refactor(db): move Radar local model state behind a repository",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-08T05:42:06Z"
-        },
-        {
-          "n": 22158,
-          "head": "f9d7cac67c51aaeb13972c6fe9af3f8345ca2433",
-          "title": "fix(usage): read flat cached_tokens in streaming OpenAI to Claude usage",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-08T05:42:12Z"
-        },
-        {
-          "n": 22252,
-          "head": "9a51cf6089239e482dc91c525225a8e17fc92e4f",
-          "title": "fix(cli): honor serve readiness timeout overrides",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-08T05:42:19Z"
-        },
-        {
-          "n": 21986,
-          "head": "171764f1432c31e91f9498562d5b86010ba4a62c",
-          "title": "fix(sse): hash the output-token limit under every wire name in request dedup",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-08T05:55:54Z"
-        }
+      "sha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48002546463"
+    },
+    {
+      "at": "2026-12-08T06:29:26.107Z",
+      "type": "landed",
+      "batchId": "b94",
+      "prs": [
+        21986
       ],
-      "startedAt": "2026-12-08T06:15:56.487Z",
-      "status": "testing"
+      "sha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48002546463"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T06:29:19.240Z"
-  }
+  "updatedAt": "2026-12-08T06:29:40.524Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-08T06:29:35.375Z"
 }
