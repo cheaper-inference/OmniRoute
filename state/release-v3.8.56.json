@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b103",
+    "batchId": "b104",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b103-5bfc476994d3",
-    "candidateSha": "5bfc476994d392ba57b951a814db0f2c50479921",
-    "baseSha": "409bc84637968e07e986c5d3dd92de8b643e0835",
-    "treeSha": "6eebe7209ede845dabb65af493975579b4d3d3dc",
+    "candidateRef": "omni-queue/release-v3.8.56/b104-fc518f6cbe9e",
+    "candidateSha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
+    "baseSha": "5bfc476994d392ba57b951a814db0f2c50479921",
+    "treeSha": "2051be492056bfa1f967d537ceef9044ae6edee1",
     "prs": [
+      {
+        "n": 20484,
+        "head": "1576613f4df71ca7ccfe4df849dbbe8a90e999bf",
+        "title": "fix(build): verify standalone workers on direct builds",
+        "author": "adevwithpurpose",
+        "labeledAt": "2026-12-08T19:14:09Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T19:15:25.451Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "409bc84637968e07e986c5d3dd92de8b643e0835",
+    "chainPrs": [
       {
         "n": 22244,
         "head": "5d5ab8f02175e63e591623f3d541da166e0f38c4",
@@ -31,14 +45,16 @@
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-08T18:59:37Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T19:09:18.396Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "5bfc476994d392ba57b951a814db0f2c50479921",
+      "ref": "omni-queue/release-v3.8.56/b103-5bfc476994d3",
+      "status": "green",
+      "startedAt": "2026-12-08T19:09:18.396Z",
+      "signatures": []
+    },
     {
       "baseSha": "409bc84637968e07e986c5d3dd92de8b643e0835",
       "ref": "omni-queue/release-v3.8.56/b102-409bc8463796",
@@ -101,65 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-08T06:06:57.148Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ba22c6e40fa7ff0db2e1ee81914e770932a21daf",
-      "ref": "omni-queue/release-v3.8.56/b93-ba22c6e40fa7",
-      "status": "green",
-      "startedAt": "2026-12-08T05:47:38.240Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 104,
-    "ciRuns": 105,
-    "landedPrs": 168,
-    "landedBatches": 98,
+    "batchSeq": 105,
+    "ciRuns": 106,
+    "landedPrs": 171,
+    "landedBatches": 99,
     "redBatches": 9,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T07:16:58.913Z",
-      "type": "checks-green",
-      "batchId": "b55",
-      "prs": [
-        22355
-      ],
-      "sha": "df47446bf6a843e3319b153c667fcf04edca3767",
-      "detail": "green after re-running Gate / CI, Package Artifact (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Package Artifact"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47770501487"
-    },
-    {
-      "at": "2026-12-07T07:17:15.525Z",
-      "type": "land-blessed",
-      "batchId": "b55",
-      "prs": [
-        22355
-      ],
-      "sha": "df47446bf6a843e3319b153c667fcf04edca3767",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47770501487"
-    },
-    {
-      "at": "2026-12-07T07:17:19.861Z",
-      "type": "landed",
-      "batchId": "b55",
-      "prs": [
-        22355
-      ],
-      "sha": "df47446bf6a843e3319b153c667fcf04edca3767",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47770501487"
-    },
     {
       "at": "2026-12-07T07:18:03.145Z",
       "type": "batch-started",
@@ -2671,26 +2643,67 @@
       ],
       "sha": "5bfc476994d392ba57b951a814db0f2c50479921",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48142917015"
+    },
+    {
+      "at": "2026-12-08T19:31:36.217Z",
+      "type": "land-blessed",
+      "batchId": "b103",
+      "prs": [
+        22244,
+        22275,
+        22289
+      ],
+      "sha": "5bfc476994d392ba57b951a814db0f2c50479921",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48142917015"
+    },
+    {
+      "at": "2026-12-08T19:31:40.866Z",
+      "type": "landed",
+      "batchId": "b103",
+      "prs": [
+        22244,
+        22275,
+        22289
+      ],
+      "sha": "5bfc476994d392ba57b951a814db0f2c50479921",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48142917015"
+    },
+    {
+      "at": "2026-12-08T19:32:32.501Z",
+      "type": "batch-started",
+      "batchId": "b105",
+      "prs": [
+        21872
+      ],
+      "sha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
+      "detail": "1 PR(s) on fc518f6cbe9e; window 7; stacked on b104, compared with 409bc8463796",
+      "labeledAt": {
+        "21872": "2026-12-08T19:26:27Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48142917015"
     }
   ],
-  "updatedAt": "2026-12-08T19:31:33.097Z",
+  "updatedAt": "2026-12-08T19:32:34.121Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T19:15:01.178Z",
+  "lastFullReadAt": "2026-12-08T19:31:57.517Z",
   "stack": [
     {
-      "batchId": "b104",
-      "candidateRef": "omni-queue/release-v3.8.56/b104-fc518f6cbe9e",
-      "candidateSha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
-      "baseSha": "5bfc476994d392ba57b951a814db0f2c50479921",
+      "batchId": "b105",
+      "candidateRef": "omni-queue/release-v3.8.56/b105-420dd2c0ea66",
+      "candidateSha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
+      "baseSha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
       "compareSha": "409bc84637968e07e986c5d3dd92de8b643e0835",
-      "treeSha": "2051be492056bfa1f967d537ceef9044ae6edee1",
+      "treeSha": "1015624e13ed7bc8f6c59267fb7a829d027a8193",
       "prs": [
         {
-          "n": 20484,
-          "head": "1576613f4df71ca7ccfe4df849dbbe8a90e999bf",
-          "title": "fix(build): verify standalone workers on direct builds",
-          "author": "adevwithpurpose",
-          "labeledAt": "2026-12-08T19:14:09Z"
+          "n": 21872,
+          "head": "ec588647a90d62fd1980af8d3d32ef5509891613",
+          "title": "fix(providers): find the Chromium that playwright install chromium provides",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-08T19:26:27Z"
         }
       ],
       "chainPrs": [
@@ -2714,14 +2727,17 @@
           "title": "fix(api): clear expired cooldowns from model health reports",
           "author": "fabioKoruja00",
           "labeledAt": "2026-12-08T18:59:37Z"
+        },
+        {
+          "n": 20484,
+          "head": "1576613f4df71ca7ccfe4df849dbbe8a90e999bf",
+          "title": "fix(build): verify standalone workers on direct builds",
+          "author": "adevwithpurpose",
+          "labeledAt": "2026-12-08T19:14:09Z"
         }
       ],
-      "startedAt": "2026-12-08T19:15:25.451Z",
+      "startedAt": "2026-12-08T19:32:26.544Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T19:31:33.097Z"
-  }
+  ]
 }
