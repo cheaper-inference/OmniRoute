@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b112",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b112-b9fcb8958fce",
-    "candidateSha": "b9fcb8958fce5a29f30626061106a5755af7927e",
-    "baseSha": "2e603d954b14623508294d4518e11094cb8725ff",
-    "treeSha": "a678b658c7e4b0e08ba2fffabbbb078ccc0db31b",
-    "prs": [
-      {
-        "n": 22274,
-        "head": "386b88349854439dd1ff217f138d937acb739796",
-        "title": "fix(usage): clarify Claude credit spending",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-08T23:19:03Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T23:24:23.441Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "32a2313873879e4a10d6913bc701f9e846ac2ace",
-    "chainPrs": [
-      {
-        "n": 22073,
-        "head": "39211f6b306e57ad39df4a8199da202632362eb6",
-        "title": "fix(dashboard): resolve provider aliases in combo pricing",
-        "author": "0xvectr",
-        "labeledAt": "2026-12-08T23:10:21Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "b9fcb8958fce5a29f30626061106a5755af7927e",
+      "ref": "omni-queue/release-v3.8.56/b112-b9fcb8958fce",
+      "status": "green",
+      "startedAt": "2026-12-08T23:24:23.441Z",
+      "signatures": []
+    },
     {
       "baseSha": "2e603d954b14623508294d4518e11094cb8725ff",
       "ref": "omni-queue/release-v3.8.56/b111-2e603d954b14",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-08T19:09:18.396Z",
       "signatures": []
-    },
-    {
-      "baseSha": "409bc84637968e07e986c5d3dd92de8b643e0835",
-      "ref": "omni-queue/release-v3.8.56/b102-409bc8463796",
-      "status": "green",
-      "startedAt": "2026-12-08T18:18:25.079Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,34 +81,13 @@
   "counters": {
     "batchSeq": 112,
     "ciRuns": 113,
-    "landedPrs": 202,
-    "landedBatches": 107,
+    "landedPrs": 203,
+    "landedBatches": 108,
     "redBatches": 11,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T12:32:37.691Z",
-      "type": "checks-green",
-      "batchId": "b65",
-      "prs": [
-        22400
-      ],
-      "sha": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47821099644"
-    },
-    {
-      "at": "2026-12-07T12:32:53.991Z",
-      "type": "land-blessed",
-      "batchId": "b65",
-      "prs": [
-        22400
-      ],
-      "sha": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47821099644"
-    },
     {
       "at": "2026-12-07T12:32:57.218Z",
       "type": "landed",
@@ -2789,13 +2737,29 @@
       ],
       "sha": "b9fcb8958fce5a29f30626061106a5755af7927e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190842146"
+    },
+    {
+      "at": "2026-12-08T23:53:32.353Z",
+      "type": "land-blessed",
+      "batchId": "b112",
+      "prs": [
+        22274
+      ],
+      "sha": "b9fcb8958fce5a29f30626061106a5755af7927e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190842146"
+    },
+    {
+      "at": "2026-12-08T23:53:35.863Z",
+      "type": "landed",
+      "batchId": "b112",
+      "prs": [
+        22274
+      ],
+      "sha": "b9fcb8958fce5a29f30626061106a5755af7927e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190842146"
     }
   ],
-  "updatedAt": "2026-12-08T23:53:29.727Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-08T23:52:47.334Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T23:53:29.727Z"
-  }
+  "updatedAt": "2026-12-08T23:53:45.298Z",
+  "batchWindow": 9
 }
