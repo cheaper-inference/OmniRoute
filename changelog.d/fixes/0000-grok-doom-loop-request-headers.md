@@ -1,0 +1,1 @@
+- **fix(grok):** the `grok-cli`, `xai` and `xai-oauth` routes now forward the `x-grok-doom-loop-check` and `x-grok-exact-repetition-check` request headers when the client sent them (a token count), so a Responses client that turned on the doom-loop check gets its `response.doom_loop_check` report; nothing is sent when the client did not send them
