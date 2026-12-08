@@ -321,6 +321,8 @@ function readUsageCounters(usage) {
     outputTokens: firstNumber(usage.completion_tokens, usage.output_tokens),
     reportedCacheReadTokens: [
       promptDetails?.cached_tokens,
+      // Flat top-level field (Moonshot / Kimi style); the JSON path reads it too.
+      usage.cached_tokens,
       inputDetails?.cached_tokens,
       usage.cache_read_input_tokens,
     ].find(usableTokenCounter),
