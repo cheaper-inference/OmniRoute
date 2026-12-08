@@ -21,8 +21,8 @@
 // the local repository.
 //
 // SCOPE. By default only our own PRs: author in config.approvers, or a head branch in this
-// repository (not a fork). --external fetches origin main in _tasks once and reads the plans in
-// pipeline/prs/1-analyzed/ from origin/main. --plans reads an explicit directory on disk.
+// repository (not a fork). --external fetches refs/heads/main from origin in _tasks and reads
+// the plans in pipeline/prs/1-analyzed/ from origin/main. --plans reads an explicit directory on disk.
 // Only an external PR whose <N>-*.plan.md says `verdict: merge-ready` enters the ready list
 // (LANDING_REVIEW_VERDICTS). A plan with any other verdict puts the PR under "not ready"
 // (review-verdict), and so does a merge-ready plan written for an older head (review-older-head:
@@ -2223,7 +2223,7 @@ export function defaultReadyDir(home) {
 
 const REVIEW_PLAN_PREFIX = "pipeline/prs/1-analyzed/";
 const REVIEW_PLAN_REF = "refs/remotes/origin/main";
-const REVIEW_FETCH_TIMEOUT_MS = 60_000;
+const REVIEW_GIT_TIMEOUT_MS = 60_000;
 
 /** Fetch _tasks next to the git common dir, then read plans from one pinned commit. */
 export function remoteReviewPlans(gitCommonDir, err) {
@@ -2233,14 +2233,19 @@ export function remoteReviewPlans(gitCommonDir, err) {
   };
   if (!gitCommonDir) return unavailable("could not be located");
   const tasks = join(dirname(resolve(gitCommonDir)), "_tasks");
-  const git = createGit({
-    cwd: tasks,
-    // _tasks is a separate repository, including when invoked from a Git hook.
-    env: { GIT_DIR: undefined, GIT_COMMON_DIR: undefined, GIT_WORK_TREE: undefined },
-  });
+  let git;
   try {
+    // This rev-parse mode needs no repository. Ask the installed Git which variables
+    // belong to the caller's repository before opening the separate _tasks repository.
+    const localEnv = createGit({ cwd: tasks }).out(["rev-parse", "--local-env-vars"]);
+    git = createGit({
+      cwd: tasks,
+      env: Object.fromEntries(localEnv.split("\n").map((key) => [key, undefined])),
+    });
     // Git can discover the enclosing OmniRoute repository when _tasks has no .git of its own.
     if (git.out(["rev-parse", "--show-prefix"])) return unavailable("is not a Git repository");
+    const ref = git.run(["symbolic-ref", "-q", REVIEW_PLAN_REF], { allowFail: true });
+    if (ref.code === 0) return unavailable("origin/main is a symbolic ref");
   } catch {
     return unavailable("is missing or is not a Git repository");
   }
@@ -2257,26 +2262,37 @@ export function remoteReviewPlans(gitCommonDir, err) {
         "--no-recurse-submodules",
         "--no-write-fetch-head",
         "--no-auto-maintenance",
+        "--no-write-commit-graph",
         `--refmap=+refs/heads/main:${REVIEW_PLAN_REF}`,
         "origin",
-        "main",
+        "refs/heads/main",
       ],
-      { timeoutMs: REVIEW_FETCH_TIMEOUT_MS }
+      { config: [["fetch.bundleURI", ""]], timeoutMs: REVIEW_GIT_TIMEOUT_MS }
     );
   } catch {
     fetchFailed = true;
   }
-  const [sha, date] = git
-    .out(["log", "-1", "--format=%H%x09%cs", REVIEW_PLAN_REF, "--"], { allowFail: true })
-    .split("\t");
+  const readOptions = { env: { GIT_NO_LAZY_FETCH: "1" }, timeoutMs: REVIEW_GIT_TIMEOUT_MS };
+  let commit;
+  try {
+    commit = git.out(["log", "-1", "--format=%H%x09%cs", REVIEW_PLAN_REF, "--"], readOptions);
+  } catch {
+    return unavailable("has no readable origin/main");
+  }
+  const [sha, date] = commit.split("\t");
   if (!sha) return unavailable("has no readable origin/main");
+  let tree;
+  try {
+    tree = git.run(["ls-tree", "-z", sha, "--", REVIEW_PLAN_PREFIX], readOptions).stdout;
+  } catch {
+    return unavailable("has an unreadable origin/main plan tree");
+  }
   if (fetchFailed) {
     err(
       `warning: could not fetch _tasks origin main; reading plans from origin/main ${sha.slice(0, 12)} (${date})`
     );
   }
 
-  const tree = git.run(["ls-tree", "-z", sha, "--", REVIEW_PLAN_PREFIX]).stdout;
   const blobs = new Map();
   for (const entry of tree.split("\0").filter(Boolean)) {
     const tab = entry.indexOf("\t");
@@ -2285,6 +2301,6 @@ export function remoteReviewPlans(gitCommonDir, err) {
   }
   return {
     list: () => [...blobs.keys()],
-    read: (name) => git.run(["cat-file", "blob", blobs.get(name)]).stdout,
+    read: (name) => git.run(["cat-file", "blob", blobs.get(name)], readOptions).stdout,
   };
 }

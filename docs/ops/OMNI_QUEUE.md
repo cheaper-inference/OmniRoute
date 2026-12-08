@@ -3060,15 +3060,19 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    left under `refs/omni-queue-ready/` are removed. An exit 1 with a tree written is a conflict
    (`chain-conflict`); anything else, including the exit 1 git gives for an unknown commit, is
    `chain-error`, never a conflict.
-2. Scope. By default the list includes our own PRs. The author is in `approvers`, or the head is
-   a branch of this repository and the author is not a bot. With `--external`, the list includes
-   other PRs whose `<N>-*.plan.md` says `verdict: merge-ready` and shows the verdict and stars.
-   The command fetches `origin main` once in the main checkout's `_tasks` repository, with a
-   60-second timeout. It reads `pipeline/prs/1-analyzed/` from `origin/main`. Local files and
-   commits count only once they are in that ref. If the fetch fails and the ref exists, stderr
-   gets one warning with the ref's 12-character SHA and commit date (`YYYY-MM-DD`). The command
-   uses the existing ref. If `_tasks` is missing, is not a Git repository, or has no readable
-   `origin/main`, stderr gets one warning and the external PRs count under `Without a review`.
+2. Scope. By default only our own PRs: the author is in `approvers`, or the head is a branch of
+   this repository (not a fork) and the author is not a bot (dependabot is never ours).
+   `--external` lists the others, and only those whose review plan says `verdict: merge-ready`,
+   with the verdict and stars on the line. When the chosen plan is marked `unanalyzed` or has
+   no verdict, the PR counts as unreviewed, as described below.
+   The command fetches `refs/heads/main` from `origin` in the main checkout's `_tasks`
+   repository with a 60-second timeout. It reads `pipeline/prs/1-analyzed/<N>-*.plan.md` from
+   `origin/main`. Local files and commits count only once they are in that ref.
+   If the fetch fails and the plan tree is readable, the command uses the existing ref and
+   warns once with its 12-character SHA and commit date (`YYYY-MM-DD`).
+   If `_tasks` is missing or is not a Git repository, `origin/main` is missing or symbolic,
+   or the commit or plan tree is unreadable, the command warns once and counts external PRs
+   under `Without a review`.
    Pass `--plans <dir>` to read an explicit directory on disk and skip the fetch.
    A plan with any other real verdict
    (`fix-in-place`, `close-recommended`, `defer` and the rest) puts the PR under `Not ready`
