@@ -65,6 +65,7 @@ import {
   stripCursorOAuthTokenPrefix,
 } from "../services/cursorApiKeyAuth.ts";
 import crypto from "crypto";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { toolChoiceDirectiveLine, buildCursorOutputConstraints } from "./cursor/prompt.ts";
 import {
   bridgeCursorBuiltinTool,
@@ -1127,7 +1128,9 @@ export class CursorExecutor extends BaseExecutor {
     // flattenMessages prepends any role:"system" messages into the user
     // text (proven path that cursor's models honor). Image parts in the content
     // are ignored here (they carry no text) and resolved separately.
-    let userText = flattenMessages(messages);
+    let userText = flattenMessages(messages, {
+      prefixStable: isRegisteredFeatureFlagEnabled("CURSOR_PREFIX_STABLE_FLATTEN"),
+    });
 
     // When the request declares tools, prepend the tool-commit directive so
     // composer-2.5 reliably invokes them instead of narrating intent and

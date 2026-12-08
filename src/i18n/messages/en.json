@@ -16027,6 +16027,10 @@
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."
       },
+      "CURSOR_PREFIX_STABLE_FLATTEN": {
+        "label": "Cursor: Prefix-Stable History Layout",
+        "description": "Make the Cursor prompt of call N a byte prefix of call N+1, so a growing conversation only appends. The first user message stays plain text, exactly as in a single-message request today, and every later message keeps its User, Assistant and Tool label. Today the first message gets a User label once a second message exists, which changes the start of the prompt. The trailing output-constraints block (response_format, max_tokens, stop) is still appended last, so a request that sets one is not a prefix of the next. Off by default: that first message is labeled once the conversation has more than one."
+      },
       "KIRO_REPLAY_SENT_TURNS": {
         "label": "Kiro: Replay Sent Turns",
         "description": "Keep earlier turns of a Kiro conversation byte-identical between calls. OmniRoute adds a clock line and, for adaptive-thinking models, a thinking directive to the newest user turn, and the client never resends them, so the next call rebuilds that turn without them. With the flag on, OmniRoute remembers those lines in memory only (200 conversations, one hour, least recently used first; lost on restart) and puts them back when the turn returns as history. It keeps the lines and a digest of the turn, not its text. Off by default: history is rebuilt without them."
