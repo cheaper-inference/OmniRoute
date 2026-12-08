@@ -2,60 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b95",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b95-84e545b40cd6",
-    "candidateSha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
-    "baseSha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
-    "treeSha": "6dd2e01b065193c449fd26b7b7060a5bf9951098",
-    "prs": [
-      {
-        "n": 21319,
-        "head": "c64cb23230c62cb52f3652540549c2a815ce7e24",
-        "title": "feat(dashboard): expose independent MCP and CCR key grants",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-08T06:14:47Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T06:15:56.487Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "543a313b88927712cb4a53df4392ee2203c5b4a3",
-    "chainPrs": [
-      {
-        "n": 20996,
-        "head": "8dc2c246abaf3b717247bed7a06be8bff001b2ab",
-        "title": "refactor(db): move Radar local model state behind a repository",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-08T05:42:06Z"
-      },
-      {
-        "n": 22158,
-        "head": "f9d7cac67c51aaeb13972c6fe9af3f8345ca2433",
-        "title": "fix(usage): read flat cached_tokens in streaming OpenAI to Claude usage",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-08T05:42:12Z"
-      },
-      {
-        "n": 22252,
-        "head": "9a51cf6089239e482dc91c525225a8e17fc92e4f",
-        "title": "fix(cli): honor serve readiness timeout overrides",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-08T05:42:19Z"
-      },
-      {
-        "n": 21986,
-        "head": "171764f1432c31e91f9498562d5b86010ba4a62c",
-        "title": "fix(sse): hash the output-token limit under every wire name in request dedup",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-08T05:55:54Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
+      "ref": "omni-queue/release-v3.8.56/b95-84e545b40cd6",
+      "status": "green",
+      "startedAt": "2026-12-08T06:15:56.487Z",
+      "signatures": []
+    },
     {
       "baseSha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
       "ref": "omni-queue/release-v3.8.56/b94-08c42fcc607d",
@@ -118,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-08T02:41:31.250Z",
       "signatures": []
-    },
-    {
-      "baseSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
-      "ref": "omni-queue/release-v3.8.56/b85-acc38cb3bcdf",
-      "status": "green",
-      "startedAt": "2026-12-08T01:54:07.028Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -133,45 +81,13 @@
   "counters": {
     "batchSeq": 95,
     "ciRuns": 95,
-    "landedPrs": 152,
-    "landedBatches": 90,
+    "landedPrs": 153,
+    "landedBatches": 91,
     "redBatches": 8,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T04:11:34.584Z",
-      "type": "batch-started",
-      "batchId": "b48",
-      "prs": [
-        22322
-      ],
-      "sha": "36fe36eb4356ac8436693ff68ab30668a7ffc19e",
-      "detail": "1 PR(s) on e4677a110511; window 7; stacked on b47, compared with 5cd12da3d105",
-      "labeledAt": {
-        "22322": "2026-12-07T04:10:17Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47747348508"
-    },
-    {
-      "at": "2026-12-07T04:19:46.156Z",
-      "type": "checks-green",
-      "batchId": "b47",
-      "prs": [
-        22087,
-        22123,
-        22127,
-        22131,
-        22135,
-        22137,
-        22140
-      ],
-      "sha": "e4677a110511f8702168ee98852d666f6d1e6ce5",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47748459728"
-    },
     {
       "at": "2026-12-07T04:20:17.211Z",
       "type": "land-blessed",
@@ -2677,13 +2593,29 @@
       ],
       "sha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48003635240"
+    },
+    {
+      "at": "2026-12-08T06:37:10.103Z",
+      "type": "land-blessed",
+      "batchId": "b95",
+      "prs": [
+        21319
+      ],
+      "sha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48003635240"
+    },
+    {
+      "at": "2026-12-08T06:37:13.346Z",
+      "type": "landed",
+      "batchId": "b95",
+      "prs": [
+        21319
+      ],
+      "sha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48003635240"
     }
   ],
-  "updatedAt": "2026-12-08T06:37:07.831Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T06:36:30.583Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T06:37:07.831Z"
-  }
+  "updatedAt": "2026-12-08T06:37:22.565Z",
+  "batchWindow": 7
 }
