@@ -1,1 +1,0 @@
-- **fix(translator):** Gemini tool schemas sent in `parameters` (OpenAPI subset: `OBJECT`/`STRING`/… types, `nullable`, `propertyOrdering`) are converted to JSON Schema when a Gemini request is translated to OpenAI/Codex or Anthropic, so those upstreams no longer reject `/v1beta/models/*` requests with tools; `parametersJsonSchema` is still passed through untouched
