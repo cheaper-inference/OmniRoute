@@ -8,7 +8,7 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-context-m
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 process.env.DATA_DIR = TEST_DATA_DIR;
 
-const { compressContext, estimateTokens, getTokenLimit } =
+const { compressContext, estimateTokens, getTokenLimit, purifyHistory } =
   await import("../../open-sse/services/contextManager.ts");
 const core = await import("../../src/lib/db/core.ts");
 
@@ -336,4 +336,30 @@ test("Layer 3: preserves intact tool_use/tool_result pairs after compression", (
     (m: any) => m.role === "tool" && m.tool_call_id === "call_1"
   );
   assert.ok(toolMsg, "tool_result for call_1 should survive compression");
+});
+
+test("purifyHistory: uses O(log2 N) binary search on 512+ messages and finds exact fit", () => {
+  const messages = [
+    { role: "system", content: "System prompt" },
+    ...Array.from({ length: 512 }, (_, i) => ({
+      role: i % 2 === 0 ? "user" : "assistant",
+      content: `Turn ${i}: ${"token ".repeat(20)}`,
+    })),
+  ];
+  const targetTokens = 1500;
+  let evaluations = 0;
+  const evaluatedKeeps: number[] = [];
+  const result = purifyHistory(messages, targetTokens, {
+    onEvaluate: (keep) => {
+      evaluations += 1;
+      evaluatedKeeps.push(keep);
+    },
+  });
+
+  assert.ok(
+    evaluations <= 12,
+    `expected O(log2 512) <= 12 evaluations, got ${evaluations} (${evaluatedKeeps.join(",")})`
+  );
+  assert.ok(estimateTokens(result) <= targetTokens, "purified history must fit targetTokens");
+  assert.ok(result.length > 10, "binary search should keep the largest fitting tail");
 });

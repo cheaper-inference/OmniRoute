@@ -826,7 +826,36 @@ function compressThinking(messages: Record<string, unknown>[]) {
 
 // ─── Layer 3: Aggressive Purification ───────────────────────────────────────
 
-function purifyHistory(messages: Record<string, unknown>[], targetTokens: number) {
+function findMaxFittingTailCount(
+  totalCount: number,
+  targetTokens: number,
+  evaluate: (keep: number) => number
+): number {
+  if (totalCount <= 2 || evaluate(totalCount) <= targetTokens) {
+    return totalCount;
+  }
+  let lo = 2;
+  let hi = totalCount - 1;
+  let best = 2;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    // #8594: measure the candidate structure directly so image-bearing turns are not
+    // over-counted and pruned during the binary search.
+    if (evaluate(mid) <= targetTokens) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return best;
+}
+
+export function purifyHistory(
+  messages: Record<string, unknown>[],
+  targetTokens: number,
+  options?: { onEvaluate?: (keep: number, tokens: number) => void }
+) {
   // Keep system message(s) and the last N message pairs
   const system = messages.filter((m) => m.role === "system" || m.role === "developer");
   const nonSystem = messages.filter((m) => m.role !== "system" && m.role !== "developer");
@@ -861,15 +890,14 @@ function purifyHistory(messages: Record<string, unknown>[], targetTokens: number
     return stripTrailingAssistantOrphanToolUse(candidate);
   };
 
-  // Binary search for how many messages to keep from the end
-  let keep = nonSystem.length;
-  while (keep > 2) {
-    // #8594: measure the candidate structure directly so image-bearing turns are not
-    // over-counted and pruned during the binary search.
-    const tokens = estimateTokens(build(keep));
-    if (tokens <= targetTokens) break;
-    keep = Math.max(2, Math.floor(keep * 0.7)); // Drop 30% each iteration
-  }
+  const evaluate = (k: number) => {
+    const tokens = estimateTokens(build(k));
+    options?.onEvaluate?.(k, tokens);
+    return tokens;
+  };
+
+  // O(log2 N) binary search for how many messages to keep from the end
+  const keep = findMaxFittingTailCount(nonSystem.length, targetTokens, evaluate);
 
   const result = build(keep);
 
