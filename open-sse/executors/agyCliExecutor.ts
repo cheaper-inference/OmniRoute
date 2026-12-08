@@ -32,7 +32,7 @@ import {
   type AgyTurnResult,
 } from "../services/agyCliAcp.ts";
 import type { BridgeTool } from "../services/agyMcpBridge.ts";
-import { inAccount, agyHomeOf, findAgyBinary } from "../services/agyCliPlatform.ts";
+import { inAccount, agyHomeOf, ensureAgyBinary } from "../services/agyCliPlatform.ts";
 import { antigravityBodyToMessages } from "../services/agyPromptRender.ts";
 import { classify429, decide429, SHORT_COOLDOWN_MS } from "../services/antigravity429Engine.ts";
 import { markConnectionQuotaExhausted } from "./antigravity.ts";
@@ -382,7 +382,7 @@ export async function connectionProxyEnv(connectionId?: string): Promise<Record<
  * existed. A dedicated provider must never borrow it — two connections sharing
  * one sign-in is the multi-account bleed this transport avoids.
  */
-function agyTurnHome(request: AgyCliRequest, credentials: AgyCliRequest["credentials"]) {
+async function agyTurnHome(request: AgyCliRequest, credentials: AgyCliRequest["credentials"]) {
   const home = agyHomeOf(credentials);
   if (request.provider?.toLowerCase() === "agy-acp" && !home) {
     throw new AgyTurnError(
@@ -391,7 +391,7 @@ function agyTurnHome(request: AgyCliRequest, credentials: AgyCliRequest["credent
       true
     );
   }
-  return { home, agyPath: findAgyBinary(process.env, home ?? os.homedir()) };
+  return { home, agyPath: await ensureAgyBinary(process.env, home ?? os.homedir()) };
 }
 
 /** The request one ACP turn runs with, from the translated body and the tool choice. */
@@ -453,7 +453,7 @@ export async function executeViaAgyCli(
 
   try {
     const choice = agyToolChoice(inner, bridgeTools(body));
-    const { home, agyPath } = agyTurnHome(request, credentials);
+    const { home, agyPath } = await agyTurnHome(request, credentials);
     const input = await agyTurnInput(request, inner, parsed, choice, agyPath);
     const url = `agy-cli://${modelId}`;
 

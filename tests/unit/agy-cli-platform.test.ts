@@ -19,6 +19,7 @@ import {
   childEnv,
   currentHome,
   dropHome,
+  ensureAgyBinary,
   findAgyBinary,
   homeIdOfAuth,
   homeOf,
@@ -362,4 +363,17 @@ test("childEnv applies the account's home and SSH shim inside the scope", () => 
 test("childEnv skips undefined values instead of passing them through", () => {
   const env = childEnv({ PATH: "/p", DROPPED: undefined }, {}, "linux");
   assert.equal("DROPPED" in env, false);
+});
+
+test("ensureAgyBinary returns an installed binary without installing", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-ensure-"));
+  const binary = path.join(dir, process.platform === "win32" ? "agy.exe" : "agy");
+  fs.writeFileSync(binary, "");
+  const found = await ensureAgyBinary({ PATH: dir }, os.homedir());
+  assert.equal(found, binary);
+});
+
+test("ensureAgyBinary honours the auto-install off switch", async () => {
+  const found = await ensureAgyBinary({ PATH: "", OMNIROUTE_AGY_AUTOINSTALL: "0" }, os.homedir());
+  assert.equal(found, findAgyBinary({ PATH: "", OMNIROUTE_AGY_AUTOINSTALL: "0" }, os.homedir()));
 });

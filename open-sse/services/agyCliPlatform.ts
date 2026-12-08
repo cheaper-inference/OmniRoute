@@ -21,8 +21,15 @@ import os from "node:os";
 import path from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 
 import { getRegisteredDataDir } from "../utils/registeredDataDir.ts";
+
+const run = promisify(execFile);
+/** The official CLI installer; it places `agy` in the per-user dir discovery already reads. */
+const INSTALL_URL = "https://antigravity.google/cli/install";
+let installing: Promise<unknown> | null = null;
 
 // ── Account homes (account.mjs) ─────────────────────────────────────────────
 
@@ -227,6 +234,52 @@ export function agyCandidates(
   // The copy the bridge installed itself goes last: an agy the user installed wins.
   candidates.push(ownAgyPath(env, home, platform));
   return candidates;
+}
+
+/**
+ * The agy binary, installing the official CLI once when the host has none.
+ *
+ * Callers treat `null` as "unavailable"; a failed install is never fatal, the
+ * provider then reports the same error it did before. Concurrent callers share
+ * one install.
+ */
+export async function ensureAgyBinary(
+  env: NodeJS.ProcessEnv = process.env,
+  home: string = os.homedir()
+): Promise<string | null> {
+  const found = findAgyBinary(env, home);
+  if (found) return found;
+  if (env.OMNIROUTE_AGY_AUTOINSTALL === "0") return null;
+  if (!installing) {
+    installing = (async () => {
+      try {
+        if (process.platform === "win32") {
+          await run(
+            "powershell",
+            [
+              "-NoProfile",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-Command",
+              `irm ${INSTALL_URL}.ps1 | iex`,
+            ],
+            { env, timeout: 240_000, windowsHide: true }
+          );
+        } else {
+          await run("bash", ["-lc", `curl -fsSL ${INSTALL_URL}.sh | bash`], {
+            env,
+            timeout: 240_000,
+          });
+        }
+      } catch {
+        /* the re-check below decides */
+      }
+    })().finally(() => {
+      installing = null;
+    });
+  }
+  await installing;
+  return findAgyBinary(env, home);
 }
 
 /** Where the bridge installs agy when the machine has none of its own. */

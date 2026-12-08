@@ -28,7 +28,7 @@ import {
   agySpawnSpec,
   childEnv,
   dropHome,
-  findAgyBinary,
+  ensureAgyBinary,
   inAccount,
   newHome,
   readAccountToken,
@@ -248,7 +248,7 @@ type LoginLaunch = { env: NodeJS.ProcessEnv; spawnLogin: AgyLoginSpawn; binary: 
 async function resolveLoginLaunch(options: AgyLoginOptions): Promise<LoginLaunch> {
   const env = options.env ?? process.env;
   const spawnLogin = options.spawn ?? defaultSpawn;
-  const binary = options.binary ?? findAgyBinary(env, os.homedir());
+  const binary = options.binary ?? (await ensureAgyBinary(env, os.homedir()));
   if (!binary) {
     throw new AgyLoginError(
       "No agy CLI found on this host. Install it where OmniRoute runs, then try again.",
