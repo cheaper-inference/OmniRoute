@@ -409,7 +409,9 @@ test("sanitizePII and sanitizePIIResponse handle >= 50 KB non-@ and @ inputs in 
   const withAtDashes10k = "ab-".repeat(3_500) + "@"; // 10,501 chars, ends with '@'
   const withAtDashes52k = "ab-".repeat(17_500) + "@"; // 52,501 chars, ends with '@'
 
-  const MAX_RATIO = 8;
+  // 5x input size: linear scaling is ~5x while quadratic ReDoS is ~25x;
+  // allow headroom for c8 coverage instrumentation and CI shard concurrency.
+  const MAX_RATIO = 12;
   const FLOOR_MS = 0.5;
   const measureCpuRatio = (runSmall: () => void, runLarge: () => void): number => {
     let bestSmall = Infinity;
