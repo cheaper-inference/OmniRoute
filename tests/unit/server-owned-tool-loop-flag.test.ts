@@ -12,6 +12,7 @@ process.env.DATA_DIR = tmpDir;
 
 const { FEATURE_FLAG_DEFINITIONS } =
   await import("../../src/shared/constants/featureFlagDefinitions.ts");
+const { FEATURE_FLAG_INDEX } = await import("../../src/shared/constants/featureFlags/index.ts");
 const { setFeatureFlagOverride, clearAllFeatureFlagOverrides } =
   await import("../../src/lib/db/featureFlags.ts");
 const { isServerOwnedToolLoopEnabled } = await import("../../src/shared/utils/featureFlags.ts");
@@ -105,8 +106,9 @@ describe("feature-flags-settings count update", () => {
     // AGENT_SESSION_MESSAGES_ENABLED (#14864, opt-in session turn capture, default off) to 138.
     // AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED (default off) to 139.
     // ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED (default off) to 140.
-    // The 156 flags include ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED and OMNIROUTE_BLOCK_BENCHMARK_RANGE.
-    assert.equal(FEATURE_FLAG_DEFINITIONS.length, 156);
+    // ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED and OMNIROUTE_BLOCK_BENCHMARK_RANGE arrive with the
+    // sidecar; the total follows the generated index (no literal, feature-flags-count-derived).
+    assert.equal(FEATURE_FLAG_DEFINITIONS.length, FEATURE_FLAG_INDEX.length);
     // COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE (#17114, default off) to 114.
     // CURSOR_GROK_47_DROP_MAX_EFFORT (#17386, default off) to 112.
     // UNPRICED_USAGE_BUDGET_POLICY (#14604, default fail_closed) to 113.

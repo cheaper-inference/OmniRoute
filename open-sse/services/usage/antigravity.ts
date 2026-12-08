@@ -469,6 +469,17 @@ async function probeAntigravityCreditBalance(
   return promise;
 }
 
+/** Stamp the probe identity and pick the matching transport for it. */
+function applyProbeIdentity(
+  headers: Record<string, string>,
+  credentials: Parameters<typeof applyAntigravityClientProfileHeaders>[1],
+  body: unknown
+) {
+  const profile = applyAntigravityClientProfileHeaders(headers, credentials, body);
+  if (profile === "cli") delete headers.Accept;
+  return createAntigravityCliFetch(profile, { provider: "antigravity" });
+}
+
 async function probeAntigravityCreditBalanceUncached(
   accessToken: string,
   accountId: string,
@@ -502,15 +513,11 @@ async function probeAntigravityCreditBalanceUncached(
         "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
       };
-      const clientProfile = applyAntigravityClientProfileHeaders(
+      const cliFetch = applyProbeIdentity(
         headers,
         { connectionId: accountId, projectId, providerSpecificData },
         body
       );
-      if (clientProfile === "cli") {
-        delete headers.Accept;
-      }
-      const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
 
       try {
         const res = await cliFetch(url, {

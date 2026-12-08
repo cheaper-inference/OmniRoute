@@ -1518,30 +1518,37 @@ export class AntigravityExecutor extends BaseExecutor {
   }
 
   async execute(input: AntigravityExecuteInput) {
-    // The ACP transport is a distinct provider; HTTP is unchanged for every
-    // connection that does not use it.
-    if (resolveAgyTransport(input.credentials, process.env, this.getProvider()) === "acp") {
-      return this.executeAcpTurn(input);
-    }
+    return resolveAgyTransport(input.credentials, process.env, this.getProvider()) === "acp"
+      ? this.executeAcpTurn(input)
+      : this.executeHttp(this.preferCliForHydrogen(input));
+  }
 
-    // The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the
-    // account offers them in the native app/CLI. Select the CLI transport for
-    // Hydrogen only, without mutating the stored account or probing another ID.
+  /**
+   * The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the account offers them
+   * in the native app/CLI. Select the CLI transport for Hydrogen only, without mutating the
+   * stored account or probing another ID.
+   */
+  private preferCliForHydrogen(input: AntigravityExecuteInput) {
     if (
-      /^(?:antigravity\/|agy\/)?gemini-4-hydrogen(?:-(?:low|medium|high|xhigh))?$/.test(input.model)
+      !/^(?:antigravity\/|agy\/)?gemini-4-hydrogen(?:-(?:low|medium|high|xhigh))?$/.test(
+        input.model
+      )
     ) {
-      input = {
-        ...input,
-        credentials: {
-          ...input.credentials,
-          providerSpecificData: {
-            ...input.credentials.providerSpecificData,
-            clientProfile: "cli",
-          },
-        },
-      };
+      return input;
     }
+    return {
+      ...input,
+      credentials: {
+        ...input.credentials,
+        providerSpecificData: {
+          ...input.credentials.providerSpecificData,
+          clientProfile: "cli",
+        },
+      },
+    };
+  }
 
+  private async executeHttp(input: AntigravityExecuteInput) {
     const physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 };
     await resolveAntigravityClientVersion(getAntigravityClientProfile(input.credentials));
 

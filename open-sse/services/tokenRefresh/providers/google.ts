@@ -9,6 +9,13 @@ import { buildFormParams } from "../shared.ts";
 /**
  * Specialized refresh for Google providers (Gemini, Antigravity)
  */
+function selectTokenFetch(provider: string, clientProfile?: string | null) {
+  const cliProfile = provider === "antigravity" || provider === "agy";
+  return cliProfile && clientProfile === "cli"
+    ? createAntigravityCliFetch("cli", { provider })
+    : fetch;
+}
+
 export async function refreshGoogleToken(
   refreshToken,
   clientId,
@@ -18,10 +25,7 @@ export async function refreshGoogleToken(
   options?: { provider?: string; clientProfile?: string | null }
 ) {
   const provider = typeof options?.provider === "string" ? options.provider.toLowerCase() : "";
-  const googleFetch =
-    (provider === "antigravity" || provider === "agy") && options?.clientProfile === "cli"
-      ? createAntigravityCliFetch("cli", { provider })
-      : fetch;
+  const googleFetch = selectTokenFetch(provider, options?.clientProfile);
   const response = await runCommittedWithProxyContext(proxyConfig, () =>
     googleFetch(OAUTH_ENDPOINTS.google.token, {
       method: "POST",
