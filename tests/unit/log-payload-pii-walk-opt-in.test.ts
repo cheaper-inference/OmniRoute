@@ -90,8 +90,8 @@ test("payload PII pass", async (t) => {
         protectErrorPayloadForLogAsync({ error: { message: "fail jane.doe@example.com" } }),
         protectPayloadForLogAsync(largeBody),
       ]);
+      assert.equal(timerFired, true, "timer must fire before awaiting timer cleanup");
       await timer;
-      assert.equal(timerFired, true);
       const reqRecord = protectedReq as { messages: Array<{ content: string }>; authorization: string };
       assert.equal(reqRecord.authorization, "[REDACTED]");
       assert.ok(!reqRecord.messages[0].content.includes("jane.doe@example.com"));
@@ -105,6 +105,33 @@ test("payload PII pass", async (t) => {
       };
       assert.equal(payloadRecord.authorization, "[REDACTED]");
       assert.ok(!payloadRecord.messages[0].content.includes("jane.doe@example.com"));
+    } finally {
+      delete process.env.PII_RESPONSE_SANITIZATION;
+      delete process.env.PII_RESPONSE_SANITIZATION_MODE;
+    }
+  });
+
+  await t.test("yields inside a single large string and preserves boundary-spanning PII", async () => {
+    process.env.PII_RESPONSE_SANITIZATION = "true";
+    process.env.PII_RESPONSE_SANITIZATION_MODE = "redact";
+    try {
+      const boundaryPayload = {
+        content: `${"x".repeat(16380)} jane.doe@example.com ${"y".repeat(65536)}`,
+      };
+      let timerFired = false;
+      const timer = new Promise<void>((resolve) =>
+        setTimeout(() => {
+          timerFired = true;
+          resolve();
+        }, 0)
+      );
+      const protectedPayload = (await protectRequestBodyForLogAsync(boundaryPayload)) as {
+        content: string;
+      };
+      assert.equal(timerFired, true, "timer must fire while scanning a single large string");
+      await timer;
+      assert.ok(!protectedPayload.content.includes("jane.doe@example.com"));
+      assert.ok(protectedPayload.content.includes("[EMAIL_REDACTED]"));
     } finally {
       delete process.env.PII_RESPONSE_SANITIZATION;
       delete process.env.PII_RESPONSE_SANITIZATION_MODE;

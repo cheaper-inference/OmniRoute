@@ -3,7 +3,7 @@ import {
   sanitizeUpstreamDetails,
 } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { projectResponsesFailureOutput } from "@omniroute/open-sse/utils/responsesFailureOutput.ts";
-import { isPiiSanitizationEnabled, sanitizePII } from "./piiSanitizer";
+import { isPiiSanitizationEnabled, sanitizePII, sanitizePIIAsync } from "./piiSanitizer";
 
 const SENSITIVE_KEYS = new Set([
   "api_key",
@@ -480,10 +480,6 @@ function redactInlineImagesInRecord(record: JsonRecord): JsonRecord {
 }
 
 /** Stored copy of a request body: the usual protection, with inline images replaced. */
-export function protectRequestBodyForLog(payload: unknown): unknown {
-  return protectPayloadForLog(redactInlineImageDataUrls(normalizePayloadForLog(payload)));
-}
-
 export async function protectRequestBodyForLogAsync(payload: unknown): Promise<unknown> {
   return protectPayloadForLogAsync(redactInlineImageDataUrls(normalizePayloadForLog(payload)));
 }
@@ -545,7 +541,7 @@ async function sanitizePayloadPIIWalkNodeAsync(
       state.charBudget = 0;
       await yieldToEventLoop();
     }
-    return sanitizePII(node).text;
+    return (await sanitizePIIAsync(node)).text;
   }
   if (!node || typeof node !== "object") {
     return node;
