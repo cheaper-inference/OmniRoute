@@ -2,43 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b99",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b99-a7bd957367d9",
-    "candidateSha": "a7bd957367d9cd0b344155c788e11e05af996c91",
-    "baseSha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
-    "treeSha": "a6f48fc3fe5d2423ae54f07c75d2c676ae8fa7e5",
-    "prs": [
-      {
-        "n": 21783,
-        "head": "67c482852347988ede8faaa2c0ef48860f8b531a",
-        "title": "fix(routing): exclude text-only duckduckgo-web/ddgw from vision combos",
-        "author": "jeethgame",
-        "labeledAt": "2026-12-08T10:18:54Z"
-      },
-      {
-        "n": 21820,
-        "head": "fea7742dd734debaa3e791630d47483205b82bb6",
-        "title": "fix(resilience): stop a waiter on a full account from stalling other accounts",
-        "author": "abhisheksharma2411",
-        "labeledAt": "2026-12-08T10:19:00Z"
-      },
-      {
-        "n": 22083,
-        "head": "dfe97277c09430aac17528e06d76510bf7174fce",
-        "title": "fix(sse): strip obfuscation joiners on native Claude SSE passthrough",
-        "author": "cris005",
-        "labeledAt": "2026-12-08T10:19:05Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T10:26:06.556Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "a7bd957367d9cd0b344155c788e11e05af996c91",
+      "ref": "omni-queue/release-v3.8.56/b99-a7bd957367d9",
+      "status": "green",
+      "startedAt": "2026-12-08T10:26:06.556Z",
+      "signatures": []
+    },
     {
       "baseSha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
       "ref": "omni-queue/release-v3.8.56/b98-8b3e0bc85af2",
@@ -101,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-08T05:01:30.533Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fa56996498dba5a5fbeb3d3f2cb0140458729018",
-      "ref": "omni-queue/release-v3.8.56/b89-fa56996498db",
-      "status": "green",
-      "startedAt": "2026-12-08T04:38:53.068Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,34 +81,13 @@
   "counters": {
     "batchSeq": 99,
     "ciRuns": 99,
-    "landedPrs": 160,
-    "landedBatches": 94,
+    "landedPrs": 163,
+    "landedBatches": 95,
     "redBatches": 8,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T05:58:13.588Z",
-      "type": "checks-green",
-      "batchId": "b51",
-      "prs": [
-        22369
-      ],
-      "sha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47760125227"
-    },
-    {
-      "at": "2026-12-07T05:58:29.472Z",
-      "type": "land-blessed",
-      "batchId": "b51",
-      "prs": [
-        22369
-      ],
-      "sha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47760125227"
-    },
     {
       "at": "2026-12-07T05:58:40.636Z",
       "type": "landed",
@@ -2668,13 +2612,33 @@
       ],
       "sha": "a7bd957367d9cd0b344155c788e11e05af996c91",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48043277377"
+    },
+    {
+      "at": "2026-12-08T10:48:06.575Z",
+      "type": "land-blessed",
+      "batchId": "b99",
+      "prs": [
+        21783,
+        21820,
+        22083
+      ],
+      "sha": "a7bd957367d9cd0b344155c788e11e05af996c91",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48043277377"
+    },
+    {
+      "at": "2026-12-08T10:48:10.854Z",
+      "type": "landed",
+      "batchId": "b99",
+      "prs": [
+        21783,
+        21820,
+        22083
+      ],
+      "sha": "a7bd957367d9cd0b344155c788e11e05af996c91",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48043277377"
     }
   ],
-  "updatedAt": "2026-12-08T10:48:04.156Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T10:44:34.156Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T10:48:04.155Z"
-  }
+  "updatedAt": "2026-12-08T10:48:26.823Z",
+  "batchWindow": 7
 }
