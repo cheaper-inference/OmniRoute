@@ -6,6 +6,7 @@ import {
 import {
   CODEBUDDY_CN_USER_AGENT,
   CODEBUDDY_INTL_USER_AGENT,
+  getCodeBuddyCnUserAgent,
   GITHUB_COPILOT_API_VERSION,
   GITHUB_COPILOT_CHAT_PLUGIN_VERSION,
   GITHUB_COPILOT_CHAT_USER_AGENT,
@@ -127,7 +128,10 @@ export const CODEBUDDY_CN_CONFIG = {
   stateUrl: "https://copilot.tencent.com/v2/plugin/auth/state",
   tokenUrl: "https://copilot.tencent.com/v2/plugin/auth/token",
   refreshUrl: "https://copilot.tencent.com/v2/plugin/auth/token/refresh",
-  userAgent: CODEBUDDY_CN_USER_AGENT,
+  // A getter: device-code and refresh calls show the same version as chat and usage (#12702).
+  get userAgent() {
+    return getCodeBuddyCnUserAgent();
+  },
   platform: "CLI",
   domain: "copilot.tencent.com",
   pollInterval: 5000,

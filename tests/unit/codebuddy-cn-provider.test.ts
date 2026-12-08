@@ -644,37 +644,118 @@ test("codebuddy-cn is treated as a managed dual-auth provider (oauth + apikey ac
   );
 });
 
-test("#12702: codebuddy-cn presents the same CLI/CodeBuddy version across OAuth, chat and usage calls", async () => {
+test("#12702: codebuddy-cn presents the same CLI/CodeBuddy version across OAuth, chat, usage, check-in and discovery", async () => {
   // A mismatched version string across a single account's auth vs. chat calls is exactly the
   // kind of internally-inconsistent client fingerprint Tencent's WAF flags as anomalous
-  // (code 11128 "request illegal" / "blocked by security policy"). All three surfaces must
-  // read from the same CODEBUDDY_CN_USER_AGENT constant so they can never drift apart again.
-  const oauthUserAgent = CODEBUDDY_CN_CONFIG.userAgent;
-  const chatUserAgent = REGISTRY["codebuddy-cn"].headers?.["User-Agent"];
-  assert.equal(
-    oauthUserAgent,
-    chatUserAgent,
-    `codebuddy-cn OAuth User-Agent (${oauthUserAgent}) must match the chat User-Agent (${chatUserAgent})`
+  // (code 11128 "request illegal" / "blocked by security policy"). All five surfaces read the
+  // same getCodeBuddyCnUserAgent() value, with the npm cache empty (the pin) and primed (newer).
+  const profiles = await import("../../open-sse/config/providerHeaderProfiles.ts");
+  const { getCodeBuddyCnUsage } = await import("../../open-sse/services/usage/codebuddy-cn.ts");
+  const { claimCodeBuddyCnDailyCredit } =
+    await import("../../open-sse/services/usage/dailyCheckIn.ts");
+
+  const fiveUserAgents = async () => {
+    const origFetch = globalThis.fetch;
+    const seen: Record<string, string | undefined> = {};
+    const headerOf = (init?: RequestInit) =>
+      new Headers(init?.headers).get("user-agent") ?? undefined;
+    globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes("/billing/meter/get-user-resource")) seen.usage = headerOf(init);
+      if (u.includes("/billing/meter/daily-checkin")) seen.checkIn = headerOf(init);
+      return new Response(JSON.stringify({ code: 0 }), { status: 200 });
+    }) as typeof fetch;
+    try {
+      await getCodeBuddyCnUsage("ACCESS_TOKEN", undefined, undefined);
+      await claimCodeBuddyCnDailyCredit({ accessToken: "ACCESS_TOKEN" }, () => true);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+    const executor = new CodeBuddyCnExecutor();
+    return {
+      oauth: CODEBUDDY_CN_CONFIG.userAgent,
+      chat: executor.buildHeaders({ accessToken: "ACCESS_TOKEN" }, true)["User-Agent"],
+      usage: seen.usage,
+      checkIn: seen.checkIn,
+      discovery: PROVIDER_MODELS_CONFIG["codebuddy-cn"].headers["User-Agent"],
+    };
+  };
+
+  profiles.resetCodeBuddyCnVersionCache();
+  const onPin = await fiveUserAgents();
+  assert.deepEqual(onPin, {
+    oauth: profiles.CODEBUDDY_CN_USER_AGENT,
+    chat: profiles.CODEBUDDY_CN_USER_AGENT,
+    usage: profiles.CODEBUDDY_CN_USER_AGENT,
+    checkIn: profiles.CODEBUDDY_CN_USER_AGENT,
+    discovery: profiles.CODEBUDDY_CN_USER_AGENT,
+  });
+  assert.equal(REGISTRY["codebuddy-cn"].headers?.["User-Agent"], profiles.CODEBUDDY_CN_USER_AGENT);
+
+  // Prime the npm cache with a newer publish: all five follow the getter together.
+  await profiles.refreshCodeBuddyCnUserAgent(
+    (async () =>
+      new Response(JSON.stringify({ version: "2.172.1" }), { status: 200 })) as typeof fetch
   );
-
-  const { CODEBUDDY_CN_USER_AGENT } = await import("../../src/lib/oauth/constants/oauth.ts");
-  assert.equal(oauthUserAgent, CODEBUDDY_CN_USER_AGENT);
-
-  const origFetch = globalThis.fetch;
-  let capturedUserAgent: string | undefined;
-  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
-    capturedUserAgent = (init?.headers as Record<string, string> | undefined)?.["User-Agent"];
-    return new Response(JSON.stringify({}), { status: 200 });
-  }) as typeof fetch;
   try {
-    const { getCodeBuddyCnUsage } = await import("../../open-sse/services/usage/codebuddy-cn.ts");
-    await getCodeBuddyCnUsage("ACCESS_TOKEN", undefined, undefined);
-    assert.equal(
-      capturedUserAgent,
-      CODEBUDDY_CN_USER_AGENT,
-      "codebuddy-cn usage/quota User-Agent must match the shared constant"
-    );
+    const getter = profiles.getCodeBuddyCnUserAgent();
+    assert.equal(getter, "CLI/2.172.1 CodeBuddy/2.172.1");
+    const onNewer = await fiveUserAgents();
+    assert.deepEqual(onNewer, {
+      oauth: getter,
+      chat: getter,
+      usage: getter,
+      checkIn: getter,
+      discovery: getter,
+    });
   } finally {
-    globalThis.fetch = origFetch;
+    profiles.resetCodeBuddyCnVersionCache();
+  }
+});
+
+test("codebuddy-cn: CODEBUDDY_CN_CLI_VERSION pins the version on all five paths and skips the npm lookup", async () => {
+  const profiles = await import("../../open-sse/config/providerHeaderProfiles.ts");
+  const saved = process.env.CODEBUDDY_CN_CLI_VERSION;
+  profiles.resetCodeBuddyCnVersionCache();
+  process.env.CODEBUDDY_CN_CLI_VERSION = "2.150.0";
+  try {
+    const expected = "CLI/2.150.0 CodeBuddy/2.150.0";
+    assert.equal(profiles.getCodeBuddyCnUserAgent(), expected);
+    assert.equal(CODEBUDDY_CN_CONFIG.userAgent, expected);
+    assert.equal(
+      new CodeBuddyCnExecutor().buildHeaders({ accessToken: "ACCESS_TOKEN" }, true)["User-Agent"],
+      expected
+    );
+    assert.equal(PROVIDER_MODELS_CONFIG["codebuddy-cn"].headers["User-Agent"], expected);
+    // A value that is not a dotted triple is ignored: the pin stays.
+    process.env.CODEBUDDY_CN_CLI_VERSION = "latest; rm -rf";
+    assert.equal(profiles.getCodeBuddyCnUserAgent(), profiles.CODEBUDDY_CN_USER_AGENT);
+  } finally {
+    if (saved === undefined) delete process.env.CODEBUDDY_CN_CLI_VERSION;
+    else process.env.CODEBUDDY_CN_CLI_VERSION = saved;
+  }
+});
+
+test("codebuddy-cn: a User-Agent from the API-key profile or the env override is not replaced by the getter", async () => {
+  const profiles = await import("../../open-sse/config/providerHeaderProfiles.ts");
+  profiles.resetCodeBuddyCnVersionCache();
+  await profiles.refreshCodeBuddyCnUserAgent(
+    (async () =>
+      new Response(JSON.stringify({ version: "2.172.1" }), { status: 200 })) as typeof fetch
+  );
+  const saved = process.env.CODEBUDDY_CN_USER_AGENT;
+  try {
+    const executor = new CodeBuddyCnExecutor();
+    // Built at run time: the key prefix `ck_` is what selects the API-key profile.
+    const keyHeaders = executor.buildHeaders({ apiKey: ["ck", "x".repeat(12)].join("_") }, true);
+    assert.match(keyHeaders["User-Agent"], /^WorkBuddy\//, "the API-key profile keeps its own UA");
+
+    process.env.CODEBUDDY_CN_USER_AGENT = "CLI/9.9.9 CodeBuddy/9.9.9";
+    const pinned = executor.buildHeaders({ accessToken: "ACCESS_TOKEN" }, true);
+    assert.equal(pinned["User-Agent"], "CLI/9.9.9 CodeBuddy/9.9.9");
+  } finally {
+    if (saved === undefined) delete process.env.CODEBUDDY_CN_USER_AGENT;
+    else process.env.CODEBUDDY_CN_USER_AGENT = saved;
+    profiles.resetCodeBuddyCnVersionCache();
   }
 });
