@@ -565,6 +565,18 @@ function resolveZcodeTransport(): "gateway" | "app-server" | null {
   return transport === "gateway" || transport === "app-server" ? transport : null;
 }
 
+// A pooled client that served before may have died while idle: the request runs once more on a
+// fresh one. A client that never served, an abort and a shutdown do not retry.
+function canRetryOnFreshClient(
+  client: ZcodeClientLike,
+  error: unknown,
+  signal?: AbortSignal | null
+): boolean {
+  return (
+    isReusedZcodeClient(client) && isZcodeTransportError(error) && !signal?.aborted && !isDraining()
+  );
+}
+
 export class ZcodeExecutor extends BaseExecutor {
   constructor(private readonly options: ZcodeExecutorOptions = {}) {
     super("zcode", { id: "zcode", baseUrl: ZCODE_URL, format: "openai" });
@@ -672,15 +684,7 @@ export class ZcodeExecutor extends BaseExecutor {
         transport: "local-zcode-model",
       };
     } catch (error) {
-      // A pooled client that served before may have died while idle: evict it and run the request
-      // once more on a fresh one. A client that never served, an abort and a shutdown do not retry.
-      if (
-        retryOnDeadClient &&
-        isReusedZcodeClient(client) &&
-        isZcodeTransportError(error) &&
-        !input.signal?.aborted &&
-        !isDraining()
-      ) {
+      if (retryOnDeadClient && canRetryOnFreshClient(client, error, input.signal)) {
         await client.close().catch(() => undefined);
         input.log?.warn?.("ZCODE", "pooled app-server client died; retrying on a fresh client");
         return await this.executeAppServer(input, model, request, false);
