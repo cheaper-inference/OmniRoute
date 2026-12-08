@@ -1014,7 +1014,7 @@ function parseSnapshotFractionReported(
 function buildQuotaEntryFromSnapshots(
   connectionId: string,
   snapshots: ReturnType<typeof getLatestQuotaSnapshotsForConnection>,
-  codexOwner: ReturnType<typeof getReadViewCodexOwner>
+  codexOwner: ReturnType<typeof readCodexQuotaOwner>
 ): QuotaCacheEntry | null {
   const quotas: Record<string, QuotaInfo> = {};
   let provider = "";
