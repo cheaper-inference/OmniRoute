@@ -340,6 +340,21 @@ export function validateProviderSpecificData(
     });
   }
 
+  for (const key of ["guardrailIdentifier", "guardrailVersion", "guardrailTrace"]) {
+    const value = data[key];
+    if (
+      value !== undefined &&
+      value !== null &&
+      (typeof value !== "string" || value.length > 256)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `providerSpecificData.${key} must be a string up to 256 chars`,
+        path: [key],
+      });
+    }
+  }
+
   const githubCreditLimit = data.githubCreditLimit;
   if (githubCreditLimit !== undefined && !isValidGitHubCreditLimit(githubCreditLimit)) {
     ctx.addIssue({
