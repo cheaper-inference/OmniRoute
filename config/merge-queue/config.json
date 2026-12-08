@@ -112,7 +112,7 @@
   "mode": "live",
   "approvalClasses": {
     "enabled": true,
-    "classes": ["L0", "L1"],
+    "classes": ["L0"],
     "maxPerRun": 10
   },
   "voice": "owner",

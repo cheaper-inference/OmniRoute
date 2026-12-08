@@ -248,7 +248,7 @@ test("approvalClasses is optional, ships enabled and validates both bounds and e
   assert.equal(validateConfig(old).ok, true);
   assert.equal(Object.hasOwn(validateConfig(old).config, "approvalClasses"), false);
   const off = { enabled: false, classes: ["L0", "L1"], maxPerRun: 10 };
-  assert.deepEqual(approvalClasses, { enabled: true, classes: ["L0", "L1"], maxPerRun: 10 });
+  assert.deepEqual(approvalClasses, { enabled: true, classes: ["L0"], maxPerRun: 10 });
   for (const block of [
     { enabled: false, classes: ["L0"], maxPerRun: 1 },
     { enabled: true, classes: ["L1"], maxPerRun: 50 },
