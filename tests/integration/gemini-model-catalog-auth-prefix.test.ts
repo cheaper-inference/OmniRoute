@@ -22,6 +22,8 @@ const sessions = await import("../helpers/managementSession.ts");
 const models = await import("../../src/lib/db/models.ts");
 const gemini = await import("../../src/app/api/v1beta/models/route.ts");
 const openai = await import("../../src/app/api/v1/models/catalog.ts");
+const { parseGeminiModelPath } =
+  await import("../../src/app/api/v1beta/models/[...path]/geminiRouteHelpers.ts");
 
 type CatalogBody = {
   models?: Array<{
@@ -311,6 +313,62 @@ test("P0 built-in provider names remain unchanged", async () => {
   assert.ok(result.body.models?.some((entry) => entry.name === "models/openai/gpt-4o"));
 });
 
+// The methods the /v1beta POST route serves for a chat model (see parseGeminiModelPath).
+const SERVED_METHODS = ["generateContent", "streamGenerateContent", "countTokens"];
+
+test("M1 every served method is one the POST route really parses", () => {
+  for (const method of SERVED_METHODS) {
+    assert.equal(parseGeminiModelPath(["some-model:" + method])?.action, method);
+  }
+});
+
+test("M2 built-in, synced Gemini, synced other and custom entries list exactly the served methods", async () => {
+  await providers.createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    apiKey: "synthetic-openai-key",
+    testStatus: "active",
+  });
+  const id = "openai-compatible-methods";
+  await seedNode(id, "fixture-methods");
+  await models.replaceSyncedAvailableModelsForConnection(id, "methods-connection", [
+    { id: "synced-other", name: "Synced other" },
+  ]);
+  await models.addCustomModel(id, "custom-one", "Custom one");
+  const result = await getCatalog({ authorization: `Bearer ${apiKey}` });
+  assert.equal(result.status, 200);
+  const byName = new Map((result.body.models ?? []).map((entry) => [entry.name, entry]));
+  for (const name of [
+    "models/openai/gpt-4o", // built-in
+    "models/gemini/gemini-catalog-control", // synced Gemini
+    "models/fixture-methods/synced-other", // synced other provider
+    "models/fixture-methods/custom-one", // custom
+  ]) {
+    assert.deepEqual(byName.get(name)?.supportedGenerationMethods, SERVED_METHODS, name);
+  }
+});
+
+test("M3 a model that declares only embeddings lists no generation method", async () => {
+  await models.replaceSyncedAvailableModelsForConnection("gemini", "fixture-gemini", [
+    { id: "gemini-catalog-control", name: "Catalog control" },
+    {
+      id: "gemini-embedding-fixture",
+      name: "Embedding fixture",
+      supportedEndpoints: ["embeddings"],
+    },
+  ]);
+  const result = await getCatalog({ authorization: `Bearer ${apiKey}` });
+  const byName = new Map((result.body.models ?? []).map((entry) => [entry.name, entry]));
+  assert.deepEqual(
+    byName.get("models/gemini/gemini-embedding-fixture")?.supportedGenerationMethods,
+    []
+  );
+  assert.deepEqual(
+    byName.get("models/gemini/gemini-catalog-control")?.supportedGenerationMethods,
+    SERVED_METHODS
+  );
+});
+
 test("P3 P9 synced/custom dedup retains custom metadata and Gemini shape", async () => {
   const id = "openai-compatible-metadata";
   await seedNode(id, "fixture-metadata");
@@ -336,7 +394,7 @@ test("P3 P9 synced/custom dedup retains custom metadata and Gemini shape", async
   assert.equal(entries?.[0].displayName, "Custom name");
   assert.equal(entries?.[0].inputTokenLimit, 8192);
   assert.equal(entries?.[0].outputTokenLimit, 2048);
-  assert.deepEqual(entries?.[0].supportedGenerationMethods, ["generateContent"]);
+  assert.deepEqual(entries?.[0].supportedGenerationMethods, SERVED_METHODS);
 });
 
 test("P4 listing preserves slashful model IDs without claiming POST round-trip", async () => {
