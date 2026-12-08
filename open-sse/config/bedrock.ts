@@ -201,7 +201,8 @@ export function normalizeBedrockDiscoveredModels(
   return [...byId.values()].sort((a, b) => a.id.localeCompare(b.id));
 }
 
-const GUARDRAIL_TRACES = new Set(["enabled", "disabled", "enabled_full"]);
+const GUARDRAIL_TRACES = ["enabled", "disabled", "enabled_full"] as const;
+type GuardrailTrace = (typeof GUARDRAIL_TRACES)[number];
 
 /**
  * Converse `guardrailConfig` from a connection's providerSpecificData (guardrailIdentifier,
@@ -212,7 +213,7 @@ const GUARDRAIL_TRACES = new Set(["enabled", "disabled", "enabled_full"]);
  */
 export function resolveBedrockGuardrailConfig(
   providerSpecificData: unknown
-): { guardrailIdentifier: string; guardrailVersion: string; trace?: string } | null {
+): { guardrailIdentifier: string; guardrailVersion: string; trace?: GuardrailTrace } | null {
   const data =
     providerSpecificData && typeof providerSpecificData === "object"
       ? (providerSpecificData as Record<string, unknown>)
@@ -220,10 +221,10 @@ export function resolveBedrockGuardrailConfig(
   const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
   const guardrailIdentifier = text(data.guardrailIdentifier);
   if (!guardrailIdentifier) return null;
-  const trace = text(data.guardrailTrace).toLowerCase();
+  const trace = GUARDRAIL_TRACES.find((value) => value === text(data.guardrailTrace).toLowerCase());
   return {
     guardrailIdentifier,
     guardrailVersion: text(data.guardrailVersion) || "DRAFT",
-    ...(GUARDRAIL_TRACES.has(trace) ? { trace } : {}),
+    ...(trace ? { trace } : {}),
   };
 }
