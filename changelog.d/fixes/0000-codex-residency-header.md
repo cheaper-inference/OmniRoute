@@ -1,0 +1,1 @@
+- **fix(codex):** a Codex request now declares the workspace residency its OAuth access token carries (`chatgpt_data_residency`, else `chatgpt_compute_residency`) in `x-openai-internal-codex-residency`, so residency-enforced ChatGPT workspaces no longer answer 401 `Workspace is not authorized in this region`; a token without the claim, or with `no_constraint`, sends nothing

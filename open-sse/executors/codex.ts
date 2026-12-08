@@ -47,6 +47,7 @@ import {
 import { getAccessToken } from "../services/tokenRefresh.ts";
 import {
   applyCodexAccountHeaders,
+  applyCodexResidencyHeader,
   CODEX_PAT_REPLACEMENT_MESSAGE,
   isCodexPatCredentials,
 } from "../services/codexAccountHeaders.ts";
@@ -1272,6 +1273,7 @@ export class CodexExecutor extends BaseExecutor {
       headers["chatgpt-account-id"] = workspaceId;
     }
     applyCodexAccountHeaders(headers, credentials?.providerSpecificData);
+    applyCodexResidencyHeader(headers, credentials?.accessToken);
     const clientIdentity = credentials?.providerSpecificData?.codexClientIdentity as
       CodexClientIdentity | null | undefined;
     const originalIdentityHeaders = credentials?.providerSpecificData
