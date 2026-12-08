@@ -183,6 +183,7 @@ import {
   applyFieldDowngradeRecovery,
   reapplyStrippedFields,
 } from "./base/fieldDowngradeRecovery.ts";
+import { applyHistoryRecovery, reapplyDroppedHistory } from "./base/historyRecovery.ts";
 import { applyAdvisorUndecryptableRecovery } from "./base/advisorRecovery.ts";
 import {
   applyClaudeFeatureRecovery,
@@ -967,6 +968,7 @@ export class BaseExecutor {
     let advisorResultsReplaced = false;
     const droppedClaudeFeatures = new Set<string>(); // claudeFeatureRecovery, once each
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
+    const droppedHistory = new Set<string>(); // historyRecovery: images, web search; once each
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
       if (signal?.aborted) {
@@ -1073,6 +1075,10 @@ export class BaseExecutor {
       // on a re-run or fallback URL; strippedFields blocks a second strip-and-retry.
       // Applied again after the Claude block below, which can re-add a stripped field.
       reapplyStrippedFields(transformedBody, strippedFields);
+      transformedBody = reapplyDroppedHistory(
+        transformedBody,
+        droppedHistory
+      ) as typeof transformedBody;
 
       // Re-synchronize skills beta with the finalized transformed body (#14200):
       syncSkillsBeta(headers, this.provider, transformedBody, usesClaudeCodeProtocol);
@@ -1921,6 +1927,20 @@ export class BaseExecutor {
             : azureTokenLimitAttempt?.protectedFields,
           log,
         });
+
+        const historyRetry = await applyHistoryRecovery({
+          response,
+          url,
+          provider: this.provider,
+          body: transformedBody,
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          serializeBody: serializeRetryBody,
+          dropped: droppedHistory,
+          log,
+        });
+        response = historyRetry.response;
+        transformedBody = historyRetry.body as typeof transformedBody;
 
         if (!advisorResultsReplaced) {
           const advisorRecovery = await applyAdvisorUndecryptableRecovery({
