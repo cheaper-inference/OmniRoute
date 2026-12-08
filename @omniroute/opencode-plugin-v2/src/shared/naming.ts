@@ -313,15 +313,20 @@ export function buildModelDisplayName(params: ModelDisplayNameParams): string {
     return formatAutoComboName(params.autoVariant, params.autoCandidateCount);
   }
 
+  // An explicit combo label wins over every generated fallback, including
+  // auto/* slugs and enrichment-only pricing overlays.
+  if (params.isCombo) {
+    const explicit = typeof params.displayName === "string" ? params.displayName.trim() : "";
+    if (explicit) return explicit;
+  }
+
   // A routing strategy is named by its slug, never by an enrichment name.
   if (isAutoStrategyId(params.rawId)) {
     return params.rawId;
   }
 
-  // Combos: `combo - <slug>` unless the combo declares its own display name.
+  // Combos: `combo - <slug>` when no explicit label is set.
   if (params.isCombo) {
-    const explicit = typeof params.displayName === "string" ? params.displayName.trim() : "";
-    if (explicit) return explicit;
     const slugSource =
       params.enrichmentName && params.enrichmentName.trim().length > 0
         ? params.enrichmentName

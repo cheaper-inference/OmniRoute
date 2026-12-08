@@ -239,6 +239,24 @@ describe("compact model names", () => {
     );
   });
 
+  it("keeps an explicit combo label ahead of an auto/* slug", () => {
+    assert.equal(
+      buildModelDisplayName({
+        rawId: "auto/best-coding",
+        isCombo: true,
+        displayName: "My Coding",
+      }),
+      "My Coding"
+    );
+  });
+
+  it("keeps auto/* slugs for combos without an explicit label", () => {
+    assert.equal(
+      buildModelDisplayName({ rawId: "auto/best-coding", isCombo: true }),
+      "auto/best-coding"
+    );
+  });
+
   it("keeps a combo name and routes the same-named model around it", async () => {
     const raw = await entriesThroughReader([
       { id: "opencode-go/dupe-combo", owned_by: "opencode-go", context_length: 1000 },
@@ -358,6 +376,15 @@ describe("free budget stays in the name", () => {
       { isCombo: true, displayName: "DS V4.1 Flash Fast" }
     );
     assert.equal(m.name, "DS V4.1 Flash Fast");
+  });
+
+  it("keeps an explicit combo label through pricing-only enrichment", () => {
+    const m = applyEnrichment(
+      model("auto/best-coding", "My Coding"),
+      { pricing: { input: 1, output: 2 } },
+      { isCombo: true, displayName: "My Coding" }
+    );
+    assert.equal(m.name, "My Coding");
   });
 });
 
