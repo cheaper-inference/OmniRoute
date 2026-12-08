@@ -20,6 +20,7 @@
 
 import React, { useState } from "react";
 import { settleBoundedSyncRequests } from "@/lib/providerModels/immediateSyncBatch";
+import { completedModelImportStatus, describeModelDiscovery } from "./modelDiscoveryDiagnostics";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { providerText, type ProviderMessageTranslator } from "../providerPageHelpers";
 import {
@@ -429,6 +430,7 @@ export function useModelImportHandlers({
       });
       const data = await response.json().catch(() => null);
       const outcome = classifyModelSync(response.ok, response.status, data);
+      const diagnostic = describeModelDiscovery(data?.discoveryReconciliation, t);
 
       if (outcome.kind === "failed") {
         setImportProgress((prev) => ({
@@ -436,6 +438,7 @@ export function useModelImportHandlers({
           phase: phaseOfModelSync(outcome),
           status: t("importFailed"),
           error: outcome.error,
+          logs: diagnostic.logs,
         }));
         return;
       }
@@ -450,7 +453,7 @@ export function useModelImportHandlers({
           status: t("noNewModelsAdded"),
           degraded: true,
           ...(outcome.cause ? { degradedCause: outcome.cause } : {}),
-          logs: outcome.warning ? [outcome.warning] : [],
+          logs: [...(outcome.warning ? [outcome.warning] : []), ...diagnostic.logs],
         }));
         return;
       }
@@ -463,7 +466,7 @@ export function useModelImportHandlers({
           ...prev,
           phase: "done",
           status: t("noFreeModelsFound"),
-          logs: [t("noFreeModelsFound")],
+          logs: [t("noFreeModelsFound"), ...diagnostic.logs],
         }));
         return;
       }
@@ -482,12 +485,12 @@ export function useModelImportHandlers({
       }
       await fetchAliases();
 
-      const status =
-        added.length > 0
-          ? t("importSuccessCount", { count: added.length })
-          : outcome.kind === "no-listing"
-            ? t("providerPublishesNoModelList")
-            : t("allModelsAlreadyImported");
+      const status = completedModelImportStatus(
+        t,
+        added.length,
+        outcome.kind,
+        diagnostic.excludedHeadline
+      );
       setImportProgress((prev) => ({
         ...prev,
         phase: "done",
@@ -497,6 +500,7 @@ export function useModelImportHandlers({
         status,
         logs: [
           ...(outcome.kind === "no-listing" && outcome.warning ? [outcome.warning] : []),
+          ...diagnostic.logs,
           ...added.map((modelId) => t("importingModelById", { modelId })),
           ...(removed.length > 0 ? [t("modelsNoLongerListed", { count: removed.length })] : []),
           ...removed.map((modelId) => `− ${modelId}`),
