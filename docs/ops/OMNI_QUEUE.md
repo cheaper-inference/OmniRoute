@@ -1414,9 +1414,20 @@ deterministic failure.
   step of a listed job runs tests (the node test runner, vitest, playwright or an npm test script,
   also through an `npm run` script).
 - The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`, `i18n UI Coverage`,
-  `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)` and `Candidate Pre-flight (static)`.
-  (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.) The
-  last one (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
+  `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)`, `Candidate Pre-flight (static)` and
+  `Install-scripts policy`.
+  (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.)
+  The check step of `Install-scripts policy` (`ci.yml` → `install-scripts-policy`) reads only
+  the tracked lockfiles and `config/quality/npm-install-scripts.json`, without `npm ci`.
+  In a root batch or an ordinary bisection segment, the queue skips an otherwise eligible re-run
+  when this check concludes `failure`, the job listing reports at least one failed step, and none
+  of the reported failed steps is a preparation step. The classifier must also find neither an
+  infrastructure failure nor a step-timeout signature. This includes transient failures that pass
+  those filters, as with the other listed jobs. For a parallel round prefix, `probeRerunRefused`
+  already refuses a re-run when `Install-scripts policy` fails. The function ignores aggregate
+  checks and requires every remaining failure to have conclusion `failure` and belong to
+  `confirmedRetryChecks` before a re-run can be considered.
+  `Candidate Pre-flight (static)` (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
   (`omni-queue/<base>/pf<N>-<sha12>`). It runs seven static gates of `Lint` after `npm ci`.
   The three cross-file gates are `typecheck:core`, `check:migration-numbering` and
   `check:known-symbols`. The three whole-tree gates are `check:boundary:ratchet`,
