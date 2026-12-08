@@ -2901,7 +2901,14 @@ export async function markAccountUnavailable(
         status,
         errorText,
         options.structuredError?.code
-      )
+      ) ||
+      (options.upstreamErrorBody !== undefined &&
+        shouldAbortFallbackOnCodeBuddyRestriction(
+          provider,
+          status,
+          options.upstreamErrorBody,
+          options.structuredError?.code
+        ))
     ) {
       if (!(await shouldIsolateProbeFailures()) && (!conn || !isTerminalConnectionStatus(conn))) {
         await updateProviderConnection(connectionId, {

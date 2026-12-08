@@ -279,7 +279,11 @@ async function recordUpstreamRateLimit(
   return capacity429;
 }
 
-function leaseMismatch(model: string, connectionId: string): ProviderExecutionOutcome {
+function leaseMismatch(
+  model: string,
+  connectionId: string,
+  authRefreshAttempted = false
+): ProviderExecutionOutcome {
   const result = createErrorResult(
     LEASE_MISMATCH_STATUS,
     "Managed lease connection mismatch",
@@ -432,13 +436,14 @@ async function toOutcome(
 function assertLease(
   policy: Readonly<ProviderExecutionPolicy>,
   connection: PipelineConnectionContext,
-  model: string
+  model: string,
+  authRefreshAttempted = false
 ): ProviderExecutionOutcome | null {
   const expected = policy.expectedConnectionId;
   if (!expected) return null;
   const current = connection.getCurrentConnectionId();
   if (current && current !== expected) {
-    return leaseMismatch(model, current);
+    return leaseMismatch(model, current, authRefreshAttempted);
   }
   return null;
 }
@@ -533,7 +538,7 @@ export async function runProviderExecutionPipeline(
     antigravityByopRotationPending = false;
     authRefreshPending = false;
     modelFallbackPending = false;
-    const before = assertLease(policy, connection, wire.currentModel);
+    const before = assertLease(policy, connection, wire.currentModel, authRefreshAttempted);
     if (before) return before;
 
     const attempt = await sendProviderAttempt(wire.currentModel, firstSend);
@@ -550,7 +555,7 @@ export async function runProviderExecutionPipeline(
       return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
     }
 
-    const after = assertLease(policy, connection, wire.currentModel);
+    const after = assertLease(policy, connection, wire.currentModel, authRefreshAttempted);
     if (after) return after;
 
     const status = attempt.response.status;

@@ -435,13 +435,25 @@ const CODEBUDDY_RESTRICTIONS = [
 
 export function normalizeCodeBuddyErrorCode(
   provider: string | null | undefined,
-  code: unknown
+  code: unknown,
+  body?: unknown
 ): unknown {
-  if (typeof code !== "number" || !provider || !CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase())) {
+  if (!provider || !CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase())) {
     return code;
   }
-  const normalized = String(code);
-  return CODEBUDDY_RESTRICTIONS.some((rule) => rule.codes.includes(normalized)) ? normalized : code;
+  if (typeof code === "number") {
+    const normalized = String(code);
+    return CODEBUDDY_RESTRICTIONS.some((rule) => rule.codes.includes(normalized))
+      ? normalized
+      : code;
+  }
+  if ((code === undefined || code === null || code === "") && body !== undefined) {
+    const extracted = extractCodeBuddyCode(body);
+    if (extracted && CODEBUDDY_RESTRICTIONS.some((rule) => rule.codes.includes(extracted))) {
+      return extracted;
+    }
+  }
+  return code;
 }
 
 function parseCodeBuddyError(body: unknown): unknown {

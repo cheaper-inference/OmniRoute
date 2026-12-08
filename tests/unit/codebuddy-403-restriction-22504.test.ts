@@ -1,5 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const testDataDir = mkdtempSync(join(tmpdir(), "omniroute-codebuddy-22504-"));
+process.env.DATA_DIR = testDataDir;
+
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+  rmSync(testDataDir, { recursive: true, force: true });
+});
 import {
   getProviderErrorRuleMatch,
   isCodeBuddyAccountRestriction,
@@ -9,6 +21,7 @@ import {
 import { shouldSkipCredentialRefresh } from "../../open-sse/handlers/chatCore/skipCredentialRefresh.ts";
 import { checkFallbackError } from "../../open-sse/services/accountFallback.ts";
 import { runProviderExecutionPipeline } from "../../open-sse/handlers/chatCore/providerExecutionPipeline.ts";
+import { parseUpstreamError } from "../../open-sse/utils/error.ts";
 
 const RESTRICTION_11140_JSON = JSON.stringify({
   code: 11140,
@@ -353,4 +366,89 @@ test("combo routing stops immediately on CodeBuddy 403/400 11140 without falling
     const body = await response.text();
     assert.match(body, /11140|restricted due to unusual activity/i);
   }
+});
+
+test("runProviderExecutionPipeline leaseMismatch returns managed_lease_connection_mismatch cleanly", async () => {
+  const outcome = await runProviderExecutionPipeline({
+    policy: {
+      allowAccountRotation: false,
+      allowModelFallback: false,
+      expectedConnectionId: "conn-expected",
+    },
+    target: {
+      provider: "codebuddy-intl",
+      requestedModel: "deepseek-v4.1-flash",
+      retryAfterHeaderMaxMs: 60_000,
+    },
+    connection: {
+      getCredentials: () => ({ connectionId: "conn-other", accessToken: "tok-1" }),
+      getCurrentConnectionId: () => "conn-other",
+      replaceCredentials: () => {},
+      onCredentialsRefreshed: async () => {},
+      getProviderCredentials: async () => null,
+    },
+    wire: {
+      currentModel: "deepseek-v4.1-flash",
+      setModel: () => {},
+    },
+    state: {
+      isolateProbeFailures: async () => false,
+      recordRateLimitHeaders: () => {},
+      recordRateLimitBody: () => {},
+      recordAntigravityByopFailure: () => {},
+      recordProviderFailure: () => {},
+    },
+    sendProviderAttempt: async () => {
+      throw new Error("should not dispatch when lease mismatches before send");
+    },
+  });
+  assert.equal(outcome.kind, "error");
+  assert.equal(outcome.result.errorCode, "LEASE_CONNECTION_MISMATCH");
+  assert.equal(outcome.authRefreshAttempted, false);
+});
+
+test("parseUpstreamError and markAccountUnavailable detect nested err_code / data.code 11140 payloads", async () => {
+  for (const payload of [
+    { err_code: 11140, message: "Forbidden" },
+    { data: { code: 11140 }, msg: "Forbidden" },
+    { data: { err_code: "11140" }, message: "Forbidden" },
+  ]) {
+    const parsed = await parseUpstreamError(
+      new Response(JSON.stringify(payload), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      }),
+      "codebuddy-intl"
+    );
+    assert.equal(parsed.errorCode, "11140");
+  }
+
+  const { markAccountUnavailable } = await import("../../src/sse/services/auth.ts");
+  const { createProviderConnection, getProviderConnectionById } =
+    await import("../../src/lib/db/providers.ts");
+
+  const conn = await createProviderConnection({
+    provider: "codebuddy-intl",
+    authType: "oauth",
+    name: "Synthetic Nested Payload Account",
+    accessToken: "synthetic-nested-tok",
+    refreshToken: "synthetic-nested-ref",
+    isActive: true,
+  });
+  assert.ok(conn?.id);
+
+  const res = await markAccountUnavailable(
+    conn.id,
+    403,
+    "Forbidden",
+    "codebuddy-intl",
+    "deepseek-v4.1-flash",
+    null,
+    { upstreamErrorBody: { data: { err_code: 11140 }, msg: "Forbidden" } }
+  );
+  assert.equal(res.shouldFallback, false);
+  assert.equal(res.cooldownMs, 0);
+  const updated = await getProviderConnectionById(conn.id);
+  assert.equal(updated?.isActive, false);
+  assert.equal(updated?.testStatus, "banned");
 });
