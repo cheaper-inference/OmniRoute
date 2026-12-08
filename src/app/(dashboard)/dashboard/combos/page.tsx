@@ -98,6 +98,7 @@ import {
   isIntelligentBuilderStrategy,
   parseQualifiedModel,
   resolveComboBuilderProviderId,
+  type ComboBuilderGlobalModelEntry,
   type ComboBuilderStage,
 } from "@/lib/combos/builderDraft";
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
@@ -2827,8 +2828,8 @@ function ComboFormModal({
     setModels((prev) => addGlobalModelStep(prev, step) as typeof prev);
   };
 
-  const handleAddAllGlobalSearchMatches = () => {
-    setModels((prev) => addAllGlobalSearchMatches(prev, filteredGlobalModels) as typeof prev);
+  const handleAddGlobalSearchMatches = (matches: ComboBuilderGlobalModelEntry[]) => {
+    setModels((prev) => addAllGlobalSearchMatches(prev, matches) as typeof prev);
   };
 
   const builderComboRefs = (builderOptions.comboRefs || []).filter(
@@ -4067,14 +4068,16 @@ function ComboFormModal({
                 )}
 
                 <GlobalModelSearchPanel
+                  key={`${combo?.id ?? "new"}:${isOpen}:${activeEndpoint}`}
                   builderSelectionMode={builderSelectionMode}
                   onSelectionModeChange={setBuilderSelectionMode}
                   globalSearchQuery={globalSearchQuery}
                   onGlobalSearchQueryChange={setGlobalSearchQuery}
+                  allGlobalModels={allGlobalModels}
                   filteredGlobalModels={filteredGlobalModels}
                   models={models}
                   onAddOne={handleAddGlobalModelStep}
-                  onAddAll={handleAddAllGlobalSearchMatches}
+                  onAddMatches={handleAddGlobalSearchMatches}
                   t={t}
                 />
 

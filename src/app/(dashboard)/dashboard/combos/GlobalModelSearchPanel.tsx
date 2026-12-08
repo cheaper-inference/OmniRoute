@@ -1,10 +1,12 @@
+import { useMemo, useState } from "react";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import Button from "@/shared/components/Button";
+import Checkbox from "@/shared/components/Checkbox";
 import Input from "@/shared/components/Input";
 import SegmentedControl from "@/shared/components/SegmentedControl";
 import {
-  hasExactModelStepDuplicate,
+  getExactModelStepSignature,
   type ComboBuilderGlobalModelEntry,
 } from "@/lib/combos/builderDraft";
 
@@ -20,12 +22,17 @@ type Props = {
   onSelectionModeChange: (mode: "step" | "global") => void;
   globalSearchQuery: string;
   onGlobalSearchQueryChange: (query: string) => void;
+  allGlobalModels: ComboBuilderGlobalModelEntry[];
   filteredGlobalModels: ComboBuilderGlobalModelEntry[];
   models: unknown[];
   onAddOne: (step: unknown) => void;
-  onAddAll: () => void;
+  onAddMatches: (matches: ComboBuilderGlobalModelEntry[]) => void;
   t: TranslationFn;
 };
+
+function globalModelKey({ providerId, modelId }: ComboBuilderGlobalModelEntry): string {
+  return JSON.stringify([providerId, modelId]);
+}
 
 function getI18nOrFallback(
   t: TranslationFn,
@@ -50,12 +57,45 @@ export default function GlobalModelSearchPanel({
   onSelectionModeChange,
   globalSearchQuery,
   onGlobalSearchQueryChange,
+  allGlobalModels,
   filteredGlobalModels,
   models,
   onAddOne,
-  onAddAll,
+  onAddMatches,
   t,
 }: Props) {
+  // Insertion order is deliberate: the user's selection order is the fallback order.
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const modelsByKey = useMemo(
+    () => new Map(allGlobalModels.map((item) => [globalModelKey(item), item])),
+    [allGlobalModels]
+  );
+  const addedSignatures = useMemo(() => new Set(models.map(getExactModelStepSignature)), [models]);
+  const isAdded = (item: ComboBuilderGlobalModelEntry) => {
+    const signature = getExactModelStepSignature(item.step);
+    return signature !== null && addedSignatures.has(signature);
+  };
+  const selected = [...selectedKeys].flatMap((key) => {
+    const item = modelsByKey.get(key);
+    return item && !isAdded(item) ? [item] : [];
+  });
+  const visibleKeys = useMemo(
+    () => new Set(filteredGlobalModels.map(globalModelKey)),
+    [filteredGlobalModels]
+  );
+  const hiddenSelectionCount = selected.filter(
+    (item) => !visibleKeys.has(globalModelKey(item))
+  ).length;
+
+  const toggleSelection = (key: string, checked: boolean) => {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  };
+
   return (
     <>
       <SegmentedControl
@@ -116,7 +156,12 @@ export default function GlobalModelSearchPanel({
             {filteredGlobalModels.length > 0 && (
               <Button
                 type="button"
-                onClick={onAddAll}
+                onClick={() => {
+                  onAddMatches(filteredGlobalModels);
+                  setSelectedKeys(
+                    (prev) => new Set([...prev].filter((key) => !visibleKeys.has(key)))
+                  );
+                }}
                 variant="secondary"
                 size="sm"
                 icon="playlist_add"
@@ -126,6 +171,33 @@ export default function GlobalModelSearchPanel({
                 {filteredGlobalModels.length})
               </Button>
             )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                onAddMatches(selected);
+                setSelectedKeys(new Set());
+              }}
+              disabled={selected.length === 0}
+            >
+              {t("builderGlobalAddSelected", { count: selected.length })}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedKeys(new Set())}
+              disabled={selected.length === 0}
+            >
+              {t("builderGlobalClearSelection")}
+            </Button>
+            <span role="status" className="text-xs text-text-muted">
+              {hiddenSelectionCount > 0 &&
+                t("builderGlobalHiddenSelections", { count: hiddenSelectionCount })}
+            </span>
           </div>
 
           {/* Quick Presets */}
@@ -164,38 +236,57 @@ export default function GlobalModelSearchPanel({
               </div>
             ) : (
               filteredGlobalModels.map((item) => {
-                const isAdded = hasExactModelStepDuplicate(models, item.step);
+                const key = globalModelKey(item);
+                const added = isAdded(item);
+                const addLabel = added
+                  ? getI18nOrFallback(t, "builderGlobalAddAgain", "Add again")
+                  : getI18nOrFallback(t, "builderGlobalAdd", "Add");
                 return (
                   <div
-                    key={`${item.providerId}-${item.modelId}`}
-                    className="flex items-center justify-between px-3 py-2 text-xs hover:bg-bg-subtle"
+                    key={key}
+                    className="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-bg-subtle"
                   >
-                    <div className="flex flex-col min-w-0 pe-2">
-                      <span className="font-semibold text-text-main truncate">
-                        {item.modelName}
-                      </span>
-                      <span className="text-xs text-text-muted truncate">
-                        {getI18nOrFallback(t, "builderGlobalProviderLabel", "Provider:")}{" "}
-                        <strong className="text-text-main">{item.providerName}</strong> (
-                        {getI18nOrFallback(
-                          t,
-                          "builderGlobalAccountCount",
-                          `${item.connectionCount} account${item.connectionCount === 1 ? "" : "s"}`,
-                          { count: item.connectionCount }
-                        )}
-                        )
-                      </span>
-                    </div>
+                    <Checkbox
+                      className="min-w-0 flex-1"
+                      aria-label={t("builderGlobalSelectModel", {
+                        model: item.modelName,
+                        provider: item.providerName,
+                      })}
+                      checked={!added && selectedKeys.has(key)}
+                      disabled={added}
+                      onChange={(event) => toggleSelection(key, event.currentTarget.checked)}
+                      label={
+                        <span className="flex min-w-0 flex-col">
+                          <span className="font-semibold text-text-main truncate">
+                            {item.modelName}
+                          </span>
+                          <span className="text-xs text-text-muted truncate">
+                            {getI18nOrFallback(t, "builderGlobalProviderLabel", "Provider:")}{" "}
+                            <strong className="text-text-main">{item.providerName}</strong> (
+                            {getI18nOrFallback(
+                              t,
+                              "builderGlobalAccountCount",
+                              `${item.connectionCount} account${item.connectionCount === 1 ? "" : "s"}`,
+                              { count: item.connectionCount }
+                            )}
+                            )
+                          </span>
+                        </span>
+                      }
+                    />
                     <Button
+                      type="button"
                       size="sm"
                       variant="secondary"
-                      onClick={() => onAddOne(item.step)}
+                      aria-label={`${addLabel}: ${item.modelName} (${item.providerName})`}
+                      onClick={() => {
+                        onAddOne(item.step);
+                        toggleSelection(key, false);
+                      }}
                       icon="add"
                       className="shrink-0"
                     >
-                      {isAdded
-                        ? getI18nOrFallback(t, "builderGlobalAddAgain", "Add again")
-                        : getI18nOrFallback(t, "builderGlobalAdd", "Add")}
+                      {addLabel}
                     </Button>
                   </div>
                 );
