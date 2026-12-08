@@ -144,6 +144,45 @@ test("guide-settings POST writes OpenCode config with current schema and multi-m
   assert.ok(content.providers.omniroute.settings.apiKey.startsWith("sk-"));
 });
 
+test("guide-settings POST writes the v2 providers block only for an OpenCode 2.x install, and the dual block for 1.x", async () => {
+  const post = async (opencodeVersion: string | null) => {
+    await fs.rm(OPENCODE_CONFIG_PATH, { force: true });
+    await fs.mkdir(path.dirname(OPENCODE_CONFIG_PATH), { recursive: true });
+    await fs.writeFile(
+      OPENCODE_CONFIG_PATH,
+      JSON.stringify({
+        provider: { custom: { name: "Custom Provider" }, omniroute: { name: "Old OmniRoute" } },
+      }),
+      "utf-8"
+    );
+    const req = await buildRequest("opencode", {
+      baseUrl: "http://my-omni/v1",
+      models: ["cc/claude-sonnet-4-20250514"],
+      opencodeVersion,
+    });
+    const response = (await guideSettingsRoute.POST(req, {
+      params: { toolId: "opencode" },
+    })) as Response;
+    assert.equal(response.status, 200);
+    return parse(await fs.readFile(OPENCODE_CONFIG_PATH, "utf-8"));
+  };
+
+  const v2 = await post("opencode 2.4.5");
+  assert.deepEqual(v2.provider, { custom: { name: "Custom Provider" } });
+  assert.equal(v2.providers.omniroute.package, "@opencode/ai/providers/openai-compatible");
+  assert.equal(v2.providers.omniroute.settings.baseURL, "http://my-omni/v1");
+
+  for (const version of ["1.18.30", null]) {
+    const dual = await post(version);
+    assert.equal(dual.provider.omniroute.npm, "@ai-sdk/openai-compatible");
+    assert.equal(
+      dual.providers.omniroute.package,
+      "@opencode-ai/ai/providers/openai-compatible",
+      String(version)
+    );
+  }
+});
+
 test("guide-settings POST preserves existing OpenCode config fields while only updating provider.omniroute", async () => {
   await fs.mkdir(path.dirname(OPENCODE_CONFIG_PATH), { recursive: true });
   await fs.writeFile(

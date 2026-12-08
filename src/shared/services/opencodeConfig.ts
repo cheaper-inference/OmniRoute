@@ -23,6 +23,11 @@ type OpenCodeConfigInput = {
   modelLabels?: Record<string, string>;
   /** Live catalog entries. Unknown models keep the documented 128K/8K default. */
   catalog?: OpenCodeCatalogModel[];
+  /**
+   * Installed OpenCode version as `opencode --version` prints it. A 2.x (or later) version writes the
+   * v2 `providers` block only; a 1.x version or none (unknown) keeps the dual-written v1 + v2 blocks.
+   */
+  opencodeVersion?: string | null;
 };
 
 /**
@@ -87,6 +92,20 @@ const toV2Model = (v1Model: Record<string, any>) => {
     ...(Object.keys(capabilities).length > 0 ? { capabilities } : {}),
     limit: v1Model.limit,
   };
+};
+
+/** Package scope OpenCode 2.x documents for its native providers; its loader still maps the old one. */
+const V2_PACKAGE_CURRENT = "@opencode/ai/providers/openai-compatible";
+const V2_PACKAGE_LEGACY = "@opencode-ai/ai/providers/openai-compatible";
+
+/**
+ * True only when the version text ends in an x.y.z with major 2 or higher. Same reading as the launch
+ * adapter: the last whitespace field of `opencode --version`, minus a leading "v". Anything else is "unknown".
+ */
+export const isOpenCodeV2 = (version: unknown): boolean => {
+  const last = (typeof version === "string" ? version : "").trim().split(/\s+/).pop() ?? "";
+  const match = /^v?(\d+)\.\d+\.\d+/.exec(last);
+  return match !== null && Number(match[1]) >= 2;
 };
 
 const OPENCODE_DEFAULT_MODELS = [
@@ -171,7 +190,7 @@ export const buildOpenCodeV2ProviderConfig = (input: OpenCodeConfigInput): Recor
   const v1Config = buildOpenCodeProviderConfig(input);
   return {
     name: v1Config.name,
-    package: "@opencode-ai/ai/providers/openai-compatible",
+    package: isOpenCodeV2(input.opencodeVersion) ? V2_PACKAGE_CURRENT : V2_PACKAGE_LEGACY,
     settings: {
       baseURL: v1Config.options.baseURL,
       apiKey: v1Config.options.apiKey,
@@ -182,15 +201,23 @@ export const buildOpenCodeV2ProviderConfig = (input: OpenCodeConfigInput): Recor
   };
 };
 
-export const buildOpenCodeConfigDocument = (input: OpenCodeConfigInput) => ({
-  $schema: "https://opencode.ai/config.json",
-  provider: {
-    omniroute: buildOpenCodeProviderConfig(input),
-  },
-  providers: {
-    omniroute: buildOpenCodeV2ProviderConfig(input),
-  },
-});
+export const buildOpenCodeConfigDocument = (input: OpenCodeConfigInput): Record<string, any> =>
+  isOpenCodeV2(input.opencodeVersion)
+    ? {
+        $schema: "https://opencode.ai/config.json",
+        providers: {
+          omniroute: buildOpenCodeV2ProviderConfig(input),
+        },
+      }
+    : {
+        $schema: "https://opencode.ai/config.json",
+        provider: {
+          omniroute: buildOpenCodeProviderConfig(input),
+        },
+        providers: {
+          omniroute: buildOpenCodeV2ProviderConfig(input),
+        },
+      };
 
 export const mergeOpenCodeConfig = (
   existingConfig: Record<string, any> | null | undefined,
@@ -212,6 +239,24 @@ export const mergeOpenCodeConfig = (
     existingProviders && typeof existingProviders === "object" && !Array.isArray(existingProviders)
       ? (existingProviders as Record<string, unknown>)
       : {};
+
+  if (isOpenCodeV2(input.opencodeVersion)) {
+    // OpenCode 2.x reads `providers`; the v1 `provider.omniroute` entry (ours, from an earlier dual
+    // write) would only raise a conflict diagnostic there, so it goes. Other providers stay.
+    const next: Record<string, unknown> = {
+      ...safeConfig,
+      $schema: safeConfig.$schema || "https://opencode.ai/config.json",
+      providers: {
+        ...safeProviders,
+        omniroute: buildOpenCodeV2ProviderConfig(input),
+      },
+    };
+    const otherProviders = { ...safeProvider };
+    delete otherProviders.omniroute;
+    if (Object.keys(otherProviders).length > 0) next.provider = otherProviders;
+    else delete next.provider;
+    return next;
+  }
 
   return {
     ...safeConfig,
@@ -264,10 +309,30 @@ export const mergeOpenCodeConfigText = (
   );
   nextText = applyEdits(nextText, schemaEdits);
 
-  const providerEdits = modify(nextText, ["provider", "omniroute"], providerConfig, {
-    formattingOptions: { insertSpaces: true, tabSize: 2 },
-  });
-  nextText = applyEdits(nextText, providerEdits);
+  if (isOpenCodeV2(input.opencodeVersion)) {
+    // v2 only: drop our v1 entry (and the `provider` object when it was the only one in it).
+    if (parsed.provider && typeof parsed.provider === "object" && "omniroute" in parsed.provider) {
+      nextText = applyEdits(
+        nextText,
+        modify(nextText, ["provider", "omniroute"], undefined, {
+          formattingOptions: { insertSpaces: true, tabSize: 2 },
+        })
+      );
+      if (Object.keys(parsed.provider).length === 1) {
+        nextText = applyEdits(
+          nextText,
+          modify(nextText, ["provider"], undefined, {
+            formattingOptions: { insertSpaces: true, tabSize: 2 },
+          })
+        );
+      }
+    }
+  } else {
+    const providerEdits = modify(nextText, ["provider", "omniroute"], providerConfig, {
+      formattingOptions: { insertSpaces: true, tabSize: 2 },
+    });
+    nextText = applyEdits(nextText, providerEdits);
+  }
 
   const v2ProviderEdits = modify(nextText, ["providers", "omniroute"], v2ProviderConfig, {
     formattingOptions: { insertSpaces: true, tabSize: 2 },
