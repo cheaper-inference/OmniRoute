@@ -402,40 +402,72 @@ test("sanitizePII and sanitizePIIResponse handle >= 50 KB non-@ and @ inputs in 
 
   const { sanitizePII, sanitizePIIResponse } = await import("@/lib/piiSanitizer");
 
+  const noAt10k = "ab-".repeat(3_500); // 10,500 chars, no '@'
   const noAt52k = "ab-".repeat(17_500); // 52,500 chars, no '@'
+  const withAtDots10k = "a.".repeat(5_000) + "@"; // 10,001 chars, ends with '@'
   const withAtDots52k = "a.".repeat(26_000) + "@"; // 52,001 chars, ends with '@'
+  const withAtDashes10k = "ab-".repeat(3_500) + "@"; // 10,501 chars, ends with '@'
   const withAtDashes52k = "ab-".repeat(17_500) + "@"; // 52,501 chars, ends with '@'
 
-  // Warm up JIT
-  sanitizePII("ab-".repeat(1000));
-  sanitizePII("a.".repeat(1000) + "@");
+  const MAX_RATIO = 8;
+  const FLOOR_MS = 0.5;
+  const measureCpuRatio = (runSmall: () => void, runLarge: () => void): number => {
+    let bestSmall = Infinity;
+    let bestLarge = Infinity;
+    for (let i = 0; i < 7; i++) {
+      const s0 = process.cpuUsage();
+      runSmall();
+      const uSmall = process.cpuUsage(s0);
+      bestSmall = Math.min(bestSmall, (uSmall.user + uSmall.system) / 1000);
 
-  const t0 = performance.now();
+      const s1 = process.cpuUsage();
+      runLarge();
+      const uLarge = process.cpuUsage(s1);
+      bestLarge = Math.min(bestLarge, (uLarge.user + uLarge.system) / 1000);
+    }
+    return bestLarge / Math.max(bestSmall, FLOOR_MS);
+  };
+
+  // Warm up JIT
+  sanitizePII(noAt10k);
+  sanitizePII(withAtDots10k);
+  sanitizePII(withAtDashes10k);
+  sanitizePIIResponse({ choices: [{ message: { role: "assistant", content: noAt10k } }] });
+
   const resNoAt = sanitizePII(noAt52k);
-  const elapsedNoAt = performance.now() - t0;
   assert.equal(resNoAt.redacted, false);
   assert.equal(resNoAt.text.length, noAt52k.length);
-  assert.ok(elapsedNoAt < 50, `52.5KB non-@ sanitizePII took ${elapsedNoAt.toFixed(2)}ms`);
+  const ratioNoAt = measureCpuRatio(
+    () => sanitizePII(noAt10k),
+    () => sanitizePII(noAt52k)
+  );
+  assert.ok(ratioNoAt < MAX_RATIO, `52.5KB/10.5KB non-@ sanitizePII CPU ratio ${ratioNoAt.toFixed(2)}`);
 
-  const t1 = performance.now();
   const resDots = sanitizePII(withAtDots52k);
-  const elapsedDots = performance.now() - t1;
   assert.equal(resDots.redacted, false);
-  assert.ok(elapsedDots < 50, `52KB a.a.@ sanitizePII took ${elapsedDots.toFixed(2)}ms`);
+  const ratioDots = measureCpuRatio(
+    () => sanitizePII(withAtDots10k),
+    () => sanitizePII(withAtDots52k)
+  );
+  assert.ok(ratioDots < MAX_RATIO, `52KB/10KB a.a.@ sanitizePII CPU ratio ${ratioDots.toFixed(2)}`);
 
-  const t2 = performance.now();
   const resDashes = sanitizePII(withAtDashes52k);
-  const elapsedDashes = performance.now() - t2;
   assert.equal(resDashes.redacted, false);
-  assert.ok(elapsedDashes < 50, `52.5KB ab-ab-@ sanitizePII took ${elapsedDashes.toFixed(2)}ms`);
+  const ratioDashes = measureCpuRatio(
+    () => sanitizePII(withAtDashes10k),
+    () => sanitizePII(withAtDashes52k)
+  );
+  assert.ok(ratioDashes < MAX_RATIO, `52.5KB/10.5KB ab-ab-@ sanitizePII CPU ratio ${ratioDashes.toFixed(2)}`);
 
-  const t3 = performance.now();
   const respObj = sanitizePIIResponse({
     choices: [{ message: { role: "assistant", content: noAt52k } }],
   }) as { choices: Array<{ message: { content: string } }> };
-  const elapsedResp = performance.now() - t3;
   assert.equal(respObj.choices[0].message.content.length, noAt52k.length);
-  assert.ok(elapsedResp < 50, `52.5KB sanitizePIIResponse took ${elapsedResp.toFixed(2)}ms`);
+  const ratioResp = measureCpuRatio(
+    () => sanitizePIIResponse({ choices: [{ message: { role: "assistant", content: noAt10k } }] }),
+    () => sanitizePIIResponse({ choices: [{ message: { role: "assistant", content: noAt52k } }] })
+  );
+  assert.ok(ratioResp < MAX_RATIO, `52.5KB/10.5KB sanitizePIIResponse CPU ratio ${ratioResp.toFixed(2)}`);
 
   // Email redaction accuracy remains intact
   const emailRes = sanitizePII("Contact <ALICE@EXAMPLE.COM> or first.last+tag@sub.domain.co.uk; keep foo@bar and a@b.com1");
@@ -443,6 +475,23 @@ test("sanitizePII and sanitizePIIResponse handle >= 50 KB non-@ and @ inputs in 
     emailRes.text,
     "Contact <[EMAIL_REDACTED]> or [EMAIL_REDACTED]; keep foo@bar and a@b.com1"
   );
+
+  // Adjacent emails joined by +, _, %, or - must all be redacted
+  for (const sep of ["+", "_", "%", "-"]) {
+    const adjacent = `alice@example.com${sep}bob@example.org`;
+    const adjRes = sanitizePII(adjacent);
+    assert.equal(adjRes.text, `[EMAIL_REDACTED]${sep}[EMAIL_REDACTED]`, `sanitizePII adjacent (${sep})`);
+    assert.equal(adjRes.detections[0]?.count, 2, `detection count (${sep})`);
+
+    const adjResp = sanitizePIIResponse({
+      choices: [{ message: { role: "assistant", content: adjacent } }],
+    }) as { choices: Array<{ message: { content: string } }> };
+    assert.equal(
+      adjResp.choices[0].message.content,
+      `[EMAIL_REDACTED]${sep}[EMAIL_REDACTED]`,
+      `sanitizePIIResponse adjacent (${sep})`
+    );
+  }
 
   delete process.env.PII_RESPONSE_SANITIZATION;
 });
