@@ -285,17 +285,20 @@ test("fetch skips configured bundles and commit-graph writes", async (t) => {
   );
 });
 
-test("fetch keeps caller command-line configuration and appends the bundle override", async (t) => {
+test("fetch keeps caller command-line configuration and overrides an inherited bundle URI", async (t) => {
   const repos = fixture(t);
   const publisher = cloneTasks(repos);
-  publishPlan(publisher, 11);
+  const beforeRefs = refs(repos.tasks);
+  const published = publishPlan(publisher, 11);
+  const bundle = join(repos.dir, "plans.bundle");
+  git(publisher, "bundle", "create", bundle, "refs/heads/main");
   const tracePath = join(repos.dir, "git-trace2.json");
   const header = "http.https://queue.example/.extraheader";
   const result = await ready(repos, ["--external"], [11], {
     GIT_CONFIG_COUNT: "1",
     GIT_CONFIG_KEY_0: header,
     GIT_CONFIG_VALUE_0: "X-Queue-Test: synthetic",
-    GIT_CONFIG_PARAMETERS: "'queue.caller=synthetic'",
+    GIT_CONFIG_PARAMETERS: `'queue.caller=synthetic' 'fetch.bundleURI=${bundle.replaceAll("'", "'\\''")}'`,
     GIT_TRACE2_CONFIG_PARAMS: `${header},queue.caller,fetch.bundleuri`,
     GIT_TRACE2_EVENT: tracePath,
   });
@@ -303,7 +306,7 @@ test("fetch keeps caller command-line configuration and appends the bundle overr
   assert.deepEqual(result.items, [11]);
   assert.deepEqual(result.stderr, []);
   const events = readFileSync(tracePath, "utf8").trim().split("\n").map(JSON.parse);
-  const fetch = events.find((event) => event.event === "start" && event.argv[1] === "fetch");
+  const fetch = events.find((event) => event.event === "cmd_name" && event.hierarchy === "fetch");
   assert.ok(fetch, "expected a local Git fetch in the trace");
   const commandConfig = events.filter(
     (event) => event.sid === fetch.sid && event.event === "def_param" && event.scope === "command"
@@ -313,6 +316,43 @@ test("fetch keeps caller command-line configuration and appends the bundle overr
     "queue.caller": "synthetic",
     "fetch.bundleuri": "",
   });
+  assert.deepEqual(refs(repos.tasks), { ...beforeRefs, [ORIGIN_MAIN]: published });
+});
+
+test("signed origin/main plans and fallback metadata are readable with inherited log.showSignature", async (t) => {
+  const repos = fixture(t);
+  const publisher = cloneTasks(repos);
+  const key = join(repos.dir, "signing-key");
+  execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]);
+  const allowedSigners = join(repos.dir, "allowed-signers");
+  writeFileSync(allowedSigners, `queue-test@example.com ${readFileSync(`${key}.pub`, "utf8")}`);
+  git(publisher, "config", "gpg.format", "ssh");
+  git(publisher, "config", "user.signingKey", key);
+  git(publisher, "config", "commit.gpgSign", "true");
+  const published = publishPlan(publisher, 11);
+  assert.match(
+    git(publisher, "cat-file", "commit", published),
+    /^gpgsig -----BEGIN SSH SIGNATURE-----$/m
+  );
+  git(repos.tasks, "config", "gpg.ssh.allowedSignersFile", allowedSigners);
+
+  const env = {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "log.showSignature",
+    GIT_CONFIG_VALUE_0: "true",
+  };
+  const result = await ready(repos, ["--external"], [11], env);
+
+  assert.deepEqual(result.items, [11]);
+  assert.deepEqual(result.stderr, []);
+
+  git(repos.tasks, "remote", "set-url", "origin", join(repos.dir, "missing.git"));
+  const cached = await ready(repos, ["--external"], [11], env);
+
+  assert.deepEqual(cached.items, [11]);
+  assert.deepEqual(cached.stderr, [
+    `warning: could not fetch _tasks origin main; reading plans from origin/main ${published.slice(0, 12)} (2026-12-06)`,
+  ]);
 });
 
 test("local replacement blobs cannot change a published plan's verdict", async (t) => {

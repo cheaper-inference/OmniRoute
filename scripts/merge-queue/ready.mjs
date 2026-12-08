@@ -2273,6 +2273,9 @@ export function remoteReviewPlans(gitCommonDir, err) {
     // Keep the ref update limited to origin/main even if the clone's fetch settings differ.
     git.run(
       [
+        // Pass this empty, non-secret value via -c to override inherited GIT_CONFIG_PARAMETERS.
+        "-c",
+        "fetch.bundleURI=",
         "fetch",
         "--quiet",
         "--no-tags",
@@ -2285,7 +2288,7 @@ export function remoteReviewPlans(gitCommonDir, err) {
         "origin",
         "refs/heads/main",
       ],
-      { config: [["fetch.bundleURI", ""]], timeoutMs: REVIEW_GIT_TIMEOUT_MS }
+      { timeoutMs: REVIEW_GIT_TIMEOUT_MS }
     );
   } catch {
     fetchFailed = true;
@@ -2293,7 +2296,10 @@ export function remoteReviewPlans(gitCommonDir, err) {
   const readOptions = { env: { GIT_NO_LAZY_FETCH: "1" }, timeoutMs: REVIEW_GIT_TIMEOUT_MS };
   let commit;
   try {
-    commit = git.out(["log", "-1", "--format=%H%x09%cs", REVIEW_PLAN_REF, "--"], readOptions);
+    commit = git.out(
+      ["log", "-1", "--no-show-signature", "--format=%H%x09%cs", REVIEW_PLAN_REF, "--"],
+      readOptions
+    );
   } catch {
     return unavailable("has no readable origin/main");
   }
