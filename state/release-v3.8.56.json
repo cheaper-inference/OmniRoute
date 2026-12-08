@@ -2,43 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b101-r1",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b101-r1-ce9f56313e9b",
-    "candidateSha": "ce9f56313e9b701f88a002fde807206629355fd9",
-    "baseSha": "2ab0ef3bdeae90f4f21a180e3f3230ef27198394",
-    "treeSha": "9179bde97e536708fc390a74db4458009f554e59",
-    "prs": [
-      {
-        "n": 21018,
-        "head": "054e36dc90ade26d3f8869c2d7655f5896bdd57a",
-        "title": "refactor(db): move synced available model storage behind a repository",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-08T16:10:14Z"
-      },
-      {
-        "n": 21336,
-        "head": "143824f94f077e97f3f1c5112f04078a448c9f7d",
-        "title": "fix(usage): treat native Claude start output as provisional",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-08T16:10:20Z"
-      },
-      {
-        "n": 22113,
-        "head": "a7b4811f06a7babc8dfb6d898637be4f1b65f0a8",
-        "title": "docs(opencode): explain PDF discovery on Codex OAuth models",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-08T16:10:26Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T16:36:30.188Z",
-    "attempts": 1,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "ce9f56313e9b701f88a002fde807206629355fd9",
+      "ref": "omni-queue/release-v3.8.56/b101-r1-ce9f56313e9b",
+      "status": "green",
+      "startedAt": "2026-12-08T16:36:30.188Z",
+      "signatures": []
+    },
     {
       "baseSha": "2ab0ef3bdeae90f4f21a180e3f3230ef27198394",
       "ref": "omni-queue/release-v3.8.56/b100-2ab0ef3bdeae",
@@ -101,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-08T05:24:17.184Z",
       "signatures": []
-    },
-    {
-      "baseSha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
-      "ref": "omni-queue/release-v3.8.56/b91-17907827cb9e",
-      "status": "green",
-      "startedAt": "2026-12-08T05:09:01.210Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,34 +81,13 @@
   "counters": {
     "batchSeq": 101,
     "ciRuns": 102,
-    "landedPrs": 164,
-    "landedBatches": 96,
+    "landedPrs": 167,
+    "landedBatches": 97,
     "redBatches": 9,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T06:48:51.497Z",
-      "type": "land-blessed",
-      "batchId": "b53",
-      "prs": [
-        22364
-      ],
-      "sha": "70f2a5fd3b0763914613526adc6a4c9e76abbec1",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47766680356"
-    },
-    {
-      "at": "2026-12-07T06:48:53.647Z",
-      "type": "landed",
-      "batchId": "b53",
-      "prs": [
-        22364
-      ],
-      "sha": "70f2a5fd3b0763914613526adc6a4c9e76abbec1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47766680356"
-    },
     {
       "at": "2026-12-07T06:49:32.949Z",
       "type": "batch-started",
@@ -2683,13 +2627,33 @@
       ],
       "sha": "ce9f56313e9b701f88a002fde807206629355fd9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48113607202"
+    },
+    {
+      "at": "2026-12-08T17:04:24.336Z",
+      "type": "land-blessed",
+      "batchId": "b101-r1",
+      "prs": [
+        21018,
+        21336,
+        22113
+      ],
+      "sha": "ce9f56313e9b701f88a002fde807206629355fd9",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48113607202"
+    },
+    {
+      "at": "2026-12-08T17:04:28.363Z",
+      "type": "landed",
+      "batchId": "b101-r1",
+      "prs": [
+        21018,
+        21336,
+        22113
+      ],
+      "sha": "ce9f56313e9b701f88a002fde807206629355fd9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48113607202"
     }
   ],
-  "updatedAt": "2026-12-08T17:04:21.289Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T16:55:01.916Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T17:04:21.289Z"
-  }
+  "updatedAt": "2026-12-08T17:04:45.859Z",
+  "batchWindow": 7
 }
