@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 86,
-    "ciRuns": 86,
+    "batchSeq": 87,
+    "ciRuns": 87,
     "landedPrs": 137,
     "landedBatches": 81,
     "redBatches": 8,
@@ -115,16 +115,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T00:50:18.273Z",
-      "type": "landed",
-      "batchId": "b37",
-      "prs": [
-        22357
-      ],
-      "sha": "07a4c22846f95f996f63d2000d69b231c2933c6b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47724969940"
-    },
     {
       "at": "2026-12-07T00:59:50.981Z",
       "type": "batch-started",
@@ -2636,9 +2626,62 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47972781455"
+    },
+    {
+      "at": "2026-12-08T02:59:01.531Z",
+      "type": "batch-started",
+      "batchId": "b87",
+      "prs": [
+        22145
+      ],
+      "sha": "12fd01fe035da8ce06eb8c8579aea81df4e135cc",
+      "detail": "1 PR(s) on bebb4dc6fcd6; window 7; stacked on b86, compared with acc38cb3bcdf",
+      "labeledAt": {
+        "22145": "2026-12-08T02:51:06Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47975036423"
     }
   ],
-  "updatedAt": "2026-12-08T02:47:51.636Z",
+  "updatedAt": "2026-12-08T02:59:03.158Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T02:47:46.108Z"
+  "lastFullReadAt": "2026-12-08T02:58:28.639Z",
+  "stack": [
+    {
+      "batchId": "b87",
+      "candidateRef": "omni-queue/release-v3.8.56/b87-12fd01fe035d",
+      "candidateSha": "12fd01fe035da8ce06eb8c8579aea81df4e135cc",
+      "baseSha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
+      "compareSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
+      "treeSha": "dbde35dde539f60076294d0f6cabfeea3385a16f",
+      "prs": [
+        {
+          "n": 22145,
+          "head": "ac5b98b034e0b47803fb229819ce41c4af785e62",
+          "title": "fix(providers): stop buffering slow-start Grok streams",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-08T02:51:06Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22459,
+          "head": "6a5b311550b90ca18be089af9de7d2ba29457db2",
+          "title": "fix(merge-queue): let ready read every review plan of a PR, latest analyzed_at first",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-08T02:30:36Z"
+        },
+        {
+          "n": 22435,
+          "head": "6803bd0a0fb8ec08acc9888783e7be121a228ccb",
+          "title": "fix(dashboard): replace bundled Switzer with Inter",
+          "author": "KeakReleaseBot",
+          "labeledAt": "2026-12-08T02:40:34Z"
+        }
+      ],
+      "startedAt": "2026-12-08T02:58:57.183Z",
+      "status": "testing"
+    }
+  ]
 }
