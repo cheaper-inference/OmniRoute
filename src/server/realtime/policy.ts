@@ -417,6 +417,7 @@ export async function authorizeRealtimeSession(
       !("connectionId" in credentials) ||
       !credentials.connectionId ||
       !("providerSpecificData" in credentials) ||
+      !("provider" in credentials) ||
       credentials.provider !== provider ||
       !("apiKey" in credentials) ||
       typeof credentials.apiKey !== "string" ||

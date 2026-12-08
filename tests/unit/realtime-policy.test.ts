@@ -16,6 +16,7 @@ const { createProviderConnection } = await import("../../src/lib/db/providers.ts
 const { upsertKeyQuotaLimits, getKeyQuotaStatus } = await import("../../src/lib/db/keyQuota.ts");
 const { upsertTokenLimit } = await import("../../src/lib/db/tokenLimits.ts");
 const { createCombo } = await import("../../src/lib/db/combos.ts");
+const { setProxyForLevel } = await import("../../src/lib/db/settings.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { setRateLimiterTestMode } = await import("../../src/shared/utils/rateLimiter.ts");
 
@@ -217,6 +218,27 @@ test("refuses a credential assigned to a different upstream origin", async () =>
     allowedConnections: [String(account.id)],
   });
   await rejected(await authorizeRealtimeSession(request(key.key)), 503);
+});
+
+test("uses a configured CONNECT proxy and refuses an assigned relay", async () => {
+  const account = await connection("proxy-config");
+  const key = await createApiKey("realtime-proxy", "machine", [], {
+    allowedConnections: [String(account.id)],
+  });
+  await setProxyForLevel("global", null, { type: "http", host: "proxy.example.test", port: 8080 });
+  try {
+    const session = await authorizeRealtimeSession(request(key.key));
+    assert.ok(
+      !(session instanceof Response),
+      session instanceof Response ? await session.text() : ""
+    );
+    assert.equal(session.proxy, "http://proxy.example.test:8080");
+    session.close();
+    await setProxyForLevel("global", null, { type: "vercel", host: "relay.example.test" });
+    await rejected(await authorizeRealtimeSession(request(key.key)), 503);
+  } finally {
+    await setProxyForLevel("global", null, null);
+  }
 });
 
 test("does not interpret a stored combo as a native model", async () => {

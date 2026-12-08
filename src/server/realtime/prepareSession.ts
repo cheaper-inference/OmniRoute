@@ -82,8 +82,15 @@ export function prepareRealtimeRelay(policy: RealtimeSessionPolicy, adapter: Rea
             pendingResponse = true;
           };
         case "audio":
+          if (allowAutomaticResponses) {
+            // An audio append can trigger provider VAD before we observe
+            // response.created. Check revocation and tightened limits here.
+            return (
+              (!meteringFailed && (await policy.checkResponseAdmission()) === null) ||
+              "Realtime audio blocked by API key policy"
+            );
+          }
           return (
-            allowAutomaticResponses ||
             manualResponse ||
             "Set audio turn detection create_response to false and wait for session.updated before sending audio"
           );

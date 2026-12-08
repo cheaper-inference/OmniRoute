@@ -10,6 +10,7 @@ assert.ok(adapter);
 
 function testRelay(allowAutomaticResponses: boolean) {
   const calls = { admission: 0, explicit: 0, created: 0, usage: 0, missing: 0, close: 0 };
+  let allowed = true;
   const policy: RealtimeSessionPolicy = {
     provider: "openai",
     model: "gpt-realtime",
@@ -18,7 +19,7 @@ function testRelay(allowAutomaticResponses: boolean) {
     allowAutomaticResponses,
     async checkResponseAdmission() {
       calls.admission++;
-      return null;
+      return allowed ? null : new Response(null, { status: 403 });
     },
     async authorizeResponse() {
       calls.explicit++;
@@ -54,6 +55,9 @@ function testRelay(allowAutomaticResponses: boolean) {
       return relay.inspectUpstreamMessage?.(data, false);
     },
     close: relay.close,
+    revoke() {
+      allowed = false;
+    },
   };
 }
 
@@ -97,13 +101,20 @@ test("unrestricted Realtime sessions retain native VAD and count observed respon
   );
   relay.close();
   assert.deepEqual(relay.calls, {
-    admission: 1,
+    admission: 2,
     explicit: 0,
     created: 2,
     usage: 1,
     missing: 0,
     close: 1,
   });
+});
+
+test("unrestricted Realtime audio is checked again after API key revocation", async () => {
+  const relay = testRelay(true);
+  assert.equal(await relay.client(AUDIO), true);
+  relay.revoke();
+  assert.match(String(await relay.client(AUDIO)), /blocked by API key policy/);
 });
 
 test("limited keys require provider acknowledgement of manual response creation before audio", async () => {
