@@ -204,6 +204,13 @@ export async function installCert(sudoPassword: string, certPath: string): Promi
     throw new Error(`Certificate file not found: ${certPath}`);
   }
 
+  // Before checkCertInstalled: its "already installed" branch repairs the file
+  // mode with `sudo chmod`, which is a trust-store mutation too.
+  if (process.env.OMNIROUTE_SKIP_SYSTEM_TRUST === "1") {
+    console.log("[cert] OMNIROUTE_SKIP_SYSTEM_TRUST=1 — skipping OS trust-store mutation");
+    return;
+  }
+
   const isInstalled = await checkCertInstalled(certPath);
   if (isInstalled) {
     // #9442: the fingerprint matched, but a restrictive umask at install time
@@ -216,11 +223,6 @@ export async function installCert(sudoPassword: string, certPath: string): Promi
       await ensureSystemCertMode(`${config.dir}/${LINUX_CERT_NAME}`, sudoPassword);
     }
     console.log("✅ Certificate already installed");
-    return;
-  }
-
-  if (process.env.OMNIROUTE_SKIP_SYSTEM_TRUST === "1") {
-    console.log("[cert] OMNIROUTE_SKIP_SYSTEM_TRUST=1 — skipping OS trust-store mutation");
     return;
   }
 
