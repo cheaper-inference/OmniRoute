@@ -211,10 +211,7 @@ describe("collectCatalog combo source", () => {
         ],
       } as never)
     );
-    assert.equal(
-      collected.entries.get("omniroute/My Combo")?.name,
-      "DS V4.1 Flash Fast"
-    );
+    assert.equal(collected.entries.get("omniroute/My Combo")?.name, "DS V4.1 Flash Fast");
   });
 
   // CodeRabbit R2 (#19191): an /api/combos overlay entry with pricing but no name
