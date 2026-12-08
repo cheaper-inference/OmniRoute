@@ -28,7 +28,9 @@ import {
   runAgyPrompt,
   type AgyAccountTier,
   type AgyToolCall,
+  type AgyTurnResult,
 } from "../services/agyCliAcp.ts";
+import type { BridgeTool } from "../services/agyMcpBridge.ts";
 import { inAccount, agyHomeOf, findAgyBinary } from "../services/agyCliPlatform.ts";
 import { antigravityBodyToMessages } from "../services/agyPromptRender.ts";
 import { classify429, decide429, SHORT_COOLDOWN_MS } from "../services/antigravity429Engine.ts";
@@ -66,7 +68,7 @@ export function declaredTools(body: unknown): Array<Record<string, unknown> & { 
 }
 
 /** The declared tools in the shape the bridge lists and agy calls them by. */
-export function bridgeTools(body: unknown): Array<Record<string, unknown> & { name?: unknown }> {
+export function bridgeTools(body: unknown): BridgeTool[] {
   return declaredTools(body).map((tool) => {
     const out: Record<string, unknown> = { name: tool.name };
     if (typeof tool.description === "string") out.description = tool.description;
@@ -76,6 +78,26 @@ export function bridgeTools(body: unknown): Array<Record<string, unknown> & { na
     else if (isRecord(tool.inputSchema)) out.inputSchema = tool.inputSchema;
     return out;
   });
+}
+
+export function agyToolChoice(
+  inner: Record<string, unknown>,
+  tools: BridgeTool[]
+): { tools: BridgeTool[]; directive: string } {
+  const config = isRecord(inner.toolConfig) ? inner.toolConfig.functionCallingConfig : undefined;
+  if (!isRecord(config)) return { tools, directive: "" };
+  if (config.mode === "NONE") return { tools: [], directive: "" };
+  if (config.mode !== "ANY") return { tools, directive: "" };
+  const name = Array.isArray(config.allowedFunctionNames)
+    ? config.allowedFunctionNames[0]
+    : undefined;
+  if (typeof name !== "string" || !name) {
+    return { tools, directive: "You must call exactly one of the declared tools now." };
+  }
+  const selected = tools.find((tool) => tool.name === name);
+  if (!selected)
+    throw new AgyTurnError(`The requested tool \`${name}\` is not declared.`, 400, true);
+  return { tools: [selected], directive: `You must call the \`${name}\` tool now.` };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -112,6 +134,7 @@ function functionCallPart(call: AgyToolCall, index: number): CandidatePart {
 export type AgyReplyParts = {
   parts: CandidatePart[];
   finishReason: string;
+  usageMetadata?: Record<string, number>;
 };
 
 /**
@@ -120,15 +143,29 @@ export type AgyReplyParts = {
  * Text and tool calls arrive together when the model narrates a call it is
  * about to make, so both are kept and in that order.
  */
-export function replyParts(result: {
-  text: string;
-  toolCalls: AgyToolCall[];
-  stopReason: string;
-}): AgyReplyParts {
+export function replyParts(
+  result: Pick<AgyTurnResult, "text" | "toolCalls" | "stopReason" | "usage"> & { thinking?: string }
+): AgyReplyParts {
   const parts: CandidatePart[] = [];
-  if (result.text) parts.push(textPart(result.text));
+  const text = result.text || (result.stopReason === "cancelled" ? "" : result.thinking);
+  if (text) parts.push(textPart(text));
   result.toolCalls.forEach((call, index) => parts.push(functionCallPart(call, index)));
-  return { parts, finishReason: finishReasonOf(result.stopReason, parts.length > 0) };
+  const reply: AgyReplyParts = {
+    parts,
+    finishReason: finishReasonOf(result.stopReason, result.toolCalls.length > 0),
+  };
+  if (result.usage) {
+    const { inputTokens, outputTokens, thoughtTokens, cachedReadTokens, totalTokens } =
+      result.usage;
+    reply.usageMetadata = {
+      ...(inputTokens !== undefined && { promptTokenCount: inputTokens }),
+      ...(outputTokens !== undefined && { candidatesTokenCount: outputTokens }),
+      ...(thoughtTokens !== undefined && { thoughtsTokenCount: thoughtTokens }),
+      ...(cachedReadTokens !== undefined && { cachedContentTokenCount: cachedReadTokens }),
+      ...(totalTokens !== undefined && { totalTokenCount: totalTokens }),
+    };
+  }
+  return reply;
 }
 
 /**
@@ -146,8 +183,8 @@ export function finishReasonOf(stopReason: string, hasToolCalls: boolean): strin
 }
 
 /** One Antigravity SSE frame, as `alt=sse` produces it. */
-function sseFrame(response: Record<string, unknown>): string {
-  return `data: ${JSON.stringify({ response })}\n\n`;
+function sseFrame(payload: Record<string, unknown>): string {
+  return `data: ${JSON.stringify(payload)}\n\n`;
 }
 
 /**
@@ -157,14 +194,7 @@ function sseFrame(response: Record<string, unknown>): string {
  * sends, and `geminiToOpenAIResponse` unwraps it (`chunk.response || chunk`).
  */
 export function agySseBody(model: string, reply: AgyReplyParts): string {
-  return (
-    sseFrame({
-      candidates: [
-        { content: { role: "model", parts: reply.parts }, finishReason: reply.finishReason },
-      ],
-      modelVersion: model,
-    }) + "data: [DONE]\n\n"
-  );
+  return sseFrame(agyJsonBody(model, reply)) + "data: [DONE]\n\n";
 }
 
 /** The same turn as a single non-streaming Antigravity body. */
@@ -175,6 +205,7 @@ export function agyJsonBody(model: string, reply: AgyReplyParts): Record<string,
         { content: { role: "model", parts: reply.parts }, finishReason: reply.finishReason },
       ],
       modelVersion: model,
+      ...(reply.usageMetadata && { usageMetadata: reply.usageMetadata }),
     },
   };
 }
@@ -311,6 +342,57 @@ export async function connectionProxyEnv(connectionId?: string): Promise<Record<
 }
 
 /**
+ * The connection's own account home and the CLI found there.
+ *
+ * `null` is the first account: agy's own home, exactly as before account homes
+ * existed. A dedicated provider must never borrow it — two connections sharing
+ * one sign-in is the multi-account bleed this transport avoids.
+ */
+function agyTurnHome(request: AgyCliRequest, credentials: AgyCliRequest["credentials"]) {
+  const home = agyHomeOf(credentials);
+  if (request.provider?.toLowerCase() === "agy-acp" && !home) {
+    throw new AgyTurnError(
+      "This ACP connection has no account home. Sign the account in again from the dashboard.",
+      400,
+      true
+    );
+  }
+  return { home, agyPath: findAgyBinary(process.env, home ?? os.homedir()) };
+}
+
+/** The request one ACP turn runs with, from the translated body and the tool choice. */
+async function agyTurnInput(
+  request: AgyCliRequest,
+  inner: Record<string, unknown>,
+  parsed: ReturnType<typeof antigravityBodyToMessages>,
+  choice: ReturnType<typeof agyToolChoice>,
+  agyPath: string | null
+) {
+  const generation = isRecord(inner.generationConfig) ? inner.generationConfig : {};
+  const limit = generation.maxOutputTokens;
+  const thinkingLevel = isRecord(generation.thinkingConfig)
+    ? generation.thinkingConfig.thinkingLevel
+    : undefined;
+  return {
+    connectionId: request.credentials.connectionId || "default",
+    conversationId: conversationKey(request.credentials, request.body),
+    workDir: typeof inner.cwd === "string" ? inner.cwd : process.cwd(),
+    model: agyModelId(request.model),
+    messages: parsed.messages,
+    parts: parsed.messages.at(-1)?.parts ?? [],
+    instructions: clientInstructions(parsed.system),
+    tools: choice.tools,
+    directive: choice.directive,
+    maxOutputTokens:
+      typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : undefined,
+    effort: typeof thinkingLevel === "string" ? thinkingLevel.toLowerCase() : undefined,
+    signal: request.signal ?? undefined,
+    agyPath,
+    extraEnv: await connectionProxyEnv(request.credentials.connectionId),
+  };
+}
+
+/**
  * Drive one completion through ACP and return the Antigravity response.
  *
  * Both failure layers are reported as responses rather than thrown: agy missing
@@ -324,59 +406,40 @@ export async function executeViaAgyCli(
   const envelope = isRecord(body) ? body : {};
   const inner = isRecord(envelope.request) ? envelope.request : envelope;
   const parsed = antigravityBodyToMessages(body);
-  const tools = bridgeTools(body);
   const modelId = agyModelId(model);
-
-  try {
-    // The account this connection is signed into, if it has one of its own.
-    // `null` is the first account: agy's own home, exactly as before account
-    // homes existed, so an upgraded install keeps its history.
-    const home = agyHomeOf(credentials);
-    // A dedicated provider must never borrow the default home: two connections
-    // sharing one sign-in is exactly the multi-account bleed this type avoids.
-    if (request.provider?.toLowerCase() === "agy-acp" && !home) {
-      throw new AgyTurnError(
-        "This ACP connection has no account home. Sign the account in again from the dashboard.",
-        400,
-        true
+  const noteQuotaFailure = (error: unknown) => {
+    if (error instanceof AgyTurnError && error.status === 429) {
+      markConnectionQuotaExhausted(
+        credentials.connectionId || "default",
+        quotaCooldownMs(error.message),
+        modelId
       );
     }
-    // A CLI installed inside the account's home must be found there.
-    const agyPath = findAgyBinary(process.env, home ?? os.homedir());
-    const extraEnv = await connectionProxyEnv(credentials.connectionId);
-    const result = await inAccount(home, () =>
-      runAgyPrompt({
-        connectionId: credentials.connectionId || "default",
-        conversationId: conversationKey(credentials, body),
-        workDir: typeof inner.cwd === "string" ? inner.cwd : process.cwd(),
-        model: modelId,
-        messages: parsed.messages,
-        parts: parsed.messages.at(-1)?.parts ?? [],
-        instructions: clientInstructions(parsed.system),
-        tools,
-        signal: signal ?? undefined,
-        agyPath,
-        extraEnv,
-      })
-    );
-    const reply = replyParts(result);
-    persistAgyTier(credentials, result.tier);
+  };
+
+  try {
+    const choice = agyToolChoice(inner, bridgeTools(body));
+    const { home, agyPath } = agyTurnHome(request, credentials);
+    const input = await agyTurnInput(request, inner, parsed, choice, agyPath);
     const url = `agy-cli://${modelId}`;
 
     if (stream) {
       return {
-        response: new Response(agySseBody(model, reply), {
-          status: 200,
-          headers: {
-            "Content-Type": "text/event-stream",
-            "Cache-Control": "no-cache",
-            Connection: "keep-alive",
-          },
+        response: await streamAgyTurn({
+          input,
+          model,
+          signal: signal ?? undefined,
+          home,
+          credentials,
+          noteQuota: noteQuotaFailure,
         }),
         url,
       };
     }
 
+    const result = await inAccount(home, () => runAgyPrompt(input));
+    const reply = replyParts(result);
+    persistAgyTier(credentials, result.tier);
     return {
       response: new Response(JSON.stringify(agyJsonBody(model, reply)), {
         status: 200,
@@ -385,18 +448,81 @@ export async function executeViaAgyCli(
       url,
     };
   } catch (error) {
-    // A quota 4xx on this transport has to reach the same resilience layer the
-    // HTTP path feeds, or one ACP connection keeps taking requests the account
-    // cannot serve. The error already carries the status that decision needs.
-    if (error instanceof AgyTurnError && error.status === 429) {
-      markConnectionQuotaExhausted(
-        credentials.connectionId || "default",
-        quotaCooldownMs(error.message),
-        modelId
-      );
-    }
+    noteQuotaFailure(error);
     return { response: agyErrorResponse(error), url: "agy-cli://error" };
   }
+}
+
+/** Stream one turn as it arrives; a failure before the first frame keeps its status. */
+async function streamAgyTurn(args: {
+  input: Parameters<typeof runAgyPrompt>[0];
+  model: string;
+  signal?: AbortSignal;
+  home: string | null;
+  credentials: AgyCliRequest["credentials"];
+  noteQuota: (error: unknown) => void;
+}): Promise<Response> {
+  const { input, model, signal, home, credentials, noteQuota } = args;
+  const ready = Promise.withResolvers<void>();
+  const abort = new AbortController();
+  const encoder = new TextEncoder();
+  let started = false;
+  const readable = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const enqueue = (frame: string) => {
+        if (abort.signal.aborted) return;
+        controller.enqueue(encoder.encode(frame));
+        started = true;
+        ready.resolve();
+      };
+      const chunk = (part: CandidatePart) =>
+        enqueue(
+          sseFrame({
+            response: {
+              candidates: [{ content: { role: "model", parts: [part] } }],
+              modelVersion: model,
+            },
+          })
+        );
+      try {
+        const result = await inAccount(home, () =>
+          runAgyPrompt({
+            ...input,
+            signal: signal ? AbortSignal.any([signal, abort.signal]) : abort.signal,
+            onText: (text) => chunk({ text }),
+            onThinking: (text) => chunk({ text, thought: true }),
+          })
+        );
+        persistAgyTier(credentials, result.tier);
+        const reply = replyParts(result);
+        if (result.text) reply.parts.shift();
+        enqueue(agySseBody(model, reply));
+      } catch (error) {
+        if (!started) {
+          ready.reject(error);
+          controller.error(error);
+          return;
+        }
+        noteQuota(error);
+        enqueue(`data: ${await agyErrorResponse(error).text()}\n\ndata: [DONE]\n\n`);
+      }
+      try {
+        controller.close();
+      } catch {
+        /* a downstream cancel may have closed it already */
+      }
+    },
+    cancel: () => abort.abort(),
+  });
+  // A failure before the first frame can still use its real HTTP status.
+  await ready.promise;
+  return new Response(readable, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+    },
+  });
 }
 
 /**

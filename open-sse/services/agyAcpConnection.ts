@@ -28,6 +28,10 @@ export type JsonRecord = Record<string, unknown>;
 /** An error that carries agy's own JSON-RPC error object. */
 export type AcpError = Error & { acpError?: unknown; code?: number };
 
+export class AcpTimeoutError extends Error {
+  override name = "AcpTimeoutError";
+}
+
 /** The error a failed JSON-RPC reply becomes, keeping agy's own object on it. */
 function acpFailure(method: string, detail: unknown): AcpError {
   const label = isRecord(detail)
@@ -109,7 +113,9 @@ export class AcpConnection {
         entry.timer = setTimeout(() => {
           this.pending.delete(id);
           reject(
-            new Error(timeoutMessage || `agy bridge: ${method} timed out after ${timeoutMs}ms`)
+            new AcpTimeoutError(
+              timeoutMessage || `agy bridge: ${method} timed out after ${timeoutMs}ms`
+            )
           );
         }, timeoutMs);
         entry.timer.unref?.();

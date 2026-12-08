@@ -6,7 +6,7 @@
  * and prompt paths without an agy binary or a signed-in account on the machine.
  * Its behaviour is chosen per test through an environment variable it reads.
  */
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -18,6 +18,8 @@ import {
   MIN_AGY_VERSION,
   agyTooOld,
   agentDefinition,
+  agyProcessCount,
+  agyProcessKeys,
   closestEffort,
   compareVersions,
   configModelSelection,
@@ -35,6 +37,10 @@ import {
   userTurnParts,
 } from "../../open-sse/services/agyCliAcp.ts";
 import { AGENT_ERROR_CORES, CREDITS_CORE } from "../../open-sse/services/agyAgentText.ts";
+import {
+  antigravityBodyToMessages,
+  type AgyMessage,
+} from "../../open-sse/services/agyPromptRender.ts";
 
 // ── Pure helpers ───────────────────────────────────────────────────────────
 
@@ -363,334 +369,7 @@ test("the pool key does not leak the identifiers it was given", () => {
   assert.doesNotMatch(key, /secret/);
 });
 
-// ── A fake agy, driven over its real pipes ─────────────────────────────────
-
-/**
- * A stand-in for `agy acp`. The scenario comes from AGY_FAKE_MODE, so one script
- * serves every case, and it writes what it was asked to do to AGY_FAKE_LOG so a
- * test can assert on the request agy received.
- */
-const FAKE_AGY = `import fs from "node:fs";
-import net from "node:net";
-import readline from "node:readline";
-
-const mode = process.env.AGY_FAKE_MODE || "happy";
-const log = process.env.AGY_FAKE_LOG;
-const record = (entry) => { if (log) fs.appendFileSync(log, JSON.stringify(entry) + "\\n"); };
-
-const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
-const reply = (id, result) => write({ jsonrpc: "2.0", id, result });
-const fail = (id, code, message) => write({ jsonrpc: "2.0", id, error: { code, message } });
-
-record({ event: "argv", argv: process.argv.slice(2) });
-record({ event: "cwd", cwd: process.cwd() });
-record({ event: "env", control: process.env.AGY_BRIDGE_CONTROL_PORT ? "set" : "unset", token: process.env.AGY_BRIDGE_TOKEN ? "set" : "unset", pathHasShim: (process.env.PATH || "").includes("agy-bridge-bin") });
-
-if (mode === "slow-start") {
-  // Never answers: the start timeout is what is under test.
-  setInterval(() => {}, 1000);
-} else {
-  let sessionId = "session-1";
-  let sessionCount = 0;
-  let nextClientId = 1000;
-  const permissionWaiters = new Map();
-
-  const chunk = (text) => write({
-    jsonrpc: "2.0",
-    method: "session/update",
-    params: { sessionId, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text } } },
-  });
-
-  // agy asks the client for permission: one request, answered later by id.
-  const ask = (toolCall) => {
-    const id = nextClientId++;
-    write({
-      jsonrpc: "2.0", id, method: "session/request_permission",
-      params: {
-        sessionId,
-        toolCall,
-        options: [
-          { optionId: "allow", kind: "allow_once" },
-          { optionId: "reject", kind: "reject_once" },
-        ],
-      },
-    });
-    return new Promise((resolve) => permissionWaiters.set(id, resolve));
-  };
-
-  // agy runs a client tool by dialing the loopback control port, the same way
-  // its MCP shim does: one JSON line, one JSON line back.
-  const controlCall = (name, args) =>
-    new Promise((resolve) => {
-      const port = Number(process.env.AGY_BRIDGE_CONTROL_PORT);
-      const token = process.env.AGY_BRIDGE_TOKEN;
-      if (!port || !token) { resolve({ error: "no control port" }); return; }
-      const socket = net.createConnection({ host: "127.0.0.1", port }, () => {
-        socket.write(JSON.stringify({ token, kind: "call", name, arguments: args }) + "\\n");
-      });
-      let buffer = "";
-      socket.setEncoding("utf8");
-      socket.on("data", (data) => {
-        buffer += data;
-        const newline = buffer.indexOf("\\n");
-        if (newline < 0) return;
-        socket.end();
-        try { resolve(JSON.parse(buffer.slice(0, newline))); }
-        catch { resolve({ error: "bad control reply" }); }
-      });
-      socket.on("error", () => resolve({ error: "control socket" }));
-    });
-
-  const rl = readline.createInterface({ input: process.stdin });
-  rl.on("line", (line) => {
-    let message;
-    try { message = JSON.parse(line); } catch { return; }
-
-    // The client's reply to agy's own request: no method, an id we assigned.
-    if (!message.method) {
-      const waiter = permissionWaiters.get(message.id);
-      if (waiter) {
-        permissionWaiters.delete(message.id);
-        waiter(message.result);
-      }
-      return;
-    }
-
-    record({ event: "request", method: message.method, params: message.params });
-
-    if (message.method === "initialize") {
-      if (mode === "too-old") {
-        reply(message.id, { agentInfo: { version: "1.4.0" }, agentCapabilities: {} });
-        return;
-      }
-      if (mode === "no-version") {
-        reply(message.id, { agentCapabilities: {} });
-        return;
-      }
-      reply(message.id, {
-        agentInfo: { version: "1.5.9" },
-        agentCapabilities: {
-          promptCapabilities: { image: mode === "images" },
-          _meta: { antigravity: { systemPrompt: { append: true } } },
-          sessionCapabilities: { resume: true },
-        },
-      });
-      return;
-    }
-
-    if (message.method === "session/new") {
-      record({ event: "session-new", meta: message.params._meta ?? null });
-      if (mode === "no-session") { reply(message.id, {}); return; }
-      // Never answers: the session setup deadline is what is under test.
-      if (mode === "hang-session") return;
-      // Answers late, so a caller can act while the session is being set up.
-      const answer = mode === "slow-session"
-        ? (result) => setTimeout(() => reply(message.id, result), 400)
-        : (result) => reply(message.id, result);
-      // A reopen must not answer with the id it just retired, or the client
-      // cannot tell rotation from reuse.
-      sessionId = "session-" + ++sessionCount;
-      answer({
-        sessionId,
-        models: { currentModelId: "gemini-3.8-flash", availableModels: [] },
-        configOptions: [
-          {
-            id: "model", type: "select", category: "model", currentValue: "gemini-3.8-flash",
-            options: [{ value: "gemini-3.8-flash" }, { value: "gemini-4-argon" }],
-          },
-          {
-            id: "thought_level", type: "select", category: "thought_level", currentValue: "medium",
-            options: [{ value: "low" }, { value: "medium" }, { value: "high" }],
-          },
-        ],
-      });
-      return;
-    }
-
-    if (message.method === "session/resume") {
-      if (mode === "no-resume") { fail(message.id, -32602, "unknown session"); return; }
-      sessionId = message.params.sessionId;
-      reply(message.id, { sessionId, models: { currentModelId: "gemini-3.8-flash" }, configOptions: [] });
-      return;
-    }
-
-    if (message.method === "session/set_config_option") {
-      if (mode === "no-config-method") { fail(message.id, -32601, "Method not found"); return; }
-      record({ event: "config", id: message.params.configId, value: message.params.value });
-      const chosen = message.params.value;
-      reply(message.id, {
-        configOptions: [
-          {
-            id: "model", type: "select", category: "model",
-            currentValue: message.params.configId === "model" ? chosen : "gemini-3.8-flash",
-            options: [{ value: "gemini-3.8-flash" }, { value: "gemini-4-argon" }],
-          },
-          {
-            id: "thought_level", type: "select", category: "thought_level",
-            currentValue: message.params.configId === "thought_level" ? chosen : "medium",
-            options: [{ value: "low" }, { value: "medium" }, { value: "high" }],
-          },
-        ],
-      });
-      return;
-    }
-
-    if (message.method === "session/set_model") {
-      record({ event: "set-model", modelId: message.params.modelId });
-      reply(message.id, {});
-      return;
-    }
-
-    if (message.method === "session/cancel") {
-      record({ event: "cancel" });
-      return;
-    }
-
-    if (message.method === "session/prompt") {
-      const text = (message.params.prompt || [])
-        .filter((part) => part.type === "text")
-        .map((part) => part.text)
-        .join("");
-      record({ event: "prompt-parts", parts: message.params.prompt });
-
-      (async () => {
-        if (mode === "permission-tool") {
-          const outcome = await ask({ title: "mcp(ide-tools/read_file)" });
-          record({ event: "permission", outcome });
-          // agy only runs a client tool after the permission: it dials the
-          // same loopback control port its MCP shim uses and issues a call.
-          const result = await controlCall("mcp_ide-tools_read_file", { path: "a.txt" });
-          record({ event: "tool-result", result });
-          chunk("read_file ran");
-        } else if (mode === "handoff") {
-          // A Codex CodeMode request: the client declared a tool and runs it
-          // itself. The bridge has no handler, so the call has to come back as
-          // the client's tool call rather than as a bridge failure.
-          chunk("calling the tool");
-          const outcome = await ask({ title: "mcp(ide-tools/read_file)" });
-          record({ event: "permission", outcome });
-          const result = await controlCall("mcp_ide-tools_read_file", { path: "a.txt" });
-          record({ event: "tool-result", result });
-          // agy stops here; the reply below is what a cancelled turn looks like.
-          setTimeout(() => reply(message.id, { stopReason: "cancelled" }), 60);
-          return;
-        } else if (mode === "permission-other") {
-          const outcome = await ask({ title: "run_command" });
-          record({ event: "permission", outcome });
-          chunk("refused");
-        } else if (mode === "banner-credits") {
-          chunk("\\n⚠ Your AI credits balance is too low to continue.\\n");
-        } else if (mode === "banner-quota") {
-          chunk("\\n⚠ RESOURCE_EXHAUSTED (code 429): Resource has been exhausted (e.g. check quota).\\n");
-        } else if (mode === "retry-banner") {
-          chunk("a\\n⚠ Model produced invalid output.\\nb");
-        } else if (mode === "echo") {
-          chunk("echo:" + text);
-        } else if (mode === "thinking") {
-          write({
-            jsonrpc: "2.0", method: "session/update",
-            params: { sessionId, update: { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "considering" } } },
-          });
-          chunk("answer");
-        } else if (mode === "slow") {
-          // Let a cancel arrive before the reply.
-          setTimeout(() => reply(message.id, { stopReason: "end_turn" }), 400);
-          return;
-        } else {
-          chunk("hello");
-        }
-        reply(message.id, { stopReason: "end_turn" });
-      })();
-      return;
-    }
-
-    fail(message.id, -32601, "Method not found");
-  });
-}
-`;
-
-type FakeAgy = { path: string; log: string; cleanup: () => void };
-
-function installFakeAgy(): FakeAgy {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-fake-"));
-  const file = path.join(dir, "agy.mjs");
-  fs.writeFileSync(file, FAKE_AGY);
-  const log = path.join(dir, "log.ndjson");
-  const wrapper = path.join(dir, process.platform === "win32" ? "agy.cmd" : "agy");
-  if (process.platform === "win32") {
-    fs.writeFileSync(wrapper, `@echo off\r\n"${process.execPath}" "${file}" %*\r\n`);
-  } else {
-    fs.writeFileSync(wrapper, `#!/bin/sh\nexec "${process.execPath}" "${file}" "$@"\n`, {
-      mode: 0o700,
-    });
-  }
-  return {
-    path: wrapper,
-    log,
-    cleanup: () => fs.rmSync(dir, { recursive: true, force: true }),
-  };
-}
-
-function readLog(log: string): Array<Record<string, unknown>> {
-  if (!fs.existsSync(log)) return [];
-  return fs
-    .readFileSync(log, "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as Record<string, unknown>);
-}
-
-/** What a test needs to drive one pooled process against the fake agy. */
-async function withTransport<T>(
-  mode: string,
-  body: (helpers: {
-    run: (
-      overrides?: Partial<
-        Parameters<typeof import("../../open-sse/services/agyCliAcp.ts").runAgyPrompt>[0]
-      >
-    ) => Promise<import("../../open-sse/services/agyCliAcp.ts").AgyTurnResult>;
-    fake: FakeAgy;
-    log: () => Array<Record<string, unknown>>;
-  }) => Promise<T>
-): Promise<T> {
-  const fake = installFakeAgy();
-  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-work-"));
-  const saved = {
-    mode: process.env.AGY_FAKE_MODE,
-    log: process.env.AGY_FAKE_LOG,
-    startTimeout: process.env.AGY_BRIDGE_START_TIMEOUT_MS,
-  };
-  process.env.AGY_FAKE_MODE = mode;
-  process.env.AGY_FAKE_LOG = fake.log;
-  const acp = await import("../../open-sse/services/agyCliAcp.ts");
-  try {
-    let counter = 0;
-    return await body({
-      fake,
-      log: () => readLog(fake.log),
-      run: (overrides = {}) =>
-        acp.runAgyPrompt({
-          connectionId: "conn-test",
-          conversationId: `conv-${mode}-${counter++}`,
-          workDir,
-          agyPath: fake.path,
-          parts: [{ type: "text", text: "hi" }],
-          ...overrides,
-        } as Parameters<typeof acp.runAgyPrompt>[0]),
-    });
-  } finally {
-    await acp.shutdownAgyPool();
-    const restore = (key: string, value: string | undefined) => {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    };
-    restore("AGY_FAKE_MODE", saved.mode);
-    restore("AGY_FAKE_LOG", saved.log);
-    restore("AGY_BRIDGE_START_TIMEOUT_MS", saved.startTimeout);
-    fs.rmSync(workDir, { recursive: true, force: true });
-    fake.cleanup();
-  }
-}
+import { installFakeAgy, withTransport } from "./agy-acp-fake.ts";
 
 test("the session is created on the first prompt, not at start-up", async () => {
   await withTransport("happy", async ({ run, log }) => {
@@ -704,6 +383,51 @@ test("the session is created on the first prompt, not at start-up", async () => 
       1,
       "one session serves the process"
     );
+  });
+});
+
+test("terminal usage keeps numeric fields and does not invent missing ones", async () => {
+  await withTransport("usage", async ({ run }) => {
+    const conversationId = "usage";
+    const counted = await run({ conversationId });
+    assert.equal(counted.stopReason, "max_tokens");
+    assert.deepEqual(counted.usage, {
+      inputTokens: 7,
+      outputTokens: 0,
+      thoughtTokens: 3,
+      totalTokens: 10,
+    });
+    assert.ok(!Object.hasOwn(await run({ conversationId }), "usage"));
+  });
+});
+
+test("explicit effort and output limits update the retained session before the prompt", async () => {
+  await withTransport("turn-config", async ({ run, log }) => {
+    const request = { conversationId: "turn-config", model: "gemini-3.8-flash" };
+    await run(request);
+    await run({ ...request, effort: "high", maxOutputTokens: 16 });
+    const entries = log().filter(
+      (entry) =>
+        entry.event === "prompt-parts" || (entry.event === "config" && entry.id !== "model")
+    );
+    assert.deepEqual(
+      entries.map((entry) => (entry.event === "config" ? [entry.id, entry.value] : "prompt")),
+      ["prompt", ["thought_level", "high"], ["max_output_tokens", "16"], "prompt"]
+    );
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 1);
+    assert.doesNotMatch(promptsSent(log())[1], /Output limit/);
+  });
+});
+
+test("output limits become per-turn directives when no output control is advertised", async () => {
+  await withTransport("happy", async ({ run, log }) => {
+    const conversationId = "output-directive";
+    await run({ conversationId, directive: "Reply in JSON.", maxOutputTokens: 16 });
+    await run({ conversationId, maxOutputTokens: 512 });
+    assert.deepEqual(promptsSent(log()), [
+      "hi\n\nReply in JSON.\n[Output limit: keep the reply under about 16 tokens.]",
+      "hi\n\n[Output limit: keep the reply under about 512 tokens.]",
+    ]);
   });
 });
 
@@ -928,16 +652,154 @@ test("text is streamed as it arrives, not only at the end", async () => {
 /** Wait until the fake agy has logged a request for `method`. */
 async function waitForRequest(
   log: () => Array<Record<string, unknown>>,
-  method: string
+  method: string,
+  count = 1
 ): Promise<void> {
+  const requestCount = () =>
+    log().filter((entry) => entry.event === "request" && entry.method === method).length;
   const deadline = Date.now() + 20_000;
-  while (
-    !log().some((entry) => entry.event === "request" && entry.method === method) &&
-    Date.now() < deadline
-  ) {
+  while (requestCount() < count && Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
+  assert.ok(requestCount() >= count, `expected ${count} ${method} requests`);
 }
+
+function setTestEnv(t: TestContext, key: string, value: string): void {
+  const saved = process.env[key];
+  t.after(() => {
+    if (saved === undefined) delete process.env[key];
+    else process.env[key] = saved;
+  });
+  process.env[key] = value;
+}
+
+test("a timed-out turn cannot leak late text into the next prompt", async (t) => {
+  setTestEnv(t, "AGY_BRIDGE_TURN_TIMEOUT_MS", "120");
+  await withTransport("late", async ({ run, log }) => {
+    const conversationId = "late";
+    await assert.rejects(
+      run({ conversationId, parts: [{ type: "text", text: "A" }] }),
+      /session\/prompt timed out/
+    );
+    process.env.AGY_BRIDGE_TURN_TIMEOUT_MS = "600";
+    const second = await run({ conversationId, parts: [{ type: "text", text: "B" }] });
+    assert.equal(second.text, "B");
+    assert.ok(log().some((entry) => entry.method === "session/cancel"));
+    const [first, next, ...extra] = log().filter((entry) => entry.event === "prompt-parts");
+    assert.notEqual(first.pid, next.pid);
+    assert.equal(extra.length, 0);
+  });
+});
+
+test("a cancelled turn and its successor each run once on the same worker", async () => {
+  await withTransport("slow-turn", async ({ run, log }) => {
+    const conversationId = "cancelled";
+    const controller = new AbortController();
+    const pending = run({
+      conversationId,
+      signal: controller.signal,
+      parts: [{ type: "text", text: "A" }],
+    });
+    await waitForRequest(log, "session/prompt");
+    controller.abort();
+    const cancelled = await pending;
+    assert.equal(cancelled.stopReason, "cancelled");
+    assert.equal(cancelled.text, "");
+    assert.equal((await run({ conversationId, parts: [{ type: "text", text: "B" }] })).text, "B");
+    assert.ok(log().some((entry) => entry.method === "session/cancel"));
+    assert.deepEqual(promptsSent(log()), ["A", "B"]);
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 1);
+  });
+});
+
+test("pool pressure evicts an idle worker and permits overflow when every worker is busy", async (t) => {
+  setTestEnv(t, "AGY_BRIDGE_MAX_PROCS", "16");
+  await withTransport("pool", async ({ run, log, fake }) => {
+    const ids = Array.from({ length: 16 }, (_, index) => `pool-${index}`);
+    await Promise.all(ids.map((conversationId) => run({ conversationId })));
+    const release = `${fake.log}.release`;
+    const slow = (conversationId: string) =>
+      run({ conversationId, parts: [{ type: "text", text: "SLOW" }] });
+    const key = (conversationId: string) =>
+      processKey({ connectionId: "conn-test", conversationId, agyPath: fake.path });
+
+    const [first] = await Promise.all([
+      slow(ids[0]),
+      (async () => {
+        try {
+          await waitForRequest(log, "session/prompt", 17);
+          assert.equal((await run({ conversationId: "pool-16" })).text, "hello");
+          assert.equal(agyProcessCount(), 16);
+          assert.ok(agyProcessKeys().includes(key(ids[0])));
+          assert.ok(!agyProcessKeys().includes(key(ids[1])));
+        } finally {
+          fs.writeFileSync(release, "", "utf8");
+        }
+      })(),
+    ]);
+    assert.equal(first.text, "done");
+    fs.rmSync(release);
+
+    const [busy] = await Promise.all([
+      Promise.all([ids[0], ...ids.slice(2), "pool-16"].map(slow)),
+      (async () => {
+        try {
+          await waitForRequest(log, "session/prompt", 34);
+          assert.equal((await run({ conversationId: "pool-17" })).text, "hello");
+          assert.equal(agyProcessCount(), 17);
+        } finally {
+          fs.writeFileSync(release, "", "utf8");
+        }
+      })(),
+    ]);
+    assert.deepEqual(
+      busy.map(({ text }) => text),
+      Array(16).fill("done")
+    );
+  });
+});
+
+test("the idle deadline does not dispose a running turn", async (t) => {
+  setTestEnv(t, "AGY_BRIDGE_IDLE_MS", "130");
+  await withTransport("slow", async ({ run }) => {
+    assert.equal((await run()).stopReason, "end_turn");
+  });
+});
+
+test("a worker that exits during a turn is removed from the pool", async () => {
+  await withTransport("exit-mid-turn", async ({ run, log }) => {
+    await assert.rejects(run(), /agy exited/);
+    assert.deepEqual(promptsSent(log()), ["hi"]);
+    assert.equal(agyProcessCount(), 0);
+  });
+});
+
+test("an already-aborted cold worker is removed after the idle deadline", async (t) => {
+  setTestEnv(t, "AGY_BRIDGE_IDLE_MS", "130");
+  await withTransport("happy", async ({ run, log }) => {
+    const controller = new AbortController();
+    controller.abort();
+    assert.equal((await run({ signal: controller.signal })).stopReason, "cancelled");
+    assert.deepEqual(promptsSent(log()), []);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    assert.equal(agyProcessCount(), 0);
+  });
+});
+
+test("a worker aborted during session setup is removed after the idle deadline", async (t) => {
+  setTestEnv(t, "AGY_BRIDGE_IDLE_MS", "130");
+  await withTransport("slow-setup", async ({ run, log }) => {
+    const controller = new AbortController();
+    const pending = run({ signal: controller.signal });
+    await waitForRequest(log, "session/new");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    controller.abort();
+    assert.equal((await pending).stopReason, "cancelled");
+    assert.deepEqual(promptsSent(log()), []);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    assert.equal(agyProcessCount(), 0);
+  });
+});
 
 test("an abort while the turn is running asks agy to cancel", async () => {
   await withTransport("slow", async ({ run, log }) => {
@@ -1081,6 +943,51 @@ test("an image prompt is sent when agy advertises the capability", async () => {
   });
 });
 
+test("an audio prompt is refused when agy cannot take one", async () => {
+  await withTransport("happy", async ({ run }) => {
+    await assert.rejects(
+      run({ parts: [{ type: "audio", mimeType: "audio/wav", data: "AAAA" }] }),
+      (error: unknown) => {
+        assert.equal((error as AgyTurnError).status, 400);
+        assert.match((error as AgyTurnError).message, /audio input needs an audio-capable agy/);
+        return true;
+      }
+    );
+  });
+});
+
+test("an audio prompt is sent when agy advertises the capability", async () => {
+  await withTransport("audio", async ({ run, log }) => {
+    await run({ parts: [{ type: "audio", mimeType: "audio/wav", data: "AAAA" }] });
+    const prompt = log().find(
+      (entry) => entry.event === "request" && entry.method === "session/prompt"
+    );
+    const parts = (prompt?.params as { prompt: Array<{ type: string }> }).prompt;
+    assert.equal(parts[0].type, "audio");
+  });
+});
+
+test("an inline file ACP cannot carry is refused before inference", async () => {
+  await withTransport("happy", async ({ run, log }) => {
+    await assert.rejects(
+      run({ parts: [{ type: "unsupported", mimeType: "application/pdf" }] }),
+      (error: unknown) => {
+        assert.equal((error as AgyTurnError).status, 400);
+        assert.match(
+          (error as AgyTurnError).message,
+          /inline application\/pdf input is not supported/
+        );
+        return true;
+      }
+    );
+    assert.equal(
+      log().filter((entry) => entry.event === "request" && entry.method === "session/prompt")
+        .length,
+      0
+    );
+  });
+});
+
 test("a named model is selected through the session's own config", async () => {
   await withTransport("happy", async ({ run, log }) => {
     await run({ model: "gemini-4-argon" });
@@ -1188,13 +1095,13 @@ test("a continued turn sends only what the session has not seen", async () => {
       role: "user" | "assistant";
       parts: Array<{ type: "text"; text: string }>;
     }> = [{ role: "user", parts: [{ type: "text", text: "first question" }] }];
-    await run({ conversationId: "continued", messages: first });
+    const reply = await run({ conversationId: "continued", messages: first });
 
     await run({
       conversationId: "continued",
       messages: [
         ...first,
-        { role: "assistant", parts: [{ type: "text", text: "first answer" }] },
+        { role: "assistant", parts: [{ type: "text", text: reply.text }] },
         { role: "user", parts: [{ type: "text", text: "second question" }] },
       ],
     });
@@ -1206,6 +1113,132 @@ test("a continued turn sends only what the session has not seen", async () => {
     // model its own transcript twice.
     assert.doesNotMatch(secondPrompt, /first question/);
     assert.equal(secondPrompt, "second question");
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 1);
+  });
+});
+
+test("continuation sends every turn inserted after the last delivered reply", async () => {
+  await withTransport("happy", async ({ run, log }) => {
+    const conversationId = "external-exchange";
+    const messages: AgyMessage[] = [{ role: "user", parts: [{ type: "text", text: "U1" }] }];
+    const reply = await run({ conversationId, messages });
+    await run({
+      conversationId,
+      messages: [
+        ...messages,
+        { role: "assistant", parts: [{ type: "text", text: reply.text }] },
+        { role: "user", parts: [{ type: "text", text: "Uexternal" }] },
+        { role: "assistant", parts: [{ type: "text", text: "Aexternal" }] },
+        { role: "user", parts: [{ type: "text", text: "U2" }] },
+      ],
+    });
+    assert.deepEqual(promptsSent(log()), ["U1", "Uexternal\n\nAexternal\n\nU2"]);
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 1);
+  });
+});
+
+test("editing the delivered assistant reply replays the conversation on a fresh worker", async () => {
+  await withTransport("happy", async ({ run, log }) => {
+    const conversationId = "edited-reply";
+    await run({
+      conversationId,
+      messages: [{ role: "user", parts: [{ type: "text", text: "U1" }] }],
+    });
+    await run({
+      conversationId,
+      messages: [
+        { role: "user", parts: [{ type: "text", text: "U1" }] },
+        { role: "assistant", parts: [{ type: "text", text: "edited reply" }] },
+        { role: "user", parts: [{ type: "text", text: "U2" }] },
+      ],
+    });
+    assert.match(
+      promptsSent(log())[1],
+      /<conversation_history>[\s\S]*Human: U1\nAssistant: edited reply/
+    );
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 2);
+  });
+});
+
+test("an identical retry replays the request on a fresh worker", async () => {
+  await withTransport("happy", async ({ run, log }) => {
+    const request = {
+      conversationId: "retry",
+      ...antigravityBodyToMessages({
+        request: {
+          contents: [
+            { role: "user", parts: [{ text: "U0" }] },
+            { role: "model", parts: [{ text: "A0" }] },
+            { role: "user", parts: [{ text: "U1" }] },
+          ],
+        },
+      }),
+    };
+    await run(request);
+    await run(request);
+    const [first, retry] = promptsSent(log());
+    assert.match(first, /<conversation_history>/);
+    assert.equal(retry, first);
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 2);
+  });
+});
+
+test("a thinking-only reply continues when it is resent as assistant text", async () => {
+  await withTransport("thinking-only", async ({ run, log }) => {
+    const conversationId = "thinking-continuation";
+    const first = antigravityBodyToMessages({
+      request: { contents: [{ parts: [{ text: "U1" }] }] },
+    });
+    const reply = await run({ conversationId, ...first });
+    assert.equal(reply.text, "");
+    assert.equal(reply.thinking, "considering");
+    await run({
+      conversationId,
+      messages: [
+        ...first.messages,
+        { role: "assistant", parts: [{ type: "text", text: reply.thinking }] },
+        { role: "user", parts: [{ type: "text", text: "U2" }] },
+      ],
+    });
+    assert.deepEqual(promptsSent(log()), ["U1", "U2"]);
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 1);
+  });
+});
+
+test("a tool result continues after the delivered assistant text and call", async () => {
+  await withTransport("handoff", async ({ run, log }) => {
+    const conversationId = "tool-continuation";
+    const user = { role: "user", parts: [{ text: "read the file" }] };
+    const first = await run({
+      conversationId,
+      ...antigravityBodyToMessages({ request: { contents: [user] } }),
+    });
+    assert.equal(first.toolCalls.length, 1);
+    const [call] = first.toolCalls;
+    const contents = [
+      user,
+      {
+        role: "model",
+        parts: [
+          { text: first.text },
+          { functionCall: { id: "agy_call_0", name: call.name, args: call.arguments } },
+        ],
+      },
+      {
+        role: "user",
+        parts: [{ functionResponse: { id: "agy_call_0", response: { content: "file data" } } }],
+      },
+    ];
+    const second = await run({
+      conversationId,
+      ...antigravityBodyToMessages({ request: { contents } }),
+    });
+    assert.equal(second.text, "hello");
+    assert.equal(
+      promptsSent(log())[1],
+      '[tool result id=agy_call_0]\n{"content":"file data"}\n[end of tool result]'
+    );
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 1);
   });
 });
 

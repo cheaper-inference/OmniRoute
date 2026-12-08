@@ -118,7 +118,11 @@ export function systemAppend(): boolean {
 // ── Prompt parts ────────────────────────────────────────────────────────────
 
 export type PromptPart =
-  { type: "text"; text: string } | { type: "image"; mimeType: string; data: string };
+  | { type: "text"; text: string }
+  | { type: "image"; mimeType: string; data: string }
+  | { type: "audio"; mimeType: string; data: string }
+  | { type: "resource_link"; uri: string; name: string; mimeType?: string }
+  | { type: "unsupported"; mimeType: string };
 
 /**
  * Apply the clarification pass to every text part of a user turn.

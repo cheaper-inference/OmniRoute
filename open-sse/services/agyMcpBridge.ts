@@ -160,7 +160,11 @@ export class BridgeToolCatalog {
    * listed the new version, or after the wait budget: agy may have stopped
    * asking, and a caller should not hang for that.
    */
-  async updateTools(tools: BridgeTool[]): Promise<void> {
+  updateTools(tools: BridgeTool[]): Promise<void> {
+    return this.syncTools(tools);
+  }
+
+  async syncTools(tools: BridgeTool[]): Promise<void> {
     const signature = JSON.stringify(tools);
     if (signature === this.signature) return;
     this.tools = tools;

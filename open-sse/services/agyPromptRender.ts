@@ -257,8 +257,17 @@ function renderFunctionResponse(part: JsonRecord): string {
   return `[tool result${id ? ` id=${id}` : ""}]\n${JSON.stringify(body)}\n[end of tool result]`;
 }
 
-/** An image part as agy takes it, or nothing when it is not inline base64. */
-function imagePart(part: JsonRecord): PromptPart | null {
+/** A URL attachment as an ACP resource link; every agent supports these. */
+function linkPart(file: JsonRecord): PromptPart | null {
+  const uri = file.fileUri ?? file.file_uri;
+  const mimeType = file.mimeType ?? file.mime_type;
+  if (typeof uri !== "string" || !uri) return null;
+  const name = URL.parse(uri)?.pathname.split("/").at(-1) || "attachment";
+  return { type: "resource_link", uri, name, ...(typeof mimeType === "string" && { mimeType }) };
+}
+
+/** Inline base64 content as an ACP image, audio, or an unsupported marker. */
+function inlinePart(part: JsonRecord, allowNewAttachments: boolean): PromptPart | null {
   const inline = isRecord(part.inlineData)
     ? part.inlineData
     : isRecord(part.inline_data)
@@ -273,7 +282,21 @@ function imagePart(part: JsonRecord): PromptPart | null {
         ? inline.mime_type
         : "image/png";
   if (!data) return null;
-  return { type: "image", mimeType, data };
+  const kind = mimeType.toLowerCase();
+  if (kind.startsWith("image/")) return { type: "image", mimeType, data };
+  if (!allowNewAttachments) return null;
+  return kind.startsWith("audio/")
+    ? { type: "audio", mimeType, data }
+    : { type: "unsupported", mimeType };
+}
+
+function imagePart(part: JsonRecord, allowNewAttachments: boolean): PromptPart | null {
+  const file = isRecord(part.fileData) ? part.fileData : part.file_data;
+  if (allowNewAttachments && isRecord(file)) {
+    const linked = linkPart(file);
+    if (linked) return linked;
+  }
+  return inlinePart(part, allowNewAttachments);
 }
 
 /**
@@ -283,27 +306,34 @@ function imagePart(part: JsonRecord): PromptPart | null {
  * user-role on the wire and stays user-role here, which is also where a
  * continued turn starts (the client is answering a tool call it was given).
  */
+/** One Gemini part rendered into the output parts, attachment or text. */
+function appendPart(parts: PromptPart[], raw: JsonRecord, allowNewAttachments: boolean): void {
+  const attachment = imagePart(raw, allowNewAttachments);
+  if (attachment) {
+    const caption = textOf(raw);
+    if (caption) appendPrompt(parts, caption);
+    parts.push(attachment);
+    return;
+  }
+  if (isRecord(raw.functionCall)) {
+    appendPrompt(parts, renderFunctionCall(raw));
+    return;
+  }
+  if (isRecord(raw.functionResponse)) {
+    appendPrompt(parts, renderFunctionResponse(raw));
+    return;
+  }
+  const text = textOf(raw);
+  if (text) appendPrompt(parts, text);
+}
+
 function contentToMessage(content: unknown): AgyMessage | null {
   if (!isRecord(content)) return null;
   const rawParts = Array.isArray(content.parts) ? content.parts : [];
+  const allow = content.role !== "model" && content.role !== "assistant";
   const parts: PromptPart[] = [];
   for (const raw of rawParts) {
-    if (!isRecord(raw)) continue;
-    const image = imagePart(raw);
-    if (image) {
-      parts.push(image);
-      continue;
-    }
-    if (isRecord(raw.functionCall)) {
-      appendPrompt(parts, renderFunctionCall(raw));
-      continue;
-    }
-    if (isRecord(raw.functionResponse)) {
-      appendPrompt(parts, renderFunctionResponse(raw));
-      continue;
-    }
-    const text = textOf(raw);
-    if (text) appendPrompt(parts, text);
+    if (isRecord(raw)) appendPart(parts, raw, allow);
   }
   if (!parts.length) return null;
   // Gemini says "model"; both mean the same side of the conversation.
@@ -376,8 +406,12 @@ export function trailingMessages(messages: AgyMessage[]): {
  */
 function partKey(part: PromptPart): string {
   if (part.type === "text") return `t${part.text.length}:${part.text}`;
+  if (part.type === "resource_link") {
+    return JSON.stringify([part.type, part.uri, part.name, part.mimeType]);
+  }
+  if (part.type === "unsupported") return JSON.stringify([part.type, part.mimeType]);
   const digest = createHash("sha256").update(part.data).digest("hex");
-  return `i${part.mimeType.length}:${part.mimeType}:${digest}`;
+  return `${part.type === "image" ? "i" : "a"}${part.mimeType.length}:${part.mimeType}:${digest}`;
 }
 
 /** A stable identity for a message list, for "has the session already seen this?". */
@@ -554,7 +588,12 @@ function dropMiddle(entries: HistoryEntry[], room: number): HistoryEntry[] {
  * second `</conversation_history>` in a transcript that has one — and the
  * `<current_turn>` frame is a first-prompt convention, not a per-turn one.
  */
-export function renderContinuedTurnParts(input: RenderInitialPromptInput): PromptPart[] {
-  const { current } = trailingMessages(input.messages);
-  return clipPartsToBytes(renderTurns(current), budgetOf(input));
+export function renderContinuedTurnParts(
+  input: RenderInitialPromptInput & { from?: number }
+): PromptPart[] {
+  const tail =
+    input.from === undefined
+      ? trailingMessages(input.messages).current
+      : input.messages.slice(input.from);
+  return clipPartsToBytes(renderTurns(tail), budgetOf(input));
 }

@@ -522,7 +522,7 @@ export function geminiToClaudeResponse(chunk, state) {
     results.push({
       type: "message_delta",
       delta: { stop_reason: stopReason, stop_sequence: null },
-      usage: state.usage || { input_tokens: 0, output_tokens: 0 },
+      ...(state.usage && { usage: state.usage }),
     });
     results.push({ type: "message_stop" });
     state.claudeFinishEmitted = true;
