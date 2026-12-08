@@ -185,6 +185,24 @@ export function mapComboToModelV2(
 
   const everyDeclaresInput = hasMembers && inputValues.length === members.length;
 
+  const memberTierLists = members.map((m) =>
+    Array.isArray(m.capabilities?.effort_tiers)
+      ? m.capabilities.effort_tiers.filter(
+          (t): t is string => typeof t === "string" && t.length > 0
+        )
+      : []
+  );
+  const comboEffortTiers =
+    hasMembers && memberTierLists.every((tiers) => tiers.length > 0)
+      ? Array.from(new Set(memberTierLists[0])).filter((tier) =>
+          memberTierLists.every((tiers) => tiers.includes(tier))
+        )
+      : [];
+  const variants =
+    comboEffortTiers.length > 0
+      ? Object.fromEntries(comboEffortTiers.map((tier) => [tier, { reasoningEffort: tier }]))
+      : undefined;
+
   const capabilities: LegacyModel["capabilities"] = {
     temperature:
       hasMembers && members.every((m) => (m.capabilities?.temperature ?? true) !== false),
@@ -238,6 +256,7 @@ export function mapComboToModelV2(
     api: comboApiBlock,
     name: combo.name && combo.name.trim().length > 0 ? combo.name : combo.id,
     capabilities,
+    ...(variants ? { variants } : {}),
     cost: {
       input: 0,
       output: 0,
