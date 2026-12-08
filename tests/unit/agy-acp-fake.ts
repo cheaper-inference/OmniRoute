@@ -37,8 +37,10 @@ if (mode === "slow-start") {
   let nextClientId = 1000;
   const thoughtDefault = mode === "turn-config" ? "low" : "medium";
   const thoughtOptions = mode === "turn-config" ? ["low", "high"] : ["low", "medium", "high"];
-  const outputConfig = (currentValue) => mode === "turn-config"
-    ? [{ id: "max_output_tokens", type: "select", currentValue, options: [{ value: "16" }, { value: "512" }] }]
+  let currentModel = "gemini-3.8-flash";
+  let outputLimit = "512";
+  const outputConfig = () => mode === "turn-config"
+    ? [{ id: "max_output_tokens", type: "select", currentValue: outputLimit, options: [{ value: "16" }, { value: "512" }, { value: "1024" }] }]
     : [];
   const permissionWaiters = new Map();
 
@@ -137,6 +139,8 @@ if (mode === "slow-start") {
       // A reopen must not answer with the id it just retired, or the client
       // cannot tell rotation from reuse.
       sessionId = "session-" + ++sessionCount;
+      currentModel = "gemini-3.8-flash";
+      outputLimit = "512";
       answer({
         sessionId,
         models: { currentModelId: "gemini-3.8-flash", availableModels: [] },
@@ -149,7 +153,7 @@ if (mode === "slow-start") {
             id: "thought_level", type: "select", category: "thought_level", currentValue: thoughtDefault,
             options: thoughtOptions.map((value) => ({ value })),
           },
-          ...outputConfig("512"),
+          ...outputConfig(),
         ],
       });
       return;
@@ -166,11 +170,16 @@ if (mode === "slow-start") {
       if (mode === "no-config-method") { fail(message.id, -32601, "Method not found"); return; }
       record({ event: "config", id: message.params.configId, value: message.params.value });
       const chosen = message.params.value;
+      if (message.params.configId === "model" && currentModel !== chosen) {
+        currentModel = chosen;
+        outputLimit = chosen === "gemini-4-argon" ? "1024" : "512";
+      }
+      if (message.params.configId === "max_output_tokens") outputLimit = chosen;
       reply(message.id, {
         configOptions: [
           {
             id: "model", type: "select", category: "model",
-            currentValue: message.params.configId === "model" ? chosen : "gemini-3.8-flash",
+            currentValue: currentModel,
             options: [{ value: "gemini-3.8-flash" }, { value: "gemini-4-argon" }],
           },
           {
@@ -178,7 +187,7 @@ if (mode === "slow-start") {
             currentValue: message.params.configId === "thought_level" ? chosen : thoughtDefault,
             options: thoughtOptions.map((value) => ({ value })),
           },
-          ...outputConfig(message.params.configId === "max_output_tokens" ? chosen : "512"),
+          ...outputConfig(),
         ],
       });
       return;

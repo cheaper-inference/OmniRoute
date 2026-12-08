@@ -7,6 +7,8 @@ function render(...parts: unknown[]) {
   return antigravityBodyToMessages({ request: { contents: [{ role: "user", parts }] } }).messages;
 }
 
+import { withTransport } from "./agy-acp-fake.ts";
+
 const data = "dGVzdA==";
 const uri = "https://example.com/images/photo.jpg?size=large";
 const link = { type: "resource_link", uri, name: "photo.jpg", mimeType: "image/jpeg" };
@@ -47,3 +49,48 @@ test("ACP history detects edits to attachment bytes or metadata", () => {
     key({ inlineData: { mimeType: "application/zip", data } })
   );
 });
+
+for (const resumed of [false, true]) {
+  test(`ACP rejects unsupported inline replay before prompting (resumed=${resumed})`, async () => {
+    await withTransport("happy", async ({ run, log }) => {
+      const conversationId = "attachment-replay";
+      const text = (value: string) => ({ type: "text" as const, text: value });
+      const initial = { role: "user" as const, parts: [text("first")] };
+      const prefix = resumed
+        ? [
+            initial,
+            {
+              role: "assistant" as const,
+              parts: [text((await run({ conversationId, messages: [initial] })).text)],
+            },
+          ]
+        : [];
+      const parts = [text("next")];
+      const history = (attachment: typeof link | { type: "unsupported"; mimeType: string }) => [
+        ...prefix,
+        { role: "user" as const, parts: [text("with attachment"), attachment] },
+        { role: "assistant" as const, parts: [text("prior reply")] },
+        { role: "user" as const, parts },
+      ];
+      await assert.rejects(
+        run({
+          conversationId,
+          parts,
+          messages: history({ type: "unsupported", mimeType: "application/pdf" }),
+        }),
+        {
+          status: 400,
+          message: /inline application\/pdf/,
+        }
+      );
+      const promptCount = () => log().filter((entry) => entry.event === "prompt-parts");
+      assert.equal(promptCount().length, Number(resumed));
+      assert.equal((await run({ conversationId, parts, messages: history(link) })).text, "hello");
+      assert.ok(
+        (promptCount().at(-1)?.parts as unknown[]).some(
+          (part) => typeof part === "object" && part !== null && "uri" in part && part.uri === uri
+        )
+      );
+    });
+  });
+}

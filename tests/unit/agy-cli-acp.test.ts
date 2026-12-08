@@ -419,14 +419,38 @@ test("explicit effort and output limits update the retained session before the p
   });
 });
 
+test("omitting an override restores each model's advertised output default", async () => {
+  await withTransport("turn-config", async ({ run, log }) => {
+    const request = { conversationId: "output-default", model: "gemini-3.8-flash" };
+    await run({ ...request, maxOutputTokens: 16 });
+    const otherModel = { ...request, model: "gemini-4-argon" };
+    await run({ ...otherModel, maxOutputTokens: 16 });
+    await run(otherModel);
+    await run(request);
+    const events = log().flatMap((entry) =>
+      entry.event === "prompt-parts"
+        ? ["prompt"]
+        : entry.event === "config" && entry.id === "max_output_tokens"
+          ? [String(entry.value)]
+          : []
+    );
+    assert.deepEqual(events, ["16", "prompt", "16", "prompt", "1024", "prompt", "512", "prompt"]);
+    assert.ok(promptsSent(log()).every((prompt) => !prompt.includes("Output limit")));
+  });
+});
+
 test("output limits become per-turn directives when no output control is advertised", async () => {
   await withTransport("happy", async ({ run, log }) => {
     const conversationId = "output-directive";
     await run({ conversationId, directive: "Reply in JSON.", maxOutputTokens: 16 });
     await run({ conversationId, maxOutputTokens: 512 });
+    await run({ conversationId });
+    await run({ conversationId, model: "gemini-4-argon" });
     assert.deepEqual(promptsSent(log()), [
       "hi\n\nReply in JSON.\n[Output limit: keep the reply under about 16 tokens.]",
       "hi\n\n[Output limit: keep the reply under about 512 tokens.]",
+      "hi",
+      "hi",
     ]);
   });
 });
@@ -712,7 +736,20 @@ test("a cancelled turn and its successor each run once on the same worker", asyn
   });
 });
 
-test("pool pressure evicts an idle worker and permits overflow when every worker is busy", async (t) => {
+test("overlapping cold starts do not spawn past the pool limit", async (t) => {
+  setTestEnv(t, "AGY_BRIDGE_MAX_PROCS", "1");
+  await withTransport("happy", async ({ run, log }) => {
+    const first = run({ conversationId: "first" });
+    const second = run({ conversationId: "second" });
+    const [result, rejected] = await Promise.allSettled([first, second]);
+    assert.equal(result.status, "fulfilled");
+    assert.equal(rejected.status, "rejected");
+    assert.equal(rejected.reason instanceof AgyTurnError && rejected.reason.status, 503);
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 1);
+  });
+});
+
+test("pool pressure evicts an idle child and rejects when all 16 workers are busy", async (t) => {
   setTestEnv(t, "AGY_BRIDGE_MAX_PROCS", "16");
   await withTransport("pool", async ({ run, log, fake }) => {
     const ids = Array.from({ length: 16 }, (_, index) => `pool-${index}`);
@@ -732,6 +769,24 @@ test("pool pressure evicts an idle worker and permits overflow when every worker
           assert.equal(agyProcessCount(), 16);
           assert.ok(agyProcessKeys().includes(key(ids[0])));
           assert.ok(!agyProcessKeys().includes(key(ids[1])));
+          const pids = new Set(
+            log()
+              .filter((entry) => entry.event === "prompt-parts")
+              .map(({ pid }) => Number(pid))
+          );
+          assert.equal(pids.size, 17);
+          assert.equal(
+            [...pids].filter((pid) => {
+              try {
+                process.kill(pid, 0);
+                return true;
+              } catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+                return false;
+              }
+            }).length,
+            16
+          );
         } finally {
           fs.writeFileSync(release, "", "utf8");
         }
@@ -745,8 +800,12 @@ test("pool pressure evicts an idle worker and permits overflow when every worker
       (async () => {
         try {
           await waitForRequest(log, "session/prompt", 34);
-          assert.equal((await run({ conversationId: "pool-17" })).text, "hello");
-          assert.equal(agyProcessCount(), 17);
+          await assert.rejects(
+            run({ conversationId: "pool-17" }),
+            (error: unknown) => error instanceof AgyTurnError && error.status === 503
+          );
+          assert.equal(agyProcessCount(), 16);
+          assert.equal(log().filter((entry) => entry.event === "argv").length, 17);
         } finally {
           fs.writeFileSync(release, "", "utf8");
         }
@@ -756,6 +815,49 @@ test("pool pressure evicts an idle worker and permits overflow when every worker
       busy.map(({ text }) => text),
       Array(16).fill("done")
     );
+    assert.equal((await run({ conversationId: "pool-17" })).text, "hello");
+    assert.equal(agyProcessCount(), 16);
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 18);
+  });
+});
+
+test("a divergent transcript cannot retire a worker with an active turn", async () => {
+  await withTransport("pool", async ({ run, log, fake }) => {
+    const conversationId = "overlapping-edit";
+    const message = (role: "user" | "assistant", text: string): AgyMessage => ({
+      role,
+      parts: [{ type: "text", text }],
+    });
+    const first = message("user", "U1");
+    const answer = await run({ conversationId, messages: [first] });
+    const suffix = message("user", "SLOW");
+    const chunks: string[] = [];
+    const active = run({
+      conversationId,
+      messages: [first, message("assistant", answer.text), suffix],
+      onText: (chunk: string) => chunks.push(chunk),
+    });
+    const revised = {
+      conversationId,
+      messages: [first, message("assistant", "edited reply"), message("user", "U2")],
+    };
+    const check = (async () => {
+      try {
+        await waitForRequest(log, "session/prompt", 2);
+        await assert.rejects(run(revised), { status: 409, message: /unfinished response/ });
+        assert.equal(log().filter((entry) => entry.event === "argv").length, 1);
+      } finally {
+        fs.writeFileSync(`${fake.log}.release`, "", "utf8");
+      }
+    })();
+    const [overlap, turn] = await Promise.allSettled([check, active]);
+    if (overlap.status === "rejected") throw overlap.reason;
+    assert.equal(turn.status, "fulfilled");
+    assert.equal(turn.value.text, "done");
+    assert.deepEqual(chunks, ["done"]);
+    assert.equal((await run(revised)).text, "hello");
+    assert.match(promptsSent(log())[2], /Assistant: edited reply/);
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 2);
   });
 });
 
