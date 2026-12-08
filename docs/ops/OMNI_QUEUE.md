@@ -3046,8 +3046,9 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
 2. Scope. By default only our own PRs: the author is in `approvers`, or the head is a branch of
    this repository (not a fork) and the author is not a bot (dependabot is never ours). `--external` lists the others, and only those whose review plan
    `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only) says
-   `verdict: merge-ready`, with the verdict and stars on the line. Plans marked `unanalyzed` or
-   missing a verdict count as unreviewed, as described below. A plan with any other real verdict
+   `verdict: merge-ready`, with the verdict and stars on the line. When the chosen plan is marked
+   `unanalyzed` or has no verdict, the PR counts as unreviewed, as described below.
+   A plan with any other real verdict
    (`fix-in-place`, `close-recommended`, `defer` and the rest) puts the PR under `Not ready`
    with the reason `review-verdict: review <verdict>`, before any REST request is spent on it.
    So does a `merge-ready` plan written for an older head, with the reason
