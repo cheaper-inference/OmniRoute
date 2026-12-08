@@ -49,7 +49,8 @@
     "i18n UI Coverage",
     "i18n Glossary (zh-CN, ko)",
     "Docs Gates (fast-path)",
-    "Candidate Pre-flight (static)"
+    "Candidate Pre-flight (static)",
+    "Install-scripts policy"
   ],
   "confirmedRetryChecks": ["Unit Tests"],
   "confirmedRetryProof": false,
@@ -69,7 +70,7 @@
     "secondSignal": true,
     "elimination": false,
     "suspectFirst": true,
-    "rootHint": false,
+    "rootHint": "shadow",
     "stackReadMinutes": 5
   },
   "preflight": {

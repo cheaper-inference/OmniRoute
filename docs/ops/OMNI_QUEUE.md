@@ -1414,9 +1414,20 @@ deterministic failure.
   step of a listed job runs tests (the node test runner, vitest, playwright or an npm test script,
   also through an `npm run` script).
 - The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`, `i18n UI Coverage`,
-  `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)` and `Candidate Pre-flight (static)`.
-  (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.) The
-  last one (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
+  `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)`, `Candidate Pre-flight (static)` and
+  `Install-scripts policy`.
+  (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.)
+  The check step of `Install-scripts policy` (`ci.yml` → `install-scripts-policy`) reads only
+  the tracked lockfiles and `config/quality/npm-install-scripts.json`, without `npm ci`.
+  In a root batch or an ordinary bisection segment, the queue skips an otherwise eligible re-run
+  when this check concludes `failure`, the job listing reports at least one failed step, and none
+  of the reported failed steps is a preparation step. The classifier must also find neither an
+  infrastructure failure nor a step-timeout signature. This includes transient failures that pass
+  those filters, as with the other listed jobs. For a parallel round prefix, `probeRerunRefused`
+  already refuses a re-run when `Install-scripts policy` fails. The function ignores aggregate
+  checks and requires every remaining failure to have conclusion `failure` and belong to
+  `confirmedRetryChecks` before a re-run can be considered.
+  `Candidate Pre-flight (static)` (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
   (`omni-queue/<base>/pf<N>-<sha12>`). It runs seven static gates of `Lint` after `npm ci`.
   The three cross-file gates are `typecheck:core`, `check:migration-numbering` and
   `check:known-symbols`. The three whole-tree gates are `check:boundary:ratchet`,
@@ -2375,7 +2386,7 @@ probes' `deterministic`.
 
 ## Root hint (`parallel.rootHint`)
 
-The shipped value is `false`. Omitting the key also leaves the hint off. Both enabled values
+The shipped value is `"shadow"`. Omitting the key leaves the hint off. Both enabled values
 require `parallel.prefixes` above 1. With `"shadow"`, the queue records the hint and its
 outcome counters and uses the ordinary bisection order. With `true`, it tests the unnamed
 PRs together first, then the named PRs individually in batch order.
@@ -2879,7 +2890,7 @@ differ.
 | `parallel.secondSignal`       | boolean                                                               | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a decided round also reads its larger red prefixes, and a check one of them failed that the first red prefix passed marks the range between them as a second culprit's (see [Second culprit signal](#second-culprit-signal-parallelsecondsignal)). `false` reads only the first red prefix.                                                                                                                                                                                                                                                                                                                                        |
 | `parallel.elimination`        | boolean                                                               | `false`; shipped `false`                                                   | Requires `landing.mode: "merge-ff"`. The queue can skip the remaining PR's run when the proof's checks, landing order and tip match, with one read of the base tip and the pull request before the live label removal. See [Culprit by elimination](#culprit-by-elimination-parallelelimination).                                                                                                                                                                                                                                                                                                                                                                             |
 | `parallel.suspectFirst`       | boolean                                                               | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a known-red range of 2 or 3 PRs with one PR named by the suspects tests the other PRs first, the suspect last (see [Suspect-first order](#suspect-first-order-parallelsuspectfirst)). `false` keeps the order of the batch.                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `parallel.rootHint`           | `false`, `shadow` or `true`                                           | `false`, also when omitted. Shipped `false`.                               | With `parallel.prefixes` above 1, shadow records attribution and true tests named PRs last. See [Root hint](#root-hint-parallelroothint).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `parallel.rootHint`           | `false`, `shadow` or `true`                                           | `false`, also when omitted. Shipped `shadow`.                              | With `parallel.prefixes` above 1, shadow records attribution and true tests named PRs last. See [Root hint](#root-hint-parallelroothint).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `parallel.stackReadMinutes`   | integer, at least 1                                                   | none (no periodic full read); shipped `5`                                  | With `parallel.stacked` above 1 and `inFlightSnapshot` `batch`: a tick whose chain can take one more link reads every labeled PR once this many minutes have passed since the last full read, so a PR labeled during the flight is stacked without waiting for a promotion or a landing (see [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). A tick that met a rate limit stays lean. Left out: the chain grows only on the tick that opens the root batch or on a promotion.                                                                                                                                                    |
 | `preflight.enabled`           | `false`, `shadow` or `true`                                           | none (required with `preflight`); no `preflight` = off; shipped `false`    | The pre-admission (see [Preflight](#preflight-preflight)): one PR composed alone on the base tip and tested by the jobs of `preflight.checks` before it may enter a batch. `false` is off: no run, no request, no state field. `shadow` runs and records, and changes no eligibility. `true` holds a PR in no lane until its verdict and removes the queue label of a red one. `shadow` and `true` are refused while `dependsOn` is `true`: a preflight tests a PR alone, without the PRs it depends on.                                                                                                                                                                      |
 | `preflight.checks`            | distinct check names, at least one, each one of `deterministicChecks` | `Lint`, `Candidate Pre-flight (static)`; shipped the same                  | The jobs whose verdict a preflight reads. Only a deterministic failure of one of them is a red. The rule holds with `enabled: false` too: a config whose `deterministicChecks` loses one of these names is refused.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -3053,8 +3064,13 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    `review-older-head: review at <sha>, head is <sha>`: the reviewed head is the first of
    `fixed_head`, `head` and `head_sha` whose value is a commit sha (7 to 40 hex digits, so a
    branch name there is skipped), and an abbreviated sha is current while the PR's head starts
-   with it. A plan that records no such sha keeps the PR in the list, with `head not recorded`
-   on its line.
+   with it. If the chosen plan records no SHA and every SHA recorded by tied plans prefixes the PR's current head, an otherwise eligible PR appears with `head not recorded`.
+   When a PR has several plans, only the date of `analyzed_at` counts: the latest date decides,
+   the time is ignored, and a plan without a readable date is older than any dated plan. In a
+   tie, a real verdict other than `merge-ready` wins over `unanalyzed` or a missing verdict,
+   and `unanalyzed` or a missing verdict wins over `merge-ready`.
+   A tied plan makes the review older if it records a SHA that does not prefix the PR's current head.
+   A PR with a plan file that cannot be read is left out, with a warning naming the file.
    No plan, a plan without a `verdict` field and a plan marked `unanalyzed` are no review: those
    PRs are left out and counted on one line. Without `--external` the plans are not read.
 3. Held. A PR with a label of `blockLabels`, or with a line `#<N> <reason>` in the holds file
