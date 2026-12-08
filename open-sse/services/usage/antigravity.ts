@@ -108,6 +108,7 @@ _antigravityCacheCleanupTimer.unref?.(); // Don't prevent process exit
 
 interface AntigravityUsageOptions {
   forceRefresh?: boolean;
+  bypassQuotaCache?: boolean;
 }
 
 const ANTIGRAVITY_LOCAL_USAGE_WINDOW_MS = 5 * 60 * 60 * 1000;
@@ -201,6 +202,7 @@ async function fetchAntigravityAvailableModelsCached(
   const cached = _antigravityAvailableModelsCache.get(cacheKey);
   if (
     !options.forceRefresh &&
+    !options.bypassQuotaCache &&
     cached &&
     Date.now() - cached.fetchedAt < ANTIGRAVITY_MODELS_CACHE_TTL_MS
   ) {
@@ -266,6 +268,7 @@ async function fetchAntigravityUserQuotaCached(
   const cached = _antigravityUserQuotaCache.get(cacheKey);
   if (
     !options.forceRefresh &&
+    !options.bypassQuotaCache &&
     cached &&
     Date.now() - cached.fetchedAt < ANTIGRAVITY_MODELS_CACHE_TTL_MS
   ) {
