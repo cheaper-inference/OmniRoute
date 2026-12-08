@@ -16026,6 +16026,10 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."
+      },
+      "KIRO_REPLAY_SENT_TURNS": {
+        "label": "Kiro: Replay Sent Turns",
+        "description": "Keep the earlier turns of a Kiro conversation byte-identical between calls. OmniRoute puts a clock line and, for adaptive-thinking models, a thinking directive at the start of the newest user turn. The client never resends those lines, so on the next call the same turn is rebuilt without them and the upstream prompt prefix changes at the start of the old turn. With this flag on, OmniRoute remembers the lines it added to each turn, in memory only, for up to 200 conversations (least recently used first) and one hour, and puts them back when the same turn comes back as history. It stores the injected lines and a digest of the turn, not the turn text. The memory is lost on restart and is not shared between replicas; a turn whose content changed is sent as built. Off by default: every call rebuilds the history without the injected lines."
       }
     }
   },
