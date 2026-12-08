@@ -24,14 +24,19 @@ type Target = {
 type Plan =
   { kind: "route"; address: string; connectionIds: string[] } | { kind: "error"; error: string };
 
+/** The HTTP provider and both CLI transports share one effort family. */
+export function isAntigravityFamily(provider: string): boolean {
+  return provider === "antigravity" || provider === "agy" || provider === "agy-acp";
+}
+
 function readEffortAddress(address: string, target: Target | null | undefined) {
   const [provider, model, extra] = address.split("/");
   if (
-    (provider !== "antigravity" && provider !== "agy") ||
+    !isAntigravityFamily(provider) ||
     extra !== undefined ||
     !model ||
     !isAntigravityClientEffortModel(model) ||
-    (target?.providerId && target.providerId !== "antigravity" && target.providerId !== "agy")
+    (target?.providerId && !isAntigravityFamily(target.providerId))
   ) {
     return null;
   }
@@ -48,8 +53,7 @@ async function loadFreshNativeAccounts(provider: string) {
   return Promise.all(
     connections.flatMap((connection) => {
       const { id, provider: storedProvider } = connection;
-      if (typeof id !== "string" || (storedProvider !== "antigravity" && storedProvider !== "agy"))
-        return [];
+      if (typeof id !== "string" || !isAntigravityFamily(storedProvider)) return [];
       return getFreshAntigravityModelsForConnection(id).then((models) => ({
         connectionId: id,
         models: admitConnectionModels(
