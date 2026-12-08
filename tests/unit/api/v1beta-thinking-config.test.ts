@@ -10,7 +10,11 @@ const { convertGeminiToInternal } =
   await import("../../../src/app/api/v1beta/models/[...path]/convertGeminiToInternal.ts");
 const { extractReasoningIntent } = await import("../../../src/lib/reasoningRouting/policy.ts");
 
-type Out = { reasoning_effort?: string; thinking_budget?: number; max_tokens?: number };
+type Out = {
+  reasoning_effort?: string;
+  thinking?: { type: string; budget_tokens: number };
+  max_tokens?: number;
+};
 
 function convert(generationConfig: Record<string, unknown>): Out {
   return convertGeminiToInternal(
@@ -36,9 +40,9 @@ test("a disabled thinkingLevel maps to none", () => {
   }
 });
 
-test("thinkingBudget: positive becomes thinking_budget, 0 disables thinking", () => {
+test("thinkingBudget: positive becomes thinking.budget_tokens, 0 disables thinking", () => {
   const budgeted = convert({ thinkingConfig: { thinkingBudget: 8192 } });
-  assert.equal(budgeted.thinking_budget, 8192);
+  assert.deepEqual(budgeted.thinking, { type: "enabled", budget_tokens: 8192 });
   assert.equal(budgeted.reasoning_effort, undefined);
   assert.equal(convert({ thinkingConfig: { thinkingBudget: 0 } }).reasoning_effort, "none");
   const both = convert({ thinkingConfig: { thinkingLevel: "high", thinkingBudget: 0 } });
@@ -49,7 +53,7 @@ test("no thinkingConfig keeps the body unchanged", () => {
   const out = convert({ maxOutputTokens: 1024 });
   assert.equal(out.max_tokens, 1024);
   assert.equal("reasoning_effort" in out, false);
-  assert.equal("thinking_budget" in out, false);
+  assert.equal("thinking" in out, false);
   assert.equal(
     "reasoning_effort" in convert({ thinkingConfig: { thinkingLevel: "  " } }),
     false,
@@ -64,4 +68,22 @@ test("Reasoning Routing sees the client's effort after the /v1beta conversion", 
   );
   assert.equal(intent.effort, "high");
   assert.equal(intent.hasReasoningSignal, true);
+});
+
+test("a thinkingBudget reaches the Gemini upstream instead of the default budget", async () => {
+  const { openaiToGeminiRequest } =
+    await import("../../../open-sse/translator/request/openai-to-gemini.ts");
+  const internal = convert({ thinkingConfig: { thinkingBudget: 4096 } });
+  const gemini = openaiToGeminiRequest("gemini-2.5-flash", internal, false) as {
+    generationConfig?: { thinkingConfig?: { thinkingBudget?: number } };
+  };
+  assert.equal(gemini.generationConfig?.thinkingConfig?.thinkingBudget, 4096);
+});
+
+test("Reasoning Routing still detects a budget-only request", () => {
+  const intent = extractReasoningIntent(
+    "gemini-2.5-flash",
+    convert({ thinkingConfig: { thinkingBudget: 4096 } })
+  );
+  assert.equal(intent.hasThinkingBudget, true);
 });

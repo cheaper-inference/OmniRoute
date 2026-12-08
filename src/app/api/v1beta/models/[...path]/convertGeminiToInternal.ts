@@ -104,7 +104,7 @@ export interface InternalChatBody {
   top_p?: number;
   tools?: InternalTool[];
   reasoning_effort?: string;
-  thinking_budget?: number;
+  thinking?: { type: "enabled"; budget_tokens: number };
 }
 
 const DISABLED_THINKING_LEVELS = new Set(["off", "disabled", "false", "none"]);
@@ -133,7 +133,9 @@ function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerat
   const budget = config.thinkingBudget ?? config.thinking_budget;
   if (typeof budget !== "number" || !Number.isFinite(budget)) return;
   if (budget === 0 && !result.reasoning_effort) result.reasoning_effort = "none";
-  else if (budget > 0) result.thinking_budget = budget;
+  // The translators read the budget from the Claude-style carrier (openai-to-gemini maps it
+  // to thinkingConfig.thinkingBudget); a bare `thinking_budget` field is stripped downstream.
+  else if (budget > 0) result.thinking = { type: "enabled", budget_tokens: budget };
 }
 
 /**
