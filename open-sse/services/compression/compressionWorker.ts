@@ -5,11 +5,13 @@ import {
   type StackedCompressionStep,
 } from "./strategySelector.ts";
 import { adaptBodyForCompression } from "./bodyAdapter.ts";
+import { compressContext, estimateTokens } from "../contextManager.ts";
+import { estimateFinalInputTokenBreakdown } from "../../handlers/chatCore/contextEstimation.ts";
 import type {
   CompressionWorkerJob,
   CompressionWorkerMessage,
 } from "./compressionWorkerProtocol.ts";
-import type { CompressionResult } from "./types.ts";
+import type { CompressionMode, CompressionResult } from "./types.ts";
 
 // #13154 follow-up: `applyCompression`'s sync/in-process "stacked" branch runs every body
 // through `adaptBodyForCompression` first (Responses `input[]` and Kiro `conversationState`
@@ -24,8 +26,9 @@ function runStackedJob(
   job: CompressionWorkerJob,
   onEngineStep: (step: StackedCompressionStep) => void
 ): CompressionResult {
+  const body = job.body as Record<string, unknown>;
   const adapter = adaptBodyForCompression(
-    job.body,
+    body,
     job.options?.config?.codexResponsesConfig?.preserveToolNames
   );
   const result = applyStackedCompression(adapter.body, job.options?.config?.stackedPipeline, {
@@ -44,15 +47,32 @@ parentPort.on("message", (job: CompressionWorkerJob) => {
         type: "step",
         step,
       } satisfies CompressionWorkerMessage);
-    const result =
-      job.mode === "stacked"
-        ? runStackedJob(job, onEngineStep)
-        : applyCompression(job.body, job.mode, job.options);
+    let result: unknown;
+    if (job.mode === "estimateTokens") {
+      result = { tokens: estimateTokens(job.body) };
+    } else if (job.mode === "estimateInputTokens") {
+      result = estimateFinalInputTokenBreakdown(
+        job.body as Record<string, unknown> | null | undefined
+      );
+    } else if (job.mode === "compressContext") {
+      result = compressContext(
+        job.body as Record<string, unknown> | null | undefined,
+        job.options
+      );
+    } else if (job.mode === "stacked") {
+      result = runStackedJob(job, onEngineStep);
+    } else {
+      result = applyCompression(
+        job.body as Record<string, unknown>,
+        job.mode as CompressionMode,
+        job.options
+      );
+    }
     parentPort.postMessage({
       id: job.id,
       type: "result",
       result,
-    } satisfies CompressionWorkerMessage);
+    } satisfies CompressionWorkerMessage<unknown>);
   } catch (error) {
     parentPort.postMessage({
       id: job.id,

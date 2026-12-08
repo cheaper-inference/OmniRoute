@@ -6,6 +6,13 @@ import type {
   ImageTransportFidelity,
 } from "./engines/types.ts";
 
+export type CompressionWorkerUtilityMode =
+  | "estimateTokens"
+  | "estimateInputTokens"
+  | "compressContext";
+
+export type CompressionWorkerJobMode = CompressionMode | CompressionWorkerUtilityMode;
+
 export interface CompressionWorkerOptions {
   model?: string;
   supportsVision?: boolean | null;
@@ -18,16 +25,20 @@ export interface CompressionWorkerOptions {
   config?: CompressionConfig;
   /** Structural-renderer decision made on the main thread; workers have no flag resolver. */
   rtkStructuralRenderersEnabled?: boolean;
+  /** Context compaction options when mode === "compressContext". */
+  maxTokens?: number;
+  reserveTokens?: number;
+  keepLatestImages?: number;
 }
 export interface CompressionWorkerJob {
   id: number;
-  body: Record<string, unknown>;
-  mode: CompressionMode;
+  body: unknown;
+  mode: CompressionWorkerJobMode;
   options?: CompressionWorkerOptions;
 }
-export type CompressionWorkerMessage =
+export type CompressionWorkerMessage<T = CompressionResult> =
   | { id: number; type: "step"; step: StackedCompressionStep }
-  | { id: number; type: "result"; result: CompressionResult }
+  | { id: number; type: "result"; result: T }
   | { id: number; type: "error"; error: string };
 
 function isPlainObject(value: object): value is Record<string, unknown> {
