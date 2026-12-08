@@ -250,15 +250,44 @@ async function buildCleanTextMapAsync(
   return { cleanText: cleanParts.join(""), cleanToOrig };
 }
 
+interface WindowScanContext {
+  winStart: number;
+  coreStart: number;
+  coreEnd: number;
+  cleanToOrig: number[];
+  cleanTextLen: number;
+  isStreaming: boolean;
+}
+
+function recordWindowMatch(
+  pattern: PIIPattern,
+  windowText: string,
+  match: RegExpExecArray,
+  ctx: WindowScanContext,
+  ranges: RedactRange[],
+  endMatchIndex: number | undefined
+): number | undefined {
+  const cleanStart = ctx.winStart + match.index;
+  if (cleanStart < ctx.coreStart || cleanStart >= ctx.coreEnd) return endMatchIndex;
+  if (!isValidPatternMatch(pattern, match[0], windowText, match.index)) return endMatchIndex;
+
+  const cleanEnd = cleanStart + match[0].length;
+  const start = ctx.cleanToOrig[cleanStart];
+  const end = ctx.cleanToOrig[cleanEnd];
+  if (ctx.isStreaming && cleanEnd === ctx.cleanTextLen && cleanEnd - cleanStart < 100) {
+    if (endMatchIndex === undefined || start < endMatchIndex) {
+      return start;
+    }
+    return endMatchIndex;
+  }
+  ranges.push({ start, end, replacement: pattern.replacement, pattern: pattern.name });
+  return endMatchIndex;
+}
+
 function scanPatternInWindow(
   pattern: PIIPattern,
   windowText: string,
-  winStart: number,
-  coreStart: number,
-  coreEnd: number,
-  cleanToOrig: number[],
-  cleanTextLen: number,
-  isStreaming: boolean,
+  ctx: WindowScanContext,
   ranges: RedactRange[],
   endMatchIndex: number | undefined
 ): number | undefined {
@@ -270,24 +299,72 @@ function scanPatternInWindow(
       pattern.regex.lastIndex++;
       continue;
     }
-    const cleanStart = winStart + match.index;
-    if (cleanStart >= coreStart && cleanStart < coreEnd) {
-      if (isValidPatternMatch(pattern, match[0], windowText, match.index)) {
-        const cleanEnd = cleanStart + match[0].length;
-        const start = cleanToOrig[cleanStart];
-        const end = cleanToOrig[cleanEnd];
-        if (isStreaming && cleanEnd === cleanTextLen && cleanEnd - cleanStart < 100) {
-          if (nextEndMatchIndex === undefined || start < nextEndMatchIndex) {
-            nextEndMatchIndex = start;
-          }
-        } else {
-          ranges.push({ start, end, replacement: pattern.replacement, pattern: pattern.name });
-        }
-      }
-    }
+    nextEndMatchIndex = recordWindowMatch(
+      pattern,
+      windowText,
+      match,
+      ctx,
+      ranges,
+      nextEndMatchIndex
+    );
     if (!pattern.regex.global) break;
   }
   return nextEndMatchIndex;
+}
+
+function buildPiiDetections(
+  ranges: RedactRange[],
+  activePatterns: PIIPattern[]
+): SanitizeResult["detections"] {
+  const detections: SanitizeResult["detections"] = [];
+  const patternCounts = new Map<string, number>();
+  for (const range of ranges) {
+    patternCounts.set(range.pattern, (patternCounts.get(range.pattern) || 0) + 1);
+  }
+  for (const [name, count] of patternCounts.entries()) {
+    const patternDef = activePatterns.find((p) => p.name === name);
+    detections.push({ pattern: name, count, severity: patternDef?.severity || "medium" });
+  }
+  return detections;
+}
+
+function handlePiiModeSideEffects(
+  detections: SanitizeResult["detections"],
+  mode: PiiMode,
+  options: SanitizePiiOptions
+): void {
+  if (options.recordStats) recordPiiDetections("response", detections);
+  if (detections.length === 0) return;
+  if (mode === "warn") {
+    console.warn(
+      `[PII] Detected PII in response: ${detections.map((d) => `${d.pattern}(${d.count})`).join(", ")}`
+    );
+  } else if (mode === "block") {
+    console.warn(
+      `[PII] Blocked response due to PII detection: ${detections.map((d) => d.pattern).join(", ")}`
+    );
+    throw new Error("[PII] Blocked response due to PII detection");
+  }
+}
+
+function applyRedactionRanges(text: string, ranges: RedactRange[]): string {
+  if (ranges.length === 0) return text;
+  ranges.sort((a, b) => b.start - a.start);
+  const mergedRanges: RedactRange[] = [];
+  for (const r of ranges) {
+    const last = mergedRanges[mergedRanges.length - 1];
+    if (!last || r.end < last.start) {
+      mergedRanges.push({ ...r });
+    } else {
+      last.start = Math.min(r.start, last.start);
+      last.end = Math.max(r.end, last.end);
+    }
+  }
+  let sanitized = text;
+  for (const range of mergedRanges) {
+    sanitized = sanitized.slice(0, range.start) + range.replacement + sanitized.slice(range.end);
+  }
+  return sanitized;
 }
 
 function finalizeSanitizedResult(
@@ -298,45 +375,11 @@ function finalizeSanitizedResult(
   options: SanitizePiiOptions,
   endMatchIndex: number | undefined
 ): SanitizeResult {
-  const detections: SanitizeResult["detections"] = [];
-  const patternCounts = new Map<string, number>();
-  for (const range of ranges) {
-    patternCounts.set(range.pattern, (patternCounts.get(range.pattern) || 0) + 1);
-  }
-  for (const [name, count] of patternCounts.entries()) {
-    const patternDef = activePatterns.find((p) => p.name === name);
-    detections.push({ pattern: name, count, severity: patternDef?.severity || "medium" });
-  }
-  if (options.recordStats) recordPiiDetections("response", detections);
-  if (detections.length > 0 && mode === "warn") {
-    console.warn(
-      `[PII] Detected PII in response: ${detections.map((d) => `${d.pattern}(${d.count})`).join(", ")}`
-    );
-  } else if (detections.length > 0 && mode === "block") {
-    console.warn(
-      `[PII] Blocked response due to PII detection: ${detections.map((d) => d.pattern).join(", ")}`
-    );
-    throw new Error("[PII] Blocked response due to PII detection");
-  }
-  let sanitized = text;
-  if (mode === "redact" && ranges.length > 0) {
-    ranges.sort((a, b) => b.start - a.start);
-    const mergedRanges: RedactRange[] = [];
-    for (const r of ranges) {
-      const last = mergedRanges[mergedRanges.length - 1];
-      if (!last || r.end < last.start) {
-        mergedRanges.push({ ...r });
-      } else {
-        last.start = Math.min(r.start, last.start);
-        last.end = Math.max(r.end, last.end);
-      }
-    }
-    for (const range of mergedRanges) {
-      sanitized = sanitized.slice(0, range.start) + range.replacement + sanitized.slice(range.end);
-    }
-  }
+  const detections = buildPiiDetections(ranges, activePatterns);
+  handlePiiModeSideEffects(detections, mode, options);
+  const sanitized = mode === "redact" ? applyRedactionRanges(text, ranges) : text;
   return {
-    text: mode === "redact" ? sanitized : text,
+    text: sanitized,
     detections,
     redacted: mode === "redact" && detections.length > 0,
     endMatchIndex,
@@ -370,19 +413,16 @@ export async function sanitizePIIAsync(
     const winStart = Math.max(0, coreStart - PII_ASYNC_OVERLAP);
     const winEnd = Math.min(cleanText.length, coreEnd + PII_ASYNC_OVERLAP);
     const windowText = cleanText.slice(winStart, winEnd);
+    const ctx: WindowScanContext = {
+      winStart,
+      coreStart,
+      coreEnd,
+      cleanToOrig,
+      cleanTextLen: cleanText.length,
+      isStreaming,
+    };
     for (const pattern of activePatterns) {
-      endMatchIndex = scanPatternInWindow(
-        pattern,
-        windowText,
-        winStart,
-        coreStart,
-        coreEnd,
-        cleanToOrig,
-        cleanText.length,
-        isStreaming,
-        ranges,
-        endMatchIndex
-      );
+      endMatchIndex = scanPatternInWindow(pattern, windowText, ctx, ranges, endMatchIndex);
     }
   }
 
