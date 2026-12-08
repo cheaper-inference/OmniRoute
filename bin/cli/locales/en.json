@@ -1287,7 +1287,15 @@
     "repair": "Reinstall native deps in runtime directory",
     "repair_force": "Force reinstall even if valid",
     "clean": "Remove runtime directory (frees disk space)",
-    "clean_yes": "Skip confirmation"
+    "clean_yes": "Skip confirmation",
+    "agy": {
+      "description": "Update the installed Antigravity CLI using its official updater",
+      "error": {
+        "not_found": "Antigravity CLI (agy) was not found on PATH. Install it first: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Could not run agy update: {message}",
+        "signal": "agy update was interrupted by {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interactive multi-turn REPL with LLM",
