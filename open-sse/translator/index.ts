@@ -162,6 +162,43 @@ function hasNonEmptyReasoningContent(message: Record<string, unknown>): boolean 
   return typeof message.reasoning_content === "string" && message.reasoning_content.length > 0;
 }
 
+function hasNonBlankReasoningContent(message: Record<string, unknown>): boolean {
+  return (
+    typeof message.reasoning_content === "string" && message.reasoning_content.trim().length > 0
+  );
+}
+
+/**
+ * NVIDIA NIM's serde model reads `reasoning` as an alias of `reasoning_content`, so an
+ * assistant turn carrying both keys is rejected as a duplicate field. Scoped to NVIDIA:
+ * other reasoning-replay upstreams (DeepSeek, Xiaomi MiMo) keep their own carrier rules.
+ */
+function isNvidiaReasoningAliasTarget(provider: unknown, model: unknown): boolean {
+  const normalizedProvider = String(provider ?? "")
+    .trim()
+    .toLowerCase();
+  if (normalizedProvider === "nvidia") return true;
+  const normalizedModel = String(model ?? "")
+    .trim()
+    .toLowerCase();
+  return normalizedProvider.startsWith("nvidia") || /^nvidia\//.test(normalizedModel);
+}
+
+/**
+ * Apply the NVIDIA alias rule to one assistant turn: `reasoning_content` is the canonical
+ * carrier, so a meaningful `reasoning` value is promoted into it when it is missing or
+ * whitespace-only, and then the alias is removed.
+ */
+function dedupeNvidiaReasoningAlias(message: Record<string, unknown>): void {
+  if (typeof message.reasoning !== "string" || message.reasoning.trim().length === 0) return;
+  if (!hasNonBlankReasoningContent(message)) {
+    message.reasoning_content = message.reasoning;
+  }
+  if (hasNonBlankReasoningContent(message)) {
+    delete message.reasoning;
+  }
+}
+
 function isReasoningOnlyReplayTarget(provider: unknown, model: unknown): boolean {
   const normalizedProvider = String(provider ?? "")
     .trim()
@@ -866,6 +903,7 @@ export function translateRequest(
   // could honor reasoning-replay providers.
   if (isReasoner && result.messages && Array.isArray(result.messages)) {
     const canReplayReasoningOnly = isReasoningOnlyReplayTarget(normalizedProvider, normalizedModel);
+    const nvidiaReasoningAlias = isNvidiaReasoningAliasTarget(normalizedProvider, normalizedModel);
 
     for (const [messageIndex, msg] of result.messages.entries()) {
       if (msg.role !== "assistant") continue;
@@ -904,9 +942,10 @@ export function translateRequest(
         // thought FROM that text (echo → empty stop, #9573).
         if (msg.reasoning_content === "" || isInternalReasoningPlaceholder(msg.reasoning_content)) {
           delete msg.reasoning_content;
-        } else if (typeof msg.reasoning === "string" && hasNonEmptyReasoningContent(msg)) {
-          // Plain assistant turns skip replayOpenAIReasoningMessage's alias dedupe.
-          delete msg.reasoning;
+        } else if (nvidiaReasoningAlias) {
+          // Plain assistant turns skip replayOpenAIReasoningMessage's alias dedupe; NVIDIA
+          // rejects the duplicate pair here (see dedupeNvidiaReasoningAlias).
+          dedupeNvidiaReasoningAlias(msg);
         }
         continue;
       }

@@ -91,3 +91,42 @@ test("nvidia/moonshotai/kimi-k3.1-pro: plain assistant turn with both reasoning 
   assert.equal(assistant.reasoning_content, "duplicate text");
   assert.equal("reasoning" in assistant, false, "alias `reasoning` must not be forwarded");
 });
+
+test("nvidia/moonshotai/kimi-k3.1-pro: blank reasoning_content promotes the reasoning alias before it is dropped", () => {
+  const provider = "nvidia";
+  const model = "moonshotai/kimi-k3.1-pro";
+  const result = translateRequest(
+    FORMATS.OPENAI,
+    FORMATS.OPENAI,
+    model,
+    { model, ...plainHistoryWith({ reasoning: "real reasoning", reasoning_content: "   " }) },
+    true,
+    null,
+    provider
+  );
+  const assistant = result.messages.find((m) => m.role === "assistant");
+  assert.ok(assistant, "assistant message present");
+  assert.equal(assistant.reasoning_content, "real reasoning");
+  assert.equal("reasoning" in assistant, false, "alias `reasoning` must not be forwarded");
+});
+
+test("deepseek/deepseek-v4.1-flash: a plain assistant turn keeps both reasoning fields", () => {
+  const provider = "deepseek";
+  const model = "deepseek-v4.1-flash";
+  const result = translateRequest(
+    FORMATS.OPENAI,
+    FORMATS.OPENAI,
+    model,
+    {
+      model,
+      ...plainHistoryWith({ reasoning: "kept alias", reasoning_content: "kept content" }),
+    },
+    true,
+    null,
+    provider
+  );
+  const assistant = result.messages.find((m) => m.role === "assistant");
+  assert.ok(assistant, "assistant message present");
+  assert.equal(assistant.reasoning_content, "kept content");
+  assert.equal(assistant.reasoning, "kept alias");
+});
