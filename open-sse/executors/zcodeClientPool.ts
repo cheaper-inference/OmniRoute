@@ -27,7 +27,7 @@ interface PoolEntry {
 const POOL = Symbol.for("omniroute.zcodeAppServerPool");
 const globals = globalThis as unknown as Record<symbol, Set<PoolEntry> | undefined>;
 const entries: Set<PoolEntry> = (globals[POOL] ??= new Set<PoolEntry>());
-const leased = new WeakMap<object, { reused: boolean }>();
+const leased = new WeakMap<object, { reused: boolean; evict: () => void }>();
 const owners = new WeakMap<object, number>();
 let ownerCount = 0;
 let exitHookInstalled = false;
@@ -46,6 +46,15 @@ export function zcodePooledClientCount(): number {
 /** True for a pooled client that already served an earlier request (it may have died while idle). */
 export function isReusedZcodeClient(client: object): boolean {
   return leased.get(client)?.reused === true;
+}
+
+/**
+ * This client cannot serve the request (its registry view lacks the model): never hand it out again.
+ * Other users finish their calls; the last one to close it ends the process. No-op for a client
+ * that is not a pooled lease.
+ */
+export function evictZcodeClient(client: object): void {
+  leased.get(client)?.evict();
 }
 
 /** The process behind the client is gone (it exited, was closed or is not ready): no model answer. */
@@ -127,6 +136,11 @@ export function acquireZcodeClient(
       pooled.idleTimer.unref?.();
     },
   };
-  leased.set(lease, { reused });
+  leased.set(lease, {
+    reused,
+    evict: () => {
+      pooled.dead = true;
+    },
+  });
   return lease;
 }

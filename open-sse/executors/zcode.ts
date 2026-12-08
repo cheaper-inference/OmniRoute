@@ -11,6 +11,7 @@ import {
 import { ZcodeAppServerClient, type ZcodeClientLike } from "./zcodeProtocol.ts";
 import {
   acquireZcodeClient,
+  evictZcodeClient,
   isReusedZcodeClient,
   isZcodeTransportError,
   zcodePoolOwner,
@@ -739,8 +740,13 @@ export class ZcodeExecutor extends BaseExecutor {
           nativeMaxTokens: resolveZcodeMaxTokens(registry, model, providerId),
         };
       } catch (error) {
-        if (Date.now() >= readyDeadline) throw error;
+        // This client's registry view cannot serve the model: its next user gets a fresh process.
+        if (Date.now() >= readyDeadline) {
+          evictZcodeClient(client);
+          throw error;
+        }
         if (listsModels(registry, providerId || ACCOUNT_PROVIDER_ID)) {
+          evictZcodeClient(client);
           throw new ZcodeModelNotEnabledError(model);
         }
         await withAbort(
