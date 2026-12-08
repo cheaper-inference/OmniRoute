@@ -144,6 +144,31 @@ function rejectInvalidEnumValue(
 }
 
 /**
+ * Emits a [SECURITY] warning and response field when REQUIRE_API_KEY is turned off
+ * via database override or downgraded from an active state.
+ */
+function buildRequireApiKeySecurityWarning(
+  key: string,
+  reportedEffectiveValue: string,
+  reportedSource: string,
+  previousValue: string
+): { securityWarning?: string } {
+  if (
+    key !== "REQUIRE_API_KEY" ||
+    isRequireApiKeyValueEnabled(reportedEffectiveValue) ||
+    (reportedSource !== "db" && !isRequireApiKeyValueEnabled(previousValue))
+  ) {
+    return {};
+  }
+  const overrodeEnv = isRequireApiKeyValueEnabled(process.env.REQUIRE_API_KEY);
+  const securityWarning = overrodeEnv
+    ? "REQUIRE_API_KEY was disabled via database override while REQUIRE_API_KEY=true is set in the environment — /v1/* inference endpoints now accept unauthenticated requests."
+    : "REQUIRE_API_KEY is now disabled — /v1/* inference endpoints accept unauthenticated requests on every interface this server binds.";
+  console.warn(`[SECURITY] ${securityWarning}`);
+  return { securityWarning };
+}
+
+/**
  * PUT /api/settings/feature-flags
  * Set or remove a feature flag override.
  * Body: { key: string; value?: string }
@@ -211,18 +236,12 @@ export async function PUT(request: NextRequest) {
       reportedSource = state.source;
     }
 
-    let securityWarning: string | undefined;
-    if (
-      key === "REQUIRE_API_KEY" &&
-      !isRequireApiKeyValueEnabled(reportedEffectiveValue) &&
-      (reportedSource === "db" || isRequireApiKeyValueEnabled(previousValue))
-    ) {
-      const overrodeEnv = isRequireApiKeyValueEnabled(process.env.REQUIRE_API_KEY);
-      securityWarning = overrodeEnv
-        ? "REQUIRE_API_KEY was disabled via database override while REQUIRE_API_KEY=true is set in the environment — /v1/* inference endpoints now accept unauthenticated requests."
-        : "REQUIRE_API_KEY is now disabled — /v1/* inference endpoints accept unauthenticated requests on every interface this server binds.";
-      console.warn(`[SECURITY] ${securityWarning}`);
-    }
+    const securityWarningField = buildRequireApiKeySecurityWarning(
+      key,
+      reportedEffectiveValue,
+      reportedSource,
+      previousValue
+    );
 
     return NextResponse.json({
       key,
@@ -230,7 +249,7 @@ export async function PUT(request: NextRequest) {
       source: reportedSource,
       previousValue,
       previousSource,
-      ...(securityWarning ? { securityWarning } : {}),
+      ...securityWarningField,
       ...(key === "UNPRICED_USAGE_BUDGET_POLICY"
         ? {
             configuredSource: updatedFlag.configuredSource,
