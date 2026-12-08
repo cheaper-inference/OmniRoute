@@ -2,7 +2,8 @@
 // Family: leonardo | Module: leonardo | Lines: 3427-3558 (132 LOC)
 // Ref: see open-sse/handlers/imageGeneration.ts top-of-file comment for split rationale
 
-import { getCallLogApiKeyContext, saveCallLog } from "../../imageResult.ts";
+import { saveCallLog } from "../../imageResult.ts";
+import { getCallLogApiKeyContext } from "../../imageResult.ts";
 import { issueLeonardoImageReference } from "../leonardoImageReference.ts";
 import { sleep } from "../../../utils/sleep.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
