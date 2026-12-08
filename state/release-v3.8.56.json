@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 111,
-    "ciRuns": 112,
+    "batchSeq": 112,
+    "ciRuns": 113,
     "landedPrs": 201,
     "landedBatches": 106,
     "redBatches": 10,
@@ -108,16 +108,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T11:46:22.269Z",
-      "type": "checks-green",
-      "batchId": "b63",
-      "prs": [
-        22399
-      ],
-      "sha": "bd7b887c7e7f971474407f55bb20e83ece381ec0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47813316566"
-    },
     {
       "at": "2026-12-07T11:46:37.530Z",
       "type": "land-blessed",
@@ -2760,8 +2750,55 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48184834128"
+    },
+    {
+      "at": "2026-12-08T23:24:28.129Z",
+      "type": "batch-started",
+      "batchId": "b112",
+      "prs": [
+        22274
+      ],
+      "sha": "b9fcb8958fce5a29f30626061106a5755af7927e",
+      "detail": "1 PR(s) on 2e603d954b14; window 9; stacked on b111, compared with 32a231387387",
+      "labeledAt": {
+        "22274": "2026-12-08T23:19:03Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48186223978"
     }
   ],
-  "updatedAt": "2026-12-08T23:15:51.866Z",
-  "batchWindow": 9
+  "updatedAt": "2026-12-08T23:24:29.863Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-08T23:23:58.774Z",
+  "stack": [
+    {
+      "batchId": "b112",
+      "candidateRef": "omni-queue/release-v3.8.56/b112-b9fcb8958fce",
+      "candidateSha": "b9fcb8958fce5a29f30626061106a5755af7927e",
+      "baseSha": "2e603d954b14623508294d4518e11094cb8725ff",
+      "compareSha": "32a2313873879e4a10d6913bc701f9e846ac2ace",
+      "treeSha": "a678b658c7e4b0e08ba2fffabbbb078ccc0db31b",
+      "prs": [
+        {
+          "n": 22274,
+          "head": "386b88349854439dd1ff217f138d937acb739796",
+          "title": "fix(usage): clarify Claude credit spending",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-08T23:19:03Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22073,
+          "head": "39211f6b306e57ad39df4a8199da202632362eb6",
+          "title": "fix(dashboard): resolve provider aliases in combo pricing",
+          "author": "0xvectr",
+          "labeledAt": "2026-12-08T23:10:21Z"
+        }
+      ],
+      "startedAt": "2026-12-08T23:24:23.441Z",
+      "status": "testing"
+    }
+  ]
 }
