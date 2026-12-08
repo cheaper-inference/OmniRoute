@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b99",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b99-a7bd957367d9",
+    "candidateSha": "a7bd957367d9cd0b344155c788e11e05af996c91",
+    "baseSha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
+    "treeSha": "a6f48fc3fe5d2423ae54f07c75d2c676ae8fa7e5",
+    "prs": [
+      {
+        "n": 21783,
+        "head": "67c482852347988ede8faaa2c0ef48860f8b531a",
+        "title": "fix(routing): exclude text-only duckduckgo-web/ddgw from vision combos",
+        "author": "jeethgame",
+        "labeledAt": "2026-12-08T10:18:54Z"
+      },
+      {
+        "n": 21820,
+        "head": "fea7742dd734debaa3e791630d47483205b82bb6",
+        "title": "fix(resilience): stop a waiter on a full account from stalling other accounts",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-08T10:19:00Z"
+      },
+      {
+        "n": 22083,
+        "head": "dfe97277c09430aac17528e06d76510bf7174fce",
+        "title": "fix(sse): strip obfuscation joiners on native Claude SSE passthrough",
+        "author": "cris005",
+        "labeledAt": "2026-12-08T10:19:05Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T10:26:06.556Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 98,
-    "ciRuns": 98,
+    "batchSeq": 99,
+    "ciRuns": 99,
     "landedPrs": 160,
     "landedBatches": 94,
     "redBatches": 8,
@@ -88,17 +122,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T05:51:40.784Z",
-      "type": "land-blessed",
-      "batchId": "b50",
-      "prs": [
-        22349
-      ],
-      "sha": "581a8c28e590929e9d1efff939c2f2c9ef435abc",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47759340541"
-    },
     {
       "at": "2026-12-07T05:51:43.924Z",
       "type": "landed",
@@ -2622,8 +2645,28 @@
       ],
       "sha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48028071724"
+    },
+    {
+      "at": "2026-12-08T10:26:13.232Z",
+      "type": "batch-started",
+      "batchId": "b99",
+      "prs": [
+        21783,
+        21820,
+        22083
+      ],
+      "sha": "a7bd957367d9cd0b344155c788e11e05af996c91",
+      "detail": "3 PR(s) on 8b3e0bc85af2; window 7",
+      "labeledAt": {
+        "21783": "2026-12-08T10:18:54Z",
+        "21820": "2026-12-08T10:19:00Z",
+        "22083": "2026-12-08T10:19:05Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48039535033"
     }
   ],
-  "updatedAt": "2026-12-08T10:19:44.593Z",
+  "updatedAt": "2026-12-08T10:26:14.906Z",
   "batchWindow": 7
 }
