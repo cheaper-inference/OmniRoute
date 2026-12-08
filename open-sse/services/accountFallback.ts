@@ -168,6 +168,7 @@ import { buildConcurrencyLimitFallback } from "./accountFallback/concurrencyLimi
 export { CONCURRENCY_LIMIT_COOLDOWN_MS } from "./accountFallback/concurrencyLimit429.ts";
 import { capScaledCooldownMs } from "./accountFallback/cooldownCap.ts";
 import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUpstream.ts";
+import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import * as exactModelLock from "./accountFallback/exactModelLock.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
 import { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
@@ -2806,6 +2807,10 @@ export function checkFallbackError(
 
   // 400/422 — context overflow / malformed or rejected request shape / model access denied
   if (status === HTTP_STATUS.BAD_REQUEST || status === HTTP_STATUS.UNPROCESSABLE_ENTITY) {
+    // xAI / Gemini bad key: the 400 is an auth failure, handled like a 401 (rotate, no cooldown).
+    if (isBadKey400(provider, status, errorStr)) {
+      return { shouldFallback: true, cooldownMs: 0, reason: RateLimitReason.AUTH_ERROR };
+    }
     const modelUnavailable = getOpencodeModelUnavailableMatch(provider, status, headers, errorStr);
     if (modelUnavailable) return ruleScopedResult(modelUnavailable);
     const codebuddyBlocked = getCodeBuddyBadRequestMatch(
