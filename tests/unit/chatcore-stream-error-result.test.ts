@@ -1,9 +1,9 @@
 // tests/unit/chatcore-stream-error-result.test.ts
 // Characterization of isSemaphoreCapacityError / createStreamingErrorResult /
 // getUpstreamErrorIdentifier — streaming error-result helpers extracted from handleChatCore
-// (chatCore god-file decomposition, #3501). Locks the semaphore code matching, the SSE error
-// envelope shape (status, headers, `data: {...}\n\ndata: [DONE]\n\n` body, optional code/type), and
-// the string-code extraction.
+// (chatCore god-file decomposition, #3501). Locks the semaphore code matching, the JSON error body
+// of a failure before the first stream byte (real status, application/json, optional code/type,
+// Retry-After only with a hint), and the string-code extraction.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -13,6 +13,7 @@ import {
   createStreamingErrorResult,
   getSafeErrorMetadata,
   getUpstreamErrorIdentifier,
+  getRetryAfterMs,
 } from "../../open-sse/handlers/chatCore/streamErrorResult.ts";
 
 test("isSemaphoreCapacityError matches the two semaphore codes only", () => {
@@ -52,47 +53,44 @@ test("formatStreamRecoveryRetryWarning sanitizes hostile error names", () => {
   );
 });
 
-test("createStreamingErrorResult builds an SSE error envelope with [DONE] terminator", async () => {
+test("createStreamingErrorResult builds a JSON error body with the real status", async () => {
   const result = createStreamingErrorResult(503, "boom");
   assert.equal(result.success, false);
   assert.equal(result.status, 503);
   assert.equal(result.error, "boom");
   assert.equal(result.response.status, 503);
-  assert.equal(result.response.headers.get("Content-Type"), "text/event-stream");
-  assert.equal(result.response.headers.get("X-Accel-Buffering"), "no");
+  assert.match(result.response.headers.get("Content-Type") ?? "", /^application\/json/);
+  assert.equal(result.response.headers.get("X-Accel-Buffering"), null);
+  assert.equal(result.response.headers.get("Retry-After"), null);
+  assert.equal(result.response.headers.get("retry-after-ms"), null);
   const body = await result.response.text();
-  assert.ok(body.startsWith("data: "));
-  assert.ok(body.endsWith("data: [DONE]\n\n"));
-  const json = JSON.parse(body.slice("data: ".length, body.indexOf("\n\n")));
-  assert.equal(json.error.message, "boom");
+  assert.doesNotMatch(body, /^data:|\[DONE\]/);
+  assert.equal(JSON.parse(body).error.message, "boom");
 });
 
 test("createStreamingErrorResult attaches optional code and type", async () => {
   const result = createStreamingErrorResult(429, "slow down", "rate_limited", "rate_limit_error");
-  const body = await result.response.text();
-  const json = JSON.parse(body.slice("data: ".length, body.indexOf("\n\n")));
+  const json = JSON.parse(await result.response.text());
   assert.equal(json.error.code, "rate_limited");
   assert.equal(json.error.type, "rate_limit_error");
 });
 
-test("createStreamingErrorResult sanitizes code and type at the SSE boundary", async () => {
+test("createStreamingErrorResult sanitizes code and type at the JSON boundary", async () => {
   const result = createStreamingErrorResult(
     502,
     "upstream failed",
-    "sk-live-secret-value",
+    "sk-liv...alue",
     "server_error\nX-Leak: yes"
   );
   const body = await result.response.text();
-  const json = JSON.parse(body.slice("data: ".length, body.indexOf("\n\n"))) as {
-    error: { code: string; type: string };
-  };
+  const json = JSON.parse(body) as { error: { code: string; type: string } };
 
   assert.equal(json.error.code, "bad_gateway");
   assert.equal(json.error.type, "server_error");
-  assert.doesNotMatch(body, /sk-live-secret-value|X-Leak/);
+  assert.doesNotMatch(body, /sk-liv...alue|X-Leak/);
 });
 
-test("createStreamingErrorResult sanitizes message, code, and type at the SSE boundary", async () => {
+test("createStreamingErrorResult sanitizes message, code, and type at the JSON boundary", async () => {
   const secret = "STREAM_RESULT_SECRET";
   const result = createStreamingErrorResult(
     502,
@@ -101,13 +99,49 @@ test("createStreamingErrorResult sanitizes message, code, and type at the SSE bo
     "authorization_BearerSecret"
   );
   const body = await result.response.text();
-  const json = JSON.parse(body.slice("data: ".length, body.indexOf("\n\n")));
+  const json = JSON.parse(body);
 
   assert.equal(json.error.message, "upstream password=[REDACTED]");
   assert.equal(json.error.code, "bad_gateway");
   assert.equal(json.error.type, "server_error");
   assert.doesNotMatch(body, new RegExp(`${secret}|/home/alice|\\bat \\S`));
   assert.equal(result.error, `upstream password=${secret} at /home/alice/stream.ts:10:2`);
+});
+
+test("createStreamingErrorResult sends Retry-After and retry-after-ms only when a hint exists", async () => {
+  const hinted = createStreamingErrorResult(429, "slow down", "rate_limited", undefined, 2500);
+  assert.equal(hinted.response.headers.get("Retry-After"), "3");
+  assert.equal(hinted.response.headers.get("retry-after-ms"), "2500");
+  assert.equal(JSON.parse(await hinted.response.text()).error.message, "slow down");
+
+  for (const hint of [undefined, null, 0, -5, Number.NaN, Number.POSITIVE_INFINITY, "5" as never]) {
+    const result = createStreamingErrorResult(429, "slow down", "rate_limited", undefined, hint);
+    assert.equal(result.response.headers.get("Retry-After"), null, String(hint));
+    assert.equal(result.response.headers.get("retry-after-ms"), null, String(hint));
+  }
+});
+
+test("getRetryAfterMs reads a positive finite hint off an error and nothing else", () => {
+  assert.equal(getRetryAfterMs({ retryAfterMs: 4000 }), 4000);
+  for (const bad of [
+    {},
+    { retryAfterMs: 0 },
+    { retryAfterMs: "4000" },
+    { retryAfterMs: Number.NaN },
+    null,
+    "x",
+  ]) {
+    assert.equal(getRetryAfterMs(bad), undefined, JSON.stringify(bad));
+  }
+  const hostile = new Proxy(
+    {},
+    {
+      get() {
+        throw new Error("hostile getter");
+      },
+    }
+  );
+  assert.equal(getRetryAfterMs(hostile), undefined);
 });
 
 test("getUpstreamErrorIdentifier returns a non-empty string code or undefined", () => {
