@@ -4,7 +4,11 @@ import {
   applyStackedCompression,
   type StackedCompressionStep,
 } from "./strategySelector.ts";
-import { adaptBodyForCompression } from "./bodyAdapter.ts";
+import {
+  adaptBodyForCompression,
+  applyCompressionMessageSymbols,
+  extractCompressionMessageSymbols,
+} from "./bodyAdapter.ts";
 import { compressContext, estimateTokens } from "../contextManager.ts";
 import { estimateFinalInputTokenBreakdown } from "../../handlers/chatCore/contextEstimation.ts";
 import type {
@@ -38,6 +42,19 @@ function runStackedJob(
   return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
 }
 
+function runCompressContextJob(job: CompressionWorkerJob): unknown {
+  const targetBody = job.body as Record<string, unknown> | null | undefined;
+  if (targetBody && Array.isArray(targetBody.messages) && job.options?.messageMeta) {
+    applyCompressionMessageSymbols(targetBody.messages, job.options.messageMeta);
+  }
+  const compressed = compressContext(targetBody, job.options);
+  const resultMeta =
+    compressed.body && Array.isArray(compressed.body.messages)
+      ? extractCompressionMessageSymbols(compressed.body.messages)
+      : null;
+  return resultMeta ? { ...compressed, messageMeta: resultMeta } : compressed;
+}
+
 if (!parentPort) throw new Error("compressionWorker must run in a worker thread");
 parentPort.on("message", (job: CompressionWorkerJob) => {
   try {
@@ -55,10 +72,7 @@ parentPort.on("message", (job: CompressionWorkerJob) => {
         job.body as Record<string, unknown> | null | undefined
       );
     } else if (job.mode === "compressContext") {
-      result = compressContext(
-        job.body as Record<string, unknown> | null | undefined,
-        job.options
-      );
+      result = runCompressContextJob(job);
     } else if (job.mode === "stacked") {
       result = runStackedJob(job, onEngineStep);
     } else {

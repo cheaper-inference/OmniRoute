@@ -1,5 +1,6 @@
 import type { CompressionConfig, CompressionMode, CompressionResult } from "./types.ts";
 import type { StackedCompressionStep } from "./strategySelector.ts";
+import type { CompressionMessageSymbolMeta } from "./bodyAdapter.ts";
 import type {
   CompressionStage,
   CompressionWireFormat,
@@ -29,6 +30,8 @@ export interface CompressionWorkerOptions {
   maxTokens?: number;
   reserveTokens?: number;
   keepLatestImages?: number;
+  /** Adapter symbol metadata preserved across structured clone for compressContext. */
+  messageMeta?: Array<CompressionMessageSymbolMeta | null>;
 }
 export interface CompressionWorkerJob {
   id: number;

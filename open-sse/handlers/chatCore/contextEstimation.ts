@@ -3,6 +3,7 @@ import {
   runWorkerTask,
   shouldOffloadToEventLoopWorker,
 } from "../../services/compression/compressionWorkerPool.ts";
+import { shouldRetryCompressionInProcess } from "../../services/compression/workerFailureRecovery.ts";
 import { estimateTokens } from "../../services/contextManager.ts";
 import {
   applyEstimatorCalibration,
@@ -74,8 +75,10 @@ export async function estimateFinalInputTokenBreakdownAsync(
     if (res && typeof res.total === "number" && Number.isFinite(res.total)) {
       return res;
     }
-  } catch {
-    // Fail-open to synchronous estimation
+  } catch (error) {
+    if (!shouldRetryCompressionInProcess(error)) {
+      return { messages: 0, tools: 0, system: 0, instructions: 0, total: 0 };
+    }
   }
   return estimateFinalInputTokenBreakdown(requestBody);
 }

@@ -3,6 +3,12 @@ import { dirname, join, resolve } from "node:path";
 import { Worker } from "node:worker_threads";
 import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
 import { notifyCompressionFailOpen } from "./failOpenNotifier.ts";
+import { shouldRetryCompressionInProcess } from "./workerFailureRecovery.ts";
+import {
+  applyCompressionMessageSymbols,
+  extractCompressionMessageSymbols,
+  type CompressionMessageSymbolMeta,
+} from "./bodyAdapter.ts";
 import type { CompressionMode, CompressionResult } from "./types.ts";
 import type { StackedCompressionStep } from "./strategySelector.ts";
 import type { compressContext } from "../contextManager.ts";
@@ -490,8 +496,8 @@ export async function estimateTokensOffload(
     if (res && typeof res.tokens === "number" && Number.isFinite(res.tokens)) {
       return res.tokens;
     }
-  } catch {
-    // Fail-open to synchronous estimation
+  } catch (error) {
+    if (!shouldRetryCompressionInProcess(error)) return 0;
   }
   return fallback();
 }
@@ -509,18 +515,26 @@ export async function compressContextOffload(
 ): Promise<ReturnType<typeof compressContext>> {
   if (!body || !Array.isArray(body.messages)) return fallback();
   if (!shouldOffloadToEventLoopWorker(body.messages)) return fallback();
-  if (!isStrictlySerializable({ body, options })) return fallback();
+  const messageMeta = extractCompressionMessageSymbols(body.messages);
+  const workerOptions = messageMeta ? { ...options, messageMeta } : options;
+  if (!isStrictlySerializable({ body, options: workerOptions })) return fallback();
   try {
-    const res = await runWorkerTask<ReturnType<typeof compressContext>>(
-      body,
-      "compressContext",
-      options
-    );
+    const res = await runWorkerTask<
+      ReturnType<typeof compressContext> & {
+        messageMeta?: Array<CompressionMessageSymbolMeta | null> | null;
+      }
+    >(body, "compressContext", workerOptions);
     if (res && typeof res === "object" && "compressed" in res && res.stats !== null) {
-      return res;
+      if (res.messageMeta && res.body && Array.isArray(res.body.messages)) {
+        applyCompressionMessageSymbols(res.body.messages, res.messageMeta);
+      }
+      const { messageMeta: _meta, ...cleanResult } = res;
+      return cleanResult;
     }
-  } catch {
-    // Fail-open to synchronous compaction
+  } catch (error) {
+    if (!shouldRetryCompressionInProcess(error)) {
+      return { body, compressed: false, stats: {} };
+    }
   }
   return fallback();
 }
