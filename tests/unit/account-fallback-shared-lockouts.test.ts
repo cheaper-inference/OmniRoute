@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -10,6 +10,12 @@ process.env.API_KEY_SECRET = "test-shared-lockouts-secret";
 
 const ACCOUNT_FALLBACK_PATH = "../../open-sse/services/accountFallback.ts";
 const { RateLimitReason } = await import("../../open-sse/config/constants.ts");
+const { shutdownDbInstance } = await import("../../src/lib/db/core.ts");
+
+after(async () => {
+  await shutdownDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+});
 
 test("accountFallback shares modelLockouts and modelFailureState across duplicated module copies via Symbol.for", async (t) => {
   const copyA = await import(`${ACCOUNT_FALLBACK_PATH}?copy=a`);
@@ -47,7 +53,7 @@ test("accountFallback shares modelLockouts and modelFailureState across duplicat
     "openai",
     "conn-shared-2",
     "gpt-4o",
-    RateLimitReason.RATE_LIMITED,
+    RateLimitReason.RATE_LIMIT_EXCEEDED,
     429,
     1_000
   );
@@ -55,7 +61,7 @@ test("accountFallback shares modelLockouts and modelFailureState across duplicat
     "openai",
     "conn-shared-2",
     "gpt-4o",
-    RateLimitReason.RATE_LIMITED,
+    RateLimitReason.RATE_LIMIT_EXCEEDED,
     429,
     1_000
   );
