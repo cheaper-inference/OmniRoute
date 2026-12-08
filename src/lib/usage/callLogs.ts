@@ -60,9 +60,9 @@ import {
 import { isNoLog } from "../compliance/noLog";
 import {
   parseStoredPayload,
-  protectErrorPayloadForLog,
-  protectPayloadForLog,
-  protectRequestBodyForLog,
+  protectErrorPayloadForLogAsync,
+  protectPayloadForLogAsync,
+  protectRequestBodyForLogAsync,
 } from "../logPayloads";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
 import {
@@ -619,14 +619,8 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     : entry.connectionId || apiKeyContext?.connectionId || null;
   const noLogEnabled = Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
 
-  const protectedRequestBody = noLogEnabled ? null : protectRequestBodyForLog(entry.requestBody);
   const responseStatus = Number(entry.status);
   const failedResponse = Number.isFinite(responseStatus) && responseStatus >= 400;
-  const protectedResponseBody = noLogEnabled
-    ? null
-    : failedResponse
-      ? protectErrorPayloadForLog(entry.responseBody)
-      : protectPayloadForLog(entry.responseBody);
   const protectedPipelinePayloads = noLogEnabled
     ? null
     : protectPipelinePayloads(
@@ -670,6 +664,15 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     hasCallLogsColumn("quota_window") &&
     hasCallLogsColumn("retry_delay_ms") &&
     hasCallLogsColumn("reset_at");
+
+  const protectedRequestBody = noLogEnabled
+    ? null
+    : await protectRequestBodyForLogAsync(entry.requestBody);
+  const protectedResponseBody = noLogEnabled
+    ? null
+    : failedResponse
+      ? await protectErrorPayloadForLogAsync(entry.responseBody)
+      : await protectPayloadForLogAsync(entry.responseBody);
 
   const account = await resolveAccountName(connectionId);
   const rawProvider: string = entry.provider || "-";

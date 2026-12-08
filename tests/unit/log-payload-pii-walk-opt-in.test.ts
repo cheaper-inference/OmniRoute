@@ -13,7 +13,14 @@ delete process.env.PII_RESPONSE_SANITIZATION;
 delete process.env.PII_RESPONSE_SANITIZATION_MODE;
 
 const { clearAllFeatureFlagOverrides } = await import("../../src/lib/db/featureFlags.ts");
-const { sanitizePayloadPII, protectPayloadForLog } = await import("../../src/lib/logPayloads.ts");
+const {
+  sanitizePayloadPII,
+  sanitizePayloadPIIAsync,
+  protectPayloadForLog,
+  protectPayloadForLogAsync,
+  protectRequestBodyForLogAsync,
+  protectErrorPayloadForLogAsync,
+} = await import("../../src/lib/logPayloads.ts");
 
 const body = {
   model: "test-model",
@@ -51,6 +58,53 @@ test("payload PII pass", async (t) => {
         "mail me at jane.doe@example.com",
         "the original body is never mutated"
       );
+    } finally {
+      delete process.env.PII_RESPONSE_SANITIZATION;
+      delete process.env.PII_RESPONSE_SANITIZATION_MODE;
+    }
+  });
+
+  await t.test("async chunked PII walk yields event loop on large payloads when sanitization is on", async () => {
+    clearAllFeatureFlagOverrides();
+    assert.strictEqual(await sanitizePayloadPIIAsync(body), body);
+
+    process.env.PII_RESPONSE_SANITIZATION = "true";
+    process.env.PII_RESPONSE_SANITIZATION_MODE = "redact";
+    try {
+      const largeBody = {
+        messages: Array.from({ length: 40 }, (_, i) => ({
+          role: "user",
+          content: `msg ${i} jane.doe@example.com ` + "x".repeat(1024),
+        })),
+        authorization: "Bearer secret-token-value",
+      };
+      let timerFired = false;
+      const timer = new Promise<void>((resolve) =>
+        setTimeout(() => {
+          timerFired = true;
+          resolve();
+        }, 0)
+      );
+      const [protectedReq, protectedErr, protectedPayload] = await Promise.all([
+        protectRequestBodyForLogAsync(largeBody),
+        protectErrorPayloadForLogAsync({ error: { message: "fail jane.doe@example.com" } }),
+        protectPayloadForLogAsync(largeBody),
+      ]);
+      await timer;
+      assert.equal(timerFired, true);
+      const reqRecord = protectedReq as { messages: Array<{ content: string }>; authorization: string };
+      assert.equal(reqRecord.authorization, "[REDACTED]");
+      assert.ok(!reqRecord.messages[0].content.includes("jane.doe@example.com"));
+      assert.ok(
+        !JSON.stringify(protectedErr).includes("jane.doe@example.com"),
+        "error payload must also redact PII"
+      );
+      const payloadRecord = protectedPayload as {
+        messages: Array<{ content: string }>;
+        authorization: string;
+      };
+      assert.equal(payloadRecord.authorization, "[REDACTED]");
+      assert.ok(!payloadRecord.messages[0].content.includes("jane.doe@example.com"));
     } finally {
       delete process.env.PII_RESPONSE_SANITIZATION;
       delete process.env.PII_RESPONSE_SANITIZATION_MODE;
