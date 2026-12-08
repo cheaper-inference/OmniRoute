@@ -165,3 +165,134 @@ test("runEmptyTurnRetryLoop retries thought-only empty 200 turn (openai) and zer
     assert.match(text, /recovered-answer/);
   }
 });
+
+test("runEmptyTurnRetryLoop waits on split draft block across Antigravity SSE frames and retries draft-only turn", async () => {
+  const encoder = new TextEncoder();
+  const splitCases = [
+    ["<summary>draft", "</summary>"],
+    ["<sum", "mary>draft", "</summary>"],
+  ];
+  const validReply =
+    `data: ${JSON.stringify({
+      candidates: [{ content: { parts: [{ text: "recovered-after-split-draft" }] }, finishReason: "STOP" }],
+    })}\n\ndata: [DONE]\n\n`;
+
+  for (const parts of splitCases) {
+    const splitDraftStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < parts.length; i++) {
+          const isLast = i === parts.length - 1;
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({
+                candidates: [
+                  {
+                    content: { parts: [{ text: parts[i] }] },
+                    ...(isLast ? { finishReason: "STOP" } : {}),
+                  },
+                ],
+              })}\n\n${isLast ? "data: [DONE]\n\n" : ""}`
+            )
+          );
+        }
+        controller.close();
+      },
+    });
+
+    let retries = 0;
+    const result = await runEmptyTurnRetryLoop({
+      providerResponse: new Response(splitDraftStream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+      credentials: { connectionId: "conn-1" },
+      provider: "antigravity",
+      currentModel: "gemini-2.5-pro",
+      model: "gemini-2.5-pro",
+      targetFormat: FORMATS.ANTIGRAVITY,
+      clientResponseFormat: FORMATS.OPENAI,
+      isAborted: () => false,
+      timeoutMs: 2000,
+      maxTimeoutMs: 5000,
+      maxRetries: 1,
+      translatedBody: {},
+      finalBody: {},
+      providerUrl: "https://example.test",
+      providerHeaders: {},
+      correlationId: "corr-split-draft",
+      traceId: "trace-split-draft",
+      log: null,
+      getProviderCredentials: async () => ({ connectionId: "conn-2" }),
+      executeProviderRequest: async () => {
+        retries += 1;
+        return {
+          response: new Response(validReply, {
+            status: 200,
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+        };
+      },
+      noteOutcome: () => {},
+      logTargetRequest: () => {},
+      captureBody: (b: unknown) => b,
+    });
+
+    assert.equal(retries, 1, `split draft-only turn (${parts.join("|")}) must not early-pass and must retry`);
+    assert.equal(result.adopted, true, "expected retry response to be adopted");
+    const text = await result.providerResponse.text();
+    assert.match(text, /recovered-after-split-draft/);
+  }
+});
+
+test("runEmptyTurnRetryLoop retains EOF pass for unclosed draft tag when stream ends", async () => {
+  const encoder = new TextEncoder();
+  const unclosedStream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(
+        encoder.encode(
+          `data: ${JSON.stringify({
+            candidates: [{ content: { parts: [{ text: "<summary>unclosed" }] }, finishReason: "STOP" }],
+          })}\n\ndata: [DONE]\n\n`
+        )
+      );
+      controller.close();
+    },
+  });
+
+  let retries = 0;
+  const result = await runEmptyTurnRetryLoop({
+    providerResponse: new Response(unclosedStream, {
+      status: 200,
+      headers: { "Content-Type": "text/event-stream" },
+    }),
+    credentials: { connectionId: "conn-1" },
+    provider: "antigravity",
+    currentModel: "gemini-2.5-pro",
+    model: "gemini-2.5-pro",
+    targetFormat: FORMATS.ANTIGRAVITY,
+    clientResponseFormat: FORMATS.OPENAI,
+    isAborted: () => false,
+    timeoutMs: 2000,
+    maxTimeoutMs: 5000,
+    maxRetries: 1,
+    translatedBody: {},
+    finalBody: {},
+    providerUrl: "https://example.test",
+    providerHeaders: {},
+    correlationId: "corr-unclosed-draft",
+    traceId: "trace-unclosed-draft",
+    log: null,
+    getProviderCredentials: async () => ({ connectionId: "conn-2" }),
+    executeProviderRequest: async () => {
+      retries += 1;
+      return { response: new Response("", { status: 500 }) };
+    },
+    noteOutcome: () => {},
+    logTargetRequest: () => {},
+    captureBody: (b: unknown) => b,
+  });
+
+  assert.equal(retries, 0, "unclosed draft tag at EOF retains existing EOF pass classification");
+  assert.equal(result.adopted, false);
+  await result.providerResponse.body?.cancel().catch(() => {});
+});
