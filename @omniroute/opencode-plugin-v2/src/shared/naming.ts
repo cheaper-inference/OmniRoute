@@ -320,7 +320,7 @@ export function buildModelDisplayName(params: ModelDisplayNameParams): string {
 
   // Combos: `combo - <slug>` unless the combo declares its own display name.
   if (params.isCombo) {
-    const explicit = params.displayName?.trim();
+    const explicit = typeof params.displayName === "string" ? params.displayName.trim() : "";
     if (explicit) return explicit;
     const slugSource =
       params.enrichmentName && params.enrichmentName.trim().length > 0

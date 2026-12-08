@@ -607,7 +607,7 @@ export function applyEnrichment(
     creditTokens: enrichment.creditTokens,
     isCombo: context.isCombo,
     isAutoCombo: context.isAutoCombo,
-    displayName: context.displayName,
+    displayName: typeof context.displayName === "string" ? context.displayName : undefined,
   });
   if (built.trim().length > 0) {
     model.name = built;

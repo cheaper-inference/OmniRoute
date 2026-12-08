@@ -228,6 +228,17 @@ describe("compact model names", () => {
     );
   });
 
+  it("ignores a non-string combo displayName", () => {
+    assert.equal(
+      buildModelDisplayName({
+        rawId: "ds41-flash-fast",
+        isCombo: true,
+        displayName: 42 as unknown as string,
+      }),
+      "combo - ds41-flash-fast"
+    );
+  });
+
   it("keeps a combo name and routes the same-named model around it", async () => {
     const raw = await entriesThroughReader([
       { id: "opencode-go/dupe-combo", owned_by: "opencode-go", context_length: 1000 },

@@ -233,10 +233,11 @@ export function mapComboToModelV2(
   // with "Unable to determine provider"). Some deployments store a UUID in
   // combo.id; using it would publish an unselectable provider/<uuid> model.
   const comboModelId = combo.name && combo.name.trim().length > 0 ? combo.name.trim() : combo.id;
+  const comboName = combo.name && combo.name.trim().length > 0 ? combo.name : combo.id;
   const comboDisplayName =
-    combo.displayName && combo.displayName.trim().length > 0
+    typeof combo.displayName === "string" && combo.displayName.trim().length > 0
       ? combo.displayName.trim()
-      : comboModelId;
+      : comboName;
 
   return {
     id: comboModelId,

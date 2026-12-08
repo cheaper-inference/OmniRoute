@@ -111,7 +111,7 @@ describe("mapComboToModelV2", () => {
     );
     assert.equal(blankName.id, "combo-b");
   });
-  it("trims surrounding whitespace from the name used as the model id", () => {
+  it("trims the routed id but keeps the legacy name fallback", () => {
     const m = mapComboToModelV2(
       { id: "uuid-9", name: "  auto/best-coding  ", models: [{ kind: "model", model: "a" }] },
       [{ ...member("a") }],
@@ -119,6 +119,7 @@ describe("mapComboToModelV2", () => {
       "https://gw.example.com"
     );
     assert.equal(m.id, "auto/best-coding");
+    assert.equal(m.name, "  auto/best-coding  ");
   });
   it("uses displayName for the picker while keeping the routed name as the id", () => {
     const m = mapComboToModelV2(
