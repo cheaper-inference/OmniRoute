@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-08T19:14:09Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-08T19:15:25.451Z",
     "attempts": 0,
     "bisect": null,
@@ -45,7 +45,8 @@
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-08T18:59:37Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -132,28 +133,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T07:18:03.145Z",
-      "type": "batch-started",
-      "batchId": "b57",
-      "prs": [
-        20828,
-        22212,
-        22222,
-        22224
-      ],
-      "sha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
-      "detail": "4 PR(s) on b4ee4dcfbaac; window 8; stacked on b56, compared with 689dec8cd85f",
-      "labeledAt": {
-        "20828": "2026-12-07T07:14:26Z",
-        "22212": "2026-12-07T07:14:32Z",
-        "22222": "2026-12-07T07:14:37Z",
-        "22224": "2026-12-07T07:14:42Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47770501487"
-    },
     {
       "at": "2026-12-07T07:27:40.584Z",
       "type": "checks-green",
@@ -2684,9 +2663,19 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48142917015"
+    },
+    {
+      "at": "2026-12-08T19:43:17.165Z",
+      "type": "checks-green",
+      "batchId": "b104",
+      "prs": [
+        20484
+      ],
+      "sha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48145302335"
     }
   ],
-  "updatedAt": "2026-12-08T19:32:34.121Z",
+  "updatedAt": "2026-12-08T19:43:33.445Z",
   "batchWindow": 7,
   "lastFullReadAt": "2026-12-08T19:31:57.517Z",
   "stack": [
@@ -2739,5 +2728,9 @@
       "startedAt": "2026-12-08T19:32:26.544Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-08T19:43:33.445Z"
+  }
 }
