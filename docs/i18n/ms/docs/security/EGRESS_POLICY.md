@@ -53,51 +53,51 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Sebab Ia Diwujudkan
+## Mengapa Ia Wujud
 
-Diperkenalkan dalam PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Masalah yang mendorong pelaksanaannya:
+Diperkenalkan dalam PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Masalah motivasi:
 
-| Masalah                                                   | Perkara yang dibetulkan oleh arahan tersebut                                                                                                                                                                                                                                                                                                                                                         |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Trafik keluar IPv6 sahaja bocor ke IPv4**               | Apabila hos proksi mempunyai kedua-dua rekod A dan AAAA (atau OS mengutamakan IPv4), Happy Eyeballs boleh membuat sambungan keluar melalui IPv4 walaupun anda mahukan laluan IPv6 sahaja. Penetapan `ipv6` menghapuskan kebocoran tersebut.                                                                                                                                                          |
-| **Pembatalan akibat anomali trafik keluar dikongsi**      | Penyedia berputar (codex/openai) membatalkan token apabila banyak akaun menggunakan alamat IP keluar yang **sama** pada volum tinggi. Mengawal keluarga trafik keluar merupakan sebahagian daripada usaha mengekalkan akaun pada laluan keluar yang berbeza dan boleh diramal (lihat [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) untuk diagnostik IP keluar yang digunakan bersamanya). |
-| **Trafik keluar deterministik untuk pematuhan/pengujian** | Apabila anda mesti menjamin trafik keluar melalui keluarga tertentu, `auto` tidak mencukupi.                                                                                                                                                                                                                                                                                                         |
+| Masalah                                           | Perkara yang dibetulkan oleh arahan itu                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IPv6-only jalan keluar bocor ke IPv4**          | Apabila hos proksi mempunyai kedua-dua rekod A dan AAAA (atau OS lebih suka IPv4), Happy Eyeballs boleh mendail keluar melalui IPv4 walaupun anda ingin laluan IPv6-only. Menyematkan `ipv6` menghilangkan kebocoran itu.                                                                                                                                                                |
+| **Pembatalan anomali keluar bersama**             | Pembekal berputar (codex/openai) membatalkan token apabila banyak akaun keluar melalui** sama** IP pada volum tinggi. Mengawal keluarga jalan keluar adalah sebahagian daripada mengekalkan akaun pada laluan jalan keluar yang berbeza dan boleh diramal (lihat [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) untuk diagnostik IP jalan keluar yang berpasangan dengan ini). |
+| **Keluar deterministik untuk compliance/testing** | Apabila anda mesti menjamin trafik berhenti untuk keluarga tertentu, `auto` tidak mencukupi.                                                                                                                                                                                                                                                                                             |
 
-Arahan tersebut sengaja ditetapkan **bagi setiap proksi**, bukannya secara global — proksi yang berbeza dalam kumpulan anda boleh mempunyai dasar yang berbeza.
+Arahan itu sengaja** per-proksi** , bukan — global proksi yang berbeza dalam kumpulan anda boleh mempunyai dasar yang berbeza.
 
 ---
 
 ## Tiga Nilai
 
-| Nilai  | Label UI                   | Tingkah laku                                                                                                                                                          |
-| ------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto` | `Auto (tindanan berganda)` | OS memilih keluarga. Bagi hos proksi literal IP, keluarga ditentukan oleh literal tersebut; bagi nama hos, kedua-dua keluarga layak digunakan. Ini ialah nilai lalai. |
-| `ipv4` | `IPv4 sahaja`              | Mengehadkan sambungan kepada IPv4. Gagal secara tertutup jika hos proksi tidak mempunyai rekod IPv4 (A).                                                              |
-| `ipv6` | `IPv6 sahaja`              | Mengehadkan sambungan kepada IPv6. Gagal secara tertutup jika hos proksi tidak mempunyai rekod IPv6 (AAAA).                                                           |
+| Nilai  | label UI            | Tingkah laku                                                                                                                                                |
+| ------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto` | `Auto (dual-stack)` | OS memilih keluarga. Untuk hos proksi literal IP, keluarga adalah intrinsik kepada hos literal; untuk nama hos, kedua-dua keluarga layak. Ini adalah lalai. |
+| `ipv4` | `IPv4 only`         | Menyematkan sambungan kepada IPv4. Gagal ditutup jika hos proksi tidak mempunyai rekod IPv4 (A).                                                            |
+| `ipv6` | `IPv6 only`         | Menyematkan sambungan kepada IPv6. Gagal ditutup jika hos proksi tidak mempunyai rekod IPv6 (AAAA).                                                         |
 
-Rentetan UI terletak dalam `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+rentetan UI hidup dalam `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
 
 ---
 
-## Cara Mengkonfigurasikannya
+## Cara Mengkonfigurasinya
 
-### Papan Pemuka
+### Papan pemuka
 
-Pemilih tersebut terdapat dalam borang proksi pada tab **Kumpulan Proksi**:
+Pemilih adalah dalam bentuk proksi** Kolam Proksi** tab:
 
-1. Buka **Papan Pemuka → Tetapan → Proksi → Kumpulan Proksi**
+1. Buka** Papan pemuka → Tetapan → Proksi → Kolam Proksi**
 2. Tambah atau edit proksi
-3. Tetapkan menu lungsur **Keluarga IP** kepada `Auto (tindanan berganda)`, `IPv4 sahaja`, atau `IPv6 sahaja`
-4. Simpan
+3. Tetapkan** keluarga IP** lungsur turun ke `Auto (dual-stack)`, `IPv4 only`, atau `IPv6 only`
+4. Jimat
 
-Kawalan tersebut dipaparkan oleh `ProxyRegistryManager.tsx` (dilekapkan dalam `proxy/ProxyPoolTab.tsx`).
+Kawalan diberikan oleh `ProxyRegistryManager.tsx` (dilekapkan dalam `proxy/ProxyPoolTab.tsx`).
 
 ### API
 
-Medan `family` ialah sebahagian daripada muatan penciptaan/kemas kini pendaftaran proksi, disahkan oleh `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) dan dikendalikan oleh `POST` / `PATCH /api/v1/management/proxies`:
+Medan `family` ialah sebahagian daripada muatan create/update pendaftaran proksi, disahkan oleh `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) dan dikendalikan oleh `POST` / `PATCH /api/v1/management/proxies`:
 
 ```bash
-# Cipta proksi IPv6 sahaja
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# Tukar proksi sedia ada kepada IPv4 sahaja
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-Medan yang sama turut diterima oleh objek konfigurasi proksi sebaris yang digunakan untuk entri proksi huluan (`upstream_proxy_config.family`, lihat [Model Data](#data-model)).
+Medan yang sama juga diterima oleh objek konfigurasi proksi sebaris yang digunakan untuk entri proksi huluan (`upstream_proxy_config.family`, lihat [Model Data](#data-model) ).
 
-Untuk API CRUD/penugasan proksi yang selebihnya, lihat [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
+Untuk selebihnya proksi CRUD/assignment API, lihat [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
 
 ---
 

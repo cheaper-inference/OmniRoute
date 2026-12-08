@@ -141,7 +141,15 @@ test("the live rewrite plan refreshes the legacy provider table and satisfies th
   // W05b: 57 → 56 rendered provider rows after removing Liquid.
   // W06: 56 → 58 after adding the Meldport and Lucidity pools.
   // W07 adds four providers with uncapped access: 58 → 62.
-  assert.equal(providerLines.length, 62);
+  // W08 adds two uncapped offers and two signup-credit offers: 62 → 66.
+  // W08z adds the uncapped Z.AI offer: 66 → 67.
+  // W09 adds six offers, three with a numeric pool: 67 → 73.
+  // W10 adds the Inferbase pool: 73 → 74.
+  // W11 adds the JamAI Base pool: 74 → 75.
+  // Plan 09 W01 adds the DreamPrompting and Rewind pools and the Crazyrouter and SiliconFlow CN
+  // offers: 75 → 79. W12 adds five gated offers and retires two providers' old offers: 79 → 82.
+  // W16 adds the GonkaRouter signup offer: 82 → 83.
+  assert.equal(providerLines.length, 83);
   assert.ok(providerLines.length > pools.length);
   for (const line of providerLines.filter((row: string) => row.includes("~"))) {
     const id = line.split("`")[1];

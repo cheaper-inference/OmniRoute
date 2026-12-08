@@ -181,15 +181,16 @@ function removeRequest(request: AcquireRequest): void {
   }
 }
 
+/**
+ * Whether every gate the request needs has a free slot right now. Order between
+ * waiters comes from drainQueues walking them oldest first, not from each
+ * gate's queue head: a waiter stuck on its own full account must not hold a
+ * shared parent gate (global, provider) shut for requests that could run.
+ */
 function canAcquire(request: AcquireRequest): boolean {
   return request.keys.every((key) => {
     const gate = gates.get(key);
-    return (
-      gate != null &&
-      !isBlocked(gate) &&
-      gate.running < gate.maxConcurrency &&
-      gate.queue[0]?.request === request
-    );
+    return gate != null && !isBlocked(gate) && gate.running < gate.maxConcurrency;
   });
 }
 
@@ -294,9 +295,12 @@ export function acquireMany(
     clearCleanupTimer(gate);
   }
 
+  // Let older waiters that can run take their slots first, so a new request
+  // only skips the queue past waiters that are blocked by some other gate.
+  drainQueues();
   const canAcquireImmediately = keys.every((key) => {
     const gate = gates.get(key)!;
-    return gate.queue.length === 0 && gate.running < gate.maxConcurrency && !isBlocked(gate);
+    return gate.running < gate.maxConcurrency && !isBlocked(gate);
   });
   if (canAcquireImmediately) {
     for (const key of keys) gates.get(key)!.running++;

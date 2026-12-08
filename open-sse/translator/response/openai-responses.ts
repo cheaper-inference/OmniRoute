@@ -47,7 +47,7 @@ import {
 import { logger } from "../../utils/logger.ts";
 import { plaintextCollaborationFields } from "./openai-responses/collaborationPlaintextMarker.ts";
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
-import { firstReportedCounter } from "../../utils/reportedCounter.ts";
+import { firstReportedCounter, positiveReportedTotal } from "../../utils/reportedCounter.ts";
 import {
   drainOpenToolCallArgs,
   synthesizeCompletedToolItem,
@@ -1017,6 +1017,10 @@ function sendCompleted(state, emit) {
     }
 
     const eventType = finalizeResponsesTerminalStatus(response, state.finishReason, !!upstreamErr);
+    // Carry the synthesized terminal error into stream completion accounting.
+    if (eventType === "response.failed" && !upstreamErr) {
+      state.upstreamError = normalizeUpstreamFailure({ response });
+    }
     emit(eventType, { type: eventType, response });
   }
 }
@@ -1188,7 +1192,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   if (rawEventType === "response.done" && state.finishReasonSent) return null;
   const eventType = resolveResponsesDoneEventType(rawEventType, data);
 
-  if (!state.model) {
+  if (!state.model || state.modelIsFallback) {
     const upstreamModel =
       (data?.response && typeof data.response === "object" && data.response.model) ||
       data?.model ||
@@ -1198,6 +1202,11 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
 
     if (typeof upstreamModel === "string" && upstreamModel.trim().length > 0) {
       state.model = upstreamModel.trim();
+      state.modelIsFallback = false;
+    } else if (!state.model) {
+      // No event has named a model yet: label the chunks with the request model, until one does.
+      state.model = state.requestModel || "unknown";
+      state.modelIsFallback = true;
     }
   }
 
@@ -1609,7 +1618,8 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
         }),
         prompt_tokens: promptTokens,
         completion_tokens: outputTokens,
-        total_tokens: promptTokens + outputTokens,
+        total_tokens:
+          positiveReportedTotal(responseUsage.total_tokens) ?? promptTokens + outputTokens,
       };
 
       // Add prompt_tokens_details if cache tokens exist

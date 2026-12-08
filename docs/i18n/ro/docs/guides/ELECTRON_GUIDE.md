@@ -4,9 +4,9 @@
 
 ---
 
-> **Sursa adevărului:** spațiu de lucru `electron/`** Ultima actualizare:** 2026-06-28 — v3.8.40
+> **Sursa adevărului:** spațiu de lucru `electron/`
 
-OmniRoute oferă o aplicație desktop multiplatformă (Windows / macOS / Linux) construită pe**Electron 41** +** constructor de electroni 26.10** . Aplicația desktop generează serverul Next.js independent ca un proces copil, indică un `BrowserWindow` către el și adaugă o bară de sistem, un auto-updater, IPC bridge și zero-config secret bootstrap.
+OmniRoute oferă o aplicație desktop multiplatformă (Windows / macOS / Linux) construită pe**Electron 41** +** constructor de electroni 26.10** . Aplicația desktop generează serverul Next.js independent ca un proces copil, indică un `BrowserWindow` către el și adaugă o bară de sistem, un auto-updater, IPC bridge și un bootstrap secret cu zero-config.
 
 ## Arhitectură
 
@@ -149,6 +149,16 @@ Repere:
 - `before-quit` așteaptă până la 5 s pentru SIGTERM grațios (punct de control WAL ), apoi trimite SIGKILL.
 - Comutatorul de porturi din tavă (`20128`, `3000`, `8080`) oprește și repornește serverul, apoi reîncarcă BrowserWindow.
 
+### Următorul port gratuit (înscriere)
+
+În mod implicit, serverul încorporat solicită portul `20128` și se oprește acolo. Cu `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (un indicator de caracteristică necesară repornirii, implicit dezactivat), un `20128` ocupat face ca aplicația să încerce `20129` la `20133`, pe rând, și să folosească primul pe care îl poate lega.
+
+- **Unde se citește steagul.** Procesul principal Electron este CommonJS și pornește serverul înainte ca orice bază de date sau tablou de bord să existe, așa că citește indicatorul din mediul său: mediul de proces, `<DATA_DIR>/.env` sau `<DATA_DIR>/server.env`. O modificare în tabloul de bord a steagului nu este citită de procesul principal; setați variabila de mediu și reporniți aplicația. Aplicația ambalată nu are dependență de zod, astfel încât valoarea flag și evenimentele IPC sunt validate manual în `electron/lib/localServerStartup.js` (tip strict, interval de porturi, cod delimitat, token de potrivire).
+- **Numai o legătură confirmată contează.** Wrapper-ul serverului (`server-ws.mjs`) raportează `listening` sau eroarea de ascultare către shell printr-un canal IPC privat, etichetat cu un simbol per-tentativ pe care shell-ul trece prin mediu (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Shell-ul se mută la următorul port numai după un `EADDRINUSE` raportat de copilul activ și ieșirea acelui copil. Un alt program care răspunde `200` pe `20128` nu autorizează niciodată nimic: fereastra URL, tray, `port-changed`, `server-status`, `get-app-info` și `PORT`/`OMNIROUTE_PORT` ale serverului urmează toate portul pe care copilul activ l-a confirmat (și a trecut de verificarea sănătății).
+- **Domeniul de aplicare.** Modul grafic local numai cu portul implicit. Un `PORT` sau `OMNIROUTE_PORT` explicit, un `API_PORT`/`DASHBOARD_PORT` divizat, un server la distanță, modul de dezvoltare și modul fără cap mențin pornirea cu un singur port. Repornește și comutatorul de porturi din tavă continuă să folosească portul confirmat și nu mai caută niciodată. Nu există nicio rezervă pentru porturi aleatorii.
+- **Când fiecare port este ocupat** (sau legarea eșuează din alt motiv, cum ar fi `EACCES`) aplicația afișează o casetă de eroare și se închide în loc să deschidă o fereastră.
+- **Pachete moștenite.** Un pachet al cărui `server-ws.mjs` nu își raportează legătura (build-uri mai vechi sau un `server.js` complet) nu poate confirma un port, așa că căutarea rămâne dezactivată și pornirea este cea moștenită.
+
 ## Bootstrap secret cu configurație zero
 
 La prima lansare, procesul principal generează automat și persistă secretele lipsă:
@@ -198,7 +208,7 @@ Setați prin `session.defaultSession.webRequest.onHeadersReceived`. Directive no
 
 ## Actualizare automată
 
-Utilizează `electron-updater` cu furnizorul GitHub (`diegosouzapw/OmniRoute`).
+Utilizează `electron-updater` cu furnizorul GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Evenimente redirecționate către redator prin `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (cu `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ Utilizează `electron-updater` cu furnizorul GitHub (`diegosouzapw/OmniRoute`).
 1. `npm run build` → Next.js independent în `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → re-stadiază în `.next/electron-standalone` și rescrie căile absolute în interiorul `server.js` + `required-server-files.json`, astfel încât pachetul să fie relocabil.
 3. pachetele `electron-builder` `main.js`, `preload.js`, `node_modules` și `extraResources: { ../.next/electron-standalone → app }`.
+
+### Instalați cu scripturile ciclului de viață dezactivate
+
+Rulați `npm ci --ignore-scripts` în `electron/`. Fișierul de blocare desktop nu are cârlige de instalare aprobate. Fluxul de lucru de lansare folosește aceeași instalare rădăcină fără scripturi pentru sistemul autonom partajat și alternativ pentru fiecare alergător, apoi hidratează opțiunile platformei înainte de împachetare.
+
+`prepare:bundle` necesită pachetul `better-sqlite3` în etape și prebuild-ul Node-API pentru gazdă. Pentru ambalarea încrucișată, setați `ELECTRON_TARGET_PLATFORM` și `ELECTRON_TARGET_ARCHS` pentru a se potrivi cu țintele instalatorului. Versiunea Linux folosește `linux` și `x64,arm64` pentru a verifica ambele prebuild-uri glibc.
 
 ### Construiți ținte
 
@@ -273,7 +289,7 @@ Artefacte aterizează în `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Lansările sunt publicate în GitHub Releases (`diegosouzapw/OmniRoute`), care este, de asemenea, locul în care `electron-updater` verifică pentru versiuni noi.
+Lansările sunt publicate în GitHub Releases (`cheaper-inference/OmniRoute`), care este și locul în care `electron-updater` verifică pentru versiuni noi.
 
 ## Depanare
 

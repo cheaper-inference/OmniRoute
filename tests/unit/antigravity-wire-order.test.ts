@@ -67,5 +67,10 @@ test("CLI content headers carry neither Accept nor x-goog-user-project", () => {
   // sends an Accept header, and a consumer account sends no quota-project header either.
   const headers = getAntigravityContentHeaders("cli", "token");
   const names = Object.keys(headers).map((name) => name.toLowerCase());
-  assert.deepEqual(names.sort(), ["authorization", "content-type", "user-agent"]);
+  assert.deepEqual(names.sort(), [
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "user-agent",
+  ]);
 });

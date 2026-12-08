@@ -565,7 +565,10 @@ GET /v1/models?prefix=canonical    # only the full provider-id prefix
 | `canonical` | `claude/claude-sonnet-4-6`                                | One entry per model under the full provider-id prefix. Providers without a distinct alias (e.g. `antigravity/…`, `agy/…`) emit their single id here too, so nothing is lost. |
 
 A `dual`-mode mirror can also be recognised without the query parameter: it carries a `parent`
-field pointing at the primary id.
+field pointing at the primary id. Operator-defined metadata on an existing model (for example, its
+display name or token limits) applies to both rows when both forms are advertised. It does not
+change the published ids or the catalog's visibility rules. The response can still prefix duplicate
+display names to tell the rows apart.
 
 Clients that render a model picker should request `?prefix=alias` — this is what the
 [OmniCopilot VS Code extension](../guides/VSCODE-COPILOT.md) does.
@@ -2004,6 +2007,8 @@ Content-Type: application/json
 ```
 
 > **Schema notes** (`setBudgetSchema`): `apiKeyId` is required; at least one of `dailyLimitUsd`, `weeklyLimitUsd`, or `monthlyLimitUsd` must be greater than zero. Optional fields: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). The legacy `{keyId, limit, period}` shape returns `400 Bad Request`.
+
+> Each limit above zero is enforced over its own period (day, week starting Monday, calendar month; UTC, shifted by `resetTime`). `resetInterval` selects the period that the summary and the warning report on. One older rule still applies on top: when `resetInterval` is `weekly` or `monthly` and that period's limit is zero, `dailyLimitUsd` is also checked against the whole period's spend. A refused request's `Retry-After` is the reset of the limit that refuses it; when several do, the latest.
 
 ## Token Limits
 

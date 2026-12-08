@@ -104,71 +104,69 @@ penjajaran terkuat (kami tidak menyalin senarai semak; kami mencapai amalan yang
 
 ---
 
-## Bahagian 3 — Katalog Lengkap Titik Semakan Kualiti (mudah alih)
+## Bahagian 3 — Katalog Lengkap Pusat Pemeriksaan Kualiti (mudah alih)
 
-12 kategori di bawah ialah "sistem kualiti" dalam bentuk yang boleh digunakan semula. Setiap kategori menyenaraikan
-**objektif** (perkara yang perlu dilindungi), **alat yang kami gunakan** dan **padanan bebas alat**
-untuk dilaksanakan semula pada sebarang tindanan.
+12 kategori di bawah ialah "sistem kualiti" dalam bentuk boleh guna semula. Masing-masing menyenaraikan** objektif** (apa yang perlu dilindungi), itu** alatan yang kami gunakan** dan** alat-agnostik setara** untuk meniru pada mana-mana timbunan.
 
 ### 1. Gaya & pemformatan (deterministik, pantas)
 
-- **OmniRoute:** Prettier + ESLint melalui lint-staged (pra-komit), 2 ruang/petikan berganda/100 lajur.
-- **Generik:** satu pemformat yang boleh membaiki secara automatik + satu pelinter, dijalankan semasa pra-komit pada fail yang telah dipentaskan.
+- **OmniRoute:** Prettier + ESLint melalui lint-staged (pra-komit), 2-spaces/double-quotes/100col.
+- **Generik:** satu pemformat boleh dibetulkan automatik + satu linter, berjalan dalam pra-komit pada fail berperingkat.
 
 ### 2. Jenis
 
-- **OmniRoute:** `typecheck:core` (menyekat) + `typecheck:noimplicit:core` (nasihat) + peningkatan berperingkat `type-coverage` sebanyak 92.17% + bajet any bagi setiap fail.
-- **Generik:** semakan jenis ketat dalam CI + metrik liputan jenis yang dinaikkan secara berperingkat + bajet `any`/jalan keluar bagi setiap fail.
+- **OmniRoute:** `typecheck:core` (menyekat) + `typecheck:noimplicit:core` (nasihat) + `type-coverage` ratchet 92.17% + setiap fail sebarang bajet.
+- **Generik:** semakan taip yang ketat dalam CI + metrik liputan jenis + setiap fail `any`/escape-hatch bajet.
 
-### 3. Ujian (keamatan)
+### 3. Ujian (intensiti)
 
-- **OmniRoute:** 2 pelaksana yang tidak bertindih (Node natif + vitest), 8 serpihan, liputan global 60/60/60/60 + peningkatan berperingkat ~76% + **8 paras minimum setiap modul untuk modul kritikal** + ujian sifat setiap malam + **ujian mutasi** setiap malam.
-- **Generik:** pelaksana ujian + paras minimum liputan **mutlak** (anti-sifar) + **peningkatan berperingkat** liputan (anti-regresi) + **paras minimum setiap modul untuk kod berisiko tinggi** (anti-Goodhart) + berasaskan sifat untuk logik tulen + **ujian mutasi** setiap malam sebagai ukuran sebenar kualiti ujian.
+- **OmniRoute:** 2 pelari tidak bertindih (Nod native + vitest), 16 unit serpihan, liputan global 60/60/60/60 + ratchet ~ 76% +** 8 lantai setiap modul untuk modul kritikal** + ujian harta setiap malam +** ujian mutasi** setiap malam.
+- **Generik:** pelari ujian +** mutlak** liputan lantai (anti-sifar) liputan +** ratchet** (anti-regresi) +** lantai setiap modul untuk kod berisiko tinggi** (anti-Goodhart) berasaskan harta + untuk + logik tulen** ujian mutasi** setiap malam sebagai ukuran sebenar kualiti ujian.
 
-### 4. Dasar ujian (anti-manipulasi)
+### 4. Dasar ujian (anti-permainan)
 
-- **OmniRoute:** `pr-test-policy` (kod produksi memerlukan ujian), `check-test-masking` (menyekat penegasan yang dilemahkan), `pr-evidence` (dakwaan kejayaan memerlukan blok bukti), `test-discovery` (setiap ujian dikumpulkan oleh pelaksana).
-- **Generik:** get "kod baharu ⇒ ujian baharu" + pengesan penegasan yang dialih keluar/tautologi + keperluan bukti (TDD atau ujian aktif) + jaminan bahawa tiada ujian terbiar di luar glob.
+- **OmniRoute:** `pr-test-policy` (kod prod memerlukan ujian), `check-test-masking` (menghalang penegasan yang lemah), `pr-evidence` (tuntutan kejayaan memerlukan blok bukti), `test-discovery` (setiap ujian yang dikumpul oleh pelari).
+- **Generik:** "kod baharu ⇒ ujian baharu" gerbang + assert-removed/tautology pengesan + keperluan bukti (TDD atau ujian hidup) + menjamin bahawa tiada ujian yang menjadi yatim di luar glob.
 
-### 5. Kerumitan & kesihatan kod (peningkatan berperingkat)
+### 5. Kerumitan & kesihatan kod (ratchets)
 
-- **OmniRoute:** amaran ESLint (3769↓), penduaan jscpd (5.72%↓), kerumitan siklomatik+max-lines (1800↓), kerumitan kognitif sonarjs (753↓), kod mati/eksport tidak digunakan knip (339↓), saiz fail bagi setiap fail (dibekukan, hanya boleh dikecilkan), kebergantungan kitaran (Tarjan tersuai, menyekat).
-- **Generik:** tingkatkan setiap metrik kesihatan secara berperingkat (amaran, penduaan, kerumitan siklomatik **dan** kognitif, kod mati, saiz fail, kitaran import). Arahnya sentiasa "jangan mundur".
+- **OmniRoute:** Amaran ESLint (3769 ↓), penduaan jscpd (5.72%↓), kerumitan garis maks + siklomatik (1800 ↓), sonarjs kerumitan kognitif (753 ↓), knip dead-code/unused-exports (339 ↓), saiz-fail-rinfro, ps-saiz-fail-rinfro (tarjan adat, menyekat).
+- **Generik:** ratchet setiap metrik kesihatan (amaran, duplikasi, cyclomatic** dan** kerumitan kognitif, kod mati, saiz fail, kitaran import). Arah sentiasa "jangan mundur".
 
-### 6. Keselamatan statik (SAST + rahsia)
+### 6. Keselamatan statik ( rahsia SAST + )
 
-- **OmniRoute:** CodeQL (peningkatan berperingkat amaran = 0), gitleaks (`[extend] useDefault=true` — kritikal!), SonarQube, peraturan keselamatan tersuai (public-creds, error-helper, route-guard-membership, route-validation).
-- **Generik:** SAST (CodeQL/Sonar/semgrep) dengan peningkatan berperingkat amaran + pengimbas rahsia dengan **set peraturan lalai yang diwarisi** (konfigurasi tersuai yang menindih nilai lalai = titik buta) + get keselamatan Peraturan Tegas khusus projek.
+- **OmniRoute:** CodeQL (makluman ratchet = 0), gitleaks (`[extend] useDefault=true` — critical!), SonarQube, peraturan keselamatan tersuai (kredi awam, pembantu ralat, keahlian-pengawal laluan, pengesahan laluan).
+- **Generik:** SAST (CodeQL/Sonar/semgrep) dengan pengimbas rahsia + ratchet amaran dengan** set peraturan lalai yang diwarisi** (konfigurasi tersuai yang mengatasi buta = lalai) + gerbang keselamatan Peraturan Keras khusus projek.
 
-### 7. Rantaian bekalan (kebergantungan)
+### 7. Rantaian bekalan (pergantungan)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (senarai dibenarkan SPDX), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (senarai dibenarkan + usia ≥72j).
-- **Generik:** SCA berbilang sumber + senarai lesen yang dibenarkan + semakan integriti fail kunci + senarai kebergantungan yang dibenarkan dengan semakan usia/typosquatting + bot kemas kini berkumpulan.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), pemeriksa lesen (SPDX allowlist), lockfile-lint (HTTPS+ sha512 + registry), `check-deps` anti-slopsquatting (senarai dibenarkan + umur ≥ 72h).
+- **Generik:** senarai dibenarkan SCA + berbilang sumber + lockfile integrity check senarai kebenaran pergantungan + dengan age/typosquatting check + berkumpulan bot kemas kini.
 
-### 8. Rantaian bekalan (binaan & keluaran)
+### 8. Rantaian bekalan (bina & keluarkan)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), asal-usul SLSA (`--provenance`), OpenSSF Scorecard (mingguan), pengukuhan aliran kerja (zizmor: artipacked→`persist-credentials:false`, peracunan cache, keizinan token).
-- **Generik:** jana SBOM semasa penerbitan + asal-usul bertandatangan (SLSA L2+) + Scorecard berjadual + kukuhkan semua aliran kerja (token keistimewaan minimum, tiada bukti kelayakan yang dikekalkan pada checkout bukan penolak, tindakan disematkan menggunakan SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (mingguan), pengerasan aliran kerja (zizmor: artipacked → `persist-credentials:false`, cache-poisoning, token-permissions).
+- **Generik:** jana SBOM pada terbitkan + ditandatangani asal (SLSA L2 +) + dijadualkan Kad Skor + mengeras semua aliran kerja (token keistimewaan minimum, tiada bukti kelayakan berterusan pada pembayaran bukan penolak, tindakan disematkan oleh SHA).
 
 ### 9. Kontrak & API
 
-- **OmniRoute:** oasdiff (perubahan pecah OpenAPI), schemathesis (ujian kabur kontrak setiap malam), openapi-coverage (% laluan yang didokumenkan, peningkatan berperingkat 38.3%), openapi-security-tiers (spesifikasi berbanding pengawal laluan).
-- **Generik:** perbezaan kontrak perubahan pecah (oasdiff/buf) + ujian kabur berasaskan sifat terhadap spesifikasi (schemathesis) + liputan dokumentasi yang ditingkatkan secara berperingkat + ketekalan spesifikasi↔kod.
+- **OmniRoute:** oasdiff (perubahan-pecah OpenAPI), skematesis (kabur kontrak setiap malam), liputan openapi (% laluan berdokumen, ratchet 38.3%), peringkat-keselamatan openapi (spesifikasi vs pengawal laluan).
+- **Generik:** perbezaan kontrak pecah-tukar (oasdiff/buf) + berasaskan harta kabur terhadap spesifikasi (skema) + liputan dokumentasi bergetar + ketekalan kod ↔ spec.
 
-### 10. Dokumentasi & i18n (anti-lapuk)
+### 10. Dokumen & i18n (anti-reput)
 
-- **OmniRoute:** docs-sync (versi cerminan), docs-counts-sync (nombor dalam dokumentasi berbanding kod), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + peningkatan berperingkat 80.1%).
-- **Generik:** segerakkan versi/kiraan/pemboleh ubah persekitaran antara dokumentasi dengan kod (get, bukan kepercayaan) + sahkan pautan dalaman + liputan i18n yang ditingkatkan secara berperingkat.
+- **OmniRoute:** docs-sync (versi cermin), docs-counts-sync (nombor dalam docs vs code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **Generik:** segerakkan versions/counts/env-vars antara dokumen dan kod (pintu, bukan amanah) + sahkan pautan dalaman + ratcheted i18n liputan.
 
-### 11. Anti-halusinasi / ketekalan (kategori yang jarang ditemui)
+### 11. Anti-halusinasi / konsistensi (kategori yang jarang berlaku)
 
-- **OmniRoute:** known-symbols (penghantaran rentetan ⇒ simbol aktif), provider-consistency, fetch-targets (pengambilan klien ⇒ laluan sebenar), docs-symbols, db-rules (Peraturan Tegas #2/#5), migration-numbering.
-- **Generik:** untuk setiap "sumber kebenaran pendua" (daftar, penghantaran rentetan, rujukan rentas lapisan), get yang membuktikan kedua-dua belah sepadan. Mengesan kelapukan yang tidak dikesan oleh semakan jenis/ujian.
+- **OmniRoute:** simbol-simbol yang diketahui (simbol hidup ⇒ penghantaran rentetan), ketekalan penyedia, sasaran pengambilan (laluan sebenar ⇒ pengambilan pelanggan), simbol-dokumen, peraturan-db (Peraturan Keras #2/#5), penomboran migrasi.
+- **Generik:** untuk setiap "sumber kebenaran pendua" (pendaftaran, penghantaran rentetan, rujukan rentas lapisan), gerbang yang membuktikan kedua-dua belah pihak sepadan. Menangkap reput yang typecheck/test tak buat.
 
-### 12. Daya tahan & domain (khusus produk)
+### 12. Ketahanan & domain (khusus produk)
 
-- **OmniRoute:** chaos (suntikan kerosakan), heap-growth (kebocoran), k6 (berterusan), promptfoo+garak (pasukan merah LLM OWASP LLM Top 10), 3 hukum daya tahan (pemutus litar/tempoh bertenang/sekatan).
-- **Generik:** kenal pasti mod kegagalan bagi domain **anda** dan sediakan get (walaupun setiap malam) untuk setiap satunya. Untuk aplikasi AI: pasukan merah suntikan. Untuk sistem teragih: huru-hara + kebocoran + berterusan.
+- **OmniRoute:** huru-hara (suntikan kesalahan), pertumbuhan timbunan (bocor), k6 (rendam), promptfoo + garak (LLM red-team OWASP LLM Top 10), 3 undang-undang ketahanan (circuit-breaker/cooldown/lockout).
+- **Generik:** mengenal pasti mod kegagalan bagi** awak** domain dan mempunyai pintu gerbang (walaupun setiap malam) untuk setiap satu. Untuk apl AI : pasukan merah suntikan. Untuk sistem teragih: huru-hara + bocor + soak.
 
 ---
 
