@@ -113,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 89,
-    "ciRuns": 89,
+    "batchSeq": 90,
+    "ciRuns": 90,
     "landedPrs": 142,
     "landedBatches": 84,
     "redBatches": 8,
@@ -122,16 +122,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T01:42:55.256Z",
-      "type": "landed",
-      "batchId": "b40",
-      "prs": [
-        22347
-      ],
-      "sha": "9e6a63c1aa590a0478fadacd65042817996895be",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47730743101"
-    },
     {
       "at": "2026-12-07T01:55:44.620Z",
       "type": "batch-started",
@@ -2655,9 +2645,69 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47988059141"
+    },
+    {
+      "at": "2026-12-08T05:01:35.143Z",
+      "type": "batch-started",
+      "batchId": "b90",
+      "prs": [
+        22344
+      ],
+      "sha": "33bcd5cce4cf3d1f25887b651679ac6a733b4aac",
+      "detail": "1 PR(s) on fa56996498db; window 7; stacked on b89, compared with 37f632eac15f",
+      "labeledAt": {
+        "22344": "2026-12-08T05:00:19Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47990827751"
     }
   ],
-  "updatedAt": "2026-12-08T04:56:05.077Z",
+  "updatedAt": "2026-12-08T05:01:36.879Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T04:56:00.556Z"
+  "lastFullReadAt": "2026-12-08T05:01:02.341Z",
+  "stack": [
+    {
+      "batchId": "b90",
+      "candidateRef": "omni-queue/release-v3.8.56/b90-33bcd5cce4cf",
+      "candidateSha": "33bcd5cce4cf3d1f25887b651679ac6a733b4aac",
+      "baseSha": "fa56996498dba5a5fbeb3d3f2cb0140458729018",
+      "compareSha": "37f632eac15f58555957e3495128adcf572f34f9",
+      "treeSha": "66058afa97a30a1e6c003fda4cfce42fd06926ea",
+      "prs": [
+        {
+          "n": 22344,
+          "head": "5ceca54c17793329232ea56420c7179f10d23372",
+          "title": "feat(ci): omni-queue approval by class in ready and approve --class (off)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-08T05:00:19Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22152,
+          "head": "ee7b759a8c851a4f282b746e8e8719e119498a68",
+          "title": "fix(chat): keep the executor error status in the non-streaming provider leg",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-08T04:29:52Z"
+        },
+        {
+          "n": 22246,
+          "head": "aa2bb513f0074e3ae4037b7078402ec1234e62ed",
+          "title": "fix(translator): send a concrete media MIME for remote Gemini URLs",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-08T04:29:58Z"
+        },
+        {
+          "n": 22117,
+          "head": "33dcdc5bbf346fa40b8f4f07d4d2b9e3622f9b0b",
+          "title": "fix(api): apply custom metadata to both model prefixes",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-08T04:38:01Z"
+        }
+      ],
+      "startedAt": "2026-12-08T05:01:30.533Z",
+      "status": "testing"
+    }
+  ]
 }
