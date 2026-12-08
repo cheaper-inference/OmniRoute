@@ -194,10 +194,25 @@ export class GithubExecutor extends BaseExecutor {
         if (!msg || typeof msg !== "object") return msg;
         const role = typeof msg.role === "string" ? msg.role.toLowerCase() : "";
         if (role !== "assistant") return msg;
-        if (msg.reasoning_text === undefined && msg.reasoning_content === undefined) return msg;
+        if (
+          msg.reasoning_text === undefined &&
+          msg.reasoning_content === undefined &&
+          msg.reasoning_opaque === undefined
+        ) {
+          return msg;
+        }
         const next = { ...msg };
         delete next.reasoning_text;
         delete next.reasoning_content;
+        delete next.reasoning_opaque;
+        // Copilot chat models return reasoning_opaque next to reasoning_text and expect both back
+        // on the next turn (opencode, Kilo). Text without the opaque value is still dropped.
+        const opaque = msg.reasoning_opaque;
+        if (!isClaudeNative && typeof opaque === "string" && opaque !== "") {
+          next.reasoning_opaque = opaque;
+          const text = msg.reasoning_text ?? msg.reasoning_content;
+          if (typeof text === "string" && text !== "") next.reasoning_text = text;
+        }
         return next;
       });
     }
