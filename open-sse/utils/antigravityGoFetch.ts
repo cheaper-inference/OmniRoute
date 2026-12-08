@@ -180,6 +180,76 @@ export function isAntigravityGoTlsEnabled(): boolean {
   return isRegisteredFeatureFlagEnabled(ANTIGRAVITY_GO_TLS_FLAG);
 }
 
+function canUseGoBridge(
+  antigravityOptions: AntigravityGoFetchOptions,
+  reqOptions: AntigravityRequestInit
+): boolean {
+  const clientProfile = antigravityOptions.clientProfile ?? "cli";
+  if (clientProfile !== "cli") return false;
+  if (
+    antigravityOptions.provider &&
+    !ANTIGRAVITY_PROVIDERS.has(antigravityOptions.provider.toLowerCase())
+  ) {
+    return false;
+  }
+  if (!isAntigravityGoTlsEnabled()) return false;
+  if (!antigravityOptions.bridgeOverride && !hasAntigravityGoBridge()) return false;
+
+  return !(
+    reqOptions.dispatcher ||
+    reqOptions.bypassProxyPatch ||
+    reqOptions.pinDns ||
+    isDirectFetchContext() ||
+    isStreamLikeBody(reqOptions.body) ||
+    (typeof FormData !== "undefined" && reqOptions.body instanceof FormData)
+  );
+}
+
+function resolveGoRoute(targetUrl: string, reqOptions: AntigravityRequestInit) {
+  const proxyStore = getActiveProxyContext();
+  if (
+    proxyStore &&
+    typeof proxyStore === "object" &&
+    isRelayType((proxyStore as { type?: string }).type)
+  ) {
+    return null;
+  }
+
+  const connectGuard = reqOptions.connectGuard;
+  if (
+    connectGuard !== undefined &&
+    (connectGuard as string) !== "none" &&
+    !isGoSupportedConnectGuard(connectGuard)
+  ) {
+    return null;
+  }
+
+  const { source, proxyUrl } = resolveProxyForRequest(targetUrl);
+  if (proxyUrl && !isGoSupportedProxyUrl(proxyUrl)) return null;
+  return { connectGuard, proxyUrl, trafficProxy: source === "context" ? proxyStore : proxyUrl };
+}
+
+function buildGoTargetMeta(
+  targetUrl: string,
+  reqOptions: AntigravityRequestInit,
+  headers: [string, string][],
+  { proxyUrl, connectGuard }: NonNullable<ReturnType<typeof resolveGoRoute>>
+): AntigravityGoTargetMeta {
+  return {
+    url: targetUrl,
+    method: (reqOptions.method || "GET").toUpperCase(),
+    headers,
+    ...(proxyUrl ? { proxyUrl } : {}),
+    ...(reqOptions.redirect ? { redirect: reqOptions.redirect } : {}),
+    ...(!proxyUrl && isGoSupportedConnectGuard(connectGuard)
+      ? {
+          connectGuard,
+          blockBenchmarkRange: isRegisteredFeatureFlagEnabled("OMNIROUTE_BLOCK_BENCHMARK_RANGE"),
+        }
+      : {}),
+  };
+}
+
 /**
  * Dispatch an Antigravity `cli` HTTP request through the optional Go `crypto/tls`
  * HTTP/1.1 sidecar when `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` is enabled and all
@@ -191,92 +261,21 @@ export async function antigravityGoFetch(
   antigravityOptions: AntigravityGoFetchOptions = {}
 ): Promise<Response> {
   const fallbackFetch = antigravityOptions.fallbackFetch ?? fetch;
-  const clientProfile = antigravityOptions.clientProfile ?? "cli";
-  if (clientProfile !== "cli") {
-    return fallbackFetch(input, options);
-  }
-
-  if (
-    antigravityOptions.provider &&
-    !ANTIGRAVITY_PROVIDERS.has(antigravityOptions.provider.toLowerCase())
-  ) {
-    return fallbackFetch(input, options);
-  }
-
-  if (!isAntigravityGoTlsEnabled()) {
-    return fallbackFetch(input, options);
-  }
-
-  if (!antigravityOptions.bridgeOverride && !hasAntigravityGoBridge()) {
-    return fallbackFetch(input, options);
-  }
-
   const reqOptions = options as AntigravityRequestInit;
-  if (
-    reqOptions.dispatcher ||
-    reqOptions.bypassProxyPatch ||
-    reqOptions.pinDns ||
-    isDirectFetchContext() ||
-    isStreamLikeBody(reqOptions.body) ||
-    (typeof FormData !== "undefined" && reqOptions.body instanceof FormData)
-  ) {
-    return fallbackFetch(input, options);
-  }
+  if (!canUseGoBridge(antigravityOptions, reqOptions)) return fallbackFetch(input, options);
 
   const targetUrl = getTargetHref(input);
-  if (!targetUrl) {
-    return fallbackFetch(input, options);
-  }
+  if (!targetUrl) return fallbackFetch(input, options);
 
-  const proxyStore = getActiveProxyContext();
-  if (
-    proxyStore &&
-    typeof proxyStore === "object" &&
-    isRelayType((proxyStore as { type?: string }).type)
-  ) {
-    return fallbackFetch(input, options);
-  }
-
-  const connectGuard = reqOptions.connectGuard;
-  if (
-    connectGuard !== undefined &&
-    (connectGuard as string) !== "none" &&
-    !isGoSupportedConnectGuard(connectGuard)
-  ) {
-    return fallbackFetch(input, options);
-  }
-
-  const { source, proxyUrl } = resolveProxyForRequest(targetUrl);
-  if (proxyUrl && !isGoSupportedProxyUrl(proxyUrl)) {
-    return fallbackFetch(input, options);
-  }
+  const route = resolveGoRoute(targetUrl, reqOptions);
+  if (!route) return fallbackFetch(input, options);
 
   const serializedBody = await serializeBodyForGo(reqOptions.body);
-  if (!serializedBody.supported) {
-    return fallbackFetch(input, options);
-  }
+  if (!serializedBody.supported) return fallbackFetch(input, options);
 
-  const { pairs, hasContentType } = serializeHeadersForGo(reqOptions.headers);
-  if (!hasContentType && serializedBody.defaultContentType) {
-    pairs.push(["Content-Type", serializedBody.defaultContentType]);
-  }
-
+  const headers = serializeHeadersForGo(reqOptions.headers, serializedBody.defaultContentType);
   const effectiveSignal = getEffectiveSignal(input, options);
-  const meta: AntigravityGoTargetMeta = {
-    url: targetUrl,
-    method: (reqOptions.method || "GET").toUpperCase(),
-    headers: pairs,
-    ...(proxyUrl ? { proxyUrl } : {}),
-    ...(reqOptions.redirect ? { redirect: reqOptions.redirect } : {}),
-    ...(!proxyUrl && isGoSupportedConnectGuard(connectGuard)
-      ? {
-          connectGuard,
-          blockBenchmarkRange: isRegisteredFeatureFlagEnabled("OMNIROUTE_BLOCK_BENCHMARK_RANGE"),
-        }
-      : {}),
-  };
-
-  const trafficProxy = source === "context" ? proxyStore : proxyUrl;
+  const meta = buildGoTargetMeta(targetUrl, reqOptions, headers, route);
   const sendBridge = antigravityOptions.bridgeOverride
     ? () => antigravityOptions.bridgeOverride!.send(meta, serializedBody.bytes, effectiveSignal)
     : () => sendViaAntigravityGoBridge(meta, serializedBody.bytes, effectiveSignal);
@@ -284,7 +283,7 @@ export async function antigravityGoFetch(
   const meteredWithStatusCapture = withUpstreamStatusCapture(
     async () => {
       let bridgeResult: Response | null = null;
-      return meterTrafficSend(trafficProxy, input, reqOptions, async () => {
+      return meterTrafficSend(route.trafficProxy, input, reqOptions, async () => {
         bridgeResult = await sendBridge();
         if (!bridgeResult) {
           throw new AntigravityGoBridgeError("Antigravity Go TLS sidecar unavailable", {
@@ -306,44 +305,53 @@ export async function antigravityGoFetch(
       throw effectiveSignal.reason ?? error;
     }
 
-    if (error instanceof AntigravityGoBridgeError) {
-      if (error.code === "ERR_OUTBOUND_HOST_BLOCKED") {
-        const guardError = new Error(error.message) as Error & { code: string };
-        guardError.code = "ERR_OUTBOUND_HOST_BLOCKED";
-        throw guardError;
-      }
-      if (error.code === "ERR_REDIRECT_DISALLOWED") {
-        throw new TypeError("Failed to fetch");
-      }
-      if (
-        error.isBridgeUnavailable ||
-        error.isPreSend ||
-        isAmbiguousFailureReplaySafe(input, reqOptions)
-      ) {
-        if (!error.isBridgeUnavailable) {
-          console.warn(
-            `[AntigravityGoTls] Bridge send failed (${error.code}); falling back to standard fetch`
-          );
-        }
-        return fallbackFetch(input, options);
-      }
-      throw sanitizeTransportError(
-        error,
-        "Antigravity Go TLS request failed; request is not safe to replay",
-        "ANTIGRAVITY_GO_TLS_FAILED"
-      );
-    }
+    return fallbackAfterGoBridgeFailure(error, input, reqOptions, fallbackFetch);
+  }
+}
 
-    if (isAmbiguousFailureReplaySafe(input, reqOptions)) {
-      console.warn("[AntigravityGoTls] Unexpected bridge failure; falling back to standard fetch");
+function fallbackAfterGoBridgeFailure(
+  error: unknown,
+  input: RequestInfo | URL,
+  options: AntigravityRequestInit,
+  fallbackFetch: AntigravityFetchLike
+): Promise<Response> {
+  if (error instanceof AntigravityGoBridgeError) {
+    if (error.code === "ERR_OUTBOUND_HOST_BLOCKED") {
+      const guardError = new Error(error.message) as Error & { code: string };
+      guardError.code = "ERR_OUTBOUND_HOST_BLOCKED";
+      throw guardError;
+    }
+    if (error.code === "ERR_REDIRECT_DISALLOWED") {
+      throw new TypeError("Failed to fetch");
+    }
+    if (
+      error.isBridgeUnavailable ||
+      error.isPreSend ||
+      isAmbiguousFailureReplaySafe(input, options)
+    ) {
+      if (!error.isBridgeUnavailable) {
+        console.warn(
+          `[AntigravityGoTls] Bridge send failed (${error.code}); falling back to standard fetch`
+        );
+      }
       return fallbackFetch(input, options);
     }
     throw sanitizeTransportError(
       error,
-      "Antigravity Go TLS request failed",
+      "Antigravity Go TLS request failed; request is not safe to replay",
       "ANTIGRAVITY_GO_TLS_FAILED"
     );
   }
+
+  if (isAmbiguousFailureReplaySafe(input, options)) {
+    console.warn("[AntigravityGoTls] Unexpected bridge failure; falling back to standard fetch");
+    return fallbackFetch(input, options);
+  }
+  throw sanitizeTransportError(
+    error,
+    "Antigravity Go TLS request failed",
+    "ANTIGRAVITY_GO_TLS_FAILED"
+  );
 }
 
 /**
