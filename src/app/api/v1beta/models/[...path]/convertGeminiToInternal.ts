@@ -64,7 +64,16 @@ interface GeminiGenerateBody {
     maxOutputTokens?: number;
     temperature?: number;
     topP?: number;
+    thinkingConfig?: GeminiThinkingConfig;
+    thinking_config?: GeminiThinkingConfig;
   };
+}
+
+interface GeminiThinkingConfig {
+  thinkingLevel?: unknown;
+  thinking_level?: unknown;
+  thinkingBudget?: unknown;
+  thinking_budget?: unknown;
 }
 
 type InternalContentPart =
@@ -94,6 +103,37 @@ export interface InternalChatBody {
   temperature?: number;
   top_p?: number;
   tools?: InternalTool[];
+  reasoning_effort?: string;
+  thinking_budget?: number;
+}
+
+const DISABLED_THINKING_LEVELS = new Set(["off", "disabled", "false", "none"]);
+
+/** Gemini thinkingLevel -> OpenAI reasoning_effort ("minimal" has no OpenAI equivalent). */
+function effortFromThinkingLevel(level: unknown): string | undefined {
+  if (level === false) return "none";
+  if (typeof level !== "string") return undefined;
+  const normalized = level.trim().toLowerCase();
+  if (!normalized) return undefined;
+  if (DISABLED_THINKING_LEVELS.has(normalized)) return "none";
+  return normalized === "minimal" ? "low" : normalized;
+}
+
+/**
+ * Carry generationConfig.thinkingConfig into the internal body, so Reasoning Routing
+ * Rules and the downstream translators see the client's reasoning request instead of
+ * losing it in the Gemini -> internal conversion.
+ */
+function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerateBody): void {
+  const config =
+    geminiBody.generationConfig?.thinkingConfig ?? geminiBody.generationConfig?.thinking_config;
+  if (!config || typeof config !== "object") return;
+  const effort = effortFromThinkingLevel(config.thinkingLevel ?? config.thinking_level);
+  if (effort) result.reasoning_effort = effort;
+  const budget = config.thinkingBudget ?? config.thinking_budget;
+  if (typeof budget !== "number" || !Number.isFinite(budget)) return;
+  if (budget === 0 && !result.reasoning_effort) result.reasoning_effort = "none";
+  else if (budget > 0) result.thinking_budget = budget;
 }
 
 /**
@@ -248,6 +288,7 @@ export function convertGeminiToInternal(
     temperature: geminiBody.generationConfig?.temperature,
     top_p: geminiBody.generationConfig?.topP,
   };
+  applyThinkingConfig(result, geminiBody);
 
   // Convert tool declarations → OpenAI tools.
   if (Array.isArray(geminiBody.tools)) {
