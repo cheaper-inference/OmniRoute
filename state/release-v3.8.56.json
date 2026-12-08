@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b103",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b103-5bfc476994d3",
+    "candidateSha": "5bfc476994d392ba57b951a814db0f2c50479921",
+    "baseSha": "409bc84637968e07e986c5d3dd92de8b643e0835",
+    "treeSha": "6eebe7209ede845dabb65af493975579b4d3d3dc",
+    "prs": [
+      {
+        "n": 22244,
+        "head": "5d5ab8f02175e63e591623f3d541da166e0f38c4",
+        "title": "fix(translator): keep a bare content block and refuse an empty message list in Claude to OpenAI requests",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-08T18:59:24Z"
+      },
+      {
+        "n": 22275,
+        "head": "f5f6596d9a1d5e1e600731136bddd432b8aca4cb",
+        "title": "fix(dashboard): keep model tests available after failure",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-08T18:59:31Z"
+      },
+      {
+        "n": 22289,
+        "head": "00303e086252ba0c60d29fd54428840a7c638092",
+        "title": "fix(api): clear expired cooldowns from model health reports",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-08T18:59:37Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T19:09:18.396Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "409bc84637968e07e986c5d3dd92de8b643e0835",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 102,
-    "ciRuns": 103,
+    "batchSeq": 103,
+    "ciRuns": 104,
     "landedPrs": 168,
     "landedBatches": 98,
     "redBatches": 9,
@@ -88,28 +122,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T07:05:19.368Z",
-      "type": "batch-started",
-      "batchId": "b56",
-      "prs": [
-        22210,
-        22218,
-        22219,
-        22221
-      ],
-      "sha": "b4ee4dcfbaac1238210738e7df86162bdf275c2f",
-      "detail": "4 PR(s) on df47446bf6a8; window 8; stacked on b55, compared with 689dec8cd85f",
-      "labeledAt": {
-        "22210": "2026-12-07T07:01:45Z",
-        "22218": "2026-12-07T07:01:52Z",
-        "22219": "2026-12-07T07:01:58Z",
-        "22221": "2026-12-07T07:02:06Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47768773781"
-    },
     {
       "at": "2026-12-07T07:10:53.245Z",
       "type": "checks-red",
@@ -2643,8 +2655,28 @@
       ],
       "sha": "409bc84637968e07e986c5d3dd92de8b643e0835",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48132794796"
+    },
+    {
+      "at": "2026-12-08T19:09:23.478Z",
+      "type": "batch-started",
+      "batchId": "b103",
+      "prs": [
+        22244,
+        22275,
+        22289
+      ],
+      "sha": "5bfc476994d392ba57b951a814db0f2c50479921",
+      "detail": "3 PR(s) on 409bc8463796; window 7",
+      "labeledAt": {
+        "22244": "2026-12-08T18:59:24Z",
+        "22275": "2026-12-08T18:59:31Z",
+        "22289": "2026-12-08T18:59:37Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48138542011"
     }
   ],
-  "updatedAt": "2026-12-08T18:40:24.944Z",
+  "updatedAt": "2026-12-08T19:09:25.406Z",
   "batchWindow": 7
 }
