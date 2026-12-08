@@ -1,3 +1,4 @@
+import { resolveStreamIdleTimeoutMs } from "../../utils/streamIdleTimeout.ts";
 import {
   acceptModelAvailabilityResponse,
   inheritModelAvailabilityEvidence,
@@ -938,6 +939,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     // that same patience for their first REAL content, not just their first
     // lifecycle frame. See pipeWithDisconnect's own doc comment.
     contentStallTimeoutMs: streamReadinessPolicy.timeoutMs,
+    // The raw-upstream silence budget: the global idle limit, longer for DeepSeek targets.
+    stallTimeoutMs: resolveStreamIdleTimeoutMs(provider),
     // The same target the readiness gate priced above. With STREAM_ACTIVE_TIMEOUT_MS
     // unset, a budget it declared (connection, then model, then provider) can raise
     // the default cap; an operator's positive value is a hard cap; 0 disables it.
