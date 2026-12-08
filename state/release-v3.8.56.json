@@ -2,43 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b96",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b96-794066758187",
-    "candidateSha": "794066758187954ff931bb65ca413900f7aab7d1",
-    "baseSha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
-    "treeSha": "edb090813b20fd7182155f1f7696852a016dd0e5",
-    "prs": [
-      {
-        "n": 21003,
-        "head": "66db1aca98a4e3ac6ca3580d5ad7d72a23d5833a",
-        "title": "refactor(db): move compression policies behind repositories",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-08T07:22:01Z"
-      },
-      {
-        "n": 22161,
-        "head": "6769070f44bf615493bd01d078cdff63c84af090",
-        "title": "fix(api): keep a max_tokens cut as length when a tool call is half written",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-08T07:22:07Z"
-      },
-      {
-        "n": 22260,
-        "head": "cd851a0b8e7a634854bd2ea9ca743049f849b397",
-        "title": "fix(cli): process each log snapshot entry separately",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-08T07:22:19Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T07:25:13.632Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "794066758187954ff931bb65ca413900f7aab7d1",
+      "ref": "omni-queue/release-v3.8.56/b96-794066758187",
+      "status": "green",
+      "startedAt": "2026-12-08T07:25:13.632Z",
+      "signatures": []
+    },
     {
       "baseSha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
       "ref": "omni-queue/release-v3.8.56/b95-84e545b40cd6",
@@ -101,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-08T02:58:57.183Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
-      "ref": "omni-queue/release-v3.8.56/b86-bebb4dc6fcd6",
-      "status": "green",
-      "startedAt": "2026-12-08T02:41:31.250Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,39 +81,13 @@
   "counters": {
     "batchSeq": 96,
     "ciRuns": 96,
-    "landedPrs": 153,
-    "landedBatches": 91,
+    "landedPrs": 156,
+    "landedBatches": 92,
     "redBatches": 8,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T04:31:54.916Z",
-      "type": "batch-started",
-      "batchId": "b49",
-      "prs": [
-        22370
-      ],
-      "sha": "20927a6c437638f4f09130f07320ae77631e0bfe",
-      "detail": "1 PR(s) on 36fe36eb4356; window 8; stacked on b48, compared with 5cd12da3d105",
-      "labeledAt": {
-        "22370": "2026-12-07T04:30:46Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47749801973"
-    },
-    {
-      "at": "2026-12-07T04:33:53.334Z",
-      "type": "checks-green",
-      "batchId": "b48",
-      "prs": [
-        22322
-      ],
-      "sha": "36fe36eb4356ac8436693ff68ab30668a7ffc19e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47750115014"
-    },
     {
       "at": "2026-12-07T04:34:12.059Z",
       "type": "land-blessed",
@@ -2648,13 +2587,33 @@
       ],
       "sha": "794066758187954ff931bb65ca413900f7aab7d1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48013663812"
+    },
+    {
+      "at": "2026-12-08T07:48:04.290Z",
+      "type": "land-blessed",
+      "batchId": "b96",
+      "prs": [
+        21003,
+        22161,
+        22260
+      ],
+      "sha": "794066758187954ff931bb65ca413900f7aab7d1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48013663812"
+    },
+    {
+      "at": "2026-12-08T07:48:07.337Z",
+      "type": "landed",
+      "batchId": "b96",
+      "prs": [
+        21003,
+        22161,
+        22260
+      ],
+      "sha": "794066758187954ff931bb65ca413900f7aab7d1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48013663812"
     }
   ],
-  "updatedAt": "2026-12-08T07:48:01.611Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T07:42:56.090Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T07:48:01.611Z"
-  }
+  "updatedAt": "2026-12-08T07:48:22.897Z",
+  "batchWindow": 7
 }
