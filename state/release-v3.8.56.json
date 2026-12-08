@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b91",
+    "batchId": "b92",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b91-17907827cb9e",
-    "candidateSha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
-    "baseSha": "33bcd5cce4cf3d1f25887b651679ac6a733b4aac",
-    "treeSha": "72e77fb30ef493a66e9925129c8cd89811b3c3ba",
+    "candidateRef": "omni-queue/release-v3.8.56/b92-543a313b8892",
+    "candidateSha": "543a313b88927712cb4a53df4392ee2203c5b4a3",
+    "baseSha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
+    "treeSha": "594c6f0f7c511664f22762421e08a30cc128c5fa",
     "prs": [
       {
-        "n": 22477,
-        "head": "2b3e984df817ff1ad4f5fbea915aeb4533056522",
-        "title": "fix(ci): ready follow-ups: Number.NaN, head case in the older-head detail, runbook counts",
+        "n": 22386,
+        "head": "4f7dd2e9599c16d5864e232d5fdc1a158f281633",
+        "title": "docs(dashboard): say in the terms and privacy pages that media bridges can change and reroute content",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-08T05:08:19Z"
+        "labeledAt": "2026-12-08T05:16:52Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T05:09:01.210Z",
+    "stage": "testing",
+    "startedAt": "2026-12-08T05:24:17.184Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "37f632eac15f58555957e3495128adcf572f34f9",
@@ -51,11 +51,24 @@
         "title": "feat(ci): omni-queue approval by class in ready and approve --class (off)",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-08T05:00:19Z"
+      },
+      {
+        "n": 22477,
+        "head": "2b3e984df817ff1ad4f5fbea915aeb4533056522",
+        "title": "fix(ci): ready follow-ups: Number.NaN, head case in the older-head detail, runbook counts",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-08T05:08:19Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
+      "ref": "omni-queue/release-v3.8.56/b91-17907827cb9e",
+      "status": "green",
+      "startedAt": "2026-12-08T05:09:01.210Z",
+      "signatures": []
+    },
     {
       "baseSha": "33bcd5cce4cf3d1f25887b651679ac6a733b4aac",
       "ref": "omni-queue/release-v3.8.56/b90-33bcd5cce4cf",
@@ -118,13 +131,6 @@
       "status": "green",
       "startedAt": "2026-12-07T22:28:27.740Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e2d923ad7f9ef3f3b783fe4bca890eef282f833b",
-      "ref": "omni-queue/release-v3.8.56/b80-e2d923ad7f9e",
-      "status": "green",
-      "startedAt": "2026-12-07T21:31:23.680Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -133,34 +139,13 @@
   "counters": {
     "batchSeq": 92,
     "ciRuns": 92,
-    "landedPrs": 146,
-    "landedBatches": 86,
+    "landedPrs": 147,
+    "landedBatches": 87,
     "redBatches": 8,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T02:34:02.614Z",
-      "type": "checks-green",
-      "batchId": "b43",
-      "prs": [
-        22351
-      ],
-      "sha": "6c6d036780f20dc8a859febcb7a507cd1599c0a7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47736439099"
-    },
-    {
-      "at": "2026-12-07T02:34:17.993Z",
-      "type": "land-blessed",
-      "batchId": "b43",
-      "prs": [
-        22351
-      ],
-      "sha": "6c6d036780f20dc8a859febcb7a507cd1599c0a7",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47736439099"
-    },
     {
       "at": "2026-12-07T02:34:21.265Z",
       "type": "landed",
@@ -2679,71 +2664,30 @@
       ],
       "sha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47994611758"
-    }
-  ],
-  "updatedAt": "2026-12-08T05:29:47.785Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T05:23:46.298Z",
-  "stack": [
+    },
     {
-      "batchId": "b92",
-      "candidateRef": "omni-queue/release-v3.8.56/b92-543a313b8892",
-      "candidateSha": "543a313b88927712cb4a53df4392ee2203c5b4a3",
-      "baseSha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
-      "compareSha": "37f632eac15f58555957e3495128adcf572f34f9",
-      "treeSha": "594c6f0f7c511664f22762421e08a30cc128c5fa",
+      "at": "2026-12-08T05:29:49.851Z",
+      "type": "land-blessed",
+      "batchId": "b91",
       "prs": [
-        {
-          "n": 22386,
-          "head": "4f7dd2e9599c16d5864e232d5fdc1a158f281633",
-          "title": "docs(dashboard): say in the terms and privacy pages that media bridges can change and reroute content",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-08T05:16:52Z"
-        }
+        22477
       ],
-      "chainPrs": [
-        {
-          "n": 22152,
-          "head": "ee7b759a8c851a4f282b746e8e8719e119498a68",
-          "title": "fix(chat): keep the executor error status in the non-streaming provider leg",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-08T04:29:52Z"
-        },
-        {
-          "n": 22246,
-          "head": "aa2bb513f0074e3ae4037b7078402ec1234e62ed",
-          "title": "fix(translator): send a concrete media MIME for remote Gemini URLs",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-08T04:29:58Z"
-        },
-        {
-          "n": 22117,
-          "head": "33dcdc5bbf346fa40b8f4f07d4d2b9e3622f9b0b",
-          "title": "fix(api): apply custom metadata to both model prefixes",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-08T04:38:01Z"
-        },
-        {
-          "n": 22344,
-          "head": "5ceca54c17793329232ea56420c7179f10d23372",
-          "title": "feat(ci): omni-queue approval by class in ready and approve --class (off)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-08T05:00:19Z"
-        },
-        {
-          "n": 22477,
-          "head": "2b3e984df817ff1ad4f5fbea915aeb4533056522",
-          "title": "fix(ci): ready follow-ups: Number.NaN, head case in the older-head detail, runbook counts",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-08T05:08:19Z"
-        }
+      "sha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47994611758"
+    },
+    {
+      "at": "2026-12-08T05:29:53.031Z",
+      "type": "landed",
+      "batchId": "b91",
+      "prs": [
+        22477
       ],
-      "startedAt": "2026-12-08T05:24:17.184Z",
-      "status": "testing"
+      "sha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47994611758"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T05:29:47.785Z"
-  }
+  "updatedAt": "2026-12-08T05:30:06.312Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-08T05:30:01.550Z"
 }
