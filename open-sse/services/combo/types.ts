@@ -9,6 +9,7 @@
 import type { CompressionExclusions } from "../compression/exclusions.ts";
 import type { ProviderCandidate } from "../autoCombo/scoring.ts";
 import type { PerTargetAdmissionHook } from "../admission/types.ts";
+import type { ReasoningHoldbackRequest } from "./reasoningCheckpoint.ts";
 
 export const RESET_WINDOW_NAMES = ["weekly", "session", "monthly"] as const;
 
@@ -68,6 +69,8 @@ export type SingleModelTarget =
       fallbackAttempts?: number;
       /** Prefer a sibling after a pre-content empty turn; never widens target pins. */
       emptyTurnConnectionId?: string | null;
+      /** Ask the target runner to hold reasoning back until the first answer (consumed there). */
+      reasoningHoldback?: ReasoningHoldbackRequest;
     })
   | { modelAbortSignal: AbortSignal; fallbackAttempts?: number };
 
@@ -81,10 +84,12 @@ export type HandleSingleModel = (
  * `true` means the target may be dispatched.
  * `false` is the generic availability bucket (credentials, key policy, hidden).
  * `"model_not_in_catalog"` is the live-catalog miss, recorded separately.
+ * `"agent_guard_refused"` is a request-scoped agent guard refusal, not a provider failure.
  */
 export type ModelAvailabilityResult =
   | boolean
   | "model_not_in_catalog"
+  | "agent_guard_refused"
   | { available: false; reason: "connection_cooldown"; retryAfterMs: number };
 
 export type IsModelAvailable = (
@@ -128,6 +133,10 @@ export type ComboNestingContext = {
 export type HiddenModelsByProvider = ReadonlyMap<string, ReadonlySet<string>>;
 
 export type HandleComboChatOptions = {
+  /** Instant the target schedules are evaluated at; one value for the whole invocation. */
+  scheduleTime?: number;
+  /** Some targets were dropped by their schedule, so a pinned model must still be a member. */
+  hasScheduleExclusions?: boolean;
   /** Dispatch surface; filter incompatible candidates before scoring or credential selection. */
   endpointCapability?: import("../../config/comboEndpoints.ts").ComboEndpoint;
   /** #10681: optional opaque parent invocation id for the decision trace. */
@@ -161,6 +170,8 @@ export type HandleComboChatOptions = {
   deferContextOverflowWhenCompressible?: boolean;
   /** Server-side compression exclusions (#8034) — used to check which targets can run compression. */
   compressionExclusions?: CompressionExclusions;
+  /** Direct dispatch owns compression when the caller supplies a key policy. */
+  disableFallbackCompression?: boolean;
   /**
    * #10503: request-shape facts (mirroring chatCore.ts's own resolution) threaded
    * down to getKnownContextOverflow so the deferral decision can be target-aware —

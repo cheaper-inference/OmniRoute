@@ -18,89 +18,121 @@
 
 ## 1. విషయాలు ఎక్కడ ఉంటాయి
 
-- **కిట్.** `packages/ui-kit/src` అనేది `packages/ui-kit/UPSTREAM.md`లో పిన్ చేసిన commit వద్ద ఉన్న upstream `src/`కి byte-for-byte కాపీ (అదే ఫైల్ లైసెన్స్ అనుమతిని కూడా నమోదు చేస్తుంది); `PATCHES.md` స్థానిక ప్యాచ్లను (ఏవీ లేవు) జాబితా చేస్తుంది. ఇది sourceగా, ఎలాంటి build లేకుండా వినియోగించబడుతుంది: `next.config.mjs` దీన్ని transpile చేస్తుంది, అలాగే `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src` మరియు `@omniroute/ui-kit/*` → `packages/ui-kit/src/*`గా మ్యాప్ చేస్తుంది (`vitest.config.ts` మరియు `vitest.mcp.config.ts`లో కూడా ఇదే alias ఉంది). కిట్ componentను దాని subpath ద్వారా (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…) import చేయండి; `@omniroute/ui-kit` barrel ద్వారా ఎప్పుడూ import చేయవద్దు: barrel ప్రతి importerలో ప్రతి componentను (date picker సహా) చేర్చుతుంది. కిట్ stylesheet `src/app/globals.css` ద్వారా ప్రవేశిస్తుంది (`@import "../../packages/ui-kit/src/ci-styles.css"`, ఇది పూర్తి stylesheet: core `ci-ui.css`తో పాటు ప్రతి pattern family).
-- **టోకెన్లు.** `packages/ui-kit/src/ci-tokens.css` `--ci-*` టోకెన్లను ప్రకటిస్తుంది; `src/app/globals.css` వాటిని legacy OmniRoute పేర్లకు (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`) bridge చేస్తుంది, తద్వారా ఇప్పటికే ఉన్న `var(--color-*)` reads మరియు Tailwind utilities పనిచేస్తూనే ఉంటాయి. కొత్త code Tailwind utilities (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) లేదా kit classesను ఉపయోగిస్తుంది — ఎప్పుడూ hex valueను ఉపయోగించదు (`tests/unit/design-kit-bridge.test.ts` ఈ bridgeను అమలు చేయిస్తుంది). `text-primary` `--text-color-primary` ద్వారా `--color-primary-ink`కు resolve అవుతుంది, అందువల్ల primary text చదవదగినదిగా ఉంటుంది; అదే సమయంలో `bg-primary`/`border-primary` accent surfaceను కొనసాగిస్తాయి: Editionsలో ఇది కిట్కు చెందిన `--ci-color-accent-active` (lightలో deep copper `#99562f`, darkలో copper accent); Classicలో lightలో lime-800, darkలో lime accent. Chart series `--color-chart-1` … `--color-chart-8`ను ఉపయోగిస్తాయి; ప్రతి దానికి text-safe `--color-chart-N-ink` మరియు opaque `--color-chart-N-subtle` chip tint ఉంటాయి, ఇవి కిట్ series order (`ciChartSeriesOrder`)లో కేటాయించబడతాయి.
-- **థీమ్లు.** `<html className="ci-theme">` (`src/app/layout.tsx`) documentను kit themeలోకి opt చేస్తుంది. Preference `light`, `dark` లేదా `system` (`src/shared/constants/appConfig.ts`లో `THEME_CONFIG.defaultTheme = "system"`); `system`, `prefers-color-scheme`ను అనుసరిస్తుంది. `src/store/themeStore.ts`లోని `applyTheme()` (`src/app/layout.tsx`లో inline చేసిన `THEME_BOOT_SCRIPT` ద్వారా mirror చేయబడుతుంది, ఇది hydrationకు ముందు నడుస్తుంది) `data-theme="dark"|"light"`ను సెట్ చేసి, `<html>`పై `.dark` classను ఒకేసారి toggle చేస్తుంది. కిట్ యొక్క dark token set `data-theme="dark"`పై ఆధారపడుతుంది (`packages/ui-kit/src/ci-tokens.css`); OmniRoute స్వంత dark overrides (`globals.css`లోని `.dark` block) మరియు legacy Tailwind `dark:` utilities `.dark` classపై ఆధారపడతాయి. Accent color presets ఏవీ లేవు: accent ఎల్లప్పుడూ kit నుంచే వస్తుంది, అలాగే పాత build నుంచి persisted preset store load అయినప్పుడు తొలగించబడుతుంది.
-- **ప్యాలెట్లు.** రెండు ఉన్నాయి, రెండూ kit నుంచే (`src/shared/constants/appearancePalette.ts`): default అయిన `editions`, మరియు `classic`. `<html>`పై kitకు చెందిన `data-ci-appearance="editions"` attributeగా Editions ఉంటుంది; `ci-ui.css` import చేసే `ci-editions.css`, దీన్ని `data-theme`తో కలిపి ఉపయోగిస్తుంది; Classic అంటే ఈ attribute లేకపోవడం. Root layout ఈ attributeను server-render చేస్తుంది, కాబట్టి ఏదీ stored లేకపోయినా (లేదా JS లేకపోయినా) visitor ప్రతి surfaceలో — dashboard, login, `/status`, error pages, `/docs` మరియు PWAలో — Editionsను పొందుతారు. Choice అదే `theme` storeలో theme పక్కనే persisted అవుతుంది (`palette`, `setPalette()`, `applyPalette()` `src/store/themeStore.ts`లో), అలాగే paintకు ముందు `THEME_BOOT_SCRIPT` ద్వారా apply అవుతుంది (`src/shared/utils/themeBootScript.ts`, layout యొక్క `<head>`లో inline చేయబడుతుంది); stored palette `"classic"` అయినప్పుడు మాత్రమే ఇది attributeను తొలగిస్తుంది; root layout వెలుపల ఉన్న `src/app/global-error.tsx`, అదే store నుంచి దాన్ని apply చేస్తుంది. `data-ci-appearance`ను మరే ఇతర elementపై ఉంచవద్దు: kit దీన్ని `html:root:has([data-ci-appearance="editions"])`తో match చేస్తుంది, కాబట్టి ఒక్క descendant మొత్తం documentను మార్చేస్తుంది. Editions `data-ci-editions-variant="landing"` variant marketing pages కోసం, dashboard కోసం కాదు. Browser chrome: server default అయిన Editionsను `viewport.themeColor`లో (ప్రతి `prefers-color-scheme`కు ఒక్క tag) మరియు web manifestలో render చేస్తుంది — `src/shared/constants/pwaThemeColors.ts`లోని `PWA_THEME_COLORS`, Editions `--ci-color-background` (`#f3f1e9` / `#11120f`)కు ఉన్న ఏకైక mirror, `tests/unit/pwa-theme-colors.test.ts` ద్వారా `ci-editions.css`కు pin చేయబడింది. తరువాత live `<meta name="theme-color">` stored palette మరియు modeను అనుసరిస్తుంది: `THEME_BOOT_SCRIPT` paintకు ముందు tagsను rewrite చేస్తుంది, అలాగే theme store actions ప్రతి changeలో దీన్ని చేస్తాయి (`src/shared/utils/themeColorMeta.ts`లోని `resolveThemeColor()` / `applyThemeColor()`, kitలోని `ciTokens` నుంచి `CLASSIC_PAGE_BACKGROUND` read చేయబడుతుంది). Explicit light/dark theme ప్రతి tagను ఆ modeకు సెట్ చేస్తుంది; `system` ప్రతి schemeకు ఒక్కో colourను ఉంచుతుంది. Manifest Editionsగానే ఉంటుంది: ఇది ప్రతి installకు ఒక్కసారి fetch చేయబడుతుంది, preference లేకుండా. Monaco తన coloursను probe నుంచి read చేస్తుంది (`monacoKitTheme.ts`); Editionsలో probe read ఒక synchronous pass కోసం root `data-theme`ను flip చేస్తుంది, ఎందుకంటే kit Editions light/darkను root నుంచి resolve చేస్తుంది.
-- **Components (adapters).** `src/shared/components/index.tsx` OmniRoute component APIని (అదే names, default exports మరియు props) కొనసాగిస్తుంది; దాని వెనుక ఉన్న primitives kitపై adaptersగా ఉంటాయి: forms (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays మరియు feedback (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) మరియు tables (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). ఒక adapter kit componentను subpath ద్వారా import చేసి, legacy propsను దానికి map చేస్తుంది — ఉదాహరణకు `Button variant="primary"` అనేది kit `default` button (`--ci-button-primary-*`: lightలో inverse surface, darkలో దాని `--ci-color-accent-foreground` inkతో accent); `danger` అనేది `destructive`, మరియు `warning` అనేది kit `warning` button. `Badge` status variants kit tones; `<option>` childrenతో ఉన్న `Select`, kit `NativeSelect`ను render చేస్తుంది.
-  రెండు adapters index నుంచి కాకుండా path ద్వారా import చేయబడతాయి: `InteractiveTableRow` (`src/shared/components/InteractiveTableRow.tsx`), `onActivate` మరియు `selected`ను స్వీకరించే kit `TableRow`, అలాగే Tab, Enter మరియు Spaceలకు స్పందిస్తుంది; మరియు `CodePreview` (`src/shared/components/CodePreview.tsx`), copy labels అనువదించబడిన kit code block. `tests/unit/ui/adapters/*.test.tsx` ప్రతి adapterను pin చేస్తుంది.
-- **షెల్.** `src/app/(dashboard)/layout.tsx` `DashboardLayout`ను రెండర్ చేస్తుంది; అది `src/shared/components/layouts/DashboardShell.tsx`ను రెండర్ చేస్తుంది: కిట్కు చెందిన `SidebarProvider` / `Sidebar` /
-  `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), అలాగే `src/shared/components/Sidebar.tsx`లో OmniRoute నావిగేషన్ లాజిక్ ఉంటుంది. `#main-content`కు వెళ్లే "కంటెంట్కు దాటవేయి" లింక్ ఫోకస్ చేయగల మొదటి
-  ఎలిమెంట్. `src/shared/components/Header.tsx`లో కిట్కు చెందిన `SidebarTrigger` (షెల్లోని ఏకైక సైడ్బార్
-  టాగుల్), Keak `ProductSwitcher` మరియు కమాండ్-ప్యాలెట్ ఓపెనర్ ఉంటాయి; `#main-content`లో కిట్కు చెందిన
-  `PageHeader` (`.ci-page-header`) మౌంట్ కానప్పుడు మాత్రమే ఇది రూట్ టైటిల్ను చూపిస్తుంది, కాబట్టి స్వంత
-  `PageHeader` ఉన్న పేజీలో ఒకే `h1` ఉంటుంది. `src/shared/components/CommandPalette.tsx` ఒక కిట్ `Dialog`.
-- **చిహ్నాలు.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) పేరు (స్క్రీన్లు ఉపయోగించే
-  Material Symbols పదసంపద)ను `src/shared/constants/iconMap.ts`లోని `ICON_MAP` ద్వారా Lucide గ్లిఫ్కు పరిష్కరిస్తుంది. Material Symbols ఫాంట్ మరియు ప్యాకేజీ తొలగించబడ్డాయి: మ్యాప్లో లేని పేరు
-  తటస్థ ప్లేస్హోల్డర్ గ్లిఫ్ను (`data-icon-missing="true"`) రెండర్ చేస్తుంది మరియు ప్రొడక్షన్ వెలుపల
-  కన్సోల్ హెచ్చరికను లాగ్ చేస్తుంది. `npm run gen:icon-map` మ్యాప్లో లేని, ఉపయోగంలో ఉన్న పేర్లను ప్రింట్ చేస్తుంది
-  (`tests/unit/icon-map-coverage.test.ts` Lucide చిహ్నం లేని ఏ పేరుకైనా విఫలమవుతుంది;
-  `tests/unit/icon-map-object-values.test.ts` లుక్అప్ ఆబ్జెక్ట్లలో నిల్వ చేసిన పేర్లను కవర్ చేస్తుంది);
+- **కిట్.** `packages/ui-kit/src` అనేది `packages/ui-kit/UPSTREAM.md`లో పిన్ చేసిన commit వద్ద ఉన్న upstream `src/`కు byte-for-byte కాపీ (అదే ఫైల్లో లైసెన్స్ అనుమతి కూడా నమోదు చేయబడింది); `PATCHES.md` స్థానిక patchesను జాబితా చేస్తుంది (ఏవీ లేవు). ఇది ఎలాంటి build లేకుండా sourceగా వినియోగించబడుతుంది: `next.config.mjs` దీన్ని transpile చేస్తుంది, అలాగే `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src` మరియు `@omniroute/ui-kit/*` → `packages/ui-kit/src/*`గా మ్యాప్ చేస్తుంది (`vitest.config.ts` మరియు `vitest.mcp.config.ts`లో కూడా ఇదే alias ఉంటుంది). Kit componentను దాని subpath ద్వారా (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…) import చేయండి, ఎప్పుడూ `@omniroute/ui-kit` barrel ద్వారా కాదు: barrel ప్రతి importerలో ప్రతి componentను (date pickerతో సహా) చేర్చుతుంది. Kit stylesheet `src/app/globals.css` ద్వారా ప్రవేశిస్తుంది (`@import "../../packages/ui-kit/src/ci-styles.css"`, ఇది పూర్తి sheet: core `ci-ui.css`తో పాటు ప్రతి pattern family).
+- **టోకెన్లు.** `packages/ui-kit/src/ci-tokens.css` `--ci-*` tokensను ప్రకటిస్తుంది; `src/app/globals.css` వాటిని legacy OmniRoute పేర్లకు (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`) bridge చేస్తుంది, అందువల్ల ఇప్పటికే ఉన్న `var(--color-*)` reads మరియు Tailwind utilities పనిచేస్తూనే ఉంటాయి. కొత్త code Tailwind utilities (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) లేదా kit classesను ఉపయోగించాలి — hex valueను ఎప్పుడూ ఉపయోగించకూడదు (`tests/unit/design-kit-bridge.test.ts` bridgeను అమలు చేస్తుంది). `text-primary` `--text-color-primary` ద్వారా `--color-primary-ink`కు resolve అవుతుంది, కాబట్టి primary text చదవగలిగేలా ఉంటుంది; అదే సమయంలో `bg-primary`/`border-primary` accent surfaceను అలాగే ఉంచుతాయి: Editions కింద అది kit యొక్క `--ci-color-accent-active` (lightలో deep copper `#99562f`, darkలో copper accent); Classic కింద lightలో lime-800, darkలో lime accent. Chart series `--color-chart-1` … `--color-chart-8`ను ఉపయోగిస్తాయి; ప్రతి దానికి text-safe `--color-chart-N-ink` మరియు opaque `--color-chart-N-subtle` chip tint ఉంటాయి, ఇవి kit series order (`ciChartSeriesOrder`)లో కేటాయించబడతాయి.
+- **థీమ్లు.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) documentను kit themeకు మరియు kit scrollbarsకు (`--ci-scrollbar-*` tokens) opt in చేస్తుంది (`globals.css`లో స్వంత scrollbar rule లేదు; అలాగే ఏ element కూడా `scrollbar-width` లేదా `scrollbar-color`ను సెట్ చేయకూడదు, ఎందుకంటే అలా చేస్తే Chromium మరియు Safariలో kit styling తొలగిపోతుంది; `tests/unit/design-kit-bridge.test.ts` రెండింటినీ నిర్ధారిస్తుంది). Preference `light`, `dark` లేదా `system` (`src/shared/constants/appConfig.ts`లో `THEME_CONFIG.defaultTheme = "system"`); `system` `prefers-color-scheme`ను అనుసరిస్తుంది. `src/store/themeStore.ts`లోని `applyTheme()` (`src/app/layout.tsx`లో inline చేయబడిన, hydrationకు ముందు నడిచే `THEME_BOOT_SCRIPT` ద్వారా mirror చేయబడుతుంది) `data-theme="dark"|"light"`ను సెట్ చేసి, `<html>`పై `.dark` classను కలిపి toggle చేస్తుంది. Kit యొక్క dark token set `data-theme="dark"`పై ఆధారపడుతుంది (`packages/ui-kit/src/ci-tokens.css`); OmniRoute యొక్క స్వంత dark overrides (`globals.css`లోని `.dark` block) మరియు legacy Tailwind `dark:` utilities `.dark` classపై ఆధారపడతాయి. Accent color presets ఏవీ లేవు: accent ఎల్లప్పుడూ kit నుంచే వస్తుంది; పాత build నుంచి persisted preset store load అయినప్పుడు తొలగించబడుతుంది.
+- **ప్యాలెట్లు.** రెండు ఉన్నాయి, రెండూ kit నుంచే (`src/shared/constants/appearancePalette.ts`): default అయిన `editions`, మరియు `classic`. Editions అనేది `<html>`పై kit యొక్క `data-ci-appearance="editions"` attribute; `ci-ui.css` import చేసే `ci-editions.css`, దీన్ని `data-theme`తో కలిపి వర్తింపజేస్తుంది. Classic అంటే ఆ attribute లేకపోవడం. Root layout attributeను server-render చేస్తుంది, కాబట్టి ఏదీ stored లేని visitor (లేదా JS లేని visitor) ప్రతి surfaceలో — dashboard, login, `/status`, error pages, `/docs` మరియు PWAలో — Editionsను పొందుతాడు. Choice అదే `theme` storeలో theme పక్కనే persist చేయబడుతుంది (`palette`, `setPalette()`, `applyPalette()` in `src/store/themeStore.ts`), మరియు `THEME_BOOT_SCRIPT` (`src/shared/utils/themeBootScript.ts`, layoutలోని `<head>`లో inline చేయబడింది) ద్వారా paintకు ముందు apply చేయబడుతుంది; stored palette `"classic"` అయినప్పుడు మాత్రమే attributeను తొలగిస్తుంది; root layout వెలుపల ఉన్న `src/app/global-error.tsx`, అదే store నుంచి దాన్ని apply చేస్తుంది. `data-ci-appearance`ను మరే ఇతర elementపైనా ఉంచకండి: kit దాన్ని `html:root:has([data-ci-appearance="editions"])`తో match చేస్తుంది, కాబట్టి ఒక్క descendantనే మొత్తం documentను మార్చేస్తుంది. Editions `data-ci-editions-variant="landing"` variant marketing pages కోసం, dashboard కోసం కాదు. Browser chrome: server default అయిన Editionsను `viewport.themeColor`లో (ప్రతి `prefers-color-scheme`కు ఒక్క tag) మరియు web manifestలో render చేస్తుంది — `src/shared/constants/pwaThemeColors.ts`లోని `PWA_THEME_COLORS`, Editions `--ci-color-background` (`#f3f1e9` / `#11120f`)కు ఉన్న ఏకైక mirror, `tests/unit/pwa-theme-colors.test.ts` ద్వారా `ci-editions.css`కు pin చేయబడింది. Live `<meta name="theme-color">` ఆపై stored palette మరియు modeను అనుసరిస్తుంది: `THEME_BOOT_SCRIPT` paintకు ముందు tagsను rewrite చేస్తుంది, అలాగే theme store actions ప్రతి మార్పులోనూ దాన్ని చేస్తాయి (`src/shared/utils/themeColorMeta.ts`లో `resolveThemeColor()` / `applyThemeColor()`, `ciTokens` నుంచి చదివే `CLASSIC_PAGE_BACKGROUND`తో). Explicit light/dark theme ప్రతి tagను ఆ modeకు సెట్ చేస్తుంది; `system` ప్రతి schemeకు ఒక colourను ఉంచుతుంది. Manifest Editionsగానే ఉంటుంది: ఇది ప్రతి installకు ఒక్కసారి preference లేకుండా fetch చేయబడుతుంది. Monaco తన coloursను probe నుంచి చదువుతుంది (`monacoKitTheme.ts`); Editions కింద probe read ఒక synchronous pass కోసం root `data-theme`ను flip చేస్తుంది, ఎందుకంటే kit root నుంచి Editions light/darkను resolve చేస్తుంది.
+- **కాంపోనెంట్లు (adapters).** `src/shared/components/index.tsx` OmniRoute component APIని (అదే పేర్లు, default exports మరియు props) కొనసాగిస్తుంది; దాని వెనుక ఉన్న primitives kitపై adaptersగా పనిచేస్తాయి: forms (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays మరియు feedback (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) మరియు tables (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). ఒక adapter kit componentను subpath ద్వారా import చేసి, legacy propsను దానిపై మ్యాప్ చేస్తుంది — ఉదాహరణకు `Button variant="primary"` అనేది kit యొక్క `default` button (`--ci-button-primary-*`: lightలో inverse surface, darkలో దాని `--ci-color-accent-foreground` inkతో accent), `danger` అనేది `destructive`, మరియు `warning` అనేది kit `warning` button. `Badge` status variants kit tones; `<option>` childrenతో ఉన్న `Select` kit `NativeSelect`ను render చేస్తుంది.
+  ఒక adapter index నుంచి కాకుండా path ద్వారా import చేయబడుతుంది: `CodePreview` (`src/shared/components/CodePreview.tsx`), copy labels అనువదించబడిన kit code block. Click చేయగల table rowకు adapter లేదు: అది `onActivate` మరియు `selected`తో కూడిన kit `TableRow`. `tests/unit/ui/adapters/*.test.tsx` ప్రతి adapterను pin చేస్తుంది.
+- **షెల్.** `src/app/(dashboard)/layout.tsx` `DashboardLayout`ను రెండర్ చేస్తుంది; ఇది షెల్ను
+  `KitLabelsProvider`లో చుట్టి (ప్రతి స్క్రీన్కు కిట్ టెక్స్ట్లు ఒక్కసారి సెట్ చేయబడతాయి: ఒక
+  టేబుల్ యొక్క శాశ్వత స్క్రోల్బార్ను పేరుపెట్టి సూచించే అనువదించిన వాక్యం) మరియు
+  `src/shared/components/layouts/DashboardShell.tsx`ను రెండర్ చేస్తుంది: కిట్కు చెందిన
+  `SidebarProvider` / `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), అలాగే
+  `src/shared/components/Sidebar.tsx`లోని OmniRoute నావిగేషన్ లాజిక్. `#main-content`కు వెళ్లే
+  "కంటెంట్కు దాటవేయి" లింక్ ఫోకస్ చేయగల మొదటి ఎలిమెంట్. `src/shared/components/Header.tsx`లో కిట్కు చెందిన
+  `SidebarTrigger` (షెల్లోని ఏకైక సైడ్బార్ టాగిల్), Keak `ProductSwitcher` మరియు కమాండ్-ప్యాలెట్ ఓపెనర్
+  ఉంటాయి; `#main-content`లో కిట్ `PageHeader` (`.ci-page-header`) మౌంట్ కానప్పుడే అది రూట్ శీర్షికను
+  చూపిస్తుంది, అందువల్ల స్వంత `PageHeader` ఉన్న పేజీలో ఒకే `h1` ఉంటుంది. `src/shared/components/CommandPalette.tsx`
+  ఒక కిట్ `Dialog`.
+
+- **చిహ్నాలు.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) పేరు
+  (`ICON_MAP` (`src/shared/constants/iconMap.ts`) ద్వారా స్క్రీన్లు ఉపయోగించే Material Symbols పదజాలం)
+  ను Lucide గ్లిఫ్కు పరిష్కరిస్తుంది. Material Symbols ఫాంట్ మరియు ప్యాకేజీ తొలగించబడ్డాయి: మ్యాప్లో
+  లేని పేరు తటస్థ ప్లేస్హోల్డర్ గ్లిఫ్ను (`data-icon-missing="true"`) రెండర్ చేస్తుంది మరియు
+  ప్రొడక్షన్ వెలుపల కన్సోల్ హెచ్చరికను నమోదు చేస్తుంది.
+  `npm run gen:icon-map` ఉపయోగంలో ఉన్న, మ్యాప్లో లేని పేర్లను ముద్రిస్తుంది
+  (`tests/unit/icon-map-coverage.test.ts`లో Lucide చిహ్నం లేని ఏ పేరుకైనా విఫలమవుతుంది;
+  `tests/unit/icon-map-object-values.test.ts` లుకప్ ఆబ్జెక్ట్లలో నిల్వ చేసిన పేర్లను కవర్ చేస్తుంది);
   `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` లిటరల్
   `<span className="material-symbols-outlined">` స్పాన్లను `<Icon>`కు తిరిగి రాస్తుంది.
-- **బ్రాండ్.** `src/shared/components/OmniRouteLogo.tsx` కిట్ను చుట్టి ఉంచుతుంది: డిఫాల్ట్ ఎగుమతి `OmniRouteLogo`
-  `ProductIcon product="omniroute" variant="glyph"`ను (ఇన్లైన్ SVG, `basePath`-సురక్షితం) రెండర్ చేస్తుంది మరియు
-  `OmniRouteLockup` `ProductLockup product="omniroute"`ను (యాక్సెస్ చేయగల పేరు "Keak OmniRoute") లేదా, వైట్-లేబుల్ ఆపరేటర్ల కోసం, వారి స్వంత `name`/`logoSrc`ను రెండర్ చేస్తుంది. ప్రొడక్ట్-స్విచర్ గమ్యస్థానాలు
-  `src/shared/constants/keakProducts.ts`లో ఉంటాయి (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). స్వతంత్ర
-  స్క్రీన్లు — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
+
+- **బ్రాండ్.** `src/shared/components/OmniRouteLogo.tsx` కిట్ను చుట్టి: డిఫాల్ట్ ఎగుమతి `OmniRouteLogo`
+  `ProductIcon product="omniroute" variant="glyph"`ను (ఇన్లైన్ SVG, `basePath`-సురక్షితం) రెండర్ చేస్తుంది
+  మరియు `OmniRouteLockup` `ProductLockup product="omniroute"`ను (యాక్సెస్ చేయగల పేరు "Keak OmniRoute")
+  లేదా, వైట్-లేబుల్ ఆపరేటర్ల కోసం, వారి స్వంత `name`/`logoSrc`ను రెండర్ చేస్తుంది. ప్రొడక్ట్-స్విచర్
+  గమ్యస్థానాలు `src/shared/constants/keakProducts.ts`లో ఉంటాయి
+  (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). స్వతంత్ర స్క్రీన్లు —
+  `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
   `src/app/offline/page.tsx`, `src/app/not-found.tsx` మరియు `src/shared/components/ErrorPageScaffold.tsx`
   — లాక్అప్ను చూపిస్తాయి; `tests/unit/brand-pages-static.test.ts` దీనిని నిర్ధారిస్తుంది.
 
 ## 2. నియమాలు
 
-1. లిటరల్స్ కాకుండా టోకెన్లు ఉపయోగించండి. ఉద్దేశపూర్వకంగా ఉంచిన మినహాయింపులు: ఎల్లప్పుడూ డార్క్గా ఉండే కన్సోల్ టెర్మినల్ మరియు
+1. లిటరల్స్ కాదు, టోకెన్లు. ఉద్దేశపూర్వకంగా ఉంచిన మినహాయింపులు: ఎల్లప్పుడూ డార్క్గా ఉండే కన్సోల్ టెర్మినల్ మరియు
    `STATUS_HEX` (`src/shared/constants/statusColors.ts`), లిటరల్ హెక్స్ అవసరమైన కాలర్ల కోసం కిట్ స్టేటస్
-   పాలెట్కు చెందిన resolved-hex మిర్రర్. కేటగిరికల్ పాలెట్లకు ఇక మినహాయింపు లేదు:
+   ప్యాలెట్కు పరిష్కరించబడిన-హెక్స్ ప్రతిబింబం. కేటగిరీ ప్యాలెట్లకు ఇక మినహాయింపు లేదు:
    అవి కిట్లోని ఎనిమిది చార్ట్ టోకెన్లపై (`--color-chart-1..8`, అలాగే `-ink`/`-subtle`) ఆధారపడతాయి,
    కిట్ సిరీస్ క్రమంలో, `src/shared/utils/categoricalPalette.ts` ద్వారా మరియు రూటింగ్ స్ట్రాటజీల కోసం
    `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` ద్వారా; ReactFlow ఎడ్జ్లు మరియు ఆర్కెస్ట్రేషన్
-   క్యాన్వాస్ థీమ్కు అనుగుణమైన `--orch-status-*` వేరియబుల్స్ను చదువుతాయి
+   కాన్వాస్ థీమ్కు అనుగుణమైన `--orch-status-*` వేరియబుల్స్ను చదువుతాయి
    (`src/shared/components/flow/edgeStyles.ts`).
 2. `packages/ui-kit/src` ను చేతితో ఎప్పుడూ ప్యాచ్ చేయకండి: `scripts/dev/sync-ui-kit.sh <commit>` తో సింక్ చేయండి;
-   upstream క్లోన్లో పిన్ చేసిన కమిట్తో ఏ ఒక్క బైట్ అయినా భిన్నంగా ఉంటే pre-commit గేట్
-   `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) విఫలమవుతుంది (upstream క్లోన్,
-   `UI_KIT_CLONE` లేదా `_references/cheaper-inference-ui-kit` లేనప్పుడు హెచ్చరికతో స్కిప్ అవుతుంది). కిట్లో ఏదైనా
-   లేనప్పుడు, దాన్ని అడాప్టర్ లేదా స్క్రీన్లో workaround చేయండి మరియు upstream కోసం అభ్యర్థించండి.
-3. కిట్ టెక్స్ట్ డిఫాల్ట్లు ఇంగ్లీష్లో ఉంటాయి (`label = "Loading"`, `loadingLabel = "Loading table"`…) — కిట్ కాంపోనెంట్ టెక్స్ట్ను
-   రెండర్ చేసినప్పుడల్లా `useTranslations(...)` నుంచి అనువదించిన స్ట్రింగ్లను పాస్ చేయండి.
-4. Tailwind యుటిలిటీలు కిట్ కాంపోనెంట్ క్లాస్లపై ప్రాధాన్యం పొందుతాయి (కిట్
-   `@layer theme, base, components, utilities` ను డిక్లేర్ చేస్తుంది మరియు దాని నియమాలు `components` లో ఉంటాయి) — కిట్ కాంపోనెంట్లకు
-   రంగు మార్చడానికి కాకుండా స్పేసింగ్ మరియు లేఅవుట్ కోసం యుటిలిటీలను ఉపయోగించండి. టైపోగ్రఫీ మినహాయింపు:
-   `packages/ui-kit/src/ci-typography.css` ఏ లేయర్ వెలుపల దిగుమతి అవుతుంది, కాబట్టి దాని ట్యాగ్ నియమాలు
-   యుటిలిటీలను అధిగమిస్తాయి. `h1`–`h6` పై weight, `tracking-*` మరియు `leading-*` క్లాస్లకు ప్రభావం ఉండదు,
+   ప్రీ-కమిట్ గేట్ `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) పిన్ చేసిన అప్స్ట్రీమ్ కమిట్తో
+   భిన్నంగా ఉన్న ఏ బైట్పైనైనా విఫలమవుతుంది (అప్స్ట్రీమ్ క్లోన్,
+   `UI_KIT_CLONE` లేదా `_references/cheaper-inference-ui-kit` అందుబాటులో లేకపోతే హెచ్చరికతో స్కిప్ అవుతుంది). కిట్లో ఏదైనా
+   లేకపోతే, దాన్ని అడాప్టర్లో లేదా స్క్రీన్లో వర్క్అరౌండ్ చేసి, అప్స్ట్రీమ్లో దాని కోసం అభ్యర్థించండి.
+3. కిట్ టెక్స్ట్ డిఫాల్ట్లు ఇంగ్లిష్లో ఉంటాయి (`label = "Loading"`, `loadingLabel = "Loading table"`…) — కిట్
+   కాంపోనెంట్ టెక్స్ట్ను రెండర్ చేసినప్పుడల్లా `useTranslations(...)` నుండి అనువదించిన
+   స్ట్రింగ్లను పంపండి.
+4. Tailwind యుటిలిటీలు కిట్ కాంపోనెంట్ క్లాస్లపై పైచేయి సాధిస్తాయి (కిట్
+   `@layer theme, base, components, utilities` ను ప్రకటిస్తుంది మరియు దాని నియమాలు `components` లో ఉంటాయి) — స్పేసింగ్
+   మరియు లేఅవుట్ కోసం యుటిలిటీలను ఉపయోగించండి, కిట్ కాంపోనెంట్లకు మళ్లీ రంగు వేయడానికి కాదు. టైపోగ్రఫీ దీనికి మినహాయింపు:
+   `packages/ui-kit/src/ci-typography.css` ఏ లేయర్కి వెలుపల ఇంపోర్ట్ చేయబడుతుంది, కాబట్టి దాని ట్యాగ్ డిఫాల్ట్లు
+   యుటిలిటీలపై పైచేయి సాధిస్తాయి. `h1`–`h6` పై Weight, `tracking-*` మరియు `leading-*` క్లాస్లకు ప్రభావం ఉండదు,
    టేబుల్ సెల్లపై weight మరియు `tracking-*` కు ప్రభావం ఉండదు, బటన్లపై weight కు ప్రభావం ఉండదు
    (`tests/unit/dead-typography-classes.test.ts` వీటిని తిరస్కరిస్తుంది); `th`, `td`, `button`, `input` మరియు `textarea` పై
-   `font-mono` కు ప్రభావం ఉండదు. Size, colour మరియు `uppercase` యుటిలిటీలు ఇప్పటికీ వర్తిస్తాయి.
-5. హెడ్డింగ్లు: పేజీ మరియు సెక్షన్ టైటిళ్ల కోసం `.ci-heading`; ఎర్రర్-పేజీ స్టేటస్ కోడ్ వంటి పెద్ద, తక్కువ సాంద్రత
-   కలిగిన డిస్ప్లే టెక్స్ట్ కోసం మాత్రమే `.ci-dashboard-display`. రెండూ Switzer ను ఉపయోగిస్తాయి.
-6. `tests/unit/dashboard-kit-sweep.test.ts` కిట్ స్వీకరణను కాపాడుతుంది: `src/app` లేదా `src/shared/components` కింద Material ligature span ఉండకూడదు;
-   డాష్బోర్డ్ ట్రీలో (`src/app/(dashboard)` మరియు `src/shared/components`) raw `<select>`, `<textarea>` లేదా `<table>` ఉండకూడదు మరియు
-   జాబితా చేసిన మినహాయింపుల వెలుపల చేతితో రూపొందించిన `role="dialog"` ఉండకూడదు (the `Select` adapter's native branch,
-   `RequestLoggerDetail`); అక్కడి ప్రతి raw `<button>` లేదా `<input>` కి, దాని పైన గరిష్ఠంగా 3 లైన్లలో ముగిసే
-   `kit-exception:` కలిగిన వ్యాఖ్య (కారణంతో) అవసరం; పాలెట్ రంగులు మరియు `dark:` వేరియంట్లు టెస్ట్ పేర్కొన్న ఫైళ్లలో మాత్రమే ఉండాలి.
-7. PR కు ముందు రెండు థీమ్లను మరియు 390 px viewport ను ధృవీకరించండి (స్క్రీన్షాట్లు); `tests/e2e/a11y.spec.ts` axe ను అమలు చేస్తుంది.
-8. ఒక colour యుటిలిటీ `src/app/globals.css` లోని `@theme` బ్లాక్లోని టోకెన్కు పేరు పెట్టాలి: అక్కడ లేని పేరు
-   (`text-text`, `bg-bg-muted`, `text-danger`…) CSS ను రూపొందించదు మరియు ఎలిమెంట్ inherited colour ను ఉంచుకుంటుంది
-   (`tests/unit/theme-color-classes.test.ts`). `card` క్లాస్ లేదు: `Card` అడాప్టర్ను ఉపయోగించండి
-   (`tests/unit/no-bare-card-class.test.ts`). చార్ట్ రంగులోని టెక్స్ట్ కోసం `text-chart-N-ink` ఉపయోగించండి;
-   ఐకాన్లు మరియు స్ట్రోక్ల కోసం `text-chart-N` ఉపయోగించాలి
-   (`tests/unit/chart-ink-for-text.test.ts`). `var()` అయ్యే విలువకు హెక్స్ ఆల్ఫాను జోడించడం ద్వారా కాకుండా,
-   అపారదర్శక రంగును `color-mix` తో నిర్మించాలి
+   `font-mono` కు ప్రభావం ఉండదు. Size, colour మరియు `uppercase` యుటిలిటీలు మాత్రం వర్తిస్తాయి.
+   ట్యాగ్ డిఫాల్ట్లకు రెండు మినహాయింపు మార్గాలు ఉన్నాయి, కానీ వాటిలో ఏదీ weight లేదా tracking సెట్ చేయడానికి
+   యుటిలిటీని ఉపయోగించే మార్గం కాదు:
+   - కిట్ టైప్ క్లాస్ను కలిగి ఉన్న ఎలిమెంట్ను ట్యాగ్ డిఫాల్ట్లు స్కిప్ చేస్తాయి, కాబట్టి ఆ క్లాస్ ఏ ట్యాగ్పైనైనా
+     ఒకే విధంగా చదవబడుతుంది. Role క్లాస్లు (`type-heading`, `type-body`, `type-reading`, `type-control`,
+     `type-data`, `type-caption`) కూడా లేయర్ చేయబడనివే, కాబట్టి వాటి పక్కన యుటిలిటీలు ఇప్పటికీ ఓడిపోతాయి.
+     `ci-eyebrow` ఒక `components` నియమం: `<h3 className="ci-eyebrow">` ఇప్పుడు eyebrow typeను పొందుతుంది,
+     దానిపై ఉన్న యుటిలిటీ వర్తిస్తుంది (గార్డ్ దాన్ని ఫ్లాగ్ చేయదు), కానీ eyebrowకు చెందిన స్వంత
+     `data-size` మరియు `data-weight` ను ఉపయోగించడం మంచిది. `ci-heading` మినహాయింపు కాదు: heading డిఫాల్ట్
+     ఇప్పటికీ వర్తిస్తుంది.
+   - కంటైనర్పై `data-ci-type-roles="layered"` పెడితే, దాని కింద ఉన్న ప్రతిదాని ట్యాగ్ డిఫాల్ట్లు
+     `@layer utilities.ci-type-roles` లోకి మారతాయి, ఇది host యుటిలిటీల కంటే దిగువన ఉంటుంది. డాష్బోర్డ్ దీన్ని
+     సెట్ చేయదు: దీన్ని సెట్ చేస్తే దాని కింద ఉన్న ప్రతి weight, tracking మరియు leading యుటిలిటీ ఒకేసారి
+     ప్రభావం చూపుతుంది, కాబట్టి ఈ నియమాన్ని మరియు గార్డ్ను అదే మార్పులో సమీక్షించాలి (ఈ attribute
+     `src/` కింద కనిపిస్తే గార్డ్ విఫలమవుతుంది).
+5. హెడ్డింగ్లు: పేజీ మరియు సెక్షన్ శీర్షికల కోసం `.ci-heading`; ఎర్రర్-పేజీ స్టేటస్ కోడ్ వంటి పెద్ద, విస్తారంగా
+   ఖాళీ ఉన్న display text కోసం మాత్రమే `.ci-dashboard-display`. రెండూ Switzer ను ఉపయోగిస్తాయి.
+6. `tests/unit/dashboard-kit-sweep.test.ts` కిట్ స్వీకరణను కాపాడుతుంది: `src/app` లేదా `src/shared/components` కింద
+   Material ligature span ఉండకూడదు; డాష్బోర్డ్ ట్రీలో (`src/app/(dashboard)` మరియు `src/shared/components`) raw
+   `<select>`, `<textarea>` లేదా `<table>` ఉండకూడదు, అలాగే జాబితా చేసిన మినహాయింపుల వెలుపల చేతితో రూపొందించిన
+   `role="dialog"` ఉండకూడదు ( `Select` అడాప్టర్ యొక్క native branch,
+   `RequestLoggerDetail`); అక్కడి ప్రతి raw `<button>` లేదా `<input>` కు దాని పైన గరిష్ఠంగా 3 లైన్లలోపు
+   కారణంతో కూడిన `kit-exception:` కామెంట్ ఉండాలి; ప్యాలెట్ hues మరియు `dark:` వేరియంట్లు టెస్ట్ పేర్కొన్న
+   ఫైళ్లలో మాత్రమే ఉండాలి.
+7. PR కు ముందు రెండు థీమ్లను మరియు 390 px viewportను ధృవీకరించండి (స్క్రీన్షాట్లతో); `tests/e2e/a11y.spec.ts` axe ను
+   నడుపుతుంది.
+8. ఒక colour utility తప్పనిసరిగా `src/app/globals.css` లోని `@theme` బ్లాక్లోని టోకెన్ పేరును పేర్కొనాలి:
+   అక్కడ లేని పేరు (`text-text`, `bg-bg-muted`, `text-danger`…) CSS ను రూపొందించదు, అందువల్ల ఎలిమెంట్
+   inherited colourనే ఉంచుకుంటుంది (`tests/unit/theme-color-classes.test.ts`). `card` క్లాస్ లేదు:
+   `Card` అడాప్టర్ను ఉపయోగించండి (`tests/unit/no-bare-card-class.test.ts`). చార్ట్ రంగులోని టెక్స్ట్ కోసం
+   `text-chart-N-ink` ఉపయోగించండి; `text-chart-N` ఐకాన్లు మరియు strokes కోసం
+   (`tests/unit/chart-ink-for-text.test.ts`). ఒక translucent colourను `color-mix` తో నిర్మించాలి; `var()` కావచ్చిన
+   విలువకు hex alpha జోడించడం ద్వారా ఎప్పుడూ నిర్మించకండి
    (`tests/unit/color-alpha-concatenation.test.ts`).
-9. టేబుల్లు: ప్రతి కిట్ `Table` స్క్రోల్ ప్రాంతం పేరైన `scrollLabel` ను పాస్ చేయాలి మరియు persistent scrollbar
-   గీయబడినప్పుడు `scrollbarLabel` ను పాస్ చేయాలి
-   (`tests/unit/kit-tables-have-accessible-name.test.ts`). క్లిక్ చేయగల వరుస `onActivate` తో కూడిన
-   `InteractiveTableRow` అయి ఉండాలి; `<TableRow onClick>` ఎప్పుడూ ఉపయోగించకండి
-   (`tests/unit/table-row-click-needs-keyboard.test.ts`). కార్డ్లో లేదా ఏదైనా బోర్డర్ ఉన్న బాక్స్లో ఉన్న టేబుల్
-   తన స్వంత ఫ్రేమ్ను `containerClassName="rounded-none border-0"` తో తొలగించాలి
+9. టేబుళ్లు: ప్రతి కిట్ `Table` దాని scroll region పేరు అయిన `scrollLabel` ను, అలాగే persistent scrollbarను
+   గీయేటప్పుడు `scrollbarLabel` ను పంపాలి
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). క్లిక్ చేయగల వరుస కిట్
+   `<TableRow onActivate>` అయి ఉండాలి (tab stop, click, Enter మరియు Space; వరుసలోని కంట్రోల్, దాని నుంచి
+   తెరవబడిన portal, అలాగే text selection ముగించే click దాన్ని activate చేయకూడదు), ఎంచుకున్న వరుస కోసం
+   `selected` తో; pointer-only `<TableRow onClick>` ను ఎప్పుడూ ఉపయోగించకండి
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Card లోపల లేదా ఏదైనా bordered box లోపల ఉన్న టేబుల్
+   తన స్వంత frameను తొలగించాలి: కిట్ `Table` లేదా `DataTableShell` పై `variant="plain"`, `DataTable` అడాప్టర్పై
+   `framed={false}` (`containerClassName="rounded-none border-0"` పాత spelling, ఇప్పటికీ అంగీకరించబడుతుంది)
    (`tests/unit/datatable-not-framed-inside-card.test.ts`).
-10. మొత్తాన్ని చూపించే బార్ కిట్ `Progress` అయి ఉండాలి, లేదా కిట్ బార్ దాన్ని గీయలేనప్పుడు పేరు మరియు విలువతో
-    `role="progressbar"` కలిగి ఉండాలి (`tests/unit/progress-bars-have-semantics.test.ts`). మెనూలు,
-    పాప్ఓవర్లు మరియు టూల్టిప్లు స్థానిక state తో తెరవబడే absolute-positioned panel నుంచి కాకుండా కిట్ నుంచే
-    (`Popover`, `SearchableSelect`, `Tooltip` adapter) రావాలి
+10. Amountను చూపించే bar కిట్ `Progress` అయి ఉండాలి, లేదా కిట్ bar దాన్ని గీయలేనప్పుడు పేరు మరియు విలువతో
+    `role="progressbar"` కలిగి ఉండాలి
+    (`tests/unit/progress-bars-have-semantics.test.ts`). Menus, popovers మరియు tooltips కిట్ నుంచే రావాలి
+    (`Popover`, `SearchableSelect`, `Tooltip` అడాప్టర్), local state ద్వారా తెరవబడే absolute-positioned panel
+    నుంచి కాదు
     (`tests/unit/hand-positioned-overlays.test.ts`).
-11. `Input` అడాప్టర్లో `className` ఫీల్డ్ wrapper కు స్టైల్ చేస్తుంది; కంట్రోల్ కోసం ఉద్దేశించిన క్లాస్ను
-    `inputClassName` లో పెట్టాలి (`tests/unit/input-adapter-classname-destination.test.ts`).
+11. `Input` అడాప్టర్లోని `className` ఫీల్డ్ ర్యాపర్కు స్టైల్లను వర్తింపజేస్తుంది; కంట్రోల్ కోసం ఉద్దేశించిన క్లాస్ను `inputClassName`లో ఉంచాలి (`tests/unit/input-adapter-classname-destination.test.ts`).
 
 ## 3. స్క్రీన్ను జోడించడం
 
@@ -149,7 +181,7 @@ PR తెరవబడనప్పుడు (లక్ష్యం విడు�
 - **బడ్జెట్.** ఒక్కో ఫైల్కు 200 KB కంటే తక్కువ ఉండాలి (ప్రతి తాజాదన పరీక్ష దీనిని నిర్ధారిస్తుంది); ఏ README చిత్రానికైనా 500 KB కఠిన పరిమితి (SVG studio validator నియమం).
 - **మార్పుల్లేకుండా కాపీ, గేట్ నుంచి లెక్కలు.** Rebrand టైప్ మరియు ప్యాలెట్ను మార్చింది, పదాలను కాదు: ప్రతి జనరేటర్ తన రేఖాచిత్రానికి సంబంధించిన కాపీని `*_COPY` constantలో ఉంచుతుంది (లేదా లైవ్ కాటలాగ్ నుంచి నిర్మిస్తుంది); ఇదే కాపీ గీసిన టెక్స్ట్గా మరియు outlining దశకు ఇన్పుట్గా రెండింటిగానూ ఉపయోగించబడుతుంది. ప్రామాణిక figures `<text>` nodesలో ఉంటాయి (outline చేసిన తర్వాత కనిపించవు, `fill-opacity:0`), వీటిని `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) చదువుతుంది. గేట్ చదివే రేఖాచిత్రాల తాజాదన పరీక్షలు జనరేట్ చేసిన ఫైల్పై దాని validatorsను కూడా నడుపుతాయి; అందువల్ల కోడ్కు భిన్నంగా మారిన figure పరీక్షను విఫలపరుస్తుంది — జనరేటర్లోని సంఖ్యను ఎప్పుడూ సరిచేయకుండా, గేట్ చదివే sourceనే సరిచేయండి.
 
-## 7. సూచిక సూచన
+## 7. సూచన సూచిక
 
 - `src/app/globals.css` — టోకెన్ బ్రిడ్జ్, `.dark` ఓవర్రైడ్లు, OmniRoute `@layer components` ఎక్స్టెన్షన్లు
 - `packages/ui-kit/UPSTREAM.md` — పిన్ చేసిన అప్స్ట్రీమ్ కమిట్ మరియు లైసెన్స్ అనుమతి; `packages/ui-kit/PATCHES.md`

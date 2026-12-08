@@ -4,10 +4,10 @@
 
 ---
 
-Matakin mai shi. Aiwatar ta Settings → Branches → Add rule, ko kuma:
+Aikin mai shi. Aiwatar ta hanyar Saituna → Branches → Ƙara doka, ko:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Wannan yana ɗaga Scorecard Branch-Protection daga 0. `enforce_admins:false` yana barin tsarin
-forward-merge na yanzu ya ci gaba da aiki; saita shi zuwa `true` da zarar tsarin ya daidaita.
+Yana ɗaga Katin Scorecard-Kariya daga 0. `enforce_admins:false` yana kiyaye kwararar haɗe-haɗe na gaba mai aiki; matsawa zuwa `true` sau ɗaya tsayayye.
