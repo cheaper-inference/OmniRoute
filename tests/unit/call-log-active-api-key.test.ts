@@ -16,6 +16,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 const callLogsRoute = await import("../../src/app/api/usage/call-logs/route.ts");
+const { GET: getLogDetail } = await import("../../src/app/api/logs/[id]/route.ts");
 
 test.afterEach(() => {
   usageHistory.clearPendingRequests();
@@ -125,4 +126,37 @@ test("an API-key filter keeps the matching live row", () => {
     rows.map((row) => row.id),
     ["pending-mikhail"]
   );
+});
+
+test("the request detail (/api/logs/[id]) shows the API key for an active request", async () => {
+  const id = String(
+    usageHistory.trackPendingRequest("gpt-4.1", "openai", "conn-detail", true, {
+      clientEndpoint: "/v1/responses",
+      correlationId: "cid-detail-active",
+      apiKeyId: "key-123",
+      apiKeyName: "Mikhail",
+    })
+  );
+  const response = await getLogDetail(undefined as unknown as Request, { params: { id } });
+  const body = (await response.json()) as Record<string, unknown>;
+  assert.equal(body.active, true);
+  assert.equal(body.apiKeyId, "key-123");
+  assert.equal(body.apiKeyName, "Mikhail");
+});
+
+test("the request detail shows the API key for a completed in-memory request", async () => {
+  const id = String(
+    usageHistory.trackPendingRequest("gpt-4.1", "openai", "conn-detail-2", true, {
+      clientEndpoint: "/v1/responses",
+      correlationId: "cid-detail-done",
+      apiKeyId: "key-456",
+      apiKeyName: "Alexey",
+    })
+  );
+  usageHistory.finalizePendingRequestById(id, { status: 200 });
+  const response = await getLogDetail(undefined as unknown as Request, { params: { id } });
+  const body = (await response.json()) as Record<string, unknown>;
+  assert.equal(body.active, false);
+  assert.equal(body.apiKeyId, "key-456");
+  assert.equal(body.apiKeyName, "Alexey");
 });
