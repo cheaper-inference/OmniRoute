@@ -19,7 +19,7 @@ import {
   type LogExportFieldDescriptor,
   type LogExportTypeDescriptor,
 } from "../types";
-import { getDestinationFormValidator } from "./destinationFormValidation";
+import { destinationSubmitState, getDestinationFormValidator } from "./destinationFormValidation";
 
 interface DestinationFormModalProps {
   open: boolean;
@@ -293,6 +293,14 @@ function DestinationForm({
     );
   };
 
+  // Every edit marks the form as edited, which turns the inline errors on.
+  const edit =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setEdited(true);
+      set(value);
+    };
+
   const setValue = (key: string, value: string | boolean) => {
     setEdited(true);
     setValues((current) => ({ ...current, [key]: value }));
@@ -310,9 +318,13 @@ function DestinationForm({
     maxRowsPerRun: numberWithDefault(maxRowsPerRun, rowLimits.defaultValue, hasClientValidation),
   };
   const validationErrors = validate?.(payload, Boolean(editing), t);
-  const showErrors = attemptedSubmit || edited;
-  const fieldError = (key: string) => (showErrors ? validationErrors?.get(key) : undefined);
-  const hasErrors = Boolean(validationErrors?.size);
+  const { fieldError, submitDisabled } = destinationSubmitState({
+    typeId,
+    name,
+    errors: validationErrors,
+    attemptedSubmit,
+    edited,
+  });
   const numericMin = hasClientValidation ? undefined : 0;
   const bodyError = fieldError("maxBodyBytes");
   const handleSubmit = () => {
@@ -331,10 +343,7 @@ function DestinationForm({
         error={fieldError("name")}
         placeholder="Production warehouse"
         value={name}
-        onChange={(event) => {
-          setEdited(true);
-          setName(event.target.value);
-        }}
+        onChange={(event) => edit(setName)(event.target.value)}
       />
 
       <Select
@@ -366,10 +375,7 @@ function DestinationForm({
           error={fieldError("batchSize")}
           hint="Rows per cursor batch"
           value={batchSize}
-          onValueChange={(value) => {
-            setEdited(true);
-            setBatchSize(value);
-          }}
+          onValueChange={edit(setBatchSize)}
         />
         <NumberInput
           label="Max rows per run"
@@ -377,10 +383,7 @@ function DestinationForm({
           error={fieldError("maxRowsPerRun")}
           hint="Caps a single hourly run"
           value={maxRowsPerRun}
-          onValueChange={(value) => {
-            setEdited(true);
-            setMaxRowsPerRun(value);
-          }}
+          onValueChange={edit(setMaxRowsPerRun)}
         />
       </div>
 
@@ -410,10 +413,7 @@ function DestinationForm({
             error={bodyError}
             hint="Longer payloads are truncated, not dropped"
             value={maxBodyBytes}
-            onValueChange={(value) => {
-              setEdited(true);
-              setMaxBodyBytes(value);
-            }}
+            onValueChange={edit(setMaxBodyBytes)}
           />
         </div>
       ) : null}
@@ -434,11 +434,7 @@ function DestinationForm({
         <Button variant="ghost" onClick={onClose} disabled={saving}>
           Cancel
         </Button>
-        <Button
-          loading={saving}
-          disabled={!typeId || hasErrors || (!hasClientValidation && !name.trim())}
-          onClick={handleSubmit}
-        >
+        <Button loading={saving} disabled={submitDisabled} onClick={handleSubmit}>
           {editing ? "Save changes" : "Create destination"}
         </Button>
       </div>
