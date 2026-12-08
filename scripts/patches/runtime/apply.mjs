@@ -1,51 +1,86 @@
 #!/usr/bin/env node
-// Applies the runtime patch layer to an INSTALLED OmniRoute package.
-// Usage: node apply.mjs "<install-dir>"   (default: the global npm package dir)
-// Idempotent, and safe on any version: modules skip themselves when their anchor is gone.
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { planUsageInputPartial } from "./usageInputPartial.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const install = resolve(process.argv[2] || "G:/Program Files/npm/global/node_modules/omniroute");
-const runtimeDir = join(install, "bin", "cli", "runtime");
-const envFile = join(install, "scripts", "build", "runtime-env.mjs");
-
-const MODULES = [
-  ["cacheDiagnostics.mjs", "OMNIROUTE_CACHE_DIAGNOSTICS"],
-  ["usageInputPartial.mjs", "OMNIROUTE_USAGE_INPUT_PARTIAL"],
-  ["usageLogCacheZero.mjs", "OMNIROUTE_USAGE_LOG_CACHE_ZERO"],
-  ["tokenBreakdown.mjs", null],
-  ["diagnosticChunkPatch.mjs", null],
-];
-
-for (const [name] of MODULES) copyFileSync(join(here, name), join(runtimeDir, name));
-
 const MARK = "/* fork-patch-kit */";
-let env = readFileSync(envFile, "utf8");
-if (!env.includes(MARK)) {
-  const flags = MODULES.filter(([, g]) => g)
-    .map(
-      ([name, guard]) =>
-        `...(env.${guard} === "0" ? [] : ["--import", new URL("../../bin/cli/runtime/${name}", import.meta.url).href]), `
-    )
-    .join("");
-  const re = /(\.\.\.buildNodeHeapArgs\(env, memoryLimit\),\s*)(serverPath\];)/;
-  if (!re.test(env)) {
-    console.error("runtime-env.mjs: anchor not found, no flags were added");
-    process.exit(1);
-  }
-  env = env.replace(re, `$1${MARK}\n  ${flags}$2`);
-  writeFileSync(envFile, env);
-  console.log("runtime-env.mjs: import flags added");
-} else {
-  console.log("runtime-env.mjs: already patched");
+const MODULES = ["tokenBreakdown.mjs", "cacheDiagnostics.mjs"];
+
+function importFlag(name, envName) {
+  return `...(env.${envName} === "0" ? [] : ["--import", new URL("../../bin/cli/runtime/${name}", import.meta.url).href]), `;
 }
 
-for (const [name] of MODULES) {
-  if (!existsSync(join(runtimeDir, name))) {
-    console.error(`missing module after copy: ${name}`);
-    process.exit(1);
+const PRELOADS = `${MARK}\n  ${importFlag("cacheDiagnostics.mjs", "OMNIROUTE_CACHE_DIAGNOSTICS")}`;
+// Recognize the original installer block so reapplying removes obsolete imports.
+const LEGACY_PRELOADS =
+  PRELOADS +
+  importFlag("usageInputPartial.mjs", "OMNIROUTE_USAGE_INPUT_PARTIAL") +
+  importFlag("usageLogCacheZero.mjs", "OMNIROUTE_USAGE_LOG_CACHE_ZERO");
+
+function planRuntimeEnv(original) {
+  const block = original.includes(LEGACY_PRELOADS) ? LEGACY_PRELOADS : PRELOADS;
+  const source = original.replace(block, "");
+  const anchor = /(\.\.\.buildNodeHeapArgs\(env,\s*memoryLimit\),\s*)(serverPath\s*,?\s*\]\s*;)/g;
+  if (source.includes(MARK) || [...source.matchAll(anchor)].length !== 1) {
+    throw new Error("runtime-env.mjs has no unique supported launcher anchor.");
+  }
+  return source.replace(anchor, (_match, leading, trailing) => leading + PRELOADS + trailing);
+}
+
+function replaceTextFile(file, original, source) {
+  if (source === original) return;
+
+  const staging = mkdtempSync(join(dirname(file), ".fork-patch-"));
+  try {
+    const temporary = join(staging, "replacement");
+    writeFileSync(temporary, source, { encoding: "utf8", mode: statSync(file).mode });
+    if (readFileSync(file, "utf8") !== original) {
+      throw new Error(`${file} changed during installation. Run the installer again.`);
+    }
+    renameSync(temporary, file);
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
   }
 }
-console.log(`patched ${install}`);
+
+function apply(installDir) {
+  const install = resolve(installDir);
+  const runtimeDir = join(install, "bin", "cli", "runtime");
+  const envFile = join(install, "scripts", "build", "runtime-env.mjs");
+  const originalEnv = readFileSync(envFile, "utf8");
+  const runtimeEnv = planRuntimeEnv(originalEnv);
+  const browserPatch =
+    process.env.OMNIROUTE_USAGE_INPUT_PARTIAL === "0" ? null : planUsageInputPartial(install);
+
+  for (const name of MODULES) copyFileSync(join(here, name), join(runtimeDir, name));
+  if (browserPatch?.status === "ready") {
+    replaceTextFile(browserPatch.file, browserPatch.original, browserPatch.source);
+    console.log("Usage input hint applied to the browser asset.");
+  } else if (browserPatch) {
+    console.log(`Usage input hint unchanged (${browserPatch.status}).`);
+  }
+  replaceTextFile(envFile, originalEnv, runtimeEnv);
+  console.log(`Runtime patches applied in ${install}.`);
+}
+
+if (process.argv.length !== 3 || !process.argv[2]?.trim()) {
+  console.error('Usage: node apply.mjs "<install-dir>"');
+  process.exitCode = 1;
+} else {
+  try {
+    apply(process.argv[2]);
+  } catch (error) {
+    console.error(`Could not apply runtime patches. ${error.message}`);
+    process.exitCode = 1;
+  }
+}

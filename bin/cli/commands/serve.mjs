@@ -16,7 +16,7 @@ import {
 import {
   ServerSupervisor,
   detectMitmCrash,
-  BUN_PRELOAD_PATH,
+  buildServerSpawnArgs,
 } from "../runtime/processSupervisor.mjs";
 import { isTermux } from "../../../scripts/build/postinstallSupport.mjs";
 import { fixPlaywrightAndroid } from "../../../scripts/build/fixPlaywrightAndroid.mjs";
@@ -31,7 +31,6 @@ import {
   resolveMaxOldSpaceMb,
   calibrateHeapFallbackMb,
   buildServerNodeOptions,
-  buildNodeHeapArgs,
 } from "../../../scripts/build/runtime-env.mjs";
 import { resolveTlsOptions } from "../../../scripts/dev/tls-options.mjs";
 import { startDetachedTray, validateTrayOptions } from "../tray/detachedTray.mjs";
@@ -448,23 +447,12 @@ export function reportPortInUse(port, pids = []) {
 }
 
 function runDaemon(serverJs, env, memoryLimit, dashboardPort, apiPort) {
-  // #5238: skip the explicit CLI --max-old-space-size when the user pinned the
-  // heap via NODE_OPTIONS (a CLI arg would shadow/override their value).
-  const server = spawn(
-    process.execPath,
-    [
-      ...(process.versions.bun
-        ? ["--preload", BUN_PRELOAD_PATH]
-        : buildNodeHeapArgs(process.env, memoryLimit)),
-      serverJs,
-    ],
-    {
-      cwd: APP_DIR,
-      env,
-      stdio: "ignore",
-      detached: true,
-    }
-  );
+  const server = spawn(process.execPath, buildServerSpawnArgs(serverJs, memoryLimit), {
+    cwd: APP_DIR,
+    env,
+    stdio: "ignore",
+    detached: true,
+  });
   writePidFile("server", server.pid);
   server.unref();
   console.log(`\x1b[32m✔ OmniRoute started in background (PID: ${server.pid})\x1b[0m`);
@@ -475,22 +463,11 @@ function runDaemon(serverJs, env, memoryLimit, dashboardPort, apiPort) {
 }
 
 function runWithoutRecovery(serverJs, env, memoryLimit, dashboardPort, apiPort, noOpen, startedAt) {
-  // #5238: skip the explicit CLI --max-old-space-size when the user pinned the
-  // heap via NODE_OPTIONS (a CLI arg would shadow/override their value).
-  const server = spawn(
-    process.execPath,
-    [
-      ...(process.versions.bun
-        ? ["--preload", BUN_PRELOAD_PATH]
-        : buildNodeHeapArgs(process.env, memoryLimit)),
-      serverJs,
-    ],
-    {
-      cwd: APP_DIR,
-      env,
-      stdio: "pipe",
-    }
-  );
+  const server = spawn(process.execPath, buildServerSpawnArgs(serverJs, memoryLimit), {
+    cwd: APP_DIR,
+    env,
+    stdio: "pipe",
+  });
 
   writePidFile("server", server.pid);
 

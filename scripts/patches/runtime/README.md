@@ -1,41 +1,49 @@
 # Runtime patch layer
 
-Post-install patches for a published package. They live outside the source and are
-loaded into the server process with `--import`, so they survive no source changes and
-never touch the database or settings.
+An optional patch for a published OmniRoute npm package. It adds Node.js cache
+diagnostics and a dashboard hint when input tokens cannot be split by cache use.
 
-Applied by hand with `node apply.mjs "<install-dir>"` after `npm i -g`. `apply.mjs`
-copies the modules into `<install>/bin/cli/runtime/` and rewires
-`<install>/scripts/build/runtime-env.mjs` once.
+## Install
 
-## Version independence
+1. Run `npm root -g` to find the global npm package directory. The OmniRoute
+   installation is the `omniroute` directory inside it.
+2. Stop OmniRoute. From this checkout, run the installer with the full package
+   path. Keep the quotes if the path contains spaces.
 
-No chunk hashes and no file lists. A module that edits compiled code locates its
-anchor at load time; when the anchor is missing or ambiguous the chunk is served
-untouched, so an upstream refactor turns the patch off instead of crashing the app.
-Upstream fixes that reach the source make the matching module a no-op.
+   ```sh
+   node scripts/patches/runtime/apply.mjs "<install-dir>"
+   ```
 
-## Modules
+3. Start OmniRoute and reload the dashboard. If the browser cached the original
+   bundle, use a hard reload.
 
-| File                       | Effect                                                                                                                                              | Env switch (`0` disables)        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `cacheDiagnostics.mjs`     | Passive cache diagnostics: subscribes to `undici:request:*` and writes `cache_*.jsonl` under `DATA_DIR/logs/cache-diagnostics`. No request content. | `OMNIROUTE_CACHE_DIAGNOSTICS`    |
-| `tokenBreakdown.mjs`       | Single bounded worker that splits prompt tokens into categories for those records. Observation only.                                                | —                                |
-| `usageInputPartial.mjs`    | Display: when cache read is unknown, shows "~N not split (cache read unknown)" beside the existing hint.                                            | `OMNIROUTE_USAGE_INPUT_PARTIAL`  |
-| `usageLogCacheZero.mjs`    | Display: a reported cache zero prints `0` in the usage log; estimates still print `unknown`. History keeps null.                                    | `OMNIROUTE_USAGE_LOG_CACHE_ZERO` |
-| `diagnosticChunkPatch.mjs` | Shared loader hook used by the two display modules.                                                                                                 | —                                |
+The installer copies the diagnostics modules and adds a Node.js `--import` to
+the shared server argument builder. The default supervised launch, `--daemon`,
+and `--no-recovery` use this builder on releases that include the launcher
+update. Use the default supervised launch for diagnostics on OmniRoute 3.8.55
+and any older package whose direct modes bypass this builder. Bun retains its
+normal polyfill preload. The installer applies the dashboard hint directly to a
+matching browser asset.
 
-## Steps
+Reapplying to the same installation keeps the same result. If the launcher
+anchor is missing or ambiguous, the installer exits before writing any patch.
+If the browser anchor is missing or ambiguous, the installer leaves the browser
+assets as they are and still applies the diagnostics.
+`OMNIROUTE_USAGE_INPUT_PARTIAL=0` skips the asset edit for that installer run.
+Reinstall the published npm package to undo an earlier edit and restore its
+original files.
 
-```powershell
-node scripts/patches/runtime/apply.mjs "G:\Program Files\npm\global\node_modules\omniroute"
-omniroute --port 20100 --log
-```
+## Settings
 
-## Limits
+| Environment variable            | When to set it    | Effect of `0`                             |
+| ------------------------------- | ----------------- | ----------------------------------------- |
+| `OMNIROUTE_CACHE_DIAGNOSTICS`   | Start OmniRoute   | Disable cache diagnostics.                |
+| `OMNIROUTE_TOKEN_BREAKDOWN`     | Start OmniRoute   | Disable the local token breakdown worker. |
+| `OMNIROUTE_USAGE_INPUT_PARTIAL` | Run the installer | Skip the dashboard hint edit.             |
 
-- `node --import` needs Node 20.6+ and `module.registerHooks` needs 22.15+ (the
-  packaged CLI already requires a 24 line).
-- Edits are string replacements inside Next server chunks. A chunk that renames the
-  surrounding identifiers keeps working while the anchor text is intact; when it is
-  not, only the display hint is lost.
+Diagnostics write JSON Lines under `DATA_DIR/logs/cache-diagnostics`. They
+record counts, sizes and opaque identifiers or digests. The files omit raw
+request content and credentials. Observation stops when the log reaches its
+10 MiB limit. The dashboard hint only changes how the existing input total is
+explained. Usage accounting still distinguishes unknown cache values from
+reported zeroes.

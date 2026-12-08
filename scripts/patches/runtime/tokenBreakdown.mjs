@@ -197,6 +197,15 @@ export function createTokenBreakdownObserver({ emit, timeoutMs = 5000, cooldownM
   };
 }
 
+export function getToolDefinitions(body) {
+  const tools = Array.isArray(body?.tools) ? body.tools.slice() : [];
+  for (const item of Array.isArray(body?.input) ? body.input : []) {
+    if (item?.type !== "additional_tools" || !Array.isArray(item.tools)) continue;
+    for (const tool of item.tools) tools.push(tool);
+  }
+  return tools;
+}
+
 function countBody(body, encoder) {
   const categories = Object.fromEntries(
     CATEGORIES.map((k) => [k, { tokens: 0, bytes: 0, parts: 0 }])
@@ -279,7 +288,9 @@ function countBody(body, encoder) {
       if (typeof part === "string") count(category, part, source);
       else if (
         part &&
-        ["text", "input_text", "output_text", "summary_text"].includes(part.type) &&
+        ["text", "input_text", "output_text", "summary_text", "reasoning_text"].includes(
+          part.type
+        ) &&
         typeof part.text === "string"
       )
         count(category, part.text, source);
@@ -292,7 +303,7 @@ function countBody(body, encoder) {
     }
   };
   content("instructions", body.instructions);
-  for (const tool of Array.isArray(body.tools) ? body.tools : []) count("toolDefinitions", tool);
+  for (const tool of getToolDefinitions(body)) count("toolDefinitions", tool);
   const items = Array.isArray(body.input)
     ? body.input
     : Array.isArray(body.messages)
@@ -310,6 +321,10 @@ function countBody(body, encoder) {
       count("toolCalls", { name: item.name, arguments: item.arguments, input: item.input });
     } else if (["function_call_output", "custom_tool_call_output"].includes(item.type)) {
       content("toolOutputs", item.output, lookup(item.call_id));
+    } else if (item.type === "reasoning") {
+      content("assistantMessages", item.content);
+      content("assistantMessages", item.summary);
+      if (item.encrypted_content) omittedMediaParts++;
     } else {
       const category = ["system", "developer"].includes(item.role)
         ? "instructions"
@@ -331,10 +346,6 @@ function countBody(body, encoder) {
         count("toolCalls", call.function ?? call);
       }
       if (item.function_call) count("toolCalls", item.function_call);
-      if (item.type === "reasoning") {
-        content("assistantMessages", item.summary);
-        if (item.encrypted_content) omittedMediaParts++;
-      }
     }
   }
   return {

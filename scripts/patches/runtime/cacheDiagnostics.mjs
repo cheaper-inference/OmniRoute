@@ -4,9 +4,11 @@ import { createWriteStream, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { resolveDataDir } from "../data-dir.mjs";
-import { createTokenBreakdownObserver } from "./tokenBreakdown.mjs";
+import { createTokenBreakdownObserver, getToolDefinitions } from "./tokenBreakdown.mjs";
 
 const MAX_FRAME = 256 * 1024;
+const MAX_EVENT_FIELDS = 4096;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const REASONS = new Set([
   "tools_changed",
   "model_changed",
@@ -16,6 +18,32 @@ const REASONS = new Set([
   "no_matching_prefix",
 ]);
 const number = (x) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : null);
+
+function responseMode(headers) {
+  let type;
+  let encoded = false;
+  const read = (key, value) => {
+    const name = String(key).toLowerCase();
+    if (name === "content-type") type = String(value).toLowerCase();
+    if (name === "content-encoding") {
+      encoded ||= String(value)
+        .split(",")
+        .some((coding) => {
+          const encoding = coding.trim().toLowerCase();
+          return encoding !== "" && encoding !== "identity";
+        });
+    }
+  };
+
+  if (Array.isArray(headers)) {
+    for (let i = 0; i + 1 < headers.length; i += 2) read(headers[i], headers[i + 1]);
+  } else {
+    for (const [name, value] of Object.entries(headers ?? {})) read(name, value);
+  }
+
+  if (encoded) return "encoded";
+  return type === undefined || type.includes("text/event-stream") ? "sse" : "json";
+}
 
 // Passive observation only: never add headers, consume streams, or alter inference.
 export function installCacheDiagnostics({
@@ -28,6 +56,7 @@ export function installCacheDiagnostics({
     pending = new Map(),
     previous = new Map(),
     subscriptions = [];
+  let active = true;
   const hash = (value) =>
     createHmac("sha256", key)
       .update(typeof value === "string" ? value : JSON.stringify(value ?? null))
@@ -44,6 +73,7 @@ export function installCacheDiagnostics({
   const subscribe = (name, fn) => {
     const channel = diagnostics.channel(`undici:request:${name}`);
     const callback = (message) => {
+      if (!active) return;
       try {
         fn(message);
       } catch {
@@ -89,8 +119,12 @@ export function installCacheDiagnostics({
       request: null,
       decoder: new StringDecoder("utf8"),
       line: "",
+      lineBytes: 0,
       data: [],
+      dataBytes: 0,
       dropping: false,
+      discardEvent: false,
+      skipLF: false,
       usage: null,
       status: null,
       mode: "sse",
@@ -120,13 +154,21 @@ export function installCacheDiagnostics({
       } catch {
         s.bodyState = "invalid_json";
       }
-      if (body && typeof body === "object" && !Array.isArray(body)) counter?.submit(s.id, raw);
-      else if (counter) send({ phase: "token_breakdown", id: s.id, state: "invalid_json" });
+      if (body && typeof body === "object" && !Array.isArray(body)) {
+        counter?.submit(s.id, raw);
+      } else {
+        body = undefined;
+        if (counter) {
+          const state = s.bodyState === "parsed" ? "unsupported_body" : "invalid_json";
+          send({ phase: "token_breakdown", id: s.id, state });
+        }
+      }
       raw.fill(0);
     }
     if (s.bodyState === "oversized" && counter)
       send({ phase: "token_breakdown", id: s.id, state: "oversized" });
     s.chunks.length = 0;
+    if (!active) return;
     const items = Array.isArray(body?.input)
       ? body.input
       : Array.isArray(body?.messages)
@@ -138,15 +180,16 @@ export function installCacheDiagnostics({
         : "unrecognized";
     const instructions =
       body?.instructions ?? items.filter((x) => x?.role === "system" || x?.role === "developer");
+    const tools = getToolDefinitions(body);
     const itemHashes = items.slice(0, 256).map((x) => hash(x));
     const summary = {
       bodyState: s.bodyState,
       bytes: s.bytes,
       model,
       itemCount: items.length,
-      toolsCount: Array.isArray(body?.tools) ? body.tools.length : 0,
+      toolsCount: tools.length,
       instructions: body ? hash(instructions) : null,
-      tools: body ? hash(body.tools ?? []) : null,
+      tools: body ? hash(tools) : null,
       inputHead: body
         ? hash(JSON.stringify(body.input ?? body.messages ?? "").slice(0, 8192))
         : null,
@@ -200,13 +243,7 @@ export function installCacheDiagnostics({
     const s = pending.get(request);
     if (!s) return;
     s.status = number(response.statusCode);
-    const h = response.headers ?? [];
-    for (let i = 0; i < h.length; i += 2) {
-      const name = String(h[i]).toLowerCase(),
-        value = String(h[i + 1]).toLowerCase();
-      if (name === "content-type") s.mode = value.includes("text/event-stream") ? "sse" : "json";
-      if (name === "content-encoding" && value !== "identity") s.mode = "encoded";
-    }
+    s.mode = responseMode(response.headers);
   });
   const harvest = (s, text) => {
     let x;
@@ -240,55 +277,74 @@ export function installCacheDiagnostics({
       x?.response?.prompt_cache_diagnostics?.reason ?? x?.prompt_cache_diagnostics?.reason;
     if (REASONS.has(reason)) s.reason = reason;
   };
-  const line = (s, text) => {
-    if (!text) {
-      if (s.data.length) harvest(s, s.data.join("\n"));
-      s.data.length = 0;
+  const resetData = (s) => {
+    s.data.length = 0;
+    s.dataBytes = 0;
+  };
+  const discardEvent = (s) => {
+    s.discardEvent = true;
+    resetData(s);
+  };
+  const append = (s, text) => {
+    if (!text || s.dropping) return;
+    const bytes = s.lineBytes + Buffer.byteLength(text);
+    if (s.discardEvent || bytes > MAX_FRAME) {
+      s.line = "";
+      s.dropping = true;
       return;
     }
-    if (text.startsWith("data:")) {
-      const value = text.slice(5).trimStart();
-      if (s.data.reduce((n, x) => n + x.length, 0) + value.length <= MAX_FRAME) s.data.push(value);
-      else s.data.length = 0;
+    s.line += text;
+    s.lineBytes = bytes;
+  };
+  const finishLine = (s) => {
+    const { line, dropping } = s;
+    s.line = "";
+    s.lineBytes = 0;
+    s.dropping = false;
+    if (dropping) {
+      discardEvent(s);
+    } else if (!line) {
+      if (!s.discardEvent && s.data.length) harvest(s, s.data.join("\n"));
+      resetData(s);
+      s.discardEvent = false;
+    } else if (!s.discardEvent && (line === "data" || line.startsWith("data:"))) {
+      const value = line.slice(line[5] === " " ? 6 : 5);
+      const bytes = s.dataBytes + Buffer.byteLength(value) + (s.data.length ? 1 : 0);
+      if (bytes > MAX_FRAME || s.data.length >= MAX_EVENT_FIELDS) {
+        discardEvent(s);
+      } else {
+        s.data.push(value);
+        s.dataBytes = bytes;
+      }
     }
   };
   subscribe("bodyChunkReceived", ({ request, chunk }) => {
     const s = pending.get(request);
-    if (!s || s.mode === "encoded") return;
+    if (!s || s.mode === "encoded" || (s.mode === "json" && s.dropping)) return;
     const text = s.decoder.write(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    if (!text) return;
     if (s.mode === "json") {
-      if (!s.dropping && s.line.length + text.length <= MAX_FRAME) s.line += text;
-      else {
-        s.line = "";
-        s.dropping = true;
-      }
+      append(s, text);
       return;
     }
-    let start = 0;
-    for (let i = 0; i < text.length; i++)
-      if (text[i] === "\n") {
-        const segment = text.slice(start, i);
-        start = i + 1;
-        if (!s.dropping && s.line.length + segment.length <= MAX_FRAME)
-          line(s, (s.line + segment).replace(/\r$/, ""));
-        s.line = "";
-        s.dropping = false;
-      }
-    const tail = text.slice(start);
-    if (!s.dropping && s.line.length + tail.length <= MAX_FRAME) s.line += tail;
-    else {
-      s.line = "";
-      s.dropping = true;
+
+    // Treat CRLF as one delimiter even when the network splits it across chunks.
+    let start = s.skipLF && text[0] === "\n" ? 1 : 0;
+    s.skipLF = text.endsWith("\r");
+    const breaks = /\r\n|[\r\n]/g;
+    breaks.lastIndex = start;
+    let match;
+    while ((match = breaks.exec(text)) !== null) {
+      append(s, text.slice(start, match.index));
+      finishLine(s);
+      start = breaks.lastIndex;
     }
+    append(s, text.slice(start));
   });
   const finish = (request, outcome) => {
     const s = pending.get(request);
     if (!s) return;
     if (s.mode === "json" && !s.dropping) harvest(s, s.line);
-    if (s.mode === "sse") {
-      if (s.line && !s.dropping) line(s, s.line);
-      line(s, "");
-    }
     send({
       phase: "complete",
       id: s.id,
@@ -303,7 +359,7 @@ export function installCacheDiagnostics({
     });
     s.chunks.length = 0;
     s.line = "";
-    s.data.length = 0;
+    resetData(s);
     pending.delete(request);
   };
   subscribe("trailers", ({ request }) => finish(request, "received"));
@@ -314,11 +370,14 @@ export function installCacheDiagnostics({
   }, 30000);
   sweep.unref();
   return () => {
-    clearInterval(sweep);
-    for (const [c, cb] of subscriptions) c.unsubscribe(cb);
-    pending.clear();
-    previous.clear();
-    key.fill(0);
+    if (active) {
+      active = false;
+      clearInterval(sweep);
+      for (const [c, cb] of subscriptions) c.unsubscribe(cb);
+      pending.clear();
+      previous.clear();
+      key.fill(0);
+    }
     return counter?.stop();
   };
 }
@@ -337,40 +396,49 @@ function startFileObserver() {
     });
     let bytes = 0,
       writable = true,
+      closed = false,
       warned = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      process.removeListener("beforeExit", close);
+      stop();
+      if (!stream.destroyed) stream.end();
+    };
+    const write = (record) => {
+      if (closed || !writable || stream.destroyed) return;
+      const text = JSON.stringify(record) + "\n";
+      const size = Buffer.byteLength(text);
+      if (size > MAX_FILE_BYTES - bytes) {
+        close();
+        return;
+      }
+      bytes += size;
+      writable = stream.write(text);
+      if (bytes === MAX_FILE_BYTES) close();
+    };
+    const stop = installCacheDiagnostics({ emit: write });
     stream.on("drain", () => {
       writable = true;
     });
     stream.on("error", () => {
-      writable = false;
+      close();
       if (!warned) {
         warned = true;
         console.error("[CACHE_DIAG] Private diagnostic file unavailable.");
       }
     });
-    const stop = installCacheDiagnostics({
-      emit(record) {
-        if (!writable || stream.destroyed || bytes >= 10 * 1024 * 1024) return;
-        const text = JSON.stringify(record) + "\n";
-        bytes += Buffer.byteLength(text);
-        writable = stream.write(text);
-      },
-    });
-    stream.write(
-      JSON.stringify({
-        timestamp: new Date().toISOString(),
-        component: "CACHE_DIAG",
-        phase: "startup",
-        version: 4,
-        pid: process.pid,
-        transport: "undici",
-        tokenBreakdown: process.env.OMNIROUTE_TOKEN_BREAKDOWN !== "0",
-        maxFileBytes: 10485760,
-      }) + "\n"
-    );
-    process.once("beforeExit", () => {
-      stop();
-      stream.end();
+    stream.once("close", close);
+    process.once("beforeExit", close);
+    write({
+      timestamp: new Date().toISOString(),
+      component: "CACHE_DIAG",
+      phase: "startup",
+      version: 4,
+      pid: process.pid,
+      transport: "undici",
+      tokenBreakdown: process.env.OMNIROUTE_TOKEN_BREAKDOWN !== "0",
+      maxFileBytes: MAX_FILE_BYTES,
     });
     console.log(
       "[CACHE_DIAG] Private cache diagnostics enabled; numeric token breakdown available unless opted out; prompt text and credentials are not logged."
