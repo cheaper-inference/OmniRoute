@@ -137,6 +137,30 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([
+  "gizmo",
+  "kiosapi",
+  "plugsky",
+  "septor",
+  "meldport",
+  "lucidity",
+  "cherryin",
+  "neosantara",
+  "shengsuanyun",
+  "aihubmix",
+  "infron",
+  "impossibl",
+  "vectoree",
+  "routerplex",
+  "standardcompute",
+  "the-grid",
+  "inferbase",
+  "jamaibase",
+  "crazyrouter",
+  "dreamprompting",
+  "rewind",
+  "netwrck",
+  "amux",
+  "apimart",
   "openrouter",
   "synthetic",
   "kilo-gateway",
@@ -205,6 +229,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "daoxe",
   "gisoo",
   "atlascloud",
+  "llmtr",
+  "martllm",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([

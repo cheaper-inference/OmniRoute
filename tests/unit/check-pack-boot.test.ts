@@ -10,6 +10,7 @@ import {
   REQUIRED_MACHINE_TOKEN_RUNTIME_FILES,
   FORBIDDEN_DOCS_RUNTIME_PATHS,
   REQUIRED_DOCS_RUNTIME_FILES,
+  REQUIRED_PASSKEY_RUNTIME_FILES,
   pickTarball,
   evaluateBoot,
   pickPort,
@@ -17,6 +18,7 @@ import {
   findMissingMachineTokenRuntimeFiles,
   findForbiddenDocsRuntimePaths,
   findMissingDocsRuntimeFiles,
+  findMissingPasskeyRuntimeFiles,
   evaluateMachineTokenAuth,
   evaluateSqlJsRoundTrip,
   evaluateRestartPersistence,
@@ -124,6 +126,26 @@ test("installed package contract requires jsdom and no translated docs mirrors",
   assert.deepEqual(
     findForbiddenDocsRuntimePaths("/pkg", (file) => present.has(file)),
     ["dist/docs/i18n"]
+  );
+});
+
+test("installed package contract requires the external @simplewebauthn/server", () => {
+  // next.config.mjs keeps @simplewebauthn/server out of the server bundle, so the installed
+  // package resolves it from <packageRoot>/node_modules like jsdom.
+  assert.deepEqual(
+    [...REQUIRED_PASSKEY_RUNTIME_FILES],
+    ["node_modules/@simplewebauthn/server/package.json"]
+  );
+  const present = new Set(REQUIRED_PASSKEY_RUNTIME_FILES.map((file) => path.join("/pkg", file)));
+  assert.deepEqual(
+    findMissingPasskeyRuntimeFiles("/pkg", (file) => present.has(file)),
+    []
+  );
+
+  present.delete(path.join("/pkg", "node_modules/@simplewebauthn/server/package.json"));
+  assert.deepEqual(
+    findMissingPasskeyRuntimeFiles("/pkg", (file) => present.has(file)),
+    ["node_modules/@simplewebauthn/server/package.json"]
   );
 });
 

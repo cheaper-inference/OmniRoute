@@ -4,19 +4,15 @@
 
 ---
 
-> **የእውነት ምንጭ:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **መጨረሻ የተዘመነው:** 2026-06-28 — v3.8.40
+> **የእውነት ምንጭ፡-** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute በመድረክ ክስተቶች ጊዜ HTTP webhooks ሊያስነሳ ይችላል። ከ
-Slack፣ PagerDuty፣ Datadog፣ ውስጣዊ የማንቂያ አገልግሎቶች ወይም ከማንኛውም HTTP ተቀባይ ጋር ለማዋሃድ ይጠቀሙባቸው።
+OmniRoute በመድረክ ዝግጅቶች ላይ HTTP webhooksን ማቃጠል ይችላል። Slack፣ PagerDuty፣ Datadog፣ የውስጥ ማንቂያ አገልግሎቶች ወይም ማንኛውም HTTP ተቀባይ ጋር ለማዋሃድ ይጠቀሙባቸው።
 
-አሰራጩ እያንዳንዱን ርክክብ በHMAC-SHA256 ይፈርማል፣ ጊዜያዊ
-ውድቀቶች ሲከሰቱ እንደገና ይሞክራል፣ ለእያንዳንዱ webhook የርክክብ ጤንነትን ይከታተላል፣ እና በተደጋጋሚ
-የሚወድቁ endpointsን በራስ-ሰር ያሰናክላል።
+ላኪው እያንዳንዱን መላኪያ በ HMAC-SHA256 ይፈርማል፣ ጊዜያዊ ውድቀቶችን እንደገና ይሞክራል፣ የመላኪያ ጤናን በዌብ መንጠቆ ይከታተላል፣ እና አለመሳካቱን የሚቀጥሉ የመጨረሻ ነጥቦችን በራስሰር ያሰናክላል።
 
 ## የሚደገፉ ክስተቶች
 
-`WebhookEvent` አይነት (`src/lib/webhooks/eventDescriptions.ts`፣ በ `src/lib/webhookDispatcher.ts` የሚበላ) በአሁኑ ጊዜ ስምንት ክስተቶችን ሞዴል አድርጓል፡-
+`WebhookEvent` አይነት (`src/lib/webhooks/eventDescriptions.ts`) የሚደገፉትን ክስተቶች ይገልጻል፡-
 
 | ክስተት                      | ሲቃጠል                                                                                     |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
@@ -27,31 +23,25 @@ Slack፣ PagerDuty፣ Datadog፣ ውስጣዊ የማንቂያ አገልግሎቶ
 | `proxy.pool.exhausted`    | እያንዳንዱ የፕሮክሲ ገንዳ ወሰን አባል ወደ ጎን ተቀምጧል                                                     |
 | `provider.reset_redeemed` | በራስ-የተተገበሩ የባንክ ዳግም ማስጀመሪያዎች ዳግም ማስጀመሪያ ክሬዲት ወይም የ Claude ሳምንታዊ ክፍለ ጊዜ ዳግም ማስጀመር ተወስደዋል። |
 | `provider.exhausted`      | እያንዳንዱ የአቅራቢው መለያ እየቀዘቀዘ ነው (በአንድ አቅራቢ ቢበዛ በየ10 ደቂቃው አንድ ጊዜ)                             |
+| `token.refresh_failed`    | ለአቅራቢ ግንኙነት OAuth ማስመሰያ ማደስ አልተሳካም (ግልጽ የደንበኝነት ምዝገባ ያስፈልጋል)                             |
 | `test.ping`               | በሙከራ መጨረሻ ነጥብ ጥቅም ላይ የዋለ ሰው ሠራሽ ክስተት                                                     |
 
-የደንበኝነት ምዝገባዎች እያንዳንዱን ክስተት ለመቀበል ቀጥተኛውን `"*"` ይቀበላሉ። በ `events` ውስጥ ያልታወቁ የክስተት ስሞች በመላክ ጊዜ ችላ ይባላሉ።
+የደንበኝነት ምዝገባዎች ለመደበኛ ክስተቶች `"*"` ይቀበላሉ። በ `"*"` ሲመዘገቡም ጨምሮ OAuth ማደስ ማንቂያዎችን ለመቀበል `"token.refresh_failed"` ይጨምሩ። የማደስ ማንቂያዎች አቅራቢውን፣ የግንኙነት ID እና ቋሚ `refresh_failed` ምደባን ይይዛሉ። ምስክርነቶች እና ወደላይ የስህተት ዝርዝሮች አይካተቱም።
 
 > ማስታወሻ፡ ላኪ API በሽቦ ነው፣ ነገር ግን ለአንዳንድ `test.ping` ያልሆኑ ክስተቶች የምርት ጥሪ ጣቢያዎች አሁንም እያረፉ ነው። በአሁኑ ጊዜ ልቀትህ ውስጥ ላኪውን የሚጠራው የትኛው ዱካ እንደሆነ ለማየት `grep dispatchEvent` ፈትሽ።
 
 ## አርክቴክቸር
 
 ```
-ጠሪ (handler፣ service፣ monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> በwebhook.events አጣራ
-    -> ለእያንዳንዱ ተዛማጅ (በትይዩ):
-       deliverWebhook(url, payload, secret)
-         payloadን ገንባ { event, timestamp, data }
-         bodyን በHMAC-SHA256 ፈርም (secret ካለ)
-         በ10s timeout POST አድርግ
-         በ5xx / network error ላይ እስከ 3 ጊዜ ድጋሚ ሞክር
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-ስርጭቱ ለጠሪው አስነስቶ-የሚረሳ ነው፦ `Promise.allSettled`
-በእያንዳንዱ webhook ላይ የሚከሰቱ ስህተቶችን ስለሚያልፍ፣ አንድ መጥፎ ተቀባይ ሌሎቹን ማገድ አይችልም።
+ሰራተኛው በ Node.js አገልጋይ ይጀምር እና እንደገና ከጀመረ በኋላ በመጠባበቅ ላይ ያሉ አቅርቦቶችን ይቀጥላል። እያንዳንዱ ወረፋ መላኪያ በሁሉም ሙከራዎች ላይ ተመሳሳይ `X-Webhook-Id` ይይዛል። ተቀባዩ ጥያቄውን ከተቀበለ በኋላ እንደገና መጀመር እና SQLite ከመመዝገቡ በፊት ውጤቱ ብዜት ሊያስከትል ይችላል። ተቀባዮች ለማባዛት ID መጠቀም ይችላሉ።
 
 ## HMAC ፊርማ
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 ማንኛውም የJSON ትንተና ከመደረጉ በፊት ሁልጊዜ **ጥሬውን** የጥያቄ body በመጠቀም ያረጋግጡ።
 
-## የድጋሚ ሙከራ እና የውድቀት ፖሊሲ
+## ድጋሚ ሞክር እና ውድቀት ፖሊሲ
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+በወረፋ የተያዙ ማቅረቢያዎች የሚከተለውን መመሪያ ይጠቀማሉ።
 
-- ለእያንዳንዱ ሙከራ የ10 ሰከንድ የጊዜ ገደብ (`AbortController`)።
+- በአንድ ሙከራ 10 ሰከንድ ጊዜ አልቋል (`AbortController`)።
 - HTTP 2xx እንደ ስኬት ይቆጠራል።
-- HTTP 3xx/4xx ዳግም ሊሞከር የማይችል የመጨረሻ ሁኔታ ሆኖ ይቆጠራል — እንደተላከ ይመዘገባል፣
-  `success = res.ok` ይሆናል።
-- HTTP 5xx እና የአውታረ መረብ ስህተቶች በጨምሮ በሚሄድ የመጠበቂያ ጊዜ ዳግም ይሞከራሉ፦
-  `2^attempt * 1000 ms` (1s, 2s, 4s)።
-- ከ`maxRetries` በኋላ ማድረሱ እንደወደቀ ይመዘገባል።
-- እያንዳንዱ ማድረስ `last_triggered_at`ን፣ `last_status`ን ያዘምናል፤ እንዲሁም
-  `failure_count`ን ዳግም ወደ ዜሮ ይመልሳል ወይም ይጨምራል።
-- አሰራጩ ከእያንዳንዱ ሰፊ ስርጭት በኋላ `disableWebhooksWithHighFailures(10)`ን ይጠራል፤
-  ስለዚህ `failure_count >= 10` ያለው ማንኛውም webhook በራስ-ሰር ይሰናከላል።
+- HTTP 4xx እና የታገዱ መድረሻዎች እንደገና ሳይሞክሩ አይሳኩም። ማዞሪያዎች በእያንዳንዱ ሆፕ ላይ በሚወጣው URL ጠባቂ ምልክት ይደረግባቸዋል።
+- HTTP 5xx እና የአውታረ መረብ ስህተቶች ከአርቢ ጀርባ ጋር እንደገና ይሞከራሉ `2^attempt * 1000 ms` (1s፣ 2s፣ 4s)።
+- ከአራት ሙከራዎች በኋላ መላኪያው ያልተሳካ ሆኖ ተመዝግቧል።
+- እያንዳንዱ ማድረስ `last_triggered_at`፣ `last_status` እና ወይ እንደገና ያስጀምራል ወይም `failure_count` ይጨምራል።
+- `failure_count >= 10` ያለው የድር መንጠቆ በራስ-ሰር ይሰናከላል።
 
 ## የውሂብ ጎታ
 
-ሰንጠረዥ `webhooks` (ማዛወሪያ `011_webhooks.sql`)፦
+ሰንጠረዥ `webhooks` (ስደት `011_webhooks.sql`):
 
-| ዓምድ                 | ዓይነት    | ማስታወሻዎች                            |
+| አምድ                 | ዓይነት    | ማስታወሻዎች                            |
 | ------------------- | ------- | ---------------------------------- |
 | `id`                | TEXT PK | UUID                               |
-| `url`               | TEXT    | የመድረሻ URL                          |
-| `events`            | TEXT    | JSON ድርድር፤ ነባሪው `["*"]`            |
-| `secret`            | TEXT    | HMAC ሚስጥር (ካልተሰጠ በራስ-ሰር የሚፈጠር)     |
-| `enabled`           | INT     | 0/1፤ ነባሪው 1                        |
-| `description`       | TEXT    | አማራጭ በሰው የሚነበብ መለያ                 |
+| `url`               | TEXT    | መድረሻ URL                           |
+| `events`            | TEXT    | JSON ድርድር; ነባሪ `["*"]`             |
+| `secret`            | TEXT    | HMAC ሚስጥር (ካልተሰጠ በራስ-ሰር የተፈጠረ)     |
+| `enabled`           | INT     | 0/1; ነባሪዎች ወደ 1                    |
+| `description`       | TEXT    | አማራጭ የሰው መለያ                       |
 | `created_at`        | TEXT    | `datetime('now')`                  |
-| `last_triggered_at` | TEXT    | በእያንዳንዱ የማድረስ ሙከራ ላይ ይዘምናል         |
+| `last_triggered_at` | TEXT    | በእያንዳንዱ የማድረስ ሙከራ ተዘምኗል            |
 | `last_status`       | INT     | የመጨረሻው ሙከራ HTTP ሁኔታ (0 = አውታረ መረብ) |
-| `failure_count`     | INT     | ሲሳካ ወደ 0 ይመለሳል፣ ሲወድቅ +1 ይጨምራል      |
+| `failure_count`     | INT     | በስኬት ወደ 0፣ + 1 በውድቀት ላይ            |
 
-የማድረስ ታሪክ በተለየው `webhook_deliveries` ሰንጠረዥ ውስጥ ይቀመጣል
-(ማዛወሪያ `069_webhook_deliveries.sql`፣ በእያንዳንዱ ሙከራ
-`src/lib/db/webhookDeliveries.ts::insertDelivery` በኩል የሚጻፍ)፤ ይህም
-በ`webhooks` ረድፍ ላይ ካሉት ድምር ቆጣሪዎች በተጨማሪ ነው። የዓይነት ሜታዳታ (Slack / Discord /
-Telegram / ብጁ የpayload ቀያሪዎች) በ`070_webhooks_kind_metadata.sql` ታክሏል።
+የማድረስ ታሪክ በ `webhooks` ረድፍ ላይ ካሉ ድምር ቆጣሪዎች በተጨማሪ ማድረስ የመጨረሻ ውጤት ላይ ሲደርስ በተዘጋጀው `webhook_deliveries` ሠንጠረዥ (ሚግሬሽን `069_webhook_deliveries.sql`) ላይ ይቆያል። የ `webhook_delivery_queue` ሠንጠረዥ በመጠባበቅ ላይ ያሉ ጭነቶችን፣ ሙከራዎችን በመሞከር እና እስኪጠናቀቅ ድረስ መርሃ ግብሮችን ያከማቻል። ዓይነት ሜታዳታ (Slack / Discord / Telegram /ብጁ የሚጫኑ ትራንስፎርመሮች) በ `070_webhooks_kind_metadata.sql` ታክለዋል።
 
 ## REST API
 

@@ -4,6 +4,7 @@ import type { SqliteAdapter } from "../adapters/types";
 import type { AnalyticsParams } from "./sources";
 
 const SQL_FUNCTION = "usage_display_date";
+const BUN_DATE_KEYS_TABLE = "temp.usage_display_date_keys";
 const registered = new WeakSet<SqliteAdapter>();
 
 function formatDate(instant: number | null, timeZone: string): string | null {
@@ -32,8 +33,6 @@ function registerDisplayDate(db: SqliteAdapter) {
 }
 
 function bunDateKeys(db: SqliteAdapter, from: string, params: AnalyticsParams, timeZone: string) {
-  // bun:sqlite doesn't expose SQLite scalar functions. Bind the date lookup for
-  // the distinct UTC seconds in this query so SQLite can still aggregate.
   const timestamps = db
     .prepare<{ instant: number | null }>(`SELECT DISTINCT unixepoch(timestamp) AS instant ${from}`)
     .all(params);
@@ -45,28 +44,44 @@ function bunDateKeys(db: SqliteAdapter, from: string, params: AnalyticsParams, t
 }
 
 /** Rollups retain their recorded UTC date because their per-event times have been discarded. */
-export function displayDateQuery(
+export function queryByDisplayDate<Row>(
   db: SqliteAdapter,
   from: string,
   params: AnalyticsParams,
   timeZone: string | undefined,
+  buildSql: (date: string) => string,
   hasRollups = true
-) {
-  if (!timeZone || timeZone === "UTC") return { date: "DATE(timestamp)", params };
+): Row[] {
+  if (!timeZone || timeZone === "UTC") {
+    return db.prepare<Row>(buildSql("DATE(timestamp)")).all(params);
+  }
 
   const isBun = db.driver === "bun:sqlite";
-  if (!isBun) registerDisplayDate(db);
   const localDate = isBun
-    ? `json_extract(@usageDateKeys, '$."' || unixepoch(timestamp) || '"')`
+    ? `(SELECT date_key FROM ${BUN_DATE_KEYS_TABLE} WHERE instant = unixepoch(timestamp))`
     : `${SQL_FUNCTION}(unixepoch(timestamp), @usageTimeZone)`;
-  const zoneParams = isBun
-    ? { usageDateKeys: bunDateKeys(db, from, params, timeZone) }
-    : { usageTimeZone: timeZone };
+  const date = hasRollups
+    ? `CASE WHEN is_aggregated = 1 THEN DATE(timestamp) ELSE ${localDate} END`
+    : localDate;
+  const sql = buildSql(date);
 
-  return {
-    date: hasRollups
-      ? `CASE WHEN is_aggregated = 1 THEN DATE(timestamp) ELSE ${localDate} END`
-      : localDate,
-    params: { ...params, ...zoneParams },
-  };
+  if (!isBun) {
+    registerDisplayDate(db);
+    return db.prepare<Row>(sql).all({ ...params, usageTimeZone: timeZone });
+  }
+
+  // Bun cannot register scalar functions. Load the mapping once and let SQLite
+  // resolve each event's date by primary key. Keep the table empty between queries.
+  const dateKeys = bunDateKeys(db, from, params, timeZone);
+  db.exec(`CREATE TEMP TABLE IF NOT EXISTS ${BUN_DATE_KEYS_TABLE} (
+    instant INTEGER PRIMARY KEY, date_key TEXT NOT NULL
+  )`);
+  return db.transaction(() => {
+    db.prepare(
+      `INSERT INTO ${BUN_DATE_KEYS_TABLE} (instant, date_key) SELECT key, value FROM json_each(?)`
+    ).run(dateKeys);
+    const rows = db.prepare<Row>(sql).all(params);
+    db.exec(`DELETE FROM ${BUN_DATE_KEYS_TABLE}`);
+    return rows;
+  })();
 }

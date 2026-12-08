@@ -82,10 +82,10 @@ Combo (អាទិភាព / round-robin) និង fusion ធ្វើ fan ou
 
 lane កម្រិត byte កំណត់ព្រំដែនសម្រាប់ដំណើរការ parse/compress ដែលប្រើអង្គចងចាំច្រើន; lane បែបសម្របខ្លួនកំណត់ព្រំដែនលើចំណាយ dispatch ក្នុងមួយ tenant។ លក្ខខណ្ឌទី 1 របស់ #9654 ("ការផ្ទុះសំណើរបស់ session មួយមិនបណ្តាលឱ្យ session មួយទៀតទទួល 503") ត្រូវបានអនុវត្តដោយប្រព័ន្ធ 1 ដោយគ្មានលក្ខខណ្ឌ និងដោយប្រព័ន្ធ 2 នៅពេលបានបើកការចូលរួម។
 
-## 4. `/v1/responses` រយៈពេលវែងក្នុង process តែមួយ (healthy-headroom)
+## 4. ដំណើរការតែមួយរយៈពេលវែង `/v1/responses` (healthy-headroom)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) បានបន្ថែម `tryAcquireHealthyHeadroom` ដើម្បីអនុញ្ញាតសំណើទីពីរដែលមានរចនាសម្ព័ន្ធធ្ងន់ នៅពេល heap ស្ថិតនៅក្រោម `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`។ ផ្លូវ BYTE ដែលប្រើដោយ `admitChatRequest` (body ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, លំនាំដើម 256 KiB រួមទាំង `POST /v1/responses`) ប្រើច្រកលើកលែង **ដូចគ្នា**។
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) បានបន្ថែម `tryAcquireHealthyHeadroom` ដូច្នេះសំណើដែលមានរចនាសម្ព័ន្ធធ្ងន់ទីពីរត្រូវបានទទួលយកនៅពេលដែល heap ខាងក្រោម `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`។ ផ្លូវ BYTE ដែលប្រើដោយ `admitChatRequest` (តួ ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES` លំនាំដើម 256 KiB រួមទាំង `POST /v1/responses`) ប្រើ** ដូចគ្នា** រត់គេចខ្លួន។
 
-នេះជារូបមន្ត **process តែមួយ** ដែលបានគាំទ្រ សម្រាប់ SSE `/v1/responses` រយៈពេលវែងដែលដំណើរការស្របគ្នាច្រើនជាងពីរ៖ ដំឡើង primary + healthy-headroom ត្រឹមកម្រិតដែល heap និងថវិកា byte ដែលកំពុងដំណើរការទូទាំង process (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) អនុញ្ញាតប៉ុណ្ណោះ។ អតិថិជន SSE រយៈពេលវែងរាប់សិប (40–50) គឺជាបញ្ហាថវិកាអង្គចងចាំ មិនមែនជាដែនកំណត់រឹង “អតិបរមា 2” របស់ផលិតផលទេ។ heap ដែលស្ថិតក្រោមសម្ពាធនៅតែបដិសេធដោយប្រើ `503` ដែលអាចសាកល្បងឡើងវិញបាន ដើម្បីកុំឱ្យ #7849 កើតឡើងវិញ។
+នេះគឺជាការគាំទ្រ** ដំណើរការតែមួយ** រូបមន្តសម្រាប់ SSE `/v1/responses` យូរជាងពីរស្របគ្នា : បង្កើន + បឋមដែលមានសុខភាពល្អ - headroom តែនៅឆ្ងាយដូច heap និងដំណើរការទាំងមូល inflight-byte budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) អនុញ្ញាត។ អតិថិជន SSE រាប់សិបនាក់ (40–50) គឺជាសំណួរនៃការចងចាំថវិកា មិនមែនជាដែនកំណត់ផលិតផល "អតិបរមា 2" រឹងនោះទេ។ គំនរសម្ពាធនៅតែស្រក់ជាមួយ `503` ដែលអាចសាកល្បងបាន ដូច្នេះ #7849 មិនត្រឡប់មកវិញទេ។
 
-ដើម្បី **បង្កើនចំនួន heap ជាពហុគុណ** សូមដំណើរការ `DATA_DIR` ឯករាជ្យចំនួន N (#11024)។ កុំប្រើ `replicas > 1` លើឯកសារ SQLite តែមួយ (#10350)។ ផ្នែកនេះមិនមែនជាការបើកឡើងវិញនូវរូបមន្ត scale-out របស់ DATA_DIR ទេ។
+ទៅ** គុណនឹងហ៊ា** ដំណើរការ N ឯករាជ្យ `DATA_DIR` s (#11024) ។ កុំ `replicas > 1` លើឯកសារ SQLite មួយ (#10350) ។ ផ្នែកនេះមិនមែនជាការបើកឡើងវិញនៃរូបមន្តធ្វើមាត្រដ្ឋាន DATA_DIR ទេ។

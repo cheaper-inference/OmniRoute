@@ -10,26 +10,26 @@
 
 ## الخطوة 1: تثبيت OmniRoute
 
-اختر الطريقة التي تفضّلها:
+اختر طريقتك المفضلة:
 
-### الخيار A: npm (موصى به)
+### الخيار أ: npm (مستحسن)
 
 ```bash
 npm install -g omniroute
 ```
 
-### الخيار B: Docker
+### الخيار ب: Docker
 
 ```bash
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-يمثّل الوسم `:latest` أعلى إصدار SemVer مستقر **منشور**. وهو **لا** يتتبع فرع git المسمى `main`. ثبّت الإصدار على `cheaperinference/omniroute:X.Y.Z` عند استخدام GitOps. راجع [وسوم الصور / قنوات الإصدار](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` هو الأعلى** نشرت** SemVer مستقر. إنه كذلك** لا** تتبع بوابة `main`. دبوس `cheaperinference/omniroute:X.Y.Z` ل GitOps. راجع [علامات الصور / قنوات الإصدار](../guides/DOCKER_GUIDE.md#release-channels).
 
-### الخيار C: من المصدر
+### الخيار ج: من المصدر
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## الخطوة 5: توجيه بيئة التطوير المتكاملة أو أداة سطر الأوامر إلى OmniRoute
+## الخطوة 5: قم بتوجيه IDE أو CLI إلى OmniRoute
 
-اضبط الإعدادات التالية في بيئة التطوير المتكاملة أو أداة سطر الأوامر لديك:
+في أداة IDE أو CLI ، قم بتعيين:
 
 ```
-عنوان URL الأساسي: http://localhost:20128/v1
-مفتاح API:          [انسخه من لوحة التحكم ← نقاط النهاية]
-النموذج:            auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-هذا كل شيء! تستخدم بيئة التطوير المتكاملة لديك الآن OmniRoute مع الاختيار التلقائي للمزوّد.
+هذا كل شيء! يستخدم IDE الآن OmniRoute مع التحديد التلقائي للموفر.
 
-### مثال لبيئة تطوير متكاملة: VSCode/Continue.dev
+### IDE مثال: VSCode/Continue.dev
 
-1. ثبّت إضافة [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) في VSCode.
-2. حدّث `~/.continue/config.yaml` لإضافة الأسطر التالية:
+1. في VSCode، قم بتثبيت ملحق [continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+2. قم بتحديث `~/.continue/config.yaml` الخاص بك لإضافة الأسطر التالية:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
     apiKey: <YOUR_KEY>
 ```
 
-3. في لوحة دردشة Continue.dev، اختر `OmniRoute - Auto` وسترسل الطلبات إلى OmniRoute.
-4. (اختياري) تمرين للقارئ: اجعل بيئة التطوير المتكاملة تحدّث `config.yaml` بجميع الإعدادات الأخرى المُعدّة مسبقًا 😊
+3. في جزء الدردشة continue.dev، حدد `OmniRoute - Auto` وسوف تقوم بتقديم طلبات إلى OmniRoute.
+4. (اختياري) تمرين للقارئ - اطلب من IDE تحديث `config.yaml` بجميع التكوينات الأخرى المعدة مسبقًا 😊
 
-### مثال لسطر الأوامر: Codex CLI
+### CLI مثال: Codex CLI
 
-1. اضبط متغير البيئة بصورة دائمة في نظام التشغيل لديك.
-   بالنسبة إلى macOS/Linux (أضفه إلى `~/.bashrc` أو `~/.zshrc`):
+1. في نظام التشغيل الخاص بك، قم بتعيين متغير البيئة باستمرار. بالنسبة إلى macOS/Linux (أضف إلى `~/.bashrc` أو `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-بالنسبة إلى Windows (موجّه الأوامر):
+بالنسبة إلى Windows (موجه الأوامر):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. لنشغّل الآن Codex، ولكن مع تهيئته لـ OmniRoute. نفّذ:
+2. الآن لنبدأ تشغيل Codex، ولكن تمت تهيئته لـ OmniRoute. يجري:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-يمكنك فعل ذلك يدويًا باستخدام `codex` ومعاملات سطر الأوامر لتحديد نقطة النهاية ومفتاح API، ولكن باستخدام الأمر أعلاه، يتولى OmniRoute كل شيء نيابةً عنك.
+يمكنك القيام بذلك يدويًا عبر `codex` ومعلمات سطر الأوامر لتحديد نقطة النهاية ومفتاح API، ولكن باستخدام الأمر أعلاه، يعتني OmniRoute بكل شيء نيابةً عنك.
 
-يعمل التشغيل بالأمر الواحد نفسه مع أدوات سطر الأوامر الأخرى عبر المشغّل العام — يدعم `omniroute run <target>` كلاً من `claude` و`codex` و`aider` و`goose` و`opencode` و`qwen` و`gemini` (راجع [تكاملات سطر الأوامر](../guides/CLI-INTEGRATIONS.md)).
+يعمل نفس الإطلاق بأمر واحد مع CLIs الأخرى عبر المشغل العام — `omniroute run <target>` الذي يدعم `claude` `codex` و `aider` و `goose` و `opencode` `qwen` و `gemini` (راجع [تكاملات CLI](../guides/CLI-INTEGRATIONS.md) ).
 
-3. يُفترض أن ترسل أداة سطر الأوامر الآن الطلبات إلى OmniRoute.
+3. يجب أن يرسل CLI طلبات إلى OmniRoute الآن.
 
-### التأكد من أن أداتك توجّه الطلبات إلى OmniRoute
+### تأكد من أن أداتك تقوم بالتوجيه إلى OmniRoute
 
-يمكنك الاطلاع على تفاصيل الطلب بالنقر على [المراقبة/السجلات](http://localhost:20128/dashboard/logs) من الشريط الجانبي الأيسر. ويؤدي النقر على العناصر إلى عرض مزيد من التفاصيل. وبالمناسبة، يمكنك معرفة المعلومات التي ترسلها بيئة التشغيل المفضلة لديك. وهذا مفيد من منظور تعليمي ولأغراض تصحيح الأخطاء.
+يمكنك الاطلاع على تفاصيل الطلب بالضغط على [Monitoring/Logs](http://localhost:20128/dashboard/logs) من الشريط الجانبي الأيسر. النقر من خلال يظهر لك المزيد من التفاصيل. كملاحظة جانبية، يمكنك معرفة المعلومات التي يتم إرسالها من الحزام المفضل لديك. وهذا مفيد من منظور تعليمي وتصحيح الأخطاء.
 
 ---
 
@@ -163,6 +162,6 @@ OmniRoute نفسه **مجاني ومفتوح المصدر**. لن تدفع إل�
 
 ## هل تحتاج إلى مساعدة؟
 
-- **[استكشاف الأخطاء وإصلاحها](../guides/TROUBLESHOOTING.md)** — المشكلات الشائعة وحلولها
-- **[Discord](https://discord.gg/U47eFqAXCn)** — دعم المجتمع
-- **[مشكلات GitHub](https://github.com/diegosouzapw/OmniRoute/issues)** — الإبلاغ عن الأخطاء
+- **[استكشاف الأخطاء وإصلاحها](../guides/TROUBLESHOOTING.md)** — المشكلات والإصلاحات الشائعة
+- **[Discord](https://discord.gg/U47eFqAXCn)** دعم المجتمع —
+- **[قضايا GitHub](https://github.com/cheaper-inference/OmniRoute/issues)** — الإبلاغ عن الأخطاء

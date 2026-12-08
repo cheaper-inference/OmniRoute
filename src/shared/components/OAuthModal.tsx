@@ -74,6 +74,8 @@ const DEVICE_CODE_PROVIDERS = new Set([
   "grok-cli",
   "muse-code",
   "workbuddy",
+  "qwenwork",
+  "qwenwork-enterprise",
   // MiniMax Code: the account service issues a device code the user confirms
   // in the browser; the credential lands in the local MiniMax Code profile.
   "minimax-code",
@@ -218,6 +220,7 @@ function LegacyOAuthModal({
   const [isDeviceCode, setIsDeviceCode] = useState(false);
   const [deviceData, setDeviceData] = useState(null);
   const [gheUrl, setGheUrl] = useState("");
+  const [enterpriseDomain, setEnterpriseDomain] = useState("");
   const [polling, setPolling] = useState(false);
   const [deviceCodeExpiresAt, setDeviceCodeExpiresAt] = useState<number | null>(null);
   // Wall-clock tick driving the device-code countdown; ticked by the interval
@@ -467,7 +470,11 @@ function LegacyOAuthModal({
   // Start OAuth flow. Options let method buttons select a branch synchronously
   // instead of reading a just-set state value through a stale closure.
   const startOAuthFlow = useCallback(
-    async (opts?: { grokBrowser?: boolean; manualLoopback?: boolean }) => {
+    async (opts?: {
+      grokBrowser?: boolean;
+      manualLoopback?: boolean;
+      enterpriseDomain?: string;
+    }) => {
       if (!provider) return;
       try {
         setError(null);
@@ -493,6 +500,11 @@ function LegacyOAuthModal({
             return;
           }
 
+          if (provider === "qwenwork-enterprise" && !opts?.enterpriseDomain) {
+            setStep("qwenwork-domain");
+            return;
+          }
+
           const deviceCodeUrl = new URL(
             `/api/oauth/${provider}/device-code`,
             window.location.origin
@@ -514,6 +526,9 @@ function LegacyOAuthModal({
             deviceCodeUrl.searchParams.set("gheUrl", gheUrl.trim());
           }
 
+          if (provider === "qwenwork-enterprise") {
+            deviceCodeUrl.searchParams.set("domain", opts.enterpriseDomain);
+          }
           const res = await fetch(deviceCodeUrl.toString());
           const data = (await parseResponseBody(res)) as Record<string, unknown>;
           if (!res.ok) {
@@ -525,7 +540,11 @@ function LegacyOAuthModal({
 
           // Open verification URL
           const verifyUrl = data.verification_uri_complete || data.verification_uri;
-          if (typeof verifyUrl === "string" && verifyUrl) window.open(verifyUrl, "oauth_verify");
+          if (typeof verifyUrl === "string" && verifyUrl) {
+            if (provider === "qwenwork-enterprise")
+              window.open(verifyUrl, "_blank", "noopener,noreferrer");
+            else window.open(verifyUrl, "oauth_verify");
+          }
 
           // Start polling - pass extraData for Kiro (contains _clientId, _clientSecret).
           // _authMethod must be forwarded too: pollToken falls back to "builder-id" without it,
@@ -726,7 +745,7 @@ function LegacyOAuthModal({
         }
       } catch (err) {
         setError(err.message);
-        setStep("error");
+        setStep(provider === "qwenwork-enterprise" ? "qwenwork-domain" : "error");
       }
     },
     [
@@ -816,6 +835,7 @@ function LegacyOAuthModal({
       setIsDeviceCode(false);
       setDeviceData(null);
       setPolling(false);
+      setEnterpriseDomain("");
       // #8688: show GitLab Duo OAuth app / env setup before authorize error. Every other
       // provider restarts at "waiting", or a paste-first reopen would show the last success.
       setStep(provider === "gitlab-duo" ? "gitlab-duo-setup" : "waiting");
@@ -1219,6 +1239,33 @@ function LegacyOAuthModal({
                 setError={setError}
                 startOAuthFlow={startOAuthFlow}
               />
+            )}
+
+            {provider === "qwenwork-enterprise" && step === "qwenwork-domain" && (
+              <form
+                className="flex flex-col gap-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void startOAuthFlow({ enterpriseDomain: enterpriseDomain.trim() });
+                }}
+              >
+                <Input
+                  label={t("qwenworkEnterpriseDomain")}
+                  placeholder="acme.vpc.qwenwork.cn"
+                  value={enterpriseDomain}
+                  onChange={(event) => setEnterpriseDomain(event.target.value)}
+                  autoComplete="off"
+                  required
+                />
+                <Button type="submit" fullWidth disabled={!enterpriseDomain.trim()}>
+                  {t("connect")}
+                </Button>
+                {error && (
+                  <p role="alert" className="text-sm text-error">
+                    {error}
+                  </p>
+                )}
+              </form>
             )}
 
             {provider === "gitlab-duo" && step === "gitlab-duo-setup" && (

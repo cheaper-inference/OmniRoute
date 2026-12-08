@@ -1,3 +1,4 @@
+import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
@@ -35,7 +36,7 @@ import {
 } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
 import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
 import { getCodexPlanType } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
-import { getCombo, getModelInfo } from "../services/model";
+import { getCombo } from "../services/model";
 import { stripContextWindowSuffix } from "@omniroute/open-sse/services/model.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/services/model.ts";
@@ -88,8 +89,6 @@ import {
 } from "@/lib/db/codexConnectionFences";
 import { createHookContext, runHooks, initPreRequestRegistry } from "@/lib/middleware/registry";
 import { rejectPeerRequest } from "@/shared/resilience/peerRouting";
-import { isRuntimeProviderRetirementError } from "@/shared/constants/providerRetirement";
-import { isCommonChatGptWebRetirementError } from "@/shared/constants/chatgptWebRetirement";
 import { isChatGptWebCodexModel } from "@/shared/constants/chatgptWebCodex";
 import { deleteHandoff, getHandoff } from "@/lib/db/contextHandoffs";
 import { scopeHandoffSessionId } from "@omniroute/open-sse/services/combo/handoffSessionScope.ts";
@@ -164,7 +163,7 @@ import {
   isProviderBreakerFailureStatus,
   resolveStreamReadinessClassificationError,
 } from "./chatPredicates";
-import { markAntigravityMissingCloudCodeProject } from "@omniroute/open-sse/services/antigravityProjectPersistence.ts";
+import { markAntigravityMissingCloudCodeProject } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
 import { connectionHasExtraKeys } from "@omniroute/open-sse/services/apiKeyRotator.ts";
 import { wrapResponseWithOAuthSessionRelease } from "@omniroute/open-sse/services/oauthSessionOccupancy.ts";
 import {
@@ -228,7 +227,6 @@ import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTran
 import { enforceApiKeyPolicy } from "../../shared/utils/apiKeyPolicy";
 import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
-import { isMicrosoftDesignerWebProviderRetiredError } from "../../shared/constants/designerWebRetirement";
 import { cloneBoundedForLog } from "@omniroute/open-sse/utils/requestLogger.ts";
 import { handleInternalUsageCommand } from "@/lib/usage/internalUsageCommand";
 import {
@@ -276,7 +274,6 @@ import {
   shouldRetrySameAccountTransport,
   sameAccountTransportRetryDelayMs,
 } from "../services/sameAccountTransportRetry";
-import { constrainConnectionsToQuota, resolveQuotaKeyScope } from "../../lib/quota/quotaKey";
 import { runWithConnectionSlot } from "../utils/backpressure";
 import {
   buildManagedLeaseErrorResponse,
@@ -288,7 +285,11 @@ import {
   validateExclusiveLeaseKeyConfiguration,
   type ManagedLeaseDispatchContext,
 } from "../services/leaseContext";
-import { resolveConnectionRestrictions } from "../services/connectionRestrictions.ts";
+import {
+  resolveConnectionRestrictions,
+  resolveScopedConnectionRestrictions,
+} from "../services/connectionRestrictions.ts";
+import { resolveAntigravityClientEffortRoute } from "../services/antigravityClientEffortRouting.ts";
 
 registerCodexQuotaFetcher();
 registerQuotaTrackersBatch();
@@ -619,7 +620,8 @@ async function handleAdmittedChat(
   // No-thinking gateway alias (Fase 8.1): `no-think/<provider>/<model>`
   // resolves back to the real model with reasoning suppressed in place, before any
   // model resolution / combo routing sees it. Claude/Messages path forces
-  // `thinking:{type:"disabled"}`; OpenAI path drops the reasoning fields.
+  // `thinking:{type:"disabled"}`. The OpenAI path sets `reasoning_effort:"none"`
+  // and removes the client `thinking` and `reasoning` fields.
   const noThinking = applyNoThinkingAlias(body, {
     claudeFormat: url.pathname.includes("/messages"),
   });
@@ -1168,17 +1170,18 @@ async function handleAdmittedChat(
       // prefix may differ from the credential provider ID (e.g. model
       // "xiaomi/mimo-v2-flash" resolves to provider "xiaomi" but the combo
       // target specifies providerId: "opengate" for credential lookup).
-      let modelInfo;
-      try {
-        modelInfo = await getModelInfo(modelString);
-      } catch (error) {
-        // Persisted explicit combos may still reference the retired provider. Treat
-        // that target as unavailable so priority/fallback strategies can continue.
-        if (isMicrosoftDesignerWebProviderRetiredError(error)) return false;
-        if (isRuntimeProviderRetirementError(error)) return false;
-        if (isCommonChatGptWebRetirementError(error)) return false;
-        throw error;
-      }
+      const effortPlan = await resolveAntigravityClientEffortRoute(
+        modelString,
+        body,
+        sourceFormat,
+        apiKeyInfo,
+        target,
+        true
+      );
+      if (effortPlan?.kind === "error") return false;
+      const antigravityEffort = effortPlan?.kind === "route" ? effortPlan : null;
+      const modelInfo = await getComboPreflightModelInfo(antigravityEffort?.address ?? modelString);
+      if (!modelInfo) return false;
       if (modelInfo?.errorType === "model_not_found") return "model_not_in_catalog";
       const provider = comboCheckProvider(
         modelString,
@@ -1192,18 +1195,12 @@ async function handleAdmittedChat(
       const resolvedModel = modelInfo.model || modelString;
       const githubGate = await ghComboGate(comboPreselectedCredentials, provider, resolvedModel);
       if (githubGate !== null) return githubGate;
-      const restrictions = resolveConnectionRestrictions(apiKeyInfo, target, true);
-      let allowedConnections = restrictions.allowedConnections;
-
-      // A4: quota-exclusive keys must only use the pool's connection(s).
-      if (apiKeyInfo?.allowedQuotas && apiKeyInfo.allowedQuotas.length > 0) {
-        const quotaScope = await resolveQuotaKeyScope(apiKeyInfo.allowedQuotas);
-        allowedConnections = constrainConnectionsToQuota(
-          allowedConnections ?? [],
-          quotaScope.connectionIds
-        );
-      }
-
+      const restrictions = await resolveScopedConnectionRestrictions(
+        resolveConnectionRestrictions(apiKeyInfo, target, true),
+        apiKeyInfo?.allowedQuotas,
+        antigravityEffort?.connectionIds
+      );
+      const { allowedConnections } = restrictions;
       if (Array.isArray(allowedConnections) && allowedConnections.length === 0) {
         return false;
       }
@@ -1642,9 +1639,23 @@ async function handleSingleModelChat(
 ): Promise<Response> {
   const requestUpstreamStartTimeoutMs = resolveInternalUpstreamStartTimeoutMs(request);
 
+  // Resolve the optional family before model metadata, credential and breaker gates.
+  const effortPlan = await resolveAntigravityClientEffortRoute(
+    modelStr,
+    body,
+    detectFormatFromEndpoint(body, clientRawRequest?.endpoint || ""),
+    apiKeyInfo,
+    { ...runtimeOptions, connectionId: runtimeOptions.forcedConnectionId },
+    isCombo
+  );
+  if (effortPlan?.kind === "error") {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, effortPlan.error);
+  }
+  const antigravityEffort = effortPlan?.kind === "route" ? effortPlan : null;
+
   // 1. Resolve model → provider/model
   const resolved = await resolveModelOrError(
-    modelStr,
+    antigravityEffort?.address ?? modelStr,
     body,
     clientRawRequest?.endpoint,
     clientRawRequest?.headers
@@ -1817,17 +1828,12 @@ async function handleSingleModelChat(
       : "";
   const hasForcedConnection = forcedConnectionId.length > 0;
   const pinTarget = { ...runtimeOptions, connectionId: forcedConnectionId };
-  const restrictions = resolveConnectionRestrictions(apiKeyInfo, pinTarget, isCombo);
-  let effectiveAllowedConnections = restrictions.allowedConnections;
-
-  // A4: quota-exclusive keys must only use the pool's connection(s).
-  if (apiKeyInfo?.allowedQuotas && apiKeyInfo.allowedQuotas.length > 0) {
-    const quotaScope = await resolveQuotaKeyScope(apiKeyInfo.allowedQuotas);
-    effectiveAllowedConnections = constrainConnectionsToQuota(
-      effectiveAllowedConnections ?? [],
-      quotaScope.connectionIds
-    );
-  }
+  const restrictions = await resolveScopedConnectionRestrictions(
+    resolveConnectionRestrictions(apiKeyInfo, pinTarget, isCombo),
+    apiKeyInfo?.allowedQuotas,
+    antigravityEffort?.connectionIds
+  );
+  const effectiveAllowedConnections = restrictions.allowedConnections;
 
   const bypassReason = forceLiveComboTest
     ? "combo live test"
@@ -2587,7 +2593,8 @@ async function handleSingleModelChat(
           requestSignal?.aborted !== true
         ) {
           preferredFailoverUsed = true;
-          preferredTimeoutOriginal = withSelectedConnectionHeader(
+          noteAccountFallback("pre_response_timeout", credentials.connectionId);
+          preferredTimeoutOriginal = withRoutingTelemetry(
             result.response,
             credentials.connectionId
           );
@@ -2598,7 +2605,7 @@ async function handleSingleModelChat(
           );
           continue;
         }
-        return withSelectedConnectionHeader(result.response, credentials.connectionId);
+        return withRoutingTelemetry(result.response, credentials.connectionId);
       }
       // Never let generic account fallback or affinity eviction move a Muse caller.
       if (museOwner) {
