@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b85",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b85-acc38cb3bcdf",
-    "candidateSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
-    "baseSha": "875a39219b07748f596906745f39dec5a7018da6",
-    "treeSha": "6feda92dd0127a33255dbd26e5ebed9e1bc62bc3",
-    "prs": [
-      {
-        "n": 22472,
-        "head": "a03b3d632142e54f5626ffc9f7398a8aa237befc",
-        "title": "fix(dashboard): show the date for older events in the translator monitor",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-08T01:46:10Z"
-      },
-      {
-        "n": 22473,
-        "head": "d1a69f55b2bba534947acb95955632fdc0f41f24",
-        "title": "fix(dashboard): disable Create destination until the BigQuery form is valid",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-08T01:53:10Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T01:54:07.028Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
+      "ref": "omni-queue/release-v3.8.56/b85-acc38cb3bcdf",
+      "status": "green",
+      "startedAt": "2026-12-08T01:54:07.028Z",
+      "signatures": []
+    },
     {
       "baseSha": "875a39219b07748f596906745f39dec5a7018da6",
       "ref": "omni-queue/release-v3.8.56/b84-875a39219b07",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-07T17:44:58.103Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1955c297ac8629547a983bbc2bd5d71dd63c36a8",
-      "ref": "omni-queue/release-v3.8.56/b74-1955c297ac86",
-      "status": "green",
-      "startedAt": "2026-12-07T17:08:29.445Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,39 +81,13 @@
   "counters": {
     "batchSeq": 85,
     "ciRuns": 85,
-    "landedPrs": 135,
-    "landedBatches": 80,
+    "landedPrs": 137,
+    "landedBatches": 81,
     "redBatches": 8,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T00:44:41.011Z",
-      "type": "batch-started",
-      "batchId": "b38",
-      "prs": [
-        22335
-      ],
-      "sha": "9293b667220529364fed473039c62ccf4fad0328",
-      "detail": "1 PR(s) on 07a4c22846f9; window 7; stacked on b37, compared with 15bc8f17006b",
-      "labeledAt": {
-        "22335": "2026-12-07T00:43:28Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47724297422"
-    },
-    {
-      "at": "2026-12-07T00:49:58.587Z",
-      "type": "checks-green",
-      "batchId": "b37",
-      "prs": [
-        22357
-      ],
-      "sha": "07a4c22846f95f996f63d2000d69b231c2933c6b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47724969940"
-    },
     {
       "at": "2026-12-07T00:50:15.094Z",
       "type": "land-blessed",
@@ -2633,13 +2579,31 @@
       ],
       "sha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47969440299"
+    },
+    {
+      "at": "2026-12-08T02:17:00.061Z",
+      "type": "land-blessed",
+      "batchId": "b85",
+      "prs": [
+        22472,
+        22473
+      ],
+      "sha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47969440299"
+    },
+    {
+      "at": "2026-12-08T02:17:04.563Z",
+      "type": "landed",
+      "batchId": "b85",
+      "prs": [
+        22472,
+        22473
+      ],
+      "sha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47969440299"
     }
   ],
-  "updatedAt": "2026-12-08T02:16:57.148Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T02:02:49.051Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T02:16:57.148Z"
-  }
+  "updatedAt": "2026-12-08T02:17:19.352Z",
+  "batchWindow": 7
 }
