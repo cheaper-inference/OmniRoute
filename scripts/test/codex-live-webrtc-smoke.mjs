@@ -1,8 +1,9 @@
 import { open } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 
-const defaultBaseUrl = "http://127.0.0.1:20128";
+export const defaultBaseUrl = "http://127.0.0.1:20128";
 const model = "codex/gpt-live-1.1-codex";
 const maxAudioBytes = 4 * 1024 * 1024;
 const usage = [
@@ -15,9 +16,9 @@ const usage = [
   "The browser sends and receives audio over WebRTC. The script prints media counters.",
 ].join("\n");
 
-class SmokeError extends Error {}
+export class SmokeError extends Error {}
 
-function callEndpoint(value) {
+export function callEndpoint(value) {
   let url;
   try {
     url = new URL(value);
@@ -36,7 +37,7 @@ function callEndpoint(value) {
   return url;
 }
 
-async function readSpeech(path) {
+export async function readSpeech(path) {
   try {
     const file = await open(path, "r");
     try {
@@ -54,14 +55,14 @@ async function readSpeech(path) {
   }
 }
 
-async function exchangeSdp(url, key, offer) {
+async function exchangeSdp(url, key, offer, encodeOffer) {
   const response = await fetch(url, {
     method: "POST",
     headers: {
       Authorization: "Bearer " + key,
-      "Content-Type": "application/sdp",
+      ...(!encodeOffer && { "Content-Type": "application/sdp" }),
     },
-    body: offer,
+    body: encodeOffer ? encodeOffer(offer) : offer,
     redirect: "error",
     signal: AbortSignal.timeout(30_000),
   });
@@ -73,10 +74,15 @@ async function exchangeSdp(url, key, offer) {
     await response.body?.cancel();
     throw new SmokeError("Expected an application/sdp answer from the calls endpoint.");
   }
-  return response.text();
+  return { sdp: await response.text(), headers: response.headers };
 }
 
-async function runSmoke(url, apiKey, speech) {
+export async function runSmoke(
+  url,
+  apiKey,
+  speech,
+  { encodeOffer, onSignaled, beforeSpeech, delegation, afterReply, captureAudio = false } = {}
+) {
   let stage = "launching Chromium";
   const browserEnv = { ...process.env };
   delete browserEnv.OMNIROUTE_API_KEY;
@@ -90,122 +96,197 @@ async function runSmoke(url, apiKey, speech) {
     });
     page = await browser.newPage();
     stage = "decoding synthetic speech and gathering ICE candidates";
-    const offer = await page.evaluate(async (encodedSpeech) => {
-      const context = new AudioContext();
-      const peer = new RTCPeerConnection();
-      const destination = context.createMediaStreamDestination();
-      peer.addTransceiver(destination.stream.getAudioTracks()[0], {
-        direction: "sendrecv",
-      });
-      const analyser = context.createAnalyser();
-      const mute = context.createGain();
-      mute.gain.value = 0;
-      analyser.connect(mute).connect(context.destination);
-      peer.addEventListener("track", ({ track }) => {
-        const stream = new MediaStream([track]);
-        // Start playout so Chromium supplies decoded samples to the analyser.
-        const audio = document.createElement("audio");
-        audio.srcObject = stream;
-        audio.autoplay = true;
-        document.body.append(audio);
-        context.createMediaStreamSource(stream).connect(analyser);
-      });
+    const offer = await page.evaluate(
+      async ({ encodedSpeech, captureAudio }) => {
+        const context = new AudioContext();
+        const peer = new RTCPeerConnection();
+        const destination = context.createMediaStreamDestination();
+        const inputTrack = destination.stream.getAudioTracks()[0];
+        inputTrack.enabled = false;
+        peer.addTransceiver(inputTrack, {
+          direction: "sendrecv",
+        });
+        const analyser = context.createAnalyser();
+        const mute = context.createGain();
+        mute.gain.value = 0;
+        mute.connect(context.destination);
+        const capture = { started: false, chunks: [] };
+        if (captureAudio) {
+          const recorder = context.createScriptProcessor(4096, 1, 1);
+          recorder.onaudioprocess = ({ inputBuffer }) => {
+            if (!capture.started) return;
+            const samples = inputBuffer.getChannelData(0);
+            capture.chunks.push(
+              Int16Array.from(samples, (sample) =>
+                Math.round(Math.max(-1, Math.min(1, sample)) * 32767)
+              )
+            );
+          };
+          analyser.connect(recorder).connect(mute);
+        } else {
+          analyser.connect(mute);
+        }
+        peer.addEventListener("track", ({ track }) => {
+          const stream = new MediaStream([track]);
+          // Start playout so Chromium supplies decoded samples to the analyser.
+          const audio = document.createElement("audio");
+          audio.srcObject = stream;
+          audio.autoplay = true;
+          audio.muted = true;
+          document.body.append(audio);
+          context.createMediaStreamSource(stream).connect(analyser);
+        });
 
-      const buffer = await context.decodeAudioData(Uint8Array.fromBase64(encodedSpeech).buffer);
-      if (buffer.duration < 0.5 || buffer.duration > 15) return null;
-      const speechSource = context.createBufferSource();
-      speechSource.buffer = buffer;
-      speechSource.connect(destination);
-      globalThis.codexLiveSmoke = { context, peer, speechSource, analyser };
-      await peer.setLocalDescription(await peer.createOffer());
+        const buffer = await context.decodeAudioData(Uint8Array.fromBase64(encodedSpeech).buffer);
+        if (buffer.duration < 0.5 || buffer.duration > 15) return null;
+        const speechSource = context.createBufferSource();
+        speechSource.buffer = buffer;
+        speechSource.connect(destination);
+        globalThis.codexLiveSmoke = {
+          context,
+          peer,
+          speechSource,
+          analyser,
+          inputTrack,
+          capture,
+        };
+        await peer.setLocalDescription(await peer.createOffer());
 
-      const deadline = performance.now() + 10_000;
-      while (peer.iceGatheringState !== "complete" && performance.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-      if (peer.iceGatheringState !== "complete") return null;
-      return peer.localDescription.sdp;
-    }, speech);
+        const deadline = performance.now() + 10_000;
+        while (peer.iceGatheringState !== "complete" && performance.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        if (peer.iceGatheringState !== "complete") return null;
+        return peer.localDescription.sdp;
+      },
+      { encodedSpeech: speech, captureAudio }
+    );
     if (!offer || !/^a=candidate:/m.test(offer)) {
       throw new SmokeError("Expected 0.5 to 15 seconds of speech and a complete ICE offer.");
     }
 
     stage = "exchanging SDP with OmniRoute";
-    const answer = await exchangeSdp(url, apiKey, offer);
-    stage = "connecting WebRTC and exchanging audio";
-    const result = await page.evaluate(async (remoteSdp) => {
-      const { context, peer, speechSource, analyser } = globalThis.codexLiveSmoke;
-      const wait = () => new Promise((resolve) => setTimeout(resolve, 100));
+    const answer = await exchangeSdp(url, apiKey, offer, encodeOffer);
+    onSignaled?.(answer.headers);
+    stage = "connecting WebRTC";
+    const state = await page.evaluate(async (remoteSdp) => {
+      const { context, peer } = globalThis.codexLiveSmoke;
       await peer.setRemoteDescription({ type: "answer", sdp: remoteSdp });
       const connectDeadline = performance.now() + 20_000;
       while (peer.connectionState === "new" || peer.connectionState === "connecting") {
         if (performance.now() >= connectDeadline) break;
-        await wait();
+        await new Promise((resolve) => setTimeout(resolve, 100));
       }
-      if (peer.connectionState !== "connected") return { state: peer.connectionState };
       await context.resume();
+      return peer.connectionState;
+    }, answer.sdp);
+    if (state !== "connected")
+      throw new SmokeError("Unexpected peer connection state " + state + ".");
 
-      async function audioStats() {
-        const stats = [...(await peer.getStats()).values()].filter(
-          (report) => report.kind === "audio"
-        );
-        const sent = stats.find((report) => report.type === "outbound-rtp");
-        const received = stats.find((report) => report.type === "inbound-rtp");
-        return {
-          packetsSent: sent?.packetsSent ?? 0,
-          bytesSent: sent?.bytesSent ?? 0,
-          packetsReceived: received?.packetsReceived ?? 0,
-          bytesReceived: received?.bytesReceived ?? 0,
-          audioDuration: received?.totalSamplesDuration ?? 0,
-        };
-      }
+    stage = "waiting for permission to send speech";
+    await beforeSpeech?.();
+    const controlProof = delegation?.(() =>
+      page.evaluate(() => {
+        globalThis.codexLiveSmoke.capture.started = true;
+      })
+    );
+    stage = "exchanging audio and awaiting the reply";
+    const mediaProof = page.evaluate(
+      async ({ awaitDelegation, captureAudio }) => {
+        const { context, peer, speechSource, analyser, inputTrack, capture } =
+          globalThis.codexLiveSmoke;
+        const wait = () => new Promise((resolve) => setTimeout(resolve, 50));
+        if (!awaitDelegation) capture.started = true;
 
-      const before = await audioStats();
-      const samples = new Float32Array(analyser.fftSize);
-      let speechEnded = false;
-      let peakAudioRms = 0;
-      speechSource.onended = () => (speechEnded = true);
-      speechSource.start();
-      const audioDeadline = performance.now() + speechSource.buffer.duration * 1000 + 25_000;
-      while (peer.connectionState === "connected" && performance.now() < audioDeadline) {
-        await wait();
-        if (!speechEnded) continue;
-        const after = await audioStats();
-        const packetsSent = after.packetsSent - before.packetsSent;
-        const bytesSent = after.bytesSent - before.bytesSent;
-        const packetsReceived = after.packetsReceived - before.packetsReceived;
-        const bytesReceived = after.bytesReceived - before.bytesReceived;
-        const audioDuration = after.audioDuration - before.audioDuration;
-        analyser.getFloatTimeDomainData(samples);
-        const sumOfSquares = samples.reduce((sum, sample) => sum + sample ** 2, 0);
-        peakAudioRms = Math.max(peakAudioRms, Math.sqrt(sumOfSquares / samples.length));
-        // Verify a decoded signal in addition to the packet counts.
-        if (
-          packetsSent > 0 &&
-          bytesSent > 0 &&
-          packetsReceived > 0 &&
-          bytesReceived > 0 &&
-          peakAudioRms > 0.003 &&
-          audioDuration > 0
-        ) {
+        async function audioStats() {
+          const stats = [...(await peer.getStats()).values()].filter(
+            (report) => report.kind === "audio"
+          );
+          const sent = stats.find((report) => report.type === "outbound-rtp");
+          const received = stats.find((report) => report.type === "inbound-rtp");
           return {
-            packetsSent,
-            bytesSent,
-            packetsReceived,
-            bytesReceived,
-            peakAudioRms,
-            audioDuration,
+            packetsSent: sent?.packetsSent ?? 0,
+            bytesSent: sent?.bytesSent ?? 0,
+            packetsReceived: received?.packetsReceived ?? 0,
+            bytesReceived: received?.bytesReceived ?? 0,
+            audioDuration: received?.totalSamplesDuration ?? 0,
           };
         }
-      }
-      return { state: peer.connectionState, speechEnded, peakAudioRms, ...(await audioStats()) };
-    }, answer);
+
+        const before = await audioStats();
+        const samples = new Float32Array(analyser.fftSize);
+        let speechEnded = false;
+        let peakAudioRms = 0;
+        let lastSound = 0;
+        speechSource.onended = () => {
+          speechEnded = true;
+          inputTrack.enabled = false;
+        };
+        inputTrack.enabled = true;
+        speechSource.start();
+        const audioDeadline = performance.now() + speechSource.buffer.duration * 1000 + 25_000;
+        while (peer.connectionState === "connected" && performance.now() < audioDeadline) {
+          await wait();
+          if (!speechEnded || !capture.started) continue;
+          const after = await audioStats();
+          const packetsSent = after.packetsSent - before.packetsSent;
+          const bytesSent = after.bytesSent - before.bytesSent;
+          const packetsReceived = after.packetsReceived - before.packetsReceived;
+          const bytesReceived = after.bytesReceived - before.bytesReceived;
+          const audioDuration = after.audioDuration - before.audioDuration;
+          analyser.getFloatTimeDomainData(samples);
+          const sumOfSquares = samples.reduce((sum, sample) => sum + sample ** 2, 0);
+          const rms = Math.sqrt(sumOfSquares / samples.length);
+          peakAudioRms = Math.max(peakAudioRms, rms);
+          if (rms > 0.003) lastSound = performance.now();
+          // Verify a decoded signal in addition to the packet counts.
+          if (
+            packetsSent > 0 &&
+            bytesSent > 0 &&
+            packetsReceived > 0 &&
+            bytesReceived > 0 &&
+            peakAudioRms > 0.003 &&
+            audioDuration > 0 &&
+            (!captureAudio || performance.now() - lastSound >= 2_000)
+          ) {
+            const stats = {
+              packetsSent,
+              bytesSent,
+              packetsReceived,
+              bytesReceived,
+              peakAudioRms,
+              audioDuration,
+            };
+            if (!captureAudio) return { stats };
+            const pcm = new Int16Array(
+              capture.chunks.reduce((count, chunk) => count + chunk.length, 0)
+            );
+            let offset = 0;
+            for (const chunk of capture.chunks) {
+              pcm.set(chunk, offset);
+              offset += chunk.length;
+            }
+            return {
+              stats,
+              capture: {
+                pcm: new Uint8Array(pcm.buffer).toBase64(),
+                sampleRate: context.sampleRate,
+              },
+            };
+          }
+        }
+        return { state: peer.connectionState, speechEnded, peakAudioRms, ...(await audioStats()) };
+      },
+      { awaitDelegation: Boolean(delegation), captureAudio }
+    );
+    const [result] = await Promise.all([mediaProof, controlProof]);
     if ("state" in result) {
       throw new SmokeError(
         "Both RTP directions and decoded audio could not be confirmed. " + JSON.stringify(result)
       );
     }
-    console.log(JSON.stringify(result));
+    await afterReply?.();
+    return result;
   } catch (error) {
     const detail = error instanceof SmokeError ? error.message : "The operation failed.";
     throw new SmokeError(stage + " — " + detail);
@@ -238,11 +319,14 @@ async function main() {
   }
   const url = callEndpoint(values["base-url"]);
   const speech = await readSpeech(values.speech);
-  await runSmoke(url, key, speech);
+  const { stats } = await runSmoke(url, key, speech);
+  console.log(JSON.stringify(stats));
 }
 
-main().catch((error) => {
-  const detail = error instanceof SmokeError ? error.message : "The test could not finish.";
-  console.error("Codex Live WebRTC smoke test failed. " + detail);
-  process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    const detail = error instanceof SmokeError ? error.message : "The test could not finish.";
+    console.error("Codex Live WebRTC smoke test failed. " + detail);
+    process.exitCode = 1;
+  });
+}

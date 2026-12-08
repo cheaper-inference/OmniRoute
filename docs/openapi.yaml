@@ -1664,9 +1664,19 @@ paths:
       tags: [Chat]
       summary: Negotiate a native Codex Live WebRTC audio call
       description: >-
-        Submit an SDP offer for an audio call through a connected Codex OAuth
-        account. Also available at `/v1/realtime/calls`. The selected account
-        must have Codex Live access. Media uses the negotiated WebRTC transport.
+        Submit an audio-only SDP offer through a connected Codex OAuth account
+        with Codex Live access. Also available at `/v1/realtime/calls`. Omit
+        WebRTC data channels. Use `application/sdp` for voice or
+        `multipart/form-data` for agent mode. In agent mode, apply the SDP answer
+        immediately so ICE can connect while the outgoing audio track is muted.
+        From the call's `Location`, append `/control` and upgrade to WebSocket on
+        the same API host and server process using the same API key in
+        `Authorization: Bearer <key>`. Use a backend client with no Origin header,
+        query string, or WebSocket subprotocol. `controller.registered` confirms
+        the controller attachment. Wait for `agent.ready` before enabling
+        outgoing audio or sending commands. Exchange JSON text messages for
+        `delegation.created`, `delegation.result`, `delegation.ack`,
+        `session.context.append` and `session.close`.
       security:
         - BearerAuth: []
       parameters:
@@ -1682,23 +1692,53 @@ paths:
           application/sdp:
             schema:
               type: string
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sdp, session]
+              properties:
+                sdp:
+                  type: string
+                  description: Audio-only SDP offer as a text field, up to 64 KiB.
+                session:
+                  type: string
+                  description: JSON text with exactly two fields, mode set to agent and instructions up to 8 KiB in UTF-8.
+                  examples:
+                    - '{"mode":"agent","instructions":"Delegate private lookups to the controller."}'
+            encoding:
+              sdp:
+                contentType: text/plain
+              session:
+                contentType: text/plain
       responses:
         "200":
-          description: The SDP answer for the originating WebRTC peer
+          description: The SDP answer for the originating WebRTC peer in either mode
+          headers:
+            Location:
+              description: >-
+                Present in agent mode. The same-host call path includes the
+                deployment base path and an opaque handle. Append `/control`
+                to open the control WebSocket.
+              schema:
+                type: string
+                pattern: "^(/[^/?#]+)*/v1/realtime/calls/[A-Za-z0-9_-]{43}$"
           content:
             application/sdp:
               schema:
                 type: string
         "400":
-          description: Invalid model selection or SDP offer
+          description: Invalid model selection, SDP offer or multipart agent fields
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           description: Key, model, connection or subscription policy rejects the call
+        "408":
+          description: Signaling offer did not arrive in time
         "413":
-          description: SDP offer exceeds the size limit
+          description: SDP offer exceeds 64 KiB or multipart body exceeds 80 KiB
         "415":
-          description: Expected application/sdp
+          description: Expected application/sdp or multipart/form-data with identity encoding
         "429":
           description: Call capacity or quota reached
         "502":

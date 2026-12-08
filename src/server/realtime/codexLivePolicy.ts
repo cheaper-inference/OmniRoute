@@ -27,6 +27,7 @@ import { isSelfLoopBearer } from "@/lib/db/apiKeys/selfLoopKey";
 import {
   captureCodexConnectionFence,
   isCodexConnectionFenceCurrent,
+  type CodexConnectionFence,
 } from "@/lib/db/codexConnectionFences";
 import { isExclusiveConnectionActivelyLeased } from "@/lib/db/exclusiveConnectionLeases";
 import { getKeyQuotaLimits } from "@/lib/db/keyQuota";
@@ -57,6 +58,10 @@ const callSlots = getProcessStore("codex-live-call-slots", () => ({
   activeCalls: 0,
 }));
 
+export interface CodexLiveControlGrant {
+  readonly authorize: (request: Request) => Promise<Response | null>;
+}
+
 type CodexLiveCallAuthorization =
   | {
       ok: true;
@@ -67,6 +72,7 @@ type CodexLiveCallAuthorization =
         proxyConfig: string | null;
         sidebandProxyConfig: string | null;
       };
+      controlGrant: CodexLiveControlGrant;
       checkBeforeDispatch(): Promise<Response | null>;
       releaseSignaling(): void;
       release(): void;
@@ -313,12 +319,83 @@ function checkConnection(
   return null;
 }
 
+function getCallerKey(request: Request): string | undefined {
+  const key = request.headers.get("authorization")?.match(/^Bearer ([^,\s]+)$/i)?.[1];
+  return key && !isSelfLoopBearer(key) && !isLaunchSessionToken(key) ? key : undefined;
+}
+
+function createControlGrant({
+  keyId,
+  accountId,
+  fence,
+  expiry,
+  proxyConfig,
+  sidebandProxyConfig,
+}: {
+  keyId: string;
+  accountId: string;
+  fence: CodexConnectionFence;
+  expiry: number;
+  proxyConfig: string | null;
+  sidebandProxyConfig: string | null;
+}): CodexLiveControlGrant {
+  const { connectionId } = fence;
+  return Object.freeze({
+    async authorize(request: Request) {
+      try {
+        const key = getCallerKey(request);
+        if (!key) return errorResponse(401, "Codex WebRTC requires a Bearer API key");
+        // Control keeps the same model and endpoint policy used to issue the call.
+        const url = new URL(CALL_PATH, request.url);
+        url.searchParams.set("model", CODEX_LIVE_MODEL_ID);
+        const scope = await checkKey(request, key, url);
+        if (scope instanceof Response) return scope;
+        if (
+          scope.info.id !== keyId ||
+          (scope.allowedConnections && !scope.allowedConnections.includes(connectionId))
+        ) {
+          return errorResponse(403, "Codex connection is outside this API key's scope");
+        }
+        const currentSignalingProxy = await resolveProxy(
+          connectionId,
+          scope.info,
+          CODEX_LIVE_CALL_URL
+        );
+        const currentSidebandProxy = await resolveProxy(
+          connectionId,
+          scope.info,
+          SIDEBAND_PROXY_TARGET
+        );
+        if (currentSignalingProxy !== proxyConfig || currentSidebandProxy !== sidebandProxyConfig) {
+          return errorResponse(503, "Codex WebRTC proxy changed before dispatch");
+        }
+        const current = await getProviderConnectionById(connectionId);
+        request.signal.throwIfAborted();
+        if (
+          !isCodexConnectionFenceCurrent(fence, true) ||
+          codexAccountId(current?.providerSpecificData) !== accountId ||
+          (expiry > 0 && expiry <= Date.now())
+        ) {
+          return errorResponse(503, "Codex OAuth connection is unavailable for WebRTC");
+        }
+        return checkConnection(current, connectionId);
+      } catch {
+        return errorResponse(503, "Codex WebRTC authorization unavailable");
+      }
+    },
+  });
+}
+
+/** Call only with trusted peer metadata from the upgrade pipeline. */
+export function authorizeCodexLiveControl(request: Request, grant: CodexLiveControlGrant) {
+  return grant.authorize(request);
+}
+
 export async function authorizeCodexLiveCall(
   request: Request
 ): Promise<CodexLiveCallAuthorization> {
-  const key = request.headers.get("authorization")?.match(/^Bearer ([^,\s]+)$/i)?.[1];
-  if (!key || isSelfLoopBearer(key) || isLaunchSessionToken(key))
-    return reject(401, "Codex WebRTC requires a Bearer API key");
+  const key = getCallerKey(request);
+  if (!key) return reject(401, "Codex WebRTC requires a Bearer API key");
 
   const url = new URL(request.url);
   const nextPath = (request as Request & { nextUrl?: { pathname: string } }).nextUrl?.pathname;
@@ -420,51 +497,26 @@ export async function authorizeCodexLiveCall(
     const fence = captureCodexConnectionFence(refreshed, connectionId);
     if (!fence) return reject(503, "Codex OAuth connection is unavailable for WebRTC");
     request.signal.throwIfAborted();
+    const controlGrant = createControlGrant({
+      keyId: info.id,
+      accountId,
+      fence,
+      expiry,
+      proxyConfig,
+      sidebandProxyConfig,
+    });
 
     releaseOnFailure = undefined;
     return {
       ok: true,
       account: { accessToken, accountId, connectionId, proxyConfig, sidebandProxyConfig },
+      controlGrant,
       async checkBeforeDispatch() {
-        try {
-          if (!slot.isSignaling()) return errorResponse(503, "Codex WebRTC signaling is closed");
-          const freshScope = await checkKey(request, key, url);
-          if (freshScope instanceof Response) return freshScope;
-          if (
-            freshScope.info.id !== info.id ||
-            (freshScope.allowedConnections && !freshScope.allowedConnections.includes(connectionId))
-          ) {
-            return errorResponse(403, "Codex connection is outside this API key's scope");
-          }
-          const currentSignalingProxy = await resolveProxy(
-            connectionId,
-            freshScope.info,
-            CODEX_LIVE_CALL_URL
-          );
-          const currentSidebandProxy = await resolveProxy(
-            connectionId,
-            freshScope.info,
-            SIDEBAND_PROXY_TARGET
-          );
-          if (
-            currentSignalingProxy !== proxyConfig ||
-            currentSidebandProxy !== sidebandProxyConfig
-          ) {
-            return errorResponse(503, "Codex WebRTC proxy changed before dispatch");
-          }
-          const freshConnection = await getProviderConnectionById(connectionId);
-          request.signal.throwIfAborted();
-          if (
-            !slot.isSignaling() ||
-            !isCodexConnectionFenceCurrent(fence, true) ||
-            (expiry > 0 && expiry <= Date.now())
-          ) {
-            return errorResponse(503, "Codex OAuth connection is unavailable for WebRTC");
-          }
-          return checkConnection(freshConnection, connectionId);
-        } catch {
-          return errorResponse(503, "Codex WebRTC authorization unavailable");
-        }
+        if (!slot.isSignaling()) return errorResponse(503, "Codex WebRTC signaling is closed");
+        const rejection = await controlGrant.authorize(request);
+        return slot.isSignaling()
+          ? rejection
+          : errorResponse(503, "Codex WebRTC signaling is closed");
       },
       releaseSignaling: slot.releaseSignaling,
       release: slot.release,

@@ -2,12 +2,13 @@ import { z } from "zod";
 
 export const CODEX_LIVE_MAX_SDP_BYTES = 64 * 1024;
 
-export class CodexLiveSdpTooLargeError extends Error {}
+export class CodexLiveBodyTooLargeError extends Error {}
 
-/** Read the complete SDP without buffering more than the signaling limit. */
-export async function readCodexLiveSdpBody(
+/** Read the complete UTF-8 body within the supplied signaling limit. */
+export async function readCodexLiveBody(
   body: ReadableStream<Uint8Array> | null,
-  signal: AbortSignal
+  signal: AbortSignal,
+  maxBytes = CODEX_LIVE_MAX_SDP_BYTES
 ): Promise<string> {
   signal.throwIfAborted();
   if (!body) return "";
@@ -24,7 +25,7 @@ export async function readCodexLiveSdpBody(
       signal.throwIfAborted();
       if (done) return sdp + decoder.decode();
       bytes += value.byteLength;
-      if (bytes > CODEX_LIVE_MAX_SDP_BYTES) throw new CodexLiveSdpTooLargeError();
+      if (bytes > maxBytes) throw new CodexLiveBodyTooLargeError();
       sdp += decoder.decode(value, { stream: true });
     }
   } finally {

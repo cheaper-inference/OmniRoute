@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { NextRequest } from "next/server";
 import { CODEX_LIVE_MAX_SDP_BYTES } from "@omniroute/open-sse/services/realtime/codexLiveSdp.ts";
 import { handleCodexLiveSignaling } from "../../src/app/api/v1/realtime/calls/signaling.ts";
+import { createCodexAgentHub } from "../../src/server/realtime/codexAgentHub.ts";
 
 const MODEL_QUERY = "?model=codex/gpt-live-1.1-codex";
 const OFFER = [
@@ -27,6 +29,9 @@ const ACCOUNT = {
   sidebandProxyConfig: "http://sideband-proxy.example",
 };
 const CALL = { callId: "private-call", sessionId: "private-session" };
+const BEARER = "test-router-secret";
+const INSTRUCTIONS = "Es ist Zeit für den persönlichen Testwert.";
+const GRANT = { authorize: async () => null };
 
 type Dependencies = Parameters<typeof handleCodexLiveSignaling>[1];
 
@@ -41,8 +46,30 @@ function offerRequest(body: BodyInit = OFFER, options: RequestInit & { path?: st
   } as RequestInit);
 }
 
+function agentForm(
+  sdp = OFFER,
+  session = JSON.stringify({ mode: "agent", instructions: INSTRUCTIONS })
+) {
+  const form = new FormData();
+  form.append("sdp", sdp);
+  form.append("session", session);
+  return form;
+}
+
+function agentOfferRequest(body: BodyInit = agentForm(), options: RequestInit = {}) {
+  return new Request(`https://omniroute.example/v1/realtime/calls${MODEL_QUERY}`, {
+    ...options,
+    method: "POST",
+    headers: { Authorization: `Bearer ${BEARER}`, ...options.headers },
+    body,
+    duplex: "half",
+  } as RequestInit);
+}
+
 function signalingHarness(overrides: Partial<Dependencies> = {}) {
   const events: string[] = [];
+  const hub = createCodexAgentHub();
+  let agentHandle: string | undefined;
   let endSession: () => void = () => assert.fail("No sideband session");
   const deps: Dependencies = {
     async authorize(request) {
@@ -51,6 +78,7 @@ function signalingHarness(overrides: Partial<Dependencies> = {}) {
       return {
         ok: true,
         account: ACCOUNT,
+        controlGrant: GRANT,
         async checkBeforeDispatch() {
           assert.equal(request.bodyUsed, true);
           events.push("dispatch-check");
@@ -59,6 +87,15 @@ function signalingHarness(overrides: Partial<Dependencies> = {}) {
         releaseSignaling: () => events.push("release-signaling"),
         release: () => events.push("release"),
       };
+    },
+    registerAgentCall(bearer, model, grant) {
+      assert.equal(bearer, BEARER);
+      assert.equal(model, "codex/gpt-live-1.1-codex");
+      assert.equal(grant, GRANT);
+      events.push("register-agent");
+      const call = hub.create(bearer, model, grant);
+      agentHandle = call?.handle;
+      return call;
     },
     async createCall({ sdp, account, signal }) {
       assert.equal(sdp, OFFER);
@@ -73,6 +110,8 @@ function signalingHarness(overrides: Partial<Dependencies> = {}) {
       events.push("activate");
       endSession = onClose;
       return {
+        appendContext: () => undefined,
+        sendResult: () => undefined,
         close() {
           events.push("close");
           endSession();
@@ -83,6 +122,8 @@ function signalingHarness(overrides: Partial<Dependencies> = {}) {
   };
   return {
     events,
+    hub,
+    agentHandle: () => agentHandle,
     post: (request: Request) => handleCodexLiveSignaling(request, deps),
     endSession: () => endSession(),
   };
@@ -128,6 +169,201 @@ test("Codex Live hands off the private sideband and returns only the SDP answer"
       "activate",
       "dispatch-check",
       "release-signaling",
+      "release",
+    ]);
+  }
+});
+
+test("the agent offer returns an authenticated opaque handle without waiting for sideband", async () => {
+  const harness = signalingHarness({
+    async createCall({ instructions, sdp, account }) {
+      assert.equal(instructions, INSTRUCTIONS);
+      assert.equal(sdp, OFFER);
+      assert.equal(account, ACCOUNT);
+      return { ok: true, sdp: ANSWER, ...CALL };
+    },
+  });
+  try {
+    const response = await harness.post(agentOfferRequest());
+    const handle = harness.agentHandle();
+    assert.ok(handle);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), ANSWER);
+    assert.equal(response.headers.get("content-type"), "application/sdp");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("access-control-expose-headers"), "Location");
+    assert.equal(response.headers.get("location"), `/v1/realtime/calls/${handle}`);
+    assert.doesNotMatch(JSON.stringify([...response.headers]), /private-call|upstream-secret/);
+    assert.equal(harness.hub.authenticate(handle, "different-key"), null);
+    assert.ok(harness.hub.authenticate(handle, BEARER));
+    assert.deepEqual(harness.events, [
+      "authorize",
+      "dispatch-check",
+      "register-agent",
+      "activate",
+      "dispatch-check",
+      "release-signaling",
+    ]);
+  } finally {
+    harness.hub.closeAll();
+  }
+});
+
+test("the public handle preserves the configured Next.js base path for the API alias", async () => {
+  const harness = signalingHarness();
+  const request = new NextRequest(
+    `https://omniroute.example/proxy/api/v1/realtime/calls${MODEL_QUERY}`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${BEARER}` },
+      body: agentForm(),
+      nextConfig: { basePath: "/proxy" },
+    }
+  );
+  try {
+    const response = await harness.post(request);
+    const handle = harness.agentHandle();
+    assert.ok(handle);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("location"), `/proxy/v1/realtime/calls/${handle}`);
+  } finally {
+    harness.hub.closeAll();
+  }
+});
+
+test("a terminal provider event during the final authorization check cannot return a dead handle", async () => {
+  let endProvider: (() => void) | undefined;
+  const harness = signalingHarness({
+    async authorize() {
+      return {
+        ok: true,
+        account: ACCOUNT,
+        controlGrant: GRANT,
+        async checkBeforeDispatch() {
+          await Promise.resolve();
+          endProvider?.();
+          return null;
+        },
+        releaseSignaling: () => undefined,
+        release: () => undefined,
+      };
+    },
+    activateControl({ agent }) {
+      assert.ok(agent);
+      endProvider = () => agent.providerEnded("provider_failed");
+      return {
+        appendContext: () => undefined,
+        sendResult: () => undefined,
+        close: () => undefined,
+      };
+    },
+  });
+  const response = await harness.post(agentOfferRequest());
+  const handle = harness.agentHandle();
+  assert.ok(handle);
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("location"), null);
+  assert.equal(harness.hub.authenticate(handle, BEARER), null);
+});
+
+test("validates the agent fields, UTF-8 byte budget, and audio-only SDP before registration", async () => {
+  const duplicate = agentForm();
+  duplicate.append("sdp", OFFER);
+  const extra = agentForm();
+  extra.append("account", "other");
+  const file = agentForm();
+  file.set(
+    "session",
+    new Blob([JSON.stringify({ mode: "agent", instructions: "" })]),
+    "session.json"
+  );
+  // Model bytes arriving over HTTP for early and streaming rejection. Node's in-memory
+  // FormData request producer continues enqueueing after a consumer cancels mid-upload.
+  const largeForm = agentOfferRequest(agentForm("x".repeat(80 * 1024)));
+  const largeBody = new Uint8Array(await largeForm.arrayBuffer());
+  const multipartType = largeForm.headers.get("content-type") ?? "";
+  const cases: ReadonlyArray<[BodyInit, Record<string, string>, number]> = [
+    [duplicate, {}, 400],
+    [extra, {}, 400],
+    [file, {}, 400],
+    [agentForm(OFFER, "{invalid JSON}"), {}, 400],
+    [agentForm(OFFER, JSON.stringify({ mode: "voice", instructions: "" })), {}, 400],
+    [agentForm(OFFER, JSON.stringify({ mode: "agent", instructions: 5 })), {}, 400],
+    [agentForm(OFFER, JSON.stringify({ mode: "agent", instructions: "", tools: [] })), {}, 400],
+    [agentForm(OFFER, JSON.stringify({ mode: "agent", instructions: "ä".repeat(4097) })), {}, 400],
+    [agentForm(`${OFFER}m=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n`), {}, 400],
+    [agentForm(OFFER + "x".repeat(CODEX_LIVE_MAX_SDP_BYTES)), {}, 413],
+    [largeBody, { "Content-Type": multipartType, "Content-Length": String(80 * 1024 + 1) }, 413],
+    [largeBody, { "Content-Type": multipartType, "Content-Length": "10" }, 413],
+    ["invalid body", { "Content-Type": "multipart/form-data" }, 400],
+    [new Uint8Array([0xe2, 0x82]), { "Content-Type": "multipart/form-data; boundary=a" }, 400],
+  ];
+  for (const [body, headers, status] of cases) {
+    const harness = signalingHarness();
+    const response = await harness.post(agentOfferRequest(body, { headers }));
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("location"), null);
+    assert.deepEqual(harness.events, ["authorize", "release-signaling", "release"]);
+  }
+});
+
+test("revocation before the SDP handoff closes an attached agent call and hides its handle", async () => {
+  let allowed = true;
+  const harness = signalingHarness({
+    async authorize() {
+      return {
+        ok: true,
+        account: ACCOUNT,
+        controlGrant: GRANT,
+        async checkBeforeDispatch() {
+          return allowed ? null : Response.json({ error: "revoked" }, { status: 403 });
+        },
+        releaseSignaling: () => undefined,
+        release: () => undefined,
+      };
+    },
+    async createCall() {
+      allowed = false;
+      return { ok: true, sdp: ANSWER, ...CALL };
+    },
+  });
+  const response = await harness.post(agentOfferRequest());
+  const handle = harness.agentHandle();
+  assert.ok(handle);
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("location"), null);
+  assert.equal(harness.hub.authenticate(handle, BEARER), null);
+  assert.deepEqual(harness.events, ["register-agent", "activate", "close"]);
+});
+
+test("a failed or cancelled agent setup removes the handle and closes an allocated provider call", async () => {
+  for (const disconnect of [false, true]) {
+    const abort = new AbortController();
+    const harness = signalingHarness({
+      async createCall() {
+        if (disconnect) abort.abort();
+        return {
+          ok: false,
+          status: 502,
+          code: "codex_live_upstream_error",
+          message: "Codex Live returned an invalid answer",
+          call: CALL,
+        };
+      },
+    });
+    const response = await harness.post(agentOfferRequest(agentForm(), { signal: abort.signal }));
+    assert.equal(response.status, disconnect ? 499 : 502);
+    assert.equal(response.headers.get("location"), null);
+    const handle = harness.agentHandle();
+    assert.ok(handle);
+    assert.equal(harness.hub.authenticate(handle, BEARER), null);
+    assert.deepEqual(harness.events, [
+      "authorize",
+      "dispatch-check",
+      "register-agent",
+      "activate",
+      "release-signaling",
+      "close",
       "release",
     ]);
   }
@@ -183,8 +419,13 @@ test("only bounded UTF-8 WebRTC audio SDP can reach Codex", async () => {
   }
 });
 
-test("a stalled or canceled SDP upload releases its reservation", async () => {
-  for (const cancel of [false, true]) {
+test("stalled or canceled raw and multipart uploads release their reservations", async () => {
+  for (const [cancel, agent] of [
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ]) {
     const abort = new AbortController();
     let canceled = false;
     const body = new ReadableStream<Uint8Array>(
@@ -199,7 +440,13 @@ test("a stalled or canceled SDP upload releases its reservation", async () => {
       { highWaterMark: 0 }
     );
     const harness = signalingHarness({ uploadTimeoutMs: 5 });
-    const response = await harness.post(offerRequest(body, { signal: abort.signal }));
+    const request = agent
+      ? agentOfferRequest(body, {
+          signal: abort.signal,
+          headers: { "Content-Type": "multipart/form-data; boundary=example" },
+        })
+      : offerRequest(body, { signal: abort.signal });
+    const response = await harness.post(request);
 
     assert.equal(response.status, cancel ? 499 : 408);
     assert.equal(canceled, true);
@@ -215,6 +462,7 @@ test("dispatch admission can deny a validated offer before Codex receives it", a
       return {
         ok: true,
         account: ACCOUNT,
+        controlGrant: GRANT,
         async checkBeforeDispatch() {
           assert.equal(request.bodyUsed, true);
           return Response.json({ error: "revoked" }, { status: 403 });
@@ -246,6 +494,7 @@ test("revocation while awaiting Codex closes the call without giving the peer an
       return {
         ok: true,
         account: ACCOUNT,
+        controlGrant: GRANT,
         async checkBeforeDispatch() {
           return allowed ? null : Response.json({ error: "revoked" }, { status: 403 });
         },

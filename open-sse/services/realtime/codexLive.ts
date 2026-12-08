@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { fetch as undiciFetch, type Dispatcher } from "undici";
 import { CODEX_LIVE_MODEL } from "../../config/codexLiveRegistry.ts";
 import { createProxyDispatcher, getDefaultDispatcher } from "../../utils/proxyDispatcher.ts";
-import { codexLiveAudioSdpSchema, readCodexLiveSdpBody } from "./codexLiveSdp.ts";
+import { codexLiveAudioSdpSchema, readCodexLiveBody } from "./codexLiveSdp.ts";
 
 export { CODEX_LIVE_MODEL };
 
@@ -24,6 +24,7 @@ export interface CodexLiveAccount {
 interface CodexLiveCallOptions {
   sdp: string;
   account: CodexLiveAccount;
+  instructions?: string;
   signal?: AbortSignal;
 }
 
@@ -90,7 +91,7 @@ function readCallId(location: string | null): string | undefined {
 }
 
 export async function createCodexLiveCall(
-  { sdp, account, signal }: CodexLiveCallOptions,
+  { sdp, account, instructions = CONVERSATION_INSTRUCTIONS, signal }: CodexLiveCallOptions,
   fetchCall: CodexLiveFetch = sendCall
 ): Promise<CodexLiveCallResult> {
   const sessionId = randomUUID();
@@ -120,7 +121,7 @@ export async function createCodexLiveCall(
         sdp,
         session: {
           model: CODEX_LIVE_MODEL,
-          instructions: CONVERSATION_INSTRUCTIONS,
+          instructions,
           delegation: { type: "client" },
         },
       }),
@@ -132,7 +133,7 @@ export async function createCodexLiveCall(
       return upstreamFailure(response.status);
     }
     call = { callId, sessionId };
-    const answer = await readCodexLiveSdpBody(response.body, requestSignal);
+    const answer = await readCodexLiveBody(response.body, requestSignal);
     requestSignal.throwIfAborted();
     if (!codexLiveAudioSdpSchema.safeParse(answer).success) {
       return { ...upstreamFailure(response.status), call };

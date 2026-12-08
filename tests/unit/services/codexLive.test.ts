@@ -71,7 +71,27 @@ test("posts a fixed native Codex session with server-owned credentials and egres
   assert.equal(body.session.model, "gpt-live-1.1-codex");
   assert.deepEqual(body.session.delegation, { type: "client" });
   assert.match(body.session.instructions, /voice/);
+  assert.match(body.session.instructions, /without delegating/);
   assert.equal(body.session.audio, undefined);
+});
+
+test("sends explicit agent instructions and enables client delegation in the native SDP POST", async () => {
+  const instructions = "Nutze den Assistenten für den persönlichen Testwert.";
+  const result = await createCodexLiveCall(
+    { sdp: OFFER, account: ACCOUNT, instructions },
+    async (_url, options) => {
+      assert.deepEqual(JSON.parse(String(options.body)), {
+        sdp: OFFER,
+        session: {
+          model: CODEX_LIVE_MODEL,
+          instructions,
+          delegation: { type: "client" },
+        },
+      });
+      return new Response(ANSWER, { headers: { location: LOCATION } });
+    }
+  );
+  assert.equal(result.ok, true);
 });
 
 test("reads a UUID call id from an absolute Location on explicit direct egress", async () => {

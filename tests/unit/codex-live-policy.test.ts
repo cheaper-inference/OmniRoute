@@ -11,12 +11,14 @@ process.env.API_KEY_SECRET = randomBytes(32).toString("hex");
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 process.env.DEFAULT_RATE_LIMIT_PER_DAY = "0";
 
-const { authorizeCodexLiveCall } = await import("../../src/server/realtime/codexLivePolicy.ts");
+const { authorizeCodexLiveCall, authorizeCodexLiveControl } =
+  await import("../../src/server/realtime/codexLivePolicy.ts");
 const { createApiKey, updateApiKeyPermissions, revokeApiKey } =
   await import("../../src/lib/db/apiKeys.ts");
 const { getDbInstance, resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createProviderConnection, getProviderConnectionById } =
   await import("../../src/lib/db/providers.ts");
+const { updateProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { acquireExclusiveConnectionLease } =
   await import("../../src/lib/db/exclusiveConnectionLeases.ts");
 const { upsertKeyQuotaLimits } = await import("../../src/lib/db/keyQuota.ts");
@@ -81,6 +83,14 @@ const scopedKey = (...connections: string[]) =>
   createApiKey(`webrtc-${randomUUID()}`, "machine", [], {
     allowedConnections: connections,
   });
+
+function controllerKey(key: string, headers: HeadersInit = {}): Request {
+  const controlHeaders = new Headers(headers);
+  controlHeaders.set("authorization", `Bearer ${key}`);
+  return new Request("http://localhost/v1/realtime/calls/opaque-handle", {
+    headers: controlHeaders,
+  });
+}
 
 after(() => {
   resetDbInstance();
@@ -169,6 +179,36 @@ test("blocks concurrent signaling for one key and rechecks revocation before dis
   current.release();
 });
 
+test("rechecks the original key, endpoint, and account for control after signaling is released", async () => {
+  const account = await connection();
+  const differentAccount = await connection();
+  const key = await scopedKey(account.id);
+  const differentKey = await scopedKey(account.id);
+  const call = await admitted(await authorizeCodexLiveCall(request(key.key)));
+  call.releaseSignaling();
+  try {
+    const authorize = (bearer = key.key) =>
+      authorizeCodexLiveControl(controllerKey(bearer), call.controlGrant);
+    assert.equal(await authorize(), null);
+    assert.equal((await authorize(differentKey.key))?.status, 403);
+    await updateApiKeyPermissions(key.id, { allowedEndpoints: ["chat"] });
+    assert.equal((await authorize())?.status, 403);
+    await updateApiKeyPermissions(key.id, {
+      allowedEndpoints: ["realtime"],
+      allowedConnections: [differentAccount.id],
+    });
+    assert.equal((await authorize())?.status, 403);
+    await updateApiKeyPermissions(key.id, { allowedConnections: [account.id] });
+    assert.equal(await authorize(), null);
+    await updateProviderConnection(account.id, { accessToken: "test-rotated-token" });
+    assert.equal((await authorize())?.status, 503);
+    await revokeApiKey(key.id);
+    assert.equal((await authorize())?.status, 401);
+  } finally {
+    call.release();
+  }
+});
+
 test("refuses existing key and account limits the direct media path cannot enforce", async () => {
   const account = await connection();
   const key = await scopedKey(account.id);
@@ -248,7 +288,18 @@ test("honors trusted client IPs and ignores spoofed forwarding headers", async (
         request(key.key, { [AUTHZ_HEADER_TRUSTED_CLIENT_IP]: "203.0.113.5" })
       )
     );
-    call.release();
+    try {
+      const authorize = (headers: HeadersInit) =>
+        authorizeCodexLiveControl(controllerKey(key.key, headers), call.controlGrant);
+      assert.equal((await authorize({ "x-forwarded-for": "203.0.113.5" }))?.status, 403);
+      assert.equal(
+        (await authorize({ [AUTHZ_HEADER_TRUSTED_CLIENT_IP]: "203.0.113.7" }))?.status,
+        403
+      );
+      assert.equal(await authorize({ [AUTHZ_HEADER_TRUSTED_CLIENT_IP]: "203.0.113.5" }), null);
+    } finally {
+      call.release();
+    }
   } finally {
     configureIPFilter({ enabled: false, blacklist: [] });
   }
