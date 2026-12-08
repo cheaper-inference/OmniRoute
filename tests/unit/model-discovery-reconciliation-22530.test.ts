@@ -39,14 +39,16 @@ const upstream = [
   { id: "fixture-only-batch", supported_endpoints: ["/v4/ai/batch/start"] },
   { id: "fixture-unsupported", supported_endpoints: ["/fixture-unsupported"] },
   { id: "https://example.invalid/?secret=fixture", supported_endpoints: [] },
+  { supported_endpoints: [] },
+  { name: "fixture-fallback-name", supported_endpoints: ["/unsupported"] },
   null,
 ];
 
 const expected = {
-  providerModelCount: 5,
+  providerModelCount: 7,
   discoveredModelCount: 1,
-  excludedByPolicy: { "batch-api": 1, "unsupported-api-surface": 2 },
-  unusableModelCount: 1,
+  excludedByPolicy: { "batch-api": 1, "unsupported-api-surface": 3 },
+  unusableModelCount: 2,
 };
 
 function request(connection: string, query: string, apiKey?: string) {

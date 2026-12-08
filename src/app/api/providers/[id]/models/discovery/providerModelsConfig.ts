@@ -229,7 +229,8 @@ export function parseCheaperInferenceModels(
     const row = parsed.data;
     const id =
       toNonEmptyString(row.id) || toNonEmptyString(row.name) || toNonEmptyString(row.model);
-    const batchVariant = Boolean(id && isCheaperInferenceBatchVariant("cheaperinference", id));
+    if (!id) return [];
+    const batchVariant = isCheaperInferenceBatchVariant("cheaperinference", id);
     if (
       row.supported_endpoints &&
       !row.supported_endpoints.some(
