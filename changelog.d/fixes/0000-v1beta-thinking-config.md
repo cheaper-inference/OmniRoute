@@ -1,1 +1,0 @@
-- **fix(api):** `/v1beta/models/*` keeps the client's `generationConfig.thinkingConfig`: `thinkingLevel` maps to `reasoning_effort` (`minimal` → `low`, off/disabled → `none`) and `thinkingBudget` to `thinking_budget` (0 → `none`), so Reasoning Routing Rules and the downstream translators see the requested reasoning instead of losing it in the Gemini → internal conversion
