@@ -3,6 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
+import Bottleneck from "bottleneck";
+import * as rateLimitManager from "@omniroute/open-sse/services/rateLimitManager.ts";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
 
 const dataDir = mkdtempSync(join(tmpdir(), "omniroute-selected-model-probe-"));
@@ -31,13 +33,18 @@ test.after(async () => {
 async function addAccount(
   provider: string,
   name: string,
-  overrides: { isActive?: boolean; rateLimitedUntil?: string; baseUrl?: string } = {}
+  overrides: {
+    isActive?: boolean;
+    rateLimitedUntil?: string;
+    baseUrl?: string;
+    keyless?: boolean;
+  } = {}
 ) {
   return createProviderConnection({
     provider,
     authType: "apikey",
     name,
-    apiKey: `fixture-${name}`,
+    apiKey: overrides.keyless ? null : `fixture-${name}`,
     isActive: overrides.isActive ?? true,
     testStatus: "active",
     rateLimitedUntil: overrides.rateLimitedUntil,
@@ -183,7 +190,12 @@ for (const fixture of modalityFixtures) {
     }
     await addAccount(fixture.provider, `${fixture.route}-sibling`);
     const selected = await addAccount(fixture.provider, `${fixture.route}-selected`, {
-      baseUrl: fixture.apiType ? "http://127.0.0.1:19876/v1" : undefined,
+      baseUrl:
+        fixture.apiType === "audio-transcriptions"
+          ? "http://127.0.0.1:19876/v1/audio/transcriptions/"
+          : fixture.apiType
+            ? "http://127.0.0.1:19876/v1/"
+            : undefined,
     });
     const fetch = mockFetch(t, fixture.answer);
 
@@ -204,6 +216,12 @@ for (const fixture of modalityFixtures) {
       ]),
       [[true, `Bearer fixture-${fixture.route}-selected`]]
     );
+    if (fixture.apiType?.startsWith("audio-")) {
+      assert.equal(
+        String(fetch.mock.calls[0].arguments[0]),
+        `http://127.0.0.1:19876/v1${fixture.route}`
+      );
+    }
   });
 }
 
@@ -295,4 +313,126 @@ test("a disabled or other-provider account is rejected before an upstream call",
     assert.equal(result.skipped, true);
   }
   assert.equal(fetch.mock.callCount(), 0);
+});
+
+for (const fixture of modalityFixtures.filter(({ apiType }) => apiType?.startsWith("audio-"))) {
+  test(`${fixture.route} refuses a selected key whose endpoint cannot be bound to the node`, async (t) => {
+    const providerId = `${fixture.provider}-binding`;
+    await createProviderNode({
+      id: providerId,
+      type: "openai-compatible",
+      name: providerId,
+      prefix: `${fixture.model.split("/")[0]}-binding`,
+      apiType: fixture.apiType,
+      baseUrl: "http://127.0.0.1:19876/v1",
+    });
+    const fetch = mockFetch(t, fixture.answer);
+    for (const [label, baseUrl] of [
+      ["other-port", "http://127.0.0.1:19877/v1"],
+      ["other-path", "http://127.0.0.1:19876/another-api"],
+      ["other-query", "http://127.0.0.1:19876/v1?tenant=other"],
+      ["other-protocol", "https://127.0.0.1:19876/v1"],
+      ["unbound", undefined],
+    ] as const) {
+      const selected = await addAccount(providerId, `${fixture.route}-${label}`, { baseUrl });
+      const result = await runSingleModelTest({
+        providerId,
+        modelId: `${providerId}/model`,
+        connectionId: selected.id,
+        selectedAccountOnly: true,
+        timeoutMs: 5000,
+      });
+      assert.equal(fetch.mock.callCount(), 0, `Unexpected request for ${label}`);
+      assert.equal(result.httpStatus, 400, JSON.stringify(result));
+    }
+  });
+}
+
+test("a selected keyless embeddings account reaches its node anonymously", async (t) => {
+  const providerId = "openai-compatible-probe-keyless-embeddings";
+  const modelId = "probe-keyless-embeddings/vector";
+  const baseUrl = "http://127.0.0.1:19878/v1";
+  await createProviderNode({
+    id: providerId,
+    type: "openai-compatible",
+    name: providerId,
+    prefix: "probe-keyless-embeddings",
+    apiType: "embeddings",
+    baseUrl,
+  });
+  await addAccount(providerId, "embeddings-keyed-sibling", { baseUrl });
+  const keyless = await addAccount(providerId, "embeddings-keyless-selected", {
+    keyless: true,
+    baseUrl,
+  });
+  const fetch = mockFetch(t, () => Response.json({ data: [{ index: 0, embedding: [0.1] }] }));
+  const probe = { providerId, modelId, selectedAccountOnly: true, timeoutMs: 5000 };
+
+  const missing = await runSingleModelTest({ ...probe, connectionId: "missing-embedding-account" });
+  assert.equal(missing.skipped, true);
+  assert.equal(fetch.mock.callCount(), 0);
+
+  const mismatched = await addAccount(providerId, "embeddings-keyless-mismatched", {
+    keyless: true,
+    baseUrl: "http://127.0.0.1:19877/v1",
+  });
+  const rejected = await runSingleModelTest({ ...probe, connectionId: mismatched.id });
+  assert.equal(rejected.httpStatus, 400);
+  assert.equal(fetch.mock.callCount(), 0);
+
+  const result = await runSingleModelTest({ ...probe, connectionId: keyless.id });
+  assert.equal(result.status, "ok", JSON.stringify(result));
+  assert.deepEqual(
+    fetch.mock.calls.map(({ arguments: [input, init] }) => [
+      String(input),
+      new Headers(init?.headers).get("authorization"),
+    ]),
+    [[`${baseUrl}/embeddings`, null]]
+  );
+});
+
+test("disabling batch scheduling preserves the selected account's outbound credential", async (t) => {
+  const providerId = "openai";
+  await addAccount(providerId, "unscheduled-sibling");
+  const selected = await addAccount(providerId, "unscheduled-selected");
+  const modelId = "text-embedding-3-small";
+  const fetch = mockFetch(t, () => Response.json({ data: [{ index: 0, embedding: [0.1] }] }));
+  let scheduled = 0;
+  rateLimitManager.enableRateLimitProtection(selected.id);
+  rateLimitManager.__setLimiterFactoryForTests((options) => {
+    const limiter = new Bottleneck(options);
+    t.mock.method(limiter, "schedule", async () => {
+      scheduled++;
+      throw new Error("Synthetic scheduling rejection");
+    });
+    return limiter;
+  });
+  const runBatch = async (respectRateLimit: boolean) =>
+    postBatch(
+      await makeManagementSessionRequest("http://localhost/api/models/test-all", {
+        method: "POST",
+        body: { providerId, connectionId: selected.id, modelIds: [modelId], respectRateLimit },
+      })
+    );
+
+  try {
+    const bypassed = await runBatch(false);
+    assert.equal(bypassed.status, 200);
+    assert.equal((await bypassed.json()).results[modelId].status, "ok");
+    assert.equal(scheduled, 0);
+    assert.deepEqual(
+      fetch.mock.calls.map(({ arguments: [, init] }) =>
+        new Headers(init?.headers).get("authorization")
+      ),
+      ["Bearer fixture-unscheduled-selected"]
+    );
+
+    const throttled = await runBatch(true);
+    assert.equal(throttled.status, 200);
+    assert.equal((await throttled.json()).results[modelId].status, "error");
+    assert.equal(scheduled, 1);
+    assert.equal(fetch.mock.callCount(), 1);
+  } finally {
+    await rateLimitManager.__resetRateLimitManagerForTests();
+  }
 });

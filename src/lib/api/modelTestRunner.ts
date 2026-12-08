@@ -439,6 +439,8 @@ export interface RunSingleModelTestOptions {
   connectionId?: string;
   /** Keep dashboard model tests on this active account, including on failure. */
   selectedAccountOnly?: boolean;
+  /** Whether to schedule the probe through its account's rate limiter. Defaults to true. */
+  respectRateLimit?: boolean;
   timeoutMs?: number;
   streamChat?: boolean;
   /** A manual connection message; only supported for chat models. */
@@ -558,12 +560,8 @@ export function classifyTestErrorQuota(errorText: string): {
 }
 
 /**
- * Run a single model test. When `connectionId` is provided, wraps the
- * upstream call with `withRateLimit` (Bottleneck). Returns a plain
- * `SingleModelTestResult` (not an HTTP Response) so the single-test and
- * batch-test endpoints can format it differently.
+ * A probe the conversation-isolation policy kept off a signed-in account: never dispatched.
  */
-/** A probe the conversation-isolation policy kept off a signed-in account: never dispatched. */
 function skippedProbe(modelId: string): SingleModelTestResult {
   return {
     modelId,
@@ -575,6 +573,7 @@ function skippedProbe(modelId: string): SingleModelTestResult {
   };
 }
 
+/** Runs one model probe, scheduling it through the account limiter by default. */
 export async function runSingleModelTest(
   options: RunSingleModelTestOptions
 ): Promise<SingleModelTestResult> {
@@ -757,7 +756,7 @@ export async function runSingleModelTest(
 
   let res: Response;
   try {
-    if (connectionId) {
+    if (connectionId && options.respectRateLimit !== false) {
       res = await withRateLimit(
         providerId,
         connectionId,

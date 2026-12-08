@@ -27,7 +27,7 @@ export default function ModelTestAccountSelect({
   const options = accounts.flatMap((account) => {
     if (!account.id) return [];
     const shortId = account.id.slice(0, 8);
-    const names = [account.name, account.email, account.displayName];
+    const names = [account.name, account.email, account.displayName].map((name) => name?.trim());
     const label = pickDisplayValue(names, emailsVisible, shortId);
     const hiddenEmail = !emailsVisible && label.includes("@") && names.includes(label);
     return [

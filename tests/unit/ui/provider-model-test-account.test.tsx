@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProviderDetailPageClient from "@/app/(dashboard)/dashboard/providers/[id]/ProviderDetailPageClient";
+import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "openai" }),
@@ -31,6 +32,7 @@ vi.mock("@/shared/constants/models", async (importOriginal) => {
 const modelId = "fixture-chat";
 const model = `openai/${modelId}`;
 const testAccountLabel = "Model test account";
+const privateEmail = "a@b.test";
 
 interface ModelProbe {
   endpoint: string;
@@ -46,7 +48,7 @@ function jsonResponse(body: unknown): Response {
   return Object.assign(Response.json(body), { json: async () => body });
 }
 
-async function mountProviderPage(pendingSingle?: Promise<Response>) {
+async function mountProviderPage(pendingPrimary?: Promise<Response>) {
   const account = (id: string, name: string, priority: number, isActive = true) => ({
     id,
     name,
@@ -59,6 +61,7 @@ async function mountProviderPage(pendingSingle?: Promise<Response>) {
   const primary = account("primary", "Primary key", 1);
   const secondary = account("secondary", "Secondary key", 2);
   const inactive = account("inactive", "Inactive key", 3, false);
+  const privateAccount = account("masked01-account", ` ${privateEmail} `, 4);
   const probes: ModelProbe[] = [];
   const connections = Promise.withResolvers<Response>();
   const catalog = Promise.withResolvers<Response>();
@@ -80,7 +83,8 @@ async function mountProviderPage(pendingSingle?: Promise<Response>) {
       const body = JSON.parse(String(init?.body)) as ModelProbe["body"];
       probes.push({ endpoint: url.pathname, body });
       if (url.pathname === "/api/models/test") {
-        return pendingSingle ?? jsonResponse({ status: "ok", latencyMs: 8 });
+        if (body.connectionId === primary.id && pendingPrimary) return pendingPrimary;
+        return jsonResponse({ status: "ok", latencyMs: 8 });
       }
       return jsonResponse({ results: { [model]: { status: "ok" } } });
     }
@@ -90,7 +94,9 @@ async function mountProviderPage(pendingSingle?: Promise<Response>) {
   vi.stubGlobal("fetch", mockFetch);
   render(<ProviderDetailPageClient />);
   await act(async () => {
-    connections.resolve(jsonResponse({ connections: [primary, secondary, inactive] }));
+    connections.resolve(
+      jsonResponse({ connections: [primary, secondary, inactive, privateAccount] })
+    );
   });
   await act(async () => {
     catalog.resolve(
@@ -170,13 +176,34 @@ describe("provider page model test account", () => {
     ]);
   });
 
+  it("uses a safe ID for a padded short email when email visibility is off", async () => {
+    useEmailPrivacyStore.getState().setEmailsVisible(false);
+    await mountProviderPage();
+
+    fireEvent.click(accountPicker());
+    const list = await screen.findByRole("listbox", { name: testAccountLabel });
+    expect(within(list).queryByRole("option", { name: /a@b\.test/ })).not.toBeInTheDocument();
+    expect(within(list).getByRole("option", { name: "masked01", exact: true })).toBeVisible();
+
+    const search = screen.getByRole("combobox", { name: "Search", exact: true });
+    fireEvent.change(search, { target: { value: privateEmail } });
+    expect(screen.queryByRole("option", { name: "masked01", exact: true })).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "masked01" } });
+    fireEvent.click(screen.getByRole("option", { name: "masked01", exact: true }));
+    expect(accountPicker()).toHaveTextContent("masked01");
+  });
+
   it("keeps a late result on the original account and blocks tests when that selection is disabled", async () => {
     const inFlight = Promise.withResolvers<Response>();
     const probes = await mountProviderPage(inFlight.promise);
 
+    fireEvent.click(modelProbeButton());
+    await screen.findByRole("button", { name: "OK", exact: true });
+
     await pickAccount(/^Primary key/);
     fireEvent.click(modelProbeButton());
-    expect(probes[0]?.body.connectionId).toBe("primary");
+    expect(probes.map(({ body }) => body.connectionId)).toEqual([undefined, "primary"]);
 
     await pickAccount(/^Secondary key/);
     await act(async () => {
@@ -189,9 +216,13 @@ describe("provider page model test account", () => {
     expect(screen.getByRole("button", { name: "OK", exact: true })).toBeInTheDocument();
     fireEvent.click(accountRow("Primary key").getByRole("switch", { name: "Disable connection" }));
     await waitFor(() => expect(accountPicker()).toHaveAccessibleDescription(/unavailable/i));
+    expect(screen.queryByRole("button", { name: "OK", exact: true })).not.toBeInTheDocument();
 
     fireEvent.click(modelProbeButton());
     fireEvent.click(bulkProbeButton());
-    expect(probes).toHaveLength(1);
+    expect(probes).toHaveLength(2);
+
+    await pickAccount(/^Automatic/);
+    expect(screen.getByRole("button", { name: "OK", exact: true })).toBeVisible();
   });
 });

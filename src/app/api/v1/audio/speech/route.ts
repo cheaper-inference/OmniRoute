@@ -9,6 +9,7 @@ import { parseSpeechModel, getSpeechProvider } from "@omniroute/open-sse/config/
 import { resolveDynamicAudioProviders } from "@/app/api/v1/_shared/audioProviderNodes";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { matchesProviderNodeEndpoint } from "@/shared/utils/localProviderBaseUrl";
 import { getProbeConnectionId } from "@/shared/utils/probeOrigin";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
@@ -154,9 +155,26 @@ async function postHandler(request, context) {
         "Selected account is unavailable for this model"
       );
     }
-    // An explicitly selected keyed local node must send that key on the probe.
-    if (providerConfig?.authType === "none" && (credentials.apiKey || credentials.accessToken)) {
-      providerConfig = { ...providerConfig, authType: "apikey", authHeader: "bearer" };
+    if (
+      providerConfig &&
+      (credentials.apiKey || credentials.accessToken) &&
+      (providerConfig.authType === "none" || dynamicProviders.includes(providerConfig))
+    ) {
+      if (
+        !matchesProviderNodeEndpoint(
+          credentials.providerSpecificData?.baseUrl,
+          providerConfig.baseUrl,
+          "/audio/speech"
+        )
+      ) {
+        return errorResponse(
+          HTTP_STATUS.BAD_REQUEST,
+          "The selected account endpoint does not match the audio provider node"
+        );
+      }
+      if (providerConfig.authType === "none") {
+        providerConfig = { ...providerConfig, authType: "apikey", authHeader: "bearer" };
+      }
     }
   }
 

@@ -137,7 +137,9 @@ export function useModelVisibilityHandlers({
   const getTestModelId = (modelId: string, fullModel: string) =>
     getProviderModelTestId(modelId, fullModel, providerId, modelTestProviderId);
   const testAccountKey = JSON.stringify([providerId, modelTestConnectionId]);
-  const modelTestStatus = testStatusesByAccount[testAccountKey] ?? EMPTY_TEST_STATUSES;
+  const modelTestStatus = modelTestAccountError
+    ? EMPTY_TEST_STATUSES
+    : (testStatusesByAccount[testAccountKey] ?? EMPTY_TEST_STATUSES);
   const updateModelTestStatus = (modelId: string, status?: ModelTestStatus) => {
     setTestStatusesByAccount((previous) => {
       const accountStatuses = previous[testAccountKey];
