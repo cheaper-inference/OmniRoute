@@ -2,39 +2,7 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b83",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b83-aa01599c5948",
-    "candidateSha": "aa01599c5948ae1b71042473402d5befabcae394",
-    "baseSha": "ada47d06637606ea847282a8ee599bda2e5ab0f0",
-    "treeSha": "9738e349916cbb2d343e76bd383a0d1279569039",
-    "prs": [
-      {
-        "n": 22452,
-        "head": "ebcf5294503557630a099bf41f2b67b57c291ccc",
-        "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T23:19:35Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-07T23:26:02.590Z",
-    "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b83-aa01599c5948",
-      "requestedAt": "2026-12-07T23:46:25.750Z",
-      "afterMs": 1796687155000,
-      "runIds": [
-        47944334677
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (6/16)"
-      ]
-    }
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "ada47d06637606ea847282a8ee599bda2e5ab0f0",
@@ -117,48 +85,9 @@
     "landedBatches": 79,
     "redBatches": 8,
     "bisections": 1,
-    "culprits": 1
+    "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T00:13:22.797Z",
-      "type": "batch-started",
-      "batchId": "b36",
-      "prs": [
-        22338,
-        22352,
-        20402,
-        20683,
-        20757,
-        21026
-      ],
-      "sha": "ba12fae79ed33873324e636c8033915591e9b708",
-      "detail": "6 PR(s) on 847b2fbbf12b; window 6; stacked on b35, compared with 15bc8f17006b",
-      "labeledAt": {
-        "20402": "2026-12-07T00:12:04Z",
-        "20683": "2026-12-07T00:12:10Z",
-        "20757": "2026-12-07T00:12:16Z",
-        "21026": "2026-12-07T00:12:22Z",
-        "22338": "2026-12-07T00:07:33Z",
-        "22352": "2026-12-07T00:07:38Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47720804109"
-    },
-    {
-      "at": "2026-12-07T00:16:32.700Z",
-      "type": "checks-green",
-      "batchId": "b35",
-      "prs": [
-        21646,
-        22300,
-        22315,
-        22317
-      ],
-      "sha": "847b2fbbf12be6a381a179878f24755578e9df6b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47721253554"
-    },
     {
       "at": "2026-12-07T00:16:55.066Z",
       "type": "land-blessed",
@@ -2651,9 +2580,46 @@
       "sha": "aa01599c5948ae1b71042473402d5befabcae394",
       "detail": "re-running the failed jobs of b83 once (Gate / CI, Unit Tests (6/16)) before dequeuing #22452",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47947511362"
+    },
+    {
+      "at": "2026-12-08T00:05:01.149Z",
+      "type": "checks-red",
+      "batchId": "b83",
+      "prs": [
+        22452
+      ],
+      "sha": "aa01599c5948ae1b71042473402d5befabcae394",
+      "detail": "Gate / CI, Unit Tests (6/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47950362113"
+    },
+    {
+      "at": "2026-12-08T00:05:04.251Z",
+      "type": "culprit-found",
+      "batchId": "b83",
+      "prs": [
+        22452
+      ],
+      "sha": "aa01599c5948ae1b71042473402d5befabcae394",
+      "detail": "Gate / CI, Unit Tests (6/16)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47950362113"
     }
   ],
-  "updatedAt": "2026-12-08T00:00:16.615Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-08T00:00:10.945Z"
+  "updatedAt": "2026-12-08T00:05:11.904Z",
+  "batchWindow": 7
 }
