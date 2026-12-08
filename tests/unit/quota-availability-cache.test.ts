@@ -16,6 +16,7 @@ import {
   setFeatureFlagOverride,
 } from "../../src/lib/db/featureFlags.ts";
 import { saveQuotaSnapshot } from "../../src/lib/db/quotaSnapshots.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { resetAllDbModuleState } from "../../src/lib/db/stateReset.ts";
 import {
   markAccountExhaustedFrom429,
@@ -70,7 +71,8 @@ test("availability GET serves cached JSON within TTL and coalesces concurrent co
   }
 });
 
-test("availability GET invalidates immediately on connection, settings, quota, providerLimits, snapshot, and featureFlag mutations", async () => {
+test("availability GET invalidates immediately on connection, settings, quota, providerLimits, snapshot, and featureFlag mutations", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const created = await createProviderConnection({
     provider: "openai",
     authType: "apikey",
@@ -144,6 +146,7 @@ test("availability GET invalidates immediately on connection, settings, quota, p
 
     // 5. updateProviderConnection and create/deleteProviderConnection invalidate immediately
     const beforeConnUpdate = await (await GET()).json();
+    t.mock.timers.tick(10);
     await updateProviderConnection(id, { name: "updated-name" });
     const afterConnUpdate = await (await GET()).json();
     assert.notEqual(afterConnUpdate.generatedAt, beforeConnUpdate.generatedAt);
@@ -167,14 +170,17 @@ test("availability GET invalidates immediately on connection, settings, quota, p
 
     // 6. updateSettings invalidates immediately
     const beforeSettings = await (await GET()).json();
+    t.mock.timers.tick(10);
     await updateSettings({ quotaPreflight: { enabled: false } });
     const afterSettings = await (await GET()).json();
     assert.notEqual(afterSettings.generatedAt, beforeSettings.generatedAt);
 
     // 7. featureFlag override invalidates immediately
+    t.mock.timers.tick(10);
     setFeatureFlagOverride("QUOTA_WINDOW_BOUNDED_PARK", "false");
     const afterFlagSet = await (await GET()).json();
     assert.notEqual(afterFlagSet.generatedAt, afterSettings.generatedAt);
+    t.mock.timers.tick(10);
     removeFeatureFlagOverride("QUOTA_WINDOW_BOUNDED_PARK");
     const afterFlagRemove = await (await GET()).json();
     assert.notEqual(afterFlagRemove.generatedAt, afterFlagSet.generatedAt);
@@ -183,6 +189,7 @@ test("availability GET invalidates immediately on connection, settings, quota, p
     deleteProviderLimitsCache(id);
     getQuotaCacheState().cache.delete(id);
     const beforeSnapshot = await (await GET()).json();
+    t.mock.timers.tick(10);
     saveQuotaSnapshot({
       provider: "openai",
       connection_id: id,
@@ -200,6 +207,7 @@ test("availability GET invalidates immediately on connection, settings, quota, p
       false
     );
   } finally {
+    t.mock.timers.reset();
     removeFeatureFlagOverride("QUOTA_WINDOW_BOUNDED_PARK");
     await deleteProviderConnection(id);
     resetAllDbModuleState();
@@ -344,4 +352,9 @@ test("availability GET matches direct buildConnectionQuotaAvailability across di
     }
     resetAllDbModuleState();
   }
+});
+
+test.after(() => {
+  resetAllDbModuleState();
+  resetDbInstance();
 });

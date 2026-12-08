@@ -990,6 +990,89 @@ function codexSnapshotMatchesOwner(
   return metadata.codexOwnerEpoch ? metadata.codexOwnerEpoch === owner.epoch : !owner.replaced;
 }
 
+function parseSnapshotFractionReported(
+  rawData: string | { fractionReported?: boolean } | null | undefined,
+  provider: string,
+  windowKey: string
+): false | undefined {
+  let fractionReported: false | undefined;
+  try {
+    const metadata = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
+    if (metadata?.fractionReported === false) fractionReported = false;
+  } catch {
+    // Legacy snapshots need not contain JSON metadata.
+  }
+  // Older builds persisted Vertex's local spend counter as 0% remaining.
+  // It never represented a provider limit. Ignore its old exhaustion flag
+  // without deleting history or weakening genuine Vertex quota windows.
+  if ((provider === "vertex" || provider === "vertex-partner") && windowKey === "spend") {
+    return false;
+  }
+  return fractionReported;
+}
+
+function buildQuotaEntryFromSnapshots(
+  connectionId: string,
+  snapshots: ReturnType<typeof getLatestQuotaSnapshotsForConnection>,
+  codexOwner: ReturnType<typeof getReadViewCodexOwner>
+): QuotaCacheEntry | null {
+  const quotas: Record<string, QuotaInfo> = {};
+  let provider = "";
+  let fetchedAt = 0;
+  let windowDurationMs: number | null = null;
+
+  for (const snapshot of snapshots) {
+    const camelSnapshot = snapshot as unknown as {
+      windowKey?: string;
+      remainingPercentage?: number | null;
+      nextResetAt?: string | null;
+      windowDurationMs?: number | null;
+      createdAt?: string;
+      rawData?: string | { fractionReported?: boolean } | null;
+    };
+    const windowKey = camelSnapshot.windowKey ?? snapshot.window_key;
+    if (!windowKey) continue;
+    provider = provider || snapshot.provider || "";
+    const createdAtVal = camelSnapshot.createdAt ?? snapshot.created_at;
+    const createdAtMs = createdAtVal ? parseDate(createdAtVal) : null;
+    quotas[windowKey] = {
+      ...(provider === "codex" ? { observedAt: createdAtMs ?? 0 } : {}),
+      remainingPercentage: clampPercent(
+        Number(camelSnapshot.remainingPercentage ?? snapshot.remaining_percentage ?? 0)
+      ),
+      resetAt: camelSnapshot.nextResetAt ?? snapshot.next_reset_at ?? null,
+      fractionReported: parseSnapshotFractionReported(
+        camelSnapshot.rawData ?? snapshot.raw_data,
+        provider,
+        windowKey
+      ),
+    };
+    const snapshotWindowDurationMs =
+      camelSnapshot.windowDurationMs ?? snapshot.window_duration_ms ?? null;
+    if (snapshotWindowDurationMs && snapshotWindowDurationMs > 0) {
+      windowDurationMs = snapshotWindowDurationMs;
+    }
+    if (createdAtMs !== null) fetchedAt = Math.max(fetchedAt, createdAtMs);
+  }
+
+  if (Object.keys(quotas).length === 0) return null;
+  const exhausted = isExhausted(quotas);
+  const effectiveFetchedAt = fetchedAt || Date.now();
+  const entry: QuotaCacheEntry = {
+    connectionId,
+    provider,
+    quotas,
+    modelQuotas: {},
+    fetchedAt: effectiveFetchedAt,
+    exhausted,
+    // #14359 — cap the hydrated park relative to the snapshot's observation time.
+    nextResetAt: exhausted ? capParkWindow(earliestResetAt(quotas), effectiveFetchedAt) : null,
+    windowDurationMs,
+  };
+  if (codexOwner) entry.codexOwnerEpoch = codexOwner.epoch;
+  return entry;
+}
+
 function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry | null {
   const { cache } = getState();
   const cached = getQuotaCache(connectionId);
@@ -1003,81 +1086,16 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
   } catch {
     return null;
   }
-  if (codexOwner)
+  if (codexOwner) {
     snapshots = snapshots.filter((snapshot) => codexSnapshotMatchesOwner(snapshot, codexOwner));
-  if (!snapshots.length) {
+  }
+  const entry = snapshots.length
+    ? buildQuotaEntryFromSnapshots(connectionId, snapshots, codexOwner)
+    : null;
+  if (!entry) {
     markReadViewSnapshotMiss(connectionId);
     return null;
   }
-
-  const quotas: Record<string, QuotaInfo> = {};
-  let provider = "";
-  let fetchedAt = 0;
-  let windowDurationMs: number | null = null;
-
-  for (const snapshot of snapshots) {
-    const camelSnapshot = snapshot as unknown as {
-      windowKey?: string;
-      remainingPercentage?: number | null;
-      isExhausted?: number;
-      nextResetAt?: string | null;
-      windowDurationMs?: number | null;
-      createdAt?: string;
-      rawData?: string | { fractionReported?: boolean } | null;
-    };
-    const windowKey = camelSnapshot.windowKey ?? snapshot.window_key;
-    if (!windowKey) continue;
-    provider = provider || snapshot.provider || "";
-    let fractionReported: false | undefined;
-    const rawData = camelSnapshot.rawData ?? snapshot.raw_data;
-    try {
-      const metadata = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
-      if (metadata?.fractionReported === false) fractionReported = false;
-    } catch {
-      // Legacy snapshots need not contain JSON metadata.
-    }
-    // Older builds persisted Vertex's local spend counter as 0% remaining.
-    // It never represented a provider limit. Ignore its old exhaustion flag
-    // without deleting history or weakening genuine Vertex quota windows.
-    if ((provider === "vertex" || provider === "vertex-partner") && windowKey === "spend") {
-      fractionReported = false;
-    }
-    const createdAtVal = camelSnapshot.createdAt ?? snapshot.created_at;
-    const createdAtMs = createdAtVal ? parseDate(createdAtVal) : null;
-    quotas[windowKey] = {
-      ...(provider === "codex" ? { observedAt: createdAtMs ?? 0 } : {}),
-      remainingPercentage: clampPercent(
-        Number(camelSnapshot.remainingPercentage ?? snapshot.remaining_percentage ?? 0)
-      ),
-      resetAt: camelSnapshot.nextResetAt ?? snapshot.next_reset_at ?? null,
-      fractionReported,
-    };
-    const snapshotWindowDurationMs =
-      camelSnapshot.windowDurationMs ?? snapshot.window_duration_ms ?? null;
-    if (snapshotWindowDurationMs && snapshotWindowDurationMs > 0) {
-      windowDurationMs = snapshotWindowDurationMs;
-    }
-    if (createdAtMs !== null) fetchedAt = Math.max(fetchedAt, createdAtMs);
-  }
-
-  if (Object.keys(quotas).length === 0) {
-    markReadViewSnapshotMiss(connectionId);
-    return null;
-  }
-  const exhausted = isExhausted(quotas);
-
-  const entry: QuotaCacheEntry = {
-    connectionId,
-    provider,
-    quotas,
-    modelQuotas: {},
-    fetchedAt: fetchedAt || Date.now(),
-    exhausted,
-    // #14359 — cap the hydrated park relative to the snapshot's observation time.
-    nextResetAt: exhausted ? capParkWindow(earliestResetAt(quotas), fetchedAt || Date.now()) : null,
-    windowDurationMs,
-  };
-  if (codexOwner) entry.codexOwnerEpoch = codexOwner.epoch;
   cache.set(connectionId, entry);
   return entry;
 }

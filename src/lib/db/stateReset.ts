@@ -32,12 +32,14 @@ export function resetAllDbModuleState() {
   bumpAvailabilityCacheVersion();
 }
 
-let availabilityCacheVersion = 0;
+const availabilityCacheState = getProcessStore("db.availabilityCacheState", () => ({
+  version: 0,
+}));
 
 export function getAvailabilityCacheVersion(): number {
-  return availabilityCacheVersion;
+  return availabilityCacheState.version;
 }
 
 export function bumpAvailabilityCacheVersion(): void {
-  availabilityCacheVersion++;
+  availabilityCacheState.version++;
 }

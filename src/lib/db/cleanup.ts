@@ -72,9 +72,6 @@ export async function cleanupQuotaSnapshots(): Promise<CleanupResult> {
       cutoffISO,
       { progress: result }
     );
-    if (result.deleted > 0) {
-      bumpAvailabilityCacheVersion();
-    }
 
     console.log(
       `[Cleanup] Deleted ${result.deleted} quota_snapshots older than ${retentionDays} days`
@@ -82,6 +79,10 @@ export async function cleanupQuotaSnapshots(): Promise<CleanupResult> {
   } catch (err: unknown) {
     console.error("[Cleanup] Error cleaning quota_snapshots:", err);
     result.errors++;
+  } finally {
+    if (result.deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
   }
 
   return result;
