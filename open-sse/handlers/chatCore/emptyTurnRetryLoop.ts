@@ -24,6 +24,7 @@ import { noteBufferedVerdictOutcome } from "./emptyTurnResilienceNotes.ts";
 import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
 import { recordEmptyTurn } from "../../utils/emptyTurnStats.ts";
 import { STREAM_RECOVERY } from "../../config/constants.ts";
+import { TRANSIENT_FINISH_RETRY_REASON } from "../../utils/geminiTransientFinish.ts";
 
 type LoggerLike = {
   info?: (...args: unknown[]) => void;
@@ -104,7 +105,7 @@ export async function runEmptyTurnRetryLoop(
     }
     // Use the model ID threaded into the SSE transform for both counters.
     recordEmptyTurn({ model: deps.model, source: "buffered_retry" });
-    if (attempt >= maxRetries) {
+    if (attempt >= retryBudget(verdict, maxRetries)) {
       noteBudgetExhausted(deps, note, verdict);
       break;
     }
@@ -123,6 +124,12 @@ export async function runEmptyTurnRetryLoop(
   }
 
   return { providerResponse, finalBody, adopted, upstreamHttpSelection };
+}
+
+/** A transient upstream finish is replayed once; an empty turn gets the whole budget. */
+function retryBudget(verdict: Verdict, maxRetries: number): number {
+  const transient = verdict.kind === "retry" && verdict.reason === TRANSIENT_FINISH_RETRY_REASON;
+  return transient ? Math.min(1, maxRetries) : maxRetries;
 }
 
 function notePass(
