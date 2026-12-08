@@ -14,6 +14,9 @@ const { geminiFunctionParameters } =
 const { convertGeminiToInternal } =
   await import("../../src/app/api/v1beta/models/[...path]/convertGeminiToInternal.ts");
 
+const { openaiToGeminiRequest } =
+  await import("../../open-sse/translator/request/openai-to-gemini.ts");
+
 const RICH_GEMINI_SCHEMA = {
   type: "OBJECT",
   propertyOrdering: ["PathName", "start_line"],
@@ -120,4 +123,42 @@ test("/v1beta route: an OpenAPI-subset tool schema reaches the internal body as 
   assert.deepEqual(params.properties.PathName, { type: ["string", "null"] });
   assert.equal(JSON.stringify(params).includes('"OBJECT"'), false);
   assert.equal(JSON.stringify(params).includes("propertyOrdering"), false);
+});
+
+function roundTripToGemini(parameters: unknown) {
+  const internal = convertGeminiToInternal(
+    {
+      contents: [{ role: "user", parts: [{ text: "go" }] }],
+      tools: [{ functionDeclarations: [{ name: "search", parameters }] }],
+    },
+    "gemini-2.5-flash",
+    false
+  );
+  const gemini = openaiToGeminiRequest("gemini-2.5-flash", internal, false) as {
+    tools?: Array<{ functionDeclarations?: Array<{ parameters?: { properties?: Schema } }> }>;
+  };
+  return gemini.tools?.[0]?.functionDeclarations?.[0]?.parameters;
+}
+
+test("/v1beta back to Gemini: a nullable argument is flattened like every other client's (#12308)", () => {
+  // Tool parameters keep upstream's default flattening; only response schemas opt in
+  // to nullability preservation. A /v1beta client gets the same schema as an OpenAI one.
+  const params = roundTripToGemini({
+    type: "OBJECT",
+    properties: { q: { type: "STRING", nullable: true } },
+    required: ["q"],
+  });
+  assert.deepEqual(params?.properties?.q, { type: "string" });
+});
+
+test("/v1beta back to Gemini: a bare property map keeps its arguments", () => {
+  const params = roundTripToGemini({ action: { type: "STRING" }, count: { type: "INTEGER" } });
+  assert.deepEqual(Object.keys(params?.properties ?? {}).sort(), ["action", "count"]);
+});
+
+test("a bare property map becomes an object schema for OpenAI-format targets too", () => {
+  assert.deepEqual(geminiFunctionParameters({ parameters: { action: { type: "STRING" } } }), {
+    type: "object",
+    properties: { action: { type: "string" } },
+  });
 });

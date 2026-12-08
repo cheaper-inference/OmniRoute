@@ -29,7 +29,7 @@ const MAX_GEMINI_TOOL_NAME_LENGTH = 64;
 const GEMINI_TOOL_HASH_LENGTH = 8;
 
 // JSON Schema keywords whose value is an object — never mistaken for a property name.
-const OBJECT_VALUED_SCHEMA_KEYWORDS = new Set([
+export const OBJECT_VALUED_SCHEMA_KEYWORDS = new Set([
   "$defs",
   "additionalItems",
   "additionalProperties",

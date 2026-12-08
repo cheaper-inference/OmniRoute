@@ -1,3 +1,5 @@
+import { OBJECT_VALUED_SCHEMA_KEYWORDS } from "./geminiToolsSanitizer.ts";
+
 // Gemini `FunctionDeclaration` carries its argument schema in one of two fields:
 //   - `parameters`           — the OpenAPI-subset `Schema` object (original field)
 //   - `parametersJsonSchema` — plain JSON Schema (newer field; sent e.g. by Antigravity CLI)
@@ -75,9 +77,29 @@ export function normalizeGeminiSchema(schema: unknown): unknown {
   return out;
 }
 
+/**
+ * A typeless root without `properties` may be a bare property map (`{ action: {...} }`).
+ * Move every object-valued key that is not a JSON Schema keyword under `properties`, the
+ * same recovery toGeminiParametersSchema applies, before the root defaults are added.
+ */
+function liftBarePropertyMap(root: JsonSchema): JsonSchema {
+  if (root.type !== undefined || root.properties !== undefined) return root;
+  if (root.anyOf !== undefined || root.oneOf !== undefined || root.allOf !== undefined) return root;
+  const schema: JsonSchema = {};
+  const properties: JsonSchema = {};
+  for (const [key, value] of Object.entries(root)) {
+    if (isPlainObject(value) && !OBJECT_VALUED_SCHEMA_KEYWORDS.has(key) && !key.startsWith("x-")) {
+      properties[key] = value;
+    } else {
+      schema[key] = value;
+    }
+  }
+  return Object.keys(properties).length > 0 ? { ...schema, type: "object", properties } : root;
+}
+
 function normalizeGeminiRootSchema(parameters: unknown): unknown {
   if (!isPlainObject(parameters)) return parameters;
-  const root = normalizeGeminiSchema(parameters) as JsonSchema;
+  const root = normalizeGeminiSchema(liftBarePropertyMap(parameters)) as JsonSchema;
   if (Object.keys(root).length === 0) return { type: "object", properties: {} };
   if (!root.type && !root.anyOf && !root.oneOf && !root.allOf) root.type = "object";
   if (root.type === "object" && !root.properties) root.properties = {};
