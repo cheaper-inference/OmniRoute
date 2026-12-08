@@ -27,7 +27,8 @@ function run(name: string, overrides: Record<string, unknown>, check?: (plan: La
 run("default", {}, (plan) => {
   assert.equal(plan.env.set.KIMI_MODEL_CAPABILITIES, "tool_use,image_in,thinking");
   assert.equal(plan.env.set.KIMI_MODEL_API_KEY, "${TOKEN}");
-  assert.equal(plan.env.set.KIMI_MODEL_BASE_URL, "http://127.0.0.1:20128/v1");
+  assert.equal(plan.env.set.KIMI_MODEL_PROVIDER_TYPE, "anthropic");
+  assert.equal(plan.env.set.KIMI_MODEL_BASE_URL, "http://127.0.0.1:20128");
   assert.deepEqual(plan.argv, []);
   assert.equal(plan.modelList.injected, 1);
 });
@@ -58,7 +59,7 @@ run(
     },
   },
   (plan) => {
-    assert.equal(plan.env.set.KIMI_MODEL_BASE_URL, "https://gw.example.com/v1");
+    assert.equal(plan.env.set.KIMI_MODEL_BASE_URL, "https://gw.example.com");
     assert.ok(plan.env.unset.includes("KIMI_MODEL_THINKING_EFFORT"));
     assert.ok(plan.env.unset.includes("KIMI_API_KEY"));
     assert.ok(!plan.env.unset.includes("KIMI_MODEL_NAME"));

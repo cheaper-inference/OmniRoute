@@ -11,6 +11,7 @@ import {
   stripTrailingSlash,
 } from "../contract.mjs";
 import { requireLaunchModel } from "./_shared/gemini-preflight.mjs";
+import { parseSemver } from "./_shared/semver.mjs";
 
 const VERSION_GATE = { args: ["--version"], min: "2.0.0", recommended: "2.6.2" };
 const NPM_INSTALL = "npm install -g @moonshot-ai/kimi-code";
@@ -49,20 +50,33 @@ const ALWAYS_UNSET = [
 
 const MODEL_HINT = "use omniroute launch kimi --model <id>";
 
-// Opt-in (launch env, default off): Claude-routed models use Kimi's Anthropic protocol, so Kimi's own
-// cache markers reach the gateway on /v1/messages instead of the gateway guessing them on chat.
+// Claude-routed models use Kimi's Anthropic protocol, so Kimi's own cache markers reach the gateway on
+// /v1/messages instead of the gateway guessing them on chat. Automatic when the installed kimi-code
+// version is readable; KIMI_ANTHROPIC_PROTOCOL=0/1 overrides both ways. The first kimi-code that takes
+// KIMI_MODEL_PROVIDER_TYPE=anthropic is 0.7.0 (apps/kimi-code/CHANGELOG.md "## 0.7.0": KIMI_MODEL_ADAPTIVE_THINKING,
+// an anthropic-only variable; the channel itself is "## 0.6.0"). VERSION_GATE.min (2.0.0) is above it, so every
+// version that passes the gate has the type and "readable" is the whole version test.
 const ANTHROPIC_PROTOCOL_ENV = "KIMI_ANTHROPIC_PROTOCOL";
+const PROTOCOL_ON = ["1", "true", "yes", "on"];
+const PROTOCOL_OFF = ["0", "false", "no", "off"];
 const CLAUDE_ROUTED = /^(?:cc|claude|anthropic)\//;
+
+function anthropicProtocolWanted(ctx) {
+  const raw = String(ctx.baseEnv?.[ANTHROPIC_PROTOCOL_ENV] ?? "")
+    .trim()
+    .toLowerCase();
+  if (PROTOCOL_ON.includes(raw)) return true;
+  if (PROTOCOL_OFF.includes(raw)) return false;
+  return parseSemver(ctx.tool.version) !== null;
+}
 
 /** Provider type and base URL Kimi gets for the model; the Anthropic SDK appends /v1/messages itself. */
 function modelRoute(ctx, id, notes) {
-  const raw = ctx.baseEnv?.[ANTHROPIC_PROTOCOL_ENV];
-  const on = typeof raw === "string" && ["1", "true", "yes"].includes(raw.trim().toLowerCase());
-  if (!on || !CLAUDE_ROUTED.test(id)) {
+  if (!CLAUDE_ROUTED.test(id) || !anthropicProtocolWanted(ctx)) {
     return { type: "openai", baseUrl: ensureV1(ctx.gateway.rootUrl) };
   }
   notes.push(
-    `${ANTHROPIC_PROTOCOL_ENV}: Kimi talks to ${id} over the Anthropic protocol (/v1/messages), so its cache markers reach the gateway.`
+    `Kimi talks to ${id} over the Anthropic protocol (/v1/messages), so its cache markers reach the gateway. Set ${ANTHROPIC_PROTOCOL_ENV}=0 to use the OpenAI protocol.`
   );
   return { type: "anthropic", baseUrl: stripTrailingSlash(ctx.gateway.rootUrl) };
 }

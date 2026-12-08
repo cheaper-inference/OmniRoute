@@ -1,6 +1,7 @@
-// Kimi Code CLI adapter: opt-in Anthropic protocol for Claude-routed models.
-// KIMI_ANTHROPIC_PROTOCOL=1 in the launch env makes Kimi send /v1/messages (its own cache
-// markers reach the gateway) instead of /v1/chat/completions. Off: the plan is unchanged.
+// Kimi Code CLI adapter: Claude-routed models use the Anthropic protocol on its own when the
+// installed kimi-code version can be read (every version the adapter launches, 2.0.0 and later, takes
+// KIMI_MODEL_PROVIDER_TYPE=anthropic), so its own cache markers reach the gateway on /v1/messages.
+// KIMI_ANTHROPIC_PROTOCOL=0/1 overrides both ways. An unreadable version keeps the OpenAI plan.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import adapter from "../../../../../bin/cli/launch/adapters/kimi.mjs";
@@ -26,11 +27,18 @@ const ROWS = [
   { id: "my-combo", contextTokens: 128000, capabilities: ["tool_calling"], kind: "combo" },
 ];
 
-function plan(model: string, env: Record<string, string> = {}, rootUrl?: string) {
+const UNREADABLE = "version unavailable";
+
+function plan(
+  model: string,
+  env: Record<string, string> = {},
+  rootUrl?: string,
+  version = "2.9.0"
+) {
   const ctx = fixtureCtx({
     tool: adapter.id,
     viewSpec,
-    version: "2.9.0",
+    version,
     rows: ROWS,
     model,
     env,
@@ -41,45 +49,87 @@ function plan(model: string, env: Record<string, string> = {}, rootUrl?: string)
   return out;
 }
 
-for (const model of ["anthropic/claude-sonnet-4-6", "cc/claude-opus-4-7"]) {
-  test(`flag on: ${model} uses the anthropic protocol on the gateway root`, () => {
-    const { env, notes, secretSites } = plan(model, { KIMI_ANTHROPIC_PROTOCOL: "1" });
-    assert.equal(env.set.KIMI_MODEL_PROVIDER_TYPE, "anthropic");
-    assert.equal(env.set.KIMI_MODEL_BASE_URL, "http://127.0.0.1:20128");
-    assert.equal(env.set.KIMI_MODEL_API_KEY, "${TOKEN}");
-    assert.equal(env.set.KIMI_MODEL_NAME, model);
-    assert.ok(secretSites.some((s: { key: string }) => s.key === "KIMI_MODEL_API_KEY"));
-    assert.ok(notes.some((n: string) => n.includes("KIMI_ANTHROPIC_PROTOCOL")));
-  });
+function assertAnthropic(out: ReturnType<typeof plan>, model: string) {
+  assert.equal(out.env.set.KIMI_MODEL_PROVIDER_TYPE, "anthropic");
+  assert.equal(out.env.set.KIMI_MODEL_BASE_URL, "http://127.0.0.1:20128");
+  assert.equal(out.env.set.KIMI_MODEL_API_KEY, "${TOKEN}");
+  assert.equal(out.env.set.KIMI_MODEL_NAME, model);
+  assert.ok(out.secretSites.some((s: { key: string }) => s.key === "KIMI_MODEL_API_KEY"));
+  assert.ok(out.notes.some((n: string) => n.includes("KIMI_ANTHROPIC_PROTOCOL")));
 }
 
-test("flag on: a remote gateway root loses its trailing slash and gets no /v1", () => {
-  const { env } = plan(
-    "anthropic/claude-sonnet-4-6",
-    { KIMI_ANTHROPIC_PROTOCOL: "true" },
-    "https://gw.example.com/"
-  );
+function assertOpenai(out: ReturnType<typeof plan>) {
+  assert.equal(out.env.set.KIMI_MODEL_PROVIDER_TYPE, "openai");
+  assert.equal(out.env.set.KIMI_MODEL_BASE_URL, "http://127.0.0.1:20128/v1");
+  assert.ok(!out.notes.some((n: string) => n.includes("KIMI_ANTHROPIC_PROTOCOL")));
+}
+
+for (const model of ["anthropic/claude-sonnet-4-6", "cc/claude-opus-4-7"]) {
+  for (const version of ["2.0.0", "2.9.0", "kimi-code 2.9.1"]) {
+    test(`auto: ${model} on kimi ${version} uses the anthropic protocol on the gateway root`, () => {
+      assertAnthropic(plan(model, {}, undefined, version), model);
+    });
+  }
+}
+
+test("auto: a remote gateway root loses its trailing slash and gets no /v1", () => {
+  const { env } = plan("anthropic/claude-sonnet-4-6", {}, "https://gw.example.com/");
   assert.equal(env.set.KIMI_MODEL_BASE_URL, "https://gw.example.com");
 });
 
-test("flag on: a non-Claude model and a combo keep the openai protocol", () => {
-  for (const model of ["openai/gpt-5.2", "my-combo"]) {
-    const { env } = plan(model, { KIMI_ANTHROPIC_PROTOCOL: "1" });
-    assert.equal(env.set.KIMI_MODEL_PROVIDER_TYPE, "openai", model);
-    assert.equal(env.set.KIMI_MODEL_BASE_URL, "http://127.0.0.1:20128/v1", model);
+test("auto: a kimi older than 2.0.0 is refused before any route is chosen", () => {
+  assert.throws(() => plan("anthropic/claude-sonnet-4-6", {}, undefined, "1.52.0"), {
+    code: "ToolVersionTooOld",
+  });
+});
+
+test("auto: an unreadable kimi version keeps the openai plan", () => {
+  for (const model of ["anthropic/claude-sonnet-4-6", "cc/claude-opus-4-7"]) {
+    assertOpenai(plan(model, {}, undefined, UNREADABLE));
   }
 });
 
-test("flag off (unset, empty, 0, no): a Claude model keeps the openai protocol and the notes", () => {
-  const reference = plan("anthropic/claude-sonnet-4-6");
-  assert.equal(reference.env.set.KIMI_MODEL_PROVIDER_TYPE, "openai");
-  assert.equal(reference.env.set.KIMI_MODEL_BASE_URL, "http://127.0.0.1:20128/v1");
-  assert.ok(!reference.notes.some((n: string) => n.includes("KIMI_ANTHROPIC_PROTOCOL")));
-  for (const value of ["", "0", "no", "false"]) {
-    assert.deepEqual(
+test("auto: a non-Claude model and a combo keep the openai protocol", () => {
+  for (const model of ["openai/gpt-5.2", "my-combo"]) {
+    assertOpenai(plan(model));
+  }
+});
+
+test("override off (0, false, no, off): a Claude model keeps the openai protocol", () => {
+  for (const value of ["0", "false", "no", "off", " FALSE "]) {
+    for (const version of ["2.9.0", UNREADABLE]) {
+      assertOpenai(
+        plan("anthropic/claude-sonnet-4-6", { KIMI_ANTHROPIC_PROTOCOL: value }, undefined, version)
+      );
+    }
+  }
+});
+
+test("override on (1, true, yes, on): Claude models use the anthropic protocol, even when the version is unreadable", () => {
+  for (const value of ["1", "true", "yes", "on", " TRUE "]) {
+    for (const version of ["2.9.0", UNREADABLE]) {
+      const model = "cc/claude-opus-4-7";
+      assertAnthropic(plan(model, { KIMI_ANTHROPIC_PROTOCOL: value }, undefined, version), model);
+    }
+  }
+});
+
+test("override on or off never moves a non-Claude model or a combo", () => {
+  for (const value of ["1", "0"]) {
+    for (const model of ["openai/gpt-5.2", "my-combo"]) {
+      assertOpenai(plan(model, { KIMI_ANTHROPIC_PROTOCOL: value }));
+    }
+  }
+});
+
+test("an empty or unknown override value means auto", () => {
+  for (const value of ["", "maybe"]) {
+    assertAnthropic(
       plan("anthropic/claude-sonnet-4-6", { KIMI_ANTHROPIC_PROTOCOL: value }),
-      reference,
-      value
+      "anthropic/claude-sonnet-4-6"
+    );
+    assertOpenai(
+      plan("anthropic/claude-sonnet-4-6", { KIMI_ANTHROPIC_PROTOCOL: value }, undefined, UNREADABLE)
     );
   }
 });
