@@ -300,6 +300,17 @@ The hand-drawn images listed in the same file (`public/images/tier-flow-dark.svg
 In `docs/reference/FREE_TIERS.md`, the per-provider table is also accepted when it is exactly the table generated from the `code.freeTierProviderRows` of the pull request's own `docs/reference/derived-facts.json`, every cell is one the generator can print, and the rest of the file changes only digits.
 Any open `release-freeze` issue blocks labeling. An open `base-red` issue blocks its target base.
 `Gate / CI` and `Gate / Quality` must pass on the current head.
+
+Approval by class is the second exception and ships off. While `approvalClasses.enabled` is
+`true` in `config/merge-queue/config.json` on the default branch, a login listed in `approvers`
+may run `npm run queue -- approve --list <file.json> --class`. It labels, without a per-PR
+approval, only a PR whose class is in `approvalClasses.classes` when judged again at labeling
+time, up to `approvalClasses.maxPerRun` per run, and records each attempt in a PR comment and in
+`class-approvals.jsonl`. It never applies `protected-approved`; a PR that touches a protected
+path or an agent-instruction surface, or whose class is `L2` or `L3`, stays with the owner.
+Turning the flag on, changing the classes or raising the cap is the owner's decision
+(`docs/ops/OMNI_QUEUE.md` → "Approval by class").
+
 Every other label application requires the owner's approval for that PR.
 No other session, script or loop may apply the label on its own.
 
