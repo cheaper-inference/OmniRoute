@@ -137,6 +137,17 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key from platform.parallel.ai (sent as x-api-key)",
     serviceKinds: ["webSearch", "webFetch"],
   },
+  "desearch-search": {
+    id: "desearch-search",
+    alias: "desearch",
+    name: "Desearch",
+    icon: "travel_explore",
+    color: "#1E4094",
+    textIcon: "DS",
+    website: "https://desearch.ai",
+    authHint: "API key from desearch.ai",
+    serviceKinds: ["webSearch"],
+  },
   "keenable-search": {
     id: "keenable-search",
     alias: "keenable",
