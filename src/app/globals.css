@@ -11,6 +11,7 @@
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
 @import "@fontsource/inter/700.css";
+@import "@fontsource/inter/900.css";
 @import "@fontsource/inter/400-italic.css";
 @import "@fontsource/inter/500-italic.css";
 @import "@fontsource/inter/600-italic.css";
@@ -21,8 +22,10 @@
 @import "@fontsource/vazirmatn/600.css";
 @import "@fontsource/vazirmatn/700.css";
 
+/* Inter covers localized text even where the kit sets a system stack on explicit lang attributes. */
 :root,
-.ci-theme {
+.ci-theme,
+[lang] {
   --ci-font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   /* Use a monospace face for code, keys, IDs, JSON and logs. */
   --ci-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -459,11 +462,15 @@ select option {
    RTL (Right-to-Left) Compatibility — fixes #7680
    ═══════════════════════════════════════════════════════════════ */
 /* In RTL locales, Inter continues to render Latin text while Vazirmatn supplies Arabic glyphs.
-   Override the token on .ci-theme too because the kit sets it there. Scope the fallback by
-   direction so native names in the language switcher on LTR pages keep their existing behavior.
+   Restore the fallback on explicitly marked RTL text too. Scope the fallback by direction
+   so native names in the language switcher on LTR pages keep their existing behavior.
    Reset tracking on kit controls and Tailwind utilities to preserve Arabic-script joining. */
 html[dir="rtl"],
-html[dir="rtl"] .ci-theme {
+html[dir="rtl"] .ci-theme,
+html[dir="rtl"] [lang]:lang(ar),
+html[dir="rtl"] [lang]:lang(fa),
+html[dir="rtl"] [lang]:lang(he),
+html[dir="rtl"] [lang]:lang(ur) {
   --ci-font-ui:
     "Inter", "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
   --font-sans: var(--ci-font-ui);

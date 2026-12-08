@@ -33,6 +33,7 @@ test("globals.css loads the vendored kit after Tailwind and self-hosts Inter", (
     assert.ok(css.includes(`@import "@fontsource/inter/${weight}.css";`));
     assert.ok(css.includes(`@import "@fontsource/inter/${weight}-italic.css";`));
   }
+  assert.ok(css.includes('@import "@fontsource/inter/900.css";'), "Inter covers font-black");
   assert.doesNotMatch(css, /--font-(sans|display):\s*"Inter"/);
   assert.doesNotMatch(css, /fonts\.googleapis\.com/);
   const tokens = read("packages/ui-kit/src/ci-tokens.css");
