@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type SetStateAction } from "react";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import Button from "@/shared/components/Button";
@@ -24,7 +24,7 @@ type Props = {
   onGlobalSearchQueryChange: (query: string) => void;
   allGlobalModels: ComboBuilderGlobalModelEntry[];
   filteredGlobalModels: ComboBuilderGlobalModelEntry[];
-  models: unknown[];
+  selection: ReturnType<typeof useGlobalModelSearchSelection>;
   onAddOne: (step: unknown) => void;
   onAddMatches: (matches: ComboBuilderGlobalModelEntry[]) => void;
   t: TranslationFn;
@@ -32,6 +32,34 @@ type Props = {
 
 function globalModelKey({ providerId, modelId }: ComboBuilderGlobalModelEntry): string {
   return JSON.stringify([providerId, modelId]);
+}
+
+// Keep the exact step signature with each key so a model is consumed even if
+// its catalog entry temporarily disappears. Map iteration preserves click order.
+type SelectedModels = Map<string, string>;
+
+export function useGlobalModelSearchSelection(scope: string, models: unknown[]) {
+  const [stored, setStored] = useState(() => ({ scope, models: new Map<string, string>() }));
+  const addedSignatures = useMemo(() => new Set(models.map(getExactModelStepSignature)), [models]);
+  let selectedModels = stored.scope === scope ? stored.models : new Map<string, string>();
+  if ([...selectedModels.values()].some((signature) => addedSignatures.has(signature))) {
+    selectedModels = new Map(
+      [...selectedModels].filter(([, signature]) => !addedSignatures.has(signature))
+    );
+  }
+  // Reconcile before rendering children. A consumed key must not reappear if
+  // the user removes that step later, even when the global search is unmounted.
+  if (stored.scope !== scope || stored.models !== selectedModels) {
+    setStored({ scope, models: selectedModels });
+  }
+  const setSelectedModels = (update: SetStateAction<SelectedModels>) => {
+    setStored((prev) =>
+      prev.scope === scope
+        ? { scope, models: typeof update === "function" ? update(prev.models) : update }
+        : prev
+    );
+  };
+  return { addedSignatures, selectedModels, setSelectedModels };
 }
 
 function getI18nOrFallback(
@@ -59,23 +87,21 @@ export default function GlobalModelSearchPanel({
   onGlobalSearchQueryChange,
   allGlobalModels,
   filteredGlobalModels,
-  models,
+  selection,
   onAddOne,
   onAddMatches,
   t,
 }: Props) {
-  // Insertion order is deliberate: the user's selection order is the fallback order.
-  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const { addedSignatures, selectedModels, setSelectedModels } = selection;
   const modelsByKey = useMemo(
     () => new Map(allGlobalModels.map((item) => [globalModelKey(item), item])),
     [allGlobalModels]
   );
-  const addedSignatures = useMemo(() => new Set(models.map(getExactModelStepSignature)), [models]);
   const isAdded = (item: ComboBuilderGlobalModelEntry) => {
     const signature = getExactModelStepSignature(item.step);
     return signature !== null && addedSignatures.has(signature);
   };
-  const selected = [...selectedKeys].flatMap((key) => {
+  const selected = [...selectedModels.keys()].flatMap((key) => {
     const item = modelsByKey.get(key);
     return item && !isAdded(item) ? [item] : [];
   });
@@ -87,10 +113,12 @@ export default function GlobalModelSearchPanel({
     (item) => !visibleKeys.has(globalModelKey(item))
   ).length;
 
-  const toggleSelection = (key: string, checked: boolean) => {
-    setSelectedKeys((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(key);
+  const toggleSelection = (item: ComboBuilderGlobalModelEntry, checked: boolean) => {
+    const key = globalModelKey(item);
+    const signature = getExactModelStepSignature(item.step);
+    setSelectedModels((prev) => {
+      const next = new Map(prev);
+      if (checked && signature !== null) next.set(key, signature);
       else next.delete(key);
       return next;
     });
@@ -158,8 +186,8 @@ export default function GlobalModelSearchPanel({
                 type="button"
                 onClick={() => {
                   onAddMatches(filteredGlobalModels);
-                  setSelectedKeys(
-                    (prev) => new Set([...prev].filter((key) => !visibleKeys.has(key)))
+                  setSelectedModels(
+                    (prev) => new Map([...prev].filter(([key]) => !visibleKeys.has(key)))
                   );
                 }}
                 variant="secondary"
@@ -179,7 +207,7 @@ export default function GlobalModelSearchPanel({
               size="sm"
               onClick={() => {
                 onAddMatches(selected);
-                setSelectedKeys(new Set());
+                setSelectedModels(new Map());
               }}
               disabled={selected.length === 0}
             >
@@ -189,7 +217,7 @@ export default function GlobalModelSearchPanel({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => setSelectedKeys(new Set())}
+              onClick={() => setSelectedModels(new Map())}
               disabled={selected.length === 0}
             >
               {t("builderGlobalClearSelection")}
@@ -252,9 +280,9 @@ export default function GlobalModelSearchPanel({
                         model: item.modelName,
                         provider: item.providerName,
                       })}
-                      checked={!added && selectedKeys.has(key)}
+                      checked={!added && selectedModels.has(key)}
                       disabled={added}
-                      onChange={(event) => toggleSelection(key, event.currentTarget.checked)}
+                      onChange={(event) => toggleSelection(item, event.currentTarget.checked)}
                       label={
                         <span className="flex min-w-0 flex-col">
                           <span className="font-semibold text-text-main truncate">
@@ -281,7 +309,7 @@ export default function GlobalModelSearchPanel({
                       aria-label={`${addLabel}: ${item.modelName} (${item.providerName})`}
                       onClick={() => {
                         onAddOne(item.step);
-                        toggleSelection(key, false);
+                        toggleSelection(item, false);
                       }}
                       icon="add"
                       className="shrink-0"
