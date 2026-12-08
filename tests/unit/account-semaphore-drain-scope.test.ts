@@ -1,7 +1,10 @@
 /**
- * Releasing a seat must wake the next waiter of the gates it freed. It must not re-walk
- * every queued request in the process. A saturated gate with many waiters used to make each
- * release on any other gate cost O(queued waiters).
+ * Releasing a seat must wake the waiters of the gates it freed. It must not re-walk every
+ * queued request in the process. A saturated gate with many waiters used to make each release
+ * on any other gate cost O(queued waiters).
+ *
+ * The scoped drain keeps the admission rule of #21820: any waiter whose gates all have room
+ * runs, oldest first, even when it is not the head of every queue it waits in.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -99,7 +102,7 @@ test("an aborted head hands the seat to the next waiter in order", async () => {
   assert.deepEqual(order, ["second", "third"]);
 });
 
-test("a two-gate request is admitted only after it heads both queues", async () => {
+test("a two-gate request is admitted only when both gates have room", async () => {
   const releaseA = await acquire("A", { maxConcurrency: 1, timeoutMs: LONG_MS });
   const releaseB = await acquire("B", { maxConcurrency: 1, timeoutMs: LONG_MS });
   let admitted = false;
@@ -139,4 +142,123 @@ test("a waiter on a blocked gate is admitted after unblock", async () => {
   assert.equal(admitted, false);
   unblock("g");
   (await waiter)();
+});
+
+function track<T>(promise: Promise<T>): { promise: Promise<T>; done: () => boolean } {
+  let settled = false;
+  const tracked = promise.then(
+    (value) => {
+      settled = true;
+      return value;
+    },
+    (error) => {
+      settled = true;
+      throw error;
+    }
+  );
+  return { promise: tracked, done: () => settled };
+}
+
+function nextTurn(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+test("acquire with a queued waiter works when the opening drain runs without keys", async () => {
+  const first = await acquire("solo", { maxConcurrency: 1, timeoutMs: LONG_MS });
+  const second = track(acquire("solo", { maxConcurrency: 1, timeoutMs: LONG_MS }));
+  await nextTurn();
+  assert.equal(second.done(), false);
+  first();
+  (await second.promise)();
+  assert.equal(getStats().solo?.running ?? 0, 0);
+});
+
+test("releasing a shared gate wakes a waiter that is not the head of its queue (#21820)", async () => {
+  const holdAccount = await acquire("acct-a", { maxConcurrency: 1, timeoutMs: LONG_MS });
+  const holdShared = await acquire("shared", { maxConcurrency: 1, timeoutMs: LONG_MS });
+
+  // Head of the shared queue: stuck on its own full account.
+  const stuck = track(
+    acquireMany(
+      [
+        { key: "acct-a", maxConcurrency: 1 },
+        { key: "shared", maxConcurrency: 1 },
+      ],
+      { timeoutMs: LONG_MS }
+    )
+  );
+  // Second in the shared queue: its account is free, so it can run once "shared" frees.
+  const runnable = track(
+    acquireMany(
+      [
+        { key: "acct-b", maxConcurrency: 1 },
+        { key: "shared", maxConcurrency: 1 },
+      ],
+      { timeoutMs: LONG_MS }
+    )
+  );
+  await nextTurn();
+  assert.equal(runnable.done(), false, "the shared gate is still held");
+
+  holdShared();
+  const releaseRunnable = await runnable.promise;
+  await nextTurn();
+  assert.equal(stuck.done(), false, "the head stays queued behind its full account");
+  assert.equal(getStats().shared.running, 1);
+  assert.equal(getStats()["acct-b"].running, 1);
+
+  releaseRunnable();
+  holdAccount();
+  (await stuck.promise)();
+});
+
+test("one release on several gates admits the oldest runnable waiter first", async () => {
+  const holder = await acquireMany(
+    [
+      { key: "x", maxConcurrency: 1 },
+      { key: "y", maxConcurrency: 1 },
+      { key: "pool", maxConcurrency: 1 },
+    ],
+    { timeoutMs: LONG_MS }
+  );
+  const older = track(
+    acquireMany(
+      [
+        { key: "y", maxConcurrency: 1 },
+        { key: "pool", maxConcurrency: 1 },
+      ],
+      { timeoutMs: LONG_MS }
+    )
+  );
+  const newer = track(
+    acquireMany(
+      [
+        { key: "x", maxConcurrency: 1 },
+        { key: "pool", maxConcurrency: 1 },
+      ],
+      { timeoutMs: LONG_MS }
+    )
+  );
+
+  holder();
+  const releaseOlder = await older.promise;
+  await nextTurn();
+  assert.equal(newer.done(), false, "the single pool seat goes to the older waiter");
+  releaseOlder();
+  (await newer.promise)();
+});
+
+test("a waiter on a gate whose block expired is admitted by a drain on another gate", async () => {
+  const release = await acquire("cool", { maxConcurrency: 1, timeoutMs: LONG_MS });
+  release();
+  markBlocked("cool", 20);
+  const waiter = track(acquire("cool", { maxConcurrency: 1, timeoutMs: LONG_MS }));
+
+  const other = await acquire("busy", { maxConcurrency: 1, timeoutMs: LONG_MS });
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  await nextTurn();
+  assert.equal(waiter.done(), false, "nothing has drained since the block expired");
+
+  other();
+  (await waiter.promise)();
 });

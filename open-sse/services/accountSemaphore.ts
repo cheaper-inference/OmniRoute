@@ -32,6 +32,8 @@ export interface SemaphoreRequirement {
 export type AcquireManyOptions = Omit<AcquireAccountSemaphoreOptions, "maxConcurrency">;
 
 interface AcquireRequest {
+  /** Arrival order; a scoped drain admits its candidates oldest first. */
+  seq: number;
   keys: string[];
   resolve: (release: () => void) => void;
   reject: (error: Error) => void;
@@ -67,6 +69,7 @@ const queuedRequests = new Set<AcquireRequest>();
 // Keys of gates that were blocked. A drain re-checks them, so a waiter on a gate whose
 // block has expired is still woken by the next drain anywhere (as the full rescan did).
 const blockedKeys = new Set<string>();
+let nextRequestSeq = 0;
 
 export function buildAccountSemaphoreKey({
   provider,
@@ -214,27 +217,83 @@ function createCompositeReleaseFn(keys: string[]): () => void {
   };
 }
 
-/**
- * Admit the waiters that a change on `keys` can unblock. Only the head of a gate's FIFO
- * queue can be admitted, so each pass looks at heads, never at the whole queue. Admitting
- * a request exposes new heads on its other gates, so those keys are checked next.
- */
-function drainQueues(keys: Iterable<string>): void {
-  const pending = [...keys];
+function admitRequest(request: AcquireRequest): void {
+  request.settled = true;
+  removeRequest(request);
+  for (const key of request.keys) gates.get(key)!.running++;
+  request.resolve(createCompositeReleaseFn(request.keys));
+}
+
+function gateHasRoom(key: string): boolean {
+  const gate = gates.get(key);
+  return gate != null && !isBlocked(gate) && gate.running < gate.maxConcurrency;
+}
+
+/** The changed keys plus every gate whose block has expired since the last drain. */
+function collectDirtyKeys(keys: Iterable<string>): string[] {
+  const dirty = new Set(keys);
   for (const key of blockedKeys) {
     const gate = gates.get(key);
     if (gate && isBlocked(gate)) continue;
     blockedKeys.delete(key);
-    pending.push(key);
+    dirty.add(key);
   }
-  while (pending.length > 0) {
-    const request = gates.get(pending.pop()!)?.queue[0]?.request;
-    if (!request || request.settled || !canAcquire(request)) continue;
-    request.settled = true;
-    removeRequest(request);
-    for (const key of request.keys) gates.get(key)!.running++;
-    request.resolve(createCompositeReleaseFn(request.keys));
-    pending.push(...request.keys);
+  return [...dirty];
+}
+
+/** Oldest not-yet-seen request across the snapshotted queues (each one is in arrival order). */
+function takeOldest(
+  queues: AcquireRequest[][],
+  cursors: number[],
+  seen: Set<AcquireRequest>
+): AcquireRequest | null {
+  let best = -1;
+  for (let i = 0; i < queues.length; i++) {
+    while (cursors[i] < queues[i].length && seen.has(queues[i][cursors[i]])) cursors[i]++;
+    const head = queues[i][cursors[i]];
+    if (head && (best < 0 || head.seq < queues[best][cursors[best]].seq)) best = i;
+  }
+  if (best < 0) return null;
+  const request = queues[best][cursors[best]++];
+  seen.add(request);
+  return request;
+}
+
+/**
+ * Admit every queued request that can run, oldest first (#21820): a waiter stuck on its own
+ * full gate does not hold a shared gate shut for the waiters behind it.
+ *
+ * With `keys`, only waiters of those gates (and of gates whose block expired) are checked.
+ * Between drains no queued request can run, and admitting one only takes seats, so a waiter
+ * that touches none of the changed gates still cannot run and is skipped. The walk stops as
+ * soon as no changed gate has room. Without `keys`, every queued request is checked.
+ */
+function drainQueues(keys?: Iterable<string>): void {
+  if (keys === undefined) {
+    drainAllQueues();
+    return;
+  }
+  const dirty = collectDirtyKeys(keys);
+  const queues = dirty.map((key) => (gates.get(key)?.queue ?? []).map((queued) => queued.request));
+  const cursors = queues.map(() => 0);
+  const seen = new Set<AcquireRequest>();
+  while (dirty.some(gateHasRoom)) {
+    const request = takeOldest(queues, cursors, seen);
+    if (!request) return;
+    if (!request.settled && canAcquire(request)) admitRequest(request);
+  }
+}
+
+function drainAllQueues(): void {
+  let progressed = true;
+  while (progressed) {
+    progressed = false;
+    for (const request of queuedRequests) {
+      if (request.settled || !canAcquire(request)) continue;
+      admitRequest(request);
+      progressed = true;
+      break;
+    }
   }
 }
 
@@ -323,6 +382,7 @@ export function acquireMany(
 
   return new Promise((resolve, reject) => {
     const request: AcquireRequest = {
+      seq: nextRequestSeq++,
       keys,
       resolve,
       reject,
