@@ -564,6 +564,22 @@ function looksLikeMoonshotBalance(data: any): boolean {
   return "available" in quotas && "voucher" in quotas && "cash" in quotas;
 }
 
+function parseDefaultProviderQuotas(providerId: string, data: any) {
+  if (providerId === "cheaperinference") {
+    return quotaEntries(data)
+      .filter(([key]) => key === "credits_usd" || key === "credits_reserved")
+      .map(([key, quota]) =>
+        buildCreditsQuota(
+          key,
+          Number(quota?.remaining ?? 0),
+          safePercentage(quota?.remainingPercentage) ?? 0,
+          { currency: "USD", displayName: key === "credits_usd" ? "Available" : "Reserved" }
+        )
+      );
+  }
+  return parseGeneric(data);
+}
+
 function parseProviderQuotas(providerId: string, data: any) {
   if (looksLikeMoonshotBalance(data)) return parseMoonshotBalance(data);
   if (providerId === "github") return parseGithub(data);
@@ -578,7 +594,7 @@ function parseProviderQuotas(providerId: string, data: any) {
   if (providerId === "ollama-cloud") return parseOllamaCloud(data);
   if (providerId === "openrouter") return parseOpenrouter(data);
   if (providerId === "vercel-ai-gateway") return parseVercelAiGateway(data);
-  return parseGeneric(data);
+  return parseDefaultProviderQuotas(providerId, data);
 }
 
 function sortProviderModelOrder(provider: string, quotas: any[]) {
