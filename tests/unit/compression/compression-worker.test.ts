@@ -335,4 +335,38 @@ describe("compression worker execution", () => {
       Worker.prototype.postMessage = originalPostMessage;
     }
   });
+
+  it("forwards cachingContext override to worker so QuantumLock matches sync applyCompression", async () => {
+    const qlBody = {
+      model: "anthropic/claude-sonnet-4-5",
+      messages: [
+        { role: "system", content: "Answer accurately." },
+        {
+          role: "user",
+          content: "Check request id 123e4567-e89b-12d3-a456-426614174000 at 2026-12-08T10:00:00Z.",
+        },
+      ],
+    };
+    const qlConfig = {
+      ...config,
+      defaultMode: "lite",
+      quantumLock: { enabled: true },
+    } as CompressionConfig;
+    const cachingContext = {
+      provider: "anthropic",
+      connectionCacheOverride: { supportsPromptCaching: false },
+    };
+    const sync = applyCompression(qlBody, "lite", {
+      model: "anthropic/claude-sonnet-4-5",
+      config: qlConfig,
+      cachingContext,
+    });
+    const asyncRes = await applyCompressionAsync(qlBody, "lite", {
+      model: "anthropic/claude-sonnet-4-5",
+      config: qlConfig,
+      cachingContext,
+    });
+    assert.deepEqual(comparable(asyncRes), comparable(sync));
+    assert.equal(asyncRes.stats?.quantumLock, undefined);
+  });
 });

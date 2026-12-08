@@ -1,5 +1,6 @@
 import type { CompressionConfig, CompressionMode, CompressionResult } from "./types.ts";
 import type { StackedCompressionStep } from "./strategySelector.ts";
+import type { CachingDetectionContext } from "./cachingAware.ts";
 import type {
   CompressionStage,
   CompressionWireFormat,
@@ -18,6 +19,8 @@ export interface CompressionWorkerOptions {
   config?: CompressionConfig;
   /** Structural-renderer decision made on the main thread; workers have no flag resolver. */
   rtkStructuralRenderersEnabled?: boolean;
+  /** Caching gate override resolved on the main thread. */
+  cachingContext?: CachingDetectionContext;
 }
 export interface CompressionWorkerJob {
   id: number;
