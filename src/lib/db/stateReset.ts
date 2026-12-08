@@ -29,4 +29,15 @@ export function resetAllDbModuleState() {
       console.warn("[DB] Failed to reset module state:", error);
     }
   }
+  bumpAvailabilityCacheVersion();
+}
+
+let availabilityCacheVersion = 0;
+
+export function getAvailabilityCacheVersion(): number {
+  return availabilityCacheVersion;
+}
+
+export function bumpAvailabilityCacheVersion(): void {
+  availabilityCacheVersion++;
 }

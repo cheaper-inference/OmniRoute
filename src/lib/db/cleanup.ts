@@ -11,6 +11,7 @@ import { rollupUsageHistoryBeforeDate } from "@/lib/usage/aggregateHistory";
 import { purgeCallLogArtifactDirectory } from "@/lib/usage/callLogArtifacts";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
@@ -71,6 +72,9 @@ export async function cleanupQuotaSnapshots(): Promise<CleanupResult> {
       cutoffISO,
       { progress: result }
     );
+    if (result.deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
 
     console.log(
       `[Cleanup] Deleted ${result.deleted} quota_snapshots older than ${retentionDays} days`
@@ -845,6 +849,9 @@ export async function purgeQuotaSnapshots(): Promise<CleanupResult> {
     const stmt = db.prepare("DELETE FROM quota_snapshots");
     const runResult = stmt.run();
     result.deleted = runResult.changes;
+    if (result.deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
 
     console.log(`[Cleanup] Purged ${result.deleted} quota_snapshots`);
   } catch (err: unknown) {

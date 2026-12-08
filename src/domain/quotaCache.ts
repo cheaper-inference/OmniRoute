@@ -63,7 +63,14 @@ import {
   SUBSCRIPTION_QUOTA_COOLDOWN_MS,
 } from "@omniroute/open-sse/services/quotaTextCooldowns.ts";
 import type { ClaudeQuotaMetadata } from "@omniroute/open-sse/services/usage/quota.ts";
-import { getRequestQuotaCacheState as getState } from "./quotaCacheReadView";
+import {
+  getReadViewBoundedParkEnabled,
+  getReadViewCodexOwner,
+  getRequestQuotaCacheState as getState,
+  hasReadViewSnapshotMiss,
+  markReadViewSnapshotMiss,
+} from "./quotaCacheReadView";
+import { bumpAvailabilityCacheVersion } from "@/lib/db/stateReset";
 import {
   ACTIVE_TTL_MS,
   EXHAUSTED_MAX_PARK_MS,
@@ -294,7 +301,7 @@ export function normalizeConnectionQuotas(rawQuotas: Record<string, unknown>, pr
  * Off (or an unreadable flag store): the window keeps blocking on its cached percentage.
  */
 function isWindowParkReleased(entry: QuotaCacheEntry, now: number): boolean {
-  if (!isQuotaWindowBoundedParkEnabled()) return false;
+  if (!getReadViewBoundedParkEnabled(isQuotaWindowBoundedParkEnabled)) return false;
   return (
     advancedWindowResetAt(entry, now) !== null || now - entry.fetchedAt >= EXHAUSTED_MAX_PARK_MS
   );
@@ -302,6 +309,7 @@ function isWindowParkReleased(entry: QuotaCacheEntry, now: number): boolean {
 
 export function __clearForTests() {
   getState().cache.clear();
+  bumpAvailabilityCacheVersion();
 }
 
 function resolveAntigravityQuotaWindowsForModel(
@@ -912,6 +920,7 @@ function setQuotaCacheInner(
   };
   const codexOwnerEpoch = tagCodexOwnerEpoch(entry);
   getState().cache.set(connectionId, entry);
+  bumpAvailabilityCacheVersion();
 
   if (entry && rawQuotas) {
     persistQuotaWindowSnapshots(
@@ -948,7 +957,7 @@ export function getQuotaCache(connectionId: string): QuotaCacheEntry | null {
   const entry = getState().cache.get(connectionId);
   if (!entry) return null;
   if (entry.provider === "codex") {
-    const owner = readCodexQuotaOwner(connectionId);
+    const owner = getReadViewCodexOwner(connectionId, () => readCodexQuotaOwner(connectionId));
     if (owner && (entry.codexOwnerEpoch ? entry.codexOwnerEpoch !== owner.epoch : owner.replaced)) {
       getState().cache.delete(connectionId);
       unmarkQuotaHealthy(connectionId);
@@ -985,7 +994,8 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
   const { cache } = getState();
   const cached = getQuotaCache(connectionId);
   if (cached) return cached;
-  const codexOwner = readCodexQuotaOwner(connectionId);
+  if (hasReadViewSnapshotMiss(connectionId)) return null;
+  const codexOwner = getReadViewCodexOwner(connectionId, () => readCodexQuotaOwner(connectionId));
 
   let snapshots;
   try {
@@ -995,7 +1005,10 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
   }
   if (codexOwner)
     snapshots = snapshots.filter((snapshot) => codexSnapshotMatchesOwner(snapshot, codexOwner));
-  if (!snapshots.length) return null;
+  if (!snapshots.length) {
+    markReadViewSnapshotMiss(connectionId);
+    return null;
+  }
 
   const quotas: Record<string, QuotaInfo> = {};
   let provider = "";
@@ -1047,7 +1060,10 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
     if (createdAtMs !== null) fetchedAt = Math.max(fetchedAt, createdAtMs);
   }
 
-  if (Object.keys(quotas).length === 0) return null;
+  if (Object.keys(quotas).length === 0) {
+    markReadViewSnapshotMiss(connectionId);
+    return null;
+  }
   const exhausted = isExhausted(quotas);
 
   const entry: QuotaCacheEntry = {
@@ -1270,6 +1286,7 @@ export function markAccountExhaustedFrom429(connectionId: string, provider: stri
     nextResetAt: null,
     ...(owner ? { codexOwnerEpoch: owner.epoch } : {}),
   });
+  bumpAvailabilityCacheVersion();
 }
 
 // ─── Background Refresh ─────────────────────────────────────────────────────
@@ -1283,6 +1300,7 @@ async function refreshEntry(entry: QuotaCacheEntry) {
     const connection = await getCachedProviderConnectionById(entry.connectionId);
     if (!connection || connection.authType !== "oauth" || !connection.isActive) {
       cache.delete(entry.connectionId);
+      bumpAvailabilityCacheVersion();
       return;
     }
 
