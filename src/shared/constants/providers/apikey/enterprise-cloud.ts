@@ -113,7 +113,8 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     apiHint:
       "Modal commonly serves user-hosted OpenAI-compatible apps on /v1. OmniRoute will probe /v1/models and route chat traffic to /v1/chat/completions.",
     hasFree: true,
-    freeNote: "$30/month free credits for new accounts",
+    freeNote:
+      "Starter includes $30/month of compute; a valid payment method is required (https://modal.com/pricing, checked 2026-12-07).",
     passthroughModels: true,
   },
   vertex: {
@@ -205,6 +206,8 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#F97316",
     textIcon: "DB",
     website: "https://www.databricks.com",
+    freeNote:
+      "The 14-day Databricks trial includes up to $400 in credits with no credit card required. Free Edition is for non-commercial use.",
   },
   datarobot: {
     id: "datarobot",
@@ -215,6 +218,7 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#6D28D9",
     textIcon: "DR",
     website: "https://docs.datarobot.com",
+    freeNote: "DataRobot's one-time 30-day trial includes up to 1,000 LLM API calls.",
     authHint:
       "Use your DataRobot API token. Optional Base URL can be the account root (for LLM Gateway) or a deployment URL under /api/v2/deployments/<id>.",
     apiHint:

@@ -251,6 +251,7 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     color: "#FF7000",
     textIcon: "CS",
     website: "https://mistral.ai",
+    freeNote: "Mistral's Free mode does not include API usage.",
   },
   upstage: {
     id: "upstage",
@@ -261,6 +262,8 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     color: "#0F766E",
     textIcon: "UP",
     website: "https://www.upstage.ai",
+    freeNote:
+      "Eligible educational and public-interest institutions can receive free Solar Pro access for up to one year.",
   },
   maritalk: {
     id: "maritalk",

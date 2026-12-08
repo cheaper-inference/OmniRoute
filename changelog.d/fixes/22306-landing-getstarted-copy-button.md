@@ -1,0 +1,1 @@
+- **landing:** the "Get started" copy command is now a native button, so keyboard and screen-reader users can focus it and copy `npx omniroute` (#22306)

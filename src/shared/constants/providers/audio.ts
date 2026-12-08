@@ -1,7 +1,16 @@
 /**
  * Provider catalog data — extracted from providers.ts (god-file decomposition).
- * Pure data literal; re-exported by the providers.ts barrel. No behavior change.
+ * Re-exported by the providers.ts barrel.
  */
+export type AudioFreeQuotaUnit = "characters" | "credits" | "minutes" | "hours" | "usd";
+
+export interface AudioFreeQuota {
+  amount: number;
+  unit: AudioFreeQuotaUnit;
+  period: "month" | "once";
+  checkedAt: string;
+}
+
 export const AUDIO_ONLY_PROVIDERS = {
   deepgram: {
     id: "deepgram",
@@ -12,6 +21,14 @@ export const AUDIO_ONLY_PROVIDERS = {
     color: "#13EF93",
     textIcon: "DG",
     website: "https://deepgram.com",
+    hasFree: true,
+    freeQuota: {
+      amount: 200,
+      unit: "usd",
+      period: "once",
+      checkedAt: "2026-12-07",
+    } satisfies AudioFreeQuota,
+    freeNote: "$200 signup credit, no card required.",
   },
   assemblyai: {
     id: "assemblyai",
@@ -22,6 +39,14 @@ export const AUDIO_ONLY_PROVIDERS = {
     color: "#0062FF",
     textIcon: "AA",
     website: "https://assemblyai.com",
+    hasFree: true,
+    freeQuota: {
+      amount: 50,
+      unit: "usd",
+      period: "once",
+      checkedAt: "2026-12-07",
+    } satisfies AudioFreeQuota,
+    freeNote: "$50 signup credit for audio, no card required.",
   },
   soniox: {
     id: "soniox",
@@ -32,6 +57,8 @@ export const AUDIO_ONLY_PROVIDERS = {
     color: "#5B5BD6",
     textIcon: "SX",
     website: "https://soniox.com",
+    hasFree: false,
+    freeNote: "Free API credits ended for new signups on 2025-10-27.",
   },
   elevenlabs: {
     id: "elevenlabs",
@@ -42,6 +69,14 @@ export const AUDIO_ONLY_PROVIDERS = {
     color: "#6C47FF",
     textIcon: "EL",
     website: "https://elevenlabs.io",
+    hasFree: true,
+    freeQuota: {
+      amount: 10_000,
+      unit: "credits",
+      period: "month",
+      checkedAt: "2026-12-07",
+    } satisfies AudioFreeQuota,
+    freeNote: "The Free plan includes 10,000 credits per month for non-commercial use.",
   },
   cartesia: {
     id: "cartesia",
@@ -52,6 +87,15 @@ export const AUDIO_ONLY_PROVIDERS = {
     color: "#FF4F8B",
     textIcon: "CA",
     website: "https://cartesia.ai",
+    hasFree: true,
+    freeQuota: {
+      amount: 20_000,
+      unit: "credits",
+      period: "month",
+      checkedAt: "2026-12-07",
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "The free tier shares 20,000 credits per month across TTS and STT for personal, non-commercial use.",
   },
   fishaudio: {
     id: "fishaudio",
@@ -98,6 +142,15 @@ export const AUDIO_ONLY_PROVIDERS = {
     color: "#FF9900",
     textIcon: "PL",
     website: "https://aws.amazon.com/polly/",
+    hasFree: true,
+    freeQuota: {
+      amount: 100,
+      unit: "usd",
+      period: "once",
+      checkedAt: "2026-12-07",
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "New AWS accounts get $100 in credits and can earn up to $100 more through activities. AWS may ask for a card to verify your identity. The 12-month character allowance is legacy.",
     authHint:
       "Use AWS Secret Access Key as API key; set providerSpecificData.accessKeyId and optional region.",
   },
@@ -110,6 +163,14 @@ export const AUDIO_ONLY_PROVIDERS = {
     color: "#6425FE",
     textIcon: "GL",
     website: "https://gladia.io",
+    hasFree: true,
+    freeQuota: {
+      amount: 50,
+      unit: "credits",
+      period: "once",
+      checkedAt: "2026-12-07",
+    } satisfies AudioFreeQuota,
+    freeNote: "€50 signup credit valid for one year, no card required.",
   },
 
   "rev-ai": {
@@ -121,6 +182,14 @@ export const AUDIO_ONLY_PROVIDERS = {
     color: "#FF5C35",
     textIcon: "RV",
     website: "https://www.rev.ai",
+    hasFree: true,
+    freeQuota: {
+      amount: 5,
+      unit: "hours",
+      period: "once",
+      checkedAt: "2026-12-07",
+    } satisfies AudioFreeQuota,
+    freeNote: "Free signup credits cover 5 hours of Reverb ASR, no card required.",
   },
 
   speechmatics: {
@@ -133,6 +202,12 @@ export const AUDIO_ONLY_PROVIDERS = {
     textIcon: "SM",
     website: "https://www.speechmatics.com",
     hasFree: true,
-    freeNote: "Free tier — 8 hours/month, no credit card required. Batch (async) mode only.",
+    freeQuota: {
+      amount: 100,
+      unit: "usd",
+      period: "once",
+      checkedAt: "2026-12-07",
+    } satisfies AudioFreeQuota,
+    freeNote: "$100 signup credit, no card required. Batch (async) mode only.",
   },
 };

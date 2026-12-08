@@ -111,6 +111,7 @@ const PARALLEL_KEYS = [
   "secondSignal",
   "elimination",
   "suspectFirst",
+  "rootHint",
   "stackReadMinutes",
 ];
 /** Most candidates one chain of stacked batches holds (tick MAX_STACK_DEPTH). */
@@ -364,7 +365,7 @@ function validateLanes(raw, errors) {
  *                                             (state.laneStreak) a FIFO batch that can start goes
  *                                             before the next hotfix (tick startBatch); a base
  *                                             repair is neither held nor promoted
- * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean, stackReadMinutes?: number}} [parallel] optional, absent by default (= prefixes 1): how
+ * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean, rootHint?: false|"shadow"|true, stackReadMinutes?: number}} [parallel] optional, absent by default (= prefixes 1): how
  *                                             many cumulative prefixes of a known-red segment
  *                                             one bisection round tests at the same time (tick
  *                                             startRound), 1 to 4; 1 = serial halves.
@@ -542,6 +543,8 @@ function validatePreflight(raw, errors) {
  * deterministic and whose other PRs all landed green on that chain is dequeued without a run of
  * its own (bisect.eliminates). `suspectFirst` (optional boolean, default false) = a known-red
  * range of 2 or 3 PRs with one PR named by the suspects (M14) tests the other PRs first.
+ * `rootHint` (optional, default false) records deterministic root attribution in shadow,
+ * and with true tests the named PRs last. Both enabled values need rounds.
  * `stackReadMinutes` (optional integer of at least 1, no default) = with inFlightSnapshot "batch",
  * the minutes after a full read at which a tick whose chain can take one more link reads every
  * labeled PR again (tick leanSnapshot). Left out, the key stays absent and no tick does.
@@ -567,6 +570,12 @@ function validateParallel(raw, errors) {
     if (parallel[key] !== undefined && typeof parallel[key] !== "boolean") {
       errors.push(`parallel.${key}: expected boolean`);
     }
+  }
+  const { rootHint } = parallel;
+  if (rootHint !== undefined && ![false, "shadow", true].includes(rootHint)) {
+    errors.push('parallel.rootHint: expected false, "shadow" or true');
+  } else if (rootHint && !(parallel.prefixes > 1)) {
+    errors.push("parallel.rootHint: requires parallel.prefixes above 1");
   }
 }
 

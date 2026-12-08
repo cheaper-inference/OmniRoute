@@ -148,7 +148,8 @@ test("the live rewrite plan refreshes the legacy provider table and satisfies th
   // W11 adds the JamAI Base pool: 74 → 75.
   // Plan 09 W01 adds the DreamPrompting and Rewind pools and the Crazyrouter and SiliconFlow CN
   // offers: 75 → 79. W12 adds five gated offers and retires two providers' old offers: 79 → 82.
-  assert.equal(providerLines.length, 82);
+  // W16 adds the GonkaRouter signup offer: 82 → 83.
+  assert.equal(providerLines.length, 83);
   assert.ok(providerLines.length > pools.length);
   for (const line of providerLines.filter((row: string) => row.includes("~"))) {
     const id = line.split("`")[1];

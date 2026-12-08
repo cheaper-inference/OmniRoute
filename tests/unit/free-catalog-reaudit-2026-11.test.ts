@@ -317,7 +317,8 @@ test("public free-token figures after the re-audit", () => {
   assert.equal(pub.steadyRecurringTokens, 134_186_000);
   // E2 removes 63.5M from first-month signup pools; Scaleway moves behind a payment method.
   // W08 adds 100M for Dahl and up to 30M for Regolo.
-  assert.equal(pub.firstMonthRealisticTokens, 264_186_000);
+  // W16 adds GonkaRouter's 1M-token signup pool.
+  assert.equal(pub.firstMonthRealisticTokens, 265_186_000);
   // W12 adds the monthly equivalents of the GigaChat Pro and Max annual allowances.
   assert.equal(pub.gatedRecurringTokens, 12_016_666);
   // Nara and the Telegram boost total 225M. Navy adds a Discord-gated 4.5M.
@@ -389,9 +390,10 @@ test("catalog counts after the re-audit", () => {
   // W11 adds the JamAI Base API-key offer.
   // Radar v2 plan 09 W01 adds four API-key providers with catalog offers.
   // W12 adds five providers with gated catalog rows; glm and Baichuan leave the count.
-  assert.equal(c.providersWithFreeOffer.total, 74);
+  // W16 adds one API-key catalog offer from GonkaRouter.
+  assert.equal(c.providersWithFreeOffer.total, 75);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 71,
+    "api-key": 72,
     keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
@@ -411,7 +413,8 @@ test("catalog counts after the re-audit", () => {
   // W11 adds one access row and one model ID.
   // Radar v2 plan 09 W01 adds five access rows across four new model IDs.
   // W12 adds 17 gated rows and retires three; 11 new distinct active model IDs on net.
-  assert.equal(c.accessRows, 343);
+  // W16 adds three GonkaRouter rows for model IDs already counted under Dahl.
+  assert.equal(c.accessRows, 346);
   assert.equal(c.freeModels, 300);
 });
 
@@ -599,6 +602,7 @@ test("every free row with a quota carries dated evidence that matches its econom
         "W11",
         "Radar v2 09 W01",
         "E5",
+        "N3",
       ].includes(lastWave)
         ? live.map(({ modelId }) => key({ provider, modelId }))
         : []

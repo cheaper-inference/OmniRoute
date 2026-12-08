@@ -519,6 +519,7 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   inferbase: "requests",
   jamaibase: "tokens",
   dahl: "tokens",
+  gonkarouter: "tokens",
   regolo: "tokens",
   dreamprompting: "tokens",
   rewind: "tokens",

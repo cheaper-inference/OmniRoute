@@ -260,7 +260,8 @@ test("the live catalog publishes the expected provider rows, public pools and si
   // W11 adds one row with the JamAI Base public pool.
   // Radar v2 plan 09 W01 adds four provider rows and two public pools.
   // W12 adds five gated providers and retires the glm and Baichuan offers: 79 → 82.
-  assert.equal(rows.length, 82);
+  // W16 adds the GonkaRouter signup credit.
+  assert.equal(rows.length, 83);
   assert.equal(budget.pools.length, 30);
   assert.equal(tildeRows.length, 30);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
@@ -271,6 +272,7 @@ test("the live catalog publishes the expected provider rows, public pools and si
   assert.equal(byId.get("aion")?.realTokensPerMonth, "behind a card check");
   assert.equal(byId.get("dahl")?.firstMonthCredit, "100M");
   assert.equal(byId.get("regolo")?.firstMonthCredit, "30M");
+  assert.equal(byId.get("gonkarouter")?.firstMonthCredit, "1M");
   assert.ok(rows.length > budget.pools.length);
   assert.deepEqual(new Set(tildeRows.map(({ provider }) => provider)), poolIds);
   for (const row of rows) {
@@ -318,7 +320,7 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
-  // W11, Radar v2 plan 09 W01 and W12 account for every difference from the refreshed table.
+  // W11, Radar v2 plan 09 W01, W12 and W16 account for the differences from the refreshed table.
   assert.deepEqual(differences, {
     jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
     crazyrouter: { before: undefined, after: ["signup credit", "—", "—", "caution", "1"] },
@@ -344,6 +346,7 @@ test("the live table differs from the hand-maintained table only in the recorded
     },
     alibaba: { before: undefined, after: ["signup credit", "—", "—", "caution", "2"] },
     "alibaba-cn": { before: undefined, after: ["signup credit", "—", "—", "caution", "3"] },
+    gonkarouter: { before: undefined, after: ["signup credit", "—", "1M", "caution", "3"] },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(
