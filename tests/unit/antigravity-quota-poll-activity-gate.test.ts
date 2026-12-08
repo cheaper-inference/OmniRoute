@@ -221,6 +221,51 @@ describe("weekly summary only on a dashboard view", () => {
   });
 });
 
+describe("weekly windows between dashboard views", () => {
+  test("a background read reuses the last dashboard summary without a summary RPC", async () => {
+    const calls: Call[] = [];
+    const base = globalThis.fetch;
+    stubGoogle(calls);
+    const stub = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.endsWith(":retrieveUserQuotaSummary")) {
+        calls.push({ url, rpc: "retrieveUserQuotaSummary" });
+        return Response.json({
+          groups: [
+            {
+              displayName: "Gemini Models",
+              buckets: [
+                { bucketId: "gemini-weekly", displayName: "Weekly Quota", remainingFraction: 0.6 },
+              ],
+            },
+          ],
+        });
+      }
+      return stub(input, init);
+    }) as typeof fetch;
+    const connection = {
+      id: "wk-1",
+      provider: "antigravity",
+      accessToken: "wk-token-000001",
+      projectId: "proj-1",
+    };
+    const dashboard = (await usageModule.getUsageForProvider(connection, {
+      forceRefresh: true,
+      includeWeeklySummary: true,
+    })) as { quotas: Record<string, { remainingPercentage?: number }> };
+    assert.equal(dashboard.quotas.gemini_weekly?.remainingPercentage, 60);
+
+    const before = calls.filter((c) => c.rpc === "retrieveUserQuotaSummary").length;
+    const background = (await usageModule.getUsageForProvider(connection, {
+      forceRefresh: true,
+    })) as { quotas: Record<string, { remainingPercentage?: number }> };
+    assert.equal(calls.filter((c) => c.rpc === "retrieveUserQuotaSummary").length, before);
+    assert.equal(background.quotas.gemini_weekly?.remainingPercentage, 60);
+    globalThis.fetch = base;
+  });
+});
+
 describe("background refresh (P1) and scheduled sweep (P2)", () => {
   async function makeConnection(lastUsedAt: string | null) {
     const created = (await providers.createProviderConnection({

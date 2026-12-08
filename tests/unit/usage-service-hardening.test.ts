@@ -5,7 +5,7 @@ const usageService = await import("../../open-sse/services/usage.ts");
 const { __testing } = usageService;
 const { getAntigravityLoadCodeAssistMetadata } =
   await import("../../open-sse/services/antigravityHeaders.ts");
-const { ANTIGRAVITY_BOOTSTRAP_BASE_URLS, getAntigravityFetchAvailableModelsUrls } =
+const { ANTIGRAVITY_BOOTSTRAP_BASE_URLS, getAntigravityQuotaFetchAvailableModelsUrls } =
   await import("../../open-sse/config/antigravityUpstream.ts");
 
 const originalFetch = globalThis.fetch;
@@ -355,9 +355,9 @@ test("usage service preserves Antigravity upstream quota bucket ids", async () =
   assert.equal(usage.quotas["gemini-3-flash-agent"], undefined);
 });
 
-test("usage service retries Antigravity fetchAvailableModels across the shared fallback order", async () => {
+test("usage service reads Antigravity fetchAvailableModels from the production host only", async () => {
   const calls: any[] = [];
-  const expectedQuotaUrls = getAntigravityFetchAvailableModelsUrls();
+  const expectedQuotaUrls = getAntigravityQuotaFetchAvailableModelsUrls();
   const finalQuotaUrl = expectedQuotaUrls.at(-1);
 
   globalThis.fetch = async (url, init = {}) => {
@@ -399,7 +399,7 @@ test("usage service retries Antigravity fetchAvailableModels across the shared f
   });
 
   const quotaCalls = calls.filter((call) => call.url.includes("fetchAvailableModels"));
-  // Discovery fallback order is daily production, production Cloud Code, then sandbox.
+  // Quota reads use the production Cloud Code host only: no daily or sandbox host.
   assert.deepEqual(
     quotaCalls.map((call) => call.url),
     expectedQuotaUrls
@@ -409,7 +409,7 @@ test("usage service retries Antigravity fetchAvailableModels across the shared f
   assert.ok(usage.quotas["gemini-pro-agent"] !== undefined);
 });
 
-test("usage service manual Antigravity refresh bypasses usage TTL caches", async () => {
+test("usage service manual Antigravity refresh bypasses the usage TTL caches except loadCodeAssist", async () => {
   process.env.ANTIGRAVITY_CREDITS = "always";
   let probeCalls = 0;
   let modelCalls = 0;
@@ -461,7 +461,8 @@ test("usage service manual Antigravity refresh bypasses usage TTL caches", async
 
   assert.equal(probeCalls, 2);
   assert.equal(modelCalls, 2);
-  assert.equal(loadCodeAssistCalls, 2);
+  // loadCodeAssist (plan and tier) is cached for 24 h, also on a forced refresh.
+  assert.equal(loadCodeAssistCalls, 1);
 });
 
 test("usage service handles missing Antigravity access tokens without probing upstream", async () => {
