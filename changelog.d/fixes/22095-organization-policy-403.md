@@ -1,0 +1,1 @@
+- **fix(resilience):** a 403 whose body says "OAuth authentication is currently not allowed for this organization" is no longer written as `banned`; the connection stays recoverable and keeps the upstream wording in `lastError`, so it returns to service once the organization clears the policy/billing block (#22095)
