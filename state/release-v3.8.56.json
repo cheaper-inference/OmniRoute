@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b86",
+    "batchId": "b87",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b86-bebb4dc6fcd6",
-    "candidateSha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
-    "baseSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
-    "treeSha": "a6f67411e71a89dfd4651854c1cd1da16541e9fb",
+    "candidateRef": "omni-queue/release-v3.8.56/b87-12fd01fe035d",
+    "candidateSha": "12fd01fe035da8ce06eb8c8579aea81df4e135cc",
+    "baseSha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
+    "treeSha": "dbde35dde539f60076294d0f6cabfeea3385a16f",
     "prs": [
+      {
+        "n": 22145,
+        "head": "ac5b98b034e0b47803fb229819ce41c4af785e62",
+        "title": "fix(providers): stop buffering slow-start Grok streams",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-08T02:51:06Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T02:58:57.183Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
+    "chainPrs": [
       {
         "n": 22459,
         "head": "6a5b311550b90ca18be089af9de7d2ba29457db2",
@@ -24,14 +38,16 @@
         "author": "KeakReleaseBot",
         "labeledAt": "2026-12-08T02:40:34Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T02:41:31.250Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
+      "ref": "omni-queue/release-v3.8.56/b86-bebb4dc6fcd6",
+      "status": "green",
+      "startedAt": "2026-12-08T02:41:31.250Z",
+      "signatures": []
+    },
     {
       "baseSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
       "ref": "omni-queue/release-v3.8.56/b85-acc38cb3bcdf",
@@ -94,13 +110,6 @@
       "status": "green",
       "startedAt": "2026-12-07T18:29:09.968Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8021bda28d2ed5e09a1c9a5a5a14e5798fe0b072",
-      "ref": "omni-queue/release-v3.8.56/b75-8021bda28d2e",
-      "status": "green",
-      "startedAt": "2026-12-07T17:44:58.103Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,34 +118,13 @@
   "counters": {
     "batchSeq": 87,
     "ciRuns": 87,
-    "landedPrs": 137,
-    "landedBatches": 81,
+    "landedPrs": 139,
+    "landedBatches": 82,
     "redBatches": 8,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T01:06:01.730Z",
-      "type": "checks-green",
-      "batchId": "b38",
-      "prs": [
-        22335
-      ],
-      "sha": "9293b667220529364fed473039c62ccf4fad0328",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47726710426"
-    },
-    {
-      "at": "2026-12-07T01:06:19.537Z",
-      "type": "land-blessed",
-      "batchId": "b38",
-      "prs": [
-        22335
-      ],
-      "sha": "9293b667220529364fed473039c62ccf4fad0328",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47726710426"
-    },
     {
       "at": "2026-12-07T01:06:21.649Z",
       "type": "landed",
@@ -2638,50 +2626,32 @@
       ],
       "sha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47975837393"
-    }
-  ],
-  "updatedAt": "2026-12-08T03:04:47.991Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T02:58:28.639Z",
-  "stack": [
+    },
     {
-      "batchId": "b87",
-      "candidateRef": "omni-queue/release-v3.8.56/b87-12fd01fe035d",
-      "candidateSha": "12fd01fe035da8ce06eb8c8579aea81df4e135cc",
-      "baseSha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
-      "compareSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
-      "treeSha": "dbde35dde539f60076294d0f6cabfeea3385a16f",
+      "at": "2026-12-08T03:04:50.385Z",
+      "type": "land-blessed",
+      "batchId": "b86",
       "prs": [
-        {
-          "n": 22145,
-          "head": "ac5b98b034e0b47803fb229819ce41c4af785e62",
-          "title": "fix(providers): stop buffering slow-start Grok streams",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-08T02:51:06Z"
-        }
+        22459,
+        22435
       ],
-      "chainPrs": [
-        {
-          "n": 22459,
-          "head": "6a5b311550b90ca18be089af9de7d2ba29457db2",
-          "title": "fix(merge-queue): let ready read every review plan of a PR, latest analyzed_at first",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-08T02:30:36Z"
-        },
-        {
-          "n": 22435,
-          "head": "6803bd0a0fb8ec08acc9888783e7be121a228ccb",
-          "title": "fix(dashboard): replace bundled Switzer with Inter",
-          "author": "KeakReleaseBot",
-          "labeledAt": "2026-12-08T02:40:34Z"
-        }
+      "sha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47975837393"
+    },
+    {
+      "at": "2026-12-08T03:04:54.921Z",
+      "type": "landed",
+      "batchId": "b86",
+      "prs": [
+        22459,
+        22435
       ],
-      "startedAt": "2026-12-08T02:58:57.183Z",
-      "status": "testing"
+      "sha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47975837393"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T03:04:47.991Z"
-  }
+  "updatedAt": "2026-12-08T03:05:13.155Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-08T03:05:07.731Z"
 }
