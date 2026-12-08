@@ -1,1 +1,0 @@
-- **fix(routing):** a connection switched off in the dashboard is no longer used by combo targets pinned to it: the explicit-pin recovery probe skips connections the operator disabled (`operatorDisabledAt`) instead of routing a request through them every 60s and re-enabling them on success; connections the gateway disabled itself are still probed
