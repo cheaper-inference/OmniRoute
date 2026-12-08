@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b96",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b96-794066758187",
+    "candidateSha": "794066758187954ff931bb65ca413900f7aab7d1",
+    "baseSha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
+    "treeSha": "edb090813b20fd7182155f1f7696852a016dd0e5",
+    "prs": [
+      {
+        "n": 21003,
+        "head": "66db1aca98a4e3ac6ca3580d5ad7d72a23d5833a",
+        "title": "refactor(db): move compression policies behind repositories",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-08T07:22:01Z"
+      },
+      {
+        "n": 22161,
+        "head": "6769070f44bf615493bd01d078cdff63c84af090",
+        "title": "fix(api): keep a max_tokens cut as length when a tool call is half written",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-08T07:22:07Z"
+      },
+      {
+        "n": 22260,
+        "head": "cd851a0b8e7a634854bd2ea9ca743049f849b397",
+        "title": "fix(cli): process each log snapshot entry separately",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-08T07:22:19Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T07:25:13.632Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 95,
-    "ciRuns": 95,
+    "batchSeq": 96,
+    "ciRuns": 96,
     "landedPrs": 153,
     "landedBatches": 91,
     "redBatches": 8,
@@ -88,23 +122,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T04:20:17.211Z",
-      "type": "land-blessed",
-      "batchId": "b47",
-      "prs": [
-        22087,
-        22123,
-        22127,
-        22131,
-        22135,
-        22137,
-        22140
-      ],
-      "sha": "e4677a110511f8702168ee98852d666f6d1e6ce5",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47748459728"
-    },
     {
       "at": "2026-12-07T04:20:20.588Z",
       "type": "landed",
@@ -2614,8 +2631,28 @@
       ],
       "sha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48003635240"
+    },
+    {
+      "at": "2026-12-08T07:25:19.723Z",
+      "type": "batch-started",
+      "batchId": "b96",
+      "prs": [
+        21003,
+        22161,
+        22260
+      ],
+      "sha": "794066758187954ff931bb65ca413900f7aab7d1",
+      "detail": "3 PR(s) on 84e545b40cd6; window 7",
+      "labeledAt": {
+        "21003": "2026-12-08T07:22:01Z",
+        "22161": "2026-12-08T07:22:07Z",
+        "22260": "2026-12-08T07:22:19Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48010359801"
     }
   ],
-  "updatedAt": "2026-12-08T06:37:22.565Z",
+  "updatedAt": "2026-12-08T07:25:21.559Z",
   "batchWindow": 7
 }
