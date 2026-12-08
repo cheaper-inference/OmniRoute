@@ -111,7 +111,7 @@
   "landingProtectedCheck": true,
   "mode": "live",
   "approvalClasses": {
-    "enabled": false,
+    "enabled": true,
     "classes": ["L0", "L1"],
     "maxPerRun": 10
   },

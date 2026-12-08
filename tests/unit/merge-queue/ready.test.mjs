@@ -2166,9 +2166,10 @@ const publishDefaultPolicy = (fake, cfg) =>
 const differsLine = (classes, maxPerRun) =>
   `approval by class: using the default branch policy (classes ${classes.join(", ")}; maxPerRun ${maxPerRun}); the local file differs`;
 
-test("approve --class: shipped and absent policy are off, and dry-run previews without writes", async (t) => {
-  const { approvalClasses: _, ...oldConfig } = config;
-  for (const cfg of [config, oldConfig]) {
+test("approve --class: disabled and absent policy refuse writes, and dry-run previews without writes", async (t) => {
+  const { approvalClasses, ...oldConfig } = config;
+  const offConfig = { ...oldConfig, approvalClasses: { ...approvalClasses, enabled: false } };
+  for (const cfg of [offConfig, oldConfig]) {
     const ctx = await setup(t, { config: cfg });
     readyPull(ctx.fake, 10, { files: ["README.md"] });
     readyPull(ctx.fake, 11);
