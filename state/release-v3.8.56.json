@@ -2,7 +2,69 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b106",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b106-6bd480b02cdf",
+    "candidateSha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
+    "baseSha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
+    "treeSha": "bde4ba90d4699c2d66c087aa4b76f6e0989d0cf9",
+    "prs": [
+      {
+        "n": 20328,
+        "head": "711fadde23d00e9a81302f7518dc4495a1f76beb",
+        "title": "feat(oauth): keep when a Claude login ends (refresh_token_expires_in)",
+        "author": "chandima-atlato",
+        "labeledAt": "2026-12-08T20:09:48Z"
+      },
+      {
+        "n": 22021,
+        "head": "04b47755c2ad619f23c9d7f1ecbd86efa1503fb0",
+        "title": "fix(i18n): translate the Italian costs page placeholders",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-08T20:09:54Z"
+      },
+      {
+        "n": 22074,
+        "head": "0808d966e23009f7784ba74481431ab470d6d397",
+        "title": "docs(env): correct the ZCode timeout variables",
+        "author": "kevinWangSheng",
+        "labeledAt": "2026-12-08T20:10:00Z"
+      },
+      {
+        "n": 22089,
+        "head": "26d215ddc0492eae4b9f1e1896ddcc47d8c8b2fd",
+        "title": "fix(kiro): forward image attachments to kimi-k3",
+        "author": "phamgialinhlx",
+        "labeledAt": "2026-12-08T20:10:06Z"
+      },
+      {
+        "n": 22119,
+        "head": "d2bc41b3654dff19c3dd1b0946bfa0552151cb1b",
+        "title": "perf(auto-combo): reuse unchanged candidate catalog rows",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-08T20:10:12Z"
+      },
+      {
+        "n": 22128,
+        "head": "05c3eb545a37c073f75fe4c5f7da8ca44711befa",
+        "title": "docs(routing): explain compatibility ordering for priority combos",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-08T20:10:20Z"
+      },
+      {
+        "n": 22149,
+        "head": "c10674a8b06822ed76df218b15cba414fd4a2c88",
+        "title": "docs(codex): explain app-server runtime recovery",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-08T20:10:26Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T20:11:38.794Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
@@ -79,8 +141,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 105,
-    "ciRuns": 106,
+    "batchSeq": 107,
+    "ciRuns": 108,
     "landedPrs": 173,
     "landedBatches": 101,
     "redBatches": 9,
@@ -88,33 +150,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T07:40:54.066Z",
-      "type": "land-blessed",
-      "batchId": "b57",
-      "prs": [
-        20828,
-        22212,
-        22222,
-        22224
-      ],
-      "sha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47773675926"
-    },
-    {
-      "at": "2026-12-07T07:40:59.497Z",
-      "type": "landed",
-      "batchId": "b57",
-      "prs": [
-        20828,
-        22212,
-        22222,
-        22224
-      ],
-      "sha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47773675926"
-    },
     {
       "at": "2026-12-07T07:41:53.008Z",
       "type": "batch-started",
@@ -2609,8 +2644,151 @@
       ],
       "sha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48147309790"
+    },
+    {
+      "at": "2026-12-08T20:11:44.342Z",
+      "type": "batch-started",
+      "batchId": "b106",
+      "prs": [
+        20328,
+        22021,
+        22074,
+        22089,
+        22119,
+        22128,
+        22149
+      ],
+      "sha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
+      "detail": "7 PR(s) on 420dd2c0ea66; window 7",
+      "labeledAt": {
+        "20328": "2026-12-08T20:09:48Z",
+        "22021": "2026-12-08T20:09:54Z",
+        "22074": "2026-12-08T20:10:00Z",
+        "22089": "2026-12-08T20:10:06Z",
+        "22119": "2026-12-08T20:10:12Z",
+        "22128": "2026-12-08T20:10:20Z",
+        "22149": "2026-12-08T20:10:26Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48150669998"
+    },
+    {
+      "at": "2026-12-08T20:11:53.421Z",
+      "type": "batch-started",
+      "batchId": "b107",
+      "prs": [
+        22240,
+        22243,
+        22248,
+        22298
+      ],
+      "sha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
+      "detail": "4 PR(s) on 6bd480b02cdf; window 7; stacked on b106, compared with 420dd2c0ea66",
+      "labeledAt": {
+        "22240": "2026-12-08T20:10:33Z",
+        "22243": "2026-12-08T20:10:39Z",
+        "22248": "2026-12-08T20:10:45Z",
+        "22298": "2026-12-08T20:10:51Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48150669998"
     }
   ],
-  "updatedAt": "2026-12-08T19:54:02.283Z",
-  "batchWindow": 7
+  "updatedAt": "2026-12-08T20:11:55.286Z",
+  "batchWindow": 7,
+  "stack": [
+    {
+      "batchId": "b107",
+      "candidateRef": "omni-queue/release-v3.8.56/b107-6f2726052b7c",
+      "candidateSha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
+      "baseSha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
+      "compareSha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
+      "treeSha": "9ecdef07f760d01944619e2bb80c5e49e3b146c6",
+      "prs": [
+        {
+          "n": 22240,
+          "head": "3b520b38bc30bda02364bc6f14f93ec52b4d42f2",
+          "title": "fix(sse): keep a sane total and wait for the real usage in the Responses stream translator",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-08T20:10:33Z"
+        },
+        {
+          "n": 22243,
+          "head": "4e0f974e5ed1a960aa14fb8d235f073043dd16d6",
+          "title": "fix(veoaifree-web): bound the homepage and admin-ajax body reads",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-08T20:10:39Z"
+        },
+        {
+          "n": 22248,
+          "head": "9c831b312479cef761839b6d3c6fa96cd6521147",
+          "title": "fix(sse): record the final delta of an unterminated translated stream",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-08T20:10:45Z"
+        },
+        {
+          "n": 22298,
+          "head": "d8e45926765362c9a581ebf2ae9cb3229782c3a8",
+          "title": "fix(providers): sync the Command Code catalog with the published model list",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-08T20:10:51Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20328,
+          "head": "711fadde23d00e9a81302f7518dc4495a1f76beb",
+          "title": "feat(oauth): keep when a Claude login ends (refresh_token_expires_in)",
+          "author": "chandima-atlato",
+          "labeledAt": "2026-12-08T20:09:48Z"
+        },
+        {
+          "n": 22021,
+          "head": "04b47755c2ad619f23c9d7f1ecbd86efa1503fb0",
+          "title": "fix(i18n): translate the Italian costs page placeholders",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-08T20:09:54Z"
+        },
+        {
+          "n": 22074,
+          "head": "0808d966e23009f7784ba74481431ab470d6d397",
+          "title": "docs(env): correct the ZCode timeout variables",
+          "author": "kevinWangSheng",
+          "labeledAt": "2026-12-08T20:10:00Z"
+        },
+        {
+          "n": 22089,
+          "head": "26d215ddc0492eae4b9f1e1896ddcc47d8c8b2fd",
+          "title": "fix(kiro): forward image attachments to kimi-k3",
+          "author": "phamgialinhlx",
+          "labeledAt": "2026-12-08T20:10:06Z"
+        },
+        {
+          "n": 22119,
+          "head": "d2bc41b3654dff19c3dd1b0946bfa0552151cb1b",
+          "title": "perf(auto-combo): reuse unchanged candidate catalog rows",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-08T20:10:12Z"
+        },
+        {
+          "n": 22128,
+          "head": "05c3eb545a37c073f75fe4c5f7da8ca44711befa",
+          "title": "docs(routing): explain compatibility ordering for priority combos",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-08T20:10:20Z"
+        },
+        {
+          "n": 22149,
+          "head": "c10674a8b06822ed76df218b15cba414fd4a2c88",
+          "title": "docs(codex): explain app-server runtime recovery",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-08T20:10:26Z"
+        }
+      ],
+      "startedAt": "2026-12-08T20:11:48.862Z",
+      "status": "testing"
+    }
+  ]
 }
