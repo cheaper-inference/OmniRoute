@@ -2,60 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b105",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b105-420dd2c0ea66",
-    "candidateSha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
-    "baseSha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
-    "treeSha": "1015624e13ed7bc8f6c59267fb7a829d027a8193",
-    "prs": [
-      {
-        "n": 21872,
-        "head": "ec588647a90d62fd1980af8d3d32ef5509891613",
-        "title": "fix(providers): find the Chromium that playwright install chromium provides",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-08T19:26:27Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T19:32:26.544Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "409bc84637968e07e986c5d3dd92de8b643e0835",
-    "chainPrs": [
-      {
-        "n": 22244,
-        "head": "5d5ab8f02175e63e591623f3d541da166e0f38c4",
-        "title": "fix(translator): keep a bare content block and refuse an empty message list in Claude to OpenAI requests",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-08T18:59:24Z"
-      },
-      {
-        "n": 22275,
-        "head": "f5f6596d9a1d5e1e600731136bddd432b8aca4cb",
-        "title": "fix(dashboard): keep model tests available after failure",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-08T18:59:31Z"
-      },
-      {
-        "n": 22289,
-        "head": "00303e086252ba0c60d29fd54428840a7c638092",
-        "title": "fix(api): clear expired cooldowns from model health reports",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-08T18:59:37Z"
-      },
-      {
-        "n": 20484,
-        "head": "1576613f4df71ca7ccfe4df849dbbe8a90e999bf",
-        "title": "fix(build): verify standalone workers on direct builds",
-        "author": "adevwithpurpose",
-        "labeledAt": "2026-12-08T19:14:09Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
+      "ref": "omni-queue/release-v3.8.56/b105-420dd2c0ea66",
+      "status": "green",
+      "startedAt": "2026-12-08T19:32:26.544Z",
+      "signatures": []
+    },
     {
       "baseSha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
       "ref": "omni-queue/release-v3.8.56/b104-fc518f6cbe9e",
@@ -118,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-08T07:25:13.632Z",
       "signatures": []
-    },
-    {
-      "baseSha": "84e545b40cd684f188876840c4a3098bcb3e1b57",
-      "ref": "omni-queue/release-v3.8.56/b95-84e545b40cd6",
-      "status": "green",
-      "startedAt": "2026-12-08T06:15:56.487Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -133,44 +81,13 @@
   "counters": {
     "batchSeq": 105,
     "ciRuns": 106,
-    "landedPrs": 172,
-    "landedBatches": 100,
+    "landedPrs": 173,
+    "landedBatches": 101,
     "redBatches": 9,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T07:29:03.935Z",
-      "type": "batch-started",
-      "batchId": "b58",
-      "prs": [
-        22362,
-        22380
-      ],
-      "sha": "f6f3b330e9f964476344dc384740d8afabdb58c3",
-      "detail": "2 PR(s) on 367c068cfab8; window 8; stacked on b57, compared with 689dec8cd85f",
-      "labeledAt": {
-        "22362": "2026-12-07T07:27:51Z",
-        "22380": "2026-12-07T07:27:57Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47771913419"
-    },
-    {
-      "at": "2026-12-07T07:40:25.472Z",
-      "type": "checks-green",
-      "batchId": "b57",
-      "prs": [
-        20828,
-        22212,
-        22222,
-        22224
-      ],
-      "sha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47773675926"
-    },
     {
       "at": "2026-12-07T07:40:54.066Z",
       "type": "land-blessed",
@@ -2671,13 +2588,29 @@
       ],
       "sha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48147309790"
+    },
+    {
+      "at": "2026-12-08T19:53:46.997Z",
+      "type": "land-blessed",
+      "batchId": "b105",
+      "prs": [
+        21872
+      ],
+      "sha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48147309790"
+    },
+    {
+      "at": "2026-12-08T19:53:50.872Z",
+      "type": "landed",
+      "batchId": "b105",
+      "prs": [
+        21872
+      ],
+      "sha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48147309790"
     }
   ],
-  "updatedAt": "2026-12-08T19:53:44.386Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T19:52:56.601Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T19:53:44.386Z"
-  }
+  "updatedAt": "2026-12-08T19:54:02.283Z",
+  "batchWindow": 7
 }
