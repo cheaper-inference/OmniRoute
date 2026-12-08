@@ -110,6 +110,11 @@
   "protectedSurfaceFromBase": true,
   "landingProtectedCheck": true,
   "mode": "live",
+  "approvalClasses": {
+    "enabled": false,
+    "classes": ["L0", "L1"],
+    "maxPerRun": 10
+  },
   "voice": "owner",
   "snapshotConcurrency": 4,
   "inFlightSnapshot": "batch",
