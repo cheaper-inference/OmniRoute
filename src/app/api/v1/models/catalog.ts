@@ -2162,14 +2162,24 @@ async function prepareCatalogBuild(
         // Preserve catalog identity and discovered metadata, but let every field
         // explicitly stored on the custom row determine the effective metadata.
         const aliasId = `${alias}/${bareModelId}`;
-        // In canonical mode (incl. lean) the alias row may be suppressed, so the surviving
-        // row is the canonical one; look it up too so the overlay is not skipped.
         const canonicalRowId = `${canonicalProviderId}/${bareModelId}`;
-        let existingIndex = models.findIndex((m) => m.id === aliasId);
-        if (existingIndex === -1 && !includeAlias && canonicalRowId !== aliasId) {
-          existingIndex = models.findIndex((m) => m.id === canonicalRowId);
-        }
-        if (existingIndex !== -1) {
+        const aliasIndex = models.findIndex((m) => m.id === aliasId);
+        // Preserve the existing canonical-only fallback when the alias row is suppressed.
+        const canonicalOnlyFallback = !includeAlias && aliasIndex === -1;
+        // In dual mode, update only an existing canonical mirror with the expected owner.
+        const canOverlayDualMirror =
+          includeAlias && includeCanonical && !prefix && !isNoAuthProvider;
+        const canonicalIndex =
+          canonicalRowId !== aliasId && (canonicalOnlyFallback || canOverlayDualMirror)
+            ? models.findIndex(
+                (m) =>
+                  m.id === canonicalRowId &&
+                  (canonicalOnlyFallback ||
+                    m.owned_by === resolvePublicOwnerId(providerId, canonicalProviderId))
+              )
+            : -1;
+        for (const existingIndex of [aliasIndex, canonicalIndex]) {
+          if (existingIndex === -1) continue;
           const existing = models[existingIndex] as Record<string, unknown> & { id: string };
           const { endpoints, apiFormat } = customOverlayEndpointFields(model, existing);
           const visionFields =
@@ -2199,8 +2209,9 @@ async function prepareCatalogBuild(
             ...(visionFields || {}),
             custom: true,
           });
-          continue;
         }
+        // A mirror match does not suppress the existing missing-alias emission path.
+        if (aliasIndex !== -1 || (!includeAlias && canonicalIndex !== -1)) continue;
 
         const endpoints = nodeModelEndpoints(model.supportedEndpoints, nodeApiTypes[providerId]);
         const apiFormat =
