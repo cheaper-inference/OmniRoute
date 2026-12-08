@@ -1,20 +1,22 @@
 /**
- * /v1beta/models/{m}:generateContent converts the Gemini body to the internal chat body
- * before Reasoning Routing Rules and the translators run. generationConfig.thinkingConfig
- * was dropped there, so a client's thinkingLevel / thinkingBudget never reached them.
+ * /v1beta/models/{m}:generateContent converts the Gemini body (sent by Antigravity's
+ * agy client) to the internal chat body before Reasoning Routing Rules and the
+ * translators run. generationConfig.thinkingConfig was dropped there.
+ *
+ * It now follows the antigravity-to-openai rule: thinkingLevel maps to reasoning_effort,
+ * a positive thinkingBudget is bucketed into an effort tier (<= 2048 low, <= 16384 medium,
+ * above high); a zero or dynamic budget carries no effort.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
 
 const { convertGeminiToInternal } =
   await import("../../../src/app/api/v1beta/models/[...path]/convertGeminiToInternal.ts");
+const { antigravityToOpenAIRequest } =
+  await import("../../../open-sse/translator/request/antigravity-to-openai.ts");
 const { extractReasoningIntent } = await import("../../../src/lib/reasoningRouting/policy.ts");
 
-type Out = {
-  reasoning_effort?: string;
-  thinking?: { type: string; budget_tokens: number };
-  max_tokens?: number;
-};
+type Out = { reasoning_effort?: string; max_tokens?: number };
 
 function convert(generationConfig: Record<string, unknown>): Out {
   return convertGeminiToInternal(
@@ -40,25 +42,48 @@ test("a disabled thinkingLevel maps to none", () => {
   }
 });
 
-test("thinkingBudget: positive becomes thinking.budget_tokens, 0 disables thinking", () => {
-  const budgeted = convert({ thinkingConfig: { thinkingBudget: 8192 } });
-  assert.deepEqual(budgeted.thinking, { type: "enabled", budget_tokens: 8192 });
-  assert.equal(budgeted.reasoning_effort, undefined);
-  assert.equal(convert({ thinkingConfig: { thinkingBudget: 0 } }).reasoning_effort, "none");
-  const both = convert({ thinkingConfig: { thinkingLevel: "high", thinkingBudget: 0 } });
-  assert.equal(both.reasoning_effort, "high", "an explicit level wins over a zero budget");
+test("a thinkingBudget is bucketed into an effort tier, as antigravity-to-openai does", () => {
+  for (const [budget, expected] of [
+    [1024, "low"],
+    [2048, "low"],
+    [4096, "medium"],
+    [16384, "medium"],
+    [24576, "high"],
+  ] as const) {
+    const fromV1beta = convert({ thinkingConfig: { thinkingBudget: budget } }).reasoning_effort;
+    const fromAntigravity = (
+      antigravityToOpenAIRequest(
+        "gemini-4-neon",
+        {
+          request: {
+            contents: [{ role: "user", parts: [{ text: "hi" }] }],
+            generationConfig: { thinkingConfig: { thinkingBudget: budget } },
+          },
+        },
+        false
+      ) as Out
+    ).reasoning_effort;
+    assert.equal(fromV1beta, expected, `v1beta budget ${budget}`);
+    assert.equal(fromV1beta, fromAntigravity, `same rule as antigravity-to-openai for ${budget}`);
+  }
+  for (const budget of [0, -1]) {
+    assert.equal(
+      "reasoning_effort" in convert({ thinkingConfig: { thinkingBudget: budget } }),
+      false
+    );
+  }
+});
+
+test("an explicit thinkingLevel wins over a budget", () => {
+  const out = convert({ thinkingConfig: { thinkingLevel: "high", thinkingBudget: 1024 } });
+  assert.equal(out.reasoning_effort, "high");
 });
 
 test("no thinkingConfig keeps the body unchanged", () => {
   const out = convert({ maxOutputTokens: 1024 });
   assert.equal(out.max_tokens, 1024);
   assert.equal("reasoning_effort" in out, false);
-  assert.equal("thinking" in out, false);
-  assert.equal(
-    "reasoning_effort" in convert({ thinkingConfig: { thinkingLevel: "  " } }),
-    false,
-    "a blank level is ignored"
-  );
+  assert.equal("reasoning_effort" in convert({ thinkingConfig: { thinkingLevel: "  " } }), false);
 });
 
 test("Reasoning Routing sees the client's effort after the /v1beta conversion", () => {
@@ -68,22 +93,4 @@ test("Reasoning Routing sees the client's effort after the /v1beta conversion", 
   );
   assert.equal(intent.effort, "high");
   assert.equal(intent.hasReasoningSignal, true);
-});
-
-test("a thinkingBudget reaches the Gemini upstream instead of the default budget", async () => {
-  const { openaiToGeminiRequest } =
-    await import("../../../open-sse/translator/request/openai-to-gemini.ts");
-  const internal = convert({ thinkingConfig: { thinkingBudget: 4096 } });
-  const gemini = openaiToGeminiRequest("gemini-2.5-flash", internal, false) as {
-    generationConfig?: { thinkingConfig?: { thinkingBudget?: number } };
-  };
-  assert.equal(gemini.generationConfig?.thinkingConfig?.thinkingBudget, 4096);
-});
-
-test("Reasoning Routing still detects a budget-only request", () => {
-  const intent = extractReasoningIntent(
-    "gemini-2.5-flash",
-    convert({ thinkingConfig: { thinkingBudget: 4096 } })
-  );
-  assert.equal(intent.hasThinkingBudget, true);
 });

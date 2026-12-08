@@ -22,6 +22,10 @@ import {
   createStableGeminiCallIdFactory,
 } from "@omniroute/open-sse/translator/helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
+import {
+  effortFromGeminiThinkingBudget,
+  effortFromGeminiThinkingLevel,
+} from "@omniroute/open-sse/translator/helpers/geminiThinkingEffort.ts";
 
 interface GeminiFunctionCall {
   name?: string;
@@ -104,38 +108,22 @@ export interface InternalChatBody {
   top_p?: number;
   tools?: InternalTool[];
   reasoning_effort?: string;
-  thinking?: { type: "enabled"; budget_tokens: number };
-}
-
-const DISABLED_THINKING_LEVELS = new Set(["off", "disabled", "false", "none"]);
-
-/** Gemini thinkingLevel -> OpenAI reasoning_effort ("minimal" has no OpenAI equivalent). */
-function effortFromThinkingLevel(level: unknown): string | undefined {
-  if (level === false) return "none";
-  if (typeof level !== "string") return undefined;
-  const normalized = level.trim().toLowerCase();
-  if (!normalized) return undefined;
-  if (DISABLED_THINKING_LEVELS.has(normalized)) return "none";
-  return normalized === "minimal" ? "low" : normalized;
 }
 
 /**
- * Carry generationConfig.thinkingConfig into the internal body, so Reasoning Routing
- * Rules and the downstream translators see the client's reasoning request instead of
- * losing it in the Gemini -> internal conversion.
+ * Carry generationConfig.thinkingConfig into the internal body as `reasoning_effort`, so
+ * Reasoning Routing Rules and the translators see the client's reasoning request instead of
+ * losing it in the Gemini -> internal conversion. Same rule as antigravity-to-openai: a
+ * positive budget is bucketed into an effort tier; an explicit thinkingLevel wins.
  */
 function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerateBody): void {
   const config =
     geminiBody.generationConfig?.thinkingConfig ?? geminiBody.generationConfig?.thinking_config;
   if (!config || typeof config !== "object") return;
-  const effort = effortFromThinkingLevel(config.thinkingLevel ?? config.thinking_level);
+  const effort =
+    effortFromGeminiThinkingLevel(config.thinkingLevel ?? config.thinking_level) ??
+    effortFromGeminiThinkingBudget(config.thinkingBudget ?? config.thinking_budget);
   if (effort) result.reasoning_effort = effort;
-  const budget = config.thinkingBudget ?? config.thinking_budget;
-  if (typeof budget !== "number" || !Number.isFinite(budget)) return;
-  if (budget === 0 && !result.reasoning_effort) result.reasoning_effort = "none";
-  // The translators read the budget from the Claude-style carrier (openai-to-gemini maps it
-  // to thinkingConfig.thinkingBudget); a bare `thinking_budget` field is stripped downstream.
-  else if (budget > 0) result.thinking = { type: "enabled", budget_tokens: budget };
 }
 
 /**
