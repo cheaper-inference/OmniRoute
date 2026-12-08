@@ -600,6 +600,7 @@ export function openAIToBedrockConverse(model, body) {
     inferenceConfig?: InferenceConfiguration;
     toolConfig?: ToolConfiguration;
     additionalModelRequestFields?: ConverseStreamCommandInput["additionalModelRequestFields"];
+    guardrailConfig?: ConverseStreamCommandInput["guardrailConfig"];
   } = {
     modelId: model,
     messages: messagesFromOpenAI(messages, cachePoints),
