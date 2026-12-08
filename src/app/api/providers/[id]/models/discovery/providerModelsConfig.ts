@@ -247,9 +247,22 @@ export function parseCheaperInferenceModels(data: unknown): unknown[] {
     }
     const id =
       toNonEmptyString(row.id) || toNonEmptyString(row.name) || toNonEmptyString(row.model);
+    // The gateway declares its surface in snake_case (`supported_endpoints`);
+    // normalizeDiscoveredModels and the endpoint policy read camel-case
+    // `supportedEndpoints` only. Without this mapping a speech or transcription
+    // row arrives with no endpoints, is classified chat-selectable and is filed
+    // in the chat list instead of the non-chat imports. Chat endpoints are kept
+    // as-is so existing chat rows stay selectable.
+    const declaredEndpoints = row.supported_endpoints
+      ? row.supported_endpoints.filter((endpoint): endpoint is string => typeof endpoint === "string")
+      : typeof (row as Record<string, unknown>).endpoint === "string"
+        ? [(row as Record<string, unknown>).endpoint as string]
+        : [];
+    const withEndpoints =
+      declaredEndpoints.length > 0 ? { ...model, supportedEndpoints: declaredEndpoints } : model;
     return id && isCheaperInferenceBatchVariant("cheaperinference", id)
-      ? [{ ...row, supportedInApi: true }]
-      : [model];
+      ? [{ ...withEndpoints, supportedInApi: true }]
+      : [withEndpoints];
   });
 }
 

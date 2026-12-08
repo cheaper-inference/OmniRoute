@@ -20,10 +20,22 @@ test("keeps every advertised surface, not just chat", () => {
       row("some-realtime", "realtime", ["/v1/realtime"]),
     ],
   };
-  const ids = (parseCheaperInferenceModels(payload) as any[]).map((m) => m.id).sort();
+  const ids = (parseCheaperInferenceModels(payload) as Array<{ id: string }>).map((m) => m.id).sort();
   assert.deepEqual(ids, [
     "bge-m3", "chat-model", "s3-pro", "some-image", "some-realtime", "some-rerank", "transcribe-2-pro",
   ]);
+});
+
+test("carries declared endpoints through as supportedEndpoints", () => {
+  const payload = {
+    object: "list",
+    data: [row("s3-pro", "speech", ["/v1/audio/speech"])],
+  };
+  const [first] = parseCheaperInferenceModels(payload) as Array<{
+    id: string;
+    supportedEndpoints?: string[];
+  }>;
+  assert.deepEqual(first.supportedEndpoints, ["/v1/audio/speech"]);
 });
 
 test("still drops surfaces OmniRoute does not serve (batch API)", () => {
@@ -34,6 +46,6 @@ test("still drops surfaces OmniRoute does not serve (batch API)", () => {
       row("legit-chat", "text", ["/v1/chat/completions"]),
     ],
   };
-  const ids = (parseCheaperInferenceModels(payload) as any[]).map((m) => m.id);
+  const ids = (parseCheaperInferenceModels(payload) as Array<{ id: string }>).map((m) => m.id);
   assert.deepEqual(ids, ["legit-chat"]);
 });
