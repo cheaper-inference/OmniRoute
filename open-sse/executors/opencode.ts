@@ -38,6 +38,7 @@ import { projectOpencodeSessionBody } from "../utils/opencodeSessionIdentity.ts"
 import { applyOpencodeClaudeBeta } from "./opencodeClaudeBeta.ts";
 import { listForRequest, releaseRequestList } from "./opencodeAccountScope.ts";
 import { applyOpencodeToolNameLengthAliases } from "./toolNameLengthAlias.ts";
+import { applyOpencodeMinimaxReasoning } from "./opencodeMinimaxReasoning.ts";
 import type { ScopedAccount, ScopedAccountHealth } from "./opencodeAccountScope.ts";
 import { guardRequiredAccountProxies } from "./opencodeRequiredProxy.ts";
 import {
@@ -1771,6 +1772,7 @@ export class OpencodeExecutor extends BaseExecutor {
       modifiedBody = injectReasoningContentForThinkingModel(modifiedBody);
     }
     const toolFormat = this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model);
+    modifiedBody = applyOpencodeMinimaxReasoning(model, modifiedBody, toolFormat);
     applyOpencodeToolNameLengthAliases(this.provider, modifiedBody, toolFormat);
     return modifiedBody;
   }
