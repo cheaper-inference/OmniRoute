@@ -15775,6 +15775,10 @@
         "label": "OpenCode Transient Failover Backoff",
         "description": "For the OpenCode multi-account rotation, pause before dispatching to the next account once two consecutive attempts failed with a transient upstream error (5xx or an empty 400 rejection). The pause starts at 1.5s, doubles per further consecutive failure, is capped at 6s per pause and 10s per request, is skipped when the client disconnects, and the failed response body is released before waiting. Off by default: failover stays immediate."
       },
+      "GEMINI_SIGNATURE_SENTINEL_ENABLED": {
+        "label": "Gemini: Replay Tool Calls With The Signature Sentinel",
+        "description": "On the direct Gemini API path (not Vertex, not Antigravity), send a historical tool call that has no stored thought signature as a native functionCall carrying Google's documented `skip_thought_signature_validator` sentinel on the first call of each model turn, with its result as a native functionResponse. Gemini CLI, opencode and the Vercel AI SDK do the same when they have no signature. Off by default: such a call is dropped and its result is sent as context text. A real stored signature always wins, and `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=0` also switches the sentinel off here."
+      },
       "FLUSH_EMPTY_RETRY_ENABLED": {
         "label": "Flush Empty Turn Retry",
         "description": "On translated streaming turns, when the upstream turn carries no usable content (reasoning-only completion or zero valuable chunks), issue bounded retries through the normal credential path (up to `STREAM_RECOVERY.EMPTY_TURN_RETRY_MAX`) before anything is exposed to the client. Off by default: empty turns keep the current behavior (empty 200 or empty-content 502)."
