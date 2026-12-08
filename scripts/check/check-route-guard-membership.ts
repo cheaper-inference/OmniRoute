@@ -247,6 +247,8 @@ export const TRANSITIVE_SPAWN_INFRA_MODULES: Record<string, string> = {
     "execFileSync('/usr/bin/sw_vers', ['-productVersion']) for the device fingerprint; fixed argv.",
   "open-sse/executors/geminiLiveTranscribe.ts":
     "spawn('ffmpeg', FFMPEG_PCM16K_ARGS) module-constant argv (pipe:0 -> pipe:1, -protocol_whitelist pipe), no shell; upload only on stdin; timeout/abort SIGKILL.",
+  "open-sse/services/agyCliPlatform.ts":
+    "execFile of the official agy installer (module-constant URL, powershell/curl argv) only when no CLI is found; no request input.",
   "open-sse/utils/setupPolyfill.ts":
     "imports worker_threads only to polyfill markAsUncloneable; starts no worker.",
   "src/lib/usage/callLogArtifactWriter.ts":
