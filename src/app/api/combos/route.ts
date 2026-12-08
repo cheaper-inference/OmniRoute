@@ -56,9 +56,10 @@ export async function GET(request: Request) {
     // connections mirror the catalog: active DB rows plus the env API-key
     // stubs of withEnvApiKeyCatalogConnections, so a provider configured only
     // through OPENAI_API_KEY and friends is not reported as "no route".
-    const [hidden, activeConnections, settings] = await Promise.all([
+    const [hidden, activeConnections, dashboardConnections, settings] = await Promise.all([
       getHiddenChatModels(),
       getProviderConnections({ isActive: true }),
+      getProviderConnections(),
       getSettings(),
     ]);
     const routableConnections = withEnvApiKeyCatalogConnections(
@@ -71,7 +72,11 @@ export async function GET(request: Request) {
               },
             ]
           : []
-      )
+      ),
+      dashboardConnections.map((connection) => ({
+        provider: typeof connection.provider === "string" ? connection.provider : undefined,
+        testStatus: typeof connection.testStatus === "string" ? connection.testStatus : undefined,
+      }))
     );
     const exclusions: ComboContextExclusions = {
       isHidden: (target) =>
