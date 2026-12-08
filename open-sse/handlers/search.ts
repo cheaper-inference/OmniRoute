@@ -1445,8 +1445,8 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   // Keenable cannot express exclusions or several includes upstream; it filters its results.
   "keenable-search": (data, _query, _searchType, domainFilter) =>
     keenableSearch.normalizeKeenableSearchResponse(data, makeResult, domainFilter),
-  [DESEARCH_SEARCH_PROVIDER_ID]: (data) =>
-    desearchSearch.normalizeDesearchSearchResponse(data, makeResult),
+  [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
+    desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
 };
 

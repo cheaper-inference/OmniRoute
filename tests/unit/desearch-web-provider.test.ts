@@ -42,7 +42,7 @@ test("registers Desearch for web search and checks keys using the balance endpoi
   assert.equal(new Headers(probe.init.headers).get("Authorization"), key);
 });
 
-test("the search route sends GET /web with pagination and normalizes ranked results", async (t) => {
+test.before(async () => {
   await createProviderConnection({
     provider,
     authType: "apikey",
@@ -52,7 +52,9 @@ test("the search route sends GET /web with pagination and normalizes ranked resu
     testStatus: "active",
     providerSpecificData: { baseUrl: "https://connection.example.invalid" },
   });
+});
 
+test("the search route sends GET /web with pagination and normalizes ranked results", async (t) => {
   const upstream = t.mock.method(globalThis, "fetch", async () =>
     Response.json({
       data: [
@@ -109,6 +111,46 @@ test("the search route sends GET /web with pagination and normalizes ranked resu
   assert.equal(init?.redirect, "error");
   assert.equal(new Headers(init?.headers).get("Authorization"), key);
   assert.equal(init?.body, undefined);
+});
+
+test("the search route applies strict Desearch domain filters before limiting results", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      data: [
+        { link: "https://ads.example.com/excluded" },
+        { link: "https://other.example.net/outside" },
+        { link: "https://notexample.com/lookalike" },
+        { link: "https://docs.example.com/allowed" },
+        { link: "https://example.com/allowed" },
+        { link: "https://support.example.com/over-limit" },
+      ],
+    })
+  );
+
+  const response = await POST(
+    new Request("http://localhost/api/v1/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query,
+        provider: "desearch",
+        max_results: 2,
+        strict_filters: true,
+        filters: { include_domains: ["example.com"], exclude_domains: ["ads.example.com"] },
+      }),
+    })
+  );
+
+  const data = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(data));
+  assert.equal(data.provider, provider);
+  assert.deepEqual(
+    data.results.map(({ url, citation }: (typeof data.results)[number]) => [url, citation.rank]),
+    [
+      ["https://docs.example.com/allowed", 1],
+      ["https://example.com/allowed", 2],
+    ]
+  );
 });
 
 test("an empty or malformed upstream result list produces an empty page", () => {

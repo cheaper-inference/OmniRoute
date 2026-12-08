@@ -1,6 +1,7 @@
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../../config/desearch.ts";
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 import type { SearchResult } from "../search.ts";
+import { createDomainFilter } from "./domainFilter.ts";
 
 interface DesearchSearchParams {
   query: string;
@@ -42,16 +43,19 @@ export function buildDesearchSearchRequest(
 
 export function normalizeDesearchSearchResponse(
   data: unknown,
-  makeResult: MakeResult
+  makeResult: MakeResult,
+  domainFilter?: string[]
 ): { results: SearchResult[]; totalResults: null } {
   const items =
     data && typeof data === "object" && "data" in data && Array.isArray(data.data) ? data.data : [];
   const now = new Date().toISOString();
   const results: SearchResult[] = [];
+  const matchesDomain = createDomainFilter(domainFilter);
 
   for (const item of items) {
     if (!item || typeof item.link !== "string") continue;
     if (!/^https?:\/\//i.test(item.link) || !URL.canParse(item.link)) continue;
+    if (!matchesDomain(item.link)) continue;
     results.push(
       makeResult(
         DESEARCH_SEARCH_PROVIDER_ID,
