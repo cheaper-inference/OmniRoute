@@ -74,6 +74,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#31f889",
     textIcon: "CI",
     website: "https://cheaperinference.com/?utm_source=omniroute",
+    freeNote: "Wallet funding starts at $25. Selected models are listed at zero cost.",
     apiHint:
       "Create an API key at https://cheaperinference.com/?utm_source=omniroute (needs the `inference` scope), then paste the ir_live_… token here.",
     passthroughModels: true,
@@ -119,9 +120,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     hasFree: true,
     freeNote:
-      "Models with the :free suffix do not debit balance; limit is 1 request/minute per free model per user.",
-    website: "https://unorouter.ai",
-    apiHint: "Create an API key at https://unorouter.ai, then paste it here as a Bearer token.",
+      "Models with the :free suffix cost nothing, at about 1 request/minute per model per user; no card required (https://unorouter.com/en, checked 2026-12-07).",
+    website: "https://unorouter.com",
+    apiHint: "Create an API key at https://unorouter.com, then paste it here as a Bearer token.",
   },
   crowllm: {
     id: "crowllm",
@@ -163,6 +164,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#111827",
     textIcon: "CC",
     website: "https://commandcode.ai/",
+    freeNote:
+      "Selected API models are free during promotions, with daily limits on some models. The API supports pay-as-you-go credits.",
     authHint:
       "Use a Command Code API key. Requests are sent to Command Code's /provider/v1/chat/completions endpoint.",
     apiHint: "Create or copy an API key from Command Code, then paste it here as a Bearer token.",
@@ -317,7 +320,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://lyceum.technology",
     hasFree: true,
-    freeNote: "Includes monthly free credits toward serverless inference usage.",
+    freeNote:
+      "New accounts get a one-time $20 credit after a card check; credits never expire (checked 2026-12-07).",
     apiHint:
       "Create a Lyceum API key (lk_…), then use https://api.lyceum.technology/openai/v1 as the OpenAI-compatible base URL.",
   },
@@ -483,7 +487,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://speka.me",
     hasFree: true,
     freeNote:
-      "Free plan: $1 monthly usage, 10 RPM, one API key and access to open models and the playground; no card required.",
+      "New accounts get a 3-day trial with $1 of usage; a card is required (https://speka.me/, checked 2026-12-07).",
     apiHint:
       "Create a Speka API key, then use https://speka.me/v1 as the OpenAI-compatible base URL. Confirm current model availability and overage settings before use.",
   },
@@ -513,9 +517,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "YA",
     passthroughModels: true,
     website: "https://yolo-auto.com",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free API access is request-limited and intended for testing; no numeric daily quota is published and free access is not promised indefinitely.",
+      "Free-tier requests are temporarily disabled (https://yolo-auto.com, checked 2026-12-07); API inference needs a paid plan.",
     apiHint:
       "Create a yolo_ API key, then use https://yolo-auto.com/v1 as the OpenAI-compatible base URL.",
   },
@@ -578,7 +582,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://www.zerolimitai.com",
     hasFree: true,
     freeNote:
-      "Temporary free trial is advertised, but official pages conflict between 3 and 7 days; a 100-calls/day claim is not treated as permanent.",
+      "Free trial API key: 25 calls/day for 7 days, no card required (https://www.zerolimitai.com/free-trial, checked 2026-12-07).",
     apiHint:
       "Create a ZeroLimitAI Bearer token, then use https://www.zerolimitai.com/api/v1 as the OpenAI-compatible base URL.",
   },
@@ -594,7 +598,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://chatanywhere.tech",
     hasFree: true,
     freeNote:
-      "Personal, educational or research use only: public documentation cites 10,000 points/day and 200 requests/day per IP/key; do not use for commercial traffic.",
+      "Personal, educational or research use only, never commercial traffic: the free key gets 50,000 points per week and 100 requests per day (https://github.com/chatanywhere/GPT_API_free, checked 2026-12-07).",
     apiHint:
       "Create a ChatAnywhere key linked to GitHub, then use https://api.chatanywhere.org/v1 outside China. Review the non-commercial terms before enabling it.",
   },
@@ -1144,6 +1148,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#7C4DFF",
     textIcon: "PI",
     website: "https://piapi.ai",
+    hasFree: true,
+    freeNote:
+      "New accounts start with $0.50 in free credits, once (https://piapi.ai, checked 2026-12-07).",
     passthroughModels: true,
   },
   getgoapi: {
@@ -1746,6 +1753,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "DR",
     passthroughModels: true,
     website: "https://demonroute.com",
+    freeNote:
+      "The API uses a prepaid crypto balance. No card or identity verification is required.",
     apiHint:
       "Create an API key at https://demonroute.com, then paste it here as a Bearer token. OpenAI-compatible base URL: https://api.demonroute.com/v1.",
   },
@@ -1776,6 +1785,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "GS",
     passthroughModels: true,
     website: "https://gisoo.pro",
+    freeNote:
+      "Free chat is available in the Gisoo app with mobile sign-in. API requests use prepaid credit.",
     apiHint:
       "Create an API key in your Gisoo account, then paste it here as a Bearer token. OpenAI-compatible base URL: https://gisoo.pro/api/v1. Prepaid credit; no free tier.",
   },

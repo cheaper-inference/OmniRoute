@@ -4637,6 +4637,48 @@
       "summary": "The China site offers a one-time ¥16 signup credit to try its models. Its pricing page lists Qwen/Qwen3.5-9B as a metered chat model.",
       "limitations": "The currency balance is separate from the identity-gated free models and has no fixed token equivalent. Platform access requires identity verification. Authenticated inference was not tested.",
       "excerpt": "新用户可获得 16 元 / 1 美元赠金体验平台所有模型。"
+    },
+    {
+      "provider": "gonkarouter",
+      "modelId": "zai-org/GLM-5.3-Flash",
+      "catalogHash": "36ceea8a3bc2a2b6e6a9b83b879eb544e16a2fec15290ca16ca92e4660fcdc2d",
+      "sourceType": "public-page",
+      "sourceUrl": "https://gonkarouter.io/pricing",
+      "checkedAt": "2026-12-07",
+      "claim": "signup-credit",
+      "quotaUnit": "tokens",
+      "excerpt": "1 million free tokens to get started, used before your paid balance. No credit card required.",
+      "verifiedBy": "OmniRoute maintainers",
+      "summary": "GonkaRouter publishes a one-time signup credit of 1 million tokens. The public catalog at https://gonkarouter.io/models lists the eligible model IDs.",
+      "limitations": "New accounts only. The signup balance is shared across models. Credit expiration is unpublished."
+    },
+    {
+      "provider": "gonkarouter",
+      "modelId": "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "catalogHash": "36ceea8a3bc2a2b6e6a9b83b879eb544e16a2fec15290ca16ca92e4660fcdc2d",
+      "sourceType": "public-page",
+      "sourceUrl": "https://gonkarouter.io/pricing",
+      "checkedAt": "2026-12-07",
+      "claim": "signup-credit",
+      "quotaUnit": "tokens",
+      "excerpt": "1 million free tokens to get started, used before your paid balance. No credit card required.",
+      "verifiedBy": "OmniRoute maintainers",
+      "summary": "GonkaRouter publishes a one-time signup credit of 1 million tokens. The public catalog at https://gonkarouter.io/models lists the eligible model IDs.",
+      "limitations": "New accounts only. The signup balance is shared across models. Credit expiration is unpublished."
+    },
+    {
+      "provider": "gonkarouter",
+      "modelId": "MiniMaxAI/MiniMax-M2.7",
+      "catalogHash": "36ceea8a3bc2a2b6e6a9b83b879eb544e16a2fec15290ca16ca92e4660fcdc2d",
+      "sourceType": "public-page",
+      "sourceUrl": "https://gonkarouter.io/pricing",
+      "checkedAt": "2026-12-07",
+      "claim": "signup-credit",
+      "quotaUnit": "tokens",
+      "excerpt": "1 million free tokens to get started, used before your paid balance. No credit card required.",
+      "verifiedBy": "OmniRoute maintainers",
+      "summary": "GonkaRouter publishes a one-time signup credit of 1 million tokens. The public catalog at https://gonkarouter.io/models lists the eligible model IDs.",
+      "limitations": "New accounts only. The signup balance is shared across models. Credit expiration is unpublished."
     }
   ]
 }
