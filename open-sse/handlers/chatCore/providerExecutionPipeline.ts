@@ -73,6 +73,7 @@ export type ProviderExecutionOutcome =
       upstreamDiagnostic?: Record<string, unknown>;
       model: string;
       connectionId: string;
+      authRefreshAttempted?: boolean;
     }
   | {
       kind: "error";
@@ -82,6 +83,7 @@ export type ProviderExecutionOutcome =
       upstreamDiagnostic?: Record<string, unknown>;
       model: string;
       connectionId: string;
+      authRefreshAttempted?: boolean;
     };
 
 export interface PipelineTargetContext {
@@ -298,6 +300,7 @@ function leaseMismatch(model: string, connectionId: string): ProviderExecutionOu
     providerUsage: null,
     model,
     connectionId,
+    authRefreshAttempted,
   };
 }
 
@@ -367,7 +370,8 @@ async function toOutcome(
   attempt: ChatCoreExecutorResult,
   model: string,
   connectionId: string,
-  target: PipelineTargetContext
+  target: PipelineTargetContext,
+  authRefreshAttempted = false
 ): Promise<ProviderExecutionOutcome> {
   const status = attempt.response.status;
   if (status >= 200 && status < 300) {
@@ -381,6 +385,7 @@ async function toOutcome(
       upstreamHttpSelection: attempt.upstreamHttpSelection ?? null,
       model,
       connectionId,
+      authRefreshAttempted,
     };
   }
   const { message, body, fields, retryAfterMs, internalRetryAfterMs } = await readUpstreamError(
@@ -420,6 +425,7 @@ async function toOutcome(
     upstreamHttpSelection: attempt.upstreamHttpSelection ?? null,
     model,
     connectionId,
+    authRefreshAttempted,
   };
 }
 
@@ -470,6 +476,7 @@ export async function runProviderExecutionPipeline(
   let antigravityByopRotationPending = false;
   let authRefreshPending = false;
   let authRefreshed = false;
+  let authRefreshAttempted = false;
   let modelFallbackPending = false;
   const resolveFamilyFallback = async (
     currentModel: string,
@@ -497,12 +504,14 @@ export async function runProviderExecutionPipeline(
 
   const tryAuthenticationRefresh = async (response: Response): Promise<boolean> => {
     if (
+      authRefreshAttempted ||
       authRefreshed ||
       (response.status !== 401 && response.status !== 403) ||
       typeof connection.refreshCredentials !== "function" ||
       (await shouldSkipCredentialRefresh(target.provider, response))
     )
       return false;
+    authRefreshAttempted = true;
     if (isPassiveCodex(target.provider)) recordRejectedToken(connection.getCredentials());
     const refreshed = await runWithCodexResponseFence(response, () =>
       connection.refreshCredentials!(connection.getCredentials())
@@ -538,7 +547,7 @@ export async function runProviderExecutionPipeline(
       if (isPassiveCodex(target.provider) && (await tryAuthenticationRefresh(attempt.response))) {
         continue;
       }
-      return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target);
+      return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
     }
 
     const after = assertLease(policy, connection, wire.currentModel);
@@ -546,7 +555,7 @@ export async function runProviderExecutionPipeline(
 
     const status = attempt.response.status;
     if (status >= 200 && status < 300) {
-      return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target);
+      return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
     }
 
     // Teach the runtime limiter BEFORE any recovery branch rotates or retries:
@@ -769,7 +778,7 @@ export async function runProviderExecutionPipeline(
           upstreamDiagnostic: signatureRecovery.execution.upstreamDiagnostic,
           upstreamHttpSelection: signatureRecovery.execution.upstreamHttpSelection ?? null,
         };
-        return toOutcome(lastAttempt, wire.currentModel, currentConnectionId(connection), target);
+        return toOutcome(lastAttempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
       }
     }
 
@@ -810,11 +819,11 @@ export async function runProviderExecutionPipeline(
       }
     }
 
-    return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target);
+    return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
   }
 
   if (lastAttempt) {
-    return toOutcome(lastAttempt, wire.currentModel, currentConnectionId(connection), target);
+    return toOutcome(lastAttempt, wire.currentModel, currentConnectionId(connection), target, authRefreshAttempted);
   }
   return leaseMismatch(wire.currentModel, currentConnectionId(connection));
 }
