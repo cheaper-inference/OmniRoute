@@ -6,6 +6,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const { selectBetaFlags } = await import("../../open-sse/executors/claudeIdentity.ts");
+const { buildClaudeCodeCompatibleHeaders } =
+  await import("../../open-sse/services/claudeCodeCompatible.ts");
 
 function flagsFor(body: Record<string, unknown>, clientBeta?: string): string[] {
   return selectBetaFlags(body, "claude-opus-4-7", clientBeta).split(",");
@@ -71,9 +73,6 @@ test("#22112 a body without tool_addition blocks never gains the beta", () => {
     "shape-derived beta sets must stay byte-identical for bodies without the blocks"
   );
 });
-
-const { buildClaudeCodeCompatibleHeaders } =
-  await import("../../open-sse/services/claudeCodeCompatible.ts");
 
 test("#22112 the anthropic-compatible header path derives the beta from tool_addition blocks", () => {
   const headers = buildClaudeCodeCompatibleHeaders("sk-test", true, null, {
