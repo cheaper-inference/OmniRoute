@@ -6,7 +6,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isMainModule } from "../lib/is-main-module.mjs";
-import { assertNoSwitzer, prepareUiKitSnapshot } from "../dev/prepare-ui-kit-snapshot.mjs";
+import {
+  assertNoSwitzer,
+  listSnapshotFiles,
+  prepareUiKitSnapshot,
+} from "../dev/prepare-ui-kit-snapshot.mjs";
 
 const ROOT = process.cwd();
 const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
@@ -22,14 +26,6 @@ const DEST = path.join(ROOT, "packages", "ui-kit");
 export function readPinnedCommit(upstreamMd) {
   const m = /^- commit: ([0-9a-f]{40})/m.exec(upstreamMd);
   return m ? m[1] : null;
-}
-
-function walk(dir, out = []) {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    e.isDirectory() ? walk(p, out) : out.push(p);
-  }
-  return out;
 }
 
 function main() {
@@ -62,7 +58,9 @@ function main() {
     const expectedSrc = path.join(tmp, "src");
     prepareUiKitSnapshot(expectedSrc);
     const snapshot = (dir) =>
-      new Map(walk(dir).map((file) => [path.relative(dir, file), fs.readFileSync(file)]));
+      new Map(
+        listSnapshotFiles(dir).map((file) => [path.relative(dir, file), fs.readFileSync(file)])
+      );
     const expected = snapshot(expectedSrc);
     const actual = snapshot(actualSrc);
     const problems = [];
@@ -78,7 +76,8 @@ function main() {
       console.error(
         `[check-ui-kit-snapshot] packages/ui-kit/src diverge do commit ${commit} e PATCHES.md não documenta:\n  ${problems.join("\n  ")}`
       );
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
     console.log(
       `[check-ui-kit-snapshot] ok (${expected.size} arquivos, commit ${commit.slice(0, 12)})`

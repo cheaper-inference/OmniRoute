@@ -13,19 +13,33 @@ const scriptCoverageComment = `/* Use one system font family for these locales t
    word. The rule applies to the document, .ci-theme roots and inner elements
    with lang attributes. Hosts can override the token with a matching webfont. */`;
 
-function walk(directory) {
-  return fs
-    .readdirSync(directory, { recursive: true, withFileTypes: true })
-    .flatMap((entry) => (entry.isDirectory() ? [] : [path.join(entry.parentPath, entry.name)]));
+export function listSnapshotFiles(directory) {
+  const files = [];
+  function visit(entry) {
+    const stat = fs.lstatSync(entry);
+    if (stat.isSymbolicLink()) {
+      throw new Error(`Public UI kit snapshot contains a symbolic link: ${entry}`);
+    }
+    if (stat.isDirectory()) {
+      for (const name of fs.readdirSync(entry)) visit(path.join(entry, name));
+      return;
+    }
+    if (!stat.isFile() || entry === directory) {
+      throw new Error(`Public UI kit snapshot contains an unexpected file type: ${entry}`);
+    }
+    files.push(entry);
+  }
+  visit(directory);
+  return files;
 }
 
 export function assertNoSwitzer(sourceDir) {
-  for (const file of walk(sourceDir)) {
+  for (const file of listSnapshotFiles(sourceDir)) {
     const relative = path.relative(sourceDir, file);
     if (
       omittedFiles.has(relative) ||
       /switzer/i.test(relative) ||
-      (/\.(css|tsx?)$/.test(file) && /switzer/i.test(fs.readFileSync(file, "utf8")))
+      (/\.(css|tsx?|svg)$/i.test(file) && /switzer/i.test(fs.readFileSync(file, "utf8")))
     ) {
       throw new Error(`Public UI kit contains a Switzer asset or reference: ${relative}`);
     }
@@ -45,9 +59,12 @@ function removeSwitzerFaces(stylesheet) {
 }
 
 export function prepareUiKitSnapshot(sourceDir) {
+  // Validate the entire tree before opening or modifying any file.
+  const files = listSnapshotFiles(sourceDir);
   const stylesheet = path.join(sourceDir, "ci-fonts.css");
   removeSwitzerFaces(stylesheet);
-  for (const file of walk(sourceDir)) {
+  for (const file of files) {
+    if (file === stylesheet) continue;
     const relative = path.relative(sourceDir, file);
     if (omittedFiles.has(relative)) {
       fs.unlinkSync(file);
