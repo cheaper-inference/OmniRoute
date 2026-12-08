@@ -21,6 +21,7 @@ import {
 } from "../../helpers/responsesToolHistory.ts";
 import { chatStrictForResponses } from "../../helpers/toolStrict.ts";
 import { getSystemPromptConfig } from "../../../services/systemPrompt.ts";
+import { sendsInstructionsAsDeveloper } from "../../../utils/responsesInstructionsAsDeveloper.ts";
 import {
   JsonRecord,
   RESPONSES_STORE_MARKER,
@@ -126,15 +127,12 @@ function buildInstructionsText(content: unknown): string {
 
 // GPT-6.2 never caches a Responses request's top-level `instructions`; the same text as the
 // leading developer message of `input` caches from the second step. Chat and Messages clients
-// reaching these OpenAI-family routes therefore send their system prompt in `input`. Native
-// Responses clients never pass through this translator, so their own `instructions` stay as sent.
-// An enabled global system prompt wraps `instructions` (prefix, agent prompt, suffix) after
-// translation; moving the agent prompt out would break that order, so that setup keeps today's shape.
-const SYSTEM_AS_DEVELOPER_PROVIDERS = new Set(["openai", "github", "ghe-copilot"]);
-
+// reaching these OpenAI-family routes therefore send their system prompt in `input`. An enabled
+// global system prompt wraps `instructions` (prefix, agent prompt, suffix) after translation, so
+// that setup keeps `instructions` here and the wrapped text moves to `input` in
+// moveResponsesInstructionsToDeveloper (the same target test), after the wrap.
 function sendsSystemAsDeveloper(provider: unknown, model: unknown): boolean {
-  if (typeof provider !== "string" || !SYSTEM_AS_DEVELOPER_PROVIDERS.has(provider)) return false;
-  if (typeof model !== "string" || !/^gpt-/i.test(model.trim())) return false;
+  if (!sendsInstructionsAsDeveloper(provider, model)) return false;
   const globalPrompt = getSystemPromptConfig();
   return !(globalPrompt.enabled && (globalPrompt.prefixPrompt || globalPrompt.suffixPrompt));
 }

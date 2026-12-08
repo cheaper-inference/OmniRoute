@@ -227,7 +227,7 @@ test("two calls: a Messages client on the OpenAI API gets the same leading devel
   );
 });
 
-test("with a global system prompt enabled the wrapped `instructions` keep prefix, system, suffix in order", async () => {
+test("with a global system prompt enabled the developer message carries prefix, system, suffix in order", async () => {
   setSystemPromptConfig({
     enabled: true,
     prefixPrompt: "PREFIX-RULES",
@@ -241,14 +241,19 @@ test("with a global system prompt enabled the wrapped `instructions` keep prefix
       credentials: { apiKey: "sk-test", providerSpecificData: {} },
       body: chatConversation("gpt-6.2-sol"),
     });
-    assert.equal(upstream.body.instructions, `PREFIX-RULES\n\n${SYSTEM}\n\nSUFFIX-RULES`);
-    assert.equal(upstream.body.input[0].role, "user");
+    assert.equal("instructions" in upstream.body, false);
+    assert.equal(upstream.body.input[0].role, "developer");
+    assert.equal(
+      upstream.body.input[0].content[0].text,
+      `PREFIX-RULES\n\n${SYSTEM}\n\nSUFFIX-RULES`
+    );
+    assert.equal(upstream.body.input[1].role, "user");
   } finally {
     setSystemPromptConfig({ enabled: false, prefixPrompt: "", suffixPrompt: "" });
   }
 });
 
-test("a native /v1/responses client keeps its own instructions on the OpenAI API", async () => {
+test("a native /v1/responses client on the OpenAI API gets its instructions as the leading developer message", async () => {
   const upstream = await send({
     provider: "openai",
     model: "gpt-6.2-sol",
@@ -261,8 +266,10 @@ test("a native /v1/responses client keeps its own instructions on the OpenAI API
       input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "hi" }] }],
     },
   });
-  assert.equal(upstream.body.instructions, SYSTEM);
-  assert.equal(upstream.body.input[0].role, "user");
+  assert.equal("instructions" in upstream.body, false);
+  assert.equal(upstream.body.input[0].role, "developer");
+  assert.equal(upstream.body.input[0].content[0].text, SYSTEM);
+  assert.equal(upstream.body.input[1].role, "user");
 });
 
 const translate = (provider, model, messages, extra = {}) =>
