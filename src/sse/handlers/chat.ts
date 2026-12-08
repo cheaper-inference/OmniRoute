@@ -13,6 +13,7 @@ import {
   resolvePreviousResponseState,
   withStoredHistory,
 } from "@/lib/db/responsesContinuationStore";
+import { resolveContinuation } from "@/lib/db/responsesContinuationStoreOwn";
 import { resolveItemReferences } from "@/lib/db/responsesOutputItems";
 import { normalizeResponsesPreviousResponseIdMode } from "@omniroute/open-sse/utils/responsesStatePolicy.ts";
 import { FORMATS } from "@omniroute/open-sse/translator/formats.ts";
@@ -839,9 +840,13 @@ async function handleAdmittedChat(
   ) {
     const previousResponseId = (body as { previous_response_id: string }).previous_response_id;
     const detailedLoggingEnabled = await isDetailedLoggingEnabled();
-    const stored = detailedLoggingEnabled
-      ? resolvePreviousResponseState(previousResponseId, apiKeyInfo?.id ?? null)
-      : null;
+    // The own store (RESPONSES_CONTINUATION_STORE_ENABLED) works with call logging off; the
+    // call-log artifact stays the fallback, exactly as before.
+    const stored =
+      resolveContinuation(previousResponseId, apiKeyInfo?.id ?? null) ??
+      (detailedLoggingEnabled
+        ? resolvePreviousResponseState(previousResponseId, apiKeyInfo?.id ?? null)
+        : null);
     // resume flag for the attempt store in handleChatCore (best-effort).
     if (!stored) {
       return previousResponseNotFoundRejection({
