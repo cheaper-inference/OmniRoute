@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b89",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b89-fa56996498db",
+    "candidateSha": "fa56996498dba5a5fbeb3d3f2cb0140458729018",
+    "baseSha": "37f632eac15f58555957e3495128adcf572f34f9",
+    "treeSha": "5b566b540fa50f4ffc1985cb53c5a61108fad576",
+    "prs": [
+      {
+        "n": 22152,
+        "head": "ee7b759a8c851a4f282b746e8e8719e119498a68",
+        "title": "fix(chat): keep the executor error status in the non-streaming provider leg",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-08T04:29:52Z"
+      },
+      {
+        "n": 22246,
+        "head": "aa2bb513f0074e3ae4037b7078402ec1234e62ed",
+        "title": "fix(translator): send a concrete media MIME for remote Gemini URLs",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-08T04:29:58Z"
+      },
+      {
+        "n": 22117,
+        "head": "33dcdc5bbf346fa40b8f4f07d4d2b9e3622f9b0b",
+        "title": "fix(api): apply custom metadata to both model prefixes",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-08T04:38:01Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T04:38:53.068Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "37f632eac15f58555957e3495128adcf572f34f9",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 88,
-    "ciRuns": 88,
+    "batchSeq": 89,
+    "ciRuns": 89,
     "landedPrs": 142,
     "landedBatches": 84,
     "redBatches": 8,
@@ -88,17 +122,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T01:42:51.751Z",
-      "type": "land-blessed",
-      "batchId": "b40",
-      "prs": [
-        22347
-      ],
-      "sha": "9e6a63c1aa590a0478fadacd65042817996895be",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47730743101"
-    },
     {
       "at": "2026-12-07T01:42:55.256Z",
       "type": "landed",
@@ -2612,8 +2635,28 @@
       ],
       "sha": "37f632eac15f58555957e3495128adcf572f34f9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47979920889"
+    },
+    {
+      "at": "2026-12-08T04:38:57.484Z",
+      "type": "batch-started",
+      "batchId": "b89",
+      "prs": [
+        22152,
+        22246,
+        22117
+      ],
+      "sha": "fa56996498dba5a5fbeb3d3f2cb0140458729018",
+      "detail": "3 PR(s) on 37f632eac15f; window 7",
+      "labeledAt": {
+        "22117": "2026-12-08T04:38:01Z",
+        "22152": "2026-12-08T04:29:52Z",
+        "22246": "2026-12-08T04:29:58Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47988059141"
     }
   ],
-  "updatedAt": "2026-12-08T03:35:46.333Z",
+  "updatedAt": "2026-12-08T04:38:58.887Z",
   "batchWindow": 7
 }
