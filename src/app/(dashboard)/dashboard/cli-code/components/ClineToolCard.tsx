@@ -15,6 +15,7 @@ import { DEFAULT_DISPLAY_BASE_URL } from "@/shared/hooks";
 import { cn } from "@/shared/utils/cn";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 import Notice from "@/shared/components/Notice";
+import CodePreview from "@/shared/components/CodePreview";
 import { CardSection } from "@/shared/components/Card";
 
 const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL;
@@ -427,12 +428,16 @@ export default function ClineToolCard({
                       <p className="text-xs text-text-muted">
                         {t(`guides.cline.steps.${item.step}.desc`)}
                       </p>
-                      <code className="px-3 py-2 bg-bg-subtle rounded-lg text-xs font-mono border border-border overflow-x-auto whitespace-pre">
-                        {item.value?.replace(
-                          /\{\{baseUrl\}\}/g,
-                          getEffectiveBaseUrl().replace(/\/v1$/, "") + "/v1"
-                        )}
-                      </code>
+                      <CodePreview
+                        showHeader={false}
+                        variant="surface"
+                        code={
+                          item.value?.replace(
+                            /\{\{baseUrl\}\}/g,
+                            getEffectiveBaseUrl().replace(/\/v1$/, "") + "/v1"
+                          ) ?? ""
+                        }
+                      />
                     </CardSection>
                   ))}
 
