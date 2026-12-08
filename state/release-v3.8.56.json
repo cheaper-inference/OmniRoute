@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b86",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b86-bebb4dc6fcd6",
+    "candidateSha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
+    "baseSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
+    "treeSha": "a6f67411e71a89dfd4651854c1cd1da16541e9fb",
+    "prs": [
+      {
+        "n": 22459,
+        "head": "6a5b311550b90ca18be089af9de7d2ba29457db2",
+        "title": "fix(merge-queue): let ready read every review plan of a PR, latest analyzed_at first",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-08T02:30:36Z"
+      },
+      {
+        "n": 22435,
+        "head": "6803bd0a0fb8ec08acc9888783e7be121a228ccb",
+        "title": "fix(dashboard): replace bundled Switzer with Inter",
+        "author": "KeakReleaseBot",
+        "labeledAt": "2026-12-08T02:40:34Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T02:41:31.250Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 85,
-    "ciRuns": 85,
+    "batchSeq": 86,
+    "ciRuns": 86,
     "landedPrs": 137,
     "landedBatches": 81,
     "redBatches": 8,
@@ -88,17 +115,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T00:50:15.094Z",
-      "type": "land-blessed",
-      "batchId": "b37",
-      "prs": [
-        22357
-      ],
-      "sha": "07a4c22846f95f996f63d2000d69b231c2933c6b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47724969940"
-    },
     {
       "at": "2026-12-07T00:50:18.273Z",
       "type": "landed",
@@ -2602,8 +2618,26 @@
       ],
       "sha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47969440299"
+    },
+    {
+      "at": "2026-12-08T02:41:37.154Z",
+      "type": "batch-started",
+      "batchId": "b86",
+      "prs": [
+        22459,
+        22435
+      ],
+      "sha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
+      "detail": "2 PR(s) on acc38cb3bcdf; window 7",
+      "labeledAt": {
+        "22435": "2026-12-08T02:40:34Z",
+        "22459": "2026-12-08T02:30:36Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47972781455"
     }
   ],
-  "updatedAt": "2026-12-08T02:17:19.352Z",
+  "updatedAt": "2026-12-08T02:41:38.864Z",
   "batchWindow": 7
 }
