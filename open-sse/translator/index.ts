@@ -170,18 +170,15 @@ function hasNonBlankReasoningContent(message: Record<string, unknown>): boolean 
 
 /**
  * NVIDIA NIM's serde model reads `reasoning` as an alias of `reasoning_content`, so an
- * assistant turn carrying both keys is rejected as a duplicate field. Scoped to NVIDIA:
- * other reasoning-replay upstreams (DeepSeek, Xiaomi MiMo) keep their own carrier rules.
+ * assistant turn carrying both keys is rejected as a duplicate field. Keyed on the ROUTED
+ * PROVIDER, never on the model id: kilo-gateway, cline, cloudflare-playground and deepinfra
+ * all catalog `nvidia/*` model ids, and those routes keep their own reasoning carrier rules.
  */
-function isNvidiaReasoningAliasTarget(provider: unknown, model: unknown): boolean {
+function isNvidiaReasoningAliasTarget(provider: unknown): boolean {
   const normalizedProvider = String(provider ?? "")
     .trim()
     .toLowerCase();
-  if (normalizedProvider === "nvidia") return true;
-  const normalizedModel = String(model ?? "")
-    .trim()
-    .toLowerCase();
-  return normalizedProvider.startsWith("nvidia") || /^nvidia\//.test(normalizedModel);
+  return normalizedProvider === "nvidia" || normalizedProvider.startsWith("nvidia-");
 }
 
 /**
@@ -903,7 +900,7 @@ export function translateRequest(
   // could honor reasoning-replay providers.
   if (isReasoner && result.messages && Array.isArray(result.messages)) {
     const canReplayReasoningOnly = isReasoningOnlyReplayTarget(normalizedProvider, normalizedModel);
-    const nvidiaReasoningAlias = isNvidiaReasoningAliasTarget(normalizedProvider, normalizedModel);
+    const nvidiaReasoningAlias = isNvidiaReasoningAliasTarget(normalizedProvider);
 
     for (const [messageIndex, msg] of result.messages.entries()) {
       if (msg.role !== "assistant") continue;
