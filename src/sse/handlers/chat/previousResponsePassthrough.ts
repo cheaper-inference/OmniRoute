@@ -1,3 +1,4 @@
+import { getActiveExclusiveConnectionLease } from "@/lib/db/exclusiveConnectionLeases";
 import { getProviderConnections } from "@/lib/db/providers";
 import { isOpenAIResponsesStoreEnabled } from "@/lib/providers/requestDefaults";
 
@@ -26,14 +27,19 @@ export async function listStoreEnabledConnectionIds(
 /**
  * Narrow the routing allowlist of one target to its store-enabled connections when the request
  * carries the marker. Without the marker the allowlist comes back unchanged. An empty answer means
- * no such connection is selectable for this target.
+ * no such connection is selectable for this target. A managed (hard lease) request stays on its
+ * leased connection: the body must never move the binding, so only that connection can remain,
+ * and only when it is store-enabled.
  */
 export async function narrowToStoreEnabledConnections(
   body: unknown,
   provider: string,
-  allowedConnections: string[] | null
+  allowedConnections: string[] | null,
+  leaseOwnerId?: string | null
 ): Promise<string[] | null> {
   const marked = (body as Record<string, unknown> | null)?.[PREVIOUS_RESPONSE_PASSTHROUGH_FIELD];
   if (marked !== true) return allowedConnections;
-  return listStoreEnabledConnectionIds(provider, allowedConnections);
+  const ids = await listStoreEnabledConnectionIds(provider, allowedConnections);
+  const bound = leaseOwnerId ? getActiveExclusiveConnectionLease(leaseOwnerId)?.connectionId : null;
+  return bound ? ids.filter((id) => id === bound) : ids;
 }

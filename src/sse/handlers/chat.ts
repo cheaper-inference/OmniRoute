@@ -1896,7 +1896,8 @@ async function handleSingleModelChat(
   const effectiveAllowedConnections = await narrowToStoreEnabledConnections(
     body,
     provider,
-    restrictions.allowedConnections
+    restrictions.allowedConnections,
+    runtimeOptions.managedLease?.context.leaseOwnerId
   );
   if (
     effectiveAllowedConnections !== restrictions.allowedConnections &&
