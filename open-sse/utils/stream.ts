@@ -13,6 +13,7 @@ import {
   withReportedChatTotal,
 } from "./streamAccountingUsage.ts";
 import { createGeneratedContentTracker } from "./streamGeneratedContent.ts";
+import { createClaudeStreamTextCleanup } from "./claudeStreamTextCleanup.ts";
 import { mergeCacheCreationFields } from "./cacheWriteUsage.ts";
 import type { PendingRequestIdentity } from "./pendingRequestCleanup.ts";
 import { clearPendingRequestOnce } from "./pendingRequestCleanup.ts";
@@ -887,6 +888,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   // Forward a pre-encoded SSE chunk: TTFT/ITL marks + opt-in coalescing (sseOutputSink.ts).
   const outputSink = createSSEOutputSink(timing, { claudeClient: clientExpectsClaudeStream });
   const forward = outputSink.forward;
+  const claudeTextCleanup = createClaudeStreamTextCleanup();
 
   // Antigravity/cloudcode streams terminate naturally on their last
   // `data: {"response":{...}}` event, not on a `[DONE]` marker. Emitting
@@ -2664,8 +2666,14 @@ export function createSSEStream(options: StreamOptions = {}) {
               clientPayloadCollector.push(clientPayload);
             }
 
-            reqLogger?.appendConvertedChunk?.(output);
-            forward(controller, encoder.encode(output));
+            const clientOutputs =
+              clientExpectsClaudeStream && clientPayload
+                ? claudeTextCleanup.push(clientPayload as JsonRecord, output)
+                : [output];
+            for (const clientOutput of clientOutputs) {
+              reqLogger?.appendConvertedChunk?.(clientOutput);
+              forward(controller, encoder.encode(clientOutput));
+            }
             if (failurePayload) {
               abortStreamFailure(
                 controller,
@@ -3014,6 +3022,15 @@ export function createSSEStream(options: StreamOptions = {}) {
                 reqLogger?.appendConvertedChunk?.(output);
                 forward(controller, encoder.encode(output));
               },
+              emitClientPayloadOutput: (payload: JsonRecord, output: string) => {
+                const outputs = clientExpectsClaudeStream
+                  ? claudeTextCleanup.push(payload, output)
+                  : [output];
+                for (const clientOutput of outputs) {
+                  reqLogger?.appendConvertedChunk?.(clientOutput);
+                  forward(controller, encoder.encode(clientOutput));
+                }
+              },
               pushProviderPayload: observeProviderPayload,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
               sanitizeUsagePayload: usageGuard.sanitizePassthrough,
@@ -3202,8 +3219,14 @@ export function createSSEStream(options: StreamOptions = {}) {
               if (output && !output.endsWith("\n\n")) {
                 output = output.endsWith("\n") ? `${output}\n` : `${output}\n\n`;
               }
-              reqLogger?.appendConvertedChunk?.(output);
-              forward(controller, encoder.encode(output));
+              const tailOutputs =
+                clientExpectsClaudeStream && bufferedPayload
+                  ? claudeTextCleanup.push(bufferedPayload as JsonRecord, output)
+                  : [output];
+              for (const tailOutput of tailOutputs) {
+                reqLogger?.appendConvertedChunk?.(tailOutput);
+                forward(controller, encoder.encode(tailOutput));
+              }
               if (bufferedProjectedFailure) {
                 abortStreamFailure(
                   controller,
@@ -3215,6 +3238,10 @@ export function createSSEStream(options: StreamOptions = {}) {
               }
             }
 
+            for (const pendingText of claudeTextCleanup.flush()) {
+              reqLogger?.appendConvertedChunk?.(pendingText);
+              forward(controller, encoder.encode(pendingText));
+            }
             if (passthroughUnparsableDataTail) {
               abortWithPublicStreamError(
                 controller,
