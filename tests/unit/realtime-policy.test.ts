@@ -62,6 +62,15 @@ test("requires a real bearer before selecting a native Realtime target", async (
   await rejected(await authorizeRealtimeSession(request(key.key, "kt/gpt-realtime")), 400);
 });
 
+test("refuses exclusive-lease keys before establishing a Realtime session", async () => {
+  const account = await connection("exclusive-lease");
+  const key = await createApiKey("realtime-exclusive-lease", "machine", ["lease:exclusive"], {
+    allowedConnections: [String(account.id)],
+  });
+
+  await rejected(await authorizeRealtimeSession(request(key.key)), 403);
+});
+
 test("applies endpoint and model restrictions on both path spellings", async () => {
   const account = await connection("endpoint-policy");
   const key = await createApiKey("realtime-endpoint", "machine", [], {

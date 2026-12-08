@@ -133,6 +133,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/memory/embedding/index.ts": 2,
     "src/lib/search/executeWebSearch.ts": 2,
     "src/lib/skills/webFetchExecution.ts": 1,
+    // Realtime rejects exclusive-lease keys before selecting a scoped credential and
+    // rechecks that its pinned account has no active exclusive lease on each turn (class B).
+    "src/server/realtime/policy.ts": 1,
     "src/sse/handlers/chat.ts": 1,
     // The chat dispatch credential selection moved out of chat.ts into this helper (model
     // availability evidence, opt-in): same class-A site, same allowlist and quota preflight.
