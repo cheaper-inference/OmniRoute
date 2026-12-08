@@ -13,6 +13,7 @@ export const SERVER_ONLY_BODY_FIELDS = [
   "_omnirouteReasoningRule",
   "_omnirouteReasoningRouteTrace",
   "_omniroutePreviousResponseResumed",
+  "_omniroutePreviousResponsePassthrough",
   SUPPRESS_REQUEST_PERSISTENCE_FIELD,
   COMBO_CHECKPOINT_RESUME_FIELD,
   COMBO_REPLACEMENT_FIELD,

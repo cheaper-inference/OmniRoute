@@ -42,6 +42,11 @@ import {
 import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
 import { getCodexPlanType } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
 import { getCombo } from "../services/model";
+import {
+  listStoreEnabledConnectionIds,
+  narrowToStoreEnabledConnections,
+  PREVIOUS_RESPONSE_PASSTHROUGH_FIELD,
+} from "./chat/previousResponsePassthrough.ts";
 import { stripContextWindowSuffix } from "@omniroute/open-sse/services/model.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/services/model.ts";
@@ -849,23 +854,29 @@ async function handleAdmittedChat(
         : null);
     // resume flag for the attempt store in handleChatCore (best-effort).
     if (!stored) {
-      return previousResponseNotFoundRejection({
-        path: new URL(request.url).pathname,
-        model: modelStr,
-        requestBody: body ?? null,
-        apiKeyId: apiKeyInfo?.id ?? null,
-        apiKeyName: apiKeyInfo?.name ?? null,
-        correlationId: reqId,
-      });
+      // The id may live upstream: keep it for a connection that stores Responses state, and fail
+      // only when no such connection can be selected (checked per target at selection).
+      if (!(await listStoreEnabledConnectionIds(null, apiKeyInfo?.allowedConnections)).length) {
+        return previousResponseNotFoundRejection({
+          path: new URL(request.url).pathname,
+          model: modelStr,
+          requestBody: body ?? null,
+          apiKeyId: apiKeyInfo?.id ?? null,
+          apiKeyName: apiKeyInfo?.name ?? null,
+          correlationId: reqId,
+        });
+      }
+      body = { ...body, [PREVIOUS_RESPONSE_PASSTHROUGH_FIELD]: true };
+    } else {
+      const deltaInput = Array.isArray((body as { input?: unknown }).input)
+        ? (body as { input: unknown[] }).input
+        : [];
+      body = { ...body, input: withStoredHistory(deltaInput, stored) };
+      delete (body as { previous_response_id?: unknown }).previous_response_id;
+      // resume flag for the attempt store in handleChatCore (inherited downstream via body).
+      (body as { _omniroutePreviousResponseResumed?: boolean })._omniroutePreviousResponseResumed =
+        true;
     }
-    const deltaInput = Array.isArray((body as { input?: unknown }).input)
-      ? (body as { input: unknown[] }).input
-      : [];
-    body = { ...body, input: withStoredHistory(deltaInput, stored) };
-    delete (body as { previous_response_id?: unknown }).previous_response_id;
-    // resume flag for the attempt store in handleChatCore (inherited downstream via body).
-    (body as { _omniroutePreviousResponseResumed?: boolean })._omniroutePreviousResponseResumed =
-      true;
   }
 
   // Opt-in (RESPONSES_ITEM_REFERENCE_RESOLVE): expand item_reference input items to the output
@@ -1882,7 +1893,24 @@ async function handleSingleModelChat(
     apiKeyInfo?.allowedQuotas,
     antigravityEffort?.connectionIds
   );
-  const effectiveAllowedConnections = restrictions.allowedConnections;
+  const effectiveAllowedConnections = await narrowToStoreEnabledConnections(
+    body,
+    provider,
+    restrictions.allowedConnections
+  );
+  if (
+    effectiveAllowedConnections !== restrictions.allowedConnections &&
+    !effectiveAllowedConnections?.length
+  ) {
+    return previousResponseNotFoundRejection({
+      path: new URL(request.url).pathname,
+      model: modelStr,
+      requestBody: body ?? null,
+      apiKeyId: apiKeyInfo?.id ?? null,
+      apiKeyName: apiKeyInfo?.name ?? null,
+      correlationId: runtimeOptions.correlationId,
+    });
+  }
 
   const bypassReason = forceLiveComboTest
     ? "combo live test"

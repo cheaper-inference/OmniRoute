@@ -1,0 +1,1 @@
+- **fix(responses):** A `previous_response_id` that OmniRoute cannot resolve itself is now sent to a connection that keeps Responses state upstream (`openaiStoreEnabled`) instead of failing at once. It answers `previous_response_not_found` only when no such connection can be selected for the request.
