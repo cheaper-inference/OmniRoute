@@ -23,7 +23,7 @@ import {
 } from "../../config/providerFieldStrips.ts";
 import {
   applyStrictToolsRecovery,
-  STRICT_TOOLS_FIELD,
+  isStrictToolsRemoved,
   withoutStrictTools,
 } from "./strictToolsRecovery.ts";
 
@@ -169,12 +169,12 @@ async function applyMessageFieldRecovery(
  * mutated, because combo fallback reuses the caller's message objects.
  */
 export function reapplyStrippedFields(body: unknown, strippedFields: Set<string>): void {
-  if (strippedFields.size === 0 || !body || typeof body !== "object") return;
+  const strictRemoved = isStrictToolsRemoved(strippedFields);
+  if ((strippedFields.size === 0 && !strictRemoved) || !body || typeof body !== "object") return;
   const record = body as Record<string, unknown>;
   const msgFields = [...strippedFields].filter((f) => f.startsWith("messages.*."));
   for (const f of strippedFields) if (!f.startsWith("messages.*.")) delete record[f];
-  if (strippedFields.has(STRICT_TOOLS_FIELD))
-    record.tools = withoutStrictTools(record.tools) ?? record.tools;
+  if (strictRemoved) record.tools = withoutStrictTools(record.tools) ?? record.tools;
   if (msgFields.length > 0 && Array.isArray(record.messages)) {
     record.messages = record.messages.map((m) => {
       if (!m || typeof m !== "object") return m;

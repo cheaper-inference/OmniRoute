@@ -3,11 +3,20 @@
 // its limits (more than 20 strict tools, more than 16 union-typed parameters, grammar too large) or
 // when a schema uses a keyword strict mode does not support (`minimum`, `maximum`, ...). The 400
 // names no request field, so the generic field downgrade cannot see it. Resend once with `strict`
-// removed from the tools (the schemas stay), the way pi and omp do. The key joins `strippedFields`,
-// so a re-run or fallback URL of the same execute() keeps strict removed.
+// removed from the tools (the schemas stay), the way pi and omp do. A re-run or fallback URL of
+// the same execute() keeps strict removed.
+//
+// The refusal depends on the TOOL SET of one request (count, union parameters, schema keywords),
+// not on the provider or model. So the removal is tracked per `strippedFields` object, never as a
+// member of it: a member would be written to the learned-fields memory (when a branch carries it)
+// and silently drop strict from later requests that comply.
 import type { FieldDowngradeParams } from "./fieldDowngradeRecovery.ts";
 
-export const STRICT_TOOLS_FIELD = "tools.*.strict";
+const strictRemoved = new WeakSet<Set<string>>();
+
+/** True once a strict-tools refusal was resent without strict in the execute() that owns this set. */
+export const isStrictToolsRemoved = (strippedFields: Set<string>): boolean =>
+  strictRemoved.has(strippedFields);
 
 const STRICT_LIMIT_WORDINGS = [
   /compiled grammar is too large/i,
@@ -65,10 +74,10 @@ export async function applyStrictToolsRecovery(
   errText: string
 ): Promise<Response | null> {
   const { url, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
-  if (strippedFields.has(STRICT_TOOLS_FIELD) || !isStrictToolsRefusal(errText)) return null;
+  if (strictRemoved.has(strippedFields) || !isStrictToolsRefusal(errText)) return null;
   const tools = withoutStrictTools(record.tools);
   if (!tools) return null;
-  strippedFields.add(STRICT_TOOLS_FIELD);
+  strictRemoved.add(strippedFields);
   record.tools = tools;
   log?.debug?.(
     "FIELD_400",

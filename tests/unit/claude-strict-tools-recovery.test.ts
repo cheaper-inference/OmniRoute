@@ -7,11 +7,20 @@
  *
  * Run: node --import tsx/esm --test tests/unit/claude-strict-tools-recovery.test.ts
  */
-import test from "node:test";
+import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
 import { DefaultExecutor } from "../../open-sse/executors/default.ts";
-import { reapplyStrippedFields } from "../../open-sse/executors/base/fieldDowngradeRecovery.ts";
+import * as fieldDowngrade from "../../open-sse/executors/base/fieldDowngradeRecovery.ts";
+import { applyStrictToolsRecovery } from "../../open-sse/executors/base/strictToolsRecovery.ts";
+
+const { reapplyStrippedFields } = fieldDowngrade;
+
+// Branches that carry the learned-fields table export a reset; forget what earlier tests taught it.
+beforeEach(() => {
+  const reset = (fieldDowngrade as Record<string, unknown>).__clearLearnedStrippedFieldsForTests;
+  if (typeof reset === "function") reset();
+});
 
 // A 30-tool body is over the 4096-character gzip threshold; the mock reads plain JSON.
 process.env.OMNIROUTE_GZIP_REQUEST_BODIES = "0";
@@ -200,9 +209,55 @@ test("the strict wording with no strict tool in the body is not resent", async (
   assert.equal(bodies.length, 1);
 });
 
-test("a re-run of the same execute() keeps strict removed", () => {
-  const body = conversation([strictTool("a"), strictTool("b", { strict: false })]);
-  reapplyStrippedFields(body, new Set(["tools.*.strict"]));
-  assert.equal("strict" in toolsOf(body)[0], false);
-  assert.equal(toolsOf(body)[1].strict, false);
+test("a re-run of the same execute() keeps strict removed", async () => {
+  const stripped = new Set<string>();
+  const first = conversation([strictTool("a"), strictTool("b", { strict: false })]);
+  const retry = await applyStrictToolsRecovery(
+    {
+      url: "https://upstream.test/v1/messages",
+      fetchOptions: {},
+      fetchFn: async () => ok(),
+      serializeBody: JSON.stringify,
+      strippedFields: stripped,
+      body: first,
+    } as unknown as Parameters<typeof applyStrictToolsRecovery>[0],
+    first,
+    TOO_MANY
+  );
+  assert.equal(retry?.status, 200);
+  assert.deepEqual([...stripped], [], "the removal is not a learnable stripped field");
+
+  const rebuilt = conversation([strictTool("a"), strictTool("b", { strict: false })]);
+  reapplyStrippedFields(rebuilt, stripped);
+  assert.equal("strict" in toolsOf(rebuilt)[0], false);
+  assert.equal(toolsOf(rebuilt)[1].strict, false);
+});
+
+test("a strict-tools refusal is never remembered: two in a row each resend once, a compliant request keeps strict", async () => {
+  for (const round of [1, 2]) {
+    const { bodies, restore } = mockFetch([anthropic400(TOO_MANY), ok]);
+    try {
+      const tools = Array.from({ length: 30 }, (_, n) => strictTool(`tool_${n}`));
+      const result = await run(conversation(tools));
+      assert.equal(result.response.status, 200, `round ${round}`);
+    } finally {
+      restore();
+    }
+    assert.equal(bodies.length, 2, `round ${round}: exactly one resend`);
+    assert.equal(
+      toolsOf(bodies[0]).filter((t) => t.strict === true).length,
+      30,
+      `round ${round}: the first send still carries strict`
+    );
+  }
+
+  const { bodies, restore } = mockFetch([ok]);
+  try {
+    const result = await run(conversation([strictTool("a")]));
+    assert.equal(result.response.status, 200);
+  } finally {
+    restore();
+  }
+  assert.equal(bodies.length, 1);
+  assert.equal(toolsOf(bodies[0])[0].strict, true, "a compliant request keeps strict");
 });
