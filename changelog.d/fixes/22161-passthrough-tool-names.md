@@ -1,0 +1,1 @@
+- **fix(api):** a non-streaming reply that stops with `finish_reason: "max_tokens"` and carries a half-written tool call now reaches the client as `finish_reason: "length"` instead of `"tool_calls"` ([#22161](https://github.com/cheaper-inference/OmniRoute/pull/22161))
