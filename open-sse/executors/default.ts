@@ -72,6 +72,7 @@ import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
+import { applyMistralAffinity } from "./default/mistralAffinity.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
@@ -660,6 +661,9 @@ export class DefaultExecutor extends BaseExecutor {
     // Client attribution first; operator custom headers below still win.
     if (clientHeaders) {
       forwardOpencodeClientHeaders(headers, clientHeaders, { forwardUserAgent: false });
+    }
+    if (this.provider === "mistral") {
+      applyMistralAffinity(headers, clientHeaders, body, credentials?.connectionId);
     }
     const isCompatibleProvider =
       this.provider?.startsWith?.("openai-compatible-") ||

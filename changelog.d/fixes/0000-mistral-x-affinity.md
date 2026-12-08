@@ -1,0 +1,1 @@
+- **fix(mistral):** a Mistral chat request now carries `x-affinity`, the header Mistral uses to send a conversation back to the server that holds its cached prefix: the client's own `x-affinity` is forwarded, and without one OmniRoute sends a hash of the client's session id (the raw id never leaves OmniRoute); a request with no session identity sends none
