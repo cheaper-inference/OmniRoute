@@ -367,6 +367,36 @@ export function shouldUseMidConversationSystem(
 }
 
 /**
+ * #22112: message-level `tool_addition` blocks are valid only with
+ * `inline-tools-2026-09-15`. Anthropic rejects the whole request with 400 when the blocks
+ * arrive without that beta, and Claude Code then retries without them, so a combo leg burns
+ * on a request the gateway could have made valid. Claude Code can place the blocks in a
+ * message `content` array or in `system`; `hoistToolAdditions()` collects from both, so both
+ * are checked here.
+ */
+function hasToolAdditionBlocks(body: Record<string, unknown>): boolean {
+  const blocksCarryToolAddition = (value: unknown): boolean =>
+    Array.isArray(value) &&
+    value.some(
+      (block) =>
+        !!block &&
+        typeof block === "object" &&
+        !Array.isArray(block) &&
+        (block as Record<string, unknown>).type === "tool_addition"
+    );
+
+  if (blocksCarryToolAddition(body.system)) return true;
+  if (!Array.isArray(body.messages)) return false;
+  return body.messages.some(
+    (message) =>
+      !!message &&
+      typeof message === "object" &&
+      !Array.isArray(message) &&
+      blocksCarryToolAddition((message as Record<string, unknown>).content)
+  );
+}
+
+/**
  * Pick the anthropic-beta flag set that matches the request shape. Real CLI
  * uses three patterns: minimal probe, structured-output, and full agent.
  * Sending the full set on every shape is itself a fingerprint.
@@ -431,6 +461,7 @@ export function selectBetaFlags(
   // `speed` parameter with '<model>', send the `anthropic-beta: fast-mode-2026-02-01`
   // header" unless its gating beta ships on the same request.
   const hasSpeed = b.speed !== undefined && b.speed !== null;
+  const hasToolAddition = hasToolAdditionBlocks(b);
 
   const flags: string[] = [];
   if (isFullAgent) flags.push("claude-code-20250219");
@@ -449,6 +480,10 @@ export function selectBetaFlags(
   // `/fast off`, and the field is valid only with its beta. A body without the field
   // never gains it (fingerprint: shape-matched sets only).
   if (hasSpeed) flags.push("fast-mode-2026-02-01");
+  // Same shape-matched rule for the inline-tools beta (#22112): a `tool_addition` block is
+  // rejected unless its gating beta ships on the request, even when the client negotiated a
+  // different beta set. A body without the blocks never gains it.
+  if (hasToolAddition) flags.push("inline-tools-2026-09-15");
   // Thinking betas: gated on the client header (#3415). interleaved-thinking forces
   // interleaved-thinking semantics that conflict with a tool_choice-forced turn,
   // producing malformed opus tool_use streams when the client never asked for it.
