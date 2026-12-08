@@ -3172,11 +3172,14 @@ async function handleChatCoreInner({
   // "park as expired" branch: the connection stayed active and every short cooldown
   // re-selected it for another guaranteed 401. Park it here, unless a concurrent
   // refresh or a re-login already replaced the token we presented.
+  // Codex only: for every other provider an unrecoverable refresh result (invalid_request,
+  // invalid_grant and the other config sentinels) keeps the connection active, as before.
   const deactivateOnRevokedRefresh = async (
     result: unknown,
     targetConnectionId: string,
     attemptedRefreshToken: string | null
   ) => {
+    if (provider !== "codex") return;
     if (!targetConnectionId || !isUnrecoverableRefreshError(result)) return;
     if ((result as { error?: string }).error === "no_refresh_needed") return;
     if (isPassiveCodex(provider)) return;

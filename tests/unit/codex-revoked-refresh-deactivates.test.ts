@@ -19,6 +19,19 @@ const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const originalFetch = globalThis.fetch;
 const safeLog = { debug() {}, info() {}, warn() {}, error() {} };
 
+// Warn lines the handler logs; the revoked-refresh deactivation logs one right after its
+// write (or one "deactivation failed" line when the write throws), so an empty match means
+// the write was never attempted.
+function captureLog() {
+  const warnings: string[] = [];
+  return {
+    warnings,
+    log: { ...safeLog, warn: (...args: unknown[]) => warnings.push(args.map(String).join(" ")) },
+  };
+}
+const DEACTIVATION_ATTEMPT =
+  /deactivated, re-authentication required|Revoked-refresh deactivation failed/;
+
 test.beforeEach(async () => {
   await settings.updateSettings({ hideAutoCombos: true, blockedProviders: ["aihorde"] });
 });
@@ -34,7 +47,12 @@ test.after(() => {
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
-async function run(refreshStatus: number, refreshBody: unknown, rotateMeanwhile = false) {
+async function run(
+  refreshStatus: number,
+  refreshBody: unknown,
+  rotateMeanwhile = false,
+  keepFenceCurrent = false
+) {
   const connection = await providers.createProviderConnection({
     provider: "codex",
     authType: "oauth",
@@ -53,9 +71,26 @@ async function run(refreshStatus: number, refreshBody: unknown, rotateMeanwhile 
     if (url.includes("auth.openai.com/oauth/token")) {
       // A concurrent refresh or a re-login stored a newer token while ours was in flight.
       if (rotateMeanwhile) {
+        const db = core.getDbInstance();
+        const fenceRow = () =>
+          db
+            .prepare(
+              "SELECT credential_revision FROM codex_connection_fences WHERE connection_id = ?"
+            )
+            .get(connection.id) as { credential_revision: number };
+        const revisionBefore = fenceRow().credential_revision;
         await providers.updateProviderConnection(connection.id, {
           refreshToken: "synthetic-refresh-newer",
         });
+        // The rotation bumps the Codex write fence, which on its own already refuses the
+        // deactivation write. Put the revision back so only the rotated-token guard in
+        // chatCore can keep the connection active.
+        if (keepFenceCurrent) {
+          assert.ok(fenceRow().credential_revision > revisionBefore, "rotation bumps the fence");
+          db.prepare(
+            "UPDATE codex_connection_fences SET credential_revision = ? WHERE connection_id = ?"
+          ).run(revisionBefore, connection.id);
+        }
       }
       return Response.json(refreshBody, { status: refreshStatus });
     }
@@ -69,6 +104,7 @@ async function run(refreshStatus: number, refreshBody: unknown, rotateMeanwhile 
       { status: 401 }
     );
   };
+  const { warnings, log } = captureLog();
   const result = await handleChatCore({
     body: { model: "gpt-5.6-sol", input: "offline test", stream: false },
     modelInfo: { provider: "codex", model: "gpt-5.6-sol", extendedContext: false },
@@ -78,7 +114,7 @@ async function run(refreshStatus: number, refreshBody: unknown, rotateMeanwhile 
       refreshToken: connection.refreshToken,
       providerSpecificData: connection.providerSpecificData,
     },
-    log: safeLog,
+    log,
     connectionId: connection.id,
     userAgent: "unit-test",
     clientRawRequest: { endpoint: "/v1/responses", headers: new Headers(), body: {} },
@@ -93,6 +129,72 @@ async function run(refreshStatus: number, refreshBody: unknown, rotateMeanwhile 
   return {
     after: await providers.getProviderConnectionById(connection.id),
     refreshCalls: calls.filter((u) => u.includes("oauth/token")).length,
+    deactivationAttempts: warnings.filter((w) => DEACTIVATION_ATTEMPT.test(w)).length,
+  };
+}
+
+// A non-Codex OAuth connection (Claude) on the non-streaming path: the upstream answers 401,
+// the refresh endpoint rejects the token. The owner kept the deactivation Codex-only, so
+// these connections must stay exactly as the base leaves them (active).
+async function runClaude(refreshStatus: number, refreshBody: unknown) {
+  const connection = await providers.createProviderConnection({
+    provider: "claude",
+    authType: "oauth",
+    name: "claude revoked refresh test",
+    isActive: true,
+    testStatus: "active",
+    accessToken: "synthetic-claude-access",
+    refreshToken: "synthetic-claude-refresh",
+    email: "claude-revoked@example.invalid",
+  });
+  const calls: string[] = [];
+  globalThis.fetch = async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    calls.push(url);
+    if (url.includes("/oauth/token")) {
+      return Response.json(refreshBody, { status: refreshStatus });
+    }
+    return Response.json(
+      { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } },
+      { status: 401 }
+    );
+  };
+  const body = {
+    model: "claude-opus-5",
+    max_tokens: 16,
+    messages: [{ role: "user", content: "offline test" }],
+    stream: false,
+  };
+  const { warnings, log } = captureLog();
+  const result = await handleChatCore({
+    body: structuredClone(body),
+    modelInfo: { provider: "claude", model: "claude-opus-5", extendedContext: false },
+    credentials: {
+      connectionId: connection.id,
+      accessToken: connection.accessToken,
+      refreshToken: connection.refreshToken,
+      providerSpecificData: {},
+    },
+    log,
+    connectionId: connection.id,
+    userAgent: "unit-test",
+    clientRawRequest: {
+      endpoint: "/v1/messages",
+      headers: new Headers({ "content-type": "application/json" }),
+      body: structuredClone(body),
+    },
+    onCredentialsRefreshed: async (creds: Record<string, unknown>) => {
+      await providers.updateProviderConnection(connection.id, {
+        ...(creds.testStatus ? { testStatus: creds.testStatus } : {}),
+        ...(creds.isActive !== undefined ? { isActive: creds.isActive } : {}),
+      });
+    },
+  });
+  if (result.response && !result.response.bodyUsed) await result.response.text();
+  return {
+    after: await providers.getProviderConnectionById(connection.id),
+    refreshCalls: calls.filter((u) => u.includes("/oauth/token")).length,
+    deactivationAttempts: warnings.filter((w) => DEACTIVATION_ATTEMPT.test(w)).length,
   };
 }
 
@@ -125,5 +227,45 @@ test("revoked refresh keeps the connection active when a newer token was stored 
     true
   );
   assert.equal(after?.isActive, true);
+  assert.notEqual(after?.testStatus, "expired");
+});
+
+test("rotated refresh token: the guard alone keeps the Codex connection active (write fence isolated)", async () => {
+  const { after, refreshCalls, deactivationAttempts } = await run(
+    401,
+    {
+      error: {
+        code: "refresh_token_invalidated",
+        message: "Your refresh token has been invalidated.",
+      },
+    },
+    true,
+    true
+  );
+  assert.equal(refreshCalls, 1);
+  assert.equal(after?.isActive, true);
+  assert.equal(deactivationAttempts, 0, "the deactivation write must not be attempted");
+  assert.notEqual(after?.testStatus, "expired");
+});
+
+test("non-Codex provider, non-streaming: refresh invalid_request keeps the connection active", async () => {
+  const { after, refreshCalls, deactivationAttempts } = await runClaude(400, {
+    error: "invalid_request",
+    error_description: "Invalid request",
+  });
+  assert.ok(refreshCalls >= 1, "the refresh endpoint was called");
+  assert.equal(after?.isActive, true);
+  assert.equal(deactivationAttempts, 0);
+  assert.notEqual(after?.testStatus, "expired");
+});
+
+test("non-Codex provider, non-streaming: refresh invalid_grant 400 keeps the connection active (base behavior)", async () => {
+  const { after, refreshCalls, deactivationAttempts } = await runClaude(400, {
+    error: "invalid_grant",
+    error_description: "Refresh token not found or invalid",
+  });
+  assert.ok(refreshCalls >= 1, "the refresh endpoint was called");
+  assert.equal(after?.isActive, true);
+  assert.equal(deactivationAttempts, 0);
   assert.notEqual(after?.testStatus, "expired");
 });
