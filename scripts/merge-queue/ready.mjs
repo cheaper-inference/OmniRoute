@@ -649,7 +649,7 @@ export function reviewOf(dir, n) {
       const date = field("analyzed_at")
         ?.replace(/^'(.*)'$/, "$1")
         .slice(0, 10);
-      const time = /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ? Date.parse(date) : NaN;
+      const time = /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ? Date.parse(date) : Number.NaN;
       const validDate = Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
       const head = REVIEWED_HEAD_FIELDS.map(field).find((value) => PLAN_SHA.test(value ?? ""));
       return {
@@ -1167,9 +1167,10 @@ function triage(ctx, env) {
       const olderHead = olderReviewedHead(review, lite.headSha);
       if (olderHead) {
         // Two values that only differ past the abbreviation are shown whole.
-        const ambiguous = short(olderHead) === short(lite.headSha);
-        const show = ambiguous ? (sha) => lower(sha) : short;
-        const detail = `review at ${show(olderHead)}, head is ${show(lite.headSha)}`;
+        const head = lower(lite.headSha);
+        const ambiguous = short(olderHead) === short(head);
+        const show = ambiguous ? (sha) => sha : short;
+        const detail = `review at ${show(olderHead)}, head is ${show(head)}`;
         out.notReady.push(notReadyEntry(lite, [{ code: "review-older-head", detail }]));
         continue;
       }

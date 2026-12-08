@@ -3046,7 +3046,8 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
 2. Scope. By default only our own PRs: the author is in `approvers`, or the head is a branch of
    this repository (not a fork) and the author is not a bot (dependabot is never ours). `--external` lists the others, and only those whose review plan
    `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only) says
-   `verdict: merge-ready`, with the verdict and stars on the line. A plan with any other verdict
+   `verdict: merge-ready`, with the verdict and stars on the line. Plans marked `unanalyzed` or
+   missing a verdict count as unreviewed, as described below. A plan with any other real verdict
    (`fix-in-place`, `close-recommended`, `defer` and the rest) puts the PR under `Not ready`
    with the reason `review-verdict: review <verdict>`, before any REST request is spent on it.
    So does a `merge-ready` plan written for an older head, with the reason
@@ -3059,7 +3060,8 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    tie, a real verdict other than `merge-ready` wins over `unanalyzed` or a missing verdict,
    and `unanalyzed` or a missing verdict wins over `merge-ready`.
    A tied plan makes the review older if it records a SHA that does not prefix the PR's current head.
-   A PR with a plan file that cannot be read is left out, with a warning naming the file.
+   A PR with an unreadable plan file is left out and included in the `Without a review` count.
+   The warning names the file.
    No plan, a plan without a `verdict` field and a plan marked `unanalyzed` are no review: those
    PRs are left out and counted on one line. Without `--external` the plans are not read.
 3. Held. A PR with a label of `blockLabels`, or with a line `#<N> <reason>` in the holds file

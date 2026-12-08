@@ -1030,6 +1030,29 @@ test("ready --external shows both whole SHAs when they share the 12 shown charac
   assert.deepEqual(restReadsOf(fake, 11), []);
 });
 
+test("ready --external shows both whole SHAs when the PR head is uppercase", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = "abcdef0123456789abcdef0123456789abcdef01";
+  const reviewed = "abcdef0123450789abcdef0123456789abcdef01";
+  readyPull(fake, 11, {
+    fork: true,
+    head: { sha: head.toUpperCase(), repo: { full_name: "kiaro/widget" } },
+  });
+  writePlan(plans, 11, ["verdict: merge-ready", `head: ${reviewed}`]);
+
+  assert.equal(
+    await run(["ready", "--base", BASE, "--external", "--plans", plans]),
+    0,
+    lines.err.join("\n")
+  );
+  const list = readList(outDir);
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [
+    [11, [{ code: "review-older-head", detail: `review at ${reviewed}, head is ${head}` }]],
+  ]);
+});
+
 test("ready --external reports the SHA that failed the tied plan head check", async (t) => {
   const { fake, run, outDir } = await setup(t);
   const plans = tempDir(t, "omni-queue-plans-");
