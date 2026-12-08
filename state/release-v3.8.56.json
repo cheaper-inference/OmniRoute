@@ -113,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 93,
-    "ciRuns": 93,
+    "batchSeq": 94,
+    "ciRuns": 94,
     "landedPrs": 148,
     "landedBatches": 88,
     "redBatches": 8,
@@ -122,22 +122,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T03:17:50.967Z",
-      "type": "batch-started",
-      "batchId": "b45",
-      "prs": [
-        22337
-      ],
-      "sha": "1f0cd90ecf2177963352872aaeb8b15694a53ebb",
-      "detail": "1 PR(s) on 8db29f31935d; window 7",
-      "labeledAt": {
-        "22337": "2026-12-07T03:13:09Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47741332512"
-    },
     {
       "at": "2026-12-07T03:32:59.932Z",
       "type": "batch-started",
@@ -2671,9 +2655,69 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47996875045"
+    },
+    {
+      "at": "2026-12-08T06:07:01.787Z",
+      "type": "batch-started",
+      "batchId": "b94",
+      "prs": [
+        21986
+      ],
+      "sha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
+      "detail": "1 PR(s) on ba22c6e40fa7; window 7; stacked on b93, compared with 543a313b8892",
+      "labeledAt": {
+        "21986": "2026-12-08T05:55:54Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47999456245"
     }
   ],
-  "updatedAt": "2026-12-08T05:55:06.798Z",
+  "updatedAt": "2026-12-08T06:07:03.397Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T05:55:00.857Z"
+  "lastFullReadAt": "2026-12-08T06:06:36.828Z",
+  "stack": [
+    {
+      "batchId": "b94",
+      "candidateRef": "omni-queue/release-v3.8.56/b94-08c42fcc607d",
+      "candidateSha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
+      "baseSha": "ba22c6e40fa7ff0db2e1ee81914e770932a21daf",
+      "compareSha": "543a313b88927712cb4a53df4392ee2203c5b4a3",
+      "treeSha": "6a984ab3d1e010ef9bf8250e5bd1b11e8fd26818",
+      "prs": [
+        {
+          "n": 21986,
+          "head": "171764f1432c31e91f9498562d5b86010ba4a62c",
+          "title": "fix(sse): hash the output-token limit under every wire name in request dedup",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-08T05:55:54Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20996,
+          "head": "8dc2c246abaf3b717247bed7a06be8bff001b2ab",
+          "title": "refactor(db): move Radar local model state behind a repository",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-08T05:42:06Z"
+        },
+        {
+          "n": 22158,
+          "head": "f9d7cac67c51aaeb13972c6fe9af3f8345ca2433",
+          "title": "fix(usage): read flat cached_tokens in streaming OpenAI to Claude usage",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-08T05:42:12Z"
+        },
+        {
+          "n": 22252,
+          "head": "9a51cf6089239e482dc91c525225a8e17fc92e4f",
+          "title": "fix(cli): honor serve readiness timeout overrides",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-08T05:42:19Z"
+        }
+      ],
+      "startedAt": "2026-12-08T06:06:57.148Z",
+      "status": "testing"
+    }
+  ]
 }
