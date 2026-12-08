@@ -26,7 +26,10 @@ const SIX_MODELS = [
 const GLM_45 = "glm/glm-4.5"; // 128000
 const GLM_52 = "glm/glm-5.2"; // 1000000
 const CODESTRAL = "mistral/codestral-latest"; // 131072
-const AIHORDE = "aihorde/aphrodite/TheDrummer/Cydonia-24B-v4.3"; // 32768, no-auth provider
+// Live no-auth provider seat (no DB connection, not in blockedProviders):
+// routable because a no-auth provider needs no credentials, exactly as
+// /v1/models marks it routable (#4627: routable = !isNoAuthProviderBlocked).
+const NOAUTH = "cloudflare-playground/kimi-k2.7-code"; // 262144, no-auth provider
 
 test.after(() => {
   core.resetDbInstance();
@@ -182,7 +185,7 @@ test("a non-routable seat does not shrink the window unless every seat is non-ro
 
 test("a blocked no-auth provider is not routable either", async () => {
   const providersDb = await import("../../src/lib/db/providers.ts");
-  const combo = { name: "shared-context-blocked-noauth", models: [AIHORDE, GLM_52] };
+  const combo = { name: "shared-context-blocked-noauth", models: [NOAUTH, GLM_52] };
 
   await providersDb.createProviderConnection({
     provider: "glm",
@@ -195,12 +198,12 @@ test("a blocked no-auth provider is not routable either", async () => {
   });
   const connections = [{ provider: "glm" }];
   const glmOnly = { connections, blockedProviders: [] };
-  assert.equal(comboContext.computeComboContextLength(combo, [], undefined, glmOnly), 32768);
+  assert.equal(comboContext.computeComboContextLength(combo, [], undefined, glmOnly), 262144);
 
   assert.equal(
     comboContext.computeComboContextLength(combo, [], undefined, {
       ...glmOnly,
-      blockedProviders: ["aihorde"],
+      blockedProviders: ["cloudflare-playground"],
     }),
     1000000,
     "a blocked no-auth provider has no route, so it must not bound the window"
