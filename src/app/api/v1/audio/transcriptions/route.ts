@@ -19,6 +19,7 @@ import {
 import { resolveDynamicAudioProviders } from "@/app/api/v1/_shared/audioProviderNodes";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { getProbeConnectionId } from "@/shared/utils/probeOrigin";
 import { getCombinedModelAliases } from "@/sse/services/model";
 import { resolveModel } from "@omniroute/open-sse/services/wildcardRouter.ts";
 import { resolveModelAliasFromMap } from "@omniroute/open-sse/services/model.ts";
@@ -150,11 +151,12 @@ async function transcribeWithModel(
   let providerConfig =
     getTranscriptionProvider(provider) || dynamicProviders.find((dp) => dp.id === provider) || null;
 
-  // Get credentials — skip for local providers (authType: "none").
+  // For an automatic test or public call, local providers can run without an account..
   // A dynamic node is addressed by its prefix but stores connections under the node
   // id, so credentials must be looked up under `credentialProviderId` when present.
+  const probeConnectionId = getProbeConnectionId();
   let credentials = null;
-  if (providerConfig && providerConfig.authType !== "none") {
+  if (providerConfig && (providerConfig.authType !== "none" || probeConnectionId)) {
     const credentialKey = providerConfig.credentialProviderId || provider;
     // NOTE: the 2nd arg of this helper is `excludeConnectionId`, not "use this
     // connection" — a combo target's connectionId must never be passed here.
@@ -170,7 +172,7 @@ async function transcribeWithModel(
     // provider has no credentials, retry gateways that list the same nested
     // model id (e.g. OpenRouter's `deepgram/nova-3`). A pool emptied by the
     // key's scope may still be served by an in-scope gateway.
-    if (!credentials || isKeyScopeBlockedCredentials(credentials)) {
+    if (!probeConnectionId && (!credentials || isKeyScopeBlockedCredentials(credentials))) {
       const candidates = audioModelAliasCandidates(modelStr, provider, resolvedModel);
       const alternate = findAlternateAudioProvider(
         AUDIO_TRANSCRIPTION_PROVIDERS,
@@ -228,6 +230,19 @@ async function transcribeWithModel(
       )
     );
     if (keylessRejection) return keylessRejection;
+  }
+
+  if (probeConnectionId) {
+    if (credentials?.connectionId !== probeConnectionId) {
+      return errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        "Selected account is unavailable for this model"
+      );
+    }
+    // An explicitly selected keyed local node must send that key on the probe.
+    if (providerConfig?.authType === "none" && (credentials.apiKey || credentials.accessToken)) {
+      providerConfig = { ...providerConfig, authType: "apikey", authHeader: "bearer" };
+    }
   }
 
   const codexAccounts =

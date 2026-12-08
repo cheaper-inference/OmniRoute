@@ -1,0 +1,1 @@
+- **fix(dashboard):** Choose which connected account runs single and bulk model tests directly in the provider's model list.

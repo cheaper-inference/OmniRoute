@@ -9,6 +9,7 @@ import { parseSpeechModel, getSpeechProvider } from "@omniroute/open-sse/config/
 import { resolveDynamicAudioProviders } from "@/app/api/v1/_shared/audioProviderNodes";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { getProbeConnectionId } from "@/shared/utils/probeOrigin";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
   createComboTargetKeyGate,
@@ -105,12 +106,13 @@ async function postHandler(request, context) {
   }
 
   // Check provider config — hardcoded first, then dynamic
-  const providerConfig =
+  let providerConfig =
     getSpeechProvider(provider) || dynamicProviders.find((dp) => dp.id === provider) || null;
 
-  // Get credentials — skip for local providers (authType: "none")
+  // For an automatic test or public call, local providers can run without an account.
+  const probeConnectionId = getProbeConnectionId();
   let credentials = null;
-  if (providerConfig && providerConfig.authType !== "none") {
+  if (providerConfig && (providerConfig.authType !== "none" || probeConnectionId)) {
     const credentialKey = providerConfig.credentialProviderId || provider;
     credentials = await getProviderCredentialsWithQuotaPreflight(
       credentialKey,
@@ -143,6 +145,19 @@ async function postHandler(request, context) {
       )
     );
     if (keylessRejection) return keylessRejection;
+  }
+
+  if (probeConnectionId) {
+    if (credentials?.connectionId !== probeConnectionId) {
+      return errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        "Selected account is unavailable for this model"
+      );
+    }
+    // An explicitly selected keyed local node must send that key on the probe.
+    if (providerConfig?.authType === "none" && (credentials.apiKey || credentials.accessToken)) {
+      providerConfig = { ...providerConfig, authType: "apikey", authHeader: "bearer" };
+    }
   }
 
   let response = await handleAudioSpeech({

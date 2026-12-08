@@ -168,6 +168,7 @@ export async function POST(request: Request) {
         providerId,
         modelId,
         ...(effectiveConnectionId ? { connectionId: effectiveConnectionId } : {}),
+        selectedAccountOnly: true,
         timeoutMs: DEFAULT_MODEL_TEST_TIMEOUT_MS,
         streamChat: true,
       });

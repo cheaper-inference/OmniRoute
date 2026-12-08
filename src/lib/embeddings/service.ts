@@ -1,3 +1,4 @@
+import { getProbeConnectionId } from "@/shared/utils/probeOrigin";
 import { resolveLocalProviderBaseUrl } from "@/shared/utils/localProviderBaseUrl";
 import { handleEmbedding } from "@omniroute/open-sse/handlers/embeddings.ts";
 import {
@@ -486,6 +487,16 @@ export async function createEmbeddingResponse(
         };
       }
     }
+  }
+
+  const probeConnectionId = getProbeConnectionId();
+  if (
+    probeConnectionId &&
+    (!credentials ||
+      !("connectionId" in credentials) ||
+      credentials.connectionId !== probeConnectionId)
+  ) {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, "Selected account is unavailable for this model");
   }
 
   // GHSA-3w2r: a run without any connection (local default, private-host node)
