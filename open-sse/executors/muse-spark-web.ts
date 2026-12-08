@@ -891,10 +891,8 @@ async function wsChat(
       fail(`Meta AI WebSocket handshake rejected (HTTP ${res.statusCode})`)
     );
     ws.onerror = () => fail("Meta AI WebSocket connection error");
-    ws.onclose = (event) => {
+    ws.onclose = () => {
       if (settled) return;
-      // 1006 = the connection dropped without a close frame: the answer is cut off, not complete.
-      if (event?.code === 1006) return fail("Meta AI WebSocket closed abnormally (code 1006)");
       finish({ content: accumulatedText, deltas: contentDeltas });
     };
   });

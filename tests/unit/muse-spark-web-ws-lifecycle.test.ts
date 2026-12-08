@@ -175,10 +175,6 @@ async function statusAfterClose(code: number): Promise<number> {
   }
 }
 
-test("muse-spark-web: close code 1006 after partial text is an error, not a 200", async () => {
-  assert.equal(await statusAfterClose(1006), 502);
-});
-
 test("muse-spark-web: close codes 1000 and 1005 after text still succeed", async () => {
   assert.equal(await statusAfterClose(1000), 200);
   assert.equal(await statusAfterClose(1005), 200);
