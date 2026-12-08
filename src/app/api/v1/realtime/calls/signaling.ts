@@ -256,11 +256,12 @@ async function exchangeOffer(
       resources.agentCall = registration;
     }
 
+    const { instructions, voice } = offer.agent ?? {};
     const result = await dependencies.createCall({
       sdp: offer.sdp,
       account: authorization.account,
-      instructions: offer.agent?.instructions,
-      voice: offer.agent?.voice,
+      instructions,
+      voice,
       signal: request.signal,
     });
     const interrupted = startSideband(
