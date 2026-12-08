@@ -534,7 +534,20 @@ for (const provider of ["openai", "opencode-zen", "muse-code-other", "mc"]) {
     const client = clientBody(FORMATS.OPENAI_RESPONSES);
     const prepared = prepare(client, FORMATS.OPENAI_RESPONSES, false, provider);
     assert.equal(functions(prepared.translatedBody)[0].name, "read_file");
-    assert.equal(prepared.toolNameMap, null);
+    // openai and opencode-zen reserve a few names of their own (web_search, tool_search) and
+    // alias only those; the Muse gate itself still does not run for them.
+    const reservedAliases = provider === "openai" || provider === "opencode-zen";
+    if (reservedAliases) {
+      assert.ok(prepared.toolNameMap instanceof Map);
+      assert.deepEqual(
+        [...(prepared.toolNameMap as Map<string, string>).values()].filter(
+          (original) => original !== "web_search" && original !== "tool_search"
+        ),
+        []
+      );
+    } else {
+      assert.equal(prepared.toolNameMap, null);
+    }
     assert.equal(JSON.stringify(prepared.translatedBody).includes("muse_read_file_"), false);
   });
 }
