@@ -72,6 +72,7 @@ export const PROVIDER_ENDPOINTS = {
   fastrouter: "https://api.fastrouter.ai/api/v1/chat/completions",
   anyapi: "https://api.anyapi.ai/v1/chat/completions",
   beatapi: "https://api.beatapi.io/v1/chat/completions",
+  bf16: "https://api.bf16.ai/v1/chat/completions",
   electronhub: "https://api.electronhub.ai/v1/chat/completions",
   llmgateway: "https://api.llmgateway.io/v1/chat/completions",
   lyceum: "https://api.lyceum.technology/openai/v1/chat/completions",

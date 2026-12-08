@@ -86,7 +86,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Radar v2 plan 09 W02 adds eight API-key providers (307 → 315).
 // Plan 05 W17 adds nine API-key providers (315 → 324).
 // Plan 05 W18 adds four API-key providers; Bilibili uses the unauthenticated registry (324 → 328).
-const APIKEY_PROVIDER_COUNT = 328;
+// bf16.ai extracts one API-key gateway into apikey/bf16.ts (328 → 329).
+const APIKEY_PROVIDER_COUNT = 329;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -120,6 +121,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
   const families: [string, string][] = [
     ["gateways", "APIKEY_PROVIDERS_GATEWAYS"],
     ["beatapi", "APIKEY_PROVIDERS_BEATAPI"],
+    ["bf16", "APIKEY_PROVIDERS_BF16"],
     ["empiriolabs", "APIKEY_PROVIDERS_EMPIRIOLABS"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
