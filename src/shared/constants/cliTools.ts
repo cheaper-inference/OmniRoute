@@ -763,6 +763,37 @@ openclaude --provider openai
     acpSpawnable: false,
     baseUrlSupport: "full",
     defaultCommand: "crush",
+    notes: [
+      {
+        type: "info",
+        text: "A Crush provider of type anthropic (or messages) appends /v1/messages to its base_url, so give it the OmniRoute root URL without /v1. A base_url that ends in /v1 makes Crush request /v1/v1/messages, which OmniRoute also serves. The openai-compat provider that setup-crush writes keeps /v1.",
+      },
+    ],
+    guideSteps: [
+      {
+        step: 1,
+        title: "Install Crush",
+        desc: "brew install charmbracelet/tap/crush, or npm install -g @charmland/crush",
+      },
+      {
+        step: 2,
+        title: "API Key",
+        desc: "Export the key as OMNIROUTE_API_KEY. The provider block refers to it as $OMNIROUTE_API_KEY, so the key stays out of crush.json.",
+        type: "apiKeySelector",
+      },
+      {
+        step: 3,
+        title: "Base URL",
+        desc: "The openai-compat provider uses this URL with /v1.",
+        value: "{{baseUrl}}",
+        copyable: true,
+      },
+      {
+        step: 4,
+        title: "Write the provider",
+        desc: "Run omniroute setup-crush. It adds an openai-compat provider named omniroute to ~/.config/crush/crush.json and keeps the rest of the file. Then start crush and pick an OmniRoute model.",
+      },
+    ],
   },
 
   /** Zed editor's built-in agent via an OpenAI-compatible provider (`omniroute setup-zed`). */
