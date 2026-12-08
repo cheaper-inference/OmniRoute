@@ -1,0 +1,1 @@
+- **fix(reasoning):** Requests no longer send a reasoning effort that the model rejects: xAI `grok-4.20` reasoning and non-reasoning models get no effort field, and GPT-6 Astra, 6.1 Sol and 6.2 models get `low` instead of `none` or `minimal` (all GPT-6 models get `low` instead of `minimal`)
