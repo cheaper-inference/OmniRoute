@@ -25,7 +25,7 @@ type Plan =
   { kind: "route"; address: string; connectionIds: string[] } | { kind: "error"; error: string };
 
 /** The HTTP provider and both CLI transports share one effort family. */
-export function isAntigravityFamily(provider: string): boolean {
+export function isAntigravityFamily(provider: unknown): boolean {
   return provider === "antigravity" || provider === "agy" || provider === "agy-acp";
 }
 
@@ -54,14 +54,15 @@ async function loadFreshNativeAccounts(provider: string) {
     connections.flatMap((connection) => {
       const { id, provider: storedProvider } = connection;
       if (typeof id !== "string" || !isAntigravityFamily(storedProvider)) return [];
+      const stored = String(storedProvider);
       return getFreshAntigravityModelsForConnection(id).then((models) => ({
         connectionId: id,
         models: admitConnectionModels(
-          storedProvider,
+          stored,
           models,
           readConnectionAdmissionRef(connection)?.freeOnly === true
         ).filter(
-          (row) => !getModelIsHidden(provider, row.id) && !getModelIsHidden(storedProvider, row.id)
+          (row) => !getModelIsHidden(provider, row.id) && !getModelIsHidden(stored, row.id)
         ),
       }));
     })
