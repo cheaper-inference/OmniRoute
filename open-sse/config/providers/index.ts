@@ -3,6 +3,7 @@ import { unorouterProvider } from "./registry/unorouter/index.ts";
 
 import { aimlapiProvider } from "./registry/aimlapi/index.ts";
 import { byteplusProvider } from "./registry/byteplus/index.ts";
+import { bharatcodeProvider } from "./registry/bharatcode/index.ts";
 import { cheapllmShopProvider } from "./registry/cheapllm-shop/index.ts";
 import { gizmoProvider } from "./registry/gizmo/index.ts";
 import { kiosapiProvider } from "./registry/kiosapi/index.ts";
@@ -685,6 +686,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   poolside: poolsideProvider,
   fastrouter: fastrouterProvider,
   anyapi: anyapiProvider,
+  bharatcode: bharatcodeProvider,
   beatapi: beatapiProvider,
   electronhub: electronhubProvider,
   llmgateway: llmgatewayProvider,

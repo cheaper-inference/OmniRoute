@@ -1164,6 +1164,19 @@
         "url": "https://runanywhere.ai/legal/terms",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "bharatcode",
+      "addedOn": "2026-12-09",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://bharatcode.ai/terms",
+      "checkedAt": "2026-12-09",
+      "checkedExcerpt": "you must not share your credentials or pool, resell, sublicense, rent or otherwise transfer your access or capacity to anyone else. You must not run a proxy, gateway or other hosted service that processes third parties' inference requests through your account",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://bharatcode.ai/terms",
+        "checkedAt": "2026-12-09"
+      }
     }
   ],
   "contributorPending": [
@@ -7090,6 +7103,127 @@
           "source": "official-doc",
           "sourceUrl": "https://runwally.com/",
           "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "bharatcode": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bharatcode.ai/build",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bharatcode.ai/build",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bharatcode.ai/build",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bharatcode.ai/terms",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
+          "checkedAt": "2026-12-09"
         }
       ],
       "historicalGaps": []
