@@ -203,10 +203,28 @@ export function parseRegistryModelsResponse(data: unknown): unknown[] {
         : [];
 }
 
+// Every surface the gateway advertises in `supported_endpoints`. Discovery used to
+// keep only the three chat spellings, so a model whose endpoints were embeddings /
+// images / rerank / audio was dropped before the import could classify it — the
+// "Import from /models" dialog then reported "all models already imported" while
+// the provider listed hundreds more. Chat selectability is still decided later by
+// filterChatSelectableModels / the endpoint policy, not here.
 const CHEAPER_INFERENCE_SYNC_ENDPOINTS = new Set([
   "/v1/chat/completions",
+  "/v1/completions",
   "/v1/responses",
   "/v1/messages",
+  "/v1/embeddings",
+  "/v1/images/generations",
+  "/v1/images/edits",
+  "/v1/rerank",
+  "/v1/audio/speech",
+  "/v1/audio/transcriptions",
+  "/v1/audio/translations",
+  "/v1/videos/generations",
+  "/v1/moderations",
+  "/v1/decisions",
+  "/v1/realtime",
 ]);
 const cheaperInferenceModelsRowSchema = z.looseObject({
   supported_endpoints: z.array(z.unknown()).optional(),
