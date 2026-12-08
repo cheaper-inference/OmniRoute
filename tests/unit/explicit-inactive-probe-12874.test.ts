@@ -35,6 +35,24 @@ function select(overrides: Partial<Parameters<typeof selectExplicitInactiveProbe
   });
 }
 
+test("an operator-disabled pin is never probed (switched off on purpose)", () => {
+  const operatorOff = {
+    ...pin,
+    providerSpecificData: { operatorDisabledAt: "2026-12-08T10:00:00.000Z" },
+  };
+  assert.equal(select({ pinnedRow: operatorOff }).kind, "skip");
+  assert.equal(
+    select({ pinnedRow: { ...operatorOff, testStatus: "expired" } }).kind,
+    "skip",
+    "even a recoverable status stays off"
+  );
+});
+
+test("a gateway-disabled pin (autoDisabledAt, no operator marker) is still probed", () => {
+  const autoOff = { ...pin, providerSpecificData: { autoDisabledAt: "2026-12-08T10:00:00.000Z" } };
+  assert.equal(select({ pinnedRow: autoOff }).kind, "probe");
+});
+
 test("P-14 EXPLICIT_PROBE_BLOCKLIST is the same object as EXPIRED_REPROBE_BLOCKLIST", () => {
   assert.equal(EXPLICIT_PROBE_BLOCKLIST, EXPIRED_REPROBE_BLOCKLIST);
 });
@@ -56,16 +74,22 @@ test("P-5 banned -> skip", () => {
 });
 test("P-6 expired + no_refresh_token -> skip", () => {
   assert.equal(
-    select({ pinnedRow: { ...pin, testStatus: "expired", lastErrorType: "no_refresh_token" } }).kind,
+    select({ pinnedRow: { ...pin, testStatus: "expired", lastErrorType: "no_refresh_token" } })
+      .kind,
     "skip"
   );
 });
 test("P-7 expired + empty lastErrorType -> probe", () => {
-  assert.equal(select({ pinnedRow: { ...pin, testStatus: "expired", lastErrorType: "" } }).kind, "probe");
+  assert.equal(
+    select({ pinnedRow: { ...pin, testStatus: "expired", lastErrorType: "" } }).kind,
+    "probe"
+  );
 });
 test("P-8 error + unrecoverable_refresh_error -> skip", () => {
   assert.equal(
-    select({ pinnedRow: { ...pin, testStatus: "error", lastErrorType: "unrecoverable_refresh_error" } }).kind,
+    select({
+      pinnedRow: { ...pin, testStatus: "error", lastErrorType: "unrecoverable_refresh_error" },
+    }).kind,
     "skip"
   );
 });
@@ -81,7 +105,11 @@ test("P-11 provider not in providersToSearch -> skip", () => {
 test("P-12 unavailable + future cooldown -> skip", () => {
   assert.equal(
     select({
-      pinnedRow: { ...pin, testStatus: "unavailable", rateLimitedUntil: new Date(2_000_000_000).toISOString() },
+      pinnedRow: {
+        ...pin,
+        testStatus: "unavailable",
+        rateLimitedUntil: new Date(2_000_000_000).toISOString(),
+      },
       nowMs: 1_000_000,
     }).kind,
     "skip"
@@ -90,7 +118,11 @@ test("P-12 unavailable + future cooldown -> skip", () => {
 test("P-13 unavailable + elapsed cooldown -> probe", () => {
   assert.equal(
     select({
-      pinnedRow: { ...pin, testStatus: "unavailable", rateLimitedUntil: new Date(500_000).toISOString() },
+      pinnedRow: {
+        ...pin,
+        testStatus: "unavailable",
+        rateLimitedUntil: new Date(500_000).toISOString(),
+      },
       nowMs: 1_000_000,
     }).kind,
     "probe"
@@ -216,7 +248,10 @@ test("maybeReactivateAfterExplicitProbe no-ops when allowSuppressedConnections",
 });
 
 test("W-7 chatHelpers onRequestSuccess calls maybeReactivateAfterExplicitProbe", async () => {
-  const src = fs.readFileSync(new URL("../../src/sse/handlers/chatHelpers.ts", import.meta.url), "utf8");
+  const src = fs.readFileSync(
+    new URL("../../src/sse/handlers/chatHelpers.ts", import.meta.url),
+    "utf8"
+  );
   assert.match(src, /await maybeReactivateAfterExplicitProbe\(/);
   assert.match(src, /clearAccountError/);
 });

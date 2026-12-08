@@ -12,9 +12,8 @@ process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "explicit-inactive-w2
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const auth = await import("../../src/sse/services/auth.ts");
-const { maybeReactivateAfterExplicitProbe, resetExplicitProbeMapForTests } = await import(
-  "../../src/sse/services/explicitInactiveProbe.ts"
-);
+const { maybeReactivateAfterExplicitProbe, resetExplicitProbeMapForTests } =
+  await import("../../src/sse/services/explicitInactiveProbe.ts");
 
 async function resetStorage() {
   core.resetDbInstance();
@@ -82,4 +81,34 @@ test("W-1 successful probe re-enables inactive pin in SQLite", async () => {
   });
   const after = await providersDb.getProviderConnectionById(row.id);
   assert.equal(after?.isActive, true);
+});
+
+test("a pinned anthropic-compatible connection switched off by the operator is not used", async () => {
+  const provider = "anthropic-compatible-1111aaaa-0000-4000-8000-000000000000";
+  const row = (await providersDb.createProviderConnection({
+    provider,
+    authType: "apikey",
+    name: "relay-off",
+    apiKey: "sk-relay-off",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { baseUrl: "https://relay.example.test/v1" },
+  })) as { id: string };
+  // The dashboard / management API toggle: isActive=false + operatorDisabledAt.
+  await providersDb.updateProviderConnection(row.id, {
+    isActive: false,
+    providerSpecificData: {
+      baseUrl: "https://relay.example.test/v1",
+      operatorDisabledAt: new Date().toISOString(),
+    },
+  });
+
+  const creds = (await auth.getProviderCredentials(provider, null, null, "claude-opus-5-5", {
+    forcedConnectionId: row.id,
+  })) as { connectionId?: string; reactivatedFromInactive?: boolean } | null;
+  assert.notEqual(creds?.connectionId, row.id, "a combo pin must not route to it");
+  assert.notEqual(creds?.reactivatedFromInactive, true);
+
+  const after = await providersDb.getProviderConnectionById(row.id);
+  assert.equal(after?.isActive, false, "it stays switched off");
 });
