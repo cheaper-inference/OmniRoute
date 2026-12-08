@@ -107,8 +107,10 @@ test("flag on: a long or unsafe header value is hashed like the other session ke
 
 test("client session id for the call log follows the flag and skips per-request ids", () => {
   const headersOf = (name: string) => new Headers({ [name]: "sess-a" });
+  // Read without the flag too: session_id always, x-grok-session-id once grok-session-id-join is in.
+  const ALWAYS_READ = ["session_id", "x-grok-session-id"];
   withFlag(false, () => {
-    for (const name of SESSION_HEADERS.filter((n) => n !== "session_id")) {
+    for (const name of SESSION_HEADERS.filter((n) => !ALWAYS_READ.includes(n))) {
       assert.equal(resolveClientSessionId(headersOf(name), {}), null, name);
     }
   });
