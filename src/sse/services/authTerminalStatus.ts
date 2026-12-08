@@ -78,19 +78,6 @@ function isNonTerminalProviderError(providerErrorType: string | null): boolean {
   );
 }
 
-/**
- * #22095: Anthropic OAuth answers a 403 with
- * "OAuth authentication is currently not allowed for this organization." for an
- * organization-level policy/billing block. The credential itself is valid — the reporter's
- * connection served again after the payment/plan issue cleared, with no re-login and no
- * credential change — so parking it as `banned` for a year hides the real cause and takes a
- * usable account out of rotation. Keep the connection recoverable; the row's `lastError`
- * still carries the upstream wording for the operator.
- */
-function isOrganizationPolicyBlock(errorText: string): boolean {
-  return /\bnot allowed for this organization\b/i.test(String(errorText || ""));
-}
-
 function isExpiredAuthFailure(
   status: number,
   providerErrorType: string | null,
@@ -117,10 +104,6 @@ export function resolveTerminalConnectionStatus(
     return "credits_exhausted";
   }
   if (isNonTerminalProviderError(providerErrorType)) {
-    return null;
-  }
-  // #22095: an organization-policy 403 is not a ban; see isOrganizationPolicyBlock().
-  if (status === 403 && isOrganizationPolicyBlock(errorText)) {
     return null;
   }
   if (result.permanent || providerErrorType === PROVIDER_ERROR_TYPES.FORBIDDEN) {

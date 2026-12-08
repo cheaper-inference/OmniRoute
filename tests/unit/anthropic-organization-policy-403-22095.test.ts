@@ -51,21 +51,6 @@ test("#22095 the carve-out wins over a permanent fallback verdict", () => {
   );
 });
 
-test("#22095 a FORBIDDEN caller that did not run the classifier still does not ban this body", () => {
-  assert.equal(
-    resolveTerminalConnectionStatus(
-      403,
-      { permanent: false },
-      PROVIDER_ERROR_TYPES.FORBIDDEN,
-      "claude",
-      false,
-      ORG_POLICY_BODY
-    ),
-    null,
-    "defense in depth for call sites that pass the raw forbidden type"
-  );
-});
-
 test("#22095 a generic forbidden 403 still resolves to banned", () => {
   const errorType = classifyProviderError(403, "[403]: you do not have permission", "claude");
   assert.equal(errorType, PROVIDER_ERROR_TYPES.FORBIDDEN);
