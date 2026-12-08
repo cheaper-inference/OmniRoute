@@ -6,6 +6,7 @@ import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
 import { getSourcedTokenLimit } from "../../services/contextManager.ts";
+import { applyXaiResponseLimitHeaders } from "./xaiResponseLimitHeaders.ts";
 import { modelAfterFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import {
   noteCodexTurnStateProvenance,
@@ -435,6 +436,11 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     requestedConnectionId: forcedConnectionId || null,
     selectedConnectionId: credentials?.connectionId ?? null,
     apiKeyInfo, // per-key upstream anthropic-ratelimit-* header policy (#14862)
+  });
+  applyXaiResponseLimitHeaders(responseHeaders, {
+    provider,
+    model: currentModel,
+    clientHeaders: clientRawRequest?.headers,
   });
 
   // The streaming headers (turn-state included, when present) are committed to
