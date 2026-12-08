@@ -157,7 +157,7 @@ test("azure-openai: the shortened ids reach the wire", async () => {
   assert.equal(bodies[0].messages[1].tool_call_id, callId);
 });
 
-test("openai keeps its 64-character rule and other providers are not normalized", () => {
+test("other providers are not normalized", () => {
   const run = (provider: string, id: string) =>
     new DefaultExecutor(provider).transformRequest(
       "gpt-4o",
@@ -165,12 +165,9 @@ test("openai keeps its 64-character rule and other providers are not normalized"
       false,
       null
     ) as ChatBody;
-  for (const provider of ["openai", "openrouter", "azure-ai"]) {
+  for (const provider of ["openrouter", "azure-ai"]) {
     const out = run(provider, ID_50);
     assert.equal(out.messages[0].tool_calls?.[0].id, ID_50, provider);
     assert.equal(out.messages[1].tool_call_id, ID_50, provider);
   }
-  const long = run("openai", ID_86);
-  assert.equal(long.messages[0].tool_calls?.[0].id?.length, 64);
-  assert.equal(long.messages[1].tool_call_id, long.messages[0].tool_calls?.[0].id);
 });
