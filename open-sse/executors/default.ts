@@ -62,6 +62,7 @@ import {
   normalizeGigachatChatUrl,
 } from "@/lib/providers/validation/urlHelpers";
 import { forwardOpencodeClientHeaders } from "../utils/opencodeHeaders.ts";
+import { applyOpenRouterResponseCacheHeaders } from "./default/openrouterCacheHeaders.ts";
 import { floorMuseOutputTokens } from "./default/museCode.ts";
 import { defaultPerplexityAgentMaxOutputTokens } from "./default/perplexityAgentDefaults.ts";
 import { resolveZaiUrl, usesZaiStandardApi } from "./default/zaiFormatOverride.ts";
@@ -654,6 +655,7 @@ export class DefaultExecutor extends BaseExecutor {
     if (clientHeaders) {
       forwardOpencodeClientHeaders(headers, clientHeaders, { forwardUserAgent: false });
     }
+    if (this.provider === "openrouter") applyOpenRouterResponseCacheHeaders(headers, clientHeaders);
     const isCompatibleProvider =
       this.provider?.startsWith?.("openai-compatible-") ||
       this.provider?.startsWith?.("anthropic-compatible-");
