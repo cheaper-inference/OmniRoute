@@ -116,8 +116,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 87,
-    "ciRuns": 87,
+    "batchSeq": 88,
+    "ciRuns": 88,
     "landedPrs": 139,
     "landedBatches": 82,
     "redBatches": 8,
@@ -125,16 +125,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T01:06:21.649Z",
-      "type": "landed",
-      "batchId": "b38",
-      "prs": [
-        22335
-      ],
-      "sha": "9293b667220529364fed473039c62ccf4fad0328",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47726710426"
-    },
     {
       "at": "2026-12-07T01:20:45.120Z",
       "type": "checks-green",
@@ -2649,9 +2639,78 @@
       ],
       "sha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47975837393"
+    },
+    {
+      "at": "2026-12-08T03:14:06.862Z",
+      "type": "batch-started",
+      "batchId": "b88",
+      "prs": [
+        22425,
+        22467
+      ],
+      "sha": "37f632eac15f58555957e3495128adcf572f34f9",
+      "detail": "2 PR(s) on 12fd01fe035d; window 7; stacked on b87, compared with acc38cb3bcdf",
+      "labeledAt": {
+        "22425": "2026-12-08T03:13:07Z",
+        "22467": "2026-12-08T03:13:16Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47977063372"
     }
   ],
-  "updatedAt": "2026-12-08T03:05:13.155Z",
+  "updatedAt": "2026-12-08T03:14:08.238Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T03:05:07.731Z"
+  "lastFullReadAt": "2026-12-08T03:13:42.704Z",
+  "stack": [
+    {
+      "batchId": "b88",
+      "candidateRef": "omni-queue/release-v3.8.56/b88-37f632eac15f",
+      "candidateSha": "37f632eac15f58555957e3495128adcf572f34f9",
+      "baseSha": "12fd01fe035da8ce06eb8c8579aea81df4e135cc",
+      "compareSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
+      "treeSha": "efdede65bca1d5d18042b8e1c676c73305bfe614",
+      "prs": [
+        {
+          "n": 22425,
+          "head": "50419962b90693ed384af3ef45c507be2c4bb113",
+          "title": "chore(ci): list Install-scripts policy in the merge queue's deterministicChecks",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-08T03:13:07Z"
+        },
+        {
+          "n": 22467,
+          "head": "c39ec9040f26b45ecd713e6dd1f16ba85fb9a76e",
+          "title": "chore(ci): ship the omni-queue root hint in shadow",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-08T03:13:16Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22459,
+          "head": "6a5b311550b90ca18be089af9de7d2ba29457db2",
+          "title": "fix(merge-queue): let ready read every review plan of a PR, latest analyzed_at first",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-08T02:30:36Z"
+        },
+        {
+          "n": 22435,
+          "head": "6803bd0a0fb8ec08acc9888783e7be121a228ccb",
+          "title": "fix(dashboard): replace bundled Switzer with Inter",
+          "author": "KeakReleaseBot",
+          "labeledAt": "2026-12-08T02:40:34Z"
+        },
+        {
+          "n": 22145,
+          "head": "ac5b98b034e0b47803fb229819ce41c4af785e62",
+          "title": "fix(providers): stop buffering slow-start Grok streams",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-08T02:51:06Z"
+        }
+      ],
+      "startedAt": "2026-12-08T03:14:03.101Z",
+      "status": "testing"
+    }
+  ]
 }
