@@ -7507,7 +7507,7 @@
       "empower": "Empower exposes OpenAI-compatible chat on https://app.empower.dev/api/v1 with tool-calling support on empower-functions.",
       "factory": "Get your Factory API key at https://app.factory.ai/settings/api-keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.factory.ai/v1.",
       "fal-ai": "Connect Fal.ai with an API key.",
-      "featherless-ai": "Free tier available — no credit card required",
+      "featherless-ai": "API usage is prepaid, with top-ups starting at $5.",
       "fenayai": "Bearer API key for the FenayAI OpenAI-compatible gateway.",
       "firecrawl": "Connect Firecrawl with an API key.",
       "fireworks": "Add a payment method and prepaid credits for serverless inference.",

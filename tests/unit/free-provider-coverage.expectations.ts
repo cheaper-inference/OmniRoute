@@ -658,6 +658,54 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "N3",
   },
+  cometapi: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /^Trial credit on first signup, no card; amount not published\.$/,
+    }),
+    lastWave: "C3",
+  },
+  "edenai-run": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /\$5 and \$10.*current pricing lists none/i,
+    }),
+    lastWave: "C3",
+  },
+  crusoecloud: {
+    ...e2({ live: [], hasFree: true, freeNote: /\$5.*free credits.*no payment method/i }),
+    lastWave: "C3",
+  },
+  "gmi-serving": {
+    ...e2({ live: [], hasFree: false, freeNote: /credits only through.*selective SCALE/i }),
+    lastWave: "C3",
+  },
+  aiand: {
+    ...e2({ live: [], hasFree: false, freeNote: /credits only through.*selective startup/i }),
+    lastWave: "C3",
+  },
+  coralbricks: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /credits only confirmed through.*selective startup/i,
+    }),
+    lastWave: "C3",
+  },
+  cortecs: {
+    ...e2({ live: [], hasFree: false, freeNote: /pay-as-you-go.*no free credit/i }),
+    lastWave: "C3",
+  },
+  tensormesh: {
+    ...e2({ live: [], hasFree: false, freeNote: /no general free credit confirmed/i }),
+    lastWave: "C3",
+  },
+  runanywhere: {
+    ...e2({ live: [], hasFree: true, freeNote: /\$5.*first sign-in/i }),
+    lastWave: "C3",
+  },
   crazyrouter: {
     ...e2({
       live: signup("crazyrouter-signup", ["gpt-4o-mini"], "caution", 0, ["new-accounts-only"]),
@@ -730,6 +778,69 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       freeNote: /paid API.*§4.*without explicit authorization/,
     }),
     lastWave: "Radar v2 09 W01",
+  },
+  ifm: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /10,000,000 tokens per day per API key.*Pricing is not published/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  ospreyai: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /follow the upstream providers’ terms and platform rules/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  refuseless: {
+    ...e2({
+      live: [],
+      hasFree: false,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  cubence: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prohibits resale or commercial redistribution of accounts and API keys/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  fenno: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /resale only with express approval/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  packycode: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /resale only with express approval from PackyMe/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  "closeai-proxy": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /forwarding requests through paid official accounts/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  dmxapi: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /model accounts are shared among all users/,
+    }),
+    lastWave: "Radar v2 09 W02",
   },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {

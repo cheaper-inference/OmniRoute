@@ -616,45 +616,95 @@ export async function sonarOf(fetchFn, { owner, repo, n }) {
   }
 }
 
-/**
- * Review plan of PR `n` in `dir` (`<n>-*.plan.md`, front matter only): {verdict, stars,
- * reviewedHead, file}, or null. `reviewedHead` is the first of REVIEWED_HEAD_FIELDS whose value
- * is a commit sha (PLAN_SHA), lowercased, or null when none is. Read-only.
- */
-export function reviewOf(dir, n) {
-  if (!dir || !existsSync(dir)) return null;
-  const name = readdirSync(dir)
-    .filter((f) => f.startsWith(`${n}-`) && f.endsWith(".plan.md"))
-    .sort((a, b) => a.localeCompare(b))[0];
-  if (!name) return null;
-  const text = readFileSync(join(dir, name), "utf8");
+class ReviewPlanReadError extends Error {}
+
+const TIED_HEADS = new WeakMap();
+
+/** A reader of the front matter fields of review plan `name` in `dir` (null when absent). */
+function planFields(dir, name) {
+  let text;
+  try {
+    text = readFileSync(join(dir, name), "utf8");
+  } catch (error) {
+    throw new ReviewPlanReadError(
+      `could not read review plan ${JSON.stringify(name)} (${error.code ?? "read failed"})`,
+      { cause: error }
+    );
+  }
   const end = text.startsWith("---\n") ? text.indexOf("\n---", 4) : -1;
   const front = end > 0 ? text.slice(4, end).split("\n") : [];
-  const field = (key) => {
+  return (key) => {
     const line = front.find((l) => l.startsWith(`${key}:`));
     if (!line) return null;
     const value = line.slice(key.length + 1).trim();
     const unquoted = value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
     return unquoted || null;
   };
-  const stars = Number.parseInt(field("stars") ?? "", 10);
-  const reviewedHead = REVIEWED_HEAD_FIELDS.map(field).find((value) => PLAN_SHA.test(value ?? ""));
-  return {
-    verdict: field("verdict"),
-    stars: Number.isSafeInteger(stars) ? stars : null,
-    reviewedHead: reviewedHead ? lower(reviewedHead) : null,
-    file: name,
-  };
 }
 
 /**
- * The head a review plan recorded (reviewOf) against the PR's head now: "unrecorded" when the
- * plan names no commit, "current" when the head is that sha (or starts with it, for an
- * abbreviated one), "older" otherwise.
+ * Review plan of PR `n` in `dir` (`<n>-*.plan.md`, front matter only): {verdict, stars,
+ * reviewedHead, file}, or null. Only the date of `analyzed_at` counts, with unreadable dates
+ * sorting oldest. In a tie, a real blocking verdict wins, followed by an unanalyzed plan.
+ * Every head recorded on the latest date is checked against the PR's current head.
+ * `reviewedHead` is the first of REVIEWED_HEAD_FIELDS whose value is a commit sha (PLAN_SHA),
+ * lowercased, or null when none is. Read-only.
+ */
+export function reviewOf(dir, n) {
+  if (!dir || !existsSync(dir)) return null;
+  const plans = readdirSync(dir)
+    .filter((f) => f.startsWith(`${n}-`) && f.endsWith(".plan.md"))
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => {
+      const field = planFields(dir, name);
+      const date = field("analyzed_at")
+        ?.replace(/^'(.*)'$/, "$1")
+        .slice(0, 10);
+      const time = /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ? Date.parse(date) : NaN;
+      const validDate = Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
+      const head = REVIEWED_HEAD_FIELDS.map(field).find((value) => PLAN_SHA.test(value ?? ""));
+      return {
+        name,
+        field,
+        date: validDate ? time : -Infinity,
+        verdict: field("verdict"),
+        head: head ? lower(head) : null,
+      };
+    });
+  if (plans.length === 0) return null;
+  const latest = Math.max(...plans.map((p) => p.date));
+  const tied = plans.filter((p) => p.date === latest);
+  const nonLanding = tied.filter((p) => !LANDING_REVIEW_VERDICTS.has(p.verdict));
+  const plan =
+    nonLanding.find((p) => p.verdict && p.verdict !== UNANALYZED_VERDICT) ??
+    nonLanding[0] ??
+    tied[0];
+  const stars = Number.parseInt(plan.field("stars") ?? "", 10);
+  const review = {
+    verdict: plan.verdict,
+    stars: Number.isSafeInteger(stars) ? stars : null,
+    reviewedHead: plan.head,
+    file: plan.name,
+  };
+  if (tied.length > 1) TIED_HEADS.set(review, tied.map((p) => p.head).filter(Boolean));
+  return review;
+}
+
+/** The first recorded SHA that does not prefix the current head, or null. */
+function olderReviewedHead(review, headSha) {
+  const head = lower(headSha);
+  const recorded = TIED_HEADS.get(review) ?? [review.reviewedHead];
+  return recorded.find((sha) => sha && !head.startsWith(sha)) ?? null;
+}
+
+/**
+ * The recorded heads against the PR's head now: "older" if any tied plan names a SHA that
+ * does not prefix the current head, "unrecorded" if the chosen plan names no SHA, and
+ * "current" otherwise.
  */
 export function reviewHeadState(review, headSha) {
-  if (!review.reviewedHead) return "unrecorded";
-  return lower(headSha).startsWith(review.reviewedHead) ? "current" : "older";
+  if (olderReviewedHead(review, headSha)) return "older";
+  return review.reviewedHead ? "current" : "unrecorded";
 }
 
 // ───────────────────────────── chain check (git) ─────────────────────────────
@@ -1059,7 +1109,7 @@ export function renderReadyMarkdown(list) {
   if (list.withoutReview) {
     lines.push(
       "",
-      `Without a review (no plan, or a plan not analyzed yet; left out): ${list.withoutReview}`
+      `Without a review (no plan, a plan not analyzed yet, or an unreadable plan; left out): ${list.withoutReview}`
     );
   }
   lines.push("", `## Held (${list.held.length})`, "");
@@ -1158,7 +1208,15 @@ function triage(ctx, env) {
   for (const lite of env.batch.pulls.filter((p) => !p.draft && !p.labels.includes(config.label))) {
     if (isOwnPull(config, lite) === Boolean(flags.external)) continue;
     if (flags.external) {
-      const review = reviewOf(ctx.plansDir, lite.number);
+      let review;
+      try {
+        review = reviewOf(ctx.plansDir, lite.number);
+      } catch (error) {
+        if (!(error instanceof ReviewPlanReadError)) throw error;
+        ctx.err(`warning: #${lite.number}: ${error.message}`);
+        out.withoutReview += 1;
+        continue;
+      }
       if (!review?.verdict || review.verdict === UNANALYZED_VERDICT) {
         out.withoutReview += 1;
         continue;
@@ -1168,8 +1226,12 @@ function triage(ctx, env) {
         out.notReady.push(notReadyEntry(lite, [reason]));
         continue;
       }
-      if (reviewHeadState(review, lite.headSha) === "older") {
-        const detail = `review at ${short(review.reviewedHead)}, head is ${short(lite.headSha)}`;
+      const olderHead = olderReviewedHead(review, lite.headSha);
+      if (olderHead) {
+        // Two values that only differ past the abbreviation are shown whole.
+        const ambiguous = short(olderHead) === short(lite.headSha);
+        const show = ambiguous ? (sha) => lower(sha) : short;
+        const detail = `review at ${show(olderHead)}, head is ${show(lite.headSha)}`;
         out.notReady.push(notReadyEntry(lite, [{ code: "review-older-head", detail }]));
         continue;
       }

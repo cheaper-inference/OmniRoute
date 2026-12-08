@@ -3059,8 +3059,13 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    `review-older-head: review at <sha>, head is <sha>`: the reviewed head is the first of
    `fixed_head`, `head` and `head_sha` whose value is a commit sha (7 to 40 hex digits, so a
    branch name there is skipped), and an abbreviated sha is current while the PR's head starts
-   with it. A plan that records no such sha keeps the PR in the list, with `head not recorded`
-   on its line.
+   with it. If the chosen plan records no SHA and every SHA recorded by tied plans prefixes the PR's current head, an otherwise eligible PR appears with `head not recorded`.
+   When a PR has several plans, only the date of `analyzed_at` counts: the latest date decides,
+   the time is ignored, and a plan without a readable date is older than any dated plan. In a
+   tie, a real verdict other than `merge-ready` wins over `unanalyzed` or a missing verdict,
+   and `unanalyzed` or a missing verdict wins over `merge-ready`.
+   A tied plan makes the review older if it records a SHA that does not prefix the PR's current head.
+   A PR with a plan file that cannot be read is left out, with a warning naming the file.
    No plan, a plan without a `verdict` field and a plan marked `unanalyzed` are no review: those
    PRs are left out and counted on one line. Without `--external` the plans are not read.
 3. Held. A PR with a label of `blockLabels`, or with a line `#<N> <reason>` in the holds file
