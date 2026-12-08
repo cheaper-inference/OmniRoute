@@ -79,6 +79,19 @@ async function readMultipartOptions(formData: FormData): Promise<Record<string, 
   return options;
 }
 
+async function readMultipartImageFiles(
+  entries: FormDataEntryValue[]
+): Promise<EditInput["images"]> {
+  const images: EditInput["images"] = [];
+  for (const entry of entries) {
+    if (typeof entry === "string") continue;
+    const bytes = Buffer.from(await entry.arrayBuffer());
+    if (bytes.length === 0) continue;
+    images.push({ bytes, mime: entry.type || "image/png" });
+  }
+  return images;
+}
+
 async function readMultipartImage(formData: FormData): Promise<EditInput> {
   const options = await readMultipartOptions(formData);
   const promptRaw = formData.get("prompt");
@@ -96,13 +109,7 @@ async function readMultipartImage(formData: FormData): Promise<EditInput> {
     .map(([, value]) => value);
   const refs = formData.getAll("image_ref");
   const hasMask = formData.has("mask") || formData.has("mask_url");
-  const images: Array<{ bytes: Buffer; mime: string }> = [];
-  for (const imageEntry of refs.length ? [] : imageEntries) {
-    if (typeof imageEntry === "string") continue;
-    const bytes = Buffer.from(await imageEntry.arrayBuffer());
-    if (bytes.length === 0) continue;
-    images.push({ bytes, mime: imageEntry.type || "image/png" });
-  }
+  const images = refs.length ? [] : await readMultipartImageFiles(imageEntries);
   const firstImage = images[0] ?? null;
   return {
     options,
