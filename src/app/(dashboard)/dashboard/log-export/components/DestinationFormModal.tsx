@@ -257,6 +257,8 @@ function DestinationForm({
   const [name, setName] = useState(editing?.name ?? "");
   const [typeId, setTypeId] = useState(editing?.type ?? types[0]?.id ?? "");
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+  // Errors show from the first edit, so a disabled button never hides why (KEA-9787).
+  const [edited, setEdited] = useState(false);
   const [enabled, setEnabled] = useState(editing?.enabled ?? true);
   const [batchSize, setBatchSize] = useState<number | null>(
     editing?.batchSize ?? batchLimits.defaultValue
@@ -282,6 +284,7 @@ function DestinationForm({
   const handleTypeChange = (nextTypeId: string) => {
     setTypeId(nextTypeId);
     setAttemptedSubmit(false);
+    setEdited(false);
     setValues(
       initialValues(
         types.find((type) => type.id === nextTypeId),
@@ -291,6 +294,7 @@ function DestinationForm({
   };
 
   const setValue = (key: string, value: string | boolean) => {
+    setEdited(true);
     setValues((current) => ({ ...current, [key]: value }));
   };
 
@@ -306,7 +310,9 @@ function DestinationForm({
     maxRowsPerRun: numberWithDefault(maxRowsPerRun, rowLimits.defaultValue, hasClientValidation),
   };
   const validationErrors = validate?.(payload, Boolean(editing), t);
-  const fieldError = (key: string) => (attemptedSubmit ? validationErrors?.get(key) : undefined);
+  const showErrors = attemptedSubmit || edited;
+  const fieldError = (key: string) => (showErrors ? validationErrors?.get(key) : undefined);
+  const hasErrors = Boolean(validationErrors?.size);
   const numericMin = hasClientValidation ? undefined : 0;
   const bodyError = fieldError("maxBodyBytes");
   const handleSubmit = () => {
@@ -325,7 +331,10 @@ function DestinationForm({
         error={fieldError("name")}
         placeholder="Production warehouse"
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => {
+          setEdited(true);
+          setName(event.target.value);
+        }}
       />
 
       <Select
@@ -357,7 +366,10 @@ function DestinationForm({
           error={fieldError("batchSize")}
           hint="Rows per cursor batch"
           value={batchSize}
-          onValueChange={setBatchSize}
+          onValueChange={(value) => {
+            setEdited(true);
+            setBatchSize(value);
+          }}
         />
         <NumberInput
           label="Max rows per run"
@@ -365,7 +377,10 @@ function DestinationForm({
           error={fieldError("maxRowsPerRun")}
           hint="Caps a single hourly run"
           value={maxRowsPerRun}
-          onValueChange={setMaxRowsPerRun}
+          onValueChange={(value) => {
+            setEdited(true);
+            setMaxRowsPerRun(value);
+          }}
         />
       </div>
 
@@ -395,7 +410,10 @@ function DestinationForm({
             error={bodyError}
             hint="Longer payloads are truncated, not dropped"
             value={maxBodyBytes}
-            onValueChange={setMaxBodyBytes}
+            onValueChange={(value) => {
+              setEdited(true);
+              setMaxBodyBytes(value);
+            }}
           />
         </div>
       ) : null}
@@ -418,7 +436,7 @@ function DestinationForm({
         </Button>
         <Button
           loading={saving}
-          disabled={!typeId || (!hasClientValidation && !name.trim())}
+          disabled={!typeId || hasErrors || (!hasClientValidation && !name.trim())}
           onClick={handleSubmit}
         >
           {editing ? "Save changes" : "Create destination"}
