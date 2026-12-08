@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b97",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b97-06d8149602b6",
+    "candidateSha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
+    "baseSha": "794066758187954ff931bb65ca413900f7aab7d1",
+    "treeSha": "ac7a1372dd731dd44020bc90a312fd8f333010d8",
+    "prs": [
+      {
+        "n": 21335,
+        "head": "20cd418b878cfcad476365aaa7f2918c7a7b6100",
+        "title": "fix(usage): preserve Responses stream receipt totals",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-08T08:39:07Z"
+      },
+      {
+        "n": 22163,
+        "head": "249dd05f26a94fd447985f2d74ca362e32a780fa",
+        "title": "fix(sse): size the Claude thinking budget against the provider max_tokens cap",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-08T08:39:13Z"
+      },
+      {
+        "n": 22292,
+        "head": "6c042fe5978ae252c9b19ba8a1791c740e2bdbb6",
+        "title": "fix(cli): preserve equals signs in OpenAPI try values",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-08T08:39:19Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T08:48:21.955Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "794066758187954ff931bb65ca413900f7aab7d1",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 96,
-    "ciRuns": 96,
+    "batchSeq": 97,
+    "ciRuns": 97,
     "landedPrs": 156,
     "landedBatches": 92,
     "redBatches": 8,
@@ -88,17 +122,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T04:34:12.059Z",
-      "type": "land-blessed",
-      "batchId": "b48",
-      "prs": [
-        22322
-      ],
-      "sha": "36fe36eb4356ac8436693ff68ab30668a7ffc19e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47750115014"
-    },
     {
       "at": "2026-12-07T04:34:14.441Z",
       "type": "landed",
@@ -2612,8 +2635,28 @@
       ],
       "sha": "794066758187954ff931bb65ca413900f7aab7d1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48013663812"
+    },
+    {
+      "at": "2026-12-08T08:48:25.847Z",
+      "type": "batch-started",
+      "batchId": "b97",
+      "prs": [
+        21335,
+        22163,
+        22292
+      ],
+      "sha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
+      "detail": "3 PR(s) on 794066758187; window 7",
+      "labeledAt": {
+        "21335": "2026-12-08T08:39:07Z",
+        "22163": "2026-12-08T08:39:13Z",
+        "22292": "2026-12-08T08:39:19Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48022990247"
     }
   ],
-  "updatedAt": "2026-12-08T07:48:22.897Z",
+  "updatedAt": "2026-12-08T08:48:27.459Z",
   "batchWindow": 7
 }
