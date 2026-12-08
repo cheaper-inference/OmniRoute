@@ -3065,9 +3065,10 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    `--external` lists the others, and only those whose review plan says `verdict: merge-ready`,
    with the verdict and stars on the line. When the chosen plan is marked `unanalyzed` or has
    no verdict, the PR counts as unreviewed, as described below.
-   The command fetches `refs/heads/main` from `origin` in the main checkout's `_tasks`
-   repository with a 60-second timeout. It reads `pipeline/prs/1-analyzed/<N>-*.plan.md` from
-   `origin/main`. Local files and commits count only once they are in that ref.
+   With `--external` and no `--plans`, the command fetches `refs/heads/main` from `origin` in the
+   main checkout's `_tasks` repository with a 60-second timeout. It reads
+   `pipeline/prs/1-analyzed/<N>-*.plan.md` from `origin/main`. Local files and commits count only
+   once they are in that ref.
    If the fetch fails and the plan tree is readable, the command uses the existing ref and
    warns once with its 12-character SHA and commit date (`YYYY-MM-DD`).
    If `_tasks` is missing or is not a Git repository, `origin/main` is missing or symbolic,
@@ -3090,8 +3091,7 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    A PR with an unreadable plan file is left out and included in the `Without a review` count.
    The warning names the file.
    No plan, a plan without a `verdict` field and a plan marked `unanalyzed` are no review: those
-   PRs are left out and counted on one line. Without `--external` the command skips the plans
-   and the `_tasks` fetch.
+   PRs are left out and counted on one line. Without `--external` the plans are not read.
 3. Held. A PR with a label of `blockLabels`, or with a line `#<N> <reason>` in the holds file
    (`--holds <file>`; by default `_artifacts/omni-queue/ready/holds.txt` of the main checkout,
    which the central keeps, whatever `--out` says; the reason may hold spaces and accents), goes to the

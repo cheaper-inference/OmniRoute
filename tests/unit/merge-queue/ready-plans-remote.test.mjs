@@ -285,6 +285,53 @@ test("fetch skips configured bundles and commit-graph writes", async (t) => {
   );
 });
 
+test("fetch keeps caller command-line configuration and appends the bundle override", async (t) => {
+  const repos = fixture(t);
+  const publisher = cloneTasks(repos);
+  publishPlan(publisher, 11);
+  const tracePath = join(repos.dir, "git-trace2.json");
+  const header = "http.https://queue.example/.extraheader";
+  const result = await ready(repos, ["--external"], [11], {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: header,
+    GIT_CONFIG_VALUE_0: "X-Queue-Test: synthetic",
+    GIT_CONFIG_PARAMETERS: "'queue.caller=synthetic'",
+    GIT_TRACE2_CONFIG_PARAMS: `${header},queue.caller,fetch.bundleuri`,
+    GIT_TRACE2_EVENT: tracePath,
+  });
+
+  assert.deepEqual(result.items, [11]);
+  assert.deepEqual(result.stderr, []);
+  const events = readFileSync(tracePath, "utf8").trim().split("\n").map(JSON.parse);
+  const fetch = events.find((event) => event.event === "start" && event.argv[1] === "fetch");
+  assert.ok(fetch, "expected a local Git fetch in the trace");
+  const commandConfig = events.filter(
+    (event) => event.sid === fetch.sid && event.event === "def_param" && event.scope === "command"
+  );
+  assert.deepEqual(Object.fromEntries(commandConfig.map(({ param, value }) => [param, value])), {
+    [header]: "X-Queue-Test: synthetic",
+    "queue.caller": "synthetic",
+    "fetch.bundleuri": "",
+  });
+});
+
+test("local replacement blobs cannot change a published plan's verdict", async (t) => {
+  const repos = fixture(t);
+  cloneTasks(repos, [11]);
+  const path = `${PLAN_DIR}/11-review.plan.md`;
+  const published = git(repos.tasks, "rev-parse", `${ORIGIN_MAIN}:${path}`);
+  writePlan(join(repos.tasks, PLAN_DIR), 11, "fix-in-place");
+  const replacement = git(repos.tasks, "hash-object", "-w", path);
+  git(repos.tasks, "replace", published, replacement);
+  assert.match(git(repos.tasks, "cat-file", "blob", published), /verdict: fix-in-place/);
+
+  const result = await ready(repos, ["--external"], [11]);
+
+  assert.deepEqual(result.items, [11]);
+  assert.equal(result.list.items[0].review.verdict, "merge-ready");
+  assert.deepEqual(result.stderr, []);
+});
+
 test("a symbolic origin/main warns once and leaves its local target untouched", async (t) => {
   const repos = fixture(t);
   const publisher = cloneTasks(repos, [11]);
@@ -301,6 +348,31 @@ test("a symbolic origin/main warns once and leaves its local target untouched", 
   assert.equal(result.list.withoutReview, 2);
   assert.deepEqual(result.stderr, [
     "warning: _tasks origin/main is a symbolic ref; no review plans read",
+  ]);
+});
+
+test("an error inspecting origin/main warns once and skips the fetch", async (t) => {
+  const repos = fixture(t);
+  cloneTasks(repos, [11]);
+  // A malformed loose ref makes symbolic-ref fail even with --no-recurse.
+  const refPath = join(repos.tasks, ".git", ORIGIN_MAIN);
+  mkdirSync(join(repos.tasks, ".git", "refs", "remotes", "origin"), { recursive: true });
+  writeFileSync(refPath, "malformed\n");
+  assert.throws(() => git(repos.tasks, "symbolic-ref", "-q", "--no-recurse", ORIGIN_MAIN), {
+    status: 128,
+  });
+
+  const result = await ready(repos, ["--external"], [11]);
+
+  assert.match(
+    result.trace,
+    /built-in: git symbolic-ref -q --no-recurse refs\/remotes\/origin\/main/
+  );
+  assert.doesNotMatch(result.trace, /built-in: git fetch\b/);
+  assert.deepEqual(result.items, []);
+  assert.equal(result.list.withoutReview, 1);
+  assert.deepEqual(result.stderr, [
+    "warning: _tasks could not inspect origin/main; no review plans read",
   ]);
 });
 

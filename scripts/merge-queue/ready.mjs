@@ -2237,18 +2237,36 @@ export function remoteReviewPlans(gitCommonDir, err) {
   try {
     // This rev-parse mode needs no repository. Ask the installed Git which variables
     // belong to the caller's repository before opening the separate _tasks repository.
+    // Keep the caller's command-line config, which can include authentication for origin.
     const localEnv = createGit({ cwd: tasks }).out(["rev-parse", "--local-env-vars"]);
+    const repositoryEnv = localEnv
+      .split("\n")
+      .filter((key) => !/^GIT_CONFIG_(?:COUNT|PARAMETERS|(?:KEY|VALUE)_\d+)$/.test(key));
     git = createGit({
       cwd: tasks,
-      env: Object.fromEntries(localEnv.split("\n").map((key) => [key, undefined])),
+      env: {
+        ...Object.fromEntries(repositoryEnv.map((key) => [key, undefined])),
+        // Fetch and read the objects published by origin even when local replacements exist.
+        GIT_NO_REPLACE_OBJECTS: "1",
+      },
     });
     // Git can discover the enclosing OmniRoute repository when _tasks has no .git of its own.
     if (git.out(["rev-parse", "--show-prefix"])) return unavailable("is not a Git repository");
-    const ref = git.run(["symbolic-ref", "-q", REVIEW_PLAN_REF], { allowFail: true });
-    if (ref.code === 0) return unavailable("origin/main is a symbolic ref");
   } catch {
     return unavailable("is missing or is not a Git repository");
   }
+
+  let refCode;
+  try {
+    refCode = git.run(["symbolic-ref", "-q", "--no-recurse", REVIEW_PLAN_REF], {
+      allowFail: true,
+      timeoutMs: REVIEW_GIT_TIMEOUT_MS,
+    }).code;
+  } catch {
+    refCode = null;
+  }
+  if (refCode === 0) return unavailable("origin/main is a symbolic ref");
+  if (refCode !== 1) return unavailable("could not inspect origin/main");
 
   let fetchFailed = false;
   try {
