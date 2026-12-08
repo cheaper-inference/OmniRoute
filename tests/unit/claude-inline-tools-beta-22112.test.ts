@@ -71,3 +71,32 @@ test("#22112 a body without tool_addition blocks never gains the beta", () => {
     "shape-derived beta sets must stay byte-identical for bodies without the blocks"
   );
 });
+
+const { buildClaudeCodeCompatibleHeaders } =
+  await import("../../open-sse/services/claudeCodeCompatible.ts");
+
+test("#22112 the anthropic-compatible header path derives the beta from tool_addition blocks", () => {
+  const headers = buildClaudeCodeCompatibleHeaders("sk-test", true, null, {
+    body: {
+      messages: [
+        {
+          role: "assistant",
+          content: [{ type: "tool_addition", tool: { type: "tool_reference", name: "search" } }],
+        },
+      ],
+    },
+  });
+
+  assert.ok(
+    headers["anthropic-beta"].split(",").includes("inline-tools-2026-09-15"),
+    "the compatible path does not run selectBetaFlags, so it must derive the beta itself"
+  );
+});
+
+test("#22112 the anthropic-compatible header path is unchanged without tool_addition blocks", () => {
+  const headers = buildClaudeCodeCompatibleHeaders("sk-test", true, null, {
+    body: { messages: [{ role: "user", content: "hello" }] },
+  });
+
+  assert.equal(headers["anthropic-beta"].includes("inline-tools-2026-09-15"), false);
+});

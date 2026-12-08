@@ -58,6 +58,40 @@ export const SKILLS_BETA_HEADER = "skills-2025-10-02";
  * Preserves case of existing anthropic-beta / Anthropic-Beta header,
  * deduplicates tokens, and creates anthropic-beta if not present.
  */
+/** #22112: the beta that gates message-level `tool_addition` blocks. */
+export const INLINE_TOOLS_BETA = "inline-tools-2026-09-15";
+
+/**
+ * #22112: message-level `tool_addition` blocks are valid only with
+ * `inline-tools-2026-09-15`. Claude Code can place the blocks in a message `content` array or
+ * in `system`; `hoistToolAdditions()` collects from both, so both are checked here. Shared by
+ * the native Claude shape (`selectBetaFlags`) and the `anthropic-compatible-*` header path,
+ * which does not run `selectBetaFlags`.
+ */
+export function hasToolAdditionBlocks(body: unknown): boolean {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return false;
+  const record = body as Record<string, unknown>;
+  const blocksCarryToolAddition = (value: unknown): boolean =>
+    Array.isArray(value) &&
+    value.some(
+      (block) =>
+        !!block &&
+        typeof block === "object" &&
+        !Array.isArray(block) &&
+        (block as Record<string, unknown>).type === "tool_addition"
+    );
+
+  if (blocksCarryToolAddition(record.system)) return true;
+  if (!Array.isArray(record.messages)) return false;
+  return record.messages.some(
+    (message) =>
+      !!message &&
+      typeof message === "object" &&
+      !Array.isArray(message) &&
+      blocksCarryToolAddition((message as Record<string, unknown>).content)
+  );
+}
+
 export function appendAnthropicBetaHeader(
   headers: Record<string, string>,
   betaHeader: string

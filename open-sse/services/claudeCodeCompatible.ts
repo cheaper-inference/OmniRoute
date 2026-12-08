@@ -1,7 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 
 import { getStainlessTimeoutSeconds } from "@/shared/utils/runtimeTimeouts";
-import { ANTHROPIC_VERSION_HEADER } from "../config/anthropicHeaders.ts";
+import {
+  ANTHROPIC_VERSION_HEADER,
+  INLINE_TOOLS_BETA,
+  appendAnthropicBetaHeader,
+  hasToolAdditionBlocks,
+} from "../config/anthropicHeaders.ts";
 import {
   CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION,
   CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION,
@@ -164,12 +169,12 @@ export function buildClaudeCodeCompatibleHeaders(
   apiKey: string,
   stream = false,
   sessionId?: string | null,
-  options: { redactThinking?: boolean } = {}
+  options: { redactThinking?: boolean; body?: unknown } = {}
 ): Record<string, string> {
   // These headers intentionally mirror Claude Code's wire image closely.
   // For CC-compatible relays, passing the upstream's client-gating checks is
   // more important than forwarding arbitrary caller-specific header shapes.
-  return {
+  const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: stream ? "text/event-stream" : "application/json",
     Authorization: `Bearer ${apiKey}`,
@@ -191,6 +196,14 @@ export function buildClaudeCodeCompatibleHeaders(
     "accept-encoding": "gzip, deflate, br, zstd",
     ...(sessionId ? { "X-Claude-Code-Session-Id": sessionId } : {}),
   };
+
+  // #22112: this path does not run selectBetaFlags(), but the translator keeps
+  // `tool_addition` blocks for `anthropic-compatible-*` targets. The block is valid only with
+  // its gating beta, so derive it from the body instead of relying on the client to send it.
+  if (hasToolAdditionBlocks(options.body)) {
+    appendAnthropicBetaHeader(headers, INLINE_TOOLS_BETA);
+  }
+  return headers;
 }
 
 export function buildClaudeCodeCompatibleValidationPayload(model = "claude-sonnet-4-6") {
@@ -386,6 +399,7 @@ export async function buildAndSignClaudeCodeRequest(
   const sessionId = options.sessionId || resolveClaudeCodeCompatibleSessionId();
   const headers = buildClaudeCodeCompatibleHeaders(apiKey, options.stream ?? false, sessionId, {
     redactThinking: buildOptions.redactThinking === true,
+    body,
   });
 
   return { bodyString, headers };
