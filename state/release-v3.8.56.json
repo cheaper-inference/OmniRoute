@@ -2,7 +2,28 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b100",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b100-2ab0ef3bdeae",
+    "candidateSha": "2ab0ef3bdeae90f4f21a180e3f3230ef27198394",
+    "baseSha": "a7bd957367d9cd0b344155c788e11e05af996c91",
+    "treeSha": "a5a2f6473a0f1edd7c46918cabe52c5d176b2c85",
+    "prs": [
+      {
+        "n": 22509,
+        "head": "d9160ada62859b377e84cb2d4ca684642261488c",
+        "title": "fix(quality): add the two new tar getDirs DoS advisories to the dev-only exception",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-08T14:38:48Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T14:39:30.700Z",
+    "attempts": 0,
+    "bisect": null,
+    "lane": "base-repair"
+  },
   "baseChecks": [
     {
       "baseSha": "a7bd957367d9cd0b344155c788e11e05af996c91",
@@ -79,8 +100,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 99,
-    "ciRuns": 99,
+    "batchSeq": 100,
+    "ciRuns": 100,
     "landedPrs": 163,
     "landedBatches": 95,
     "redBatches": 8,
@@ -88,16 +109,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T05:58:40.636Z",
-      "type": "landed",
-      "batchId": "b51",
-      "prs": [
-        22369
-      ],
-      "sha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47760125227"
-    },
     {
       "at": "2026-12-07T06:20:35.423Z",
       "type": "batch-started",
@@ -2637,8 +2648,24 @@
       ],
       "sha": "a7bd957367d9cd0b344155c788e11e05af996c91",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48043277377"
+    },
+    {
+      "at": "2026-12-08T14:39:34.751Z",
+      "type": "batch-started",
+      "batchId": "b100",
+      "prs": [
+        22509
+      ],
+      "sha": "2ab0ef3bdeae90f4f21a180e3f3230ef27198394",
+      "detail": "1 PR(s) on a7bd957367d9; lane base-repair",
+      "labeledAt": {
+        "22509": "2026-12-08T14:38:48Z"
+      },
+      "kind": "root",
+      "lane": "base-repair",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48083896871"
     }
   ],
-  "updatedAt": "2026-12-08T10:48:26.823Z",
+  "updatedAt": "2026-12-08T14:39:36.534Z",
   "batchWindow": 7
 }
