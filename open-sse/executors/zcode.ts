@@ -731,23 +731,30 @@ export class ZcodeExecutor extends BaseExecutor {
       Number(process.env.ZCODE_TURN_TIMEOUT_MS || DEFAULT_TURN_TIMEOUT_MS)
     );
   }
+  // One app-server client: the test factory, or a real child process for the launch command.
+  private newClient(command: string, args: string[]): ZcodeClientLike {
+    if (this.options.clientFactory) return this.options.clientFactory();
+    return new ZcodeAppServerClient({
+      command,
+      args,
+      cwd: this.options.cwd || process.env.ZCODE_CWD || process.cwd(),
+      startupTimeoutMs:
+        this.options.startupTimeoutMs ?? Number(process.env.ZCODE_STARTUP_TIMEOUT_MS || 10_000),
+      requestTimeoutMs: this.options.requestTimeoutMs ?? this.turnTimeoutMs() + 10_000,
+    });
+  }
+  // The launch command: the options, else ZCODE_BIN or the bundled runtime; empty for a test factory.
+  private launchCommand(): ZcodeCommand {
+    const selected = this.options.clientFactory ? undefined : defaultCommand();
+    return {
+      command: this.options.command || selected?.command || "",
+      args: this.options.args || selected?.args || [],
+    };
+  }
   private createClient(): ZcodeClientLike {
     const { clientFactory } = this.options;
-    const selected = clientFactory ? undefined : defaultCommand();
-    const command = this.options.command || selected?.command || "";
-    const args = this.options.args || selected?.args || [];
-    const create = (): ZcodeClientLike =>
-      clientFactory
-        ? clientFactory()
-        : new ZcodeAppServerClient({
-            command,
-            args,
-            cwd: this.options.cwd || process.env.ZCODE_CWD || process.cwd(),
-            startupTimeoutMs:
-              this.options.startupTimeoutMs ??
-              Number(process.env.ZCODE_STARTUP_TIMEOUT_MS || 10_000),
-            requestTimeoutMs: this.options.requestTimeoutMs ?? this.turnTimeoutMs() + 10_000,
-          });
+    const { command, args } = this.launchCommand();
+    const create = () => this.newClient(command, args);
     // ZCODE_APP_SERVER_POOL=0 starts and closes one client per request.
     if (process.env.ZCODE_APP_SERVER_POOL?.trim() === "0") return create();
     // One pooled client per workspace and launch command; a test factory is its own owner.
