@@ -4,8 +4,7 @@
 
 ---
 
-本文档记录了针对
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) 的实现决策。面向公众的产品被划分为四个提供商系列。区域属于连接数据，而不是独立产品。
+ਇਹ ਦਸਤਾਵੇਜ਼ [ਮੁੱਦੇ #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) ਲਈ ਲਾਗੂ ਕਰਨ ਦੇ ਫੈਸਲੇ ਨੂੰ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ। ਜਨਤਕ ਉਤਪਾਦਾਂ ਨੂੰ ਚਾਰ ਪ੍ਰਦਾਤਾ ਪਰਿਵਾਰਾਂ ਵਜੋਂ ਦਰਸਾਇਆ ਗਿਆ ਹੈ। ਖੇਤਰ ਕਨੈਕਸ਼ਨ ਡੇਟਾ ਹੈ, ਕੋਈ ਵੱਖਰਾ ਉਤਪਾਦ ਨਹੀਂ।
 
 ## 决策
 
@@ -20,16 +19,16 @@
 
 Qwen Cloud 按量付费产品和 Alibaba Cloud Model Studio 目前共用与 DashScope 兼容的运行时主机，但它们仍然保留为不同的提供商身份，因为用户通过不同的产品界面获取密钥和管理账户。Alibaba 和 Qwen Cloud Token Plan 产品使用不同的端点系列，因此所有四种产品仍分别使用独立的提供商 ID。
 
-## 端点矩阵
+## ਅੰਤਮ ਬਿੰਦੂ ਮੈਟ੍ਰਿਕਸ
 
-| 提供商系列              | `global-sg`                                                              | `china-beijing`                                                      | 传输格式  |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI    |
+| ਪ੍ਰਦਾਤਾ ਪਰਿਵਾਰ          | `global-sg`                                                              | `china-beijing`                                                      | ਵਾਇਰ ਫਾਰਮੈਟ |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-API 密钥和端点必须属于同一产品和区域。选择区域会更改验证请求和常规请求所使用的预设端点。
+API ਕੁੰਜੀ ਅਤੇ ਅੰਤਮ ਬਿੰਦੂ ਇੱਕੋ ਉਤਪਾਦ ਅਤੇ ਖੇਤਰ ਨਾਲ ਸਬੰਧਤ ਹੋਣੇ ਚਾਹੀਦੇ ਹਨ। ਕਿਸੇ ਖੇਤਰ ਦੀ ਚੋਣ ਕਰਨ ਨਾਲ ਪ੍ਰਮਾਣਿਕਤਾ ਅਤੇ ਆਮ ਬੇਨਤੀਆਂ ਦੁਆਰਾ ਵਰਤੇ ਜਾਣ ਵਾਲੇ ਪ੍ਰੀਸੈਟ ਐਂਡਪੁਆਇੰਟ ਨੂੰ ਬਦਲਦਾ ਹੈ।
 
 ## 连接约定
 

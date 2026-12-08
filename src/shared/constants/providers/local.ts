@@ -194,7 +194,9 @@ export const LOCAL_PROVIDERS = {
     color: "#FF7043",
     textIcon: "SD",
     website: "https://github.com/AUTOMATIC1111/stable-diffusion-webui",
-    hasFree: true,
+    hasFree: false,
+    freeNote:
+      "Local runtime: it runs on your own hardware, so there is no hosted free offer; the software license is free.",
     authHint:
       "No API key required. Configure the local WebUI base URL (default: http://localhost:7860).",
     localDefault: "http://localhost:7860",
@@ -208,7 +210,9 @@ export const LOCAL_PROVIDERS = {
     color: "#4CAF50",
     textIcon: "CF",
     website: "https://github.com/comfyanonymous/ComfyUI",
-    hasFree: true,
+    hasFree: false,
+    freeNote:
+      "Local runtime: it runs on your own hardware, so there is no hosted free offer; the software license is free.",
     authHint:
       "No API key required. Configure the local ComfyUI base URL (default: http://localhost:8188).",
     localDefault: "http://localhost:8188",

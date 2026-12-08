@@ -4,9 +4,7 @@
 
 ---
 
-**Stato:** proposta (in attesa della revisione di @diegosouzapw)
-**Data:** 2026-06-20
-**Riferimenti:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Stato:** proposta (in attesa di revisione da parte di @diegosouzapw)** Data:** 2026-06-20** Riferimenti:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## In breve
 

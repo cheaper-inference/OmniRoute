@@ -4,8 +4,7 @@
 
 ---
 
-本文档记录了针对
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) 的实现决策。公开产品划分为四个提供者系列。区域属于连接数据，而不是独立产品。
+本文件记录了[Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854)的实施决策。公共产品由四个提供者系列表示。区域是连接数据，而不是单独的产品。
 
 ## 决策
 
@@ -22,14 +21,14 @@ Qwen Cloud 按量付费产品和 Alibaba Cloud Model Studio 当前共享兼容 D
 
 ## 端点矩阵
 
-| 提供者系列              | `global-sg`                                                              | `china-beijing`                                                      | 传输格式  |
+| 提供者家庭              | `global-sg`                                                              | `china-beijing`                                                      | 接线格式  |
 | ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------- |
 | `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
 | `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic |
 | `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
 | `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI    |
 
-API 密钥和端点必须属于同一产品和区域。选择区域会更改验证和常规请求所使用的预设端点。
+API密钥和端点必须属于同一产品和区域。选择区域会更改验证和正常请求使用的预设端点。
 
 ## 连接约定
 

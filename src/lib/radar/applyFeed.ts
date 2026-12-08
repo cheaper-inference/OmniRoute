@@ -12,6 +12,7 @@
  *  4. User deletion tombstone prevents feed from resurrecting the entry.
  */
 
+import type { FreeGate, FreeModelBudget } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import type { RadarLocalizedText } from "./feedSchema";
 
 // ---------------------------------------------------------------------------
@@ -31,19 +32,14 @@ export interface MergedEntry {
   familyId?: string | null;
   monthlyTokens: number;
   creditTokens: number;
-  freeType:
-    | "recurring-daily"
-    | "recurring-monthly"
-    | "recurring-uncapped"
-    | "recurring-credit"
-    | "keyless"
-    | "one-time-initial"
-    | "discontinued";
+  freeType: FreeModelBudget["freeType"] | "other";
   poolKey: string | null;
-  tos: "ok" | "caution" | "ambiguous" | "avoid" | "unknown";
+  tos: FreeModelBudget["tos"];
   trainsOnPrompts?: boolean;
   /** Set when the quota only opens after a region-bound identity check; counted apart. */
-  eligibilityGate?: "regional-identity";
+  eligibilityGate?: FreeModelBudget["eligibilityGate"] | "other";
+  gates?: Array<FreeGate | "other">;
+  gatedTokensPerMonth?: number;
   /** Whether the entry is enabled for use. Defaults to true. */
   enabled?: boolean;
   /**
@@ -114,9 +110,13 @@ export interface FeedModel {
   };
   metadataEvidenceUrls?: string[];
   trainsOnPrompts: boolean | null;
-  tosRisk: MergedEntry["tos"];
+  tosRisk: MergedEntry["tos"] | "other";
   /** Absent = the feed does not know; null = explicitly no gate. */
-  eligibilityGate?: "regional-identity" | null;
+  eligibilityGate?: MergedEntry["eligibilityGate"] | null;
+  /** Absent keeps release gates; an empty array clears them. */
+  gates?: MergedEntry["gates"];
+  gatedTokensPerMonth?: number;
+  gatedPoolId?: string;
   setup: {
     keyUrl: string | null;
     steps: RadarLocalizedText[];
@@ -135,22 +135,35 @@ function entryKey(provider: string, modelId: string): string {
   return `${provider}:${modelId}`;
 }
 
-/**
- * Convert a FeedModel budget into a `monthlyTokens` number compatible
- * with the baseline catalog shape.
- */
-function feedBudgetToMonthlyTokens(budget: FeedModel["budget"]): number {
-  if (budget.kind === "per_model") return budget.tokensPerMonth;
-  if (budget.kind === "shared_pool") return budget.tokensPerMonth;
-  return 0; // rate_only
+function resolveFeedBudget(
+  feed: FeedModel,
+  base?: MergedEntry
+): Pick<MergedEntry, "monthlyTokens" | "poolKey" | "gates" | "gatedTokensPerMonth"> {
+  const { budget, gatedTokensPerMonth, gatedPoolId } = feed;
+  const fields = { gates: feed.gates?.slice() ?? base?.gates, gatedTokensPerMonth };
+  if (budget.kind === "shared_pool") {
+    return { ...fields, monthlyTokens: budget.tokensPerMonth, poolKey: budget.poolId };
+  }
+  // A per_model budget states that the row has its own monthly quota: the feed wins.
+  if (budget.kind === "per_model") {
+    return { ...fields, monthlyTokens: budget.tokensPerMonth, poolKey: null };
+  }
+  // A rate_only budget carries no replacement for the release's shared quota or credits.
+  const poolKey = base?.poolKey ?? null;
+  // Signup-only is informational. A gated amount needs a counting gate from the feed.
+  const hasCountingGate = feed.gates?.some((gate) => gate !== "new-accounts-only");
+  if (hasCountingGate && gatedTokensPerMonth !== undefined && gatedTokensPerMonth > 0) {
+    return {
+      ...fields,
+      monthlyTokens: gatedTokensPerMonth,
+      poolKey: gatedPoolId ?? poolKey,
+    };
+  }
+  return { ...fields, monthlyTokens: 0, poolKey };
 }
 
-/**
- * Convert a FeedModel budget into a `poolKey` compatible with the baseline.
- */
-function feedBudgetToPoolKey(budget: FeedModel["budget"]): string | null {
-  if (budget.kind === "shared_pool") return budget.poolId;
-  return null;
+function normalizeTosRisk(risk: FeedModel["tosRisk"]): MergedEntry["tos"] {
+  return risk === "other" ? "unknown" : risk;
 }
 
 // ---------------------------------------------------------------------------
@@ -269,8 +282,8 @@ function mergeOne(
   feed: FeedModel,
   overrides: Partial<MergedEntry> | undefined
 ): MergedEntry {
-  // Start from baseline
-  const result: MergedEntry = { ...base };
+  const { monthlyTokens, poolKey, ...gateFields } = resolveFeedBudget(feed, base);
+  const result: MergedEntry = { ...base, ...gateFields };
 
   // Determine which fields the user has overridden locally
   const overriddenKeys = overrides ? new Set(Object.keys(overrides)) : new Set<string>();
@@ -289,16 +302,16 @@ function mergeOne(
     result.familyId = feed.familyId;
   }
   if (!overriddenKeys.has("monthlyTokens")) {
-    result.monthlyTokens = feedBudgetToMonthlyTokens(feed.budget);
+    result.monthlyTokens = monthlyTokens;
   }
   if (!overriddenKeys.has("poolKey")) {
-    result.poolKey = feedBudgetToPoolKey(feed.budget);
+    result.poolKey = poolKey;
   }
   if (!overriddenKeys.has("freeType")) {
     result.freeType = feed.freeType;
   }
   if (!overriddenKeys.has("tos")) {
-    result.tos = feed.tosRisk;
+    result.tos = normalizeTosRisk(feed.tosRisk);
   }
   if (!overriddenKeys.has("trainsOnPrompts")) {
     result.trainsOnPrompts = feed.trainsOnPrompts ?? undefined;
@@ -366,20 +379,22 @@ function feedModelToMerged(
   feed: FeedModel,
   overrides: Partial<MergedEntry> | undefined
 ): MergedEntry {
+  const { monthlyTokens, poolKey, ...gateFields } = resolveFeedBudget(feed);
   const metadataOverridden =
     overrides !== undefined &&
     (Object.hasOwn(overrides, "contextWindow") || Object.hasOwn(overrides, "capabilities"));
   const entry: MergedEntry = {
+    ...gateFields,
     provider: feed.provider,
     modelId: feed.modelId,
     displayName: overrides?.displayName ?? feed.displayName,
     familyId: overrides?.familyId ?? feed.familyId,
-    monthlyTokens: overrides?.monthlyTokens ?? feedBudgetToMonthlyTokens(feed.budget),
+    monthlyTokens: overrides?.monthlyTokens ?? monthlyTokens,
     creditTokens: overrides?.creditTokens ?? 0,
     freeType: overrides?.freeType ?? feed.freeType,
-    poolKey: overrides?.poolKey ?? feedBudgetToPoolKey(feed.budget),
+    poolKey: overrides?.poolKey ?? poolKey,
     eligibilityGate: overrides?.eligibilityGate ?? feed.eligibilityGate ?? undefined,
-    tos: overrides?.tos ?? feed.tosRisk,
+    tos: overrides?.tos ?? normalizeTosRisk(feed.tosRisk),
     trainsOnPrompts: overrides?.trainsOnPrompts ?? feed.trainsOnPrompts ?? undefined,
     enabled: feed.enabled ? (overrides?.enabled ?? true) : false,
     origin: overrides ? "local" : "radar",

@@ -10,6 +10,8 @@ import {
   getSpeechProvider,
   getTranscriptionProvider,
 } from "@omniroute/open-sse/config/audioRegistry.ts";
+import { createComboScheduleMatcher } from "./targetSchedule.ts";
+import { errorResponse } from "../../utils/error.ts";
 import type { ComboCollectionLike, ComboLike } from "./types.ts";
 import { MAX_COMBO_DEPTH_HARD_CAP } from "./comboPredicates.ts";
 import type { ComboEndpoint } from "../../config/comboEndpoints.ts";
@@ -81,7 +83,9 @@ function webEndpointSupport(provider: string, endpoint: ComboEndpoint): boolean 
   const fetch = (WEB_FETCH_PROVIDERS as readonly string[]).includes(provider);
   if (endpoint === "search") return Boolean(search && !search.disabled);
   if (endpoint === "web-fetch") return fetch;
-  return search || fetch ? false : null;
+  if (!search && !fetch) return null;
+  // A chat provider that also exposes web tools (e.g. AI/ML API) keeps its chat models.
+  return getModelsByProviderId(provider).length > 0 ? null : false;
 }
 
 /** A model served only by media registries must not be dispatched as chat. */
@@ -105,7 +109,8 @@ export function targetSupportsEndpoint(
   const webSupport = webEndpointSupport(provider, endpoint);
   if (webSupport !== null) return webSupport;
   if (endpoint === "images" || endpoint === "image-edits") {
-    return Boolean(getImageModelEntry(modelStr));
+    const entry = getImageModelEntry(modelStr);
+    return entry !== null && (endpoint === "image-edits" || entry.editOnly !== true);
   }
   const modelId = modelStr.includes("/") ? modelStr.slice(modelStr.indexOf("/") + 1) : modelStr;
   const mediaCatalog = MEDIA_ENDPOINT_CATALOGS[endpoint];
@@ -117,14 +122,25 @@ export function targetSupportsEndpoint(
   return true;
 }
 
-/** Project a combo DAG onto one endpoint and prune empty nested branches. */
+function stepSupportsEndpoint(step: ComboStep, endpoint: ComboEndpoint | null): boolean {
+  if (!endpoint || step.kind === "combo-ref") return true;
+  const model =
+    step.kind === "provider-wildcard"
+      ? `${step.providerId}/${step.modelPattern}`
+      : getComboModelString(step);
+  return Boolean(model && targetSupportsEndpoint(model, endpoint, step.providerId));
+}
+
+/** Project eligible steps and prune empty nested branches. Null checks schedules only. */
 export function projectComboForEndpoint(
   combo: ComboLike,
   allCombos: ComboCollectionLike,
-  endpoint: ComboEndpoint
+  endpoint: ComboEndpoint | null,
+  now = Date.now()
 ): {
   combo: ComboLike & { models: ComboStep[] };
   allCombos: ComboLike[];
+  hasScheduleExclusions: boolean;
 } {
   const collection = Array.isArray(allCombos) ? allCombos : allCombos?.combos || [];
   const stored = collection.map((item) => {
@@ -133,25 +149,25 @@ export function projectComboForEndpoint(
       name: String(item.name || ""),
       models: Array.isArray(item.models) ? item.models : [],
     } as ComboLike;
-    return comboForEndpoint(normalized, endpoint);
+    return endpoint ? comboForEndpoint(normalized, endpoint) : normalized;
   });
   const storedByName = new Map(stored.map((item) => [item.name, item]));
   const comboNames = new Set(storedByName.keys());
+  const matchesSchedule = createComboScheduleMatcher(now);
+  let hasScheduleExclusions = false;
   const project = (item: ComboLike) => ({
     ...item,
     models: item.models
       .map((entry, index) => normalizeComboStep(entry, { comboName: item.name, index, comboNames }))
       .filter((step): step is ComboStep => Boolean(step))
+      .filter((step) => stepSupportsEndpoint(step, endpoint))
       .filter((step) => {
-        if (step.kind === "combo-ref") return true; // DAG validation/expansion remains in combo engine.
-        const model =
-          step.kind === "provider-wildcard"
-            ? `${step.providerId}/${step.modelPattern}`
-            : getComboModelString(step);
-        return Boolean(model && targetSupportsEndpoint(model, endpoint, step.providerId));
+        if (matchesSchedule(step.schedule)) return true;
+        hasScheduleExclusions = true;
+        return false;
       }),
   });
-  const projected = project(comboForEndpoint(combo, endpoint));
+  const projected = project(endpoint ? comboForEndpoint(combo, endpoint) : combo);
   // This runs on every chat request, so only the requested combo's own DAG is walked. Any other
   // saved combo keeps its route-selected steps for the engine to normalize if it is referenced.
   const byName = new Map([[projected.name, projected]]);
@@ -189,9 +205,39 @@ export function projectComboForEndpoint(
   });
   return {
     combo: prune(projected),
+    hasScheduleExclusions,
     allCombos: stored.map((item) => {
       const reached = byName.get(item.name);
       return reached ? prune(reached) : item;
     }),
+  };
+}
+
+/**
+ * Narrow a combo to its targets for the requested endpoint, or reject when none remain: 503 when
+ * only schedules emptied it (try later), 400 when no target supports the endpoint.
+ */
+export function projectComboChatOptions<
+  O extends { combo: unknown; allCombos?: unknown; endpointCapability?: unknown },
+>(options: O, now: number): Response | { options: O; hasScheduleExclusions: boolean } {
+  const endpoint = (options.endpointCapability ?? "chat") as ComboEndpoint;
+  const combo = options.combo as ComboLike;
+  const projected = projectComboForEndpoint(
+    combo,
+    options.allCombos as ComboCollectionLike,
+    endpoint,
+    now
+  );
+  if (combo.models.length > 0 && projected.combo.models.length === 0) {
+    if (projected.hasScheduleExclusions) {
+      return errorResponse(503, "Combo has no active targets at this time", {
+        code: "combo_schedule_inactive",
+      });
+    }
+    return errorResponse(400, `Combo has no compatible targets for ${endpoint}`);
+  }
+  return {
+    options: { ...options, combo: projected.combo, allCombos: projected.allCombos },
+    hasScheduleExclusions: projected.hasScheduleExclusions,
   };
 }

@@ -5,33 +5,32 @@
 ---
 
 > **Isi mmalite nke eziokwu:** `src/lib/skills/` na `src/app/api/skills/`
-> **Emelitere ikpeazụ:** 2026-06-28 — v3.8.40
 
-OmniRoute na-enye usoro Skills enwere ike ịgbasa nke na-enye ụdị asụsụ (na ndị na-ahụ maka sistemụ) ohere ijikọta ikike ndị enwere ike iji ugboro ugboro — site n’ịgụ faịlụ na arịrịọ HTTP ruo n’ịrụ koodu n’ebe e kewapụrụ iche na nkà ndị ahọpụtara nke ọma n’ahịa.
+OmniRoute na-ekpughere usoro nka nka nke na-enye ohere ka ụdị asụsụ (na ndị na-arụ ọrụ) mepụta ike reusable — site na faịlụ faịlụ na arịrịọ HTTP na mkpochapụ koodu igbe na njiri mara nka ahịa.
 
-Skill bụ otu ọrụ nwere ụdị mbipụta ma kọwaa ya site na schema. OmniRoute nwere ike itinye skills dịka nkọwa ngwá ọrụ n’ime arịrịọ ndị a na-ezipụ, jide oku ngwá ọrụ ndị si n’ụdị asụsụ ahụ lọta, mee handler kwekọrọ na ya, ma zighachite nsonaazụ ahụ n’ụdị asụsụ ahụ ka mkparịta ụka wee gaa n’ihu. Ụdị asụsụ ahụ anaghị ahụ implementation ahụ — ọ na-ahụ naanị interface ngwá ọrụ ahụ.
+Nkà bụ ngalaba arụrụ arụrụ arụrụ arụrụ. OmniRoute nwere ike igbanye nka dị ka nkọwa ngwá ọrụ n'ime arịrịọ ọpụpụ, gbochie oku ngwá ọrụ na-alọghachi site na ihe nlereanya ahụ, mee ka onye na-ahụ maka ihe dabara adaba, ma nyeghachi nsonaazụ ya na ihe nlereanya ka mkparịta ụka ahụ wee gaa n'ihu. Ihe nlereanya ahụ anaghị ahụ mmejuputa — naanị ngwa ngwa ngwa.
 
 ---
 
-## Agent Skills na Omni Skills
+## Agent Skills vs Omni Skills
 
-OmniRoute nwere sistemụ skill abụọ dị iche mana na-arụkọ ọrụ:
+OmniRoute nwere usoro nka nka abuo di iche iche:
 
-| Akụkụ                   | **Omni Skills** (akwụkwọ a)                                             | **Agent Skills**                                                                               |
-| :---------------------- | :---------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| Ebumnuche               | Ntinye ngwá ọrụ LLM + ịrụ ọrụ n’ebe e kewapụrụ iche                     | Katalọgụ SKILL.md nke ndị agent mpụga ga-achọpụta ma jiri                                      |
-| Isi mmalite nke eziokwu | `src/lib/skills/` + ahịa                                                | `src/lib/agentSkills/` + ndekọ `skills/`                                                       |
-| Ụdị runtime             | A na-etinye ya n’arịrịọ ndị a na-ezipụ, a na-arụ ya mgbe tool-call mere | Katalọgụ markdown kwụụrụ onwe ya + endpoint nchọpụta REST/MCP/A2A                              |
-| Ndị na-eji ya           | OmniRoute n’onwe ya (combo routing, oku LLM ndị na-abata)               | Ndị agent mpụga, ndị ahịa MCP, ndị nhazi A2A                                                   |
-| Ọnụọgụ                  | Na-agbanwe (ahịa na-achịkwa ya)                                         | Ndenye katalọgụ 45 (23 API + 21 CLI + 1 nhazi)                                                 |
-| Ọdịdị                   | `SkillDefinition` nwere schema ngwá ọrụ + handler                       | frontmatter `SKILL.md` + ahụ markdown                                                          |
-| Nchọpụta                | `/api/skills/*` REST + ngwá ọrụ MCP `omniroute_skills_*`                | `/api/agent-skills/*` REST + ngwá ọrụ MCP `omniroute_agent_skills_*` + A2A `list-capabilities` |
+| Akụkụ               | **Nka Omni** (doc a)                                             | **Nkà onye nnọchi anya**                                                                      |
+| :------------------ | :--------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| Ebumnuche           | LLM ngwá ọrụ injection + sandboxed ogbugbu                       | SKILL.md katalọgụ maka ndị nnọchi anya mpụga ịchọpụta ma rie                                  |
+| Isi iyi nke eziokwu | `src/lib/skills/` + ahịa                                         | akwụkwọ ndekọ `skills/` `src/lib/agentSkills/` +                                              |
+| Ụdị oge ịgba ọsọ    | Agbabanyere n'ime arịrịọ ọpụpụ, emebere ya na mmemme ọkpụkpọ oku | Katalọgụ akara akara static + REST/MCP/A2A njedebe njedebe                                    |
+| Onye na-eji ya      | OmniRoute n'onwe ya (ntugharị combo, oku LLM inbound)            | Ndị nnọchi anya mpụga, ndị ahịa MCP, ndị egwu egwu A2A                                        |
+| Gụọ                 | Mgbanwe (ebe ahịa na-achụ)                                       | Ndenye katalọgụ 45 (23 API + 21 CLI + 1 nhazi)                                                |
+| Usoro               | `SkillDefinition` na ngwá ọrụ schema + njikwa                    | `SKILL.md` frontmatter + markdown ahu                                                         |
+| Nchọpụta            | `/api/skills/*` REST + `omniroute_skills_*` MCP ngwaọrụ          | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP ngwaọrụ + A2A `list-capabilities` |
 
-**Omni Skills** bụ engine mmejuputa — ha na-akọwa ihe OmniRoute _nwere ike ime_ mgbe LLM kpọrọ ngwá ọrụ.
+**Nka Omni** bụ engine ogbugbu — ha na-akọwa ihe OmniRoute _nwere ike ime_ mgbe LLM na-akpọ ngwá ọrụ.
 
-**Agent Skills** bụ katalọgụ akwụkwọ nkọwa — ha na-akọwara ndị agent mpụga _otu e si eji_ REST API na CLI nke OmniRoute, site na faịlụ SKILL.md ahaziri nke ọma nke enwere ike itinye ozugbo na prompt ndị agent.
+**Nkà onye nnọchi anya** bụ akwụkwọ katalọgụ — ha na-akọwara ndị na-ahụ maka mpụga _otu esi eji_ OmniRoute's REST API na CLI, nwere faịlụ SKILL.md ahaziri nke enwere ike inye ya ozugbo n'ime ndị nnọchite anya.
 
-Maka katalọgụ Agent Skills, generator, ngwá ọrụ MCP, na skill A2A, lee [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Maka katalọgụ nka onye nnọchi anya, generator, ngwaọrụ MCP, na nka A2A, lee [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ A na-amachibido `skill_executions.status` n'ọkwa ọdụ data: `CHECK(status I
 
 ## REST API
 
-Endpoint niile dị n'okpuru `src/app/api/skills/`. Endpoint njikwa (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) chọrọ **nnyocha njirimara njikwa** site na `requireManagementAuth()`. Usoro ahịa/nwụnye na-eji `isAuthenticated()` nke dị mfe karịa (nnọkọ ma ọ bụ igodo API).
+Ebe njedebe niile na-ebi n'okpuru `src/app/api/skills/`. Ebe njedebe njikwa (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) chọrọ** njikwa aut** site `requireManagementAuth()`. Usoro marketplace/install na-eji obere `isAuthenticated()` (nnọkọ ma ọ bụ igodo API ).
 
-| Endpoint | Usoro | Ebumnuche |
+| Ebe njedebe | Usoro | Ebumnuche |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Depụta nka ndị edebanyere aha. Na-akwado `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, nkewa peeji |
+| `/api/skills` | GET | Depụta nka edebanye aha. Na-akwado `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
 | `/api/skills/[id]` | PUT | Melite `enabled` ma ọ bụ `mode` |
-| `/api/skills/[id]` | DELETE | Wepụ ndebanye site na id |
-| `/api/skills/install` | POST | Wụnye nka ahaziri iche (koodu handler + skima) |
-| `/api/skills/marketplace` | GET | Chọọ katalọgụ SkillsMP (na-eweghachi nhọrọ ndabara ndị ewu ewu mgbe `q` tọgbọ chakoo) |
-| `/api/skills/marketplace/install` | POST | Wụnye nka SkillsMP (chọrọ onye na-eweta ọrụ nọ n'ọrụ = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Chọọ katalọgụ skills.sh (`?q=&limit=`, nke oke ya bụ 100) |
-| `/api/skills/skillssh/install` | POST | Wụnye nka skills.sh (chọrọ onye na-eweta ọrụ nọ n'ọrụ = `skillssh`) |
-| `/api/skills/executions` | GET | Akụkọ mmezu e kewara na peeji (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Mee nka edebanyere aha ozugbo |
+| `/api/skills/[id]` | DELETE | Wepu aha site na id |
+| `/api/skills/install` | POST | Wụnye nka omenala (koodu njikwa + schema) |
+| `/api/skills/marketplace` | GET | Chọọ katalọgụ SkillsMP (na-eweghachi ndabara ama ama mgbe `q` tọgbọrọ chakoo) |
+| `/api/skills/marketplace/install` | POST | Wụnye nka SkillsMP (chọrọ onye na-eweta ọrụ = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Chọọ katalọgụ skills.sh (`?q=&limit=`, nke edobere na 100) |
+| `/api/skills/skillssh/install` | POST | Wụnye nka skills.sh (chọrọ onye na-eweta ọrụ = `skillssh`) |
+| `/api/skills/executions` | GET | Akụkọ ihe mere eme nke emechiri emechi (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Mezue nka ad-hoc edebanyere aha |
 
-Endpoint `POST /api/skills/executions` na-eweghachi HTTP `503` tinyere `{ error: "Skills execution is disabled..." }` mgbe `settings.skillsEnabled === false` (`executor.ts:42-45`). Ndị na-ahụ maka sistemụ nwere ike ịgbanwe isi mgba ọkụ site na **Ntọala → AI**.
+Ebe njedebe `POST /api/skills/executions` na-eweghachi HTTP `503` na `{ error: "Skills execution is disabled..." }` mgbe `settings.skillsEnabled === false` (`executor.ts:42-45`). Ndị na-arụ ọrụ nwere ike isi na ngbanwe nke nna ukwu** Ntọala → AI** .
 
-### Ọmụmaatụ: wụnye nka ahaziri iche
+### Ọmụmaatụ: wụnye nka omenala
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Eriri `handlerCode` bụ **nchọ aha handler** — ọ bụghị koodu enwere ike imezu. Onye mmezu na-eji `skillExecutor.registerHandler(name, fn)` kee ya ụzọ (`executor.ts:25`). Nwụnye sitere n'ahịa na-echekwa ederede SKILL.md n'ọhịa a dị ka akwụkwọ nkọwa ma na-eziga mmezu site na oku ngwa ọrụ nke model mepụtara. A naghị eji eval mee isi mmalite onye ọrụ nyere n'ụzọ aka ike.
+Ụdọ `handlerCode` bụ a** nyocha aha onye njikwa** koodu — anaghị arụ ọrụ. Onye mmebe ahụ na-ese ya site na `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Ihe nrụnye n'ahịa na-echekwa ederede SKILL.md n'ubi a dị ka akwụkwọ na mmezu ụzọ site na oku ngwaọrụ emepụtara ihe nlereanya. Ebe onye ọrụ wetara aka ike anaghị emebi emebi.
 
 ---
 

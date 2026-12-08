@@ -1,19 +1,11 @@
 // @vitest-environment jsdom
-import React, { act } from "react";
-import { createRoot } from "react-dom/client";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-
-// The kit Table (KEA-7886) mounts a persistent horizontal scrollbar that measures the table
-// with ResizeObserver, which jsdom does not implement.
-beforeAll(() => {
-  globalThis.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
-});
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { freeTierSummary } from "../../fixtures/free-tier-dashboard-summary";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string) => key,
 }));
 
@@ -21,67 +13,60 @@ const { default: FreeBudgetCard } =
   await import("../../../src/app/(dashboard)/dashboard/usage/components/FreeBudgetCard");
 
 const summary = {
-  steadyRecurringTokens: 1_503_225_000,
-  steadyWithRecurringCreditsTokens: 1_504_225_000,
-  firstMonthRealisticTokens: 2_129_725_000,
-  usedThisMonth: 0,
-  remaining: 1_503_225_000,
-  modelCount: 453,
-  poolCount: 35,
-  perModel: [],
-  boostMonthlyTokens: 24_000_000,
-  uncappedProviders: ["gemini"],
+  ...freeTierSummary,
   gatedRecurringTokens: 6_000_000,
   gatedProviders: ["modelscope"],
-  catalogUpdatedAt: null,
-  noCredentialProviders: [],
 };
+const NOW = Date.parse(summary.source.servedAt);
 
-describe("FreeBudgetCard — eligibility-gated line", () => {
-  beforeAll(() => {
-    (
-      globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
-    ).IS_REACT_ACT_ENVIRONMENT = true;
-  });
+describe("FreeBudgetCard", () => {
+  afterEach(() => vi.unstubAllGlobals());
 
-  afterEach(() => {
-    document.body.innerHTML = "";
-    vi.unstubAllGlobals();
-  });
-
-  it("renders the gated callout with its providers when gatedRecurringTokens > 0", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(JSON.stringify(summary), { status: 200 }))
+  it("renders a generic gated callout and keeps gated models out of the open pool bar", () => {
+    const openModel = {
+      provider: "test-open-provider",
+      modelId: "open-model",
+      displayName: "Open model",
+      monthlyTokens: 1_503_225_000,
+      creditTokens: 0,
+      freeType: "recurring-monthly",
+      poolKey: null,
+      tos: "ok",
+      gates: ["new-accounts-only"],
+      inRelease: true,
+      routable: true,
+    };
+    const gatedModel = {
+      ...openModel,
+      provider: "modelscope",
+      modelId: "gated-model",
+      displayName: "Gated model",
+      monthlyTokens: 6_000_000,
+      gates: ["other"],
+    };
+    const fetcher = vi.fn().mockResolvedValue(Response.json(summary));
+    vi.stubGlobal("fetch", fetcher);
+    const { container: el } = render(
+      <FreeBudgetCard data={{ ...summary, perModel: [openModel, gatedModel] }} nowMs={NOW} />
     );
-    const el = document.createElement("div");
-    document.body.appendChild(el);
-    const root = createRoot(el);
-    await act(async () => {
-      root.render(<FreeBudgetCard />);
-    });
-    await act(async () => {});
-    expect(el.textContent).toContain("gated");
-    expect(el.textContent).toContain("modelscope");
+    expect(el.textContent).toContain("gatedQuota");
+    const label = Array.from(el.querySelectorAll("span")).find(
+      (span) => span.textContent === "gatedQuota"
+    );
+    expect(label?.parentElement?.textContent).toContain("modelscope");
+    const segments = Array.from(el.querySelectorAll('[data-testid="bar-segment"]'));
+    expect(segments).toHaveLength(1);
+    expect(segments[0].getAttribute("title")).toContain("Open model");
+    const table = el.querySelector('[data-testid="budget-table"]')?.textContent;
+    expect(table).toContain("Gated model");
+    expect(table).toContain("Open model");
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("hides the callout when the gated total is zero", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({ ...summary, gatedRecurringTokens: 0, gatedProviders: [] }),
-            { status: 200 }
-          )
-      )
-    );
-    const el = document.createElement("div");
-    document.body.appendChild(el);
-    await act(async () => {
-      createRoot(el).render(<FreeBudgetCard />);
-    });
-    await act(async () => {});
+  it("hides the callout when the gated total is zero", () => {
+    const data = { ...summary, gatedRecurringTokens: 0, gatedProviders: [] };
+    const { container: el } = render(<FreeBudgetCard data={data} nowMs={NOW} />);
     expect(el.textContent).not.toContain("gated");
+    expect(screen.queryByText("modelscope")).toBeNull();
   });
 });

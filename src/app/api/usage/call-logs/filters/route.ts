@@ -20,8 +20,8 @@ async function loadOptions(): Promise<CallLogFilterOptions> {
 
 /**
  * Filter dropdown options for the Logs tab: every provider / model / account / API key
- * seen in call_logs, plus every configured API key (so a key with no traffic yet can
- * still be picked). Only ids and names are returned — never key material.
+ * seen in call_logs, plus active connections and configured API keys that have not
+ * logged traffic yet. Account options carry only IDs, provider IDs and display names.
  */
 export async function GET(request: Request) {
   try {

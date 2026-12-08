@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { openaiToAntigravityRequest } from "../../open-sse/translator/request/openai-to-gemini.ts";
+import {
+  buildGeminiThoughtSignatureKey,
+  storeGeminiThoughtSignature,
+} from "../../open-sse/services/geminiThoughtSignatureStore.ts";
 
 for (const model of ["claude-opus-5-5-high", "claude-sonnet-5-5-high", "gemini-4-argon"]) {
   test(`${model}: merged tool response and follow-up retain model-specific order`, () => {
@@ -19,7 +23,17 @@ for (const model of ["claude-opus-5-5-high", "claude-sonnet-5-5-high", "gemini-4
         { role: "user", content: "More context" },
       ],
     };
-    const result = openaiToAntigravityRequest(model, body, false, { projectId: "test-project" });
+    // Thinking Gemini replays a tool call natively only with its cached thoughtSignature;
+    // unsigned history falls back to a text context (#21439). Seed one so the native
+    // order this test guards (#17256) is exercised.
+    const ns = `result-order-${model}`;
+    if (!model.includes("claude")) {
+      storeGeminiThoughtSignature(buildGeminiThoughtSignatureKey(ns, "call_check"), "SIG_ORDER");
+    }
+    const result = openaiToAntigravityRequest(model, body, false, {
+      projectId: "test-project",
+      _signatureNamespace: ns,
+    } as never);
     const contents = result.request.contents;
     assert.deepEqual(
       contents.map((c) => c.role),

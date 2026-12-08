@@ -4,9 +4,9 @@
 
 ---
 
-> **Cái gì tồn tại ở đâu: mọi thư mục cấp cao nhất và tệp gốc được theo dõi, với mục đích một dòng.** Cập nhật lần cuối: 2026-11-13 (OmniRoute v3.8.54)
+> **Cái gì tồn tại ở đâu: mọi thư mục cấp cao nhất và tệp gốc được theo dõi, với mục đích một dòng.**
 >
-> Sử dụng bản đồ này để tìm đường đi trong cơ sở mã, sau đó đi theo các liên kết đến các tài liệu chuyên dụng. Số lượng tập tin được đo bằng `git ls-files` vào ngày trên. Chúng thay đổi theo hầu hết mỗi lần phát hành, vì vậy hãy coi chúng như những cấp độ quan trọng.
+> Sử dụng bản đồ này để tìm đường đi trong cơ sở mã, sau đó đi theo các liên kết đến các tài liệu chuyên dụng. Số lượng tệp đến từ `git ls-files` và thay đổi theo hầu hết mọi bản phát hành. Hãy coi chúng như những mệnh lệnh quan trọng.
 
 ## Cây cấp cao nhất
 
@@ -220,10 +220,12 @@ src/
 | `app/(dashboard)/dashboard/`                                        | Một thư mục cho mỗi phần bảng điều khiển (nhà cung cấp, tổ hợp, nhật ký, mức sử dụng, chi phí, bộ đệm, nén, bộ nhớ, sân chơi, công cụ tìm kiếm, cài đặt, công cụ,…)                               |
 | `app/(dashboard)/home/`                                             | Màn hình chính và các tiện ích của nó                                                                                                                                                             |
 | `app/docs/`                                                         | Trình xem tài liệu hiển thị các phần Fumadocs được liệt kê trong `source.config.ts`                                                                                                               |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Bố cục gốc, mục nhập gốc (chuyển hướng), tệp kê khai PWA, CSS toàn cầu                                                                                                                            |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Bố cục gốc, mục gốc (chuyển hướng), tệp kê khai PWA, CSS toàn cầu                                                                                                                                 |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Ranh giới lỗi và dự phòng                                                                                                                                                                         |
 
 các tuyến đường API theo `Route → CORS → Zod validation → optional auth → policy → handler`; xem [ARCHITECTURE.md](ARCHITECTURE.md) và [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Màn hình Radar được hiển thị theo mặc định. Đồng bộ hóa nguồn cấp dữ liệu bắt đầu sau khi có sự đồng ý từ màn hình Radar hoặc Bậc miễn phí. Xem Kích [hoạt Radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### thư viện máy chủ `src/lib/` —
 
@@ -454,12 +456,13 @@ scripts/
 | Kịch bản                                                            | Mục đích                                                                                                |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start`                                                                             |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (bản dựng độc lập Next.js )                                                             |
+| `build/build-next-isolated.mjs`                                     | Xây dựng Next.js sau khi kiểm tra phần phụ thuộc gốc trong `npm run build` và `npm run build:fast`      |
+| `build/colocate-standalone.mjs`                                     | Nhóm công nhân độc lập sau khi Next.js thành công trong `npm run build`                                 |
 | `build/prepublish.ts`                                               | `npm run build:cli`: tập hợp npm `dist/`                                                                |
 | `build/postinstall.mjs`                                             | `postinstall` npm                                                                                       |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                            |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (tái tạo PROVIDER_REFERENCE.md)                                        |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (tạo `src/app/docs/lib/openapi.generated.ts`)                                           |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (tạo `src/app/docs/lib/openapi.generated.ts`)                                      |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (tấm gương tài liệu)                                                                 |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                               |
 | `release/aggregate-changelog.mjs`                                   | Gấp các đoạn `changelog.d/` thành `CHANGELOG.md`                                                        |

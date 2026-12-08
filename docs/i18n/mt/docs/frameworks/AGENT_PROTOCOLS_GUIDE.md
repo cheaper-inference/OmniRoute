@@ -5,9 +5,8 @@
 ---
 
 > **Sors:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Aġġornat l-aħħar:** 2026-06-28 — v3.8.40
 
-OmniRoute jesponi tliet interfaċċi differenti relatati mal-aġenti. Għall-ewwel jidhru simili, iżda jsolvu problemi differenti. Uża din il-paġna biex tagħżel dik it-tajba.
+OmniRoute jesponi tliet uċuħ differenti relatati mal-aġent. Jidhru simili mal-ewwel daqqa t'għajn iżda jsolvu problemi differenti. Uża din il-paġna biex tagħżel dik it-tajba.
 
 ## Fil-Qosor
 

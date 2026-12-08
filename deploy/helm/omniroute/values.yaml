@@ -89,8 +89,7 @@ secrets:
 config:
   dataDir: /app/data
   logLevel: info
-  # Require an API key on /v1/* by default (#21008 / #20998). Set false only
-  # for an intentionally keyless cluster that is not reachable externally.
+  # Require an API key on /v1/* even when Ingress is disabled.
   requireApiKey: true
   # Comma-separated origins allowed to open the dashboard live WebSocket.
   liveWsAllowedOrigins: "http://localhost:20128,http://127.0.0.1:20128"

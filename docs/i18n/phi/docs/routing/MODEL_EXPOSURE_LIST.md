@@ -26,10 +26,10 @@ Precedence: ang denylist ay sinusuri muna (ang isang tinanggihang entry ay palag
 
 ## Dalawang chokepoints, hindi isa
 
-Ang aral mula sa #6512 (pinapayagan pa rin ng filter ng `hidePaidModels` -only na catalog ang `auto/*` na mag-ruta sa isang binabayarang modelo, dahil ang combo candidate pool ay independyenteng itinayo) ay magkaparehong nalalapat dito. Ang katugmang panaguri `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) ay tinatawag mula sa BOTH:
+Ang aral mula sa #6512 (isang `hidePaidModels` -only catalog filter ay nagbibigay-daan pa rin `auto/*` na mag-ruta sa isang binabayarang modelo, dahil ang combo candidate pool ay independyenteng binuo) ay magkaparehong nalalapat dito. Ang katugmang panaguri na `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) ay tinatawag mula sa BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — ang mismong listahan ng `/v1/models`, sa parehong 5 per-source na chokepoint `shouldHidePaid()` gate na (static `PROVIDER_MODELS`, mga naka-sync na row ng provider, custom na row, alias-backed row, managed-fallback row).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — na tinawag mula sa `virtualFactory.ts::buildPreparedPool`, kaagad pagkatapos ng katumbas `filterPaidOnlyCandidates()` na tawag, kaya ang isang tinanggihang modelo ay hinding-hindi mapipili sa isang `auto/*` candidate pool.
+- `src/app/api/v1/models/catalog.ts` — ang mismong listahan ng `/v1/models`, sa parehong 5 per-source na chokepoint `shouldHidePaid()` naka-gate na (static na `PROVIDER_MODELS`, mga naka-sync na row ng provider, mga custom na row, mga row na may alias-backed, mga managed-fallback na row), kasama ang Codex-native bare-id loop (`CODEX_NATIVE_UNPREFIXED_MODELS`) at ang OpenRouter live-catalog chatrow na #20970).
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — na tumawag mula sa `virtualFactory.ts::buildPreparedPool`, kaagad pagkatapos ng katumbas `filterPaidOnlyCandidates()` na tawag, kaya ang isang tinanggihang modelo ay hindi kailanman mapipili sa isang `auto/*` candidate pool.
 
 ## Ano ang na-filter NOT
 
@@ -48,3 +48,16 @@ Tulad ng mga listahan sa itaas, binabago lang nito ang advertisement:
 - ang isang tahasang `provider/model` id ay nagpapadala pa rin, at nireresolba pa rin ito `GET /v1/models/{id}` ;
 - ang catalog ng dashboard (`GET /api/models/catalog`, na ginagamit ng mga tagapili ng modelo) ay hindi pinaliit;
 - hindi ito naka-mirror sa mga pool ng kandidato `auto/*`, kaya pinapanatili `auto/*` combo ang kanilang buong pool.
+
+## Lean catalog (`leanCatalog`)
+
+Ang pangatlong opt-in na boolean, `false` bilang default, para sa mga kliyenteng nasasakal sa mahabang listahan `/v1/models` na puno ng mga synthetic na variant (#9418, #13562). Nalalapat ang isang switch, sa pampublikong listahan lamang:
+
+- `hideAutoCombos` — ang built-in `auto/*` combos ay hindi ina-advertise;
+- `hideNoThinkVariants` — ang mga salamin `no-think/*` ay hindi ina-advertise;
+- walang mga variant ng effort-suffix (`-low` / `-medium` / `-high`), ang parehong epekto bilang `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- mga canonical prefix — lang ang bawat modelo ay nakalista nang isang beses sa ilalim ng tunay na provider id nito sa halip na dalawang beses (alias + canonical). Panalo pa rin ang isang tahasang query `?prefix=alias|canonical|dual`.
+
+Ang iyong sariling mga combo ay mananatili sa listahan. I-toggle ito** Mga Setting → Pagruruta → Mga modelo API listing** , o may `PATCH /api/settings {"leanCatalog": true}`.
+
+Tulad ng iba pang mga listahan sa page na ito, binabago lang nito ang advertisement: ang bawat nakatagong id ay nagruruta pa rin kapag ipinadala nang tahasan, at ang catalog ng dashboard (`GET /api/models/catalog`) ay hindi pinaliit.

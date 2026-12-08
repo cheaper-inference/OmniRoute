@@ -53,27 +53,38 @@ export function prModeSkipLine(tag, reason, what) {
  * @param {string[]} [opts.argv]
  * @param {Record<string, string | undefined>} [opts.env]
  * @param {string} [opts.cwd]
+ * @param {string} [opts.pinnedBase] compare directly with this commit, without history
  * @param {string[]} [opts.changedFiles] explicit change list (tests); otherwise read from git
  * @param {"skip" | "strict"} [opts.onUnresolved] pr mode with no diff base: skip every artifact
  *   (default) or judge every artifact (fail-closed)
  * @returns {{ info: ReturnType<typeof resolveGateModeInfo>, strict: string[], skipped: string[],
- *             reason: null | "pr-mode" | "base-unresolved", changed: string[] | null }}
+ *             reason: null | "pr-mode" | "base-unresolved", changed: string[] | null,
+ *             baseSha: string | null }}
  */
 export function resolveDerivedScope({
   artifacts,
   argv = process.argv,
   env = process.env,
   cwd = process.cwd(),
+  pinnedBase,
   changedFiles,
   onUnresolved = "skip",
 } = {}) {
   const info = resolveGateModeInfo({ argv, env });
   if (info.mode === "release") {
-    return { info, strict: [...artifacts], skipped: [], reason: null, changed: null };
+    return {
+      info,
+      strict: [...artifacts],
+      skipped: [],
+      reason: null,
+      changed: null,
+      baseSha: null,
+    };
   }
   let changed = changedFiles;
+  let baseSha = null;
   if (!changed) {
-    const base = resolvePrDiffBase({ env, cwd });
+    const base = resolvePrDiffBase({ env, cwd, pinnedBase });
     if (!base) {
       const closed = onUnresolved === "strict";
       return {
@@ -82,13 +93,20 @@ export function resolveDerivedScope({
         skipped: closed ? [] : [...artifacts],
         reason: "base-unresolved",
         changed: null,
+        baseSha: null,
       };
     }
-    changed = listChangedFiles(base.sha, { cwd, includeWorktree: !env.CI });
+    baseSha = base.sha;
+    // A pinned base judges content only: a mode-only change does not make an artifact the change's.
+    changed = listChangedFiles(baseSha, {
+      cwd,
+      includeWorktree: !env.CI,
+      contentOnly: Boolean(pinnedBase),
+    });
   }
   const strict = artifacts.filter((artifact) => pathTouches(changed, artifact));
   const skipped = artifacts.filter((artifact) => !strict.includes(artifact));
-  return { info, strict, skipped, reason: "pr-mode", changed };
+  return { info, strict, skipped, reason: "pr-mode", changed, baseSha };
 }
 
 /**

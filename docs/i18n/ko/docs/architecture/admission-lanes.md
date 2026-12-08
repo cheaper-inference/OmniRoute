@@ -122,21 +122,10 @@ OmniRoute에는 범위가 서로 다른 **두 가지** 프로세스 로컬 레�
 다른 세션에서 503이 발생하지 않아야 한다")은 시스템 1에서 항상 적용되며, 옵트인 기능이 활성화되면
 시스템 2에서도 적용됩니다.
 
-## 4. 단일 프로세스의 장시간 `/v1/responses`(충분한 여유 메모리)
+## 4. 단일 프로세스 긴 `/v1/responses` (건강한 헤드룸)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437)에서
-`tryAcquireHealthyHeadroom`을 추가하여, 힙이
-`OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` 미만일 때 구조적으로 부하가 큰 두 번째 요청을 허용합니다.
-`admitChatRequest`에서 사용하는 BYTE 경로(본문 크기 ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-기본값 256 KiB, `POST /v1/responses` 포함)는 **동일한** 예외 처리 방식을 사용합니다.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` 추가하여 힙이 `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` 보다 낮을 때 구조적으로 무거운 두 번째 요청이 허용되도록 했습니다. `admitChatRequest` 에서 사용하는 BYTE 경로(본체 ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, 기본값 256 KiB, `POST /v1/responses` 포함)는 다음을 사용합니다.** 같은** 탈출하다.
 
-이는 장시간 실행되는 SSE `/v1/responses` 요청을 2개보다 많이 동시에 처리하기 위해 지원되는
-**단일 프로세스** 구성 방법입니다. 힙과 프로세스 전체의 처리 중 바이트 예산
-(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110)이 허용하는 범위 내에서만 기본 한도와 충분한 여유 메모리 한도를
-높이십시오. 수십 개의 장시간 SSE 클라이언트(40~50개)를 처리할 수 있는지는 메모리 예산의
-문제이지, 제품에 하드코딩된 “최대 2개” 제한의 문제가 아닙니다. 힙에 압박이 가해지면 여전히
-재시도 가능한 `503`으로 요청을 차단하므로 #7849 문제가 다시 발생하지 않습니다.
+이는 지원되는** 단일 프로세스** 2개 이상의 동시 긴 SSE `/v1/responses` 에 대한 레시피: 힙 및 프로세스 전체의 인플라이트 바이트 예산(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110)이 허용하는 한도까지만 기본 + 건강한 헤드룸을 늘립니다. 수십 개의 긴 SSE 클라이언트(40-50)는 엄격한 "최대 2" 제품 제한이 아니라 메모리 예산 문제입니다. 압력이 가해진 힙은 여전히 재시도 가능한 `503` 로 인해 발생하므로 #7849 반환되지 않습니다.
 
-**힙을 여러 개로 늘리려면** 각각 독립적인 `DATA_DIR`을 사용하는 N개의 프로세스를 실행하십시오(#11024).
-하나의 SQLite 파일에서 절대로 `replicas > 1`을 사용하지 마십시오(#10350). 이 섹션은
-DATA_DIR 스케일아웃 방법을 다시 논의하기 위한 것이 아닙니다.
+에게** 힙을 곱하다** , N개의 독립적인 `DATA_DIR` s(#11024)를 실행합니다. 하나의 SQLite 파일(#10350)에 `replicas > 1` 하지 마세요. 이 섹션은 DATA_DIR 확장 레시피를 다시 열지 않습니다.

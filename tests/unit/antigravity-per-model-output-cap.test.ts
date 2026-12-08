@@ -70,9 +70,9 @@ test("each published model is clamped to the limit it declares, not to a shared 
   );
 });
 
-test("gpt-oss-120b-medium keeps its lower 32768 ceiling", () => {
-  // The specific regression a global raise to 65535 would have introduced.
-  assert.equal(clampFor("gpt-oss-120b-medium", 65535), 32768);
+test("claude-opus-5-5-high keeps its lower 128000 ceiling below Gemini 4's 262144", () => {
+  // The specific regression a global raise to 262144 would have introduced.
+  assert.equal(clampFor("claude-opus-5-5-high", 262144), 128000);
 });
 
 test("gemini-pro-agent reaches 65535 rather than the old 16384", () => {
@@ -105,15 +105,15 @@ test("a missing or empty model id falls back too", () => {
 });
 
 test("the thinkingBudget bump is still clamped by the per-model ceiling", () => {
-  // The bump sets floor(budget)+1; on the 32768 model that overshoots.
+  // The bump sets floor(budget)+1; on the 128000 Claude model that overshoots.
   const request: Record<string, unknown> = {
     generationConfig: {
       maxOutputTokens: 1000,
-      thinkingConfig: { thinkingBudget: 60000 },
+      thinkingConfig: { thinkingBudget: 150000 },
     },
   };
-  applyAntigravityGenerationDefaults(request, "gpt-oss-120b-medium");
-  assert.equal((request.generationConfig as Record<string, unknown>).maxOutputTokens, 32768);
+  applyAntigravityGenerationDefaults(request, "claude-opus-5-5-high");
+  assert.equal((request.generationConfig as Record<string, unknown>).maxOutputTokens, 128000);
 });
 
 test("a thinkingBudget bump under the ceiling is left alone", () => {
@@ -253,7 +253,7 @@ test("the executor's cap differs per model on the same code path", async () => {
   const executor = new AntigravityExecutor();
 
   const result = await executor.transformRequest(
-    "antigravity/gpt-oss-120b-medium",
+    "antigravity/claude-opus-5-5-high",
     {
       request: {
         contents: [{ role: "user", parts: [{ text: "Hello" }] }],
@@ -265,7 +265,7 @@ test("the executor's cap differs per model on the same code path", async () => {
   );
 
   if (result instanceof Response) throw new Error("Unexpected Response from transformRequest");
-  assert.equal(generationConfigOf(result.request).maxOutputTokens, 32768);
+  assert.equal(generationConfigOf(result.request).maxOutputTokens, 128000);
 });
 
 // A routed request carries a provider prefix (`agy/...`, `antigravity/...`),
@@ -279,7 +279,8 @@ test("a provider-prefixed model id resolves to the model's ceiling, not the fall
     ["agy/gemini-3.1-pro-high", 65535],
     ["antigravity/gemini-3.1-pro-high", 65535],
     ["agy/gemini-3.8-flash-high", 65536],
-    ["agy/gpt-oss-120b-medium", 32768],
+    ["agy/claude-opus-5-5-high", 128000],
+    ["agy/gemini-4-hydrogen-high", 262144],
   ];
 
   for (const [modelId, expected] of cases) {

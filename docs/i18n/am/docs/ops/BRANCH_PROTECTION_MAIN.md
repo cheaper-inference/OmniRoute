@@ -4,10 +4,10 @@
 
 ---
 
-የባለቤት እርምጃ። በቅንብሮች → ቅርንጫፎች → ደንብ አክል በኩል ይተግብሩ፣ ወይም፦
+የባለቤት ድርጊት። በቅንብሮች → ቅርንጫፎች → ደንብ አክል፣ ወይም፦
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-የScorecard Branch-Protection ውጤትን ከ0 ከፍ ያደርገዋል። `enforce_admins:false` ነባሩን
-የወደፊት-ውህደት ፍሰት ተግባራዊ እንደሆነ ያቆየዋል፤ ከተረጋጋ በኋላ ወደ `true` ያጥብቁት።
+የውጤት ካርድ ቅርንጫፍን ያነሳል - ጥበቃ ከ 0. `enforce_admins:false` ነባሩን ወደፊት-ውህደት ፍሰት እንዲሰራ ያደርገዋል; አንዴ ከተረጋጋ ወደ `true` አጥብቅ።

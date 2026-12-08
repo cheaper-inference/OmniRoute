@@ -5,19 +5,12 @@
 ---
 
 > **Sumber kebenaran:** `src/lib/cloudAgent/` dan `src/app/api/v1/agents/tasks/`
-> **Terakhir diperbarui:** 2026-06-28 — v3.8.40 (penyegaran frontmatter; 4 agen termasuk cursor-cloud)
 
-OmniRoute mengorkestrasi agen pemrograman pihak ketiga yang di-hosting di cloud (Codex Cloud, Cursor,
-Devin, Jules) sebagai tugas yang berjalan lama. Setiap agen dibungkus di balik antarmuka yang seragam sehingga
-klien dapat mengirimkan prompt + URL repositori dan menerima hasil tanpa harus berurusan dengan
-API khusus penyedia.
+OmniRoute mengatur agen pengkodean pihak ketiga yang dihosting di cloud (Codex Cloud, Cursor, Devin, Jules) sebagai tugas yang berjalan lama. Setiap agen dibungkus di balik antarmuka yang seragam sehingga klien dapat mengirimkan + repo URL cepat dan menerima hasilnya tanpa berurusan dengan APIs khusus penyedia.
 
-Tugas Cloud Agent **bukan** penyelesaian percakapan biasa. Tugas ini merupakan
-unit kerja persisten dengan beberapa langkah yang dapat memerlukan waktu beberapa menit hingga beberapa jam,
-dapat menghasilkan Pull Request sebagai artefaknya, serta mendukung pesan tindak lanjut dan
-(pada beberapa penyedia) gerbang persetujuan rencana.
+Tugas Agen Cloud adalah** bukan** penyelesaian obrolan biasa. Ini adalah unit kerja multi-langkah yang tahan lama dan mungkin memerlukan waktu beberapa menit hingga berjam-jam, dapat menghasilkan Permintaan Tarik sebagai artefaknya, dan mendukung pesan tindak lanjut dan (di beberapa penyedia) merencanakan gerbang persetujuan.
 
-![Siklus hidup tugas Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Sumber: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -333,15 +326,12 @@ tidak disertakan dalam respons untuk key lainnya.
 
 `getCloudAgentCredentials(providerId)` di `src/lib/cloudAgent/api.ts`:
 
-1. Memuat koneksi provider aktif melalui `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Untuk setiap koneksi, mengutamakan `apiKey` (setelah spasi kosong dihapus). Jika tidak tersedia, menggunakan `accessToken`.
-3. Mengembalikan token pertama yang tidak kosong, dibungkus sebagai `{ apiKey: token }`.
-4. Mengembalikan `null` jika tidak ditemukan token yang dapat digunakan — API merespons dengan `400` dan
-   `"Tidak ada kredensial aktif yang dikonfigurasi untuk provider cloud agent: <id>"`.
+1. Memuat koneksi penyedia aktif melalui `getProviderConnections({ provider: providerId, isActive: true })`.
+2. Untuk setiap koneksi, lebih memilih `apiKey` (dipangkas). Kembali ke `accessToken`.
+3. Mengembalikan token tidak kosong pertama yang dibungkus sebagai `{ apiKey: token }`.
+4. Mengembalikan `null` jika tidak ditemukan token yang dapat digunakan — API merespons `400` dengan `"No active credentials configured for cloud agent provider: <id>"`.
 
-Artinya, Cloud Agents menggunakan kembali tabel Provider Connection yang sama dengan provider
-LLM biasa. Untuk mengaktifkan Jules, buat koneksi aktif dengan `provider: "jules"`
-dan `apiKey` yang telah diisi.
+Ini berarti Agen Cloud menggunakan kembali tabel Koneksi Penyedia yang sama dengan penyedia LLM biasa. Untuk mengaktifkan Jules, buat koneksi aktif dengan `provider: "jules"` dan `apiKey` yang terisi.
 
 ## Dasbor
 

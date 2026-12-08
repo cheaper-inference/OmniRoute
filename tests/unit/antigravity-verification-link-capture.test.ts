@@ -14,10 +14,15 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
+const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
 const { sendAntigravityRequest } =
   await import("../../open-sse/executors/antigravity/executeAttempt.ts");
 const { testOAuthConnection, testSingleConnection } =
   await import("../../src/app/api/providers/[id]/test/route.ts");
+const { getProviderCredentials, markAccountUnavailable } =
+  await import("../../src/sse/services/auth.ts");
+const { getPersistedConnectionCooldownSkipReason } =
+  await import("../../open-sse/services/combo/comboPredicates.ts");
 
 const TOKEN = "AKgnsbtCAPTURETOKEN0123456789";
 const LINK = `https://accounts.google.com/v3/signin/continue?plt=${TOKEN}&flowName=GlifWebSignIn`;
@@ -46,11 +51,12 @@ const PLAIN_403_BODY = JSON.stringify({
 });
 
 test.after(() => {
+  flushProxyLogsSync();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 
-async function makeConn(provider = "antigravity") {
+async function makeConn(provider = "antigravity", projectId = "proj-1") {
   const conn = (await providersDb.createProviderConnection({
     provider,
     authType: "oauth",
@@ -60,7 +66,7 @@ async function makeConn(provider = "antigravity") {
     email: `ag-${Math.random().toString(36).slice(2)}@example.com`,
     isActive: true,
     testStatus: "active",
-    providerSpecificData: { projectId: "proj-1" },
+    providerSpecificData: { projectId },
   })) as { id: string };
   return conn.id;
 }
@@ -108,6 +114,11 @@ async function sendOnce(connectionId: string) {
   );
 }
 
+async function selectedConnection(...allowedConnections: string[]) {
+  const credentials = await getProviderCredentials("antigravity", null, allowedConnections);
+  return credentials && "connectionId" in credentials ? credentials.connectionId : undefined;
+}
+
 test("executor: a 403 VALIDATION_REQUIRED stores the verification link on the connection", async () => {
   const id = await makeConn();
   const restore = stubFetch(403, VALIDATION_BODY);
@@ -121,6 +132,23 @@ test("executor: a 403 VALIDATION_REQUIRED stores the verification link on the co
   assert.equal(await storedLink(id), LINK);
 });
 
+test("executor: a 403 RESTRICTED_AGE offers age verification and pauses routing", async () => {
+  const id = await makeConn();
+  const restore = stubFetch(
+    403,
+    JSON.stringify({
+      error: { message: "Permission denied", details: [{ reason: "RESTRICTED_AGE" }] },
+    })
+  );
+  try {
+    assert.equal((await sendOnce(id)).response.status, 403);
+  } finally {
+    restore();
+  }
+  assert.equal(await storedLink(id), "https://myaccount.google.com/age-verification");
+  assert.equal(await selectedConnection(id), undefined);
+});
+
 test("executor: a plain 403 without a verification challenge stores nothing", async () => {
   const id = await makeConn();
   const restore = stubFetch(403, PLAIN_403_BODY);
@@ -130,6 +158,121 @@ test("executor: a plain 403 without a verification challenge stores nothing", as
     restore();
   }
   assert.equal(await storedLink(id), undefined);
+  assert.equal(await selectedConnection(id), id);
+});
+
+test("routing skips an Antigravity connection awaiting verification until its probe succeeds", async () => {
+  const pending = await makeConn();
+  const sibling = await makeConn();
+  assert.equal(await selectedConnection(pending), pending);
+
+  const restore403 = stubFetch(403, VALIDATION_BODY);
+  try {
+    await sendOnce(pending);
+  } finally {
+    restore403();
+  }
+
+  assert.equal(
+    await selectedConnection(pending),
+    undefined,
+    "ordinary traffic must skip the account"
+  );
+  assert.equal(await selectedConnection(pending, sibling), sibling);
+  const row = await providersDb.getProviderConnectionById(pending);
+  assert.equal(row?.isActive, true);
+  assert.match(
+    getPersistedConnectionCooldownSkipReason(
+      { modelStr: "antigravity/gemini", connectionId: pending },
+      row
+    ) ?? "",
+    /verification/i
+  );
+
+  const restore400 = stubFetch(400, '{"error":{"message":"Model probe failed"}}');
+  try {
+    const result = await testSingleConnection(pending);
+    assert.equal(result.diagnosis?.code, "probe_inconclusive");
+  } finally {
+    restore400();
+  }
+  assert.equal(await storedLink(pending), LINK);
+  assert.equal(await selectedConnection(pending), undefined);
+
+  const restore200 = stubFetch(200, 'data: {"response":{"candidates":[]}}\n\n');
+  try {
+    assert.equal((await testSingleConnection(pending)).valid, true);
+  } finally {
+    restore200();
+  }
+  assert.equal(await storedLink(pending), undefined);
+  assert.equal(await selectedConnection(pending), pending);
+});
+
+test("a validation reason without a URL pauses an agy connection and expires after 24 hours", async (t) => {
+  const pending = await makeConn("agy");
+  let now = Date.parse("2026-10-01T12:00:00Z");
+  t.mock.method(Date, "now", () => now);
+  const restore403 = stubFetch(
+    403,
+    JSON.stringify({
+      error: { message: "Permission denied", details: [{ reason: "VALIDATION_REQUIRED" }] },
+    })
+  );
+  try {
+    await sendOnce(pending);
+    now += 60_000;
+    await sendOnce(pending);
+  } finally {
+    restore403();
+  }
+
+  assert.equal(await storedLink(pending), undefined);
+  assert.equal(await selectedConnection(pending), undefined);
+  now = Date.parse("2026-10-02T12:00:00Z");
+  assert.equal(await selectedConnection(pending), pending);
+});
+
+test("a passing verification probe preserves a separate quota cooldown", async () => {
+  const pending = await makeConn();
+  const restore403 = stubFetch(403, VALIDATION_BODY);
+  try {
+    await sendOnce(pending);
+  } finally {
+    restore403();
+  }
+  const quotaCooldown = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  await providersDb.updateProviderConnection(pending, { rateLimitedUntil: quotaCooldown });
+
+  const restore200 = stubFetch(200, 'data: {"response":{"candidates":[]}}\n\n');
+  try {
+    assert.equal((await testSingleConnection(pending)).valid, true);
+  } finally {
+    restore200();
+  }
+  const row = await providersDb.getProviderConnectionById(pending);
+  assert.equal(row?.rateLimitedUntil, quotaCooldown);
+  assert.equal(await storedLink(pending), undefined);
+  assert.equal(await selectedConnection(pending), undefined);
+});
+
+test("account fallback keeps a structured agy verification challenge recoverable", async () => {
+  const pending = await makeConn("agy");
+  await markAccountUnavailable(
+    pending,
+    403,
+    "Permission denied",
+    "agy",
+    "gemini-3.5-flash-lite",
+    null,
+    {
+      upstreamErrorBody: { error: { details: [{ reason: "VALIDATION_REQUIRED" }] } },
+    }
+  );
+  const row = await providersDb.getProviderConnectionById(pending);
+  assert.equal(row?.lastErrorType, "project_route_error");
+  assert.equal(row?.testStatus, "active");
+  assert.equal(await selectedConnection(pending), undefined);
 });
 
 test("connection test: a 403 VALIDATION_REQUIRED stores the link and never logs its token", async () => {
@@ -155,6 +298,24 @@ test("connection test: a 403 VALIDATION_REQUIRED stores the link and never logs 
     logged.every((line) => !line.includes(TOKEN)),
     "the continuation token must never reach the logs"
   );
+});
+
+test("connection test: captures RESTRICTED_AGE from loadCodeAssist before a generic 403", async (t) => {
+  const id = await makeConn("antigravity", "");
+  const connection = await providersDb.getProviderConnectionById(id);
+  const fetchMock = t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url.endsWith(":loadCodeAssist")) {
+      return Response.json({ ineligibleTiers: [{ reasonCode: "RESTRICTED_AGE" }] });
+    }
+    if (url.endsWith(":onboardUser")) return new Response(null, { status: 403 });
+    return new Response(PLAIN_403_BODY, { status: 403 });
+  });
+
+  const result = await testOAuthConnection(connection, 5000);
+
+  assert.equal(result.statusCode, 403);
+  assert.equal(await storedLink(id), "https://myaccount.google.com/age-verification");
+  assert.ok(fetchMock.mock.calls.every(({ arguments: [url] }) => !url.endsWith(":onboardUser")));
 });
 
 test("connection test: a passing probe clears a stored verification link", async () => {

@@ -44,16 +44,22 @@ function readSetting(source: Record<string, unknown> | undefined, key: string): 
 /** Refusal for a caller-supplied `provider_options.baseUrl` (GHSA-3f8g-pfh9-j687). */
 export class SearchBaseUrlOverrideError extends Error {
   readonly code = "SEARCH_BASE_URL_OVERRIDE_REFUSED";
-  constructor(providerId: string) {
+  constructor(providerId: string, fixedBaseUrl = false) {
     super(
-      `provider_options.baseUrl is not accepted for search provider "${providerId}". ` +
-        `Set the base URL on the provider connection instead.`
+      `provider_options.baseUrl is not accepted for search provider "${providerId}".` +
+        (fixedBaseUrl ? "" : " Set the base URL on the provider connection instead.")
     );
     this.name = "SearchBaseUrlOverrideError";
   }
 }
 
 export function resolveSearchBaseUrl(config: SearchProviderConfig, params: BaseUrlParams): string {
+  if (config.fixedBaseUrl) {
+    if (readSetting(params.providerOptions, "baseUrl")) {
+      throw new SearchBaseUrlOverrideError(config.id, true);
+    }
+    return config.baseUrl;
+  }
   const operatorOverride = readSetting(params.providerSpecificData, "baseUrl");
   if (operatorOverride) {
     parseAndValidateNonMetadataUrl(operatorOverride);
@@ -82,6 +88,7 @@ export function searchBaseUrlGuard(
   config: SearchProviderConfig,
   params: BaseUrlParams
 ): SearchUrlGuard {
+  if (config.fixedBaseUrl) return "block-metadata";
   if (readSetting(params.providerSpecificData, "baseUrl")) return "block-metadata";
   return readSetting(params.providerOptions, "baseUrl") && config.allowClientBaseUrlOverride
     ? "public-only"

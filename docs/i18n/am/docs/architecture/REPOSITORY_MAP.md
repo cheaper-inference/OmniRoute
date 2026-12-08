@@ -4,9 +4,9 @@
 
 ---
 
-> **የት ነው የሚኖረው፡ እያንዳንዱ ክትትል የሚደረግበት ከፍተኛ ደረጃ ማውጫ እና ስርወ ፋይል፣ ባለ አንድ መስመር አላማ።** መጨረሻ የዘመነው፡ 2026-11-13 (OmniRoute v3.8.54)
+> **የት ነው የሚኖረው፡ እያንዳንዱ ክትትል የሚደረግበት ከፍተኛ ደረጃ ማውጫ እና ስርወ ፋይል፣ ባለ አንድ መስመር አላማ።**
 >
-> በኮድ ቤዝ ዙሪያ መንገድዎን ለማግኘት ይህንን ካርታ ይጠቀሙ፣ ከዚያ ወደ ተወሰኑ ሰነዶች አገናኞችን ይከተሉ። የፋይል ብዛት የሚለካው ከላይ ባለው ቀን በ `git ls-files` ነው። በእያንዳንዱ በሚለቀቁበት ጊዜ ይለወጣሉ፣ ስለዚህ እንደ ትልቅ ትዕዛዝ ይያዙዋቸው።
+> በኮድ ቤዝ ዙሪያ መንገድዎን ለማግኘት ይህንን ካርታ ይጠቀሙ፣ ከዚያ ወደ ተወሰኑ ሰነዶች አገናኞችን ይከተሉ። የፋይል ቆጠራዎች ከ `git ls-files` ይመጣሉ እና በእያንዳንዱ ልቀት ይቀየራሉ። እንደ ትልቅ ትዕዛዝ ያዙዋቸው.
 
 ## ከፍተኛ ደረጃ ያለው ዛፍ
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | የስህተት ገደቦች እና ውድቀቶች                                                                                                                           |
 
 API መንገዶች `Route → CORS → Zod validation → optional auth → policy → handler` ይከተላሉ; [ARCHITECTURE.md](ARCHITECTURE.md) እና [API_REFERENCE ይመልከቱ .md](../reference/API_REFERENCE.md).
+
+የራዳር ስክሪኖች በነባሪነት ይታያሉ። የምግብ ማመሳሰል ከራዳር ወይም ከነጻ እርከኖች ስክሪን ፈቃድ በኋላ ይጀምራል። [የራዳር ማግበርን](../frameworks/RADAR.md#flag-radar_enabled-default-off) ይመልከቱ።
 
 ### `src/lib/` — አገልጋይ ቤተ-መጻሕፍት
 
@@ -451,25 +453,26 @@ scripts/
 
 በብዛት ጥቅም ላይ የዋሉ የመግቢያ ነጥቦች፡-
 
-| ስክሪፕት                                                               | ዓላማ                                                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` ሯጭ                                                 |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js ራሱን የቻለ ግንባታ)                                         |
-| `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ይሰበስባል                                        |
-| `build/postinstall.mjs`                                             | npm `postinstall` መንጠቆ                                                         |
-| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                   |
-| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ያድሳል)                 |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` ያመነጫል)               |
-| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (የዶክመንቶች መስተዋቶች)                                            |
-| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                      |
-| `release/aggregate-changelog.mjs`                                   | `changelog.d/` ቁርጥራጮችን ወደ `CHANGELOG.md` ያጠፋል                                  |
-| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (የሰነድ ትክክለኛነት በር)                              |
-| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (የክትትል ስርወ `_*` መንገዶችን ያግዳል)                 |
-| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (ሜትሪክ ratchet ከ `config/quality/` ጋር)                |
-| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                             |
-| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                         |
-| `dev/new-worktree.sh`                                               | የተናጠል ልማት ስራን ይፈጥራል — እዩ [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` ከተሰካ የላይ ዥረት ቁርጠኝነት ጋር ያመሳስለዋል።                          |
+| ስክሪፕት                                                               | ዓላማ                                                                                       |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` ሯጭ                                                            |
+| `build/build-next-isolated.mjs`                                     | Next.js የሚገነባው በ `npm run build` እና `npm run build:fast` ውስጥ ካለው የቤተኛ ጥገኝነት ማረጋገጫ በኋላ ነው። |
+| `build/colocate-standalone.mjs`                                     | Next.js በኋላ ራሳቸውን የቻሉ ሰራተኞችን በ `npm run build` ተሳክቶላቸዋል                                   |
+| `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ን ይሰበስባል                                                 |
+| `build/postinstall.mjs`                                             | npm `postinstall` መንጠቆ                                                                    |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                              |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ያድሳል)                            |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` ያመነጫል)                     |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (የዶክመንቶች መስተዋቶች)                                                       |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                 |
+| `release/aggregate-changelog.mjs`                                   | `changelog.d/` ቁርጥራጮችን ወደ `CHANGELOG.md` በማጠፍ                                             |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (የሰነድ ትክክለኛነት በር)                                         |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (የክትትል ስርወ `_*` መንገዶችን ያግዳል)                            |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (ሜትሪክ ratchet ከ `config/quality/` ጋር)                           |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                        |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                    |
+| `dev/new-worktree.sh`                                               | የተናጠል ልማት ስራን ይፈጥራል — እዩ [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md)            |
+| `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` ከተሰካ የላይ ዥረት ቁርጠኝነት ጋር ያመሳስለዋል።                                     |
 
 የበር ቆጠራ እና ፖሊሲዎች [QUALITY_GATES.md](QUALITY_GATES.md).
 

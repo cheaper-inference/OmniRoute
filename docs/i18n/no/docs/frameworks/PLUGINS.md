@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Oppbygning av programtillegg
+## Plugin anatomi
 
-Et programtillegg er en npm-pakke med navnet `omniroute-cmd-<name>` (eller `@scope/omniroute-cmd-<name>`).
+En plugin er en npm-pakke kalt `omniroute-cmd-<name>` (eller `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # må ha "type": "module" og "main": "index.mjs"
-├── index.mjs        # eksporterer register(program, ctx) + valgfri meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Mitt programtillegg for OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -90,16 +90,17 @@ export function register(program, ctx) {
 
 ## Oppdagelse
 
-Programtillegg oppdages fra:
+Plugins blir oppdaget fra:
 
-1. `~/.omniroute/plugins/<name>/` — brukerlokale installasjoner
-2. Miljøvariabelen `OMNIROUTE_PLUGIN_PATH` — egendefinert katalog
+1. `~/.omniroute/plugins/node_modules/<name>/` — hvor `omniroute plugin install` plasserer pakker (en npm `--prefix`, ikke `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — håndkopierede plugin-kataloger
+3. `OMNIROUTE_PLUGIN_PATH` env var — tilpasset katalog
 
-Begge gjelder **kun CLI-et**. Kjøremiljøet for programtillegg på serversiden (markedsplassen/`plugin.json`-programtillegg som kjører inne i proxyen) har sin egen skanner med sin egen overstyring, `OMNIROUTE_PLUGINS_DIR` — se
-[PLUGIN_MARKETPLACE.md → Katalog for programtillegg](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Innstilling av den ene påvirker ikke den andre.
+Symlinked kataloger (hva npm lager for `plugin install ./dir`) følges.
 
-Innlastingsfeil fanges opp og skrives ut som advarsler — et defekt programtillegg krasjer aldri CLI-et.
+Begge er** Kun CLI** . Server-side plugin runtime (marketplace/`plugin.json` plugins som kjører inne i proxyen) har sin egen skanner med sin egen overstyring, `OMNIROUTE_PLUGINS_DIR` — se [PLUGIN_MARKETPLACE.md → Plugin katalog](./PLUGIN_MARKETPLACE.md#plugin-directory). Innstilling av det ene påvirker ikke det andre.
+
+Lastefeil fanges opp og skrives ut som advarsler — en ødelagt plugin krasjer aldri CLI.
 
 ## Sikkerhet
 

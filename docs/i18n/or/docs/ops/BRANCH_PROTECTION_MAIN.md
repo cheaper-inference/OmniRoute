@@ -4,10 +4,10 @@
 
 ---
 
-ମାଲିକଙ୍କ କାର୍ଯ୍ୟ। Settings → Branches → Add rule ମାଧ୍ୟମରେ ପ୍ରୟୋଗ କରନ୍ତୁ, କିମ୍ବା:
+ମାଲିକ କାର୍ଯ୍ୟ ସେଟିଂସମୂହ ମାଧ୍ୟମରେ ପ୍ରୟୋଗ କରନ୍ତୁ → ଶାଖା → ନିୟମ ଯୋଡନ୍ତୁ, କିମ୍ବା:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-ଏହା Scorecard Branch-Protectionକୁ 0ରୁ ବୃଦ୍ଧି କରେ। `enforce_admins:false` ବର୍ତ୍ତମାନର
-forward-merge ପ୍ରବାହକୁ କାର୍ଯ୍ୟକ୍ଷମ ରଖେ; ସ୍ଥିର ହେବା ପରେ ଏହାକୁ `true` କରନ୍ତୁ।
+ସ୍କୋରକାର୍ଡ ଶାଖା-ସୁରକ୍ଷାକୁ 0 ରୁ ଉଠାଇଥାଏ `enforce_admins:false` ବିଦ୍ୟମାନ ଫରୱାର୍ଡ-ମିଶ୍ରଣ ପ୍ରବାହକୁ କାର୍ଯ୍ୟକ୍ଷମ ରଖେ; ଥରେ ସ୍ଥିର ହେବା ପରେ `true` କୁ ଟାଣନ୍ତୁ।

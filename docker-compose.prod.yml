@@ -89,7 +89,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 15s
+      start_period: 180s
 
   chatgpt-web-codex-browser:
     build:

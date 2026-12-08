@@ -26,10 +26,10 @@ Ensisijaisuus: estolista tarkistetaan ensin (kielletty merkintä on aina piilote
 
 ## Kaksi rikastuspistettä, ei yksi
 
-Oppitunti numerosta #6512 ( `hidePaidModels` -only -luettelosuodatin antoi silti `auto/*` reitittää maksettuun malliin, koska yhdistelmäehdokkaiden joukko rakennettiin itsenäisesti) pätee tässä samalla tavalla. Vastaava predikaatti `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kutsutaan BOTH: stä :
+Oppitunti #6512 ( `hidePaidModels` -only -luettelosuodatin antaa silti `auto/*` reitittää maksettuun malliin, koska yhdistelmäehdokasvarasto rakennettiin itsenäisesti) pätee tässä samalla tavalla. Vastaava predikaatti `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kutsutaan BOTH: stä :
 
-- `src/app/api/v1/models/catalog.ts` — itse `/v1/models` listaus, samoilla viidellä lähdekohtaisessa kuristuspisteessä `shouldHidePaid()` jo portteja (staattinen `PROVIDER_MODELS`, synkronoidut palveluntarjoajan rivit, mukautetut rivit, alias-tuetut rivit, hallitut vararivit).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — kutsui `virtualFactory.ts::buildPreparedPool` välittömästi vastaavan `filterPaidOnlyCandidates()` -kutsun jälkeen, joten estettyä mallia ei myöskään voida koskaan valita `auto/*` ehdokaspooliin.
+- `src/app/api/v1/models/catalog.ts` — itse `/v1/models` listaus, samoissa viidellä lähdekohtaisessa kuristuspisteessä `shouldHidePaid()` jo portit (staattinen `PROVIDER_MODELS`, synkronoidut palveluntarjoajan rivit, mukautetut rivit, alias-tuetut rivit, hallitut vararivit) sekä Codex-natiivi bare-id-silmukka (`CODEX_NATIVE_UNPREFIXED_MODELS`) live- ja-rowsqtf OpenRouter #20970.
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — kutsui `virtualFactory.ts::buildPreparedPool` heti vastaavan `filterPaidOnlyCandidates()` -kutsun jälkeen, joten estettyä mallia ei myöskään voida koskaan valita `auto/*` ehdokaspooliin.
 
 ## Mikä on NOT suodatettu
 
@@ -48,3 +48,16 @@ Kuten yllä olevat luettelot, se muuttaa vain mainoksia:
 - eksplisiittinen `provider/model` -tunnus lähettää edelleen, ja `GET /v1/models/{id}` ratkaisee sen edelleen;
 - kojelaudan luetteloa (`GET /api/models/catalog`, mallivalitsijoiden käyttämä) ei kavenneta;
 - sitä ei peilata `auto/*` ehdokaspooleihin, joten `auto/*` -yhdistelmät säilyttävät täyden altaan.
+
+## Kevyt luettelo (`leanCatalog`)
+
+Kolmas opt-in boolean, oletuksena `false` asiakkaille, jotka tukehtuvat pitkälle `/v1/models` listalle, joka on täynnä synteettisiä muunnelmia (#9418, #13562). Yksi kytkin koskee vain julkista listausta:
+
+- `hideAutoCombos` — sisäänrakennettuja `auto/*` -komboja ei mainosteta;
+- `hideNoThinkVariants` — `no-think/*` peilejä ei mainosteta;
+- ei ponnistelu-liitemuunnelmia (`-low` / `-medium` / `-high`), sama vaikutus kuin `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanoniset etuliitteet vain — kukin malli luetellaan kerran sen todellisen toimittajatunnuksen alla kahden sijaan (alias + canonical). Eksplisiittinen `?prefix=alias|canonical|dual` -kysely voittaa silti.
+
+Omat kombosi pysyvät luettelossa. Ota se käyttöön** Asetukset → Reititys → Mallit API listaus** , tai `PATCH /api/settings {"leanCatalog": true}` llä.
+
+Kuten muut tämän sivun luettelot, se muuttaa vain mainoksia: jokainen piilotettu tunnus reititetään edelleen, kun se lähetetään eksplisiittisesti, eikä kojelaudan luetteloa (`GET /api/models/catalog`) kavenneta.

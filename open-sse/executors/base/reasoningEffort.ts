@@ -349,6 +349,48 @@ function stripEffortValue(b: Record<string, unknown>, c: EffortCarriers): Record
   return next;
 }
 
+function mapLlmtrReasoning(body: Record<string, unknown>, controls: EffortCarriers) {
+  const native = body.reasoning;
+  if (native == null && controls.effort == null) return body;
+
+  const effort = typeof controls.effort === "string" ? controls.effort.toLowerCase() : "";
+  const next = stripEffortValue(body, controls);
+  // LLMTR Chat Completions accepts a boolean switch for reasoning.
+  next.reasoning =
+    typeof native === "boolean"
+      ? native
+      : controls.reasoning?.enabled !== false && effort !== "none" && effort !== "off";
+  return next;
+}
+
+export function isHetznerQwen38Model(
+  provider: string | null | undefined,
+  model: string | undefined
+): boolean {
+  return provider === "hetzner" && /^(?:hetzner\/)?(?:qwen\/)?qwen3\.8-27b$/i.test(model || "");
+}
+
+const HETZNER_QWEN38_EFFORT_ALIASES = new Map([
+  ["minimal", "low"],
+  ["high", "xhigh"],
+  ["max", "xhigh"],
+  ["ultra", "xhigh"],
+]);
+
+function normalizeHetznerQwen38Effort(body: Record<string, unknown>): Record<string, unknown> {
+  const { enable_thinking, thinking_budget: _legacyBudget, ...rest } = body;
+  const carriers = readEffortCarriers(body);
+  if (carriers.effort === undefined && enable_thinking === false) {
+    return { ...rest, reasoning_effort: "none" };
+  }
+  const effort = typeof carriers.effort === "string" ? carriers.effort.trim().toLowerCase() : "";
+  if (effort === "auto") return stripEffortValue(rest, carriers);
+  const mapped = HETZNER_QWEN38_EFFORT_ALIASES.get(effort);
+  if (mapped) return writeEffortValue(rest, mapped, carriers);
+  if (Object.hasOwn(body, "enable_thinking") || Object.hasOwn(body, "thinking_budget")) return rest;
+  return body;
+}
+
 /**
  * True for Mistral models that take no `reasoning_effort`: the Devstral family, and models
  * Mistral's own catalog lists without `supportsReasoning`. Reads that catalog directly because
@@ -443,8 +485,10 @@ export function sanitizeReasoningEffortForProvider(
   if (isBasetenReasoningModel(provider, model)) {
     return mapBasetenReasoningParams(working, provider, model, log);
   }
+  if (isHetznerQwen38Model(provider, model)) return normalizeHetznerQwen38Effort(working);
 
   const c = readEffortCarriers(working);
+  if (provider === "llmtr") return mapLlmtrReasoning(working, c);
   if (c.effort === undefined) return working;
   const effortStr = typeof c.effort === "string" ? c.effort.toLowerCase() : "";
   const modelStr = model || "";

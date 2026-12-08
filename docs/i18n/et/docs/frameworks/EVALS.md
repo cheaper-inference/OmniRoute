@@ -4,25 +4,17 @@
 
 ---
 
-> **Tõeallikas:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Viimati uuendatud:** 2026-06-28 — v3.8.40
+> **Tõe allikas:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute sisaldab üldotstarbelist hindamisraamistikku, mida saate kasutada marsruutimiskonfiguratsioonide, üksikute pakkujate/mudelite või kaasasolevate „golden set“ komplektide võrdlemiseks.
-Kasutage seda marsruutimismuudatuste kontrollimiseks, uute pakkujate valideerimiseks ja väljalasete tõkestamiseks
-enne nende suunamist tootmisliiklusesse.
+OmniRoute tarnib üldist hindamisraamistikku, mida saate kasutada marsruutimise konfiguratsioonide, üksiku providers/models või komplekteeritud "kuldse komplekti" võrdlemiseks. Kasutage seda marsruutimise muudatuste kontrollimiseks, uute pakkujate valideerimiseks ja väravate väljalaseteks enne nende tootmisliiklusesse üleviimist.
 
-Raamistik koosneb järgmistest osadest:
+Raamistikku rakendatakse järgmiselt:
 
-- Puhas käitaja (`src/lib/evals/evalRunner.ts`), mis registreerib mälusisesed
-  sisseehitatud komplektid, hindab väljundeid oodatud kriteeriumide alusel ja koondab
-  tulemuskaardid.
-- Püsivuskiht (`src/lib/db/evals.ts`) kohandatud (kasutaja määratud) komplektide
-  ja SQLite'is talletatud varasemate käituste jaoks.
-- Orkestreerimiskiht (`src/lib/evals/runtime.ts`), mis käivitab iga juhtumi,
-  edastades tegelikud kutsed aadressile `POST /v1/chat/completions`, jäädvustab latentsuse
-  ja väljundid ning salvestab käituse.
-- REST-lõpp-punktid teekonna `/api/evals/*` all (ainult halduse autentimisega).
-- Töölauavaade asukohas `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Puhas jooksja (`src/lib/evals/evalRunner.ts`), mis registreerib mällu sisseehitatud komplektid, hindab väljundeid vastavalt eeldatavatele kriteeriumidele ja koondab tulemuskaarte.
+- Püsikiht (`src/lib/db/evals.ts`) kohandatud (kasutaja määratud) komplektide ja ajalooliste käituste jaoks SQLite.
+- Orkestreerimiskiht (`src/lib/evals/runtime.ts`), mis täidab iga juhtumi, saates `POST /v1/chat/completions`-le tegelikud kõned, fikseerib latentsuse ja väljundid ning jätkab käitamist.
+- REST lõpp-punktid `/api/evals/*` all (ainult haldus-auth).
+- Armatuurlaua pind `Dashboard → Usage → Evals` (`EvalsTab.tsx`) juures.
 
 ## Mõisted
 

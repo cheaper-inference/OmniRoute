@@ -1,0 +1,1073 @@
+{
+  "note": "M14 measurement (2026-11-25..29): one entry per red job of the first attempt of each red root batch, plus the controls (b36 flaky, b37 base red, b80 infrastructure). excerpt: what the prototype's extractExcerpt kept of the job log (lines over 400 characters and quoted source dumps past 20 lines cut); prs: each PR's files as it entered the candidate; sources: the failing tests at the candidate SHA, reduced to module level plus the failing top-level blocks (as segments of consecutive non-blank lines with their first line number: every other line is blank), only where R1 and R2 are silent; appRoutes: the page/route files of src/app at the candidate SHA that the e2e case can reach (route dirs of the PRs' src/app files and of the spec's route literals).",
+  "batches": {
+    "b43": {
+      "prs": [
+        {
+          "number": 20421,
+          "files": [
+            ".gitattributes",
+            "README.md",
+            "ROADMAP.md",
+            "changelog.d/maintenance/0000-readme-round2-refresh.md",
+            "config/quality/derived-paths/generated.json",
+            "docs/README.md",
+            "docs/architecture/AUTHZ_GUIDE.md",
+            "docs/architecture/RESILIENCE_GUIDE.md",
+            "docs/assets/cli-icons/5dive-tile.svg",
+            "docs/assets/cli-icons/agent-deck-tile.svg",
+            "docs/assets/cli-icons/aider-tile.svg",
+            "docs/assets/cli-icons/amp-tile.svg",
+            "docs/assets/cli-icons/antigravity-tile.svg",
+            "docs/assets/cli-icons/codewhale-tile.svg",
+            "docs/assets/cli-icons/crush-tile.svg",
+            "docs/assets/cli-icons/devin-tile.svg",
+            "docs/assets/cli-icons/forge-tile.svg",
+            "docs/assets/cli-icons/interpreter-tile.svg",
+            "docs/assets/cli-icons/jcode-tile.svg",
+            "docs/assets/cli-icons/kilo-tile.svg",
+            "docs/assets/cli-icons/letta-tile.svg",
+            "docs/assets/cli-icons/omp-tile.svg",
+            "docs/assets/cli-icons/openclaude-tile.svg",
+            "docs/assets/cli-icons/opencode-tile.svg",
+            "docs/assets/cli-icons/pi-tile.svg",
+            "docs/assets/cli-icons/prime-agent-tile.svg",
+            "docs/assets/cli-icons/smelt-tile.svg",
+            "docs/assets/cli-icons/warp-tile.svg",
+            "docs/assets/cli-icons/whycodes-tile.svg",
+            "docs/assets/cli-icons/zoo-code-tile.svg",
+            "docs/assets/provider-icons/kilo-gateway-tile.svg",
+            "docs/diagrams/README.md",
+            "docs/diagrams/auto-router-strategies.svg",
+            "docs/diagrams/cli-terminal.svg",
+            "docs/diagrams/comparison-table.svg",
+            "docs/diagrams/promise-pillars.svg",
+            "docs/diagrams/provider-numbers.svg",
+            "docs/diagrams/quick-start-steps.svg",
+            "docs/diagrams/readme-hero.svg",
+            "docs/diagrams/readme-lts-rail.svg",
+            "docs/diagrams/resilience-layers.svg",
+            "docs/diagrams/strategies-grid.svg",
+            "docs/diagrams/tier-cascade.svg",
+            "docs/diagrams/why-pain-fix.svg",
+            "docs/diagrams/works-zero-config.svg",
+            "docs/frameworks/LOG-EXPORT.md",
+            "docs/frameworks/MCP-SERVER.md",
+            "docs/frameworks/NOTION_CONTEXT.md",
+            "docs/frameworks/OBSIDIAN_CONTEXT.md",
+            "docs/frameworks/OPENCODE.md",
+            "docs/frameworks/OPEN_SSE_ARCHITECTURE.md",
+            "docs/getting-started/FREE-TIERS-GUIDE.md",
+            "docs/getting-started/QUICK-START.md",
+            "docs/guides/CLI-INTEGRATIONS.md",
+            "docs/guides/LOCAL_OLLAMA_DOCKER.md",
+            "docs/guides/PWA_GUIDE.md",
+            "docs/guides/USER_GUIDE.md",
+            "docs/guides/VSCODE-COPILOT.md",
+            "docs/reference/ENVIRONMENT.md",
+            "docs/routing/AUTO-COMBO.md",
+            "scripts/docs/gen-cli-icon-tiles.mjs",
+            "scripts/docs/gen-readme-auto-router-strategies.mjs",
+            "scripts/docs/gen-readme-cli-terminal.mjs",
+            "scripts/docs/gen-readme-comparison-table.mjs",
+            "scripts/docs/gen-readme-diagrams.mjs",
+            "scripts/docs/gen-readme-hero.mjs",
+            "scripts/docs/gen-readme-lts-rail.mjs",
+            "scripts/docs/gen-readme-promise-pillars.mjs",
+            "scripts/docs/gen-readme-provider-numbers.mjs",
+            "scripts/docs/gen-readme-quick-start-steps.mjs",
+            "scripts/docs/gen-readme-resilience-layers.mjs",
+            "scripts/docs/gen-readme-strategies-grid.mjs",
+            "scripts/docs/gen-readme-tier-cascade.mjs",
+            "scripts/docs/gen-readme-why-pain-fix.mjs",
+            "scripts/docs/gen-readme-works-zero-config.mjs",
+            "tests/unit/docs/readme-auto-router-strategies-svg.test.ts",
+            "tests/unit/docs/readme-cli-icons-svg.test.ts",
+            "tests/unit/docs/readme-lts-rail-svg.test.ts",
+            "tests/unit/docs/readme-provider-numbers-svg.test.ts",
+            "tests/unit/docs/readme-quick-start-steps-svg.test.ts",
+            "tests/unit/docs/readme-strategies-grid-svg.test.ts",
+            "tests/unit/docs/readme-works-zero-config-svg.test.ts",
+            "tests/unit/release-facts-readme.test.ts",
+            "tests/unit/release-refresh-derived.test.ts"
+          ]
+        },
+        {
+          "number": 21198,
+          "files": [
+            "changelog.d/features/kea-9523-required-api-key-context.md",
+            "open-sse/utils/publicErrorIdentifiers.ts",
+            "src/lib/usage/internalUsageCommand.ts",
+            "src/shared/utils/apiKeyPolicy.ts",
+            "src/shared/utils/apiKeyUpstreamScope.ts",
+            "src/shared/utils/clientApiRouteAuth.ts",
+            "src/shared/utils/modelFallbackAuthorization.ts",
+            "src/shared/utils/requiredApiKeyContext.ts",
+            "src/sse/handlers/apiKeyForcedModel.ts",
+            "src/sse/handlers/chat.ts",
+            "src/sse/handlers/chat/resolvedModelPolicy.ts",
+            "src/sse/services/clientApiKeyResolver.ts",
+            "tests/unit/required-api-key-context.test.ts"
+          ]
+        },
+        {
+          "number": 20599,
+          "files": [
+            ".github/workflows/api-route-typecheck.yml",
+            ".github/workflows/ci.yml",
+            ".github/workflows/quality.yml",
+            "docs/architecture/QUALITY_GATES.md",
+            "docs/ops/OMNI_QUEUE.md",
+            "scripts/merge-queue/eligibility.mjs",
+            "tests/unit/admission-verdict.test.mjs",
+            "tests/unit/build/heavy-build-queue.test.ts",
+            "tests/unit/ci-draft-admission.test.mjs",
+            "tests/unit/ci-mergify-candidate.test.mjs",
+            "tests/unit/merge-queue/eligibility.test.mjs",
+            "tests/unit/merge-queue/tick.test.mjs",
+            "tests/unit/merge-queue/workflows.test.mjs"
+          ]
+        }
+      ],
+      "sources": {}
+    },
+    "b58": {
+      "prs": [
+        {
+          "number": 21356,
+          "files": [
+            "changelog.d/fixes/anonymous-management-origin-host.md",
+            "src/server/authz/pipeline.ts",
+            "tests/unit/authz/anonymous-management-mutation-origin.test.ts"
+          ]
+        },
+        {
+          "number": 21351,
+          "files": [
+            "changelog.d/fixes/codex-prompt-cache-anchor-fingerprint.md",
+            "open-sse/executors/codex/promptCacheKey.ts",
+            "tests/unit/codex-prompt-cache-key-21077.test.ts",
+            "tests/unit/opaque-token-fingerprint.test.ts"
+          ]
+        },
+        {
+          "number": 21341,
+          "files": [
+            "changelog.d/fixes/kea-9622-strict-budget-auto.md",
+            "open-sse/services/combo/resolveAutoStrategy.ts",
+            "tests/unit/kea-9622-strict-budget-auto.test.ts"
+          ]
+        },
+        {
+          "number": 21358,
+          "files": ["AGENTS.md", "CLAUDE.md"]
+        },
+        {
+          "number": 21295,
+          "files": ["config/quality/skill-templates/_shared/merge-gates.md"]
+        },
+        {
+          "number": 21306,
+          "files": [
+            "changelog.d/features/21306-aihorde-catalog-background-refresh.md",
+            "docs/reference/FEATURE_FLAGS.md",
+            "open-sse/services/aihordeImageCatalog.ts",
+            "src/i18n/messages/en.json",
+            "src/shared/constants/featureFlagDefinitionsExtras.ts",
+            "tests/unit/aihorde-catalog-background-refresh.test.ts",
+            "tests/unit/feature-flags-settings.test.ts",
+            "tests/unit/server-owned-tool-loop-flag.test.ts"
+          ]
+        },
+        {
+          "number": 21313,
+          "files": ["tests/integration/combo-matrix/handoff-summary-metered-budget.test.ts"]
+        },
+        {
+          "number": 21359,
+          "files": ["tests/unit/ui/combo-searchable-selectors.test.tsx"]
+        },
+        {
+          "number": 21337,
+          "files": [
+            "Dockerfile.bun",
+            "changelog.d/fixes/21337-docker-bun-frozen-lockfile.md",
+            "docker/vnc-browser/chromium/Dockerfile",
+            "package.json",
+            "scripts/build/build-tproxy-native.mjs",
+            "tests/unit/supply-chain-docker-21014.test.mjs",
+            "tests/unit/tproxy-build-native.test.ts"
+          ]
+        }
+      ],
+      "sources": {
+        "tests/integration/mcp-origin-host-e2e.test.ts": {
+          "lines": 228,
+          "segments": [
+            {
+              "line": 1,
+              "text": "/**\n * MCP Origin guard on OmniRoute's own custom server (scripts/dev/run-next.mjs).\n *\n * The unit suite (tests/unit/mcp-origin-validation.test.ts) builds NextRequests by\n * hand, so it cannot show what the real server puts in `request.url`. That matters:\n * `request.url` is one of the Origin candidates, so if the server derived it from\n * the client's Host header a DNS-rebinding page (`Host: evil.test` +\n * `Origin: http://evil.test`) would match itself. run-next.mjs passes an explicit\n * `hostname` to next(), which keeps `request.url` on the bound address; this test\n * pins that end to end, through the real TCP peer stamp.\n *\n * Boots a fresh install in open bootstrap mode, so a loopback caller reaches\n * `/api/mcp/*` without credentials and MCP is disabled: a request the Origin guard\n * lets through ends at the route's 503 \"MCP server is disabled\".\n */\nimport test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport fs from \"node:fs\";\nimport os from \"node:os\";\nimport path from \"node:path\";\nimport http from \"node:http\";\nimport net from \"node:net\";\nimport { spawn } from \"node:child_process\";\nimport { fileURLToPath } from \"node:url\";\nimport { stopTestProcess } from \"../_helpers/stopTestProcess.ts\";"
+            },
+            {
+              "line": 27,
+              "text": "const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), \"omniroute-mcp-origin-e2e-\"));\nconst REPO_ROOT = fileURLToPath(new URL(\"../..\", import.meta.url));\nconst SERVER_PORT = await getFreePort();"
+            },
+            {
+              "line": 31,
+              "text": "function getFreePort() {\n  return new Promise<number>((resolve, reject) => {\n    const server = net.createServer();\n    server.once(\"error\", reject);\n    server.listen(0, \"127.0.0.1\", () => {\n      const addr = server.address();\n      if (!addr || typeof addr === \"string\") {\n        server.close();\n        reject(new Error(\"failed to allocate port\"));\n        return;\n      }\n      const { port } = addr;\n      server.close((err) => (err ? reject(err) : resolve(port)));\n    });\n  });\n}"
+            },
+            {
+              "line": 48,
+              "text": "function sleep(ms: number) {\n  return new Promise((resolve) => setTimeout(resolve, ms));\n}"
+            },
+            {
+              "line": 52,
+              "text": "function createServerProcess() {\n  const output: string[] = [];\n  let exitInfo: { code: number | null; signal: NodeJS.Signals | null } | null = null;\n  // The custom server, not bare `next dev`: only run-next.mjs stamps the real TCP\n  // peer that makes this a loopback caller (#11535, #14403).\n  const child = spawn(process.execPath, [\"scripts/dev/run-next.mjs\", \"dev\"], {\n    cwd: REPO_ROOT,\n    env: {\n      ...process.env,\n      DATA_DIR: TEST_DATA_DIR,\n      PORT: String(SERVER_PORT),\n      DASHBOARD_PORT: String(SERVER_PORT),\n      API_PORT: String(SERVER_PORT),\n      HOST: \"127.0.0.1\",\n      REQUIRE_API_KEY: \"false\",\n      API_KEY_SECRET: \"mcp-origin-e2e-secret\",\n      DISABLE_SQLITE_AUTO_BACKUP: \"true\",\n      INITIAL_PASSWORD: \"\",\n      NEXT_TELEMETRY_DISABLED: \"1\",\n      OMNIROUTE_E2E_BOOTSTRAP_MODE: \"open\",\n      OMNIROUTE_PUBLIC_BASE_URL: \"\",\n      NEXT_PUBLIC_BASE_URL: \"\",\n      NEXT_PUBLIC_APP_URL: \"\",\n      OMNIROUTE_TRUST_PROXY: \"\",\n      OMNIROUTE_DISABLE_TOKEN_HEALTHCHECK: \"true\",\n      OMNIROUTE_DISABLE_LOCAL_HEALTHCHECK: \"true\",\n      OMNIROUTE_HIDE_HEALTHCHECK_LOGS: \"true\",\n      PATH: process.env.PATH,\n    },\n    stdio: [\"ignore\", \"pipe\", \"pipe\"],\n  });\n  child.once(\"exit\", (code, signal) => {\n    exitInfo = { code, signal };\n  });\n  const collect = (chunk: Buffer) => {\n    output.push(...String(chunk).split(/\\r?\\n/).filter(Boolean));\n    if (output.length > 200) output.splice(0, output.length - 200);\n  };\n  child.stdout.on(\"data\", collect);\n  child.stderr.on(\"data\", collect);\n  return {\n    child,\n    output,\n    get exitInfo() {\n      return exitInfo;\n    },\n  };\n}"
+            },
+            {
+              "line": 101,
+              "text": "type RawResponse = { status: number; body: string };"
+            },
+            {
+              "line": 103,
+              "text": "/** node:http, not fetch: fetch does not let a caller set the Host header. */\nfunction rawRequest(headers: Record<string, string>, pathname = \"/api/mcp/stream\") {\n  const body = JSON.stringify({ jsonrpc: \"2.0\", id: 1, method: \"ping\" });\n  return new Promise<RawResponse>((resolve, reject) => {\n    const req = http.request(\n      {\n        host: \"127.0.0.1\",\n        port: SERVER_PORT,\n        path: pathname,\n        method: \"POST\",\n        headers: {\n          \"content-type\": \"application/json\",\n          \"content-length\": Buffer.byteLength(body),\n          ...headers,\n        },\n        timeout: 60_000,\n      },\n      (res) => {\n        const chunks: Buffer[] = [];\n        res.on(\"data\", (chunk: Buffer) => chunks.push(chunk));\n        res.on(\"end\", () =>\n          resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString(\"utf8\") })\n        );\n      }\n    );\n    req.once(\"timeout\", () => req.destroy(new Error(\"request timed out\")));\n    req.once(\"error\", reject);\n    req.end(body);\n  });\n}"
+            },
+            {
+              "line": 134,
+              "text": "async function waitForServer(proc: ReturnType<typeof createServerProcess>) {\n  const deadline = Date.now() + 240_000;\n  let last = \"\";\n  while (Date.now() < deadline) {\n    if (proc.exitInfo) {\n      throw new Error(\n        `Server exited early (code=${proc.exitInfo.code}, signal=${proc.exitInfo.signal})\\n` +\n          proc.output.slice(-40).join(\"\\n\")\n      );\n    }\n    try {\n      const resp = await fetch(`http://127.0.0.1:${SERVER_PORT}/api/health/ping`, {\n        signal: AbortSignal.timeout(15_000),\n      });\n      if (resp.ok) return;\n      last = `status ${resp.status}`;\n    } catch (error) {\n      last = error instanceof Error ? error.message : String(error);\n    }\n    await sleep(500);\n  }\n  throw new Error(`Timed out waiting for server (${last})\\n${proc.output.slice(-40).join(\"\\n\")}`);\n}"
+            },
+            {
+              "line": 158,
+              "text": "function assertReachedRoute(res: RawResponse, label: string) {\n  assert.equal(res.status, 503, `${label}: ${res.body}`);\n  assert.match(res.body, /MCP server is disabled/, label);\n}"
+            },
+            {
+              "line": 163,
+              "text": "function assertInvalidOrigin(res: RawResponse, label: string) {\n  assert.equal(res.status, 403, `${label}: ${res.body}`);\n  const body = JSON.parse(res.body);\n  assert.equal(body.jsonrpc, \"2.0\", label);\n  assert.equal(body.error.data.code, \"INVALID_ORIGIN\", label);\n}"
+            },
+            {
+              "line": 170,
+              "text": "let app: ReturnType<typeof createServerProcess>;"
+            },
+            {
+              "line": 189,
+              "text": "test(\"the bound address and localhost origins are accepted\", async () => {\n  assertReachedRoute(\n    await rawRequest({ origin: `http://127.0.0.1:${SERVER_PORT}` }),\n    \"bound origin\"\n  );\n  assertReachedRoute(await rawRequest({ origin: \"http://localhost:6274\" }), \"localhost origin\");\n});"
+            }
+          ]
+        }
+      }
+    },
+    "b64": {
+      "prs": [
+        {
+          "number": 21264,
+          "files": [
+            "README.md",
+            "changelog.d/maintenance/0000-readme-dark-theme-polish.md",
+            "docs/assets/cli-icons/roocode-themed.svg",
+            "docs/assets/provider-icons/pollinations-themed.svg",
+            "docs/diagrams/provider-numbers.svg",
+            "docs/diagrams/quick-start-steps.svg",
+            "scripts/docs/apply-readme-badge-colors.mjs",
+            "scripts/docs/gen-cli-icon-tiles.mjs",
+            "scripts/docs/gen-readme-provider-numbers.mjs",
+            "scripts/docs/gen-readme-quick-start-steps.mjs",
+            "tests/unit/docs/readme-badge-colors.test.ts",
+            "tests/unit/docs/readme-cli-icons-svg.test.ts",
+            "tests/unit/docs/readme-provider-numbers-svg.test.ts",
+            "tests/unit/docs/readme-quick-start-steps-svg.test.ts"
+          ]
+        },
+        {
+          "number": 21360,
+          "files": [
+            "changelog.d/maintenance/21360-catalog-drift-manifest-resync.md",
+            "scripts/quality/catalog-drift/manifest.json",
+            "scripts/quality/catalog-drift/manifest.mjs",
+            "tests/unit/catalog-drift-live-manifest.test.ts",
+            "tests/unit/catalog-drift-manifest.test.ts"
+          ]
+        },
+        {
+          "number": 21331,
+          "files": [
+            "docs/architecture/ARCHITECTURE.md",
+            "docs/architecture/AUTHZ_GUIDE.md",
+            "docs/architecture/CODEBASE_DOCUMENTATION.md",
+            "docs/architecture/QUALITY_GATES.md",
+            "docs/architecture/REPOSITORY_MAP.md",
+            "docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md",
+            "docs/frameworks/AGENT-SKILLS.md",
+            "docs/frameworks/AGENT_PROTOCOLS_GUIDE.md",
+            "docs/frameworks/CLOUD_AGENT.md",
+            "docs/frameworks/EMBEDDED-SERVICES.md",
+            "docs/frameworks/EVALS.md",
+            "docs/frameworks/GAMIFICATION.md",
+            "docs/frameworks/MEMORY.md",
+            "docs/frameworks/PLUGIN_MARKETPLACE.md",
+            "docs/frameworks/RADAR.md",
+            "docs/frameworks/SKILLS.md",
+            "docs/frameworks/WEBHOOKS.md",
+            "docs/guides/ANTIGRAVITY-ONBOARDING.md",
+            "docs/guides/ELECTRON_GUIDE.md",
+            "docs/guides/FEATURES.md",
+            "docs/ops/COVERAGE_PLAN.md",
+            "docs/ops/RELEASE_CHECKLIST.md",
+            "docs/ops/TUNNELS_GUIDE.md",
+            "docs/reference/CLI-TOOLS.md",
+            "docs/routing/REASONING_REPLAY.md",
+            "docs/security/COMPLIANCE.md",
+            "docs/security/ERROR_SANITIZATION.md",
+            "docs/security/GUARDRAILS.md",
+            "docs/security/PUBLIC_CREDS.md",
+            "docs/security/STEALTH_GUIDE.md",
+            "scripts/check/check-deprecated-versions.mjs",
+            "tests/unit/check-deprecated-versions.test.ts"
+          ]
+        },
+        {
+          "number": 21352,
+          "files": [
+            "changelog.d/fixes/kea-9523-playground-selected-key.md",
+            "src/shared/utils/apiKeyPolicy.ts",
+            "tests/unit/playground-selected-key-rejection.test.ts"
+          ]
+        },
+        {
+          "number": 21345,
+          "files": [
+            "changelog.d/fixes/kea-9583-translator-history-order.md",
+            "src/lib/translatorEvents.ts",
+            "tests/unit/translator-events-order.test.ts"
+          ]
+        }
+      ],
+      "sources": {}
+    },
+    "b75": {
+      "prs": [
+        {
+          "number": 21418,
+          "files": [
+            "changelog.d/fixes/docker-bun-runner-env-template.md",
+            "next.config.mjs",
+            "tests/unit/build/dockerfile-bun-runner-env-template.test.mjs"
+          ]
+        },
+        {
+          "number": 21405,
+          "files": [
+            "changelog.d/fixes/combo-short-email-account-labels.md",
+            "src/app/(dashboard)/dashboard/combos/comboAccountLabel.ts",
+            "src/app/(dashboard)/dashboard/combos/page.tsx",
+            "tests/unit/combo-account-label.test.ts",
+            "tests/unit/ui/combo-searchable-selectors.test.tsx"
+          ]
+        },
+        {
+          "number": 21415,
+          "files": [
+            "bin/cli/commands/deploy.mjs",
+            "changelog.d/features/21415-cli-warn-keyless-ingress.md",
+            "tests/unit/kubernetes-cli-command.test.ts"
+          ]
+        },
+        {
+          "number": 21414,
+          "files": [".github/dependabot.yml"]
+        },
+        {
+          "number": 21294,
+          "files": [
+            "config/quality/dependency-allowlist.json",
+            "package-lock.json",
+            "package.json",
+            "src/types/global.d.ts",
+            "tests/unit/security/removed-supply-chain-deps.test.ts"
+          ]
+        }
+      ],
+      "sources": {
+        "tests/integration/integration-wiring.test.ts": {
+          "lines": 662,
+          "segments": [
+            {
+              "line": 1,
+              "text": "/**\n * Integration Wiring Verification Tests\n *\n * Validates that backend modules are correctly wired into the current\n * OmniRoute architecture (TypeScript + App Router route.ts files).\n */"
+            },
+            {
+              "line": 8,
+              "text": "import { describe, it } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { readFileSync, existsSync, readdirSync } from \"node:fs\";\nimport { join, dirname } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";"
+            },
+            {
+              "line": 14,
+              "text": "const __dirname = dirname(fileURLToPath(import.meta.url));\nconst ROOT = join(__dirname, \"..\", \"..\");"
+            },
+            {
+              "line": 17,
+              "text": "function readProjectFile(relPath: string) {\n  const full = join(ROOT, relPath);\n  if (!existsSync(full)) return null;\n  return readFileSync(full, \"utf8\");\n}"
+            },
+            {
+              "line": 23,
+              "text": "function assertFileExists(relPath: string) {\n  const full = join(ROOT, relPath);\n  assert.ok(existsSync(full), `${relPath} should exist`);\n  return full;\n}"
+            },
+            {
+              "line": 29,
+              "text": "function assertRouteMethods(relPath: string, methods: string[]) {\n  const src = readProjectFile(relPath);\n  assert.ok(src, `${relPath} should exist`);\n  for (const method of methods) {\n    assert.match(src, new RegExp(`export\\\\s+async\\\\s+function\\\\s+${method}\\\\s*\\\\(`));\n  }\n}"
+            },
+            {
+              "line": 37,
+              "text": "function listProjectFiles(relPath: string): string[] {\n  const full = join(ROOT, relPath);\n  if (!existsSync(full)) return [];"
+            },
+            {
+              "line": 41,
+              "text": "  return readdirSync(full, { withFileTypes: true }).flatMap((entry) => {\n    const childRelPath = `${relPath}/${entry.name}`;\n    if (entry.isDirectory()) return listProjectFiles(childRelPath);\n    return childRelPath;\n  });\n}"
+            },
+            {
+              "line": 48,
+              "text": "// ─── Pipeline Wiring ─────────────────────────────────\n//\n// src/server-init.ts was removed: it was never imported anywhere and duplicated\n// the wiring below, which is the boot path that actually runs (Next.js\n// instrumentation hook). See tests/unit/credential-health-boot-wiring.test.ts and\n// tests/unit/thinking-budget-boot-wiring-5312.test.ts for the incidents that\n// wiring into the dead module caused."
+            },
+            {
+              "line": 149,
+              "text": "// ─── API Routes ──────────────────────────────────────"
+            },
+            {
+              "line": 422,
+              "text": "// ─── Barrel Exports ─────────────────────────────────"
+            },
+            {
+              "line": 465,
+              "text": "// ─── Layout and Page Integration ────────────────────"
+            },
+            {
+              "line": 546,
+              "text": "describe(\"Page Integration — combos page empty state\", () => {\n  const src = readProjectFile(\"src/app/(dashboard)/dashboard/combos/page.tsx\");"
+            },
+            {
+              "line": 549,
+              "text": "  it(\"should use EmptyState when there are no combos\", () => {\n    assert.ok(src, \"src/app/(dashboard)/dashboard/combos/page.tsx should exist\");\n    assert.match(src, /EmptyState/);\n  });"
+            },
+            {
+              "line": 554,
+              "text": "  it(\"should use notification store for UX feedback\", () => {\n    assert.match(src, /useNotificationStore/);\n  });"
+            },
+            {
+              "line": 558,
+              "text": "  it(\"should persist usage guide visibility and allow reopening\", () => {\n    assert.match(src, /COMBO_USAGE_GUIDE_STORAGE_KEY/);\n    assert.match(src, /localStorage/);\n    assert.match(src, /handleShowUsageGuide/);\n  });"
+            },
+            {
+              "line": 564,
+              "text": "  it(\"should expose quick templates and post-create quick test CTA\", () => {\n    assert.match(src, /COMBO_TEMPLATES/);\n    assert.match(src, /applyTemplate/);\n    assert.match(src, /recentlyCreatedCombo/);\n    assert.match(src, /testNow/);\n  });"
+            },
+            {
+              "line": 571,
+              "text": "  it(\"should include cost-optimized pricing coverage UX\", () => {\n    assert.match(src, /hasPricingForModel/);\n    assert.match(src, /pricingCoveragePercent/);\n    assert.match(src, /pricingCoverage/);\n    assert.match(src, /warningCostOptimizedPartialPricing/);\n  });"
+            },
+            {
+              "line": 578,
+              "text": "  it(\"should wire combo account labels to the global email privacy toggle\", () => {\n    // #3822: the per-page EmailPrivacyToggle (and its emailVisibilityTooltip) was removed in\n    // favor of the single global switch in Settings → Appearance. The combos page still\n    // consumes the store and masks account labels via pickDisplayValue.\n    assert.match(src, /useEmailPrivacyStore/);\n    assert.match(src, /pickDisplayValue/);\n  });"
+            },
+            {
+              "line": 586,
+              "text": "  it(\"should mask combo test result labels with the global email privacy toggle\", () => {\n    assert.match(src, /function TestResultsView/);\n    // #14944: each row leads with the model id and shows the (masked) account label beneath it.\n    assert.match(src, /pickDisplayValue\\(\\[r\\.label\\], emailsVisible, r\\.label\\)/);\n  });\n});"
+            }
+          ]
+        }
+      }
+    },
+    "b89": {
+      "prs": [
+        {
+          "number": 21066,
+          "files": [
+            "changelog.d/fixes/21066-deprecation-200-failover.md",
+            "open-sse/services/combo/deprecationPeek.ts",
+            "open-sse/services/combo/quotaStrategies.ts",
+            "open-sse/services/combo/validateQuality.ts",
+            "src/sse/handlers/chat.ts",
+            "src/sse/handlers/chat/syncedModelsReader.ts",
+            "tests/unit/combo-client-version-unsupported-20941.test.ts",
+            "tests/unit/combo-deprecation-200-failover.test.ts",
+            "tests/unit/combo-synced-models-filter.test.ts"
+          ]
+        },
+        {
+          "number": 21458,
+          "files": [
+            "changelog.d/fixes/kea-9622-chaos-strict-budget.md",
+            "open-sse/services/autoCombo/chaosEngine.ts",
+            "open-sse/services/combo.ts",
+            "open-sse/services/combo/candidateBudget.ts",
+            "open-sse/services/combo/resolveAutoStrategy.ts",
+            "src/app/api/v1/chat/completions/route.ts",
+            "tests/unit/kea-9622-chaos-strict-budget.test.ts"
+          ]
+        },
+        {
+          "number": 21303,
+          "files": [
+            "changelog.d/features/21303-model-availability-evidence.md",
+            "docs/architecture/RESILIENCE_GUIDE.md",
+            "docs/reference/FEATURE_FLAGS.md",
+            "open-sse/executors/base.ts",
+            "open-sse/executors/default.ts",
+            "open-sse/executors/dispatchPin.ts",
+            "open-sse/handlers/chatCore/emptyTurnRetryLoop.ts",
+            "open-sse/handlers/chatCore/executeProviderRequest.ts",
+            "open-sse/handlers/chatCore/nonStreamingProviderLeg.ts",
+            "open-sse/handlers/chatCore/streamReadinessFallback.ts",
+            "open-sse/handlers/chatCore/streamingTail.ts",
+            "open-sse/services/modelAvailabilityEvidence.ts",
+            "open-sse/services/payloadRules.ts",
+            "open-sse/utils/modelAvailabilityTypes.ts",
+            "src/lib/db/caseMapping.ts",
+            "src/lib/db/migrations/20261126132654_model_availability_evidence.sql",
+            "src/lib/db/modelAvailability.ts",
+            "src/lib/db/providers.ts",
+            "src/lib/db/providers/lazyConnectionView.ts",
+            "src/shared/constants/featureFlagDefinitionsExtras.ts",
+            "src/shared/constants/featureFlagDefinitionsModelAvailability.ts",
+            "src/sse/handlers/chat.ts",
+            "src/sse/handlers/chatCredentialSelection.ts",
+            "src/sse/handlers/chatHelpers.ts",
+            "src/sse/handlers/comboCredentialAvailability.ts",
+            "src/sse/services/auth.ts",
+            "src/sse/services/credentialSelectionOptions.ts",
+            "src/sse/services/modelAvailabilitySelection.ts",
+            "tests/unit/feature-flags-settings.test.ts",
+            "tests/unit/hard-session-lease-bypass-inventory.test.ts",
+            "tests/unit/model-availability-db.test.ts",
+            "tests/unit/model-availability-evidence.test.ts",
+            "tests/unit/model-availability-routing.test.ts",
+            "tests/unit/server-owned-tool-loop-flag.test.ts"
+          ]
+        },
+        {
+          "number": 21437,
+          "files": [
+            "changelog.d/fixes/kea-9786-webhook-audit.md",
+            "src/app/api/webhooks/[id]/route.ts",
+            "src/app/api/webhooks/route.ts",
+            "src/lib/compliance/index.ts",
+            "src/lib/webhooks/audit.ts",
+            "tests/unit/webhook-audit.test.ts"
+          ]
+        },
+        {
+          "number": 21442,
+          "files": [
+            "changelog.d/fixes/kea-9789-api-key-name-validation.md",
+            "src/app/(dashboard)/dashboard/api-manager/ApiManagerPageClient.tsx",
+            "src/app/(dashboard)/dashboard/api-manager/keyTemplatePolicyUtils.ts",
+            "src/i18n/routeNamespaces.generated.json",
+            "tests/unit/ui/api-key-create-name-validation.test.tsx"
+          ]
+        }
+      ],
+      "sources": {
+        "tests/e2e/api-keys-flow.spec.ts": {
+          "lines": 313,
+          "segments": [
+            {
+              "line": 1,
+              "text": "import { expect, test, type Page } from \"@playwright/test\";\nimport { gotoDashboardRoute } from \"./helpers/dashboardAuth\";\nimport {\n  NAVIGATION_TIMEOUT_MS,\n  UI_STABILITY_TIMEOUT_MS,\n  type ApiKeyRecord,\n  fulfillJson,\n  waitForPageToSettle,\n  waitForNextDevCompileToFinish,\n} from \"./helpers/apiKeyFlow\";\nasync function installClipboardMock(page: Page) {\n  await page.addInitScript(() => {\n    let clipboardValue = \"\";\n    Object.defineProperty(window, \"__clipboardValue\", {\n      configurable: true,\n      get: () => clipboardValue,\n      set: (value) => {\n        clipboardValue = typeof value === \"string\" ? value : String(value ?? \"\");\n      },\n    });\n    Object.defineProperty(navigator, \"clipboard\", {\n      configurable: true,\n      value: {\n        writeText: async (value: string) => {\n          (window as Window & { __clipboardValue?: string }).__clipboardValue = value;\n        },\n        readText: async () => clipboardValue,\n      },\n    });\n  });\n}\nasync function readClipboard(page: Page) {\n  return page.evaluate(() => (window as Window & { __clipboardValue?: string }).__clipboardValue);\n}\ntest.describe(\"API keys flow\", () => {\n  test.setTimeout(600_000);\n  test(\"creates, copies, reveals, revokes, and returns to the empty state\", async ({ page }) => {\n    const state: {\n      keys: ApiKeyRecord[];\n      nextId: number;\n      revealCalls: number;\n      deleteCalls: number;\n    } = {\n      keys: [],\n      nextId: 1,\n      revealCalls: 0,\n      deleteCalls: 0,\n    };"
+            },
+            {
+              "line": 50,
+              "text": "    await installClipboardMock(page);"
+            },
+            {
+              "line": 52,
+              "text": "    await page.route(\"**/v1/models\", async (route) => {\n      await fulfillJson(route, { data: [] });\n    });"
+            },
+            {
+              "line": 56,
+              "text": "    await page.route(\"**/api/settings\", async (route) => {\n      await fulfillJson(route, {});\n    });"
+            },
+            {
+              "line": 60,
+              "text": "    await page.route(\"**/api/providers\", async (route) => {\n      await fulfillJson(route, {\n        connections: [\n          { id: \"conn-openai\", name: \"OpenAI Main\", provider: \"openai\", isActive: true },\n        ],\n      });\n    });"
+            },
+            {
+              "line": 68,
+              "text": "    await page.route(/\\/api\\/usage\\/call-logs(?:\\?.*)?$/, async (route) => {\n      await fulfillJson(route, []);\n    });"
+            },
+            {
+              "line": 72,
+              "text": "    await page.route(\"**/api/sessions\", async (route) => {\n      await fulfillJson(route, { byApiKey: {} });\n    });"
+            },
+            {
+              "line": 76,
+              "text": "    await page.route(/\\/api\\/keys\\/[^/]+\\/reveal$/, async (route) => {\n      state.revealCalls += 1;\n      const keyId = route.request().url().split(\"/\").slice(-2)[0];\n      const record = state.keys.find((key) => key.id === keyId);\n      await fulfillJson(route, { key: record?.fullKey ?? \"\" });\n    });"
+            },
+            {
+              "line": 83,
+              "text": "    await page.route(/\\/api\\/keys\\/[^/]+$/, async (route) => {\n      if (route.request().method() === \"DELETE\") {\n        state.deleteCalls += 1;\n        const keyId = route.request().url().split(\"/\").pop() || \"\";\n        state.keys = state.keys.filter((key) => key.id !== keyId);\n        await fulfillJson(route, { success: true });\n        return;\n      }"
+            },
+            {
+              "line": 92,
+              "text": "      if (route.request().method() === \"PATCH\") {\n        const keyId = route.request().url().split(\"/\").pop() || \"\";\n        const payload = (await route.request().postDataJSON()) as { name?: string };\n        const record = state.keys.find((key) => key.id === keyId);\n        if (!record) {\n          await fulfillJson(route, { error: \"Key not found\" }, 404);\n          return;\n        }\n        if (payload.name) {\n          record.name = payload.name;\n        }\n        await fulfillJson(route, { message: \"API key settings updated successfully\", ...payload });\n        return;\n      }"
+            },
+            {
+              "line": 107,
+              "text": "      await fulfillJson(route, { error: \"Method not allowed in api key detail stub\" }, 405);\n    });"
+            },
+            {
+              "line": 110,
+              "text": "    await page.route(\"**/api/keys\", async (route) => {\n      const method = route.request().method();"
+            },
+            {
+              "line": 113,
+              "text": "      if (method === \"GET\") {\n        await fulfillJson(route, {\n          keys: state.keys.map(({ fullKey, ...record }) => record),\n          allowKeyReveal: true,\n        });\n        return;\n      }"
+            },
+            {
+              "line": 121,
+              "text": "      if (method === \"POST\") {\n        const payload = (route.request().postDataJSON() as { name?: string }) || {};\n        const id = `key-${state.nextId++}`;\n        const suffix = String(1000 + state.nextId);\n        const fullKey = `sk-live-${suffix}-demo-secret`;\n        const maskedKey = `sk-live-****${suffix}`;\n        state.keys.push({\n          id,\n          name: payload.name || \"New Key\",\n          key: maskedKey,\n          fullKey,\n          allowedModels: null,\n          allowedCombos: [\"combo/*\"],\n          allowedConnections: null,\n          createdAt: new Date(\"2026-04-05T20:00:00.000Z\").toISOString(),\n        });"
+            },
+            {
+              "line": 138,
+              "text": "        await fulfillJson(route, { key: fullKey, id });\n        return;\n      }"
+            },
+            {
+              "line": 142,
+              "text": "      await fulfillJson(route, { error: \"Method not allowed in api keys stub\" }, 405);\n    });"
+            },
+            {
+              "line": 145,
+              "text": "    await gotoDashboardRoute(page, \"/dashboard/api-manager\", {\n      timeoutMs: NAVIGATION_TIMEOUT_MS,\n    });\n    await waitForPageToSettle(page);\n    await waitForNextDevCompileToFinish(page);"
+            },
+            {
+              "line": 151,
+              "text": "    const createFirstKeyButton = page.getByRole(\"button\", {\n      name: /create (your )?first key/i,\n    });\n    await expect(createFirstKeyButton).toBeVisible({ timeout: UI_STABILITY_TIMEOUT_MS });\n    await waitForPageToSettle(page);\n    await waitForNextDevCompileToFinish(page);\n    await createFirstKeyButton.click();"
+            },
+            {
+              "line": 159,
+              "text": "    const createDialog = page.getByRole(\"dialog\", { name: /create api key/i });\n    await expect(createDialog).toBeVisible({ timeout: UI_STABILITY_TIMEOUT_MS });\n    await createDialog.locator(\"input\").first().fill(\"Team Key\");\n    const createKeyButton = createDialog.getByRole(\"button\", { name: /create api key/i });\n    await expect(createKeyButton).toBeEnabled({ timeout: UI_STABILITY_TIMEOUT_MS });\n    await createKeyButton.click({ force: true });\n    await expect.poll(() => state.keys.length).toBe(1);"
+            },
+            {
+              "line": 167,
+              "text": "    const createdDialog = page.getByRole(\"dialog\", { name: /api key created/i });\n    const createdKeyInput = createdDialog.locator(\"input[readonly]\").first();\n    await expect(createdKeyInput).toHaveValue(/sk-live-/);\n    await createdDialog.getByRole(\"button\", { name: /copy/i }).click();"
+            },
+            {
+              "line": 172,
+              "text": "    await expect.poll(() => readClipboard(page)).toBeTruthy();\n    const createdClipboardValue = await readClipboard(page);\n    await expect(createdKeyInput).toHaveValue(createdClipboardValue || \"\");"
+            },
+            {
+              "line": 176,
+              "text": "    await createdDialog.getByRole(\"button\", { name: /done/i }).click();"
+            },
+            {
+              "line": 178,
+              "text": "    await expect(page.getByText(\"Team Key\")).toBeVisible();\n    await expect(page.getByText(\"sk-live-****1002\")).toBeVisible();"
+            },
+            {
+              "line": 181,
+              "text": "    const keyRow = page\n      .locator(\"div\")\n      .filter({ has: page.getByText(\"Team Key\", { exact: true }) })\n      .filter({ has: page.getByText(\"sk-live-****1002\", { exact: true }) })\n      .first();"
+            },
+            {
+              "line": 187,
+              "text": "    await keyRow.getByRole(\"button\", { name: /copy/i }).click();\n    await expect.poll(() => state.revealCalls).toBe(1);\n    await expect.poll(() => readClipboard(page)).toBe(\"sk-live-1002-demo-secret\");"
+            },
+            {
+              "line": 191,
+              "text": "    // #19066: the delete asks through the kit ConfirmModal, not the native confirm().\n    await keyRow\n      .getByRole(\"button\", { name: \"Delete key\", exact: true })\n      .last()\n      .click({ force: true });\n    const deleteDialog = page.getByRole(\"alertdialog\").filter({ hasText: /delete this api key/i });\n    await expect(deleteDialog).toBeVisible();\n    await deleteDialog.getByRole(\"button\", { name: /^delete$/i }).click();"
+            },
+            {
+              "line": 200,
+              "text": "    await expect.poll(() => state.deleteCalls).toBe(1);\n    await expect(page.getByText(\"Team Key\")).toHaveCount(0);\n    await expect(createFirstKeyButton).toBeVisible();\n  });"
+            },
+            {
+              "line": 205,
+              "text": "  test(\"validation error appears inside the create key modal, not behind the backdrop\", async ({\n    page,\n  }) => {\n    const state = {\n      keys: [] as ApiKeyRecord[],\n      nextId: 1,\n    };"
+            },
+            {
+              "line": 213,
+              "text": "    // Stub all API routes\n    await page.route(\"**/v1/models\", async (route) => {\n      await fulfillJson(route, { data: [] });\n    });\n    await page.route(\"**/api/connections\", async (route) => {\n      await fulfillJson(route, {\n        connections: [\n          { id: \"conn-openai\", name: \"OpenAI Main\", provider: \"openai\", isActive: true },\n        ],\n      });\n    });\n    await page.route(/\\/api\\/usage\\/call-logs(?:\\?.*)?$/, async (route) => {\n      await fulfillJson(route, []);\n    });\n    await page.route(\"**/api/sessions\", async (route) => {\n      await fulfillJson(route, { byApiKey: {} });\n    });\n    await page.route(\"**/api/keys\", async (route) => {\n      const method = route.request().method();\n      if (method === \"GET\") {\n        await fulfillJson(route, {\n          keys: state.keys.map(({ fullKey, ...record }) => record),\n          allowKeyReveal: true,\n        });\n        return;\n      }\n      if (method === \"POST\") {\n        const payload = (route.request().postDataJSON() as { name?: string }) || {};\n        const id = `key-${state.nextId++}`;\n        const suffix = String(1000 + state.nextId);\n        const fullKey = `sk-live-${suffix}-demo-secret`;\n        const maskedKey = `sk-live-****${suffix}`;\n        state.keys.push({\n          id,\n          name: payload.name || \"New Key\",\n          key: maskedKey,\n          fullKey,\n          allowedModels: null,\n          allowedCombos: [\"combo/*\"],\n          allowedConnections: null,\n          createdAt: new Date().toISOString(),\n        });\n        await fulfillJson(route, { key: fullKey, id });\n        return;\n      }\n      await fulfillJson(route, { error: \"Method not allowed\" }, 405);\n    });\n    await page.route(/\\/api\\/keys\\/[^/]+$/, async (route) => {\n      await fulfillJson(route, { error: \"Not found\" }, 404);\n    });\n    await page.route(/\\/api\\/keys\\/[^/]+\\/reveal$/, async (route) => {\n      await fulfillJson(route, { key: \"\" });\n    });"
+            },
+            {
+              "line": 267,
+              "text": "    await gotoDashboardRoute(page, \"/dashboard/api-manager\", {\n      timeoutMs: NAVIGATION_TIMEOUT_MS,\n    });\n    await waitForPageToSettle(page);\n    await waitForNextDevCompileToFinish(page);"
+            },
+            {
+              "line": 273,
+              "text": "    // Open the create key modal\n    const createFirstKeyButton = page.getByRole(\"button\", {\n      name: /create (your )?first key/i,\n    });\n    await expect(createFirstKeyButton).toBeVisible({ timeout: UI_STABILITY_TIMEOUT_MS });\n    await createFirstKeyButton.click();"
+            },
+            {
+              "line": 280,
+              "text": "    const createDialog = page.getByRole(\"dialog\", { name: /create api key/i });\n    await expect(createDialog).toBeVisible({ timeout: UI_STABILITY_TIMEOUT_MS });"
+            },
+            {
+              "line": 283,
+              "text": "    // Fill an invalid name (special characters) and submit\n    const nameInput = createDialog.locator(\"input\").first();\n    await nameInput.fill(\"bad@name!\");\n    const createKeyButton = createDialog.getByRole(\"button\", { name: /create api key/i });\n    await createKeyButton.click({ force: true });"
+            },
+            {
+              "line": 289,
+              "text": "    // The validation error must appear as an inline role=\"alert\" message INSIDE the modal\n    // (KEA-7886: the Input adapter renders it in the kit Field message slot).\n    const inlineError = createDialog.locator(\"[data-slot='field'] [role='alert']\");\n    await expect(inlineError).toBeVisible({ timeout: UI_STABILITY_TIMEOUT_MS });"
+            },
+            {
+              "line": 294,
+              "text": "    // The error must be visible — i.e. not obscured by the backdrop.\n    // A covered element has box visibility but fails the check below because\n    // pointer events and paint are blocked by the overlay div.\n    await expect(inlineError).toBeInViewport();"
+            },
+            {
+              "line": 299,
+              "text": "    // No page-level error banner should appear behind the modal\n    // KEA-7886: the page-level banner is the kit Alert (critical variant).\n    const pageErrorBanner = page.locator('.flex.flex-col.gap-8 > [data-slot=\"alert\"]');\n    await expect(pageErrorBanner).not.toBeVisible();"
+            },
+            {
+              "line": 304,
+              "text": "    // Typing should clear the error\n    await nameInput.fill(\"valid-name\");\n    await expect(inlineError).not.toBeVisible();"
+            },
+            {
+              "line": 308,
+              "text": "    // A valid name should succeed without errors\n    await createKeyButton.click({ force: true });\n    await expect.poll(() => state.keys.length).toBe(1);\n  });\n});"
+            }
+          ]
+        }
+      },
+      "appRoutes": [
+        "src/app/(dashboard)/dashboard/api-manager/page.tsx",
+        "src/app/api/v1/chat/completions/route.ts",
+        "src/app/api/webhooks/[id]/route.ts",
+        "src/app/api/webhooks/route.ts"
+      ]
+    },
+    "b36": {
+      "prs": [
+        {
+          "number": 21095,
+          "files": [
+            "changelog.d/maintenance/21095-docs-counts-token-headline-gate.md",
+            "scripts/check/check-docs-counts-sync.mjs",
+            "scripts/check/lib/derivedClaims.mjs",
+            "tests/unit/check-docs-counts-pr-mode.test.ts",
+            "tests/unit/check-docs-counts-token-headline.test.ts"
+          ]
+        }
+      ],
+      "sources": {
+        "tests/unit/modal-ledger-key-usage-limits.test.ts": {
+          "lines": 376,
+          "segments": [
+            {
+              "line": 1,
+              "text": "// Per-key USD limits (daily / weekly / 5 h) re-price usage_history and add the\n// search ledger tier. Rerank calls write no usage_history row, so their spend\n// never moved a limit. They now write a request_cost_ledger row tagged with the\n// \"modal\" tier, and the limit readers add that tier next to \"search\". Speech and\n// transcription already write a usage_history row; their ledger row keeps its\n// own tier, so each call is counted exactly once.\n//\n// Every route test drives the public handler with a real key and a mocked\n// upstream, then reads the result through getApiKeyUsageLimitStatus, the code\n// that enforces the limit.\nimport test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport fs from \"node:fs\";\nimport os from \"node:os\";\nimport path from \"node:path\";"
+            },
+            {
+              "line": 17,
+              "text": "const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), \"omniroute-modal-ledger-limits-\"));\nprocess.env.DATA_DIR = TEST_DATA_DIR;\nprocess.env.API_KEY_SECRET = process.env.API_KEY_SECRET || \"modal-ledger-limits-secret\";"
+            },
+            {
+              "line": 21,
+              "text": "const core = await import(\"../../src/lib/db/core.ts\");\nconst providersDb = await import(\"../../src/lib/db/providers.ts\");\nconst combosDb = await import(\"../../src/lib/db/combos.ts\");\nconst apiKeysDb = await import(\"../../src/lib/db/apiKeys.ts\");\nconst costLedger = await import(\"../../src/lib/db/costLedger.ts\");\nconst { saveSyncedPricing } = await import(\"../../src/lib/pricingSync.ts\");\nconst { updatePricing } = await import(\"../../src/lib/db/settings.ts\");\nconst { waitForCallLogSaves } = await import(\"../../src/lib/usage/callLogs.ts\");\nconst costRules = await import(\"../../src/domain/costRules.ts\");\nconst usageHistory = await import(\"../../src/lib/usage/usageHistory.ts\");\nconst usageLimits = await import(\"../../src/lib/usage/apiKeyUsageLimits.ts\");\nconst speechRoute = await import(\"../../src/app/api/v1/audio/speech/route.ts\");\nconst transcriptionRoute = await import(\"../../src/app/api/v1/audio/transcriptions/route.ts\");\nconst rerankRoute = await import(\"../../src/app/api/v1/rerank/route.ts\");\nconst imageRoute = await import(\"../../src/app/api/v1/images/generations/route.ts\");"
+            },
+            {
+              "line": 37,
+              "text": "const originalFetch = globalThis.fetch;\nconst HOUR_MS = 60 * 60 * 1000;"
+            },
+            {
+              "line": 40,
+              "text": "async function resetStorage() {\n  await waitForCallLogSaves(10_000);\n  globalThis.fetch = originalFetch;\n  costRules.resetCostData();\n  apiKeysDb.resetApiKeyState();\n  usageHistory.clearPendingRequests();\n  core.resetDbInstance();\n  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });\n  fs.mkdirSync(TEST_DATA_DIR, { recursive: true });\n}"
+            },
+            {
+              "line": 63,
+              "text": "async function seedConnection(provider: string) {\n  return providersDb.createProviderConnection({\n    provider,\n    authType: \"apikey\",\n    name: `${provider}-modal-ledger`,\n    apiKey: [\"modal\", \"ledger\", provider].join(\"-\"),\n    isActive: true,\n    testStatus: \"active\",\n    providerSpecificData: {},\n  });\n}"
+            },
+            {
+              "line": 75,
+              "text": "async function createLimitedKey(limits: Record<string, number>) {\n  const created = await apiKeysDb.createApiKey(\"Modal ledger key\", \"machine-modal-ledger\");\n  await apiKeysDb.updateApiKeyPermissions(created.id, { usageLimitEnabled: true, ...limits });\n  apiKeysDb.clearApiKeyCaches();\n  return created;\n}"
+            },
+            {
+              "line": 82,
+              "text": "async function statusOf(key: string, deps = {}) {\n  const metadata = await apiKeysDb.getApiKeyMetadata(key);\n  assert.ok(metadata, \"API key metadata must exist\");\n  return usageLimits.getApiKeyUsageLimitStatus(metadata, deps);\n}"
+            },
+            {
+              "line": 88,
+              "text": "function authed(url: string, key: string, body: BodyInit, json = true) {\n  return new Request(url, {\n    method: \"POST\",\n    headers: {\n      Authorization: `Bearer ${key}`,\n      ...(json ? { \"Content-Type\": \"application/json\" } : {}),\n    },\n    body,\n  });\n}"
+            },
+            {
+              "line": 99,
+              "text": "/** The ledger write is fire-and-forget: wait until the rows of the key are in. */\nasync function waitForLedgerRows(apiKeyId: string, rows: number) {\n  const deadline = Date.now() + 5_000;\n  const count = () =>\n    Number(\n      (\n        core\n          .getDbInstance()\n          .prepare(\"SELECT COUNT(*) AS n FROM request_cost_ledger WHERE api_key_id = ?\")\n          .get(apiKeyId) as { n: number }\n      ).n\n    );\n  while (count() < rows && Date.now() < deadline) {\n    await new Promise((resolve) => setTimeout(resolve, 20));\n  }\n  assert.equal(count(), rows, `expected ${rows} ledger row(s) for the key`);\n}"
+            },
+            {
+              "line": 117,
+              "text": "function ledgerTiers(apiKeyId: string): string[] {\n  return (\n    core\n      .getDbInstance()\n      .prepare(\"SELECT service_tier FROM request_cost_ledger WHERE api_key_id = ? ORDER BY id\")\n      .all(apiKeyId) as Array<{ service_tier: string }>\n  ).map((row) => row.service_tier);\n}"
+            },
+            {
+              "line": 288,
+              "text": "test(\"modal ledger spend counts in the daily, weekly and 5h windows; the 5h reset follows its timestamp\", async () => {\n  const key = await createLimitedKey({\n    dailyUsageLimitUsd: 1,\n    weeklyUsageLimitUsd: 1,\n    fiveHourUsageLimitUsd: 1,\n  });\n  const now = Date.now();\n  const at = new Date(now - 2 * HOUR_MS).toISOString();\n  costLedger.recordLedgerEntry({\n    apiKeyId: key.id,\n    provider: \"openai\",\n    model: \"tts-1\",\n    amountUsd: 2,\n    serviceTier: \"modal\",\n    timestamp: at,\n  });"
+            },
+            {
+              "line": 305,
+              "text": "  const status = await statusOf(key.key, { now: () => now });"
+            },
+            {
+              "line": 307,
+              "text": "  assert.equal(status.dailySpentUsd, 2);\n  assert.equal(status.dailyExceeded, true);\n  assert.equal(status.weeklySpentUsd, 2);\n  assert.equal(status.weeklyExceeded, true);\n  assert.equal(status.fiveHourSpentUsd, 2);\n  assert.equal(status.fiveHourExceeded, true);\n  assert.equal(status.fiveHourResetAtIso, new Date(Date.parse(at) + 5 * HOUR_MS).toISOString());\n});"
+            }
+          ]
+        }
+      }
+    },
+    "b37": {
+      "prs": [
+        {
+          "number": 21168,
+          "files": [
+            "changelog.d/fixes/kea-9524-sw-unhandled-fetch.md",
+            "public/sw.js",
+            "tests/unit/service-worker-navigation-fallback.test.ts"
+          ]
+        },
+        {
+          "number": 21169,
+          "files": [
+            "changelog.d/fixes/kea-9519-eval-suite-name-limit.md",
+            "src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx",
+            "src/app/(dashboard)/dashboard/usage/components/evalSuiteDraft.ts",
+            "src/shared/constants/formLimits.ts",
+            "src/shared/validation/schemas/evals.ts",
+            "tests/unit/eval-suite-draft-validation.test.ts",
+            "tests/unit/ui/evals-suite-builder-validation.test.tsx"
+          ]
+        },
+        {
+          "number": 21172,
+          "files": [
+            "changelog.d/fixes/kea-9522-request-log-date.md",
+            "src/shared/components/ProxyLogger.tsx",
+            "src/shared/components/RequestLoggerV2.tsx",
+            "src/shared/utils/formatting.ts",
+            "tests/unit/format-log-timestamp-kea-9522.test.ts",
+            "tests/unit/proxy-logger-observed-fields.test.tsx",
+            "tests/unit/ui/request-logger-time-date-kea-9522.test.tsx"
+          ]
+        },
+        {
+          "number": 21174,
+          "files": [
+            "changelog.d/fixes/kea-9517-9518-webhook-copy.md",
+            "src/app/(dashboard)/dashboard/webhooks/components/AddWebhookWizard.tsx",
+            "src/app/(dashboard)/dashboard/webhooks/components/steps/Step3EventsAndTest.tsx",
+            "src/app/(dashboard)/dashboard/webhooks/components/steps/integrations/CustomConfigForm.tsx",
+            "src/i18n/messages/en.json",
+            "tests/unit/ui/webhook-custom-form-validation.test.tsx"
+          ]
+        }
+      ],
+      "sources": {
+        "tests/unit/build/pre-commit-safety.test.ts": {
+          "lines": 218,
+          "segments": [
+            {
+              "line": 1,
+              "text": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { dirname, join } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\nimport { spawnSync } from \"node:child_process\";"
+            },
+            {
+              "line": 9,
+              "text": "const repoRoot = fileURLToPath(new URL(\"../../../\", import.meta.url));\nconst hook = readFileSync(join(repoRoot, \".husky/pre-commit\"), \"utf8\");"
+            },
+            {
+              "line": 12,
+              "text": "const MIGRATION_GATE = \"scripts/check/check-migration-numbering.mjs\";\nconst STAGED_MIGRATIONS_CMD =\n  \"git diff --cached --name-only --diff-filter=ACMRD -- src/lib/db/migrations/\";"
+            },
+            {
+              "line": 16,
+              "text": "function runHook(extra: Record<string, string> = {}, cwd = repoRoot) {\n  // Execute the checked-in hook. Only the external tools are fixtures; no real\n  // stash, index mutation or dependency installation is permitted by the probe.\n  // MOCK_REAL_GIT=1 / MOCK_REAL_MIGRATION_GATE=1 let the end-to-end cases run the\n  // real git and the real migration gate inside a throwaway repository.\n  const tools = `\ncommand() { if [ \"$1 $2\" = \"-v npx\" ] && [ \"$MOCK_NPX_MISSING\" = \"1\" ]; then return 1; fi; builtin command \"$@\"; }\nnpx() { printf 'NPX:%s\\\\n' \"$*\"; return \"$MOCK_LINT_EXIT\"; }\ngit() {\n  if [ \"$MOCK_REAL_GIT\" = \"1\" ]; then builtin command git \"$@\"; return; fi\n  printf 'GIT:%s\\\\n' \"$*\" >&2; printf '%s' \"$MOCK_STAGED_MIGRATIONS\"; return \"$MOCK_GIT_EXIT\"\n}\nnode() {\n  if [ \"$1\" = \"${MIGRATION_GATE}\" ]; then\n    printf 'GATE:%s event=[%s] base=[%s]\\\\n' \"$*\" \"\\${GITHUB_EVENT_NAME-unset}\" \"\\${MIGRATION_BASE_REF-unset}\"\n    if [ \"$MOCK_REAL_MIGRATION_GATE\" = \"1\" ]; then \"$REAL_NODE\" \"$@\"; return; fi\n    return \"$MOCK_MIGRATION_GATE_EXIT\"\n  fi\n  printf 'NODE:%s\\\\n' \"$*\"\n}\nnpm() { printf 'NPM:%s\\\\n' \"$*\"; }\nsh() { printf 'SH:%s\\\\n' \"$*\"; }\n`;\n  return spawnSync(\"bash\", [\"-c\", `${tools}\\n${hook}`], {\n    cwd,\n    encoding: \"utf8\",\n    env: {\n      ...process.env,\n      MOCK_NPX_MISSING: \"0\",\n      MOCK_LINT_EXIT: \"0\",\n      MOCK_REAL_GIT: \"0\",\n      MOCK_STAGED_MIGRATIONS: \"\",\n      MOCK_GIT_EXIT: \"0\",\n      MOCK_REAL_MIGRATION_GATE: \"0\",\n      MOCK_MIGRATION_GATE_EXIT: \"0\",\n      REAL_NODE: process.execPath,\n      ...extra,\n    },\n  });\n}"
+            },
+            {
+              "line": 76,
+              "text": "// #20578 — the migration-numbering gate runs locally, but only when the commit touches\n// src/lib/db/migrations/, and before the slow steps."
+            },
+            {
+              "line": 123,
+              "text": "// End to end: the real hook text, real git and the real gate, in a throwaway repository in\n// the OS temp dir with a copy of the gate and of the migrations directory.\nfunction makeScratchRepo() {\n  const root = mkdtempSync(join(tmpdir(), \"pre-commit-migration-gate-\"));\n  for (const rel of [\n    MIGRATION_GATE,\n    \"scripts/check/lib/allowlist.mjs\",\n    \"scripts/check/lib/migrationBaseDiff.mjs\",\n    \"scripts/check/lib/migrationNaming.mjs\",\n  ]) {\n    mkdirSync(dirname(join(root, rel)), { recursive: true });\n    cpSync(join(repoRoot, rel), join(root, rel));\n  }\n  cpSync(join(repoRoot, \"src/lib/db/migrations\"), join(root, \"src/lib/db/migrations\"), {\n    recursive: true,\n  });\n  writeFileSync(join(root, \"README.md\"), \"scratch\\n\");\n  const git = (...args: string[]) => {\n    const r = spawnSync(\"git\", args, { cwd: root, encoding: \"utf8\" });\n    assert.equal(r.status, 0, `git ${args.join(\" \")}: ${r.stderr}`);\n  };\n  git(\"init\", \"-q\");\n  git(\"add\", \"-A\");\n  git(\n    \"-c\",\n    \"user.name=scratch\",\n    \"-c\",\n    \"user.email=scratch@example.invalid\",\n    \"-c\",\n    \"commit.gpgsign=false\",\n    \"commit\",\n    \"-q\",\n    \"-m\",\n    \"base\"\n  );\n  const stage = (rel: string, content: string) => {\n    writeFileSync(join(root, rel), content);\n    git(\"add\", \"--\", rel);\n  };\n  return { root, stage };\n}"
+            },
+            {
+              "line": 165,
+              "text": "function runHookEndToEnd(root: string) {\n  // A CI-like environment must not turn the local run into a base comparison.\n  return runHook(\n    {\n      MOCK_REAL_GIT: \"1\",\n      MOCK_REAL_MIGRATION_GATE: \"1\",\n      GITHUB_EVENT_NAME: \"pull_request\",\n      MIGRATION_BASE_REF: \"refs/heads/does-not-exist\",\n    },\n    root\n  );\n}"
+            },
+            {
+              "line": 178,
+              "text": "test(\"end to end: a hand-numbered migration fails the commit with the gate's message\", () => {\n  const { root, stage } = makeScratchRepo();\n  try {\n    stage(\"src/lib/db/migrations/242_x.sql\", \"SELECT 1;\\n\");\n    const result = runHookEndToEnd(root);\n    assert.equal(result.status, 1, result.stdout + result.stderr);\n    assert.match(result.stderr, /nome inválido: 242_x\\.sql/);\n    assert.match(result.stderr, /npm run db:new-migration -- <descricao>/);\n    assert.doesNotMatch(result.stdout, /NPX:/);\n  } finally {\n    rmSync(root, { recursive: true, force: true });\n  }\n});"
+            },
+            {
+              "line": 192,
+              "text": "test(\"end to end: a correctly named migration passes the gate\", () => {\n  const { root, stage } = makeScratchRepo();\n  try {\n    stage(\"src/lib/db/migrations/20261120000000_scratch_probe.sql\", \"SELECT 1;\\n\");\n    const result = runHookEndToEnd(root);\n    assert.equal(result.status, 0, result.stdout + result.stderr);\n    assert.match(result.stdout, /\\[check-migration-numbering\\] comparação com a base: pulada/);\n    assert.match(result.stdout, /\\[check-migration-numbering\\] OK/);\n    assert.match(result.stdout, /NPX:--no-install lint-staged --no-stash/);\n  } finally {\n    rmSync(root, { recursive: true, force: true });\n  }\n});"
+            }
+          ]
+        },
+        "tests/unit/qoder-pat-image-input.test.ts": {
+          "lines": 243,
+          "segments": [
+            {
+              "line": 1,
+              "text": "// A Qoder PAT connection runs the local qodercli binary, which receives text only: the prompt\n// builder replaced every image part with the text \"[Image omitted]\", so the model answered\n// without the picture and the caller never learned that. Image input needs an HTTP connection.\nimport test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport fs from \"node:fs\";\nimport os from \"node:os\";\nimport path from \"node:path\";"
+            },
+            {
+              "line": 10,
+              "text": "const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), \"qoder-pat-image-\"));\nprocess.env.DATA_DIR = dataDir;\nprocess.env.REQUIRE_API_KEY = \"false\";\nprocess.env.OMNIROUTE_PLUGINS_DIR = path.join(dataDir, \"plugins\");\nconst core = await import(\"../../src/lib/db/core.ts\");\nconst { createProviderConnection, deleteProviderConnectionsByProvider } =\n  await import(\"../../src/lib/db/providers.ts\");\nconst { QoderExecutor } = await import(\"../../open-sse/executors/qoder.ts\");\nconst { hasQoderImageParts, requiresQoderHttpTransport } =\n  await import(\"../../open-sse/services/qoderCapabilities.ts\");"
+            },
+            {
+              "line": 21,
+              "text": "// Built from parts: a literal token-shaped string would trip secret scanners.\nconst PAT = [\"pt\", \"image\", \"fixture\"].join(\"-\");\nconst HTTP_KEY = [\"sk\", \"image\", \"fixture\"].join(\"_\");\nconst IMAGE_PART = { type: \"image_url\", image_url: { url: \"data:image/png;base64,AAAA\" } };"
+            },
+            {
+              "line": 26,
+              "text": "test.after(() => {\n  core.resetDbInstance();\n  fs.rmSync(dataDir, { recursive: true, force: true });\n});"
+            },
+            {
+              "line": 31,
+              "text": "/** A fake qodercli that records that it ran. */\nfunction withStubCli<T>(run: (marker: string) => Promise<T>): Promise<T> {\n  const previousBin = process.env.CLI_QODER_BIN;\n  const marker = path.join(dataDir, `cli-was-spawned-${Math.random().toString(36).slice(2)}`);\n  const stub = path.join(dataDir, `qodercli-${path.basename(marker)}`);\n  fs.writeFileSync(\n    stub,\n    `#!/bin/sh\\ncat >/dev/null\\ntouch \"${marker}\"\\nprintf '%s\\\\n' '{\"type\":\"result\",\"is_error\":false,\"result\":\"blind answer\"}'\\n`,\n    { mode: 0o755 }\n  );\n  process.env.CLI_QODER_BIN = stub;\n  return run(marker).finally(() => {\n    if (previousBin === undefined) delete process.env.CLI_QODER_BIN;\n    else process.env.CLI_QODER_BIN = previousBin;\n  });\n}"
+            }
+          ]
+        }
+      }
+    },
+    "b80": {
+      "prs": [
+        {
+          "number": 20844,
+          "files": [
+            ".github/workflows/quality.yml",
+            "scripts/quality/build-test-impact-map.mjs",
+            "scripts/quality/select-impacted-tests.mjs",
+            "tests/unit/merge-queue/workflows.test.mjs",
+            "tests/unit/select-impacted-tests.test.ts",
+            "tests/unit/test-impact-map-import-graph.test.ts",
+            "tests/unit/test-impact-map-line-reader.test.ts"
+          ]
+        }
+      ],
+      "sources": {}
+    }
+  },
+  "jobs": [
+    {
+      "id": "b43/unit",
+      "batch": "b43",
+      "job": "Unit Tests (5/8)",
+      "kind": "culpada",
+      "culprit": 20599,
+      "expected": {
+        "rule": "R2",
+        "prs": [20599]
+      },
+      "excerpt": "node:internal/test_runner/harness:124\n      throw err;\n      ^\n\nTypeError: Cannot read properties of undefined (reading 'flatMap')\n    at file:///home/runner/work/OmniRoute/OmniRoute/tests/unit/merge-queue/workflows.test.mjs:3034:6\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n\nNode.js v24.22.3\n✖ tests/unit/merge-queue/workflows.test.mjs (669.496676ms)\n[DB] Added call_logs.resilience_actions column\n[DB] Changing cache_size from 65536KB to 16384KB\n[DB] cache_size changed to 16384KB\n[DB] SQLite database ready: /home/runner/work/_temp/v8-tsx-45723672108-1-5/omniroute-test-SZgCfX/storage.sqlite (DATA_DIR=/home/runner/work/_temp/v8-tsx-45723672108-1-5/omniroute-test-SZgCfX, SQLITE_FILE=/home/runner/work/_temp/v8-tsx-45723672108-1-5/omniroute-test-SZgCfX/storage.sqlite)\n\n✖ failing tests:\n\ntest at tests/unit/merge-queue/workflows.test.mjs:1:1\n✖ tests/unit/merge-queue/workflows.test.mjs (669.496676ms)\n  'test failed'\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/root       145G   52G   93G  36% /\n/dev/root       145G   52G   93G  36% /\n9.4G\tcoverage-shard\n##[error]Process completed with exit code 1."
+    },
+    {
+      "id": "b43/fqg",
+      "batch": "b43",
+      "job": "Fast Quality Gates",
+      "kind": "culpada",
+      "culprit": 20599,
+      "expected": {
+        "rule": "R2",
+        "prs": [20599]
+      },
+      "excerpt": "node:internal/test_runner/harness:124\n      throw err;\n      ^\n\nTypeError: Cannot read properties of undefined (reading 'flatMap')\n    at file:///home/runner/work/OmniRoute/OmniRoute/tests/unit/merge-queue/workflows.test.mjs:3034:6\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n\nNode.js v24.22.3\n✖ tests/unit/merge-queue/workflows.test.mjs (321.114284ms)\n\n✖ failing tests:\n\ntest at tests/unit/merge-queue/workflows.test.mjs:1:1\n✖ tests/unit/merge-queue/workflows.test.mjs (321.114284ms)\n  'test failed'\n##[error]Process completed with exit code 1."
+    },
+    {
+      "id": "b58/unit",
+      "batch": "b58",
+      "job": "Unit Tests (3/8)",
+      "kind": "culpada",
+      "culprit": 21358,
+      "expected": {
+        "rule": "R1",
+        "prs": [21358]
+      },
+      "excerpt": "\nOmniRoute → Google Gemini CLI (native Gemini API)\n\nGOOGLE_GEMINI_BASE_URL: https://omni.example\nRun: gemini   (or headless: gemini -p \"reply OK\")\n\nOmniRoute → Google Gemini CLI (native Gemini API)\n\nGOOGLE_GEMINI_BASE_URL: http://localhost:20128\n✖ Failed to configure Gemini CLI. Check that the settings contain a valid JSON object and the target files are accessible.\n✖ DOC-01: AGENTS.md points to the strategy registry and carries no count or list (5.133079ms)\n\n✖ failing tests:\n\ntest at tests/unit/routing-strategy-docs-sync-15159.test.ts:1:2311\n✖ DOC-01: AGENTS.md points to the strategy registry and carries no count or list (5.133079ms)\n  AssertionError [ERR_ASSERTION]: the reference-table row must still send readers to the AUTO-COMBO.md strategy table\n      at TestContext.<anonymous> (/home/runner/work/OmniRoute/OmniRoute/tests/unit/routing-strategy-docs-sync-15159.test.ts:115:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/root       145G   52G   93G  36% /\n/dev/root       145G   52G   93G  36% /\n9.9G\tcoverage-shard\n##[error]Process completed with exit code 1."
+    },
+    {
+      "id": "b58/integ",
+      "batch": "b58",
+      "job": "Integration Tests (2/2)",
+      "kind": "culpada",
+      "culprit": 21356,
+      "expected": null,
+      "excerpt": "✖ the bound address and localhost origins are accepted (59.650614ms)\n[DB] cache_size changed to 16384KB\n[DB] SQLite database ready: /tmp/omniroute-ci-2/storage.sqlite (DATA_DIR=/tmp/omniroute-ci-2, SQLITE_FILE=/tmp/omniroute-ci-2/storage.sqlite)\n\n✖ failing tests:\n\ntest at tests/integration/mcp-origin-host-e2e.test.ts:3:922\n✖ the bound address and localhost origins are accepted (59.650614ms)\n  AssertionError [ERR_ASSERTION]: localhost origin: {\"error\":{\"code\":\"INVALID_ORIGIN\",\"message\":\"Invalid request origin. Same-origin dashboard writes must include a valid dashboard CSRF token. Refresh the dashboard and retry, or set OMNIROUTE_PUBLIC_BASE_URL for non-dashboard browser integrations.\",\"correlation_id\":\"d8c9a743-0224-4bf0-80e8-fa066d931d02\"}}\n  \n  403 !== 503\n  \n      at assertReachedRoute (/home/runner/work/OmniRoute/OmniRoute/tests/integration/mcp-origin-host-e2e.test.ts:159:10)\n      at TestContext.<anonymous> (/home/runner/work/OmniRoute/OmniRoute/tests/integration/mcp-origin-host-e2e.test.ts:194:3)\n      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: 403,\n    expected: 503,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n##[error]Process completed with exit code 1."
+    },
+    {
+      "id": "b64/lint",
+      "batch": "b64",
+      "job": "Lint",
+      "kind": "culpada",
+      "culprit": 21264,
+      "expected": {
+        "rule": "R1",
+        "prs": [21264]
+      },
+      "excerpt": "> node --import tsx/esm scripts/skills/generate-agent-skills.mjs\n\n[agent-skills-sync] SKIP reason=pr-mode — mode=pr (auto: push to omni-queue/release-v3.8.55/b64-0ac5e8efa0be); this change edits no generated skill text vs origin/release/v3.8.55 @ c71f0065a7, so generated SKILL.md drift is the release refresh's (release:refresh-derived); the strict check runs in release mode (release PR, Release-Green, nightly)\n##[group]Run npm run check:generated-artifacts\nnpm run check:generated-artifacts\nshell: /usr/bin/bash -e {0}\nenv:\n  OMNIROUTE_SKIP_SYSTEM_TRUST: 1\n  CI_NODE_VERSION: 24\n  CI_V8_NODE_VERSION: 24.22.3\n  CI_NODE_24_VERSION: 24\n  CI_NODE_26_VERSION: 26\n  JWT_SECRET: ci-lint-secret-with-sufficient-length-for-validation\n  API_KEY_SECRET: ci-lint-api-key-secret-long\n  DISABLE_SQLITE_AUTO_BACKUP: true\n##[endgroup]\nnpm warn Unknown project config \"onnxruntime-node-install\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\n\n> omniroute@3.8.55 check:generated-artifacts\n> node --import tsx/esm scripts/check/check-generated-artifacts.mjs\n\n[generated-artifacts] mode=pr (auto: push to omni-queue/release-v3.8.55/b64-0ac5e8efa0be); judging the 2 generated artifact(s) this change edits: docs/diagrams/provider-numbers.svg, docs/diagrams/quick-start-steps.svg\n[generated-artifacts] SKIP reason=pr-mode — mode=pr (auto: push to omni-queue/release-v3.8.55/b64-0ac5e8efa0be); this change does not edit 15 of 17 generated artifact(s), so their drift from the base is the release refresh's (release:refresh-derived); the strict check runs in release mode (release PR, Release-Green, nightly)\n[generated-artifacts] ✗ docs/diagrams/provider-numbers.svg is stale — regenerate with `npm run docs:readme-diagrams`\n[generated-artifacts] FAIL — 1 of 2 judged generated artifact(s) differ from their generator\n##[error]Process completed with exit code 1."
+    },
+    {
+      "id": "b64/fqg",
+      "batch": "b64",
+      "job": "Fast Quality Gates",
+      "kind": "culpada",
+      "culprit": 21264,
+      "expected": {
+        "rule": "R2",
+        "prs": [21264]
+      },
+      "excerpt": "✖ provider-numbers.svg matches its generator byte for byte (398.488886ms)\n\n✖ failing tests:\n\ntest at tests/unit/docs/readme-provider-numbers-svg.test.ts:1:616\n✖ provider-numbers.svg matches its generator byte for byte (398.488886ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  ... Skipped lines\n  \n    '<svg viewBox=\"0 0 1200 576\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-labelledby=\"t d\">\\n' +\n      '  <title id=\"t\">What each number counts</title>\\n' +\n      '  <style>\\n' +\n      '.sub{fill:var(--body)}\\n' +\n  ...\n      '    <path id=\"gj\" d=\"M70 0v720h88v-720h-88zM158 314h-42q5 76 32 127 26 51 71 77 45 26 103 26 57 0 97-21 40-22 62-64 21-42 21-104v-355h-88v337q0 40-12 70-13 29-38 46-26 16-66 16-33 0-59-13-26-14-44-36-18-22-27-49-10-28-10-57z\"/>\\n' +\n  +   '    <path id=\"gk\" d=\"M70 0v531h88v-531h-8'... 46861 more characters\n  -   '    <path id=\"gk\" d=\"M70 0v531h88v-531h-88'... 46831 more characters\n  \n      at TestContext.<anonymous> (/home/runner/work/OmniRoute/OmniRoute/tests/unit/docs/readme-provider-numbers-svg.test.ts:22:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n##[error]Process completed with exit code 1."
+    },
+    {
+      "id": "b75/integ",
+      "batch": "b75",
+      "job": "Integration Tests (1/2)",
+      "kind": "culpada",
+      "culprit": 21405,
+      "expected": {
+        "rule": "R3s",
+        "prs": [21405]
+      },
+      "excerpt": "  ✖ should wire combo account labels to the global email privacy toggle (2.445185ms)\n  ✖ should mask combo test result labels with the global email privacy toggle (0.780449ms)\n✖ Page Integration — combos page empty state (3.788654ms)\n[DB] SQLite WAL checkpoint completed (TRUNCATE)\n\n✖ failing tests:\n\ntest at tests/integration/integration-wiring.test.ts:1:20160\n✖ should wire combo account labels to the global email privacy toggle (2.445185ms)\n  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /pickDisplayValue/. Input:\n  \n  '\"use client\";\\n' +\n    '\\n' +\n    'import { InlineCode } from \"@omniroute/ui-kit/inline-code\";\\n' +\n    'import { Progress } from \"@omniroute/ui-kit/progress\";\\n' +\n    'import Icon from \"@/shared/components/Icon\";\\n' +\n    'import { Spinner } from \"@/shared/components/Loading\";\\n' +\n    '\\n' +\n    'import {\\n' +\n    '  useState,\\n' +\n    '  useEffect,\\n' +\n    '  useCallback,\\n' +\n    '  useMemo,\\n' +\n    '  useRef,\\n' +\n    '  useSyncExternalStore,\\n' +\n    '  useId,\\n' +\n    '  memo,\\n' +\n    '  Suspense,\\n' +\n    '} from \"react\";\\n' +\n    'import dynamic from \"next/dynamic\";\\n' +\n    'import Link from \"next/link\";\\n' +\n    'import { useRouter, useSearchParams } from \"next/navigation\";\\n' +\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    expected: /pickDisplayValue/,\n    operator: 'match',\n    diff: 'simple'\n  }\n\ntest at tests/integration/integration-wiring.test.ts:1:20318\n✖ should mask combo test result labels with the global email privacy toggle (0.780449ms)\n  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /pickDisplayValue\\(\\[r\\.label\\], emailsVisible, r\\.label\\)/. Input:\n  \n  '\"use client\";\\n' +\n    '\\n' +\n    'import { InlineCode } from \"@omniroute/ui-kit/inline-code\";\\n' +\n    'import { Progress } from \"@omniroute/ui-kit/progress\";\\n' +\n    'import Icon from \"@/shared/components/Icon\";\\n' +\n    'import { Spinner } from \"@/shared/components/Loading\";\\n' +\n    '\\n' +\n    'import {\\n' +\n    '  useState,\\n' +\n    '  useEffect,\\n' +\n    '  useCallback,\\n' +\n    '  useMemo,\\n' +\n    '  useRef,\\n' +\n    '  useSyncExternalStore,\\n' +\n    '  useId,\\n' +\n    '  memo,\\n' +\n    '  Suspense,\\n' +\n    '} from \"react\";\\n' +\n    'import dynamic from \"next/dynamic\";\\n' +\n    'import Link from \"next/link\";\\n' +\n    'import { useRouter, useSearchParams } from \"next/navigation\";\\n' +\n  \n      at TestContext.<anonymous> (/home/runner/work/OmniRoute/OmniRoute/tests/integration/integration-wiring.test.ts:589:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    expected: /pickDisplayValue\\(\\[r\\.label\\], emailsVisible, r\\.label\\)/,\n    operator: 'match',\n    diff: 'simple'\n  }\n##[error]Process completed with exit code 1."
+    },
+    {
+      "id": "b89/e2e",
+      "batch": "b89",
+      "job": "E2E Tests (9/9)",
+      "kind": "culpada",
+      "culprit": 21442,
+      "expected": {
+        "rule": "R4",
+        "prs": [21442]
+      },
+      "excerpt": "  1) [chromium] › tests/e2e/api-keys-flow.spec.ts:205:3 › API keys flow › validation error appears inside the create key modal, not behind the backdrop \n\n    Error: expect(locator).toBeInViewport() failed\n\n    Locator:  getByRole('dialog', { name: /create api key/i }).locator('[data-slot=\\'field\\'] [role=\\'alert\\']')\n    Expected: in viewport\n    Received: viewport ratio 0\n    Timeout:  30000ms\n\n    Call log:\n      - Expect \"toBeInViewport\" with timeout 30000ms\n      - waiting for getByRole('dialog', { name: /create api key/i }).locator('[data-slot=\\'field\\'] [role=\\'alert\\']')\n        63 × locator resolved to <span role=\"alert\" id=\"_R_lubsnripftb_-error\">Key name can only contain letters, numbers, space…</span>\n           - unexpected value \"viewport ratio 0\"\n\n\n      295 |     // A covered element has box visibility but fails the check below because\n      296 |     // pointer events and paint are blocked by the overlay div.\n    > 297 |     await expect(inlineError).toBeInViewport();\n          |                               ^\n      298 |\n      299 |     // No page-level error banner should appear behind the modal\n      300 |     // KEA-7886: the page-level banner is the kit Alert (critical variant).\n        at /home/runner/work/OmniRoute/OmniRoute/tests/e2e/api-keys-flow.spec.ts:297:31\n\n    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────\n    test-results/api-keys-flow-API-keys-flo-e3f4d-dal-not-behind-the-backdrop-chromium/test-failed-1.png\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n\n    Error Context: test-results/api-keys-flow-API-keys-flo-e3f4d-dal-not-behind-the-backdrop-chromium/error-context.md\n\n    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────\n\n    Error: expect(locator).toBeInViewport() failed\n\n    Locator:  getByRole('dialog', { name: /create api key/i }).locator('[data-slot=\\'field\\'] [role=\\'alert\\']')\n    Expected: in viewport\n    Received: viewport ratio 0\n    Timeout:  30000ms\n\n    Call log:\n      - Expect \"toBeInViewport\" with timeout 30000ms\n      - waiting for getByRole('dialog', { name: /create api key/i }).locator('[data-slot=\\'field\\'] [role=\\'alert\\']')\n        63 × locator resolved to <span role=\"alert\" id=\"_R_lubsnripftb_-error\">Key name can only contain letters, numbers, space…</span>\n           - unexpected value \"viewport ratio 0\"\n\n[WebServer] 03:35:09.198 [AUTO] auto/qwen matched no connected models; returning an empty pool.\n\n[WebServer] 03:35:09.198 [AUTO] auto/deepseek matched no connected models; returning an empty pool.\n\n[WebServer] 03:35:09.208 [AUTO] auto/claude-opus matched no connected models; returning an empty pool.\n\n[WebServer] 03:35:09.209 [AUTO] auto/claude-sonnet matched no connected models; returning an empty pool.\n\n[WebServer] 03:35:09.209 [AUTO] auto/claude-haiku matched no connected models; returning an empty pool.\n\n[WebServer] 03:35:09.209 [AUTO] No connected providers with valid credentials for virtual auto-combo\n\n[WebServer] 03:35:09.209 [AUTO] No connected providers with valid credentials for virtual auto-combo\n\n  1 failed\n    [chromium] › tests/e2e/api-keys-flow.spec.ts:205:3 › API keys flow › validation error appears inside the create key modal, not behind the backdrop \n  4 skipped\n  12 passed (3.5m)\n##[error]Process completed with exit code 1.\nPost job cleanup."
+    },
+    {
+      "id": "b36/unit",
+      "batch": "b36",
+      "job": "Unit Tests (6/8)",
+      "kind": "controle",
+      "culprit": null,
+      "expected": null,
+      "excerpt": "[DB] Added api_keys.max_requests_per_day column\n[DB] Added api_keys.max_requests_per_minute column\n[DB] Added api_keys.max_sessions column\n[DB] Added api_keys.rate_limits column\n[DB] Added api_keys.is_banned column\n[DB] Added api_keys.key_hash column\n[DB] Added api_keys.proxy_id column\n[DB] Added api_keys.allowed_endpoints column\n[DB] Added api_keys.allow_usage_command column\n[DB] Added api_keys.chaos_mode_enabled column\n[DB] Added api_keys.allow_auto_combos column\n[DB] Added api_keys.allow_cc_discovery_aliases column\n[DB] Added api_keys.catalog_scope column\n[DB] Added api_keys.forced_model column\n✖ modal ledger spend counts in the daily, weekly and 5h windows; the 5h reset follows its timestamp (671.064213ms)\n[DB] SQLite WAL checkpoint completed (TRUNCATE)\n\n✖ failing tests:\n\ntest at tests/unit/modal-ledger-key-usage-limits.test.ts:1:10372\n✖ modal ledger spend counts in the daily, weekly and 5h windows; the 5h reset follows its timestamp (671.064213ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  0 !== 2\n  \n      at TestContext.<anonymous> (/home/runner/work/OmniRoute/OmniRoute/tests/unit/modal-ledger-key-usage-limits.test.ts:307:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 0,\n    expected: 2,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/root       145G   52G   93G  36% /\n/dev/root       145G   52G   93G  36% /\n9.7G\tcoverage-shard\n##[error]Process completed with exit code 1."
+    },
+    {
+      "id": "b37/unit1",
+      "batch": "b37",
+      "job": "Unit Tests (1/8)",
+      "kind": "controle",
+      "culprit": null,
+      "expected": null,
+      "excerpt": "✖ end to end: a hand-numbered migration fails the commit with the gate's message (209.537943ms)\n✖ end to end: a correctly named migration passes the gate (171.430968ms)\n\n✖ failing tests:\n\ntest at tests/unit/build/pre-commit-safety.test.ts:19:4038\n✖ end to end: a hand-numbered migration fails the commit with the gate's message (209.537943ms)\n  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /nome inválido: 242_x\\.sql/. Input:\n  \n  'node:internal/modules/esm/resolve:272\\n' +\n    '    throw new ERR_MODULE_NOT_FOUND(\\n' +\n    '          ^\\n' +\n    '\\n' +\n    \"Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/runner/work/_temp/v8-tsx-45559019175-1-1/pre-commit-migration-gate-4kp9ZW/scripts/lib/is-main-module.mjs' imported from /home/runner/work/_temp/v8-tsx-45559019175-1-1/pre-commit-migration-gate-4kp9ZW/scripts/check/check-migration-numbering.mjs\\n\" +\n    '    at finalizeResolution (node:internal/modules/esm/resolve:272:11)\\n' +\n    '    at moduleResolve (node:internal/modules/esm/resolve:879:10)\\n' +\n    '    at defaultResolve (node:internal/modules/esm/resolve:1006:11)\\n' +\n    '    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)\\n' +\n    '    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)\\n' +\n    '    at nextStep (node:internal/modules/customization_hooks:189:26)\\n' +\n    '    at resolve (file:///home/runner/work/OmniRoute/OmniRoute/scripts/ci/native-worker-v8-layout.mjs:96:14)\\n' +\n    '    at nextStep (node:internal/modules/customization_hooks:189:26)\\n' +\n    '    at resolveWithHooks (node:internal/modules/customization_hooks:417:10)\\n' +\n    '    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:751:16) {\\n' +\n    \"  code: 'ERR_MODULE_NOT_FOUND',\\n\" +\n    \"  url: 'file:///home/runner/work/_temp/v8-tsx-45559019175-1-1/pre-commit-migration-gate-4kp9ZW/scripts/lib/is-main-module.mjs'\\n\" +\n    '}\\n' +\n    '\\n' +\n    'Node.js v24.22.3\\n'\n  \n      at TestContext.<anonymous> (/home/runner/work/OmniRoute/OmniRoute/tests/unit/build/pre-commit-safety.test.ts:184:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    expected: /nome inválido: 242_x\\.sql/,\n    operator: 'match',\n    diff: 'simple'\n  }\n\ntest at tests/unit/build/pre-commit-safety.test.ts:19:4537\n✖ end to end: a correctly named migration passes the gate (171.430968ms)\n  AssertionError [ERR_ASSERTION]: SH:scripts/check/check-git-identity.sh\n  GATE:scripts/check/check-migration-numbering.mjs event=[] base=[]\n  node:internal/modules/esm/resolve:272\n      throw new ERR_MODULE_NOT_FOUND(\n            ^\n  \n  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/runner/work/_temp/v8-tsx-45559019175-1-1/pre-commit-migration-gate-PLEl3w/scripts/lib/is-main-module.mjs' imported from /home/runner/work/_temp/v8-tsx-45559019175-1-1/pre-commit-migration-gate-PLEl3w/scripts/check/check-migration-numbering.mjs\n      at finalizeResolution (node:internal/modules/esm/resolve:272:11)\n      at moduleResolve (node:internal/modules/esm/resolve:879:10)\n      at defaultResolve (node:internal/modules/esm/resolve:1006:11)\n      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)\n      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)\n      at nextStep (node:internal/modules/customization_hooks:189:26)\n      at resolve (file:///home/runner/work/OmniRoute/OmniRoute/scripts/ci/native-worker-v8-layout.mjs:96:14)\n      at nextStep (node:internal/modules/customization_hooks:189:26)\n      at resolveWithHooks (node:internal/modules/customization_hooks:417:10)\n      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:751:16) {\n    code: 'ERR_MODULE_NOT_FOUND',\n    url: 'file:///home/runner/work/_temp/v8-tsx-45559019175-1-1/pre-commit-migration-gate-PLEl3w/scripts/lib/is-main-module.mjs'\n  }\n  \n  Node.js v24.22.3\n  \n  \n  1 !== 0\n  \n      at TestContext.<anonymous> (/home/runner/work/OmniRoute/OmniRoute/tests/unit/build/pre-commit-safety.test.ts:197:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: 1,\n    expected: 0,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/root       145G   52G   93G  36% /\n/dev/root       145G   52G   93G  36% /\n9.7G\tcoverage-shard\n##[error]Process completed with exit code 1."
+    },
+    {
+      "id": "b37/unit5",
+      "batch": "b37",
+      "job": "Unit Tests (5/8)",
+      "kind": "controle",
+      "culprit": null,
+      "expected": null,
+      "excerpt": "\nOmniRoute → Google Gemini CLI (native Gemini API)\n\nGOOGLE_GEMINI_BASE_URL: https://omni.example\nRun: gemini   (or headless: gemini -p \"reply OK\")\n\nOmniRoute → Google Gemini CLI (native Gemini API)\n\nGOOGLE_GEMINI_BASE_URL: http://localhost:20128\n✖ Failed to configure Gemini CLI. Check that the settings contain a valid JSON object and the target files are accessible.\n[06:33:57.905] INFO: [sse] Attempting to resolve combo limits for comboName=qoder-pat-image-fixture\n    module: \"sse\"\n    tag: \"CONTEXT\"\n[06:33:57.909] INFO: [sse] Combo context limit: 1047576 (source=target)\n    module: \"sse\"\n    tag: \"CONTEXT\"\n[06:33:57.909] DEBUG: [sse] Checking compression: 1226 tokens vs 733303 threshold (1047576 limit, 0 reserved)\n    module: \"sse\"\n    tag: \"CONTEXT\"\n[06:33:57.922] DEBUG: [sse] OPENAI | gpt-4.1 | 1 msgs\n    module: \"sse\"\n    tag: \"REQUEST\"\n[DB] SQLite WAL checkpoint completed (TRUNCATE)\n✖ /home/runner/work/OmniRoute/OmniRoute/tests/unit/qoder-pat-image-input.test.ts (78.100584ms)\n[DB] SQLite WAL checkpoint completed (TRUNCATE)\n\n✖ failing tests:\n\ntest at tests/unit/qoder-pat-image-input.test.ts:1:1358\n✖ /home/runner/work/OmniRoute/OmniRoute/tests/unit/qoder-pat-image-input.test.ts (78.100584ms)\n  Error: ENOTEMPTY, Directory not empty: '/home/runner/work/_temp/v8-tsx-45559019175-1-5/qoder-pat-image-GqbQ8D'\n      at Object.rmSync (node:fs:1282:18)\n      at TestContext.<anonymous> (/home/runner/work/OmniRoute/OmniRoute/tests/unit/qoder-pat-image-input.test.ts:28:6)\n      at TestHook.runInAsyncScope (node:async_hooks:227:14)\n      at TestHook.run (node:internal/test_runner/test:1402:25)\n      at TestHook.run (node:internal/test_runner/test:1757:18)\n      at TestHook.run (node:internal/util:581:20)\n      at Test.runHook (node:internal/test_runner/test:1289:20)\n      at after (node:internal/test_runner/test:1342:20)\n      at Test.run (node:internal/test_runner/test:1428:13) {\n    errno: 39,\n    code: 'ENOTEMPTY',\n    path: '/home/runner/work/_temp/v8-tsx-45559019175-1-5/qoder-pat-image-GqbQ8D',\n    syscall: 'rm'\n  }\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/root       145G   52G   93G  36% /\n/dev/root       145G   52G   93G  36% /\n10G\tcoverage-shard\n##[error]Process completed with exit code 1."
+    },
+    {
+      "id": "b80/fqg",
+      "batch": "b80",
+      "job": "Fast Quality Gates",
+      "kind": "controle",
+      "culprit": null,
+      "expected": null,
+      "excerpt": ""
+    }
+  ]
+}

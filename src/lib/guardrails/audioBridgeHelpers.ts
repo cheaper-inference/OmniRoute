@@ -161,6 +161,7 @@ export function replaceAudioParts<TBody extends { messages?: AudioMessage[] }>(
 function listTranscriptionModels(): string[] {
   const models: string[] = [];
   for (const [providerId, provider] of Object.entries(AUDIO_TRANSCRIPTION_PROVIDERS)) {
+    if (provider.autoSelect === false) continue;
     for (const model of provider.models) {
       models.push(model.id.startsWith(`${providerId}/`) ? model.id : `${providerId}/${model.id}`);
     }

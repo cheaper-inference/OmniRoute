@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 1,
+  "method": "catalog-scoreboard-v1",
+  "month": "2026-12",
+  "generatedAt": "2026-12-01T15:59:45.576Z",
+  "sample": {
+    "size": 40,
+    "seed": 20261118,
+    "frozenAt": "2026-11-29",
+    "strata": {
+      "large": 10,
+      "random": 30
+    }
+  },
+  "labels": {
+    "counts": {
+      "C": 15,
+      "D": 16,
+      "E": 4,
+      "S": 2,
+      "I": 3
+    },
+    "verifiable": 37,
+    "correct": 15,
+    "correctPct": 0.405,
+    "correctPctExcludingGaps": 0.429,
+    "target": 0.9,
+    "meetsTarget": false
+  },
+  "modelLists": {
+    "providers": ["openrouter", "routeway", "bazaarlink", "xkiro", "nara", "arcee-ai"],
+    "catalogIds": 11,
+    "aliveCatalogIds": 3,
+    "alivePct": 0.273,
+    "target": 0.95,
+    "meetsTarget": false
+  },
+  "evidence": {
+    "poolsWithValue": 14,
+    "freshWithin30Days": 14,
+    "freshPct": 1,
+    "target": 1,
+    "meetsTarget": true,
+    "tokenWeightedMedianAgeDays": 8
+  },
+  "providers": [
+    {
+      "id": "api-airforce",
+      "stratum": "large",
+      "class": "D",
+      "sourceUrl": "https://api.airforce/models/",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "cloudflare-ai",
+      "stratum": "large",
+      "class": "D",
+      "sourceUrl": "https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "xkiro",
+      "stratum": "large",
+      "class": "D",
+      "sourceUrl": "https://xkiro.com/models",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "groq",
+      "stratum": "large",
+      "class": "C",
+      "sourceUrl": "https://console.groq.com/docs/rate-limits",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "modelscope",
+      "stratum": "large",
+      "class": "I",
+      "sourceUrl": "https://www.modelscope.cn/docs/model-service/API-Inference/limits.md",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "bazaarlink",
+      "stratum": "large",
+      "class": "C",
+      "sourceUrl": "https://bazaarlink.ai/free",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "openrouter",
+      "stratum": "large",
+      "class": "C",
+      "sourceUrl": "https://openrouter.ai/docs/api_reference/limits.md",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "cohere",
+      "stratum": "large",
+      "class": "C",
+      "sourceUrl": "https://docs.cohere.com/docs/rate-limits",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "sambanova",
+      "stratum": "large",
+      "class": "C",
+      "sourceUrl": "https://docs.sambanova.ai/docs/en/models/rate-limits.md",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "morph",
+      "stratum": "large",
+      "class": "C",
+      "sourceUrl": "https://www.morphllm.com/models",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "vertex",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://docs.cloud.google.com/free/docs/free-cloud-features",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "sealion",
+      "stratum": "random",
+      "class": "C",
+      "sourceUrl": "https://sea-lion.ai/try-sea-lion/",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "liquid",
+      "stratum": "random",
+      "class": "E",
+      "sourceUrl": "https://www.liquid.ai/faq",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "nebius",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://docs.tokenfactory.nebius.com/august-2026-deprecation-notice.md",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "reka",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://docs.reka.ai/resources/faqs",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "aion",
+      "stratum": "random",
+      "class": "E",
+      "sourceUrl": "https://www.aionlabs.ai/docs/rate-limits/",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "nara",
+      "stratum": "random",
+      "class": "C",
+      "sourceUrl": "https://router.bynara.id/",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "arcee-ai",
+      "stratum": "random",
+      "class": "C",
+      "sourceUrl": "https://docs.arcee.ai/get-started/pricing.md",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "cerebras",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://inference-docs.cerebras.ai/support/deprecation.md#2026-08-17",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "kilo-gateway",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://api.kilo.ai/api/gateway/models",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "requesty",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://www.requesty.ai/models/free",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "aihorde",
+      "stratum": "random",
+      "class": "C",
+      "sourceUrl": "https://aihorde.net/mission/",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "sparkdesk",
+      "stratum": "random",
+      "class": "E",
+      "sourceUrl": "https://www.xfyun.cn/doc/spark/Web.html",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "nvidia",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://build.nvidia.com/google/gemma-4-31b-it",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "navy",
+      "stratum": "random",
+      "class": "S",
+      "sourceUrl": "https://api.navy/",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "sensenova",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://www.sensenova.cn/token-plan?1=1&gioIndex=1",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "novita",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://blogs.novita.ai/free-llm-api-comparison-2026/",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "monsterapi",
+      "stratum": "random",
+      "class": "I",
+      "sourceUrl": "https://monsterapi.ai/pricing",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "baichuan",
+      "stratum": "random",
+      "class": "C",
+      "sourceUrl": "https://platform.baichuan-ai.com/prices",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "ainative",
+      "stratum": "random",
+      "class": "C",
+      "sourceUrl": "https://ainative.studio/free-llm-api",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "pollinations",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://text.pollinations.ai/models",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "inference-net",
+      "stratum": "random",
+      "class": "E",
+      "sourceUrl": "https://inference.net/subscription/",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "publicai",
+      "stratum": "random",
+      "class": "I",
+      "sourceUrl": "https://platform.publicai.co/plans",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "glm-cn",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://docs.bigmodel.cn/cn/guide/models/free/glm-4.5-flash.md",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "tokenharbor",
+      "stratum": "random",
+      "class": "C",
+      "sourceUrl": "https://tokenharbor.ai/faq",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "scaleway",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://www.scaleway.com/en/docs/generative-apis/reference-content/supported-models/#end-of-life-eol-models",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "mistral",
+      "stratum": "random",
+      "class": "C",
+      "sourceUrl": "https://docs.mistral.ai/admin/billing-usage/usage-limits#plan-usage-and-limits",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "bluesminds",
+      "stratum": "random",
+      "class": "S",
+      "sourceUrl": "https://doc.bluesminds.com/",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "hyperbolic",
+      "stratum": "random",
+      "class": "D",
+      "sourceUrl": "https://www.hyperbolic.ai/docs/inference/overview",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "ovhcloud",
+      "stratum": "random",
+      "class": "C",
+      "sourceUrl": "https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-capabilities",
+      "checkedAt": "2026-12-01"
+    }
+  ]
+}

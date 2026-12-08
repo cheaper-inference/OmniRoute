@@ -4,28 +4,24 @@
 
 ---
 
-> **Foinse na fírinne:** `open-sse/utils/publicCreds.ts`
-> **Tástálacha:** `tests/unit/publicCreds.test.ts`
-> **Nuashonraithe go deireanach:** 2026-08-07 — v3.8.50
-> **Lucht léitheoireachta:** Innealtóirí atá ag comhtháthú soláthraithe a chuireann OAuth client_id / client_secret / eochracha Firebase Web API poiblí ar fáil ina CLIanna poiblí.
-> **Stádas:** **ÉIGEANTACH** do gach cód nua a leabaíonn aitheantóirí réamhtheachtacha.
+> **Foinse na fírinne:** `open-sse/utils/publicCreds.ts`** Tástálacha:** `tests/unit/publicCreds.test.ts`** Lucht Féachana:** Innealtóirí ag comhtháthú soláthraithe a sheolann eochracha OAuth client_id / client_secret / Firebase Web API poiblí ina CLIs poiblí .** Stádas:****MANDATORY** do gach cód nua a neadaíonn aitheantóirí réamhtheachtacha.
 
-## Cén fáth a bhfuil sé seo ann
+## Cén fáth go bhfuil sé seo ann
 
-- [OAuth 2.0 d'aipeanna dúchasacha (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — tá OAuth client_id / client_secret d'aipeanna suiteáilte poiblí; is é PKCE a sholáthraíonn an tslándáil iarbhír.
-- [Eochracha Firebase API](https://firebase.google.com/docs/projects/api-keys) — tá aitheantóirí cliant Gréasáin poiblí de réir dearaidh.
+- [OAuth 2.0 le haghaidh feidhmchláir dhúchasacha (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) tá — OAuth client_id / client_secret le haghaidh apps suiteáilte poiblí; Soláthraíonn PKCE an t-urrús iarbhír.
+- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Tá aitheantóirí cliant Gréasáin poiblí de réir dearaidh.
 
-Ní mór do OmniRoute na luachanna seo a leabú ionas go mbeidh sreabhadh OAuth oibre ar fáil láithreach d'úsáideoirí nach gcumraíonn `.env`. Gan luach leabaithe cúltaca, stopann na soláthraithe Gemini / Antigravity de bheith ag obair d'aon úsáideoir a leanann an cur chuige "déan clónáil agus rith é".
+Ní mór OmniRoute na luachanna seo a leabú ionas go bhfaighidh úsáideoirí nach gcumróidh `.env` sreabhadh OAuth oibre as an mbosca fós. Gan cúltaca leabaithe, stopann na soláthraithe Gemini / Antigravity ag obair d'aon úsáideoir a leanann an cosán "ach clónáil agus rith".
 
-Mar sin féin, aimsíonn **GitHub Secret Scanning**, **Semgrep**, agus scanóirí patrún comhchosúla luachanna liteartha amhail `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com`. Déantar sruth callánach de dhearbhuithe bréagacha de gach eisiúint, cuireann cosaint brúite bac ar thiomantais dhlisteanacha, agus scoireann oibreoirí de mhuinín a bheith acu as an bhfotha foláireamh.
+Mar sin féin, déantar luachanna litriúla mar `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` a mheaitseáil le**GitHub scanadh rúnda** ,** Seimeastar** , agus scanóirí patrún dá samhail. Éiríonn le gach scaoileadh a bheith ina sruth torannach de rudaí dearfacha bréagacha, bloc cosanta a bhrú gealltanais dhlisteanacha, agus oibreoirí a stopadh muinín an fothaí foláirimh.
 
-Réitíonn an cúntóir `open-sse/utils/publicCreds.ts` an dá shrian ag an am céanna:
+Réitíonn an cúntóir `open-sse/utils/publicCreds.ts` an dá shrian láithreach:
 
-- Leabaíonn sé an t-aitheantóir poiblí mar **sheicheamh beart mascáilte le XOR** (gan aon phatrún scanóra sa bhunchód).
-- Díchódaíonn sé ag am rite trí `decodePublicCred` / `resolvePublicCred`.
-- Aimsíonn sé luachanna amha a leanann réimíreanna aitheanta cheana féin (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) agus cuireann sé ar aghaidh gan athrú iad, ionas go leanfaidh úsáideoirí a bhfuil luachanna amha acu ina `.env` reatha ag obair gan **aon aistriú**.
+- Leabaíonn sé an t-aitheantóir poiblí mar a** Seicheamh beart le maisc XOR** (gan patrún scanóir sa fhoinse).
+- Díchódaítear é ag am rite trí `decodePublicCred` / `resolvePublicCred`.
+- Aimsíonn sé na hamhluachanna a leanann réimírí aitheanta cheana féin (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) agus aistrítear trí iad, mar sin leanann úsáideoirí a bhfuil amhluachanna acu ina `.env` reatha ag obair leis** náid imirce** .
 
-Is **doiléiriú é seo, ní criptiú.** Is féidir le haon duine a léann an bunchód an luach a aisghabháil — rud atá ceart go leor toisc go bhfuil an luach poiblí de réir dearaidh. Is é an t-aon sprioc ná meaitseálacha sloinn rialta scanóirí a sheachaint.
+Tá sé seo** obfuscation, ní criptithe.** Is féidir le duine ar bith a léann an fhoinse an luach — a aisghabháil, rud atá breá toisc go bhfuil an luach poiblí de réir dearaidh. Is é an t-aon sprioc ná meaitseálacha scanóir regex a sheachaint.
 
 ## An patrún éigeantach
 

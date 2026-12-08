@@ -14,7 +14,7 @@ OmniRoute は、プロバイダーの**アカウントが恒久的に無効**（
 
 ## 組み込みキーワード
 
-以下の7つの部分文字列は、カスタムリストの内容にかかわらず、常に適用されます（大文字と小文字は区別されません）。
+これらの 7 つの部分文字列は、カスタム リストに関係なく、常に適用されます (大文字と小文字は区別されません)。
 
 ```
 account_deactivated
@@ -26,61 +26,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> プロバイダーによるアカウント停止メッセージの変更に伴い、このリストも更新されます。正式な
-> コピーは `open-sse/services/accountFallback.ts` の `ACCOUNT_DEACTIVATED_SIGNALS` です。
-> 上記のブロックはスナップショットとして扱ってください。
+> このリストは、プロバイダーが禁止文言を変更するにつれて進化します。正式なコピーは`open-sse/services/accountFallback.ts`内の`ACCOUNT_DEACTIVATED_SIGNALS`です。上のブロックをスナップショットとして扱います。
 
-### アカウント停止ではないもの：オペレーターが対応可能な確認プロンプト
+### 禁止ではありません: オペレーターが操作可能な確認プロンプト
 
-`verify your account to continue` は、**以前は**上記のリストに含まれていました。これはアカウント停止
-シグナルではなく、現在は `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` に含まれており、接続を終了状態にするのではなく、
-回復可能な `PROJECT_ROUTE_ERROR` として分類されます。
+`verify your account to continue`**かつては**上のリストにあります。これは禁止信号ではなく、接続を終了させるのではなく回復可能な`PROJECT_ROUTE_ERROR`として分類される`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`に存在します。
 
-Google Cloud Code / Antigravity は、これを `403 VALIDATION_REQUIRED` として返します。これは
-**一時的なものであり、正常でクォータが十分に残っているアカウントでも発生します**。実稼働環境での
-測定結果（2026-09-25、`proxy_logs`）では、ある Antigravity 接続が10分間にこの403を33回返した後も
-`active` のままでした。一方、17個すべてのウィンドウでクォータを100 %保持していた別の接続は、
-これが**たった1回**発生しただけで永久に停止されました。唯一の違いは、どの試行がたまたま処理されたかでした。
+Googleクラウド コード / Antigravity 、それを`403 VALIDATION_REQUIRED`として返します。それは**健全で完全に割り当てられたアカウントでの一時的な火災**—ライブ デプロイメントで測定されました (2026 年 9 月 25 日、 `proxy_logs`): 1 つのAntigravity接続は 10 分以内にこれらの 403 のうち 33 を返し、 `active`ままでしたが、17 個のウィンドウすべてでクォータの 100 % を保持している兄弟接続は、によって永久に禁止されました。**シングル**1つ。唯一の違いは、どの試行がたまたま処理されたかということです。
 
-この区別が重要なのは、終端扱いとなる一致には `permanent: true` が設定され（1年間のクールダウンが適用され、
-自動回復しません）、一方で確認プロンプトはオペレーターがブラウザー上で解除できるためです。
-このフレーズをアカウント停止リストに残しておくと、`accountDeactivated` が先に評価されるため、
-`classifyProviderError` にある回復可能な cloud-code 403 の分岐も、この文言に対して到達不能になります。
-その結果、Gemini Code Assist 用として
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) および
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) で追加されたプロジェクトルートの回復処理が実行されなくなります。
+端末の一致は`permanent: true` (1 年間のクールダウン、自動回復なし) であるのに対し、オペレーターはブラウザーで確認プロンプトをクリアするため、この区別は重要です。このフレーズを禁止リストに残すと、 `classifyProviderError`の回復可能なクラウド コード 403 ブランチもこの文言では到達できなくなります。これは、 `accountDeactivated`が最初に—評価されるため、 [#868](https://github.com/cheaper-inference/OmniRoute/pull/868)および[#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452)のGeminiコード アシストに追加されたプロジェクト ルートの回復が実行できなくなるためです。
 
-隣接する以下の3つの**個別の**シグナルテーブルは、禁止キーワード検出の一部ではありません。
+３つ隣接して、**別**シグナル テーブルは禁止キーワード検出の一部ではありません。
 
-- `CREDITS_EXHAUSTED_SIGNALS` — 課金残高／クォータの枯渇（`insufficient_quota`、
-  `credit_balance_too_low`、`payment required`、…）→ 終端状態の `credits_exhausted`。
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **非終端**。トークンを更新することで回復できます。
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **非終端**。オペレーターが上流で
-  アカウントを再確認する必要があります。`open-sse/services/errorClassifier.ts` に定義されています
-  （他の2つは `accountFallback.ts` に定義されています）。上記のセクションを参照してください。
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota枯渇 (`insufficient_quota`、 `credit_balance_too_low`、 `payment required`、…) →ターミナル`credits_exhausted`。
+- `OAUTH_INVALID_TOKEN_SIGNALS` —**非終端**;トークンの更新で回復できます。
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —**非終端**;オペレーターは上流でアカウントを再確認する必要があります。 `open-sse/services/errorClassifier.ts`に住んでいます (他の 2 つは`accountFallback.ts`に住んでいます)。上のセクションを参照してください。
 
-注：**`rate limit`** / `429` のような一般的な一時的フレーズは、
-レート制限／接続クールダウンの処理経路で扱われ、アカウント停止シグナルには**該当しません**。
+注: 次のような一般的な一時的なフレーズ**`rate limit`** / `429`はレート制限/接続クールダウン パスによって処理され、**ない**禁止信号。
 
 ## 検出フロー
 
 ```
-アップストリームのエラーレスポンス
-  → 本文を文字列化して小文字に変換
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [部分文字列一致]
-  → 一致するか？
-      → 接続の testStatus = "banned"      （恒久的 — 1年間のクールダウン、自動復旧なし）
-      → 設定 `autoDisableBannedAccounts` が有効で、`autoDisableBannedScope` が
-        この接続を対象に含む場合（`all`、または OAuth/cookie/session に対する `subscription`）
-        → さらに isActive = false。スコープが `subscription` の場合、
-        プリペイド API キーはアクティブなままです。
-      → アカウント選択時に接続をスキップ（combo の QUOTA_BLOCKING ステータス）
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- 一致判定は、レスポンス**本文**に対する**大文字と小文字を区別しない部分文字列**検索です
-  （`isAccountDeactivated`、`accountFallback.ts`）。
-- 禁止シグナルを含む本文が検出されると、**任意の HTTP ステータス**で恒久的な `banned` への終端化が実行されます（`markAccountUnavailable` → `checkFallbackError` 経由）。より限定的な **`deactivated`** ラベル（接続に予備の API キーがない場合は `isActive=false`）は、**HTTP 401 / 403** のときにインラインの `chatCore.ts` 経路によって書き込まれます（`classifyProviderError` → `ACCOUNT_DEACTIVATED` によって分類）。一方、`markAccountUnavailable()` 経路は、同じ `ACCOUNT_DEACTIVATED` シグナルに対して、`resolveTerminalConnectionStatus` 経由で**別の**終端ステータスである **`expired`** を書き込むことに注意してください。そのため、同じ禁止でも、レスポンスを処理した経路に応じて `deactivated` または `expired` のいずれかとして現れる可能性があります。（古いコードコメントには「401 の本文にこれらの文字列が含まれている場合」と記載されていますが、これは現在の動作を過小に説明しています。）
-- `banned` 接続は、終端ステータスがフィルタリングされるすべての箇所で選択対象から除外されます（`isTerminalConnectionStatus`、combo の `QUOTA_BLOCKING_CONNECTION_STATUSES`）。
+- 試合は、**大文字と小文字を区別しない部分文字列**応答を検索する**体**(`isAccountDeactivated`、 `accountFallback.ts`)。
+- 永続的な`banned`終了は、任意のHTTPステータスで禁止シグナル本体で起動されます。** 408、429、5xxを除く**(禁止フレーズを引用するだけの一時的なステータスは禁止ではありません)、 `markAccountUnavailable` → `checkFallbackError`経由。狭いほど**`deactivated`**ラベル (接続に予備のAPIキーがない場合は`isActive=false` ) は、インライン`chatCore.ts`パスによって書き込まれます。**HTTP 401 / 403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED`によって分類されます)。 `markAccountUnavailable()`パスは、_異なる_ 端末ステータス—を書き込むことに注意してください。**`expired`** —同じ`ACCOUNT_DEACTIVATED`信号 ( `resolveTerminalConnectionStatus`経由) のため、どのパスが応答を処理したかに応じて、同じ禁止が`deactivated`または`expired`として現れる可能性があります。 (古いコードのコメントには、「401 本文にこれらの文字列が含まれている場合」 —書かれており、現在の動作を控えめに表現しています。)
+- `banned`接続は、端末ステータスがフィルタリングされる場合 (`isTerminalConnectionStatus`、 combo `QUOTA_BLOCKING_CONNECTION_STATUSES`)、選択から除外されます。
 
 ## スコープ — スキャン対象のプロバイダー
 

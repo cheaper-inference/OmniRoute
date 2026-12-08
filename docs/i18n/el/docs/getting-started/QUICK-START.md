@@ -8,28 +8,28 @@
 
 ---
 
-## Βήμα 1: Εγκατάσταση του OmniRoute
+## Βήμα 1: Εγκαταστήστε OmniRoute
 
 Επιλέξτε τη μέθοδο που προτιμάτε:
 
-### Επιλογή A: npm (Συνιστάται)
+### Επιλογή Α: npm (Συνιστάται)
 
 ```bash
 npm install -g omniroute
 ```
 
-### Επιλογή B: Docker
+### Επιλογή Β: Docker
 
 ```bash
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-Το `:latest` είναι η υψηλότερη **δημοσιευμένη** σταθερή έκδοση SemVer. **Δεν** ακολουθεί το git `main`. Καρφιτσώστε την έκδοση ως `cheaperinference/omniroute:X.Y.Z` για GitOps. Δείτε την ενότητα [Ετικέτες εικόνων / Κανάλια εκδόσεων](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` είναι το υψηλότερο** δημοσιευμένο** σταθερό SemVer. Το κάνει** δεν** track git `main`. Καρφιτσώστε `cheaperinference/omniroute:X.Y.Z` για GitOps. Δείτε [Ετικέτες εικόνας / Κανάλια έκδοσης](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Επιλογή C: Από τον πηγαίο κώδικα
+### Επιλογή Γ: Από την πηγή
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## Βήμα 5: Ρύθμιση του IDE ή του CLI σας ώστε να χρησιμοποιεί το OmniRoute
+## Βήμα 5: Τοποθετήστε το IDE ή CLI στο OmniRoute
 
-Στο εργαλείο IDE ή CLI σας, ορίστε:
+Στο εργαλείο IDE ή CLI, ορίστε:
 
 ```
-Βασικό URL: http://localhost:20128/v1
-Κλειδί API: [αντιγράψτε από τον Πίνακα ελέγχου → Τελικά σημεία]
-Μοντέλο:    auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Αυτό ήταν! Το IDE σας χρησιμοποιεί πλέον το OmniRoute με αυτόματη επιλογή παρόχου.
+Αυτό είναι όλο! Το IDE χρησιμοποιεί τώρα OmniRoute με αυτόματη επιλογή παρόχου.
 
-### Παράδειγμα IDE: VSCode/Continue.dev
+### IDE Παράδειγμα: VSCode/Continue.dev
 
 1. Στο VSCode, εγκαταστήστε την επέκταση [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Ενημερώστε το `~/.continue/config.yaml` προσθέτοντας τις ακόλουθες γραμμές:
+2. Ενημερώστε το `~/.continue/config.yaml` για να προσθέσετε τις ακόλουθες γραμμές:
 
 ```
   - name: OmniRoute - Auto
@@ -92,13 +92,12 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
     apiKey: <YOUR_KEY>
 ```
 
-3. Στο παράθυρο συνομιλίας του Continue.dev, επιλέξτε `OmniRoute - Auto` και θα στέλνετε αιτήματα στο OmniRoute.
-4. (Προαιρετικό) Άσκηση για τον αναγνώστη — ζητήστε από το IDE σας να ενημερώσει το `config.yaml` με όλες τις άλλες προκατασκευασμένες ρυθμίσεις 😊
+3. Στο παράθυρο συνομιλίας Continue.dev, επιλέξτε `OmniRoute - Auto` και θα υποβάλετε αιτήματα στο OmniRoute.
+4. (Προαιρετικό) Άσκηση για τον αναγνώστη - ζητήστε από το IDE να ενημερώσει το `config.yaml` με όλες τις άλλες προκατασκευασμένες διαμορφώσεις 😊
 
-### Παράδειγμα CLI: Codex CLI
+### CLI Παράδειγμα: Codex CLI
 
-1. Στο λειτουργικό σας σύστημα, ορίστε μόνιμα τη μεταβλητή περιβάλλοντος.
-   Για macOS/Linux (προσθέστε τη στο `~/.bashrc` ή στο `~/.zshrc`):
+1. Στο λειτουργικό σας σύστημα, ρυθμίστε τη μεταβλητή περιβάλλοντος επίμονα. Για macOS/Linux (προσθέστε στο `~/.bashrc` ή `~/.zshrc` σας):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
@@ -110,21 +109,21 @@ export OMNIROUTE_API_KEY="<YOUR_KEY>"
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Τώρα ας εκκινήσουμε το Codex, αλλά ρυθμισμένο για το OmniRoute. Εκτελέστε:
+2. Τώρα ας ξεκινήσουμε Codex, αλλά έχει ρυθμιστεί για OmniRoute. Τρέξιμο:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Μπορείτε να το κάνετε χειροκίνητα μέσω του `codex` και παραμέτρων γραμμής εντολών για να καθορίσετε το τελικό σημείο και το κλειδί API, αλλά με την παραπάνω εντολή το OmniRoute αναλαμβάνει τα πάντα για εσάς.
+Μπορείτε να το κάνετε χειροκίνητα μέσω των παραμέτρων `codex` και γραμμής εντολών για να καθορίσετε το τελικό σημείο και το κλειδί api, αλλά με την παραπάνω εντολή, OmniRoute φροντίζει τα πάντα για εσάς.
 
-Η ίδια εκκίνηση με μία εντολή λειτουργεί και για άλλα CLI μέσω του γενικού προγράμματος εκκίνησης — το `omniroute run <target>` υποστηρίζει τα `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` και `gemini` (δείτε τις [Ενσωματώσεις CLI](../guides/CLI-INTEGRATIONS.md)).
+Η ίδια εκκίνηση με μία εντολή λειτουργεί για άλλα CLIs μέσω του γενικού εκτοξευτή — `omniroute run <target>` υποστηρίζει `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` και `gemini` (βλ. [CLI Integrations](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Το CLI θα πρέπει πλέον να στέλνει αιτήματα στο OmniRoute.
+3. Το CLI θα πρέπει να στέλνει αιτήματα στο OmniRoute τώρα.
 
-### Επιβεβαιώστε ότι το εργαλείο σας δρομολογεί αιτήματα στο OmniRoute
+### Επιβεβαιώστε ότι το εργαλείο σας δρομολογεί στο OmniRoute
 
-Μπορείτε να δείτε τις λεπτομέρειες του αιτήματος κάνοντας κλικ στο [Παρακολούθηση/Αρχεία καταγραφής](http://localhost:20128/dashboard/logs) από την αριστερή πλευρική γραμμή. Κάνοντας κλικ στις σχετικές καταχωρίσεις, μπορείτε να δείτε περισσότερες λεπτομέρειες. Επιπλέον, μπορείτε να δείτε ποιες πληροφορίες αποστέλλονται από το αγαπημένο σας περιβάλλον εκτέλεσης. Αυτό είναι χρήσιμο για εκπαιδευτικούς σκοπούς και για τον εντοπισμό σφαλμάτων.
+Μπορείτε να δείτε τις λεπτομέρειες του αιτήματος κάνοντας κλικ [Monitoring/Logs](http://localhost:20128/dashboard/logs) από την αριστερή πλαϊνή γραμμή. Κάνοντας κλικ, εμφανίζονται περισσότερες λεπτομέρειες. Ως δευτερεύουσα σημείωση, μπορείτε να δείτε ποιες πληροφορίες αποστέλλονται από την αγαπημένη σας ζώνη. Αυτό είναι χρήσιμο από εκπαιδευτική άποψη και αποσφαλμάτωση.
 
 ---
 
@@ -163,6 +162,6 @@ omniroute launch-codex --model auto
 
 ## Χρειάζεστε βοήθεια;
 
-- **[Αντιμετώπιση προβλημάτων](../guides/TROUBLESHOOTING.md)** — Συνηθισμένα προβλήματα και λύσεις
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Υποστήριξη από την κοινότητα
-- **[Ζητήματα GitHub](https://github.com/diegosouzapw/OmniRoute/issues)** — Αναφορά σφαλμάτων
+- **[Αντιμετώπιση προβλημάτων](../guides/TROUBLESHOOTING.md)** — Συνήθη προβλήματα και επιδιορθώσεις
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Κοινοτική υποστήριξη
+- **[Ζητήματα GitHub](https://github.com/cheaper-inference/OmniRoute/issues)** — Αναφορά σφαλμάτων

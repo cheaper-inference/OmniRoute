@@ -24,7 +24,7 @@ seda kasutava 403 haru jaoks.
 
 ## Sisseehitatud märksõnad
 
-Need 7 alamstringi rakenduvad alati (tõstutundetult), olenemata kohandatud loendist:
+Need 7 alamstringi kehtivad alati (suur- ja suurtähtede tundetu), olenemata kohandatud loendist:
 
 ```
 account_deactivated
@@ -36,74 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> See loend muutub sedamööda, kuidas teenusepakkujad oma blokeerimiste sõnastust muudavad. Autoriteetne
-> koopia on `ACCOUNT_DEACTIVATED_SIGNALS` failis `open-sse/services/accountFallback.ts`;
-> käsitle ülaltoodud plokki hetkeseisuna.
+> See loend areneb, kui teenusepakkujad muudavad keelu sõnastust. Autoriteetne koopia on `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts`; käsitlege ülaltoodud plokki hetketõmmisena.
 
-### Ei ole blokeering: operaatori lahendatavad kinnitamisviibad
+### Pole keeld: operaatori poolt rakendatavad kinnitusviibad
 
-`verify your account to continue` **oli varem** ülaltoodud loendis. See ei ole blokeeringu
-signaal ja asub nüüd loendis `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, mis liigitab selle
-taastatavaks veaks `PROJECT_ROUTE_ERROR`, selle asemel et ühendus lõplikult sulgeda.
+`verify your account to continue`** varem oli** ülaltoodud loendis. See ei ole keelusignaal ja elab nüüd `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, mis liigitatakse pigem taastatavaks `PROJECT_ROUTE_ERROR` kui ühenduse lõpetamiseks.
 
-Google Cloud Code / Antigravity tagastavad selle kujul `403 VALIDATION_REQUIRED`. See on
-**ajutine ja esineb tervetel, täieliku kvoodiga kontodel** — mõõdetud töötavas
-juurutuses (2026-09-25, `proxy_logs`): üks Antigravity ühendus tagastas 10 minuti
-jooksul 33 sellist 403-vastust ja jäi olekusse `active`, samal ajal kui teine ühendus,
-millel oli kõigis 17 aknas alles 100 % kvoodist, blokeeriti jäädavalt **üheainsa**
-sellise vastuse tõttu. Ainus erinevus seisnes selles, millist katset parasjagu teenindati.
+Google Cloud Code / Antigravity tagastab selle `403 VALIDATION_REQUIRED`. On küll** mööduvad ja süttib tervetel, täielikult kvoodiga kontodel** — mõõdetuna reaalajas juurutamisel (2026-09-25, `proxy_logs`): üks Antigravity ühendus tagastas 33 neist 403-st 10 minuti jooksul ja jäi `active`, samas kui õdeühendus, mis omas 100% oma kvoodist kõigis 17 aknas, keelati jäädavalt** vallaline** üks. Ainus erinevus oli selles, milline katse serveerida juhtus.
 
-See eristus on oluline, sest lõplik vaste on `permanent: true` (üheaastane ooteperiood,
-automaatset taastumist ei toimu), samas kui operaator saab kinnitamisviiba brauseris
-lahendada. Fraasi hoidmine blokeeringute loendis muutis selle sõnastuse puhul kättesaamatuks
-ka funktsiooni `classifyProviderError` taastatava cloud-code'i 403-haru, sest
-`accountDeactivated` hinnatakse esimesena — seega ei saanud Gemini Code Assisti jaoks
-pull request'ides [#868](https://github.com/diegosouzapw/OmniRoute/pull/868) ja
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) lisatud projektimarsruudi
-taastamine kunagi käivituda.
+Eristamine on oluline, kuna terminali vaste on `permanent: true` (1-aastane jahtumine, ei taastu kunagi automaatselt), samas kui operaator kustutab brauseris kinnitusviipa. Fraasi keeluloendis hoidmine muutis selle sõnastuse jaoks kättesaamatuks ka taastatava pilvkoodi 403 haru `classifyProviderError`, kuna `accountDeactivated` hinnatakse kõigepealt — nii et [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) ja [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) Gemini Code Assist jaoks lisatud projektimarsruudi taastamist ei saa kunagi käivitada.
 
-Kolm kõrvuti asuvat, **eraldi** signaalitabelit _ei kuulu_ blokeeritud märksõnade tuvastamise alla:
+Kolm kõrvuti asetsevat,** eraldi** signaalitabelid _ei ole_ osa keelatud märksõna tuvastamisest:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — arveldusvahendid/kvoot on ammendunud (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → lõplik `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **mittelõplik**; loa värskendamine võib olukorra taastada.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **mittelõplik**; operaator peab konto
-  teenusepakkuja juures uuesti kinnitama. Asub failis `open-sse/services/errorClassifier.ts`
-  (ülejäänud kaks asuvad failis `accountFallback.ts`). Vaata ülaltoodud jaotist.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota tühjenenud (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → klemm `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** mitteterminaalne** ; märgivärskendus võib taastuda.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** mitteterminaalne** ; operaator peab konto ülesvoolu uuesti kinnitama. Elab `open-sse/services/errorClassifier.ts` (teised kaks elavad `accountFallback.ts`). Vaadake ülaltoodud jaotist.
 
-Märkus: levinud ajutisi fraase, nagu **`rate limit`** / `429`, käsitleb
-kiirusepiirangu / ühenduse ooteperioodi loogika ning need **ei ole** blokeeringu signaalid.
+Märkus: tavalised mööduvad fraasid nagu**`rate limit`** / `429` käideldakse kiirusepiirangu / ühenduse jahtumise teel ja need on** mitte** keelusignaalid.
 
-## Tuvastusvoog
+## Avastamise voog
 
 ```
-ülesvoolu veavastus
-  → keha teisendatakse stringiks + väiketähtedeks
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [alamstringi vaste]
-  → vaste?
-      → ühenduse testStatus = "banned"      (jäädav — 1-aastane jahtumisaeg, ei taastu kunagi automaatselt)
-      → kui seadistus `autoDisableBannedAccounts` on sisse lülitatud ja `autoDisableBannedScope`
-        hõlmab seda ühendust (`all` või `subscription` OAuthi/küpsise/seansi korral)
-        → määratakse ka isActive = false. Ettemakstud API-võtmed jäävad aktiivseks, kui ulatus on
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → ühendus jäetakse konto valimisel vahele (kombineeritud QUOTA_BLOCKING olekud)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Vaste tuvastatakse **tõstutundetu alamstringi** otsinguga vastuse **kehast**
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- Jääv terminaalsesse olekusse `banned` viimine käivitub blokeerimissignaali sisaldava keha korral **mis tahes
-  HTTP-olekukoodiga** (`markAccountUnavailable` → `checkFallbackError` kaudu). Kitsam
-  silt **`deactivated`** (`isActive=false`, kui ühendusel pole
-  API-lisavõtmeid) kirjutatakse `chatCore.ts` tekstisisese voo kaudu **HTTP 401 / 403**
-  korral (klassifitseerimine: `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Pange tähele, et
-  `markAccountUnavailable()` voog kirjutab sama `ACCOUNT_DEACTIVATED` signaali puhul
-  _teistsuguse_ terminaalse oleku — **`expired`** —
-  (`resolveTerminalConnectionStatus` kaudu), mistõttu sama blokeering võib avalduda kas
-  olekuna `deactivated` või `expired`, olenevalt sellest, milline voog vastust töötles. (Vanem
-  koodikommentaar ütleb „kui 401 vastuse keha sisaldab neid stringe“ — see
-  kirjeldab praegust käitumist liiga kitsalt.)
-- Ühendus olekuga `banned` jäetakse valikust välja kõikjal, kus terminaalseid olekuid
-  filtreeritakse (`isTerminalConnectionStatus`, kombineeritud `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Matš on a** tõstutundlik alamstring** otsi vastusest** keha** (`isAccountDeactivated`, `accountFallback.ts`).
+- Püsiv `banned` terminal vallandab keelatud signaaliga keha mis tahes HTTP olekus** välja arvatud 408, 429 ja 5xx** (mööduv olek, mis tsiteerib ainult keelufraasi, ei ole keeld), `markAccountUnavailable` → `checkFallbackError` kaudu. Mida kitsam**`deactivated`** silt (`isActive=false` kui ühendusel pole varu API klahve) kirjutatakse tekstisisese `chatCore.ts` teega**HTTP 401/403** (klassifitseeritud `classifyProviderError` → `ACCOUNT_DEACTIVATED` kaudu). Pange tähele, et `markAccountUnavailable()` tee kirjutab _eri_ terminali oleku —**`expired`** — sama `ACCOUNT_DEACTIVATED` signaali jaoks ( `resolveTerminalConnectionStatus` kaudu), nii et sama keeld võib ilmneda kas `deactivated` või `expired` olenevalt sellest, milline tee vastust käsitles. (Vanem koodikommentaar ütleb "kui 401 keha sisaldab neid stringe" —, mis alahinnab praegust käitumist.)
+- `banned` ühendus jäetakse valikust välja kõikjal, kus terminali olekud filtreeritakse (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Ulatus — milliseid pakkujaid kontrollitakse
 

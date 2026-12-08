@@ -4,7 +4,7 @@
 
 ---
 
-> **事實來源：** `electron/`工作區**最後更新：** 2026-06-28 — v3.8.40
+> **事實來源：** `electron/`工作區
 
 OmniRoute提供了一個跨平台桌面應用程式 (Windows / macOS / Linux)**Electron 41** +**電子建構器 26.10** 。桌面應用程式將Next.js獨立伺服器作為子進程生成，將`BrowserWindow`指向它，並添加系統托盤、自動更新程式、 IPC橋和零配置秘密引導程式。
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - `before-quit`等待最多 5 秒以取得正常的SIGTERM （WAL檢查點），然後發送SIGKILL。
 - 托盤中的連接埠切換器（`20128`、 `3000`、 `8080`）停止並重新啟動伺服器，然後重新載入BrowserWindow。
 
+### 下一個免費連接埠（選擇加入）
+
+預設情況下，嵌入式伺服器請求連接埠`20128`並停止在那裡。使用`ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` （需要重新啟動的功能標誌，預設為關閉），繁忙的`20128`使應用程式嘗試`20129`到`20133`，一次一個，並使用它可以綁定的第一個。
+
+- **讀取標誌的地方。** Electron主程序是CommonJS並在任何資料庫或儀表板存在之前啟動伺服器，因此它從其環境中讀取標誌：進程環境`<DATA_DIR>/.env`或`<DATA_DIR>/server.env`。主進程不會讀取儀表板覆蓋的標誌；設定環境變數並重新啟動應用程式。打包的應用程式沒有 zod 依賴項，因此標誌值和IPC事件在`electron/lib/localServerStartup.js`中手動驗證（嚴格類型、連接埠範圍、有界代碼、匹配令牌）。
+- **只有確認的綁定才算數。**伺服器包裝器 (`server-ws.mjs`) 透過專用IPC通道向 shell 報告`listening`或偵聽錯誤，並使用 shell 透過環境 (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) 傳遞的每次嘗試令牌進行標記。只有在活動子程序報告`EADDRINUSE`並且該子程序退出後，shell 才會移動到下一個連接埠。另一個在`20128`上回答`200`程式從不授權任何東西：視窗URL、托盤、 `port-changed`、 `server-status`、 `get-app-info`和伺服器的`PORT`/`OMNIROUTE_PORT`都遵循活動子進程確認的連接埠（並通過了其健康檢查）。
+- **範圍。**僅具有預設連接埠的本機圖形模式。明確`PORT`或`OMNIROUTE_PORT`、分割`API_PORT`/`DASHBOARD_PORT`、遠端伺服器、開發模式和無頭模式保持單一連接埠啟動。重新啟動，托盤端口切換器將繼續使用已確認的端口，不再搜尋。沒有隨機連接埠回退。
+- **當每個港口都繁忙時**（或綁定因其他原因（例如`EACCES`）失敗）應用程式顯示錯誤框並退出而不是開啟視窗。
+- **舊版捆綁包。** `server-ws.mjs`不報告其綁定的包（較舊的版本或裸`server.js`）無法確認端口，因此搜索保持關閉狀態，並且啟動是舊版本。
+
 ## 零配置秘密引導程式
 
 首次啟動時，主進程會自動產生並保留遺失的秘密：
@@ -198,7 +208,7 @@ spawn(process.execPath, [serverScript], {
 
 ## 自動更新
 
-`electron-updater`與GitHub提供者 (`diegosouzapw/OmniRoute`) 結合使用。
+`electron-updater`與GitHub提供者 (`cheaper-inference/OmniRoute`) 結合使用。
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - 透過`update-status` IPC轉發到渲染器的事件： `checking`、 `available`、 `not-available`、 `downloading` （使用`percent`）、 `downloaded`、 `error`
@@ -208,8 +218,14 @@ spawn(process.execPath, [serverScript], {
 ## 建設管道
 
 1. `npm run build` → Next.js獨立於`.next/standalone`中。
-2. `prepare-electron-standalone.mjs` →重新階段到`.next/electron-standalone`中並重寫`server.js` + `required-server-files.json`內的絕對路徑，以便捆綁包可重新定位。
+2. `prepare-electron-standalone.mjs` →重新進入`.next/electron-standalone`並重寫`server.js` + `required-server-files.json`內的絕對路徑，以便捆綁包可重新定位。
 3. `electron-builder`包`main.js`、 `preload.js`、 `node_modules`和`extraResources: { ../.next/electron-standalone → app }`。
+
+### 在停用生命週期腳本的情況下安裝
+
+在`electron/`中運行`npm ci --ignore-scripts` 。桌面鎖定檔案沒有核准的安裝掛鉤。發布工作流程使用相同的無腳本根安裝來進行共享獨立和每個運行程序的回退，然後在打包之前水化平台選項。
+
+`prepare:bundle`需要暫存的`better-sqlite3`套件和主機的 Node-API 預先建置。對於交叉打包，設定`ELECTRON_TARGET_PLATFORM`和`ELECTRON_TARGET_ARCHS`以符合安裝程式目標。 Linux版本使用`linux`和`x64,arm64`來檢查 glibc 預先建置。
 
 ### 建立目標
 
@@ -273,7 +289,7 @@ AppImage簽名是可選的—如果簽章則設定`LINUX_GPG_KEY` 。
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-版本發佈到GitHub版本 (`diegosouzapw/OmniRoute`)，這也是`electron-updater`檢查新版本的地方。
+版本發佈到GitHub版本 (`cheaper-inference/OmniRoute`)，這也是`electron-updater`檢查新版本的地方。
 
 ## 故障排除
 

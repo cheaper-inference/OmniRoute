@@ -4,18 +4,11 @@
 
 ---
 
-> **الإصدار:** v3.8.51
-> **آخر تحديث:** 2026-06-28
-> **الجمهور المستهدف:** المهندسون المساهمون في OmniRoute أو الذين يبنون عمليات تكامل فوقه.
+> **إصدار:** v3.8.51** جمهور:** المهندسون يساهمون في OmniRoute أو بناء التكاملات فوقها.
 >
-> للاطلاع على مخططات البنية عالية المستوى والأسباب الكامنة وراء كل نظام فرعي، اقرأ
-> [ARCHITECTURE.md](./ARCHITECTURE.md). وللتعمق في الأنظمة الفرعية الفردية
-> (Auto Combo، وخادم MCP، وخادم A2A، والمهارات، والذاكرة، والوكلاء السحابيون، والمرونة،
-> والضغط، وما إلى ذلك)، راجع الملفات المخصصة لها في دليل `docs/` هذا.
+> للحصول على مخططات معمارية عالية المستوى والسبب وراء كل نظام فرعي، اقرأ [ARCHITECTURE.md](./ARCHITECTURE.md). للتعمق في الأنظمة الفرعية الفردية (Auto Combo، وخادم MCP ، وخادم A2A ، والمهارات، والذاكرة، ووكلاء السحابة، والمرونة، والضغط، وما إلى ذلك) راجع ملفاتهم المخصصة في دليل `docs/` هذا.
 
-يصف هذا الملف **ما هو موجود في المستودع اليوم** لكي يتمكن المهندس الجديد
-من التنقل في الشجرة، وفهم طبقات وقت التشغيل، ومعرفة أين يضيف التعليمات البرمجية
-من دون ابتكار وحدات جديدة.
+يصف هذا الملف** ما هو موجود في المستودع اليوم** حتى يتمكن المهندس الجديد من التنقل في الشجرة، وفهم طبقات وقت التشغيل، ومعرفة مكان إضافة التعليمات البرمجية دون اختراع وحدات نمطية جديدة.
 
 ---
 
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (shared identity helper) and `index.ts` (registry).
 
-> ملاحظة: يتم تقديم الخدمات للموفرين غير المدرجين هنا بواسطة `default.ts` باستخدام المنفذ العام المتوافق مع OpenAI. يوجد كتالوج المزودين الكامل (394 مقدمًا) في `src/shared/constants/providers.ts`.
+> ملاحظة: يتم تقديم الخدمات للموفرين غير المدرجين هنا بواسطة `default.ts` باستخدام المنفذ العام المتوافق مع OpenAI. يوجد كتالوج المزودين الكامل (423 مزودًا) في `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-تدفق البدائيات ومساعدي الموفر: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `requestLogger.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+تدفق البدائيات ومساعدي الموفر: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `progressTracker.ts`, `usageTracking.ts`, `requestLogger.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-منظَّمة في 6 مجلدات فرعية حسب الغرض.
+منظمة في 6 مجلدات فرعية حسب الغرض.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`، `prepublish.ts`،
-  `prepare-electron-standalone.mjs`، `pack-artifact-policy.ts`،
-  `validate-pack-artifact.ts`، `postinstall.mjs`، `postinstallSupport.mjs`،
-  `uninstall.mjs`، `bootstrap-env.mjs`، `runtime-env.mjs`،
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`، `run-next-playwright.mjs`،
-  `run-standalone.mjs`، `standalone-server-ws.mjs`، `responses-ws-proxy.mjs`،
-  `v1-ws-bridge.mjs`، `smoke-electron-packaged.mjs`،
-  `run-playwright-tests.mjs`، `run-ecosystem-tests.mjs`،
-  `run-protocol-clients-tests.mjs`، `sync-env.mjs`، `healthcheck.mjs`،
-  `system-info.mjs`، بالإضافة إلى أدوات المساعدة للمتابعة غير المعدِّلة لطلبات السحب
-  `ci-discriminate.sh` (تصنّف تواقيع عمليات التحقق الفاشلة في طلب سحب إلى خاصة به /
-  موروثة / غير معروفة، بالمقارنة مع طلب سحب مرجعي أو مشكلة فشل الفرع الأساسي) و`audit-worktree.sh`
-  (الملفات غير النظيفة، والأسطح المحمية، وعبارات التحقق المحذوفة، وأعداد عمليات التجاوز، وملفات
-  tsconfig المؤقتة المتبقية، ورأس طلب السحب مقارنةً بـ HEAD المحلي — قبل قبول طلب سحب أحد العاملين).
-- **`scripts/check/`** — `check-cycles.mjs`، `check-docs-sync.mjs`،
-  `check-docs-counts-sync.mjs`، `check-env-doc-sync.mjs`،
-  `check-deprecated-versions.mjs`، `check-route-validation.mjs`،
-  `check-t11-any-budget.mjs`، `check-pr-test-policy.mjs`،
-  `check-supported-node-runtime.ts`، `test-report-summary.mjs`.
-- **`scripts/docs/`** — `generate-docs-index.mjs`، `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`، `run-visual-qa.mjs`،
-  `generate-qa-checklist.mjs`، `apply-priority-overrides.mjs`،
-  `validate_translation.py`، `check_translations.py`،
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`، `sync-cursor-models.mjs`،
-  `dbsetup.js`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`، بالإضافة إلى مساعدي مجالسة الأطفال PR للقراءة فقط `ci-discriminate.sh` (يفرز توقيعات التحقق الفاشلة الخاصة بـ PR إلى خاصة / موروثة / غير معروفة مقابل مرجع PR أو مشكلة اللون الأساسي الأحمر) و `audit-worktree.sh` (الملفات المتسخة، والأسطح المحمية، والتأكيدات التي تمت إزالتها، وعدد المنع، وtmp tsconfigs المتبقية، و PR head مقابل HEAD — المحلي قبل قبول PR للعامل).
+- **`scripts/check/`** — `check-cycles.mjs`، `check-docs-sync.mjs`، `check-docs-counts-sync.mjs`، `check-env-doc-sync.mjs`، `check-deprecated-versions.mjs`، `check-route-validation.mjs`، `check-t11-any-budget.mjs`، `check-pr-test-policy.mjs`، `check-supported-node-runtime.ts`، `test-report-summary.mjs`. إصدارات إشارات `check-deprecated-versions.mjs` المنسوبة صراحةً إلى OmniRoute (3.6.x والإصدارات الأقدم). يتجاهل الشيك التواريخ.
+- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

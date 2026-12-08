@@ -96,52 +96,47 @@ Varoitukset johtuvat vanhentuneista vertaisriippuvuuksien versioalueista kolmann
 
 ---
 
-## Estettyjen npm install-scripts -komentosarjojen varoitus (globaali asennus)
+## npm install-scripts Estetty varoitus (yleinen asennus)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Kun suoritat komennon `npm install -g omniroute`, uudemmat npm-versiot (v11+ ja v12+) estävät oletusarvoisesti pakettien elinkaarikomentosarjat ja näyttävät install-scripts-varoituksen:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Voiko tämän varoituksen jättää huomiotta?
-
-**Osittain, mutta käyttöä ilman komentosarjoja ei suositella.** OmniRoute sisältää hallitut varamekanismit: jos natiiveja `better-sqlite3`-sidoksia ei voida ladata itsenäisestä sovelluspaketista, sovellus siirtyy käyttämään vaihtoehtoisia ajureita, kuten `node:sqlite` tai `sql.js` (katso [SQLite-ajonaikaisen toteutuksen valinta](../ops/SQLITE_RUNTIME.md)). Palvelin käynnistyy silti, mutta WASM-varatoteutusten, kuten `sql.js`, käyttäminen poistaa SQLite WAL (Write-Ahead Logging) -tilan käytöstä sekä lisää muistin käyttöä ja levysynkronoinnin kuormitusta.
-
-### Mitkä komentosarjat todella vaaditaan?
-
-Kaikki estetyt komentosarjat eivät ole välttämättömiä OmniRouten käyttämiseen:
-
-- **Välttämättömät (`omniroute`, `better-sqlite3`):** OmniRoute suoritetaan itsenäisestä Next.js-sovelluspaketista (`dist/`). Asennuksen aikana npm lataa tai kääntää isäntäjärjestelmäkohtaisen natiivin SQLite-ajurin ylätason hakemistoon `node_modules/better-sqlite3/`. OmniRouten `postinstall`-komentosarja (`scripts/build/postinstall.mjs`) tarkistaa ja kopioi sitten nämä isäntäjärjestelmäkohtaiset binäärit hakemistoon `dist/node_modules/`, jotta itsenäinen palvelin voi käyttää niitä. Jos `omniroute`-paketin postinstall-komentosarja estetään, tämä kopiointivaihe ohitetaan.
-- **Valinnaiset/transitiiviset (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Nämä ovat koontiapuohjelmia, tiedostomuutosten tarkkailutyökaluja tai järjestelmän avainnipun apuohjelmia. Niiden salliminen estää koontivaroitukset, mutta niitä ei tarvita reitityksen ydintoimintoihin.
-- **Pois jätettävä (`onnxruntime-node`):** Tämä on paikallisten tekoälyupotusten valinnainen riippuvuus, eikä sitä **tarvita** OmniRouten suorittamiseen. Sen postinstall-komentosarja lataa NuGetistä noin 300 Mt CUDA-resursseja. Älä sisällytä sitä sallittujen luetteloon, ellet nimenomaisesti aio käyttää paikallista ONNX-kiihdytystä tuetulla laitteistolla.
-
-### Suositeltu korjaus
-
-Salli tarvittavat asennuskomentosarjat globaalin asennuksen aikana ja poista varoitukset välittämällä `--allow-scripts` OmniRoutelle ja sen natiiveille riippuvuuksille:
+Uudemmat npm-versiot voivat varoittaa tukkeutuneista riippuvuuskoukuista. Asenna alustan lisävarusteet käytössä ja elinkaaren koukut estettyinä.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Vaihtoehtoisesti voit määrittää tämän pysyvästi käyttäjätilisi kaikkia globaaleja asennuksia varten:
+`better-sqlite3.serverReady` diagnostiikkatulostuksessa raportoi, voiko palvelin ladata `better-sqlite3` n npm-asennuksesta, avata `:memory:` ja suorittaa kyselyn. Julkaistu paketti ratkaisee riippuvuudet kuluttajan `node_modules`. Vastaava wreq-sidos toimitetaan alustana valinnaisena.
+
+### Nykyiset kirjautumistiedot järjestelmän avainnipussa
+
+Jos käytät jo avainnippua CLI -tunnistetiedoille, valmistele asennettu `keytar@7.9.0` -sidos ennen näiden kontekstien käyttöä:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Tarkista asennus
-
-Suorita asennuksen jälkeen sisäänrakennettu diagnostiikkatyökalu varmistaaksesi, että natiivit sidokset ja ajoympäristö toimivat oikein:
+Tämä eksplisiittinen yhteensopivuustoiminto voi hakea keytarin esikoon GitHub sta npm:n paketin eheystarkistuksen ulkopuolelta. Jos esirakennus ei ole käytettävissä, näppäinkoukku voi käyttää paikallista työkaluketjua. Npm 12:ssa voit sen sijaan valita vain tarkistetun version yleisen asennuksen aikana.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Valinnainen ONNX CPU -ajoaika
+
+ONNX paketti sisältää sen CPU binaarit. Vanhemmissa npm-julkaisuissa, joiden elinkaari on käytössä, Linux x64 ONNX -koukku voi yrittää CUDA -latausta NuGet. npm voi pudottaa valinnaisen riippuvuusketjun, jos koukku epäonnistuu. Asenna uudelleen `--ignore-scripts --include=optional` käyttääksesi pakattua CPU ajoaikaa. Jos sinun on testattava vanhat elinkaarit aktiivisina, aseta ympäristömuuttuja `ONNXRUNTIME_NODE_INSTALL=skip` ennen npm:n suorittamista.
+
+ONNX Runtime 1.30.0:ssa on CPU -sidokset Linux glibc:lle ja Windows lle x64:ssä ja arm64:ssä sekä macOS arm64:ssä. Intel macOS, Linux musl ja Android/Termux ovat tämän CPU binäärijoukon ulkopuolella. LLMLingua -pakkaus epäonnistuu, jos sen valinnainen suoritusaika ei ole käytettävissä. Ydinpalvelin ja wreq voivat toimia itsenäisesti.
+
+### Lähteen kassasta
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Kassa estää oletusarvoisesti elinkaaren koukut. `setup:dev` valmistelee tarkistetut kehitystyökalut, vahvistaa alkuperäiset riippuvuudet, synkronoi `.env` n `.env.example`:stä ja asentaa Git-koukut.
 
 ---
 
@@ -185,176 +180,107 @@ sisällä niitä.
 
 ---
 
-## Virustorjunnan väärät positiiviset havainnot
+## Virustorjunta Väärät positiiviset
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG asettaa `README.md`-tiedoston karanteeniin tunnisteella `MD:HttpRequest-inf[Susp]`
+### Avast/AVG karanteeni `README.md` `MD:HttpRequest-inf[Susp]` kanssa
 
-**Kyseessä on väärä positiivinen havainto. Mikään ei ole saastunut, eikä toimenpiteitä tarvita.**
+**Tämä on väärä positiivinen. Mikään ei ole saanut tartuntaa, eikä mitään toimenpiteitä vaadita.**
 
-Avast ja AVG käyttävät heuristiikkaa, joka merkitsee paljon HTTP-pyynnöiltä näyttäviä
-linkkejä sisältävät teksti-/Markdown-tiedostot epäilyttäviksi. OmniRouten `README.md`
-toimitetaan npm-paketin mukana (se on lueteltu kohdassa `package.json` → `files`), joten
-globaalissa asennuksessa se päätyy polkuun `node_modules/omniroute/README.md` — ja sisältää
-noin 15 `http://localhost:20128/...`-esimerkkiä (MCP:n HTTP/SSE-päätepisteet, A2A:n
-`.well-known`-URL-osoitteen ja `curl`-katkelmia). Tämä linkkitiheys riittää laukaisemaan
-heuristiikan.
+Avast ja AVG käyttävät heuristia, joka merkitsee plain-text/Markdown -tiedostot, jotka sisältävät monia HTTP-pyynnön näköisiä linkkejä. OmniRoute:n `README.md` toimitetaan npm-paketin sisällä (se on luettelossa `package.json` → `files`), joten se laskeutuu kohtaan `node_modules/omniroute/README.md` globaalissa asennuksessa — ja sisältää ~ 15 `http://localhost:20128/...` -esimerkkiä ( MCP HTTP/SSE -päätepisteet, A2A `.well-known` URL ja `curl` ). Tuo linkkitiheys riittää laukaisemaan heuristiikan.
 
-Jos tämä alkoi vasta äskettäin: tiedoston luonne ei ole muuttunut. README-tiedoston
-päätepistetaulukko kasvoi (MCP HTTP + SSE + A2A lisättiin), ja siihen lisättiin enemmän
-`curl`-esimerkkejä, minkä vuoksi se ylitti raja-arvon.
+Jos tämä alkoi vasta äskettäin: tiedosto ei muuttunut luontoissuorituksina. README kasvatti päätepistetaulukkoaan (MCP HTTP + SSE + A2A lisättiin) ja lisää `curl` esimerkkejä, mikä työnsi sen kynnyksen yli.
 
-Tiedosto on passiivinen dokumentaatio, jossa ei ole lainkaan suoritettavaa sisältöä. Voit
-palauttaa sen turvallisesti karanteenista.
+Tiedosto on inerttiä dokumentaatiota, jossa ei ole suoritettavaa sisältöä. Voit turvallisesti palauttaa sen karanteenista.
 
-**Toimi näin:**
+**Mitä tehdä:**
 
-1. **Lopeta ilmoitukset** — lisää asennushakemisto virustorjunnan poikkeuksiin
-   (Avast: Settings → Exceptions) lisäämällä globaali `node_modules`-polkusi ja/tai
-   OmniRouten datahakemisto (`~/.omniroute/`).
-2. **Ilmoita väärästä positiivisesta havainnosta** — <https://www.avast.com/false-positive-file-form.php>,
-   ja liitä mukaan karanteeniin asetettu `README.md`. Tämä korjaustapa auttaa kaikkia,
-   sillä ongelma johtuu valmistajan heuristiikan ylireagoinnista tekstitiedostoon.
+1. **Lopeta ilmoitukset** — sulje pois asennushakemisto virustorjunnastasi (Avast: Settings → Exceptions), lisää globaali `node_modules` polku and/or the OmniRoute data dir (`~/.omniroute/`).
+2. **Ilmoita väärästä positiivisesta** — <https://www.avast.com/false-positive-file-form.php>, kiinnittää karanteeniin asetettu `README.md`. Tämä on korjaus, joka auttaa kaikkia, koska se on toimittajan heuristista ylireagointia tekstitiedostoon.
 
-**Miksi emme ”korjaa” tätä omalta puoleltamme:** kaikki esimerkit käyttävät osoitetta
-`http://localhost`, eikä localhost voi käyttää `https`-yhteyttä ilman itse allekirjoitettujen
-varmenteiden aiheuttamaa vaivaa. Dokumentaation vääristely yhden valmistajan heuristiikan
-kiertämiseksi haittaisi kaikkia lukijoita vain skannerivirheen vuoksi.
+**Miksi emme "korjaa" tätä puolellamme:** kaikki esimerkit ovat `http://localhost`, ja localhost ei voi olla `https` ilman itseallekirjoitetun varmenteen kitkaa. Asiakirjojen muokkaaminen yhden toimittajan heuristiikan väistämiseksi vahingoittaisi jokaista lukijaa, jotta se voisi tyydyttää skannerivirheen.
 
-### Kaspersky merkitsee työpöytäsovelluksen tunnisteella `PDM:Trojan.Win32.Generic`
+### Kaspersky merkitsee Desktop-sovelluksen nimellä `PDM:Trojan.Win32.Generic`
 
-**Kyseessä on käyttäytymisheuristiikan aiheuttama väärä positiivinen havainto. Mikään ei ole saastunut.**
-Kasperskyn `PDM:`-etuliite tarkoittaa, että arvio on peräisin sen Proactive Defense Module
-(System Watcher) -moduulista, joka arvioi asennusohjelman _toimintaa_ sen sijaan, että
-vertailisi sitä tunnettuihin haittaohjelmiin. Kun tunnistus laukeaa, Kaspersky ”peruuttaa”
-koko asennuksen — poistaen jo kirjoittamansa tiedostot — jolloin sovellus jää rikkinäiseksi
-tai katoaa kokonaan.
+**Tämä on väärä positiivinen käyttäytymisheuristinen tulos. Mikään ei ole tarttunut.** Kasperskyn `PDM:` etuliite tarkoittaa, että tuomio tulee sen Proactive Defence Module (System Watcher) -moduulista, joka arvioi, mitä asennusohjelma _tekee_ sen sijaan, että se vertaa sitä tunnettuihin haittaohjelmiin. Kun se käynnistyy, Kaspersky "palauttaa" koko asennuksen — poistamalla tiedostot, jotka se oli jo kirjoittanut — joten sovellus päätyy rikki tai puuttuu.
 
-Sen merkitsemät tiedostot ovat työpöytäsovellukseen sisällytettyjen ilmoitettujen avoimen
-lähdekoodin riippuvuuksien tavallisia osia, esimerkiksi:
+Sen merkitsemät tiedostot ovat osia ilmoitetuista avoimen lähdekoodin riippuvuuksista, jotka on yhdistetty työpöytäsovellukseen, esimerkiksi:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ja
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), selaimen automatisointiin
-  tarkoitettu kirjasto, jota käytetään sovelluksen sisäiseen palveluntarjoajiin kirjautumiseen
-  ja selainpohjaiseen keskusteluun.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — lukittu natiivi `wreq-js`-sidonta, jota käytetään selaimen sormenjälkeä jäljitteleviin
-  HTTP-pyyntöihin verkkoevästeitä käyttävillä palveluntarjoajilla (`<arch>` on `x64` tai
-  `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ja `workerProcessEntry.js` — [Playwright](https://playwright.dev), selainautomaatiokirjasto, jota käytetään sovelluksen sisäiseen palveluntarjoajan kirjautumiseen ja selaimen tukemaan chattiin.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — kiinnitetty `wreq-js` natiivisidos, jota käytetään selaimen sormenjäljessä oleviin HTTP -tiedostoihin verkkoevästeiden tarjoajissa (`<arch>` on `x64` tai `arm64`).
 
-**Miksi tunnistus laukeaa:** Windows-asennusohjelmaa **ei ole vielä allekirjoitettu
-koodivarmenteella**, joten allekirjoittamattomalla NSIS-asennusohjelmalla ei ole lainkaan
-mainetta ja käyttäytymisheuristiikat toimivat mahdollisimman aggressiivisesti. Kun tähän
-yhdistetään mukana toimitettava natiivi DLL-tiedosto ja sadat hakemistoon
-`%LOCALAPPDATA%\Programs\OmniRoute` kirjoitettavat `.js`-tiedostot (mukaan lukien Next.js:n
-itsenäisen koontiversion tiivistepäätteiset pakettihakemistot), heuristiikka laukeaa helposti.
-Koodin allekirjoitus on suunnitteilla; siihen asti ongelma voi toistua uusissa julkaisuissa.
+**Miksi se syttyy:** Windows -asennusohjelma on** ei vielä koodiallekirjoitettu** , joten allekirjoittamattomalla NSIS asentajalla on nolla maine, ja käyttäytymisheuristiikka toimii maksimaalisella aggressiolla. Yhdessä niputettuun alkuperäiseen DLL ja satoihin `%LOCALAPPDATA%\Programs\OmniRoute` llä kirjoitettuihin `.js` -tiedostoihin (mukaan lukien hash-liitetyt pakettihakemistot erillisestä Next.js versiosta), tämä riittää laukaisemaan heuristiikan. Koodin allekirjoitus on suunniteltu; kunnes se laskeutuu, uudet julkaisut voivat toistaa tämän.
 
-**Toimi näin:**
+**Mitä tehdä:**
 
-1. **Tarkista ensin lataamasi tiedosto** (tämä sulkee pois peukaloidun tiedoston
-   mahdollisuuden). Jokaisessa julkaisussa julkaistaan `latest.yml`, jonka `sha512`-kenttä
-   (base64) kattaa `OmniRoute.Setup.<version>.exe`-asennusohjelman. Suorita PowerShellissä
-   asennusohjelman sisältävässä kansiossa:
+1. **Vahvista ensin lataus** (sulkee pois peukaloidun tiedoston). Jokainen julkaisu julkaisee `latest.yml`, jonka `sha512` kenttä (base64) kattaa `OmniRoute.Setup.<version>.exe` asennusohjelman. PowerShell:ssä asennusohjelman sisältävästä kansiosta:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Tulosteen on vastattava arvoa `latest.yml` → `sha512`. Jos se ei vastaa, poista tiedosto
-   ja lataa se uudelleen ainoastaan [GitHubin julkaisusivulta](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Palauta + lisää poikkeus** — palauta peruutetut kohteet karanteenista ja lisää
-   `%LOCALAPPDATA%\Programs\OmniRoute` poikkeukseksi (Kaspersky → Settings → Threats and Exclusions)
-   ja asenna sitten uudelleen.
-3. **Ilmoita väärästä positiivisesta havainnosta** — <https://opentip.kaspersky.com/>.
-   Käyttäjien lähettämät väärien positiivisten havaintojen ilmoitukset nopeuttavat aidosti
-   sallittujen luetteloon lisäämistä.
+   Tulosteen on vastattava `latest.yml` → `sha512`. Jos ei, poista tiedosto ja lataa se uudelleen vain [GitHub -julkaisusivulta](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Palauta + -sulkeminen** — palauta palautetut kohteet karanteenista ja lisää `%LOCALAPPDATA%\Programs\OmniRoute` n poissulkeminen (Kaspersky → Settings → Threats and Exclusions), asenna sitten uudelleen.
+3. **Ilmoita väärästä positiivisesta** — <https://opentip.kaspersky.com/>. Käyttäjien lähettämät FP -raportit nopeuttavat todellakin sallittujen luetteloon lisäämistä.
 
 ---
 
-## Node.js-yhteensopivuus
+## Node.js yhteensopivuus
 
 <a name="nodejs-compatibility"></a>
 
-### Kirjautumissivu kaatuu tai näyttää "Module self-registration" -virheen
+### Kirjautumissivu kaatuu tai näyttää "Moduulin itserekisteröinti" -virheen
 
-**Syy:** Käytössäsi on Node.js-versio, joka ei täytä OmniRouten hyväksyttyä turvallisen suoritusympäristön vähimmäisvaatimusta. Yleisin tapaus on vanhempi Node 22- tai 24-korjausversio, joka alittaa OmniRouten vaatiman korjatun turvallisuustason.
+**Aiheuttaa:** Käytät Node.js versiota OmniRoute:n hyväksytyn suojatun ajonaikaisen kerroksen ulkopuolella. Yleisin tapaus on vanhempi Node 22 tai 24 korjaustaso, joka alittaa OmniRoute vaatiman korjatun suojakerroksen.
 
 **Oireet:**
 
-- Kirjautumissivu näyttää tyhjän näytön tai palvelinvirheen
-- Konsolissa näkyy `Error: Module did not self-register` tai vastaavia natiivisidontavirheitä
-- Kirjautumissivulla näkyy **oranssi varoituspalkki**, jossa ilmoitetaan Node-versiosi, jos suoritusympäristö ei täytä tuettua turvallisuuskäytäntöä
+- Kirjautumissivulla näkyy tyhjä näyttö tai palvelinvirhe
+- Konsoli näyttää `Error: Module did not self-register` tai vastaavia alkuperäisiä sidosvirheitä
+- Kirjautumissivulla näkyy** oranssi varoitusbanneri** Node-versiosi kanssa, jos suoritusaika on tuetun suojatun käytännön ulkopuolella
 
-**Korjaus:**
+**Korjata:**
 
 1. Asenna tuettu Node.js LTS -julkaisu (suositus: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Tarkista versiosi: komennon `node --version` pitäisi näyttää `v24.0.0` tai uudempi 24.x LTS -sarjan versio
-3. Asenna OmniRoute uudelleen: `npm install -g omniroute`
+2. Tarkista versiosi: `node --version` pitäisi näyttää `v24.0.0` tai uudempi 24.x LTS -rivillä
+3. Asenna uudelleen OmniRoute: `npm install -g omniroute`
 4. Käynnistä uudelleen: `omniroute`
 
-> **Tuetut turvalliset versiot:** `>=22.22.2 <23` tai `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) ja Node.js 26 ovat täysin tuettuja.
+> **Tuetut suojatut versiot:** `>=22.22.2 <23` tai `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) ja Node.js 26 ovat täysin tuettuja.
 
-### npm v11+: `better-sqlite3` ei ole asennettu (moduulia ei löydy)
+### npm v11 +: `better-sqlite3` :tä ei ole asennettu (moduulia ei löydy)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Syy:** npm v11 (toimitetaan Node.js 24+:n mukana) estää oletusarvoisesti valinnaisten
-riippuvuuksien asennuskomentosarjat. Koska `better-sqlite3` on lueteltu kohdassa `optionalDependencies`
-ja vaatii natiivin kääntämisen (`node-gyp rebuild`), npm ohittaa sen ilmoittamatta.
+Valinnainen paketti voi puuttua, jos asennuksessa ei ole valinnaisia riippuvuuksia. Tuetun alustan ja arkkitehtuurin `better-sqlite3` -pakettiin sisältyy käyttökelpoinen esiversio.
 
-**Oireet:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Palvelin kaatuu käynnistyksen yhteydessä virheeseen `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` näyttää ilmoituksen "No such file or directory"
-- `npm ls better-sqlite3` näyttää `(empty)`
+Jos odotettu paketti on asennettu ja sen alkuperäinen kysely epäonnistuu, pysäytä palvelin ja suorita `omniroute runtime repair`. Tämä suorittaa tarkistetun lähdeversion asennetun SQLite -paketin sisällä ja tarkistaa tuloksena olevan sidoksen. Lähdekoonnos tarvitsee kirjoitusoikeuden kyseiseen pakettiin, C ++ -työkaluketjun ja Node.js -otsikot. Asenna Termuxiin paikalliset rakennustyökalut (`pkg install python clang make`) ennen korjauksen pyytämistä.
 
-**Korjaus:**
+OmniRoute voi palata muihin käytettävissä oleviin SQLite ajureihin. Katso varatilaus kohdasta [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md).
 
-1. Hyväksy asennuskomentosarjat ja asenna uudelleen:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Tai asenna esikäännetty versio manuaalisesti:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Tarkista, että se toimii: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice ei ole kelvollinen mach-o-tiedosto"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Syy:** Globaalin `npm install -g omniroute` -asennuksen jälkeen paketin sisällä oleva natiivi `better-sqlite3`-binääritiedosto on saatettu kääntää eri arkkitehtuurille tai Node.js ABI:lle kuin paikallisesti käytössä oleva ympäristö. Tämä on yleistä macOS:ssä (sekä Apple Silicon- että Intel-järjestelmissä), kun esikäännetty binääritiedosto ei vastaa ympäristöäsi.
-
-**Oireet:**
-
-- Palvelin epäonnistuu heti käynnistyksen yhteydessä `dlopen`-virheeseen
-- Virhe sisältää tekstin `slice is not valid mach-o file`
-- Täydellinen esimerkki:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Korjaus — käännä uudelleen paikallista ympäristöäsi varten (Node.js-version alentamista ei tarvita):**
+Sidos eri CPU -arkkitehtuurista voi epäonnistua `slice is not valid mach-o file` kanssa. Käytä samaa Node.js -arkkitehtuuria asennuksessa ja käytössä. Tarkista Apple Siliconissa `process.arch` ennen uudelleenasennusta.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Huomautus:** Tämä kääntää natiivisidonnan uudelleen paikallista Node.js-versiotasi ja suoritinarkkitehtuuriasi varten, mikä ratkaisee binäärien yhteensopimattomuuden. Virallisesti tuettu suoritusympäristön versioalue on **`>=22.22.2 <23` tai `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` tiedostossa `src/shared/utils/nodeRuntimeSupport.ts`, yhdenmukainen `package.json`-tiedoston `engines`-kentän kanssa). Node.js 24.x LTS (Krypton) ja Node.js 26 ovat täysin tuettuja `better-sqlite3` v12.x:n kanssa.
+Jos odotettu SQLite -paketti on olemassa ja sidonta epäonnistuu edelleen, asenna Xcode Command Line Tools ja suorita `omniroute runtime repair`.
 
 ---
 
@@ -881,10 +807,10 @@ Lisää oireita:
 
 ---
 
-## Oletko yhä jumissa?
+## edelleen jumissa?
 
-- **GitHub-ongelmat**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arkkitehtuuri**: Katso sisäiset tiedot tiedostosta [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
-- **API-viite**: Katso kaikki päätepisteet tiedostosta [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)
-- **Kunnonvalvontanäkymä**: Tarkista järjestelmän reaaliaikainen tila kohdasta **Dashboard → Health**
-- **Muunnin**: Käytä kohtaa **Dashboard → Translator** muotoiluongelmien vianmääritykseen
+- **GitHub ongelmat** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arkkitehtuuri** : Katso [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) sisäiset tiedot
+- **API Viite** : Katso [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) kaikista päätepisteistä
+- **Terveyden hallintapaneeli** : Tarkista** Kojelauta → Health** reaaliaikainen järjestelmän tila
+- **Kääntäjä** : Käytä** Kojelaudan → -kääntäjä** muotoongelmien korjaamiseen

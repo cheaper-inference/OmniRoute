@@ -123,88 +123,50 @@ Detaliile operaționale pentru filtrele personalizate, încredere, verificare ș
 
 Proiectul RTK din amonte raportează economii de `60-90%` pentru comprimarea ieșirii comenzilor. Exemplul din README prezintă o sesiune Claude Code de 30 de minute care scade de la `~118,000` de tokeni la `~23,900`, adică o economie de `79.7%`.
 
-## LLMLingua-2 (Eliminare semantică)
+## LLMLingua-2 (Tăiere semantică)
 
-Modul LLMLingua-2 efectuează **eliminarea semantică a tokenilor** din proză folosind un mic clasificator ONNX de tokeni, completând motoarele Caveman și RTK bazate pe reguli:
+modul LLMLingua-2 funcționează** tăierea cu simbol semantic** pe proză folosind un mic clasificator de jetoane ONNX, completând motoarele Caveman și RTK bazate pe reguli:
 
-- comprimă proza numai în mesajele care nu sunt de sistem; blocurile de cod delimitate și celelalte
-  elemente păstrate nu sunt modificate niciodată
-- rulează backendul `@atjsh/llmlingua-2` (ONNX prin `@huggingface/transformers`) într-un
-  fir de execuție worker, astfel încât inferența modelului să nu blocheze niciodată bucla de evenimente a cererii
-- este **combinabil** (`stackPriority` 35): într-un pipeline combinat rulează după motoarele
-  structurale (CCR, session-dedup, headroom, Caveman), dar înainte de `ultra`, deoarece
-  eliminarea semantică este cea mai eficientă pentru textul deja comprimat structural — de exemplu,
-  `rtk -> caveman -> llmlingua`
-- **continuă fără efect la orice eroare** (dependențe opționale lipsă, pornirea workerului, încărcarea modelului, inferență
-  sau expirarea timpului) → textul original este returnat nemodificat, niciodată o eroare
+- comprimă proza numai în mesaje non-sistem; blocurile de cod îngrădite și alte construcții păstrate nu sunt niciodată modificate
+- rulează backend-ul `@atjsh/llmlingua-2` (ONNX prin `@huggingface/transformers`) într-un fir de lucru, astfel încât inferența modelului nu blochează niciodată bucla de eveniment de solicitare
+- este** stivuibile** (`stackPriority` 35): într-o conductă stivuită, rulează după motoarele structurale (CCR, session-dedup, headroom, Caveman ) dar înainte de `ultra`, deoarece tăierea semantică este cea mai eficientă pe textul deja comprimat structural — de exemplu `rtk -> caveman -> llmlingua`
+- **fail-deschide la orice eroare** (lipsesc dep-uri opționale, spawn-ul lucrătorului, încărcarea modelului, inferența sau timeout-ul) → textul original este returnat neschimbat, niciodată o eroare
 
-Locația motorului: `open-sse/services/compression/engines/llmlingua/`. Secțiunea din panoul de control
-este `Dashboard -> Context & Cache -> LLMLingua`.
+Locația motorului: `open-sse/services/compression/engines/llmlingua/`. Suprafața tabloului de bord este `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modele
 
-Modelul implicit este **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-rapid). Un model **BERT-base** cu acuratețe mai mare (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) este disponibil prin câmpul `model` din configurația motorului. `@huggingface/transformers`
-descarcă în mod leneș modelul selectat din HuggingFace Hub în
-`${DATA_DIR}/models/llmlingua` la primul apel (`modelStore.ts`); o suprascriere prin opțiunea
-`modelPath` din configurație indică în schimb o copie locală (pentru instalări offline / izolate de rețea).
+Modelul implicit este**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, rapid). O precizie mai mare** BERT-bază** modelul (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) este disponibil prin câmpul `model` config motor. `@huggingface/transformers` descarcă leneș modelul selectat din HuggingFace Hub în `${DATA_DIR}/models/llmlingua` la primul apel (`modelStore.ts`); o modificare a configurației `modelPath` îl indică în schimb către o copie locală (instalări offline / cu aer întrerupt).
 
 ### Dependențe opționale și instalare la cerere
 
-Stiva de peer dependencies pentru runtime-ul LLMLingua eliminabil este **opțională**. Două pachete sunt declarate ca
-`optionalDependencies` în `package.json` și sunt păstrate **externe** de buildul de producție
-(`scripts/build/prepublish.ts` nu le include în bundle):
+Stiva de peer time LLMLingua care poate fi tăiată este** opțional** . Două pachete sunt declarate ca `optionalDependencies` în `package.json` și păstrate** extern** prin construcția de producție (`scripts/build/prepublish.ts` nu le grupează):
 
-| Pachet               | Versiune (fixată) | Observații                                          |
-| -------------------- | ----------------- | --------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`           | Pachet de intrare; le declară pe celelalte ca peers |
-| `js-tiktoken`        | `^1.0.20`         | Tokenizator                                         |
+| Pachet               | Versiune (pin) | Note                                                  |
+| -------------------- | -------------- | ----------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`        | Pachetul de intrare; îi declară pe ceilalţi ca semeni |
+| `js-tiktoken`        | `^1.0.20`      | Tokenizer                                             |
 
-`@huggingface/transformers` este fixat la `^4.2.0` (partajat cu ruta locală pentru embeddings și
-inclus, de asemenea, prin urmărire în bundle-ul autonom); `@atjsh/llmlingua-2@2.0.5` îl declară ca peer cu
-`"^3.5.2 || ^4.0.0"`, astfel încât sunt acceptate atât Transformers.js v3, cât și v4. Începând cu 2.0.4,
-`@atjsh/llmlingua-2` nu mai necesită `@tensorflow/tfjs`, ceea ce a eliminat cel mai mare
-contributor individual (TensorFlow.js) din stiva SLM. Numai cele două pachete de mai sus sunt peers SLM
-eliminabili. Un `npm install` standard (dezvoltare) instalează automat stiva opțională, cu excepția cazului în care dependențele
-opționale sunt omise.
+`@huggingface/transformers` este fixat la `^4.2.0` (partajat cu calea de încorporare locală și, de asemenea, urmărit în pachetul independent); `@atjsh/llmlingua-2@2.0.5` se conectează cu `"^3.5.2 || ^4.0.0"`, deci sunt acceptate atât Transformers.js v3, cât și v4. Din 2.0.4, `@atjsh/llmlingua-2` nu mai necesită `@tensorflow/tfjs`, care a eliminat cel mai mare contributor unic (TensorFlow.js) din stiva SLM. Doar cele două pachete de mai sus sunt egali SLM care pot fi tăiate. Un `npm install` standard (dev) instalează automat stiva opțională, cu excepția cazului în care dependențele opționale sunt omise.
 
-**De ce la cerere:** pachetul publicat pe npm, bundle-ul autonom și imaginea Docker
-sunt livrate **fără** aceste dependențe pentru a rămâne compacte. Când acestea lipsesc, verificarea
-dependențelor efectuată de worker (o încercare de rezolvare pentru `@atjsh/llmlingua-2` în `worker.ts`) eșuează, iar motorul
-**continuă silențios fără efect** — selectarea LLMLingua nu produce nicio modificare (textul este returnat nemodificat, fără
-înregistrarea vreunei erori). Pentru a-l activa într-un mediu redus, instalați stiva opțională:
+**De ce la cerere:** pachetul publicat de npm, pachetul independent și imaginea Docker** fără** aceste deps să rămână subțiri. Când acestea lipsesc, poarta de dependență a lucrătorului (o sondă de rezolvare `@atjsh/llmlingua-2` în `worker.ts`) eșuează și motorul** fail-se deschide în tăcere** — selectând LLMLingua devine un no-op (textul returnat neschimbat, nicio eroare înregistrată). Pentru a-l activa într-un mediu tăiat, instalați stiva opțională:
 
 ```bash
-# fixați versiunile la cele declarate în optionalDependencies din package.json
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Eliminarea `@tensorflow/tfjs` (2.0.4+) înlătură componenta anterior dominantă, de ~800 MB
-— spațiul rămas este ocupat de runtime-urile transformers.js + onnxruntime-node,
-plus modelul TinyBERT (~57 MB), descărcat la prima utilizare (nu prin npm).
+Eliminarea `@tensorflow/tfjs` (2.0.4 +) elimină contributorul ~ 800 MB dominant anterior — amprenta rămasă este timpii de rulare transformers.js + onnxruntime-node, plus modelul TinyBERT (~ 57 MB) descărcat la prima utilizare (nu t).
 
-Pentru fiecare mediu:
+Pe mediu:
 
-- **Dezvoltare / `npm install`** — instalat automat, cu excepția cazului în care ați folosit `--omit=optional`
-  (sau `--no-optional`). Nu este necesară nicio acțiune.
-- **npm global (`npm i -g omniroute`) / autonom** — rulați comanda de instalare de mai sus în
-  directorul pachetului instalat sau reinstalați fără a omite dependențele opționale.
-- **Docker** — adăugați comanda de instalare într-un strat al unei imagini derivate; imaginea publicată
-  este livrată în mod intenționat într-o formă minimală.
-- **VPS (PM2)** — instalați în `node_modules` al aplicației, apoi reporniți procesul pentru ca
-  workerul să verifice din nou mecanismul de control.
-- **Next autonom neprelucrat (`npm run build` → `.build/next/standalone/server.js`)** — trasarea
-  autonomă nu include NICI workerul, NICI dependențele opționale, astfel că motorul permite în mod silențios
-  continuarea în caz de eroare. `scripts/build/colocate-standalone.mjs` le adaugă din nou pe ambele (workerul esbuild +
-  închiderea dependențelor opționale în arborele autonom); acesta rulează automat prin hookul npm
-  `postbuild` după fiecare compilare. Idempotent, tolerează erorile atunci când dependențele lipsesc.
+- **Dev / `npm install`** — instalat automat, cu excepția cazului în care ați trecut `--omit=optional` (sau `--no-optional`). Nu este necesară nicio acțiune.
+- **Npm global (`npm i -g omniroute`) / independent** — rulează comanda de instalare de mai sus în directorul pachetului instalat sau reinstalează fără a omite dep-urile opționale.
+- **Docker** — adaugă comanda de instalare într-un strat de imagine derivat; imaginea publicată este subțire prin design.
+- **VPS (PM2)** — se instalează în `node_modules` al aplicației, apoi repornește procesul, astfel încât lucrătorul să re-sonda poarta.
+- **Next.js independent (`npm run build` → `.build/next/standalone/server.js`)** . Comanda verifică dependențele native, construiește Next.js, apoi rulează `scripts/build/colocate-standalone.mjs` după ce construirea reușește. Scriptul de colocare grupează lucrătorul cu esbuild și copiază dependențele sale opționale în arborele autonom, deoarece urma Next.js le omite. Colocarea este idempotent, iar motorul nu se deschide atunci când dependențele sale sunt absente.
 
-**Verificați dacă este activ:** când LLMLingua este selectat, textul real chiar se comprimă (motorul
-nu mai permite continuarea în caz de eroare), iar prima solicitare declanșează descărcarea modelului în
-`${DATA_DIR}/models/llmlingua`. Mecanismul de control verifică în mod intenționat doar `@atjsh/llmlingua-2` —
-celelalte pachete peer sunt exclusiv ESM, iar `require.resolve` generează o excepție pentru ele chiar și atunci când sunt prezente — astfel că
-workerul permite în continuare continuarea în caz de eroare dacă vreun pachet peer lipsește cu adevărat la momentul apelului `import()`.
+**Verificați că este activ:** cu LLMLingua selectat, proza reală se micșorează de fapt (motorul oprește deschiderea eșuată), iar prima solicitare declanșează descărcarea modelului în `${DATA_DIR}/models/llmlingua`. Poarta sondează în mod intenționat doar `@atjsh/llmlingua-2` — ceilalți colegi sunt doar ESM și `require.resolve` aruncă asupra lor chiar și atunci când este prezent — astfel încât lucrătorul încă nu se deschide dacă vreun peer lipsește cu adevărat la momentul `import()`.
 
 ## Pipeline-uri stivuite
 

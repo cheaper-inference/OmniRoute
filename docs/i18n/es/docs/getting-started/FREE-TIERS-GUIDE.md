@@ -18,40 +18,40 @@ OmniRoute **agrega** las conexiones configuradas en un único endpoint. Aun así
 
 ## Proveedores representativos de acceso gratuito
 
-### Acceso recurrente, sin clave o sin límites
+### Acceso recurrente, sin llave o ilimitado
 
-Estos proveedores ofrecen una modalidad de acceso gratuito recurrente, sin clave o sin límites en el catálogo auditado. «Sin límites» significa que no hay un límite de tokens publicado; aun así, pueden aplicarse límites de velocidad, concurrencia, cuenta, región y políticas:
+Estos proveedores tienen una ruta de acceso gratuito recurrente, sin llave o sin límites en el catálogo auditado. "Sin límite" significa que no hay límite de token publicado; Aún se pueden aplicar límites de tasa, simultaneidad, cuenta, región y póliza:
 
-| Proveedor         | Modelos                                                                                                 | Cuota                                                                                                                                                              | Cómo conectarse                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 y otros                                                     | El catálogo auditado estima un fondo mensual compartido de 25K tokens                                                                                              | Flujo de OAuth/cuenta; las condiciones del servicio están marcadas como `avoid` en el catálogo                         |
-| **Pollinations**  | Conjunto actual de modelos sin clave; algunos modelos anteriores se han descontinuado o requieren clave | Sin clave; no hay un límite de tokens publicado                                                                                                                    | No se requieren credenciales del proveedor para los modelos sin clave                                                  |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 y más                                       | Clave de API gratuita (sin límites de velocidad ni tarjeta); **se registra cada solicitud** con fines de investigación (opción de exclusión en logfare.ai/consent) | Clave instantánea en logfare.ai/register; condiciones del servicio y privacidad en logfare.ai/tos y logfare.ai/privacy |
-| **Cloudflare AI** | Catálogo de Workers AI                                                                                  | El fondo auditado estima ~30M tokens/mes a partir de las unidades de uso publicadas                                                                                | Cuenta de Cloudflare y credenciales de API                                                                             |
-| **Gemini**        | Familia Gemini Flash                                                                                    | Límites de velocidad variables según el proyecto/modelo; la cifra destacada no incluye una asignación mensual fija de tokens                                       | Clave de API de Google AI Studio; consulta los límites activos del proyecto                                            |
-| **Groq**          | Modelos Llama, GPT-OSS y Qwen                                                                           | El fondo auditado estima ~15M tokens/mes                                                                                                                           | Clave de API de Groq; se aplican límites de velocidad                                                                  |
+| Proveedor              | Modelos                                                                                                   | Cuota                                                                                                                                                       | Cómo conectarse                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Kiro AI**            | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 y otros                                                       | El catálogo auditado estima un fondo mensual compartido de 25.000 tokens                                                                                    | flujo OAuth/account ; ToS marcó `avoid` en el catálogo                                       |
+| **Polinizaciones**     | Conjunto de modelos actuales sin llave; algunos modelos anteriores están descontinuados o requieren llave | Sin claves; sin límite de token publicado                                                                                                                   | Sin credencial de proveedor para los modelos sin llave                                       |
+| **Tarifa de registro** | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 y más                                         | Clave API gratuita (sin límites de tarifas, sin tarjeta);** cada solicitud se registra** para investigación (optar por no participar en logfare.ai/consent) | Clave instantánea en logfare.ai/register; ToS/privacy en logfare.ai/tos y logfare.ai/privacy |
+| **Cloudflare AI**      | Catálogo de trabajadores AI.                                                                              | El grupo auditado estima ~ 23 millones tokens/month a partir de unidades de uso publicadas (catálogo auditado el 23 de noviembre de 2026)                   | cuenta Cloudflare y credenciales API                                                         |
+| **Gemini**             | familia flash Gemini                                                                                      | Límites de tasa project/model variables; no se incluye ninguna subvención simbólica mensual fija en el título                                               | clave Google AI Studio API ; comprobar los límites activos del proyecto                      |
+| **Groq**               | Modelos Llama, GPT-OSS y Qwen                                                                             | Estimaciones del grupo auditado ~ 24 millones tokens/month (4 límites por modelo, catálogo auditado el 23 de noviembre de 2026)                             | clave Groq API se aplican límites de tarifa                                                  |
 
-### Bonificaciones de registro y créditos específicos del proveedor
+### Subvenciones de inscripción y créditos específicos de proveedores
 
-Estos proveedores ofrecen bonificaciones de registro o créditos promocionales sujetos a sus reglas de elegibilidad. Según lo verificado el 2026-10-08, los [precios de Cerebras](https://www.cerebras.ai/pricing) requieren un método de pago para obtener un crédito único de $5 que vence después de 30 días; no se trata de una cuota recurrente de tokens. Los [límites de velocidad de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) varían según el proyecto, el modelo y el nivel, por lo que no se convierten en una asignación mensual garantizada de tokens.
+Estos proveedores ofrecen subvenciones de registro o créditos promocionales, sujetos a sus reglas de elegibilidad. Como se verificó el 8 de octubre de 2026, [el precio Cerebras](https://www.cerebras.ai/pricing) requiere un método de pago para un crédito único de $5 que vence después de 30 días; no es una cuota simbólica recurrente. [Los límites de tasas Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) varían según el proyecto, modelo y nivel, por lo que no se convierten en una subvención simbólica mensual garantizada.
 
-| Proveedor     | Créditos gratuitos                                                                      | Modelos                       | Cómo obtenerlos                                                         |
-| ------------- | --------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- |
-| **Cerebras**  | Crédito promocional único de $5; vence después de 30 días                               | Catálogo de inferencia actual | Cuenta y método de pago válido                                          |
-| **DeepSeek**  | 5M tokens gratuitos                                                                     | DeepSeek V4                   | Regístrate en platform.deepseek.com                                     |
-| **LongCat**   | Bonificación única de 10M tokens                                                        | LongCat 2.0                   | Clave de API + KYC; pago por uso después de la bonificación             |
-| **Vertex AI** | Crédito de registro de $300, representado como ~300M tokens en el modelo presupuestario | Gemini y modelos de socios    | Cuenta de Google Cloud; se aplican reglas de facturación y elegibilidad |
+| Proveedor      | Créditos gratis                                                                         | Modelos                        | Cómo llegar                                                                 |
+| -------------- | --------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------- |
+| **Cerebras**   | Crédito promocional único de $5; caduca después de 30 días                              | Catálogo de inferencias actual | Cuenta y método de pago válido                                              |
+| **DeepSeek**   | 5 millones de fichas gratis                                                             | DeepSeek v4                    | Regístrate en platform.deepseek.com                                         |
+| **LongCat**    | Subvención única de 10 millones de tokens                                               | LongCat 2.0                    | clave API + KYC; pago por uso después de la subvención                      |
+| **Vértice AI** | Crédito de registro de $300 representado como tokens ~ 300M en el modelo de presupuesto | modelos Gemini y socios        | cuenta en la nube Google ; Se aplican reglas de facturación y elegibilidad. |
 
-### Otros accesos limitados
+### Otro acceso limitado
 
-Estos proveedores tienen **niveles gratuitos** con límites específicos:
+Estos proveedores tienen** niveles gratuitos** con límites específicos:
 
-| Proveedor                  | Límite gratuito                                                                                        | Modelos                                      | Ideal para |
-| -------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------- | ---------- |
-| **GitHub Models**          | El fondo compartido auditado estima ~18M tokens/mes                                                    | Evaluación de una amplia variedad de modelos |            |
-| **Hugging Face**           | Pequeño fondo mensual recurrente                                                                       | Experimentos y variedad de modelos           |            |
-| **OpenRouter free models** | Fondo compartido limitado por solicitudes; una recarga única opcional aumenta la asignación recurrente | Amplio catálogo alternativo                  |            |
-| **AI Horde**               | Capacidad comunitaria sin clave; la disponibilidad varía                                               | Inferencia distribuida oportunista           |            |
+| Proveedor                     | Límite gratuito                                                                                       | Modelos                             | Mejor para |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------- |
+| **Modelos GitHub**            | Estimaciones auditadas del fondo compartido ~ 18M tokens/month                                        | Evaluación amplia del modelo        |
+| **abrazando la cara**         | Pequeño fondo mensual recurrente                                                                      | Experimentos y variedad de modelos. |
+| **modelos libres OpenRouter** | Grupo compartido de solicitudes limitadas; la recarga única opcional aumenta la asignación recurrente | Amplio catálogo alternativo         |
+| **Horda AI**                  | Capacidad comunitaria sin llave; la disponibilidad varía                                              | Inferencia distribuida oportunista  |
 
 ---
 
@@ -81,32 +81,29 @@ Después, usa `model: "auto"` y OmniRoute:
 
 ## Cómo conectar proveedores gratuitos
 
-### Paso 1: Abra el panel
+### Paso 1: abra el panel
 
 Vaya a `http://localhost:20128` en su navegador.
 
-### Paso 2: Vaya a Proveedores
+### Paso 2: vaya a proveedores
 
-Haga clic en **Proveedores** en la barra lateral.
+Hacer clic** Proveedores** en la barra lateral.
 
-### Paso 3: Haga clic en Añadir proveedor
+### Paso 3: haga clic en Agregar proveedor
 
-Haga clic en el botón **+ Añadir proveedor**.
+Haga clic en**+ Agregar proveedor** botón.
 
-### Paso 4: Seleccione un proveedor gratuito
+### Paso 4: seleccione un proveedor gratuito
 
-Explore el catálogo y revise los metadatos actuales de `hasFree`, autenticación, cuota, privacidad
-y condiciones del servicio de cada proveedor. La tarjeta del proveedor y la
-[Referencia de niveles gratuitos](../reference/FREE_TIERS.md) distinguen entre cupos
-recurrentes, acceso sin límites o sin clave, créditos de registro, entradas descontinuadas y fuentes de mayor riesgo.
+Explore el catálogo e inspeccione los metadatos `hasFree`, autenticación, cuota, privacidad y ToS actuales de cada proveedor. La tarjeta de proveedor y la [referencia de niveles gratuitos](../reference/FREE_TIERS.md) distinguen grupos recurrentes, acceso uncapped/keyless, créditos de registro, entradas discontinuadas y fuentes de mayor riesgo.
 
-### Paso 5: Haga clic en Conectar
+### Paso 5: haga clic en Conectar
 
-Para un proveedor `NOAUTH`, OmniRoute no solicita credenciales del servicio externo. Esto no garantiza que dicho servicio acepte clientes de terceros o tenga capacidad disponible. Los proveedores con OAuth y clave de API deben conectarse mediante el flujo de cuenta que tengan documentado. Su cliente seguirá utilizando la clave de API de OmniRoute que se muestra en **Panel → Endpoints** cuando la autenticación del enrutador esté habilitada.
+Para un proveedor `NOAUTH`, OmniRoute no solicita una credencial ascendente. Esto no garantiza que el upstream acepte clientes de terceros o tenga capacidad disponible. Los proveedores de claves API y OAuth deben estar conectados a través de su flujo de cuenta documentado. Su cliente todavía usa una clave OmniRoute API creada en** Panel de control → API Teclas** (se muestra solo una vez, en el momento de la creación) cuando la autenticación del enrutador está habilitada.
 
-### Paso 6: Repita el proceso
+### Paso 6: repetir
 
-Conecte varios proveedores cuyas condiciones y modelo de privacidad se ajusten a su caso de uso.
+Conecte varios proveedores cuyos términos y modelo de privacidad se ajusten a su caso de uso.
 
 ---
 
@@ -153,18 +150,16 @@ cuota o la política de acceso de un proveedor.
 
 ---
 
-## Cálculo del nivel gratuito
+## Matemáticas de nivel gratuito
 
-El catálogo activo, con deduplicación por grupos, informa actualmente:
+El catálogo activo y deduplicado del grupo informa actualmente:
 
-| Métrica                                 | Valor auditado actual | Interpretación                                                                               |
-| --------------------------------------- | --------------------: | -------------------------------------------------------------------------------------------- |
-| Asignación cuantificada recurrente      | **~1.62B tokens/mes** | Los grupos compartidos se cuentan una sola vez; la suma excluye a los proveedores sin límite |
-| Primer mes con asignaciones de registro |     **~2.22B tokens** | Total recurrente más créditos únicos y recurrentes                                           |
+| Métrico                                 |          Valor auditado actual | Interpretación                                                                             |
+| --------------------------------------- | -----------------------------: | ------------------------------------------------------------------------------------------ |
+| Subvención cuantificada recurrente      | **~ 111M tokens/month gratis** | Los grupos compartidos se cuentan una vez; excluye a los proveedores sin límite de la suma |
+| Primer mes con subvenciones de registro |    **~ 111M en tu primer mes** | Total recurrente más créditos únicos y recurrentes                                         |
 
-Estas son estimaciones de todo el catálogo para cuentas elegibles independientes, no una asignación proporcionada por OmniRoute ni una predicción para una instalación nueva. La capacidad que puede utilizar depende de los proveedores que conecte y de sus condiciones actuales. Los valores se calculan a partir de `open-sse/config/freeModelCatalog.ts`; consulte la
-[Referencia de niveles gratuitos](../reference/FREE_TIERS.md) para obtener información sobre la deduplicación de grupos, los indicadores de los términos del servicio,
-las entradas discontinuadas y la metodología de los créditos de registro.
+Estas son estimaciones de todo el catálogo para cuentas elegibles separadas, no una asignación proporcionada por OmniRoute ni una predicción para una instalación nueva. Su capacidad utilizable depende de los proveedores que conecte y sus condiciones actuales. Los valores se calculan a partir de `open-sse/config/freeModelCatalog.ts`; consulte la [Referencia de niveles gratuitos](../reference/FREE_TIERS.md) para obtener información sobre la deduplicación de grupos, indicadores ToS, entradas discontinuadas y metodología de crédito de registro.
 
 ---
 

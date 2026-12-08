@@ -21,7 +21,7 @@ import {
   resolveReportedServiceTier,
 } from "../../open-sse/handlers/chatCore/serviceTier.ts";
 
-const models = ["gpt-6-astra", "gpt-6.1-sol"];
+const models = ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol"];
 const data = { requestDefaults: { serviceTier: "ultrafast" } };
 const credentials = { providerSpecificData: data };
 const global = { codexServiceTier: { enabled: true, tier: "ultrafast" } };
@@ -84,7 +84,14 @@ for (const model of [...models, "codex/gpt-6-astra"]) {
   });
 }
 
-for (const model of ["gpt-5.6-sol", "gpt-6-astra-unknown", "gpt-6.1-sol-high", "", undefined]) {
+for (const model of [
+  "gpt-5.6-sol",
+  "gpt-6-astra-unknown",
+  "gpt-6.1-sol-high",
+  "gpt-6.2-astra",
+  "",
+  undefined,
+]) {
   test(`automatic Ultrafast does not apply to ${String(model)}`, () => {
     const body: Record<string, unknown> = { input: "hello" };
     const settings = {

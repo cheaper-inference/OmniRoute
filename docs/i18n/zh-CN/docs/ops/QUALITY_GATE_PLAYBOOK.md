@@ -92,70 +92,69 @@
 
 ---
 
-## 第 3 部分 — 完整的质量检查点目录（可移植）
+## 第 3 部分—质量检查点完整目录（便携式）
 
-以下 12 个类别以可复用的形式构成了“质量体系”。每个类别都列出了
-**目标**（要保护什么）、**我们使用的工具**以及可在任何技术栈上复现的**与工具无关的等效方案**。
+以下 12 个类别是可重用形式的“质量体系”。每个都列出了**客观的**（要保护什么），**我们使用的工具**和**与工具无关的等价物**在任何堆栈上复制。
 
-### 1. 风格与格式（确定性、快速）
+### 1. 样式和格式（确定性、快速）
 
-- **OmniRoute：**通过 lint-staged 在预提交阶段运行 Prettier + ESLint，采用 2 空格缩进/双引号/每行 100 列。
-- **通用方案：**一个可自动修复的格式化工具 + 一个代码检查工具，在预提交阶段对暂存文件运行。
+- **OmniRoute：** Prettier + ESLint通过 lint-staged（预提交）、 2-spaces/double-quotes/100col.
+- **通用的：**一个可自动修复的格式化程序+一个 linter，在暂存文件上的预提交中运行。
 
 ### 2. 类型
 
-- **OmniRoute：**`typecheck:core`（阻断性）+ `typecheck:noimplicit:core`（建议性）+ `type-coverage` 棘轮阈值 92.17% + 每个文件的 any 预算。
-- **通用方案：**在 CI 中执行严格类型检查 + 只升不降的类型覆盖率指标 + 每个文件的 `any`/逃生舱预算。
+- **OmniRoute：** `typecheck:core` （阻止） + `typecheck:noimplicit:core` （咨询） + `type-coverage`棘轮 92.17% +每个文件任何预算。
+- **通用的：** CI中严格的类型检查+棘轮类型覆盖度量+每个文件`any`/escape-hatch 预算。
 
 ### 3. 测试（强度）
 
-- **OmniRoute：**2 个互不重叠的运行器（Node 原生 + vitest）、8 个分片、全局覆盖率 60/60/60/60 + 约 76% 的棘轮阈值 + **关键模块的 8 个逐模块最低阈值** + 每夜属性测试 + 每夜**变异测试**。
-- **通用方案：**测试运行器 + **绝对**覆盖率下限（防止归零）+ 覆盖率**棘轮阈值**（防止回退）+ **高风险代码的逐模块最低阈值**（反古德哈特定律）+ 针对纯逻辑的基于属性的测试 + 每夜运行**变异测试**，将其作为衡量测试质量的真正指标。
+- **OmniRoute：** 2个不重叠的跑步者（Node原生+ vitest），16个单位分片，全球覆盖60/60/60/60 +棘轮~ 76% +**每个模块有 8 个楼层用于关键模块**+每晚属性测试+**突变测试**每晚。
+- **通用的：**测试运行者+**绝对**覆盖下限（防零） +覆盖**棘轮**（反回归） +**高风险代码的每个模块楼层**（反古德哈特） +基于属性的纯逻辑+**突变测试**每晚作为测试质量的真正衡量标准。
 
-### 4. 测试策略（防钻空子）
+### 4. 测试政策（反游戏）
 
-- **OmniRoute：**`pr-test-policy`（生产代码必须有测试）、`check-test-masking`（阻止弱化断言）、`pr-evidence`（成功声明必须附带证据块）、`test-discovery`（每个测试都必须被某个运行器收集）。
-- **通用方案：**“新代码 ⇒ 新测试”门禁 + 断言删除/恒真表达式检测器 + 证据要求（TDD 或持续有效的测试）+ 保证不存在游离于匹配模式之外的孤立测试。
+- **OmniRoute：** `pr-test-policy` （产品代码需要测试）， `check-test-masking` （阻止弱化断言）， `pr-evidence` （成功声明需要证据块）， `test-discovery` （运行者收集的每个测试）。
+- **通用的：** “新代码⇒新测试”门+ assert-removed/tautology检测器+证据要求（TDD或生活测试） +保证没有测试在 glob 之外是孤立的。
 
-### 5. 复杂度与代码健康度（棘轮阈值）
+### 5. 复杂性和代码健康（棘轮）
 
-- **OmniRoute：**ESLint 警告数（3769↓）、jscpd 重复率（5.72%↓）、圈复杂度+最大行数复杂度（1800↓）、sonarjs 认知复杂度（753↓）、knip 死代码/未使用导出（339↓）、逐文件大小（冻结，只能缩小）、循环依赖（自定义 Tarjan，阻断性）。
-- **通用方案：**对每项健康度指标设置棘轮阈值（警告、重复、圈复杂度**和**认知复杂度、死代码、文件大小、导入循环）。方向始终是“不得回退”。
+- **OmniRoute：** ESLint 警告 (3769 ↓)、jscpd 重复 (5.72%↓)、循环+最大行复杂度 (1800 ↓)、认知复杂度 sonarjs (753 ↓)、 dead-code/unused-exports knip (339 ↓)、每个文件的文件大小（冻结、仅收缩）、循环 deps（自定义 Tarjan、阻塞）。
+- **通用的：**棘轮每个健康指标（警告，重复，循环**和**认知复杂性、死代码、文件大小、导入周期）。方向始终“不倒退”。
 
-### 6. 静态安全（SAST + 密钥）
+### 6.静态安全（SAST +秘密）
 
-- **OmniRoute：**CodeQL（告警棘轮阈值 = 0）、gitleaks（`[extend] useDefault=true`——至关重要！）、SonarQube、自定义安全规则（public-creds、error-helper、route-guard-membership、route-validation）。
-- **通用方案：**采用 SAST（CodeQL/Sonar/semgrep）并设置告警棘轮阈值 + 使用**继承默认规则集**的密钥扫描器（覆盖默认规则的自定义配置 = 产生盲区）+ 项目特定的“硬规则”安全门禁。
+- **OmniRoute：** CodeQL （棘轮警报= 0）、gitleaks（`[extend] useDefault=true` —关键！）、 SonarQube、自定义安全规则（公共信用、错误助手、路由保护成员资格、路由验证）。
+- **通用的：** SAST (CodeQL/Sonar/semgrep) 带有警报棘轮+秘密扫描器**继承的默认规则集**（覆盖默认=盲的自定义配置） +项目特定的硬规则安全门。
 
-### 7. 供应链（依赖项）
+### 7.供应链（依赖关系）
 
-- **OmniRoute：**osv-scanner + npm-audit + Trivy + Dependabot（SCA）、license-checker（SPDX 允许列表）、lockfile-lint（HTTPS+sha512+注册表）、`check-deps` 防 slopsquatting（允许列表 + 包龄 ≥72 小时）。
-- **通用方案：**多源 SCA + 许可证允许列表 + 锁文件完整性检查 + 带包龄/typosquatting 检查的依赖项允许列表 + 分组更新机器人。
+- **OmniRoute：** osv-scanner + npm-audit + Trivy + Dependabot (SCA)、许可证检查器 (SPDX名单)、lockfile-lint (HTTPS+ sha512 +注册表)、 `check-deps` anti-slopsquatting (白名单+年龄≥ 72h)。
+- **通用的：**多源SCA +许可证白名单+锁文件完整性检查+依赖性白名单，使用age/typosquatting检查+分组更新机器人。
 
-### 8. 供应链（构建与发布）
+### 8.供应链（构建和发布）
 
-- **OmniRoute：**SBOM（CycloneDX + syft）、SLSA 来源证明（`--provenance`）、OpenSSF Scorecard（每周）、工作流加固（zizmor：artipacked→`persist-credentials:false`、缓存投毒、令牌权限）。
-- **通用方案：**发布时生成 SBOM + 已签名的来源证明（SLSA L2+）+ 定期运行 Scorecard + 加固所有工作流（最小权限令牌、非推送方检出时不持久化凭据、操作按 SHA 固定）。
+- **OmniRoute：** SBOM (CycloneDX + syft)、 SLSA出处 (`--provenance`)、 OpenSSF记分卡（每周）、工作流程强化（zizmor：artipacked → `persist-credentials:false`、缓存中毒、令牌权限）。
+- **通用的：**发布时生成SBOM +签名出处 (SLSA L2 +) +计划记分卡+强化所有工作流程（最小权限令牌、非推送结帐时没有持久凭据、由SHA固定的操作）。
 
-### 9. 契约与 API
+### 9. 合同和API
 
-- **OmniRoute：**oasdiff（OpenAPI 破坏性变更）、schemathesis（每夜契约模糊测试）、openapi-coverage（已文档化路由的百分比，棘轮阈值 38.3%）、openapi-security-tiers（规范与路由守卫对比）。
-- **通用方案：**破坏性变更契约差异检查（oasdiff/buf）+ 基于规范的属性模糊测试（schemathesis）+ 只升不降的文档覆盖率 + 规范↔代码一致性。
+- **OmniRoute：** oasdiff（重大变更OpenAPI）、schemathesis（每晚合约模糊）、openapi-coverage（% 记录的路由，棘轮 38.3%）、openapi-security-tiers（规范 vs 路由保护）。
+- **通用的：**重大变更合同差异 (oasdiff/buf) +基于属性的模糊测试规范（架构） +棘轮文档覆盖范围+规范↔代码一致性。
 
-### 10. 文档与国际化（防腐化）
+### 10. Docs & i18n（防腐）
 
-- **OmniRoute：**docs-sync（镜像版本）、docs-counts-sync（文档与代码中的数字）、env-doc-sync、doc-links、fabricated-docs、cli-i18n、i18n-ui-coverage（`--threshold=65` + 棘轮阈值 80.1%）。
-- **通用方案：**同步文档与代码之间的版本/数量/环境变量（使用门禁，而非依赖信任）+ 验证内部链接 + 只升不降的国际化覆盖率。
+- **OmniRoute：** docs-sync（镜像版本）、docs-counts-sync（文档与代码中的数字）、env-doc-sync、doc-links、fabric-docs、 cli-i18n、 i18n-ui-coverage （`--threshold=65` +棘轮 80.1%）。
+- **通用的：**文档和代码之间同步versions/counts/env-vars （门，而不是信任） +验证内部链接+加强 i18n 覆盖范围。
 
-### 11. 防幻觉/一致性（罕见类别）
+### 11.抗幻觉/一致性（罕见类别）
 
-- **OmniRoute：**known-symbols（字符串分派 ⇒ 真实存在的符号）、provider-consistency、fetch-targets（客户端 fetch ⇒ 真实存在的路由）、docs-symbols、db-rules（硬规则 #2/#5）、migration-numbering。
-- **通用方案：**针对每一处“重复的事实来源”（注册表、字符串分派、跨层引用），设置门禁来证明两端相互匹配。这能捕获类型检查和测试无法发现的腐化问题。
+- **OmniRoute：**已知符号（字符串调度⇒生活符号）、提供者一致性、获取目标（客户端获取⇒真实路径）、文档符号、数据库规则（硬规则#2/#5）、迁移编号。
+- **通用的：**对于每个“重复的事实来源”（注册表、字符串调度、跨层引用），都有一个证明双方匹配的门。抓住了typecheck/test没有抓住的烂摊子。
 
-### 12. 韧性与领域（产品特定）
+### 12. 弹性和领域（特定于产品）
 
-- **OmniRoute：**chaos（故障注入）、heap-growth（泄漏）、k6（浸泡测试）、promptfoo+garak（针对 LLM 的 OWASP LLM Top 10 红队测试）、3 条韧性法则（断路器/冷却期/锁定）。
-- **通用方案：**识别**你的**领域中的故障模式，并为每一种模式设置门禁（即使仅每夜运行）。对于 AI 应用：注入攻击红队测试。对于分布式系统：混沌测试 + 泄漏测试 + 浸泡测试。
+- **OmniRoute：** Chaos（故障注入）、heap-growth（泄漏）、k6（soak）、promptfoo + garak（LLM red-team OWASP LLM Top 10）、3 个弹性法则（circuit-breaker/cooldown/lockout）。
+- **通用的：**识别故障模式**你的**每个域都有一个门（即使是夜间）。对于AI应用程序：注入 red-team。对于分布式系统：chaos + Leak + Soak。
 
 ---
 

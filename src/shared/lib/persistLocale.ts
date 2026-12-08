@@ -1,9 +1,19 @@
-import { LOCALE_COOKIE, RTL_LOCALES } from "@/i18n/config";
+import { LOCALES, LOCALE_COOKIE, RTL_LOCALES } from "@/i18n/config";
 import type { Locale } from "@/i18n/config";
+
+export function readStoredLocale(): Locale | null {
+  try {
+    const code = localStorage.getItem(LOCALE_COOKIE);
+    return code && LOCALES.includes(code) ? code : null;
+  } catch {
+    // Browsers can block access to localStorage.
+    return null;
+  }
+}
 
 /**
  * Persist the locale preference in the cookie `src/i18n/request.ts` reads on
- * the server, plus localStorage as a client-side convenience mirror.
+ * the server, plus localStorage so the browser can restore it if needed.
  *
  * Shared by every client-side locale writer (manual selection in
  * `LanguageSelector`, first-visit auto-detection in `LocaleAutoDetect`) so

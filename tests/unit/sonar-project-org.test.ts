@@ -27,3 +27,10 @@ test("sonar-project.properties targets the cheaper-inference SonarCloud project"
   assert.equal(props.get("sonar.organization"), "cheaper-inference");
   assert.equal(props.get("sonar.projectKey"), "cheaper-inference_OmniRoute");
 });
+
+// Owner decision of 2026-12-04, for now: the scan runs without the JS/TS taint sensor
+// (JsSecuritySensorV2 [jasmin]), which took 863 to 1036 s of a 1637 to 1797 s scan step. Deleting
+// the line from sonar-project.properties turns the sensor back on; delete this test with it.
+test("sonar-project.properties turns the JS/TS taint sensor off", () => {
+  assert.equal(sonarProperties().get("sonar.jasmin.internal.js.ts.disabled"), "true");
+});

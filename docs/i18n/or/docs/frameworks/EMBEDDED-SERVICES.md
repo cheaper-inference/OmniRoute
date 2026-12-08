@@ -5,12 +5,10 @@
 ---
 
 > **ସଂସ୍କରଣ:** v3.8.44
-> **ଶେଷ ଅଦ୍ୟତନ:** 2026-10-28
-> **ଲକ୍ଷ୍ୟ ପାଠକ:** embedded services (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box) ଯୋଡ଼ୁଥିବା, ରକ୍ଷଣାବେକ୍ଷଣ କରୁଥିବା କିମ୍ବା ଡିବଗ୍ କରୁଥିବା ଇଞ୍ଜିନିୟରମାନେ।
+> **ଲକ୍ଷ୍ୟ ପାଠକ:** embedded services (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box) ଯୋଡ଼ୁଥିବା, ରକ୍ଷଣାବେକ୍ଷଣ କରୁଥିବା କିମ୍ବା ତ୍ରୁଟି ନିର୍ଣ୍ଣୟ କରୁଥିବା ଇଞ୍ଜିନିୟରମାନେ।
 
-Embedded services ହେଉଛି ସ୍ଥାନୀୟ ଭାବେ ସ୍ଥାପିତ process sidecar ଟୁଲ୍, ଯାହାକୁ OmniRoute ସ୍ଥାପନ, ନିରୀକ୍ଷଣ ଏବଂ
-ପ୍ରଥମ-ଶ୍ରେଣୀର routing target ଭାବେ ପ୍ରକାଶ କରେ। ବାହ୍ୟ providerମାନଙ୍କ ପରି (ଯେଉଁମାନଙ୍କ ସହ API key
-ମାଧ୍ୟମରେ ଇଣ୍ଟରନେଟ୍ ଦ୍ୱାରା ସଂଯୋଗ କରାଯାଏ), embedded services OmniRoute ସହିତ ସମାନ ମେସିନ୍ରେ ଚାଲେ ଏବଂ loopback ମାଧ୍ୟମରେ ଯୋଗାଯୋଗ କରେ।
+Embedded services ହେଉଛି ସ୍ଥାନୀୟ ଭାବେ ସ୍ଥାପିତ ପ୍ରକ୍ରିୟା sidecar ଟୁଲ୍ଗୁଡ଼ିକ, ଯାହାକୁ OmniRoute ସ୍ଥାପନ, ନିରୀକ୍ଷଣ ଏବଂ ପ୍ରଥମ-ଶ୍ରେଣୀ routing target ଭାବେ
+ପ୍ରକାଶ କରେ। ବାହ୍ୟ providerଗୁଡ଼ିକ (ଯେଉଁଥିରେ API key ମାଧ୍ୟମରେ ଇଣ୍ଟରନେଟ୍ ଉପରେ ପହଞ୍ଚାଯାଏ) ଠାରୁ ଭିନ୍ନ ଭାବେ, embedded services OmniRoute ସହିତ ସମାନ ମେସିନ୍ରେ ଚାଲେ ଏବଂ loopback ମାଧ୍ୟମରେ ଯୋଗାଯୋଗ କରେ।
 
 ---
 

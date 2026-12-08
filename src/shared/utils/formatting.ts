@@ -6,6 +6,7 @@
  */
 
 import { maskEmail } from "./maskEmail";
+import { dateKeyInTimeZone } from "./displayTimeZone";
 
 /**
  * Format an ISO date string to a localized time string (HH:MM:SS).
@@ -25,6 +26,80 @@ export function formatTime(isoString: string | null | undefined) {
   } catch {
     return "-";
   }
+}
+
+const LOG_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  hour12: false,
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+};
+
+function parseLogDate(value: string | number | Date | null | undefined): Date | null {
+  if (value === null || value === undefined || value === "") return null;
+  const d = value instanceof Date ? value : new Date(value);
+  return Number.isFinite(d.getTime()) ? d : null;
+}
+
+function toLocaleStringWithFallback(
+  d: Date,
+  locale: string | undefined,
+  options: Intl.DateTimeFormatOptions
+) {
+  try {
+    return d.toLocaleString(locale || "en-US", options);
+  } catch {
+    // An unusable locale tag throws a RangeError: keep the historical en-US output.
+    return d.toLocaleString("en-US", options);
+  }
+}
+
+/**
+ * Format a request/proxy log timestamp for a table cell (KEA-9522).
+ * - same calendar day as `now` in the display zone: `HH:MM:SS`, like formatTime
+ * - another day of the same year: `Nov 21, 07:43:42`
+ * - another year: `Nov 21, 2025, 07:43:42`
+ * Invalid input keeps formatTime's output. `now` is injectable for tests.
+ */
+export function formatLogTimestamp(
+  value: string | number | Date | null | undefined,
+  now: Date = new Date(),
+  locale?: string,
+  timeZone?: string
+) {
+  const d = parseLogDate(value);
+  if (!d) return formatTime(typeof value === "string" ? value : null);
+  const day = dateKeyInTimeZone(d, timeZone);
+  const today = Number.isFinite(now.getTime()) ? dateKeyInTimeZone(now, timeZone) : "";
+  const options = { ...LOG_TIME_OPTIONS, timeZone };
+  if (day === today) return toLocaleStringWithFallback(d, locale, options);
+  return toLocaleStringWithFallback(d, locale, {
+    month: "short",
+    day: "numeric",
+    ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+    ...options,
+  });
+}
+
+/**
+ * Full date + time + time zone for the hover title of a log Time cell (KEA-9522).
+ * Returns undefined for invalid input so the title attribute is omitted.
+ */
+export function formatLogTimestampTitle(
+  value: string | number | Date | null | undefined,
+  locale?: string,
+  timeZone?: string
+) {
+  const d = parseLogDate(value);
+  if (!d) return undefined;
+  return toLocaleStringWithFallback(d, locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    ...LOG_TIME_OPTIONS,
+    timeZone,
+    timeZoneName: "short",
+  });
 }
 
 /**
@@ -120,18 +195,28 @@ export function fmtFull(n: number | null | undefined) {
   return new Intl.NumberFormat().format(n || 0);
 }
 
-/**
- * Format a USD cost for display.
- * Sub-cent values show additional precision.
- * @param {number} usd - Cost in USD
- * @returns {string}
- */
-export function formatCost(usd: number | null | undefined): string {
-  const value = Number(usd || 0);
-  if (!Number.isFinite(value) || value === 0) return "$0.00";
-  if (value < 0.01) return `$${value.toFixed(6)}`;
-  if (value < 1) return `$${value.toFixed(4)}`;
-  return `$${value.toFixed(2)}`;
+// Fixed rate for approximate CNY display of USD usage costs.
+const USD_TO_CNY = 7.2;
+
+type CostPrecision = Pick<
+  Intl.NumberFormatOptions,
+  "minimumFractionDigits" | "maximumFractionDigits" | "useGrouping"
+>;
+
+/** Format a cost supplied in USD, with extra precision for small amounts by default. */
+export function formatCost(
+  usd: number | null | undefined,
+  locale?: string,
+  precision?: CostPrecision
+): string {
+  const useCny = locale === "zh-CN" || locale === "zh-TW";
+  const symbol = useCny ? "¥" : "$";
+  const value = Number(usd || 0) * (useCny ? USD_TO_CNY : 1);
+  if (precision) return `${symbol}${value.toLocaleString(undefined, precision)}`;
+  if (!Number.isFinite(value) || value === 0) return `${symbol}0.00`;
+  if (value < 0.01) return `${symbol}${value.toFixed(6)}`;
+  if (value < 1) return `${symbol}${value.toFixed(4)}`;
+  return `${symbol}${value.toFixed(2)}`;
 }
 
 export const fmtCost = formatCost;

@@ -4,20 +4,15 @@
 
 ---
 
-> **Chanzo rasmi:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Ilisasishwa mwisho:** 2026-06-28 — v3.8.40
+> **Chanzo cha ukweli:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute inaweza kuweka seva yake ya ndani (`http://localhost:20128`) kwenye
-intaneti ya umma kupitia mifumo mitatu ya tunnel. Hii ni muhimu kwa:
+OmniRoute inaweza kufichua seva yake ya ndani (`http://localhost:20128`) kwa mtandao wa umma kupitia njia tatu za nyuma za handaki. Hii ni muhimu kwa:
 
-- Miito ya kurudi ya OAuth kutoka kwa watoa huduma za cloud (Antigravity, Gemini, Cursor) inayohitaji
-  URL ya uelekezaji upya inayoweza kufikiwa hadharani.
-- Kushiriki instance yako ya ndani na wenzako bila kupeleka VM.
-- Majaribio kupitia simu, kwa mbali, au kati ya mitandao tofauti.
+- OAuth simu kutoka kwa watoa huduma za wingu (Antigravity, Gemini, Cursor) ambazo zinahitaji URL inayoweza kufikiwa kwingine .
+- Kushiriki mfano wako wa karibu na wachezaji wenzako bila kupeleka VM.
+- Jaribio la rununu, la mbali, au la mtandao tofauti.
 
-Mifumo yote mitatu inadhibitiwa ndani ya mchakato — OmniRoute huanzisha/husimamisha
-binary au SDK inayohusika kutoka kwenye dashboard au REST API. Hakuna usanidi wa
-reverse-proxy au systemd unaohitajika.
+Nyuma zote tatu zinadhibitiwa katika mchakato — OmniRoute starts/stops mfumo wa jozi au SDK kutoka kwa dashibodi au REST API. Hakuna seva mbadala ya nyuma au usanidi wa mfumo unaohitajika.
 
 ## Muhtasari wa mifumo
 

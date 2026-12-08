@@ -14,7 +14,7 @@
  * The call-log worker is required, so a bundle failure must fail the build.
  * LLMLingua remains fail-soft when its optional dependencies are absent.
  *
- * Run manually after a build, or automatically via the `postbuild` npm hook.
+ * Run by `npm run build` after the Next.js build succeeds.
  */
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -241,7 +241,7 @@ export function bundleOptionalWorker(workerDest, build = runBuildTool) {
   }
 }
 
-// Run as a script (npm `postbuild` hook), but stay importable for unit tests.
+// Run as a script, and expose helpers for unit tests.
 const entryScript = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
 if (entryScript === import.meta.url) {
   main();

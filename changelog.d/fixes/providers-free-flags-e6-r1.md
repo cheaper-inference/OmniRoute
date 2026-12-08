@@ -1,0 +1,1 @@
+- **fix(providers):** Stop marking `freetheai` and `grokified` as free and show deprecation warnings for `lambda-ai`, `playht`, `crof`, `yi` and `chenzk`. Deprecate `gitlawb-gmi` as a duplicate and restore Logfare's opt-out link.

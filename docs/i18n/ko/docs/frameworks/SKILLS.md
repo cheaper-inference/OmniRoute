@@ -4,34 +4,33 @@
 
 ---
 
-> **신뢰할 수 있는 원본:** `src/lib/skills/` 및 `src/app/api/skills/`
-> **최종 업데이트:** 2026-06-28 — v3.8.40
+> **진실의 출처:** `src/lib/skills/` 와 `src/app/api/skills/`
 
-OmniRoute는 언어 모델(및 운영자)이 파일 시스템 읽기와 HTTP 요청부터 샌드박스 기반 코드 실행 및 엄선된 마켓플레이스 스킬까지 재사용 가능한 기능을 조합할 수 있도록 확장 가능한 Skills 프레임워크를 제공합니다.
+OmniRoute 언어 모델(및 운영자)이 파일 시스템 읽기 및 HTTP 요청에서 샌드박스 코드 실행 및 엄선된 마켓플레이스 기술에 이르기까지 재사용 가능한 기능 — 구성할 수 있도록 하는 확장 가능한 기술 프레임워크를 제공합니다.
 
-스킬은 버전 및 스키마가 정의된 작업 단위입니다. OmniRoute는 스킬을 도구 정의로 변환하여 외부 요청에 삽입하고, 모델에서 반환되는 도구 호출을 가로채 일치하는 핸들러를 실행한 후, 대화를 계속할 수 있도록 결과를 모델에 다시 전달합니다. 모델은 구현을 볼 수 없으며 도구 인터페이스만 볼 수 있습니다.
+스킬은 버전이 지정된 스키마 정의 작업 단위입니다. OmniRoute 기술을 아웃바운드 요청에 도구 정의로 주입하고, 모델에서 돌아오는 도구 호출을 가로채고, 일치하는 핸들러를 실행하고, 대화를 계속할 수 있도록 결과를 모델에 다시 공급할 수 있습니다. 모델은 도구 인터페이스에서만 — 구현을 볼 수 없습니다.
 
 ---
 
-## Agent Skills와 Omni Skills
+## 에이전트 스킬과 옴니 스킬 비교
 
-OmniRoute에는 서로 구별되면서도 상호 보완적인 두 가지 스킬 시스템이 있습니다.
+OmniRoute 에는 서로 다르지만 상호보완적인 두 가지 스킬 시스템이 있습니다.
 
-| 구분                | **Omni Skills**(이 문서)                             | **Agent Skills**                                                                           |
-| :------------------ | :--------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| 목적                | LLM 도구 삽입 + 샌드박스 기반 실행                   | 외부 에이전트가 검색하고 사용할 수 있는 SKILL.md 카탈로그                                  |
-| 신뢰할 수 있는 원본 | `src/lib/skills/` + 마켓플레이스                     | `src/lib/agentSkills/` + `skills/` 디렉터리                                                |
-| 런타임 모드         | 외부 요청에 삽입되고 도구 호출 이벤트 시 실행됨      | 정적 마크다운 카탈로그 + REST/MCP/A2A 검색 엔드포인트                                      |
-| 사용자              | OmniRoute 자체(콤보 라우팅, 인바운드 LLM 호출)       | 외부 에이전트, MCP 클라이언트, A2A 오케스트레이터                                          |
-| 개수                | 가변적(마켓플레이스 기반)                            | 45개 카탈로그 항목(23개 API + 21개 CLI + 1개 구성)                                         |
-| 형식                | 도구 스키마 + 핸들러가 포함된 `SkillDefinition`      | `SKILL.md` 프런트매터 + 마크다운 본문                                                      |
-| 검색                | `/api/skills/*` REST + `omniroute_skills_*` MCP 도구 | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP 도구 + A2A `list-capabilities` |
+| 차원                    | **옴니 스킬** (이 문서)                                     | **에이전트 기술**                                                                     |
+| :---------------------- | :---------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| 목적                    | LLM 도구 주입 + 샌드박스 실행                               | 외부 에이전트가 검색하고 사용할 수 있는 SKILL.md 카탈로그                             |
+| 진실의 근원             | `src/lib/skills/` + 마켓플레이스                            | `src/lib/agentSkills/` + `skills/` 디렉토리                                           |
+| 런타임 모드             | 아웃바운드 요청에 삽입되고 도구 호출 이벤트에서 실행됩니다. | 정적 마크다운 카탈로그 + REST/MCP/A2A 검색 엔드포인트                                 |
+| 누가 그것을 사용합니까? | OmniRoute 자체(콤보 라우팅, 인바운드 LLM 호출)              | 외부 에이전트, MCP 클라이언트, A2A 오케스트레이터                                     |
+| 세다                    | 변수(시장 중심)                                             | 45개의 카탈로그 항목(23 API + 21 CLI + 1 config)                                      |
+| 체재                    | 도구 스키마 + 핸들러가 있는 `SkillDefinition`               | `SKILL.md` 머리말 + 마크다운 본문                                                     |
+| 발견                    | `/api/skills/*` REST + `omniroute_skills_*` MCP             | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills**는 실행 엔진입니다. LLM이 도구를 호출할 때 OmniRoute가 _무엇을 할 수 있는지_ 정의합니다.
+**옴니 스킬** 실행 엔진 — 는 LLM 도구를 호출할 때 OmniRoute 가 _할 수 있는_ 작업을 정의합니다.
 
-**Agent Skills**는 문서 카탈로그입니다. 외부 에이전트에 OmniRoute의 REST API 및 CLI를 _사용하는 방법_을 설명하며, 에이전트 프롬프트에 직접 제공할 수 있는 구조화된 SKILL.md 파일을 사용합니다.
+**에이전트 기술** 에이전트 프롬프트에 직접 제공할 수 있는 구조화된 SKILL.md 파일과 함께 외부 에이전트에게 OmniRoute 의 REST API 및 CLI 사용 방법을 설명하는 문서 카탈로그 — 입니다.
 
-Agent Skills 카탈로그, 생성기, MCP 도구 및 A2A 스킬에 관한 내용은 [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md)를 참조하세요.
+에이전트 기술 카탈로그, 생성기, MCP 도구 및 A2A 기술에 대해서는 [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) 참조하십시오.
 
 ---
 
@@ -203,24 +202,24 @@ enum SkillStatus {
 
 ## REST API
 
-모든 엔드포인트는 `src/app/api/skills/` 아래에 있습니다. 관리 엔드포인트(`/api/skills`, `/api/skills/[id]`, `/api/skills/install`)에는 `requireManagementAuth()`를 통한 **관리 인증**이 필요합니다. 마켓플레이스/설치 흐름은 더 간소한 `isAuthenticated()`(세션 또는 API 키)를 사용합니다.
+모든 엔드포인트는 `src/app/api/skills/` 아래에 있습니다. 관리 엔드포인트(`/api/skills`, `/api/skills/[id]`, `/api/skills/install`)에는 다음이 필요합니다.** 관리 인증** `requireManagementAuth()` 통해. marketplace/install 흐름은 더 가벼운 `isAuthenticated()` (세션 또는 API 키)를 사용합니다.
 
-| 엔드포인트 | 메서드 | 용도 |
+| 엔드포인트 | 방법 | 목적 |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | 등록된 스킬을 나열합니다. `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, 페이지네이션 지원 |
+| `/api/skills` | GET | 등록된 스킬을 나열합니다. `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, 페이지 매김 지원 |
 | `/api/skills/[id]` | PUT | `enabled` 또는 `mode` 업데이트 |
-| `/api/skills/[id]` | DELETE | ID로 등록 해제 |
+| `/api/skills/[id]` | DELETE | ID로 등록 취소 |
 | `/api/skills/install` | POST | 사용자 정의 스킬 설치(핸들러 코드 + 스키마) |
-| `/api/skills/marketplace` | GET | SkillsMP 카탈로그 검색(`q`가 비어 있으면 인기 기본 항목 반환) |
-| `/api/skills/marketplace/install` | POST | SkillsMP 스킬 설치(활성 공급자가 `skillsmp`여야 함) |
+| `/api/skills/marketplace` | GET | SkillsMP 카탈로그 검색( `q` 비어 있으면 널리 사용되는 기본값 반환) |
+| `/api/skills/marketplace/install` | POST | SkillsMP 기술 설치(활성 공급자 = `skillsmp` 필요) |
 | `/api/skills/skillssh` | GET | skills.sh 카탈로그 검색(`?q=&limit=`, 최대 100) |
-| `/api/skills/skillssh/install` | POST | skills.sh 스킬 설치(활성 공급자가 `skillssh`여야 함) |
-| `/api/skills/executions` | GET | 페이지네이션된 실행 기록(`?apiKeyId=`) |
-| `/api/skills/executions` | POST | 등록된 스킬을 임시 실행 |
+| `/api/skills/skillssh/install` | POST | skills.sh 기술 설치(활성 공급자 = `skillssh` 필요) |
+| `/api/skills/executions` | GET | 페이지를 매긴 실행 기록(`?apiKeyId=`) |
+| `/api/skills/executions` | POST | 등록된 스킬 임시 실행 |
 
-`settings.skillsEnabled === false`인 경우 `POST /api/skills/executions` 엔드포인트는 `{ error: "Skills execution is disabled..." }`와 함께 HTTP `503`을 반환합니다(`executor.ts:42-45`). 운영자는 **Settings → AI**에서 마스터 스위치를 전환할 수 있습니다.
+`POST /api/skills/executions` 엔드포인트는 `settings.skillsEnabled === false` (`executor.ts:42-45`)일 때 `{ error: "Skills execution is disabled..." }` 와 함께 HTTP `503` 반환합니다. 운영자는 마스터 스위치를** 설정 → AI** .
 
-### 예시: 사용자 정의 스킬 설치
+### 예: 사용자 정의 스킬 설치
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` 문자열은 실행 가능한 코드가 아니라 **핸들러 이름 조회값**입니다. 실행기는 `skillExecutor.registerHandler(name, fn)`을 통해 이를 매핑합니다(`executor.ts:25`). 마켓플레이스 설치는 이 필드에 SKILL.md 텍스트를 문서로 저장하고, 모델이 생성한 도구 호출을 통해 실행을 라우팅합니다. 사용자가 임의로 제공한 소스는 eval되지 않습니다.
+`handlerCode` 문자열은** 핸들러 이름 조회** — 실행 가능한 코드가 아닙니다. 실행자는 이를 `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`)를 통해 매핑합니다. Marketplace 설치는 이 필드에 SKILL.md 텍스트를 문서로 저장하고 모델 생성 도구 호출을 통해 실행을 라우팅합니다. 임의의 사용자 제공 소스는 평가되지 않습니다.
 
 ---
 

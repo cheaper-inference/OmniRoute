@@ -72,6 +72,10 @@ test("resolvePublicCred('muse_id') returns the public Meta Muse CLI numeric clie
   assert.ok(v.length >= 12);
 });
 
+test("QwenWork resolves a UUID-shaped public PKCE client ID", () => {
+  assert.match(resolvePublicCred("qwenwork_id"), /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
+});
+
 test("encode/decode roundtrip is stable across arbitrary plaintexts", () => {
   for (const sample of [
     "hello world",

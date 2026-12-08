@@ -249,33 +249,41 @@ OmniRoute-ի հոսթում զննարկիչ չկա՞։ Ցանկացած վայ�
 
 ---
 
-## 🎨 Կոմբինացիաներ
+## 🎨 Combos
 
-Դուք կարող եք վերադասավորել կոմբինացիաների քարտերն անմիջապես **Կառավարման վահանակ → Կոմբինացիաներ** բաժնում՝ քաշելով յուրաքանչյուր քարտի բռնակը։ Հերթականությունը պահվում է SQLite-ում և վերականգնվում է վերաբեռնման ժամանակ։
+Դուք կարող եք վերադասավորել համակցված քարտերը անմիջապես ներսում** Վահանակ → Combos** յուրաքանչյուր քարտի վրա բռնակը քաշելով: Պատվերը պահվում է SQLite ում և վերականգնվում է վերաբեռնման ժամանակ:
 
-### Օրինակ 1․ Առավելագույն բաժանորդագրություն → Էժան պահուստային տարբերակ
+### Գտեք մատակարար, մոդել կամ հաշիվ
 
-```
-Կառավարման վահանակ → Կոմբինացիաներ → Ստեղծել նորը
+Ստեղծել կամ խմբագրել Combo-ում քայլ առ քայլ Մատակարարը, Մոդելը, Հաշիվը և համակցված հղումների ընտրիչները ներառում են տեղական որոնման դաշտ: Որոնեք ցուցադրված անունով, նույնացուցիչով, մատակարարի կեղծանունով կամ մոդելի աղբյուրով, այնուհետև սեղմեք արդյունքի վրա կամ օգտագործեք սլաքների ստեղները և Enter: Բազմաթիվ որոնման տերմինները պետք է համընկնեն: Մաքրելով որոնումը կամ սեղմելով Escape-ը, ընտրված արժեքը մնում է անփոփոխ:
 
-Անուն՝ premium-coding
-Մոդելներ՝
-  1. cc/claude-opus-4-7 (Հիմնական բաժանորդագրություն)
-  2. glm/glm-4.7 (Էժան պահուստային տարբերակ՝ $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Ամենաէժան պահուստային տարբերակ՝ $0.3/1M)
+Հաշվի ավտոմատ ընտրությունը տեսանելի է մնում որոնման ընթացքում: Դրա կամընտիր հաշիվների սահմանափակումների ցանկն ունի առանձին զտիչ. տեսանելի արդյունքներից դուրս ընտրված հաշիվները մնում են ընտրված, և հաշվումը ներառում է դրանք: Թաքնված էլփոստի հատվածները որոնելի չեն, երբ էլփոստի գաղտնիությունը միացված է: Ավելացրեք քայլը և պահպանեք համադրությունը, ինչպես միշտ; հարցում մուտքագրելը ոչինչ չի պահպանում կամ ստուգում:
 
-Օգտագործումը CLI-ում՝ premium-coding
-```
+Նույն տեղական որոնումը հասանելի է կապի փորձարկման մոդելների, Custom CLI լռելյայն և այլանուն մոդելների և պահպանված վստահված անձի ընտրության համար: Առկա պահման, կիրառման և փորձարկման գործողությունները մնում են առանձին:
 
-### Օրինակ 2․ Միայն անվճար (զրոյական արժեք)
+### Օրինակ 1. Առավելագույնի հասցնել բաժանորդագրությունը → Cheap Backup
 
 ```
-Անուն՝ free-combo
-Մոդելներ՝
-  1. if/kimi-k2.7-code (նշված է անվճար հասանելիություն․ կարող են կիրառվել մատակարարի սահմանափակումները)
-  2. kr/qwen3-coder-next (Kiro-ի անվճար պահուստային տարբերակ)
+Dashboard → Combos → Create New
 
-Արժեք՝ ներկայում նշված է որպես $0․ պայմաններն ու հասանելիությունը կարող են փոխվել
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### Օրինակ 2. Միայն անվճար (զրո արժեք)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -435,7 +443,7 @@ omniroute autostart disable
 ### VPS տեղակայում
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -517,8 +525,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -632,57 +640,74 @@ post_install() {
 ## 📊 Հասանելի մոդելներ
 
 <details>
-<summary><b>Դիտել բոլոր հասանելի մոդելները</b></summary>
+<summary><b>Դիտեք բոլոր առկա մոդելները</b></summary>
 
-> Ստորև բերված ցանկը կազմված է `open-sse/config/providerRegistry.ts`-ից՝ v3.8.0-ի համար։ Ամպային կատալոգները (Gemini, OpenRouter և այլն) համաժամացվում են դինամիկ եղանակով — ամբողջական ընթացիկ կատալոգը բացելու համար անցեք **Dashboard → Providers → [provider] → Available Models** կամ կանչեք `GET /api/models/catalog`։
+> Ստորև բերված ցանկը կազմված է `open-sse/config/providerRegistry.ts` ից v3.8.0-ի համար: Ամպային կատալոգները (Gemini, OpenRouter և այլն) դինամիկ կերպով համաժամացվում են — ամբողջական կենդանի կատալոգի բացման համար** Dashboard → Providers → [provider] → Հասանելի մոդելներ** կամ զանգել `GET /api/models/catalog`.
 >
-> Եթե մատակարարի ներկառուցված ցանկը հնացել է, այդ էջում օգտագործեք **Import from /models** (կամ միացրեք **Auto-Sync**)՝ ընթացիկ upstream կատալոգը ներբեռնելու համար։ Սա ստուգվել է v3.8.50-ում՝ LLM7.io-ի (`gemini-3.1-flash-lite`) և UncloseAI-ի (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) համար․ նույն փորձարկման ընթացքում Pollinations-ի անանուն հասանելիությունը մնացել էր upstream-ի կողմից սահմանափակված։
+> Եթե մատակարարի ներկառուցված ցանկը շեղվել է, օգտագործեք** Ներմուծում /մոդելներից** այդ էջում (կամ միացնել** Ավտո-համաժամեցում** ) քաշելու ուղիղ հոսանքին հակառակ կատալոգը: Սա ստուգվել է v3.8.50-ում LLM7.io (`gemini-3.1-flash-lite`) և UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) համար; Փոշոտման անանուն մուտքը մնացել է սահմանափակ՝ նույն թեստավորման ընթացքում:
 
-**Claude Code (`cc/`)** — Pro/Max OAuth․ `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude ծածկագիր (`cc/`)** — Pro/Max `cc/claude-opus-4-8` OAuth `cc/claude-opus-4-7` `cc/claude-opus-4-6` `cc/claude-opus-4-5-20251101` `cc/claude-sonnet-4-6` `cc/claude-sonnet-4-5-20250929` `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth․ `cx/gpt-5.5` (+ ջանքի մակարդակներ․ `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ ջանքերի աստիճաններ: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
-**GitHub Copilot (`gh/`)** — OAuth․ `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
+**GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — ԱՆՎՃԱՐ OAuth․ օգտագործեք ընթացիկ կատալոգը, որը ցուցադրվում է **Dashboard → Providers → Kiro → Available Models** բաժնում։ Հասանելիությունը կախված է հաշվից և պլանից։
+**Kiro (`kr/`)** — FREE OAuth. օգտագործեք ստորև ներկայացված կենդանի կատալոգը** Վահանակ → Մատակարարներ → Kiro → Հասանելի մոդելներ** . Հասանելիությունը կախված է հաշվից և պլանից:
 
-**Qoder (`if/`)** — ԱՆՎՃԱՐ OAuth․ `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
-**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M․ `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
+**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
-**MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M․ `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
+**MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/ամիս հաստատագրված կամ ըստ օգտագործման․ `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo հարթ կամ մեկ օգտագործման համար՝ `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — API բանալի․ `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API բանալի՝ `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — Գերարագ․ `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Գերարագ՝ `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok-ի բնիկ աջակցություն․ `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok բնիկ՝ `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Հոսթինգ ԵՄ-ում․ `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — ԵՄ-ի կողմից հյուրընկալված՝ `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral հեռանում է Codestral-ից 2026-12-31-ին, OmniRoute մերժում է այն 410-ով այդ օրվանից)
 
-**Perplexity (`pplx/`)** — Որոնմամբ ընդլայնված․ `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Շփոթմունք (`pplx/`)** — Որոնում-ավելացված՝ `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Բաց կոդով․ `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (անվճար), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — Բաց աղբյուր՝ `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (անվճար), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — Արագ inference․ `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — Արագ եզրակացություն՝ `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Վաֆերային մասշտաբով․ `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Վաֆլի մասշտաբ՝ `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Կենտրոնացած RAG-ի վրա․ `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG-կենտրոնացված՝ `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Կորպորատիվ․ `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Ձեռնարկություն՝ `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
-**Baidu Qianfan (`qianfan/`)** — ERNIE․ `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
+**Baidu Qianfan (`qianfan/`)** — ERNIE՝ `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**՝ `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** ՝ `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**՝ համաժամացվում է ընթացիկ վիճակով՝ ըստ Google-ի API բանալու․ ստատիկ ցանկ չկա։ Միացրեք բանալին **Dashboard → Providers** բաժնում, այնուհետև օգտագործեք **Available Models**-ը՝ ընթացիկ կատալոգը ներմուծելու համար (օրինակ՝ `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)։
+**Gemini (Google Cloud `gemini/`)** Համաժամեցվում է ուղիղ եթերում API ստեղնով Google — ից առանց ստատիկ ցանկի: Միացրեք բանալին** Վահանակ → Մատակարարներ** ապա օգտագործել** Հասանելի մոդելներ** ներմուծել ընթացիկ կատալոգը (օր. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`):
 
-**Այլ համատեղելի մատակարարներ** (ընտրված)՝ `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock`-ի միջոցով), `azure-ai`, `openrouter` (passthrough կատալոգ), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`։ Յուրաքանչյուրը պահպանում է իր մոդելների ցանկը `providerRegistry.ts`-ում և կարող է ավտոմատ համաժամացվել, երբ մատակարարը տրամադրում է `/models` վերջնակետ։
+#### Vertex AI հավելվածի լռելյայն հավատարմագրերով
 
-**Նշում մոդելների ID-ների վերաբերյալ․** OmniRoute-ն օգտագործում է մատակարարների բնիկ ID-ները (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`)։ Որոշ ID-ներ պարունակում են կետով գրված տարբերակներ, քանի որ upstream API-ն հենց այդ ձևաչափն է ակնկալում։ Եթե որևէ մոդել վերևում նշված չէ, գործարկեք `omniroute models --search <term>` կամ ուղարկեք `GET /api/models/catalog` հարցումը՝ հասանելիությունը հաստատելու համար։
+ADC լռելյայն անջատված է: Նախադրեք `OMNIROUTE_VERTEX_ADC=true` սերվերի վրա. այն թույլ է տալիս առանց բանալի Vertex կապին օգտագործել OmniRoute հոսթի սեփական Google Cloud ինքնությունը:
+
+Տեղական OmniRoute սերվերի համար գործարկեք այս հրամանները որպես սերվերը վարող օգտվող.
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Սկսեք OmniRoute այդ միջավայրով: Մեջ** Dashboard → Մատակարարներ** , ավելացնել ա** Vertex AI** կամ** Vertex AI Partners** կապ. Հավատարմագրերի դաշտը դատարկ թողեք, մուտքագրեք Google Cloud նախագիծ ID եթե ցանկանում եք անտեսել սերվերի նախագիծը և ընտրեք տարածաշրջան: Նախնական շրջանը `us-central1` է: Օգտագործեք** Ստուգեք** հաստատելու համար, որ սերվերը կարող է ձեռք բերել նշան նախքան պահպանումը:
+
+Տրամադրված API բանալի կամ սպասարկման հաշվի հավատարմագիրը գերակա է: Երբ դաշտը դատարկ է, OmniRoute ստուգում է `GOOGLE_APPLICATION_CREDENTIALS` ծառայության հաշվի կամ լիազորված օգտվողի JSON ֆայլի համար, այնուհետև gcloud-ի կողմից ստեղծված տեղական ADC ֆայլը, այնուհետև Google Cloud-ում կցված ծառայության հաշիվը: Գործարկեք gcloud-ը, որտեղ OmniRoute գործընթացը կարող է կարդալ իր ADC ֆայլը: Հեռավոր սերվերի կամ կոնտեյների համար տրամադրեք հավատարմագրեր այդ միջավայրում:
+
+Միացման նախագիծը գերակա է `GOOGLE_CLOUD_PROJECT` և `GCLOUD_PROJECT` նկատմամբ: Եթե ոչ մեկը սահմանված չէ, ծառայության հաշվի ֆայլը կամ Google Cloud-ի գործարկման ժամանակը կարող է ապահովել իր նախագիծը: Gcloud օգտագործողի ADC ֆայլը կարող է սահմանել քվոտայի նախագիծ Vertex ռեսուրսների նախագծից առանձին: Տես [Google Cloud-ի ADC տեղադրման ուղեցույցը](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) և [REST քվոտայի նախագծի պահանջները](https://docs.cloud.google.com/docs/authentication/rest) :
+
+**Այլ համատեղելի մատակարարներ** `vertex` `alibaba` `alibaba-cn` `openrouter` `bedrock` `cohere` `azure-ai` `databricks` `together` `snowflake` `siliconflow` `hyperbolic` `aws-bedrock` `huggingface` `featherless-ai` `cloudflare-ai` `scaleway` `deepinfra` `vercel-ai-gateway` `bazaarlink` `friendliai` `nous-research` `reka` `volcengine` `ai21` `gigachat` Յուրաքանչյուրը պահպանում է իր մոդելների ցանկը `providerRegistry.ts` ում և կարող է ավտոմատ կերպով համաժամացվել, երբ մատակարարը բացահայտում է `/models` վերջնակետը:
+
+**Նշում IDs մոդելի մասին.** OmniRoute օգտագործում է մատակարար-հայրենի IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`): Որոշ IDs ներառում են կետավոր տարբերակներ, քանի որ այդպես է ակնկալում API վերին հոսանքը: Եթե մոդելը նշված չէ վերևում, գործարկեք `omniroute models --search <term>` կամ սեղմեք `GET /api/models/catalog` ՝ առկայությունը հաստատելու համար:
 
 </details>
 
@@ -739,7 +764,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 Այս ստեղները մտնում են կապի `providerSpecificData` (օրինակ՝ `PUT /api/providers/{id}` միջոցով).
 
 - `toolNameMaxLength` (ամբողջ թիվ, 1–1024) — OpenAI չաթի ձևաչափով համատեղելի կապերի համար, որոնց դարպասը մերժում է երկար գործիքների անունները: Ավելի երկար անուններ ուղարկվում են որպես կարճ անուններ և վերականգնվում են պատասխանում: OpenAI, Azure OpenAI, Azure AI Foundry , Mistral, NVIDIA, OpenCode Zen/Go և Muse Code-ն արդեն անվանում են ավելի քան 64 նիշ առանց պարամետրի: Միացման արժեքը փոխարինում է Azure OpenAI / Azure AI Foundry լռելյայն (Azure կապ ավելի խիստ դարպասի հետևում) և սահմանում է մաքսային համատեղելի հանգույցի սահմանաչափը. OpenAI, Mistral, NVIDIA, OpenCode Zen/Go և Muse Code-ը պահպանում են իրենց ռեեստրի սահմանաչափը և անտեսում այն:
-- `quotaEndpoint` — դարպասի quota/credits վերջնակետը, կարդացեք վահանակի քվոտայի շերտը և քվոտաների մասին տեղեկացված երթուղին: Աշխատում է ինչպես OpenAI-ի, այնպես էլ Anthropic-ի հետ համատեղելի կապերի վրա; ամբողջական ձևը փաստաթղթավորված է `open-sse/services/usage/openaiCompatible.ts` ում:
+- `quotaEndpoint` — դարպասի quota/credits վերջնակետը, կարդացեք վահանակի քվոտայի շերտը և քվոտաների մասին տեղեկացված երթուղին: Աշխատում է ինչպես OpenAI-ի, այնպես էլ Anthropic-ի հետ համատեղելի կապերի վրա. ամբողջական ձևը փաստաթղթավորված է `open-sse/services/usage/openaiCompatible.ts` ում:
 
 ```json
 {
@@ -780,7 +805,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 ### Նվիրված մատակարարի երթուղիներ
 
-Երթուղիների հարցումները ուղղակիորեն մոդելի վավերացմամբ կոնկրետ մատակարարին.
+Երթուղու հարցումները ուղղակիորեն մոդելի վավերացմամբ կոնկրետ մատակարարին.
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -837,7 +862,7 @@ curl http://localhost:20128/api/models/catalog
 ### LLM Gateway Intelligence (փուլ 9)
 
 - **Իմաստային քեշ** — ավտոմատ պահում է ոչ հոսքային, ջերմաստիճանը = 0 պատասխան (շրջանցում `X-OmniRoute-No-Cache: true` ով)
-- **Հայցեք անզորություն** — Կրկնօրինակում է հարցումները 5 վայրկյանում `Idempotency-Key` կամ `X-Request-Id` վերնագրի միջոցով
+- **Պահանջել անզորություն** — Կրկնօրինակում է հարցումները 5 վայրկյանում `Idempotency-Key` կամ `X-Request-Id` վերնագրի միջոցով
 - **Առաջընթացի Հետևում** — Միացրեք SSE `event: progress` իրադարձությունները `X-OmniRoute-Progress: true` վերնագրի միջոցով
 
 ---
@@ -851,7 +876,7 @@ curl http://localhost:20128/api/models/catalog
 | **Խաղահրապարակ**       | Ընտրեք source/target ձևաչափեր, տեղադրեք հարցումը և անմիջապես տեսեք թարգմանված արդյունքը                      |
 | **Զրույցի փորձարկող**  | Ուղարկեք ուղիղ զրույցի հաղորդագրություններ վստահված անձի միջոցով և ստուգեք request/response ամբողջական ցիկլը |
 | **Փորձարկման նստարան** | Գործարկեք խմբաքանակային թեստեր բազմաթիվ ձևաչափերի համակցություններում՝ ստուգելու թարգմանության ճիշտությունը  |
-| **Ուղիղ մոնիտոր**      | Դիտեք իրական ժամանակի թարգմանությունները, երբ հարցումները հոսում են վստահված անձի միջոցով                    |
+| **Ուղիղ մոնիտոր**      | Դիտեք իրական ժամանակի թարգմանությունները, քանի որ հարցումները հոսում են վստահված անձի միջոցով                |
 
 **Օգտագործման դեպքեր.**
 
@@ -886,8 +911,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` եւ `cost-optimized`
 - `auto` — միավորների վրա հիմնված բոլոր թեկնածուների միջև
 - `lkgp` (Վերջին հայտնի լավ մատակարար) — կապում է վերջին հաջող մատակարարին, այնուհետև վերադառնում է կանոններին
-- `context-optimized` — ընտրում է ամենամեծ ազատ համատեքստի պատուհանով մոդելը
-- `context-relay` — շղթաներ երկար համատեքստի մոդելներ հետագա շրջադարձերի համար
+- `context-optimized` — նախ փորձում է մոդելը, որն ունի ամենամեծ հայտնի համատեքստի պատուհանը
+- `context-relay` — առաջնահերթության կարգը գումարած փոխանցման ամփոփագիր, երբ խոսակցությունը տեղափոխվում է այլ հաշիվ
 
 #### Արտաքին կպչուն նստաշրջանի վերնագիր
 
@@ -1049,6 +1074,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Ներմուծման վավերացում.** Ներմուծված ֆայլը վավերացված է ամբողջականության (SQLite pragma ստուգում), պահանջվող աղյուսակների (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) և չափի (առավելագույնը 100 ՄԲ):
 
+**Համակարգի API ստեղներ.** Երկու ներլցումները բաց են թողնում համակարգին պատկանող API ստեղների գաղտնիքը (ստեղներ, որոնք սերվերի ֆունկցիան ստեղծում և օգտագործում է միայն սերվերի ներսում): Փոխարենը `.sqlite` ֆայլը և արխիվը պահում են ոչ գաղտնի նշիչ, ուստի ներբեռնված ֆայլը ներմուծելուց հետո այդ ստեղները այլևս չեն կարող օգտագործվել (`required_api_key_unavailable`), և նրանց պատկանող հատկանիշը պետք է կապի նոր բանալի: Սերվերի կրկնօրինակի վերականգնումը id (`POST /api/db-backups`) կողմից պահպանում է դրանք: Սովորական API ստեղները արտահանվում են ինչպես նախկինում:
+
 **Օգտագործման դեպքեր.**
 
 - Տեղափոխեք OmniRoute մեքենաների միջև
@@ -1065,13 +1092,13 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Գեներալ**        | Համակարգի պահպանման գործիքներ, լռելյայն վարքագիծ, վերջնակետի թունելի տեսանելիություն                                                                                                                      |
 | **Արտաքին տեսք**   | Թեմայի կառավարում (light/dark/system), կողագոտի տեսանելիություն, վահանակի անջատիչներ Cloudflare/Tailscale/ngrok թունելային քարտերի համար                                                                  |
-| **AI**             | Մտածող բյուջե (անցում / ավտոմատ ժապավեն / մաքսային / հարմարվողական — տե՛ս [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), գլոբալ համակարգի հուշում, արագ քեշի վիճակագրություն                               |
+| **AI**             | Մտածող բյուջե (անցում / ավտոմատ ժապավեն / մաքսային / հարմարվողական — տես [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), գլոբալ համակարգի հուշում, արագ քեշի վիճակագրություն                                |
 | **Անվտանգություն** | Login/Password կարգավորումներ, IP մուտքի վերահսկում, API վավերացում `/models` համար, մատակարարի արգելափակում, արագ ներարկման պահակ                                                                        |
 | **Երթուղիավորում** | Համաշխարհային երթուղային ռազմավարություն (Լրացնել առաջինը / Round Robin / P2C / Պատահական / Ամենաքիչ օգտագործված / Օպտիմիզացված ծախսերը), նիշերի մոդելի անուններ, հետադարձ շղթաներ, համակցված լռելյայններ |
 | **Ճկունություն**   | Հարցման հերթ, կապի սառեցում, մատակարարի անջատիչի կոնֆիգուրացիա և սպասել հովացման պահվածք                                                                                                                  |
 | **Ընդլայնված**     | Համաշխարհային վստահված անձի կազմաձևում (HTTP/SOCKS5), յուրաքանչյուր մատակարարի վստահված անձի անտեսում                                                                                                     |
 
-General-ն այլևս չի կրկնօրինակում միայն կարդալու տեղեկամատյանները և քեշի նշումները: Տվյալների բազայի պահպանման և օպտիմալացման կարգավորումները պահպանվում են `/api/settings/database` միջոցով; Քեշի ձեռքով մաքրումը օգտագործում է `DELETE /api/cache`: Հարցման և վստահված անձի գրանցամատյանի տողերի գլխարկները վերահսկվում են `CALL_LOGS_TABLE_MAX_ROWS` և `PROXY_LOGS_TABLE_MAX_ROWS` կողմից:
+General-ն այլևս չի կրկնօրինակում միայն կարդալու մատյանները և քեշի նշումները: Տվյալների բազայի պահպանման և օպտիմալացման կարգավորումները պահպանվում են `/api/settings/database` միջոցով; Քեշի ձեռքով մաքրումը օգտագործում է `DELETE /api/cache`: Հարցման և վստահված անձի գրանցամատյանի տողերի գլխարկները վերահսկվում են `CALL_LOGS_TABLE_MAX_ROWS` և `PROXY_LOGS_TABLE_MAX_ROWS` կողմից:
 
 ---
 
@@ -1177,7 +1204,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 | **Համակարգի կարգավիճակը**   | Uptime, տարբերակ, հիշողության օգտագործում, տվյալների գրացուցակ             |
 | **Մատակարարի Առողջություն** | Համաշխարհային մատակարարի միացման անջատիչի գործարկման վիճակ                 |
 | **Գնահատման սահմանները**    | Ակտիվ կապի սառեցումներ մեկ հաշվի համար՝ մնացած ժամանակով                   |
-| **Ակտիվ արգելափակումներ**   | Ակտիվ մոդելային շրջանակների կողպեքներ և ժամանակավոր բացառումներ            |
+| **Ակտիվ արգելափակումներ**   | Ակտիվ մոդելային շրջանակներով արգելափակումներ և ժամանակավոր բացառումներ     |
 | **Ստորագրության քեշ**       | Կրկնօրինակման քեշի վիճակագրություն (ակտիվ ստեղներ, հարվածների արագություն) |
 | **Latency Telemetry**       | p50/p95/p99 հետաձգման համախմբում յուրաքանչյուր մատակարարի համար            |
 
@@ -1336,32 +1363,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 Ներքին CLI
 
-OmniRoute-ը ներառում է ներքին CLI (`omniroute …`)՝ սկզբնական կարգավորման, ախտորոշման և կատարման ժամանակ կառավարման համար։ Սա **առանձին է կառավարման վահանակի «CLI գործիքներ» էջից**, որը կարգավորում է երրորդ կողմի CLI-ները (Claude Code, Cursor, Codex, Cline, …), որպեսզի դրանք կարողանան հաղորդակցվել OmniRoute-ի հետ։
+OmniRoute առաքում է ներքին CLI (`omniroute …`) տեղադրման, ախտորոշման և գործարկման ժամանակի վերահսկման համար: Սա է** առանձին վահանակի «CLI Գործիքներ» էջից** , որը կարգավորում է երրորդ կողմի CLIs (Claude Code, Cursor, Codex, Cline,…), որպեսզի նրանք կարողանան խոսել OmniRoute հետ:
 
 ```bash
-omniroute setup                    # Ինտերակտիվ օգնական (գաղտնաբառ, մատակարարներ, համակցություններ)
-omniroute setup --non-interactive  # Հարմար է CI-ի համար
-omniroute doctor                   # Համակարգի վիճակի ախտորոշում (տվյալների պանակ, ՏԲ, մատակարարներ, պորտեր)
-omniroute providers available      # Ցուցադրել աջակցվող մատակարարները
-omniroute providers list           # Ցուցադրել կարգավորված կապերը
-omniroute providers test <id>      # Իրական ժամանակում ստուգել մատակարարի կապը
-omniroute combos list              # Ցուցադրել համակցությունները
-omniroute combos switch <name>     # Սահմանել լռելյայն համակցությունը
-omniroute models                   # Ցուցադրել հասանելի մոդելները (--json, --search)
-omniroute keys add | list | remove # Կառավարել API բանալիները տերմինալից
-omniroute backup                   # Ստեղծել կարգավորումների + ՏԲ-ի պատճեն
-omniroute restore [<timestamp>]    # Վերականգնել պատճենից
-omniroute health                   # Մանրամասն վիճակ (անջատիչներ, քեշ, հիշողություն)
-omniroute quota                    # Մատակարարի քվոտայի օգտագործում
-omniroute mcp status               # MCP սերվերի վիճակ
-omniroute a2a status               # A2A սերվերի վիճակ
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok թունելներ
-omniroute reset-password           # Վերակայել ադմինիստրատորի գաղտնաբառը
-omniroute --mcp                    # Գործարկել MCP սերվերը stdio-ի միջոցով
-omniroute --port 3000              # Գործարկել սերվերը հատուկ պորտով
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Հուշում․ օգտագործեք `omniroute doctor --json`-ը ձեր մոնիթորինգի գործիքի հետ՝ մատակարարների անսարք կապերի մասին ծանուցումներ ստանալու համար։
+Հուշում․ զուգակցեք `omniroute doctor --json` ձեր մոնիտորինգի գործիքի հետ՝ տեղային կոտրված տեղադրման մասին զգուշացնելու համար: `doctor` չի ստուգում մատակարարի կապերը. դրա համար օգտագործեք `omniroute providers test <id>` :
 
 ---
 

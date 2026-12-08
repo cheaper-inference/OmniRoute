@@ -1,5 +1,5 @@
 /**
- * quotaAutoPing.ts — opt-in Codex quota window warm-up (#6977).
+ * quotaAutoPing.ts — opt-in quota window warm-up.
  *
  * A connection's Codex "session" quota window resets on a rolling 5h basis but
  * only starts counting down once a request lands inside it — an idle window
@@ -9,11 +9,10 @@
  * the window rolled while nobody was using it), fires one tiny non-billed-model
  * request through the real Codex executor to nudge the window "live" again.
  *
- * Strictly opt-in (`settings.codexAutoPing.connections[id] === true`, default
- * off — see src/lib/db/settings.ts) because every ping consumes a small amount
- * of real quota. Reimplemented in TS from the shipped 9router
- * src/shared/services/quotaAutoPing.js (Codex half only; Antigravity is a
- * follow-up — no upstream reference exists for its 2-bucket reset shape).
+ * Antigravity reports a fixed Gemini reset time. A tick can observe that time
+ * directly or catch up just after the provider reports the next window.
+ * Both providers require explicit opt-in per OAuth connection because every
+ * ping consumes quota.
  *
  * All external effects are behind an injectable `deps` object and the tick
  * loop takes an injectable `now()` clock, so tests are fully deterministic —
@@ -22,8 +21,11 @@
 
 import { logger } from "@omniroute/open-sse/utils/logger.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
-import type { BaseExecutor } from "@omniroute/open-sse/executors/base";
+import type { BaseExecutor, ExecuteInput } from "@omniroute/open-sse/executors/base";
+import type { AntigravityExecuteInput } from "@omniroute/open-sse/executors/antigravity.ts";
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
+import { isDiscoverableAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
+import { getAntigravityQuotaFamily } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { isModelSelectable } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { getCodexUsage } from "@omniroute/open-sse/services/usage/codex.ts";
 import { throttleQuotaFetch } from "@omniroute/open-sse/services/quotaFetchThrottle.ts";
@@ -32,13 +34,17 @@ import { getSettings, resolveProxyForConnection } from "@/lib/db/settings";
 import { getProviderConnections, updateProviderConnection } from "@/lib/db/providers";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { refreshAndUpdateCredentialsWithResolver } from "@/lib/usage/providerLimits/credentialRefresh";
+import { compareStringsByCodeUnit } from "@/shared/utils/compareStringsByCodeUnit";
 import { getCircuitBreaker } from "@/shared/utils/circuitBreaker";
 import {
+  ANTIGRAVITY_AUTO_PING_MODEL,
+  QUOTA_AUTO_PING_PROVIDER_IDS,
   QUOTA_AUTOPING_FAILURE_COOLDOWN_MS,
   QUOTA_AUTOPING_FAR_RESET_SKIP_MS,
   QUOTA_AUTOPING_PROVIDERS,
   QUOTA_AUTOPING_REFRESH_AHEAD_MS,
   QUOTA_AUTOPING_TICK_INTERVAL_MS,
+  type QuotaAutoPingProvider,
   type QuotaAutoPingProviderConfig,
 } from "@/shared/constants/quotaAutoPing";
 import { readCodexPingOutcome } from "./quotaAutoPingOutcome";
@@ -49,11 +55,14 @@ type JsonRecord = Record<string, unknown>;
 
 /** Provider config plus the ping model resolved for this tick (#11905). */
 type ResolvedQuotaAutoPingProviderConfig = QuotaAutoPingProviderConfig & { pingModel: string };
+type ResolvedCodexPingConfig = typeof QUOTA_AUTOPING_PROVIDERS.codex & { pingModel: string };
 
 export interface QuotaAutoPingConnection {
   id: string;
   provider: string;
   authType?: string;
+  isActive?: boolean | null;
+  projectId?: string | null;
   accessToken?: string;
   refreshToken?: string;
   tokenExpiresAt?: string | null;
@@ -72,6 +81,7 @@ export interface QuotaAutoPingDeps {
     connection: QuotaAutoPingConnection
   ) => Promise<{ connection: QuotaAutoPingConnection }>;
   getCodexUsage: (accessToken?: string, providerSpecificData?: JsonRecord) => Promise<JsonRecord>;
+  getAntigravityUsage: (connection: QuotaAutoPingConnection) => Promise<JsonRecord>;
   /**
    * #11904: the #6009/#6058 gate that spaces genuine upstream quota fetches. Every
    * other Codex quota read is behind it; this scheduler's read has to be too, since
@@ -80,7 +90,7 @@ export interface QuotaAutoPingDeps {
   throttleQuotaFetch: () => Promise<void>;
   resolveProxyForConnection: (connectionId: string) => Promise<{ proxy?: unknown } | null>;
   runWithProxyContext: <T>(proxyConfig: unknown, callback: () => Promise<T>) => Promise<T>;
-  getExecutor: (provider: "codex") => Promise<BaseExecutor>;
+  getExecutor: (provider: QuotaAutoPingProvider) => Promise<BaseExecutor>;
   canExecuteProvider: (provider: string) => boolean;
   isConnectionUnavailableToAuxiliaryActivity: (connectionId: string) => Promise<boolean>;
   /**
@@ -89,35 +99,50 @@ export interface QuotaAutoPingDeps {
    * of a pinned id, so a vendor shutdown pauses the ping with a diagnostic rather
    * than turning the scheduler into a retry loop against a dead model.
    */
-  resolvePingModel: (provider: "codex", nowMs: number) => Promise<string | null>;
+  resolvePingModel: (provider: QuotaAutoPingProvider, nowMs: number) => Promise<string | null>;
 }
 
 export interface QuotaAutoPingState {
   running: boolean;
   resetCache: Record<string, string>;
   failureCache: Record<string, number>;
+  antigravityAttempts: Record<string, string>;
   /** Last resolved ping model per provider (`null` = nothing selectable); logs on change only. */
   pingModelCache: Record<string, string | null>;
 }
 
 export function createQuotaAutoPingState(): QuotaAutoPingState {
-  return { running: false, resetCache: {}, failureCache: {}, pingModelCache: {} };
+  return {
+    running: false,
+    resetCache: {},
+    failureCache: {},
+    antigravityAttempts: {},
+    pingModelCache: {},
+  };
 }
 
-let codexExecutorPromise: Promise<BaseExecutor> | null = null;
+const executorPromises: Partial<Record<QuotaAutoPingProvider, Promise<BaseExecutor>>> = {};
+
+const loadExecutor = {
+  codex: () =>
+    import("@omniroute/open-sse/executors/codex.ts").then(
+      ({ CodexExecutor }) => new CodexExecutor()
+    ),
+  antigravity: () =>
+    import("@omniroute/open-sse/executors/antigravity.ts").then(
+      ({ AntigravityExecutor }) => new AntigravityExecutor()
+    ),
+};
 
 async function loadQuotaAutoPingExecutor(provider: string): Promise<BaseExecutor> {
-  if (provider !== "codex") {
+  if (provider !== "codex" && provider !== "antigravity") {
     throw new Error(`Quota auto-ping does not support provider "${provider}"`);
   }
 
   try {
-    codexExecutorPromise ??= import("@omniroute/open-sse/executors/codex.ts").then(
-      ({ CodexExecutor }) => new CodexExecutor()
-    );
-    return await codexExecutorPromise;
+    return await (executorPromises[provider] ??= loadExecutor[provider]());
   } catch (error) {
-    codexExecutorPromise = null;
+    delete executorPromises[provider];
     throw error;
   }
 }
@@ -134,13 +159,20 @@ async function loadQuotaAutoPingExecutor(provider: string): Promise<BaseExecutor
  * pauses instead of sending.
  */
 export async function resolveQuotaAutoPingModel(
-  provider: "codex",
+  provider: QuotaAutoPingProvider,
   asOf: Date | number | string = Date.now()
 ): Promise<string | null> {
   // Lazy for the same reason loadQuotaAutoPingExecutor is: this module sits on the
   // instrumentation boot path and the model registry is a large import graph (#12074).
   const { getProviderModels } = await import("@omniroute/open-sse/config/providerModels.ts");
-  for (const model of getProviderModels(provider)) {
+  const models = getProviderModels(provider);
+  if (provider === "antigravity") {
+    return models.some((model) => model.id === ANTIGRAVITY_AUTO_PING_MODEL) &&
+      isModelSelectable(provider, ANTIGRAVITY_AUTO_PING_MODEL, { asOf })
+      ? ANTIGRAVITY_AUTO_PING_MODEL
+      : null;
+  }
+  for (const model of models) {
     if (splitCodexReasoningSuffix(model.id).effort !== null) continue;
     if (!isModelSelectable(provider, model.id, { asOf })) continue;
     return model.id;
@@ -158,6 +190,17 @@ export function createDefaultQuotaAutoPingDeps(): QuotaAutoPingDeps {
     refreshAndUpdateCredentials: async (connection) =>
       refreshAndUpdateCredentialsWithResolver(connection, loadQuotaAutoPingExecutor),
     getCodexUsage,
+    getAntigravityUsage: async (connection) => {
+      const { getAntigravityUsage } =
+        await import("@omniroute/open-sse/services/usage/antigravity.ts");
+      return getAntigravityUsage(
+        "antigravity",
+        connection.accessToken,
+        connection.providerSpecificData,
+        connection.projectId ?? undefined,
+        connection.id
+      );
+    },
     throttleQuotaFetch,
     resolveProxyForConnection,
     runWithProxyContext,
@@ -200,6 +243,8 @@ export function isQuotaExhausted(quota: JsonRecord | undefined): boolean {
   if (!quota || quota.unlimited === true) return false;
   const remaining = toFiniteNumber(quota.remaining);
   if (remaining !== null) return remaining <= 0;
+  const remainingPercentage = toFiniteNumber(quota.remainingPercentage);
+  if (remainingPercentage !== null) return remainingPercentage <= 0;
   const used = toFiniteNumber(quota.used);
   const total = toFiniteNumber(quota.total);
   return total !== null && total > 0 && used !== null && used >= total;
@@ -234,7 +279,7 @@ function isRateLimited(connection: QuotaAutoPingConnection, nowMs: number): bool
   return Number.isFinite(untilMs) && untilMs > nowMs;
 }
 
-function buildCodexPingBody(providerConfig: ResolvedQuotaAutoPingProviderConfig): JsonRecord {
+function buildCodexPingBody(providerConfig: ResolvedCodexPingConfig): JsonRecord {
   return {
     model: providerConfig.pingModel,
     input: [
@@ -255,12 +300,11 @@ function buildCodexPingBody(providerConfig: ResolvedQuotaAutoPingProviderConfig)
 
 export async function sendCodexPing(
   connection: QuotaAutoPingConnection,
-  providerConfig: ResolvedQuotaAutoPingProviderConfig,
+  providerConfig: ResolvedCodexPingConfig,
   deps: QuotaAutoPingDeps,
   signal?: AbortSignal
 ): Promise<boolean> {
-  const executor = await deps.getExecutor("codex");
-  const result = await executor.execute({
+  const response = await executePing("codex", deps, {
     model: providerConfig.pingModel,
     stream: true,
     signal,
@@ -272,29 +316,106 @@ export async function sendCodexPing(
     log: null,
     body: buildCodexPingBody(providerConfig),
   });
-  const response = (result as { response?: Response }).response;
-  if (!response || !response.ok) {
-    try {
-      await (response as { body?: { cancel?: () => Promise<void> } })?.body?.cancel?.();
-    } catch {
-      // Ignore — best-effort cleanup of an already-failed ping.
-    }
-    return false;
-  }
+  if (!response) return false;
   // Codex only starts the 5h window after the streaming response completes, and it
   // reports many failures inside a 200 stream — only `response.completed` counts.
   return (await readCodexPingOutcome(response)) === "completed";
 }
 
-function shouldPingForReset(
-  providerConfig: QuotaAutoPingProviderConfig,
+async function executePing(
+  provider: QuotaAutoPingProvider,
+  deps: QuotaAutoPingDeps,
+  input: ExecuteInput
+): Promise<Response | null> {
+  const executor = await deps.getExecutor(provider);
+  const result = await executor.execute(input);
+  const response = result instanceof Response ? result : result.response;
+  if (response?.ok) return response;
+  await response?.body?.cancel?.().catch(() => undefined);
+  return null;
+}
+
+async function sendAntigravityPing(
+  connection: QuotaAutoPingConnection,
+  providerConfig: ResolvedQuotaAutoPingProviderConfig,
+  deps: QuotaAutoPingDeps
+): Promise<boolean> {
+  const input: AntigravityExecuteInput = {
+    model: providerConfig.pingModel,
+    stream: true,
+    signal: AbortSignal.timeout(60_000),
+    quotaAutoPing: true,
+    credentials: {
+      accessToken: connection.accessToken,
+      connectionId: connection.id,
+      projectId: connection.projectId,
+      providerSpecificData: connection.providerSpecificData,
+    },
+    body: {
+      model: providerConfig.pingModel,
+      request: {
+        contents: [{ role: "user", parts: [{ text: providerConfig.pingText }] }],
+        generationConfig: { maxOutputTokens: 1 },
+      },
+    },
+  };
+  const response = await executePing("antigravity", deps, input);
+  if (!response?.body) return false;
+  await response.body.pipeTo(new WritableStream(), { signal: input.signal });
+  return true;
+}
+
+function readQuotaResetAt(quota: JsonRecord | undefined): string | undefined {
+  const resetAt = quota?.resetAt;
+  return typeof resetAt === "string" && Number.isFinite(Date.parse(resetAt)) ? resetAt : undefined;
+}
+
+function selectAntigravitySessionQuota(
+  quotas: JsonRecord,
+  pingModel: string
+): JsonRecord | undefined {
+  const aggregate = quotas[QUOTA_AUTOPING_PROVIDERS.antigravity.quotaKey] as JsonRecord | undefined;
+  if (readQuotaResetAt(aggregate)) return aggregate;
+
+  const flashFamily = pingModel.replace(/-low$/, "");
+  for (const name of [pingModel, `${flashFamily}-medium`, `${flashFamily}-high`]) {
+    const quota = quotas[name] as JsonRecord | undefined;
+    if (readQuotaResetAt(quota)) return quota;
+  }
+  const fallback = Object.keys(quotas)
+    .sort(compareStringsByCodeUnit)
+    .find((name) => {
+      const quota = quotas[name] as JsonRecord | undefined;
+      return (
+        name.startsWith("gemini-") &&
+        getAntigravityQuotaFamily(name) === "gemini" &&
+        isDiscoverableAntigravityModelId(name) &&
+        readQuotaResetAt(quota) &&
+        !isQuotaExhausted(quota)
+      );
+    });
+  return fallback ? (quotas[fallback] as JsonRecord) : undefined;
+}
+
+function getDueReset(
+  provider: QuotaAutoPingProvider,
   cachedReset: string | undefined,
   resetAt: string,
   nowMs: number
-): boolean {
-  void nowMs;
-  if (!cachedReset) return false;
-  return getResetDriftMs(cachedReset, resetAt) >= providerConfig.resetAtDriftMs;
+): string | undefined {
+  if (provider === "codex") {
+    const drift = cachedReset ? getResetDriftMs(cachedReset, resetAt) : 0;
+    return drift >= QUOTA_AUTOPING_PROVIDERS.codex.resetAtDriftMs ? resetAt : undefined;
+  }
+
+  // Limit catch-up to the reset boundary. Old telemetry on startup or after
+  // re-enabling an account must not trigger a ping outside the new window.
+  const isDue = (time: string) => {
+    const age = nowMs - Date.parse(time);
+    return age >= 0 && age <= QUOTA_AUTOPING_REFRESH_AHEAD_MS;
+  };
+  if (isDue(resetAt)) return resetAt;
+  if (cachedReset && Date.parse(resetAt) > nowMs && isDue(cachedReset)) return cachedReset;
 }
 
 /**
@@ -303,8 +424,7 @@ function shouldPingForReset(
  */
 async function isPingCandidateBlocked(
   connection: QuotaAutoPingConnection,
-  provider: "codex",
-  providerConfig: QuotaAutoPingProviderConfig,
+  provider: QuotaAutoPingProvider,
   deps: QuotaAutoPingDeps,
   state: QuotaAutoPingState,
   key: string,
@@ -316,13 +436,9 @@ async function isPingCandidateBlocked(
   if (isRateLimited(connection, nowMs)) return true; // connection cooldown active
   if (shouldSkipAfterFailure(state, key, nowMs)) return true;
 
-  // Codex has no fixed reset schedule (pingWhenResetAtSlides): resetAt keeps
-  // sliding forward while the window is idle, so we must re-fetch usage every
-  // tick to detect the slide. Providers with a real fixed reset (future
-  // Antigravity buckets) would skip re-fetching until close to the cached
-  // resetAt — the guard is preserved here for that case.
+  // Codex resetAt slides while idle. Antigravity can wait until its fixed window is near.
   return Boolean(
-    !providerConfig.pingWhenResetAtSlides &&
+    provider === "antigravity" &&
     cachedReset &&
     nowMs < new Date(cachedReset).getTime() - QUOTA_AUTOPING_REFRESH_AHEAD_MS
   );
@@ -330,10 +446,10 @@ async function isPingCandidateBlocked(
 
 /** Post-fetch decision — everything we know once usage has been read. */
 function shouldSendPing(
+  provider: QuotaAutoPingProvider,
   providerConfig: QuotaAutoPingProviderConfig,
   quotas: JsonRecord,
   quota: JsonRecord | undefined,
-  cachedReset: string | undefined,
   resetAt: string,
   current: QuotaAutoPingConnection,
   resetKey: string,
@@ -345,14 +461,11 @@ function shouldSendPing(
   if (Number.isFinite(resetAtMs) && resetAtMs - nowMs > QUOTA_AUTOPING_FAR_RESET_SKIP_MS) {
     return false;
   }
-  if (
-    providerConfig.skipWhenBlockingQuotaExhausted &&
-    hasExhaustedBlockingQuota(quotas, providerConfig.quotaKey)
-  ) {
-    return false;
-  }
-  if (isQuotaExhausted(quota)) return false;
-  if (!shouldPingForReset(providerConfig, cachedReset, resetAt, nowMs)) return false;
+  const blockingQuotaExhausted =
+    provider === "codex"
+      ? hasExhaustedBlockingQuota(quotas, providerConfig.quotaKey)
+      : isQuotaExhausted(quotas.gemini_weekly as JsonRecord | undefined);
+  if (blockingQuotaExhausted || isQuotaExhausted(quota)) return false;
   if (wasPingedRecently(current, providerConfig.minPingIntervalMs, nowMs)) return false;
   if (current.lastPingedResetKey === resetKey) return false;
   return true;
@@ -360,7 +473,7 @@ function shouldSendPing(
 
 async function refreshConnectionForPing(
   connection: QuotaAutoPingConnection,
-  provider: "codex",
+  provider: QuotaAutoPingProvider,
   deps: QuotaAutoPingDeps,
   state: QuotaAutoPingState,
   key: string,
@@ -380,7 +493,7 @@ async function refreshConnectionForPing(
 
 async function pingConnection(
   connection: QuotaAutoPingConnection,
-  provider: "codex",
+  provider: QuotaAutoPingProvider,
   providerConfig: ResolvedQuotaAutoPingProviderConfig,
   deps: QuotaAutoPingDeps,
   state: QuotaAutoPingState,
@@ -388,58 +501,82 @@ async function pingConnection(
 ): Promise<void> {
   const key = cacheKey(provider, connection.id);
   const cachedReset = state.resetCache[key];
-  if (
-    await isPingCandidateBlocked(
-      connection,
-      provider,
-      providerConfig,
-      deps,
-      state,
-      key,
-      cachedReset,
-      nowMs
-    )
-  ) {
+  if (await isPingCandidateBlocked(connection, provider, deps, state, key, cachedReset, nowMs)) {
     return;
   }
 
-  const current = await refreshConnectionForPing(connection, provider, deps, state, key, nowMs);
-  if (!current) return;
-
-  const proxyInfo = await deps.resolveProxyForConnection(current.id);
+  const proxyInfo = await deps.resolveProxyForConnection(connection.id);
   await deps.runWithProxyContext(proxyInfo?.proxy ?? null, async () => {
+    const current = await refreshConnectionForPing(connection, provider, deps, state, key, nowMs);
+    if (!current || current.isActive === false) return;
+
     // Pace this the same way every other quota fetcher does. Placed after the skip
     // checks above so a connection that never reaches the network does not consume a
     // slot and delay the ones that do.
     await deps.throttleQuotaFetch();
-    const usage = await deps.getCodexUsage(current.accessToken, current.providerSpecificData);
+    const usage =
+      provider === "codex"
+        ? await deps.getCodexUsage(current.accessToken, current.providerSpecificData)
+        : await deps.getAntigravityUsage(current);
     const quotas = (usage.quotas as JsonRecord) || {};
-    const quota = quotas[providerConfig.quotaKey] as JsonRecord | undefined;
-    const resetAt = quota?.resetAt as string | undefined;
+    const quota =
+      provider === "codex"
+        ? (quotas[providerConfig.quotaKey] as JsonRecord | undefined)
+        : selectAntigravitySessionQuota(quotas, providerConfig.pingModel);
+    const resetAt = readQuotaResetAt(quota);
     if (!resetAt) return;
     state.resetCache[key] = resetAt;
 
-    const resetKey = normalizeResetKey(resetAt);
+    const dueReset = getDueReset(provider, cachedReset, resetAt, nowMs);
+    if (!dueReset) return;
+    const resetKey = normalizeResetKey(dueReset);
     if (
-      !shouldSendPing(providerConfig, quotas, quota, cachedReset, resetAt, current, resetKey, nowMs)
+      !shouldSendPing(provider, providerConfig, quotas, quota, resetAt, current, resetKey, nowMs)
     ) {
       return;
     }
 
-    const ok = await sendCodexPing(current, providerConfig, deps);
-    if (!ok) {
-      state.failureCache[key] = nowMs;
-      log.warn(`${provider}:${current.id}: ping failed`, { resetAt });
-      return;
-    }
-
-    delete state.failureCache[key];
-    await deps.updateProviderConnection(current.id, {
-      lastPingedResetKey: resetKey,
-      lastPingAt: new Date(nowMs).toISOString(),
-    });
-    log.info(`${provider}:${current.id}: ping sent`, { resetAt, model: providerConfig.pingModel });
+    await dispatchDuePing(current, provider, providerConfig, deps, state, key, resetKey, nowMs);
   });
+}
+
+async function dispatchDuePing(
+  connection: QuotaAutoPingConnection,
+  provider: QuotaAutoPingProvider,
+  config: ResolvedQuotaAutoPingProviderConfig,
+  deps: QuotaAutoPingDeps,
+  state: QuotaAutoPingState,
+  key: string,
+  resetKey: string,
+  nowMs: number
+): Promise<void> {
+  if (provider === "antigravity") {
+    // Transport failures can occur after upstream consumed the request. Keep one
+    // attempt per reset even if the response or the subsequent DB write fails.
+    if (state.antigravityAttempts[key] === resetKey) return;
+    state.antigravityAttempts[key] = resetKey;
+  }
+
+  const ok =
+    provider === "codex"
+      ? await sendCodexPing(
+          connection,
+          { ...QUOTA_AUTOPING_PROVIDERS.codex, pingModel: config.pingModel },
+          deps
+        )
+      : await sendAntigravityPing(connection, config, deps);
+  if (!ok) {
+    state.failureCache[key] = nowMs;
+    log.warn(`${key}: ping failed`, { resetAt: resetKey });
+    return;
+  }
+
+  delete state.failureCache[key];
+  await deps.updateProviderConnection(connection.id, {
+    lastPingedResetKey: resetKey,
+    lastPingAt: new Date(nowMs).toISOString(),
+  });
+  log.info(`${key}: ping sent`, { resetAt: resetKey, model: config.pingModel });
 }
 
 /**
@@ -448,7 +585,7 @@ async function pingConnection(
  * per tick, and a model swap after an upgrade is visible in the log.
  */
 async function resolveProviderPingModel(
-  provider: "codex",
+  provider: QuotaAutoPingProvider,
   deps: QuotaAutoPingDeps,
   state: QuotaAutoPingState,
   nowMs: number
@@ -479,7 +616,7 @@ function getEnabledConnectionIds(
 }
 
 async function pingProviderConnections(
-  provider: "codex",
+  provider: QuotaAutoPingProvider,
   providerConfig: ResolvedQuotaAutoPingProviderConfig,
   enabledMap: Record<string, boolean>,
   deps: QuotaAutoPingDeps,
@@ -488,7 +625,7 @@ async function pingProviderConnections(
 ): Promise<void> {
   const connections = await deps.getProviderConnections({ provider, isActive: true });
   const targets = connections.filter(
-    (conn) => conn.authType === "oauth" && enabledMap[conn.id] === true
+    (conn) => conn.isActive !== false && conn.authType === "oauth" && enabledMap[conn.id] === true
   );
   for (const connection of targets) {
     try {
@@ -518,13 +655,14 @@ export async function runQuotaAutoPingTick(
   const nowMs = now();
   try {
     const settings = await deps.getSettings();
-    for (const [provider, providerConfig] of Object.entries(QUOTA_AUTOPING_PROVIDERS)) {
+    for (const provider of QUOTA_AUTO_PING_PROVIDER_IDS) {
+      const providerConfig = QUOTA_AUTOPING_PROVIDERS[provider];
       const enabledMap = getEnabledConnectionIds(settings, providerConfig);
-      if (Object.keys(enabledMap).length === 0) continue;
-      const pingModel = await resolveProviderPingModel(provider as "codex", deps, state, nowMs);
+      if (!Object.values(enabledMap).includes(true)) continue;
+      const pingModel = await resolveProviderPingModel(provider, deps, state, nowMs);
       if (!pingModel) continue;
       await pingProviderConnections(
-        provider as "codex",
+        provider,
         { ...providerConfig, pingModel },
         enabledMap,
         deps,

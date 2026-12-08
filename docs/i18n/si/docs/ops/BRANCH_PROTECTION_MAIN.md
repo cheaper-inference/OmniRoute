@@ -4,10 +4,10 @@
 
 ---
 
-හිමිකරුගේ ක්රියාමාර්ගයකි. Settings → Branches → Add rule හරහා යොදන්න, නැතහොත්:
+අයිතිකරුගේ ක්‍රියාව. සැකසීම් හරහා අයදුම් කරන්න → ශාඛා → රීතිය එක් කරන්න, හෝ:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-මෙය Scorecard Branch-Protection අගය 0 සිට ඉහළ නංවයි. `enforce_admins:false` මඟින් දැනට පවතින
-forward-merge ප්රවාහය ක්රියාකාරීව තබාගනී; ස්ථාවර වූ පසු එය `true` ලෙස දැඩි කරන්න.
+0. `enforce_admins:false` වෙතින් ලකුණු කාඩ්පත් ශාඛාව-ආරක්ෂාව ඔසවා තැබීම දැනට පවතින ඉදිරි-ඒකාබද්ධ ප්‍රවාහය ක්‍රියා කළ හැකි ලෙස තබා ගනී; ස්ථාවර වූ පසු `true` වෙත තද කරන්න.

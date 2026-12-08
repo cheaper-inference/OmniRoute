@@ -486,7 +486,7 @@ test("the selection receipt is produced, consumed and archived under the coverag
   const receiptPath = "coverage/coverage-selection.json";
   assert.match(
     selection?.run || "",
-    /mkdir -p coverage[\s\S]*node scripts\/ci\/select-v8-coverage\.mjs coverage\/coverage-selection\.json 8/
+    /mkdir -p coverage[\s\S]*node scripts\/ci\/select-v8-coverage\.mjs coverage\/coverage-selection\.json 16 partial/
   );
   assert.ok(merge.run.includes(receiptPath), "prepare must consume the archived receipt");
   const paths = upload.with.path
@@ -507,7 +507,7 @@ test("the selection receipt is produced, consumed and archived under the coverag
   assert.equal(sonarDownload.with.path, "coverage/", "lcov.info remains at the artifact root");
 });
 
-test("the producer initializes and packages one exclusive runtime cache around the unchanged c8 collection", () => {
+test("the producer initializes and packages one exclusive runtime cache around the V8 coverage collection", () => {
   const unit = workflow.jobs["test-unit"];
   const collect = unit.steps.find((step) => step.run?.includes("npm run test:unit:ci:shard"));
   const pack = unit.steps.find((step) => step.name === "Package successful shard coverage");
@@ -518,12 +518,15 @@ test("the producer initializes and packages one exclusive runtime cache around t
   assert.equal(pack.env.TMPDIR, collect.env.TMPDIR);
   assert.ok(
     collect.run.indexOf("prepare-v8-coverage.mjs init-cache") <
-      collect.run.indexOf("npx c8 --merge-async")
+      collect.run.indexOf("npm run test:unit:ci:shard")
   );
   assert.match(
     collect.run,
     /init-cache "\$TMPDIR" "\$TEST_SHARD" "\$GITHUB_SHA" "\$GITHUB_RUN_ID" "\$GITHUB_RUN_ATTEMPT"/
   );
   assert.match(pack.run, /"\$GITHUB_WORKSPACE" "\$TMPDIR"$/);
-  assert.deepEqual(unit.strategy.matrix.shard, [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(
+    unit.strategy.matrix.shard,
+    Array.from({ length: 16 }, (_, i) => i + 1)
+  );
 });

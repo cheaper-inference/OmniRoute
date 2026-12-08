@@ -4,16 +4,15 @@
 
 ---
 
-> **信頼できる情報源:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`、`src/app/api/tunnels/`
-> **最終更新:** 2026-06-28 — v3.8.40
+> **真実の情報源:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`、 `src/app/api/tunnels/`
 
-OmniRoute は、3 種類のトンネルバックエンドを介してローカルサーバー（`http://localhost:20128`）を公開インターネットに公開できます。これは次の用途に役立ちます。
+OmniRoute 、3 つのトンネル バックエンドを介してローカル サーバー (`http://localhost:20128`) をパブリック インターネットに公開できます。これは次の場合に役立ちます。
 
-- 公開アクセス可能なリダイレクト URL を必要とするクラウドプロバイダー（Antigravity、Gemini、Cursor）からの OAuth コールバック。
-- VM をデプロイせずにローカルインスタンスをチームメンバーと共有。
-- モバイル、リモート、または異なるネットワーク間でのテスト。
+- パブリックに到達可能なリダイレクトURLを必要とするクラウド プロバイダー (Antigravity、 Gemini、 Cursor) からのOAuthコールバック。
+- VMをデプロイせずに、ローカル インスタンスをチームメイトと共有します。
+- モバイル、リモート、またはクロスネットワークのテスト。
 
-3 つのバックエンドはすべてプロセス内で管理されます。OmniRoute は、ダッシュボードまたは REST API から基盤となるバイナリや SDK を起動／停止します。リバースプロキシや systemd の設定は不要です。
+3 つのバックエンドはすべてインプロセスで管理されます— OmniRoute starts/stops基礎となるバイナリ、またはダッシュボードからのSDKまたはREST API。リバースプロキシや systemd のセットアップは必要ありません。
 
 ## バックエンドの概要
 

@@ -47,53 +47,63 @@ Iż-żewġ fornituri jużaw l-**istess backend ta’ Google** — klijent OAuth 
 
 ---
 
-## 2. Google One AI Pro: Sistema tal-Kwota
+## 2. Google One AI Pro: Sistema tal-Kwoti
 
-> Ara [Dokumentazzjoni ta’ Antigravity: Pjanijiet](https://antigravity.google/docs/plans) għad-dettalji uffiċjali dwar il-kwota u [Bidliet fil-Pjanijiet ta’ Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) għall-aħħar aġġornamenti tal-prezzijiet.
+> Ara [Antigravity Docs: Pjanijiet](https://antigravity.google/docs/plans) għad-dettalji tal-kwota uffiċjali u [Bidliet fil-Pjanijiet Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) għall-aħħar aġġornamenti tal-prezzijiet.
 
-Google Antigravity juża **kwota b’żewġ livelli** bbażata fuq ix-“Xogħol Imwettaq” (piż komputazzjonali), mhux fuq l-għadd ta’ messaġġi.
+Google Antigravity juża a** kwota b'żewġ saffi** ibbażat fuq "Xogħol Magħmul" (piż komputazzjonali), mhux għadd ta' messaġġi.
 
-### Iż-Żewġ Livelli
+### Google One AI Krediti
 
-| Livell                     | X’inhu                                | Ċiklu ta’ tiġdid                                                                                         |
-| -------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Sprint ta’ 5 sigħat**    | Ġabra immedjata ta’ “xogħol imwettaq” | Tiġi ssettjata mill-ġdid 5 sigħat wara l-ewwel talba f’sessjoni                                          |
-| **Linja bażi ta’ 7 ijiem** | Limitu massimu strett ta’ kull ġimgħa | Jissostitwixxi t-tiġdid ta’ 5 sigħat jekk jintlaħaq; jimblokka l-aċċess sal-perjodu ta’ 7 ijiem li jmiss |
+Fil** Dashboard → Settings → Routing → Antigravity Google Wieħed AI Krediti** , agħżel meta OmniRoute juża krediti għal Antigravity u Antigravity CLI:
 
-**Kif jiġi kkalkulat ix-“Xogħol Imwettaq”**: Kompiti intensivi għall-aġent (eż. “Irrifattorizza dan ir-repożitorju kollu”) jikkunsmaw il-kwota ħafna aktar malajr minn kompiti sempliċi (eż. “Irranġa din il-funzjoni”). Ma hemm l-ebda dashboard f’ħin reali li juri l-konsum.
+- **B'diżabilità (default)** (`off`): tużax Google One AI credits.
+- **Ipprova mill-ġdid fuq l-eżawriment tal-kwota** (`retry`): l-ewwel ipprova kwota normali, imbagħad erġa' pprova bil-krediti biss wara HTTP 429 eżawrit mill-kwota eliġibbli.
+- **Dejjem (krediti l-ewwel)** (`always`): titlob krediti fuq l-ewwel talba. Dan jista' jikkonsma krediti mħallsa immedjatament, inkluż waqt il-kontrolli tal-bilanċ tal-kreditu. Irrevedi t-termini ta' Google u r-riskju ta' infurzar tal-kont qabel ma tippermetti l-użu tal-kreditu.
 
-### Livelli tal-Pjanijiet
+Għażla salvata, inkluż** B'diżabilità** , japplika mingħajr ma jerġa' jibda u jegħleb `ANTIGRAVITY_CREDITS`. Qabel ma tiffranka għażla, id-dashboard juri l-valur effettiv li jintiret minn dik il-varjabbli tal-ambjent, jew** B'diżabilità** jekk il-varjabbli hija nieqsa jew invalida.
 
-| Pjan         | Prezz      | Kwota                                       | Limitu ta’ kull ġimgħa                               |
-| ------------ | ---------- | ------------------------------------------- | ---------------------------------------------------- |
-| Bla Ħlas     | $0         | Kwota sinifikanti, imġedda kull ġimgħa      | Iva                                                  |
-| AI Pro       | $19.99/mo  | Kwota għolja, tiġdid kontinwu kull 5 sigħat | Iva (jissostitwixxi dak ta’ 5 sigħat jekk jintlaħaq) |
-| AI Ultra 5x  | $99.99/mo  | 5x il-kwota ta’ Pro                         | L-ebda limitu ta’ kull ġimgħa                        |
-| AI Ultra 20x | $199.99/mo | 20x il-kwota ta’ Pro                        | L-ebda limitu ta’ kull ġimgħa                        |
+### Iż-Żewġ Saffi
 
-### Mudelli Gemini vs Mudelli Mhux Gemini
+| Saff                       | X'inhu                              | Aġġorna ċiklu                                                                               |
+| -------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Sprint ta' 5 sigħat**    | Grupp immedjat ta' "xogħol magħmul" | Resets 5 sigħat wara l-ewwel talba f'sessjoni                                               |
+| **Linja bażi ta' 7 ijiem** | Kap iebes ta' kull ġimgħa           | Jegħleb aġġornament ta' 5 sigħat jekk jintlaqat; jissakkar sal-perjodu ta' 7 ijiem li jmiss |
 
-- **Mudelli Gemini** (Flash + Pro): Jikkondividu limitu wieħed tar-rata, ikkalkulat skont l-ipprezzar tal-API. Jekk Flash huwa 8x irħas minn Pro, ikollok 8x aktar tokens ta’ Flash.
-- **Mudelli mhux Gemini** (Claude, GPT-OSS): Għandhom limiti tar-rata **separati**. Jistgħu jibqgħu disponibbli anki meta Gemini jkun imblukkat.
+**Kif "Xogħol Magħmul" huwa kkalkulat** : Ħidmiet ta' aġent tqal (eż. "Factor dan ir-repożitorju kollu") ibattu l-kwota ħafna aktar malajr minn ħidmiet sempliċi (eż. "Waħħal din il-funzjoni"). M'hemm l-ebda dashboard f'ħin reali li juri l-konsum.
 
-### Krediti tal-AI (Użu Eċċessiv)
+### Saffi tal-Pjan
 
-> Ara [Krediti tal-AI ta’ Google One](https://support.google.com/googleone/answer/14534406) għal kif jaħdmu l-krediti.
+| Pjan         | Prezz      | Kwota                                          | Limitu ta' kull ġimgħa                  |
+| ------------ | ---------- | ---------------------------------------------- | --------------------------------------- |
+| Ħieles       | $0         | Kwota sinifikanti, aggornata kull ġimgħa       | Iva                                     |
+| AI Pro       | $19.99/mo  | Kwota għolja, aġġornament rolling ta '5 sigħat | Iva (jissupera 5 sigħat jekk jintlaqat) |
+| AI Ultra 5x  | $99.99/mo  | 5x kwota Pro                                   | Ebda limitu fil-ġimgħa                  |
+| AI Ultra 20x | $199.99/mo | 20x kwota Pro                                  | Ebda limitu fil-ġimgħa                  |
 
-Meta l-kwota tal-linja bażi tiġi eżawrita:
+### Gemini vs Mudelli mhux Gemini
 
-- **Qatt**: Stenna li l-kwota tiġġedded; juri “Intlaħqet il-kwota tal-mudell tal-linja bażi”
-- **Dejjem**: Uża awtomatikament il-krediti tal-AI; jerġa’ jaqleb għal-linja bażi meta din tiġġedded
+- **mudelli Gemini** (Flash + Pro): Aqsam limitu ta' rata waħda, imfassal mill-ipprezzar API. Jekk Flash huwa 8x irħas minn Pro, ikollok 8x aktar tokens Flash.
+- **Mudelli mhux Gemini** (Claude, GPT-OSS): Have** separati** limiti tar-rata. Jistgħu jibqgħu disponibbli anke meta Gemini ikun imsakkar.
 
-Il-krediti jinxtraw separatament u jitnaqqsu skont l-ipprezzar standard tal-API.
+### Krediti AI (Żejjed)
+
+> Ara [Google One AI credits](https://support.google.com/googleone/answer/14534406) għal kif jaħdmu l-krediti.
+
+Meta l-kwota bażi tkun eżawrita:
+
+- **Qatt** : Stenna li l-kwota tiġġedded; turi "Il-kwota tal-mudell bażi milħuqa"
+- **Dejjem** : Auto-use AI credits; jaqleb lura għal-linja bażi meta jġedded
+
+Il-krediti jinxtraw separatament u jitnaqqsu bi prezzijiet standard API.
 
 ### Dettalji Ewlenin
 
-- Il-kwota hija **kondiviża fil-livell tal-kont** — l-istess kont ta’ Google f’Antigravity IDE, CLI, u OmniRoute jikkondividi ġabra waħda ta’ kwota
-- Kull kont ta’ Google għandu l-kwota indipendenti tiegħu — diversi kontijiet = diversi ġabriet ta’ kwota
-- Utenti ta’ AI Pro rrappurtaw **imblukkar ta’ 7 ijiem** minflok issettjar mill-ġdid wara 5 sigħat meta tintlaħaq il-linja bażi ta’ kull ġimgħa (Google kkonfermat li dan huwa intenzjonat għal perjodi ta’ domanda għolja)
+- Il-kwota hija** kondiviża fil-livell tal-kont** — l-istess kont Google Antigravity IDE, CLI, u OmniRoute jaqsam pool ta' kwota waħda
+- Kull kont Google għandu kwota indipendenti tiegħu stess — kontijiet multipli = pools ta’ kwota multipli
+- L-utenti ta AI Pro rrappurtaw** lockouts ta' 7 ijiem** minflok reset ta' 5 sigħat meta tintlaqat il-linja bażi ta' kull ġimgħa (Google ikkonfermat li dan huwa skond id-disinn għal domanda għolja)
 
-**Meta l-kont tiegħek jiġi eżawrit**: OmniRoute jerġa’ jipprova awtomatikament bil-kont disponibbli li jmiss fir-rotta kkombinata. Ma huwa meħtieġ l-ebda intervent manwali.
+**Meta l-kont tiegħek ikun eżawrit** : OmniRoute awtomatikament jerġa' jipprova bil-kont disponibbli li jmiss fir-rotta combo. Ebda intervent manwali meħtieġ.
 
 ---
 
@@ -261,16 +271,12 @@ Il-kont mhux qed jaħdem?
 
 ---
 
-## Referenza ta' Malajr
+## Referenza ta 'malajr
 
-| Kompitu                   | Kmand / URL                                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Ibdel ir-reġjun tal-kont  | [Formola tal-Assoċjazzjoni tal-Pajjiż ta' Google](https://policies.google.com/country-association-form) |
-| Login tas-CLI ta' agy     | `agy login`                                                                                             |
-| Iċċekkja projectId fid-DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                                |
-| Iċċekkja l-logs           | `podman logs omniroute 2>&1 \| grep projectId`                                                          |
-| Aġġorna t-token           | Dashboard → Providers → agy → Ikklikkja l-ikona tal-aġġornament                                         |
-
----
-
-_Aġġornat l-aħħar: 2026-07-31. Ibbażat fuq OmniRoute v3.8.50._
+| Kompitu                  | Kmand / URL                                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| Ibdel ir-reġjun tal-kont | [Google Formola Assoċjazzjoni tal-Pajjiż](https://policies.google.com/country-association-form) |
+| agy CLI login            | `agy login`                                                                                     |
+| Iċċekkja projectId fi DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                        |
+| Iċċekkja zkuk            | `podman logs omniroute 2>&1 \| grep projectId`                                                  |
+| Aġġorna token            | Dashboard → Fornituri → agy → Ikklikkja l-ikona ta' aġġornament                                 |

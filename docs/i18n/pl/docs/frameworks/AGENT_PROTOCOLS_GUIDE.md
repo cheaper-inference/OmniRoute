@@ -4,17 +4,9 @@
 
 ---
 
-title: "Przewodnik po protokołach agentów"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
+> **Źródło:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
 
-# Przewodnik po protokołach agentów
-
-> **Source:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Last updated:** 2026-06-28 — v3.8.40
-
-OmniRoute udostępnia trzy różne powierzchnie związane z agentami. Na pierwszy rzut oka wyglądają podobnie, ale rozwiązują inne problemy. Ta strona pomaga wybrać właściwą.
+OmniRoute eksponuje trzy różne powierzchnie związane z agentami. Na pierwszy rzut oka wyglądają podobnie, ale rozwiązują różne problemy. Skorzystaj z tej strony, aby wybrać właściwy.
 
 ## TL;DR
 

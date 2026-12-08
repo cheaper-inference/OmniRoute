@@ -4,16 +4,6 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-function makeTranslator() {
-  const t = (key: string) => key;
-  t.rich = (key: string) => key;
-  return t;
-}
-
-vi.mock("next-intl", () => ({
-  useTranslations: () => makeTranslator(),
-}));
-
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: vi.fn(),
@@ -97,11 +87,20 @@ function jsonResponse(body: unknown) {
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
+let version: Record<string, unknown>;
 
 beforeEach(() => {
   (
     globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
+
+  version = {
+    current: "0.0.0-test",
+    latest: "0.0.0-test",
+    updateAvailable: false,
+    channel: "test",
+    autoUpdateSupported: false,
+  };
 
   vi.stubGlobal(
     "fetch",
@@ -122,15 +121,7 @@ beforeEach(() => {
         return Promise.resolve(jsonResponse({ models: [] }));
       }
       if (url === "/api/system/version") {
-        return Promise.resolve(
-          jsonResponse({
-            current: "0.0.0-test",
-            latest: "0.0.0-test",
-            updateAvailable: false,
-            channel: "test",
-            autoUpdateSupported: false,
-          })
-        );
+        return Promise.resolve(jsonResponse(version));
       }
       if (url === "/api/provider-nodes") {
         return Promise.resolve(jsonResponse({ nodes: [] }));
@@ -157,5 +148,25 @@ it("renders the dashboard home client without throwing an internal server error"
   });
 
   expect(container.textContent).not.toContain("Internal Server Error");
-  expect(container.textContent).toContain("quickStart");
+  expect(container.textContent).toContain("Quick Start");
+});
+
+it("shows both versions and a restart notice when npm is already up to date", async () => {
+  version = {
+    ...version,
+    current: "3.8.55",
+    installedVersion: "3.8.56",
+    latest: "3.8.56",
+    channel: "npm",
+    restartRequired: true,
+  };
+
+  await act(async () => {
+    root.render(<HomePageClient machineId="test-machine" />);
+  });
+
+  expect(container.querySelector('[role="status"]')?.textContent).toBe(
+    "OmniRoute is running v3.8.55. Restart OmniRoute to use the installed npm package (v3.8.56)."
+  );
+  expect(container.textContent).not.toContain("Update Available");
 });

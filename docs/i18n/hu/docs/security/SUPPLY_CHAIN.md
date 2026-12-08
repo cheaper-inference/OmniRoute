@@ -4,19 +4,36 @@
 
 ---
 
-Az OmniRoute npm + Docker műtermékeket tesz közzé. Ezek a kapuk származási adatokat (provenance), leltárt (SBOM) és CVE-vizsgálatot biztosítanak, mindezt nyílt forráskódú eszközökkel, beépítve a kiadási munkafolyamatokba. **Tanácsadás-központú** megközelítés — most jelentenek, és az első sikeres (zöld) kiadás után válnak blokkolóvá.
+OmniRoute npm + Docker műtermékeket tesz közzé. Ezek a kapuk származási, leltári (SBOM) és CVE szkennelést biztosítanak, mind OSS, a kiadási munkafolyamatokhoz csatlakoztatva.** Tanácsadó-első** testtartás — most jelentenek, előmozdítják a blokkolást az 1. zöld kiadás után.
 
-| Kapu                  | Eszköz                                         | Hol                           | Blokkol?                        | Kimenet                                                 |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------------------------ | :------------------------------------------------------ |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | csak ha a közzététel sikertelen | badge npmjs / `npm audit signatures`                    |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | csak ha a generálás sikertelen  | Release asset + artifact                                |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | tanácsadó                       | CycloneDX artifact                                      |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | tanácsadó                       | SARIF (HIGH+CRITICAL) → Security tab                    |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blokkoló**                    | `exit-code: '1'` on fixable CRITICAL                    |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blokkoló**                    | szigorítja a `metrics.vulnCount` értéket (irány:lefelé) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | tanácsadó                       | SARIF → Security + badge                                |
+| Kapu                     | Eszköz                                                                                       | Ahol                                             | Blokkok?                               | Kimenet                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------- | --------------------------------------------------------- |
+| SLSA származás (npm)     | `npm --provenance` (OIDC)                                                                    | `npm-publish.yml`                                | csak akkor, ha a közzététel sikertelen | jelvény npmjs / `npm audit signatures`                    |
+| SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                                   | `npm-publish.yml`                                | csak ha a generálás sikertelen         | Adja ki a + műterméket                                    |
+| SBOM kép                 | `anchore/sbom-action` (syft)                                                                 | `docker-publish.yml` (egyesítés)                 | tanácsadó                              | CycloneDX műtárgy                                         |
+| SBOM kép tanúsítvány     | BuildKit `docker/build-push-action` keresztül (`sbom: generator=…`, rögzített syft szkenner) | `docker-publish.yml` (építés, mind a 4 változat) | csak akkor, ha a felépítés sikertelen  | SPDX SBOM csatolva a rendszerleíró adatbázis képindexéhez |
+| Származási kép igazolása | BuildKit `docker/build-push-action` keresztül (`provenance: mode=max`)                       | `docker-publish.yml` (építés, mind a 4 változat) | csak akkor, ha a felépítés sikertelen  | SLSA származás csatolva a képindexhez a nyilvántartásban  |
+| Trivy CVE (SARIF)        | `aquasecurity/trivy-action`                                                                  | `docker-publish.yml` (egyesítés)                 | tanácsadó                              | SARIF (HIGH+CRITICAL) → Biztonság lap                     |
+| Trivy CRITICAL kapu      | `aquasecurity/trivy-action`                                                                  | `docker-publish.yml` (egyesítés)                 | **blokkolása**                         | `exit-code: '1'` a javítható CRITICAL                     |
+| osv vulnCount            | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                               | `ci.yml` (`quality-extended`)                    | **blokkolása**                         | racsnis `metrics.vulnCount` (irány: le)                   |
+| OpenSSF Scorecard        | `ossf/scorecard-action`                                                                      | `scorecard.yml` (cron)                           | tanácsadó                              | SARIF → Biztonsági + jelvény                              |
 
-A kép CVE szigorítás **két lépést** használ a `docker-publish.yml` fájlban: a SARIF lépés (`HIGH,CRITICAL`, `exit-code: 0`) láthatóvá teszi a HIGH+CRITICAL sebezhetőségeket a Biztonság lapon anélkül, hogy blokkolná a kiadást; a _CRITICAL kapu_ lépés (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) meghiúsítja a kiadást, ha egy KRITIKUS CVE **elérhető javítással** rendelkezik. Az `ignore-unfixed` megakadályozza a kiadás blokkolását egy alapképen lévő CVE miatt, amelyhez nincs upstream javítás.
+`audit:deps` és `check:vuln-ratchet` is kihagyja a `config/quality/dependency-audit-exceptions.json` felülvizsgált, lejáró bejegyzésével lefedett figyelmeztetéseket (csak fejlesztői útvonalak, csak listázott és nem kritikus figyelmeztetések). Lásd: `docs/architecture/QUALITY_GATES.md` → „Függőségekre vonatkozó figyelmeztető kivételek”.
+
+A kép CVE racsnis használ** két lépés** `docker-publish.yml` ben: a SARIF lépés (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL blokkolás nélkül láthatóan tartja a Biztonság lapon; a _CRITICAL gate_ lépés (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) meghiúsítja a feloldást egy CRITICAL CVE -en** elérhető javítással** . `ignore-unfixed` megakadályozza, hogy blokkolja a kibocsátást egy alapkép CVE esetén, felfelé irányuló patch nélkül.
+
+## Képi tanúsítványok ellenőrzése
+
+A tanúsított SPDX SBOM lefedi a kép végső szakaszát, amely a BuildKit alapértelmezett. A `merge` job továbbra is `anchore/sbom-action` használja egy kiegészítő CycloneDX SBOM közzétételére munkafolyamat-futási melléktermékként `main` tól eltérő verziókhoz.
+
+Cserélje le `<version>` egy közzétett verzióra, amely tanúsítványokat tartalmaz, és futtassa ezeket a parancsokat.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Ugyanezek a parancsok működnek a `-web`, `-bun` és `-web-bun` címkeutótagokkal és a Docker Hub `diegosouzapw/omniroute` képével.
 
 ## ⚠️ CVE eltérés (blokkoló osv/Trivy kapuk)
 

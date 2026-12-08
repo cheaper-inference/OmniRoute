@@ -1,0 +1,1 @@
+- **fix(api):** a `null` entry in a message's `content[]` array now returns a 400 (`messages[N].content: Expected an array of objects, received null`) instead of a 500 "Cannot read properties of null" ([#22127](https://github.com/cheaper-inference/OmniRoute/pull/22127))

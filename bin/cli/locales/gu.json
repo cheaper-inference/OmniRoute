@@ -13,7 +13,8 @@
     "cancelled": "રદ કરવામાં આવ્યું.",
     "jsonOpt": "JSON તરીકે આઉટપુટ કરો",
     "yesOpt": "પુષ્ટિકરણ પ્રોમ્પ્ટ છોડો",
-    "positiveIntegerRequired": "મર્યાદા સકારાત્મક પૂર્ણાંક હોવી જોઈએ."
+    "positiveIntegerRequired": "મર્યાદા સકારાત્મક પૂર્ણાંક હોવી જોઈએ.",
+    "starHint": "★ OmniRoute મફત છે. જો તે મદદ કરે છે, તો સ્ટાર અન્ય લોકોને તે શોધવામાં મદદ કરે છે: {url}"
   },
   "setup": {
     "title": "OmniRoute સેટઅપ",
@@ -287,6 +288,7 @@
     "retentionOpt": "માત્ર છેલ્લા N બૅકઅપ્સ રાખો",
     "passphrasePrompt": "એન્ક્રિપ્શન પાસફ્રેઝ:",
     "noPassphrase": "એન્ક્રિપ્ટેડ બૅકઅપ માટે પાસફ્રેઝ જરૂરી છે.",
+    "restoreDecryptFailed": "બેકઅપ {name} ને ડિક્રિપ્ટ કરી શકાયું નથી (ખોટો પાસફ્રેઝ અથવા ક્ષતિગ્રસ્ત ફાઇલ); કંઈપણ બદલાયું ન હતું.",
     "cloudFailed": "ચેતવણી: ક્લાઉડ અપલોડ નિષ્ફળ ગયું. સ્થાનિક બૅકઅપ સાચવવામાં આવ્યો.",
     "cloudUploaded": "ક્લાઉડ બૅકઅપ અપલોડ થયો: {url}",
     "auto": {
@@ -939,7 +941,31 @@
   "radar": {
     "description": "સ્થાનિક Radar કૅટલૉગ ફીડ્સનું નિરીક્ષણ અને સમન્વય કરો",
     "status": "સ્થાનિક Radar સેટિંગ્સ અને ફીડ કૅશની સ્થિતિ બતાવો",
-    "sync": "સ્થાનિક સર્વર મારફતે કૅટલૉગ, રેફરલ્સ, ઑફર્સ અને Intel સમન્વયિત કરો"
+    "sync": "સ્થાનિક સર્વર મારફતે કૅટલૉગ, રેફરલ્સ, ઑફર્સ અને Intel સમન્વયિત કરો",
+    "star": {
+      "description": "GitHub સાથે અનલૉક કરો",
+      "statusOption": "સ્થાનિક રડાર સ્ટાર સ્થિતિ બતાવો",
+      "forgetOption": "સાચવેલ રડાર સ્ટાર અધિકૃતતા સાફ કરો",
+      "recheckOption": "સાચવેલ GitHub લોગિનનો ઉપયોગ કરીને સ્ટાર માટે તપાસો",
+      "jsonOption": "પરિણામ JSON તરીકે છાપો",
+      "prompt": "GitHub સાથે અનલૉક કરો. {verificationUri} પર {userCode} દાખલ કરો.",
+      "unlocked": "@{login} તરીકે અનલૉક કર્યું. તારા માટે આભાર.",
+      "unlockedStatus": "રડાર અનલોક છે.",
+      "locked": "રડાર લોક છે. તેને અનલૉક કરવા માટે omniroute રડાર સ્ટાર ચલાવો.",
+      "announced": "રડારને {enforceAfter} તરફથી GitHub સ્ટારની જરૂર પડશે.",
+      "notRequired": "રડારને હાલમાં GitHub સ્ટારની જરૂર નથી.",
+      "forgotten": "રડાર સ્ટાર અધિકૃતતા સાફ.",
+      "not_starred": "અમે હજી તમારો સ્ટાર શોધી શક્યા નથી. રીપોઝીટરીને સ્ટાર કરો, પછી ફરી તપાસો.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, ની મુલાકાત લો પછી omniroute રડાર સ્ટાર --recheck ચલાવો.",
+      "expired": "GitHub અધિકૃતતા સમાપ્ત. આદેશ ફરીથી ચલાવો.",
+      "denied": "GitHub અધિકૃતતા નકારી હતી.",
+      "tryLater": "રડાર સ્ટાર ચકાસણી અસ્થાયી રૂપે અનુપલબ્ધ છે. પછીથી ફરી પ્રયાસ કરો.",
+      "tokenInvalid": "ઓમ્નીરાઉટ રડાર સ્ટાર સાથે ફરીથી GitHub અધિકૃત કરો.",
+      "notConfigured": "GitHub લૉગિન સ્થાનિક સર્વર પર ગોઠવેલ નથી.",
+      "loginRequired": "GitHub અધિકૃત કરવા માટે ઓમ્નીરાઉટ રડાર સ્ટાર ચલાવો.",
+      "conflictingOptions": "--status, --forget, અથવા --recheck માંથી માત્ર એક પસંદ કરો.",
+      "error": "રડાર સ્ટાર અનલોક પૂર્ણ કરી શકાયું નથી."
+    }
   },
   "resilience": {
     "description": "સ્થિતિસ્થાપકતા મિકેનિઝમ્સનું નિરીક્ષણ અને સંચાલન કરો",
@@ -973,7 +999,8 @@
       "description": "રેઝિલિયન્સ રૂપરેખાંકન મેનેજ કરો",
       "threshold": "નિષ્ફળતાની સીમા",
       "resetTimeout": "રીસેટ સમયસમાપ્તિ ms માં",
-      "baseCooldown": "મૂળ કૂલડાઉન ms માં"
+      "baseCooldown": "મૂળ કૂલડાઉન ms માં",
+      "p2cLatencyWeight": "p2c લેટન્સી વેઇટ, 0 (બંધ) થી 20"
     }
   },
   "nodes": {
@@ -1280,10 +1307,12 @@
     "scaffold": "નવા પ્લગઇન માટે બોઇલરપ્લેટ સ્કેફોલ્ડ કરો"
   },
   "launch": {
-    "description": "OmniRoute તરફ નિર્દેશિત Claude Code લૉન્ચ કરો (સ્થાનિક અથવા રિમોટ, --profile સાથે)",
+    "description": "OmniRoute તરફ નિર્દેશિત AI કોડિંગ ટૂલ લૉન્ચ કરો: omniroute launch <tool> (કોઈ ટૂલનું નામ ન આપ્યું હોય ત્યારે Claude Code)",
     "token": "Claude ક્લાયન્ટે મોકલવાનો ટોકન (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute {port} પર પહોંચી શકાય તેમ નથી. તેને 'omniroute serve' વડે શરૂ કરો.",
-    "notFound": "'claude' CLI PATH માં મળ્યું નથી."
+    "notFound": "'claude' CLI PATH માં મળ્યું નથી.",
+    "toolsHelp": "કોડિંગ ટૂલ લોંચ કરો (ગેટવેને સ્વતઃ-પ્રારંભ કરો, તમારા કનેક્ટેડ પ્રદાતાઓ પાસેથી મોડેલ સૂચિ): ઓમ્નીરાઉટ લોન્ચ <tool> [વિકલ્પો] [-- toolArgs...] omniroute લૉન્ચ --list સૂચિ લૉન્ચ કરી શકાય તેવા ટૂલ્સ omniroute લૉન્ચ <tool> --help વિકલ્પો ટૂલ લૉન્ચ (--model, --all-models ટૂલ સાથે શરૂ કરો ... ઉપરના વિકલ્પો (નાપસંદ).",
+    "gatewayDescription": "ગેટવેનું નિરીક્ષણ કરો અથવા તેને નિયંત્રિત કરો કે જે ઑમ્નીરૂટ લૉન્ચ શરૂ થયું હતું"
   },
   "run": {
     "description": "OmniRoute મારફતે સમર્થિત CLI લક્ષ્ય લૉન્ચ કરો"

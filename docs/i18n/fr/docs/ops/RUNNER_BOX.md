@@ -4,39 +4,27 @@
 
 ---
 
-Le pool auto-hébergé s’exécute sur la machine **.113** (`tomni-proxmox-113`). Depuis le 2026-10-18, chaque
-runner OmniRoute possède **un seul rôle**, un seul label et un budget mémoire/CPU dimensionné selon
-les mesures de sa charge de travail. Le slot Turbopack reçoit les ressources nécessaires au build ;
-les autres slots sont dimensionnés selon leurs pics mesurés. La machine n’est en surallocation que
-lorsqu’un build Turbopack coïncide avec un build webpack Release-Green et une tâche de lint ; le swap
-de l’hôte (16 GB) absorbe cette charge et, comme les builds des pull requests s’exécutent sur des
-runners hébergés, le slot Turbopack reste inactif la plupart du temps :
+La piscine auto-hébergée fonctionne sur le** .113** boîte (`tomni-proxmox-113`). Depuis le 18/10/2026 chaque coureur OmniRoute a** un rôle** , un label et un budget memory/CPU adapté à la mesure de sa charge de travail. Le slot Turbopack obtient ce dont la construction a besoin ; les autres emplacements sont dimensionnés à leurs pics mesurés. La boîte n'est surchargée que lorsqu'une version Turbopack coïncide avec une version Webpack Release-Green et un travail de lint ; host swap (16 GB) absorbe cela, et comme les builds pull-request sont hébergés, l'emplacement Turbopack est inactif la plupart du temps :
 
-| runner               | label          | rôle                                                                                                                                                        | `MemoryHigh` / `MemoryMax` | `CPUQuota`   |
-| -------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------ |
-| `omniroute-113-5`    | `omni-build`   | Builds Turbopack : `ci.yml` `Build` (push/dispatch uniquement), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, le build a11y nocturne | 56 GB / 60 GB (swap 0)     | 1600 %       |
-| `omniroute-113-6`    | `omni-release` | Release-Green (`release-green` + `main-green`), build webpack                                                                                               | 20 GB / 24 GB (swap 4 GB)  | 800 %        |
-| `omniroute-113-2`    | `omni-light`   | exécutions nocturnes (Schemathesis, promptfoo, garak, k6) et `quality.yml` `lint-guard`                                                                     | 12 GB / 16 GB (swap 4 GB)  | 600 %        |
-| `omniroute-113`      | `omni-light`   | même pool que ci-dessus                                                                                                                                     | 8 GB / 12 GB               | 400 %        |
-| OmniHeuris, OmniMind | (leurs dépôts) | Dependabot uniquement (pic de 155 MB chacun, 2026-10-18)                                                                                                    | 4 GB / 6 GB                | 200 % chacun |
+| coureur              | étiquette      | rôle                                                                                                                                                        | `MemoryHigh` / `MemoryMax`    | `CPUQuota`   |
+| -------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------ |
+| `omniroute-113-5`    | `omni-build`   | builds Turbopack : `ci.yml` `Build` (push/dispatch uniquement), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, la build nocturne a11y | 56 GB / 60 GB (échange 0)     | 1600 %       |
+| `omniroute-113-6`    | `omni-release` | Release-Green (`release-green` + `main-green`), build webpack                                                                                               | 20 GB / 24 GB (échanger 4 GB) | 800 %        |
+| `omniroute-113-2`    | `omni-light`   | nocturnes (Schemathesis, promptfoo, garak, k6)                                                                                                              | 12 GB / 16 GB (échanger 4 GB) | 600 %        |
+| `omniroute-113`      | `omni-light`   | même piscine que ci-dessus                                                                                                                                  | 8 GB / 12 GB                  | 400 %        |
+| OmniHeuris, OmniMind | (leurs dépôts) | Dependabot uniquement (pic 155 MB chacun, 2026-10-18)                                                                                                       | 4 GB / 6 GB                   | 200 % chacun |
 
-Mesures du 2026-10-18 :
+Mesuré le 18/10/2026 :
 
-| ressource | valeur                             | conséquences pour la planification                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| RAM / CPU | **78 GB / 32 cœurs**               | un build de production Turbopack sans limite a atteint un pic de 49 GB (`tests/unit/ci-build-bundler-webpack.test.ts`) ; avec Next 16.3.8, la phase de compilation à elle seule occupe environ 40 GB (36 GB de RSS dans `next-build`, plus 17 workers de chargement à 3 GB, mesures du 2026-10-18) ; un build webpack utilise environ 14–16 GB. Un build Turbopack et un build webpack peuvent s’exécuter ensemble ; deux builds Turbopack ne le peuvent pas |
-| swap      | 16 GB                              | `omniroute-113-5` s’exécute avec le swap désactivé (`MemorySwapMax=0`), afin qu’un build qui s’emballe soit interrompu lorsqu’il atteint sa limite plutôt que de faire swapper la machine                                                                                                                                                                                                                                                                    |
-| `/tmp`    | **tmpfs de 12 GB = RAM**           | tout ce qui y est stocké occupe de la mémoire ; les résidus sont supprimés après 3 h                                                                                                                                                                                                                                                                                                                                                                         |
-| CPU       | charge de 60 observée sur 32 cœurs | avant l’application des quotas, un build Turbopack (~1166 % de CPU) combiné à une suite de couverture sur la même machine empêchait les autres listeners d’envoyer leurs signaux de vie (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                                                                |
-| runners   | **7 listeners** (2026-10-28)       | 5 OmniRoute + OmniHeuris + OmniMind ; `omniroute-113-7` porte aussi `omni-build` ; `omniroute-113-3/-4/-8` ont été supprimés du dépôt (2026-10-28)                                                                                                                                                                                                                                                                                                           |
+| ressource | valeur                          | ce que cela signifie pour la planification                                                                                                                                                                                                                                                                                                                                                      |
+| --------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RAM / CPU | **78 GB / 32 cœurs**            | une production de Turbopack a culminé à 49 GB non plafonné (`tests/unit/ci-build-bundler-webpack.test.ts`) ; sur Next 16.3.8, la phase de compilation contient à elle seule ~ 40 GB (36 GB RSS dans `next-build` plus 17 chargeurs à 3 GB, mesurés le 2026-10-18) ; un webpack construit à ~ 14–16 GB. Une construction Turbopack + un webpack s'emboîte ; deux builds Turbopack ne le font pas |
+| échanger  | 16 GB                           | `omniroute-113-5` fonctionne avec swap off (`MemorySwapMax=0`), donc une version incontrôlée est coupée au niveau de son capuchon au lieu d'échanger la boîte                                                                                                                                                                                                                                   |
+| `/tmp`    | **12 GB tmpfs = RAM**           | tout ce qui y est garé est de la mémoire ; les restes sont balayés après 3 h                                                                                                                                                                                                                                                                                                                    |
+| CPU       | charge 60 sur 32 cœurs observés | avant les quotas, une version de Turbopack (~ 1166 % CPU) plus une suite de couverture sur la même box affamaient les battements de cœur des autres auditeurs (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                             |
+| coureurs  | **7 auditeurs** (2026-10-28)    | 5 OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7` porte également `omni-build`; `omniroute-113-3/-4/-8` ont été supprimés du dépôt (2026-10-28)                                                                                                                                                                                                                                            |
 
-Les limites se trouvent dans le fichier
-`/etc/systemd/system/actions.runner.<…>.service.d/override.conf` de chaque unité
-(les valeurs précédentes sont conservées dans `override.conf.bak-20261018`) et ont été appliquées
-à chaud avec `systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — sans
-redémarrage, de sorte qu’aucune tâche en cours d’exécution n’a été affectée. Les labels sont modifiés
-à l’aide de l’API des runners (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` /
-`gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`), également à chaud.
+Les limites résident dans `/etc/systemd/system/actions.runner.<…>.service.d/override.conf` de chaque unité (valeurs précédentes conservées sous la forme `override.conf.bak-20261018`) et ont été appliquées en direct avec `systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — sans redémarrage, donc aucun travail en cours n'a été touché. Les étiquettes sont modifiées via les coureurs API (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` / `gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`), également en direct.
 
 ## Installer le nettoyeur (une seule fois, sur la machine)
 
@@ -77,70 +65,20 @@ avec `KillMode=mixed` : SIGTERM est d'abord envoyé au listener, puis SIGKILL à
 `TimeoutStop`. Ce paramètre prend effet au prochain redémarrage de l'unité — redémarrez **un seul runner à
 la fois, uniquement lorsqu'il est inactif**, en effectuant la vérification d'inactivité et le redémarrage dans la même commande.
 
-## Règles d'exploitation
+## Règles de fonctionnement
 
-- **Une seule compilation Turbopack à la fois — imposée par un label.** Chaque job qui exécute un
-  `next build` Turbopack complet cible `[self-hosted, omni-build]`, et seul **`omniroute-113-5`**
-  porte ce label : `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`,
-  `preview-artifact`, la compilation a11y nocturne (#16853) et **amd64** dans
-  `docker-publish.yml` (webpack dans BuildKit — Turbopack y a paniqué, exécution 33253576569).
-  La branche Docker arm64 reste sur `ubuntu-24.04-arm`. La branche amd64 de `docker-publish`
-  partage le groupe de concurrence `heavy-build-main` avec `Build` dans `ci.yml`
-  (`cancel-in-progress: false`). Docker Engine doit être installé sur `omniroute-113-5`. Un
-  deuxième créneau Turbopack ne tient pas dans 78 Go (2 × 33–37 Go, plus le reste de la machine) ;
-  un deuxième créneau n'est sûr que pour les compilations webpack.
-- **Les compilations des pull requests s'exécutent sur l'infrastructure hébergée (2026-10-18).**
-  `Build` dans `ci.yml` n'atteint `omni-build` que pour `push` et `workflow_dispatch` ; chaque
-  compilation de `pull_request` (de même origine ou issue d'un fork) et de `merge_group`
-  s'exécute sur `ubuntu-latest` avec webpack. Lorsque chaque PR de même origine était dirigée
-  vers ce créneau, une compilation Turbopack l'occupait pendant 29 à 58 min, 18 compilations
-  sont restées en file d'attente jusqu'à 18 h, et la compilation push de la branche de release
-  elle-même n'a obtenu le créneau qu'une fois sur 40 jobs. Sur l'infrastructure hébergée, la
-  même compilation de PR prend 8 à 12 min en parallèle des autres jobs de la PR. Turbopack,
-  le bundler livré par `npm-publish`, continue d'être exercé sur la branche de release par la
-  compilation a11y nocturne de la branche par défaut (04:41 UTC), par chaque compilation push
-  ou dispatch qui atteint le créneau, ainsi que par `npm-publish` lui-même.
-  `tests/unit/build/heavy-build-queue.test.ts` verrouille la condition à quatre clauses.
-- **Ne jamais dimensionner le créneau Turbopack en dessous de son besoin mesuré.** Le 2026-10-18
-  à 18:06, le créneau a été abaissé de 56G/60G à 40G/44G pour faire de la place à
-  `omni-release`. La phase de compilation est restée au niveau de `MemoryHigh` pendant toute
-  son exécution (PSI mémoire `full` de 30 à 43 %), et le `Runner.Listener`, qui partage le
-  cgroup, n'a pas pu renouveler son job. Les valeurs 56G/60G du propriétaire, datant du
-  2026-10-17, ont été rétablies le même jour. En dessous de ces valeurs, la compilation
-  n'échoue pas ; elle s'enlise dans la pagination, et le job est perdu.
-- **Release-Green dispose de son propre créneau (2026-10-18).** Jusqu'alors, les deux validations
-  Release-Green s'exécutaient sur `omni-build` : à chaque push (~10/heure, 97 exécutions push
-  sur 100 annulées en cours de travail en une journée) et lors de trois balayages complets
-  d'environ 2 h par jour (celui de 05:29 a attendu le créneau pendant 6 h) — l'unique créneau
-  de compilation était plusieurs fois sursouscrit et les compilations de PR de même origine
-  attendaient pendant des heures. `release-green` et `main-green` ciblent désormais
-  `omni-release` (`omniroute-113-6` uniquement) avec `OMNIROUTE_USE_TURBOPACK=0`, et une
-  exécution démarrée n'est plus annulée par un push plus récent (le créneau en attente
-  continue d'absorber la rafale). `tests/unit/build/runner-capacity-routing.test.ts`
-  verrouille le routage, le basculement vers webpack et garantit que rien sur `omni-release`
-  n'est compilé avec Turbopack.
-- **Pool léger : `omni-light`.** `omniroute-113` et `omniroute-113-2` exécutent les tâches
-  nocturnes nécessitant un `next build` limité au backend (~5–6 Go ; webpack), ainsi que
-  `lint-guard` dans `quality.yml`. `omniroute-113` avait `MemoryHigh=4G` jusqu'au 2026-10-18 —
-  la compilation promptfoo y a passé 54 minutes à récupérer de la mémoire ; 8 Go suppriment
-  cette limitation.
-- **Moins de listeners, volontairement.** Quatre unités OmniRoute ont été désactivées le
-  2026-08-29 — chaque listener supplémentaire est un locataire de plus pour le budget mémoire
-  ci-dessus. Le plafond du janitor est fixé à 8 (`MAX_ACTIVE_RUNNERS=8` dans cron) : il compte
-  chaque `Runner.Listener` sur la machine, et OmniHeuris + OmniMind en ajoutent deux à nos cinq.
-- **Les jobs unit et Vitest restent hébergés.** `ci.yml` envoie ses shards unit et le job Vitest vers `[self-hosted, omni-ci]` uniquement lorsque la variable de dépôt `vars.USE_VPS_TEST_RUNNER` vaut `true`, et seulement pour les exécutions `pull_request` du même dépôt ; les forks, `merge_group` et les push restent sur `ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`). La variable vaut `false`. Le 2026-10-28, trois listeners `omni-ci` à 4 cœurs ont mis 250–270 s pour `npm ci` et chaque shard unit a atteint la limite de 30 minutes par job, contre ~634 s pour un shard hébergé, avec une charge de 17–24 sur la machine. Les listeners ont été supprimés. Ne réactivez pas la variable sans listeners dimensionnés pour un shard unit.
-- **Ne jamais nettoyer `/tmp` ou `_work` manuellement lorsqu'un runner est occupé.** Une
-  vérification suivie d'une suppression avec un intervalle entre les deux est la raison pour
-  laquelle un job Build actif a perdu son `_work` le 2026-08-27. Le janitor effectue la
-  vérification et la suppression en une seule étape ; laissez-le faire.
-- Arrêter un runner en plein job annule le job (observé en direct) : n'exécuter
-  `systemctl stop` que lorsque son listener n'a aucun enfant `Runner.Worker` — et le faire en
-  une seule commande.
-- Les workflows ne doivent pas stocker d'artefacts dans `/tmp` (c'est de la RAM).
-  Téléchargez-les dans `$RUNNER_TEMP` (sur disque, pour chaque runner) — l'artefact
-  `next-build` de 1,3 Go a mis 27 à 32 minutes à arriver sur le tmpfs, contre 2 minutes pour
-  être téléversé depuis le disque.
-- Le VPS `.15` est réservé à l'homologation — il n'exécute jamais de runners CI.
+- **Une construction Turbopack à la fois — appliquée par l'étiquette.** Chaque tâche qui exécute un Turbopack `next build` complet cible `[self-hosted, omni-build]`, et uniquement**`omniroute-113-5`** porte cette étiquette : `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`, `preview-artifact`, le nightly a11y build (#16853) et `docker-publish.yml`** amd64** (le webpack à l'intérieur BuildKit — Turbopack a paniqué là-bas, exécutez 33253576569). La jambe arm64 Docker reste sur `ubuntu-24.04-arm`. `docker-publish` amd64 partage le groupe de concurrence `heavy-build-main` avec `ci.yml` `Build` (`cancel-in-progress: false`). Docker Engine doit être sur `omniroute-113-5`. Un deuxième emplacement Turbopack ne convient pas à 78 GB (2 × 33-37 GB plus le reste de la boîte) ; un deuxième emplacement n'est sûr que pour les versions Webpack.
+- **Exécution des builds Pull-Request hébergées (2026-10-18).** `ci.yml` `Build` atteint `omni-build` uniquement pour `push` et `workflow_dispatch`; chaque `pull_request` (propre origine ou fork) et `merge_group` Build s'exécute sur `ubuntu-latest` avec webpack. Avec chaque PR d'origine acheminé vers l'emplacement, une construction Turbopack l'a tenu pendant 29 à 58 minutes, 18 constructions ont été mises en file d'attente pendant 18 heures maximum et la propre construction push de la ligne de publication a obtenu l'emplacement une fois sur 40 tâches. Hébergé, le même PR Build prend 8 à 12 minutes à côté des autres tâches du PR. Turbopack, le bundler livré par `npm-publish`, reste exercé sur la ligne de publication par la build nocturne a11y de la branche par défaut (04:41 UTC), par chaque push ou dispatch Build qui atteint l'emplacement, et par `npm-publish` lui-même. `tests/unit/build/heavy-build-queue.test.ts` épingle la porte à quatre clauses.
+- **Ne dimensionnez jamais l'emplacement Turbopack en dessous de ses besoins mesurés.** Le 18/10/2026 à 18h06, l'emplacement a été abaissé de 56G/60G à 40G/44G pour faire de la place à `omni-release`. La phase de compilation est restée sur le `MemoryHigh` pendant toute son exécution (mémoire PSI `full` 30 à 43 %), et le `Runner.Listener`, qui partage le groupe de contrôle, n'a pas pu renouveler son travail. Le 56G/60G du propriétaire du 17/10/2026 a été restauré le même jour. En dessous de cette valeur, la construction n'échoue pas ; il se débat et le travail est perdu.
+- **Release-Green a son propre emplacement (2026-10-18).** Jusque-là, les deux validations Release-Green fonctionnaient sur `omni-build`: à chaque poussée (~10/hour, 97 exécutions push sur 100 annulées en cours de travail en une journée) et trois balayages complets ~ de 2 h par jour (le balayage de 05h29 attendait 6 h pour le slot) — le slot de build unique était sursouscrit plusieurs fois et les builds PR d'origine propre attendaient pendant des heures. `release-green` et `main-green` ciblent désormais `omni-release` (`omniroute-113-6` uniquement) avec `OMNIROUTE_USE_TURBOPACK=0`, et une exécution démarrée n'est plus annulée par une nouvelle poussée (le slot en attente effondre toujours la tempête). `tests/unit/build/runner-capacity-routing.test.ts` épingle le routage, le commutateur webpack et rien sur `omni-release` n'est construit avec Turbopack.
+- **Piscine lumineuse : `omni-light`.** `omniroute-113` et `omniroute-113-2` exécutent les nocturnes qui nécessitent un `next build` backend uniquement (~ 5–6 GB; webpack). `omniroute-113` avait `MemoryHigh=4G` jusqu'au 18/10/2026 — la version promptfoo a récupéré son chemin pendant 54 minutes là-bas ; 8 GB supprime la limitation.
+- **Moins d’auditeurs volontairement.** Quatre unités OmniRoute ont été désactivées le 2026-08-29 — chaque écouteur supplémentaire est un autre locataire pour le budget mémoire ci-dessus. Le plafond du concierge est de 8 (`MAX_ACTIVE_RUNNERS=8` en cron) : il compte chaque `Runner.Listener` sur la boîte, et OmniHeuris + OmniMind ajoute deux à nos cinq.
+- **Les tâches Unit et Vitest restent hébergées.** `ci.yml` envoie ses fragments d'unité et le travail Vitest à `[self-hosted, omni-ci]` uniquement lorsque la variable du référentiel `vars.USE_VPS_TEST_RUNNER` est `true`, et uniquement pour les exécutions `pull_request` dans le même référentiel ; les fourches, `merge_group` et les pousses restent sur `ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`). La variable est `false`. Le 2026-10-28, trois écouteurs `omni-ci` à 4 cœurs ont pris 250 à 270 s pour `npm ci` et chaque fragment d'unité a atteint la limite de travail de 30 minutes, contre ~ 634 s pour un fragment hébergé, avec la boîte à la charge 17-24. Les auditeurs ont été supprimés. Ne réactivez pas la variable sans les écouteurs dimensionnés pour une partition d'unité.
+- **La couverture unitaire nécessite chaque fragment sur un seul chemin de paiement.** Chaque fragment d'unité fusionne sa propre couverture V8 en un partiel et le travail `Coverage` plie les 16 partiels (`docs/architecture/QUALITY_GATES.md`, "Couverture unitaire : fusionnée par fragment"). Un partiel ne contient aucune preuve de transformation, donc `prepare-v8-coverage.mjs combine` refuse les partiels fusionnés sous différentes racines de paiement (`partial-checkout-roots-differ`). Avec la variable activée, les fragments d'une demande d'extraction du même référentiel s'exécutent sur des emplacements auto-hébergés sous leurs propres chemins `_work`, et la vérification `Coverage` de chacune de ces demandes d'extraction échoue avec ce refus. Avant d'activer la variable, modifiez `ci.yml` pour que les fragments d'unité restent hébergés (la variable déplace également le travail Vitest ), ou faites en sorte que les partiels portent la preuve de transformation `combine` a besoin pour projeter une mise en page sur une autre.
+- **Ne nettoyez jamais `/tmp` ou `_work` à la main lorsqu'un coureur est occupé.** Une vérification puis une suppression avec un écart entre les deux est la façon dont une tâche de construction en direct a perdu son `_work` le 2026-08-27. Le concierge effectue le contrôle et le déménagement en une seule étape ; laissez-le.
+- L'arrêt d'un runner en cours de travail annule le travail (observé en direct) : `systemctl stop` uniquement lorsque son auditeur n'a pas d'enfant `Runner.Worker` — et le fait en une seule commande.
+- Les workflows ne doivent pas garer d'artefacts dans `/tmp` (c'est RAM). Téléchargement sur `$RUNNER_TEMP` (sur le disque, par coureur) — l'artefact 1.3 GB `next-build` a mis 27 à 32 minutes pour atterrir sur le tmpfs et 2 minutes pour être téléchargé à partir du disque.
+- Le `.15` VPS est uniquement homologué. — n'utilise jamais de coureurs CI.
 
 ## Voie hébergée (coureurs hébergés sur GitHub)
 

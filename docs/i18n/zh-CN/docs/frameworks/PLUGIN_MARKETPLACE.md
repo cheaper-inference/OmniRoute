@@ -4,17 +4,13 @@
 
 ---
 
-> **事实来源：** `src/lib/plugins/`（`marketplace.ts`、`manager.ts`、`manifest.ts`、
-> `scanner.ts`、`loader.ts`）、`src/app/api/plugins/`，以及
-> `src/app/(dashboard)/dashboard/plugins/`
-> **最后更新：** 2026-06-28 — v3.8.40
+> **事实来源：** `src/lib/plugins/` （`marketplace.ts`、 `marketplaceIntegrity.ts`、 `marketplaceArchive.ts`、 `manager.ts`、 `manifest.ts`、 `scanner.ts`、 `loader.ts`）、 `src/app/api/plugins/`和`src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute 提供了一个类似 WordPress 的插件系统。插件是自包含的目录——每个目录都包含一个 `plugin.json` 清单文件和一个入口文件——可挂接到请求处理管道（`onRequest` / `onResponse` / `onError`）以及生命周期事件（`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`）中。
+OmniRoute提供了一个 WordPress 风格的插件系统。插件是独立的目录—每个目录都有一个`plugin.json`清单和一个入口文件— ，它们挂接到请求管道 (`onRequest` / `onResponse` / `onError`) 和生命周期事件 (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`) 中。
 
-**插件市场**是构建在该系统之上的发现层。它提供一个可浏览的可安装插件目录。默认情况下，该目录使用一个小型内置种子注册表；运维人员也可以将其指向自定义远程注册表 URL。在这种情况下，请求会受到具备 DNS 解析能力的 SSRF 防护机制保护（参见[安全性](#security)）。
+这**插件市场**是该系统之上的发现层。它公开了可安装插件的可浏览目录。默认情况下，目录是一个小型的内置种子注册表；操作员可以将其指向自定义远程注册表URL，在这种情况下，通过 DNS 解析SSRF防护来强化获取（请参阅[安全性](#security)）。
 
-所有插件路由都**仅限环回地址访问**（第 1 层级 — `LOCAL_ONLY`）：插件会在子进程中加载并执行代码，因此无论身份验证状态如何，都无法从非环回来源访问这些路由。参见
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md)。
+每个插件路由都是**仅环回**（第 1 层— `LOCAL_ONLY`）：插件在子进程中加载和执行代码，因此无论身份验证如何，都无法从非环回源访问路由。参见[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) 。
 
 ## 它如何适合Together
 
@@ -64,18 +60,19 @@ Dashboard (/dashboard/plugins)
 
 所有端点都需要管理身份验证（`requireManagementAuth`）**和**仅环回— `/api/plugins`和`/api/plugins/`列在`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) 中。
 
-| 端点                             | 方法   | 描述                                     |
-| -------------------------------- | ------ | ---------------------------------------- |
-| `/api/plugins`                   | GET    | 列出已安装的插件（可选`?status=`过滤器） |
-| `/api/plugins`                   | POST   | 从插件源目录安装插件                     |
-| `/api/plugins/scan`              | POST   | 扫描插件目录并注册新插件                 |
-| `/api/plugins/marketplace`       | GET    | 列出市场目录条目                         |
-| `/api/plugins/[name]`            | GET    | 获取已安装插件的详细信息                 |
-| `/api/plugins/[name]`            | DELETE | 卸载插件                                 |
-| `/api/plugins/[name]/activate`   | POST   | 激活（加载+注册钩子）                    |
-| `/api/plugins/[name]/deactivate` | POST   | 停用（触发`onDeactivate`，注销钩子）     |
-| `/api/plugins/[name]/config`     | GET    | 获取插件配置+配置模式                    |
-| `/api/plugins/[name]/config`     | PUT    | 更新插件配置（根据架构进行验证）         |
+| 端点                               | 方法   | 描述                                     |
+| ---------------------------------- | ------ | ---------------------------------------- |
+| `/api/plugins`                     | GET    | 列出已安装的插件（可选`?status=`过滤器） |
+| `/api/plugins`                     | POST   | 从插件源目录安装插件                     |
+| `/api/plugins/scan`                | POST   | 扫描插件目录并注册新插件                 |
+| `/api/plugins/marketplace`         | GET    | 列出市场目录条目                         |
+| `/api/plugins/marketplace/install` | POST   | 按名称安装市场插件（+版本）              |
+| `/api/plugins/[name]`              | GET    | 获取已安装插件的详细信息                 |
+| `/api/plugins/[name]`              | DELETE | 卸载插件                                 |
+| `/api/plugins/[name]/activate`     | POST   | 激活（加载+注册钩子）                    |
+| `/api/plugins/[name]/deactivate`   | POST   | 停用（触发`onDeactivate`，注销钩子）     |
+| `/api/plugins/[name]/config`       | GET    | 获取插件配置+配置模式                    |
+| `/api/plugins/[name]/config`       | PUT    | 更新插件配置（根据架构进行验证）         |
 
 `GET /api/plugins` `status`过滤器接受`installed` / `active` / `inactive` / `error`之一。无效值返回`400`。
 
@@ -97,7 +94,7 @@ curl -X POST http://localhost:20128/api/plugins \
 
 `path`必须是**绝对**目录路径**在插件源目录内**： `plugin-sources`位于插件根目录旁边，因此默认情况下为`~/.omniroute/plugin-sources/` ，或者设置该变量时为`<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` （ `src/lib/plugins/installSource.ts`中的`getPluginSourcesDir()` ）。首先复制或克隆插件。当路径包含`..`或空字节、位于该目录外部、通过符号链接在其外部解析、包含目标位于其外部的符号链接或者目录不存在时，将使用`400`拒绝安装。源目录必须包含有效的`plugin.json` （或者是其中一个的父目录）。成功后，响应是`201`以及已安装的插件行。
 
-与其他插件路由不同，即使禁用登录（`requireLogin=false`），此路由也需要管理凭据（仪表板会话或管理范围的API密钥）：安装代码永远不是匿名操作。
+与其他插件路由不同，即使禁用登录（`requireLogin=false`），此路由也需要管理凭据（仪表板会话或管理范围的API密钥）：安装代码永远不是匿名操作。这同样适用于`POST /api/plugins/marketplace/install` (body `{ "name": "<plugin>" }`)。
 
 ### 浏览市场
 
@@ -105,6 +102,41 @@ curl -X POST http://localhost:20128/api/plugins \
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### 签名安装（选择加入）
+
+在`PLUGIN_MARKETPLACE_INTEGRITY_ENABLED`功能标志（默认情况下关闭）后面， `POST /api/plugins/marketplace/install`仅从**官方签署索引**。关闭标志后，以下任何内容均不适用，并且原始合同（包括自定义注册表URL）不变。
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+此模式下需要`version` 。步骤，全部在`src/lib/plugins/`中：
+
+1. 获取索引及其独立签名（`marketplace.ts`，通过`safeOutboundFetch`以及`public-only`防护、超时和大小上限）。
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) 检查 Ed25519 签名**精确字节**接收到任何当前受信任的密钥，然后才使用封闭的Zod模式解析它们： HTTPS下载URL、每个包的强制SHA-256 、唯一名称+版本以及必须包含当前时间的`issuedAt` / `expiresAt`窗口。
+3. 在已验证的索引中查找确切的`name` + `version` 。
+4. 下载包， `verifyMarketplaceArchive()`将其SHA-256与签名索引列出的摘要进行比较。
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) 将相同的字节解压到私有暂存目录中。它只写入常规文件和目录，拒绝链接、绝对或`..`路径、反斜杠、 NUL字节、重复路径、超过 2000 个条目和超过 50 个解压的MiB 。存档必须在根目录或下一个目录中恰好保存一个`plugin.json`，其`name`和`version`等于签名条目。
+6. 然后才使用提取的目录调用`pluginManager.install()` 。这包括已安装插件的升级路径。
+
+验证步骤失败会在到达管理器之前引发`MarketplaceIntegrityError` ，因此已安装的插件及其注册版本保持原样。 `pluginManager.install()`引发的错误遵循管理器的现有行为，并且可以使插件保持注册状态。验证失败的响应是一条固定消息（`400`验证失败、 `404`未知名称+版本、 `502`索引或包无法访问、 `503`未配置），失败步骤位于`error.reason`中；上游主机、路径和堆栈跟踪永远不会返回。**签名模式失败永远不会启用未签名安装**：此模式根本不读取`pluginMarketplaceUrl`设置。
+
+#### 所有者在打开旗帜之前提供的内容
+
+信任锚是`src/lib/plugins/marketplaceIntegrity.ts`中的`OFFICIAL_MARKETPLACE_TRUST` 。它发货**空的**：
+
+- `keys`：官方 Ed25519 公钥、base64 SPKI-DER 或PEM。对于旋转，添加新密钥并为旧密钥提供`notAfter`以用于重叠窗口；已失效和格式错误的密钥将被跳过。只有公钥属于存储库。
+- `indexUrl`和`signatureUrl`：索引JSON及其分离签名的HTTPS URLs （精确索引字节上的 Base64 Ed25519）。
+
+虽然其中任何一个为空，但启用该标志会使每个安装失败并显示`503` （“未配置”）：该标志不能用于绕过任何内容。
+
+#### 自定义注册表（后续步骤）
+
+签名验证仅涵盖官方索引。使用操作员选择的密钥签名的自定义注册表是一个单独的后续步骤：它将添加由安装请求的显式字段选择的第二个`MarketplaceTrustSource` （索引URL、签名URL、密钥）。扩展点记录在`marketplaceIntegrity.ts`中；它没有被实现，并且`pluginMarketplaceUrl`设置永远不会被视为信任源。
 
 ### 更新插件配置
 
@@ -115,7 +147,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config`根据插件的`configSchema` （在清单中声明）验证每个提供的值： `number`字段尊重`min`/`max`， `select`字段必须与声明的`enum`匹配。允许通过架构中不存在的键。
+`PUT .../config`使用`src/lib/plugins/manifest.ts`中的`configSchema`根据插件的`validatePluginConfig()` （在清单中声明）验证主体：每个键都必须在架构中声明，值必须与声明的类型匹配， `number`字段遵循`min`/`max`，而`select`字段必须与声明的`enum`匹配。任何违规都会返回`400`并且不存储任何内容。声明 no `configSchema`插件没有可配置的键，因此使用`400`拒绝请求（“插件未声明任何可配置的键”）。
 
 ## 配置
 
@@ -170,7 +202,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
 
 ### 插件执行隔离
 
-> **插件不是沙盒的。**子进程是一个以OmniRoute用户身份运行的普通Node.js进程，没有VM上下文，也没有Node.js权限标志，因此插件代码可以读取和写入用户可以运行的程序并访问网络的任何文件。 `requires.permissions`只决定子进程接收哪些环境变量；其他权限不强制执行。仅安装您信任的插件。下面的进程边界包含崩溃和挂起；它不是安全边界。
+> **Plugins are not sandboxed by default.** The child is an ordinary Node.js process running as the OmniRoute user, with no VM context and no Node.js permission flags, so plugin code can read and write any file that user can, run programs and reach the network. `requires.permissions` only decides which environment variables the child receives; the other permissions are not enforced. The opt-in `PLUGIN_PERMISSION_MODEL_ENABLED` feature flag (off by default) runs each plugin under the Node.js permission model built from those permissions, except `network`, which Node.js cannot restrict (see [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system)). Install only plugins you trust. The process boundary below contains crashes and hangs; it is not a security boundary.
 
 - **进程隔离**— `loadPlugin()` (`src/lib/plugins/loader.ts`) 在单独的Node.js子进程中生成每个插件，并通过IPC进行通信。 Hook 调用会因`SIGTERM` → `SIGKILL`升级而超时。
 - **环境白名单**—子进程仅接收一组允许的环境变量；仅当清单请求`env`权限时才会授予更广泛的集。

@@ -4,8 +4,7 @@
 
 ---
 
-ይህ ሰነድ ለ
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) የተደረገውን የትግበራ ውሳኔ ይመዘግባል። ይፋዊ ምርቶቹ እንደ አራት የአቅራቢ ቤተሰቦች ተወክለዋል። ክልል የግንኙነት ውሂብ እንጂ የተለየ ምርት አይደለም።
+ይህ ሰነድ ለጉዳዩ [#7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) የአፈፃፀም ውሳኔን ይመዘግባል. የህዝብ ምርቶች እንደ አራት አቅራቢ ቤተሰቦች ይወከላሉ. ክልል የግንኙነት ውሂብ እንጂ የተለየ ምርት አይደለም።
 
 ## ውሳኔ
 
@@ -22,14 +21,14 @@ Qwen Cloud እንደ አጠቃቀም የሚከፈልበት ምርት እና Alib
 
 ## የመጨረሻ ነጥብ ማትሪክስ
 
-| የአቅራቢ ቤተሰብ              | `global-sg`                                                              | `china-beijing`                                                      | የሽቦ ቅርጸት  |
+| አቅራቢ ቤተሰብ               | `global-sg`                                                              | `china-beijing`                                                      | የሽቦ ቅርጸት  |
 | ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------- |
 | `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
 | `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic |
 | `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
 | `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI    |
 
-የAPI ቁልፉ እና የመጨረሻ ነጥቡ የአንድ ምርትና ክልል መሆን አለባቸው። ክልል መምረጥ በማረጋገጥ እና በመደበኛ ጥያቄዎች የሚጠቀመውን ቀድሞ የተዘጋጀ የመጨረሻ ነጥብ ይቀይራል።
+API ቁልፍ እና የመጨረሻ ነጥብ የአንድ ምርት እና ክልል መሆን አለባቸው። ክልልን መምረጥ በማረጋገጫ እና በመደበኛ ጥያቄዎች ጥቅም ላይ የዋለውን ቅድመ-ቅምጥ ነጥብ ይለውጣል።
 
 ## የግንኙነት ውል
 

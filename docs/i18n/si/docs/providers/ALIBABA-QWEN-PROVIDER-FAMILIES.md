@@ -4,9 +4,7 @@
 
 ---
 
-මෙම ලේඛනය
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) සඳහා ගත් ක්රියාත්මක කිරීමේ තීරණය වාර්තා කරයි. පොදු නිෂ්පාදන සපයන්නන්ගේ පවුල් හතරක් ලෙස
-නිරූපණය කෙරේ. කලාපය යනු සම්බන්ධතා දත්තයකි, වෙනම නිෂ්පාදනයක් නොවේ.
+මෙම ලේඛනය [#7854 නිකුත් කිරීම](https://github.com/cheaper-inference/OmniRoute/issues/7854) සඳහා ක්රියාත්මක කිරීමේ තීරණය වාර්තා කරයි. පොදු නිෂ්පාදන සපයන්නන්ගේ පවුල් හතරක් ලෙස නියෝජනය වේ. කලාපය සම්බන්ධතා දත්ත, වෙනම නිෂ්පාදනයක් නොවේ.
 
 ## තීරණය
 
@@ -26,17 +24,16 @@ Qwen Cloud භාවිතය අනුව ගෙවීමේ නිෂ්පා
 විවිධ නිෂ්පාදන අතුරුමුහුණත් හරහා බැවින් ඒවා වෙනම සපයන්නන්ගේ අනන්යතා ලෙස පවතී. Alibaba සහ Qwen Cloud Token Plan නිෂ්පාදන
 විවිධ අන්තලක්ෂ්ය පවුල් භාවිත කරන බැවින්, නිෂ්පාදන හතරම වෙනම සපයන්නන්ගේ ID ලෙස පවතී.
 
-## අන්තලක්ෂ්ය අනුකෘතිය
+## අන්ත ලක්ෂ්‍ය අනුකෘතිය
 
-| සපයන්නන්ගේ පවුල         | `global-sg`                                                              | `china-beijing`                                                      | වයර් ආකෘතිය |
+| සපයන්නාගේ පවුල          | `global-sg`                                                              | `china-beijing`                                                      | වයර් ආකෘතිය |
 | ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
 | `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
 | `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
 | `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
 | `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-API යතුර සහ අන්තලක්ෂ්යය එකම නිෂ්පාදනයට සහ කලාපයට අයත් විය යුතුය. කලාපයක් තේරීමෙන්
-වලංගුකරණය සහ සාමාන්ය ඉල්ලීම් සඳහා භාවිත වන පෙරසැකසුම් අන්තලක්ෂ්යය වෙනස් වේ.
+API යතුර සහ අන්ත ලක්ෂ්‍යය එකම නිෂ්පාදනයට සහ කලාපයට අයත් විය යුතුය. කලාපයක් තේරීම වලංගුකරණය සහ සාමාන්‍ය ඉල්ලීම් මගින් භාවිතා කරන පෙර සැකසූ අන්ත ලක්ෂ්‍යය වෙනස් කරයි.
 
 ## සම්බන්ධතා ගිවිසුම
 

@@ -26,9 +26,9 @@ Tähelepanu: esmalt kontrollitakse keelamisloendit (keelatud kirje on alati peid
 
 ## Kaks chokepointi, mitte üks
 
-Õppetund numbrist #6512 ( `hidePaidModels` -only kataloogifilter võimaldab `auto/*` siiski suunata tasulisele mudelile, kuna kombineeritud kandidaatide kogum ehitati iseseisvalt) kehtib ka siin. Sobiv predikaat `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kutsutakse BOTH:
+#6512 õppetund ( `hidePaidModels` -only kataloogifilter võimaldab `auto/*` siiski suunata tasulisele mudelile, kuna kombineeritud kandidaatide kogum ehitati iseseisvalt) kehtib ka siin. Sobiv predikaat `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kutsutakse BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — `/v1/models` loend ise, samal 5-l allika kohta `shouldHidePaid()` juba väravad (staatiline `PROVIDER_MODELS`, sünkroonitud pakkuja read, kohandatud read, pseudonüümiga tagatud read, hallatud varuread).
+- `src/app/api/v1/models/catalog.ts` — `/v1/models` loend ise, samal 5-l allikapõhisel tõkestuspunktil `shouldHidePaid()` juba väravad (staatiline `PROVIDER_MODELS`, sünkroonitud pakkuja read, kohandatud read, aliase-tagatud read, hallatud varuread), pluss Codexi native palja ID- OpenRouter (`CODEX_NATIVE_UNPREFIXED_MODELS`) reaalajas ja the-rowcazqf #20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — kutsus `virtualFactory.ts::buildPreparedPool` kohe pärast samaväärset `filterPaidOnlyCandidates()` -kutset, nii et keelatud mudelit ei saa kunagi valida ka `auto/*` kandidaatide kogumisse.
 
 ## Mis on NOT filtreeritud
@@ -48,3 +48,16 @@ Nagu ülaltoodud loendid, muudab see ainult reklaami:
 - selgesõnaline `provider/model` ID edastab endiselt ja `GET /v1/models/{id}` lahendab selle endiselt;
 - armatuurlaua kataloog (`GET /api/models/catalog`, mida kasutavad mudelivalijad) ei ole kitsendatud;
 - seda ei peegeldu `auto/*` kandidaatide kogumitesse, nii et `auto/*` -kombinatsioonid säilitavad oma täiskogu.
+
+## Lean kataloog (`leanCatalog`)
+
+Kolmas opt-in boolean, vaikimisi `false` klientidele, kes lämbuvad pika `/v1/models` loendiga, mis on täis sünteetilisi variante (#9418, #13562). Üks lüliti kehtib ainult avalikule kirjele:
+
+- `hideAutoCombos` — sisseehitatud `auto/*` kombinatsioone ei reklaamita;
+- `hideNoThinkVariants` — `no-think/*` peegleid ei reklaamita;
+- pingutus-sufiksi variandid puuduvad (`-low` / `-medium` / `-high`), sama efekt mis `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanoonilised eesliited ainult — Iga mudel on loetletud üks kord selle tegeliku pakkuja ID all, mitte kaks korda (alias + canonical). Selgesõnaline `?prefix=alias|canonical|dual` päring võidab endiselt.
+
+Teie enda kombinatsioonid jäävad loendisse. Lülitage see sisse** Seaded → Marsruutimine → Mudelid API loend** või `PATCH /api/settings {"leanCatalog": true}`-ga.
+
+Sarnaselt teistele sellel lehel olevatele loenditele muudab see ainult reklaami: iga peidetud ID on selgesõnaliselt saadetud ja armatuurlaua kataloogi (`GET /api/models/catalog`) ei kitsendata.

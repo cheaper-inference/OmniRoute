@@ -1,4 +1,5 @@
 import { isModelAdvertisedByConnection } from "@/domain/connectionModelRules";
+import { resolveAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 
 /**
  * Hosted providers whose model entitlement differs PER ACCOUNT (plan/tier), so the
@@ -24,8 +25,13 @@ export function inventoryOrFailOpen(
   requestedModel: string,
   inventory: Map<string, Set<string>>
 ): Map<string, Set<string>> {
+  const rawModel = requestedModel.slice(requestedModel.lastIndexOf("/") + 1);
+  // The synced inventory lists tier ids; a bare alias (gemini-4-carbon) matches its tier.
+  const resolved = resolveAntigravityModelId(rawModel);
   for (const models of inventory.values()) {
-    if (models.size > 0 && isModelAdvertisedByConnection(requestedModel, models)) return inventory;
+    if (models.size === 0) continue;
+    if (isModelAdvertisedByConnection(requestedModel, models)) return inventory;
+    if (resolved !== rawModel && isModelAdvertisedByConnection(resolved, models)) return inventory;
   }
   return new Map();
 }

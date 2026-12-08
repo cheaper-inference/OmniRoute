@@ -4,9 +4,9 @@
 
 ---
 
-> **Nima qaerda yashaydi: har bir kuzatilgan yuqori darajadagi katalog va ildiz fayl, bir qatorli maqsad bilan.** Oxirgi yangilangan: 2026-11-13 (OmniRoute v3.8.54)
+> **Nima qaerda yashaydi: har bir kuzatilgan yuqori darajadagi katalog va ildiz fayl, bir qatorli maqsad bilan.**
 >
-> Kodlar bazasi bo'ylab yo'lni topish uchun ushbu xaritadan foydalaning, so'ngra maxsus hujjatlarga havolalarni bajaring. Fayllar soni yuqoridagi sanada `git ls-files` bilan o'lchandi. Ular deyarli har bir nashr bilan o'zgaradi, shuning uchun ularga kattalik buyurtmalari sifatida munosabatda bo'ling.
+> Kodlar bazasi bo'ylab yo'lni topish uchun ushbu xaritadan foydalaning, so'ngra maxsus hujjatlarga havolalarni bajaring. Fayllar soni `git ls-files` dan keladi va deyarli har bir nashr bilan o'zgaradi. Ularni kattalik buyurtmalari sifatida ko'rib chiqing.
 
 ## Yuqori darajadagi daraxt
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Xato chegaralari va qaytarilishlar                                                                                                                                                                                            |
 
 API marshrutlari `Route → CORS → Zod validation → optional auth → policy → handler` ergashadi; [ARCHITECTURE.md](ARCHITECTURE.md) [API_REFERENCE ga qarang .md](../reference/API_REFERENCE.md).
+
+Radar ekranlari sukut bo'yicha ko'rinadi. Tasmani sinxronlash Radar yoki Free Tiers ekranidan rozilik olgandan keyin boshlanadi. [Radarni faollashtirishga](../frameworks/RADAR.md#flag-radar_enabled-default-off) qarang.
 
 ### `src/lib/` — server kutubxonalari
 
@@ -454,12 +456,13 @@ Tez-tez ishlatiladigan kirish nuqtalari:
 | Skript                                                              | Maqsad                                                                                                     |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` yuguruvchisi                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js mustaqil qurish)                                                                  |
+| `build/build-next-isolated.mjs`                                     | `npm run build` va `npm run build:fast` da mahalliy qaramlikni tekshirgandan so'ng Next.js quradi          |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` muvaffaqiyatga erishgandan so'ng mustaqil ishchilarni to'plamlar                   |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ni yig'adi                                                                |
 | `build/postinstall.mjs`                                             | npm `postinstall` ilgagi                                                                                   |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                               |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ni qayta tiklaydi)                                |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` hosil qiladi)                                    |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` hosil qiladi)                               |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (hujjat oynalari)                                                                       |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                  |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` fragmentlarini `CHANGELOG.md` katlaydi                                                      |
@@ -471,7 +474,7 @@ Tez-tez ishlatiladigan kirish nuqtalari:
 | `dev/new-worktree.sh`                                               | Izolyatsiya qilingan ish daraxtini yaratadi — qarang [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
 | `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` biriktirilgan yuqori oqimga sinxronlashtiradi                                        |
 
-Darvoza inventarlari va siyosatlari: [QUALITY_GATES.md](QUALITY_GATES.md).
+Darvoza inventarizatsiyasi va siyosatlari: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 ## `config/` — versiyali konfiguratsiya va darvoza holati
 

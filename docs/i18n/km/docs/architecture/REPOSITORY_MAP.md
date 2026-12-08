@@ -4,9 +4,9 @@
 
 ---
 
-> **តើកន្លែងណាដែលរស់នៅ៖ រាល់ថតកម្រិតកំពូលដែលបានតាមដាន និងឯកសារឫសគល់ ដោយមានគោលបំណងតែមួយជួរ។** អាប់ដេតចុងក្រោយ៖ 2026-11-13 (OmniRoute v3.8.54)
+> **តើកន្លែងណាដែលរស់នៅ៖ រាល់ថតកម្រិតកំពូលដែលបានតាមដាន និងឯកសារឫសគល់ ដោយមានគោលបំណងតែមួយជួរ។**
 >
-> ប្រើផែនទីនេះដើម្បីស្វែងរកផ្លូវរបស់អ្នកជុំវិញមូលដ្ឋានកូដ បន្ទាប់មកធ្វើតាមតំណទៅកាន់ឯកសារដែលយកចិត្តទុកដាក់។ ចំនួនឯកសារត្រូវបានវាស់ដោយ `git ls-files` នៅកាលបរិច្ឆេទខាងលើ។ ពួកវាផ្លាស់ប្តូរស្ទើរតែគ្រប់ការចេញផ្សាយ ដូច្នេះចាត់ទុកពួកវាជាលំដាប់នៃទំហំ។
+> ប្រើផែនទីនេះដើម្បីស្វែងរកផ្លូវរបស់អ្នកជុំវិញមូលដ្ឋានកូដ បន្ទាប់មកធ្វើតាមតំណទៅកាន់ឯកសារដែលយកចិត្តទុកដាក់។ ចំនួនឯកសារបានមកពី `git ls-files` ហើយផ្លាស់ប្តូរស្ទើរតែរាល់ការចេញផ្សាយ។ ចាត់ទុកពួកវាជាលំដាប់នៃទំហំ។
 
 ## ដើមឈើកម្រិតកំពូល
 
@@ -225,6 +225,8 @@ src/
 
 ផ្លូវ API ដើរតាម `Route → CORS → Zod validation → optional auth → policy → handler`; សូមមើល [ARCHITECTURE.md](ARCHITECTURE.md) និង [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+អេក្រង់រ៉ាដាអាចមើលឃើញតាមលំនាំដើម។ ការធ្វើសមកាលកម្មមតិព័ត៌មានចាប់ផ្តើមបន្ទាប់ពីការយល់ព្រមពីអេក្រង់រ៉ាដា ឬ Free Tiers ។ មើល [ការធ្វើឱ្យសកម្មរ៉ាដា](../frameworks/RADAR.md#flag-radar_enabled-default-off) ។
+
 ### `src/lib/` — បណ្ណាល័យម៉ាស៊ីនមេ
 
 ប្រហែល 90 ថតរង បូកនឹងម៉ូឌុលកម្រិតកំពូលប្រហែល 90 ។ ក្រុមសំខាន់ៗ៖
@@ -250,10 +252,10 @@ src/
 
 | ឯកសារ                                                          | គោលបំណង                                                                    |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | ឆ្លើយតបឃ្លាំងសម្ងាត់ និងអសមត្ថភាព                                          |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | ការឆ្លើយតបឃ្លាំងសម្ងាត់ និងអសមត្ថភាព                                       |
 | `webhookDispatcher.ts`                                         | ការចែកចាយ webhook ដែលបានចុះហត្ថលេខា HMAC                                   |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | អ្នកគ្រប់គ្រងផ្លូវរូងក្រោមដី                                               |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | ការពិនិត្យសុខភាពព័ត៌មានសម្ងាត់ផ្ទៃខាងក្រោយ និងបង្កើតសៀគ្វីឡើងវិញ           |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | ការពិនិត្យសុខភាពព័ត៌មានសម្ងាត់ផ្ទៃខាងក្រោយ និងសៀគ្វីផ្ទុកឡើងវិញ            |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | ស្ទ្រីមទឹកអនាម័យឆ្លើយតប                                                    |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | វដ្តជីវិតដំណើរការ                                                          |
 | `*.stub.ts`                                                    | stubs បង្កើតទម្រង់ត្រូវបានប្តូរដោយឈ្មោះក្លែងក្លាយនៅក្នុង `next.config.mjs` |
@@ -271,20 +273,20 @@ src/
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
-| ផ្លូវ                                                          | គោលបំណង                                                                                                                                            |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain/policyEngine.ts`                                       | ម៉ាស៊ីនគោលនយោបាយ                                                                                                                                   |
-| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | ការសម្រេចចិត្តត្រលប់មកវិញ គោលការណ៍ចាក់សោរ ច្បាប់ចំណាយ                                                                                              |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | ឃ្លាំងសម្ងាត់កូតា និងការបន្តការថតរូប                                                                                                               |
-| `domain/assessment/`                                           | ការវាយតម្លៃគំរូ (អ្នកវាយតម្លៃ អ្នកចាត់ថ្នាក់ អ្នកព្យាបាលដោយខ្លួនឯង)                                                                                |
-| `server/authz/`                                                | បំពង់ផ្តល់សិទ្ធិ និងផ្លូវការពារ (`routeGuard.ts`) — មើល [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
-| `server/origin/`, `server/cors/`                               | ដំណោះស្រាយដើម Public/MCP/WS និង CORS — សូមមើល [CORS.md](../security/CORS.md)                                                                       |
-| `server/ws/`                                                   | ផ្ទាំងគ្រប់គ្រងផ្ទាល់ WebSocket server                                                                                                             |
-| `shared/components/`                                           | សមាសធាតុនៃផ្ទាំងគ្រប់គ្រង និងអាដាប់ទ័រលើ `packages/ui-kit` — សូមមើល [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                           |
-| `shared/constants/`                                            | កាតាឡុកអ្នកផ្តល់សេវា (`providers.ts`), យុទ្ធសាស្រ្តកំណត់ផ្លូវ , ឧបករណ៍ CLI, ផែនទីរូបតំណាង , បញ្ជីបឋមកថាបដិសេធ , …                                  |
-| `shared/validation/`                                           | គ្រោងការណ៍Zod និងជំនួយការផ្ទៀងផ្ទាត់                                                                                                               |
-| `shared/utils/`                                                | ឧបករណ៍បំបែកសៀគ្វី, ការផ្ទៀងផ្ទាត់ភាពត្រឹមត្រូវ API, ការអស់ពេលទៅយក, ទង់មុខងារ, ...                                                                  |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | ឧបករណ៍កណ្តាលចូលជជែក, អ្នកជំនួយបណ្តាញ, សេវាកម្មអតិថិជន, ទំពក់ React                                                                                 |
+| ផ្លូវ                                                          | គោលបំណង                                                                                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | ម៉ាស៊ីនគោលនយោបាយ                                                                                                                                        |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | ការសម្រេចចិត្តត្រលប់មកវិញ គោលការណ៍ចាក់សោរ ច្បាប់ចំណាយ                                                                                                   |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | ឃ្លាំងសម្ងាត់កូតា និងការបន្តការថតរូប                                                                                                                    |
+| `domain/assessment/`                                           | ការវាយតម្លៃគំរូ (អ្នកវាយតម្លៃ អ្នកចាត់ថ្នាក់ អ្នកព្យាបាលដោយខ្លួនឯង)                                                                                     |
+| `server/authz/`                                                | បំពង់ផ្តល់ការអនុញ្ញាត និងផ្លូវការពារ (`routeGuard.ts`) — មើល [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | ដំណោះស្រាយដើម Public/MCP/WS និង CORS — សូមមើល [CORS.md](../security/CORS.md)                                                                            |
+| `server/ws/`                                                   | ផ្ទាំងគ្រប់គ្រងផ្ទាល់ WebSocket server                                                                                                                  |
+| `shared/components/`                                           | សមាសធាតុនៃផ្ទាំងគ្រប់គ្រង និងអាដាប់ទ័រលើ `packages/ui-kit` — សូមមើល [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                |
+| `shared/constants/`                                            | កាតាឡុកអ្នកផ្តល់សេវា (`providers.ts`), យុទ្ធសាស្រ្តកំណត់ផ្លូវ , ឧបករណ៍ CLI, ផែនទីរូបតំណាង , បញ្ជីបឋមកថាបដិសេធ , …                                       |
+| `shared/validation/`                                           | គ្រោងការណ៍Zod និងជំនួយការផ្ទៀងផ្ទាត់                                                                                                                    |
+| `shared/utils/`                                                | ឧបករណ៍បំបែកសៀគ្វី, ការផ្ទៀងផ្ទាត់ភាពត្រឹមត្រូវ API, ការអស់ពេលទៅយក, ទង់មុខងារ, ...                                                                       |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | ឧបករណ៍កណ្តាលចូលជជែក, អ្នកជំនួយបណ្តាញ, សេវាកម្មអតិថិជន, ទំពក់ React                                                                                      |
 
 ---
 
@@ -451,25 +453,26 @@ scripts/
 
 ចំណុចចូលប្រើញឹកញាប់៖
 
-| ស្គ្រីប                                                             | គោលបំណង                                                                                         |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `dev/run-next.mjs`                                                  | អ្នករត់`npm run dev` / `npm start`                                                              |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js standalone build)                                                      |
-| `build/prepublish.ts`                                               | `npm run build:cli`: ប្រមូលផ្តុំ npm `dist/`                                                    |
-| `build/postinstall.mjs`                                             | npm `postinstall` ទំពក់                                                                         |
-| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                    |
-| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (បង្កើត PROVIDER_REFERENCE.md ឡើងវិញ)                          |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (បង្កើត `src/app/docs/lib/openapi.generated.ts`)                                |
-| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (កញ្ចក់ឯកសារ)                                                                |
-| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                       |
-| `release/aggregate-changelog.mjs`                                   | បត់បំណែក `changelog.d/` ទៅជា `CHANGELOG.md`                                                     |
-| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (ច្រកទ្វារភាពត្រឹមត្រូវនៃឯកសារ)                                 |
-| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (រារាំងផ្លូវ `_*` ឫសដែលបានតាមដាន)                             |
-| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (ទ្រេតម៉ែត្រធៀបនឹង `config/quality/`)                                 |
-| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                              |
-| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                          |
-| `dev/new-worktree.sh`                                               | បង្កើត worktree អភិវឌ្ឍន៍ដាច់ដោយឡែក — ឃើញ [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | ធ្វើសមកាលកម្ម `packages/ui-kit/src` ទៅនឹងការប្តេជ្ញាចិត្តដែលបានខ្ទាស់                           |
+| ស្គ្រីប                                                             | គោលបំណង                                                                                              |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | អ្នករត់`npm run dev` / `npm start`                                                                   |
+| `build/build-next-isolated.mjs`                                     | បង្កើត Next.js បន្ទាប់ពីការត្រួតពិនិត្យភាពអាស្រ័យដើមនៅក្នុង `npm run build` និង `npm run build:fast` |
+| `build/colocate-standalone.mjs`                                     | បណ្តុំកម្មករតែម្នាក់ឯងបន្ទាប់ពី Next.js ជោគជ័យក្នុង `npm run build`                                  |
+| `build/prepublish.ts`                                               | `npm run build:cli`: ប្រមូលផ្តុំ npm `dist/`                                                         |
+| `build/postinstall.mjs`                                             | npm `postinstall` ទំពក់                                                                              |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                         |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (បង្កើត PROVIDER_REFERENCE.md ឡើងវិញ)                               |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (បង្កើត `src/app/docs/lib/openapi.generated.ts`)                                |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (កញ្ចក់ឯកសារ)                                                                     |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                            |
+| `release/aggregate-changelog.mjs`                                   | បត់បំណែក `changelog.d/` ទៅជា `CHANGELOG.md`                                                          |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (ច្រកទ្វារភាពត្រឹមត្រូវនៃឯកសារ)                                      |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (រារាំងផ្លូវ `_*` ឫសដែលបានតាមដាន)                                  |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (ទ្រេតម៉ែត្រធៀបនឹង `config/quality/`)                                      |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                   |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                               |
+| `dev/new-worktree.sh`                                               | បង្កើត worktree អភិវឌ្ឍន៍ដាច់ដោយឡែក — ឃើញ [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md)      |
+| `dev/sync-ui-kit.sh`                                                | ធ្វើសមកាលកម្ម `packages/ui-kit/src` ទៅនឹងការប្តេជ្ញាចិត្តដែលបានខ្ទាស់                                |
 
 សារពើភ័ណ្ឌ និងគោលនយោបាយរបស់ច្រកទ្វារ៖ [QUALITY_GATES.md](QUALITY_GATES.md).
 

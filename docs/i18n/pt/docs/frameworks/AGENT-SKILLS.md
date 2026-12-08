@@ -4,21 +4,20 @@
 
 ---
 
-> **Fonte fidedigna:** `src/lib/agentSkills/` (catálogo, gerador, analisadores) + diretório `skills/` (ficheiros SKILL.md)
-> **Última atualização:** 2026-08-02 — v3.8.50
+> **Fonte da verdade:** `src/lib/agentSkills/` (catálogo, gerador, analisadores) directório + `skills/` (ficheiros SKILL.md )
 
-As Agent Skills são ficheiros SKILL.md estruturados que ensinam agentes externos, clientes MCP e orquestradores A2A a utilizar a API REST e a CLI do OmniRoute. Ao contrário das [Omni Skills](./SKILLS.md) (que são definições de ferramentas LLM executadas no OmniRoute), as Agent Skills constituem um _catálogo de documentação_ — markdown estático que pode ser fornecido diretamente ao contexto do agente.
+As competências de agente são ficheiros SKILL.md estruturados que ensinam os agentes externos, os clientes MCP e os orquestradores A2A a utilizar REST API e CLI do OmniRoute. Ao contrário [das Omni Skills](./SKILLS.md) (que são definições de ferramentas LLM executadas dentro de OmniRoute), as Agent Skills são um _catálogo de documentação_ — marcação estática que pode ser alimentada diretamente no contexto do agente.
 
 ---
 
 ## Visão geral
 
-O catálogo contém **45 Agent Skills** (23 de API REST + 21 de CLI + 1 fluxo de trabalho de configuração). Cada skill tem:
+O catálogo contém** 45 competências do agente** (fluxo de trabalho de configuração 23 REST API + 21 CLI + 1). Cada habilidade possui:
 
-- Um **ID canónico** (`omni-auth`, `cli-serve`, etc.)
-- Um ficheiro **SKILL.md** em `skills/{id}/SKILL.md` com frontmatter YAML (`name`, `description`) + um corpo em markdown detalhado
-- **Endpoints REST** (skills de API) ou **subcomandos da CLI** (skills de CLI) derivados da especificação OpenAPI e do registo da CLI
-- Um **URL raw do GitHub** para obtenção em tempo real: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- UM** ID canónico** (`omni-auth`, `cli-serve`, etc.)
+- UM**SKILL.md** ficheiro em `skills/{id}/SKILL.md` com YAML frontmatter (`name`, `description`) + rich markdown body
+- **Pontos de extremidade REST** (habilidades API ) ou** Subcomandos CLI** (CLI skills ) derivadas da especificação OpenAPI e do registo CLI
+- UM**GitHub URL bruto** para pesquisa ao vivo: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ Consulte [A2A-SERVER.md](./A2A-SERVER.md) para obter detalhes do protocolo.
 
 ---
 
-## Como os agentes externos consomem competências
+## Como os Agentes Externos Consomem Competências
 
-### 1. Descoberta através de REST
+### 1. Descoberta via REST
 
 ```bash
-# Obter o catálogo completo
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Obter o SKILL.md para injeção de contexto
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Descoberta através de MCP
+### 2. Descoberta via MCP
 
 ```typescript
-// Num cliente MCP do Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → matriz de AgentSkill com rawUrl para cada um
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Descoberta através de A2A
+### 3. Descoberta via A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table é uma tabela markdown com os 45 IDs de competências + colunas rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Obtenção direta do conteúdo raw do GitHub (não requer servidor)
+### 4. Pesquisa bruta GitHub direta (sem necessidade de servidor)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ A resposta do gerador é um `GeneratorReport`:
 
 ---
 
-## API de cobertura
+## Cobertura API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

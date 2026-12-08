@@ -246,31 +246,39 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ## 🎨 คอมโบ
 
-คุณสามารถจัดลำดับการ์ดคอมโบใหม่ได้โดยตรงใน **แดชบอร์ด → คอมโบ** ด้วยการลากจุดจับบนการ์ดแต่ละใบ ลำดับจะถูกบันทึกไว้ใน SQLite และกู้คืนเมื่อโหลดใหม่
+คุณสามารถเรียงลำดับการ์ดคอมโบได้โดยตรงใน** แดชบอร์ด → Combos** โดยการลากที่จับบนการ์ดแต่ละใบ คำสั่งซื้อจะถูกเก็บไว้ใน SQLite และกู้คืนเมื่อโหลดซ้ำ
 
-### ตัวอย่างที่ 1: ใช้การสมัครสมาชิกให้คุ้มค่าสูงสุด → ตัวสำรองราคาถูก
+### ค้นหาผู้ให้บริการ รุ่น หรือบัญชี
 
-```
-แดชบอร์ด → คอมโบ → สร้างใหม่
+ในการสร้างหรือแก้ไขคำสั่งผสม ตัวเลือกผู้ให้บริการ โมเดล บัญชี และการอ้างอิงคำสั่งผสมแบบทีละขั้นตอนจะรวมช่องค้นหาในเครื่องไว้ด้วย ค้นหาตามชื่อที่แสดง ตัวระบุ นามแฝงของผู้ให้บริการ หรือแหล่งที่มาของโมเดล จากนั้นคลิกผลลัพธ์หรือใช้ปุ่มลูกศรและ Enter คำค้นหาหลายคำต้องตรงกันทั้งหมด การล้างการค้นหาหรือการกด Escape จะทำให้ค่าที่เลือกไม่เปลี่ยนแปลง
 
-ชื่อ: premium-coding
-โมเดล:
-  1. cc/claude-opus-4-7 (โมเดลหลักจากการสมัครสมาชิก)
-  2. glm/glm-4.7 (ตัวสำรองราคาถูก, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (ตัวเลือกสำรองที่ถูกที่สุด, $0.3/1M)
+ตัวเลือกบัญชีอัตโนมัติจะมองเห็นได้ในขณะที่ค้นหา รายการข้อจำกัดบัญชีเพิ่มเติมมีตัวกรองแยกต่างหาก: บัญชีที่เลือกซึ่งอยู่นอกผลลัพธ์ที่มองเห็นได้ จะยังคงเลือกอยู่ และจำนวนจะรวมบัญชีเหล่านั้นด้วย ส่วนย่อยของอีเมลที่ซ่อนอยู่จะไม่สามารถค้นหาได้ในขณะที่ความเป็นส่วนตัวของอีเมลเปิดอยู่ เพิ่มขั้นตอนและบันทึกคำสั่งผสมตามปกติ การพิมพ์ข้อความค้นหาไม่ได้บันทึกหรือทดสอบอะไรเลย
 
-ใช้ใน CLI: premium-coding
-```
+การค้นหาในเครื่องเดียวกันนี้ใช้ได้กับโมเดลการทดสอบการเชื่อมต่อ โมเดลค่าเริ่มต้นและนามแฝง CLI ที่กำหนดเอง และตัวเลือกพร็อกซีที่บันทึกไว้ การดำเนินการบันทึก ใช้ และทดสอบที่มีอยู่จะยังคงแยกจากกัน
 
-### ตัวอย่างที่ 2: ใช้เฉพาะของฟรี (ไม่มีค่าใช้จ่าย)
+### ตัวอย่างที่ 1: เพิ่มการสมัครสมาชิกสูงสุด → การสำรองข้อมูลราคาถูก
 
 ```
-ชื่อ: free-combo
-โมเดล:
-  1. if/kimi-k2.7-code (ระบุว่าเข้าถึงได้ฟรี แต่อาจมีข้อจำกัดจากผู้ให้บริการ)
-  2. kr/qwen3-coder-next (ตัวสำรองฟรีจาก Kiro)
+Dashboard → Combos → Create New
 
-ค่าใช้จ่าย: ขณะนี้ระบุเป็น $0 แต่ข้อกำหนดและความพร้อมให้บริการอาจเปลี่ยนแปลงได้
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### ตัวอย่างที่ 2: ฟรีเท่านั้น (ไม่มีค่าใช้จ่าย)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -430,7 +438,7 @@ omniroute autostart disable
 ### การปรับใช้VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -512,8 +520,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -624,60 +632,77 @@ post_install() {
 
 ---
 
-## 📊 โมเดลที่พร้อมใช้งาน
+## 📊 รุ่นที่มีจำหน่าย
 
 <details>
-<summary><b>ดูโมเดลที่พร้อมใช้งานทั้งหมด</b></summary>
+<summary><b>ดูรุ่นที่มีจำหน่ายทั้งหมด</b></summary>
 
-> รายการด้านล่างคัดสรรมาจาก `open-sse/config/providerRegistry.ts` สำหรับ v3.8.0 แคตตาล็อกบนคลาวด์ (Gemini, OpenRouter ฯลฯ) จะซิงค์แบบไดนามิก — หากต้องการดูแคตตาล็อกปัจจุบันทั้งหมด ให้เปิด **Dashboard → Providers → [provider] → Available Models** หรือเรียกใช้ `GET /api/models/catalog`
+> รายการด้านล่างได้รับการดูแลจัดการจาก `open-sse/config/providerRegistry.ts` สำหรับ v3.8.0 แคตตาล็อกคลาวด์ (Gemini, OpenRouter, ฯลฯ ) จะถูกซิงค์แบบไดนามิก — สำหรับแค็ตตาล็อกสดแบบเต็มที่เปิด** แดชบอร์ด → Providers → [ผู้ให้บริการ] → รุ่นที่มีจำหน่าย** หรือโทร `GET /api/models/catalog`
 >
-> หากรายการในตัวของผู้ให้บริการไม่ตรงกับข้อมูลล่าสุด ให้ใช้ **Import from /models** ในหน้านั้น (หรือเปิดใช้ **Auto-Sync**) เพื่อดึงแคตตาล็อกจาก upstream ปัจจุบัน การดำเนินการนี้ได้รับการตรวจสอบใน v3.8.50 สำหรับ LLM7.io (`gemini-3.1-flash-lite`) และ UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); การเข้าถึงแบบไม่ระบุชื่อของ Pollinations ยังคงถูกจำกัดโดย upstream ในระหว่างการทดสอบรอบเดียวกัน
+> หากรายการในตัวของผู้ให้บริการลอยไป ให้ใช้** นำเข้าจาก /models** ในหน้านั้น (หรือเปิดใช้งาน** ซิงค์อัตโนมัติ** ) เพื่อดึงแค็ตตาล็อกอัพสตรีมแบบสด สิ่งนี้ได้รับการตรวจสอบในเวอร์ชัน 3.8.50 สำหรับ LLM7.io (`gemini-3.1-flash-lite`) และ UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); การเข้าถึงโดยไม่ระบุชื่อการผสมเกสรยังคงจำกัดต้นน้ำในระหว่างการทดสอบผ่านการทดสอบเดียวกัน
 
-**Claude Code (`cc/`)** — OAuth สำหรับ Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**รหัส Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth สำหรับ Plus/Pro: `cx/gpt-5.5` (+ ระดับ effort: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ effort tiers: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth ฟรี: ใช้แคตตาล็อกปัจจุบันที่แสดงอยู่ใน **Dashboard → Providers → Kiro → Available Models** โมเดลที่พร้อมใช้งานขึ้นอยู่กับบัญชีและแพ็กเกจ
+**Kiro (`kr/`)** — FREE OAuth: ใช้แคตตาล็อกสดที่แสดงด้านล่าง** แดชบอร์ด → ผู้ให้บริการ → Kiro → รุ่นที่มีจำหน่าย** . ความพร้อมใช้งานขึ้นอยู่กับบัญชีและแผน
 
-**Qoder (`if/`)** — OAuth ฟรี: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/เดือนแบบเหมาจ่ายหรือจ่ายตามการใช้งาน: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo flat หรือต่อการใช้งาน: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — คีย์ API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — คีย์ API : `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — ความเร็วสูงเป็นพิเศษ: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — เร็วมาก: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok แบบ native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok พื้นเมือง: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — โฮสต์ในสหภาพยุโรป: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — โฮสต์ในสหภาพยุโรป: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral เกษียณ Codestral ในวันที่ 31-12-2569; OmniRoute ปฏิเสธด้วย 410 จากวันนั้น)
 
-**Perplexity (`pplx/`)** — เพิ่มความสามารถด้วยการค้นหา: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**ความฉงนสนเท่ห์ (`pplx/`)** — ค้นหาเสริม: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — โอเพนซอร์ส: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ฟรี), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — โอเพ่นซอร์ส: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ฟรี), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — การประมวลผลแบบอนุมานที่รวดเร็ว: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — การอนุมานอย่างรวดเร็ว: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — ระดับเวเฟอร์: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — เวเฟอร์ขนาด: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — มุ่งเน้น RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG เน้น: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — ระดับองค์กร: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** องค์กร — : `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
-**Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
+**Baidu เฉียนฟาน (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama เมฆ (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: ซิงค์แบบสดตามคีย์ API จาก Google — ไม่มีรายการแบบคงที่ เชื่อมต่อคีย์ใน **Dashboard → Providers** แล้วใช้ **Available Models** เพื่อนำเข้าแคตตาล็อกปัจจุบัน (เช่น `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)
+**Gemini (Google เมฆ `gemini/`)** : ซิงค์สดต่อคีย์ API จาก Google — ไม่มีรายการคงที่ เชื่อมต่อคีย์เข้า** ผู้ให้บริการแดชบอร์ด →** จากนั้นใช้** รุ่นที่มีจำหน่าย** เพื่อนำเข้าแค็ตตาล็อกปัจจุบัน (เช่น `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)
 
-**ผู้ให้บริการอื่นที่เข้ากันได้** (บางส่วน): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (ผ่าน `aws-bedrock`), `azure-ai`, `openrouter` (แคตตาล็อกแบบ passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat` แต่ละรายจะดูแลรายการโมเดลของตนเองใน `providerRegistry.ts` และสามารถซิงค์อัตโนมัติได้เมื่อผู้ให้บริการเปิดใช้งานปลายทาง `/models`
+#### Vertex AI พร้อมข้อมูลประจำตัวเริ่มต้นของแอปพลิเคชัน
 
-**หมายเหตุเกี่ยวกับ ID โมเดล:** OmniRoute ใช้ ID แบบ native ของผู้ให้บริการ (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) ID บางรายการมีเวอร์ชันคั่นด้วยจุด เนื่องจากเป็นรูปแบบที่ API upstream ต้องการ หากไม่พบโมเดลในรายการด้านบน ให้เรียกใช้ `omniroute models --search <term>` หรือเรียก `GET /api/models/catalog` เพื่อยืนยันความพร้อมใช้งาน
+ADC ปิดอยู่ตามค่าเริ่มต้น ตั้งค่า `OMNIROUTE_VERTEX_ADC=true` บนเซิร์ฟเวอร์ก่อน: อนุญาตให้การเชื่อมต่อ Vertex แบบไม่ใช้คีย์ใช้ข้อมูลประจำตัว Google Cloud ของโฮสต์ OmniRoute เอง
+
+สำหรับเซิร์ฟเวอร์ OmniRoute ภายใน ให้รันคำสั่งเหล่านี้ในฐานะผู้ใช้ที่รันเซิร์ฟเวอร์:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+เริ่ม OmniRoute ด้วยสภาพแวดล้อมนั้น ใน** ผู้ให้บริการแดชบอร์ด →** , เพิ่มก** จุดยอด AI** หรือ** พันธมิตร Vertex AI** การเชื่อมต่อ. เว้นช่องข้อมูลรับรองว่างไว้ ป้อนโปรเจ็กต์ Google Cloud ID หากคุณต้องการลบล้างโปรเจ็กต์ของเซิร์ฟเวอร์ และเลือกภูมิภาค ภูมิภาคเริ่มต้นคือ `us-central1` ใช้** ตรวจสอบ** เพื่อยืนยันว่าเซิร์ฟเวอร์สามารถรับโทเค็นก่อนบันทึก
+
+คีย์ API หรือข้อมูลรับรองบัญชีบริการที่ให้มาจะมีความสำคัญเหนือกว่า เมื่อช่องว่างเปล่า OmniRoute จะตรวจสอบ `GOOGLE_APPLICATION_CREDENTIALS` เพื่อหาบัญชีบริการหรือไฟล์ JSON ของผู้ใช้ที่ได้รับอนุญาต จากนั้นตรวจสอบไฟล์ ADC ในเครื่องที่สร้างโดย gcloud จากนั้นตรวจสอบบัญชีบริการที่แนบมาบน Google Cloud เรียกใช้ gcloud โดยที่กระบวนการ OmniRoute สามารถอ่านไฟล์ ADC ได้ สำหรับเซิร์ฟเวอร์ระยะไกลหรือคอนเทนเนอร์ ให้ระบุข้อมูลรับรองในสภาพแวดล้อมนั้น
+
+โปรเจ็กต์การเชื่อมต่อมีความสำคัญมากกว่า `GOOGLE_CLOUD_PROJECT` และ `GCLOUD_PROJECT` หากไม่มีการตั้งค่าไว้ ไฟล์บัญชีบริการหรือรันไทม์ Google Cloud จะสามารถจัดหาโปรเจ็กต์ได้ ไฟล์ ADC ของผู้ใช้ gcloud สามารถตั้งค่าโปรเจ็กต์โควต้าแยกจากโปรเจ็กต์ทรัพยากร Vertex ได้ ดู [คู่มือการตั้งค่า ADC ของ Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) และ [ข้อกำหนดโปรเจ็กต์โควต้า REST](https://docs.cloud.google.com/docs/authentication/rest)
+
+**ผู้ให้บริการรายอื่นที่เข้ากันได้** (เลือกแล้ว): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (ผ่าน `aws-bedrock`), `azure-ai`, `openrouter` (แคตตาล็อกส่งผ่าน), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat` แต่ละรายการจะรักษารายการโมเดลของตัวเองใน `providerRegistry.ts` และสามารถซิงค์อัตโนมัติได้เมื่อผู้ให้บริการเปิดเผยตำแหน่งข้อมูล `/models`
+
+**หมายเหตุเกี่ยวกับรุ่น IDs:** OmniRoute ใช้ผู้ให้บริการพื้นเมือง IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) IDs บางตัวมีเวอร์ชันจุดเพราะนั่นคือสิ่งที่ API อัปสตรีมคาดหวังไว้ หากรุ่นไม่อยู่ในรายการด้านบน ให้รัน `omniroute models --search <term>` หรือกด `GET /api/models/catalog` เพื่อยืนยันความพร้อมใช้งาน
 
 </details>
 
@@ -832,7 +857,7 @@ curl http://localhost:20128/api/models/catalog
 ### LLM Gateway Intelligence (ระยะที่ 9)
 
 - **แคชความหมาย** — แคชอัตโนมัติไม่สตรีม อุณหภูมิ= 0 ตอบกลับ (บายพาสด้วย `X-OmniRoute-No-Cache: true`)
-- **ขอความเป็นเอกภาพ** — กรองคำขอที่ซ้ำกันภายใน 5 วินาทีผ่านส่วนหัว `Idempotency-Key` หรือ `X-Request-Id`
+- **ขอความเป็นเอกภาพ** — ขจัดข้อมูลซ้ำซ้อนคำขอภายใน 5 วินาทีผ่านส่วนหัว `Idempotency-Key` หรือ `X-Request-Id`
 - **การติดตามความคืบหน้า** — เลือกใช้เหตุการณ์ SSE `event: progress` ผ่านส่วนหัว `X-OmniRoute-Progress: true`
 
 ---
@@ -881,8 +906,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` และ `cost-optimized`
 - `auto` — ขับเคลื่อนด้วยคะแนนจากผู้สมัครทั้งหมด
 - `lkgp` (ผู้ให้บริการที่ดีคนสุดท้าย) — ปักหมุดผู้ให้บริการที่ประสบความสำเร็จคนสุดท้าย จากนั้นกลับไปสู่กฎเกณฑ์
-- `context-optimized` — เลือกโมเดลที่มีหน้าต่างบริบทอิสระที่ใหญ่ที่สุด
-- `context-relay` — เชื่อมโยงโมเดลบริบทแบบยาวสำหรับการเลี้ยวติดตามผล
+- `context-optimized` — ลองใช้โมเดลที่มีหน้าต่างบริบทที่ใหญ่ที่สุดที่รู้จักก่อน
+- ลำดับความสำคัญ `context-relay` — บวกกับสรุปแฮนด์ออฟเมื่อการสนทนาย้ายไปยังบัญชีอื่น
 
 #### ส่วนหัวเซสชัน Sticky ภายนอก
 
@@ -1014,7 +1039,7 @@ OmniRoute ใช้ความยืดหยุ่นระดับผู้�
 
 4. **รอคูลดาวน์** — หากการเชื่อมต่อของผู้สมัครทุกรายการเย็นลงแล้ว OmniRoute สามารถรอคูลดาวน์เร็วที่สุดและลองคำขอของไคลเอ็นต์เดิมอีกครั้งโดยอัตโนมัติ
 
-5. **อัตราจำกัดการตรวจจับอัตโนมัติ** — เมื่อผู้ให้บริการอัปสตรีมส่งคืนหน้าต่างรอที่ชัดเจน คำแนะนำเหล่านั้นจะแทนที่คูลดาวน์การเชื่อมต่อภายในเครื่องเมื่อเปิดใช้งานการตั้งค่า
+5. **อัตราจำกัดการตรวจจับอัตโนมัติ** — เมื่อผู้ให้บริการอัปสตรีมส่งคืนหน้าต่างรอที่ชัดเจน คำแนะนำเหล่านั้นจะแทนที่คูลดาวน์การเชื่อมต่อภายในเมื่อเปิดใช้งานการตั้งค่า
 
 **เคล็ดลับสำหรับมือโปร:** ใช้** สุขภาพ** หน้าเพื่อตรวจสอบและรีเซ็ตเบรกเกอร์ผู้ให้บริการสดหลังจากไฟดับ หน้าความยืดหยุ่นจะเปลี่ยนการกำหนดค่าเท่านั้น
 
@@ -1024,11 +1049,11 @@ OmniRoute ใช้ความยืดหยุ่นระดับผู้�
 
 จัดการการสำรองฐานข้อมูลใน** แดชบอร์ด การตั้งค่า → ระบบ → และที่เก็บข้อมูล** .
 
-| การกระทำ                    | คำอธิบาย                                                                                                                                              |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ส่งออกฐานข้อมูล**         | ดาวน์โหลดฐานข้อมูล SQLite ปัจจุบันเป็นไฟล์ `.sqlite`                                                                                                  |
-| **ส่งออกทั้งหมด (.tar.gz)** | ดาวน์โหลดไฟล์เก็บถาวรการสำรองข้อมูลแบบเต็ม รวมถึง: ฐานข้อมูล การตั้งค่า คอมโบ การเชื่อมต่อของผู้ให้บริการ (ไม่มีข้อมูลประจำตัว) ข้อมูลเมตาของคีย์ API |
-| **นำเข้าฐานข้อมูล**         | อัปโหลดไฟล์ `.sqlite` เพื่อแทนที่ฐานข้อมูลปัจจุบัน ข้อมูลสำรองก่อนนำเข้าจะถูกสร้างขึ้นโดยอัตโนมัติ ยกเว้น `DISABLE_SQLITE_AUTO_BACKUP=true`           |
+| การกระทำ                    | คำอธิบาย                                                                                                                                                  |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ส่งออกฐานข้อมูล**         | ดาวน์โหลดฐานข้อมูล SQLite ปัจจุบันเป็นไฟล์ `.sqlite`                                                                                                      |
+| **ส่งออกทั้งหมด (.tar.gz)** | ดาวน์โหลดไฟล์เก็บถาวรการสำรองข้อมูลแบบเต็ม รวมถึง: ฐานข้อมูล, การตั้งค่า, คอมโบ, การเชื่อมต่อของผู้ให้บริการ (ไม่มีข้อมูลประจำตัว), ข้อมูลเมตาของคีย์ API |
+| **นำเข้าฐานข้อมูล**         | อัปโหลดไฟล์ `.sqlite` เพื่อแทนที่ฐานข้อมูลปัจจุบัน ข้อมูลสำรองก่อนนำเข้าจะถูกสร้างขึ้นโดยอัตโนมัติ ยกเว้น `DISABLE_SQLITE_AUTO_BACKUP=true`               |
 
 ```bash
 # API: Export database
@@ -1043,6 +1068,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 ```
 
 **การตรวจสอบการนำเข้า:** ไฟล์ที่นำเข้าได้รับการตรวจสอบความถูกต้อง (การตรวจสอบ SQLite pragma) ตารางที่จำเป็น (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) และขนาด (สูงสุด 100MB)
+
+**คีย์ API ของระบบ:** การดาวน์โหลดทั้งสองครั้งไม่ได้เปิดเผยความลับของคีย์ API ที่ระบบเป็นเจ้าของ (คีย์ที่ฟีเจอร์เซิร์ฟเวอร์สร้างและใช้ภายในเซิร์ฟเวอร์เท่านั้น) ไฟล์ `.sqlite` และไฟล์เก็บถาวรมีเครื่องหมายที่ไม่เป็นความลับแทน ดังนั้นหลังจากนำเข้าไฟล์ที่ดาวน์โหลดมา คีย์เหล่านั้นจะไม่สามารถใช้งานได้อีกต่อไป (`required_api_key_unavailable`) และฟีเจอร์ที่เป็นเจ้าของจะต้องผูกคีย์ใหม่ การกู้คืนข้อมูลสำรองเซิร์ฟเวอร์ด้วย id (`POST /api/db-backups`) จะเก็บไว้ คีย์ API ธรรมดาจะถูกส่งออกเหมือนเมื่อก่อน
 
 **กรณีการใช้งาน:**
 
@@ -1329,34 +1356,36 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ---
 
-## 💻 CLI ภายใน
+## 💻 ภายใน CLI
 
-OmniRoute มาพร้อม CLI ภายใน (`omniroute …`) สำหรับการตั้งค่า การวินิจฉัย และการควบคุมขณะรันไทม์ ซึ่ง **แยกจากหน้า "CLI Tools" ในแดชบอร์ด** ที่ใช้กำหนดค่า CLI ของบุคคลที่สาม (Claude Code, Cursor, Codex, Cline, …) เพื่อให้สามารถสื่อสารกับ OmniRoute ได้
+OmniRoute จัดส่ง CLI (`omniroute …`) ภายในสำหรับการตั้งค่า การวินิจฉัย และการควบคุมรันไทม์ นี่คือ** แยกจากหน้า "CLI Tools" ในแดชบอร์ด** ซึ่งกำหนดค่า CLIs บุคคลที่สาม (Claude Code, Cursor, Codex, Cline, …) เพื่อให้พวกเขาสามารถพูดคุยกับ OmniRoute ได้
 
 ```bash
-omniroute setup                    # วิซาร์ดแบบโต้ตอบ (รหัสผ่าน ผู้ให้บริการ คอมโบ)
-omniroute setup --non-interactive  # เหมาะสำหรับ CI
-omniroute doctor                   # การวินิจฉัยสถานะ (ไดเรกทอรีข้อมูล, DB, ผู้ให้บริการ, พอร์ต)
-omniroute providers available      # แสดงรายการผู้ให้บริการที่รองรับ
-omniroute providers list           # แสดงรายการการเชื่อมต่อที่กำหนดค่าไว้
-omniroute providers test <id>      # ทดสอบการเชื่อมต่อผู้ให้บริการแบบสด
-omniroute combos list              # แสดงรายการคอมโบ
-omniroute combos switch <name>     # ตั้งค่าคอมโบเริ่มต้น
-omniroute models                   # แสดงรายการโมเดลที่พร้อมใช้งาน (--json, --search)
-omniroute keys add | list | remove # จัดการคีย์ API จากเทอร์มินัล
-omniroute backup                   # สร้างสแนปช็อตการกำหนดค่า + DB
-omniroute restore [<timestamp>]    # กู้คืนจากสแนปช็อต
-omniroute health                   # สถานะโดยละเอียด (เบรกเกอร์, แคช, หน่วยความจำ)
-omniroute quota                    # การใช้โควตาของผู้ให้บริการ
-omniroute mcp status               # สถานะเซิร์ฟเวอร์ MCP
-omniroute a2a status               # สถานะเซิร์ฟเวอร์ A2A
-omniroute tunnel list|create|stop  # ทันเนล Cloudflare/Tailscale/ngrok
-omniroute reset-password           # รีเซ็ตรหัสผ่านผู้ดูแลระบบ
-omniroute --mcp                    # เริ่มเซิร์ฟเวอร์ MCP ผ่าน stdio
-omniroute --port 3000              # เริ่มเซิร์ฟเวอร์บนพอร์ตที่กำหนดเอง
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-เคล็ดลับ: ใช้ `omniroute doctor --json` ร่วมกับเครื่องมือตรวจสอบของคุณเพื่อแจ้งเตือนเมื่อการเชื่อมต่อผู้ให้บริการมีปัญหา
+เคล็ดลับ: จับคู่ `omniroute doctor --json` กับเครื่องมือตรวจสอบของคุณเพื่อแจ้งเตือนเมื่อการติดตั้งในเครื่องเสียหาย `doctor` ไม่ได้ทดสอบการเชื่อมต่อของผู้ให้บริการ ใช้ `omniroute providers test <id>` เพื่อสิ่งนั้น
 
 ---
 

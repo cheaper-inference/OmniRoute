@@ -26,10 +26,10 @@
 
 ## نقطتان وليس نقطة واحدة
 
-الدرس المستفاد من #6512 (لا يزال مرشح كتالوج `hidePaidModels` -only يسمح `auto/*` بالتوجه إلى نموذج مدفوع، نظرًا لأن مجموعة مرشحي التحرير والسرد تم إنشاؤها بشكل مستقل) ينطبق بشكل مماثل هنا. يتم استدعاء المسند المطابق `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) من BOTH:
+الدرس المستفاد من #6512 (لا يزال مرشح كتالوج `hidePaidModels` -only يسمح لـ `auto/*` بالتوجيه إلى نموذج مدفوع، نظرًا لأن مجموعة مرشحي التحرير والسرد تم إنشاؤها بشكل مستقل) ينطبق بشكل مماثل هنا. يتم استدعاء المسند المطابق `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) من BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — قائمة `/v1/models` نفسها، في نفس نقاط الاختناق الخمسة لكل مصدر `shouldHidePaid()` بالفعل ( `PROVIDER_MODELS` الثابتة، صفوف الموفر المتزامنة، الصفوف المخصصة، الصفوف المدعومة بالاسم المستعار، الصفوف الاحتياطية المُدارة).
-- تم استدعاء `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — من `virtualFactory.ts::buildPreparedPool` مباشرة بعد استدعاء `filterPaidOnlyCandidates()` المكافئ، لذا لا يمكن أبدًا تحديد نموذج مرفوض في مجموعة مرشحي `auto/*` أيضًا.
+- `src/app/api/v1/models/catalog.ts` — قائمة `/v1/models` نفسها، في نفس نقاط الاختناق الخمسة لكل مصدر، `shouldHidePaid()` بوابات بالفعل ( `PROVIDER_MODELS` الثابتة، صفوف الموفر المتزامنة، الصفوف المخصصة، الصفوف المدعومة بالاسم المستعار، الصفوف الاحتياطية المُدارة)، بالإضافة إلى حلقة معرف المخطوطة الأصلية (`CODEX_NATIVE_UNPREFIXED_MODELS`) وصفوف دردشة الكتالوج المباشر OpenRouter (#20970).
+- يتم استدعاء `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — من `virtualFactory.ts::buildPreparedPool` مباشرة بعد استدعاء `filterPaidOnlyCandidates()` المكافئ، لذا لا يمكن أبدًا تحديد نموذج مرفوض في مجموعة مرشحي `auto/*` أيضًا.
 
 ## ما هو NOT الذي تمت تصفيته
 
@@ -48,3 +48,16 @@
 - لا يزال يتم إرسال معرف `provider/model` الصريح، ولا يزال `GET /v1/models/{id}` يحلها؛
 - لم يتم تضييق كتالوج لوحة المعلومات (`GET /api/models/catalog`، الذي يستخدمه منتقي النماذج)؛
 - لا يتم عكسه في مجموعات مرشحات `auto/*` ، لذلك تحتفظ مجموعات `auto/*` بمجموعتها الكاملة.
+
+## كتالوج العجاف (`leanCatalog`)
+
+اختيار منطقي ثالث، `false` افتراضيًا، للعملاء الذين يختنقون بقائمة `/v1/models` طويلة مليئة بالمتغيرات الاصطناعية (#9418، #13562). ينطبق مفتاح واحد على القائمة العامة فقط:
+
+- `hideAutoCombos` — لا يتم الإعلان عن مجموعات `auto/*` المضمنة؛
+- `hideNoThinkVariants` — لا يتم الإعلان عن مرايا `no-think/*` ؛
+- لا توجد متغيرات لاحقة للجهد (`-low` / `-medium` / `-high`) ، نفس تأثير `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`؛
+- البادئات الأساسية فقط — يتم إدراج كل نموذج مرة واحدة ضمن معرف الموفر الحقيقي الخاص به بدلاً من مرتين (الاسم المستعار + canonical). لا يزال استعلام `?prefix=alias|canonical|dual` الصريح يفوز.
+
+المجموعات الخاصة بك تبقى في القائمة. قم بتبديله** إعدادات → التوجيه → نماذج قائمة API** أو مع `PATCH /api/settings {"leanCatalog": true}`.
+
+مثل القوائم الأخرى في هذه الصفحة، فإنه يغير الإعلان فقط: كل معرف مخفي لا يزال يوجه عند إرساله بشكل صريح، ولم يتم تضييق كتالوج لوحة المعلومات (`GET /api/models/catalog`).

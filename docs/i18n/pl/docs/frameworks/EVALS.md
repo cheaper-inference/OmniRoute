@@ -1,32 +1,20 @@
----
-title: "Ewaluacje (Evals)"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
+# Evaluations (Evals) (Polski)
 
-# Ewaluacje (Evals)
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/EVALS.md) · 🇪🇹 [am](../../../am/docs/frameworks/EVALS.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/EVALS.md) · 🇦🇿 [az](../../../az/docs/frameworks/EVALS.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/EVALS.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/EVALS.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/EVALS.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/EVALS.md) · 🇩🇰 [da](../../../da/docs/frameworks/EVALS.md) · 🇩🇪 [de](../../../de/docs/frameworks/EVALS.md) · 🇬🇷 [el](../../../el/docs/frameworks/EVALS.md) · 🇪🇸 [es](../../../es/docs/frameworks/EVALS.md) · 🇪🇪 [et](../../../et/docs/frameworks/EVALS.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/EVALS.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/EVALS.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/EVALS.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/EVALS.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/EVALS.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/EVALS.md) · 🇮🇱 [he](../../../he/docs/frameworks/EVALS.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/EVALS.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/EVALS.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/EVALS.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/EVALS.md) · 🇮🇩 [id](../../../id/docs/frameworks/EVALS.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/EVALS.md) · 🇮🇹 [it](../../../it/docs/frameworks/EVALS.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/EVALS.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/EVALS.md) · 🇰🇭 [km](../../../km/docs/frameworks/EVALS.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/EVALS.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/EVALS.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/EVALS.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/EVALS.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/EVALS.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/EVALS.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/EVALS.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/EVALS.md) · 🇲🇲 [my](../../../my/docs/frameworks/EVALS.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/EVALS.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/EVALS.md) · 🇳🇴 [no](../../../no/docs/frameworks/EVALS.md) · 🇮🇳 [or](../../../or/docs/frameworks/EVALS.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/EVALS.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/EVALS.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/EVALS.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/EVALS.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/EVALS.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/EVALS.md) · 🇱🇰 [si](../../../si/docs/frameworks/EVALS.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/EVALS.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/EVALS.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/EVALS.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/EVALS.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/EVALS.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/EVALS.md) · 🇮🇳 [te](../../../te/docs/frameworks/EVALS.md) · 🇹🇭 [th](../../../th/docs/frameworks/EVALS.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/EVALS.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/EVALS.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/EVALS.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/EVALS.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/EVALS.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/EVALS.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/EVALS.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/EVALS.md)
+
+---
 
 > **Źródło prawdy:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Ostatnia aktualizacja:** 2026-06-28 — v3.8.40
 
-OmniRoute dostarcza generyczny framework ewaluacji, którym możesz benchmarkować
-konfiguracje routingu, pojedyncze providery/modele albo dołączone suite'y
-„golden set”. Używaj go do weryfikacji zmian w routingu, walidacji nowych
-providerów oraz bramkowania release'ów przed wypuszczeniem ich na ruch
-produkcyjny.
+OmniRoute dostarcza ogólną platformę ewaluacyjną, której możesz użyć do testów porównawczych konfiguracji routingu, pojedynczego providers/models lub dołączonych pakietów „złotego zestawu”. Użyj go do sprawdzenia zmian w routingu, sprawdzenia nowych dostawców i wydania bramek przed wypromowaniem ich do ruchu produkcyjnego.
 
-Framework składa się z:
+Ramy są wdrażane jako:
 
-- Czystego runnera (`src/lib/evals/evalRunner.ts`), który rejestruje wbudowane
-  suite'y w pamięci, ocenia wyjścia względem oczekiwanych kryteriów i agreguje
-  scorecardy.
-- Warstwy persystencji (`src/lib/db/evals.ts`) dla własnych (zdefiniowanych przez
-  użytkownika) suite'ów oraz historycznych runów w SQLite.
-- Warstwy orkiestracji (`src/lib/evals/runtime.ts`), która wykonuje każdy case
-  przez realne wywołania `POST /v1/chat/completions`, zbiera latency i wyjścia
-  oraz zapisuje run.
-- Endpointów REST pod `/api/evals/*` (wyłącznie management-auth).
-- Powierzchni w dashboardzie pod `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Czysty biegacz (`src/lib/evals/evalRunner.ts`), który rejestruje wbudowane pakiety w pamięci, ocenia wyniki według oczekiwanych kryteriów i agreguje karty wyników.
+- Warstwa trwałości (`src/lib/db/evals.ts`) dla niestandardowych (zdefiniowanych przez użytkownika) pakietów i historycznych uruchomień w SQLite.
+- Warstwa aranżacji (`src/lib/evals/runtime.ts`), która wykonuje każdy przypadek, wysyłając rzeczywiste wywołania do `POST /v1/chat/completions`, przechwytuje opóźnienia i dane wyjściowe oraz utrzymuje przebieg.
+- punkty końcowe REST w obszarze `/api/evals/*` (tylko uwierzytelnianie zarządzania).
+- Powierzchnia deski rozdzielczej w `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Pojęcia
 

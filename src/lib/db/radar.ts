@@ -2,11 +2,11 @@
  * radar.ts — Radar client local DB module
  *
  * Provides local cache + settings storage for the OmniRoute Radar client.
- * Nothing here talks to the network (that's the sync layer).
+ * Opt-out delegates removal of remote votes to the Radar feedback client.
  *
  * Tables (migration 136):
  *   - radar_feed_cache: single-row signed feed cache
- *   - radar_settings:   opt-in + encrypted supporter key
+ *   - radar_settings:   opt-in and the legacy encrypted key column
  *
  * Tables (migration 142):
  *   - radar_referrals_cache: single-row signed referrals feed cache
@@ -21,16 +21,28 @@
  *   - radar_offers_cache: single-row signed live offers feed cache.
  *
  * Tables (migration 145):
- *   - radar_intel_cache: single-row signed live Intel feed cache plus a
- *     one-way supporter identity used for local recognition.
+ *   - radar_intel_cache: single-row signed Intel feed cache with a legacy identity column.
  *
  * The supporter key is encrypted at rest with AES-256-GCM using the same
  * `encrypt()`/`decrypt()` helpers from `./encryption.ts` that protect
  * provider connection credentials.
  */
 
+import { clearPromotionFeedback } from "@/lib/radar/promotionsFeedback";
 import { getDbInstance } from "./core";
-import { encrypt, decrypt } from "./encryption";
+import { decrypt } from "./encryption";
+import { clearRadarStar } from "./radarStar";
+import { clearRadarVoterId, readRadarVoterId } from "./radarVoterId";
+
+export { clearRadarStar };
+export {
+  beginRadarStarVerification,
+  clearRadarStarPass,
+  getRadarStarState,
+  setRadarStarGithubToken,
+  setRadarStarUnlocked,
+  type RadarStarState,
+} from "./radarStar";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -52,6 +64,12 @@ export interface RadarSettings {
   updatedAt: string;
 }
 
+export interface RadarStarGateState {
+  mode: "off" | "enforce" | null;
+  enforceAfter: string | null;
+  lastGateResult: "ok" | "star_required" | null;
+}
+
 export interface RadarReferralsCache {
   generatedAt: string;
   tier: string;
@@ -62,7 +80,7 @@ export interface RadarReferralsCache {
 
 export interface RadarOffersCache {
   version: string;
-  tier: "live";
+  tier: string;
   payload: string;
   signature: string;
   fetchedAt: string;
@@ -70,7 +88,7 @@ export interface RadarOffersCache {
 
 export interface RadarIntelCache {
   version: string;
-  tier: "live";
+  tier: string;
   payload: string;
   signature: string;
   supporterIdentity: string;
@@ -159,12 +177,17 @@ export function setRadarCache(entry: {
   );
 }
 
+/** Record a successful check of the cached catalog version. */
+export function touchRadarCacheFetchedAt(fetchedAt: string): void {
+  getDbInstance().prepare("UPDATE radar_feed_cache SET fetched_at = ? WHERE id = 1").run(fetchedAt);
+}
+
 // ---------------------------------------------------------------------------
 // radar_settings
 // ---------------------------------------------------------------------------
 
 /**
- * Read the Radar settings. The supporter key is decrypted on read.
+ * Read the Radar settings, including the legacy supporter key column.
  * The settings row is seeded by migration 134, so this always returns a row.
  */
 export function getRadarSettings(): RadarSettings {
@@ -185,37 +208,61 @@ export function getRadarSettings(): RadarSettings {
  */
 export function setRadarOptIn(optIn: boolean): void {
   const db = getDbInstance();
-  db.prepare("UPDATE radar_settings SET opt_in = ?, updated_at = datetime('now') WHERE id = 1").run(
-    optIn ? 1 : 0
-  );
+  db.transaction(() => {
+    db.prepare(
+      "UPDATE radar_settings SET opt_in = ?, updated_at = datetime('now') WHERE id = 1"
+    ).run(optIn ? 1 : 0);
+    if (!optIn) {
+      clearRadarFeedCaches();
+      clearRadarStar();
+    }
+  })();
 }
 
-/**
- * Set (or clear) the Radar supporter key.  The key is encrypted at rest
- * using the same AES-256-GCM mechanism as provider credentials.
- * Pass `null` to clear.
- */
-export function setRadarKey(key: string | null): void {
+/** Clear the signed feeds and voter ID while preserving local Radar model state. */
+export function clearRadarFeedCaches(): void {
   const db = getDbInstance();
-  const encrypted = key !== null ? encrypt(key) : null;
-  const updateKey = db.prepare(
-    "UPDATE radar_settings SET supporter_key_encrypted = ?, updated_at = datetime('now') WHERE id = 1"
-  );
-  const clearCatalogCache = db.prepare("DELETE FROM radar_feed_cache WHERE id = 1");
-  const clearReferralsCache = db.prepare("DELETE FROM radar_referrals_cache WHERE id = 1");
-  const clearOffersCache = db.prepare("DELETE FROM radar_offers_cache WHERE id = 1");
-  const clearIntelCache = db.prepare("DELETE FROM radar_intel_cache WHERE id = 1");
-
   db.transaction(() => {
-    updateKey.run(encrypted);
-    // All signed feeds are entitlement-sensitive. Clearing their cached
-    // variants forces the next sync/read to resolve the new key server-side
-    // instead of serving data fetched under the previous entitlement.
-    clearCatalogCache.run();
-    clearReferralsCache.run();
-    clearOffersCache.run();
-    clearIntelCache.run();
+    db.prepare("DELETE FROM radar_feed_cache WHERE id = 1").run();
+    db.prepare("DELETE FROM radar_referrals_cache WHERE id = 1").run();
+    db.prepare("DELETE FROM radar_offers_cache WHERE id = 1").run();
+    db.prepare("DELETE FROM radar_promotions_cache WHERE id = 1").run();
+    clearRadarIntelCache();
+    const voterId = readRadarVoterId();
+    if (voterId) {
+      void clearPromotionFeedback(voterId).catch(() => {});
+      clearRadarVoterId();
+    }
   })();
+}
+
+export function getRadarStarGateState(): RadarStarGateState {
+  return getDbInstance()
+    .prepare<RadarStarGateState>(
+      `
+      SELECT star_gate_mode AS mode, star_gate_enforce_after AS enforceAfter,
+        star_last_gate_result AS lastGateResult FROM radar_settings WHERE id = 1
+    `
+    )
+    .get()!;
+}
+
+export function setRadarStarGateFromHealth(
+  gate: { mode: "off" | "enforce"; enforceAfter: string | null } | null
+): void {
+  getDbInstance()
+    .prepare(
+      `
+      UPDATE radar_settings SET star_gate_mode = ?, star_gate_enforce_after = ? WHERE id = 1
+    `
+    )
+    .run(gate?.mode ?? null, gate?.enforceAfter ?? null);
+}
+
+export function setRadarStarLastGateResult(result: "ok" | "star_required"): void {
+  getDbInstance()
+    .prepare("UPDATE radar_settings SET star_last_gate_result = ? WHERE id = 1")
+    .run(result);
 }
 
 // ---------------------------------------------------------------------------
@@ -302,6 +349,13 @@ export function setRadarOffersCache(entry: {
     .run(entry.version, entry.tier, entry.payload, entry.signature, fetchedAt);
 }
 
+/** Record a successful check of the cached Offers version. */
+export function touchRadarOffersCacheFetchedAt(fetchedAt: string): void {
+  getDbInstance()
+    .prepare("UPDATE radar_offers_cache SET fetched_at = ? WHERE id = 1")
+    .run(fetchedAt);
+}
+
 // ---------------------------------------------------------------------------
 // radar_intel_cache
 // ---------------------------------------------------------------------------
@@ -346,6 +400,18 @@ export function setRadarIntelCache(entry: {
       entry.supporterIdentity,
       fetchedAt
     );
+}
+
+/** Drop the local Intel copy when the upstream feed is unpublished. */
+export function clearRadarIntelCache(): void {
+  getDbInstance().prepare("DELETE FROM radar_intel_cache WHERE id = 1").run();
+}
+
+/** Record a successful check of the cached Intel version. */
+export function touchRadarIntelCacheFetchedAt(fetchedAt: string): void {
+  getDbInstance()
+    .prepare("UPDATE radar_intel_cache SET fetched_at = ? WHERE id = 1")
+    .run(fetchedAt);
 }
 
 // ---------------------------------------------------------------------------

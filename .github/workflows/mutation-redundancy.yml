@@ -48,9 +48,9 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
       - name: Run Stryker (disableBail)
         env:
           BATCH_MUTATE: ${{ matrix.batch.mutate }}

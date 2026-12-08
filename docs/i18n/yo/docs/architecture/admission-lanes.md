@@ -121,21 +121,10 @@ lòdì sí ọ̀nà ayálégbé ti **òbí**.
 ń fi ààlà sí iye owó dispatch fún tenant kọ̀ọ̀kan. Èédú #9654 ti 1 ("ìbújáde session kan kì í fa 503 fún
 òmíràn") ni ètò 1 ń fi agbára mú láìsí àdéhùn kankan, ètò 2 sì ń fi agbára mú un nígbà tí a bá ti mú opt-in ṣiṣẹ́.
 
-## 4. `/v1/responses` gígùn nínú process kan (ààyè-àfikún nígbà tí ó ní ìlera)
+## 4. Ilana-ilana gigun `/v1/responses` (yara-ilera-ori)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) ṣàfikún
-`tryAcquireHealthyHeadroom` kí a lè gba request kejì tó ní ìgbékalẹ̀ tó wuwo wọlé
-nígbà tí heap bá wà ní ìsàlẹ̀ `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Ipa-ọ̀nà BYTE
-tí `admitChatRequest` ń lò (bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-àìyípadà 256 KiB, pẹ̀lú `POST /v1/responses`) ń lo **ọ̀nà àbáyọ kan náà**.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) ṣafikun `tryAcquireHealthyHeadroom` nitoribẹẹ ibeere igbekalẹ-eru keji ni a gba wọle nigbati òkiti ba wa ni isalẹ `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Ona BYTE ti `admitChatRequest` nlo (awọn ara ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, aiyipada 256 KiB, pẹlu `POST /v1/responses`) nlo awọn** kanna** ona abayo.
 
-Èyí ni ìlànà **process-kan** tí a ṣe àtìlẹ́yìn fún láti ní ju SSE `/v1/responses`
-gígùn méjì lọ tí ń ṣiṣẹ́ lẹ́ẹ̀kan náà: gbé primary + healthy-headroom sókè kìkì dé ibi tí heap
-àti ìnáwó inflight-byte jákèjádò process (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) bá gba láàyè. Àwọn client SSE gígùn tó jẹ́ mẹ́wàá-mẹ́wàá (40–50) jẹ́ ìbéèrè
-nípa ìnáwó memory yẹn, kì í ṣe ààlà ọjà líle ti “ó pọ̀ jù 2”. Heap tó wà lábẹ́ ìfúnpá ṣì máa
-kọ̀ request sílẹ̀ pẹ̀lú `503` tí a lè tún gbìyànjú, kí #7849 má bàa padà.
+Eyi ni atilẹyin** ọkan-ilana** ohunelo fun diẹ ẹ sii ju meji akoko gigun SSE `/v1/responses`: gbe + jc ni ilera-headroom nikan titi de okiti ati ilana-jakejado inflight-baiti isuna (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) gba laaye. Mewa ti gun SSE ibara (40-50) ni wipe iranti-isuna ibeere, ko kan lile “max 2” ọja aropin. Òkiti tí a tẹ̀ mọ́lẹ̀ ṣì ń ta sílẹ̀ pẹ̀lú `503` tí a tún lè gbìyànjú kí #7849 má baà padà.
 
-Láti **sọ heaps di púpọ̀**, ṣiṣẹ́ N `DATA_DIR` olómìnira (#11024). Má ṣe lo
-`replicas > 1` lórí fáìlì SQLite kan láéláé (#10350). Abala yìí kì í ṣe ṣíṣí
-ìlànà scale-out DATA_DIR padà.
+Si** isodipupo òkiti** , ṣiṣe N ominira `DATA_DIR` s (#11024). Maṣe `replicas > 1` rara lori faili SQLite kan (#10350). Abala yii kii ṣe atunṣii ti ilana-iwọn-jade DATA_DIR.

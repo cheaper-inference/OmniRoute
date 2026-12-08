@@ -117,6 +117,15 @@ function toolOutputImagesToChatParts(
   return images;
 }
 
+/** Chat Completions cannot reference an uploaded file by id, so an input_image needs an image_url. */
+function requireInputImageUrl(contentItem: JsonRecord): string {
+  const url = toString(contentItem.image_url);
+  if (url) return url;
+  throw unsupportedFeature(
+    "Unsupported Responses API feature: input_image without image_url (file_id is not supported on Chat Completions)"
+  );
+}
+
 function positiveIntEnv(raw: string | undefined, fallback: number): number {
   const parsed = Number(raw);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
@@ -455,7 +464,7 @@ export function openaiResponsesToOpenAIRequest(
             if (contentItem.type === "input_image") {
               const imgResult: JsonRecord = {
                 type: "image_url",
-                image_url: { url: toString(contentItem.image_url) },
+                image_url: { url: requireInputImageUrl(contentItem) },
               };
               if (contentItem.detail !== undefined) {
                 (imgResult.image_url as JsonRecord).detail = contentItem.detail;

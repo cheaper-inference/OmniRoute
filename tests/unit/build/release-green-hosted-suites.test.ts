@@ -8,6 +8,7 @@ import { load as parseYaml } from "js-yaml";
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const { shardCountFromCi } = await import("../../../scripts/quality/validate-release-green.mjs");
 const { suiteResult } = await import("../../../scripts/ci/release-green-suite.mjs");
+const { suiteMatrix } = await import("../../../scripts/ci/release-green-suite-matrix.mjs");
 
 type Job = {
   env?: Record<string, string>;
@@ -127,10 +128,26 @@ test("main-green consumes hosted suites run on main's resolved commit", () => {
 
   const suites = workflow.jobs["main-suites"];
   assert.equal(suites["runs-on"], "ubuntu-latest");
-  assert.deepEqual(
-    suites.strategy?.matrix?.include,
-    workflow.jobs.suites.strategy?.matrix?.include
+  // main-green validates with main's own ci.yml, so the matrix is read from main's ci.yml at
+  // the resolved commit, never copied from the branch the workflow runs from.
+  assert.equal(
+    suites.strategy?.matrix?.include as unknown,
+    "${{ fromJSON(needs.resolve-main.outputs.suites) }}"
   );
+  const resolve = workflow.jobs["resolve-main"];
+  assert.equal(resolve.outputs?.suites, "${{ steps.suites.outputs.suites }}");
+  const reader = resolve.steps?.find((s) => s.run?.includes("release-green-suite-matrix.mjs"));
+  assert.equal(reader?.env?.MAIN_SHA, "${{ steps.resolve.outputs.sha }}");
+  assert.match(
+    reader?.run ?? "",
+    /contents\/\.github\/workflows\/ci\.yml\?ref=\$MAIN_SHA" > "\$RUNNER_TEMP\/main-ci\.yml"/
+  );
+  assert.match(
+    reader?.run ?? "",
+    /release-green-suite-matrix\.mjs < "\$RUNNER_TEMP\/main-ci\.yml"\)/
+  );
+  const own = resolve.steps?.find((s) => s.uses?.startsWith("actions/checkout@"));
+  assert.equal(own?.with?.ref, "${{ github.workflow_sha }}", "the reader is this workflow's");
   const checkout = suites.steps?.find((s) => s.uses?.startsWith("actions/checkout@"));
   assert.equal(checkout?.with?.ref, "${{ needs.resolve-main.outputs.sha }}");
   const runtime = suites.steps?.find((s) => s.uses?.startsWith("actions/setup-node@"));
@@ -165,4 +182,35 @@ test("a suite job reports its name, exit code and first failure line", () => {
   });
   assert.throws(() => suiteResult("unit-x; rm -rf /", "0", ""), /unknown suite name/);
   assert.throws(() => suiteResult("vitest", "abc", ""), /invalid exit code/);
+});
+
+test("the hosted suite matrix follows the shard counts of the ci.yml it reads", () => {
+  // This branch's ci.yml gives exactly the release sweep's matrix.
+  assert.deepEqual(suiteMatrix(ci), workflow.jobs.suites.strategy?.matrix?.include);
+  // A ci.yml with eight unit shards (main's before the 16-shard switch) gives unit-1..8 with
+  // "k/8": the shard each main receipt must carry for main-green to accept it.
+  const unit = shardCountFromCi(ci, "test-unit");
+  const eight = ci
+    .replace(
+      /shard: \[1(, \d+)+\]\n    env:\n      JWT_SECRET/,
+      "shard: [1, 2, 3, 4, 5, 6, 7, 8]\n    env:\n      JWT_SECRET"
+    )
+    .split("TEST_SHARD: ${{ matrix.shard }}/" + unit)
+    .join("TEST_SHARD: ${{ matrix.shard }}/8");
+  assert.equal(shardCountFromCi(eight, "test-unit"), 8);
+  const units = suiteMatrix(eight).filter((entry) => entry.script === "test:unit:ci:shard");
+  assert.deepEqual(
+    units.map((entry) => entry.shard),
+    ["1/8", "2/8", "3/8", "4/8", "5/8", "6/8", "7/8", "8/8"]
+  );
+  assert.equal(suiteMatrix(eight).at(-1)?.name, "vitest");
+  // Unreadable shard counts give no matrix: resolve-main fails and main-green reports it.
+  assert.equal(suiteMatrix("jobs: {}"), null);
+  assert.equal(suiteMatrix("{"), null);
+});
+
+test("the matrix script takes ci.yml on stdin and opens no path it is given", () => {
+  const src = read("scripts/ci/release-green-suite-matrix.mjs");
+  assert.match(src, /readFileSync\(0, "utf8"\)/);
+  assert.doesNotMatch(src, /process\.argv\[2\]/);
 });

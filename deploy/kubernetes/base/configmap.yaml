@@ -22,10 +22,8 @@ data:
   # Set this to your real ingress host before exposing the dashboard.
   LIVE_WS_ALLOWED_ORIGINS: "http://localhost:20128,http://127.0.0.1:20128"
   APP_LOG_LEVEL: "info"
-  # Require an API key on /v1/* by default (#21008 / #20998): both overlays
-  # ship an Ingress resource, so a keyless base would expose anonymous /v1/*
-  # inference outside the cluster. Patch to "false" in a private overlay only
-  # when keyless access is explicitly intended.
+  # /v1/* requires an API key. To opt out explicitly, set REQUIRE_API_KEY to
+  # "false" in an overlay patch. Never opt out if an Ingress exposes the Service.
   REQUIRE_API_KEY: "true"
   # Graceful shutdown budget for in-flight SSE only. It bounds the request
   # drain, not the WAL checkpoint that closeDbInstance() runs afterwards — the

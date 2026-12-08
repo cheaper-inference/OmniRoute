@@ -4,34 +4,33 @@
 
 ---
 
-> **Pinagmumulan ng katotohanan:** `src/lib/skills/` at `src/app/api/skills/`
-> **Huling na-update:** 2026-06-28 — v3.8.40
+> **Pinagmulan ng katotohanan:** `src/lib/skills/` at `src/app/api/skills/`
 
-Nagbibigay ang OmniRoute ng napapalawak na framework ng Skills na nagpapahintulot sa mga language model (at operator) na bumuo ng mga kakayahang magagamit muli — mula sa pagbabasa ng filesystem at mga HTTP request hanggang sa pagpapatakbo ng code sa sandbox at mga piniling kasanayan mula sa marketplace.
+OmniRoute ay naglalantad ng isang napapalawak na balangkas ng Mga Kasanayan na nagbibigay-daan sa mga modelo ng wika (at mga operator) na bumuo ng mga magagamit muli na kakayahan — mula sa mga pagbabasa ng filesystem at mga kahilingan ng HTTP sa sandboxed code execution at na-curate na mga kasanayan sa marketplace.
 
-Ang isang kasanayan ay isang unit ng trabaho na may bersyon at tinukoy ng schema. Maaaring i-inject ng OmniRoute ang mga kasanayan bilang mga depinisyon ng tool sa mga papalabas na request, harangin ang mga tool call na nagmumula sa modelo, patakbuhin ang katugmang handler, at ibalik ang resulta sa modelo upang maipagpatuloy ang pag-uusap. Hindi kailanman nakikita ng modelo ang implementasyon — tanging ang interface ng tool.
+Ang isang kasanayan ay isang bersyon, na tinukoy ng schema na yunit ng trabaho. OmniRoute ay maaaring mag-inject ng mga kasanayan bilang mga kahulugan ng tool sa mga papalabas na kahilingan, harangin ang mga tawag sa tool na babalik mula sa modelo, patakbuhin ang tumutugmang handler, at ibalik ang resulta sa modelo upang magpatuloy ang pag-uusap. Ang modelo ay hindi kailanman nakikita ang pagpapatupad — lamang ang tool interface.
 
 ---
 
-## Agent Skills kumpara sa Omni Skills
+## Mga Kasanayan sa Ahente kumpara sa Mga Kasanayan sa Omni
 
-May dalawang magkaiba ngunit magkaugnay na sistema ng kasanayan ang OmniRoute:
+OmniRoute ay may dalawang natatanging ngunit komplementaryong mga sistema ng kasanayan:
 
-| Dimensyon                   | **Omni Skills** (dokumentong ito)                                          | **Agent Skills**                                                                                  |
-| :-------------------------- | :------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| Layunin                     | Pag-inject ng LLM tool + pagpapatakbo sa sandbox                           | Catalog ng SKILL.md na maaaring tuklasin at gamitin ng mga panlabas na agent                      |
-| Pinagmumulan ng katotohanan | `src/lib/skills/` + marketplace                                            | `src/lib/agentSkills/` + direktoryong `skills/`                                                   |
-| Runtime mode                | Ini-inject sa mga papalabas na request, isinasagawa sa mga tool-call event | Static na markdown catalog + mga endpoint sa pagtuklas na REST/MCP/A2A                            |
-| Gumagamit nito              | Ang OmniRoute mismo (combo routing, mga papasok na LLM call)               | Mga panlabas na agent, MCP client, A2A orchestrator                                               |
-| Bilang                      | Nagbabago (nakabatay sa marketplace)                                       | 45 entry sa catalog (23 API + 21 CLI + 1 config)                                                  |
-| Format                      | `SkillDefinition` na may tool schema + handler                             | `SKILL.md` frontmatter + markdown body                                                            |
-| Pagtuklas                   | `/api/skills/*` REST + mga MCP tool na `omniroute_skills_*`                | `/api/agent-skills/*` REST + mga MCP tool na `omniroute_agent_skills_*` + A2A `list-capabilities` |
+| Dimensyon                   | **Omni Skills** (doc na ito)                                                          | **Mga Kasanayan sa Ahente**                                                                |
+| :-------------------------- | :------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------- |
+| Layunin                     | LLM tool injection + sandboxed execution                                              | SKILL.md catalog para sa mga panlabas na ahente upang matuklasan at makonsumo              |
+| Pinagmumulan ng katotohanan | `src/lib/skills/` + marketplace                                                       | `src/lib/agentSkills/` + `skills/` na direktoryo                                           |
+| Runtime mode                | Iniksyon sa mga papalabas na kahilingan, na isinasagawa sa mga kaganapan sa tool-call | Static markdown catalog + REST/MCP/A2A discovery endpoints                                 |
+| Sino ang gumagamit nito     | OmniRoute mismo (combo routing, inbound LLM calls)                                    | Mga panlabas na ahente, mga kliyente MCP, mga orkestra A2A                                 |
+| Bilangin                    | Variable (binatay sa marketplace)                                                     | 45 mga entry sa catalog (23 API + 21 CLI + 1 config)                                       |
+| Format                      | `SkillDefinition` na may tool schema + handler                                        | `SKILL.md` frontmatter + markdown body                                                     |
+| Pagtuklas                   | `/api/skills/*` REST + `omniroute_skills_*` MCP tool                                  | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP tool + A2A `list-capabilities` |
 
-Ang **Omni Skills** ang execution engine — tinutukoy ng mga ito kung ano ang _kayang gawin_ ng OmniRoute kapag tumawag ng tool ang isang LLM.
+**Omni Skills** ay ang execution engine — sila ay tumutukoy kung ano ang OmniRoute _can do_ kapag ang isang LLM invokes isang tool.
 
-Ang **Agent Skills** ang catalog ng dokumentasyon — ipinapaliwanag ng mga ito sa mga panlabas na agent _kung paano gamitin_ ang REST API at CLI ng OmniRoute, gamit ang mga nakaayos na SKILL.md file na maaaring direktang ilagay sa mga prompt ng agent.
+**Mga Kasanayan sa Ahente** ay ang documentation catalog — na ipinapaliwanag nila sa mga panlabas na ahente _kung paano gamitin OmniRoute's REST API at CLI, na may mga structured SKILL.md file na maaaring direktang ibigay sa mga senyas ng ahente.
 
-Para sa catalog, generator, mga MCP tool, at A2A skill ng Agent Skills, tingnan ang [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Para sa Agent Skills catalog, generator, MCP tools, at A2A skill, tingnan ang [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ Nililimitahan ang `skill_executions.status` sa antas ng database: `CHECK(status 
 
 ## REST API
 
-Makikita ang lahat ng endpoint sa ilalim ng `src/app/api/skills/`. Ang mga endpoint sa pamamahala (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) ay nangangailangan ng **authentication sa pamamahala** sa pamamagitan ng `requireManagementAuth()`. Ginagamit ng mga daloy ng marketplace/pag-install ang mas magaan na `isAuthenticated()` (session o API key).
+Lahat ng endpoint ay nakatira sa ilalim `src/app/api/skills/`. Kinakailangan ng mga endpoint ng pamamahala (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`).** pamamahala ng auth** sa pamamagitan ng `requireManagementAuth()`. Ang mga daloy ng marketplace/install ay gumagamit ng mas magaan na `isAuthenticated()` (session o API key).
 
 | Endpoint | Pamamaraan | Layunin |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Ilista ang mga nakarehistrong skill. Sinusuportahan ang `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
-| `/api/skills/[id]` | PUT | I-update ang `enabled` o `mode` |
-| `/api/skills/[id]` | DELETE | Alisin sa pagkakarehistro ayon sa id |
-| `/api/skills/install` | POST | Mag-install ng custom na skill (handler code + schema) |
-| `/api/skills/marketplace` | GET | Maghanap sa catalog ng SkillsMP (nagbabalik ng mga popular na default kapag walang laman ang `q`) |
-| `/api/skills/marketplace/install` | POST | Mag-install ng skill mula sa SkillsMP (nangangailangan ng aktibong provider = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Maghanap sa catalog ng skills.sh (`?q=&limit=`, nililimitahan sa 100) |
-| `/api/skills/skillssh/install` | POST | Mag-install ng skill mula sa skills.sh (nangangailangan ng aktibong provider = `skillssh`) |
-| `/api/skills/executions` | GET | May-pagination na kasaysayan ng pagpapatupad (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Magpatupad ng nakarehistrong skill nang ad-hoc |
+| `/api/skills` | GET | Ilista ang mga nakarehistrong kasanayan. Sinusuportahan `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
+| `/api/skills/[id]` | PUT | I-update `enabled` o `mode` |
+| `/api/skills/[id]` | DELETE | Alisin sa pagkakarehistro sa pamamagitan ng id |
+| `/api/skills/install` | POST | Mag-install ng custom na kasanayan (handler code + schema) |
+| `/api/skills/marketplace` | GET | Hanapin ang SkillsMP catalog (ibinabalik ang mga sikat na default kapag `q` ay walang laman) |
+| `/api/skills/marketplace/install` | POST | Mag-install ng SkillsMP skill (nangangailangan ng aktibong provider = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Hanapin ang skills.sh catalog (`?q=&limit=`, nilimitahan sa 100) |
+| `/api/skills/skillssh/install` | POST | Mag-install ng skills.sh skill (nangangailangan ng aktibong provider = `skillssh`) |
+| `/api/skills/executions` | GET | Paginated execution history (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Magsagawa ng isang nakarehistrong kasanayan ad-hoc |
 
-Nagbabalik ang endpoint na `POST /api/skills/executions` ng HTTP `503` na may `{ error: "Skills execution is disabled..." }` kapag `settings.skillsEnabled === false` (`executor.ts:42-45`). Maaaring i-toggle ng mga operator ang master switch mula sa **Settings → AI**.
+Ang `POST /api/skills/executions` endpoint ay nagbabalik HTTP `503` na may `{ error: "Skills execution is disabled..." }` kapag `settings.skillsEnabled === false` (`executor.ts:42-45`). Maaaring i-flip ng mga operator ang master switch mula sa** Mga setting → AI** .
 
-### Halimbawa: mag-install ng custom na skill
+### Halimbawa: mag-install ng custom na kasanayan
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Ang string na `handlerCode` ay isang **paghahanap ng pangalan ng handler** — hindi executable code. Mina-map ito ng executor sa pamamagitan ng `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Iniimbak ng mga installation mula sa marketplace ang teksto ng SKILL.md sa field na ito bilang dokumentasyon at idinadaan ang pagpapatupad sa mga tool call na binuo ng modelo. Hindi ine-eval ang arbitraryong source na ibinigay ng user.
+Ang `handlerCode` string ay a** paghahanap ng pangalan ng handler** — hindi maipapatupad na code. Minamapa ito ng tagapagpatupad sa pamamagitan ng `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Ang mga pag-install ng marketplace ay nag-iimbak ng SKILL.md text sa field na ito bilang dokumentasyon at pagpapatupad ng ruta sa pamamagitan ng mga tool na binuo ng modelong tawag. Ang di-makatwirang pinagmulan na ibinigay ng user ay hindi sinusuri.
 
 ---
 

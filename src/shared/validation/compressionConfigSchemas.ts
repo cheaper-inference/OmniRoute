@@ -277,6 +277,13 @@ export const stackedPipelineStepSchema = z.discriminatedUnion("engine", [
     .strict(),
   z
     .object({
+      engine: z.literal("lean-ctx"),
+      intensity: z.string().optional(),
+      config: structuralStepConfigSchema,
+    })
+    .strict(),
+  z
+    .object({
       engine: z.literal("omniglyph"),
       intensity: z.string().optional(),
       config: structuralStepConfigSchema,
@@ -307,6 +314,7 @@ export const STACKED_PIPELINE_ENGINE_INTENSITIES: Record<string, readonly string
   caveman: ["lite", "full", "ultra"],
   aggressive: ["standard", "ultra"],
   llmlingua: [],
+  "lean-ctx": [],
   omniglyph: [],
   ultra: ["ultra"],
 };

@@ -35,6 +35,16 @@ interface HeadroomStatus {
   canStart?: boolean;
   localUrl?: boolean;
   installed?: boolean;
+  managedPid?: number | null;
+  probed?: false;
+}
+
+function getProxyStatusKey(status: HeadroomStatus | null, managed: boolean) {
+  if (!status) return null;
+  if (status.running) {
+    return managed ? "headroomProxyRunningManaged" : "headroomProxyRunningExternal";
+  }
+  return status.localUrl ? null : "headroomProxyExternalHint";
 }
 
 export default function HeadroomProxyCard() {
@@ -71,8 +81,7 @@ export default function HeadroomProxyCard() {
       } finally {
         if (!ac.signal.aborted) setLoaded(true);
       }
-      // Status is for start/stop buttons only. Do not copy status.url into the
-      // input -- that value is HEADROOM_URL fallback and would overwrite empty.
+      // Keep the saved URL in the input. Status can carry the HEADROOM_URL fallback.
       try {
         await refreshStatus(ac.signal);
       } catch {
@@ -164,7 +173,9 @@ export default function HeadroomProxyCard() {
   if (!loaded) return null;
 
   const canStart = status?.canStart === true;
-  const running = status?.running === true;
+  const managed = Boolean(status?.localUrl && status.managedPid);
+  const canStop = managed && status?.probed !== false;
+  const statusKey = getProxyStatusKey(status, managed);
   const busy = saving || acting;
 
   return (
@@ -212,14 +223,12 @@ export default function HeadroomProxyCard() {
             type="button"
             variant="secondary"
             onClick={() => void postLifecycle("/api/headroom/stop")}
-            disabled={busy || !running}
+            disabled={busy || !canStop}
           >
             {t("headroomProxyStop")}
           </Button>
         </div>
-        {status && !canStart && !status.localUrl && (
-          <p className="text-xs text-text-muted">{t("headroomProxyExternalHint")}</p>
-        )}
+        {statusKey && <p className="text-xs text-text-muted">{t(statusKey)}</p>}
       </div>
     </Card>
   );

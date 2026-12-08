@@ -4,9 +4,7 @@
 
 ---
 
-**Stare:** propunere (în așteptarea evaluării din partea @diegosouzapw)
-**Data:** 2026-06-20
-**Referințe:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Stare:** propunere (se așteaptă revizuirea @diegosouzapw)** Data:** 2026-06-20** Refs:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## Pe scurt
 

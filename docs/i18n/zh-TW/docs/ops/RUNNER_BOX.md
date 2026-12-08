@@ -4,37 +4,27 @@
 
 ---
 
-自架集區執行於 **.113** 主機（`tomni-proxmox-113`）上。自 2026-10-18 起，每個
-OmniRoute runner 都只有**一種角色**、一個標籤，以及依其工作負載實測結果配置的記憶體／CPU
-預算。Turbopack 執行槽會取得建置所需的資源；其他執行槽則依其實測峰值配置。
-只有當 Turbopack 建置、Release-Green webpack 建置與 lint 工作同時執行時，該主機才會超額配置；
-主機 swap（16 GB）會吸收超出的部分，而且由於 pull request 的 Builds 在託管環境中執行，
-Turbopack 執行槽大多數時間都處於閒置狀態：
+自託管池運行在**.113**框（`tomni-proxmox-113`）。自2026年10月18日起，每位OmniRoute跑者都有**一個角色**、一個標籤和一份memory/CPU預算，其大小取決於其工作負載的測量。 Turbopack插槽取得建置所需的內容；其他槽的尺寸根據其測量的峰值進行調整。只有當Turbopack建置與 Release-Green webpack 建置和 lint 作業同時發生時，該框才會過度使用；主機交換 (16 GB) 吸收了這一點，並且由於 pull-request 建置運行託管，因此Turbopack插槽大部分時間處於空閒狀態：
 
-| runner               | 標籤            | 角色                                                                                                                                        | `MemoryHigh` / `MemoryMax` | `CPUQuota` |
-| -------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ---------- |
-| `omniroute-113-5`    | `omni-build`    | Turbopack 建置：`ci.yml` `Build`（僅限 push/dispatch）、Docker amd64、`npm-publish`、`nightly-v4-build`、`preview-artifact`、每晚 a11y 建置 | 56 GB / 60 GB（swap 0）    | 1600 %     |
-| `omniroute-113-6`    | `omni-release`  | Release-Green（`release-green` + `main-green`）、webpack 建置                                                                               | 20 GB / 24 GB（swap 4 GB） | 800 %      |
-| `omniroute-113-2`    | `omni-light`    | 每晚工作（Schemathesis、promptfoo、garak、k6）以及 `quality.yml` `lint-guard`                                                               | 12 GB / 16 GB（swap 4 GB） | 600 %      |
-| `omniroute-113`      | `omni-light`    | 與上述相同的集區                                                                                                                            | 8 GB / 12 GB               | 400 %      |
-| OmniHeuris, OmniMind | （各自的 repo） | 僅執行 Dependabot（各自峰值為 155 MB，2026-10-18）                                                                                          | 4 GB / 6 GB                | 各 200 %   |
+| 跑者                 | 標籤           | 角色                                                                                                                                                 | `MemoryHigh` / `MemoryMax`  | `CPUQuota` |
+| -------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------- |
+| `omniroute-113-5`    | `omni-build`   | Turbopack builds: `ci.yml` `Build` (push/dispatch only), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, the nightly a11y build | 56 GB / 60 GB （交換 0）    | 1600 %     |
+| `omniroute-113-6`    | `omni-release` | 綠色發布 (`release-green` + `main-green`)，webpack 構建                                                                                              | 20 GB / 24 GB （交換 4 GB） | 800 %      |
+| `omniroute-113-2`    | `omni-light`   | nightlies (Schemathesis, promptfoo, garak, k6)                                                                                                       | 12 GB / 16 GB （交換 4 GB） | 600 %      |
+| `omniroute-113`      | `omni-light`   | 與上面相同的池                                                                                                                                       | 8 GB / 12 GB                | 400 %      |
+| OmniHeuris, OmniMind | （他們的回購） | 僅限 Dependabot（每個峰值 155 MB ，2026-10-18）                                                                                                      | 4 GB / 6 GB                 | 各 200%    |
 
-2026-10-18 實測：
+2026 年 10 月 18 日測量：
 
-| 資源      | 數值                            | 對排程的意義                                                                                                                                                                                                                                                                                                                                  |
-| --------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| RAM / CPU | **78 GB / 32 核心**             | 未設上限的 Turbopack production 建置峰值為 49 GB（`tests/unit/ci-build-bundler-webpack.test.ts`）；在 Next 16.3.8 上，僅編譯階段就會占用約 40 GB（`next-build` 中 36 GB RSS，加上 17 個各占 3 GB 的 loader worker，於 2026-10-18 實測）；webpack 建置約占 14–16 GB。一個 Turbopack 與一個 webpack 建置可以同時容納；兩個 Turbopack 建置則不行 |
-| swap      | 16 GB                           | `omniroute-113-5` 執行時停用 swap（`MemorySwapMax=0`），因此失控的建置會在達到上限時被終止，而不會因使用 swap 拖垮整台主機                                                                                                                                                                                                                    |
-| `/tmp`    | **12 GB tmpfs = RAM**           | 放在此處的任何內容都會占用記憶體；殘留內容會在 3 小時後清除                                                                                                                                                                                                                                                                                   |
-| CPU       | 在 32 核心上觀察到負載 60       | 在設定 quota 之前，一個 Turbopack 建置（約 1166 % CPU）加上同一台主機上的 coverage suite，曾導致其他 listener 的 heartbeat 無法獲得資源（`The self-hosted runner lost communication`，#16853）                                                                                                                                                |
-| runners   | **7 個 listener**（2026-10-28） | 5 個 OmniRoute，加上 OmniHeuris 與 OmniMind；`omniroute-113-7` 也帶有 `omni-build`；`omniroute-113-3/-4/-8` 已從儲存庫刪除（2026-10-28）                                                                                                                                                                                                      |
+| 資源      | 價值                     | 這對於調度意味著什麼                                                                                                                                                                                                                                                                         |
+| --------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RAM / CPU | **78 GB / 32 核**        | Turbopack生產量達到峰值 49 GB無上限 (`tests/unit/ci-build-bundler-webpack.test.ts`)；在 Next 16.3.8 上，僅編譯階段就擁有~ 40 GB （ `next-build`中的 36 GB RSS加上 3 GB處的 17 個加載器工作線程，於 2026 年 10 月 18 GB~一個Turbopack +一個 webpack 建構可以組合在一起；兩個Turbopack建構沒有 |
+| 交換      | 16 GB                    | `omniroute-113-5` runs with swap off (`MemorySwapMax=0`) so a runaway build is cut at its cap instead of swapping the box                                                                                                                                                                    |
+| `/tmp`    | **12 GB tmpfs = RAM**    | 停在那裡的任何東西都是記憶； 3小時後清掃剩菜                                                                                                                                                                                                                                                 |
+| CPU       | 觀察到 32 個核心負載 60  | before the quotas, one Turbopack build (~1166 % CPU) plus a coverage suite on the same box starved the other listeners' heartbeats (`The self-hosted runner lost communication`, #16853)                                                                                                     |
+| 跑者      | **7 位聽眾**(2026-10-28) | 5 OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7`還帶有`omni-build`； `omniroute-113-3/-4/-8`已從儲存庫中刪除 (2026-10-28)                                                                                                                                                              |
 
-這些限制位於各 unit 的 `/etc/systemd/system/actions.runner.<…>.service.d/override.conf`
-中（先前的值保留為 `override.conf.bak-20261018`），並已透過
-`systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` 即時套用——無須重新啟動，因此沒有
-影響任何執行中的工作。標籤則透過 runners API 變更
-（`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` /
-`gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`），同樣是即時生效。
+這些限制存在於每個單元的`/etc/systemd/system/actions.runner.<…>.service.d/override.conf`中（先前的值保留為`override.conf.bak-20261018`），並透過`systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` —即時應用，無需重新啟動，因此不會影響正在執行的作業。标签是通过跑步者API (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` / `gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`) 更改的，也是实时的。
 
 ## 安裝清理程式（僅需一次，在主機上執行）
 
@@ -82,60 +72,18 @@ Runner 的預設 `KillMode=process` 會在單元停止或重新啟動後，留�
 
 ## 操作規則
 
-- **一次只能執行一個 Turbopack 建置——透過標籤強制執行。** 每個執行完整 Turbopack
-  `next build` 的工作都以 `[self-hosted, omni-build]` 為目標，而且只有 **`omniroute-113-5`** 帶有該
-  標籤：`ci.yml` 的 `Build`、`npm-publish.yml` 的 `publish`、`nightly-v4-build`、`preview-artifact`、
-  每夜 a11y 建置（#16853），以及 `docker-publish.yml` 的 **amd64**（在 BuildKit 內使用 webpack——
-  Turbopack 曾在該處發生 panic，執行編號 33253576569）。arm64 Docker 工作仍在 `ubuntu-24.04-arm` 上執行。
-  `docker-publish` 的 amd64 與 `ci.yml` 的 `Build` 共用 `heavy-build-main` 並行群組
-  （`cancel-in-progress: false`）。Docker Engine 必須位於 `omniroute-113-5`。第二個 Turbopack
-  槽位無法容納於 78 GB 中（2 × 33–37 GB，再加上機器其餘部分）；第二個槽位僅對
-  webpack 建置安全。
-- **提取要求的建置在託管執行器上執行（2026-10-18）。** `ci.yml` 的 `Build` 僅在
-  `push` 與 `workflow_dispatch` 時進入 `omni-build`；所有 `pull_request`（同來源或 fork）及
-  `merge_group` 建置都在 `ubuntu-latest` 上使用 webpack 執行。當每個同來源 PR 都被導向該槽位時，
-  一個 Turbopack 建置會占用它 29–58 分鐘，18 個建置最長排隊 18 小時，而發布線自己的 push 建置
-  在 40 個工作中僅有一次取得該槽位。在託管執行器上，相同的 PR 建置與該 PR 的其他
-  工作並行時只需 8–12 分鐘。`npm-publish` 所發布的打包器 Turbopack，仍會在發布線上透過
-  預設分支的每夜 a11y 建置（04:41 UTC）、每個進入該槽位的 push 或 dispatch 建置，
-  以及 `npm-publish` 本身進行驗證。`tests/unit/build/heavy-build-queue.test.ts`
-  固定了這個四條件閘門。
-- **絕不可將 Turbopack 槽位配置得低於其實測需求。** 在 2026-10-18 18:06，為了替
-  `omni-release` 騰出空間，該槽位從 56G/60G 降至 40G/44G。整個執行期間，編譯階段都停留在
-  `MemoryHigh`（記憶體 PSI `full` 為 30–43 %），而共用該 cgroup 的 `Runner.Listener`
-  無法續約其工作。當天已恢復為擁有者於 2026-10-17 設定的 56G/60G。
-  低於該數值時，建置不會直接失敗；它會反覆換頁，而工作最終會遺失。
-- **Release-Green 擁有自己的槽位（2026-10-18）。** 在此之前，兩項 Release-Green 驗證都在
-  `omni-build` 上執行：每次 push（約 10 次/小時；一天內 100 次 push 執行中有 97 次在工作途中取消）
-  以及每天三次約 2 小時的完整掃描（05:29 的掃描等待該槽位達 6 小時）——單一建置
-  槽位的需求超出容量數倍，同來源 PR 建置也因此等候數小時。
-  `release-green` 與 `main-green` 現在以 `omni-release`（僅 `omniroute-113-6`）為目標，並設定
-  `OMNIROUTE_USE_TURBOPACK=0`；已開始的執行不再因較新的 push 而取消（等待中的槽位仍會合併這波大量請求）。
-  `tests/unit/build/runner-capacity-routing.test.ts`
-  固定了路由、webpack 切換，以及 `omni-release` 上不得使用 Turbopack 建置的規則。
-- **輕量集區：`omni-light`。** `omniroute-113` 與 `omniroute-113-2` 執行需要
-  僅後端 `next build`（約 5–6 GB；webpack）的每夜工作，以及 `quality.yml` 的 `lint-guard`。直到
-  2026-10-18，`omniroute-113` 的 `MemoryHigh=4G`——promptfoo 建置在該處歷經 54 分鐘的反覆回收才完成；
-  8 GB 可消除節流。
-- **刻意減少監聽器數量。** 2026-08-29 已停用四個 OmniRoute 單元——每個額外的
-  監聽器都是上述記憶體預算的另一個租戶。清理程式上限為 8（cron 中的 `MAX_ACTIVE_RUNNERS=8`）：它會計算
-  機器上的每個 `Runner.Listener`，而 OmniHeuris + OmniMind 會在我們的五個之外再增加兩個。
-- **Unit 與 Vitest 作業維持使用託管執行器。** 只有在儲存庫變數 `vars.USE_VPS_TEST_RUNNER` 為
-  `true` 時，`ci.yml` 才會將其 unit 分片與 Vitest 作業送往 `[self-hosted, omni-ci]`，且僅限同一儲存庫的
-  `pull_request` 執行；fork、`merge_group` 與推送則維持在 `ubuntu-latest`（`tests/unit/vps-runner-variable-scope.test.ts`）。此變數目前為
-  `false`。2026-10-28 時，三個 4 核心的 `omni-ci` 監聽器執行 `npm ci` 需時 250–270 秒，每個
-  unit 分片都撞上 30 分鐘的作業上限，而託管分片約只需 634 秒，當時機器負載為
-  17–24。這些監聽器已被刪除。在沒有足以承載 unit 分片的監聽器之前，請勿重新開啟此變數。
-- **任何執行器忙碌時，絕不可手動清理 `/tmp` 或 `_work`。** 先檢查後刪除且兩者之間
-  存在時間間隔，正是 2026-08-27 一個執行中的 Build 工作遺失其
-  `_work` 的原因。清理程式會在單一步驟中完成檢查與移除；
-  交給它處理。
-- 在工作進行途中停止執行器會取消該工作（已在實際環境中觀察到）：僅當監聽器沒有
-  `Runner.Worker` 子行程時才能執行 `systemctl stop`——而且必須在單一命令中完成。
-- 工作流程不得將產物存放在 `/tmp`（它位於 RAM 中）。請下載至
-  `$RUNNER_TEMP`（位於磁碟上，且每個執行器各自獨立）——1.3 GB 的 `next-build` 產物寫入 tmpfs
-  需要 27–32 分鐘，而從磁碟上傳只需 2 分鐘。
-- `.15` VPS 僅供驗收測試使用——絕不執行 CI 執行器。
+- **一次建構一個Turbopack —由標籤強制執行。**每個執行完整Turbopack `next build`作業都以`[self-hosted, omni-build]`為目標，且僅**`omniroute-113-5`**帶有該標籤： `ci.yml` `Build`、 `npm-publish.yml` `publish`、 `nightly-v4-build`、 `preview-artifact`、 nightly a11y build (#16853) 和`docker-publish.yml`** AMD64** （webpack裡面BuildKit — Turbopack那裡就慌了，運行33253576569）。 arm64 Docker腿保留在`ubuntu-24.04-arm`上。 `docker-publish` amd64 與`ci.yml` `Build` (`cancel-in-progress: false`) 共享`heavy-build-main`並發組。 Docker引擎必須位於`omniroute-113-5`上。第二個Turbopack插槽不適合 78 GB （2 × 33–37 GB加上盒子的其餘部分）；第二個插槽僅對於 webpack 構建是安全的。
+- **拉取請求建置運行託管（2026 年 10 月 18 日）。** `ci.yml` `Build`只對`push`和`workflow_dispatch`達到`omni-build` ；每個`pull_request` （自己的來源或分支）和`merge_group` Build 都使用 webpack 在`ubuntu-latest`上運作。每個自有來源的PR都路由到該插槽，一個Turbopack Build 保持了 29-58 分鐘，18 個 Build 排隊長達 18 小時，而發布線自己的推送 Build 在 40 個作業中獲得一次插槽。託管時，與PR的其他作業相比，相同的PR建置需要 8-12 分鐘。 Turbopack是`npm-publish`附帶的捆綁器，透過預設分支 (04:41 UTC) 的夜間 a11y 建置、到達插槽的每個推送或調度建置以及`npm-publish`本身，在發布線上保持運作。 `tests/unit/build/heavy-build-queue.test.ts`釘住了四子門。
+- **切勿將Turbopack插槽的大小設定為低於其測量需求。** 2026 年 10 月 18 日 18:06，槽位從56G/60G降低到40G/44G ，為`omni-release`騰出空間。在整個運行過程中，編譯階段都位於`MemoryHigh`上（記憶體PSI `full` 30-43%），而共享 cgroup 的`Runner.Listener`無法更新其作業。業主2026-10-17的56G/60G於當天恢復。低於該值建置不會失敗；它顛簸起來，工作就丟了。
+- **Release-Green 有自己的插槽 (2026-10-18)。**在此之前，兩個 Release-Green 驗證都在`omni-build`上運行：每次推送（~10/hour，一天內 100 次推送運行中的 97 次在工作中取消）和每天 3 個~ 2 小時完整掃描（05:29 掃描等待了 6 小時） —單個單元認了單個構建PR槽，並且被認了幾個小時。 `release-green`和`main-green`現在以`OMNIROUTE_USE_TURBOPACK=0`為目標`omni-release` （僅限`omniroute-113-6` ），並且已開始的運行不再被較新的推送取消（掛起的插槽仍然會崩潰風暴）。 `tests/unit/build/runner-capacity-routing.test.ts`固定路由、webpack 開關，而且`omni-release`上沒有任何東西是用Turbopack建構的。
+- **光池： `omni-light`.** `omniroute-113`和`omniroute-113-2`運行需要僅有後端`next build`的 nightlies（~ 5–6 GB；webpack）。 `omniroute-113`擁有`MemoryHigh=4G`直到 2026 年 10 月 18 日— Promptfoo 構建在 54 分鐘內收回了自己的方式；8 GB去除節流。
+- **故意減少聽眾。** 2026 年 8 月 29 日，四個OmniRoute單元被禁用—每個額外的偵聽器都是上述記憶體預算的另一個租戶。看門人的上限是 8（cron 中的`MAX_ACTIVE_RUNNERS=8` ）：它計算盒子上的每個`Runner.Listener` ，並且OmniHeuris + OmniMind在我們的 5 中添加 2。
+- **單位和Vitest工作仍由託管。**只有當儲存庫變數`vars.USE_VPS_TEST_RUNNER`為`true`時， `ci.yml`將其單元分片和Vitest作業傳送到`[self-hosted, omni-ci]` ，然後僅針對相同儲存庫`pull_request`運行；分叉、 `merge_group`和推送停留在`ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`) 上。變數是`false`。 2026 年 10 月 28 日，三個 4 核心`omni-ci`偵聽器使用`npm ci`花了 250-270 秒，每個單元分片達到了 30 分鐘的工作限制，而託管分片的~則花費了 634 秒，負載為 17-24。聽眾被刪除。如果偵聽器大小適合單元分片，請勿重新開啟變數。
+- **單元覆蓋需要一個結帳路徑上的每個分片。**每個單元分片將自己的 V8 覆蓋範圍合併為一個部分，並且`Coverage`作業折疊 16 個部分（`docs/architecture/QUALITY_GATES.md`，「單元覆蓋範圍：每個分片合併」）。部分不攜帶轉換證據，因此`prepare-v8-coverage.mjs combine`拒絕在不同簽出根（`partial-checkout-roots-differ`）下合併部分。打開該變數後，同一儲存庫拉取請求的分片將在其自己的`_work`路徑下的自託管插槽上運行，並且每個此類拉取請求的`Coverage`檢查都會因拒絕而失敗。在開啟變數之前，要麼更改`ci.yml`以使單元分片保持託管狀態（該變數也會移動Vitest作業），要麼使部分片段攜帶`combine`需要將一種佈局投影到另一種佈局上的轉換證據。
+- **當跑者忙碌時，切勿用手清潔`/tmp`或`_work` 。**兩者之間存在間隙的「檢查然後刪除」是即時建置作業在 2026 年 8 月 27 日失去`_work`的原因。管理員檢查、拆除一站式完成；讓它。
+- 在作業中停止執行程式會取消作業（即時觀察）：僅當其偵聽器沒有`Runner.Worker`子— `systemctl stop`並在一個命令中執行此操作。
+- 工作流程不得將工件存放在`/tmp`中（它是RAM）。將 1.3 GB `next-build`工件下載到`$RUNNER_TEMP` （在磁碟上，每個執行者） —需要 27-32 分鐘才能登陸到 tmpfs，從磁碟上傳需要 2 分鐘。
+- `.15` VPS是僅同源的—從不跑CI跑者。
 
 ## 託管車道（GitHub 託管的跑步者）
 

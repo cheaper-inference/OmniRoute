@@ -5,18 +5,14 @@
 ---
 
 > **Zdroj pravdy:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Poslední aktualizace:** 2026-06-28 — v3.8.40
 
-OmniRoute může při událostech platformy odesílat HTTP webhooky. Použijte je k integraci se
-Slackem, PagerDuty, Datadogem, interními službami pro upozornění nebo libovolným HTTP přijímačem.
+OmniRoute může spouštět webhooky HTTP na událostech platformy. Použijte je k integraci se Slack, PagerDuty, Datadog, interními výstražnými službami nebo jakýmkoli přijímačem HTTP.
 
-Dispečer podepisuje každé doručení pomocí HMAC-SHA256, při přechodných
-selháních opakuje pokusy, sleduje stav doručování jednotlivých webhooků a automaticky zakazuje koncové body,
-které opakovaně selhávají.
+Dispečer podepisuje každou dodávku pomocí HMAC-SHA256, opakuje přechodná selhání, sleduje stav doručení podle webhooku a automaticky deaktivuje koncové body, které stále selhávají.
 
 ## Podporované akce
 
-Typ `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, spotřebováno `src/lib/webhookDispatcher.ts`) aktuálně modeluje osm událostí:
+Typ `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definuje podporované události:
 
 | Událost                   | Požáry, když                                                                                                     |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -27,31 +23,25 @@ Typ `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, spotřebováno `src
 | `proxy.pool.exhausted`    | Každý člen oboru proxy fondu je vyčleněn                                                                         |
 | `provider.reset_redeemed` | Při automatickém použití bankovaných resetů byl uplatněn resetovaný kredit nebo resetování týdenní relace Claude |
 | `provider.exhausted`      | Každý účet poskytovatele se ochlazuje (maximálně jednou za poskytovatele každých 10 minut)                       |
+| `token.refresh_failed`    | Obnovení tokenu OAuth se nezdaří pro připojení poskytovatele (vyžaduje se explicitní předplatné)                 |
 | `test.ping`               | Syntetická událost používaná koncovým bodem testu                                                                |
 
-Předplatná přijímají doslovné `"*"`, aby obdrželi každou událost. Neznámé názvy událostí v `events` jsou v době odeslání ignorovány.
+Předplatné akceptuje `"*"` pro standardní události. Explicitně přidejte `"token.refresh_failed"`, chcete-li přijímat upozornění na aktualizaci OAuth, včetně přihlášení k odběru s `"*"`. Obnovovací výstrahy obsahují klasifikaci poskytovatele, připojení ID a pevnou `refresh_failed`. Přihlašovací údaje a podrobnosti o chybách proti proudu jsou vyloučeny.
 
 > Poznámka: Dispečer API je připojen, ale produkční volací místa pro některé události mimo `test.ping` stále přistávají. Zkontrolujte `grep dispatchEvent`, abyste viděli, které cesty aktuálně vyvolávají dispečera ve vašem vydání.
 
 ## Architektura
 
 ```
-Volající (obslužná rutina, služba, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtrování podle webhook.events
-    -> pro každou shodu (paralelně):
-       deliverWebhook(url, payload, secret)
-         sestavení datové části { event, timestamp, data }
-         podepsání těla pomocí HMAC-SHA256 (pokud je secret přítomen)
-         POST s časovým limitem 10 s
-         až 3 opakované pokusy při chybě 5xx / chybě sítě
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Odesílání je pro volajícího typu „spusť a zapomeň“: `Promise.allSettled` potlačí
-chyby jednotlivých webhooků, takže jeden nefunkční přijímač nemůže blokovat ostatní.
+Pracovník začíná se serverem Node.js a po restartu pokračuje v nevyřízených doručování. Každé doručení ve frontě nese stejný `X-Webhook-Id` na všechny pokusy. Restart poté, co přijímač přijme požadavek a než SQLite zaznamená výsledek, může způsobit duplikaci. Přijímače mohou použít ID k deduplikaci.
 
 ## Podepisování pomocí HMAC
 
@@ -88,42 +78,34 @@ Ověření vždy provádějte nad **nezpracovaným** tělem požadavku před jak
 
 ## Zásady opakování a selhání
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Doručení ve frontě používají následující zásady:
 
-- Časový limit 10 sekund na každý pokus (`AbortController`).
-- HTTP 2xx se považuje za úspěch.
-- HTTP 3xx/4xx se považuje za konečný stav bez možnosti opakování — zaznamená se jako doručený
-  s hodnotou `success = res.ok`.
-- Při HTTP 5xx a síťových chybách se pokus opakuje s exponenciálním prodlužováním čekání:
-  `2^attempt * 1000 ms` (1 s, 2 s, 4 s).
-- Po `maxRetries` se doručení zaznamená jako neúspěšné.
-- Každé doručení aktualizuje `last_triggered_at`, `last_status` a buď vynuluje,
-  nebo zvýší `failure_count`.
-- Dispečer po každém hromadném rozeslání volá `disableWebhooksWithHighFailures(10)`,
-  takže každý webhook s `failure_count >= 10` se automaticky deaktivuje.
+- 10 sekundový časový limit na pokus (`AbortController`).
+- HTTP 2xx se počítá jako úspěch.
+- HTTP 4xx a blokované cíle selžou bez opakování. Přesměrování kontroluje odchozí URL guard při každém přeskoku.
+- HTTP 5xx a chyby sítě se opakují s exponenciálním stažením: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Po čtyřech pokusech je doručení zaznamenáno jako neúspěšné.
+- Každá dodávka aktualizuje `last_triggered_at`, `last_status` a buď resetuje nebo zvýší `failure_count`.
+- Webhook se `failure_count >= 10` je automaticky deaktivován.
 
 ## Databáze
 
-Tabulka `webhooks` (migrace `011_webhooks.sql`):
+Tabulka `webhooks` (migrační `011_webhooks.sql`):
 
-| Sloupec             | Typ     | Poznámky                                                   |
-| ------------------- | ------- | ---------------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                       |
-| `url`               | TEXT    | Cílová URL                                                 |
-| `events`            | TEXT    | Pole JSON; výchozí hodnota `["*"]`                         |
-| `secret`            | TEXT    | Tajný klíč HMAC (automaticky generovaný, pokud není zadán) |
-| `enabled`           | INT     | 0/1; výchozí hodnota 1                                     |
-| `description`       | TEXT    | Volitelný popisek                                          |
-| `created_at`        | TEXT    | `datetime('now')`                                          |
-| `last_triggered_at` | TEXT    | Aktualizováno při každém pokusu o doručení                 |
-| `last_status`       | INT     | Stav HTTP posledního pokusu (0 = síťová chyba)             |
-| `failure_count`     | INT     | Při úspěchu se vynuluje, při selhání se zvýší o 1          |
+| Sloupec             | Typ     | Poznámky                                                     |
+| ------------------- | ------- | ------------------------------------------------------------ |
+| `id`                | TEXT PK | UUID                                                         |
+| `url`               | TEXT    | Cíl URL                                                      |
+| `events`            | TEXT    | pole JSON ; výchozí `["*"]`                                  |
+| `secret`            | TEXT    | tajemství HMAC (vygenerováno automaticky, pokud není zadáno) |
+| `enabled`           | INT     | 0/1; výchozí je 1                                            |
+| `description`       | TEXT    | Volitelný lidský štítek                                      |
+| `created_at`        | TEXT    | `datetime('now')`                                            |
+| `last_triggered_at` | TEXT    | Aktualizováno při každém pokusu o doručení                   |
+| `last_status`       | INT     | HTTP stav posledního pokusu (0 = síť)                        |
+| `failure_count`     | INT     | Při úspěchu se resetuje na 0, při selhání + 1                |
 
-Historie doručení je ukládána ve vyhrazené tabulce `webhook_deliveries`
-(migrace `069_webhook_deliveries.sql`, zapisuje se prostřednictvím
-`src/lib/db/webhookDeliveries.ts::insertDelivery` při každém pokusu), vedle
-souhrnných čítačů v řádku tabulky `webhooks`. Metadata typu (Slack / Discord /
-Telegram / vlastní transformátory datové části) byla přidána migrací `070_webhooks_kind_metadata.sql`.
+Když doručení dosáhne konečného výsledku, uchovává se historie doručení ve vyhrazené tabulce `webhook_deliveries` (migrace `069_webhook_deliveries.sql`), kromě souhrnných čítačů na řádku `webhooks`. Tabulka `webhook_delivery_queue` ukládá nevyřízené užitečné zatížení, počty pokusů a plány opakování až do dokončení. Typ metadata (Slack / Discord / Telegram / vlastní transformátory užitečného zatížení) přidal `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 

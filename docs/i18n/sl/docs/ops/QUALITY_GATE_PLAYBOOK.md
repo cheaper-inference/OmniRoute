@@ -18,153 +18,111 @@
 
 ---
 
-## 1. del — Presoja in razvrstitev zrelosti
+## Del 1 Razsodba — in razvrstitev po zrelosti
 
-**Skupna ocena: A− / »Napredno«. Med najboljšimi ~5–10 % projektov.** Sistem neodvisno
-izvaja več vzorcev, ki jih panoga izrecno poimenuje — kar je najmočnejši
-pokazatelj usklajenosti (nismo kopirali kontrolnega seznama, temveč smo prišli do enakih pravilnih praks).
+**Skupna ocena: A − / "Napredno". Top ~ 5–10 % projektov.** Sistem neodvisno izvaja več vzorcev, ki jih industrija izrecno imenuje —, kar je najmočnejši signal poravnave (nismo kopirali kontrolnega seznama; zbližali smo se s pravimi praksami).
 
-| Referenčno ogrodje                    | Naše stanje                                                                                                                                                                                                                                                                          | Ocena                      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| **OWASP DSOMM** (5 ravni, 5 dimenzij) | Trdna 3. raven, ki dosega 4. raven pri _intenzivnosti testiranja_ in _globini statične analize_. Večina organizacij je na ravneh 1–2.                                                                                                                                                | **L3→L4**                  |
-| **OpenSSF Scorecard** (18 preverjanj) | Uspešno prestanemo CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (izvor), Token-Permissions, Vulnerabilities in Dangerous-Workflow. **Vrzeli:** Branch-Protection na veji `main` je IZKLOPLJEN; nekatera dejanja niso pripeta na določene različice. | **~7–8/10**                |
-| **SLSA** (4 ravni)                    | `npm publish --provenance` + `id-token: write` + gradnja, gostovana na GitHubu = **L2**, približuje se L3. Za L3+ manjka utrjen/hermetičen sistem za gradnjo.                                                                                                                        | **L2→L3**                  |
-| **SonarQube »Clean as You Code«**     | Enaka filozofija: stopnjevanje praga zagotavlja _neposlabšanje_ (nova koda ne poslabša metrike). **Odstopanje:** Sonar priporoča **malo** pogojev; mi imamo ~46 kontrol (tveganje utrujenosti).                                                                                      | **Usklajeno, s pridržkom** |
-| **Vzorec Quality-Ratchet**            | Referenčna izvedba: stopnjevanje praga + `dedicatedGate` + `tightenSlack` + `--require-tighten` + nadzorovan preskok. Naprednejša od večine javnih primerov.                                                                                                                         | **Zgledno**                |
-| **DORA 2024**                         | Zelo močno na osi _stabilnosti_. Tveganje: obsežne kontrole lahko podaljšajo _čas izvedbe_ — to blaži ločitev hitrih kontrol, vendar z vrzeljo v pokritosti (glejte 2. del).                                                                                                         | **Močno (stabilnost)**     |
-| **OWASP LLM Top 10 (2025)**           | Tveganje št. 1 (vbrizgavanje pozivov) pokrivamo z zaščito med izvajanjem + promptfoo (ocenjevanje) + garak (varnostno preizkušanje). Standardna orodja v panogi.                                                                                                                     | **Pokrito**                |
-| **Mutacijsko testiranje**             | Stryker se izvaja vsako noč, pragova sta 70/50, pokritih je 8 kritičnih modulov. Panožno soglasje (60 % za obstoječo / 80 % za novo kodo, nočno izvajanje) — **mi ga presegamo**. **Vrzel:** rezultat še nima stopnjevanja praga.                                                    | **Skoraj doseženo**        |
+| Referenčni okvir                        | Kje stojimo                                                                                                                                                                                                                              | Ocena                       |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| **OWASP DSOMM** (5 stopenj, 5 dimenzij) | Trdna stopnja 3, doseganje 4 v _testni intenzivnosti_ in _statični globini_. Večina orgov sedi na 1–2.                                                                                                                                   | **L3 → L4**                 |
+| **OpenSSF Scorecard** (18 pregledov)    | Opravimo teste CI, pregled kode, orodje za posodobitev odvisnosti, fuzzing, SAST, podpisane izdaje (izvor), dovoljenja za žetone, ranljivosti, nevaren potek dela.** Vrzeli:** Zaščita vej na `main` OFF; nekatera dejanja niso pripeta. | **~7–8/10**                 |
+| **SLSA** (4 stopnje)                    | `npm publish --provenance` + `id-token: write` + =, ki gostuje na GitHubu** L2** , ki se približuje L3. Manjka graditelj hardened/hermetic za L3 +.                                                                                      | **L2 → L3**                 |
+| **SonarQube "Clean as You Code"**       | Identična filozofija: zaskočna vrata _ne-regresija_ (nova koda ne poslabša metrike).** Razhajanje:** Sonar priporoča** nekaj** pogoji; imamo vrata ~ 46 (tveganje utrujenosti).                                                          | **Usklajeno, z opozorilom** |
+| **Kakovost - Ratchet vzorec**           | Referenčna izvedba: Ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. Bolj sofisticiran kot večina javnih primerov.                                                                                      | **Zgledno**                 |
+| **DORA 2024**                           | Zelo močan na osi _stabilnosti. Tveganje: težka vrata lahko stanejo _prevodni čas_ — zmanjšano z delitvijo hitrih vrat, vendar z vrzeljo v pokritosti (glejte 2. del).                                                                   | **Močna (stabilnost)**      |
+| **OWASP LLM Top 10 (2025)**             | Tveganje pokrivamo #1 (prompt-injection) z zaščitnim časom izvajanja + promptfoo (eval) + garak (rdeča ekipa). Standardna industrijska orodja.                                                                                           | **Pokrito**                 |
+| **Testiranje mutacij**                  | Stryker nightly, pragovi 70/50, 8 kritičnih modulov. Industrijsko soglasje (60 % obstoječih / 80 % novih, vsako noč) —** premagali smo ga** .** Vrzel:** rezultat še ni zaskok.                                                          | **Skoraj tam**              |
 
 ---
 
-## 2. del — Kritična ocena (prednosti + iskrene pomanjkljivosti)
+## 2. del — kritična ocena (prednosti + iskrene slabosti)
 
-### Prednosti (kar je nadpovprečno)
+### Prednosti (kaj je nadpovprečno)
 
-1. **Večmetrični zaskočni mehanizem.** Jedro sistema. 24 metrik v `quality-baseline.json`
-   - 4 namenske osnovne vrednosti, vsaka s smerjo (`up`/`down`), toleranco (`eps`), rezervo
-     (`tightenSlack`) in zastavico `dedicatedGate`. Stvari, ki so popravljene, **ostanejo**
-     popravljene — to je protistrup za entropijo kodne baze.
-2. **Večplastna zaščita dobavne verige.** SAST (CodeQL/Sonar) + skrivnosti (gitleaks z
-   `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licence + zaklepna datoteka + SBOM + SLSA
-   provenance + Scorecard + utrjevanje delovnih tokov (zizmor). Le malo kodnih baz ima tako celovit nabor.
-3. **Protistrupi za Goodhartov zakon.** Pokritost kot cilj je klasičen antivzorec
-   (»ko merilo postane cilj, preneha biti dobro merilo«). Imamo protiuteži:
-   **mutacijsko testiranje** (meri, ali test zazna napako, ne le, ali izvede vrstico),
-   **`check-test-masking`** (preprečuje oslabitev preverjanj za uspešen prehod),
-   **minimalne ravni pokritosti po modulih** (zahtevajo testiranje kode z VISOKIM tveganjem, ne le
-   preprostih delov) in **`check-pr-evidence`** (strogo pravilo št. 18).
-4. **Varovala proti halucinacijam in nedoslednostim.** Redka in dragocena kategorija:
-   `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols`
-   zagotavljajo, da se dokumentacija, specifikacije in posredovanje prek nizov sklicujejo na obstoječe
-   simbole. Zaznajo »trohnenje«, ki ga preverjanje sloga in testi ne.
-5. **Življenjski cikel od svetovalnega do blokirnega.** Nova varovala se uvedejo kot svetovalna
-   (med dozorevanjem ne blokirajo združevanj), nato pa ob koncu cikla postanejo blokirna.
-   Zmanjšuje trenje brez zniževanja zgornje meje kakovosti.
-6. **Nadzorovan preskok ob manjkajoči infrastrukturi.** Pregledovalniki (`--ratchet`) se končajo z
-   `exit 0`, če binarna datoteka ali omrežje odpove — manjkajoča infrastruktura nikoli ne blokira
-   legitimnega PR-ja. Zrelo inženirstvo.
-7. **Kodificirana kultura.** Stroga pravila + `trust-but-verify` + seznam dovoljenj z nadzorom
-   zastarelosti + varovalo dokazov pretvorijo disciplino v avtomatizirano preverjanje.
+1. **Večmetrični motor z ragljo.** Srce sistema. 24 meritev v `quality-baseline.json`
+   - 4 namenske osnovne črte, vsaka s smerjo (`up`/`down`), toleranco (`eps`), ohlapnostjo (`tightenSlack`) in zastavico `dedicatedGate`. Stvari, ki se popravijo** ostati** popravljen — je protistrup za entropijo kodne baze.
+2. **Poglobljena obramba za dobavno verigo.** SAST (CodeQL/Sonar) skrivnosti + (gitleaks z `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) licence + + zaklepna datoteka + SBOM + SLSA + Scorecard + utrjevanje poteka dela (zizmor). Nekaj kodnih baz ima ta celoten sklad.
+3. **Protistrupi proti Goodhartovemu zakonu.** Pokritost kot tarča je klasičen anti-vzorec ("ko ukrep postane tarča, preneha biti dober ukrep"). Imamo protiuteži:** testiranje mutacij** (meri, ali test ujame napako, ne le, ali izvede vrstico),**`check-test-masking`** (blokira oslabitev trditve za prehod),** tla pokritosti modulov** (sili testiranje kode z VISOKIM tveganjem, ne le preprostih delov) in**`check-pr-evidence`** (Trdo pravilo #18).
+4. **Vrata proti halucinaciji / konsistentnosti.** Redka in dragocena kategorija: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` zagotavljajo, da dokumenti, specifikacije in pošiljanje nizov kažejo na žive simbole. Ujame "gnilobo", ki je lint/test ne.
+5. **Svetovalni življenjski cikel blokiranja →.** Nova vrata vstopijo kot svetovanje (ne blokirajte združitev med zorenjem), nato postanejo blokirajoča na koncu cikla. Zmanjša trenje brez izgube stropa.
+6. **Eleganten preskok, ko manjka infra.** Skenerji (`--ratchet`) zapustijo `exit 0`, če binary/network ne uspe — manjkajoča infra nikoli ne blokira zakonitega PR. Zrel inženiring.
+7. **Kodificirana kultura.** Trda pravila + `trust-but-verify` + stale-allowlist + evidence-gate spremenijo disciplino v samodejno preverjanje.
 
-### Iskrene pomanjkljivosti (dejanske vrzeli)
+### Iskrene slabosti (resnične vrzeli)
 
-1. **🔴 Razdelitev hitrih varoval še vedno pušča strukturno vrzel.** `quality.yml` (PR→`release/**`)
-   zdaj izvaja preverjanje tipov, hitre deterministične teste in svetovalno produkcijsko gradnjo za
-   PR-je s spremembami kode, vendar še vedno ne izvaja celotnega nabora preverjanj za release PR-je
-   iz `ci.yml` (zaskočni mehanizmi pokritosti, artefakt paketa, integracijski testi, E2E,
-   SonarQube). Motivacija (hitrost) je upravičena, vendar bi moralo biti varovalo tam, kjer pride do
-   združitve (shift-left). **Največji še nerešeni strukturni popravek.**
-2. **🟠 Tveganje zaradi prevelikega števila varoval in utrujenosti.** Približno 46 varoval + 25
-   opravil je ZELO VELIKO. Sonar sam opozarja: preveč pogojev povzroča »utrujenost zaradi varoval«
-   in razprave o prednostnih nalogah, pri čemer obstaja tveganje, da bo varovalo prezrto. DORA
-   opozarja, da obsežna varovala podaljšujejo pretočni čas. To blažimo s svetovalnimi ravnmi in
-   nerigidnimi zaskočnimi mehanizmi, vendar manjka **periodični pregled ROI-ja za vsako varovalo**
-   (nekatera mikrovarovala za sinhronizacijo dokumentacije bi bilo mogoče združiti).
-3. **🟠 Rezultat mutacijskega testiranja še ni zaskočno varovalo.** Najmočnejši protistrup proti
-   manipuliranju pokritosti je **svetovalen**. To je najpomembnejša še nerešena postavka
-   (in je že 90 % izdelana).
-4. **🟡 Svetovalna varovala, ki bi morala blokirati (z ustreznim obsegom).** `osv` (vulnCount) in
-   `oasdiff` sta svetovalna kljub zamrznjenim osnovnim vrednostim. Svetovalni način za osv je
-   smiseln (nov CVE v stari odvisnosti bi blokiral nepovezan PR), vendar obstaja srednja pot
-   (blokiranje samo ranljivosti CRITICAL, ki jih je mogoče odpraviti, kot smo storili s Trivyjem).
-   Svetovalni način za oasdiff pomeni, da lahko sprememba, ki krši pogodbo, uspešno prestane preverjanje.
-5. **🟡 Varnost med izvajanjem se preverja samo ponoči.** schemathesis/garak/promptfoo/chaos/k6
-   se izvajajo ponoči. Pravilna odločitev (so počasni in potrebujejo delujoč strežnik), vendar lahko
-   PR uvede regresijo zaščite pred vbrizgavanjem, ki je zaznana šele naslednjo noč.
-6. **🟡 Zaščita veje `main` je IZKLOPLJENA.** `BRANCH_LOCK_TOKEN` zaklene veje _release_, vendar
-   sama veja `main` ni zaščitena. Scorecard/DSOMM to kaznujeta. Potrebno je ukrepanje lastnika.
-7. **🟡 Privzeta nastavitev CodeQL; semgrep ni kodificiran.** Privzeta nastavitev deluje
-   (0 opozoril), vendar shranjeni `codeql.yml` omogoča več nadzora; semgrep se izvaja prek zunanje
-   platforme v oblaku in ni verzioniran v repozitoriju.
+1. **🔴 Razcep hitrih vrat še vedno pušča strukturno luknjo.** `quality.yml` (PR→ `release/**`) zdaj izvaja preverjanje tipa, hitre deterministične teste in svetovalno produkcijsko gradnjo za kodo PRs, vendar še vedno ne izvaja celotne površine za izdajo PR iz `ci.yml` (raglje pokritosti, artefakt paketa, integracija, E2E, SonarQube). Motivacija (hitrost) je veljavna, vendar bi morala biti vrata tam, kjer pride do spajanja (premik-levo).** Največji čakajoči strukturni popravek.**
+2. **Tveganje 🟠 Gate sprawl/fatigue.** ~ 46 vrat + 25 delovnih mest je A LOT. Sonar sam opozarja: preveč pogojev povzroča "utrujenost vrat" in prednostne debate, s tveganjem, da bodo vrata prezrta. DORA opozarja, da težka vrata stanejo dobavni rok. Ublažimo s svetovalnimi stopnjami in neabsolutnimi ragljami, vendar a** periodični pregled ROI na vrata** manjka (nekatera mikro vrata za sinhronizacijo dokumentov so konsolidirana).
+3. **🟠 Ocena mutacije še ni raglja.** Najmočnejši protistrup proti pokrivanju je igranje iger** svetovalni** . To je predmet z najvišjo vrednostjo v teku (in že 90 % zgrajen).
+4. **🟡 Nasveti, ki bi morali blokirati (s pravim obsegom).** `osv` (vulnCount) in `oasdiff` sta svetovalna kljub zamrznjenim osnovnim vrednostim. osv-advisory je smiselno (novi CVE na starem depu bi blokiral nepovezani PR) —, vendar obstaja srednja pot (blokirajte samo CRITICAL+ ki ga je mogoče popraviti, kot smo storili s Trivyjem). oasdiff svetovanje pomeni, da lahko sprememba, ki krši pogodbo, prestane.
+5. **🟡 Runtime varnost je samo nočna.** schemathesis/garak/promptfoo/chaos/k6 tek ponoči. Pravilna odločitev (počasna, potrebujete strežnik v živo), vendar lahko PR uvede regresijo zaščite pred vbrizgavanjem, ki jo ujamejo šele naslednjo noč.
+6. **🟡 Zaščita vej na `main` je OFF.** `BRANCH_LOCK_TOKEN` zaklene veje _release_, vendar `main` sam ni zaščiten. Scorecard/DSOMM ding. Potrebno je ukrepanje lastnika.
+7. **🟡 CodeQL privzeta nastavitev; semgrep ni kodificiran.** privzeta nastavitev deluje (0 opozoril), vendar dodeljeni `codeql.yml` daje več nadzora; semgrep teče prek zunanje platforme v oblaku, brez različic v repoju.
 
 ---
 
-## 3. del — Celoten katalog kontrolnih točk kakovosti (prenosljiv)
+## 3. del — Popoln katalog kontrolnih točk kakovosti (prenosni)
 
-Spodnjih 12 kategorij predstavlja »sistem kakovosti« v obliki za ponovno uporabo. Vsaka navaja
-**cilj** (kaj je treba zaščititi), **orodja, ki jih uporabljamo**, in **od orodij neodvisno ustreznico**
-za uvedbo v katerem koli tehnološkem skladu.
+Spodnjih 12 kategorij je "sistem kakovosti" v obliki za večkratno uporabo. Vsaka navaja** objektivni** (kaj zaščititi), the** orodja, ki jih uporabljamo** in** orodje-agnostični ekvivalent** za podvajanje na kateri koli sklad.
 
 ### 1. Slog in oblikovanje (deterministično, hitro)
 
-- **OmniRoute:** Prettier + ESLint prek lint-staged (pred potrditvijo), 2 presledka/dvojni narekovaji/100 stolpcev.
-- **Splošno:** en samodejno popravljiv oblikovalnik + en pregledovalnik kode, ki se pred potrditvijo izvajata nad pripravljenimi datotekami.
+- **OmniRoute:** Prettier + ESLint prek lint-staged (pre-commit), 2-spaces/double-quotes/100col.
+- **Generično:** en samodejno popravljiv format + en linter, ki se izvaja v predobjavi na stopenjskih datotekah.
 
-### 2. Tipi
+### 2. Vrste
 
-- **OmniRoute:** `typecheck:core` (blokirajoče) + `typecheck:noimplicit:core` (svetovalno) + prag z enosmernim izboljševanjem `type-coverage` 92.17% + proračun uporabe `any` za posamezno datoteko.
-- **Splošno:** strogo preverjanje tipov v CI + metrika pokritosti s tipi s pragom enosmernega izboljševanja + proračun za `any`/obvode za posamezno datoteko.
+- **OmniRoute:** `typecheck:core` (blokiranje) + `typecheck:noimplicit:core` (svetovanje) + `type-coverage` ratchet 92,17 % + na datoteko kateri koli proračun.
+- **Generično:** striktno preverjanje tipa v CI + metrika pokritosti tipa z ragljo + proračun na datoteko `any`/escape-hatch.
 
 ### 3. Testi (intenzivnost)
 
-- **OmniRoute:** 2 neprekrivajoča se izvajalnika (izvorni Node + vitest), 8 segmentov, globalna pokritost 60/60/60/60 + prag z enosmernim izboljševanjem ~76% + **8 pragov za posamezne kritične module** + nočni testi lastnosti + nočno **mutacijsko testiranje**.
-- **Splošno:** izvajalnik(-i) testov + **absolutni** prag pokritosti (preprečuje ničelno pokritost) + **prag enosmernega izboljševanja** pokritosti (preprečuje nazadovanje) + **pragovi za posamezne visokotvegane module** (preprečujejo Goodhartov učinek) + testi na podlagi lastnosti za čisto logiko + nočno **mutacijsko testiranje** kot dejansko merilo kakovosti testov.
+- **OmniRoute:** 2 tekača, ki se ne prekrivata (Node native + vitest), 16 drobcev enot, globalna pokritost 60/60/60/60 + ratchet ~ 76 % +** 8 nadstropij na modul za kritične module** + nočni testi lastnosti +** testiranje mutacij** ponoči.
+- **Generično:** preizkusni tekači +** absolutno** pokritost tla (anti-zero) + pokritost** raglja** (anti-regresija) +** nadstropja na modul za kodo visokega tveganja** (proti Goodhartu) + na podlagi lastnine za čisto logiko +** testiranje mutacij** noč kot pravo merilo kakovosti testa.
 
-### 4. Pravilnik testiranja (proti izigravanju)
+### 4. Politika testiranja (proti igranju)
 
-- **OmniRoute:** `pr-test-policy` (produkcijska koda zahteva test), `check-test-masking` (blokira oslabljene trditve), `pr-evidence` (trditev o uspehu zahteva sklop dokazov), `test-discovery` (vsak test zajame eden od izvajalnikov).
-- **Splošno:** varovalo »nova koda ⇒ nov test« + zaznavanje odstranjenih trditev/tavtologij + zahteva po dokazih (TDD ali aktivni test) + jamstvo, da noben test ne ostane osirotel zunaj vzorcev glob.
+- **OmniRoute:** `pr-test-policy` (prod koda zahteva preizkus), `check-test-masking` (blokira oslabljene trditve), `pr-evidence` (uspešna trditev zahteva blok dokazov), `test-discovery` (vsak test, ki ga zbere tekač).
+- **Generično:** "nova koda ⇒ nov test" vrata + assert-removed/tautology detektor + dokazna zahteva (TDD ali živi test) + jamstvo, da noben test ni osirotel zunaj globusov.
 
-### 5. Kompleksnost in zdravje kode (pragovi enosmernega izboljševanja)
+### 5. Kompleksnost in zdravje kode (raglje)
 
-- **OmniRoute:** opozorila ESLint (3769↓), podvajanje jscpd (5.72%↓), ciklomatska kompleksnost + največje število vrstic (1800↓), kognitivna kompleksnost sonarjs (753↓), mrtva koda/neuporabljeni izvozi knip (339↓), velikost posamezne datoteke (zamrznjena, dovoljeno le zmanjševanje), krožne odvisnosti (prilagojeni Tarjanov algoritem, blokirajoče).
-- **Splošno:** za vsako metriko zdravja kode uporabite prag enosmernega izboljševanja (opozorila, podvajanje, ciklomatska **in** kognitivna kompleksnost, mrtva koda, velikost datotek, uvozni cikli). Smer je vedno »brez nazadovanja«.
+- **OmniRoute:** ESLint-opozorila (3769 ↓), podvajanje jscpd (5,72 %↓), ciklomatska zapletenost + max-lines (1800 ↓), kognitivna kompleksnost sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), velikost datoteke na datoteko (zamrznjeno, samo skrči), circular-deps (tarjan po meri, blokiranje).
+- **Generično:** povečati vsako zdravstveno metriko (opozorila, podvajanje, ciklomatsko** in** kognitivna kompleksnost, mrtva koda, velikost datoteke, uvozni cikli). Smer vedno "ne nazaduje".
 
-### 6. Statična varnost (SAST + skrivnosti)
+### 6. Statična varnost (skrivnosti SAST + )
 
-- **OmniRoute:** CodeQL (prag opozoril z enosmernim izboljševanjem = 0), gitleaks (`[extend] useDefault=true` — ključno!), SonarQube, prilagojena varnostna pravila (public-creds, error-helper, route-guard-membership, route-validation).
-- **Splošno:** SAST (CodeQL/Sonar/semgrep) s pragom opozoril z enosmernim izboljševanjem + pregledovalnik skrivnosti s **podedovanim privzetim naborom pravil** (prilagojena konfiguracija, ki prepiše privzeto, pomeni slepo pego) + projektno specifična varnostna varovala na podlagi strogih pravil.
+- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — kritično!), SonarQube, varnostna pravila po meri (public-creds, error-helper, route-guard-membership, route-validation).
+- **Generično:** SAST (CodeQL/Sonar/semgrep) z opozorilno ragljo + skener skrivnosti z** podedovan privzeti nabor pravil** (konfiguracija po meri, ki preglasi privzeti slepi = ) + varnostna vrata Hard Rule, specifična za projekt.
 
 ### 7. Dobavna veriga (odvisnosti)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (seznam dovoljenih licenc SPDX), lockfile-lint (HTTPS+sha512+register), `check-deps` proti slopsquattingu (seznam dovoljenih + starost ≥72 h).
-- **Splošno:** večvhodni SCA + seznam dovoljenih licenc + preverjanje celovitosti datoteke zaklepa + seznam dovoljenih odvisnosti s preverjanjem starosti/tipografskega zavajanja + bot za združene posodobitve.
+- **OmniRoute:** osv-skener + npm-audit + Trivy + Dependabot (SCA), preverjanje licenc (SPDX dovoljeni seznam), lockfile-lint (HTTPS+ sha512 + register), `check-deps` anti-slopsquatting (allowlist + age ≥ 72h).
+- **Generično:** več virov SCA seznam + licenc + preverjanje celovitosti zaklepne datoteke + seznam dovoljenih odvisnosti z age/typosquatting preverjanje + združeni posodobitveni bot.
 
 ### 8. Dobavna veriga (gradnja in izdaja)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), poreklo SLSA (`--provenance`), OpenSSF Scorecard (tedensko), utrjevanje delovnih tokov (zizmor: artipacked→`persist-credentials:false`, zastrupljanje predpomnilnika, dovoljenja žetonov).
-- **Splošno:** ob objavi ustvarite SBOM + podpisano poreklo (SLSA L2+) + načrtovano izvajanje Scorecard + utrditev vseh delovnih tokov (žetoni z najmanjšimi potrebnimi pravicami, brez trajno shranjenih poverilnic pri prevzemu kode, ki ne potiska sprememb, dejanja pripeta s SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), izvor SLSA (`--provenance`), OpenSSF Scorecard (tedensko), utrjevanje poteka dela (zizmor: artipacked → `persist-credentials:false`, zastrupitev predpomnilnika, dovoljenja za žetone).
+- **Generično:** generiraj SBOM ob objavi + podpisan izvor (SLSA L2 +) + načrtovan pregled kazalnikov + utrdi vse poteke dela (žetoni minimalnih privilegijev, brez trajnih poverilnic pri preverjanju brez potiskanja, dejanja, ki jih pripne SHA).
 
 ### 9. Pogodbe in API
 
-- **OmniRoute:** oasdiff (prelomne spremembe OpenAPI), schemathesis (nočno mehko testiranje pogodbe), openapi-coverage (% dokumentiranih poti, prag z enosmernim izboljševanjem 38.3%), openapi-security-tiers (specifikacija v primerjavi z varovalom poti).
-- **Splošno:** primerjava pogodb za prelomne spremembe (oasdiff/buf) + mehko testiranje na podlagi lastnosti glede na specifikacijo (schemathesis) + pokritost dokumentacije s pragom enosmernega izboljševanja + skladnost specifikacije s kodo.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (contract fuzzly nightly), openapi-coverage (% dokumentiranih poti, ratchet 38,3%), openapi-security-tiers (spec vs route-guard).
+- **Generično:** breaking-change contract diff (oasdiff/buf) + fuzz na podlagi lastnosti proti specifikaciji (schemathesis) + ratched dokumentacija pokritost + spec ↔ koda doslednost.
 
-### 10. Dokumentacija in i18n (proti zastaranju)
+### 10. Dokumenti & i18n (proti gnitju)
 
-- **OmniRoute:** docs-sync (zrcaljene različice), docs-counts-sync (številke v dokumentaciji v primerjavi s kodo), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + prag z enosmernim izboljševanjem 80.1%).
-- **Splošno:** usklajevanje različic/števil/spremenljivk okolja med dokumentacijo in kodo (varovalo, ne zaupanje) + preverjanje notranjih povezav + pokritost i18n s pragom enosmernega izboljševanja.
+- **OmniRoute:** docs-sync (zrcaljene različice), docs-counts-sync (številke v dokumentih proti kodi), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1 %).
+- **Generično:** sinhronizacija versions/counts/env-vars med dokumenti in kodo (vrata, ne zaupanje) + validacija notranjih povezav + ratcheted pokritost i18n.
 
-### 11. Preprečevanje halucinacij/skladnost (redka kategorija)
+### 11. Anti-halucinacije / doslednost (redka kategorija)
 
-- **OmniRoute:** known-symbols (posredovanje prek niza ⇒ obstoječi simbol), provider-consistency, fetch-targets (odjemalski fetch ⇒ dejanska pot), docs-symbols, db-rules (strogi pravili št. 2/5), migration-numbering.
-- **Splošno:** za vsak »podvojeni vir resnice« (register, posredovanje prek nizov, sklici med plastmi) uvedite varovalo, ki dokazuje ujemanje obeh strani. To odkrije propadanje, ki ga preverjanje tipov/testiranje ne zazna.
+- **OmniRoute:** znani simboli (živi simbol za pošiljanje nizov ⇒ ), konsistentnost ponudnika, cilji pridobivanja (odjemalec pridobiva realno pot ⇒ ), simboli dokumentov, pravila db (trda pravila #2/#5), oštevilčevanje migracij.
+- **Generično:** za vsak "podvojeni vir resnice" (register, pošiljanje nizov, navzkrižne reference), vrata, ki dokazujejo ujemanje obeh strani. Ujame gnilobo, ki je typecheck/test ne.
 
-### 12. Odpornost in domena (specifično za izdelek)
+### 12. Odpornost in domena (odvisno od izdelka)
 
-- **OmniRoute:** kaos (vbrizgavanje napak), rast kopice (uhajanje pomnilnika), k6 (dolgotrajno obremenitveno testiranje), promptfoo+garak (napadalno testiranje LLM glede na OWASP LLM Top 10), trije zakoni odpornosti (odklopnik/čas ohlajanja/zaklep).
-- **Splošno:** določite načine odpovedi v **svoji** domeni in za vsakega uvedite varovalo (četudi se izvaja ponoči). Za aplikacije umetne inteligence: napadalno testiranje z vbrizgavanjem. Za porazdeljene sisteme: kaos + uhajanje pomnilnika + dolgotrajna obremenitev.
+- **OmniRoute:** kaos (vstavljanje napak), rast kopice (puščanje), k6 (namočenje), promptfoo + garak (LLM red-team OWASP LLM Top 10), 3 zakoni odpornosti (circuit-breaker/cooldown/lockout).
+- **Generično:** prepoznati načine okvare** tvoje** domeno in imeti vrata (tudi če nočna) za vsako. Za aplikacije AI : injection red-team. Za porazdeljene sisteme: kaos + puščanje + namakanje.
 
 ---
 
