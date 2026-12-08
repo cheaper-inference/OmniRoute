@@ -917,6 +917,29 @@
       "stream": "https://api.bee.heossi.com/bee/v1/chat/completions"
     }
   },
+  "bharatcode": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://bharatcode.ai/api/model/v1/chat/completions",
+      "stream": "https://bharatcode.ai/api/model/v1/chat/completions"
+    }
+  },
   "bigmodel": {
     "format": "openai",
     "headers": {
