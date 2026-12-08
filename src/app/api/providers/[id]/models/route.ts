@@ -558,7 +558,8 @@ export async function GET(
       models: any[],
       warning?: string,
       extraPayload: Record<string, unknown> = {},
-      reconciliation: DiscoveryReconciliationRecorder | null = null
+      reconciliation: DiscoveryReconciliationRecorder | null = null,
+      paginationComplete = true
     ) => {
       if (preview) {
         return buildResponse({
@@ -574,7 +575,7 @@ export async function GET(
         models
       );
       const diagnosticPayload = discoveryReconciliationPayload(
-        reconciliation,
+        paginationComplete ? reconciliation : null,
         discoveredModels.length
       );
       if (discoveredModels.length > 0) {
@@ -2684,7 +2685,8 @@ export async function GET(
       ? createDiscoveryReconciliation(includeExcludedModelIds && !excludeHidden)
       : null;
     let allModels: any[] = [];
-    let pageUrl = url;
+    // A remaining URL means an advertised page was not fetched.
+    let pageUrl: string | null = url;
     let pageCount = 0;
     const MAX_PAGES = 20; // Safety limit
     const seenTokens = new Set<string>();
@@ -2735,14 +2737,17 @@ export async function GET(
 
       if (config.nextPageUrl) {
         const nextUrl = config.nextPageUrl(data, pageUrl);
+        pageUrl = nextUrl;
         if (!nextUrl || seenPageUrls.has(nextUrl)) break;
         seenPageUrls.add(nextUrl);
-        pageUrl = nextUrl;
         continue;
       }
 
       const nextPageToken = data.nextPageToken;
-      if (!nextPageToken) break;
+      if (!nextPageToken) {
+        pageUrl = null;
+        break;
+      }
       if (seenTokens.has(nextPageToken)) {
         console.warn(`[models] ${provider}: duplicate nextPageToken detected, stopping pagination`);
         break;
@@ -2809,7 +2814,7 @@ export async function GET(
       }
     }
 
-    return buildApiDiscoveryResponse(allModels, undefined, {}, reconciliation);
+    return buildApiDiscoveryResponse(allModels, undefined, {}, reconciliation, !pageUrl);
   } catch (error) {
     if (error instanceof StaleCodexOperationError) {
       return errorResponse(409, error.message);

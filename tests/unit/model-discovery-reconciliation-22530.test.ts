@@ -33,6 +33,7 @@ test.after(async () => {
 });
 
 const providerUrl = "https://api.cheaperinference.com/v1/models";
+const PAGINATION_CAP = 20;
 const upstream = [
   { id: "fixture-chat", supported_endpoints: ["/v1/chat/completions"] },
   { id: "fixture-only-batch", supported_endpoints: ["/v4/ai/batch/start"] },
@@ -72,10 +73,26 @@ function mockProviderAndSyncNetwork() {
       }
       throw new Error("Unexpected upstream fixture identity");
     }
-    if (url.toString() === "https://api.inferbase.ai/v1/models") {
+    if (url.origin + url.pathname === "https://api.inferbase.ai/v1/models") {
       const source = new Headers(init?.headers).get("authorization");
       if (source === "Bearer fixture-inferbase-key") {
         return Response.json({ data: [{ id: "auto" }, { id: "other-gateway-model" }, null] });
+      }
+      if (source === "Bearer fixture-repeated-token-key") {
+        liveRequests += 1;
+        return Response.json({
+          data: [{ id: "auto" }, { id: "unavailable" }],
+          nextPageToken: "repeat-fixture",
+        });
+      }
+      if (source === "Bearer fixture-paging-cap-key" || source === "Bearer fixture-exact-cap-key") {
+        liveRequests += 1;
+        const pageNumber = Number(url.searchParams.get("pageToken") ?? "1");
+        const complete = source === "Bearer fixture-exact-cap-key" && pageNumber === PAGINATION_CAP;
+        return Response.json({
+          data: pageNumber === 1 ? [{ id: "auto" }] : [{ id: `unavailable-${pageNumber}` }],
+          ...(complete ? {} : { nextPageToken: String(pageNumber + 1) }),
+        });
       }
       if (source === "Bearer fixture-invalid-envelope-key")
         return Response.json({ unexpected: [] });
@@ -195,4 +212,44 @@ test("live discovery and model sync reconcile policy exclusions without exposing
 
   const unrelated = await request("jules", "");
   assert.equal("discoveryReconciliation" in (await unrelated.json()), false);
+});
+
+test("live discovery omits reconciliation on truncated pagination without discarding models", async () => {
+  await settings.updateSettings({ requireLogin: false });
+  const getLiveRequests = mockProviderAndSyncNetwork();
+  for (const [key, pages, complete] of [
+    ["fixture-repeated-token-key", 2, false],
+    ["fixture-paging-cap-key", PAGINATION_CAP, false],
+    ["fixture-exact-cap-key", PAGINATION_CAP, true],
+  ] as const) {
+    const connection = await db.createProviderConnection({
+      provider: "inferbase",
+      authType: "apikey",
+      name: key,
+      apiKey: key,
+      isActive: true,
+      testStatus: "active",
+      providerSpecificData: { autoFetchModels: true },
+    });
+    assert.ok(connection);
+    const before = getLiveRequests();
+    const result = await request(connection.id, "refresh=true");
+    const body = await result.json();
+    assert.equal(result.status, 200);
+    assert.equal(body.source, "api");
+    assert.deepEqual(
+      body.models.map((model: { id: string }) => model.id),
+      key === "fixture-repeated-token-key" ? ["auto", "auto"] : ["auto"]
+    );
+    assert.equal(getLiveRequests() - before, pages, key);
+    assert.equal("discoveryReconciliation" in body, complete, key);
+    if (complete) {
+      assert.deepEqual(body.discoveryReconciliation, {
+        providerModelCount: PAGINATION_CAP,
+        discoveredModelCount: 1,
+        excludedByPolicy: { "gateway-auto-only": PAGINATION_CAP - 1 },
+        unusableModelCount: 0,
+      });
+    }
+  }
 });

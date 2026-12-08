@@ -654,7 +654,9 @@ dashboard filters or imported/custom models are added. An empty live response
 can still report counts even if a cached or built-in catalog is returned as a
 fallback. Cheaper Inference and Inferbase report their known policy exclusions;
 other registry parsers report observed totals without guessing why a row was
-unusable. Parsers that cannot establish the upstream count omit this metadata.
+unusable. The diagnostics are omitted when the parser cannot establish the upstream
+count or when a pagination limit or repeated page stops discovery before the end.
+Already fetched models are still returned.
 
 Operators can request `includeExcludedModelIds=true` on the live discovery
 request. This requires management authentication and returns only model IDs
