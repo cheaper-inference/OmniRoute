@@ -104,6 +104,7 @@ const DEFAULT_TURN_TIMEOUT_MS = 5 * 60 * 1000;
 const DEFAULT_IDLE_MS = 10 * 60 * 1000;
 const DEFAULT_MAX_PROCS = 16;
 const DEFAULT_IDE_CALL_DEADLINE_MS = 150_000;
+const DEFAULT_CANCEL_GRACE_MS = 250;
 
 /**
  * How long one session setup request (create, resume, model or option change)
@@ -926,6 +927,11 @@ export class AgyAcpProcess implements BridgePeer {
     } catch (error) {
       if (error instanceof AcpTimeoutError) {
         this.conn?.notify("session/cancel", { sessionId: this.sessionId });
+        // The kill is immediate, so give the child a bounded moment to read the
+        // line first; a fast runner otherwise kills it before it can act on it.
+        await new Promise((resolve) =>
+          setTimeout(resolve, configured("AGY_BRIDGE_CANCEL_GRACE_MS", DEFAULT_CANCEL_GRACE_MS))
+        );
         this.dispose("agy bridge: turn timed out");
         throw error;
       }
