@@ -1,0 +1,1 @@
+- **fix(responses):** A file part that carries both a URL and a file name is sent to OpenAI Responses as `file_url` only; the API rejects `filename` next to `file_url`. Parts that carry `file_data` or `file_id` keep their `filename`
