@@ -48,3 +48,14 @@ export async function shouldSkipIntraRetryFor429(response: Response): Promise<bo
   const hintMs = await readRateLimitRetryHintMs(response);
   return hintMs !== null && hintMs > INTRA_RETRY_MAX_HINT_MS;
 }
+
+/**
+ * True when the upstream answered `x-should-retry: false` (or `0`): sending the same request
+ * again cannot succeed, so the executor must not repeat it against the same target. Only the
+ * executor's own repeats read this; whether the caller moves on to another account or combo
+ * target is still decided from the status and body.
+ */
+export function upstreamDeclinesRetry(response: Response): boolean {
+  const hint = response.headers?.get?.("x-should-retry")?.trim().toLowerCase();
+  return hint === "false" || hint === "0";
+}

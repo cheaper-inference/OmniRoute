@@ -52,6 +52,7 @@ import {
   INTRA_RETRY_MAX_HINT_MS,
   readRateLimitRetryHintMs,
   shouldSkipIntraRetryFor429,
+  upstreamDeclinesRetry,
 } from "./rateLimitIntraRetry.ts";
 import type { PoolConfig } from "../services/sessionPool/types.ts";
 import type { Session } from "../services/sessionPool/session.ts";
@@ -1929,6 +1930,7 @@ export class BaseExecutor {
           !skipUpstreamRetry &&
           response.status === HTTP_STATUS.RATE_LIMITED &&
           (retryAttemptsByUrl[urlIndex] ?? 0) < BaseExecutor.RETRY_CONFIG.maxAttempts &&
+          !upstreamDeclinesRetry(response) &&
           !(await shouldSkipIntraRetryFor429(response))
         ) {
           retryAttemptsByUrl[urlIndex] = (retryAttemptsByUrl[urlIndex] ?? 0) + 1;
@@ -1958,7 +1960,11 @@ export class BaseExecutor {
           log?.warn?.("AUTH", `401 on ${url} - API key may be invalid`);
         }
 
-        if (!skipUpstreamRetry && this.shouldRetry(response.status, urlIndex)) {
+        if (
+          !skipUpstreamRetry &&
+          !upstreamDeclinesRetry(response) &&
+          this.shouldRetry(response.status, urlIndex)
+        ) {
           log?.debug?.("RETRY", `${response.status} on ${url}, trying fallback ${urlIndex + 1}`);
           lastStatus = response.status;
           continue;

@@ -43,6 +43,7 @@ import {
 import { STREAM_READINESS_TIMEOUT_MS } from "../config/constants.ts";
 import { EFFORT_BUDGETS, THINKING_LEVEL_MAP } from "../services/thinkingBudget.ts";
 import { resolveSuppressThinkClose, THINKING_MARKER_HEADER } from "../utils/thinkCloseMarker.ts";
+import { upstreamDeclinesRetry } from "./rateLimitIntraRetry.ts";
 
 type JsonRecord = Record<string, unknown>;
 type GlmExecuteResult = Awaited<ReturnType<DefaultExecutor["execute"]>> & {
@@ -200,9 +201,7 @@ function isRetryableGlmFallbackStatus(status: number): boolean {
  * A 404 is a route miss on this transport, not a retry, so it still tries the other transport.
  */
 function providerDeclinesRetry(response: Response): boolean {
-  if (response.status === 404) return false;
-  const hint = response.headers.get("x-should-retry")?.trim().toLowerCase();
-  return hint === "false" || hint === "0";
+  return response.status !== 404 && upstreamDeclinesRetry(response);
 }
 
 function isRetryableGlmFallbackError(error: unknown): boolean {
