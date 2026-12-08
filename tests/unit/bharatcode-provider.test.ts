@@ -122,19 +122,23 @@ test("BharatCode executes Chat Completions at the full path with a Bearer key", 
   assert.equal(JSON.parse(String(init?.body)).model, modelId);
 });
 
-/**
- * Characterisation test for the documented limitation: `GET /models` answers 200 without
- * any key, so the shared registry validator cannot distinguish a good key from a bad one.
- * If someone points `testKeyModelsUrl` at an authenticated endpoint later, this test fails
- * and should be replaced with the real negative case.
- */
-test("BharatCode keyless /models reads as valid, so a bad key is only caught on first chat", async (t) => {
-  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({ data: [] }));
+test("BharatCode key probe separates a valid key (400 on GET) from a bad key (401)", async (t) => {
+  // A valid key answers 400 on GET /chat/completions (method not allowed), then the shared
+  // chat probe sends max_tokens: 1 and BharatCode answers 400 output_limit_too_small. An
+  // unclassified chat status counts as valid, so the key is accepted.
+  const methods: string[] = [];
+  const headers: Headers[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit | undefined) => {
+    methods.push(init?.method ?? "GET");
+    headers.push(new Headers(init?.headers));
+    return new Response("{}", { status: 400 });
+  });
 
   const result = await validateProviderApiKey({ provider: "bharatcode", apiKey: TEST_CREDENTIAL });
   assert.equal(result.valid, true);
-  const [url] = fetchMock.mock.calls[0].arguments;
-  assert.equal(String(url), `${API_ROOT}/models`);
+  assert.deepEqual(methods, ["GET", "POST"], "probe GET then chat POST");
+  // Without an explicit Content-Type the chat probe gets 503 instead of the 400 envelope.
+  assert.equal(headers[1].get("content-type"), "application/json");
 });
 
 test("BharatCode reports an invalid key when the probe answers 401", async (t) => {
