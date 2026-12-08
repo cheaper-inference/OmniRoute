@@ -18,8 +18,8 @@ lastUpdated: 2026-11-03
 ## 1. Where things live
 
 - **Kit.** `packages/ui-kit/src` is vendored from the commit pinned in `packages/ui-kit/UPSTREAM.md`,
-  which also records the license authorization. `PATCHES.md` documents the public typography changes
-  applied during sync. The kit is consumed as source, with no build: `next.config.mjs` transpiles it, and
+  which records the license authorization and the typography changes applied during sync.
+  The kit is consumed as source, with no build: `next.config.mjs` transpiles it, and
   `tsconfig.json` maps `@omniroute/ui-kit` → `packages/ui-kit/src` and `@omniroute/ui-kit/*` →
   `packages/ui-kit/src/*` (`vitest.config.ts` and `vitest.mcp.config.ts` carry the same alias). Import a
   kit component by its subpath (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), never
@@ -304,7 +304,8 @@ generator's output (job `test-unit`).
 ## 7. Reference index
 
 - `src/app/globals.css` — token bridge, `.dark` overrides, OmniRoute `@layer components` extensions
-- `packages/ui-kit/UPSTREAM.md` — pinned upstream commit and license authorization; `packages/ui-kit/PATCHES.md`
+- `packages/ui-kit/UPSTREAM.md` — pinned upstream commit, license authorization and sync transformations
+- `packages/ui-kit/PATCHES.md` — exceptional local patches
 - `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
   `packages/ui-kit/src/keak-brand.tsx`
 - `src/shared/components/index.tsx` and the adapters next to it; `src/shared/components/layouts/DashboardShell.tsx`,
