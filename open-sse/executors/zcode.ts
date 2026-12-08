@@ -79,6 +79,26 @@ export interface ZcodeTurnSelection {
   options?: { reasoningLevel?: string };
 }
 
+// The serving provider profile is loaded and does not list the model: waiting cannot change that.
+// The wording names the model as "not available" so the fallback classifier locks that model only
+// (a bare 404 would cool the whole connection), and the status lets a combo try its next target.
+class ZcodeModelNotEnabledError extends Error {
+  constructor(model: string) {
+    super(
+      `ZCode Coding Plan model "${model}" is not available: it is not enabled in the native provider registry.`
+    );
+  }
+}
+
+/** Whether the native registry view already lists this provider profile with at least one model. */
+function listsModels(view: unknown, providerId: string): boolean {
+  const providers = asRecord(view).providers;
+  const entry = (Array.isArray(providers) ? providers : [])
+    .map(asRecord)
+    .find((candidate) => candidate.providerId === providerId);
+  return Array.isArray(entry?.models) && entry.models.length > 0;
+}
+
 type NativeModelEntry = { record: JsonRecord; providerId: string };
 
 function findNativeModelEntry(
@@ -691,6 +711,7 @@ export class ZcodeExecutor extends BaseExecutor {
       }
       const message = sanitizeErrorMessage(errorText(error));
       input.log?.warn?.("ZCODE", message);
+      if (error instanceof ZcodeModelNotEnabledError) return errorResponse(404, message);
       // No stream has started: retain a real HTTP error, not a 200 error-only SSE
       // that the readiness guard rewrites into STREAM_EARLY_EOF.
       return zcodeAppServerFailureResponse(error, message, {
@@ -719,6 +740,9 @@ export class ZcodeExecutor extends BaseExecutor {
         };
       } catch (error) {
         if (Date.now() >= readyDeadline) throw error;
+        if (listsModels(registry, providerId || ACCOUNT_PROVIDER_ID)) {
+          throw new ZcodeModelNotEnabledError(model);
+        }
         await withAbort(
           new Promise((resolve) => setTimeout(resolve, Math.min(250, readyDeadline - Date.now()))),
           signal
