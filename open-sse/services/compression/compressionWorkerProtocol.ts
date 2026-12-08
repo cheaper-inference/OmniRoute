@@ -70,7 +70,7 @@ export function isStrictlySerializable(value: unknown, seen = new Set<object>())
   }
 }
 
-const WORKER_STACK_ENGINES = new Set(["caveman", "rtk", "standard"]);
+const WORKER_STACK_ENGINES = new Set(["caveman", "rtk", "standard", "lite"]);
 export function isCompressionWorkerEligible(
   body: Record<string, unknown>,
   mode: CompressionMode,
@@ -87,7 +87,7 @@ export function isCompressionWorkerEligible(
     if (options?.config?.ultraEngine === "slm" || hasModelPath) return false;
     return isStrictlySerializable({ body, mode, ...(options ? { options } : {}) });
   }
-  if (mode !== "standard" && mode !== "rtk" && mode !== "stacked") return false;
+  if (mode !== "lite" && mode !== "standard" && mode !== "rtk" && mode !== "stacked") return false;
   if (mode === "stacked") {
     const pipeline = options?.config?.stackedPipeline;
     if (!Array.isArray(pipeline) || pipeline.length === 0) return false;
