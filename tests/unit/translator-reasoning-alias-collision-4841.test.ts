@@ -23,6 +23,14 @@ const historyWith = (assistant: Record<string, unknown>) => ({
   ],
 });
 
+const plainHistoryWith = (assistant: Record<string, unknown>) => ({
+  messages: [
+    { role: "user", content: "hi" },
+    { role: "assistant", content: "ok", ...assistant },
+    { role: "user", content: "say ok" },
+  ],
+});
+
 const TARGETS: Array<[string, string]> = [
   ["glm", "glm-4.6-thinking"],
   ["moonshot", "kimi-k2.5"],
@@ -62,3 +70,24 @@ for (const [provider, model] of TARGETS) {
     assert.equal("reasoning" in assistant, false, "alias `reasoning` must not be forwarded");
   });
 }
+
+test("nvidia/moonshotai/kimi-k3.1-pro: plain assistant turn with both reasoning fields forwards only reasoning_content", () => {
+  const provider = "nvidia";
+  const model = "moonshotai/kimi-k3.1-pro";
+  const result = translateRequest(
+    FORMATS.OPENAI,
+    FORMATS.OPENAI,
+    model,
+    {
+      model,
+      ...plainHistoryWith({ reasoning: "duplicate text", reasoning_content: "duplicate text" }),
+    },
+    true,
+    null,
+    provider
+  );
+  const assistant = result.messages.find((m) => m.role === "assistant");
+  assert.ok(assistant, "assistant message present");
+  assert.equal(assistant.reasoning_content, "duplicate text");
+  assert.equal("reasoning" in assistant, false, "alias `reasoning` must not be forwarded");
+});

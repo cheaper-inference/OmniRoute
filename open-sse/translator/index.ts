@@ -904,6 +904,9 @@ export function translateRequest(
         // thought FROM that text (echo → empty stop, #9573).
         if (msg.reasoning_content === "" || isInternalReasoningPlaceholder(msg.reasoning_content)) {
           delete msg.reasoning_content;
+        } else if (typeof msg.reasoning === "string" && hasNonEmptyReasoningContent(msg)) {
+          // Plain assistant turns skip replayOpenAIReasoningMessage's alias dedupe.
+          delete msg.reasoning;
         }
         continue;
       }
