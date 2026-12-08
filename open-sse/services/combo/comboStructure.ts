@@ -758,6 +758,14 @@ export function describeCapabilityFilterExhaustion(
     message =
       `No target in combo ${name} can produce the requested max_tokens=${requirements.requestedOutputTokens}; ` +
       `the highest known output limit in the pool is ${ceiling}`;
+  } else if (
+    primary === "audio" ||
+    primary === "video" ||
+    primary === "pdf" ||
+    primary === "file"
+  ) {
+    // Media shortfalls used to fall through to the structured-output message below.
+    message = `No target in combo ${name} accepts ${primary === "pdf" ? "PDF" : primary} input for this request`;
   } else {
     message = `No target in combo ${name} supports structured output for this request`;
   }

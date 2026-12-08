@@ -369,13 +369,17 @@ function incompatibleMediaResponse(
 ): Response | null {
   const media = requestMediaRequirements(b);
   if (Object.values(media).some(Boolean)) {
+    // Use the resolved target's own identity when it has one: the combo filter already
+    // matched declarations against it, and re-parsing `modelStr` alone loses the node id
+    // of custom providers (their bare model ids carry no provider prefix).
+    const resolved = target && "providerId" in target ? target : null;
     const parsed = parseModel(modelStr);
     const failures = nonImageMediaFailures(
       {
-        modelStr,
-        provider: parsed.provider ?? "unknown",
-        providerId: parsed.provider,
-        connectionId: target && "connectionId" in target ? target.connectionId : null,
+        modelStr: resolved?.modelStr ?? modelStr,
+        provider: resolved?.provider ?? parsed.provider ?? "unknown",
+        providerId: resolved?.providerId ?? parsed.provider,
+        connectionId: resolved?.connectionId ?? null,
       },
       media
     );
