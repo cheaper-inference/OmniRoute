@@ -393,3 +393,56 @@ test("sanitizePII does not redact invalid ZA ID", async () => {
 
   delete process.env.PII_RESPONSE_SANITIZATION;
 });
+
+// ── Email ReDoS Linear-Time & Fast-Path Tests (>= 50 KB) ──
+
+test("sanitizePII and sanitizePIIResponse handle >= 50 KB non-@ and @ inputs in linear time", async () => {
+  process.env.PII_RESPONSE_SANITIZATION = "true";
+  delete process.env.PII_RESPONSE_SANITIZATION_MODE;
+
+  const { sanitizePII, sanitizePIIResponse } = await import("@/lib/piiSanitizer");
+
+  const noAt52k = "ab-".repeat(17_500); // 52,500 chars, no '@'
+  const withAtDots52k = "a.".repeat(26_000) + "@"; // 52,001 chars, ends with '@'
+  const withAtDashes52k = "ab-".repeat(17_500) + "@"; // 52,501 chars, ends with '@'
+
+  // Warm up JIT
+  sanitizePII("ab-".repeat(1000));
+  sanitizePII("a.".repeat(1000) + "@");
+
+  const t0 = performance.now();
+  const resNoAt = sanitizePII(noAt52k);
+  const elapsedNoAt = performance.now() - t0;
+  assert.equal(resNoAt.redacted, false);
+  assert.equal(resNoAt.text.length, noAt52k.length);
+  assert.ok(elapsedNoAt < 50, `52.5KB non-@ sanitizePII took ${elapsedNoAt.toFixed(2)}ms`);
+
+  const t1 = performance.now();
+  const resDots = sanitizePII(withAtDots52k);
+  const elapsedDots = performance.now() - t1;
+  assert.equal(resDots.redacted, false);
+  assert.ok(elapsedDots < 50, `52KB a.a.@ sanitizePII took ${elapsedDots.toFixed(2)}ms`);
+
+  const t2 = performance.now();
+  const resDashes = sanitizePII(withAtDashes52k);
+  const elapsedDashes = performance.now() - t2;
+  assert.equal(resDashes.redacted, false);
+  assert.ok(elapsedDashes < 50, `52.5KB ab-ab-@ sanitizePII took ${elapsedDashes.toFixed(2)}ms`);
+
+  const t3 = performance.now();
+  const respObj = sanitizePIIResponse({
+    choices: [{ message: { role: "assistant", content: noAt52k } }],
+  }) as { choices: Array<{ message: { content: string } }> };
+  const elapsedResp = performance.now() - t3;
+  assert.equal(respObj.choices[0].message.content.length, noAt52k.length);
+  assert.ok(elapsedResp < 50, `52.5KB sanitizePIIResponse took ${elapsedResp.toFixed(2)}ms`);
+
+  // Email redaction accuracy remains intact
+  const emailRes = sanitizePII("Contact <ALICE@EXAMPLE.COM> or first.last+tag@sub.domain.co.uk; keep foo@bar and a@b.com1");
+  assert.equal(
+    emailRes.text,
+    "Contact <[EMAIL_REDACTED]> or [EMAIL_REDACTED]; keep foo@bar and a@b.com1"
+  );
+
+  delete process.env.PII_RESPONSE_SANITIZATION;
+});

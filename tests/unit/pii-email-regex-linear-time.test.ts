@@ -140,3 +140,37 @@ test("request email redaction matches the same text as before", () => {
 test("a glued address past the 64-character bound is not redacted", () => {
   assertRedacts(PAST_BOUND);
 });
+
+test("response sanitizePII scales linearly on >= 50 KB inputs with and without @", async () => {
+  const prev = process.env.PII_RESPONSE_SANITIZATION;
+  process.env.PII_RESPONSE_SANITIZATION = "true";
+  try {
+    const { sanitizePII } = await import("../../src/lib/piiSanitizer.ts");
+    const smallNoAt = "ab-".repeat(3_500); // ~10.5 KB
+    const largeNoAt = "ab-".repeat(17_500); // ~52.5 KB
+    const smallWithAt = "a.".repeat(5_000) + "@"; // ~10 KB
+    const largeWithAt = "a.".repeat(26_000) + "@"; // ~52 KB
+
+    sanitizePII(smallNoAt);
+    sanitizePII(smallWithAt);
+
+    const measure = (input: string) => {
+      let best = Infinity;
+      for (let i = 0; i < 5; i++) {
+        const start = process.cpuUsage();
+        sanitizePII(input);
+        const used = process.cpuUsage(start);
+        best = Math.min(best, (used.user + used.system) / 1000);
+      }
+      return best;
+    };
+
+    const ratioNoAt = measure(largeNoAt) / Math.max(measure(smallNoAt), FLOOR_MS);
+    const ratioWithAt = measure(largeWithAt) / Math.max(measure(smallWithAt), FLOOR_MS);
+    assert.ok(ratioNoAt < MAX_RATIO, `52KB/10KB non-@ CPU ratio ${ratioNoAt.toFixed(1)}`);
+    assert.ok(ratioWithAt < MAX_RATIO, `52KB/10KB @ CPU ratio ${ratioWithAt.toFixed(1)}`);
+  } finally {
+    if (prev !== undefined) process.env.PII_RESPONSE_SANITIZATION = prev;
+    else delete process.env.PII_RESPONSE_SANITIZATION;
+  }
+});
