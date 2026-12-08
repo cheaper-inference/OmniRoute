@@ -276,6 +276,7 @@ export function isAnthropicThinkingSignatureError({
   // Copilot claude-*, opencode-go claude-target models, ...).
   const isAnthropicTarget =
     provider === "claude" ||
+    provider === "anthropic" ||
     provider === "vertex" ||
     provider === "vertex-partner" ||
     (typeof provider === "string" && provider.startsWith("anthropic-compatible-")) ||
