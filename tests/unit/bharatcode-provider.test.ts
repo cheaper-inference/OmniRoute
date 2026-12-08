@@ -122,6 +122,38 @@ test("BharatCode executes Chat Completions at the full path with a Bearer key", 
   assert.equal(JSON.parse(String(init?.body)).model, modelId);
 });
 
+test("BharatCode forwards the chat body and returns the upstream completion unchanged", async (t) => {
+  const upstream = {
+    id: "chatcmpl-bc-test",
+    object: "chat.completion",
+    model: "glm-5.3-flash",
+    choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "pong" } }],
+    usage: { prompt_tokens: 3, completion_tokens: 1, total_tokens: 4 },
+  };
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json(upstream));
+
+  const executor = await getExecutor("bharatcode");
+  const result = await executor.execute({
+    model: "glm-5.3-flash",
+    body: { model: "glm-5.3-flash", messages: [{ role: "user", content: "ping" }], stream: false },
+    stream: false,
+    credentials: { apiKey: TEST_CREDENTIAL },
+  });
+
+  const [url, init] = fetchMock.mock.calls[0].arguments;
+  assert.equal(String(url), `${API_ROOT}/chat/completions`);
+  const sent = JSON.parse(String(init?.body));
+  assert.deepEqual(sent.messages, [{ role: "user", content: "ping" }]);
+  assert.equal(sent.model, "glm-5.3-flash");
+  assert.equal(sent.stream, false);
+  assert.equal(new Headers(init?.headers).get("content-type"), "application/json");
+
+  const received = await (result.response as Response).json();
+  assert.equal(received.choices[0].message.content, "pong");
+  assert.equal(received.model, "glm-5.3-flash");
+  assert.equal(received.usage.total_tokens, 4);
+});
+
 test("BharatCode key probe separates a valid key (400 on GET) from a bad key (401)", async (t) => {
   // A valid key answers 400 on GET /chat/completions (method not allowed), then the shared
   // chat probe sends max_tokens: 1 and BharatCode answers 400 output_limit_too_small. An
@@ -141,9 +173,22 @@ test("BharatCode key probe separates a valid key (400 on GET) from a bad key (40
   assert.equal(headers[1].get("content-type"), "application/json");
 });
 
-test("BharatCode reports an invalid key when the probe answers 401", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => new Response("{}", { status: 401 }));
+test("BharatCode maps the invalid_credentials envelope to an invalid key", async (t) => {
+  // The body BharatCode returns for a revoked or malformed key.
+  const envelope = {
+    error: {
+      message: "Invalid BharatCode OAuth session. Sign in again or use an API key.",
+      type: "invalid_credentials",
+      code: "invalid_credentials",
+    },
+  };
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(JSON.stringify(envelope), { status: 401 })
+  );
 
   const result = await validateProviderApiKey({ provider: "bharatcode", apiKey: TEST_CREDENTIAL });
   assert.equal(result.valid, false);
+  assert.match(String(result.error), /Invalid API key/);
 });
