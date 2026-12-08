@@ -1098,79 +1098,198 @@ function collectRecoveredAntigravityFamilies(usage: JsonRecord): AntigravityLock
   });
 }
 
-async function clearPersistedAntigravityFamilyLocks(
-  connection: ProviderConnectionLike,
-  recoveredFamilies: AntigravityLockFamily[]
-): Promise<ProviderConnectionLike> {
-  const psd = isRecord(connection.providerSpecificData) ? connection.providerSpecificData : {};
-  const familyLocks = isRecord(psd.antigravityFamilyRateLimitedUntil)
-    ? psd.antigravityFamilyRateLimitedUntil
-    : null;
-  if (!familyLocks) return connection;
+type ObservedInMemoryLockVersion = {
+  lockedAt: string;
+  until: number;
+  failureCount: number;
+};
 
-  const nextLocks: JsonRecord = { ...familyLocks };
+type ObservedAntigravityLocks = {
+  persisted: JsonRecord | null;
+  inMemory: Map<string, ObservedInMemoryLockVersion>;
+};
+
+function isAntigravityProvider(provider: string | null | undefined): boolean {
+  return provider === "antigravity" || provider === "agy";
+}
+
+function lockIdentityKey(lockout: { provider: string; scope: string; model: string }): string {
+  return `${lockout.provider}\0${lockout.scope}\0${lockout.model}`;
+}
+
+function captureObservedPersistedAntigravityLocks(
+  connection: ProviderConnectionLike
+): JsonRecord | null {
+  const psd = isRecord(connection.providerSpecificData) ? connection.providerSpecificData : null;
+  const familyLocks =
+    psd && isRecord(psd.antigravityFamilyRateLimitedUntil)
+      ? psd.antigravityFamilyRateLimitedUntil
+      : null;
+  return familyLocks ? { ...familyLocks } : null;
+}
+
+function captureObservedInMemoryAntigravityLocks(
+  connectionId: string
+): Map<string, ObservedInMemoryLockVersion> {
+  const observed = new Map<string, ObservedInMemoryLockVersion>();
+  for (const lockout of getAllModelLockouts()) {
+    if (
+      lockout.connectionId !== connectionId ||
+      !isAntigravityProvider(lockout.provider) ||
+      lockout.reason !== RateLimitReason.QUOTA_EXHAUSTED
+    ) {
+      continue;
+    }
+    observed.set(lockIdentityKey(lockout), {
+      lockedAt: lockout.lockedAt,
+      until: lockout.until,
+      failureCount: lockout.failureCount,
+    });
+  }
+  return observed;
+}
+
+function captureObservedAntigravityLocks(
+  connection: ProviderConnectionLike
+): ObservedAntigravityLocks | null {
+  if (!isAntigravityProvider(connection.provider)) return null;
+  return {
+    persisted: captureObservedPersistedAntigravityLocks(connection),
+    inMemory: captureObservedInMemoryAntigravityLocks(connection.id),
+  };
+}
+
+function computeNextAntigravityFamilyLocks(
+  currentLocks: JsonRecord,
+  recoveredFamilies: AntigravityLockFamily[],
+  observedLocks: JsonRecord
+): { nextLocks: JsonRecord; changed: boolean } {
+  const nextLocks: JsonRecord = { ...currentLocks };
   let changed = false;
   for (const fam of recoveredFamilies) {
-    if (Object.hasOwn(nextLocks, fam)) {
-      delete nextLocks[fam];
-      changed = true;
-    }
+    if (!Object.hasOwn(observedLocks, fam) || !Object.hasOwn(nextLocks, fam)) continue;
+    if (nextLocks[fam] !== observedLocks[fam]) continue;
+    delete nextLocks[fam];
+    changed = true;
   }
-  if (!changed) return connection;
+  return { nextLocks, changed };
+}
 
-  const nextPsd: JsonRecord = { ...psd };
-  if (Object.keys(nextLocks).length > 0) {
-    nextPsd.antigravityFamilyRateLimitedUntil = nextLocks;
-  } else {
-    delete nextPsd.antigravityFamilyRateLimitedUntil;
-  }
+async function clearPersistedAntigravityFamilyLocks(
+  connection: ProviderConnectionLike,
+  recoveredFamilies: AntigravityLockFamily[],
+  observedLocks: JsonRecord | null
+): Promise<ProviderConnectionLike> {
+  if (!observedLocks) return connection;
+  const hasCandidate = recoveredFamilies.some((fam) => Object.hasOwn(observedLocks, fam));
+  if (!hasCandidate) return connection;
+
+  let didMutate = false;
   try {
-    await updateProviderConnection(connection.id, { providerSpecificData: nextPsd });
-    return { ...connection, providerSpecificData: nextPsd };
+    await mergeConnectionProviderSpecificData(connection.id, (currentPsd) => {
+      const currentLocks = isRecord(currentPsd.antigravityFamilyRateLimitedUntil)
+        ? currentPsd.antigravityFamilyRateLimitedUntil
+        : null;
+      if (!currentLocks) return null;
+      const { nextLocks, changed } = computeNextAntigravityFamilyLocks(
+        currentLocks,
+        recoveredFamilies,
+        observedLocks
+      );
+      if (!changed) return null;
+      didMutate = true;
+      return {
+        antigravityFamilyRateLimitedUntil:
+          Object.keys(nextLocks).length > 0 ? nextLocks : undefined,
+      };
+    });
+    if (!didMutate) return connection;
+    const refreshed = (await getProviderConnectionById(
+      connection.id
+    )) as unknown as ProviderConnectionLike | null;
+    return refreshed ?? connection;
   } catch (err) {
     console.warn("[ProviderLimits] Failed to clear recovered Antigravity family lock:", err);
     return connection;
   }
 }
 
-function clearInMemoryAntigravityFamilyLocks(
-  connectionId: string,
-  recoveredFamilies: AntigravityLockFamily[]
-): void {
-  for (const fam of recoveredFamilies) {
-    const lockKey = `${fam}-family-lock`;
-    const familyKey = `family:${fam}`;
-    for (const prov of ["antigravity", "agy"]) {
-      clearModelLock(prov, connectionId, lockKey);
-      clearModelLock(prov, connectionId, familyKey);
+function lockoutFamily(model: string): AntigravityLockFamily | null {
+  const fam = model.startsWith("family:")
+    ? model.slice("family:".length)
+    : getAntigravityQuotaFamily(model);
+  return fam === "gemini" || fam === "claude" || fam === "argon" ? fam : null;
+}
+
+function matchesObservedInMemoryLock(
+  observed: Map<string, ObservedInMemoryLockVersion>,
+  lockout: {
+    provider: string;
+    scope: string;
+    model: string;
+    lockedAt: string;
+    until: number;
+    failureCount: number;
+  }
+): boolean {
+  const prev = observed.get(lockIdentityKey(lockout));
+  return (
+    prev !== undefined &&
+    prev.lockedAt === lockout.lockedAt &&
+    prev.until === lockout.until &&
+    prev.failureCount === lockout.failureCount
+  );
+}
+
+function collectPreservedAntigravityLockTargets(
+  lockouts: ReturnType<typeof getAllModelLockouts>,
+  observed: Map<string, ObservedInMemoryLockVersion>
+): { preservedFamilies: Set<string>; preservedModels: Set<string> } {
+  const preservedFamilies = new Set<string>();
+  const preservedModels = new Set<string>();
+  for (const lockout of lockouts) {
+    const fam = lockoutFamily(lockout.model);
+    const isQuota = lockout.reason === RateLimitReason.QUOTA_EXHAUSTED;
+    if (isQuota && matchesObservedInMemoryLock(observed, lockout)) continue;
+    if (lockout.scope === "quota_family" && fam && lockout.model === `family:${fam}`) {
+      preservedFamilies.add(`${lockout.provider}:${fam}`);
+    } else {
+      preservedModels.add(`${lockout.provider}:${lockout.model}`);
     }
   }
-  for (const lockout of getAllModelLockouts()) {
-    if (
-      lockout.connectionId !== connectionId ||
-      (lockout.provider !== "antigravity" && lockout.provider !== "agy") ||
-      lockout.reason !== RateLimitReason.QUOTA_EXHAUSTED
-    ) {
-      continue;
-    }
-    const fam = lockout.model.startsWith("family:")
-      ? lockout.model.slice("family:".length)
-      : getAntigravityQuotaFamily(lockout.model);
-    if (
-      (fam === "gemini" || fam === "claude" || fam === "argon") &&
-      recoveredFamilies.includes(fam)
-    ) {
-      clearModelLock(lockout.provider, lockout.connectionId, lockout.model);
-    }
+  return { preservedFamilies, preservedModels };
+}
+
+function clearInMemoryAntigravityFamilyLocks(
+  connectionId: string,
+  recoveredFamilies: AntigravityLockFamily[],
+  observed: Map<string, ObservedInMemoryLockVersion>
+): void {
+  const accountLockouts = getAllModelLockouts().filter(
+    (lockout) => lockout.connectionId === connectionId && isAntigravityProvider(lockout.provider)
+  );
+  const { preservedFamilies, preservedModels } = collectPreservedAntigravityLockTargets(
+    accountLockouts,
+    observed
+  );
+  for (const lockout of accountLockouts) {
+    if (lockout.reason !== RateLimitReason.QUOTA_EXHAUSTED) continue;
+    const fam = lockoutFamily(lockout.model);
+    if (!fam || !recoveredFamilies.includes(fam)) continue;
+    if (preservedFamilies.has(`${lockout.provider}:${fam}`)) continue;
+    if (preservedModels.has(`${lockout.provider}:${lockout.model}`)) continue;
+    if (!matchesObservedInMemoryLock(observed, lockout)) continue;
+    clearModelLock(lockout.provider, lockout.connectionId, lockout.model);
   }
 }
 
 export async function clearRecoveredAntigravityFamilyLocks(
   connection: ProviderConnectionLike,
-  usage: JsonRecord
+  usage: JsonRecord,
+  observedLocks?: ObservedAntigravityLocks | null
 ): Promise<ProviderConnectionLike> {
   if (
-    (connection.provider !== "antigravity" && connection.provider !== "agy") ||
+    !isAntigravityProvider(connection.provider) ||
     !usage ||
     usage.message ||
     usage._stale ||
@@ -1178,22 +1297,30 @@ export async function clearRecoveredAntigravityFamilyLocks(
   ) {
     return connection;
   }
+  const snapshot = observedLocks === undefined ? captureObservedAntigravityLocks(connection) : observedLocks;
+  if (!snapshot) return connection;
+
   const recoveredFamilies = collectRecoveredAntigravityFamilies(usage);
   if (recoveredFamilies.length === 0) return connection;
 
   const updatedConnection = await clearPersistedAntigravityFamilyLocks(
     connection,
-    recoveredFamilies
+    recoveredFamilies,
+    snapshot.persisted
   );
-  clearInMemoryAntigravityFamilyLocks(connection.id, recoveredFamilies);
+  clearInMemoryAntigravityFamilyLocks(connection.id, recoveredFamilies, snapshot.inMemory);
   return updatedConnection;
 }
 
-function shouldForceRefreshForActiveAntigravityFamilyLock(
+function shouldBypassQuotaCacheForActiveAntigravityFamilyLock(
   connection: ProviderConnectionLike,
-  options: { forceRefresh?: boolean }
+  options: { forceRefresh?: boolean; bypassQuotaCache?: boolean }
 ): boolean {
-  if ((connection.provider !== "antigravity" && connection.provider !== "agy") || options.forceRefresh) {
+  if (
+    !isAntigravityProvider(connection.provider) ||
+    options.forceRefresh ||
+    options.bypassQuotaCache
+  ) {
     return false;
   }
   const familyLocks = (connection.providerSpecificData as JsonRecord | undefined)
@@ -1216,6 +1343,7 @@ async function fetchLiveProviderLimitsWithOptions(
   connectionId: string,
   options: {
     forceRefresh?: boolean;
+    bypassQuotaCache?: boolean;
     allowRotatingRefresh?: boolean;
     includeResetCredits?: boolean;
   } = {}
@@ -1235,9 +1363,11 @@ async function fetchLiveProviderLimitsWithOptions(
     throw withStatus(new Error("Usage not available for this connection"), 400);
   }
 
-  if (shouldForceRefreshForActiveAntigravityFamilyLock(connection, options)) {
-    options = { ...options, forceRefresh: true };
+  if (shouldBypassQuotaCacheForActiveAntigravityFamilyLock(connection, options)) {
+    options = { ...options, bypassQuotaCache: true };
   }
+
+  const observedAntigravityLocks = captureObservedAntigravityLocks(connection);
 
   if (connection.authType !== "oauth") {
     // L3: route the API-key usage/quota fetch through the connection's proxy context,
@@ -1267,7 +1397,11 @@ async function fetchLiveProviderLimitsWithOptions(
     connection = await syncClaudeExtraUsageStateIfNeeded(connection, usage);
     connection = await syncClaudeBootstrapIfNeeded(connection, usage);
     connection = await syncAntigravitySubscriptionIfNeeded(connection, usage);
-    connection = await clearRecoveredAntigravityFamilyLocks(connection, usage);
+    connection = await clearRecoveredAntigravityFamilyLocks(
+      connection,
+      usage,
+      observedAntigravityLocks
+    );
     connection = await maybeClearRecoveredQuotaState(connection, usage);
     return { connection, usage };
   }
@@ -1434,7 +1568,11 @@ async function fetchLiveProviderLimitsWithOptions(
     connection = await syncClaudeExtraUsageStateIfNeeded(connection, result.usage);
     connection = await syncClaudeBootstrapIfNeeded(connection, result.usage);
     connection = await syncAntigravitySubscriptionIfNeeded(connection, result.usage);
-    connection = await clearRecoveredAntigravityFamilyLocks(connection, result.usage);
+    connection = await clearRecoveredAntigravityFamilyLocks(
+      connection,
+      result.usage,
+      observedAntigravityLocks
+    );
     // Observations remain valid across a newer same-owner failure; recovery does not.
     connection = await runWithCodexConnectionFence(
       codexFence,
