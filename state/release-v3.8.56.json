@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b97",
+    "batchId": "b98",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b97-06d8149602b6",
-    "candidateSha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
-    "baseSha": "794066758187954ff931bb65ca413900f7aab7d1",
-    "treeSha": "ac7a1372dd731dd44020bc90a312fd8f333010d8",
+    "candidateRef": "omni-queue/release-v3.8.56/b98-8b3e0bc85af2",
+    "candidateSha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
+    "baseSha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
+    "treeSha": "1518c7fd5fe9990acb1a42cb42098f33f81c101b",
     "prs": [
+      {
+        "n": 21006,
+        "head": "d075ce3b085392e7e2f4ce9087a93dc24453f619",
+        "title": "refactor(db): move model aliases, discovery results and service models behind repositories",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-08T08:55:39Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T08:56:51.856Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "794066758187954ff931bb65ca413900f7aab7d1",
+    "chainPrs": [
       {
         "n": 21335,
         "head": "20cd418b878cfcad476365aaa7f2918c7a7b6100",
@@ -31,14 +45,16 @@
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-08T08:39:19Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T08:48:21.955Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
+      "ref": "omni-queue/release-v3.8.56/b97-06d8149602b6",
+      "status": "green",
+      "startedAt": "2026-12-08T08:48:21.955Z",
+      "signatures": []
+    },
     {
       "baseSha": "794066758187954ff931bb65ca413900f7aab7d1",
       "ref": "omni-queue/release-v3.8.56/b96-794066758187",
@@ -101,13 +117,6 @@
       "status": "green",
       "startedAt": "2026-12-08T03:14:03.101Z",
       "signatures": []
-    },
-    {
-      "baseSha": "12fd01fe035da8ce06eb8c8579aea81df4e135cc",
-      "ref": "omni-queue/release-v3.8.56/b87-12fd01fe035d",
-      "status": "green",
-      "startedAt": "2026-12-08T02:58:57.183Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,34 +125,13 @@
   "counters": {
     "batchSeq": 98,
     "ciRuns": 98,
-    "landedPrs": 156,
-    "landedBatches": 92,
+    "landedPrs": 159,
+    "landedBatches": 93,
     "redBatches": 8,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T04:53:05.175Z",
-      "type": "land-blessed",
-      "batchId": "b49",
-      "prs": [
-        22370
-      ],
-      "sha": "20927a6c437638f4f09130f07320ae77631e0bfe",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47752253105"
-    },
-    {
-      "at": "2026-12-07T04:53:09.359Z",
-      "type": "landed",
-      "batchId": "b49",
-      "prs": [
-        22370
-      ],
-      "sha": "20927a6c437638f4f09130f07320ae77631e0bfe",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47752253105"
-    },
     {
       "at": "2026-12-07T05:29:15.830Z",
       "type": "batch-started",
@@ -2664,57 +2652,34 @@
       ],
       "sha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48026470247"
-    }
-  ],
-  "updatedAt": "2026-12-08T09:09:56.341Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T08:56:21.973Z",
-  "stack": [
+    },
     {
-      "batchId": "b98",
-      "candidateRef": "omni-queue/release-v3.8.56/b98-8b3e0bc85af2",
-      "candidateSha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
-      "baseSha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
-      "compareSha": "794066758187954ff931bb65ca413900f7aab7d1",
-      "treeSha": "1518c7fd5fe9990acb1a42cb42098f33f81c101b",
+      "at": "2026-12-08T09:09:58.914Z",
+      "type": "land-blessed",
+      "batchId": "b97",
       "prs": [
-        {
-          "n": 21006,
-          "head": "d075ce3b085392e7e2f4ce9087a93dc24453f619",
-          "title": "refactor(db): move model aliases, discovery results and service models behind repositories",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-08T08:55:39Z"
-        }
+        21335,
+        22163,
+        22292
       ],
-      "chainPrs": [
-        {
-          "n": 21335,
-          "head": "20cd418b878cfcad476365aaa7f2918c7a7b6100",
-          "title": "fix(usage): preserve Responses stream receipt totals",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-08T08:39:07Z"
-        },
-        {
-          "n": 22163,
-          "head": "249dd05f26a94fd447985f2d74ca362e32a780fa",
-          "title": "fix(sse): size the Claude thinking budget against the provider max_tokens cap",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-08T08:39:13Z"
-        },
-        {
-          "n": 22292,
-          "head": "6c042fe5978ae252c9b19ba8a1791c740e2bdbb6",
-          "title": "fix(cli): preserve equals signs in OpenAPI try values",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-08T08:39:19Z"
-        }
+      "sha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48026470247"
+    },
+    {
+      "at": "2026-12-08T09:10:02.937Z",
+      "type": "landed",
+      "batchId": "b97",
+      "prs": [
+        21335,
+        22163,
+        22292
       ],
-      "startedAt": "2026-12-08T08:56:51.856Z",
-      "status": "testing"
+      "sha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48026470247"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T09:09:56.341Z"
-  }
+  "updatedAt": "2026-12-08T09:10:22.942Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-08T09:10:18.391Z"
 }
