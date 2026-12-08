@@ -327,6 +327,17 @@ describe("the signup section follows the facts snapshot", () => {
     ]);
   });
 
+  test("the generator rejects a single footnote word wider than the footer", () => {
+    const { result } = generateWithCode({
+      ...code,
+      headlineFirst: higherFirst,
+      headlineFirstLabel: `~${"8".repeat(200)}M`,
+      publicFreeTierBudget: { ...budget, first: higherFirst, oneTime: credits },
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /a footnote line is \d+ px wide and exceeds the 1080 px available/);
+  });
+
   for (const [name, oneTime, first] of [
     ["there are no credits and both totals are equal", [], code.headlineSteady],
     ["there are no credits even though the first-month total is higher", [], higherFirst],
