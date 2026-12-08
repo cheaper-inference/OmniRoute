@@ -9,6 +9,12 @@ import {
   type ProviderCredentials,
 } from "./base.ts";
 import { ZcodeAppServerClient, type ZcodeClientLike } from "./zcodeProtocol.ts";
+import {
+  acquireZcodeClient,
+  isReusedZcodeClient,
+  isZcodeTransportError,
+  zcodePoolOwner,
+} from "./zcodeClientPool.ts";
 import { executeZcodeGateway } from "./zcode/gateway.ts";
 import { readZcodeIndividualCodingPlanApiKey } from "./zcode/profileAuth.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
@@ -54,6 +60,10 @@ export interface ZcodeExecutorOptions {
   requestTimeoutMs?: number;
   turnTimeoutMs?: number;
   clientFactory?: () => ZcodeClientLike;
+  /** Idle time before a pooled client is closed (default 5 minutes). */
+  poolIdleMs?: number;
+  /** Most pooled clients kept at once (default 4). */
+  poolMaxClients?: number;
 }
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
@@ -612,7 +622,8 @@ export class ZcodeExecutor extends BaseExecutor {
   private async executeAppServer(
     input: ExecuteInput,
     model: string,
-    request: JsonRecord
+    request: JsonRecord,
+    retryOnDeadClient = true
   ): Promise<ExecutorExecuteResult> {
     const client = this.createClient();
     let nativeQuotaScope = false;
@@ -661,6 +672,19 @@ export class ZcodeExecutor extends BaseExecutor {
         transport: "local-zcode-model",
       };
     } catch (error) {
+      // A pooled client that served before may have died while idle: evict it and run the request
+      // once more on a fresh one. A client that never served, an abort and a shutdown do not retry.
+      if (
+        retryOnDeadClient &&
+        isReusedZcodeClient(client) &&
+        isZcodeTransportError(error) &&
+        !input.signal?.aborted &&
+        !isDraining()
+      ) {
+        await client.close().catch(() => undefined);
+        input.log?.warn?.("ZCODE", "pooled app-server client died; retrying on a fresh client");
+        return await this.executeAppServer(input, model, request, false);
+      }
       const message = sanitizeErrorMessage(errorText(error));
       input.log?.warn?.("ZCODE", message);
       // No stream has started: retain a real HTTP error, not a 200 error-only SSE
@@ -708,15 +732,30 @@ export class ZcodeExecutor extends BaseExecutor {
     );
   }
   private createClient(): ZcodeClientLike {
-    if (this.options.clientFactory) return this.options.clientFactory();
-    const selected = defaultCommand();
-    return new ZcodeAppServerClient({
-      command: this.options.command || selected.command,
-      args: this.options.args || selected.args,
-      cwd: this.options.cwd || process.env.ZCODE_CWD || process.cwd(),
-      startupTimeoutMs:
-        this.options.startupTimeoutMs ?? Number(process.env.ZCODE_STARTUP_TIMEOUT_MS || 10_000),
-      requestTimeoutMs: this.options.requestTimeoutMs ?? this.turnTimeoutMs() + 10_000,
+    const { clientFactory } = this.options;
+    const selected = clientFactory ? undefined : defaultCommand();
+    const command = this.options.command || selected?.command || "";
+    const args = this.options.args || selected?.args || [];
+    const create = (): ZcodeClientLike =>
+      clientFactory
+        ? clientFactory()
+        : new ZcodeAppServerClient({
+            command,
+            args,
+            cwd: this.options.cwd || process.env.ZCODE_CWD || process.cwd(),
+            startupTimeoutMs:
+              this.options.startupTimeoutMs ??
+              Number(process.env.ZCODE_STARTUP_TIMEOUT_MS || 10_000),
+            requestTimeoutMs: this.options.requestTimeoutMs ?? this.turnTimeoutMs() + 10_000,
+          });
+    // ZCODE_APP_SERVER_POOL=0 starts and closes one client per request.
+    if (process.env.ZCODE_APP_SERVER_POOL?.trim() === "0") return create();
+    // One pooled client per workspace and launch command; a test factory is its own owner.
+    const owner = clientFactory ? zcodePoolOwner(clientFactory) : "";
+    const key = [owner, resolve(this.workingDirectory()), command, JSON.stringify(args)].join("\n");
+    return acquireZcodeClient(key, create, {
+      idleMs: this.options.poolIdleMs,
+      maxClients: this.options.poolMaxClients,
     });
   }
   override buildHeaders(_credentials: ProviderCredentials): Record<string, string> {
