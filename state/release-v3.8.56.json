@@ -123,8 +123,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 90,
-    "ciRuns": 90,
+    "batchSeq": 91,
+    "ciRuns": 91,
     "landedPrs": 145,
     "landedBatches": 85,
     "redBatches": 8,
@@ -132,16 +132,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T01:58:53.376Z",
-      "type": "landed",
-      "batchId": "b41",
-      "prs": [
-        22323
-      ],
-      "sha": "5936e0dfd2609fa1efb246cdfa7fac32e609cfe4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47732423383"
-    },
     {
       "at": "2026-12-07T02:12:24.798Z",
       "type": "batch-started",
@@ -2671,9 +2661,76 @@
       ],
       "sha": "fa56996498dba5a5fbeb3d3f2cb0140458729018",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47990921260"
+    },
+    {
+      "at": "2026-12-08T05:09:05.487Z",
+      "type": "batch-started",
+      "batchId": "b91",
+      "prs": [
+        22477
+      ],
+      "sha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
+      "detail": "1 PR(s) on 33bcd5cce4cf; window 7; stacked on b90, compared with 37f632eac15f",
+      "labeledAt": {
+        "22477": "2026-12-08T05:08:19Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47991876855"
     }
   ],
-  "updatedAt": "2026-12-08T05:02:43.243Z",
+  "updatedAt": "2026-12-08T05:09:06.980Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T05:02:38.016Z"
+  "lastFullReadAt": "2026-12-08T05:08:40.528Z",
+  "stack": [
+    {
+      "batchId": "b91",
+      "candidateRef": "omni-queue/release-v3.8.56/b91-17907827cb9e",
+      "candidateSha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
+      "baseSha": "33bcd5cce4cf3d1f25887b651679ac6a733b4aac",
+      "compareSha": "37f632eac15f58555957e3495128adcf572f34f9",
+      "treeSha": "72e77fb30ef493a66e9925129c8cd89811b3c3ba",
+      "prs": [
+        {
+          "n": 22477,
+          "head": "2b3e984df817ff1ad4f5fbea915aeb4533056522",
+          "title": "fix(ci): ready follow-ups: Number.NaN, head case in the older-head detail, runbook counts",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-08T05:08:19Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22152,
+          "head": "ee7b759a8c851a4f282b746e8e8719e119498a68",
+          "title": "fix(chat): keep the executor error status in the non-streaming provider leg",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-08T04:29:52Z"
+        },
+        {
+          "n": 22246,
+          "head": "aa2bb513f0074e3ae4037b7078402ec1234e62ed",
+          "title": "fix(translator): send a concrete media MIME for remote Gemini URLs",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-08T04:29:58Z"
+        },
+        {
+          "n": 22117,
+          "head": "33dcdc5bbf346fa40b8f4f07d4d2b9e3622f9b0b",
+          "title": "fix(api): apply custom metadata to both model prefixes",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-08T04:38:01Z"
+        },
+        {
+          "n": 22344,
+          "head": "5ceca54c17793329232ea56420c7179f10d23372",
+          "title": "feat(ci): omni-queue approval by class in ready and approve --class (off)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-08T05:00:19Z"
+        }
+      ],
+      "startedAt": "2026-12-08T05:09:01.210Z",
+      "status": "testing"
+    }
+  ]
 }
