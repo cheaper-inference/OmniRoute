@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b85",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b85-acc38cb3bcdf",
+    "candidateSha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
+    "baseSha": "875a39219b07748f596906745f39dec5a7018da6",
+    "treeSha": "6feda92dd0127a33255dbd26e5ebed9e1bc62bc3",
+    "prs": [
+      {
+        "n": 22472,
+        "head": "a03b3d632142e54f5626ffc9f7398a8aa237befc",
+        "title": "fix(dashboard): show the date for older events in the translator monitor",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-08T01:46:10Z"
+      },
+      {
+        "n": 22473,
+        "head": "d1a69f55b2bba534947acb95955632fdc0f41f24",
+        "title": "fix(dashboard): disable Create destination until the BigQuery form is valid",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-08T01:53:10Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T01:54:07.028Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "875a39219b07748f596906745f39dec5a7018da6",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 84,
-    "ciRuns": 84,
+    "batchSeq": 85,
+    "ciRuns": 85,
     "landedPrs": 135,
     "landedBatches": 80,
     "redBatches": 8,
@@ -88,22 +115,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T00:34:37.286Z",
-      "type": "land-blessed",
-      "batchId": "b36",
-      "prs": [
-        22338,
-        22352,
-        20402,
-        20683,
-        20757,
-        21026
-      ],
-      "sha": "ba12fae79ed33873324e636c8033915591e9b708",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47723212948"
-    },
     {
       "at": "2026-12-07T00:34:41.251Z",
       "type": "landed",
@@ -2607,8 +2618,26 @@
       ],
       "sha": "875a39219b07748f596906745f39dec5a7018da6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47954853477"
+    },
+    {
+      "at": "2026-12-08T01:54:10.421Z",
+      "type": "batch-started",
+      "batchId": "b85",
+      "prs": [
+        22472,
+        22473
+      ],
+      "sha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
+      "detail": "2 PR(s) on 875a39219b07; window 7",
+      "labeledAt": {
+        "22472": "2026-12-08T01:46:10Z",
+        "22473": "2026-12-08T01:53:10Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47966293378"
     }
   ],
-  "updatedAt": "2026-12-08T01:46:54.430Z",
+  "updatedAt": "2026-12-08T01:54:11.953Z",
   "batchWindow": 7
 }
