@@ -3,44 +3,72 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b107",
+    "batchId": "b108",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b107-6f2726052b7c",
-    "candidateSha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
-    "baseSha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
-    "treeSha": "9ecdef07f760d01944619e2bb80c5e49e3b146c6",
+    "candidateRef": "omni-queue/release-v3.8.56/b108-1c2571e75c4a",
+    "candidateSha": "1c2571e75c4a912105d242228cf546b082a89615",
+    "baseSha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
+    "treeSha": "09b2b13364effdfe89b268477efce1d8acdd81fb",
     "prs": [
       {
-        "n": 22240,
-        "head": "3b520b38bc30bda02364bc6f14f93ec52b4d42f2",
-        "title": "fix(sse): keep a sane total and wait for the real usage in the Responses stream translator",
+        "n": 20064,
+        "head": "83289b164a3a859ec991db8f9cef6f701e8ad1eb",
+        "title": "fix(memory): keep tool_use and tool_result adjacent in cache-safe injection",
+        "author": "markberlinos-code",
+        "labeledAt": "2026-12-08T20:31:20Z"
+      },
+      {
+        "n": 20353,
+        "head": "193444ba2fe1f8fc5533cab9e6f2b184d5e4d87a",
+        "title": "feat(usage): opt-in resumable repricing job for never-priced cost-ledger rows",
         "author": "serenity-X",
-        "labeledAt": "2026-12-08T20:10:33Z"
+        "labeledAt": "2026-12-08T20:31:26Z"
       },
       {
-        "n": 22243,
-        "head": "4e0f974e5ed1a960aa14fb8d235f073043dd16d6",
-        "title": "fix(veoaifree-web): bound the homepage and admin-ajax body reads",
+        "n": 20682,
+        "head": "03ca02484a4466669fa3a6b26afa3da7169ae048",
+        "title": "feat(audio): add keyless ollama-local speech (Phonon) provider",
         "author": "serenity-X",
-        "labeledAt": "2026-12-08T20:10:39Z"
+        "labeledAt": "2026-12-08T20:31:32Z"
       },
       {
-        "n": 22248,
-        "head": "9c831b312479cef761839b6d3c6fa96cd6521147",
-        "title": "fix(sse): record the final delta of an unterminated translated stream",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-08T20:10:45Z"
+        "n": 21023,
+        "head": "080318e0d26dc33cd876fc9b219b45b1251fed41",
+        "title": "refactor(db): move webhooks and log-export destinations behind repositories",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-08T20:31:37Z"
       },
       {
-        "n": 22298,
-        "head": "d8e45926765362c9a581ebf2ae9cb3229782c3a8",
-        "title": "fix(providers): sync the Command Code catalog with the published model list",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-08T20:10:51Z"
+        "n": 21043,
+        "head": "b07e1499c6993fe5823e9ac93b073cdf6e51cf86",
+        "title": "refactor(cloud-agent): move Cloud Agent credentials behind a repository (#17952 R08-5)",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-08T20:31:43Z"
+      },
+      {
+        "n": 21241,
+        "head": "32edc3446a6b924d1d2646aea571f12af7976cf1",
+        "title": "fix(chatgpt-web-codex): keep turn identity across the conversation remount",
+        "author": "Kizuno18",
+        "labeledAt": "2026-12-08T20:31:49Z"
+      },
+      {
+        "n": 21275,
+        "head": "fde099fd05d9055b5d380a18a492894fbf8df591",
+        "title": "fix(resilience): keep the client abort reaching an admitted request after GC",
+        "author": "mattmillartech",
+        "labeledAt": "2026-12-08T20:31:54Z"
+      },
+      {
+        "n": 21468,
+        "head": "0b71521e1cb151d9680654c98cff9b76801fde6f",
+        "title": "refactor(db): move badge, invite and community server persistence behind repositories",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-08T20:32:00Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T20:11:48.862Z",
+    "stage": "testing",
+    "startedAt": "2026-12-08T20:52:06.803Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
@@ -93,11 +121,45 @@
         "title": "docs(codex): explain app-server runtime recovery",
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-08T20:10:26Z"
+      },
+      {
+        "n": 22240,
+        "head": "3b520b38bc30bda02364bc6f14f93ec52b4d42f2",
+        "title": "fix(sse): keep a sane total and wait for the real usage in the Responses stream translator",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-08T20:10:33Z"
+      },
+      {
+        "n": 22243,
+        "head": "4e0f974e5ed1a960aa14fb8d235f073043dd16d6",
+        "title": "fix(veoaifree-web): bound the homepage and admin-ajax body reads",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-08T20:10:39Z"
+      },
+      {
+        "n": 22248,
+        "head": "9c831b312479cef761839b6d3c6fa96cd6521147",
+        "title": "fix(sse): record the final delta of an unterminated translated stream",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-08T20:10:45Z"
+      },
+      {
+        "n": 22298,
+        "head": "d8e45926765362c9a581ebf2ae9cb3229782c3a8",
+        "title": "fix(providers): sync the Command Code catalog with the published model list",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-08T20:10:51Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
+      "ref": "omni-queue/release-v3.8.56/b107-6f2726052b7c",
+      "status": "green",
+      "startedAt": "2026-12-08T20:11:48.862Z",
+      "signatures": []
+    },
     {
       "baseSha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
       "ref": "omni-queue/release-v3.8.56/b106-6bd480b02cdf",
@@ -160,59 +222,21 @@
       "status": "green",
       "startedAt": "2026-12-08T08:56:51.856Z",
       "signatures": []
-    },
-    {
-      "baseSha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
-      "ref": "omni-queue/release-v3.8.56/b97-06d8149602b6",
-      "status": "green",
-      "startedAt": "2026-12-08T08:48:21.955Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 108,
-    "ciRuns": 109,
-    "landedPrs": 180,
-    "landedBatches": 102,
+    "batchSeq": 109,
+    "ciRuns": 110,
+    "landedPrs": 184,
+    "landedBatches": 103,
     "redBatches": 10,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T08:04:00.576Z",
-      "type": "landed",
-      "batchId": "b59",
-      "prs": [
-        22223
-      ],
-      "sha": "388dc589231fc205e8c8169234e6b57572eae353",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47776868197"
-    },
-    {
-      "at": "2026-12-07T08:22:42.612Z",
-      "type": "checks-green",
-      "batchId": "b60",
-      "prs": [
-        22383
-      ],
-      "sha": "907e4099bd7877ea441d529452a08e9b7a05787a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47779723192"
-    },
-    {
-      "at": "2026-12-07T08:23:03.081Z",
-      "type": "land-blessed",
-      "batchId": "b60",
-      "prs": [
-        22383
-      ],
-      "sha": "907e4099bd7877ea441d529452a08e9b7a05787a",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47779723192"
-    },
     {
       "at": "2026-12-07T08:23:07.579Z",
       "type": "landed",
@@ -2777,75 +2801,132 @@
       ],
       "sha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48158662271"
+    },
+    {
+      "at": "2026-12-08T20:53:01.730Z",
+      "type": "land-blessed",
+      "batchId": "b107",
+      "prs": [
+        22240,
+        22243,
+        22248,
+        22298
+      ],
+      "sha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48158662271"
+    },
+    {
+      "at": "2026-12-08T20:53:05.095Z",
+      "type": "landed",
+      "batchId": "b107",
+      "prs": [
+        22240,
+        22243,
+        22248,
+        22298
+      ],
+      "sha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48158662271"
+    },
+    {
+      "at": "2026-12-08T20:54:06.643Z",
+      "type": "batch-started",
+      "batchId": "b109",
+      "prs": [
+        21469,
+        21471,
+        22008,
+        22039,
+        22236,
+        22239,
+        22268,
+        22276
+      ],
+      "sha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
+      "detail": "8 PR(s) on 1c2571e75c4a; window 8; stacked on b108, compared with 420dd2c0ea66",
+      "labeledAt": {
+        "21469": "2026-12-08T20:32:05Z",
+        "21471": "2026-12-08T20:32:10Z",
+        "22008": "2026-12-08T20:43:04Z",
+        "22039": "2026-12-08T20:43:11Z",
+        "22236": "2026-12-08T20:43:17Z",
+        "22239": "2026-12-08T20:43:22Z",
+        "22268": "2026-12-08T20:43:27Z",
+        "22276": "2026-12-08T20:43:32Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48158662271"
     }
   ],
-  "updatedAt": "2026-12-08T20:52:59.341Z",
+  "updatedAt": "2026-12-08T20:54:08.309Z",
   "batchWindow": 8,
-  "lastFullReadAt": "2026-12-08T20:51:25.270Z",
+  "lastFullReadAt": "2026-12-08T20:53:21.595Z",
   "stack": [
     {
-      "batchId": "b108",
-      "candidateRef": "omni-queue/release-v3.8.56/b108-1c2571e75c4a",
-      "candidateSha": "1c2571e75c4a912105d242228cf546b082a89615",
-      "baseSha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
+      "batchId": "b109",
+      "candidateRef": "omni-queue/release-v3.8.56/b109-08bcf37cef44",
+      "candidateSha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
+      "baseSha": "1c2571e75c4a912105d242228cf546b082a89615",
       "compareSha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
-      "treeSha": "09b2b13364effdfe89b268477efce1d8acdd81fb",
+      "treeSha": "ecbc4c3d4cce92f9f095a41c79a3b5859a1fa487",
       "prs": [
         {
-          "n": 20064,
-          "head": "83289b164a3a859ec991db8f9cef6f701e8ad1eb",
-          "title": "fix(memory): keep tool_use and tool_result adjacent in cache-safe injection",
-          "author": "markberlinos-code",
-          "labeledAt": "2026-12-08T20:31:20Z"
+          "n": 21469,
+          "head": "8e4437001056ebf260857f0db11e6df4381abaf4",
+          "title": "refactor(db): move LiteLLM synced pricing storage behind a repository",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-08T20:32:05Z"
         },
         {
-          "n": 20353,
-          "head": "193444ba2fe1f8fc5533cab9e6f2b184d5e4d87a",
-          "title": "feat(usage): opt-in resumable repricing job for never-priced cost-ledger rows",
+          "n": 21471,
+          "head": "b3f8325f0eaae871b53a3919ac96152503be73f5",
+          "title": "refactor(db): move audit-log storage behind a repository",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-08T20:32:10Z"
+        },
+        {
+          "n": 22008,
+          "head": "cc3467041b2c324549c8db4f0edda7f0b9177d87",
+          "title": "fix(kimi): normalize non-1 temperature to 1 on thinking-enabled coding requests",
+          "author": "same7soliman",
+          "labeledAt": "2026-12-08T20:43:04Z"
+        },
+        {
+          "n": 22039,
+          "head": "e5f361359ed1077e766ecdb5a7d492188852ae72",
+          "title": "fix(db): use indexed lookups for the latest quota windows",
+          "author": "jktan0504",
+          "labeledAt": "2026-12-08T20:43:11Z"
+        },
+        {
+          "n": 22236,
+          "head": "d10067dbd6300f5acd96bac28762b02a4460c491",
+          "title": "fix(effort): keep one adaptive effort level across an Anthropic tool loop",
           "author": "serenity-X",
-          "labeledAt": "2026-12-08T20:31:26Z"
+          "labeledAt": "2026-12-08T20:43:17Z"
         },
         {
-          "n": 20682,
-          "head": "03ca02484a4466669fa3a6b26afa3da7169ae048",
-          "title": "feat(audio): add keyless ollama-local speech (Phonon) provider",
+          "n": 22239,
+          "head": "7bff5b85aa29253355bb5d47f519942636ae3115",
+          "title": "fix(huggingchat): send reasoning tokens as reasoning_content",
           "author": "serenity-X",
-          "labeledAt": "2026-12-08T20:31:32Z"
+          "labeledAt": "2026-12-08T20:43:22Z"
         },
         {
-          "n": 21023,
-          "head": "080318e0d26dc33cd876fc9b219b45b1251fed41",
-          "title": "refactor(db): move webhooks and log-export destinations behind repositories",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-08T20:31:37Z"
+          "n": 22268,
+          "head": "076a0cc6dce47643cd0e48024a0bbdce3f318db3",
+          "title": "feat(cli): delegate Antigravity updates to its native updater",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-08T20:43:27Z"
         },
         {
-          "n": 21043,
-          "head": "b07e1499c6993fe5823e9ac93b073cdf6e51cf86",
-          "title": "refactor(cloud-agent): move Cloud Agent credentials behind a repository (#17952 R08-5)",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-08T20:31:43Z"
-        },
-        {
-          "n": 21241,
-          "head": "32edc3446a6b924d1d2646aea571f12af7976cf1",
-          "title": "fix(chatgpt-web-codex): keep turn identity across the conversation remount",
-          "author": "Kizuno18",
-          "labeledAt": "2026-12-08T20:31:49Z"
-        },
-        {
-          "n": 21275,
-          "head": "fde099fd05d9055b5d380a18a492894fbf8df591",
-          "title": "fix(resilience): keep the client abort reaching an admitted request after GC",
-          "author": "mattmillartech",
-          "labeledAt": "2026-12-08T20:31:54Z"
-        },
-        {
-          "n": 21468,
-          "head": "0b71521e1cb151d9680654c98cff9b76801fde6f",
-          "title": "refactor(db): move badge, invite and community server persistence behind repositories",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-08T20:32:00Z"
+          "n": 22276,
+          "head": "bf84190281765ba180ac4654977899deb3503dc7",
+          "title": "feat(cli): show native Antigravity account quota",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-08T20:43:32Z"
         }
       ],
       "chainPrs": [
@@ -2925,14 +3006,66 @@
           "title": "fix(providers): sync the Command Code catalog with the published model list",
           "author": "TuanNancy",
           "labeledAt": "2026-12-08T20:10:51Z"
+        },
+        {
+          "n": 20064,
+          "head": "83289b164a3a859ec991db8f9cef6f701e8ad1eb",
+          "title": "fix(memory): keep tool_use and tool_result adjacent in cache-safe injection",
+          "author": "markberlinos-code",
+          "labeledAt": "2026-12-08T20:31:20Z"
+        },
+        {
+          "n": 20353,
+          "head": "193444ba2fe1f8fc5533cab9e6f2b184d5e4d87a",
+          "title": "feat(usage): opt-in resumable repricing job for never-priced cost-ledger rows",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-08T20:31:26Z"
+        },
+        {
+          "n": 20682,
+          "head": "03ca02484a4466669fa3a6b26afa3da7169ae048",
+          "title": "feat(audio): add keyless ollama-local speech (Phonon) provider",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-08T20:31:32Z"
+        },
+        {
+          "n": 21023,
+          "head": "080318e0d26dc33cd876fc9b219b45b1251fed41",
+          "title": "refactor(db): move webhooks and log-export destinations behind repositories",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-08T20:31:37Z"
+        },
+        {
+          "n": 21043,
+          "head": "b07e1499c6993fe5823e9ac93b073cdf6e51cf86",
+          "title": "refactor(cloud-agent): move Cloud Agent credentials behind a repository (#17952 R08-5)",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-08T20:31:43Z"
+        },
+        {
+          "n": 21241,
+          "head": "32edc3446a6b924d1d2646aea571f12af7976cf1",
+          "title": "fix(chatgpt-web-codex): keep turn identity across the conversation remount",
+          "author": "Kizuno18",
+          "labeledAt": "2026-12-08T20:31:49Z"
+        },
+        {
+          "n": 21275,
+          "head": "fde099fd05d9055b5d380a18a492894fbf8df591",
+          "title": "fix(resilience): keep the client abort reaching an admitted request after GC",
+          "author": "mattmillartech",
+          "labeledAt": "2026-12-08T20:31:54Z"
+        },
+        {
+          "n": 21468,
+          "head": "0b71521e1cb151d9680654c98cff9b76801fde6f",
+          "title": "refactor(db): move badge, invite and community server persistence behind repositories",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-08T20:32:00Z"
         }
       ],
-      "startedAt": "2026-12-08T20:52:06.803Z",
+      "startedAt": "2026-12-08T20:54:01.059Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T20:52:59.341Z"
-  }
+  ]
 }
