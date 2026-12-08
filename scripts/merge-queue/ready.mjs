@@ -816,6 +816,11 @@ function snapshotOf(pull, files, listed, prChecks, landing = null) {
   };
 }
 
+const alreadyLabeledReason = (label) => ({
+  code: "already-labeled",
+  detail: `label ${label} is applied`,
+});
+
 /** The rules over one snapshot: {reasons, protectedSurface}. */
 function judgeSnapshot(ctx, env, snapshot) {
   const { config, eligibility } = ctx;
@@ -830,7 +835,7 @@ function judgeSnapshot(ctx, env, snapshot) {
   const verdict = eligibility.evaluateEligibility(snapshot, lane ? { ...judge, lane } : judge);
   const reasons = (verdict.reasons ?? []).filter((r) => !IGNORED_REASONS.has(r.code));
   if (snapshot.labels.includes(config.label)) {
-    reasons.push({ code: "already-labeled", detail: `label ${config.label} is applied` });
+    reasons.push(alreadyLabeledReason(config.label));
   }
   const parked = eligibility.parkedReason(snapshot, judge);
   if (parked) reasons.push(parked);
@@ -1390,13 +1395,20 @@ function refusal(ctx, list, item, res) {
 }
 
 /**
- * Apply `labels` to `item` in order, pinned to its listed head: read the head before the first
- * POST and check the head and labels after the last successful POST. If that read does not confirm
- * the listed head, attempt to remove the sent labels because the approval job binds approval to
- * the head of the label event. On failure, `left` lists sent labels present in the confirmation
- * read, and `maybe` lists every sent label if the read failed.
+ * Apply `labels` to `item` in order. Before the first label POST, read and check the listed head
+ * and base (`base`, the base of the list). The label POST carries no head or base precondition.
+ * If a label POST call throws, make one PR read for presence reporting and issue no removal
+ * calls. Report observed attempted labels as `left`, or all attempted labels as `maybe` if the
+ * read fails or the labels are unreadable. When every POST call succeeds and the next read
+ * confirms the listed head, succeed only if that read lists every label; otherwise report the
+ * same way, with no removal call. When every POST call succeeds and the next read fails to
+ * confirm the listed head, make one removal call per attempted label in reverse order, because
+ * the approval job binds approval to the head of the label event, then read the PR once more
+ * and report from that read the same way.
+ * After a removal pass, `removalAttempted` lists the labels it tried to remove and `beforePosts`
+ * those of them the pin read already listed.
  */
-async function labelPinned(ctx, item, labels) {
+async function labelPinned(ctx, item, labels, base) {
   const { gh } = ctx;
   const moved = (sha) =>
     `head moved to ${short(sha)} while labeling (listed ${short(item.headSha)})`;
@@ -1405,6 +1417,12 @@ async function labelPinned(ctx, item, labels) {
   const before = await gh.getPull(item.number);
   if (!isShaText(before.headSha)) return { ok: false, why: headUnreadable("before") };
   if (before.headSha !== item.headSha) return { ok: false, why: moved(before.headSha) };
+  if (typeof before.baseRef !== "string" || before.baseRef.trim() === "") {
+    return { ok: false, why: `the base of #${item.number} could not be read before labeling` };
+  }
+  if (before.baseRef !== base) {
+    return { ok: false, why: `it now targets ${before.baseRef}, the list was made for ${base}` };
+  }
   const sent = [];
   const present = (pull) => sent.filter((label) => pull.labels.includes(label));
   const reportOnStop = (pull, why = labelsUnreadable) =>
@@ -1443,7 +1461,8 @@ async function labelPinned(ctx, item, labels) {
       left: present(after),
     };
   }
-  for (const label of [...sent].reverse()) {
+  const removalAttempted = [...sent].reverse();
+  for (const label of removalAttempted) {
     try {
       await gh.removeLabel(item.number, label);
     } catch {
@@ -1451,14 +1470,43 @@ async function labelPinned(ctx, item, labels) {
     }
   }
   const why =
-    readFailure ??
-    (isShaText(after?.headSha)
-      ? `${moved(after.headSha)}; the labels were removed again`
-      : headUnreadable("after"));
-  return confirmOnStop(why);
+    readFailure ?? (isShaText(after?.headSha) ? moved(after.headSha) : headUnreadable("after"));
+  const beforePosts =
+    before.labelsListed === true
+      ? removalAttempted.filter((label) => before.labels.includes(label))
+      : [];
+  const last = await confirmOnStop(why);
+  return { ...last, removalAttempted, beforePosts };
 }
 
-/** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
+/**
+ * `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run).
+ *
+ * The first assessment of an item is assessPull over `env`, whose `labeled` is the initial
+ * labeled read, in the order read, followed by each pull request this run labeled, with the REST
+ * files of that assessment: the algorithm, the chain and the order of a run without rereads.
+ * Nothing removes, updates or reorders an entry of that set during the run. Outside `--dry-run`,
+ * reread the labeled set after the first assessment passes its refusal checks. If the reread
+ * passes and no newcomer has been recorded, proceed to the pin. If a newcomer has been recorded
+ * for this or an earlier item, repeat the assessment over that same set followed by the recorded
+ * `newcomers`, the labeled pull requests no earlier read listed and this run did not label. Reread
+ * again only if the second assessment passes and agrees on protection. Apply the same reread
+ * refusal checks and stop if the second reread lists a new PR. With the same common inputs, chain
+ * results and client outcomes, an item that reaches the same labeling path makes the same label
+ * calls in the same order as in a run without rereads. The rereads and the second assessment can
+ * stop the item before the pin. The pin read refuses an item whose base is unreadable or differs
+ * from the list whether or not a reread came before it. The rereads are extra requests, so the
+ * later reads of the run happen later and can return a different answer than a run without them
+ * would have got (a check that finished, a label someone removed). A later arrival of the same
+ * rate-limited response with the same absolute reset can shorten the wait enough for the client to
+ * retry a label POST or DELETE. If all label POST calls then succeed and the next read fails to
+ * confirm the listed head, cleanup can attempt to remove a `protected-approved` observed at the
+ * pin.
+ * The first assessment decides the labels; the batch stops when the two assessments disagree on
+ * whether the item is protected.
+ * A pull request a reread leaves out keeps counting, and one it lists with other file paths
+ * keeps the paths it had.
+ */
 export async function cmdApproveList(ctx) {
   const { config, flags, out, err } = ctx;
   if (!flags.list) throw ctx.usage("approve needs --list <ready list .json>");
@@ -1475,8 +1523,15 @@ export async function cmdApproveList(ctx) {
   }
   const dry = Boolean(flags["dry-run"]);
   const done = [];
-  const stop = (item, why, { left = [], maybe = [] } = {}) => {
+  const stop = (
+    item,
+    why,
+    { left = [], maybe = [], removalAttempted = [], beforePosts = [] } = {}
+  ) => {
     err(`stopped at #${item.number}: ${why}`);
+    if (removalAttempted.length)
+      out(`removal attempted on #${item.number}: ${removalAttempted.join(", ")}`);
+    if (beforePosts.length) out(`on #${item.number} before the POSTs: ${beforePosts.join(", ")}`);
     if (left.length) out(`left on #${item.number}: ${left.join(", ")}`);
     if (maybe.length) out(`may be on #${item.number}: ${maybe.join(", ")}`);
     out(`labeled: ${hashes(done) || "none"}`);
@@ -1505,6 +1560,61 @@ export async function cmdApproveList(ctx) {
     list.base,
     chosen.map((i) => ({ n: i.number, head: i.headSha }))
   );
+  // The head of every labeled pull request a read listed or this run labeled, and the ones the
+  // rereads listed first, in the order first seen. Neither is read by the first assessment.
+  const known = new Map(env.labeled.map((pull) => [pull.number, pull.head]));
+  const newcomers = [];
+  /** The labeled set read again for `item`: {why} stops the batch, {unseen} lists the new PRs. */
+  const reread = async (item) => {
+    const fresh = await fetchLabeledPulls(ctx, list.base);
+    if (fresh.stopped) {
+      return {
+        why: `could not read every labeled open PR of ${list.base} again before labeling #${item.number} (${fresh.stopped})`,
+      };
+    }
+    if (fresh.pulls.some((pull) => pull.number === item.number)) {
+      const { code, detail } = alreadyLabeledReason(config.label);
+      return { why: `${code}: ${detail}` };
+    }
+    const moved = fresh.pulls.find(
+      (pull) => known.has(pull.number) && known.get(pull.number) !== pull.head
+    );
+    if (moved) {
+      return {
+        why: `#${moved.number} changed head while #${item.number} was checked: run approve again`,
+      };
+    }
+    return { unseen: fresh.pulls.filter((pull) => !known.has(pull.number)) };
+  };
+  /**
+   * Why the rereads stop the batch at `item`, which passed the first assessment `res` (null: go
+   * on to the pin read). With newcomers, the item is assessed a second time over a copy of
+   * `env` whose set is the first set followed by them; `env` itself is left as it was.
+   * The labels follow the first assessment, so the two must agree on whether the item is
+   * protected.
+   */
+  const rereadStop = async (item, res) => {
+    const first = await reread(item);
+    if (first.why) return first.why;
+    for (const pull of first.unseen) {
+      newcomers.push(pull);
+      known.set(pull.number, pull.head);
+    }
+    if (!newcomers.length) return null;
+    const wider = { ...env, labeled: [...env.labeled, ...newcomers], heads: { ...env.heads } };
+    prepareChain(ctx, wider, list.base, [{ n: item.number, head: item.headSha }]);
+    const again = await assessPull(ctx, item.number, wider);
+    const second = refusal(ctx, list, item, again);
+    if (second) return second;
+    if (Boolean(again.item.protected) !== Boolean(res.item.protected)) {
+      return `#${item.number} needs protected-approved in one assessment and not in the other: run approve again`;
+    }
+    const last = await reread(item);
+    if (last.why) return last.why;
+    return last.unseen.length
+      ? `the labeled pull requests of ${list.base} changed twice while #${item.number} was checked: run approve again`
+      : null;
+  };
   for (const item of chosen) {
     try {
       const res = await assessPull(ctx, item.number, env);
@@ -1518,13 +1628,16 @@ export async function cmdApproveList(ctx) {
         out(`#${item.number} @ ${head}: would apply ${labels.join(", then ")}`);
         continue;
       }
-      const labeled = await labelPinned(ctx, item, labels);
+      const changed = await rereadStop(item, res);
+      if (changed) return stop(item, changed);
+      const labeled = await labelPinned(ctx, item, labels, list.base);
       if (!labeled.ok) return stop(item, labeled.why, labeled);
       out(`#${item.number} @ ${head}: applied ${labels.join(", then ")}`);
       done.push(item.number);
       // A PR labeled now counts in the chains of the next items, as it will in the queue.
       env.labeled.push({ number: item.number, files: res.files, head: item.headSha });
       env.heads[item.number] = item.headSha;
+      known.set(item.number, item.headSha);
     } catch (error) {
       return stop(item, sanitizeTitle(error?.message ?? error));
     }

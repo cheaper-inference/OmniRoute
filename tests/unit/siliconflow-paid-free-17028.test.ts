@@ -71,14 +71,15 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W11 adds the JamAI Base model and monthly pool: 683 → 684.
     // Radar v2 plan 09 W01 adds five rows and two ungated recurring pools: 684 → 689.
     // W12 adds 17 gated identities: 689 → 706. Retirements keep their catalog identities.
+    // W16 adds three GonkaRouter signup identities: 706 → 709.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 706);
+    assert.equal(new Set(identities).size, 709);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "d6d56a749ab98b0573ae4a7316292ee78a761e731b8a076ad9f7b36c55f7da37"
+      "6e80caf2179dd63a4a3ad6a26ab81ce4284117e541b0b01ed37e554a833d63df"
     );
-    assert.equal(totals.modelCount, 706);
+    assert.equal(totals.modelCount, 709);
     // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
     // now, so the agy pool no longer counts as a steady monthly pool. W11 and W01 add three pools.
     assert.equal(totals.poolCount, 35);
