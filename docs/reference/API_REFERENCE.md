@@ -31,6 +31,7 @@ Each deployment serves its own copy of the spec at `/openapi.yaml`, generated fr
 - [Batches API](#batches-api)
 - [Search API](#search-api)
 - [WebSocket Streaming](#websocket-streaming)
+- [Codex Live over WebRTC](#codex-live-over-webrtc)
 - [Quotas & Issues Reporting](#quotas--issues-reporting)
 - [Semantic Cache](#semantic-cache)
 - [CLIProxyAPI Management Compatibility](#cliproxyapi-management-compatibility)
@@ -1173,6 +1174,52 @@ The CLI upgrades `base_url + /responses` to a WebSocket and OmniRoute tunnels it
 to the selected codex OAuth connection. Validated end-to-end against the local
 server: ChatGPT returns `codex.rate_limits` + `response.created` and streams the
 completion.
+
+---
+
+## Codex Live over WebRTC
+
+To start a voice conversation with a connected Codex subscription, use
+`POST /v1/realtime/calls?model=codex/gpt-live-1.1-codex`. The client authenticates to
+OmniRoute with a Bearer key. OmniRoute selects an eligible Codex OAuth account and uses
+its ChatGPT login for call setup. The account must have access to Codex Live.
+
+1. Create a WebRTC peer connection with a bidirectional audio track. Create an SDP offer,
+   set it as the local description and wait for ICE gathering to finish.
+2. Send the resulting offer as `application/sdp` through your application backend. Keep the
+   OmniRoute key on that backend. For a backend with an offer saved in `offer.sdp`:
+
+   ```bash
+   curl --fail-with-body --silent --show-error \
+     -H "Authorization: Bearer ${OMNIROUTE_API_KEY}" \
+     -H 'Content-Type: application/sdp' \
+     --data-binary @offer.sdp \
+     'http://127.0.0.1:20128/v1/realtime/calls?model=codex/gpt-live-1.1-codex' \
+     -o answer.sdp
+   ```
+
+3. On success, pass the returned SDP to the original peer as its remote `answer`.
+   Use its remote audio track to play the response. Close the peer connection on hang-up.
+
+The alternate route is `/api/v1/realtime/calls`. Signaling passes through OmniRoute.
+Audio flows between the client and the provider over the negotiated WebRTC connection.
+OmniRoute cannot inspect that audio or enforce limits on individual turns. Keys with
+policies that require ongoing enforcement are ineligible for direct-media calls. This
+integration uses the voice protocol of the Codex client and depends on its availability
+for the selected account. The provider can deny calls based on account entitlement.
+The server keeps the control connection and OAuth credentials private. Closing the
+WebRTC peer ends the client media connection.
+
+To check the media path with synthetic speech, set `OMNIROUTE_API_KEY` for the
+backend process and run the included Playwright Chromium smoke test:
+
+```bash
+node scripts/test/codex-live-webrtc-smoke.mjs \
+  --base-url http://127.0.0.1:20128 --speech short-spoken-phrase.wav
+```
+
+This checks for outgoing audio packets and a decoded incoming signal after the
+spoken clip. The result measures audio transport, not transcription accuracy.
 
 ---
 

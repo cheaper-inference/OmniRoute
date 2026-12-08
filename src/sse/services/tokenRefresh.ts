@@ -1,6 +1,7 @@
 // Re-export from open-sse with local logger
 import * as log from "../utils/logger";
 import * as passive from "@omniroute/open-sse/services/tokenRefresh/passiveCodex.ts";
+import { runWithDirectFetchContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { registerCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
@@ -167,12 +168,16 @@ export function resolveCopilotTokenBaseUrl(
 export const getAccessToken = async (
   provider: string,
   credentials: any,
-  onPersist?: (result: any) => Promise<void>
+  onPersist?: (result: any) => Promise<void>,
+  proxyOverride?: string | null
 ) => {
   const proxy = passive.isPassiveCodex(provider)
     ? null
-    : await resolveProxyForCredentials(provider, credentials);
-  return _getAccessToken(provider, credentials, log, proxy, onPersist);
+    : proxyOverride === undefined
+      ? await resolveProxyForCredentials(provider, credentials)
+      : proxyOverride;
+  const refresh = () => _getAccessToken(provider, credentials, log, proxy, onPersist);
+  return proxyOverride === null ? runWithDirectFetchContext(refresh) : refresh();
 };
 
 export const refreshTokenByProvider = async (provider: string, credentials: any) => {
@@ -362,7 +367,7 @@ function resolveExpiryWithoutAbsolute(newCredentials: any, currentExpiresAt: unk
 export async function checkAndRefreshToken(
   provider: string,
   credentials: any,
-  { force = false }: { force?: boolean } = {}
+  { force = false, proxyOverride }: { force?: boolean; proxyOverride?: string | null } = {}
 ) {
   const fence =
     provider === "codex"
@@ -371,7 +376,7 @@ export async function checkAndRefreshToken(
           : captureCodexConnectionFence)(credentials)
       : null;
   return runWithCodexConnectionFence(fence, () =>
-    checkAndRefreshTokenInner(provider, credentials, force)
+    checkAndRefreshTokenInner(provider, credentials, force, proxyOverride)
   );
 }
 function validateRefreshedCodexFence(
@@ -482,7 +487,12 @@ async function refreshExpiringCopilotToken(
   }
 }
 
-async function checkAndRefreshTokenInner(provider: string, credentials: any, force: boolean) {
+async function checkAndRefreshTokenInner(
+  provider: string,
+  credentials: any,
+  force: boolean,
+  proxyOverride?: string | null
+) {
   let resultFence = getCodexOperationFence(String(credentials.connectionId || ""));
   const adoptCommittedRefresh = (result: object): boolean => {
     const committed = adoptCommittedCodexRefresh(result, resultFence);
@@ -529,7 +539,12 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any, for
 
       let newCredentials;
       try {
-        newCredentials = await getAccessToken(provider, updatedCredentials, persistCallback);
+        newCredentials = await getAccessToken(
+          provider,
+          updatedCredentials,
+          persistCallback,
+          proxyOverride
+        );
       } catch (error) {
         if (!keepsMuseCredentialsAfterRefreshError(provider, error)) throw error;
         return { ...credentials };

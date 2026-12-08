@@ -7,6 +7,8 @@
  * provider knowledge here so discovery, import, and catalog projection agree.
  */
 
+import { isCodexLiveModel } from "../config/codexLiveRegistry.ts";
+import { splitCodexReasoningSuffix } from "../executors/codex/reasoningSuffix.ts";
 import { isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
 import { MARTLLM_IMAGE_PROVIDER } from "../config/providers/registry/martllm/imageModels.ts";
 
@@ -16,7 +18,7 @@ export type ModelEndpointKind =
 export type ModelEndpointDecision = {
   kind: ModelEndpointKind;
   chatSelectable: boolean;
-  reason: "explicit-endpoints" | "provider-policy" | "unclassified";
+  reason: "explicit-endpoints" | "provider-policy" | "codex-live-registry" | "unclassified";
 };
 
 type EndpointAwareModel = {
@@ -115,6 +117,14 @@ function isMartllmImageModel(provider: string | undefined, modelId: string): boo
   return (provider === id || provider === alias) && models.some((model) => model.id === modelId);
 }
 
+/** The text executor would rewrite a Codex reasoning suffix to this signaling-only model. */
+export function resolvesToCodexLiveModel(provider: string, modelId: string): boolean {
+  return (
+    (provider === "codex" || provider === "cx") &&
+    isCodexLiveModel(provider, splitCodexReasoningSuffix(modelId).baseModel)
+  );
+}
+
 export function getModelEndpointDecision(
   provider: string | null | undefined,
   modelId: string,
@@ -137,6 +147,13 @@ export function getModelEndpointDecision(
     // letting that win would keep importing exactly the variants this excludes.
     const openRouterDecision = classifyOpenRouterModel(modelId);
     if (openRouterDecision) return openRouterDecision;
+  }
+  if (providerId && resolvesToCodexLiveModel(providerId, modelId)) {
+    return {
+      kind: "non-chat",
+      chatSelectable: false,
+      reason: isCodexLiveModel(providerId, modelId) ? "codex-live-registry" : "provider-policy",
+    };
   }
   if (providerId === "openai") {
     const openAiDecision = classifyOpenAiModel(modelId);

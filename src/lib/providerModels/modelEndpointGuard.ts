@@ -10,6 +10,12 @@
  * The flag is read before any catalog lookup, so with the flag off the guard
  * costs no extra DB read per request.
  */
+import {
+  CODEX_LIVE_ENDPOINT,
+  CODEX_LIVE_MODEL_ID,
+  CODEX_LIVE_SIGNALING_ENDPOINT,
+} from "@omniroute/open-sse/config/codexLiveRegistry";
+import { resolvesToCodexLiveModel } from "@omniroute/open-sse/services/modelEndpointPolicy";
 import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
 import { getComboByName } from "@/lib/db/combos";
 import {
@@ -36,6 +42,7 @@ type TaggedModel = {
 const ENDPOINT_ROUTE: Record<string, string> = {
   chat: "/v1/chat/completions",
   responses: "/v1/responses",
+  [CODEX_LIVE_ENDPOINT]: CODEX_LIVE_SIGNALING_ENDPOINT.path,
   embeddings: "/v1/embeddings",
   rerank: "/v1/rerank",
   images: "/v1/images/generations",
@@ -91,15 +98,25 @@ export function getModelEndpointMismatchMessage(
   );
 }
 
+export function getCodexLiveEndpointMismatch(provider: string, model: string): string | null {
+  if (!resolvesToCodexLiveModel(provider, model)) return null;
+  const { method, path } = CODEX_LIVE_SIGNALING_ENDPOINT;
+  return `Model '${CODEX_LIVE_MODEL_ID}' uses ${method} ${path}?model=${CODEX_LIVE_MODEL_ID} for WebRTC.`;
+}
+
 export async function getRequestedModelEndpointMismatch(
   fullModelId: string,
   requested: RequestedEndpoint
 ): Promise<string | null> {
-  if (typeof fullModelId !== "string" || !isModelEndpointCapabilityGateEnabled()) return null;
+  if (typeof fullModelId !== "string") return null;
   const slash = fullModelId.indexOf("/");
   if (slash <= 0 || slash >= fullModelId.length - 1) return null;
   const provider = fullModelId.slice(0, slash);
   const modelId = fullModelId.slice(slash + 1);
+  // A fixed signaling-only model must never dispatch through a request/response executor.
+  const codexLiveMismatch = getCodexLiveEndpointMismatch(provider, modelId);
+  if (codexLiveMismatch) return codexLiveMismatch;
+  if (!isModelEndpointCapabilityGateEnabled()) return null;
   try {
     const catalog = await getActiveSyncedCatalog(provider);
     const model = catalog.models.find((row) => row.id === modelId);

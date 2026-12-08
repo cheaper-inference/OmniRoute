@@ -5,6 +5,11 @@ import {
   refreshCodexClientVersion,
   type CodexClientVersionFetch,
 } from "@omniroute/open-sse/config/codexClient.ts";
+import {
+  CODEX_LIVE_ENDPOINT,
+  CODEX_LIVE_MODEL,
+  isCodexLiveModel,
+} from "@omniroute/open-sse/config/codexLiveRegistry.ts";
 import { applyCodexAccountHeaders } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
@@ -33,8 +38,9 @@ export type CodexDiscoveryModel = {
   id: string;
   name: string;
   owned_by: "codex";
-  apiFormat: "responses";
-  supportedEndpoints: ["responses"];
+  apiFormat: "responses" | typeof CODEX_LIVE_ENDPOINT;
+  supportedEndpoints: ["responses"] | [typeof CODEX_LIVE_ENDPOINT];
+  endpointCapabilitySource?: "inferred";
   inputTokenLimit?: number;
   outputTokenLimit?: number;
   description?: string;
@@ -171,8 +177,11 @@ function buildCodexDiscoveryModel(
   record: JsonRecord,
   source: CodexDiscoverySource = "live"
 ): CodexDiscoveryModel | null {
-  const id = getCodexModelId(record);
-  if (!id) return null;
+  const upstreamId = getCodexModelId(record);
+  if (!upstreamId) return null;
+  const codexLive = isCodexLiveModel("codex", upstreamId);
+  if (codexLive && source !== "live") return null;
+  const id = codexLive ? CODEX_LIVE_MODEL : upstreamId;
 
   const metadata = getCodexModelMetadata(record);
   if (metadata.supportedInApi === false) return null;
@@ -183,8 +192,13 @@ function buildCodexDiscoveryModel(
     id,
     name: getCodexModelName(record, id),
     owned_by: "codex",
-    apiFormat: "responses",
-    supportedEndpoints: ["responses"],
+    ...(codexLive
+      ? {
+          apiFormat: CODEX_LIVE_ENDPOINT,
+          supportedEndpoints: [CODEX_LIVE_ENDPOINT],
+          endpointCapabilitySource: "inferred",
+        }
+      : { apiFormat: "responses", supportedEndpoints: ["responses"] }),
     ...(source === "github" ? { discoverySource: source } : {}),
     ...metadata,
     ...readCodexReasoningMetadata(record),
@@ -410,7 +424,11 @@ export function mergeCodexLiveModelsWithLocalCatalog(
 export function buildCodexLocalFallbackCatalog(
   localCatalogModels: CodexLocalCatalogModel[]
 ): CodexDiscoveryModel[] {
-  return applyCodexDiscoveryFilters(localCatalogModels.map(localCatalogModelToCodexDiscoveryModel));
+  return applyCodexDiscoveryFilters(
+    localCatalogModels
+      .filter((model) => !isCodexLiveModel("codex", model.id))
+      .map(localCatalogModelToCodexDiscoveryModel)
+  );
 }
 
 /** Return true to KEEP the model. */

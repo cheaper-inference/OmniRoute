@@ -1659,6 +1659,55 @@ paths:
         "502":
           description: All upstream providers failed
 
+  /api/v1/realtime/calls:
+    post:
+      tags: [Chat]
+      summary: Negotiate a native Codex Live WebRTC audio call
+      description: >-
+        Submit an SDP offer for an audio call through a connected Codex OAuth
+        account. Also available at `/v1/realtime/calls`. The selected account
+        must have Codex Live access. Media uses the negotiated WebRTC transport.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: model
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [codex/gpt-live-1.1-codex]
+      requestBody:
+        required: true
+        content:
+          application/sdp:
+            schema:
+              type: string
+      responses:
+        "200":
+          description: The SDP answer for the originating WebRTC peer
+          content:
+            application/sdp:
+              schema:
+                type: string
+        "400":
+          description: Invalid model selection or SDP offer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Key, model, connection or subscription policy rejects the call
+        "413":
+          description: SDP offer exceeds the size limit
+        "415":
+          description: Expected application/sdp
+        "429":
+          description: Call capacity or quota reached
+        "502":
+          description: Codex Live signaling failed
+        "503":
+          description: No eligible Codex connection or service unavailable
+        "504":
+          description: Upstream timed out
+
   /api/v1/ws:
     get:
       tags: [Chat]
