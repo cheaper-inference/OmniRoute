@@ -119,7 +119,7 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerStream(program);
   registerSimulate(program);
   registerCost(program);
-  registerUsage(program);
+  registerUsage(program, { operatorAgyEnv });
   registerServe(program);
   registerStop(program);
   registerRestart(program);
