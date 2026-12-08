@@ -1046,6 +1046,10 @@ export const ERROR_TYPE_LABELS: Record<
   upstream_error: { labelKey: "errorTypeUpstreamError", variant: "error" },
   banned: { labelKey: "errorTypeBanned", variant: "error" },
   credits_exhausted: { labelKey: "errorTypeCreditsExhausted", variant: "warning" },
+  organization_policy_block: {
+    labelKey: "errorTypeOrganizationPolicyBlock",
+    variant: "warning",
+  },
 };
 
 // ---------------------------------------------------------------------------

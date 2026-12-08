@@ -86,6 +86,20 @@ export function getStatusPresentation(
     };
   }
 
+  // #22095: an organization-policy block parks the connection with rateLimitedUntil but keeps
+  // testStatus active, so the active check below would show a green "connected" row while
+  // routing excludes it. Surface the real state; the cooldown expiry / a successful probe
+  // clears lastErrorType and the normal presentation returns.
+  if (connection.lastErrorType === "organization_policy_block") {
+    return {
+      statusVariant: "warning",
+      statusLabel: providerText(t, "statusOrganizationPolicyBlock", "Organization policy block"),
+      errorType: "organization_policy_block",
+      errorBadge: null,
+      errorTextClass: "text-warning",
+    };
+  }
+
   if (effectiveStatus === "active" || effectiveStatus === "success") {
     return {
       statusVariant: "success",
