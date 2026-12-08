@@ -70,7 +70,7 @@
     "secondSignal": true,
     "elimination": false,
     "suspectFirst": true,
-    "rootHint": false,
+    "rootHint": "shadow",
     "stackReadMinutes": 5
   },
   "preflight": {
