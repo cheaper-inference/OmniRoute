@@ -184,6 +184,10 @@ import {
   reapplyStrippedFields,
 } from "./base/fieldDowngradeRecovery.ts";
 import { applyAdvisorUndecryptableRecovery } from "./base/advisorRecovery.ts";
+import {
+  applyClaudeFeatureRecovery,
+  reapplyDroppedClaudeFeatures,
+} from "./base/claudeFeatureRecovery.ts";
 import { stripRedactThinkingBetaForVisibleThinking } from "./base/redactThinkingBeta.ts";
 
 function parseSerializedBody(bodyString: string): unknown {
@@ -961,6 +965,7 @@ export class BaseExecutor {
     let maxTokensCeilingRecovered = false; // max_tokens ceiling 400 clamp-and-retry below.
     const azureTokenLimit = createAzureTokenLimitRecovery(this.provider, model, signal);
     let advisorResultsReplaced = false;
+    const droppedClaudeFeatures = new Set<string>(); // claudeFeatureRecovery, once each
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
@@ -1060,6 +1065,10 @@ export class BaseExecutor {
       if (advisorResultsReplaced) {
         transformedBody = replaceRedactedAdvisorResults(transformedBody).body;
       }
+      transformedBody = reapplyDroppedClaudeFeatures(
+        transformedBody,
+        droppedClaudeFeatures
+      ) as typeof transformedBody;
       // Fields an upstream already rejected with a 400 in this execute() stay stripped
       // on a re-run or fallback URL; strippedFields blocks a second strip-and-retry.
       // Applied again after the Claude block below, which can re-add a stripped field.
@@ -1929,6 +1938,20 @@ export class BaseExecutor {
             response = advisorRecovery.response;
           }
         }
+
+        const claudeFeatureRetry = await applyClaudeFeatureRecovery({
+          response,
+          url,
+          provider: this.provider,
+          body: transformedBody,
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          serializeBody: serializeRetryBody,
+          dropped: droppedClaudeFeatures,
+          log,
+        });
+        response = claudeFeatureRetry.response;
+        transformedBody = claudeFeatureRetry.body as typeof transformedBody;
 
         // Claude OAuth usage wall: accept the slow-lane offer / claim the weekly
         // session-limit reset and retry the SAME account instead of surfacing the 429
