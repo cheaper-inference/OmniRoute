@@ -94,6 +94,10 @@ export const COOLDOWN_MS = {
   // until the operator enters a Project ID, so keep the connection excluded
   // from selection for a long window (mirrors the geo-blocked treatment).
   gcpProjectRequired: 24 * 60 * 60 * 1000,
+  // Anthropic OAuth organization policy/billing block (#22095): nothing changes on the
+  // credential, only on the organization side. Park it for a day, but let a probe bypass
+  // the cooldown so the connection reactivates once the block clears.
+  organizationPolicyBlock: 24 * 60 * 60 * 1000,
 };
 
 /**
