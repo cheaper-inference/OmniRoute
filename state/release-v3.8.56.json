@@ -3,72 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b109",
+    "batchId": "b110",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b109-08bcf37cef44",
-    "candidateSha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
-    "baseSha": "1c2571e75c4a912105d242228cf546b082a89615",
-    "treeSha": "ecbc4c3d4cce92f9f095a41c79a3b5859a1fa487",
+    "candidateRef": "omni-queue/release-v3.8.56/b110-32a231387387",
+    "candidateSha": "32a2313873879e4a10d6913bc701f9e846ac2ace",
+    "baseSha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
+    "treeSha": "627490797dd214ae6852e3400dedafdad7d4cb82",
     "prs": [
       {
-        "n": 21469,
-        "head": "8e4437001056ebf260857f0db11e6df4381abaf4",
-        "title": "refactor(db): move LiteLLM synced pricing storage behind a repository",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-08T20:32:05Z"
-      },
-      {
-        "n": 21471,
-        "head": "b3f8325f0eaae871b53a3919ac96152503be73f5",
-        "title": "refactor(db): move audit-log storage behind a repository",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-08T20:32:10Z"
-      },
-      {
-        "n": 22008,
-        "head": "cc3467041b2c324549c8db4f0edda7f0b9177d87",
-        "title": "fix(kimi): normalize non-1 temperature to 1 on thinking-enabled coding requests",
-        "author": "same7soliman",
-        "labeledAt": "2026-12-08T20:43:04Z"
-      },
-      {
-        "n": 22039,
-        "head": "e5f361359ed1077e766ecdb5a7d492188852ae72",
-        "title": "fix(db): use indexed lookups for the latest quota windows",
-        "author": "jktan0504",
-        "labeledAt": "2026-12-08T20:43:11Z"
-      },
-      {
-        "n": 22236,
-        "head": "d10067dbd6300f5acd96bac28762b02a4460c491",
-        "title": "fix(effort): keep one adaptive effort level across an Anthropic tool loop",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-08T20:43:17Z"
-      },
-      {
-        "n": 22239,
-        "head": "7bff5b85aa29253355bb5d47f519942636ae3115",
-        "title": "fix(huggingchat): send reasoning tokens as reasoning_content",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-08T20:43:22Z"
-      },
-      {
-        "n": 22268,
-        "head": "076a0cc6dce47643cd0e48024a0bbdce3f318db3",
-        "title": "feat(cli): delegate Antigravity updates to its native updater",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-08T20:43:27Z"
-      },
-      {
-        "n": 22276,
-        "head": "bf84190281765ba180ac4654977899deb3503dc7",
-        "title": "feat(cli): show native Antigravity account quota",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-08T20:43:32Z"
+        "n": 22304,
+        "head": "fe45a8e860eaff90a7b801a741f988543c36ec31",
+        "title": "fix(sse): skip envelope usage and telemetry metadata subtrees in SSE text transforms",
+        "author": "VIOLETee0",
+        "labeledAt": "2026-12-08T21:02:10Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T20:54:01.059Z",
+    "stage": "testing",
+    "startedAt": "2026-12-08T21:19:04.062Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
@@ -205,11 +156,73 @@
         "title": "refactor(db): move badge, invite and community server persistence behind repositories",
         "author": "xiaoyaner0201",
         "labeledAt": "2026-12-08T20:32:00Z"
+      },
+      {
+        "n": 21469,
+        "head": "8e4437001056ebf260857f0db11e6df4381abaf4",
+        "title": "refactor(db): move LiteLLM synced pricing storage behind a repository",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-08T20:32:05Z"
+      },
+      {
+        "n": 21471,
+        "head": "b3f8325f0eaae871b53a3919ac96152503be73f5",
+        "title": "refactor(db): move audit-log storage behind a repository",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-08T20:32:10Z"
+      },
+      {
+        "n": 22008,
+        "head": "cc3467041b2c324549c8db4f0edda7f0b9177d87",
+        "title": "fix(kimi): normalize non-1 temperature to 1 on thinking-enabled coding requests",
+        "author": "same7soliman",
+        "labeledAt": "2026-12-08T20:43:04Z"
+      },
+      {
+        "n": 22039,
+        "head": "e5f361359ed1077e766ecdb5a7d492188852ae72",
+        "title": "fix(db): use indexed lookups for the latest quota windows",
+        "author": "jktan0504",
+        "labeledAt": "2026-12-08T20:43:11Z"
+      },
+      {
+        "n": 22236,
+        "head": "d10067dbd6300f5acd96bac28762b02a4460c491",
+        "title": "fix(effort): keep one adaptive effort level across an Anthropic tool loop",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-08T20:43:17Z"
+      },
+      {
+        "n": 22239,
+        "head": "7bff5b85aa29253355bb5d47f519942636ae3115",
+        "title": "fix(huggingchat): send reasoning tokens as reasoning_content",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-08T20:43:22Z"
+      },
+      {
+        "n": 22268,
+        "head": "076a0cc6dce47643cd0e48024a0bbdce3f318db3",
+        "title": "feat(cli): delegate Antigravity updates to its native updater",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-08T20:43:27Z"
+      },
+      {
+        "n": 22276,
+        "head": "bf84190281765ba180ac4654977899deb3503dc7",
+        "title": "feat(cli): show native Antigravity account quota",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-08T20:43:32Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
+      "ref": "omni-queue/release-v3.8.56/b109-08bcf37cef44",
+      "status": "green",
+      "startedAt": "2026-12-08T20:54:01.059Z",
+      "signatures": []
+    },
     {
       "baseSha": "1c2571e75c4a912105d242228cf546b082a89615",
       "ref": "omni-queue/release-v3.8.56/b108-1c2571e75c4a",
@@ -272,13 +285,6 @@
       "status": "green",
       "startedAt": "2026-12-08T14:39:30.700Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a7bd957367d9cd0b344155c788e11e05af996c91",
-      "ref": "omni-queue/release-v3.8.56/b99-a7bd957367d9",
-      "status": "green",
-      "startedAt": "2026-12-08T10:26:06.556Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -287,39 +293,13 @@
   "counters": {
     "batchSeq": 110,
     "ciRuns": 111,
-    "landedPrs": 192,
-    "landedBatches": 104,
+    "landedPrs": 200,
+    "landedBatches": 105,
     "redBatches": 10,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T09:30:48.499Z",
-      "type": "batch-started",
-      "batchId": "b62",
-      "prs": [
-        22387
-      ],
-      "sha": "f3d69da562b828ffcbe012d85ab6eed07a4425e0",
-      "detail": "1 PR(s) on 0100e7d8a4d7; window 8",
-      "labeledAt": {
-        "22387": "2026-12-07T09:20:04Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47790576152"
-    },
-    {
-      "at": "2026-12-07T09:53:03.437Z",
-      "type": "checks-green",
-      "batchId": "b62",
-      "prs": [
-        22387
-      ],
-      "sha": "f3d69da562b828ffcbe012d85ab6eed07a4425e0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47794435856"
-    },
     {
       "at": "2026-12-07T09:53:19.906Z",
       "type": "land-blessed",
@@ -2943,225 +2923,44 @@
       ],
       "sha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48163681020"
-    }
-  ],
-  "updatedAt": "2026-12-08T21:20:06.917Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-08T21:18:34.478Z",
-  "stack": [
+    },
     {
-      "batchId": "b110",
-      "candidateRef": "omni-queue/release-v3.8.56/b110-32a231387387",
-      "candidateSha": "32a2313873879e4a10d6913bc701f9e846ac2ace",
-      "baseSha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
-      "compareSha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
-      "treeSha": "627490797dd214ae6852e3400dedafdad7d4cb82",
+      "at": "2026-12-08T21:20:09.586Z",
+      "type": "land-blessed",
+      "batchId": "b109",
       "prs": [
-        {
-          "n": 22304,
-          "head": "fe45a8e860eaff90a7b801a741f988543c36ec31",
-          "title": "fix(sse): skip envelope usage and telemetry metadata subtrees in SSE text transforms",
-          "author": "VIOLETee0",
-          "labeledAt": "2026-12-08T21:02:10Z"
-        }
+        21469,
+        21471,
+        22008,
+        22039,
+        22236,
+        22239,
+        22268,
+        22276
       ],
-      "chainPrs": [
-        {
-          "n": 20328,
-          "head": "711fadde23d00e9a81302f7518dc4495a1f76beb",
-          "title": "feat(oauth): keep when a Claude login ends (refresh_token_expires_in)",
-          "author": "chandima-atlato",
-          "labeledAt": "2026-12-08T20:09:48Z"
-        },
-        {
-          "n": 22021,
-          "head": "04b47755c2ad619f23c9d7f1ecbd86efa1503fb0",
-          "title": "fix(i18n): translate the Italian costs page placeholders",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-08T20:09:54Z"
-        },
-        {
-          "n": 22074,
-          "head": "0808d966e23009f7784ba74481431ab470d6d397",
-          "title": "docs(env): correct the ZCode timeout variables",
-          "author": "kevinWangSheng",
-          "labeledAt": "2026-12-08T20:10:00Z"
-        },
-        {
-          "n": 22089,
-          "head": "26d215ddc0492eae4b9f1e1896ddcc47d8c8b2fd",
-          "title": "fix(kiro): forward image attachments to kimi-k3",
-          "author": "phamgialinhlx",
-          "labeledAt": "2026-12-08T20:10:06Z"
-        },
-        {
-          "n": 22119,
-          "head": "d2bc41b3654dff19c3dd1b0946bfa0552151cb1b",
-          "title": "perf(auto-combo): reuse unchanged candidate catalog rows",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-08T20:10:12Z"
-        },
-        {
-          "n": 22128,
-          "head": "05c3eb545a37c073f75fe4c5f7da8ca44711befa",
-          "title": "docs(routing): explain compatibility ordering for priority combos",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-08T20:10:20Z"
-        },
-        {
-          "n": 22149,
-          "head": "c10674a8b06822ed76df218b15cba414fd4a2c88",
-          "title": "docs(codex): explain app-server runtime recovery",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-08T20:10:26Z"
-        },
-        {
-          "n": 22240,
-          "head": "3b520b38bc30bda02364bc6f14f93ec52b4d42f2",
-          "title": "fix(sse): keep a sane total and wait for the real usage in the Responses stream translator",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-08T20:10:33Z"
-        },
-        {
-          "n": 22243,
-          "head": "4e0f974e5ed1a960aa14fb8d235f073043dd16d6",
-          "title": "fix(veoaifree-web): bound the homepage and admin-ajax body reads",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-08T20:10:39Z"
-        },
-        {
-          "n": 22248,
-          "head": "9c831b312479cef761839b6d3c6fa96cd6521147",
-          "title": "fix(sse): record the final delta of an unterminated translated stream",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-08T20:10:45Z"
-        },
-        {
-          "n": 22298,
-          "head": "d8e45926765362c9a581ebf2ae9cb3229782c3a8",
-          "title": "fix(providers): sync the Command Code catalog with the published model list",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-08T20:10:51Z"
-        },
-        {
-          "n": 20064,
-          "head": "83289b164a3a859ec991db8f9cef6f701e8ad1eb",
-          "title": "fix(memory): keep tool_use and tool_result adjacent in cache-safe injection",
-          "author": "markberlinos-code",
-          "labeledAt": "2026-12-08T20:31:20Z"
-        },
-        {
-          "n": 20353,
-          "head": "193444ba2fe1f8fc5533cab9e6f2b184d5e4d87a",
-          "title": "feat(usage): opt-in resumable repricing job for never-priced cost-ledger rows",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-08T20:31:26Z"
-        },
-        {
-          "n": 20682,
-          "head": "03ca02484a4466669fa3a6b26afa3da7169ae048",
-          "title": "feat(audio): add keyless ollama-local speech (Phonon) provider",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-08T20:31:32Z"
-        },
-        {
-          "n": 21023,
-          "head": "080318e0d26dc33cd876fc9b219b45b1251fed41",
-          "title": "refactor(db): move webhooks and log-export destinations behind repositories",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-08T20:31:37Z"
-        },
-        {
-          "n": 21043,
-          "head": "b07e1499c6993fe5823e9ac93b073cdf6e51cf86",
-          "title": "refactor(cloud-agent): move Cloud Agent credentials behind a repository (#17952 R08-5)",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-08T20:31:43Z"
-        },
-        {
-          "n": 21241,
-          "head": "32edc3446a6b924d1d2646aea571f12af7976cf1",
-          "title": "fix(chatgpt-web-codex): keep turn identity across the conversation remount",
-          "author": "Kizuno18",
-          "labeledAt": "2026-12-08T20:31:49Z"
-        },
-        {
-          "n": 21275,
-          "head": "fde099fd05d9055b5d380a18a492894fbf8df591",
-          "title": "fix(resilience): keep the client abort reaching an admitted request after GC",
-          "author": "mattmillartech",
-          "labeledAt": "2026-12-08T20:31:54Z"
-        },
-        {
-          "n": 21468,
-          "head": "0b71521e1cb151d9680654c98cff9b76801fde6f",
-          "title": "refactor(db): move badge, invite and community server persistence behind repositories",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-08T20:32:00Z"
-        },
-        {
-          "n": 21469,
-          "head": "8e4437001056ebf260857f0db11e6df4381abaf4",
-          "title": "refactor(db): move LiteLLM synced pricing storage behind a repository",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-08T20:32:05Z"
-        },
-        {
-          "n": 21471,
-          "head": "b3f8325f0eaae871b53a3919ac96152503be73f5",
-          "title": "refactor(db): move audit-log storage behind a repository",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-08T20:32:10Z"
-        },
-        {
-          "n": 22008,
-          "head": "cc3467041b2c324549c8db4f0edda7f0b9177d87",
-          "title": "fix(kimi): normalize non-1 temperature to 1 on thinking-enabled coding requests",
-          "author": "same7soliman",
-          "labeledAt": "2026-12-08T20:43:04Z"
-        },
-        {
-          "n": 22039,
-          "head": "e5f361359ed1077e766ecdb5a7d492188852ae72",
-          "title": "fix(db): use indexed lookups for the latest quota windows",
-          "author": "jktan0504",
-          "labeledAt": "2026-12-08T20:43:11Z"
-        },
-        {
-          "n": 22236,
-          "head": "d10067dbd6300f5acd96bac28762b02a4460c491",
-          "title": "fix(effort): keep one adaptive effort level across an Anthropic tool loop",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-08T20:43:17Z"
-        },
-        {
-          "n": 22239,
-          "head": "7bff5b85aa29253355bb5d47f519942636ae3115",
-          "title": "fix(huggingchat): send reasoning tokens as reasoning_content",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-08T20:43:22Z"
-        },
-        {
-          "n": 22268,
-          "head": "076a0cc6dce47643cd0e48024a0bbdce3f318db3",
-          "title": "feat(cli): delegate Antigravity updates to its native updater",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-08T20:43:27Z"
-        },
-        {
-          "n": 22276,
-          "head": "bf84190281765ba180ac4654977899deb3503dc7",
-          "title": "feat(cli): show native Antigravity account quota",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-08T20:43:32Z"
-        }
+      "sha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48163681020"
+    },
+    {
+      "at": "2026-12-08T21:20:13.360Z",
+      "type": "landed",
+      "batchId": "b109",
+      "prs": [
+        21469,
+        21471,
+        22008,
+        22039,
+        22236,
+        22239,
+        22268,
+        22276
       ],
-      "startedAt": "2026-12-08T21:19:04.062Z",
-      "status": "testing"
+      "sha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48163681020"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T21:20:06.917Z"
-  }
+  "updatedAt": "2026-12-08T21:20:46.153Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-08T21:20:41.140Z"
 }
