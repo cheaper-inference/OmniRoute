@@ -51,6 +51,13 @@ const WEATHER_GEMINI_SCHEMA = {
   required: ["location"],
 };
 
+// What OpenAI-format tools receive for it: JSON Schema, lower-case types.
+const WEATHER_GEMINI_SCHEMA_NORMALIZED = {
+  type: "object",
+  properties: { location: { type: "string" } },
+  required: ["location"],
+};
+
 function body(declaration: Record<string, unknown>) {
   return {
     contents: [{ role: "user", parts: [{ text: "weather in Paris?" }] }],
@@ -93,7 +100,7 @@ for (const [name, toTools] of TRANSLATORS) {
         parametersJsonSchema: clone(WEATHER_JSON_SCHEMA),
       })
     );
-    assert.deepEqual(tools[0].function.parameters, WEATHER_GEMINI_SCHEMA);
+    assert.deepEqual(tools[0].function.parameters, WEATHER_GEMINI_SCHEMA_NORMALIZED);
   });
 
   test(`${name}: neither field -> empty object schema`, () => {
@@ -169,7 +176,7 @@ test("geminiRequestToXaiResponses: parameters wins when both are present", () =>
     }) as never
   );
   const tools = out.tools as unknown as Tool[];
-  assert.deepEqual(tools[0].function.parameters, WEATHER_GEMINI_SCHEMA);
+  assert.deepEqual(tools[0].function.parameters, WEATHER_GEMINI_SCHEMA_NORMALIZED);
 });
 
 test("geminiRequestToXaiResponses: responseJsonSchema maps to json_schema text format", () => {
