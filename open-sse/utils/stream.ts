@@ -803,6 +803,11 @@ const STREAM_MODE = {
  * @param {object} options.body - Request body (for input token estimation)
  * @param {function} options.onComplete - Callback when stream finishes: ({ status, usage }) => void
  */
+/** A Claude delta already carrying the partial usage the ACP adapter reported. */
+function isAgyPartialUsage(item: Record<string, unknown>, usage: unknown): boolean {
+  return item.type === "message_delta" && !!item.usage && isAgyPromptUsage(usage);
+}
+
 export function createSSEStream(options: StreamOptions = {}) {
   const {
     mode = STREAM_MODE.TRANSLATE,
@@ -1356,10 +1361,6 @@ export function createSSEStream(options: StreamOptions = {}) {
   };
 
   const prepareTranslatedUsage = (item: Record<string, unknown>, isUsageOnlyChunk: boolean) => {
-    if (item.type === "message_delta" && item.usage && isAgyPromptUsage(state?.usage)) {
-      translateForwardedUsage = true;
-      return true;
-    }
     const isFinishChunk =
       state?.finishReason && (item.type === "message_delta" || item.choices?.[0]?.finish_reason);
     if (isFinishChunk && !hasValidUsage(item.usage as UsageLike) && totalContentLength > 0) {
@@ -1400,7 +1401,8 @@ export function createSSEStream(options: StreamOptions = {}) {
     if (!isUsageOnlyChunk && !hasValuableContent(itemSanitized, sourceFormat)) {
       return;
     }
-    if (!prepareTranslatedUsage(itemSanitized, isUsageOnlyChunk)) return;
+    if (isAgyPartialUsage(itemSanitized, state?.usage)) translateForwardedUsage = true;
+    else if (!prepareTranslatedUsage(itemSanitized, isUsageOnlyChunk)) return;
 
     if (
       sourceFormat === FORMATS.CLAUDE &&
