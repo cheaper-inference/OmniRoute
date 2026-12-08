@@ -193,7 +193,8 @@ async function fetchAntigravityAvailableModelsCached(
   accessToken: string,
   projectId?: string | null,
   clientProfile: AntigravityClientProfile = "ide",
-  options: AntigravityUsageOptions = {}
+  options: AntigravityUsageOptions = {},
+  authMethod?: unknown
 ): Promise<unknown> {
   if (!accessToken) throw new Error("Access token is required");
 
@@ -218,7 +219,7 @@ async function fetchAntigravityAvailableModelsCached(
       try {
         response = await fetch(quotaApiUrl, {
           method: "POST",
-          headers: getAntigravityContentHeaders(clientProfile, accessToken),
+          headers: getAntigravityContentHeaders(clientProfile, accessToken, authMethod),
           body: JSON.stringify(projectId ? { project: projectId } : {}),
           signal: AbortSignal.timeout(10000),
         });
@@ -258,7 +259,8 @@ async function fetchAntigravityUserQuotaCached(
   accessToken: string,
   projectId?: string | null,
   clientProfile: AntigravityClientProfile = "ide",
-  options: AntigravityUsageOptions = {}
+  options: AntigravityUsageOptions = {},
+  authMethod?: unknown
 ): Promise<unknown | null> {
   if (!accessToken || !projectId) return null;
 
@@ -280,7 +282,7 @@ async function fetchAntigravityUserQuotaCached(
       for (const baseUrl of ANTIGRAVITY_RUNTIME_BASE_URLS) {
         const response = await fetch(`${baseUrl}/v1internal:retrieveUserQuota`, {
           method: "POST",
-          headers: getAntigravityContentHeaders(clientProfile, accessToken),
+          headers: getAntigravityContentHeaders(clientProfile, accessToken, authMethod),
           body: JSON.stringify({ project: projectId }),
           signal: AbortSignal.timeout(10000),
         });
@@ -636,9 +638,25 @@ export async function getAntigravityUsage(
 
     const plan = getAntigravityPlanLabel(subscriptionInfo, providerSpecificData);
     const [data, userQuotaData, quotaSummary] = await Promise.all([
-      fetchAntigravityAvailableModelsCached(accessToken, projectId, clientProfile, options),
-      fetchAntigravityUserQuotaCached(accessToken, projectId, clientProfile, options),
-      fetchAndParseAntigravityQuotaSummary(accessToken, projectId, "cli", { ...options, plan }),
+      fetchAntigravityAvailableModelsCached(
+        accessToken,
+        projectId,
+        clientProfile,
+        options,
+        providerSpecificData?.authMethod
+      ),
+      fetchAntigravityUserQuotaCached(
+        accessToken,
+        projectId,
+        clientProfile,
+        options,
+        providerSpecificData?.authMethod
+      ),
+      fetchAndParseAntigravityQuotaSummary(accessToken, projectId, "cli", {
+        ...options,
+        plan,
+        authMethod: providerSpecificData?.authMethod,
+      }),
     ]);
     const dataObj = toRecord(data);
     if (dataObj.__antigravityForbidden === true) {
@@ -838,7 +856,7 @@ async function getAntigravitySubscriptionInfo(
     const profile = getAntigravityClientProfile({ providerSpecificData });
     const response = await fetch(ANTIGRAVITY_CONFIG.loadProjectApiUrl, {
       method: "POST",
-      headers: getAntigravityContentHeaders(profile, accessToken),
+      headers: getAntigravityContentHeaders(profile, accessToken, providerSpecificData?.authMethod),
       body: JSON.stringify({ metadata: getAntigravityLoadCodeAssistMetadata(profile) }),
     });
 

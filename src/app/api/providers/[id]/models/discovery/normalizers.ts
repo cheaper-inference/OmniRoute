@@ -17,7 +17,10 @@ import {
   getClientVisibleAgyModelName,
   isDiscoverableAgyModelId,
 } from "@omniroute/open-sse/config/agyModels.ts";
-import { normalizeAntigravityClientProfile } from "@/shared/constants/antigravityClientProfile";
+import {
+  normalizeAntigravityClientProfile,
+  type AntigravityClientProfile,
+} from "@/shared/constants/antigravityClientProfile";
 import {
   ensureAntigravityProjectAssigned,
   isUsableAntigravityProjectId,
@@ -221,6 +224,21 @@ export function mapAntigravityModelForClient(
   };
 }
 
+function discoverAntigravityProject(
+  accessToken: string,
+  profile: AntigravityClientProfile,
+  authMethod: unknown
+) {
+  return ensureAntigravityProjectAssigned(
+    accessToken,
+    fetch,
+    profile,
+    undefined,
+    undefined,
+    authMethod
+  );
+}
+
 export async function fetchAntigravityDiscoveryModelsCached(
   accessToken: string,
   connectionId: string,
@@ -237,14 +255,15 @@ export async function fetchAntigravityDiscoveryModelsCached(
   }>;
   failure?: DiscoveryFailure;
 }> {
-  const profile = normalizeAntigravityClientProfile(asRecord(providerSpecificData).clientProfile);
+  const { clientProfile, authMethod } = asRecord(providerSpecificData);
+  const profile = normalizeAntigravityClientProfile(clientProfile);
   const cacheKey = `${provider}:${connectionId}:${accessToken.substring(0, 16)}:${profile}`;
   const inflight = antigravityDiscoveryInflight.get(cacheKey);
   if (inflight) return inflight;
 
   const promise = (async () => {
     await resolveAntigravityClientVersion(profile);
-    const discovered = await ensureAntigravityProjectAssigned(accessToken, fetch, profile);
+    const discovered = await discoverAntigravityProject(accessToken, profile, authMethod);
     if (isUsableAntigravityProjectId(discovered)) {
       // #8491: persist the recovered id so it survives the next token refresh
       // or process restart instead of being silently rediscovered every time.
@@ -268,7 +287,7 @@ export async function fetchAntigravityDiscoveryModelsCached(
           guard: getProviderOutboundGuard(),
           proxyConfig: proxy,
           method: "POST",
-          headers: getAntigravityContentHeaders(profile, accessToken),
+          headers: getAntigravityContentHeaders(profile, accessToken, authMethod),
           body: JSON.stringify({}),
         });
 

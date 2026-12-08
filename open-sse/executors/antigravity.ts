@@ -10,10 +10,7 @@ import {
 } from "./base.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS, HTTP_STATUS, FETCH_TIMEOUT_MS } from "../config/constants.ts";
 import { scrubProxyAndFingerprintHeaders } from "../services/antigravityHeaderScrub.ts";
-import {
-  getAntigravityContentHeaders,
-  getAntigravityOAuthUserAgent,
-} from "../services/antigravityHeaders.ts";
+import { getAntigravityContentHeaders } from "../services/antigravityHeaders.ts";
 import { classify429, decide429, type Decision } from "../services/antigravity429Engine.ts";
 import {
   buildAntigravityRefusalReplayResponse,
@@ -87,7 +84,9 @@ import {
 } from "./antigravity/proFallbackChain.ts";
 import {
   getAntigravityClientProfile,
+  getAntigravityCredentialsOAuthUserAgent,
   resolveAntigravityClientVersion,
+  storedAuthMethod,
 } from "../services/antigravityClientProfile.ts";
 import {
   buildAntigravityEnvelopeIdentity,
@@ -782,7 +781,11 @@ export class AntigravityExecutor extends BaseExecutor {
     // Both official clients are the same Go binary (the IDE runs it in hub mode): it requests
     // SSE through `?alt=sse` alone and sends no Accept header.
     const raw: Record<string, string> = {
-      ...getAntigravityContentHeaders(clientProfile, credentials.accessToken),
+      ...getAntigravityContentHeaders(
+        clientProfile,
+        credentials.accessToken,
+        storedAuthMethod(credentials)
+      ),
     };
     // Scrub proxy/fingerprint headers that reveal non-native traffic
     return scrubProxyAndFingerprintHeaders(raw);
@@ -835,7 +838,9 @@ export class AntigravityExecutor extends BaseExecutor {
         credentials.accessToken,
         fetch,
         getAntigravityClientProfile(credentials),
-        signal
+        signal,
+        undefined,
+        storedAuthMethod(credentials)
       );
       if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
         projectId = discovered;
@@ -1093,7 +1098,7 @@ export class AntigravityExecutor extends BaseExecutor {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           Accept: "application/json",
-          "User-Agent": getAntigravityOAuthUserAgent(getAntigravityClientProfile(credentials)),
+          "User-Agent": getAntigravityCredentialsOAuthUserAgent(credentials),
         },
         body: new URLSearchParams(bodyParams),
       });
@@ -1131,7 +1136,9 @@ export class AntigravityExecutor extends BaseExecutor {
             newAccessToken,
             fetch,
             getAntigravityClientProfile(credentials),
-            AbortSignal.timeout(8_000)
+            AbortSignal.timeout(8_000),
+            undefined,
+            storedAuthMethod(credentials)
           );
           if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
             projectId = discovered;

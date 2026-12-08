@@ -16,6 +16,8 @@ type JsonRecord = Record<string, unknown>;
 
 interface AntigravityQuotaSummaryOptions {
   forceRefresh?: boolean;
+  /** The connection's stored `providerSpecificData.authMethod`, for the CLI User-Agent. */
+  authMethod?: unknown;
 }
 
 export type AntigravityQuotaWindowName = "session" | "weekly";
@@ -82,7 +84,7 @@ export async function fetchAntigravityUserQuotaSummaryCached(
       try {
         const response = await fetch(`${baseUrl}/v1internal:retrieveUserQuotaSummary`, {
           method: "POST",
-          headers: getAntigravityContentHeaders(clientProfile, accessToken),
+          headers: getAntigravityContentHeaders(clientProfile, accessToken, options.authMethod),
           body: JSON.stringify(projectId ? { project: projectId } : {}),
         });
         if (!response.ok) continue;
