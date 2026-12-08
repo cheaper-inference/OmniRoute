@@ -105,3 +105,21 @@ test("a one-target combo that keeps failing still answers with the upstream 429"
   assert.equal(response.status, 429);
   assert.equal(calls, 2, "one retry, then the combo gives up");
 });
+
+test("a last target whose 429 declares a 160-hour reset is called exactly once", async () => {
+  await settingsDb.updateSettings({
+    resilienceSettings: { comboCooldownWait: { enabled: false } },
+  });
+  const conn = (await seedConnection("fireworks")) as { id: string };
+  const longReset = () =>
+    Response.json(
+      { error: { message: "Rate limit exceeded", type: "rate_limit_error" } },
+      { status: 429, headers: { "retry-after": String(160 * 3600) } }
+    );
+  stubUpstream([longReset, served]);
+  const response = await handleChat(comboRequest());
+  await response.text();
+  assert.equal(response.status, 429);
+  assert.equal(calls, 1, "a long declared reset must not be retried upstream");
+  assert.equal(isModelLocked("fireworks", conn.id, MODEL), true, "the long lock stays");
+});
