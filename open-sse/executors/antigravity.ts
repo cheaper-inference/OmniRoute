@@ -1187,19 +1187,8 @@ export class AntigravityExecutor extends BaseExecutor {
         body: new URLSearchParams(bodyParams),
       });
 
-      if (!response.ok) {
-        // Detect unrecoverable token (invalid_grant = revoked / expired refresh token)
-        try {
-          const errorBody = (await response.json()) as Record<string, unknown>;
-          if (errorBody.error === "invalid_grant") {
-            log?.error?.("TOKEN", "Antigravity refresh token revoked. Re-authentication required.");
-            return { error: "unrecoverable_refresh_error" } as unknown as AntigravityCredentials;
-          }
-        } catch {
-          // not JSON — fall through
-        }
-        return null;
-      }
+      const failure = await this.refreshFailureVerdict(response, log);
+      if (failure !== undefined) return failure;
 
       const tokens = (await response.json()) as Record<string, unknown>;
       log?.info?.("TOKEN", "Antigravity refreshed");
@@ -1498,6 +1487,22 @@ export class AntigravityExecutor extends BaseExecutor {
    * Off the happy path entirely: a model with no chain, or whose first id is not a 400, makes
    * exactly the same single call as before (zero extra upstream requests).
    */
+  /** `undefined` while the response is usable; otherwise the refresh verdict to return. */
+  private async refreshFailureVerdict(response: Response, log?: ExecutorLog | null) {
+    if (response.ok) return undefined;
+    // Detect unrecoverable token (invalid_grant = revoked / expired refresh token)
+    try {
+      const errorBody = (await response.json()) as Record<string, unknown>;
+      if (errorBody.error === "invalid_grant") {
+        log?.error?.("TOKEN", "Antigravity refresh token revoked. Re-authentication required.");
+        return { error: "unrecoverable_refresh_error" } as unknown as AntigravityCredentials;
+      }
+    } catch {
+      // not JSON — fall through to the generic null verdict
+    }
+    return null;
+  }
+
   /** ACP turn: the CLI signs and sends it, OmniRoute only relays (see agyCliExecutor.ts). */
   private async executeAcpTurn(input: AntigravityExecuteInput) {
     const { response, url } = await executeViaAgyCli({

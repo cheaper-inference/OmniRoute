@@ -85,14 +85,7 @@ function shouldStripForGoAutoGzip(value: string): boolean {
   );
 }
 
-function serializeHeadersForGo(rawHeaders: HeadersInit | undefined): {
-  pairs: [string, string][];
-  hasContentType: boolean;
-} {
-  if (!rawHeaders) {
-    return { pairs: [], hasContentType: false };
-  }
-  const cleanHeaders = sanitizeHeaderValues(rawHeaders);
+function collectHeaderPairs(cleanHeaders: HeadersInit): [string, string][] {
   const rawPairs: [string, string][] = [];
 
   if (cleanHeaders instanceof Headers) {
@@ -113,6 +106,14 @@ function serializeHeadersForGo(rawHeaders: HeadersInit | undefined): {
     }
   }
 
+  return rawPairs;
+}
+
+function serializeHeadersForGo(
+  rawHeaders: HeadersInit | undefined,
+  defaultContentType: string | undefined
+): [string, string][] {
+  const rawPairs = rawHeaders ? collectHeaderPairs(sanitizeHeaderValues(rawHeaders)) : [];
   const pairs: [string, string][] = [];
   let hasContentType = false;
   for (const [key, value] of rawPairs) {
@@ -125,7 +126,10 @@ function serializeHeadersForGo(rawHeaders: HeadersInit | undefined): {
     }
     pairs.push([key, value]);
   }
-  return { pairs, hasContentType };
+  if (!hasContentType && defaultContentType) {
+    pairs.push(["Content-Type", defaultContentType]);
+  }
+  return pairs;
 }
 
 async function serializeBodyForGo(body: BodyInit | null | undefined): Promise<{
