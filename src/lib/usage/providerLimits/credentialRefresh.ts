@@ -40,6 +40,7 @@ export interface ProviderConnectionLike {
   isActive?: boolean;
   lastError?: string | null;
   lastErrorAt?: string | null;
+  lastUsedAt?: string | null;
   lastErrorType?: string | null;
   lastErrorSource?: string | null;
   errorCode?: string | number | null;

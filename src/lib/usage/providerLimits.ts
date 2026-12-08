@@ -28,7 +28,8 @@ import {
 } from "@/lib/db/providerLimits";
 import { syncToCloud } from "@/lib/cloudSync";
 import { getProviderLimitsSyncSpacingMs } from "@/lib/usage/providerLimitsSync";
-import { setQuotaCache } from "@/domain/quotaCache";
+import { getQuotaCache, setQuotaCache } from "@/domain/quotaCache";
+import { shouldSkipIdleAntigravityPoll } from "@/domain/antigravityQuotaPollGate";
 import { trackCapAndBuildClaudeExtraUsageUpdate } from "@/domain/claudeExtraUsageCap";
 import { clearRecoveredProviderState } from "@/sse/services/auth";
 import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
@@ -1051,6 +1052,7 @@ async function fetchLiveProviderLimitsWithOptions(
     forceRefresh?: boolean;
     allowRotatingRefresh?: boolean;
     includeResetCredits?: boolean;
+    includeWeeklySummary?: boolean;
   } = {}
 ): Promise<{
   connection: ProviderConnectionLike;
@@ -1302,7 +1304,11 @@ function cacheReadObservedAt(
 export async function fetchAndPersistProviderLimits(
   connectionId: string,
   source: SyncSource = "manual",
-  opts: { allowRotatingRefresh?: boolean; includeResetCredits?: boolean } = {}
+  opts: {
+    allowRotatingRefresh?: boolean;
+    includeResetCredits?: boolean;
+    includeWeeklySummary?: boolean;
+  } = {}
 ): Promise<{
   connection: ProviderConnectionLike;
   usage: JsonRecord;
@@ -1315,6 +1321,7 @@ export async function fetchAndPersistProviderLimits(
     forceRefresh: source === "manual",
     allowRotatingRefresh: opts.allowRotatingRefresh,
     includeResetCredits: opts.includeResetCredits,
+    includeWeeklySummary: opts.includeWeeklySummary,
   });
   return runWithCodexConnectionFence(codexFence ?? null, () => {
     assertCodexOperationCurrent(connectionId);
@@ -1385,6 +1392,7 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
   const readStartedAt = new Date().toISOString();
   const { usage, codexFence } = await fetchLiveProviderLimitsWithOptions(connection.id, {
     forceRefresh,
+    includeWeeklySummary: source === "manual",
   });
   const nextCache = toProviderLimitsCacheEntry(
     usage,
@@ -1411,7 +1419,12 @@ export async function syncAllProviderLimits(
   const connectionRows = (await getProviderConnections({
     isActive: true,
   })) as unknown as ProviderConnectionLike[];
-  const connections = connectionRows.filter(isSupportedUsageConnection);
+  // The scheduled sweep leaves an idle Antigravity/agy account alone (see antigravityQuotaPollGate).
+  const connections = connectionRows
+    .filter(isSupportedUsageConnection)
+    .filter(
+      (c) => source !== "scheduled" || !shouldSkipIdleAntigravityPoll(c, getQuotaCache(c.id))
+    );
   const cacheEntries: PendingLimitsCacheEntry[] = [];
   const caches: Record<string, ProviderLimitsCacheEntry> = {};
   const errors: Record<string, string> = {};

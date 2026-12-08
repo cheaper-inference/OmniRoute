@@ -13,8 +13,9 @@
 import { PROVIDERS } from "../../config/constants.ts";
 import {
   ANTIGRAVITY_BOOTSTRAP_BASE_URLS,
+  ANTIGRAVITY_QUOTA_BASE_URLS,
   ANTIGRAVITY_RUNTIME_BASE_URLS,
-  getAntigravityFetchAvailableModelsUrls,
+  getAntigravityQuotaFetchAvailableModelsUrls,
 } from "../../config/antigravityUpstream.ts";
 import {
   isUserVisibleAntigravityQuotaModelId,
@@ -46,6 +47,8 @@ import { toRecord, toNumber, getFieldValue } from "./scalars.ts";
 import { type UsageQuota, parseResetTime } from "./quota.ts";
 import {
   fetchAndParseAntigravityQuotaSummary,
+  getLastKnownAntigravityQuotaSummary,
+  parseAntigravityQuotaSummary,
   type AntigravityQuotaGroup,
 } from "./antigravityWeeklyQuota.ts";
 import { getAntigravityQuotaFamily } from "../antigravityQuotaFamily.ts";
@@ -57,7 +60,7 @@ type SubscriptionCacheEntry = {
 };
 
 const ANTIGRAVITY_CONFIG = {
-  quotaApiUrls: getAntigravityFetchAvailableModelsUrls(),
+  quotaApiUrls: getAntigravityQuotaFetchAvailableModelsUrls(),
   loadProjectApiUrl: `${ANTIGRAVITY_BOOTSTRAP_BASE_URLS[0]}/v1internal:loadCodeAssist`,
   tokenUrl: "https://oauth2.googleapis.com/token",
   get clientId() {
@@ -69,7 +72,8 @@ const ANTIGRAVITY_CONFIG = {
 };
 
 const _antigravitySubCache = new Map<string, SubscriptionCacheEntry>();
-const ANTIGRAVITY_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+// loadCodeAssist (plan and tier) rarely changes; the Gemini CLI reads it at setup only.
+const ANTIGRAVITY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const ANTIGRAVITY_MODELS_CACHE_TTL_MS = 60 * 1000;
 const ANTIGRAVITY_CREDIT_PROBE_TTL_MS = 5 * 60 * 1000;
 const _antigravityAvailableModelsCache = new Map<string, { data: unknown; fetchedAt: number }>();
@@ -108,6 +112,8 @@ _antigravityCacheCleanupTimer.unref?.(); // Don't prevent process exit
 
 interface AntigravityUsageOptions {
   forceRefresh?: boolean;
+  /** retrieveUserQuotaSummary (weekly widget): sent only for a dashboard view, never in the background. */
+  includeWeeklySummary?: boolean;
 }
 
 const ANTIGRAVITY_LOCAL_USAGE_WINDOW_MS = 5 * 60 * 60 * 1000;
@@ -279,7 +285,7 @@ async function fetchAntigravityUserQuotaCached(
 
   const promise = (async () => {
     try {
-      for (const baseUrl of ANTIGRAVITY_RUNTIME_BASE_URLS) {
+      for (const baseUrl of ANTIGRAVITY_QUOTA_BASE_URLS) {
         const response = await fetch(`${baseUrl}/v1internal:retrieveUserQuota`, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken, authMethod),
@@ -598,8 +604,7 @@ export async function getAntigravityUsage(
     ]);
     subscriptionInfo = await getAntigravitySubscriptionInfoCached(
       accessToken,
-      providerSpecificData,
-      options
+      providerSpecificData
     );
     const savedProjectId =
       typeof providerSpecificData?.projectId === "string" && providerSpecificData.projectId.trim()
@@ -652,11 +657,16 @@ export async function getAntigravityUsage(
         options,
         providerSpecificData?.authMethod
       ),
-      fetchAndParseAntigravityQuotaSummary(accessToken, projectId, "cli", {
-        ...options,
-        plan,
-        authMethod: providerSpecificData?.authMethod,
-      }),
+      options.includeWeeklySummary === true
+        ? fetchAndParseAntigravityQuotaSummary(accessToken, projectId, "cli", {
+            ...options,
+            plan,
+            authMethod: providerSpecificData?.authMethod,
+          })
+        : parseAntigravityQuotaSummary(
+            getLastKnownAntigravityQuotaSummary(accessToken, projectId, "cli"),
+            plan
+          ),
     ]);
     const dataObj = toRecord(data);
     if (dataObj.__antigravityForbidden === true) {
@@ -817,24 +827,21 @@ export async function getAntigravityUsage(
 }
 
 /**
- * Get Antigravity subscription info (cached, 5 min TTL)
- * Prevents duplicate loadCodeAssist calls within the same quota cycle.
+ * Get Antigravity subscription info (cached, 24 h TTL)
+ * Prevents repeated loadCodeAssist calls across quota cycles.
  */
 async function getAntigravitySubscriptionInfoCached(
   accessToken: string,
-  providerSpecificData?: JsonRecord,
-  options: AntigravityUsageOptions = {}
+  providerSpecificData?: JsonRecord
 ): Promise<unknown> {
   const profile = getAntigravityClientProfile({ providerSpecificData });
   const cacheKey = `${accessToken.substring(0, 16)}:${profile}`;
 
-  if (options.forceRefresh) {
-    _antigravitySubCache.delete(cacheKey);
-  } else {
-    const cached = _antigravitySubCache.get(cacheKey);
-    if (cached && Date.now() - cached.fetchedAt < ANTIGRAVITY_CACHE_TTL_MS) {
-      return cached.data;
-    }
+  // A forced refresh does not re-read loadCodeAssist: plan and tier change rarely, and a
+  // dashboard refresh must not add a call to this sensitive endpoint.
+  const cached = _antigravitySubCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < ANTIGRAVITY_CACHE_TTL_MS) {
+    return cached.data;
   }
 
   const data = await getAntigravitySubscriptionInfo(accessToken, providerSpecificData);
