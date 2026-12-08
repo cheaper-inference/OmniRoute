@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b84",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b84-875a39219b07",
+    "candidateSha": "875a39219b07748f596906745f39dec5a7018da6",
+    "baseSha": "ada47d06637606ea847282a8ee599bda2e5ab0f0",
+    "treeSha": "daa6c4d4a533edceaea8aa6e5cb152977ca0f46b",
+    "prs": [
+      {
+        "n": 22465,
+        "head": "ea20c5e379e61daf17e5653b3cc96730c972ea56",
+        "title": "feat(providers): add Jan, KoboldCpp, GPT4All, SGLang, TabbyAPI and Infinity local runtimes",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-08T00:07:45Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T00:11:57.159Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "ada47d06637606ea847282a8ee599bda2e5ab0f0",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 83,
-    "ciRuns": 83,
+    "batchSeq": 84,
+    "ciRuns": 84,
     "landedPrs": 134,
     "landedBatches": 79,
     "redBatches": 8,
@@ -88,20 +108,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T00:16:55.066Z",
-      "type": "land-blessed",
-      "batchId": "b35",
-      "prs": [
-        21646,
-        22300,
-        22315,
-        22317
-      ],
-      "sha": "847b2fbbf12be6a381a179878f24755578e9df6b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47721253554"
-    },
     {
       "at": "2026-12-07T00:16:58.835Z",
       "type": "landed",
@@ -2618,8 +2624,24 @@
       "sha": "aa01599c5948ae1b71042473402d5befabcae394",
       "detail": "Gate / CI, Unit Tests (6/16)",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47950362113"
+    },
+    {
+      "at": "2026-12-08T00:12:02.107Z",
+      "type": "batch-started",
+      "batchId": "b84",
+      "prs": [
+        22465
+      ],
+      "sha": "875a39219b07748f596906745f39dec5a7018da6",
+      "detail": "1 PR(s) on ada47d066376; window 7",
+      "labeledAt": {
+        "22465": "2026-12-08T00:07:45Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47951439403"
     }
   ],
-  "updatedAt": "2026-12-08T00:05:11.904Z",
+  "updatedAt": "2026-12-08T00:12:03.906Z",
   "batchWindow": 7
 }
