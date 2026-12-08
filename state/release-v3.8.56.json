@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b111",
+    "batchId": "b112",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b111-2e603d954b14",
-    "candidateSha": "2e603d954b14623508294d4518e11094cb8725ff",
-    "baseSha": "32a2313873879e4a10d6913bc701f9e846ac2ace",
-    "treeSha": "2a1a71dbb9ea3618b1883d7d4c5b7e1ae0f2c37e",
+    "candidateRef": "omni-queue/release-v3.8.56/b112-b9fcb8958fce",
+    "candidateSha": "b9fcb8958fce5a29f30626061106a5755af7927e",
+    "baseSha": "2e603d954b14623508294d4518e11094cb8725ff",
+    "treeSha": "a678b658c7e4b0e08ba2fffabbbb078ccc0db31b",
     "prs": [
+      {
+        "n": 22274,
+        "head": "386b88349854439dd1ff217f138d937acb739796",
+        "title": "fix(usage): clarify Claude credit spending",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-08T23:19:03Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-08T23:24:23.441Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "32a2313873879e4a10d6913bc701f9e846ac2ace",
+    "chainPrs": [
       {
         "n": 22073,
         "head": "39211f6b306e57ad39df4a8199da202632362eb6",
@@ -17,26 +31,16 @@
         "author": "0xvectr",
         "labeledAt": "2026-12-08T23:10:21Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T23:15:45.449Z",
-    "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b111-2e603d954b14",
-      "requestedAt": "2026-12-08T23:35:24.376Z",
-      "afterMs": 1796772897000,
-      "runIds": [
-        48184952621
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (14/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2e603d954b14623508294d4518e11094cb8725ff",
+      "ref": "omni-queue/release-v3.8.56/b111-2e603d954b14",
+      "status": "green",
+      "startedAt": "2026-12-08T23:15:45.449Z",
+      "signatures": []
+    },
     {
       "baseSha": "32a2313873879e4a10d6913bc701f9e846ac2ace",
       "ref": "omni-queue/release-v3.8.56/b110-32a231387387",
@@ -99,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-08T18:18:25.079Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ce9f56313e9b701f88a002fde807206629355fd9",
-      "ref": "omni-queue/release-v3.8.56/b101-r1-ce9f56313e9b",
-      "status": "green",
-      "startedAt": "2026-12-08T16:36:30.188Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -114,34 +111,13 @@
   "counters": {
     "batchSeq": 112,
     "ciRuns": 113,
-    "landedPrs": 201,
-    "landedBatches": 106,
+    "landedPrs": 202,
+    "landedBatches": 107,
     "redBatches": 11,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T11:55:30.512Z",
-      "type": "land-blessed",
-      "batchId": "b64",
-      "prs": [
-        22396
-      ],
-      "sha": "7b4f646e51694810ad080a06be02ae7bef12a104",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47814746015"
-    },
-    {
-      "at": "2026-12-07T11:55:33.043Z",
-      "type": "landed",
-      "batchId": "b64",
-      "prs": [
-        22396
-      ],
-      "sha": "7b4f646e51694810ad080a06be02ae7bef12a104",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47814746015"
-    },
     {
       "at": "2026-12-07T12:09:51.052Z",
       "type": "batch-started",
@@ -2797,43 +2773,30 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190699125"
-    }
-  ],
-  "updatedAt": "2026-12-08T23:52:33.025Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-08T23:23:58.774Z",
-  "stack": [
+    },
     {
-      "batchId": "b112",
-      "candidateRef": "omni-queue/release-v3.8.56/b112-b9fcb8958fce",
-      "candidateSha": "b9fcb8958fce5a29f30626061106a5755af7927e",
-      "baseSha": "2e603d954b14623508294d4518e11094cb8725ff",
-      "compareSha": "32a2313873879e4a10d6913bc701f9e846ac2ace",
-      "treeSha": "a678b658c7e4b0e08ba2fffabbbb078ccc0db31b",
+      "at": "2026-12-08T23:52:35.593Z",
+      "type": "land-blessed",
+      "batchId": "b111",
       "prs": [
-        {
-          "n": 22274,
-          "head": "386b88349854439dd1ff217f138d937acb739796",
-          "title": "fix(usage): clarify Claude credit spending",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-08T23:19:03Z"
-        }
+        22073
       ],
-      "chainPrs": [
-        {
-          "n": 22073,
-          "head": "39211f6b306e57ad39df4a8199da202632362eb6",
-          "title": "fix(dashboard): resolve provider aliases in combo pricing",
-          "author": "0xvectr",
-          "labeledAt": "2026-12-08T23:10:21Z"
-        }
+      "sha": "2e603d954b14623508294d4518e11094cb8725ff",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190699125"
+    },
+    {
+      "at": "2026-12-08T23:52:38.268Z",
+      "type": "landed",
+      "batchId": "b111",
+      "prs": [
+        22073
       ],
-      "startedAt": "2026-12-08T23:24:23.441Z",
-      "status": "green"
+      "sha": "2e603d954b14623508294d4518e11094cb8725ff",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190699125"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T23:52:33.025Z"
-  }
+  "updatedAt": "2026-12-08T23:52:51.962Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-08T23:52:47.334Z"
 }
