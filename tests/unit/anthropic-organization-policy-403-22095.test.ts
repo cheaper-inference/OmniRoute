@@ -14,9 +14,18 @@ const { classifyProviderError, PROVIDER_ERROR_TYPES } =
   await import("../../open-sse/services/errorClassifier.ts");
 const { resolveTerminalConnectionStatus } =
   await import("../../src/sse/services/authTerminalStatus.ts");
+const { COOLDOWN_MS } = await import("../../open-sse/config/errorConfig.ts");
 
 const ORG_POLICY_BODY =
   "[403]: OAuth authentication is currently not allowed for this organization.";
+
+test("#22095 the organization-policy park is one hour", () => {
+  assert.equal(
+    COOLDOWN_MS.organizationPolicyBlock,
+    60 * 60 * 1000,
+    "a blocked organization can clear billing at any time; a day-long park delays recovery"
+  );
+});
 
 test("#22095 an organization-policy 403 classifies as non-terminal", () => {
   const errorType = classifyProviderError(403, ORG_POLICY_BODY, "claude");
