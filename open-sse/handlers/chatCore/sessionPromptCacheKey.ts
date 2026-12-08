@@ -1,6 +1,17 @@
 import { createHash } from "node:crypto";
 
 type Body = Record<string, unknown>;
+
+/** Prefix of the key OmniRoute synthesizes; never a session the client presented. */
+export const SESSION_PROMPT_CACHE_KEY_PREFIX = "omni-session-";
+
+/**
+ * True for a prompt_cache_key OmniRoute synthesized from an authenticated session.
+ * Executors must not treat it as a client session (it must not mint session/thread headers).
+ */
+export function isSynthesizedSessionPromptCacheKey(value: unknown): boolean {
+  return typeof value === "string" && value.startsWith(SESSION_PROMPT_CACHE_KEY_PREFIX);
+}
 const SESSION_HEADERS = [
   "x-omniroute-session-id",
   "session-id",
@@ -85,5 +96,5 @@ export function applySessionPromptCacheKey(
       ])
     )
     .digest("base64url");
-  return { ...body, prompt_cache_key: `omni-session-${digest}` };
+  return { ...body, prompt_cache_key: `${SESSION_PROMPT_CACHE_KEY_PREFIX}${digest}` };
 }
