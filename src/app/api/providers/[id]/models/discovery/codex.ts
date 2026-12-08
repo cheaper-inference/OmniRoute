@@ -11,6 +11,7 @@ import {
   isCodexLiveModel,
 } from "@omniroute/open-sse/config/codexLiveRegistry.ts";
 import { applyCodexAccountHeaders } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
+import type { SyncedAvailableModel } from "@/lib/db/models";
 import { readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 import {
@@ -40,7 +41,7 @@ export type CodexDiscoveryModel = {
   owned_by: "codex";
   apiFormat: "responses" | typeof CODEX_LIVE_ENDPOINT;
   supportedEndpoints: ["responses"] | [typeof CODEX_LIVE_ENDPOINT];
-  endpointCapabilitySource?: "inferred";
+  endpointCapabilitySource?: SyncedAvailableModel["endpointCapabilitySource"];
   inputTokenLimit?: number;
   outputTokenLimit?: number;
   description?: string;

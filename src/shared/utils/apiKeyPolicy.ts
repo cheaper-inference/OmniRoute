@@ -1234,6 +1234,22 @@ async function validateFalReceiptPolicy(context: PolicyContext) {
   );
 }
 
+// Signaling is checked repeatedly without accounting for it as a model turn.
+// The Codex route must reject keys whose active limits require per-turn accounting.
+function isCodexWebRtcAdmission(
+  request: Request,
+  modelStr: string | null,
+  options?: EnforceApiKeyPolicyOptions
+): boolean {
+  return (
+    options?.codexWebRtcAdmission === true &&
+    request.method === CODEX_LIVE_SIGNALING_ENDPOINT.method &&
+    modelStr === CODEX_LIVE_MODEL_ID &&
+    resolveCanonicalEndpointPath(new URL(request.url).pathname) ===
+      CODEX_LIVE_SIGNALING_ENDPOINT.path
+  );
+}
+
 export async function enforceApiKeyPolicy(
   request: Request,
   modelStr: string | null,
@@ -1243,14 +1259,7 @@ export async function enforceApiKeyPolicy(
   const { apiKey, selfLoopScope, rejection } = identity;
   if (rejection || !apiKey) return { apiKey, apiKeyInfo: null, rejection };
 
-  // Signaling is checked repeatedly without accounting for it as a model turn.
-  // The Codex route must reject keys whose active limits require per-turn accounting.
-  const codexWebRtcAdmission =
-    options?.codexWebRtcAdmission === true &&
-    request.method === CODEX_LIVE_SIGNALING_ENDPOINT.method &&
-    modelStr === CODEX_LIVE_MODEL_ID &&
-    resolveCanonicalEndpointPath(new URL(request.url).pathname) ===
-      CODEX_LIVE_SIGNALING_ENDPOINT.path;
+  const codexWebRtcAdmission = isCodexWebRtcAdmission(request, modelStr, options);
   let apiKeyInfo: ApiKeyMetadata | null;
   try {
     apiKeyInfo =

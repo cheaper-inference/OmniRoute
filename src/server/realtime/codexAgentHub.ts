@@ -190,11 +190,10 @@ export class CodexAgentCall {
       if (completed.task !== digest(request.task)) this.end("provider_protocol_error");
       return;
     }
-    const known =
-      this.pending?.request.request_id === request.request_id
-        ? this.pending
-        : this.queuedDelegation;
-    if (known?.request.request_id === request.request_id) {
+    const known = [this.pending, this.queuedDelegation].find(
+      (delegation) => delegation?.request.request_id === request.request_id
+    );
+    if (known) {
       if (known.request.task !== request.task) this.end("provider_protocol_error");
       return;
     }

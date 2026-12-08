@@ -2730,7 +2730,7 @@ async function applyCatalogKeyScope(
   if (!keyMeta) return models;
 
   const { filterCatalogModelsForKey } = await import("./catalogKeyFilter");
-  const visibleModels = await filterCatalogModelsForKey(
+  const finalModels = await filterCatalogModelsForKey(
     apiKey,
     models,
     keyMeta,
@@ -2741,19 +2741,17 @@ async function applyCatalogKeyScope(
   const allowsCodexLive =
     (!keyMeta.allowedEndpoints?.length || keyMeta.allowedEndpoints.includes("realtime")) &&
     (!allowedIds?.length || allowedIds.some((id) => base.codexLiveConnectionIds.has(id)));
-  const finalModels = allowsCodexLive
-    ? visibleModels
-    : visibleModels.filter(
-        (model) => model.id !== CODEX_LIVE_MODEL_ID || model.owned_by !== "codex"
-      );
-  if (!allowedIds?.length) return finalModels;
+  const scopedModels = allowsCodexLive
+    ? finalModels
+    : finalModels.filter((model) => model.id !== CODEX_LIVE_MODEL_ID || model.owned_by !== "codex");
+  if (!allowedIds?.length) return scopedModels;
 
   const eligibleQoderImageIds = new Set(
     base.qoderImageEligibility.flatMap(({ id, modelIds }) =>
       allowedIds.includes(id) ? modelIds : []
     )
   );
-  return finalModels.filter(
+  return scopedModels.filter(
     (model) =>
       model.owned_by !== "qoder" ||
       model.type !== "image" ||

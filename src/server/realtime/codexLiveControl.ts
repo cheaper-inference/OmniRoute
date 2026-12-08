@@ -176,100 +176,100 @@ function sidebandAgent(proxy: string | null, signal: AbortSignal) {
   return new HttpsProxyAgent(url, { family, signal });
 }
 
-/**
- * Attach to the exact call created by OmniRoute. Codex configures the session in
- * the SDP POST. An existing call can use the sideband as soon as its WSS upgrade
- * succeeds, while the peer establishes media independently.
- * https://github.com/openai/codex/blob/1ba03545ac700b0fd79cef72ab60746caf3e71af/codex-rs/codex-api/src/endpoint/realtime_websocket/methods.rs#L1064-L1108
- */
-export function activateCodexLiveControl(
-  { callId, sessionId, account, agent, onClose }: ControlOptions,
-  createSocket: SocketFactory = openSocket
-) {
-  if (!CALL_ID_PATTERN.test(callId)) throw new Error("Invalid Codex Live call identifier");
+function sendHangup(active: SidebandSocket) {
+  // Native Frameless Bidi control message. A normal browser hang-up closes the
+  // peer. This requests an upstream close when the sideband is available.
+  try {
+    active.send('{"type":"session.close"}');
+    active.close(1000);
+  } catch {
+    active.terminate();
+  }
+}
 
-  const url = new URL(encodeURIComponent(callId), LIVE_ENDPOINT);
-  let socket: SidebandSocket | undefined;
-  let retryTimer: NodeJS.Timeout | undefined;
-  let closeTimer: NodeJS.Timeout | undefined;
-  let retries = 0;
-  let attached = false;
-  let providerReady = false;
-  let stopping: ProviderEndReason | undefined;
-  let finished = false;
-  let agentEnded = false;
-  const pendingWrites = new Set<() => void>();
-  const trackingTimer = setTimeout(() => {
-    if (stopping) finish(stopping);
-    else stop("provider_timeout");
-  }, TRACKING_TIMEOUT_MS);
-  trackingTimer.unref();
+class CodexLiveControl {
+  private socket: SidebandSocket | undefined;
+  private retryTimer: NodeJS.Timeout | undefined;
+  private closeTimer: NodeJS.Timeout | undefined;
+  private retries = 0;
+  private attached = false;
+  private providerReady = false;
+  private stopping: ProviderEndReason | undefined;
+  private finished = false;
+  private agentEnded = false;
+  private readonly pendingWrites = new Set<() => void>();
+  private readonly trackingTimer: NodeJS.Timeout;
 
-  function endAgent(reason: ProviderEndReason) {
-    if (!agent || agentEnded) return;
-    agentEnded = true;
+  constructor(
+    private readonly url: URL,
+    private readonly options: Omit<ControlOptions, "callId">,
+    private readonly createSocket: SocketFactory
+  ) {
+    this.trackingTimer = setTimeout(() => {
+      if (this.stopping) this.finish(this.stopping);
+      else this.stop("provider_timeout");
+    }, TRACKING_TIMEOUT_MS);
+    this.trackingTimer.unref();
+    this.connect();
+  }
+
+  private endAgent(reason: ProviderEndReason) {
+    const { agent } = this.options;
+    if (!agent || this.agentEnded) return;
+    this.agentEnded = true;
     agent.providerEnded(reason);
   }
 
-  function finish(reason: ProviderEndReason) {
-    if (finished) return;
-    finished = true;
-    clearTimeout(trackingTimer);
-    clearTimeout(retryTimer);
-    clearTimeout(closeTimer);
-    socket?.terminate();
-    socket = undefined;
-    endAgent(reason);
+  private finish(reason: ProviderEndReason) {
+    if (this.finished) return;
+    this.finished = true;
+    clearTimeout(this.trackingTimer);
+    clearTimeout(this.retryTimer);
+    clearTimeout(this.closeTimer);
+    this.socket?.terminate();
+    this.socket = undefined;
+    this.endAgent(reason);
+    const { onClose } = this.options;
     onClose();
   }
 
-  function sendHangup(active: SidebandSocket) {
-    // Native Frameless Bidi control message. A normal browser hang-up closes the
-    // peer. This requests an upstream close when the sideband is available.
-    try {
-      active.send('{"type":"session.close"}');
-      active.close(1000);
-    } catch {
-      active.terminate();
-    }
-  }
-
-  function holdUnconfirmedHangup(reason: ProviderEndReason) {
+  private holdUnconfirmedHangup(reason: ProviderEndReason) {
     // The audio peer can still be active while the agent sideband is disconnected.
-    return agent !== undefined && attached && reason !== "provider_timeout";
+    return this.options.agent !== undefined && this.attached && reason !== "provider_timeout";
   }
 
-  function stop(reason: ProviderEndReason) {
-    if (finished || stopping) return;
-    stopping = reason;
-    clearTimeout(retryTimer);
-    if (reason === "provider_failed") endAgent(reason);
-    const active = socket;
+  stop(reason: ProviderEndReason) {
+    if (this.finished || this.stopping) return;
+    this.stopping = reason;
+    clearTimeout(this.retryTimer);
+    if (reason === "provider_failed") this.endAgent(reason);
+    const active = this.socket;
     if (!active) {
-      if (!holdUnconfirmedHangup(reason)) finish(reason);
+      if (!this.holdUnconfirmedHangup(reason)) this.finish(reason);
       return;
     }
 
-    closeTimer = setTimeout(() => {
-      if (holdUnconfirmedHangup(reason)) active.terminate();
-      else finish(reason);
+    this.closeTimer = setTimeout(() => {
+      if (this.holdUnconfirmedHangup(reason)) active.terminate();
+      else this.finish(reason);
     }, CLOSE_TIMEOUT_MS);
-    closeTimer.unref();
+    this.closeTimer.unref();
     if (active.readyState === WebSocket.OPEN) sendHangup(active);
   }
 
-  function retryOrHold(status?: number, failure?: ProviderEndReason) {
-    if (finished) return;
+  private retryOrHold(status?: number, failure?: ProviderEndReason) {
+    if (this.finished) return;
+    const { stopping } = this;
     if (
       status === 410 ||
-      (status === 404 && attached) ||
-      (stopping && !holdUnconfirmedHangup(stopping))
+      (status === 404 && this.attached) ||
+      (stopping && !this.holdUnconfirmedHangup(stopping))
     ) {
-      finish(stopping ?? "provider_closed");
+      this.finish(stopping ?? "provider_closed");
       return;
     }
     if (stopping) return;
-    const delay = RETRY_DELAY_MS[retries];
+    const delay = RETRY_DELAY_MS[this.retries];
     if (
       failure === "provider_failed" ||
       delay === undefined ||
@@ -277,22 +277,22 @@ export function activateCodexLiveControl(
     ) {
       // Losing the observer does not prove the independently negotiated RTP call ended.
       log.warn("REALTIME", "Codex Live call observer unavailable");
-      endAgent(failure ?? "provider_failed");
+      this.endAgent(failure ?? "provider_failed");
       return;
     }
 
-    retries += 1;
-    retryTimer = setTimeout(connect, delay);
-    retryTimer.unref();
+    this.retries += 1;
+    this.retryTimer = setTimeout(() => this.connect(), delay);
+    this.retryTimer.unref();
   }
 
-  async function writeContext(text: string, requestId?: string) {
-    const active = socket;
+  async writeContext(text: string, requestId?: string) {
+    const active = this.socket;
     if (
-      !agent ||
-      agentEnded ||
-      stopping ||
-      !providerReady ||
+      !this.options.agent ||
+      this.agentEnded ||
+      this.stopping ||
+      !this.providerReady ||
       active?.readyState !== WebSocket.OPEN
     ) {
       throw new Error("Codex Live sideband unavailable");
@@ -304,10 +304,11 @@ export function activateCodexLiveControl(
       active.bufferedAmount
     );
     if (pendingBytes > MAX_PENDING_WRITE_BYTES) throw new Error("Codex Live sideband busy");
-    await sendContextFrames(active, frames, pendingWrites);
+    await sendContextFrames(active, frames, this.pendingWrites);
   }
 
-  function connect() {
+  private connect() {
+    const { account, sessionId, agent } = this.options;
     const handshake = new AbortController();
     let transport: ReturnType<typeof sidebandAgent> | undefined;
     let active: SidebandSocket;
@@ -315,7 +316,7 @@ export function activateCodexLiveControl(
     let failure: ProviderEndReason | undefined;
     try {
       transport = sidebandAgent(account.proxyConfig, handshake.signal);
-      active = createSocket(url, {
+      active = this.createSocket(this.url, {
         agent: transport,
         followRedirects: false,
         handshakeTimeout: HANDSHAKE_TIMEOUT_MS,
@@ -335,10 +336,10 @@ export function activateCodexLiveControl(
       handshake.abort();
       transport?.destroy();
       log.warn("REALTIME", "Codex Live call observer could not initialize");
-      queueMicrotask(() => endAgent("provider_failed"));
+      queueMicrotask(() => this.endAgent("provider_failed"));
       return;
     }
-    socket = active;
+    this.socket = active;
     const handshakeTimer = setTimeout(() => {
       failure = "provider_timeout";
       active.terminate();
@@ -346,19 +347,25 @@ export function activateCodexLiveControl(
     handshakeTimer.unref();
     active.once("open", () => {
       clearTimeout(handshakeTimer);
-      attached = true;
-      if (stopping) {
+      this.attached = true;
+      if (this.stopping) {
         sendHangup(active);
       } else if (agent) {
-        providerReady = true;
+        this.providerReady = true;
         agent.markProviderReady();
       }
     });
     if (agent) {
       active.on("message", (data, isBinary) => {
-        if (socket !== active || !providerReady || stopping || isBinary || !Buffer.isBuffer(data))
+        if (
+          this.socket !== active ||
+          !this.providerReady ||
+          this.stopping ||
+          isBinary ||
+          !Buffer.isBuffer(data)
+        )
           return;
-        handleAgentEvent(data, agent, () => stop("provider_failed"));
+        handleAgentEvent(data, agent, () => this.stop("provider_failed"));
       });
     }
     active.once("unexpected-response", (_request, response) => {
@@ -371,35 +378,53 @@ export function activateCodexLiveControl(
     });
     active.once("close", (code) => {
       clearTimeout(handshakeTimer);
-      clearTimeout(closeTimer);
+      clearTimeout(this.closeTimer);
       handshake.abort();
       transport.destroy();
-      socket = undefined;
-      const wasReady = providerReady;
-      providerReady = false;
-      // Some native frames may have reached the provider. End agent control instead of replaying.
-      if (pendingWrites.size > 0) {
-        failure = "provider_failed";
-        for (const rejectWrite of pendingWrites) rejectWrite();
-      }
-      // Native Codex recognizes close 1000 as terminal for Frameless Bidi.
-      if (code === 1000) {
-        finish(stopping ?? failure ?? "provider_closed");
-      } else {
-        if (wasReady && !stopping) agent?.markProviderUnavailable();
-        retryOrHold(status, failure);
-      }
+      this.onSocketClose(code, status, failure);
     });
   }
 
-  connect();
+  private onSocketClose(code: number, status?: number, failure?: ProviderEndReason) {
+    this.socket = undefined;
+    const wasReady = this.providerReady;
+    this.providerReady = false;
+    // Some native frames may have reached the provider. End agent control instead of replaying.
+    if (this.pendingWrites.size > 0) {
+      failure = "provider_failed";
+      for (const rejectWrite of this.pendingWrites) rejectWrite();
+    }
+    // Native Codex recognizes close 1000 as terminal for Frameless Bidi.
+    if (code === 1000) {
+      this.finish(this.stopping ?? failure ?? "provider_closed");
+    } else {
+      if (wasReady && !this.stopping) this.options.agent?.markProviderUnavailable();
+      this.retryOrHold(status, failure);
+    }
+  }
+}
+
+/**
+ * Attach to the exact call created by OmniRoute. Codex configures the session in
+ * the SDP POST. An existing call can use the sideband as soon as its WSS upgrade
+ * succeeds, while the peer establishes media independently.
+ * https://github.com/openai/codex/blob/1ba03545ac700b0fd79cef72ab60746caf3e71af/codex-rs/codex-api/src/endpoint/realtime_websocket/methods.rs#L1064-L1108
+ */
+export function activateCodexLiveControl(
+  { callId, sessionId, account, agent, onClose }: ControlOptions,
+  createSocket: SocketFactory = openSocket
+) {
+  if (!CALL_ID_PATTERN.test(callId)) throw new Error("Invalid Codex Live call identifier");
+
+  const url = new URL(encodeURIComponent(callId), LIVE_ENDPOINT);
+  const control = new CodexLiveControl(url, { sessionId, account, agent, onClose }, createSocket);
   return {
-    appendContext: (text: string) => writeContext(text),
+    appendContext: (text: string) => control.writeContext(text),
     sendResult: async ({ request_id, text }: AgentResult) => {
       if (!requestIdSchema.safeParse(request_id).success)
         throw new Error("Invalid Codex Live delegation identifier");
-      await writeContext(text, request_id);
+      await control.writeContext(text, request_id);
     },
-    close: () => stop("provider_closed"),
+    close: () => control.stop("provider_closed"),
   };
 }

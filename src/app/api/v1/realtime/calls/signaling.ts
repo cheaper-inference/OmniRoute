@@ -51,6 +51,10 @@ function clientAborted(): Response {
   return signalingError(499, "client_closed_request", "The client canceled the signaling request");
 }
 
+function agentCallClosed(): Response {
+  return signalingError(503, "agent_call_closed", "Agent call closed during signaling");
+}
+
 function sdpTooLarge(): Response {
   return signalingError(413, "sdp_too_large", "The SDP offer exceeds 64 KiB");
 }
@@ -106,9 +110,19 @@ async function readOffer(
       "Expected an application/sdp offer or a multipart/form-data agent offer"
     );
   }
+  return readOfferBody(request, uploadTimeoutMs, contentType, isAgent);
+}
+
+async function readOfferBody(
+  request: Request,
+  uploadTimeoutMs: number,
+  contentType: string,
+  isAgent: boolean
+): Promise<SignalingOffer | Response> {
   const maxBytes = isAgent ? MAX_AGENT_BODY_BYTES : CODEX_LIVE_MAX_SDP_BYTES;
+  const tooLarge = isAgent ? agentBodyTooLarge : sdpTooLarge;
   if (Number(request.headers.get("content-length")) > maxBytes) {
-    return isAgent ? agentBodyTooLarge() : sdpTooLarge();
+    return tooLarge();
   }
 
   const timeout = new AbortController();
@@ -129,7 +143,7 @@ async function readOffer(
       );
     }
     if (error instanceof CodexLiveBodyTooLargeError) {
-      return isAgent ? agentBodyTooLarge() : sdpTooLarge();
+      return tooLarge();
     }
   } finally {
     clearTimeout(timer);
@@ -149,22 +163,78 @@ type SignalingDependencies = {
   uploadTimeoutMs?: number;
 };
 
-export async function handleCodexLiveSignaling(
+type AuthorizedCall = Extract<Awaited<ReturnType<typeof authorizeCodexLiveCall>>, { ok: true }>;
+type CallResult = Awaited<ReturnType<typeof createCodexLiveCall>>;
+type CallResources = {
+  release?: () => void;
+  control?: ReturnType<typeof activateCodexLiveControl>;
+  agentCall?: CodexAgentCall;
+};
+
+function releaseCallResources(authorization: AuthorizedCall, resources: CallResources): void {
+  authorization.releaseSignaling();
+  resources.agentCall?.end("call_closed");
+  resources.control?.close();
+  resources.release?.();
+}
+
+function registerController(
   request: Request,
+  authorization: AuthorizedCall,
+  register: SignalingDependencies["registerAgentCall"]
+) {
+  const bearer = request.headers.get("authorization")?.match(/^Bearer ([^,\s]+)$/i)?.[1];
+  if (!bearer) return signalingError(401, "invalid_api_key", "A Bearer API key is required");
+  return (
+    register(bearer, CODEX_LIVE_MODEL_ID, authorization.controlGrant) ??
+    signalingError(429, "agent_call_capacity", "Agent call capacity is unavailable")
+  );
+}
+
+function startSideband(
+  result: CallResult,
+  request: Request,
+  { account, release }: AuthorizedCall,
+  activate: SignalingDependencies["activateControl"],
+  resources: CallResources
+): Response | null {
+  const call = result.ok === true ? result : result.call;
+  if (!call) return null;
+
+  // The WebRTC peer may need the SDP before sideband can attach. Activate without waiting.
+  const agent = result.ok && !request.signal.aborted ? resources.agentCall : undefined;
+  const control = activate({
+    callId: call.callId,
+    sessionId: call.sessionId,
+    account: { ...account, proxyConfig: account.sidebandProxyConfig },
+    onClose: release,
+    ...(agent ? { agent } : {}),
+  });
+  resources.release = undefined;
+  resources.control = control;
+  if (!agent) return null;
+  const attached = agent.attachProvider(control);
+  resources.control = undefined;
+  return attached ? null : agentCallClosed();
+}
+
+function sdpAnswer(request: Request, sdp: string, agentCall?: CodexAgentCall): Response {
+  const headers = new Headers({ ...SIGNALING_HEADERS, "Content-Type": SDP_MEDIA_TYPE });
+  if (agentCall) {
+    const basePath = (request as Partial<NextRequest>).nextUrl?.basePath ?? "";
+    headers.set("Location", `${basePath}${CODEX_LIVE_SIGNALING_ENDPOINT.path}/${agentCall.handle}`);
+    headers.set("Access-Control-Expose-Headers", "Location");
+  }
+  return new Response(sdp, { headers });
+}
+
+async function exchangeOffer(
+  request: Request,
+  authorization: AuthorizedCall,
   dependencies: SignalingDependencies
 ): Promise<Response> {
-  let release: (() => void) | undefined;
-  let releaseSignaling: (() => void) | undefined;
-  let control: ReturnType<typeof activateCodexLiveControl> | undefined;
-  let agentCall: CodexAgentCall | null = null;
+  const resources: CallResources = { release: authorization.release };
   try {
-    if (request.signal.aborted) return clientAborted();
-    const authorization = await dependencies.authorize(request);
-    if (authorization.ok === false) return policyRejection(authorization.response);
-    const { account } = authorization;
-    release = authorization.release;
-    releaseSignaling = authorization.releaseSignaling;
-
     const offer = await readOffer(request, dependencies.uploadTimeoutMs ?? SDP_UPLOAD_TIMEOUT_MS);
     if (offer instanceof Response) return offer;
     const dispatchRejection = await authorization.checkBeforeDispatch();
@@ -172,44 +242,29 @@ export async function handleCodexLiveSignaling(
     if (dispatchRejection) return policyRejection(dispatchRejection);
 
     if (offer.agent) {
-      const bearer = request.headers.get("authorization")?.match(/^Bearer ([^,\s]+)$/i)?.[1];
-      if (!bearer) return signalingError(401, "invalid_api_key", "A Bearer API key is required");
-      agentCall = dependencies.registerAgentCall(
-        bearer,
-        CODEX_LIVE_MODEL_ID,
-        authorization.controlGrant
+      const registration = registerController(
+        request,
+        authorization,
+        dependencies.registerAgentCall
       );
-      if (!agentCall) {
-        return signalingError(429, "agent_call_capacity", "Agent call capacity is unavailable");
-      }
+      if (registration instanceof Response) return registration;
+      resources.agentCall = registration;
     }
 
     const result = await dependencies.createCall({
       sdp: offer.sdp,
-      account,
+      account: authorization.account,
       instructions: offer.agent?.instructions,
       signal: request.signal,
     });
-    const call = result.ok === true ? result : result.call;
-    if (call) {
-      // The WebRTC peer may need the SDP before sideband can attach. Activate without waiting.
-      const agent = result.ok && !request.signal.aborted ? agentCall : null;
-      control = dependencies.activateControl({
-        callId: call.callId,
-        sessionId: call.sessionId,
-        account: { ...account, proxyConfig: account.sidebandProxyConfig },
-        onClose: release,
-        ...(agent ? { agent } : {}),
-      });
-      release = undefined;
-      if (agent) {
-        const attached = agent.attachProvider(control);
-        control = undefined;
-        if (!attached) {
-          return signalingError(503, "agent_call_closed", "Agent call closed during signaling");
-        }
-      }
-    }
+    const interrupted = startSideband(
+      result,
+      request,
+      authorization,
+      dependencies.activateControl,
+      resources
+    );
+    if (interrupted) return interrupted;
     if (request.signal.aborted) return clientAborted();
     if (result.ok === false) return signalingError(result.status, result.code, result.message);
 
@@ -217,33 +272,32 @@ export async function handleCodexLiveSignaling(
     const handoffRejection = await authorization.checkBeforeDispatch();
     if (request.signal.aborted) return clientAborted();
     if (handoffRejection) return policyRejection(handoffRejection);
+    // The provider may have ended the call while the final authorization was in flight.
+    if (resources.agentCall?.isActive === false) return agentCallClosed();
 
-    const headers = new Headers({ ...SIGNALING_HEADERS, "Content-Type": SDP_MEDIA_TYPE });
-    if (agentCall) {
-      // The provider may have ended the call while the final authorization was in flight.
-      if (!agentCall.isActive) {
-        return signalingError(503, "agent_call_closed", "Agent call closed during signaling");
-      }
-      const basePath = (request as Partial<NextRequest>).nextUrl?.basePath ?? "";
-      headers.set(
-        "Location",
-        `${basePath}${CODEX_LIVE_SIGNALING_ENDPOINT.path}/${agentCall.handle}`
-      );
-      headers.set("Access-Control-Expose-Headers", "Location");
-    }
-    const answer = new Response(result.sdp, { headers });
+    const answer = sdpAnswer(request, result.sdp, resources.agentCall);
     // At handoff the sideband lifecycle owns the reservation and is independent of HTTP.
-    control = undefined;
-    agentCall = null;
+    resources.control = undefined;
+    resources.agentCall = undefined;
     return answer;
+  } finally {
+    releaseCallResources(authorization, resources);
+  }
+}
+
+export async function handleCodexLiveSignaling(
+  request: Request,
+  dependencies: SignalingDependencies
+): Promise<Response> {
+  try {
+    if (request.signal.aborted) return clientAborted();
+    const authorization = await dependencies.authorize(request);
+    if (authorization.ok === false) return policyRejection(authorization.response);
+    return await exchangeOffer(request, authorization, dependencies);
   } catch {
     if (request.signal.aborted) return clientAborted();
     return signalingError(500, "codex_live_signaling_failed", "Codex Live signaling failed");
   } finally {
-    releaseSignaling?.();
-    agentCall?.end("call_closed");
-    control?.close();
-    release?.();
     if (!request.bodyUsed) void request.body?.cancel().catch(() => {});
   }
 }
