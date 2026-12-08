@@ -22,6 +22,7 @@
 import os from "node:os";
 
 import { buildErrorBody } from "../utils/error.ts";
+import { AGY_PROMPT_USAGE_SOURCE } from "../utils/agyPromptUsage.ts";
 import { ANTIGRAVITY_DEFAULT_SYSTEM } from "../config/constants.ts";
 import {
   AgyTurnError,
@@ -88,16 +89,41 @@ export function agyToolChoice(
   if (!isRecord(config)) return { tools, directive: "" };
   if (config.mode === "NONE") return { tools: [], directive: "" };
   if (config.mode !== "ANY") return { tools, directive: "" };
-  const name = Array.isArray(config.allowedFunctionNames)
-    ? config.allowedFunctionNames[0]
-    : undefined;
-  if (typeof name !== "string" || !name) {
-    return { tools, directive: "You must call exactly one of the declared tools now." };
+  const names = Array.isArray(config.allowedFunctionNames) ? config.allowedFunctionNames : [];
+  const allowed = names.length
+    ? [...new Set(names)].map((name) => {
+        const tool = tools.find((tool) => tool.name === name);
+        if (!tool) throw new AgyTurnError("A requested tool is not declared.", 400, true);
+        return tool;
+      })
+    : tools;
+  if (!allowed.length)
+    throw new AgyTurnError("Required tool choice needs a declared tool.", 400, true);
+  const directive =
+    names.length === 0
+      ? "You must call exactly one of the declared tools now."
+      : allowed.length === 1
+        ? `You must call the \`${allowed[0].name}\` tool now.`
+        : `You must call one of these tools now: ${allowed.map((tool) => tool.name).join(", ")}.`;
+  return { tools: allowed, directive };
+}
+
+function checkTurnOutcome(
+  result: AgyTurnResult,
+  choice: ReturnType<typeof agyToolChoice>,
+  signal?: AbortSignal
+): void {
+  if (signal?.aborted) throw new AgyTurnError("The client cancelled the ACP turn.", 499, true);
+  if (
+    choice.directive &&
+    (!result.toolCalls.length ||
+      result.toolCalls.some(({ name }) => !choice.tools.some((tool) => tool.name === name)))
+  ) {
+    throw new AgyTurnError("The ACP runtime did not fulfill the required tool choice.", 502, true);
   }
-  const selected = tools.find((tool) => tool.name === name);
-  if (!selected)
-    throw new AgyTurnError(`The requested tool \`${name}\` is not declared.`, 400, true);
-  return { tools: [selected], directive: `You must call the \`${name}\` tool now.` };
+  if (result.stopReason === "cancelled" && !result.toolCalls.length) {
+    throw new AgyTurnError("The ACP runtime cancelled the turn.", 502, true);
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -155,13 +181,20 @@ export function replyParts(
     finishReason: finishReasonOf(result.stopReason, result.toolCalls.length > 0),
   };
   if (result.usage) {
-    const { inputTokens, outputTokens, thoughtTokens, cachedReadTokens, totalTokens } =
-      result.usage;
+    const {
+      inputTokens,
+      outputTokens,
+      thoughtTokens,
+      cachedReadTokens,
+      cachedWriteTokens,
+      totalTokens,
+    } = result.usage;
     reply.usageMetadata = {
       ...(inputTokens !== undefined && { promptTokenCount: inputTokens }),
       ...(outputTokens !== undefined && { candidatesTokenCount: outputTokens }),
       ...(thoughtTokens !== undefined && { thoughtsTokenCount: thoughtTokens }),
       ...(cachedReadTokens !== undefined && { cachedContentTokenCount: cachedReadTokens }),
+      ...(cachedWriteTokens !== undefined && { cache_creation_input_tokens: cachedWriteTokens }),
       ...(totalTokens !== undefined && { totalTokenCount: totalTokens }),
     };
   }
@@ -205,6 +238,7 @@ export function agyJsonBody(model: string, reply: AgyReplyParts): Record<string,
         { content: { role: "model", parts: reply.parts }, finishReason: reply.finishReason },
       ],
       modelVersion: model,
+      usageSource: AGY_PROMPT_USAGE_SOURCE,
       ...(reply.usageMetadata && { usageMetadata: reply.usageMetadata }),
     },
   };
@@ -431,6 +465,7 @@ export async function executeViaAgyCli(
           signal: signal ?? undefined,
           home,
           credentials,
+          choice,
           noteQuota: noteQuotaFailure,
         }),
         url,
@@ -438,6 +473,7 @@ export async function executeViaAgyCli(
     }
 
     const result = await inAccount(home, () => runAgyPrompt(input));
+    checkTurnOutcome(result, choice, input.signal);
     const reply = replyParts(result);
     persistAgyTier(credentials, result.tier);
     return {
@@ -460,9 +496,10 @@ async function streamAgyTurn(args: {
   signal?: AbortSignal;
   home: string | null;
   credentials: AgyCliRequest["credentials"];
+  choice: ReturnType<typeof agyToolChoice>;
   noteQuota: (error: unknown) => void;
 }): Promise<Response> {
-  const { input, model, signal, home, credentials, noteQuota } = args;
+  const { input, model, signal, home, credentials, choice, noteQuota } = args;
   const ready = Promise.withResolvers<void>();
   const abort = new AbortController();
   const encoder = new TextEncoder();
@@ -493,6 +530,7 @@ async function streamAgyTurn(args: {
             onThinking: (text) => chunk({ text, thought: true }),
           })
         );
+        checkTurnOutcome(result, choice, signal);
         persistAgyTier(credentials, result.tier);
         const reply = replyParts(result);
         if (result.text) reply.parts.shift();
@@ -504,7 +542,10 @@ async function streamAgyTurn(args: {
           return;
         }
         noteQuota(error);
-        enqueue(`data: ${await agyErrorResponse(error).text()}\n\ndata: [DONE]\n\n`);
+        const failure = agyErrorResponse(error);
+        enqueue(
+          sseFrame({ ...(await failure.json()), status: failure.status }) + "data: [DONE]\n\n"
+        );
       }
       try {
         controller.close();

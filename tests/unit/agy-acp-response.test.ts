@@ -52,23 +52,28 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
   } else if (method === "session/set_model") {
     reply(id, {});
   } else if (method === "session/prompt") {
-    if (mode === "held" || mode === "late-quota") {
+    if (mode === "silent-cancel") {
+      reply(id, { stopReason: "cancelled" });
+      return;
+    }
+    if (mode === "held" || mode === "late-quota" || mode === "late-cancel" || mode === "late-required") {
       chunk("first chunk");
       gated(() => {
         if (mode === "late-quota") quota();
-        else {
+        else if (mode === "held") {
           chunk("thinking", "agent_thought_chunk");
           chunk("second chunk");
         }
-        reply(id, { stopReason: "end_turn" });
+        reply(id, { stopReason: mode === "late-cancel" ? "cancelled" : "end_turn" });
       });
       return;
     }
-    if (mode === "handoff") {
+    if (mode === "handoff" || mode === "outside") {
       const port = Number(process.env.AGY_BRIDGE_CONTROL_PORT);
       const token = process.env.AGY_BRIDGE_TOKEN;
       const socket = net.createConnection({ host: "127.0.0.1", port }, () => {
-        socket.write(JSON.stringify({ token, kind: "call", name: "mcp_ide-tools_read_file", arguments: { path: "test.txt" } }) + "\\n");
+        const tool = mode === "outside" ? "write_file" : "read_file";
+        socket.write(JSON.stringify({ token, kind: "call", name: "mcp_ide-tools_" + tool, arguments: { path: "test.txt" } }) + "\\n");
       });
       socket.once("data", () => {
         socket.end();
@@ -81,7 +86,12 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
     else chunk("answer");
     const stopReason = mode === "max_tokens" || mode === "refusal" || mode === "cancelled" ? mode : "end_turn";
     const usage = mode === "reported-zero" ? { inputTokens: 0, outputTokens: 0 }
+      : mode === "cache-zero" ? { cachedReadTokens: 0, cachedWriteTokens: 0 }
       : mode === "reported-counts" ? { inputTokens: 23, outputTokens: 7, thoughtTokens: 3, cachedReadTokens: 5, cachedWriteTokens: 1, totalTokens: 33 }
+      : mode === "read-only" ? { cachedReadTokens: 5 }
+      : mode === "write-only" ? { cachedWriteTokens: 3 }
+      : mode === "mixed-cache" ? { cachedReadTokens: 5, cachedWriteTokens: 3 }
+      : mode === "empty-usage" ? {}
       : undefined;
     reply(id, { stopReason, usage });
   }
@@ -123,14 +133,17 @@ function fakeAgy(t: TestContext, mode: string) {
   });
   return {
     release: () => fs.writeFileSync(release, "", "utf8"),
-    execute: (stream: boolean) =>
+    execute: (stream: boolean, allowedFunctionNames?: string[]) =>
       executeViaAgyCli({
         model: "gemini-3.8-flash",
         body: {
           request: {
             cwd: dir,
             contents: [{ role: "user", parts: [{ text: "hi" }] }],
-            tools: [{ functionDeclarations: [{ name: "read_file" }] }],
+            tools: [{ functionDeclarations: [{ name: "read_file" }, { name: "write_file" }] }],
+            ...(allowedFunctionNames && {
+              toolConfig: { functionCallingConfig: { mode: "ANY", allowedFunctionNames } },
+            }),
           },
         },
         credentials: {},
@@ -189,6 +202,7 @@ test("ACP sends the first text frame before agy emits its second chunk or termin
         response: {
           candidates: [{ content: { role: "model", parts: [] }, finishReason: "STOP" }],
           modelVersion: "gemini-3.8-flash",
+          usageSource: "acp.prompt_response",
         },
       },
       "[DONE]",
@@ -239,11 +253,59 @@ for (const stream of [false, true]) {
   });
 }
 
-test("ACP does not promote thoughts from a cancelled turn", async (t) => {
-  const { response } = await fakeAgy(t, "cancelled").execute(false);
-  assert.equal(response.status, 200);
-  assert.deepEqual((await response.json()).response.candidates[0].content.parts, []);
+for (const stream of [false, true]) {
+  test(`upstream cancellation before output is an error (stream=${stream})`, async (t) => {
+    const { response } = await fakeAgy(t, stream ? "silent-cancel" : "cancelled").execute(stream);
+    assert.equal(response.status, 502);
+    assert.match((await response.json()).error.message, /cancelled/i);
+  });
+
+  test(`required ACP tool choice returns a permitted call (stream=${stream})`, async (t) => {
+    const { response } = await fakeAgy(t, "handoff").execute(stream, ["write_file", "read_file"]);
+    assert.equal(response.status, 200);
+    const chunks = stream ? payloads(await response.text()) : [await response.json()];
+    const tool = claudeEvents(chunks).find((event) => event.content_block?.type === "tool_use");
+    assert.equal(tool?.content_block.name, "read_file");
+  });
+
+  test(`required ACP tool choice rejects an out-of-set call (stream=${stream})`, async (t) => {
+    const { response } = await fakeAgy(t, "outside").execute(stream, ["read_file"]);
+    assert.equal(response.status, 502);
+    assert.match((await response.json()).error.message, /required tool choice/i);
+  });
+}
+
+test("generic required ACP tool choice rejects a turn with no call", async (t) => {
+  const { response } = await fakeAgy(t, "normal").execute(false, []);
+  assert.equal(response.status, 502);
+  assert.match((await response.json()).error.message, /required tool choice/i);
 });
+
+for (const [mode, errorMessage] of [
+  ["late-cancel", /cancelled/i],
+  ["late-required", /required tool choice/i],
+] as const) {
+  test(`ACP ${mode} sends one failure after streaming text`, async (t) => {
+    const fake = fakeAgy(t, mode);
+    try {
+      const { response } = await fake.execute(
+        true,
+        mode === "late-required" ? ["read_file"] : undefined
+      );
+      assert.equal(response.status, 200);
+      fake.release();
+      const chunks = payloads(await response.text());
+      assert.equal(chunks.length, 3);
+      assert.deepEqual(chunks[0], frame({ text: "first chunk" }));
+      const failure = chunks[1];
+      assert.ok(typeof failure === "object" && failure.error);
+      assert.match((failure.error as { message: string }).message, errorMessage);
+      assert.equal(chunks[2], "[DONE]");
+    } finally {
+      fake.release();
+    }
+  });
+}
 
 for (const [mode, reason] of [
   ["normal", "end_turn"],
@@ -266,11 +328,28 @@ for (const [mode, reason] of [
 }
 
 for (const [mode, metadata, usage] of [
-  ["normal", undefined, undefined],
+  ["normal", undefined, { output_tokens: 0 }],
   [
     "reported-zero",
     { promptTokenCount: 0, candidatesTokenCount: 0 },
     { input_tokens: 0, output_tokens: 0 },
+  ],
+  ["empty-usage", undefined, { output_tokens: 0 }],
+  ["read-only", { cachedContentTokenCount: 5 }, { output_tokens: 0, cache_read_input_tokens: 5 }],
+  [
+    "write-only",
+    { cache_creation_input_tokens: 3 },
+    { output_tokens: 0, cache_creation_input_tokens: 3 },
+  ],
+  [
+    "mixed-cache",
+    { cachedContentTokenCount: 5, cache_creation_input_tokens: 3 },
+    { output_tokens: 0, cache_read_input_tokens: 5, cache_creation_input_tokens: 3 },
+  ],
+  [
+    "cache-zero",
+    { cachedContentTokenCount: 0, cache_creation_input_tokens: 0 },
+    { output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
   ],
   [
     "reported-counts",
@@ -279,9 +358,15 @@ for (const [mode, metadata, usage] of [
       candidatesTokenCount: 7,
       thoughtsTokenCount: 3,
       cachedContentTokenCount: 5,
+      cache_creation_input_tokens: 1,
       totalTokenCount: 33,
     },
-    { input_tokens: 18, output_tokens: 10, cache_read_input_tokens: 5 },
+    {
+      input_tokens: 18,
+      output_tokens: 10,
+      cache_read_input_tokens: 5,
+      cache_creation_input_tokens: 1,
+    },
   ],
 ] as const) {
   for (const stream of [false, true]) {

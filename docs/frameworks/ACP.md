@@ -26,6 +26,10 @@ connection keeps its own CLI home and never stores a token.
   the caller with stable IDs and results.
 - Known identity lines that the backend answers with a false 429 are reworded before dispatch.
 - The HTTP provider is unchanged, and an ACP connection never falls back to it.
+- A request that overlaps an unfinished turn in the same worker returns HTTP 409. If every worker is busy, a new conversation returns retryable HTTP 503.
+- Required tool choice advertises only the permitted tools. If the CLI returns no call or calls a tool outside that set, the request fails with HTTP 502 before streaming begins, or one terminal SSE error after it begins. Upstream cancellation without a tool handoff uses the same error path; a client abort is recorded separately as 499.
+- Output limits use the CLI's session option when available. The next request without an override restores the option's previous value. When the CLI offers no usable option, the limit is a prompt instruction and is advisory, not a hard cap.
+- Only counters the CLI reports are used for cache accounting. Cache reads and writes can be reported independently; required Claude token fields use zero as a wire placeholder when that count is missing. The call log keeps the per-field provenance.
 
 Unmodified harness use through ACP is the path Google's FAQ calls permitted; the direct consumer
 endpoints are still the unsupported path used by the HTTP provider.

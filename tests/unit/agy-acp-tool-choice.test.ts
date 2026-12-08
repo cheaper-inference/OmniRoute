@@ -33,9 +33,16 @@ for (const mode of [undefined, "AUTO", "VALIDATED", "NONE", "ANY"]) {
   });
 }
 
-function forcedTool(name: string) {
-  return { toolConfig: { functionCallingConfig: { mode: "ANY", allowedFunctionNames: [name] } } };
+function forcedTool(...names: string[]) {
+  return { toolConfig: { functionCallingConfig: { mode: "ANY", allowedFunctionNames: names } } };
 }
+
+test("ACP advertises every permitted tool without advertising other declarations", () => {
+  const third = { name: "search" };
+  const choice = executor.agyToolChoice(forcedTool("read", "search"), [...tools, third]);
+  assert.deepEqual(choice.tools, [tools[0], third]);
+  assert.match(choice.directive, /read.*search/);
+});
 
 test("ACP advertises only the named tool for a forced choice", () => {
   assert.deepEqual(executor.agyToolChoice(forcedTool("write"), tools), {

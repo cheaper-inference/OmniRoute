@@ -22,6 +22,7 @@ import { createUsageGuard } from "./streamUsageGuard.ts";
 import { createByteLengthQueueStrategies } from "./byteQueueStrategy.ts";
 import { initTranslateStreamState } from "./streamTranslateState.ts";
 import { createNativeClaudeUsageTracker } from "./nativeClaudeUsage.ts";
+import { isAgyPromptUsage } from "./agyPromptUsage.ts";
 import {
   extractUsage,
   hasValidUsage,
@@ -1355,6 +1356,10 @@ export function createSSEStream(options: StreamOptions = {}) {
   };
 
   const prepareTranslatedUsage = (item: Record<string, unknown>, isUsageOnlyChunk: boolean) => {
+    if (item.type === "message_delta" && item.usage && isAgyPromptUsage(state?.usage)) {
+      translateForwardedUsage = true;
+      return true;
+    }
     const isFinishChunk =
       state?.finishReason && (item.type === "message_delta" || item.choices?.[0]?.finish_reason);
     if (isFinishChunk && !hasValidUsage(item.usage as UsageLike) && totalContentLength > 0) {

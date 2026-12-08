@@ -1,7 +1,11 @@
 // Public /v1/messages semantics through the real Claude→Antigravity translator,
 // the ACP executor and the real response translator, against a fake agy.
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import fs from "node:fs";
+import { createServer } from "node:http";
+import { Writable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
@@ -9,6 +13,10 @@ import { describe, test } from "node:test";
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-messages-db-"));
 const previousDataDir = process.env.DATA_DIR;
 process.env.DATA_DIR = dataDir;
+process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
+process.env.API_KEY_SECRET = "agy-acp-local-http-test-key";
+process.env.REQUIRE_API_KEY = "false";
+process.env.AGY_CLI_ACCOUNTS_DIR = path.join(dataDir, "agy-homes");
 
 const { executeViaAgyCli } = await import("../../open-sse/executors/agyCliExecutor.ts");
 const { shutdownAgyPool } = await import("../../open-sse/services/agyCliAcp.ts");
@@ -17,11 +25,18 @@ const { initTranslators, translateRequest } = await import("../../open-sse/trans
 const { geminiToClaudeResponse } =
   await import("../../open-sse/translator/response/gemini-to-claude.ts");
 const dbCore = await import("../../src/lib/db/core.ts");
+const { POST } = await import("../../src/app/api/v1/messages/route.ts");
+const { getCallLogs, closeCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
+const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
+const { newHome } = await import("../../open-sse/services/agyCliPlatform.ts");
+const { persistAgyAcpConnection } = await import("../../src/lib/oauth/utils/agyAcpAccounts.ts");
 
 initTranslators();
 
-test.after(() => {
-  dbCore.closeDbInstance();
+test.after(async () => {
+  await closeCallLogSaves();
+  flushProxyLogsSync();
+  dbCore.resetDbInstance();
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5 });
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;
@@ -53,7 +68,10 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
     fs.appendFileSync(log, JSON.stringify({ prompt: text }) + "\\n");
     const stopReason = process.env.AGY_FAKE_STOP ?? "end_turn";
     chunk("answer");
-    reply(id, { stopReason, usage: { inputTokens: 11, outputTokens: 4 } });
+    const usage = text.includes("cache-only") ? { cachedReadTokens: 5, cachedWriteTokens: 3 }
+      : text.includes("cache-zero") ? { inputTokens: 0, outputTokens: 0, cachedReadTokens: 0, cachedWriteTokens: 0 }
+      : text.includes("cache-missing") ? undefined : { inputTokens: 11, outputTokens: 4 };
+    reply(id, { stopReason, usage });
   } else {
     reply(id, {});
   }
@@ -63,7 +81,7 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
 type Fake = { agyPath: string; prompts: () => string[] };
 
 function fakeAgy(): Fake {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-messages-"));
+  const dir = fs.mkdtempSync(path.join(dataDir, "agy-messages-"));
   const file = path.join(dir, "agy.mjs");
   const log = path.join(dir, "prompts.ndjson");
   const wrapper = path.join(dir, process.platform === "win32" ? "agy.cmd" : "agy");
@@ -90,6 +108,45 @@ function fakeAgy(): Fake {
             .map((line) => JSON.parse(line).prompt)
         : [],
   };
+}
+
+async function startMessagesServer() {
+  const server = createServer(async (incoming, outgoing) => {
+    try {
+      if (incoming.method !== "POST" || incoming.url !== "/v1/messages") {
+        outgoing.writeHead(404).end();
+        return;
+      }
+      const address = server.address();
+      assert(address && typeof address !== "string");
+      const chunks: Buffer[] = [];
+      for await (const chunk of incoming) chunks.push(chunk);
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(incoming.headers)) {
+        for (const entry of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+          headers.append(name, entry);
+        }
+      }
+      const response = await POST(
+        new Request(`http://127.0.0.1:${address.port}/v1/messages`, {
+          method: "POST",
+          headers,
+          body: Buffer.concat(chunks).toString("utf8"),
+        })
+      );
+      outgoing.writeHead(response.status, Object.fromEntries(response.headers));
+      if (response.body) await pipeline(response.body, Writable.toWeb(outgoing));
+      else outgoing.end();
+    } catch (error) {
+      if (outgoing.headersSent) outgoing.destroy(error instanceof Error ? error : undefined);
+      else outgoing.writeHead(500).end("Internal test route error");
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  assert(address && typeof address !== "string");
+  return { server, url: `http://127.0.0.1:${address.port}/v1/messages` };
 }
 
 const claudeBody = (extra: Record<string, unknown> = {}) => ({
@@ -143,6 +200,81 @@ function claudeEvents(text: string) {
   }
   return events;
 }
+
+test("loopback /v1/messages routes agy-acp and logs independently reported cache usage", async (t) => {
+  const fake = fakeAgy();
+  const account = newHome();
+  const connection = await persistAgyAcpConnection({
+    homeId: account.id,
+    name: "Simulated ACP",
+    email: "agy-test@example.test",
+  });
+  const { server, url } = await startMessagesServer();
+  t.after(async () => {
+    server.close();
+    server.closeAllConnections();
+    await shutdownAgyPool();
+    fs.rmSync(path.dirname(fake.agyPath), { recursive: true, force: true, maxRetries: 5 });
+  });
+  let calls = 0;
+  for (const [mode, read, write] of [
+    ["cache-only", 5, 3],
+    ["cache-zero", 0, 0],
+    ["cache-missing", null, null],
+  ] as const) {
+    for (const stream of [false, true]) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", "anthropic-version": "2023-06-01" },
+        body: JSON.stringify(
+          claudeBody({
+            model: "agy-acp/gemini-3.8-flash",
+            stream,
+            messages: [{ role: "user", content: `${mode} request stream=${stream}` }],
+          })
+        ),
+        signal: AbortSignal.timeout(15_000),
+      });
+      const text = await response.text();
+      assert.equal(response.status, 200, text);
+      assert.match(text, /answer/);
+      assert.match(text, /end_turn/);
+      const usage = stream
+        ? text
+            .split("\n")
+            .filter((line) => line.startsWith("data: {"))
+            .map((line) => JSON.parse(line.slice(6)))
+            .find((event) => event.type === "message_delta")?.usage
+        : JSON.parse(text).usage;
+      assert.equal(usage?.cache_read_input_tokens ?? null, read);
+      assert.equal(usage?.cache_creation_input_tokens ?? null, write);
+      if (mode === "cache-zero" || !stream) assert.equal(usage?.input_tokens, 0);
+      else assert.equal(usage?.input_tokens, undefined);
+      assert.equal(usage?.output_tokens, 0);
+      calls++;
+      const deadline = Date.now() + 3_000;
+      let rows = await getCallLogs({ provider: "agy-acp" });
+      while (rows.length < calls && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        rows = await getCallLogs({ provider: "agy-acp" });
+      }
+      assert.equal(rows.length, calls);
+      const [row] = rows;
+      assert.equal(row.connectionId, connection.id);
+      assert.equal(row.tokens.cacheRead, read);
+      assert.equal(row.tokens.cacheWrite, write);
+      const source = mode === "cache-zero" ? "reported" : "unknown";
+      assert.equal(row.usageEvidence?.input.source, source);
+      assert.equal(row.usageEvidence?.output.source, source);
+      assert.equal(row.usageEvidence?.cacheRead.source, read === null ? "unknown" : "reported");
+      assert.equal(
+        row.usageEvidence?.cacheCreation.source,
+        write === null ? "unknown" : "reported"
+      );
+    }
+  }
+  assert.equal(fake.prompts().length, calls);
+});
 
 describe("/v1/messages over ACP", () => {
   test("streams the translated turn and reports a normal terminal outcome", async () => {

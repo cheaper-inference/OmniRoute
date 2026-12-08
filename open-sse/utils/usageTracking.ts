@@ -13,6 +13,7 @@ import {
 } from "@/lib/usage/tokenAccounting";
 import { FORMATS } from "../translator/formats.ts";
 import { positiveReportedTotal } from "./reportedCounter.ts";
+import { isAgyPromptUsage, readAgyPromptUsage } from "./agyPromptUsage.ts";
 import { pickCacheCreationTokens } from "./pickCacheCreationTokens.ts";
 import { sharedSymbol } from "@/shared/utils/processSingleton";
 
@@ -701,6 +702,7 @@ export function sanitizeUsagePayloadForRequest(
   basis?: RequestUsageBasis
 ): boolean {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return false;
+  if (readAgyPromptUsage(payload)) return false;
 
   const replaceUsage = (
     owner: Record<string, unknown> | null | undefined,
@@ -853,6 +855,8 @@ export function hasValidUsage(usage: UsageLike | null | undefined) {
     return true;
   }
 
+  if (isAgyPromptUsage(usage)) return true;
+
   // Check for known token fields with value > 0
   const tokenFields = [
     "prompt_tokens",
@@ -877,6 +881,7 @@ export function hasValidUsage(usage: UsageLike | null | undefined) {
 /** True when present but every token field zero/absent — web relays emit `{prompt_tokens:0, ...}`. */
 export function isEmptyUsage(usage: unknown): boolean {
   if (!usage || typeof usage !== "object" || Array.isArray(usage)) return true;
+  if (isAgyPromptUsage(usage)) return false;
   const u = usage as Record<string, unknown>;
   for (const k of [
     "prompt_tokens",
@@ -1029,6 +1034,9 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
     });
     return carryEstimatedUsageMarker(chunk.usage, normalized);
   }
+
+  const agyUsage = readAgyPromptUsage(chunk);
+  if (agyUsage) return normalizeUsage(agyUsage) ?? { usage_evidence: agyUsage.usage_evidence };
 
   // Gemini format (Antigravity)
   // Antigravity wraps usageMetadata inside a `response` envelope:
