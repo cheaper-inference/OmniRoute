@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { compareStringsByCodeUnit } from "./compare-strings-by-code-unit.mjs";
 
 export const DEPENDENCY_EXCEPTIONS_PATH = "config/quality/dependency-audit-exceptions.json";
 const GHSA_ID = /^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/;
@@ -232,7 +233,7 @@ export function applyExceptionsToNpmAudit(report, applicable) {
     if (Number.isSafeInteger(counts[severity])) counts[severity] -= 1;
     counts.total -= 1;
   }
-  return { counts, excepted: [...excepted].sort() };
+  return { counts, excepted: [...excepted].sort(compareStringsByCodeUnit) };
 }
 
 /**
@@ -271,7 +272,9 @@ export function applyExceptionsToOsv(osvJson, applicable) {
       };
     }),
   }));
-  return { report: { ...osvJson, results }, removed: [...removed].sort() };
+  // osv-scanner ids are strings. String() keeps the default sort order for any other value.
+  const byDefaultOrder = (a, b) => compareStringsByCodeUnit(String(a), String(b));
+  return { report: { ...osvJson, results }, removed: [...removed].sort(byDefaultOrder) };
 }
 
 /**

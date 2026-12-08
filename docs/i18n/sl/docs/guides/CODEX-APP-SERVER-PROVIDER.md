@@ -4,40 +4,35 @@
 
 ---
 
-OmniRoute ponuja **dva** načina uporabe OpenAI Codex:
+OmniRoute razkriva** dva** načini uporabe OpenAI Codex:
 
-| Ponudnik               | Kako komunicira z OpenAI                                                                                                                                                                         | Opozorilo glede uporabe                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| **`codex`**            | Vaš žeton OAuth za ChatGPT/OpenAI neposredno posreduje API-ju Responses                                                                                                                          | **Da** — uradna seja ni pooblaščena za uporabo prek posredniškega strežnika/usmerjevalnika |
-| **`codex-app-server`** | Upravlja **lastni `codex app-server` orodja Codex CLI** prek JSON-RPC/WebSocket; CLI upravlja in samodejno osvežuje svoj OAuth (`~/.codex/auth.json`) povsem enako kot interaktivna seja `codex` | **Ne** — OmniRoute žetona nikoli ne posreduje API-ju                                       |
+| Ponudnik               | Kako se pogovarja z OpenAI                                                                                                                                                          | Opozorilo pri uporabi                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| **`codex`**            | Ponovno predvaja vaš žeton ChatGPT/OpenAI OAuth neposredno v odzive API                                                                                                             | **ja** — uradna seja ni dovoljena za uporabo proxy/router |
+| **`codex-app-server`** | Poganja**Codex CLI lasten `codex app-server`** nad JSON-RPC/WebSocket; CLI ima v lasti in samoosvežuje svoj OAuth (`~/.codex/auth.json`) natanko tako kot interaktivna seja `codex` | **št** — OmniRoute nikoli ne predvaja žetona v API        |
 
-Ker `codex-app-server` nikoli ne posreduje žetona, zanj ne velja
-opozorilo glede uporabe zaradi posredovanja seje. Zahteva pa, da je **Codex CLI
-dosegljiv na konfiguriranem URL-ju app-serverja** in da je ta CLI **prijavljen**.
+Ker `codex-app-server` nikoli ne predvaja žetona, ne vsebuje opozorila glede uporabe ponovnega predvajanja seje. Zahteva a**Codex CLI dosegljiv na konfiguriranem strežniku aplikacij URL** , in da CLI mora biti** prijavljeni** .
 
 ---
 
 ## 1. Arhitektura
 
 ```
-┌─ Aplikacija OmniRoute ───────────┐        ┌─ Spremljevalni vsebnik codex-app-server ┐
-│  CodexAppServerExecutor          │  WS    │  codex app-server                       │
-│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456             │
-│  (+ žeton zmogljivosti)          │  JSON  │  --ws-auth capability-token             │
-│                                  │  RPC   │  samostojno upravlja OpenAI OAuth        │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, samodejno osveževanje) │
-        │ souporablja (nosilci compose)      └─────────────────────────────────────────┘
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
+│  CodexAppServerExecutor          │  WS    │  codex app-server                   │
+│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → žeton zmogljivosti WS (priklopljen v oba)
-  codex-appserver-home    → ~/.codex (auth.json zapiše nadzorna plošča,
-                             prebere pa ga codex app-server v spremljevalnem vsebniku)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Spremljevalni vsebnik posluša **samo** v notranjem omrežju compose
-  (`ws://codex-app-server:1456`), zaščiten z žetonom zmogljivosti. **Nikoli** ni
-  objavljen gostitelju ali internetu.
-- Codex CLI je vključen v `omniroute:base`, zato ob zagonu spremljevalnega
-  vsebnika namestitev codex v gostitelju ali uporabnikovem računalniku ni potrebna.
+- Stranska prikolica posluša** samo** v notranjem omrežju za sestavljanje (`ws://codex-app-server:1456`) za žetonom zmogljivosti. Je** nikoli** objavljeno gostitelju ali internetu.
+- Stranska prikolica uporablja `omniroute:cli-no-docker`, zgrajeno iz cilja `runner-cli-no-docker`, ki vključuje Codex CLI.
 
 ## 2. Zagon
 
@@ -52,25 +47,13 @@ nosilcu v skupni rabi `codex-appserver-token`), aplikacija pa isti žeton preber
 prek `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Ročno povezovanje žetona ni
 potrebno.
 
-## 3. Povezava in prijava
+## 3. Connect + prijava
 
-1. Na nadzorni plošči dodajte povezavo za **OpenAI Codex (App-Server)**. Ključ
-   API ali žeton ni potreben (to je ponudnik brez lastnega preverjanja
-   pristnosti — za preverjanje pristnosti skrbi spremljevalni vsebnik).
-2. Če Codex CLI spremljevalnega vsebnika **še ni prijavljen**, preverjanje
-   zdravja povezave prikaže _»izvaja se, vendar ni prijavljen«_ (in ne rdeče
-   napake preverjanja pristnosti). Uporabite **Prijava s ChatGPT**: s tem se v
-   brskalniku izvede standardni OAuth naprave za Codex, nato pa možnost
-   **Uporabi podatke za preverjanje pristnosti** zapiše `~/.codex/auth.json` v
-   nosilec v skupni rabi (ista prijava se uporablja za ponudnika `codex` in
-   `codex-app-server`).
-3. Po prijavi preverjanje zdravja postane zeleno (preveri tako `/readyz` **kot**
-   `account/read` — torej, ali se storitev izvaja _in_ ali je prijavljena) in
-   začne delovati.
+1. Na nadzorni plošči dodajte povezavo za**OpenAI Codex (App-Server)** . Ključ ali žeton API ni potreben (to je ponudnik brez avtorizacije — ki si lasti avtorizacijo).
+2. Če je stranska prikolica Codex CLI** še ni prijavljen** , preverjanje zdravja povezave poroča _"teče, vendar ni vpisan"_ (ni rdeča napaka pri preverjanju). Uporaba** Prijavite se z ChatGPT** : to zažene standardni Codex device-OAuth v vašem brskalniku in nato zapiše `~/.codex/auth.json` v skupni nosilec prek** Uporabi avt** (ista prijava služi ponudnikom `codex` in `codex-app-server` ).
+3. Ko ste vpisani, pregled stanja postane zelen (preverja tako `/readyz`** in** `account/read` — tj. gor _in_ overjen) in začne delovati.
 
-Nadzorna plošča nikoli ne prepiše zdrave obstoječe datoteke
-`~/.codex/auth.json` — zapisuje samo, kadar datoteka manjka ali je njen žeton
-zastarel (vedno se ustvari varnostna kopija).
+Nadzorna plošča nikoli ne zabriše zdravega obstoječega `~/.codex/auth.json` —, piše le, če datoteke ni ali je njen žeton zastarel (vedno se naredi varnostna kopija).
 
 ## 4. Scenariji uvedbe
 

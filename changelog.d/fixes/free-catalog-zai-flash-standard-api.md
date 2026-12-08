@@ -1,0 +1,1 @@
+- Route GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash through Z.AI's free standard API. Existing GLM 4.7 Flash connections now need a key accepted by the standard API.

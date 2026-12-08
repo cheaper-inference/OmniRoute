@@ -12814,6 +12814,7 @@
     "gheDescription": "Masukkan URL dasar dari instance GitHub Enterprise Anda (misalnya <code>https://ghe.perusahaananda.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "nama host QwenWork Perusahaan",
     "gheUrlRequired": "URL GitHub Enterprise diperlukan",
     "gitlabDuoSetupTitle": "Pengaturan OAuth Duo GitLab",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth belum dikonfigurasi. Daftarkan aplikasi OAuth di {applicationsUrl} dengan URI pengalihan {redirectUri} dan cakupan \"{scopes}\", lalu atur {clientIdEnv} (dan opsional {clientSecretEnv}) dan mulai ulang.",
