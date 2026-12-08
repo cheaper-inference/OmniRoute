@@ -2,53 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b98",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b98-8b3e0bc85af2",
-    "candidateSha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
-    "baseSha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
-    "treeSha": "1518c7fd5fe9990acb1a42cb42098f33f81c101b",
-    "prs": [
-      {
-        "n": 21006,
-        "head": "d075ce3b085392e7e2f4ce9087a93dc24453f619",
-        "title": "refactor(db): move model aliases, discovery results and service models behind repositories",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-08T08:55:39Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-08T08:56:51.856Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "794066758187954ff931bb65ca413900f7aab7d1",
-    "chainPrs": [
-      {
-        "n": 21335,
-        "head": "20cd418b878cfcad476365aaa7f2918c7a7b6100",
-        "title": "fix(usage): preserve Responses stream receipt totals",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-08T08:39:07Z"
-      },
-      {
-        "n": 22163,
-        "head": "249dd05f26a94fd447985f2d74ca362e32a780fa",
-        "title": "fix(sse): size the Claude thinking budget against the provider max_tokens cap",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-08T08:39:13Z"
-      },
-      {
-        "n": 22292,
-        "head": "6c042fe5978ae252c9b19ba8a1791c740e2bdbb6",
-        "title": "fix(cli): preserve equals signs in OpenAPI try values",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-08T08:39:19Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
+      "ref": "omni-queue/release-v3.8.56/b98-8b3e0bc85af2",
+      "status": "green",
+      "startedAt": "2026-12-08T08:56:51.856Z",
+      "signatures": []
+    },
     {
       "baseSha": "06d8149602b6857ae0623fe1ee749b3bf2b2e9d1",
       "ref": "omni-queue/release-v3.8.56/b97-06d8149602b6",
@@ -111,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-08T04:38:53.068Z",
       "signatures": []
-    },
-    {
-      "baseSha": "37f632eac15f58555957e3495128adcf572f34f9",
-      "ref": "omni-queue/release-v3.8.56/b88-37f632eac15f",
-      "status": "green",
-      "startedAt": "2026-12-08T03:14:03.101Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,39 +81,13 @@
   "counters": {
     "batchSeq": 98,
     "ciRuns": 98,
-    "landedPrs": 159,
-    "landedBatches": 93,
+    "landedPrs": 160,
+    "landedBatches": 94,
     "redBatches": 8,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T05:36:56.201Z",
-      "type": "batch-started",
-      "batchId": "b51",
-      "prs": [
-        22369
-      ],
-      "sha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
-      "detail": "1 PR(s) on 581a8c28e590; window 8; stacked on b50, compared with 20927a6c4376",
-      "labeledAt": {
-        "22369": "2026-12-07T05:29:15Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47757499345"
-    },
-    {
-      "at": "2026-12-07T05:51:26.314Z",
-      "type": "checks-green",
-      "batchId": "b50",
-      "prs": [
-        22349
-      ],
-      "sha": "581a8c28e590929e9d1efff939c2f2c9ef435abc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47759340541"
-    },
     {
       "at": "2026-12-07T05:51:40.784Z",
       "type": "land-blessed",
@@ -2672,13 +2601,29 @@
       ],
       "sha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48028071724"
+    },
+    {
+      "at": "2026-12-08T09:19:14.483Z",
+      "type": "land-blessed",
+      "batchId": "b98",
+      "prs": [
+        21006
+      ],
+      "sha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48028071724"
+    },
+    {
+      "at": "2026-12-08T09:19:18.078Z",
+      "type": "landed",
+      "batchId": "b98",
+      "prs": [
+        21006
+      ],
+      "sha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48028071724"
     }
   ],
-  "updatedAt": "2026-12-08T09:19:11.885Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-08T09:10:18.391Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-08T09:19:11.885Z"
-  }
+  "updatedAt": "2026-12-08T09:19:27.880Z",
+  "batchWindow": 7
 }
