@@ -6,6 +6,8 @@ import { getProviderModels } from "../../open-sse/config/providerModels.ts";
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { bharatcodeProvider } from "../../open-sse/config/providers/registry/bharatcode/index.ts";
 import { parseModel } from "../../open-sse/services/model.ts";
+import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
+import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { ALIAS_TO_PROVIDER_ID } from "../../open-sse/services/providerAlias.ts";
 import { PROVIDER_ENDPOINTS } from "../../src/shared/constants/config.ts";
 import { isValidModel } from "../../src/shared/constants/models.ts";
@@ -95,4 +97,49 @@ test("BharatCode model ids parse under the provider prefix", () => {
     extendedContext: false,
   });
   assert.equal(parseModel("bharatcode/deepseek-v4.1-flash").model, "deepseek-v4.1-flash");
+});
+
+const TEST_CREDENTIAL = ["bc", "live", "unit", "test", "placeholder"].join("_");
+
+test("BharatCode executes Chat Completions at the full path with a Bearer key", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({ choices: [] }));
+  const executor = await getExecutor("bharatcode");
+  assert.ok(executor instanceof DefaultExecutor);
+
+  const modelId = "glm-5.3-flash";
+  const result = await executor.execute({
+    model: modelId,
+    body: { model: modelId, messages: [{ role: "user", content: "Hello" }] },
+    stream: false,
+    credentials: { apiKey: TEST_CREDENTIAL },
+  });
+
+  assert.equal(result.response.status, 200);
+  const [url, init] = fetchMock.mock.calls[0].arguments;
+  assert.equal(String(url), `${API_ROOT}/chat/completions`);
+  assert.equal(init?.method, "POST");
+  assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${TEST_CREDENTIAL}`);
+  assert.equal(JSON.parse(String(init?.body)).model, modelId);
+});
+
+/**
+ * Characterisation test for the documented limitation: `GET /models` answers 200 without
+ * any key, so the shared registry validator cannot distinguish a good key from a bad one.
+ * If someone points `testKeyModelsUrl` at an authenticated endpoint later, this test fails
+ * and should be replaced with the real negative case.
+ */
+test("BharatCode keyless /models reads as valid, so a bad key is only caught on first chat", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({ data: [] }));
+
+  const result = await validateProviderApiKey({ provider: "bharatcode", apiKey: TEST_CREDENTIAL });
+  assert.equal(result.valid, true);
+  const [url] = fetchMock.mock.calls[0].arguments;
+  assert.equal(String(url), `${API_ROOT}/models`);
+});
+
+test("BharatCode reports an invalid key when the probe answers 401", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("{}", { status: 401 }));
+
+  const result = await validateProviderApiKey({ provider: "bharatcode", apiKey: TEST_CREDENTIAL });
+  assert.equal(result.valid, false);
 });
