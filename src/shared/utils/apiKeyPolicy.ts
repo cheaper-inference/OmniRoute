@@ -8,6 +8,7 @@
  * @module shared/utils/apiKeyPolicy
  */
 
+import { setTimeout as delayWithSignal } from "node:timers/promises";
 import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
@@ -478,6 +479,8 @@ type PolicyValidationStage =
 export interface EnforceApiKeyPolicyOptions {
   /** The caller can dispatch without running the native combo router. */
   directModelDispatch?: boolean;
+  /** A Realtime GET carries inference; only admitted generations consume request limits. */
+  realtime?: "session" | "response";
   /** Existing fal jobs do not dispatch inference. Authorization still applies after spend limits. */
   existingFalJob?: boolean;
   /**
@@ -851,10 +854,14 @@ function validateBudget(context: PolicyContext): Response | null {
   }
 }
 
-function validateTokenLimit(context: PolicyContext): Response | null {
+function validateTokenLimit(
+  context: PolicyContext,
+  options?: EnforceApiKeyPolicyOptions
+): Response | null {
   const { apiKeyInfo, modelStr } = context;
   if (!apiKeyInfo.id) return null;
-  if (["GET", "HEAD", "OPTIONS"].includes(context.request.method)) return null;
+  if (!options?.realtime && ["GET", "HEAD", "OPTIONS"].includes(context.request.method))
+    return null;
   try {
     const breach = checkTokenLimits(apiKeyInfo.id, undefined, modelStr ?? undefined);
     if (!breach) return null;
@@ -899,12 +906,16 @@ function buildRateLimitRules(apiKeyInfo: ApiKeyMetadata): RateLimitRule[] {
   return rules;
 }
 
-async function validateRateLimitAndThrottle(context: PolicyContext): Promise<Response | null> {
+async function validateRateLimitAndThrottle(
+  context: PolicyContext,
+  options?: EnforceApiKeyPolicyOptions
+): Promise<Response | null> {
   const { apiKeyInfo } = context;
   if (!apiKeyInfo.id) return null;
   const rules = buildRateLimitRules(apiKeyInfo);
+  const countRequest = options?.realtime !== "session";
   if (rules.length) {
-    const result = await checkRateLimit(apiKeyInfo.id, rules);
+    const result = await checkRateLimit(apiKeyInfo.id, rules, countRequest);
     if (!result.allowed) {
       const window = result.failedWindow ? ` (${result.failedWindow}s window)` : "";
       const resetSuffix = formatResetDurationSuffix(result.resetAt) || "Please try again later.";
@@ -915,8 +926,13 @@ async function validateRateLimitAndThrottle(context: PolicyContext): Promise<Res
       );
     }
   }
-  if (apiKeyInfo.throttleDelayMs && apiKeyInfo.throttleDelayMs > 0) {
-    await delay(Math.min(apiKeyInfo.throttleDelayMs, 300_000));
+  if (countRequest && apiKeyInfo.throttleDelayMs && apiKeyInfo.throttleDelayMs > 0) {
+    const duration = Math.min(apiKeyInfo.throttleDelayMs, 300_000);
+    if (options?.realtime) {
+      await delayWithSignal(duration, undefined, { signal: context.request.signal });
+    } else {
+      await delay(duration);
+    }
   }
   return null;
 }
@@ -1175,9 +1191,9 @@ async function runLimitValidators(
   if (budgetRejection) return budgetRejection;
   const keyQuotaRejection = validateKeyQuota(context);
   if (keyQuotaRejection) return keyQuotaRejection;
-  const tokenRejection = validateTokenLimit(context);
+  const tokenRejection = validateTokenLimit(context, options);
   if (tokenRejection) return tokenRejection;
-  return await validateRateLimitAndThrottle(context);
+  return await validateRateLimitAndThrottle(context, options);
 }
 
 /**
@@ -1228,7 +1244,9 @@ export async function enforceApiKeyPolicy(
 
   let apiKeyInfo: ApiKeyMetadata | null;
   try {
-    apiKeyInfo = identity.apiKeyInfo ?? (await getApiKeyMetadata(apiKey));
+    apiKeyInfo =
+      identity.apiKeyInfo ??
+      (await getApiKeyMetadata(apiKey, options?.realtime ? { bypassCache: true } : undefined));
   } catch (error) {
     // Fail-closed: if policy backend fails, reject the request
     log.error("API_POLICY", "Failed to fetch API key metadata. Request blocked.", { error });

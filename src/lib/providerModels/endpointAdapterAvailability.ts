@@ -5,6 +5,7 @@
  * Static registrations are positive evidence. Unknown dynamic/gateway providers
  * remain "unknown", not falsely labeled supported or rejected.
  */
+import { hasRealtimeAdapter, isRealtimeModel } from "@omniroute/open-sse/config/realtimeRegistry";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry";
 import { getRerankProvider } from "@omniroute/open-sse/config/rerankRegistry";
@@ -39,12 +40,17 @@ export function getRegisteredEndpointAdapterStatuses(
   modelId?: string
 ): EndpointAdapterStatuses {
   const hasChatRegistry = Boolean(getRegistryEntry(provider));
+  const realtimeOnly = Boolean(modelId && isRealtimeModel(provider, modelId));
   const status = (present: boolean, knownAbsent = false): EndpointAdapterStatus =>
     present ? "available" : knownAbsent ? "unavailable" : "unknown";
   const audioMissing = hasChatRegistry;
   return {
-    chat: status(hasChatRegistry),
-    responses: status(hasChatRegistry),
+    chat: status(hasChatRegistry && !realtimeOnly, realtimeOnly),
+    responses: status(hasChatRegistry && !realtimeOnly, realtimeOnly),
+    realtime: status(
+      modelId ? isRealtimeModel(provider, modelId) : hasRealtimeAdapter(provider),
+      true
+    ),
     embeddings: status(Boolean(getEmbeddingProvider(provider))),
     rerank: status(Boolean(getRerankProvider(provider))),
     images: status(Boolean(getImageProvider(provider))),

@@ -9,6 +9,7 @@ import { resolveModelEndpointDisplay } from "@/shared/utils/modelEndpointDisplay
 const OPTIONS: ModelSupportedEndpoint[] = [
   "chat",
   "responses",
+  "realtime",
   "embeddings",
   "rerank",
   "images",

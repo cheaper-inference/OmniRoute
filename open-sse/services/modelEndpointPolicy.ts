@@ -7,6 +7,7 @@
  * provider knowledge here so discovery, import, and catalog projection agree.
  */
 
+import { isRealtimeModel } from "../config/realtimeRegistry.ts";
 import { isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
 import { MARTLLM_IMAGE_PROVIDER } from "../config/providers/registry/martllm/imageModels.ts";
 
@@ -16,7 +17,7 @@ export type ModelEndpointKind =
 export type ModelEndpointDecision = {
   kind: ModelEndpointKind;
   chatSelectable: boolean;
-  reason: "explicit-endpoints" | "provider-policy" | "unclassified";
+  reason: "explicit-endpoints" | "provider-policy" | "realtime-registry" | "unclassified";
 };
 
 type EndpointAwareModel = {
@@ -138,6 +139,13 @@ export function getModelEndpointDecision(
     const openRouterDecision = classifyOpenRouterModel(modelId);
     if (openRouterDecision) return openRouterDecision;
   }
+  if (providerId && isRealtimeModel(providerId, modelId)) {
+    return {
+      kind: "non-chat",
+      chatSelectable: false,
+      reason: "realtime-registry",
+    };
+  }
   if (providerId === "openai") {
     const openAiDecision = classifyOpenAiModel(modelId);
     if (openAiDecision) {
@@ -156,7 +164,13 @@ export function getModelEndpointDecision(
     }
   }
 
-  return explicit ?? { kind: "unknown", chatSelectable: true, reason: "unclassified" };
+  return (
+    explicit ?? {
+      kind: "unknown",
+      chatSelectable: true,
+      reason: "unclassified",
+    }
+  );
 }
 
 /**

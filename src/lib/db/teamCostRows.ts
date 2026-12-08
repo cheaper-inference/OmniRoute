@@ -1,5 +1,6 @@
 import { getDbInstance } from "./core";
 import { parseBillingShapeCounts, type TeamCostShape } from "@/lib/usage/teamCostShapes";
+import { REALTIME_COST_SERVICE_TIER } from "@/shared/constants/realtimeBilling";
 
 export interface TeamCostRow {
   apiKeyId: string;
@@ -125,14 +126,19 @@ export function loadTeamCostRows(
       endpoint, billing_unit as billingUnit
     FROM usage_history WHERE billing_team_id=@teamId AND team_rollup_processed_at IS NULL
       AND timestamp>=@start AND timestamp ${options.endExclusive ? "<" : "<="} @end
-      ${successful ? "AND success=1" : ""}
+      ${successful ? `AND (success=1 OR service_tier='${REALTIME_COST_SERVICE_TIER}')` : ""}
     GROUP BY apiKeyId, LOWER(provider), LOWER(model), serviceTier,
       tokens_input,tokens_output,tokens_cache_read,tokens_cache_creation,tokens_reasoning,
       provider_cost_usd,calculated_cost_usd,endpoint,billing_unit
   `
     )
     .all(bind) as RawRow[];
-  const prefix = successful ? "successful" : "total";
+  // A cancelled or incomplete Realtime response can still incur provider costs.
+  const realtimeTier = `service_tier='${REALTIME_COST_SERVICE_TIER}'`;
+  const budgetColumn = (successColumn: string, totalColumn: string) =>
+    successful
+      ? `CASE WHEN ${realtimeTier} THEN ${totalColumn} ELSE ${successColumn} END`
+      : totalColumn;
   const retained = db
     .prepare(
       `
@@ -140,16 +146,17 @@ export function loadTeamCostRows(
       COALESCE(NULLIF(LOWER(provider),''),'__unknown_provider__') as provider,
       COALESCE(NULLIF(LOWER(model),''),'__unknown_model__') as model,
       COALESCE(NULLIF(service_tier,''),'standard') as serviceTier,
-      ${prefix === "total" ? "total_requests" : "successful_requests"} as requests,
+      ${budgetColumn("successful_requests", "total_requests")} as requests,
       successful_requests as successfulRequests,
-      ${prefix}_input_tokens as inputTokens, ${prefix}_output_tokens as outputTokens,
-      ${prefix}_cache_read_tokens as cacheReadTokens,
-      ${prefix}_cache_creation_tokens as cacheCreationTokens,
-      ${prefix}_reasoning_tokens as reasoningTokens,
-      ${successful ? "successful_token_shapes_json" : "token_shapes_json"} as tokenShapesJson
+      ${budgetColumn("successful_input_tokens", "total_input_tokens")} as inputTokens,
+      ${budgetColumn("successful_output_tokens", "total_output_tokens")} as outputTokens,
+      ${budgetColumn("successful_cache_read_tokens", "total_cache_read_tokens")} as cacheReadTokens,
+      ${budgetColumn("successful_cache_creation_tokens", "total_cache_creation_tokens")} as cacheCreationTokens,
+      ${budgetColumn("successful_reasoning_tokens", "total_reasoning_tokens")} as reasoningTokens,
+      ${budgetColumn("successful_token_shapes_json", "token_shapes_json")} as tokenShapesJson
     FROM daily_team_usage_summary
     WHERE team_id=@teamId AND date>=@firstDate AND date<@lastDate
-      ${successful ? "AND successful_requests>0" : ""}
+      ${successful ? `AND (successful_requests>0 OR ${realtimeTier})` : ""}
   `
     )
     .all(bind) as RetainedRow[];

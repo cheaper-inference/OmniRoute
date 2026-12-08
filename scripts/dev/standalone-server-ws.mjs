@@ -2,6 +2,7 @@ import http from "node:http";
 import net from "node:net";
 import { randomUUID } from "node:crypto";
 import { createResponsesWsProxy } from "./responses-ws-proxy.mjs";
+import { createRealtimeWsGateway } from "./realtime-ws-gateway.mjs";
 import { ensurePeerStampToken, wrapRequestListenerWithPeerStamp } from "./peer-stamp.mjs";
 import { maybeHandleWebdav, WEBDAV_PREFIX } from "./webdav-handler.mjs";
 import methodGuard from "./http-method-guard.cjs";
@@ -49,6 +50,7 @@ function reportEmbeddedBind(type, port, code) {
 
 const originalCreateServer = http.createServer.bind(http);
 const proxiesByPort = new Map();
+const realtimeWsGateway = createRealtimeWsGateway();
 /** Every server created through the patched factory (Next's main listener included). */
 const createdServers = new Set();
 
@@ -95,6 +97,7 @@ async function shutdown(signal) {
   systemdNotifier.stopping();
   try {
     // Stop accepting connections; in-flight requests keep running until the drain below.
+    realtimeWsGateway.close();
     for (const server of createdServers) {
       if (server.listening) server.close(() => {});
       server.closeIdleConnections?.();
@@ -223,6 +226,12 @@ function wrapUpgradeListener(server, listener) {
         proxyLiveWs(req, socket, head);
         return;
       }
+      // Other servers created in this process have their own route allowlists.
+      // The public API bridge reaches this listener through its existing relay.
+      const dashboardPort = Number.parseInt(process.env.PORT || "", 10) || 3000;
+      if (getPort(server) === dashboardPort && realtimeWsGateway.handleUpgrade(req, socket, head)) {
+        return;
+      }
       const handled = await getProxy(server).handleUpgrade(req, socket, head);
       if (handled) return;
       return listener.call(this, req, socket, head);
@@ -230,7 +239,7 @@ function wrapUpgradeListener(server, listener) {
       if (!socket.destroyed) {
         socket.destroy(error instanceof Error ? error : undefined);
       }
-      console.error("[Responses WS] Upgrade handling failed:", error);
+      console.error("[WS] Upgrade handling failed:", error);
     }
   };
 }

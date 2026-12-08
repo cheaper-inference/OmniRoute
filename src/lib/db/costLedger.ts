@@ -18,6 +18,7 @@ import { logicalCallSql } from "./logicalCallSql";
 
 import { getDbInstance } from "./core";
 import { toNumber } from "@/shared/utils/numeric";
+import { REALTIME_COST_SERVICE_TIER } from "@/shared/constants/realtimeBilling";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -191,10 +192,14 @@ function getAggRow(row: unknown): LedgerAggregate {
 export function aggregateLedger(
   apiKeyId: string,
   sinceIso: string,
-  opts: { successOnly?: boolean; includeEvidence?: boolean } = {}
+  opts: { successOnly?: boolean; includeEvidence?: boolean; includeBillableRealtime?: boolean } = {}
 ): LedgerAggregate {
   if (!apiKeyId) return { amountUsd: 0, requestCount: 0 };
-  const successClause = opts.successOnly === true ? " AND success = 1" : "";
+  const successClause = opts.successOnly
+    ? opts.includeBillableRealtime
+      ? ` AND (success = 1 OR service_tier = '${REALTIME_COST_SERVICE_TIER}')`
+      : " AND success = 1"
+    : "";
   // Quota admission stays on its covering index; observed totals share one snapshot with evidence.
   const evidenceColumn =
     opts.includeEvidence === false
@@ -313,7 +318,11 @@ export function listLedgerEntries(
 export function aggregateLedgerThisMonth(apiKeyId: string, nowIso?: string): LedgerAggregate {
   const now = nowIso ? new Date(nowIso) : new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  return aggregateLedger(apiKeyId, monthStart, { successOnly: true, includeEvidence: false });
+  return aggregateLedger(apiKeyId, monthStart, {
+    successOnly: true,
+    includeEvidence: false,
+    includeBillableRealtime: true,
+  });
 }
 
 /**
