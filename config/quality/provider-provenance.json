@@ -867,6 +867,84 @@
       }
     },
     {
+      "providerId": "jan",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.jan.ai/desktop/api-server",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "The chat completions endpoint would be `http://127.0.0.1:1337/v1/chat/completions`. If no key is configured, omit the `Authorization` header.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://github.com/janhq/jan/blob/main/LICENSE",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "koboldcpp",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://github.com/LostRuins/koboldcpp#apis-and-integrations",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "OpenAI-compatible API | http://localhost:5001/v1",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://github.com/LostRuins/koboldcpp#license",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "gpt4all",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.gpt4all.io/gpt4all_api_server/home.html",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Check the box for the `Enable Local API Server` setting. The server listens on port 4891 by default. The base URL used for the API server is `http://localhost:4891/v1`",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://github.com/nomic-ai/gpt4all/blob/main/LICENSE.txt",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "sglang",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.sglang.io/docs/basic_usage/openai_api_completions",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "base_url=f\"http://127.0.0.1:30000/v1\"",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://github.com/sgl-project/sglang/blob/main/LICENSE",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "tabbyapi",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://github.com/theroyallab/tabbyAPI/blob/main/docs/03.-Usage.md",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "curl http://localhost:5000/v1/completions. Every call to a TabbyAPI endpoint requires some form of authentication.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://github.com/theroyallab/tabbyAPI#disclaimer",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "infinity",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://raw.githubusercontent.com/michaelfeil/infinity/main/libs/infinity-v3/README.md",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "HTTP bind address and port; defaults to `0.0.0.0:3000`. `--api-key` requires `Authorization: Bearer` on API requests. Embeddings use `/v1/embeddings`.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://raw.githubusercontent.com/michaelfeil/infinity/main/libs/infinity-v3/LICENSING.md",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
       "providerId": "ifm",
       "addedOn": "2026-12-07",
       "discoveredVia": "provider-page",
@@ -1101,6 +1179,192 @@
     "martllm"
   ],
   "factsByProvider": {
+    "jan": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.jan.ai/desktop/api-server",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.jan.ai/desktop/api-server",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/janhq/jan/blob/main/LICENSE",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "koboldcpp": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/LostRuins/koboldcpp#apis-and-integrations",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/LostRuins/koboldcpp/wiki/Home/2ee5ec24590186145190b25ee6c469a569c2dc03",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/LostRuins/koboldcpp#license",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "gpt4all": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.gpt4all.io/gpt4all_api_server/home.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.gpt4all.io/gpt4all_api_server/home.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/nomic-ai/gpt4all/blob/main/LICENSE.txt",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "sglang": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.sglang.io/docs/basic_usage/openai_api_completions",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.sglang.io/docs/advanced_features/server_arguments",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/sgl-project/sglang/blob/main/LICENSE",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "tabbyapi": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/theroyallab/tabbyAPI/blob/main/docs/03.-Usage.md",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/theroyallab/tabbyAPI/blob/main/config_sample.yml",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/theroyallab/tabbyAPI#disclaimer",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "infinity": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://raw.githubusercontent.com/michaelfeil/infinity/main/libs/infinity-v3/README.md",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://raw.githubusercontent.com/michaelfeil/infinity/main/libs/infinity-v3/README.md",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://raw.githubusercontent.com/michaelfeil/infinity/main/libs/infinity-v3/LICENSING.md",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
     "zylo-api": {
       "evidence": [
         {
