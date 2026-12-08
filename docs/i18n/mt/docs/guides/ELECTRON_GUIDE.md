@@ -4,7 +4,7 @@
 
 ---
 
-> **Sors tal-verità:** `electron/` workspace** Aġġornata l-aħħar:** 2026-06-28 — v3.8.40
+> **Sors tal-verità:** `electron/` workspace
 
 OmniRoute jibgħat app tad-desktop fuq pjattaformi (Windows / macOS / Linux) mibnija fuq**Electron 41** +** il-bennej tal-elettroni 26.10** . L-app tad-desktop ibid is-server Next.js waħdu bħala proċess tifel, tipponta `BrowserWindow` lejha, u żżid trej tas-sistema, auto-updater, IPC bridge, u bootstrap sigriet zero-config.
 
@@ -149,6 +149,16 @@ Punti ewlenin:
 - `before-quit` jistenna sa 5 s għal SIGTERM graceful (WAL checkpoint ) imbagħad jibgħat SIGKILL.
 - Port switcher fit-trej (`20128`, `3000`, `8080`) jieqaf u jerġa 'jibda s-server, imbagħad jerġa' jgħabbi l- BrowserWindow.
 
+### Port ħieles li jmiss (opt-in)
+
+B'default is-server inkorporat jitlob port `20128` u jieqaf hemm. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (bandiera ta' karatteristika meħtieġa mill-ġdid, default off), `20128` okkupat jagħmel l-app tipprova `20129` għal `20133`, wieħed kull darba, u tuża l-ewwel waħda li tista' torbot.
+
+- **Fejn tinqara l-bandiera.** Il-proċess prinċipali Electron huwa CommonJS u jibda s-server qabel ma jeżisti kwalunkwe database jew dashboard, għalhekk jaqra l-bandiera mill-ambjent tiegħu: l-ambjent tal-proċess, `<DATA_DIR>/.env`, jew `<DATA_DIR>/server.env`. Dashboard override tal-bandiera ma jinqarax mill-proċess prinċipali; issettja l-varjabbli ambjentali u erġa ibda l-app. L-app ippakkjata m'għandha l-ebda dipendenza fuq iż-zod, għalhekk il-valur tal-bandiera u l-avvenimenti IPC huma vvalidati bl-idejn `electron/lib/localServerStartup.js` (tip strett, firxa tal-port, kodiċi bounded, token ta' tqabbil).
+- **Jgħodd biss rabta konfermata.** It-tgeżwir tas-server (`server-ws.mjs`) jirrapporta `listening` jew l-iżball tas-smigħ lill-qoxra fuq kanal IPC privat, immarkat b'token għal kull attentat li l-qoxra tgħaddi mill-ambjent (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Il-qoxra timxi lejn il-port li jmiss biss wara `EADDRINUSE` irrappurtat mit-tifel attiv u l-ħruġ ta 'dak it-tifel. Programm ieħor li jwieġeb `200` fuq `20128` qatt ma jawtorizza xejn: it-tieqa URL, trej, `port-changed`, `server-status`, `get-app-info` u `PORT`/`OMNIROUTE_PORT` tas-server kollha jsegwu l-port li t-tifel attiv ikkonferma (u għadda l-kontroll tas-saħħa tiegħu).
+- **Ambitu.** Modalità grafika lokali bil-port default biss. `PORT` espliċita jew `OMNIROUTE_PORT`, `API_PORT` maqsuma /`DASHBOARD_PORT`, server remot, modalità dev u modalità bla ras iżommu l-istartjar b'port wieħed. Jibda mill-ġdid u t-tray port switcher ikompli juża l-port ikkonfermat u qatt ma jerġa 'jfittex. M'hemm l-ebda fallback tal-port każwali.
+- **Meta kull port ikun okkupat** (jew il-bind ifalli għal raġuni oħra bħal `EACCES`) l-app turi kaxxa ta’ żball u tieqaf minflok tiftaħ tieqa.
+- **Gzuz tal-wirt.** Pakkett li `server-ws.mjs` tiegħu ma jirrapportax il-bind tiegħu (bini anzjani, jew `server.js` vojt ) ma jistax jikkonferma port, għalhekk it-tfittxija tibqa 'off u l-istartjar huwa dak tal-legat.
+
 ## Bootstrap Sigriet Zero-config
 
 Fl-ewwel tnedija, il-proċess ewlieni jiġġenera awtomatikament u jippersisti sigrieti nieqsa:
@@ -198,7 +208,7 @@ Set via `session.defaultSession.webRequest.onHeadersReceived`. Direttivi notevol
 
 ## Aġġornament awtomatiku
 
-Juża `electron-updater` mal-fornitur GitHub (`diegosouzapw/OmniRoute`).
+Juża `electron-updater` mal-fornitur GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Avvenimenti mibgħuta lil min jirrendu permezz ta' `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (with `percent`), `downloaded`, `error`
@@ -211,11 +221,17 @@ Juża `electron-updater` mal-fornitur GitHub (`diegosouzapw/OmniRoute`).
 2. `prepare-electron-standalone.mjs` → jerġa' jdaħħal `.next/electron-standalone` u jikteb mogħdijiet assoluti ġewwa `server.js` + `required-server-files.json` sabiex il-pakkett ikun rilokabbli.
 3. `electron-builder` pakketti `main.js`, `preload.js`, `node_modules`, u `extraResources: { ../.next/electron-standalone → app }`.
 
+### Installa bi skripts taċ-ċiklu tal-ħajja diżattivati
+
+Mexxi `npm ci --ignore-scripts` in `electron/`. Il-lockfile tad-desktop m'għandux ganċijiet ta' installazzjoni approvati. Il-fluss tax-xogħol tar-rilaxx juża l-istess installazzjoni ta 'għeruq mingħajr skript għall-waħda kondiviża u l-fallback għal kull runner, imbagħad idrata l-opzjonijiet tal-pjattaforma qabel l-ippakkjar.
+
+`prepare:bundle` jeħtieġ il-pakkett `better-sqlite3` fi stadji u n-Node-API prebuild għall-host. Għall-imballaġġ inkroċjat, issettja `ELECTRON_TARGET_PLATFORM` u `ELECTRON_TARGET_ARCHS` biex jaqblu mal-miri tal-installatur. Ir-rilaxx Linux juża `linux` u `x64,arm64` biex jiċċekkja ż-żewġ prebuilds tal-glibc.
+
 ### Ibni miri
 
 | OS      | Miri                                      |
 | ------- | ----------------------------------------- |
-| Windows | NSIS installer + portabbli (x64)          |
+| Windows | installatur NSIS + portabbli (x64)        |
 | macOS   | DMG (Intel + arm64, drag-to-Applications) |
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
@@ -273,7 +289,7 @@ Artifacts art fi `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Ir-rilaxxi huma ppubblikati għal GitHub Releases (`diegosouzapw/OmniRoute`), li huwa wkoll fejn `electron-updater` jiċċekkja għal verżjonijiet ġodda.
+Ir-rilaxxi huma ppubblikati għal GitHub Releases (`cheaper-inference/OmniRoute`), li huwa wkoll fejn `electron-updater` jiċċekkja għal verżjonijiet ġodda.
 
 ## Issolvi l-problemi
 

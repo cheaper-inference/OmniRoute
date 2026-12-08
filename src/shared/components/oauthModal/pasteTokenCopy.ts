@@ -3,6 +3,7 @@ const PASTE_TAB_KEYS: Record<string, string> = {
   claude: "tabPasteSetupToken",
   antigravity: "tabPasteRefreshToken",
   agy: "tabPasteRefreshToken",
+  codex: "tabPasteCodexPat",
 };
 
 const PASTE_DESCRIPTION_KEYS: Record<string, string> = {
@@ -11,12 +12,14 @@ const PASTE_DESCRIPTION_KEYS: Record<string, string> = {
   claude: "claudeSetupTokenDescription",
   antigravity: "antigravityRefreshTokenDescription",
   agy: "antigravityRefreshTokenDescription",
+  codex: "codexPatPasteDescription",
 };
 
 const PASTE_PLACEHOLDER_KEYS: Record<string, string> = {
   claude: "claudeSetupTokenPlaceholder",
   antigravity: "antigravityRefreshTokenPlaceholder",
   agy: "antigravityRefreshTokenPlaceholder",
+  codex: "codexPatPlaceholder",
 };
 
 /** `oauthModal` message keys for a provider's paste-token tab, description and input placeholder. */

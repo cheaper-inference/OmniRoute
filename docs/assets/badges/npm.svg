@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" role="img" aria-labelledby="t-npm">
+<title id="t-npm">Install OmniRoute with npm</title>
+<desc>Install OmniRoute with npm. A rounded dark button with a line icon.</desc>
+<rect x="1" y="1" width="174" height="46" rx="9" fill="#20211c" stroke="#e5ac82" stroke-width="1.5"/>
+<g fill="none" stroke="#e5ac82" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12l10 5v12l-10 5-10-5V17z"/><path d="M14 17l10 5 10-5M24 22v12"/></g>
+<text x="48" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#e5ac82">Install with</text>
+<text x="48" y="37" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#f4ede4">npm</text>
+</svg>

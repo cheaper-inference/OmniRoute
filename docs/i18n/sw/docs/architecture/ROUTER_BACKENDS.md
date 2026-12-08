@@ -4,15 +4,9 @@
 
 ---
 
-> **Hali:** Imekubaliwa · **Muktadha:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Mkataba:** `domain/routing/routerBackends.ts`
-> (rejista yenye aina — msimbo unaingia kupitia [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Hali:** Imekubaliwa ·** Muktadha:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Mkataba:** `domain/routing/routerBackends.ts` (msimbo wa usajili uliochapishwa — unatua na [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-ADR hii inabainisha jinsi injini za `ts` (asili), `bifrost`, `cliproxy`, `9router`, na
-zinazooana na VibeProxy zinavyohusiana, ili wachangiaji waache kuchanganya
-mambo mawili ambayo ni tofauti kimusanifu. Inaweka kumbukumbu ya rejista yenye aina
-iliyoanzishwa na kazi ya router-backend-registry kama chanzo pekee cha
-ukweli wa modeli hiyo.
+ADR hii inabainisha jinsi injini za `ts` (asili), `bifrost`, `cliproxy`, `9router`, na VibeProxy-patanifu zinavyohusiana, kwa hivyo wachangiaji huacha kuchanganya vitu viwili ambavyo ni tofauti kiusanifu. Huandika sajili iliyochapwa iliyoletwa na kazi ya usajili wa kipanga njia kama chanzo kimoja cha ukweli cha modeli hiyo.
 
 ## Tofauti ya msingi — mihimili miwili inayojitegemea
 
@@ -36,32 +30,21 @@ mtoa huduma unaotumiwa na mfululizo asili**, si backend mbadala ya utumaji wa re
 `bifrost` ni kinyume chake — backend ya utumaji wa relay ambayo (kihistoria)
 ilikuwa ya `external` pekee.
 
-## Rejista — chanzo pekee cha ukweli
+## Usajili — chanzo kimoja cha ukweli
 
-Mkataba wa `domain/routing/routerBackends.ts` (msimbo unaingia kupitia
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) hutangaza kila injini mara moja, pamoja na
-mzunguko wake wa maisha, uwezo, utambulisho wa huduma, port chaguomsingi, usanidi wa
-afya, na usaidizi wa telemetria. Watumiaji hutafuta injini kupitia `getRouterBackend(id)`,
-`listRouterBackends()`, na `listRouterBackendsByCapability(cap)` badala ya
-kuweka masharti maalumu kwa kila sidecar.
+Mkataba `domain/routing/routerBackends.ts` (msimbo unatua na [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) hutangaza kila injini mara moja, pamoja na mzunguko wa maisha, uwezo wake, utambulisho wa huduma, mlango chaguomsingi, usanidi wa afya na usaidizi wa telemetry. Wateja hutazama injini kupitia `getRouterBackend(id)`, `listRouterBackends()`, na `listRouterBackendsByCapability(cap)` badala ya kuweka kando maalum kila kando.
 
-| Backend     | Mzunguko wa maisha | Huduma (mhimili A) | Backend ya relay (mhimili B) | Afya          | Port chaguomsingi |
-| ----------- | ------------------ | ------------------ | ---------------------------- | ------------- | ----------------- |
-| `ts`        | `in-process`       | —                  | `ts` (asili)                 | —             | —                 |
-| `bifrost`   | `external`¹        | —¹                 | `bifrost` / `auto`           | `/health`     | —                 |
-| `cliproxy`  | `supervised`       | `cliproxy`         | — (mtoa huduma)              | `/v1/models`  | 8317              |
-| `9router`   | `supervised`       | `9router`          | — (mtoa huduma)              | `/api/health` | 20130             |
-| `vibeproxy` | `external`         | —                  | — (adapta ya mtoa huduma)    | `/v1/models`  | —                 |
+| Nyuma       | Mzunguko wa maisha | Huduma (mhimili A) | Nyuma ya relay (mhimili B) | Afya          | Mlango chaguomsingi |
+| ----------- | ------------------ | ------------------ | -------------------------- | ------------- | ------------------- |
+| `ts`        | `in-process`       | —                  | `ts` (asili)               | —             | —                   |
+| `bifrost`   | `external`¹        | —¹                 | `bifrost` / `auto`         | `/health`     | —                   |
+| `cliproxy`  | `supervised`       | `cliproxy`         | — (mtoa huduma)            | `/v1/models`  | 8317                |
+| `9router`   | `supervised`       | `9router`          | — (mtoa huduma)            | `/api/health` | 20130               |
+| `vibeproxy` | `external`         | —                  | — (adapta ya mtoaji)       | `/v1/models`  | —                   |
 
-¹ Kupandishwa kwa Bifrost kuwa huduma iliyopachikwa ya `supervised` (inayoweza kusakinishwa/kuanzishwa
-kutoka `/api/services/bifrost/`) kunafuatiliwa katika
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); hadi iunganishwe,
-Bifrost ni ya `external` pekee (inafikiwa tu kupitia `BIFROST_BASE_URL`).
+¹ Ukuzaji wa Bifrost hadi huduma iliyopachikwa `supervised` (installable/startable kutoka `/api/services/bifrost/`) unafuatiliwa katika [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; hadi iunganishwe, Bifrost ni `external` -only (inayoweza kufikiwa pekee kupitia `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) huwaruhusu watumiaji
-kuchuja kulingana na kile ambacho injini inaweza kufanya kwa kweli badala ya kuweka matawi ya masharti
-yaliyowekwa moja kwa moja kwa kila id.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) waruhusu wapigaji kuchuja kwa kile ambacho injini inaweza kufanya badala ya kuweka misimbo ngumu kwa matawi ya kila kitambulisho.
 
 ## Mhimili A — huduma zilizopachikwa (upande wa mchakato unaosimamiwa)
 
@@ -106,27 +89,18 @@ kitofautishi kinachoweza kutumiwa na mashine. Ujumbe husafishwa mapema
 **kabla ya uthibitishaji**, kwa sababu njia hizi huanzisha michakato-toto (Kanuni Kali 15
 na 17). Kuzifikia kupitia handaki la umma husababisha `403` kwa mujibu wa usanifu.
 
-## Mhimili B — mfumo wa nyuma wa uelekezaji wa relay (upande wa usambazaji)
+## mazingira ya nyuma ya upitishaji wa njia ya mhimili B — (upande wa utumaji)
 
-Ni njia ya proksi ya relay `/api/v1/relay/chat/completions` pekee inayochagua mfumo wa nyuma
-wa usambazaji; kiolesura kikuu cha `/api/v1/chat/completions` hakitumii kamwe
-`routingBackend.ts`.
+Njia ya wakala wa relay pekee `/api/v1/relay/chat/completions` huchagua hali ya nyuma ya utumaji; sehemu kuu ya `/api/v1/chat/completions` haishauriwi kamwe `routingBackend.ts`.
 
-- **Uteuzi** (`resolveRelayRoutingBackend`): swichi moja ya kimataifa ya env —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Ikiwa haijawekwa, huwa `auto` wakati Bifrost imesanidiwa+imewezeshwa, vinginevyo `ts`.
+- **Uteuzi** (`resolveRelayRoutingBackend`): env moja ya kimataifa ya kugeuza — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ikiwa haijawekwa, `auto` wakati Bifrost imesanidiwa + imewezeshwa, vinginevyo `ts`.
 - **Tabia:**
-  - `bifrost` (imelazimishwa): Bifrost ikishindwa → `502` thabiti, bila mbadala.
-  - `auto`: jaribu Bifrost; ikishindwa/ikiwa kwenye kipindi cha kusubiri, endelea kimyakimya kutumia mfumo asilia.
-  - `ts` / baada ya kutumia mbadala: mfululizo asilia wa kitafsiri/kitekelezaji wa `open-sse`.
-- **Kipindi cha kusubiri:** kipindi cha kusubiri baada ya hitilafu kwa kila `baseUrl` katika `bifrostCooldown.ts`.
+  - `bifrost` (kulazimishwa): Kushindwa kwa bifrost → ngumu `502`, hakuna kurudi nyuma.
+  - `auto`: jaribu Bifrost, kwenye failure/cooldown pitia kwa asili kimya kimya.
+  - `ts` / post-fallback: bomba la asili la `open-sse` translator/executor.
+- **Kupunguza kasi:** kwa kushindwa kwa `baseUrl` katika `bifrostCooldown.ts`.
 
-Kwa sasa uteuzi ni wa **yote-au-hakuna katika kiwango cha relay** — hakuna ubadilishaji wa injini
-kwa kila mtoa huduma au kwa kila ombi kwenye `release/v3.8.43`. Kizuizi cha kila ombi kinaongezwa
-kupitia kazi ya manifest ya sidecar
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-ambacho huruhusu `auto` kuelekeza kupitia Bifrost watoa huduma wanaostahiki kulingana na manifest pekee.
+Uchaguzi ni** yote-au-hakuna chochote katika kiwango cha relay leo** — hakuna ubadilishanaji wa injini kwa kila mtoa huduma au ombi `release/v3.8.43`. Lango la ombi la kila ombi linaongezwa na kazi ya kuonyesha kando ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), ambayo huruhusu `auto` ipitishe watoa huduma wanaostahiki maelezo kupitia Bifrost pekee.
 
 ## Ujumuishaji wa dashibodi
 

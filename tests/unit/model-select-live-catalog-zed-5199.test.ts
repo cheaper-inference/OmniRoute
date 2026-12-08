@@ -21,9 +21,13 @@ test("shouldFetchLiveModels: the other empty-catalog + modelsUrl providers are i
   }
 });
 
-test("shouldFetchLiveModels: providers with a static catalog are not fetched", () => {
+test("shouldFetchLiveModels: providers with a static catalog do not fetch by default", () => {
   assert.equal(shouldFetchLiveModels("openai"), false);
   assert.equal(shouldFetchLiveModels("claude"), false);
+});
+
+test("shouldFetchLiveModels: command-code fetches live models alongside its static catalog", () => {
+  assert.equal(shouldFetchLiveModels("command-code"), true);
 });
 
 test("shouldFetchLiveModels: providers the picker treats as passthrough are not fetched", () => {

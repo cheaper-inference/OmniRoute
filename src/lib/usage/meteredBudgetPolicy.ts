@@ -90,6 +90,8 @@ export interface MeteredBudgetDecision {
   allowed: boolean;
   /** Client-facing reason, present only when `allowed` is false. */
   reason?: string;
+  /** Reset of the last window that refuses the request. */
+  blockedUntil?: number | null;
 }
 
 const ALLOWED: MeteredBudgetDecision = { allowed: true };
@@ -114,7 +116,11 @@ export function checkMeteredBudgetForProvider(
   if (!consumesMeteredBudget(providerId)) return ALLOWED;
   const budget = checkBudget(apiKeyId);
   if (budget.allowed) return ALLOWED;
-  return { allowed: false, reason: budget.reason || "Budget limit exceeded" };
+  return {
+    allowed: false,
+    reason: budget.reason || "Budget limit exceeded",
+    blockedUntil: budget.blockedUntil ?? budget.budgetResetAt,
+  };
 }
 
 /**
@@ -137,5 +143,6 @@ export function rejectIfMeteredBudgetExceeded(
   );
   return errorResponse(HTTP_STATUS.RATE_LIMITED, decision.reason || "Budget limit exceeded", {
     code: "BUDGET_EXCEEDED",
+    retryAfter: decision.blockedUntil,
   });
 }

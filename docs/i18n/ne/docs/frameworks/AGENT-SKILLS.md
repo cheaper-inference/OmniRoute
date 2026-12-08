@@ -4,21 +4,20 @@
 
 ---
 
-> **सत्यको आधिकारिक स्रोत:** `src/lib/agentSkills/` (क्याटलग, जेनेरेटर, पार्सरहरू) + `skills/` डाइरेक्टरी (SKILL.md फाइलहरू)
-> **पछिल्लो अद्यावधिक:** 2026-08-02 — v3.8.50
+> **सत्यको स्रोत:** `src/lib/agentSkills/` (क्याटलग, जेनेरेटर, पार्सर) + `skills/` डाइरेक्टरी (SKILL.md फाइलहरू)
 
-एजेन्ट स्किलहरू संरचित SKILL.md फाइलहरू हुन्, जसले बाह्य एजेन्टहरू, MCP क्लाइन्टहरू, र A2A अर्केस्ट्रेटरहरूलाई OmniRoute को REST API र CLI कसरी प्रयोग गर्ने भनेर सिकाउँछन्। [Omni Skills](./SKILLS.md) (जुन OmniRoute भित्र कार्यान्वयन हुने LLM उपकरण परिभाषाहरू हुन्) भन्दा फरक, एजेन्ट स्किलहरू एउटा _डकुमेन्टेसन क्याटलग_ हुन् — स्थिर markdown जसलाई सिधै एजेन्टको सन्दर्भमा उपलब्ध गराउन सकिन्छ।
+एजेन्ट सीपहरू SKILL.md फाइलहरू हुन् जसले बाह्य एजेन्टहरू, MCP ग्राहकहरू, र A2A अर्केस्ट्रेटरहरूलाई OmniRoute को REST API र CLI कसरी प्रयोग गर्ने भनेर सिकाउँछ। [Omni Skills](./SKILLS.md) (जसलाई OmniRoute भित्र कार्यान्वयन गरिएको LLM उपकरण परिभाषाहरू हुन्) विपरीत, एजेन्ट स्किलहरू _documentation catalog_ — स्थिर मार्कडाउन हुन् जसलाई प्रत्यक्ष रूपमा एजेन्ट सन्दर्भमा खुवाउन सकिन्छ।
 
 ---
 
 ## अवलोकन
 
-क्याटलगमा **45 वटा एजेन्ट स्किलहरू** (23 REST API + 21 CLI + 1 कन्फिगरेसन कार्यप्रवाह) छन्। प्रत्येक स्किलमा निम्न हुन्छन्:
+सूची समावेश छ** 45 एजेन्ट कौशल** (23 REST API + 21 CLI + 1 कन्फिगरेसन कार्यप्रवाह)। प्रत्येक कौशल छ:
 
-- एउटा **आधिकारिक ID** (`omni-auth`, `cli-serve`, आदि)
-- `skills/{id}/SKILL.md` मा YAML frontmatter (`name`, `description`) + समृद्ध markdown सामग्रीसहितको एउटा **SKILL.md** फाइल
-- OpenAPI स्पेसिफिकेसन र CLI रजिस्ट्रीबाट प्राप्त **REST एन्डपोइन्टहरू** (API स्किलहरू) वा **CLI सबकमाण्डहरू** (CLI स्किलहरू)
-- प्रत्यक्ष रूपमा प्राप्त गर्नका लागि एउटा **GitHub raw URL**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ए** क्यानोनिकल ID** (`omni-auth`, `cli-serve`, आदि)
+- ए**SKILL.md** `skills/{id}/SKILL.md` मा फाइल YAML फ्रन्टमेटर (`name`, `description`) + रिच मार्कडाउन बडी
+- **REST अन्त्य बिन्दुहरू** (API कौशल) वा**CLI उपआदेशहरू** (CLI कौशल) OpenAPI spec र CLI रजिस्ट्रीबाट व्युत्पन्न
+- ए**GitHub कच्चा URL** प्रत्यक्ष प्राप्तिका लागि: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ A2A सिप `list-capabilities` ले पूर्ण 45-सिप क्य�
 
 ---
 
-## बाह्य एजेन्टहरूले स्किलहरू कसरी प्रयोग गर्छन्
+## कसरी बाह्य एजेन्टहरूले सीपहरू उपभोग गर्छन्
 
 ### 1. REST मार्फत खोज
 
 ```bash
-# पूर्ण क्याटलग प्राप्त गर्नुहोस्
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# सन्दर्भ इन्जेक्सनका लागि SKILL.md प्राप्त गर्नुहोस्
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCP मार्फत खोज
 
 ```typescript
-// Claude Desktop / Cursor MCP क्लाइन्टमा:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → प्रत्येकका लागि rawUrl सहितको AgentSkill एरे
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. A2A मार्फत खोज
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table सबै 45 स्किल ID + rawUrl स्तम्भहरू भएको markdown तालिका हो
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. प्रत्यक्ष GitHub raw प्राप्ति (सर्भर आवश्यक पर्दैन)
+### 4. प्रत्यक्ष GitHub कच्चा ल्याउने (सर्भर आवश्यक छैन)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 

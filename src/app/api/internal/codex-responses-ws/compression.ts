@@ -23,9 +23,14 @@ import { adaptBodyForCompression } from "@omniroute/open-sse/services/compressio
 import { resolveOmniGlyphTransport } from "@omniroute/open-sse/services/compression/imageTransportPolicy.ts";
 import type {
   CompressionConfig,
+  CompressionEngineId,
   CompressionResult,
 } from "@omniroute/open-sse/services/compression/types.ts";
-import { resolveCompressionSettings } from "@omniroute/open-sse/handlers/chatCore/compressionSettings.ts";
+import {
+  resolveCompressionSettings,
+  resolveKeyCompressionPlan,
+} from "@omniroute/open-sse/handlers/chatCore/compressionSettings.ts";
+import { isCompressionExcluded } from "@omniroute/open-sse/services/compression/exclusions.ts";
 import {
   writeCompressionAnalytics,
   writeCompressionSkip,
@@ -40,6 +45,9 @@ export type ResponsesWsCompressionContext = {
   model: string;
   /** Distinct per logical turn — feeds the compression_analytics.request_id column. */
   requestId: string;
+  compressionEnabled?: boolean;
+  compressionEngines?: readonly CompressionEngineId[] | null;
+  compressionHeader?: string | null;
 };
 
 /**
@@ -47,13 +55,20 @@ export type ResponsesWsCompressionContext = {
  * (possibly rewritten) body. Best-effort: any resolution/engine failure logs and returns the
  * original body untouched — a broken compression path must never break the WS turn.
  */
+/** The API key disabled compression, or the request asked for it to be off. */
+function keyOptsOutOfCompression(ctx: ResponsesWsCompressionContext): boolean {
+  return ctx.compressionEnabled === false || ctx.compressionHeader?.trim().toLowerCase() === "off";
+}
+
 export async function applyResponsesWsCompression(
   responseBody: JsonRecord,
   ctx: ResponsesWsCompressionContext
 ): Promise<JsonRecord> {
   try {
+    if (keyOptsOutOfCompression(ctx)) return responseBody;
     const { settings, enabled } = await resolveCompressionSettings(log);
     if (!enabled || !settings) return responseBody;
+    if (isCompressionExcluded(ctx, settings.exclusions)) return responseBody;
 
     const adapter = adaptBodyForCompression(responseBody);
     if (
@@ -74,15 +89,9 @@ export async function applyResponsesWsCompression(
       model: ctx.model,
       connectionCacheOverride: null,
     };
-    const plan = selectCompressionPlan(
-      settings,
-      null,
-      estimatedTokens,
-      adapter.body,
-      cachingContext,
-      {},
-      null
-    );
+    const plan =
+      resolveKeyCompressionPlan(settings, ctx.compressionEngines, ctx.compressionHeader ?? null) ??
+      selectCompressionPlan(settings, null, estimatedTokens, adapter.body, cachingContext);
     const mode = plan.mode as CompressionConfig["defaultMode"];
     if (mode === "off") return responseBody;
     const effectiveConfig: CompressionConfig =

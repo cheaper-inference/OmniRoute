@@ -4,9 +4,7 @@
 
 ---
 
-Tämä asiakirja dokumentoi toteutuspäätöksen, joka koskee
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854):ää. Julkiset tuotteet on
-esitetty neljänä palveluntarjoajaperheenä. Alue on yhteystietoa, ei erillinen tuote.
+Tämä asiakirja tallentaa [julkaisun #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) täytäntöönpanopäätöksen. Julkiset tuotteet ovat edustettuina neljänä toimittajaperheenä. Alue on yhteystiedot, ei erillinen tuote.
 
 ## Päätös
 
@@ -23,14 +21,14 @@ Qwen Cloudin käytön mukaan veloitettava palvelu ja Alibaba Cloud Model Studio 
 
 ## Päätepistematriisi
 
-| Palveluntarjoajaperhe   | `global-sg`                                                              | `china-beijing`                                                      | Siirtomuoto |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
+| Tarjoajan perhe         | `global-sg`                                                              | `china-beijing`                                                      | Langallinen muoto |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI            |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic         |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI            |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI            |
 
-API-avaimen ja päätepisteen on kuuluttava samaan tuotteeseen ja alueeseen. Alueen valitseminen muuttaa esiasetettua päätepistettä, jota käytetään validoinnissa ja tavallisissa pyynnöissä.
+API -avaimen ja päätepisteen on kuuluttava samaan tuotteeseen ja alueeseen. Alueen valitseminen muuttaa validoinnin ja tavallisten pyyntöjen käyttämää esiasetettua päätepistettä.
 
 ## Yhteyssopimus
 

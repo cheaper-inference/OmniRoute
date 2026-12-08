@@ -44,41 +44,37 @@ kompyuta yako                            OmniRoute ya mbali (VPS)
 
 ---
 
-## Kuunganisha
+## Inaunganisha
 
-### Kwa kutumia nenosiri la usimamizi (bootstrap)
+### Na nenosiri la usimamizi (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Nenosiri la usimamizi la http://192.168.0.15:20128: ********
-# ✔ Imeunganishwa kwenye http://192.168.0.15:20128 — muktadha '192.168.0.15' (scope: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Mtiririko wa nenosiri hutengeneza tokeni ya **admin** kwa chaguo-msingi (una nenosiri, kwa hivyo tayari una udhibiti kamili). Punguza scope kwa `--scope`:
+Mtiririko wa nenosiri huweka sawa** admin** ishara kwa chaguo-msingi (unashikilia nenosiri, kwa hivyo tayari una udhibiti kamili). Upeo wa chini na `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Chaguo: `--port <p>` (wakati mwenyeji hana port), `--name <ctx>` (jina la muktadha),
-`--scope read|write|admin`. URL kamili hutumika kama ilivyo:
-`omniroute connect https://omni.example.com`.
+Chaguzi: `--port <p>` (wakati mwenyeji hana), `--name <ctx>` (jina la muktadha), `--scope read|write|admin`. URL kamili inaheshimiwa kama-ilivyo: `omniroute connect https://omni.example.com`.
 
-Wakati seva imewezeshwa uthibitishaji wa vipengele viwili kwenye dashibodi (Mipangilio →
-Usalama), nenosiri pekee hukataliwa: CLI kisha huomba msimbo kutoka kwenye programu ya
-kithibitishaji (au msimbo wa kurejesha). Weka msimbo huo mapema kwa `--totp <code>` kwa
-matumizi yasiyoingiliana.
+Seva inapowasha uthibitishaji wa dashibodi wa vipengele viwili (Mipangilio → Usalama), nenosiri pekee limekataliwa: CLI kisha huuliza msimbo kutoka kwa programu ya uthibitishaji (au msimbo wa kurejesha). Ipitishe mbele na `--totp <code>` kwa matumizi yasiyo ya mwingiliano.
 
-### Kwa kutumia tokeni iliyotengenezwa awali
+Mtiririko wa nenosiri hufuata sera ya kuingia katika dashibodi. Wakati OIDC ndiyo njia pekee ya kuingia, au kuingia kwa ufunguo pekee kumewashwa, `omniroute connect` inakataliwa na `403` kwa njia sawa na kuingia kwa nenosiri la dashibodi; katika hali ya nenosiri pekee bado inafanya kazi kutoka kwa seva pangishi yenyewe. Tumia tokeni iliyotayarishwa awali badala yake (sehemu inayofuata).
 
-Tengeneza tokeni yenye scope kwenye dashibodi (au kwa `omniroute tokens create`) na
-uibandike — hakuna nenosiri linalohitajika:
+### Na ishara iliyotengenezwa hapo awali
+
+Tengeneza tokeni iliyopangwa kwenye dashibodi (au na `omniroute tokens create`) na ubandike — hakuna nenosiri linalohitajika:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI huihalalisha kupitia `GET /api/cli/whoami` na kuihifadhi kama muktadha unaotumika.
+CLI huithibitisha kupitia `GET /api/cli/whoami` na kuihifadhi kama muktadha amilifu.
 
 ---
 
@@ -202,51 +198,36 @@ hivyo hakuna port ya pili inayomhusu mtoa huduma ambayo inahitaji handaki.
 
 ---
 
-## Kuunganisha Codex / Grok kwenye usakinishaji wa mbali (watoa huduma wenye loopback isiyobadilika)
+## Inaunganisha Codex / Grok kwenye usakinishaji wa mbali (watoa huduma za kitanzi kisichobadilika)
 
-Codex, xAI (`xai-oauth`) na Grok CLI (`grok-cli`) husajili `redirect_uri` ya
-loopback **isiyobadilika** kwenye programu yao ya OAuth ya upstream. OmniRoute haiwezi kuibadilisha — mtoa huduma
-daima hurejesha kivinjari kwenye anwani ileile iliyowekwa moja kwa moja:
+Codex, xAI (`xai-oauth`) na Grok CLI (`grok-cli`) kusajili a** fasta** loopback `redirect_uri` na programu yao ya juu ya OAuth. OmniRoute haiwezi kuibadilisha — mtoa huduma hutuma kivinjari kila mara kwa anwani ile ile yenye msimbo mgumu:
 
-| Mtoa huduma | Callback isiyobadilika ambako mtoa huduma huelekeza |
-| ----------- | --------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`               |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                   |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                   |
+| Mtoa huduma | Upigaji simu usiobadilika mtoa huduma anaelekeza kwa |
+| ----------- | ---------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                    |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                    |
 
-`localhost` hapo humaanisha **mashine inayoendesha kivinjari**, ilhali seva ya callback ya PKCE ya OmniRoute
-husikiliza kwenye loopback ya **seva**. Fungua dashibodi kupitia anwani ya LAN
-kama `http://192.168.0.15:20128` na hizo mbili hazitawahi kuungana: msimbo wa uidhinishaji
-unawasilishwa kwenye `localhost:1455` ya kompyuta yako mwenyewe, ambako hakuna kinachosikiliza,
-na mtoa huduma hushindwa kuingia bila kuonyesha hitilafu.
+`localhost` hapo maana yake** mashine inayoendesha kivinjari** , wakati seva ya kurudi nyuma ya OmniRoute ya PKCE inasikiliza kwenye** seva** kitanzi nyuma. Fungua dashibodi kwenye anwani ya LAN kama `http://192.168.0.15:20128` na hizo mbili hazikutana kamwe: nambari ya uidhinishaji inawasilishwa kwa kompyuta yako ndogo `localhost:1455`, ambapo hakuna kitu kinachosikilizwa, na mtoa huduma anashindwa kuingia bila kuibua hitilafu.
 
-Dashibodi hutambua hili kabla ya kufungua dirisha ibukizi na huonyesha amri ya tunnel
-badala ya kuruhusu kuingia kushindwe kimya kimya (#8046).
+Dashibodi hutambua hili kabla ya kufungua dirisha ibukizi na kuonyesha amri ya handaki badala ya kuruhusu kuingia kushindwe kimya kimya (#8046).
 
-### Suluhisho — sambaza milango **yote miwili**
+### Rekebisha — mbele** zote mbili** bandari
 
 ```bash
-# Kwenye mashine inayoendesha KIVINJARI:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# kisha nenda kwenye http://localhost:20128 na uunganishe Codex kutoka hapo
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Usambazaji wa milango miwili unahitajika, na kusambaza mmoja pekee bado kutashindwa:
+Wachezaji wawili wa mbele wanahitajika, na kusambaza moja tu bado kunashindwa:
 
-- **`20128`** (mlango wa dashibodi) hufanya origin kuwa localhost halisi, jambo ambalo
-  hufanya OmniRoute ianzishe seva ya callback ya PKCE — origin ya LAN kamwe
-  haifikii tawi hilo.
-- **`1455`** (mlango wa callback usiobadilika wa mtoa huduma) ndipo kivinjari kinaporejeshwa;
-  ni lazima upitie kwenye tunnel hadi loopback ya seva.
+- **`20128`** (bandari ya dashibodi) hufanya asili ya kweli-mwenyeji wa ndani, ambayo ndiyo hufanya OmniRoute ianzishe seva ya kurudi nyuma PKCE hata kidogo — asili LAN haifikii tawi hilo kamwe.
+- **`1455`** (mlango maalum wa kurudi nyuma wa mtoaji) ni mahali ambapo kivinjari kinatumwa tena; lazima ipitie kwa kitanzi cha seva.
 
-Badilisha `1455` kuwa `56121`/`56122` unapounganisha xAI au Grok CLI, na `20128` kuwa
-mlango halisi wa dashibodi yako. Weka tunnel wazi hadi muunganisho uonekane kuwa
-amilifu.
+Badilisha `1455` kwa `56121`/`56122` unapounganisha xAI au Grok CLI, na `20128` kwa mlango wako halisi wa dashibodi. Weka handaki wazi hadi muunganisho uonekane kuwa amilifu.
 
-> **Huna ufikiaji wa SSH?** Codex na Grok CLI pia hukubali tokeni iliyobandikwa — kichupo cha **Bandika API
-> Key** / **Leta auth.json** kwenye kidirisha cha kuunganisha. Njia hiyo haina callback ya loopback,
-> kwa hivyo hufanya kazi kutoka origin yoyote. Codex pia hukubali access
-> token tupu au blob ya kipindi ya `~/.codex/auth.json`.
+> **Hakuna ufikiaji wa SSH ?** Codex na Grok CLI pia hukubali ishara iliyobandikwa — the** Bandika Ufunguo wa API** /** Ingiza auth.json** tab kwenye kidirisha cha kuunganisha. Njia hiyo haina kurudi nyuma kwa kitanzi, kwa hivyo inafanya kazi kutoka kwa asili yoyote. Codex pia inakubali ishara ya ufikiaji wazi au blob ya kipindi cha `~/.codex/auth.json`. Ishara isiyo wazi ya ufikiaji ya kibinafsi Codex (`at-...`) huenda kwenye** Tokeni ya ufikiaji** kichupo. Akaunti inaangaliwa kabla tokeni kuhifadhiwa. Tokeni ina maisha marefu na inapaswa kuzungushwa, hata wakati mtoaji hajatoa muda wa kuisha. Kufuta muunganisho wa ndani hakubatilishi tokeni ya juu ya mkondo. Batilisha kwa https://chatgpt.com/admin/access-tokens. Huu ni uoanifu na kitambulisho rasmi cha uwekaji wa faragha unaoaminika, si uidhinishaji. Ukurasa mahususi wa ishara za ufikiaji kwa sasa unaelezea nafasi za kazi za Biashara na Biashara; hati za uthibitishaji za jumla Codex bado zinaelezea Enterprise.
 
 ---
 

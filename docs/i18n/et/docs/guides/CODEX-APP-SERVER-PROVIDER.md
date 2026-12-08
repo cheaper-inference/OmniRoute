@@ -4,41 +4,35 @@
 
 ---
 
-OmniRoute pakub OpenAI Codexi kasutamiseks **kahte** võimalust:
+OmniRoute paljastab** kaks** OpenAI Codex kasutamise viisid:
 
-| Pakkuja                | Kuidas see OpenAI-ga suhtleb                                                                                                                                                                | Kasutuspiirang                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **`codex`**            | Edastab teie ChatGPT/OpenAI OAuthi loa otse Responses API-le                                                                                                                                | **Jah** — ametlik seanss ei ole puhverserveri/ruuteri kaudu kasutamiseks volitatud |
-| **`codex-app-server`** | Juhib **Codex CLI enda `codex app-server`-it** JSON-RPC/WebSocketi kaudu; CLI haldab ja värskendab oma OAuthi (`~/.codex/auth.json`) automaatselt täpselt nagu interaktiivne `codex`-seanss | **Ei** — OmniRoute ei edasta kunagi luba API-le                                    |
+| Pakkuja                | Kuidas see OpenAI räägib                                                                                                                                                   | Kasutamise hoiatus                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **`codex`**            | Taasesitab teie ChatGPT/OpenAI OAuth märgi otse kausta Responses API                                                                                                       | **Jah** — ametlik seanss ei ole proxy/router kasutamiseks lubatud |
+| **`codex-app-server`** | Ajendab**Codex CLI enda `codex app-server`** üle JSON-RPC/WebSocket; CLI omab ja värskendab ise oma OAuth (`~/.codex/auth.json`) täpselt nagu interaktiivne `codex` seanss | **Ei** — OmniRoute ei esita kunagi žetoone API                    |
 
-Kuna `codex-app-server` ei edasta kunagi luba, ei kaasne sellega
-seansi taasesitamise kasutuspiirangut. See nõuab siiski, et **Codex CLI oleks
-seadistatud app-serveri URL-il kättesaadav**, ning CLI peab olema **sisse logitud**.
+Kuna `codex-app-server` ei esita kunagi luba, ei sisalda see seansi taasesituse kasutamise hoiatust. See nõuab a**Codex CLI on saadaval konfigureeritud rakendusserveris URL** , ja see CLI peab olema** sisse logitud** .
 
 ---
 
 ## 1. Arhitektuur
 
 ```
-┌─ OmniRoute'i rakendus ───────────┐        ┌─ codex-app-server'i kõrvalkonteiner ─┐
-│  CodexAppServerExecutor          │  WS    │  codex app-server                    │
-│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456          │
-│  (+ võimekusluba)                │  JSON  │  --ws-auth capability-token          │
-│                                  │  RPC   │  haldab ise OpenAI OAuthi            │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, automaatvärskendus) │
-        │ jagab (compose'i andmeköited)      └───────────────────────────────────────┘
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
+│  CodexAppServerExecutor          │  WS    │  codex app-server                   │
+│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → WS-i võimekusluba (mõlemad haagivad selle)
-  codex-appserver-home    → ~/.codex (auth.json-i kirjutab juhtpaneel,
-                             seda loeb kõrvalkonteineri codex app-server)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Kõrvalkonteiner kuulab **ainult** sisemises compose'i võrgus
-  (`ws://codex-app-server:1456`) võimekusloa taga. Seda **ei avaldata kunagi**
-  hostile ega internetti.
-- Codex CLI on `omniroute:base` tõmmisesse sisse ehitatud, mistõttu pole
-  kõrvalkonteineri käitamisel vaja codex'it hostile ega kasutaja arvutisse
-  installida.
+- Külgkorv kuulab** ainult** sisemises koostamisvõrgus (`ws://codex-app-server:1456`) võimete märgi taga. On küll** mitte kunagi** avaldatakse hostile või Internetile.
+- Külgkorv kasutab `omniroute:cli-no-docker`, mis on ehitatud `runner-cli-no-docker` sihtmärgist, mis hõlmab ka Codex CLI.
 
 ## 2. Käivitamine
 
@@ -53,25 +47,13 @@ Kõrvalkonteiner loob esmakordsel käivitamisel oma WS-i võimekusloa (jagatud
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE` kaudu. Luba pole vaja käsitsi
 ühendada ega seadistada.
 
-## 3. Ühendamine ja sisselogimine
+## 3. Ühendage + sisselogimine
 
-1. Lisage juhtpaneelil ühendus teenuse **OpenAI Codex (App-Server)** jaoks. API
-   võtit ega luba pole vaja (see on autentimiseta pakkuja — autentimist haldab
-   kõrvalkonteiner).
-2. Kui kõrvalkonteineri Codex CLI **pole veel sisse logitud**, kuvab ühenduse
-   seisundikontroll teate _„töötab, kuid pole sisse logitud“_ (mitte punast
-   autentimisviga). Kasutage valikut **Logi sisse ChatGPT-ga**: see käivitab
-   brauseris tavapärase Codexi seadme-OAuthi ja kirjutab seejärel
-   **Rakenda autentimine** kaudu faili `~/.codex/auth.json` jagatud andmeköitesse
-   (sama sisselogimine teenindab nii `codex`-i kui ka `codex-app-server`-i
-   pakkujat).
-3. Pärast sisselogimist muutub seisundikontroll roheliseks (see kontrollib nii
-   `/readyz` **kui ka** `account/read`-i — st teenus töötab _ja_ on autenditud)
-   ning ühendus hakkab tööle.
+1. Lisage armatuurlaual ühendus**OpenAI Codex (rakenduse server)** . API võtit ega luba pole vaja (see on autentimiseta pakkuja — autentimine kuulub külgkorvile).
+2. Kui külgkorvi Codex CLI on** pole veel sisse logitud** , teatab ühenduse tervisekontroll _"töötab, kuid pole sisse logitud"_ (pole punane autentimisviga). Kasuta** Logige sisse ChatGPT** : see käivitab teie brauseris standardse Codex seade-OAuthi ja kirjutab seejärel `~/.codex/auth.json` jagatud köitesse** Rakenda autentimine** (sama sisselogimisnimi teenindab nii `codex` kui ka `codex-app-server` pakkujaid).
+3. Pärast sisselogimist muutub tervisekontroll roheliseks (see kontrollib mõlemat `/readyz`** ja** `account/read` — st üles _ja_ autentitud) ja pöörded töötavad.
 
-Juhtpaneel ei kirjuta kunagi üle toimivat olemasolevat faili
-`~/.codex/auth.json` — see kirjutab ainult siis, kui fail puudub või selle luba
-on aegunud (alati luuakse varukoopia).
+Armatuurlaud ei blokeeri kunagi tervet olemasolevat `~/.codex/auth.json` — see kirjutab ainult siis, kui fail puudub või selle tunnus on aegunud (alati tehakse varukoopia).
 
 ## 4. Juurutusstsenaariumid
 

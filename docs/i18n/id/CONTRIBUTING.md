@@ -13,121 +13,108 @@ dan langkah-langkah rekonsiliasinya.
 
 ---
 
-## Penyiapan Pengembangan
+## Pengaturan Pengembangan
 
 ### Prasyarat
 
 - **Node.js** `>=22.22.2 <23`, atau `>=24.0.0 <27` (disarankan: 24 LTS)
-- **npm** 10+
+- **npm** 10 +
 
-> **Windows dengan Node 24:** gunakan rilis patch 24 LTS saat ini (setidaknya 24.20.0).
-> Rilis sebelumnya dapat berhenti setelah pengujian berhasil ketika `--test-force-exit` menutup
-> proses. [Perbaikan libuv Windows](https://github.com/nodejs/node/pull/61999) dari Node
-> mengatasi crash runtime ini; tetap aktifkan assertion pengujian dan pemeriksaan keluar runner.
-
-> **Pengguna npm v11+ (Node 24+):** Setelah `npm install`, verifikasi bahwa modul native telah terpasang:
-> `node -e "require('better-sqlite3')"`. Jika gagal dengan `MODULE_NOT_FOUND`,
-> jalankan `npm approve-scripts better-sqlite3 && npm install`. Lihat
-> [Pemecahan Masalah](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows dengan Node 24:** gunakan rilis patch 24 LTS saat ini (setidaknya 24.20.0). Rilis sebelumnya dapat dibatalkan setelah pengujian berhasil ketika `--test-force-exit` menutup prosesnya. [Perbaikan Windows libuv](https://github.com/nodejs/node/pull/61999) Node mengatasi kerusakan runtime ini; tetap aktifkan pernyataan pengujian dan pemeriksaan keluar pelari.
 
 - **Git**
 
-### Kloning & Instalasi
+### Kloning & Instal
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Gunakan checkout dengan pohon ketergantungannya sendiri untuk instalasi. Untuk mencocokkan versi npm CI, gunakan pin di [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` menyiapkan Bun yang dapat dieksekusi yang terkunci, memverifikasi runtime asli yang diinstal, menyinkronkan `.env`, dan menginstal kait Husky. Siapkan OpenCode yang dapat dieksekusi sebelum menjalankan rangkaian integrasi secara lokal.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Variabel Lingkungan
 
-```bash
-# Buat .env Anda dari templat
-cp .env.example .env
+Jalankan `npm run env:sync` untuk membuat `.env` dari templat atau menambahkan entri yang hilang. Ini menghasilkan garam ID mesin untuk lingkungan baru dan mempertahankan nilai-nilai yang ada. Server menyediakan rahasia kunci JWT dan API pada permulaan pertama.
 
-# Buat rahasia yang diperlukan
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Variabel kunci untuk pengembangan:
 
-Variabel utama untuk pengembangan:
-
-| Variabel               | Default Pengembangan     | Deskripsi                   |
-| ---------------------- | ------------------------ | --------------------------- |
-| `PORT`                 | `20128`                  | Port server                 |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | URL dasar untuk frontend    |
-| `JWT_SECRET`           | (buat di atas)           | Rahasia penandatanganan JWT |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Kata sandi login pertama    |
-| `APP_LOG_LEVEL`        | `info`                   | Tingkat detail log          |
+| Variabel               | Default Pengembangan      | Keterangan                  |
+| ---------------------- | ------------------------- | --------------------------- |
+| `PORT`                 | `20128`                   | Pelabuhan server            |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Basis URL untuk frontend    |
+| `JWT_SECRET`           | (dihasilkan saat startup) | rahasia penandatanganan JWT |
+| `INITIAL_PASSWORD`     | `CHANGEME`                | Kata sandi masuk pertama    |
+| `APP_LOG_LEVEL`        | `info`                    | Catat tingkat verbositas    |
 
 ### Pengaturan Dasbor
 
-Dasbor menyediakan toggle UI untuk fitur yang juga dapat dikonfigurasi melalui variabel lingkungan:
+Dasbor menyediakan tombol UI untuk fitur yang juga dapat dikonfigurasi melalui variabel lingkungan:
 
-| Lokasi Pengaturan   | Toggle             | Deskripsi                            |
-| ------------------- | ------------------ | ------------------------------------ |
-| Settings → Advanced | Debug Mode         | Aktifkan log permintaan debug (UI)   |
-| Settings → General  | Sidebar Visibility | Tampilkan/sembunyikan bagian sidebar |
+| Mengatur Lokasi       | Beralih                | Keterangan                         |
+| --------------------- | ---------------------- | ---------------------------------- |
+| Pengaturan → Lanjutan | Modus Debug            | Aktifkan log permintaan debug (UI) |
+| Pengaturan → Umum     | Visibilitas Bilah Sisi | bagian sidebar Show/hide           |
 
-Pengaturan ini disimpan di database dan tetap berlaku setelah restart, serta mengesampingkan default variabel lingkungan jika ditetapkan.
+Pengaturan ini disimpan dalam database dan bertahan selama restart, mengesampingkan default env var ketika diatur.
 
-### Menjalankan Secara Lokal
+### Berjalan Secara Lokal
 
 ```bash
-# Mode pengembangan (muat ulang otomatis)
+# Development mode (hot reload)
 npm run dev
 
-# Build produksi
-npm run build    # next build → .build/next/ lalu assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Kompilasi backend/API saja yang cepat untuk perubahan kontributor
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Build rilis (build ulang bersih + sentinel HEAD — diperlukan untuk deployment)
-npm run build:release   # rm -rf .build dist lalu build + menulis dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Konfigurasi port umum
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Build kontributor melakukan validasi khusus kompilasi: build ini tidak merakit
-distribusi standalone atau membangun aset pengemasan native opsional. Gunakan build produksi biasa saat
-Anda perlu memvalidasi bundel yang siap dikirim.
+Build kontributor hanya melakukan validasi kompilasi: build ini tidak merakit distribusi mandiri atau membuat aset pengemasan asli opsional. Gunakan build produksi reguler saat Anda perlu memvalidasi paket yang dapat dikirim.
 
-### Tata Letak Output Build
+### Bangun Tata Letak Keluaran
 
-| Direktori | Isi                                                                      | Dilacak |
-| --------- | ------------------------------------------------------------------------ | ------- |
-| `src/`    | Sumber aplikasi (TypeScript / TSX)                                       | Ya      |
-| `.build/` | Perantara — output `next build` (diabaikan git, `distDir = .build/next`) | Tidak   |
-| `dist/`   | Bundel siap dikirim — dirakit oleh `assembleStandalone` (diabaikan git)  | Tidak   |
+| Direktori | Isi                                                                        | Dilacak |
+| --------- | -------------------------------------------------------------------------- | ------- |
+| `src/`    | Sumber aplikasi (TypeScript / TSX)                                         | Ya      |
+| `.build/` | Keluaran — `next build` perantara (gitignored, `distDir = .build/next`)    | TIDAK   |
+| `dist/`   | Bundel — yang dapat dikirim dirakit oleh `assembleStandalone` (gitignored) | TIDAK   |
 
-Pipeline build adalah satu tahap:
+Pipeline build adalah single pass:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (output Next.js)
-  └─ assembleStandalone()                 (menyalin standalone + static + public + aset native)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` juga membersihkan kedua direktori terlebih dahulu dan menulis
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) sebagai sentinel integritas deployment.
+`npm run build:release` juga membersihkan kedua direktori terlebih dahulu dan menulis `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) sebagai penjaga integritas penerapan.
 
-`npm run build:contributor` menggunakan profil build khusus backend. Profil ini sementara mengganti file
-UI dasbor dengan stub saat melakukan build, mempertahankan handler rute API, lalu memulihkan file asli
-setelah build selesai. Gunakan `npm run build` untuk perubahan yang memengaruhi UI dasbor atau untuk validasi
-rilis lengkap; profil kontributor bukan pengganti build rilis.
+`npm run build:contributor` menggunakan profil build khusus backend. Ini untuk sementara menghentikan file UI dasbor saat membangun, mempertahankan penangan rute API, dan memulihkan file asli setelah pembuatan. Gunakan `npm run build` untuk perubahan yang memengaruhi dasbor UI atau untuk validasi rilis penuh; profil kontributor bukan pengganti versi rilis.
 
-> **Catatan deployment VPS:** direktori image jarak jauh `/usr/lib/node_modules/omniroute/app/`
-> tidak berubah. Skill deployment melakukan rsync terhadap isi `dist/` ke dalamnya.
-> Hanya jalur output build di dalam repositori yang berpindah (`app/` → `dist/`).
+> **catatan penerapan VPS :** direktori gambar jarak jauh `/usr/lib/node_modules/omniroute/app/` tidak berubah. Keterampilan penyebaran menyinkronkan konten `dist/` ke dalamnya. Hanya jalur keluaran build dalam repo yang dipindahkan (`app/` → `dist/`).
 
-URL default:
+URLs bawaan:
 
-- **Dasbor**: `http://localhost:20128/dashboard`
+- **Dasbor** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -177,89 +164,85 @@ Cakupan (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`,
 
 ---
 
-## Menjalankan Pengujian
+## Tes Berjalan
 
 ```bash
-# Semua pengujian (unit + vitest + ekosistem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Satu file pengujian (runner pengujian bawaan Node.js — sebagian besar pengujian menggunakan ini)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Hanya pengujian unit yang terdampak oleh perubahan Anda (pemilih TIA yang sama dengan gerbang CI, #8084)
-npm run test:scoped            # perubahan dalam commit terakhir (atau working tree)
-npm run test:scoped:staged     # hanya perubahan yang di-stage — cocok digunakan dengan proses pre-commit
-npm run test:scoped:full       # buat ulang peta graf impor terlebih dahulu (setelah menambah/memindahkan file)
-# Exit 1 + "run the full suite" berarti file hub (tsconfig, package.json, …) atau sumber
-# yang belum dipetakan berubah — pemilih gagal dengan aman dan tidak pernah melewati pengujian secara diam-diam.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (server MCP, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Pengujian E2E (memerlukan Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E klien protokol (transport MCP, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Pengujian kompatibilitas ekosistem
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Gerbang cakupan: 60% pernyataan/baris/fungsi/cabang
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Pemeriksaan lint + format
+# Lint + format check
 npm run lint
 npm run check
 
-# Smoke test kombo real-upstream berpagar (memerlukan akses VPS + kredit penyedia sungguhan)
-# Mengakses penyedia SUNGGUHAN — memerlukan sedikit biaya. TIDAK PERNAH dijalankan di CI. Dilewati dengan aman tanpa gerbang.
-# Memerlukan: akses ssh root@192.168.0.15 (mengambil snapshot DB hanya-baca dari VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Smoke test langsung VPS fase 3 — skrip Node ESM biasa, mengakses server .15 yang aktif secara langsung.
-# Memerlukan: akses ssh root@192.168.0.15 (kombo dibuat/dihapus melalui SSH sqlite).
-# Mengakses penyedia SUNGGUHAN (biaya kecil). Hanya membuat/menghapus kombo __live_test__*. TIDAK PERNAH dijalankan di CI.
-# REQUIRE_API_KEY=false pada .15 sehingga kunci API tidak diperlukan, tetapi mematuhi COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY jika ditetapkan.
-npm run test:combo:live:vps              # 7 skenario HTTP (prioritas/round-robin/berbobot/biaya/fusi/otomatis + kesehatan)
-npm run test:combo:live:vps:failover     # menambahkan skenario failover lintas penyedia sungguhan (total 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
 Catatan cakupan:
 
-- `npm run test:coverage` mengukur cakupan sumber untuk rangkaian pengujian unit utama, mengecualikan `tests/**`, dan menyertakan `open-sse/**`
-- Pull request harus mempertahankan gerbang cakupan pada **60%+** untuk pernyataan/baris/fungsi/cabang
-- Jika PR mengubah kode produksi di `src/`, `open-sse/`, `electron/`, atau `bin/`, PR tersebut harus menambah atau memperbarui pengujian otomatis dalam PR yang sama
-- `npm run coverage:report` menampilkan laporan terperinci per file dari proses cakupan terbaru
+- `npm run test:coverage` menghapus `coverage/` sebelum menjalankan `c8`. Ini mengukur cakupan sumber untuk rangkaian pengujian unit utama, tidak termasuk `tests/**`, dan mencakup `open-sse/**`.
+- Permintaan tarik harus menjaga gerbang jangkauan tetap** 60%+** statements/lines/functions/branches
+- If a PR changes production code in `src/`, `open-sse/`, `electron/`, or `bin/`, it must add or update automated tests in the same PR
+- `npm run coverage:report` mencetak laporan rinci file demi file dari cakupan terbaru
 - `npm run test:coverage:legacy` mempertahankan metrik lama untuk perbandingan historis
-- Lihat `docs/ops/COVERAGE_PLAN.md` untuk roadmap peningkatan cakupan bertahap
+- Lihat `docs/ops/COVERAGE_PLAN.md` untuk peta jalan peningkatan cakupan secara bertahap
 
-### Persyaratan Pull Request
+### Persyaratan Permintaan Tarik
 
-Sebelum membuka PR, gunakan
-[Alur Utama Kontribusi](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) untuk menjalankan siklus terfokus bagi
-perubahan yang Anda buat. Rangkaian pengujian unit lengkap (4 shard CI), Vitest, gerbang cakupan **60%+**, dan
-build produksi merupakan tanggung jawab CI — menjalankannya secara lokal tidak memberikan informasi tambahan
-yang belum disediakan oleh pemeriksaan PR, dan pada mesin yang lebih kecil hal ini dapat membebani host hingga penuh (#8084):
+Sebelum membuka PR, gunakan [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) untuk menjalankan loop terfokus untuk apa yang Anda ubah. Rangkaian unit lengkap (4 pecahan CI ), Vitest, the** 60%+** gerbang cakupan, dan pembangunan produksi adalah tanggung jawab CI— menjalankannya secara lokal tidak menambahkan sinyal yang belum diberikan oleh pemeriksaan PR kepada Anda, dan pada mesin yang lebih kecil hal ini dapat memenuhi host (#8084):
 
 - Jalankan file pengujian yang mencakup perubahan Anda: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Jalankan `npm run lint`
-- Sertakan atau perbarui pengujian otomatis dalam PR yang sama setiap kali kode produksi berubah
-- Dalam file `node:test`, letakkan setiap `await` tingkat teratas (seperti `await import(...)`) sebelum `test()` / `describe()` pertama: saat menggunakan `--test-force-exit`, pengujian yang didaftarkan setelahnya dapat tidak pernah berjalan tanpa pemberitahuan (#18045; diberlakukan oleh `npm run check:test-tla-order`)
-- Sertakan file pengujian yang diubah atau ditambahkan dalam deskripsi PR ketika kode produksi berubah
-- Periksa hasil SonarQube pada PR ketika secret proyek dikonfigurasi di CI
+- Sertakan atau perbarui pengujian otomatis di PR yang sama setiap kali kode produksi berubah
+- Dalam file `node:test`, letakkan setiap `await` tingkat atas (seperti `await import(...)`) sebelum `test()` / `describe()` pertama : di bawah `--test-force-exit`, pengujian yang didaftarkan setelahnya tidak akan pernah berjalan secara diam-diam (#18045; diberlakukan oleh `npm run check:test-tla-order`)
+- Sertakan file pengujian yang diubah atau ditambahkan dalam deskripsi PR ketika kode produksi diubah
+- Periksa hasil SonarQube di PR ketika rahasia proyek dikonfigurasi di CI
 
-Status pengujian saat ini: **122 file pengujian unit** yang mencakup:
+Status tes saat ini:** 122 file pengujian unit** penutup:
 
-- Penerjemah penyedia dan konversi format
-- Pembatasan laju, circuit breaker, dan ketahanan
-- Cache semantik, idempotensi, pelacakan progres
-- Operasi dan skema database (21 modul DB)
-- Alur OAuth dan autentikasi
-- Validasi endpoint API (Zod v4)
-- Tool server MCP dan penegakan cakupan
-- Sistem Memory dan Skills
+- Penyedia penerjemah dan konversi format
+- Pembatasan laju, pemutus sirkuit, dan ketahanan
+- Cache semantik, idempotensi, pelacakan kemajuan
+- Operasi dan skema database (21 modul DB )
+- aliran OAuth dan otentikasi
+- validasi titik akhir API (Zod v4)
+- alat server MCP dan penegakan cakupan
+- Sistem Memori dan Keterampilan
 
 ---
 
@@ -405,6 +388,32 @@ Tulis pengujian unit di `tests/unit/` yang sekurang-kurangnya mencakup:
 
 ---
 
+## Perbaiki paket gratis dalam 10 menit
+
+1. Buka halaman resmi penyedia. Salin kalimat atau kolom JSON yang menunjukkan perubahan.
+2. Temukan baris di `open-sse/config/freeModelCatalog.data.ts`. Perbarui `monthlyTokens`, `freeType`, atau IDs sesuai kebutuhan. Perbarui komentar `// evidence:` dengan URL, tanggal, dan kutipan. Setel `FREE_CATALOG_CURATED_AT` ke tanggal Anda memeriksa sumbernya.
+3. Untuk baris yang masih memberikan akses gratis, jalankan helper dengan penyedia dan model yang diperbarui IDs dan sumber resmi URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Tambahkan JSON ke array `evidence` di `config/quality/free-catalog-evidence.json`, ganti entri apa pun untuk baris itu. Isi setiap `TODO` dengan kutipan sumber jika diminta, ringkasan, batasan, dan nama atau pegangan GitHub Anda. Hapus kunci lama baris dari `debt` jika ada. Hapus catatan usang untuk model IDs yang telah dihapus, diganti namanya, atau ditandai `discontinued`.
+
+4. Di PR yang sama, perbarui probe penyedia di `scripts/quality/catalog-drift/manifest.json`. Perbarui frasa yang diharapkan atau pernyataan JSON, `excerpt.sha256_16`, dan `backs` sebagaimana berlaku. Tambahkan pemeriksaan jika penyedia tidak memilikinya. Gunakan GET publik ke halaman atau API di domain penyedia itu sendiri. Jika sumber saat ini bertentangan dengan katalog dan perbaikan harus menunggu, jangan ubah `backs` untuk menyembunyikannya. Katakan demikian di terbitan dan di deskripsi PR. Jika probe masih mendeteksi perubahan yang sama setelah masalah ditutup sebagai selesai, detektor berkomentar bahwa probe masih melihat garis dasar yang lama.
+5. Jalankan kedua pemeriksaan.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Buka PR dan tambahkan `Closes #<issue>` ke deskripsinya.
+
+[Laporkan perubahan pada paket gratis](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Saat penulisan masalah diaktifkan, detektor harian membuka masalah `catalog-drift` yang dapat diambil oleh siapa saja.
+
+---
+
 ## Daftar Periksa Pull Request
 
 - [ ] Pengujian lulus (`npm test`)
@@ -435,8 +444,8 @@ Kemudian gunakan skill `/deploy-vps-*-cc` yang menyinkronkan `dist/` melalui rsy
 
 ## Mendapatkan Bantuan
 
-- **Arsitektur**: Lihat [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Referensi API**: Lihat [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Dokumentasi keamanan**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Dokumentasi operasional**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Masalah**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Arsitektur** : Lihat [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **Referensi API** : Lihat [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Dokumen keamanan** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Dokumen operasi** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Masalah** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

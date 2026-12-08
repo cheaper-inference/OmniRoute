@@ -4,8 +4,7 @@
 
 ---
 
-このドキュメントは、
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) に関する実装上の決定を記録するものです。公開製品は4つのプロバイダーファミリーとして表現されます。リージョンは接続データであり、個別の製品ではありません。
+この文書には[、問題#7854](https://github.com/cheaper-inference/OmniRoute/issues/7854)の実装に関する決定が記録されています。公開製品は 4 つのプロバイダー ファミリとして表されます。リージョンは接続データであり、個別の製品ではありません。
 
 ## 決定
 
@@ -29,7 +28,7 @@ Qwen Cloud の従量課金製品と Alibaba Cloud Model Studio は、現在 Dash
 | `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI               |
 | `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI               |
 
-APIキーとエンドポイントは、同じ製品およびリージョンに属している必要があります。リージョンを選択すると、検証および通常のリクエストで使用されるプリセットエンドポイントが変更されます。
+APIキーとエンドポイントは、同じ製品とリージョンに属している必要があります。リージョンを選択すると、検証および通常のリクエストで使用されるプリセット エンドポイントが変更されます。
 
 ## 接続コントラクト
 

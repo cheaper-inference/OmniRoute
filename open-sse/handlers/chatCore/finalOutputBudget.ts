@@ -56,7 +56,8 @@ export function enforceFinalOutputTokenBudget({
 }: {
   body: Record<string, unknown>;
   finalEstimatedInputTokens: number;
-  finalContextLimit: number;
+  /** null: the window is an unsourced placeholder, so only `effectiveInputCap` can reject. */
+  finalContextLimit: number | null;
   contextWindowChecksDisabled: boolean;
   modelOutputCap: number | null;
   effectiveInputCap: number | null;
@@ -65,11 +66,15 @@ export function enforceFinalOutputTokenBudget({
   sourceFormat: string;
   targetFormat: string;
   log?: LoggerLike;
-}): { ok: false; message: string } | { ok: true; body: Record<string, unknown> } {
+}):
+  | { ok: false; message: string }
+  | { ok: true; body: Record<string, unknown>; availableOutputTokens: number } {
   const outputBudget = enforceOutputTokenBudget(
     body as Record<string, unknown>,
     finalEstimatedInputTokens,
-    contextWindowChecksDisabled ? Number.MAX_SAFE_INTEGER : finalContextLimit,
+    contextWindowChecksDisabled || finalContextLimit == null
+      ? Number.MAX_SAFE_INTEGER
+      : finalContextLimit,
     targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE ? DEFAULT_MAX_TOKENS : 0,
     modelOutputCap,
     effectiveInputCap
@@ -98,5 +103,9 @@ export function enforceFinalOutputTokenBudget({
           : "")
     );
   }
-  return { ok: true, body: outputBudget.body };
+  return {
+    ok: true,
+    body: outputBudget.body,
+    availableOutputTokens: outputBudget.availableOutputTokens,
+  };
 }

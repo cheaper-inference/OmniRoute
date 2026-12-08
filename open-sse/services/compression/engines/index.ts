@@ -5,6 +5,7 @@ import { sessionDedupEngine } from "./session-dedup/index.ts";
 import { headroomEngine } from "./headroom/index.ts";
 import { ccrEngine } from "./ccr/index.ts";
 import { llmlinguaEngine } from "./llmlingua/index.ts";
+import { leanCtxEngine } from "./leanCtx/index.ts";
 import { ionizerEngine } from "./ionizer/index.ts";
 import { relevanceEngine } from "./relevance/index.ts";
 import { llmCompressorEngine } from "./llm/index.ts";
@@ -33,6 +34,7 @@ export function registerBuiltinCompressionEngines(): void {
     { id: "headroom", engine: headroomEngine },
     { id: "ccr", engine: ccrEngine },
     { id: "llmlingua", engine: llmlinguaEngine },
+    { id: "lean-ctx", engine: leanCtxEngine },
     { id: "ionizer", engine: ionizerEngine },
     { id: "relevance", engine: relevanceEngine },
     { id: "llm", engine: llmCompressorEngine },

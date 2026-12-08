@@ -19,17 +19,21 @@ test("#5461 Scaleway website points at a live docs URL, not the 404 marketing pa
   );
 });
 
-// #5470 — Together AI retired its $25 signup credit and is now fully prepaid
-// (minimum $5 purchase). The catalog claimed a free tier, so the "Free" badge lied.
-test("#5470 Together AI no longer advertises a free tier and warns about the prepaid minimum", () => {
+// #5470 — Together AI retired its $25 signup credit. The prepaid minimums now
+// distinguish the first credit purchase from subsequent top-ups.
+test("#5470 Together AI documents both prepaid minimums without a Free badge", () => {
   const together = (APIKEY_PROVIDERS_INFERENCE as Record<string, any>).together;
   assert.ok(together, "together provider must exist");
   assert.equal(together.hasFree, false, "Together is prepaid-only — hasFree must be false");
-  assert.ok(!together.freeNote, "the stale $25/free-models freeNote must be gone");
+  assert.equal(
+    together.freeNote,
+    "Prepaid API access requires a $15 first credit purchase and $5 minimum top-ups thereafter."
+  );
   const noticeText: string = together.notice?.text || "";
   assert.ok(noticeText.length > 0, "a prepaid notice must be present");
   assert.ok(!noticeText.includes("$25 signup credits"), "must not repeat the retired $25 claim");
-  assert.ok(/prepaid|\$5/i.test(noticeText), "notice must mention the prepaid / $5 minimum");
+  assert.match(noticeText, /\$15 first credit purchase/);
+  assert.match(noticeText, /\$5 minimum top-ups thereafter/);
 });
 
 // #5534 — the M365 Copilot authHint gave no concrete steps and the reporter's guessed

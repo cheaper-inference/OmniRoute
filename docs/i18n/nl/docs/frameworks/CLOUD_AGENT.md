@@ -5,18 +5,12 @@
 ---
 
 > **Bron van waarheid:** `src/lib/cloudAgent/` en `src/app/api/v1/agents/tasks/`
-> **Laatst bijgewerkt:** 2026-06-28 — v3.8.40 (frontmatter vernieuwd; 4 agents, incl. cursor-cloud)
 
-OmniRoute orkestreert door derden in de cloud gehoste programmeeragents (Codex Cloud, Cursor,
-Devin, Jules) als langlopende taken. Elke agent wordt achter een uniforme interface geplaatst, zodat
-clients een prompt + repository-URL kunnen indienen en resultaten kunnen ontvangen zonder
-providerspecifieke API's te hoeven gebruiken.
+OmniRoute orkestreert in de cloud gehoste codeeragenten van derden (Codex Cloud, Cursor, Devin, Jules) als langlopende taken. Elke agent zit achter een uniforme interface, zodat klanten een prompt + repo URL kunnen indienen en resultaten kunnen ontvangen zonder dat ze te maken hebben met providerspecifieke APIs.
 
-Een Cloud Agent-taak is **geen** gewone chatvoltooiing. Het is een duurzame werkunit met meerdere
-stappen die minuten tot uren kan duren, een Pull Request als artefact kan opleveren en
-vervolgberichten en (bij sommige providers) goedkeuringsstappen voor plannen ondersteunt.
+Een Cloud Agent-taak is** niet** een regelmatige chatafronding. Het is een duurzame, uit meerdere stappen bestaande werkeenheid die minuten tot uren kan duren, een Pull Request als artefact kan produceren en vervolgberichten ondersteunt en (bij sommige providers) goedkeuringspoortjes voor plannen.
 
-![Levenscyclus van een Cloud Agent-taak](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Bron: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 

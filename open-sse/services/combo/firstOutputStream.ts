@@ -26,7 +26,7 @@ import {
 } from "./preContentTransportFailure.ts";
 
 /** Floor for the gate window, so a dispatch that ate the whole budget cannot abandon a live target. */
-const MIN_FIRST_OUTPUT_BUDGET_MS = 250;
+export const MIN_FIRST_OUTPUT_BUDGET_MS = 250;
 
 /** Give up accumulating at this size: a streaming body this far into silence is not answering. */
 const MAX_BUFFERED_CHARS = 64 * 1024;
@@ -134,7 +134,14 @@ export class SseOutputScanner {
   private replayOverflowed = false;
   private replayEventType = "";
 
-  constructor(private readonly observeReplay?: () => void) {}
+  /**
+   * `onEvent` receives each assembled event payload (its `data:` lines joined with `\n`) before
+   * the output decision, for callers that classify events themselves on top of this framing.
+   */
+  constructor(
+    private readonly observeReplay?: () => void,
+    private readonly onEvent?: (payload: string) => void
+  ) {}
 
   /** Feed decoded text; true once an event has shown output. */
   push(text: string): boolean {
@@ -195,8 +202,14 @@ export class SseOutputScanner {
   flush(): boolean {
     this.resetReplayFrame();
     if (this.dataLines.length === 0) return false;
+    return this.completeEvent();
+  }
+
+  /** The event the buffered `data:` lines make: hand it to the caller and judge its output. */
+  private completeEvent(): boolean {
     const payload = this.dataLines.join("\n");
     this.dataLines = [];
+    this.emitEvent(payload);
     const ready = payload.length > 0 && carriesOutput(payload);
     const kind = ready || payload.length === 0 ? null : claudeThinkingFrameKind(payload);
     if (ready) this.observeReplay?.();
@@ -204,30 +217,34 @@ export class SseOutputScanner {
     return ready;
   }
 
+  private inspectReplayLine(line: string): void {
+    if (this.replayInspectionDisabled) return;
+    try {
+      this.observeReplayLine(line);
+    } catch {
+      this.observeReplay?.();
+      this.resetReplayFrame();
+      this.replayInspectionDisabled = true;
+    }
+  }
+
   private consumeLine(line: string, splitCrLf = false): boolean {
-    if (!splitCrLf && !this.replayInspectionDisabled) {
-      try {
-        this.observeReplayLine(line);
-      } catch {
-        this.observeReplay?.();
-        this.resetReplayFrame();
-        this.replayInspectionDisabled = true;
-      }
-    }
-    if (line === "") {
-      const payload = this.dataLines.join("\n");
-      this.dataLines = [];
-      const ready = payload.length > 0 && carriesOutput(payload);
-      const kind = ready || payload.length === 0 ? null : claudeThinkingFrameKind(payload);
-      if (ready) this.observeReplay?.();
-      else if (kind) this.reasoningKind = kind;
-      return ready;
-    }
+    if (!splitCrLf) this.inspectReplayLine(line);
+    // The LF that completes a CRLF split across chunks is the second half of a terminator the
+    // previous push already consumed, not a blank line. A caller that classifies assembled events
+    // must not see the event end there; the readiness result of a gate without `onEvent` is
+    // pinned to its earlier behavior (combo-precontent-transport-recovery-framing.test.ts).
+    if (splitCrLf && this.onEvent) return false;
+    if (line === "") return this.completeEvent();
     if (!line.startsWith("data:")) return false;
     const value = line.slice(5);
     const data = value.startsWith(" ") ? value.slice(1) : value;
     this.dataLines.push(data);
     return false;
+  }
+
+  private emitEvent(payload: string): void {
+    if (payload.length > 0) this.onEvent?.(payload);
   }
 
   private resetReplayFrame(): void {

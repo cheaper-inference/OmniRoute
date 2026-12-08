@@ -4,10 +4,10 @@
 
 ---
 
-إجراء يتطلبه المالك. طبِّقه عبر Settings → Branches → Add rule، أو:
+إجراء المالك. قم بالتقديم عبر الإعدادات فروع → → أضف قاعدة، أو:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-يرفع تقييم Scorecard Branch-Protection من 0. يُبقي `enforce_admins:false` تدفق
-الدمج التقدّمي الحالي قابلًا للعمل؛ غيّره إلى `true` بمجرد استقراره.
+يرفع حماية فرع بطاقة الأداء من `enforce_admins:false` إلى إبقاء تدفق الدمج الأمامي الحالي قابلاً للتطبيق؛ تشديد إلى `true` مرة واحدة مستقرة.

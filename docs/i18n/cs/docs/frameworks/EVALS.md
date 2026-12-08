@@ -5,17 +5,16 @@
 ---
 
 > **Zdroj pravdy:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Poslední aktualizace:** 2026-06-28 — v3.8.40
 
-OmniRoute obsahuje obecný vyhodnocovací framework, který můžete použít k porovnávání konfigurací směrování, jednotlivých poskytovatelů/modelů nebo přibalených sad „golden set“. Pomocí něj můžete ověřovat změny směrování, validovat nové poskytovatele a nastavovat podmínky pro vydání před jejich nasazením do produkčního provozu.
+OmniRoute dodává obecný hodnotící rámec, který můžete použít ke srovnávání konfigurací směrování, jednoho providers/models nebo přibalených sad „zlaté sady“. Použijte jej k ověření změn směrování, ověření nových poskytovatelů a vydání brány před jejich povýšením do produkčního provozu.
 
-Framework se skládá z:
+Rámec je implementován jako:
 
-- Čistého runneru (`src/lib/evals/evalRunner.ts`), který registruje vestavěné sady v paměti, vyhodnocuje výstupy podle očekávaných kritérií a agreguje výsledkové přehledy.
-- Perzistentní vrstvy (`src/lib/db/evals.ts`) pro vlastní (uživatelsky definované) sady a historická spuštění v SQLite.
-- Orchestrační vrstvy (`src/lib/evals/runtime.ts`), která provádí jednotlivé případy odesíláním skutečných volání na `POST /v1/chat/completions`, zachycuje latenci a výstupy a ukládá běh.
-- Endpointů REST pod `/api/evals/*` (pouze s autentizací pro správu).
-- Rozhraní dashboardu v `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Čistý běžec (`src/lib/evals/evalRunner.ts`), který registruje sady vestavěné v paměti, vyhodnocuje výstupy podle očekávaných kritérií a agreguje skóre.
+- Perzistentní vrstva (`src/lib/db/evals.ts`) pro vlastní (uživatelem definované) sady a historické běhy v SQLite.
+- Orchestrační vrstva (`src/lib/evals/runtime.ts`), která provádí každý případ odesláním skutečných volání do `POST /v1/chat/completions`, zachycuje latenci a výstupy a udržuje běh.
+- REST koncové body pod `/api/evals/*` (pouze management-auth).
+- Povrch palubní desky na `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Koncepty
 

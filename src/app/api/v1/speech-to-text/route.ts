@@ -8,9 +8,10 @@ export async function OPTIONS() {
 }
 
 export async function POST(request: Request) {
-  return proxyElevenLabsRequest(request, "/speech-to-text", {
-    method: "POST",
-    body: request.body,
-    duplex: "half",
-  });
+  return proxyElevenLabsRequest(
+    request,
+    "/speech-to-text",
+    { method: "POST", body: request.body, duplex: "half" },
+    { serviceKind: "stt" }
+  );
 }

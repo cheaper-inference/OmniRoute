@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isTextOnlyChatTransport } from "@/shared/constants/visionModels";
+import { COMMAND_CODE_MAX_OUTPUT_TOKENS } from "@omniroute/open-sse/config/providers/registry/command-code/index.ts";
 import { parseModel } from "@omniroute/open-sse/services/model.ts";
 import { getModelInfo } from "@/sse/services/model";
 import { getModelAliases } from "@/lib/db/models";
@@ -467,6 +468,21 @@ function resolveBaseCatalogPricing(
   return null;
 }
 
+function capCommandCodeCatalogOutput(
+  entry: JsonRecord,
+  provider: string | null,
+  specialtySurface: boolean
+): void {
+  if (provider !== "command-code" || specialtySurface) return;
+
+  // Apply the gateway ceiling after merging registry, synced and operator limits.
+  const advertisedLimit = entry.max_output_tokens;
+  entry.max_output_tokens =
+    typeof advertisedLimit === "number" && advertisedLimit > 0
+      ? Math.min(advertisedLimit, COMMAND_CODE_MAX_OUTPUT_TOKENS)
+      : COMMAND_CODE_MAX_OUTPUT_TOKENS;
+}
+
 /** Expose normalized capability and input-modality metadata to model-list clients. */
 export function enrichCatalogModelEntry<T extends JsonRecord>(
   entry: T,
@@ -687,6 +703,7 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
   ) {
     nextEntry.max_output_tokens = metadata.limits.maxOutputTokens;
   }
+  capCommandCodeCatalogOutput(nextEntry, metadata.provider, specialtySurface);
 
   if (
     !imageSurface &&

@@ -127,21 +127,10 @@ Die Lanes auf Byte-Ebene begrenzen den speicherintensiven Parsing-/Komprimierung
 begrenzen die Dispatch-Kosten pro Mandant. Kriterium 1 aus #9654 („der Burst einer Sitzung führt nicht zu einem 503
 für eine andere“) wird von System 1 bedingungslos und von System 2 nach Aktivierung der Opt-in-Option durchgesetzt.
 
-## 4. Lange `/v1/responses` in einem Prozess (gesunde Heap-Reserve)
+## 4. Langes `/v1/responses` für einen Prozess (gesunder Spielraum)
 
-Mit [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) wurde
-`tryAcquireHealthyHeadroom` hinzugefügt, sodass eine zweite strukturell aufwendige Anfrage zugelassen wird,
-wenn die Heap-Auslastung unter `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` liegt. Der von
-`admitChatRequest` verwendete BYTE-Pfad (Bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-standardmäßig 256 KiB, einschließlich `POST /v1/responses`) nutzt **denselben** Ausweichmechanismus.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) hat `tryAcquireHealthyHeadroom` hinzugefügt, sodass eine zweite strukturintensive Anfrage zugelassen wird, wenn der Heap unter `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` liegt. Der von `admitChatRequest` verwendete BYTE Pfad (Körper ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, Standard 256 KiB, einschließlich `POST /v1/responses`) verwendet die** Dasselbe** Flucht.
 
-Dies ist das unterstützte Rezept für **einen Prozess**, um mehr als zwei gleichzeitige lange
-SSE-`/v1/responses` zu ermöglichen: Erhöhen Sie das primäre Limit und die gesunde Heap-Reserve nur so weit, wie es der Heap
-und das prozessweite Budget für gleichzeitig verarbeitete Bytes (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) zulassen. Dutzende lange SSE-Clients (40–50) sind eine Frage dieses Speicherbudgets
-und keine feste Produktbeschränkung von „maximal 2“. Ein unter Druck stehender Heap lehnt weiterhin Anfragen mit einem
-wiederholbaren `503` ab, damit #7849 nicht erneut auftritt.
+Dies wird unterstützt** Ein-Prozess** Rezept für mehr als zwei gleichzeitige lange SSE `/v1/responses`: Erhöhen Sie den gesunden Headroom des primären + nur so weit, wie es der Heap und das prozessweite Inflight-Byte-Budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) zulassen. Dutzende langer SSE Clients (40–50) ist die Frage nach dem Speicherbudget, nicht eine strenge Produktbeschränkung „maximal 2“. Ein unter Druck stehender Heap bricht immer noch mit wiederholbarem `503` ab, sodass #7849 nicht zurückkehrt.
 
-Um die Anzahl der Heaps zu **multiplizieren**, führen Sie N unabhängige `DATA_DIR`s aus (#11024). Verwenden Sie niemals
-`replicas > 1` mit einer einzelnen SQLite-Datei (#10350). Dieser Abschnitt stellt keine Wiederaufnahme
-des DATA_DIR-Scale-out-Rezepts dar.
+Zu** Haufen vervielfachen** , führe N unabhängige `DATA_DIR` s (#11024) aus. Niemals `replicas > 1` für eine SQLite Datei (#10350). In diesem Abschnitt handelt es sich nicht um eine erneute Öffnung des DATA_DIR -Scale-Out-Rezepts.

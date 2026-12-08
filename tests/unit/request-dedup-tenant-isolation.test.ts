@@ -24,6 +24,16 @@ const body = {
   stream: false,
 };
 
+test("different model tier or effort selections have different in-flight keys", () => {
+  const keys = [
+    computeRequestHash(body, "tenant", {}),
+    computeRequestHash(body, "tenant", { modelServiceTier: { tier: "priority", effort: "low" } }),
+    computeRequestHash(body, "tenant", { modelServiceTier: { tier: "priority", effort: "high" } }),
+    computeRequestHash(body, "tenant", { modelServiceTier: { tier: "default", effort: "high" } }),
+  ];
+  assert.equal(new Set(keys).size, keys.length);
+});
+
 test("trusted effort contexts split plain, low and high requests", () => {
   const hashes = [null, "low", "high"].map((resolvedThinkingEffort) =>
     computeRequestHash(body, "tenant", {

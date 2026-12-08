@@ -16,7 +16,8 @@ import { resolveProxyForRequest } from "./proxyFetch.ts";
 // `@/shared/network/remoteImageFetch`.
 import { createPinnedFetch } from "@/shared/network/dnsPinnedFetch";
 
-export { createPinnedFetch };
+// Re-exported so open-sse callers reuse the one public-URL check without a new open-sse -> src edge.
+export { createPinnedFetch, parseAndValidatePublicUrl };
 
 const DEFAULT_MAX_REMOTE_IMAGE_BYTES = 20 * 1024 * 1024;
 const DEFAULT_MAX_REDIRECTS = 3;

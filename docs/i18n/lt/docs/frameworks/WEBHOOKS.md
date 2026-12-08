@@ -5,18 +5,14 @@
 ---
 
 > **Tiesos šaltinis:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Paskutinį kartą atnaujinta:** 2026-06-28 — v3.8.40
 
-„OmniRoute“ gali siųsti HTTP žiniatinklio kablius įvykus platformos įvykiams. Naudokite juos integracijoms su
-„Slack“, „PagerDuty“, „Datadog“, vidinėmis įspėjimų tarnybomis ar bet kuriuo HTTP imtuvu.
+OmniRoute gali suaktyvinti HTTP žiniatinklio kabliukus platformos įvykiuose. Naudokite juos norėdami integruoti su Slack, PagerDuty, Datadog, vidinėmis įspėjimo tarnybomis ar bet kokiu HTTP imtuvu.
 
-Dispečeris kiekvieną pristatymą pasirašo naudodamas HMAC-SHA256, pakartotinai bando įvykus laikinosioms
-triktims, stebi kiekvieno žiniatinklio kablio pristatymo būklę ir automatiškai išjungia galinius taškus, kuriems
-nuolat nepavyksta pristatyti duomenų.
+Dispečeris kiekvieną pristatymą pasirašo su HMAC-SHA256, bando dar kartą dėl trumpalaikių gedimų, stebi pristatymo būseną pagal žiniatinklio kabliuką ir automatiškai išjungia galutinius taškus, kurie nuolat sugenda.
 
 ## Palaikomi įvykiai
 
-`WebhookEvent` tipas (`src/lib/webhooks/eventDescriptions.ts`, vartojamas `src/lib/webhookDispatcher.ts`) šiuo metu modeliuoja aštuonis įvykius:
+`WebhookEvent` tipas (`src/lib/webhooks/eventDescriptions.ts`) apibrėžia palaikomus įvykius:
 
 | Renginys                  | Uždega, kai                                                                                                               |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -27,31 +23,25 @@ nuolat nepavyksta pristatyti duomenų.
 | `proxy.pool.exhausted`    | Kiekvienas įgaliotojo serverio grupės narys yra atskirtas                                                                 |
 | `provider.reset_redeemed` | Automatiškai taikykite banko nustatymų atkūrimą, išpirktą iš naujo kreditą arba Claude savaitės seanso nustatymą iš naujo |
 | `provider.exhausted`      | Kiekviena paslaugų teikėjo paskyra vėsta (daugiausiai vieną kartą kas 10 minučių)                                         |
+| `token.refresh_failed`    | Nepavyko atnaujinti OAuth prieigos rakto prisijungus prie teikėjo (reikalinga prenumerata)                                |
 | `test.ping`               | Sintetinis įvykis, naudojamas bandymo galutiniame taške                                                                   |
 
-Prenumeratos priima tiesioginę `"*"`, kad gautumėte kiekvieną įvykį. Nežinomi įvykių pavadinimai `events` yra ignoruojami išsiuntimo metu.
+Prenumeratos priima `"*"` standartiniams renginiams. Aiškiai pridėkite `"token.refresh_failed"`, kad gautumėte OAuth atnaujinimo įspėjimus, įskaitant prenumeruojant su `"*"`. Atnaujinimo įspėjimuose pateikiama teikėjo, ryšio ID ir fiksuota `refresh_failed` klasifikacija. Kredencialai ir išsami informacija apie klaidas neįtraukiami.
 
 > Pastaba: dispečerinis API yra prijungtas, bet kai kurių ne `test.ping` įvykių gamybos iškvietimo vietos vis dar nusileidžia. Patikrinkite `grep dispatchEvent` kad sužinotumėte, kurie keliai šiuo metu iškviečia dispečerį jūsų leidime.
 
 ## Architektūra
 
 ```
-Kvietėjas (apdorojimo programa, tarnyba, stebėjimo priemonė)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtruoti pagal webhook.events
-    -> kiekvienai atitikčiai (lygiagrečiai):
-       deliverWebhook(url, payload, secret)
-         sukurti naudingąją apkrovą { event, timestamp, data }
-         pasirašyti turinį naudojant HMAC-SHA256 (jei yra secret)
-         POST su 10 sek. skirtuoju laiku
-         kartoti iki 3 kartų gavus 5xx / tinklo klaidą
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Kvietėjui išsiuntimas vykdomas „paleisti ir pamiršti“ principu: `Promise.allSettled` nuslopina
-atskirų žiniatinklio kablių klaidas, todėl vienas netinkamas imtuvas negali blokuoti kitų.
+Darbuotojas pradeda nuo Node.js serverio ir atnaujina laukiančius pristatymus po pakartotinio paleidimo. Kiekvienas eilėje esantis pristatymas visuose bandymuose turi tą patį `X-Webhook-Id`. Iš naujo paleidus imtuvui priėmus užklausą ir prieš SQLite įrašant rezultatą, gali atsirasti dublikatas. Imtuvai gali naudoti ID norėdami panaikinti dublikatus.
 
 ## HMAC Pasirašymas
 
@@ -84,44 +74,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Visada patikrinkite, ar nėra** neapdorotas** užklausos turinys prieš bet kokį JSON analizavimą.
 
-## Pakartotinių bandymų ir nesėkmių politika
+## Pakartotinio bandymo ir nesėkmės politika
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Pristatymams eilėje taikoma ši politika:
 
-- Kiekvienam bandymui skiriama 10 sekundžių (`AbortController`).
-- HTTP 2xx laikomas sėkmingu rezultatu.
-- HTTP 3xx/4xx laikomas galutine būsena, kurios pakartotinai bandyti nereikia, — pristatymas įrašomas
-  su `success = res.ok`.
-- HTTP 5xx ir tinklo klaidų atvejais bandoma pakartotinai taikant eksponentinį delsos didinimą:
-  `2^attempt * 1000 ms` (1 s, 2 s, 4 s).
-- Po `maxRetries` pristatymas įrašomas kaip nesėkmingas.
-- Kiekvieno pristatymo metu atnaujinami `last_triggered_at`, `last_status`, o
-  `failure_count` nustatomas iš naujo arba padidinamas.
-- Po kiekvieno išsiuntimo visiems gavėjams dispečeris iškviečia `disableWebhooksWithHighFailures(10)`,
-  todėl bet kuris webhookas, kurio `failure_count >= 10`, automatiškai išjungiamas.
+- 10 sekundžių skirtasis laikas vienam bandymui (`AbortController`).
+- HTTP 2xx laikomas sėkme.
+- HTTP 4xx ir užblokuotos paskirties vietos nepavyksta nebandant iš naujo. Peradresavimus tikrina išeinantis URL apsauga kiekvieno šuolio metu.
+- HTTP 5xx ir tinklo klaidos bandomos iš naujo naudojant eksponentinį atsitraukimą: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Po keturių bandymų pristatymas įrašomas kaip nepavykęs.
+- Kiekvienas pristatymas atnaujina `last_triggered_at`, `last_status` ir iš naujo nustato arba padidina `failure_count`.
+- Webhook su `failure_count >= 10` automatiškai išjungiamas.
 
 ## Duomenų bazė
 
 Lentelė `webhooks` (migracija `011_webhooks.sql`):
 
-| Stulpelis           | Tipas   | Pastabos                                           |
-| ------------------- | ------- | -------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                               |
-| `url`               | TEXT    | Paskirties URL                                     |
-| `events`            | TEXT    | JSON masyvas; numatytoji reikšmė `["*"]`           |
-| `secret`            | TEXT    | HMAC paslaptis (sugeneruojama, jei nenurodyta)     |
-| `enabled`           | INT     | 0/1; numatytoji reikšmė – 1                        |
-| `description`       | TEXT    | Neprivaloma žmogui suprantama žyma                 |
-| `created_at`        | TEXT    | `datetime('now')`                                  |
-| `last_triggered_at` | TEXT    | Atnaujinama per kiekvieną pristatymo bandymą       |
-| `last_status`       | INT     | Paskutinio bandymo HTTP būsena (0 = tinklo klaida) |
-| `failure_count`     | INT     | Sėkmės atveju nustatoma į 0, nesėkmės atveju +1    |
+| Stulpelis           | Tipas   | Pastabos                                                 |
+| ------------------- | ------- | -------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                     |
+| `url`               | TEXT    | Paskirtis URL                                            |
+| `events`            | TEXT    | JSON masyvas; numatytasis `["*"]`                        |
+| `secret`            | TEXT    | HMAC secret (sugeneruojama automatiškai, jei nenurodyta) |
+| `enabled`           | INT     | 0/1; numatytasis 1                                       |
+| `description`       | TEXT    | Neprivaloma žmogaus etiketė                              |
+| `created_at`        | TEXT    | `datetime('now')`                                        |
+| `last_triggered_at` | TEXT    | Atnaujinama kiekvieną kartą bandant pristatyti           |
+| `last_status`       | INT     | paskutinio bandymo HTTP būsena (0 = tinklas)             |
+| `failure_count`     | INT     | Sėkmės atveju atkuriama į 0, nesėkmės atveju – + 1       |
 
-Pristatymo istorija saugoma specialioje `webhook_deliveries` lentelėje
-(migracija `069_webhook_deliveries.sql`, kiekvieno bandymo metu įrašoma per
-`src/lib/db/webhookDeliveries.ts::insertDelivery`), kartu su suvestiniais
-skaitikliais `webhooks` eilutėje. Tipo metaduomenys (Slack / Discord /
-Telegram / pasirinktiniai naudingosios apkrovos transformatoriai) buvo įtraukti migracijoje `070_webhooks_kind_metadata.sql`.
+Pristatymo istorija išsaugoma specialioje `webhook_deliveries` lentelėje (perkėlimas `069_webhook_deliveries.sql`), kai pristatymas pasiekia galutinį rezultatą, be bendrų skaitiklių `webhooks` eilutėje. `webhook_delivery_queue` lentelėje saugomi laukiantys naudingieji kroviniai, bandymų skaičiavimai ir pakartotinių bandymų tvarkaraščiai, kol jie bus baigti. Natūralūs metaduomenys (Slack / Discord / Telegram / pasirinktiniai naudingosios apkrovos transformatoriai) pridėjo `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 

@@ -66,7 +66,9 @@ test("PollinationsExecutor enhances 401 errors for premium models with actionabl
     assert.equal(err.status, 401);
     assert.match(err.message, /Pollinations model "claude" requires an API key/);
     assert.match(err.message, /enter\.pollinations\.ai/);
-    assert.match(err.message, /Free keyless models/);
+    // https://gen.pollinations.ai/docs (2026-12-02): the gateway requires a key for generation.
+    assert.match(err.message, /Settings → API Keys/);
+    assert.doesNotMatch(err.message, /Free keyless models/);
   } finally {
     Object.getPrototypeOf(Object.getPrototypeOf(executor)).execute = origBaseExec;
   }
@@ -93,7 +95,9 @@ test("anonymous premium model fails fast with guidance and never dispatches upst
   } catch (err) {
     assert.equal(err.status, 401);
     assert.match(err.message, /Pollinations model "gemini" requires an API key/);
-    assert.match(err.message, /Free keyless models/);
+    // https://gen.pollinations.ai/docs (2026-12-02): the gateway requires a key for generation.
+    assert.match(err.message, /Settings → API Keys/);
+    assert.doesNotMatch(err.message, /Free keyless models/);
     assert.equal(
       dispatched,
       false,

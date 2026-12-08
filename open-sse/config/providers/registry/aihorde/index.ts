@@ -14,7 +14,7 @@ import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
  *    seconds — hence the 120s timeout instead of the default.
  *  - No tool calling: the workers run raw text-completion backends.
  *  - Throughput is NOT a quota. It depends on how many workers are online, so
- *    the free catalog registers it as `recurring-uncapped` (never summed into
+ *    the free catalog registers it as `keyless` (never summed into
  *    the token headline) rather than inventing an RPM/RPD figure.
  *
  * Chat model list changes as workers come and go, so the live chat catalog is
@@ -43,25 +43,26 @@ export const aihordeProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry
   // Aphrodite's OpenAI-compatible facade 500s on a single-text-part content array —
   // it only implements the plain-string form (see openai-responses.ts collapse logic).
   requiresPlainStringContent: true,
+  // https://oai.aihorde.net/v1/models (2026-12-02), a snapshot of the worker feed.
   models: [
     {
-      id: "aphrodite/TheDrummer/Cydonia-24B-v4.3",
-      name: "Cydonia 24B (AI Horde)",
-      contextLength: 32768,
+      id: "koboldcpp/Apertus-v1.5-8B",
+      name: "Apertus v1.5 8B (AI Horde)",
+      contextLength: 2048,
       toolCalling: false,
       unsupportedParams: ["tools", "tool_choice", "parallel_tool_calls"],
     },
     {
-      id: "aphrodite/TheDrummer/Skyfall-31B-v4.2",
-      name: "Skyfall 31B (AI Horde)",
-      contextLength: 32768,
+      id: "koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M",
+      name: "Llama 3.2 3B Instruct (AI Horde)",
+      contextLength: 8192,
       toolCalling: false,
       unsupportedParams: ["tools", "tool_choice", "parallel_tool_calls"],
     },
     {
-      id: "google/gemma-4-31b",
-      name: "Gemma 4 31B (AI Horde)",
-      contextLength: 32768,
+      id: "Qwen/Qwen3.8-Flash-Next",
+      name: "Qwen3.8 Flash Next (AI Horde)",
+      contextLength: 65536,
       toolCalling: false,
       unsupportedParams: ["tools", "tool_choice", "parallel_tool_calls"],
     },

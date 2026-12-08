@@ -8,6 +8,49 @@ import { test } from "node:test";
 import { buildAntigravityUpstreamError } from "../../open-sse/executors/antigravityUpstreamError.ts";
 import { parseUpstreamError } from "../../open-sse/utils/error.ts";
 
+const ambiguousQuotaError = {
+  status: "RESOURCE_EXHAUSTED",
+  message: "Resource has been exhausted (e.g. check quota).",
+};
+
+for (const status of [429, 409]) {
+  test(`Antigravity marks a detail-free ${status} with the known refusal signature as request-scoped`, () => {
+    const body = JSON.stringify({ error: { code: status, ...ambiguousQuotaError } });
+    const result = buildAntigravityUpstreamError(status, "", body);
+
+    assert.equal(result.error.code, "antigravity_request_refused");
+    assert.equal(result.error.type, "invalid_request_error");
+  });
+}
+
+test("Antigravity preserves quota signals and ordinary request conflicts", () => {
+  const quotaDetails = [
+    { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "7s" },
+    {
+      "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+      reason: "QUOTA_EXHAUSTED",
+      metadata: { quotaResetTimeStamp: new Date(Date.now() + 60_000).toISOString() },
+    },
+    { "@type": "type.googleapis.com/google.rpc.QuotaFailure", violations: [{ quotaId: "rpm" }] },
+  ];
+  for (const detail of quotaDetails) {
+    const body = JSON.stringify({ error: { ...ambiguousQuotaError, details: [detail] } });
+    assert.equal(buildAntigravityUpstreamError(429, "", body).error.type, "rate_limit_error");
+  }
+  const headerOnly = buildAntigravityUpstreamError(
+    429,
+    "",
+    JSON.stringify({ error: ambiguousQuotaError }),
+    new Headers({ "Retry-After": "7" })
+  );
+  assert.equal(headerOnly.error.type, "rate_limit_error");
+
+  const conflict = JSON.stringify({ error: { status: "ABORTED", message: "Conflicting request" } });
+  const result = buildAntigravityUpstreamError(409, "Conflict", conflict);
+  assert.notEqual(result.error.code, "antigravity_request_refused");
+  assert.match(result.error.message, /Conflicting request/);
+});
+
 test("issue #13591: parseUpstreamError surfaces the real upstream detail for an Antigravity-wrapped 400", async () => {
   const rawUpstreamGeminiBody = JSON.stringify({
     error: {

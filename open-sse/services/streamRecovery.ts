@@ -18,6 +18,7 @@ import {
   ThroughputWatchdogError,
   type ThroughputWatchdogOptions,
 } from "./throughputWatchdog.ts";
+import { onStreamHoldRelease } from "./streamHoldSignal.ts";
 
 export { ThroughputWatchdogError } from "./throughputWatchdog.ts";
 
@@ -637,6 +638,11 @@ export function createRecoverableStream(
   let finalized = false;
   let cancelled = false;
   let throughputWatchdog = createThroughputWatchdog(options.throughputWatchdog);
+  // A source that holds frames on purpose (length continuation) must not have that interval
+  // judged as upstream silence once it releases them.
+  const watchHeldRelease = (source: ReadableStream<Uint8Array>) =>
+    onStreamHoldRelease(source, () => throughputWatchdog.restartWindow());
+  watchHeldRelease(initialStream);
 
   const runFinalize = () => {
     if (finalized) return;
@@ -665,6 +671,7 @@ export function createRecoverableStream(
     // Only drop the held window once we actually have a replacement. If reopen
     // fails/exhausts, the caller falls back to flushing those held bytes.
     if (!next) return false;
+    watchHeldRelease(next);
     reader = next.getReader();
     holdback.discard(); // reuse the (still-uncommitted) buffer for the new attempt
     throughputWatchdog = createThroughputWatchdog(options.throughputWatchdog);

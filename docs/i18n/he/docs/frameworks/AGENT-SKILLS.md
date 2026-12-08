@@ -4,21 +4,20 @@
 
 ---
 
-> **מקור האמת:** `src/lib/agentSkills/` (קטלוג, מחולל, מפענחים) + התיקייה `skills/` (קובצי SKILL.md)
-> **עדכון אחרון:** 2026-08-02 — v3.8.50
+> **מקור האמת:** `src/lib/agentSkills/` (קטלוג, מחולל, מנתחים) ספריית `skills/` + (קבצי SKILL.md )
 
-Agent Skills הם קובצי SKILL.md מובנים, המלמדים סוכנים חיצוניים, לקוחות MCP ומתזמרי A2A כיצד להשתמש ב-REST API וב-CLI של OmniRoute. בשונה מ-[Omni Skills](./SKILLS.md) (שהם הגדרות כלי LLM המופעלות בתוך OmniRoute), Agent Skills הם _קטלוג תיעוד_ — Markdown סטטי שניתן להזין ישירות להקשר של סוכן.
+מיומנויות סוכן הם קובצי SKILL.md מובנים המלמדים סוכנים חיצוניים, לקוחות MCP ותזמורי A2A כיצד להשתמש ב- OmniRouteREST ו- API של CLI. בניגוד ל- [Omni Skills](./SKILLS.md) (שהן הגדרות של כלי LLM המבוצעות בתוך OmniRoute), Agent Skills הם _catalogation catalog_ — סימון סטטי שניתן להזין ישירות להקשר של סוכן.
 
 ---
 
 ## סקירה כללית
 
-הקטלוג מכיל **45 מיומנויות סוכן** (23 עבור REST API +‏ 21 עבור CLI +‏ 1 עבור תהליך עבודה של הגדרות). לכל מיומנות יש:
+הקטלוג מכיל** 45 כישורי סוכן** (זרימת עבודה של 23 REST API + 21 CLI + 1). לכל מיומנות יש:
 
-- **מזהה קנוני** (`omni-auth`, `cli-serve` וכו')
-- קובץ **SKILL.md** בנתיב `skills/{id}/SKILL.md`, הכולל YAML frontmatter (`name`, `description`) + גוף Markdown עשיר
-- **נקודות קצה של REST** (מיומנויות API) או **פקודות משנה של CLI** (מיומנויות CLI), הנגזרות ממפרט OpenAPI וממרשם ה-CLI
-- **כתובת URL גולמית של GitHub** לאחזור בזמן אמת: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- א** ID קנונית** (`omni-auth`, `cli-serve` וכו')
+- א**SKILL.md** קובץ ב- `skills/{id}/SKILL.md` עם YAML frontmatter (`name`, `description`) + rich markdown body
+- **נקודות REST** (מיומנויות API ) או** פקודות משנה CLI** (מיומנויות CLI ) שמקורן ב- OpenAPI spec ו- CLI registry
+- א**GitHub raw URL** להבאה חיה: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -209,27 +208,25 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ## כיצד סוכנים חיצוניים צורכים מיומנויות
 
-### 1. גילוי באמצעות REST
+### 1. גילוי דרך REST
 
 ```bash
-# קבלת הקטלוג המלא
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# קבלת SKILL.md להזרקת הקשר
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. גילוי באמצעות MCP
+### 2. גילוי דרך MCP
 
 ```typescript
-// בלקוח MCP של Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → מערך של AgentSkill עם rawUrl עבור כל אחד
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. גילוי באמצעות A2A
+### 3. גילוי דרך A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table היא טבלת markdown הכוללת את כל 45 מזהי המיומנויות + עמודות rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. אחזור ישיר של תוכן גולמי מ-GitHub (ללא צורך בשרת)
+### 4. אחזור גולמי ישיר GitHub (אין צורך בשרת)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## API לכיסוי
+## כיסוי API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

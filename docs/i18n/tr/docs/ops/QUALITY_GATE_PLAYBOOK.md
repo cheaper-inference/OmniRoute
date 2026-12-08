@@ -18,22 +18,20 @@
 
 ---
 
-## Bölüm 1 — Sonuç ve Olgunluk Sınıflandırması
+## Bölüm 1 — Kararı ve Vade Sınıflaması
 
-**Genel not: A− / "İleri". Projelerin yaklaşık en iyi %5–10'luk diliminde.** Sistem, sektörün
-açıkça adlandırdığı çeşitli desenleri bağımsız olarak uyguluyor — bu da en güçlü uyum
-göstergesidir (bir kontrol listesini kopyalamadık; doğru uygulamalarda yakınsadık).
+**Genel not: A − / "İleri". Projelerin en iyi % ~.** Sistem, endüstrinin açıkça en güçlü hizalama sinyali olan — olarak adlandırdığı çeşitli modelleri bağımsız olarak uygular (bir kontrol listesini kopyalamadık; doğru uygulamalarda birleştik).
 
-| Referans çerçevesi                  | Durumumuz                                                                                                                                                                                                                                                             | Not                     |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| **OWASP DSOMM** (5 seviye, 5 boyut) | Sağlam Seviye 3; _Test Yoğunluğu_ ve _Statik Derinlik_ alanlarında 4. seviyeye ulaşıyor. Çoğu kuruluş 1–2. seviyededir.                                                                                                                                               | **L3→L4**               |
-| **OpenSSF Scorecard** (18 kontrol)  | CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (kaynak kanıtı), Token-Permissions, Vulnerabilities ve Dangerous-Workflow kontrollerini geçiyoruz. **Eksikler:** `main` üzerinde Branch-Protection KAPALI; bazı eylemler sabitlenmemiş. | **~7–8/10**             |
-| **SLSA** (4 seviye)                 | `npm publish --provenance` + `id-token: write` + GitHub barındırmalı derleme = **L2**; L3'e yaklaşıyor. L3+ için güçlendirilmiş/hermetik derleyici eksik.                                                                                                             | **L2→L3**               |
-| **SonarQube "Clean as You Code"**   | Aynı felsefe: mandal, _gerilemeyi önler_ (yeni kod metriği kötüleştirmez). **Fark:** Sonar **az sayıda** koşul önerir; bizde yaklaşık 46 geçit var (yorgunluk riski).                                                                                                 | **Çekinceyle uyumlu**   |
-| **Quality-Ratchet deseni**          | Referans uygulama: mandal + `dedicatedGate` + `tightenSlack` + `--require-tighten` + sorunsuz atlama. Herkese açık örneklerin çoğundan daha gelişmiş.                                                                                                                 | **Örnek teşkil ediyor** |
-| **DORA 2024**                       | _Kararlılık_ ekseninde çok güçlü. Risk: ağır geçitler _teslim süresini_ uzatabilir — hızlı geçit ayrımıyla hafifletiliyor ancak kapsam boşluğu var (bkz. Bölüm 2).                                                                                                    | **Güçlü (kararlılık)**  |
-| **OWASP LLM Top 10 (2025)**         | 1 numaralı riski (istem enjeksiyonu) çalışma zamanı koruması + promptfoo (değerlendirme) + garak (red-team) ile kapsıyoruz. Bunlar standart sektör araçlarıdır.                                                                                                       | **Kapsanıyor**          |
-| **Mutasyon testi**                  | Stryker her gece çalışıyor; eşikler 70/50, kritik modül sayısı 8. Sektör mutabakatı (%60 mevcut / %80 yeni, her gece) — **bunu aşıyoruz**. **Eksik:** puan henüz bir mandal değil.                                                                                    | **Neredeyse tamam**     |
+| Referans çerçevesi                            | Nerede duruyoruz                                                                                                                                                                                                                                       | Seviye                   |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| **OWASP DSOMM** (5 seviye, 5 boyut)           | Katı Seviye 3, _Test Yoğunluğu_ ve _Statik Derinlik_'te 4'e ulaşıyor. Çoğu kuruluş 1-2'de oturur.                                                                                                                                                      | **L3 → L4**              |
+| **OpenSSF Puan Kartı** (18 çek)               | CI Testlerini, Kod İncelemesini, Bağımlılık Güncelleme Aracını, Fuzzing'i, SAST, İmzalı Sürümleri (kaynak), Token İzinlerini, Güvenlik Açıklarını, Tehlikeli İş Akışını geçiyoruz.** Boşluklar:** `main` OFF Dal Koruması; bazı eylemler sabitlenmedi. | **~7–8/10**              |
+| **SLSA** (4 seviye)                           | `npm publish --provenance` + `id-token: write` + GitHub'da barındırılan yapı =** L2** , L3'e yaklaşıyor. L3 + için hardened/hermetic oluşturucusu eksik.                                                                                               | **L2 → L3**              |
+| **SonarQube "Kodladığınız Kadar Temizleyin"** | Aynı felsefe: mandallı kapılar _non-regression_ (yeni kod, ölçümü kötüleştirmez).** Diverjans:** Sonar'ın tavsiyeleri** bir kaç** koşullar; ~ 46 kapımız var (yorulma riski).                                                                          | **Uyarı ile hizalanmış** |
+| **Kalite-Cırcır deseni**                      | Referans uygulaması: cırcır + `dedicatedGate` + `tightenSlack` + `--require-tighten` + zarif atlama. Çoğu halka açık örnekten daha karmaşık.                                                                                                           | **Örnek niteliğinde**    |
+| **DORA 2024**                                 | _stability_ ekseninde çok güçlü. Risk: Ağır kapılar, hızlı kapıların bölünmesiyle azaltılan _lead time_ — maliyetine neden olabilir, ancak kapsama boşluğu vardır (bkz. Bölüm 2).                                                                      | **Güçlü (kararlılık)**   |
+| **OWASP LLM İlk 10 (2025)**                   | Risk #1 (istem enjeksiyonu) çalışma zamanı koruması + Promptfoo (eval) + garak (kırmızı takım) ile ele alıyoruz. Standart endüstri araçları.                                                                                                           | **Kapalı**               |
+| **Mutasyon testi**                            | Stryker nightly, eşikler 70/50, 8 kritik modül. Endüstri konsensüsü (%60 mevcut / %80 yeni, gecelik) —** onu yendik** .** Açıklık:** skor henüz bir cırcır değil.                                                                                      | **Neredeyse orada**      |
 
 ---
 
@@ -99,71 +97,69 @@ göstergesidir (bir kontrol listesini kopyalamadık; doğru uygulamalarda yakın
 
 ---
 
-## Bölüm 3 — Kalite Kontrol Noktalarının Eksiksiz Kataloğu (taşınabilir)
+## Bölüm 3 — Tam Kalite Kontrol Noktaları Kataloğu (taşınabilir)
 
-Aşağıdaki 12 kategori, yeniden kullanılabilir biçimde "kalite sistemini" oluşturur. Her biri,
-**amacı** (neyin korunacağı), **kullandığımız araçları** ve herhangi bir teknoloji yığınında
-aynısını uygulamak için **araçtan bağımsız eşdeğeri** listeler.
+Aşağıdaki 12 kategori, yeniden kullanılabilir formdaki "kalite sistemi" dir. Her biri şunları listeler:** amaç** (neyi korumalı),** kullandığımız araçlar** ve** aletten bağımsız eşdeğer** herhangi bir yığında çoğaltmak için.
 
 ### 1. Stil ve biçimlendirme (deterministik, hızlı)
 
-- **OmniRoute:** lint-staged aracılığıyla Prettier + ESLint (pre-commit), 2 boşluk/çift tırnak/100 sütun.
-- **Genel:** staged dosyalar üzerinde pre-commit aşamasında çalışan, otomatik düzeltilebilir bir biçimlendirici + bir linter.
+- **OmniRoute:** Prettier + ESLint, tüy bırakmayan aşamalı (ön işleme), 2-spaces/double-quotes/100col. aracılığıyla
+- **Genel:** hazırlanmış dosyalar üzerinde ön işlemede çalışan, otomatik olarak düzeltilebilen bir formatlayıcı + bir linter.
 
 ### 2. Türler
 
-- **OmniRoute:** `typecheck:core` (engelleyici) + `typecheck:noimplicit:core` (öneri niteliğinde) + %92,17'lik `type-coverage` mandalı + dosya başına any bütçesi.
-- **Genel:** CI'da katı tür denetimi + mandallı tür kapsamı metriği + dosya başına `any`/kaçış mekanizması bütçesi.
+- **OmniRoute:** `typecheck:core` (engelleme) + `typecheck:noimplicit:core` (tavsiye niteliğinde) + `type-coverage` mandalı Dosya başına %92,17 + herhangi bir bütçe.
+- **Genel:** CI + sıkı tip kontrolü, mandallı tür kapsamı metriği + dosya başına `any`/escape-hatch bütçesi.
 
 ### 3. Testler (yoğunluk)
 
-- **OmniRoute:** Birbiriyle örtüşmeyen 2 çalıştırıcı (yerel Node + vitest), 8 parça, genel kapsam 60/60/60/60 + yaklaşık %76 mandal + **kritik modüller için modül başına 8 alt sınır** + gecelik özellik tabanlı testler + gecelik **mutasyon testi**.
-- **Genel:** test çalıştırıcıları + **mutlak** kapsam alt sınırı (sıfıra karşı koruma) + kapsam **mandalı** (gerilemeye karşı koruma) + **yüksek riskli kod için modül başına alt sınırlar** (Goodhart etkisine karşı koruma) + saf mantık için özellik tabanlı testler + test kalitesinin gerçek ölçütü olarak gecelik **mutasyon testi**.
+- **OmniRoute:** 2 örtüşmeyen koşucu (Node native + hızt), 16 birim parça, global kapsama alanı 60/60/60/60 + cırcır ~%76 +** Kritik modüller için modül başına 8 kat** + gecelik özellik testleri +** mutasyon testi** her gece.
+- **Genel:** test koşucusu/koşucuları +** mutlak** kapsama alanı (anti-sıfır) + kapsama alanı** mandal** (anti-regresyon) +** yüksek riskli kod için modül başına katlar** (Goodhart karşıtı) + saf mantık için özellik tabanlı +** mutasyon testi** test kalitesinin gerçek ölçüsü olarak her gece.
 
-### 4. Test politikası (hileye karşı koruma)
+### 4. Test politikası (oyun karşıtı)
 
-- **OmniRoute:** `pr-test-policy` (üretim kodu test gerektirir), `check-test-masking` (zayıflatılmış assert'leri engeller), `pr-evidence` (başarı iddiası kanıt bloğu gerektirir), `test-discovery` (her test bir çalıştırıcı tarafından toplanır).
-- **Genel:** "yeni kod ⇒ yeni test" kapısı + kaldırılmış assert/totoloji algılayıcısı + kanıt gereksinimi (TDD veya yaşayan test) + hiçbir testin glob'ların dışında yetim kalmamasını sağlama.
+- **OmniRoute:** `pr-test-policy` (ürün kodu bir test gerektirir), `check-test-masking` (zayıflamış iddiaları bloke eder), `pr-evidence` (başarı iddiası kanıt bloğu gerektirir), `test-discovery` (bir koşucu tarafından toplanan her test).
+- **Genel:** "yeni kod ⇒ yeni test" kapısı + assert-removed/tautology dedektörü + kanıt gereksinimi (TDD veya canlı test) + kürelerin dışında hiçbir testin yetim kalmayacağını garanti eder.
 
 ### 5. Karmaşıklık ve kod sağlığı (mandallar)
 
-- **OmniRoute:** ESLint uyarıları (3769↓), jscpd yineleme oranı (%5,72↓), döngüsel+azami satır karmaşıklığı (1800↓), sonarjs bilişsel karmaşıklığı (753↓), knip ölü kod/kullanılmayan dışa aktarımları (339↓), dosya başına dosya boyutu (dondurulmuş, yalnızca küçülebilir), döngüsel bağımlılıklar (özel Tarjan, engelleyici).
-- **Genel:** her sağlık metriğini mandallayın (uyarılar, yineleme, döngüsel **ve** bilişsel karmaşıklık, ölü kod, dosya boyutu, içe aktarma döngüleri). Yön her zaman "gerileme olmasın"dır.
+- **OmniRoute:** ESLint uyarıları (3769 ↓), jscpd çoğaltması (%5,72 ↓), siklomatik + maksimum satır karmaşıklığı (1800 ↓), bilişsel karmaşıklık sonarjları (753 ↓), dead-code/unused-exports knip (339 ↓), dosya başına dosya boyutu (dondurulmuş, yalnızca küçültülmüş), dairesel derinlikler (özel Tarjan, engelleme).
+- **Genel:** her sağlık ölçümünü (uyarılar, çoğaltma, siklomatik) kontrol edin** Ve** bilişsel karmaşıklık, ölü kod, dosya boyutu, içe aktarma döngüleri). Yön her zaman "gerileme".
 
-### 6. Statik güvenlik (SAST + gizli bilgiler)
+### 6. Statik güvenlik (SAST + sırları)
 
-- **OmniRoute:** CodeQL (uyarı mandalı = 0), gitleaks (`[extend] useDefault=true` — kritik!), SonarQube, özel güvenlik kuralları (public-creds, error-helper, route-guard-membership, route-validation).
-- **Genel:** uyarı mandallı SAST (CodeQL/Sonar/semgrep) + **devralınmış varsayılan kural kümesine** sahip gizli bilgi tarayıcısı (varsayılanı geçersiz kılan özel yapılandırma = körlük) + projeye özgü Katı Kural güvenlik kapıları.
+- **OmniRoute:** CodeQL (cırcır uyarıları = 0), gitleaks (`[extend] useDefault=true` — kritik!), SonarQube, özel güvenlik kuralları (genel krediler, hata yardımcısı, rota koruyucu üyeliği, rota doğrulama).
+- **Genel:** SAST (CodeQL/Sonar/semgrep) uyarı mandallı + sırları tarayıcısı** devralınan varsayılan kural kümesi** (varsayılan = körünü geçersiz kılan özel yapılandırma) + projeye özgü Sabit Kural güvenlik kapıları.
 
 ### 7. Tedarik zinciri (bağımlılıklar)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX izin listesi), lockfile-lint (HTTPS+sha512+registry), `check-deps` ile slopsquatting'e karşı koruma (izin listesi + yaş ≥72 saat).
-- **Genel:** çok kaynaklı SCA + lisans izin listesi + lockfile bütünlük denetimi + yaş/yazım benzerliği saldırısı denetimine sahip bağımlılık izin listesi + gruplanmış güncelleme botu.
+- **OmniRoute:** osv-tarayıcı + npm-audit + Trivy + Dependabot (SCA), lisans denetleyici (SPDX izin verilenler listesi), lockfile-lint (HTTPS+ sha512 + kayıt defteri), `check-deps` anti-slopsquatting (izin verilenler + yaş ≥ 72h).
+- **Genel:** çok kaynaklı SCA + lisansı izin verilenler listesi + kilit dosyası bütünlüğü, age/typosquatting kontrolü + gruplandırılmış güncelleme botu ile + bağımlılığı izin verilenler listesini kontrol edin.
 
-### 8. Tedarik zinciri (derleme ve sürüm)
+### 8. Tedarik zinciri (oluşturma ve yayınlama)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA köken kanıtı (`--provenance`), OpenSSF Scorecard (haftalık), iş akışı sağlamlaştırma (zizmor: artipacked→`persist-credentials:false`, önbellek zehirleme, token izinleri).
-- **Genel:** yayımlama sırasında SBOM oluşturma + imzalı köken kanıtı (SLSA L2+) + zamanlanmış Scorecard + tüm iş akışlarını sağlamlaştırma (asgari ayrıcalıklı token'lar, gönderim yapmayan checkout'larda kalıcı kimlik bilgisi bulunmaması, action'ların SHA ile sabitlenmesi).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA kaynağı (`--provenance`), OpenSSF Puan Kartı (haftalık), iş akışı güçlendirme (zizmor: artipacked → `persist-credentials:false`, önbellek zehirlenmesi, belirteç izinleri).
+- **Genel:** yayınlamada SBOM oluşturun + imzalı kaynak (SLSA L2 +) + planlanmış Puan Kartı + tüm iş akışlarını güçlendirir (minimum ayrıcalık belirteçleri, itici olmayan ödemede kalıcı kimlik bilgileri yok, SHA tarafından sabitlenen eylemler).
 
 ### 9. Sözleşmeler ve API
 
-- **OmniRoute:** oasdiff (geriye dönük uyumsuz OpenAPI değişikliği), schemathesis (gecelik sözleşme fuzz testi), openapi-coverage (belgelenmiş rotaların yüzdesi, %38,3 mandal), openapi-security-tiers (spesifikasyon ile rota koruması karşılaştırması).
-- **Genel:** geriye dönük uyumsuz değişiklikler için sözleşme farkı (oasdiff/buf) + spesifikasyona karşı özellik tabanlı fuzz testi (schemathesis) + mandallı belgeleme kapsamı + spesifikasyon↔kod tutarlılığı.
+- **OmniRoute:** oasdiff (kırılma değişimi OpenAPI), şema (gecelik sözleşme fuzz), openapi kapsamı (% belgelenen rotalar, mandal %38,3), openapi-güvenlik katmanları (spec vs rota-guard).
+- **Genel:** değişim-değişiklik sözleşmesi fark (oasdiff/buf) + spesifikasyona karşı özellik tabanlı fuzz (şematez) + mandallı dokümantasyon kapsamı + spec ↔ kod tutarlılığı.
 
-### 10. Belgeler ve i18n (eskimeye karşı koruma)
+### 10. Dokümanlar ve i18n (çürümeye karşı koruma)
 
-- **OmniRoute:** docs-sync (yansıtılmış sürümler), docs-counts-sync (belgelerdeki sayılar ile koddakiler), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + %80,1 mandal).
-- **Genel:** belgeler ile kod arasında sürümleri/sayıları/ortam değişkenlerini eşitleme (güven değil, kapı) + dahili bağlantıları doğrulama + mandallı i18n kapsamı.
+- **OmniRoute:** docs-sync (yansıtılmış sürümler), docs-counts-sync (docs'taki sayılar ve koddaki sayılar), env-doc-sync, doc-links, fabrikasyon-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + mandalı %80,1).
+- **Genel:** versions/counts/env-vars belgeler ve kod arasında senkronize edin (geçit, güven değil) + dahili bağlantıları doğrulayın + mandallı i18n kapsamı.
 
-### 11. Halüsinasyon karşıtlığı / tutarlılık (nadir kategori)
+### 11. Halüsinasyon karşıtı / tutarlılık (nadir kategori)
 
-- **OmniRoute:** known-symbols (dize yönlendirmesi ⇒ yaşayan sembol), provider-consistency, fetch-targets (istemci fetch'i ⇒ gerçek rota), docs-symbols, db-rules (Katı Kurallar #2/#5), migration-numbering.
-- **Genel:** her "yinelenmiş doğruluk kaynağı" (kayıt defteri, dize yönlendirmesi, katmanlar arası referanslar) için iki tarafın eşleştiğini kanıtlayan bir kapı. Tür denetiminin/testlerin yakalayamadığı eskimeyi yakalar.
+- **OmniRoute:** bilinen semboller (dize gönderimi ⇒ canlı sembolü), sağlayıcı tutarlılığı, hedefleri getirme (istemci ⇒ gerçek rotayı getir), doküman sembolleri, veritabanı kuralları (Zor Kurallar #2/#5), geçiş numaralandırma.
+- **Genel:** her "çoğaltılan gerçek kaynağı" için (kayıt defteri, dize gönderimi, katmanlar arası referanslar), her iki tarafın eşleştiğini kanıtlayan bir kapı. typecheck/test yakalayamadığı çürüklüğü yakalar.
 
-### 12. Dayanıklılık ve alan (ürüne özgü)
+### 12. Dayanıklılık ve etki alanı (ürüne özel)
 
-- **OmniRoute:** chaos (hata enjeksiyonu), heap-growth (sızıntı), k6 (uzun süreli yük), promptfoo+garak (LLM için OWASP LLM Top 10 red-team testi), 3 dayanıklılık yasası (devre kesici/bekleme süresi/kilitleme).
-- **Genel:** **kendi** alanınızın hata modlarını belirleyin ve her biri için bir kapı oluşturun (gecelik olsa bile). Yapay zekâ uygulamaları için: enjeksiyon red-team testi. Dağıtık sistemler için: kaos + sızıntı + uzun süreli yük testi.
+- **OmniRoute:** kaos (hata enjeksiyonu), yığın büyümesi (sızıntı), k6 (ıslanma), Promptfoo + garak (LLM red-team OWASP LLM İlk 10), 3 esneklik yasası (circuit-breaker/cooldown/lockout).
+- **Genel:** başarısızlık modlarını tanımlayın** senin** etki alanı ve her biri için bir kapıya (gece de olsa) sahip olun. AI uygulamaları için: enjeksiyon kırmızı takımı. Dağıtılmış sistemler için: kaos + sızıntısı + solması.
 
 ---
 

@@ -49,51 +49,61 @@ Abi nodrošinātāji izmanto **vienu un to pašu Google aizmugursistēmu** — i
 
 ## 2. Google One AI Pro: kvotu sistēma
 
-> Oficiālo informāciju par kvotām skatiet [Antigravity dokumentācijā: plāni](https://antigravity.google/docs/plans), savukārt jaunākos cenu atjauninājumus — sadaļā [Izmaiņas Antigravity plānos](https://antigravity.google/blog/changes-to-antigravity-plans).
+> Skatiet [Antigravity Docs: plāni](https://antigravity.google/docs/plans), lai iegūtu oficiālu informāciju par kvotām, un [izmaiņas Antigravity plānos,](https://antigravity.google/blog/changes-to-antigravity-plans) lai iegūtu jaunākos cenu atjauninājumus.
 
-Google Antigravity izmanto **divu līmeņu kvotu**, kuras pamatā ir „paveiktais darbs” (skaitļošanas slodze), nevis ziņojumu skaits.
+Google Antigravity izmanto a** divslāņu kvota** pamatojoties uz "Pabeigts darbs" (skaitļošanas svars), nevis ziņojumu skaitu.
 
-### Divi līmeņi
+### Google Viens AI kredīti
 
-| Līmenis                | Kas tas ir                                  | Atjaunošanas cikls                                                                                               |
-| ---------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **5 stundu posms**     | Tūlītēji pieejamais „paveiktā darba” apjoms | Tiek atiestatīts 5 stundas pēc pirmā pieprasījuma sesijā                                                         |
-| **7 dienu pamatkvota** | Nedēļas stingrais ierobežojums              | Ja tas tiek sasniegts, 5 stundu atjaunošana tiek ignorēta; piekļuve tiek bloķēta līdz nākamajam 7 dienu periodam |
+In** Informācijas panelis → iestatījumi → maršrutēšana → Antigravity Google One AI kredīti** , izvēlieties, kad OmniRoute izmanto kredītus Antigravity un Antigravity CLI:
 
-**Kā tiek aprēķināts „paveiktais darbs”**: uzdevumi, kas intensīvi izmanto aģentus (piemēram, „Pārstrukturē visu šo repozitoriju”), iztērē kvotu daudz ātrāk nekā vienkārši uzdevumi (piemēram, „Izlabo šo funkciju”). Nav reāllaika informācijas paneļa, kas rādītu patēriņu.
+- **Atspējots (noklusējums)** (`off`): neizmantojiet Google One AI kredītus.
+- **Mēģiniet vēlreiz izsmelt kvotu** (`retry`): vispirms izmēģiniet parasto kvotu, pēc tam mēģiniet vēlreiz ar kredītiem tikai pēc tam, kad atbilstošā kvota ir izsmelta HTTP 429.
+- **Vienmēr (kredīti vispirms)** (`always`): pieprasiet kredītus pēc pirmā pieprasījuma. Tas var nekavējoties iztērēt apmaksātos kredītus, tostarp kredīta bilances pārbaužu laikā. Pirms kredīta izmantošanas pārskatiet Google noteikumus un konta izpildes risku.
 
-### Plānu līmeņi
+Saglabāta izvēle, ieskaitot** Atspējots** , attiecas bez restartēšanas un ignorē `ANTIGRAVITY_CREDITS`. Pirms izvēles saglabāšanas informācijas panelī tiek parādīta efektīvā vērtība, kas mantota no šī vides mainīgā vai** Atspējots** ja mainīgā trūkst vai tas nav derīgs.
 
-| Plāns        | Cena         | Kvota                                             | Nedēļas ierobežojums                                          |
-| ------------ | ------------ | ------------------------------------------------- | ------------------------------------------------------------- |
-| Free         | $0           | Ievērojama kvota, kas tiek atjaunota katru nedēļu | Jā                                                            |
-| AI Pro       | $19.99/mēn.  | Liela kvota, slīdoša atjaunošana ik pēc 5 stundām | Jā (ja sasniegts, tam ir prioritāte pār 5 stundu atjaunošanu) |
-| AI Ultra 5x  | $99.99/mēn.  | 5x Pro kvota                                      | Nav nedēļas ierobežojuma                                      |
-| AI Ultra 20x | $199.99/mēn. | 20x Pro kvota                                     | Nav nedēļas ierobežojuma                                      |
+### Divi slāņi
 
-### Gemini un modeļi, kas nav Gemini
+| Slānis                   | Kas tas ir                       | Atsvaidzināšanas cikls                                                                           |
+| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **5 stundu sprints**     | Tūlītējs "paveikto darbu" kopums | Tiek atiestatīts 5 stundas pēc pirmā pieprasījuma sesijā                                         |
+| **7 dienu bāzes līnija** | Nedēļas cietais vāciņš           | Ignorē 5 stundu atsvaidzināšanu, ja tiek sasniegts; tiek bloķēta līdz nākamajam 7 dienu periodam |
 
-- **Gemini modeļi** (Flash + Pro): tiem ir viens kopīgs ātruma ierobežojums, kas tiek patērēts atbilstoši API cenām. Ja Flash ir 8x lētāks nekā Pro, varat izmantot 8x vairāk Flash tokenu.
-- **Modeļi, kas nav Gemini** (Claude, GPT-OSS): tiem ir **atsevišķi** ātruma ierobežojumi. Tie var palikt pieejami pat tad, ja Gemini piekļuve ir bloķēta.
+**Kā tiek aprēķināts "Pabeigts darbs".** : Aģentu smagie uzdevumi (piem., "Refaktorēt visu šo repozitoriju") iztukšo kvotu daudz ātrāk nekā vienkāršie uzdevumi (piemēram, "Labot šo funkciju"). Nav reāllaika informācijas paneļa, kas rāda patēriņu.
 
-### AI kredīti (pārtēriņš)
+### Plāna līmeņi
 
-> Informāciju par kredītu darbību skatiet sadaļā [Google One AI kredīti](https://support.google.com/googleone/answer/14534406).
+| Plāns        | Cena       | Kvota                                             | Nedēļas limits                           |
+| ------------ | ---------- | ------------------------------------------------- | ---------------------------------------- |
+| Bezmaksas    | $0         | Nozīmīga kvota, kas tiek atjaunināta katru nedēļu | Jā                                       |
+| AI Pro       | $19.99/mo  | Augsta kvota, 5 stundu slīdošā atsvaidzināšana    | Jā (ignorē 5 stundas, ja tiek sasniegts) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro kvota                                      | Nav nedēļas ierobežojuma                 |
+| AI Ultra 20x | $199.99/mo | 20x Pro kvota                                     | Nav nedēļas ierobežojuma                 |
 
-Kad pamatkvota ir iztērēta:
+### Gemini pret modeļiem, kas nav dvīņi
 
-- **Nekad**: gaidīt, līdz kvota tiek atjaunota; tiek parādīts „Sasniegta modeļa pamatkvota”
-- **Vienmēr**: automātiski izmantot AI kredītus; pēc pamatkvotas atjaunošanas sistēma pārslēdzas atpakaļ uz to
+- **Gemini modeļi** (Flash + Pro): kopīgojiet vienu likmes ierobežojumu, ko nosaka API cenas. Ja Flash ir 8x lētāks nekā Pro, jūs saņemat 8x vairāk Flash tokenu.
+- **Modeļi, kas nav Dvīņi** (Claude, GPT-OSS): Ir** atsevišķi** likmes ierobežojumi. Var palikt pieejams pat tad, ja Gemini ir bloķēts.
 
-Kredīti tiek iegādāti atsevišķi un ieturēti atbilstoši standarta API cenām.
+### AI kredīti (pārsniegums)
 
-### Būtiska informācija
+> Skatiet [Google One AI kredītus,](https://support.google.com/googleone/answer/14534406) lai uzzinātu, kā darbojas kredīti.
 
-- Kvota tiek **koplietota konta līmenī** — viens un tas pats Google konts Antigravity IDE, CLI un OmniRoute vidē izmanto vienu kopīgu kvotu
-- Katram Google kontam ir sava neatkarīga kvota — vairāki konti nozīmē vairākas kvotas
-- AI Pro lietotāji ir ziņojuši par **7 dienu bloķēšanu**, nevis atiestatīšanu pēc 5 stundām, ja ir sasniegta nedēļas pamatkvota (Google ir apstiprinājis, ka liela pieprasījuma gadījumā tā darbojas pēc ieceres)
+Kad bāzes kvota ir izsmelta:
 
-**Kad jūsu konta kvota ir iztērēta**: OmniRoute automātiski atkārto pieprasījumu, izmantojot nākamo pieejamo kontu kombinētajā maršrutā. Manuāla iejaukšanās nav nepieciešama.
+- **Nekad** : gaidiet, līdz kvota tiek atsvaidzināta; parāda "Sasniegta bāzes modeļa kvota"
+- **Vienmēr** : AI kredītu automātiska izmantošana; pēc atsvaidzināšanas pārslēdzas atpakaļ uz sākotnējo stāvokli
+
+Kredīti tiek iegādāti atsevišķi un tiek atskaitīti pēc standarta API cenām.
+
+### Galvenās detaļas
+
+- Kvota ir** koplietots konta līmenī** — tas pats Google konts Antigravity IDE, CLI un OmniRoute dala vienu kvotu kopu
+- Katram Google kontam ir sava neatkarīga kvota — vairāki konti = vairāki kvotu kopumi
+- AI Pro lietotāji ir ziņojuši** 7 dienu lokauts** 5 stundu atiestatīšanas vietā, kad tiek sasniegts iknedēļas bāzes līmenis (Google apstiprināja, ka tas ir paredzēts lielam pieprasījumam)
+
+**Kad jūsu konts ir izsmelts** : OmniRoute automātiski mēģina vēlreiz ar nākamo pieejamo kontu kombinētajā maršrutā. Nav nepieciešama manuāla iejaukšanās.
 
 ---
 
@@ -261,16 +271,12 @@ Konts nedarbojas?
 
 ---
 
-## Īsā uzziņa
+## Ātrā uzziņa
 
-| Uzdevums               | Komanda / URL                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------- |
-| Mainīt konta reģionu   | [Google valsts piesaistes veidlapa](https://policies.google.com/country-association-form)     |
-| Pieteikšanās agy CLI   | `agy login`                                                                                   |
-| Pārbaudīt projectId DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                      |
-| Pārbaudīt žurnālus     | `podman logs omniroute 2>&1 \| grep projectId`                                                |
-| Atsvaidzināt pilnvaru  | Informācijas panelis → Pakalpojumu sniedzēji → agy → Noklikšķiniet uz atsvaidzināšanas ikonas |
-
----
-
-_Pēdējoreiz atjaunināts: 2026-07-31. Pamatojoties uz OmniRoute v3.8.50._
+| Uzdevums                | Komanda / URL                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| Mainīt konta reģionu    | [Google valstu asociācijas veidlapa](https://policies.google.com/country-association-form) |
+| agy CLI login           | `agy login`                                                                                |
+| Pārbaudiet projectId DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                   |
+| Pārbaudiet žurnālus     | `podman logs omniroute 2>&1 \| grep projectId`                                             |
+| Atsvaidzināt pilnvaru   | Informācijas panelis → Providers → agy → Noklikšķiniet uz atsvaidzināšanas ikonas          |

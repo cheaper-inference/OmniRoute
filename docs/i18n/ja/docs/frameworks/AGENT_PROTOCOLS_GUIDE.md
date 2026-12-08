@@ -4,10 +4,9 @@
 
 ---
 
-> **ソース:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **最終更新:** 2026-06-28 — v3.8.40
+> **ソース：** `src/lib/{a2a,acp,cloudAgent}/`、 `src/app/api/{a2a,acp,cloud}/`、 `src/app/api/v1/agents/`
 
-OmniRoute は、エージェントに関連する3つの異なるインターフェースを提供します。一見似ていますが、それぞれ異なる問題を解決します。このページを参考に、適切なものを選択してください。
+OmniRoute 、3 つの異なるエージェント関連のサーフェスを公開します。一見すると同じように見えますが、解決する問題は異なります。このページを使用して適切なものを選択してください。
 
 ## 要約
 

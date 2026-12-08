@@ -4,8 +4,6 @@
 
 ---
 
-kẹhin imudojuiwọn: 2026-08-23
-
 OmniRoute ṣepọ pẹlu awọn ẹka mẹta ti awọn irinṣẹ CLI tan kaakiri awọn oju-iwe dasibodu igbẹhin mẹta:
 
 | Oju-iwe            | Ona                     | Erongba                                                                           | Ka             |
@@ -14,7 +12,7 @@ OmniRoute ṣepọ pẹlu awọn ẹka mẹta ti awọn irinṣẹ CLI tan kaaki
 | **CLI Awọn aṣoju** | `/dashboard/cli-agents` | Awọn aṣoju adase ti o tọka si OmniRoute (sisan kanna, iwọn to gbooro)             | 11             |
 | **ACP Awọn aṣoju** | `/dashboard/acp-agents` | CLIs ti OmniRoute spawn bi ẹhin nipasẹ stdio/ACP (sisan yiyipada)                 | wo iforukọsilẹ |
 
-Awọn ipa-ọna Legacy ṣe àtúnjúwe nipasẹ 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
+Awọn ipa-ọna Legacy ṣe atunṣe nipasẹ 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
 ---
 

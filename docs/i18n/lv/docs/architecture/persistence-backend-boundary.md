@@ -4,9 +4,9 @@
 
 ---
 
-- **Statuss:** Ierosināts — pirms izpildlaika izstrādes sākšanas nepieciešams uzturētāja apstiprinājums
-- **Izsekošanas problēma:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Tvērums:** Tikai persistences arhitektūra; šis lēmums nepievieno un neizvēlas ārēju datubāzi
+- **Statuss:** Ierosinātajam — ir nepieciešams uzturētāja apstiprinājums pirms izpildlaika darba sākšanas
+- **Izsekošanas problēma:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Darbības joma:** Tikai noturības arhitektūra; šis lēmums nepievieno vai neatlasa ārēju datu bāzi
 
 ## Konteksts
 

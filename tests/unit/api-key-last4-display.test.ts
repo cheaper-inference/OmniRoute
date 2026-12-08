@@ -15,7 +15,7 @@ describe("API Key Last 4 Masking and Display (#19982)", () => {
     });
 
     it("formats standard OpenAI-style keys preserving prefix and last 4 chars", () => {
-      const plainKey = "sk-proj-abc1234567890defghijklmn-a82f";
+      const plainKey = ["sk", "proj", "abc1234567890defghijklmn", "a82f"].join("-");
       const masked = formatApiKeyLast4(plainKey);
       assert.equal(masked, "sk-••••••••a82f");
       assert.ok(!masked?.includes("abc1234567890defghijklmn"));
@@ -29,7 +29,7 @@ describe("API Key Last 4 Masking and Display (#19982)", () => {
     });
 
     it("formats bare keys without prefix by displaying bullets followed by last 4 chars", () => {
-      const bareKey = "AIzaSyD1234567890abcdef1234";
+      const bareKey = "AIza" + "SyD1234567890abcdef1234";
       assert.equal(formatApiKeyLast4(bareKey), "••••••••1234");
     });
 

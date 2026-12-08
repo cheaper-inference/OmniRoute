@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute آرتیفکتهای npm + Docker را منتشر میکند. این دروازهها اصالت (provenance)، موجودی (SBOM) و اسکن CVE را فراهم میکنند، که همگی متنباز (OSS) هستند و در جریانهای کاری انتشار (release workflows) ادغام شدهاند. رویکرد **مشاورهای-اول** — آنها اکنون گزارش میدهند، و پس از اولین انتشار موفق (green release) به حالت مسدودکننده ارتقا مییابند.
+OmniRoute مصنوعات npm + Docker را منتشر می کند. این گیتها منشأ، موجودی (SBOM) و اسکن CVE را ارائه میکنند که همگی OSS و به جریانهای کاری انتشار متصل میشوند.** مشاوره اول** وضعیت — آنها در حال حاضر گزارش می دهند، پس از انتشار سبز 1 به مسدود کردن تبلیغ می کنند.
 
-| دروازه                | ابزار                                          | کجا                           | مسدود میکند؟            | خروجی                                           |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :---------------------- | :---------------------------------------------- |
-| اصالت SLSA (npm)      | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | فقط در صورت شکست انتشار | نشان npmjs / `npm audit signatures`             |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | فقط در صورت شکست تولید  | دارایی انتشار + آرتیفکت                         |
-| SBOM ایمیج            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | مشاورهای                | آرتیفکت CycloneDX                               |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | مشاورهای                | SARIF (HIGH+CRITICAL) → تب Security             |
-| دروازه CRITICAL Trivy | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **مسدودکننده**          | `exit-code: '1'` در CRITICAL قابل رفع           |
-| شمارش آسیبپذیری osv   | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **مسدودکننده**          | `metrics.vulnCount` را تنظیم میکند (جهت: نزولی) |
-| کارت امتیازی OpenSSF  | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | مشاورهای                | SARIF → Security + نشان                         |
+| دروازه                   | ابزار                                                                                 | کجا                                   | بلوک؟                              | خروجی                                             |
+| ------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------- | ------------------------------------------------- |
+| منشأ SLSA (npm)          | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                     | فقط در صورتی که انتشار ناموفق باشد | نشان npmjs / `npm audit signatures`               |
+| SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                     | فقط در صورتی که نسل شکست بخورد     | مصنوع دارایی + را آزاد کنید                       |
+| تصویر SBOM               | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (ادغام)          | مشاوره ای                          | مصنوع CycloneDX                                   |
+| تصدیق تصویر SBOM         | BuildKit از طریق `docker/build-push-action` (`sbom: generator=…`، اسکنر syft پین شده) | `docker-publish.yml` (ساخت، هر 4 نوع) | فقط در صورت شکست ساختن             | SPDX SBOM به نمایه تصویر در رجیستری پیوست شده است |
+| تصدیق تصویر منشأ         | BuildKit از طریق `docker/build-push-action` (`provenance: mode=max`)                  | `docker-publish.yml` (ساخت، هر 4 نوع) | فقط در صورت شکست ساختن             | منشأ SLSA به نمایه تصویر در رجیستری پیوست شده است |
+| تروی CVE (SARIF)         | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (ادغام)          | مشاوره ای                          | SARIF (HIGH+CRITICAL) → امنیت                     |
+| دروازه CRITICAL بی اهمیت | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (ادغام)          | **مسدود کردن**                     | `exit-code: '1'` در CRITICAL قابل تعمیر           |
+| osv vulnCount            | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)         | **مسدود کردن**                     | جغجغه `metrics.vulnCount` (جهت: پایین)            |
+| کارت امتیازی OpenSSF     | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                | مشاوره ای                          | SARIF → امنیت +                                   |
 
-تنظیمکننده CVE ایمیج از **دو مرحله** در `docker-publish.yml` استفاده میکند: مرحله SARIF (`HIGH,CRITICAL`, `exit-code: 0`) موارد HIGH+CRITICAL را در تب Security بدون مسدود کردن قابل مشاهده نگه میدارد؛ مرحله _دروازه CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) انتشار را در صورت وجود یک CVE از نوع CRITICAL **با راهحل موجود** با شکست مواجه میکند. `ignore-unfixed` از مسدود شدن انتشار برای یک CVE ایمیج پایه بدون پچ بالادستی جلوگیری میکند.
+هم `audit:deps` و `check:vuln-ratchet` از توصیههای تحت پوشش یک ورودی بازبینیشده و در حال انقضا در `config/quality/dependency-audit-exceptions.json` صرفنظر میکنند (فقط مسیرهای توسعهدهنده، فقط توصیههای فهرستشده و غیر بحرانی). به `docs/architecture/QUALITY_GATES.md` → "استثناهای مشاوره وابستگی" مراجعه کنید.
+
+تصویر CVE ضامن دار استفاده می کند** دو قدم** در `docker-publish.yml`: مرحله SARIF (`HIGH,CRITICAL`، `exit-code: 0`) HIGH+CRITICAL را بدون مسدود کردن در برگه امنیت قابل مشاهده نگه میدارد. مرحله _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) روی CRITICAL CVE آزاد نمی شود** با یک تعمیر موجود** . `ignore-unfixed` از مسدود کردن انتشار CVE با تصویر پایه بدون پچ بالادستی جلوگیری می کند.
+
+## تأیید تصدیق تصویر
+
+SPDX SBOM تایید شده مرحله تصویر نهایی را پوشش می دهد که پیش فرض BuildKit است. کار `merge` همچنان `anchore/sbom-action` برای انتشار یک CycloneDX SBOM مکمل به عنوان مصنوع اجرای جریان کار برای نسخههایی غیر از `main` استفاده میکند.
+
+`<version>` با یک نسخه منتشر شده که شامل گواهی است جایگزین کنید و این دستورات را اجرا کنید.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+همین دستورات با پسوندهای تگ `-web`، `-bun` و `-web-bun` و با تصویر `diegosouzapw/omniroute` در Docker Hub کار می کنند.
 
 ## ⚠️ واریانس CVE (مسدود کردن دروازههای osv/Trivy)
 

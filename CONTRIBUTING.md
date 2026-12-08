@@ -21,31 +21,34 @@ coverage, and reconciliation steps.
 > process. Node's [Windows libuv fix](https://github.com/nodejs/node/pull/61999) addresses
 > this runtime crash; keep the test assertions and runner exit checks enabled.
 
-> **npm v11+ users (Node 24+):** After `npm install`, verify native modules were installed:
-> `node -e "require('better-sqlite3')"`. If it fails with `MODULE_NOT_FOUND`,
-> run `npm approve-scripts better-sqlite3 && npm install`. See
-> [Troubleshooting](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
-
 - **Git**
 
 ### Clone & Install
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Use a checkout with its own dependency tree for installation. To match CI's npm version, use the
+pin in [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` prepares the locked Bun executable, verifies the installed native runtimes, syncs
+`.env`, and installs Husky hooks. Prepare the OpenCode executable before running the integration
+suite locally.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Environment Variables
 
-```bash
-# Create your .env from the template
-cp .env.example .env
-
-# Generate required secrets
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Run `npm run env:sync` to create `.env` from the template or add missing entries. It generates
+the machine ID salt for a new environment and preserves existing values. The server provisions
+the JWT and API key secrets on first start.
 
 Key variables for development:
 
@@ -53,7 +56,7 @@ Key variables for development:
 | ---------------------- | ------------------------ | --------------------- |
 | `PORT`                 | `20128`                  | Server port           |
 | `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL for frontend |
-| `JWT_SECRET`           | (generate above)         | JWT signing secret    |
+| `JWT_SECRET`           | (generated at startup)   | JWT signing secret    |
 | `INITIAL_PASSWORD`     | `CHANGEME`               | First login password  |
 | `APP_LOG_LEVEL`        | `info`                   | Log verbosity level   |
 
@@ -224,7 +227,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 Coverage notes:
 
-- `npm run test:coverage` measures source coverage for the main unit test suite, excludes `tests/**`, and includes `open-sse/**`
+- `npm run test:coverage` clears `coverage/` before running `c8`. It measures source coverage for the main unit test suite, excludes `tests/**`, and includes `open-sse/**`.
 - Pull requests must keep the coverage gate at **60%+** statements/lines/functions/branches
 - If a PR changes production code in `src/`, `open-sse/`, `electron/`, or `bin/`, it must add or update automated tests in the same PR
 - `npm run coverage:report` prints the detailed file-by-file report from the latest coverage run
@@ -401,6 +404,45 @@ Write unit tests in `tests/unit/` covering at minimum:
 
 ---
 
+## Fix a free plan in 10 minutes
+
+1. Open the provider's official page. Copy the sentence or JSON field that shows the change.
+2. Find the row in `open-sse/config/freeModelCatalog.data.ts`. Update `monthlyTokens`, `freeType`,
+   or the IDs as needed. Update the `// evidence:` comment with the URL, date, and quote. Set
+   `FREE_CATALOG_CURATED_AT` to the date you checked the source.
+3. For a row that still grants free access, run the helper with the updated provider and model IDs
+   and the official source URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Add the JSON to the `evidence` array in `config/quality/free-catalog-evidence.json`, replacing
+   any entry for that row. Fill every `TODO` with the source excerpt if requested, a summary,
+   the limitations, and your name or GitHub handle. Remove the row's old key from `debt` if present.
+   Remove stale records for model IDs that were removed, renamed, or marked `discontinued`.
+
+4. In the same PR, update the provider's probe in `scripts/quality/catalog-drift/manifest.json`.
+   Update the expected phrase or JSON assertion, `excerpt.sha256_16`, and `backs` as applicable.
+   Add a probe if the provider has none. Use a public GET to a page or API on the provider's
+   own domain. If today's source contradicts the catalog and the fix has to wait, do not change
+   `backs` to hide it. Say so in the issue and in the PR description. If the probe still detects
+   the same change after an issue is closed as completed, the detector comments that the probe
+   still sees the old baseline.
+5. Run both checks.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Open the PR and add `Closes #<issue>` to its description.
+
+[Report a change to a free plan](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml).
+When issue writing is enabled, the daily detector opens `catalog-drift` issues that anyone can pick up.
+
+---
+
 ## Pull Request Checklist
 
 - [ ] Tests pass (`npm test`)
@@ -436,4 +478,4 @@ Then use the `/deploy-vps-*-cc` skills which rsync `dist/` to the remote `app/` 
 - **API Reference**: See [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
 - **Security docs**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
 - **Ops docs**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Issues**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Issues**: [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

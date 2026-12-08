@@ -48,6 +48,7 @@ export type CompressionEngineId =
   | "headroom"
   | "ccr"
   | "llmlingua"
+  | "lean-ctx"
   | "relevance"
   | "omniglyph"
   | "codex-responses";

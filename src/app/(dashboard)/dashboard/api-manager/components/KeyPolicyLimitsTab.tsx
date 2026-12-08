@@ -1,10 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import Toggle from "@/shared/components/Toggle";
+import { TOKEN_LIMIT_METRICS, type TokenLimitMetric } from "@/shared/constants/tokenLimitMetrics";
 import { KeyTemplateTokenLimitTiming } from "./KeyTemplatePolicyDetails";
 import { UsageLimitSettings } from "./UsageLimitSettings";
 import {
@@ -31,10 +34,10 @@ export default function KeyPolicyLimitsTab() {
       <UsageBudgets />
 
       {/* Related: Domain Budget */}
-      <div className="flex flex-col gap-3 p-3.5 rounded-lg border border-border bg-surface/40">
+      <Card.Section className="flex flex-col gap-3">
         <DomainBudgetToggle />
         {formState.domainBudgetEnabled && <DomainBudgetAmounts />}
-      </div>
+      </Card.Section>
 
       {/* Related: TPM / RPM / Monthly Quota Limits */}
       <QuotaLimits />
@@ -51,7 +54,7 @@ export default function KeyPolicyLimitsTab() {
 function QuotaLimits() {
   const { t, formState, updateState } = useKeyPolicyEditor();
   return (
-    <div className="flex flex-col gap-3 p-3.5 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium text-text-main">{t("templateQuotaLimitsTitle")}</p>
@@ -97,14 +100,14 @@ function QuotaLimits() {
           />
         </div>
       )}
-    </div>
+    </Card.Section>
   );
 }
 
 function SessionAndRequestLimits() {
   const { t, formState, updateState } = useKeyPolicyEditor();
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Input
         label={t("maxActiveSessions")}
         hint={t("maxActiveSessionsDescription")}
@@ -148,7 +151,7 @@ function SessionAndRequestLimits() {
         value={formState.maxRequestsPerDay}
         onChange={(e) => updateState((p) => ({ ...p, maxRequestsPerDay: e.target.value }))}
       />
-    </div>
+    </Card.Section>
   );
 }
 
@@ -212,7 +215,7 @@ function RateLimitRow({
 function AccessSchedule() {
   const { t, formState, updateState } = useKeyPolicyEditor();
   return (
-    <div className="flex flex-col gap-3 p-3.5 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium text-text-main">{t("accessSchedule")}</p>
@@ -247,7 +250,7 @@ function AccessSchedule() {
           />
         </div>
       )}
-    </div>
+    </Card.Section>
   );
 }
 
@@ -290,7 +293,7 @@ function TokenLimitHeading() {
 function RateLimitWindows() {
   const { t, formState, updateState } = useKeyPolicyEditor();
   return (
-    <div className="flex flex-col gap-2 p-3.5 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-sm font-medium text-text-main">{t("apiManagerCustomRateLimits")}</p>
@@ -314,7 +317,7 @@ function RateLimitWindows() {
       {formState.rateLimits.map((rl, idx) => (
         <RateLimitRow key={idx} rl={rl} idx={idx} />
       ))}
-    </div>
+    </Card.Section>
   );
 }
 
@@ -352,7 +355,7 @@ function QuotaPoolChoices() {
 function QuotaPoolRestrictions() {
   const { t, formState, updateState, allQuotaPools } = useKeyPolicyEditor();
   return (
-    <div className="flex flex-col gap-2 p-3.5 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex flex-col gap-2">
       <p className="text-sm font-medium text-text-main">{t("templateAllowedQuotaPools")}</p>
       <p className="text-xs text-text-muted">{t("templateAllowedQuotaPoolsDesc")}</p>
       {allQuotaPools.length > 0 && <QuotaPoolChoices />}
@@ -383,7 +386,7 @@ function QuotaPoolRestrictions() {
           ))}
         </div>
       )}
-    </div>
+    </Card.Section>
   );
 }
 
@@ -445,7 +448,7 @@ function DomainBudgetToggle() {
 function UsageBudgets() {
   const { formState, updateState } = useKeyPolicyEditor();
   return (
-    <div className="p-3.5 rounded-lg border border-border bg-surface/40">
+    <Card.Section>
       <UsageLimitSettings
         enabled={formState.usageLimitEnabled}
         dailyLimitUsd={formState.dailyUsageLimitUsd}
@@ -458,7 +461,7 @@ function UsageBudgets() {
           updateState((p) => ({ ...p, fiveHourUsageLimitUsd: val }))
         }
       />
-    </div>
+    </Card.Section>
   );
 }
 
@@ -504,7 +507,7 @@ function TokenLimitAmount({
     <Input
       label={t("templateTokenMaxTokens")}
       type="number"
-      min={1}
+      min={tl.metric === "input" || tl.metric === "output" ? 0 : 1}
       value={String(tl.tokenLimit)}
       onChange={(e) =>
         updateState((p) => {
@@ -520,15 +523,39 @@ function TokenLimitAmount({
   );
 }
 
+function TokenMetricSelect({ tl, idx }: { tl: KeyTemplateTokenLimit; idx: number }) {
+  const { updateState } = useKeyPolicyEditor();
+  const usage = useTranslations("usage");
+  return (
+    <Select
+      label={usage("keyTokenMetric")}
+      value={tl.metric ?? "total"}
+      onChange={(e) => {
+        const metric = e.target.value as TokenLimitMetric;
+        updateState((p) => ({
+          ...p,
+          tokenLimits: p.tokenLimits.map((limit, i) => (i === idx ? { ...limit, metric } : limit)),
+        }));
+      }}
+    >
+      {TOKEN_LIMIT_METRICS.map((metric) => (
+        <option key={metric} value={metric}>
+          {usage(`tokenLimitMetrics.${metric}`)}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
 function TokenLimits() {
   const { t, tc, formState, updateState } = useKeyPolicyEditor();
   return (
-    <div className="flex flex-col gap-2 p-3.5 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex flex-col gap-2">
       <TokenLimitHeading />
       {formState.tokenLimits.map((tl, idx) => (
         <div
           key={idx}
-          className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end pt-2 border-t border-border/40"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end pt-2 border-t border-border/40"
         >
           <TokenScopeSelect tl={tl} idx={idx} />
           <Input
@@ -544,6 +571,7 @@ function TokenLimits() {
             }
             placeholder={tl.scopeType === "global" ? "All" : "openai"}
           />
+          <TokenMetricSelect tl={tl} idx={idx} />
           <TokenLimitAmount tl={tl} idx={idx} />
           <TokenResetInterval tl={tl} idx={idx} />
           <KeyTemplateTokenLimitTiming
@@ -573,7 +601,7 @@ function TokenLimits() {
           </Button>
         </div>
       ))}
-    </div>
+    </Card.Section>
   );
 }
 

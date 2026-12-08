@@ -4,137 +4,121 @@
 
 ---
 
-**OmniCopilot** tuo kaikki OmniRouten tarjoamat mallit _suoraan_ GitHub Copilot Chatin
-natiiviin mallinvalitsimeen. Ei toista sivupalkkia eikä erillistä keskustelukäyttöliittymää — Copilotin agenttitila, työkalukutsut,
-MCP-palvelimet ja mukautetut ohjeet toimivat edelleen, mutta käyttävät valitsemaasi mallia.
+**OmniCopilot** lisää OmniRoute -chat-mallisi ja -yhdistelmäsi alkuperäiseen Copilot -chat-mallivalitsimeen. Käytä editorin olemassa olevia keskustelu- ja agenttityönkulkuja työkalukutsujen ja visioiden kanssa, kun valittu malli tukee niitä.
 
-|                           |                                                                                                                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Asennus (VS Code)**     | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **Asennus (forkit)**      | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **Lähdekoodi / ongelmat** | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **Vaatimukset**           | VS Code 1.104+                                                                                                                                  |
+|                       |                                                                                                                               |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Asenna (VS Code)**  | [Markkinapaikka → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)   |
+| **Asenna (Avaa VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — vaatii yhteensopivan kielimallin tarjoajan ja chat APIs |
+| **Lähde / ongelmat**  | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
+| **Vaatii**            | VS Code 1.104 + (1.122 + käyttääksesi sitä ilman GitHub -sisäänkirjautumista tai Copilot suunnitelmaa)                        |
+| **Nykyinen julkaisu** | OmniCopilot v1.5.3 molemmissa myymälöissä (julkaistu 2026-11-29)                                                              |
 
-> **Copilot-tilausta ei tarvita.** VS Code 1.122:sta alkaen kielimallipalveluntarjoaja toimii
-> ilman GitHub-kirjautumista ja ilman Copilot-tilausta. Automaattiset täydennykset suoraan editorissa ja
-> upotuksiin perustuvat ominaisuudet eivät kuulu palveluntarjoajan APIin ja vaativat edelleen Copilotin.
+Tallenna tilannekuva päälle** 2026-12-02 (13:25 UTC)** , nykyinen julkaisu:** 54 469 Marketplace-asennusta** ja** 23 856 avointa VSX -latausta** . Nämä ovat erilaisia myymälämittareita, eivät yhdistettyä käyttäjämäärää. Lähteet: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ja [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
----
+Avoin VSX saatavuus ei itsessään varmista yhteensopivuutta kaikkien kyseistä rekisteriä käyttävien editorien kanssa. Tarkista editorin chat- ja kielimallin API tuki.
 
-## Määritys
-
-1. **Käynnistä OmniRoute** — `npm install -g omniroute && omniroute` (hallintapaneeli osoitteessa `http://localhost:20128`).
-2. **Asenna laajennus** — etsi laajennusnäkymässä hakusanalla "OmniRoute".
-3. **Valitse malli** — Copilot Chat → mallinvalitsin → **Manage Models…** → **OmniRoute** ja valitse sitten
-   haluamasi mallit.
-
-Mitään ei tarvitse määrittää, kun OmniRoute käyttää oletusporttia. Etäinstanssia varten avaa
-**OmniRoute-kuvake toimintopalkissa** (tai suorita `OmniRoute: Manage Connection`) ja määritä:
-
-- **Palvelimen URL-osoite** — palvelimen juuriosoite, esim. `http://192.168.0.15:20128`. Laajennus lisää
-  `/v1`-päätteen; älä sisällytä sitä osoitteeseen.
-- **API-avain** — vain, kun palvelimella on asetettu `REQUIRE_API_KEY`. Tallennetaan käyttöjärjestelmän avainnippuun VS
-  Coden SecretStoragen kautta, ei koskaan `settings.json`-tiedostoon.
+> **Copilot -tilausta ei tarvita BYOK keskusteluun VS koodilla 1.122 +.** Microsoft tukee chattia, työkaluja ja MCP ilman GitHub -sisäänkirjautumista, kun palveluntarjoaja on määritetty. VS koodissa 1.104–1.121 laajennus toimii edelleen, mutta VS Code vaatii sisäänkirjautuneen Copilot suunnitelman. Sisäiset ehdotukset ja upotuksiin perustuvat ominaisuudet jäävät palveluntarjoajan API ulkopuolelle ja vaativat silti Copilot:n; Copilot Business/Enterprise järjestelmänvalvojat voivat poistaa käytöstä kolmannen osapuolen mallintarjoajat käytännöillä; haarukka näyttää mallit vain, jos se toteuttaa chat-palveluntarjoajan API. Varsinaisen palveluntarjoajan käytöstä voi silti periä maksuja. Katso [VS Code 1.122 -julkaisutiedot](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ja [kielimalliopas](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
-## Mitä mallinvalitsin näyttää
+## Asennus
 
-Laajennus ei näytä raakaa `GET /v1/models` -hyötykuormaa, vaan muotoilee sen, ja näkyvä
-määrä on luettelon kokoa pienempi kahdesta tarkoituksellisesta syystä.
+1. **Juokse OmniRoute** — `npm install -g omniroute && omniroute` (kojelauta `http://localhost:20128`:ssä).
+2. **Asenna laajennus** — etsi "OmniRoute" Laajennukset-näkymässä.
+3. **Yhdistä** — säilytä oletusarvoinen `http://localhost:20128` tai aseta palvelimesi URL ja API -avain läpi**OmniRoute: Hallitse yhteyttä** .
+4. **Valitse malli** — Copilot Chat → mallivalitsin →** Hallinnoi malleja…** →**OmniRoute** , valitse sitten mitä haluat.
 
-### Se pyytää yhden tunnisteen mallia kohden
+Avaa yhteysasetukset**OmniRoute -kuvake toimintopalkissa** (tai suorita `OmniRoute: Manage Connection`) ja aseta:
 
-`MODELS_CATALOG_PREFIX_MODE`-asetuksen oletusarvo on **`dual`**, jolloin jokainen malli ilmoitetaan kahdesti — kerran
-lyhyen aliaksen etuliitteellä ja kerran ensisijaisen palveluntarjoajan etuliitteellä — jotta vanhempien asiakasohjelmien
-määritykset löytävät edelleen kummankin muodon:
+- **Palvelin URL** — palvelimen juuri, esim. `http://omniroute.example.com:20128`. `/v1` -liite on liitetty laajennuksella; älä sisällytä sitä.
+- **API avain** — vaaditaan, kun palvelimen päättelytodennuskäytäntö vaatii sellaisen. Tallennettu VS kautta Code SecretStorage, ei koskaan `settings.json` ssä; työtilakohtaisia avaimia on saatavana. Käytä avainta, joka on valtuutettu malleille, jotka haluat paljastaa.
+
+Laajennus tarjoaa myös yhteysilmaisimen, mallin päivityksen, mallikontekstin ja hinnoittelun metatiedot (sisältää yhdistelmät), suoratoiston perustelujen kanssa** Ajatteleva yritys** VS Code 1.120 +-valikko, tilapalkin päivittäisen rajan ilmaisin ja käyttöpaneeli (OmniRoute 3.8.50 +), CLI kokoonpano ja valinnainen kojelautavälilehti. Valittu malli ja palvelinkäytäntö määrittävät käytettävissä olevat ominaisuudet.
+
+---
+
+## Mitä poimija näyttää
+
+Laajennus ei näytä raakaa `GET /v1/models` -hyötykuormaa —, se muotoilee sen, ja näkemäsi määrä on pienempi kuin luettelon koko kahdesta tarkoituksellisesta syystä.
+
+### Se pyytää yhden tunnuksen mallia kohden
+
+`MODELS_CATALOG_PREFIX_MODE` on oletuksena**`dual`** , joka mainostaa jokaista mallia kahdesti — kerran lyhyellä aliaksen etuliitteellä ja kerran kanonisella toimittajaetuliitteellä — joten vanhemmat asiakasasetukset ratkaisevat jatkuvasti jommankumman muodon:
 
 ```
 cc/claude-sonnet-4-6        ← alias prefix
 claude/claude-sonnet-4-6    ← canonical prefix, same model
 ```
 
-Laajennus pyytää osoitetta **`GET /v1/models?prefix=alias`**, jolloin kustakin mallista saadaan yksi tunniste
-muuttamatta palvelimen laajuista asetusta muiden asiakasohjelmiesi osalta. Vertailuinstanssissa tämä vähensi
-**2345 tietuetta 1396 tietueeseen — 949 kaksoiskappaletta, eikä yhtään menetettyä mallia.**
+Laajennus pyytää**`GET /v1/models?prefix=alias`** joten yksi tunnus saapuu mallia kohden muuttamatta muiden asiakkaiden palvelimen laajuista asetusta. Merkintöjen määrä riippuu määritetyistä palveluntarjoajista ja avainoikeuksista.
 
-Jos haluat korjata tämän palvelimen laajuisesti _kaikille_ asiakasohjelmille, aseta
-`MODELS_CATALOG_PREFIX_MODE`-ominaisuuslipun arvoksi `alias` hallintapaneelissa. Katso
-[API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix), jossa kuvataan
-kyselyparametri ja tilakohtainen taulukko.
+Jos haluat mieluummin korjata sen palvelimen laajuisesti _jokaiselle_ asiakkaalle, aseta `MODELS_CATALOG_PREFIX_MODE` -ominaisuuslippu arvoon `alias` kojelaudassa. Katso kyselyparametrin ja tilakohtaisen taulukon [API_REFERENCE → -etuliite](../reference/API_REFERENCE.md#model-id-prefixes-prefix).
 
-### Se piilottaa mallit, jotka eivät tue keskustelua
+### Se piilottaa mallit, jotka eivät voi keskustella
 
-Luettelo sisältää myös kuva-, video-, ääni-, uudelleenjärjestely-, upotus- ja moderointimalleja. Ne
-hylätään joka tapauksessa keskustelupyynnössä:
+Luettelossa on myös kuva-, video-, ääni-, uudelleensijoitus-, upotus- ja valvontamalleja. Ne hylätään joka tapauksessa chat-pyynnössä:
 
 ```
 HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
 /v1/chat/completions. Use POST /v1/images/generations instead.
 ```
 
-joten ne suodatetaan `type`-kentän perusteella ennen mallinvalitsimeen päätymistä. **Responses-API-mallit
-säilytetään** — jokainen Codex- / GPT-5.x-tietue ilmoittaa `supported_endpoints: ["responses"]`,
-ja OmniRoute muuntaa ne `/v1/chat/completions`-rajapintaa varten, joten ne ovat täysin käyttökelpoisia.
+joten ne suodatetaan pois `type` kentän perusteella ennen kuin ne saavuttavat poimijan. Keskustelukykyiset vastaukset API -mallit voivat jäädä poimijaan: OmniRoute kääntää yhteensopivat pyynnöt sen chat-päätepisteeseen.
 
-### Palveluntarjoajat, joita et ole määrittänyt
+### Palveluntarjoajat, joita et ole koskaan määrittänyt
 
-Luettelossa näkyvät niiden palveluntarjoajien mallit, joilla on **aktiivinen yhteys**, sekä kaikki **noAuth**-palveluntarjoajat
-— avaimettomat palveluntarjoajat, jotka muodostavat suuren osan ilmaistasosta. Tämä on tarkoituksellista. Voit piilottaa
-ne lisäämällä ne hallintapaneelin asetusten `blockedProviders`-kohtaan; laajennukseen ei tarvitse tehdä
-muutoksia.
+Näkyvä luettelo noudattaa palvelimesi määritettyjä yhteyksiä, kelvollisia avaimettomia palveluntarjoajia ja API-avainkäytäntöjä. Avaimeton luettelomerkintä ei takaa, että sen alkupään palvelu on tällä hetkellä saatavilla. Hallitse altistumista palvelimella; laajennus käyttää yhteyteensä palautettua luetteloa. Katso [mallin valotusopas](../routing/MODEL_EXPOSURE_LIST.md) ja [vapaan tason opas](../getting-started/FREE-TIERS-GUIDE.md).
 
 ---
 
-## Hallintapaneeli VS Code -välilehdellä
+## Kojelauta VS Code -välilehden sisällä
 
-`omnicopilot.dashboardOpen: "editor"` näyttää OmniRoute-hallintapaneelin editorivälilehdellä Simple Browserin kautta ulkoisen selaimen sijaan. Upottaminen on **otettava erikseen käyttöön palvelimella** asetuksella `DASHBOARD_ALLOW_EMBED=vscode`, jolloin HTML-sivut toimitetaan otsakkeella `frame-ancestors 'self' vscode-webview:` oletusarvoisten otsakkeiden `frame-ancestors 'none'` + `X-Frame-Options: DENY` sijaan. API-rajapinnat (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) säilyttävät tiukat otsakkeet kummassakin tapauksessa.
+`omnicopilot.dashboardOpen: "editor"` näyttää OmniRoute hallintapaneelin muokkausvälilehdellä yksinkertaisen selaimen kautta ulkoisen selaimen sijaan. Upottaminen on** opt-in palvelimella** `DASHBOARD_ALLOW_EMBED=vscode` kautta, joka palvelee HTML sivuja `frame-ancestors 'self' vscode-webview:` :llä oletusarvon `frame-ancestors 'none'` + `X-Frame-Options: DENY` sijaan. API -pinta (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) säilyttää tiukat otsikot joka tapauksessa.
 
-> ⚠️ **Tämä on käännösaikainen, ei ajonaikainen asetus.** Next.js kääntää `headers()`-määrityksen reittiluetteloon, joten `next.config.mjs` lukee muuttujan pakettia käännettäessä
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> Sen vieminen ympäristöön jo käännetyn palvelimen käynnistyksen yhteydessä ei muuta mitään — otsakkeet on sisällytetty pakettiin.
+> **Upottaminen vaatii rakennusaikalipun.** Next.js kääntää `headers()` reittiluetteloon, joten `next.config.mjs` lukee muuttujan nipun rakentamisen aikana (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Sen vieminen valmiiksi rakennetun palvelimen eteen ei muuta mitään — otsikot ovat valmiita.
 
 ```bash
-# muuttujan on oltava käytettävissä BUILD-komennossa
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # tai npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Asennustapa                | Voiko upottamisen ottaa käyttöön?                                                                                                                            |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Lähdekoodista              | ✅ aseta muuttuja käännöskomennossa yllä esitetyllä tavalla                                                                                                  |
-| `npm install -g omniroute` | ❌ julkaistu paketti sisältää valmiiksi käännetyn paketin — käännä sen sijaan lähdekoodista                                                                  |
-| Docker-levykuva            | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hubin valmiiksi käännetyssä levykuvassa upottaminen ei ole käytössä |
+| Kuinka asensit             | Voitko ottaa upotuksen käyttöön?                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Lähteestä                  | Aseta muuttuja build-komennossa, kuten yllä                                                                                    |
+| `npm install -g omniroute` | Julkaistu paketti toimittaa sen sijaan valmiiksi rakennetun — paketin lähteestä                                                |
+| Docker kuva                | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hubin esirakennettu kuva ei ole upotettu |
 
-Ilman upottamisen sallivaa koontiversiota sivu kieltäytyy näkymästä kehyksessä. Laajennus tunnistaa tämän vastauksen otsakkeista ja käyttää ulkoista selainta vararatkaisuna — mikään ei rikkoudu, ja laajennus ilmoittaa tästä kerran.
-Katso [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) ja ongelma
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273).
+Ilman upotettua koontiversiota sivu kieltäytyy kehystämästä, laajennus havaitsee sen vastausotsikoista ja palaa ulkoiseen selaimeen — mikään ei katkea, ja se sanoo sen kerran. Katso [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) ja numero [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 
-## Muiden työkalujen määrittäminen VS Codesta käsin
+## Muiden työkalujen konfigurointi VS Coden sisältä
 
-**`OmniRoute: Configure Coding CLI`** käyttää `omniroute`-komentorivityökalua kirjoittaakseen käyttövalmiit profiilit työkaluille Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo ja Roo — samat määritykset on kuvattu tiedostossa
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md). API-avain välitetään komentorivityökalulle `OMNIROUTE_API_KEY`-ympäristömuuttujan kautta, ei koskaan komentorivillä.
+**`OmniRoute: Configure Coding CLI`** ajaa `omniroute` CLI kirjoittamaan käyttövalmiita profiileja 16 työkalulle: Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLIWhyCodes Zed dive Laajennus kutsuu `setup-*` -komentoja integroidussa päätteessä; asenna OmniRoute CLI -versio, joka sisältää valitun komennon. Katso [CLI integrointioppaasta](CLI-INTEGRATIONS.md) kunkin reseptin käyttämät tiedostot ja liput sekä [laajennuksen työkalurekisteri](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts).
+
+API -avain luovutetaan CLI lle `OMNIROUTE_API_KEY` kautta, ei koskaan komentorivillä. Asennusreseptit voivat säilyttää tunnistetiedot kohdetyökalun määrityksissä. Kun jaat työtilakohtaisen avaimen työkalun käyttäjätason kokoonpanon kanssa, laajennus pyytää ensin vahvistusta.
 
 ---
 
-## Vianmääritys
+## Vianetsintä
 
-| Oire                                                            | Syy / korjaus                                                                                                                                                                                                                                                                                             |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OmniRoute-malleja ei näy valitsimessa                           | Palvelimeen ei saada yhteyttä. Tilarivin piste muuttuu harmaaksi; suorita `OmniRoute: Check Connection`. Mallien etsintä on tarkoituksella hiljainen eikä kehota käyttäjää, vaan jättää mallit lisäämättä.                                                                                                |
-| Jokainen malli näkyy kahdesti                                   | Käytössäsi on OmniCopilot-versio, joka on vanhempi kuin 1.0.1 — päivitä se. Laajennus pyytää nyt `?prefix=alias`.                                                                                                                                                                                         |
-| Aiemmin luettelossa ollut kuva-/äänimalli on kadonnut           | Tämä on tarkoituksellista versiosta 1.0.1 lähtien — kyseinen malli ei pystynyt koskaan vastaamaan keskustelupyyntöön.                                                                                                                                                                                     |
-| Paneeli puuttuu aktiviteettipalkista                            | VS Code siirtää ylimääräiset näkymäsäilöt aktiviteettipalkin alareunan **"…"**-ylivuotovalikkoon, ja hiiren kakkospainikkeella piilotettu säilö pysyy piilotettuna. Napsauta aktiviteettipalkkia hiiren kakkospainikkeella → valitse **OmniRoute** tai avaa se komennolla `OmniRoute: Manage Connection`. |
-| Hallintapaneeli avautuu selaimessa `editor`-tilasta huolimatta  | Palvelinta ei **käännetty** asetuksella `DASHBOARD_ALLOW_EMBED=vscode` (katso yllä) — sen asettaminen valmiiksi käännetyn asennuksen käynnistyksen yhteydessä ei vaikuta mihinkään. Vararatkaisu on tarkoituksellinen.                                                                                    |
-| Malliluettelo ei päivity palveluntarjoajien vaihtamisen jälkeen | Suorita `OmniRoute: Refresh Models` tai käytä paneelin ↻-linkkiä.                                                                                                                                                                                                                                         |
+| Oire                                                      | Syy/korjaus                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ei OmniRoute -malleja keräilijässä                        | Palvelimeen ei saada yhteyttä. Tilapalkin piste muuttuu harmaaksi; ajaa `OmniRoute: Check Connection`. Discovery on suunnittelultaan hiljainen, eikä se tarjoa mallia sen sijaan, että se kannustaa.                                                                                       |
+| Jokainen malli näkyy kahdesti                             | Käytät OmniCopilot päivitystä, joka on vanhempi kuin 1.0.1 —. Laajennus pyytää nyt `?prefix=alias`.                                                                                                                                                                                        |
+| Aiemmin listalla oli image/audio malli, joka on poissa    | Tarkoituksellisesti 1.0.1 — lähtien se ei koskaan pystynyt vastaamaan chat-pyyntöön.                                                                                                                                                                                                       |
+| Paneeli puuttuu toimintopalkista                          | VS Code siirtää ylimääräisiä näkymäsäiliöitä** "…"** ylivuoto toimintopalkin alareunassa, ja hiiren kakkospainikkeella piilotettu säilö pysyy piilossa. Napsauta hiiren kakkospainikkeella toimintopalkin → -merkkiä**OmniRoute** , tai avaa se komennolla `OmniRoute: Manage Connection`. |
+| Kojelauta avautuu selaimessa `editor` -tilasta huolimatta | Palvelin ei ollut** rakennettu** `DASHBOARD_ALLOW_EMBED=vscode` (katso yllä) — asettaminen käynnistyksen yhteydessä valmiiksi rakennetussa asennuksessa ei tee mitään. Takautus on tahallinen.                                                                                             |
+| Malliluettelo on vanhentunut toimittajan vaihdon jälkeen  | `OmniRoute: Refresh Models` tai paneelin ↻ linkki.                                                                                                                                                                                                                                         |
+| Paneelissa lukee _Online (mallit estetty)_, poimija tyhjä | Palvelin hylkää avaimen. Tallenna oikea avain** Tallenna & Testaa** . Jos avain korjattiin sen sijaan palvelimella (otettiin käyttöön tai annettiin pääsy malleihin), laajennus ei huomaa itsestään: suorita `OmniRoute: Refresh Models` tai avaa OmniRoute paneeli.                       |
 
 ---
 
 ## Katso myös
 
 - [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — kaikki muut koodaustyökalut
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — etäkäytössä olevan OmniRouten ohjaaminen
-- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — `/v1/models`-rajapintasopimus
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — laajennuksen omat luettelomuistiinpanot
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — ajo kaukosäätimellä OmniRoute
+- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — `/v1/models` sopimus
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — laajennuksen omat luettelotiedot

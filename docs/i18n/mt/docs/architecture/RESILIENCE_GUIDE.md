@@ -12,54 +12,53 @@ OmniRoute għandha tliet mekkaniżmi ta’ reżiljenza distinti iżda relatati. 
 
 > **Preċedenza Env-vs-dashboard għal toggles ta' reżiljenza.** Ir-reżiljenza opt-in toggles miżrugħa mill-ambjent — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — jipprovdu biss il-_default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Boolean jippersisti `resilienceSettings` (Dashboard →** Settings → Reżiljenza** / `PATCH /api/resilience`, maħżun `key_value`) jirbaħ fuq il-valur env: normalizzazzjoni (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) iżżomm il-boolean maħżun kull meta jeżisti wieħed. L-issettjar ta' tali env var għal `true` fuq skjerament fejn id-dashboard diġà ssejvjat `false` għalhekk ma jbiddel xejn — flip the toggle in** Settings → Reżiljenza** (jew neħħi l-qasam maħżun) minflok.
 
-## 1. Circuit Breaker tal-Provider
+## 1. Fornitur Circuit Breaker
 
-**Ambitu:** il-provider kollu (eż., `glm`, `openai`, `anthropic`).
+**Skop:** fornitur kollu (eż., `glm`, `openai`, `anthropic`).
 
-**Għan:** jieqaf jibgħat traffiku lil provider li qed ifalli ripetutament fil-livell upstream/tas-servizz.
+**Għan:** tieqaf tibgħat traffiku lil fornitur li ripetutament qed ifalli fil-livell upstream/service.
 
 **Implimentazzjoni:**
 
-- Klassi ewlenija: `src/shared/utils/circuitBreaker.ts`
-- Konnessjonijiet: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API tal-istatus: `GET /api/monitoring/health`
-- API tar-reset: `POST /api/resilience/reset`
-- Wrappers: `open-sse/services/accountFallback.ts`
-- Tabella tad-DB: `domain_circuit_breakers`
+- Core class: `src/shared/utils/circuitBreaker.ts`
+- Wiring: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Status API: `GET /api/monitoring/health`
+- Irrisettja API: `POST /api/resilience/reset`
+- Kisi: `open-sse/services/accountFallback.ts`
+- DB table: `domain_circuit_breakers`
 
 **Stati:**
 
 - `CLOSED` — traffiku normali permess
-- `DEGRADED` — it-traffiku għadu permess, iżda fallimenti elevati tal-provider qed jiġu ntraċċati; jirritorna għal `CLOSED` wara biżżejjed suċċessi, wara test tal-konnessjoni validu, jew wara l-itwal perjodu ta' żamma `OPEN` għall-aħħar tip ta' falliment (il-valur `cooldownByKind` tiegħu, inkella `resetTimeout`, × `maxBackoffMultiplier`, mill-inqas cooldown wieħed) mingħajr falliment ġdid
-- `OPEN` — il-provider imblukkat temporanjament; il-combo routing jaqbeżu
-- `HALF_OPEN` — il-reset timeout għadda; talba probe permessa
+- `DEGRADED` — traffiku għadu permess, iżda fallimenti elevati tal-fornitur qed jiġu ssorveljati; jirritorna għal `CLOSED` fuq suċċessi biżżejjed, fuq test ta 'konnessjoni validu, jew wara l-itwal `OPEN` hold għall-aħħar tip ta' falliment (il-valur `cooldownByKind` tiegħu, inkella `resetTimeout`, × `maxBackoffMultiplier`, mill-inqas cooldown wieħed) mingħajr falliment ġdid
+- `OPEN` — provider imblukkat temporanjament; kombo routing taqbeżha
+- `HALF_OPEN` — reset timeout għadda; it-talba għal sonda permessa
 
-**Valuri default konfigurabbli (`open-sse/config/constants.ts`, esposti fi Dashboard → Settings → Resilience):**
+**Defaults konfigurabbli (`open-sse/config/constants.ts`, esposti fid-Dashboard → Settings → Reżiljenza):**
 
-| Klassi  | Jiddegrada wara | Jinfetaħ wara | Reset timeout |
-| ------- | --------------- | ------------- | ------------- |
-| OAuth   | 5 fallimenti    | 8 fallimenti  | 60s           |
-| API-key | 7 fallimenti    | 12 fallimenti | 30s           |
-| Lokali  | derivat         | 2 fallimenti  | 15s           |
+| Klassi  | Degradat fi  | Jiftaħ fi       | Reset timeout |
+| ------- | ------------ | --------------- | ------------- |
+| OAuth   | 5 fallimenti | 8 fallimenti    | 60s           |
+| API-key | 7 fallimenti | 12-il falliment | 30s           |
 
-`degradationThreshold` jikkontrolla meta provider jidħol fi `DEGRADED`; `failureThreshold` jikkontrolla meta jinfetaħ u jiġi mjaqbez. Il-profili tal-providers lokali għadhom ma humiex esposti fil-paġna tas-Settings tar-Resilience.
+`degradationThreshold` tikkontrolla meta fornitur jidħol `DEGRADED`; `failureThreshold` jikkontrolla meta jinfetaħ u jinqabeż. `PROVIDER_PROFILES.local` (2 fallimenti / 15s) huwa definit `open-sse/config/constants.ts` but** għadu mhux bil-fili** : `getProviderCategory()` jirritorna biss `oauth` jew `apikey`, għalhekk il-fornituri lokali jużaw il-profil OAuth jew API-key.
 
-**Kodiċi ta' attivazzjoni (trip):** biss statusi fil-livell tal-provider `[408, 500, 502, 503, 504]`. MA jqajmux għal żbalji fil-livell tal-kont (il-biċċa l-kbira 401/403/429 — dawk jappartjenu għall-cooldown jew għall-lockout).
+**Kodiċi tal-vjaġġ:** statuss fil-livell tal-fornitur biss `[408, 500, 502, 503, 504]`. Agħmel NOT trip għal żbalji fil-livell tal-kont (il-biċċa l-kbira 401/403/429 — dawk jappartjenu għal cooldown jew lockout).
 
-**Irkupru lazy:** meta `OPEN` jiskadi, `getStatus()`, `canExecute()`, `getRetryAfterMs()` jaġġornaw l-istat għal `HALF_OPEN`. L-istess qari (u l-falliment li jmiss) jġibu `DEGRADED` li jkun stale lura għal `CLOSED` b'mod gradwali. Mhu meħtieġ ebda timer fl-isfond.
+**Irkupru għażżien:** meta `OPEN` jiskadi, `getStatus()`, `canExecute()`, `getRetryAfterMs()` aġġorna l-istat għal `HALF_OPEN`. L-istess jaqra (u l-falliment li jmiss) decay a `DEGRADED` friska lura għal `CLOSED`. Ebda timer fl-isfond meħtieġ.
 
 ---
 
-### Provider Cooldown globali opt-in (window gate)
+### Opt-in Global Provider Cooldown (bieb tat-tieqa)
 
-Saff raba', **opt-in** (`PROVIDER_COOLDOWN_ENABLED`, default **mitfi**), iżomm memorja bejn it-talbiet (cross-request) tal-providers li qed ifallu f'`open-sse/services/providerCooldownTracker.ts`, kkonsultata mir-riżoluzzjoni tal-miri tal-combo sabiex talbiet konsekuttivi tal-combo jieqfu jergħu jgħaddu minn provider li għadu kif falla. L-entrati fil-livell tal-provider jirrispettaw il-window gate ta' `PROVIDER_PROFILES`:
+Ir-raba',** opt-in** saff (`PROVIDER_COOLDOWN_ENABLED`, default** mitfi** ) iżomm memorja ta' talbiet inkroċjati ta' fornituri li qed ifallu `open-sse/services/providerCooldownTracker.ts`, ikkonsultati permezz ta' riżoluzzjoni ta' mira combo sabiex it-talbiet kombo konsekuttivi jieqfu jerġgħu jimxu fornitur li għadu kemm falla. L-entrati fil-livell tal-fornitur jonoraw il-bieb tat-tieqa `PROVIDER_PROFILES` :
 
-| Profil  | jattiva wara (`providerFailureThreshold`) | fi ħdan (`providerFailureWindowMs`) | jkessaħ għal (`providerCooldownMs`) |
-| ------- | ----------------------------------------: | ----------------------------------: | ----------------------------------: |
-| OAuth   |                                      `10` |                             `15min` |                              `5min` |
-| API key |                                      `15` |                             `30min` |                             `10min` |
+| Profil  | vjaġġi wara (`providerFailureThreshold`) | ġewwa (`providerFailureWindowMs`) | jibred ghal (`providerCooldownMs`) |
+| ------- | ---------------------------------------: | --------------------------------: | ---------------------------------: |
+| OAuth   |                                     `10` |                           `15min` |                             `5min` |
+| API key |                                     `15` |                           `30min` |                            `10min` |
 
-Taħt il-limitu, il-provider **mhux** ikkunsidrat li qed jkessaħ; suċċess iħassar it-tieqa. L-entrati fil-livell tal-konnessjoni (`provider:connectionId`) iżommu minflok il-backoff esponenzjali `minRetryCooldownMs → maxRetryCooldownMs`. Sostituzzjonijiet: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Gwardja kontra r-regressjoni: `tests/unit/provider-cooldown-window-gate.test.ts`.
+Taħt il-limitu l-fornitur huwa** le** meqjus bħala tkessiħ; suċċess ineħħi t-tieqa. L-entrati fil-livell tal-konnessjoni (`provider:connectionId`) iżommu l-backoff esponenzjali `minRetryCooldownMs → maxRetryCooldownMs` minflok. Jissupera: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Gwardja tar-rigressjoni: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 ## 2. Tkessiħ tal-Konnessjoni
 
@@ -90,13 +89,21 @@ Taħt il-limitu, il-provider **mhux** ikkunsidrat li qed jkessaħ; suċċess iħ
 
 **Dewmien mill-ġdid għal kull fornitur.** Il-paġna tad-dettalji tal-fornitur għandha a** Erġa' pprova dewmien** agħżel (Auto, 15s sa 1h). Issejvja `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, permezz ta `PATCH /api/resilience`). Meta żball fil-limitu tar-rata ma jkollu l-ebda ħjiel upstream retry, dak il-valur jissostitwixxi l-backoff skalat għall-fornitur u reset `backoffLevel` għal 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Preċedenza għal żball limitat bir-rata, l-ogħla l-ewwel: ħjiel upstream retry, imbagħad għal kull konnessjoni `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, imbagħad id-dewmien mill-ġdid għal kull fornitur, imbagħad env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, imbagħad il-backoff skalat. Auto tneħħi l-qasam. Taffettwa biss ir-raġuni tal-limitu tar-rata, qatt stati terminali.
 
+**Limitu intern `Retry-After` kull provider.** `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` fakultattiv (numru sħiħ, 1–2592000, `PATCH /api/resilience`, vojt b'mod awtomatiku) tillimita stennija interna NEW li ġejja mill-header `Retry-After` upstream: il-cooldown connection/model `checkFallbackError()`, l-istennija interna moqrija mill-mogħdijiet tal-iżball ta' streaming u non-streaming (`internalRetryAfterMs`), it-tidwir u t-tkessiħ tas Codex saħħa. Jirrisolvi fil-profil effettiv bħala `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Regoli:
+
+- Tistenna biss maħluqa wara li l-issettjar jiġi ffrankat huma limitati; cooldowns diġà maħżuna jiskadu fil-ħin oriġinali tagħhom.
+- Bil-limitu stabbilit, `Retry-After` jinqara strettament: sekondi sħaħ pożittivi jew data HTTP futura. `60junk`, `-1`, `0`, `1.5` u d-dati skaduti huma mormija, u `X-RateLimit-Reset` validu mbagħad xorta japplika bit-tul oriġinali tiegħu (qatt ma jkun limitat).
+- It-tkessiħ tar-regoli espliċiti, il-mogħdijiet tal-kwota ta' kuljum (TPD), ta' kull ġimgħa u ta' sessjoni, ħjiel tal-ġisem/`RetryInfo` u d-dikjarazzjoni mill-ġdid tal-portal sintetiku jżommu l-iskadenzi tagħhom stess.
+- Iż `Retry-After` mibgħuta lura lill-klijenti mhijiex limitata b'dan l-issettjar, b'valur jew mingħajru, fl-iżbalji ta' streaming u mhux ta' streaming bl-istess mod: tibqa' kif mibgħuta upstream, soġġetta biss għal `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- Fornitur mingħajr valur iżomm eżattament l-imġieba preċedenti. M'hemm l-ebda bandiera karatteristika.
+
 **Gwardja kontra r-ragħad tal-merħla:** jipprevjeni fallimenti konkorrenti milli jestendu żżejjed cooldown jew inkrement doppju `backoffLevel`.
 
-**429s tal-limitu tal-konkorrenza ma jitilgħux is-sellum ta' wara.** `429` li l-korp tiegħu jirrapporta limitu ta' konkorrenza ("wisq talbiet konkorrenti", "limitu ta' konkors", "limitu ta' rikjesta parallela", GLM `并发数过高`) tfisser li l-kont huwa b'saħħtu iżda okkupat. `checkFallbackError()` jirritorna raġuni `concurrency_limited`: ifalli għall-konnessjoni li jmiss issa, kessaħ din għal `CONCURRENCY_LIMIT_COOLDOWN_MS` fiss (1s) jew il-ħjiel upstream retry, żomm `backoffLevel` mhux mibdul, u ssettja `skipProviderBreaker`. Korp ta' kwota espliċita xorta jirbaħ, għalhekk korp li jaqbel ukoll ma' mudell ta' kwota jibqa' verdett tal-kwota. Sejbien: `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; verdett: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (il-breaker's `FailureKind`) ma nbidlux u għadu jaqra `rate_limit` għal dawn il-korpi.
+**429s tal-limitu tal-konkorrenza ma jitilgħux is-sellum backoff.** `429` li l-korp tiegħu jirrapporta limitu ta' konkorrenza ("wisq talbiet konkorrenti", "limitu ta' konkors", "limitu ta' rikjesta parallela", GLM `并发数过高`) tfisser li l-kont huwa b'saħħtu iżda okkupat. `checkFallbackError()` jirritorna raġuni `concurrency_limited`: ifalli għall-konnessjoni li jmiss issa, kessaħ din għal `CONCURRENCY_LIMIT_COOLDOWN_MS` fiss (1s) jew il-ħjiel upstream retry, żomm `backoffLevel` mhux mibdul, u ssettja `skipProviderBreaker`. Korp ta' kwota espliċita xorta jirbaħ, għalhekk korp li jaqbel ukoll ma' mudell ta' kwota jibqa' verdett tal-kwota. Sejbien: `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; verdett: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (l-interruttur `FailureKind`) ma nbidlux u għadu jaqra `rate_limit` għal dawn il-korpi.
 
 **Tilari tal-kontenut tal-flussi ma jkessħux il-kont.** Meta l-watchdog tal-kontenut-stall (`open-sse/utils/streamHandler.ts`) iċedi fuq nixxiegħa li ma bagħat l-ebda output tal-mudell fil-ħin, `markAccountUnavailable()` jirreġistra l-iżball fuq il-konnessjoni iżda ma jistabbilixxi l-ebda cooldown: il-stall jappartjeni għal dik it-talba, ħafna drabi dawra twila ta 'raġunament mingħajr l-ebda output s'issa. L-operaturi jistgħu jagħżlu lura `resilienceSettings.streamStallCooldown.enabled` (default `false`).
 
-**Sinjal ta' latenza ta' opt-in għall-għażla tal-kont `p2c`.** Kull tentattiv mibgħut jirreġistra l-ħin tiegħu għall-ewwel byte u r-riżultat għal kull konnessjoni (u għal kull mudell + ta 'konnessjoni) f'tieqa rolling fil-memorja: l-aħħar 20 kampjun fi żmien 15-il minuta (`open-sse/services/connectionLatencyTracker.ts`, irreġistrat minn `safeLogEvents()` `src/sse/handlers/chatHelpers.ts`). Meta `resilienceSettings.p2cLatency.weight` huwa 'l fuq minn `0` (medda 0-20, default `0` = off), `compareP2CConnections()` `src/sse/services/auth.ts` iżid sa `weight` punti għal kull kandidat tal-par. Nofs dak ġej minn latency bħala proporzjon għall-kandidat aktar mgħaġġel (doppju bil-mod jieħu n-nofs sħiħ) u nofs mir-rata ta 'żball rolling. It-terminu japplika biss meta ż-żewġ kandidati jkollhom mill-inqas 3 kampjuni, għalhekk kontijiet ġodda ma jiġux penalizzati, u l-limitu massimu tiegħu jibqa' taħt il-penali mblukkati bil-kwota u eżawriti mill-kwota. Hija ma żżid l-ebda ċirkwit tagħha stess: il-kontijiet li qed ifallu għadhom jiġu ttrattati mill-cooldown, lockout u breaker saffi. Issettjaha ma `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Sinjal ta' latenza ta' opt-in għall-għażla tal-kont `p2c`.** Kull tentattiv mibgħut jirreġistra l-ħin tiegħu għall-ewwel byte u r-riżultat għal kull konnessjoni (u għal kull mudell + ta 'konnessjoni) f'tieqa rolling fil-memorja: l-aħħar 20 kampjun fi żmien 15-il minuta (`open-sse/services/connectionLatencyTracker.ts`, irreġistrat minn `safeLogEvents()` `src/sse/handlers/chatHelpers.ts`). Meta `resilienceSettings.p2cLatency.weight` huwa 'l fuq minn `0` (medda 0-20, default `0` = off), `compareP2CConnections()` `src/sse/services/auth.ts` iżid sa `weight` punti għal kull kandidat tal-par. Nofs dak jiġi minn latency bħala proporzjon għall-kandidat aktar mgħaġġel (doppju bil-mod jieħu n-nofs sħiħ) u nofs mir-rata ta 'żball rolling. It-terminu japplika biss meta ż-żewġ kandidati jkollhom mill-inqas 3 kampjuni, għalhekk kontijiet ġodda ma jiġux penalizzati, u l-limitu massimu tiegħu jibqa' taħt il-penali mblukkati bil-kwota u eżawriti mill-kwota. Hija ma żżid l-ebda ċirkwit tagħha stess: il-kontijiet li qed ifallu għadhom jiġu ttrattati mill-cooldown, lockout u breaker saffi. Issettjaha ma `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
 
 **Il-frejms tar-raġunament jerġgħu jibdew il-baġit tal-istalla tal-kontenut.** Mudell ta 'raġunament jista' jaħseb għal minuti qabel l-ewwel token viżibbli tiegħu: Claude streams `thinking_delta` frames li t-test tal-ħsieb tagħhom jista 'jkun vojt, u r-Respons API streams oġġett ta' raġunament wieħed wara l-ieħor. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) jirrikonoxxi dawn il-frejms, u l-għassies jerġa' jibda l-baġit tiegħu fuq kull wieħed minflok ma jikkanċella d-dawran. Għadhom mhumiex output tal-mudell, għalhekk dawra li tispiċċa b'raġunament biss għadha rrapportata bħala vojta, u dawra li twaqqaf ir-raġunament u tibgħat biss taħbit tal-qalb xorta tbattal lill-għassies.
 
@@ -128,7 +135,7 @@ Dawn jippersistu sakemm il-kredenzjali jinbidlu jew operatur jissettjahom mill-�
 **Korsija ta' prijorità aktar baxxa** (`lowPriorityMode`):
 
 - Fuq il-ħajt 429 l-eżekutur jaċċetta l-offerta u immedjatament jerġa’ jipprova l-** l-istess** kont ma `anthropic-usage-limit: slow`; il-karreġġjata tibqa’ attiva sal- `anthropic-ratelimit-unified-reset` imħabbra (+ 60s grace) u kull talba f’dik it-tieqa ġġorr l-header. L-429 interċettat qatt ma jilħaq `handleChatCore`, għalhekk il-konnessjoni hija** le** jitqiegħed fil cooldown u mhux imdawwar bogħod.
-- `anthropic-ratelimit-unified-slow-status` fuq risposti aktar tard: `active` / `not_needed` iżommu l-korsija; `slot_busy` (429) jew a `529` stenna `anthropic-ratelimit-unified-slow-retry-after` tas-server (default 20s, clamp 5–600s, ± 30% jitter) u erġa pprova, delimitat minn `anthropic-ratelimit-unified-slow-max-wait` (default 20 min, clamp 1 min–6 h) — passat li l-korsija tispiċċa u aċċetta mill-ġdid a-10-minuta blokk. L-istennija hija wkoll limitata minn dak li fadal mit-timeout tal-bidu upstream tar-rikjesta stess (`resolveFetchStartTimeout`, 10 min awtomatikament) nieqes marġni ta' 5 s: mingħajr dak il-limitu l-max-wait default ta' 20 minuta tibqa' tul it-talba u l-irqad jiġi abortit f'nofs stennija, b'wiċċ `TimeoutError` minflok it-tmiem gracefulzqm + `max_wait`.
+- `anthropic-ratelimit-unified-slow-status` fuq risposti aktar tard: `active` / `not_needed` iżommu l-karreġġjata; `slot_busy` (429) jew a `529` stenna `anthropic-ratelimit-unified-slow-retry-after` tas-server (default 20s, clamp 5–600s, ± 30% jitter) u erġa pprova, delimitat minn `anthropic-ratelimit-unified-slow-max-wait` (default 20 min, clamp 1 min–6 h) — passat li l-korsija tispiċċa u aċċetta mill-ġdid a-10-minuta blokk. L-istennija hija wkoll limitata minn dak li fadal mit-timeout tal-bidu upstream tar-rikjesta stess (`resolveFetchStartTimeout`, 10 min awtomatikament) nieqes marġni ta' 5 s: mingħajr dak il-limitu l-max-wait default ta' 20 minuta tibqa' tul it-talba u l-irqad jiġi abortit f'nofs stennija, b'wiċċ `TimeoutError` minflok it-tmiem gracefulzqm + `max_wait`.
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, 5h-window rollover, jew `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (li jispiċċa bħala `extra_usage` fuq kwalunkwe status, peress li l-eċċess imħallas issa jkopri l-ħajt) jispiċċa l-korsija; ir-rispons imbagħad jiċċirkola lejn il-mogħdija ta 'tkessiħ normali. `budget_exhausted` jiġi mfakkar sakemm ir-reset tal-baġit imħabbra (≤ 8 ijiem).
 - Il-kontroll tal-ħajt imur wara li l-eżekutur stess 400-driven intra-attempt (editjar tal-kuntest, thinking/effort clamps, param auto-learn), għalhekk ħajt 429 li jissupera biss fuq wieħed minn dawk retry għadu interċettat minflok jilħaq il-passaġġ ta 'cooldown.
 - L-istat huwa fil-memorja għal kull konnessjoni (startjar mill-ġdid jiswa ħajt ieħor 429 biex jerġa 'jaċċetta).
@@ -189,11 +196,12 @@ Gwardji tar-rigressjoni: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/b
 
 - TTL riżoluzzjoni: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Estrazzjoni ta' header (ġeneriku, kwalunkwe fornitur): `src/sse/services/auth.ts::extractSessionAffinityKey()`
+- Pinnijiet ġodda: `fill-first`, `priority` u `cost-optimized` pin sessjoni ġdida għall-ewwel kont eliġibbli f'ordni ta' prijorità (taqbeż il-kontijiet fil-limitu tal-konkorrenza tagħhom), sabiex prijoritajiet aktar baxxi jibqgħu failover biss. L-istrateġiji tal-kont l-oħra jpinġuh mal-kont l-inqas użat reċentement (`startsNewSessionsOnLru()`).
+- Estrazzjoni tal-header (ġeneriku, kwalunkwe fornitur): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Tabella tal-pin persistenti: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Setting: `sessionAffinityTtlMs` ( TTL globali f'ms, `0` disables) — `src/lib/db/settings.ts`. Imsemmi mill-ġdid mill-Codex- `codexSessionAffinityTtlMs` biss mill-migrazzjoni `124_generic_session_affinity_ttl.sql`, li jġorr fuq kwalunkwe Codex TTL konfigurat qabel bħala l-inadempjenza l-ġdida.
 
-Qabel #7274, `resolveSessionAffinityTtlMs()` hard-baled għal `0` għal kull fornitur ħlief `codex`, għalhekk l-issettjar TTL (u l-headers tas-sessjoni) ma kellu l-ebda effett imkien ieħor minkejja li l-mekkaniżmu tal-pinning u l-estrazzjoni tal-header kienu diġà agnostiċi għall-fornitur. It-tiswija neħħa dak ir-ritorn kmieni; l- TTL issa japplika b'mod uniformi għal kull fornitur darba stabbilit globalment 'il fuq minn `0`.
+Qabel #7274, `resolveSessionAffinityTtlMs()` hard-baled għal `0` għal kull fornitur ħlief `codex`, għalhekk l-issettjar TTL (u l-headers tas-sessjoni) ma kellu l-ebda effett imkien ieħor minkejja li l-mekkaniżmu tal-pinning u l-estrazzjoni tal-header kienu diġà agnostiċi għall-fornitur. It-tiswija neħħiet dak ir-ritorn kmieni; l- TTL issa japplika b'mod uniformi għal kull fornitur darba stabbilit globalment 'il fuq minn `0`.
 
 It-tliet headers tal-affinità tas-sessjoni qatt ma jintbagħtu upstream — executors jibnu l-headers upstream tagħhom stess mill-bidu aktar milli jgħaddu headers tal-klijenti, għalhekk dan jibqa' id ta' korrelazzjoni interna biss.
 
@@ -696,6 +704,21 @@ f'perjodu ta' tkessiħ. Limiti realistiċi:
 
 ---
 
+## Meta OmniRoute nnifisha ma tistax tintlahaq
+
+Is-circuit breaker tal-fornitur, it-tkessiħ tal-konnessjoni, u l-lockout tal-mudell kollha jimxu ġewwa l-gateway. Jekk il-klijent ma jistax jilħaq il-portal, ikollu żball ta 'konnessjoni. OmniRoute ma tistax tintercetta dak in-nuqqas. Il-klijent jiddeċiedi jekk jerġax jipprova u liema messaġġ juri.
+
+OmniRoute bħalissa ma jipprovdi l-ebda fallback min-naħa tal-klijent u ma jiddefinixxi l-ebda politika għaliha. Ikkonfigura kwalunkwe rotta alternattiva fil-klijent jew quddiem il-portal.
+
+- `GET /api/health` jiċċekkja l-ħajja mingħajr awtentikazzjoni.
+- `GET /api/health/ping` jiċċekkja r-rieda, inkluż jekk id-database tirrispondix.
+- `GET /api/monitoring/health` jagħti lil dawk li jċemplu awtentikati ħarsa ġenerali aktar profonda tas-saħħa.
+- `omniroute launch <tool>` sondi `/api/monitoring/health` qabel tibda l-klijent. Jista 'jibda gateway lokali awtomatikament. `--no-start`, gateway li ma jintlaħaqx jirriżulta `GatewayUnreachable` u kodiċi tal-ħruġ `69`.
+
+Biex skonnettja klijent minn OmniRoute, segwi [Revert client configuration](../guides/UNINSTALL.md#revert-client-configuration).
+
+---
+
 ## Debugging
 
 - Il-combo weighted jirrispondi `503 all_targets_cooling_down` (`Retry-After` issettjat, `diagnostics.excluded` jelenka kull target b'`model_lockout` / `circuit_open` / `provider_cooldown` / `unavailable`) → il-pool huwa kkonfigurat u konness, kull target huwa sempliċiment eskluż minn timer tar-reżiljenza; it-twissija `[COMBO] Weighted selection: every target excluded before dispatch — …` tissemma r-raġunijiet u s-sekondi li jifdal. `404 no_executable_targets` mill-istess combo tfisser li ma kien hemm l-ebda timer tar-reżiljenza involut (xejn x'inħaddem, jew kull kont falla l-probe tal-availabbiltà). Mibni f'`open-sse/services/combo/pinRecovery.ts` mill-esklużjonijiet miġburin f'`targetResolution.ts`.
@@ -707,98 +730,74 @@ f'perjodu ta' tkessiħ. Limiti realistiċi:
 
 ---
 
-## Stat tar-runtime — referenza mgħaġġla għall-aġent
+## Indisponibbiltà tal-mudell ikkonfermata
 
-> Imċaqlab kelma b'kelma minn `AGENTS.md` → "Resilience Runtime State" (PR #12743) sabiex il-gwida
-> tal-aġent tibqa' taħt il-budget tal-kontest ta' 40k. Hija l-veduta kondensata, rivolta lejn
-> l-aġent, tas-sezzjonijiet ta' hawn fuq; is-sezzjonijiet numerrati jibqgħu r-referenza sħiħa.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` huwa mitfi awtomatikament u jista' jiġi attivat mingħajr bidu mill-ġdid. Japplika għal konnessjonijiet OpenAI persistenti, b'ċavetta waħda u konnessjonijiet kompatibbli b'endpoint ta' chat-kompleti jew Rispons upstream verifikabbli. HTTP 404 espliċitu għandu jidentifika l-mudell eżatt mibgħut lill-upstream. Żewġ talbiet indipendenti fi żmien 24 siegħa jikkonfermaw l-assenza għal dik il-konnessjoni, reviżjoni, endpoint u mudell. Il-konferma tiskadi 30 jum wara t-tieni osservazzjoni. Tweġiba ta' suċċess aċċettata għall-istess ambitu tikklerjaha, u bidliet fil-kredenzjali jew fl-endpoint jagħtu lill-konnessjoni aġġornata reviżjoni ġdida. Is-sondi xorta jistgħu jiċċekkjaw il-mudell, u l-fallimenti tagħhom ma jikkontribwixxux għall-konferma.
 
-OmniRoute għandu tliet mekkaniżmi relatati iżda distinti ta' falliment temporanju. Żomm
-l-ambitu tagħhom separat meta tkun qed tagħmel debugging tal-imġiba tar-routing. Ara d-
-[diagramma tar-reżiljenza b'3 saffi](../diagrams/exported/resilience-3layers.svg)
-(sors: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-għal mappa ta' ħarsa malajr.
+Ir-rotot taqbeż il-miri kkonfermati u xorta jista 'jagħżel konnessjoni oħra jew mira combo. Jekk l-ebda mira ma tibqa’ eliġibbli minħabba assenza konfermata, iċ-chat dirett jirritorna `404 model_not_found`. L-iskadenza qatt ma tipprovdi `Retry-After` li jiffaċċja l-klijent. Il-viżibilità tal-katalogu u t-tkessiħ ordinarju huma ġestiti separatament.
 
-### Circuit Breaker tal-Provider
+## Runtime state — agent quick reference
 
-**Ambitu**: il-provider kollu, eż. `glm`, `openai`, `anthropic`.
+> Tċaqlaq verbatim minn `AGENTS.md` → "Resilience Runtime State" (PR #12743) sabiex il-gwida tal-aġent tibqa' taħt il-baġit tal-kuntest ta' 40k. Hija l-vista kondensata, li tħares lejn l-aġent tat-taqsimiet ta 'hawn fuq; it-taqsimiet numerati jibqgħu r-referenza sħiħa.
 
-**Għan**: twaqqaf il-ħruġ ta' traffiku lejn provider li qed ifalli ripetutament fil-livell
-upstream/servizz, sabiex provider wieħed mhux b'saħħtu ma jrattalx kull talba.
+OmniRoute għandha tliet mekkaniżmi ta’ falliment temporanju relatati iżda distinti. Żomm l-ambitu tagħhom separat meta tiddibaggja l-imġieba tar-rotot. Ara [d-dijagramma tar-reżiljenza bi 3 saffi](../diagrams/exported/resilience-3layers.svg) (sors: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) għal mappa f'daqqa t'għajn.
 
-**Implimentazzjoni**:
+### Fornitur Circuit Breaker
 
-- Klassi prinċipali: `src/shared/utils/circuitBreaker.ts`
-- Wiring tal-gate/eżekuzzjoni tal-chat: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API tal-istat tar-runtime: `src/app/api/monitoring/health/route.ts`
-- Wrappers kondiviżi: `open-sse/services/accountFallback.ts`
+**Ambitu** : fornitur sħiħ, eż. `glm`, `openai`, `anthropic`.
+
+**Għan** : tieqaf tibgħat it-traffiku lil fornitur li qed ifalli ripetutament fil-livell upstream/service, sabiex fornitur wieħed mhux tajjeb għas-saħħa ma jnaqqasx kull talba.
+
+**Implimentazzjoni** :
+
+- Core class: `src/shared/utils/circuitBreaker.ts`
+- Chat gate/execution wiring: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Runtime status API: `src/app/api/monitoring/health/route.ts`
+- Shared wrappers: `open-sse/services/accountFallback.ts`
 - Tabella tal-istat persistenti: `domain_circuit_breakers`
 
-**Stati** (4 — `src/shared/utils/circuitBreaker.ts`):
+**l-Istati** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-- `CLOSED`: it-traffiku normali huwa permess.
-- `DEGRADED`: firxa ta' twissija bikrija — il-fallimenti qabżu l-limitu tad-degradazzjoni iżda
-  għadhom ma qabżux il-limitu tal-breaker; it-traffiku jibqa' jgħaddi, id-dashboards juru
-  t-twissija. Test validu tal-konnessjoni jew tieqa kwieta mingħajr falliment ġdid jirritornaha
-  lura għal `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` fih it-tieqa).
-- `OPEN`: il-provider huwa mblukkat temporanjament; il-callers jirċievu tweġiba
-  provider-circuit-open jew il-combo routing jaqbeż għal target ieħor.
-- `HALF_OPEN`: il-timeout tar-reset għadda; tippermetti probe request. Suċċess jagħlaq
-  il-breaker, falliment jiftħu mill-ġdid.
+- `CLOSED`: traffiku normali huwa permess.
+- `DEGRADED`: fallimenti — tal-banda ta' twissija bikrija qasmu l-limitu tad-degradazzjoni iżda għadu mhux il-limitu tal-interruttur; it-traffiku għadu jiċċirkola, dashboards juru t-twissija. Test ta' konnessjoni validu jew tieqa kwieta mingħajr ebda falliment ġdid jirritornaha għal `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` għandu t-tieqa).
+- `OPEN`: il-fornitur huwa temporanjament imblukkat; dawk li jċemplu jiksbu rispons fornitur-ċirkwit-miftuħ jew kombo routing skips għal mira oħra.
+- `HALF_OPEN`: il-timeout ta' reset ikun għadda; jippermetti talba għal sonda. Is-suċċess jagħlaq il-breaker, il-falliment jerġa’ jiftaħ.
 
-**Valuri predefiniti** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, ikkunsmati permezz ta'
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` f'`src/lib/resilience/settings.ts` →
-`getCircuitBreaker(provider, …)` f'`src/sse/handlers/chatHelpers.ts`). Il-breaker tal-provider
-kollu jopera fuq `circuitBreakerThreshold` / `circuitBreakerReset`:
+**Defaults** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, consumed via `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` in `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` in `src/sse/handlers/chatHelpers.ts`). L-interruttur tal-fornitur kollu jaħdem fuq `circuitBreakerThreshold` / `circuitBreakerReset`:
 
-| Profil  | jiddegrada f' | jiftaħ f' (`circuitBreakerThreshold`) | reset (`circuitBreakerReset`) |
+| Profil  | tiddegrada fi | jiftaħ fi (`circuitBreakerThreshold`) | reset (`circuitBreakerReset`) |
 | ------- | ------------: | ------------------------------------: | ----------------------------: |
 | OAuth   |           `5` |                                   `8` |                         `60s` |
 | API key |           `7` |                                  `12` |                         `30s` |
-| Local   |     (derivat) |                                   `2` |                         `15s` |
 
-`PROVIDER_PROFILES` jiddefinixxi wkoll `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 min) u `providerCooldownMs` (5/10/1 min): dawn iħaddmu
-il-**gate tat-tieqa tal-Provider Cooldown globali opt-in** (`PROVIDER_COOLDOWN_ENABLED`,
-awtomatikament mitfi) — entrata fil-livell tal-provider f'`open-sse/services/providerCooldownTracker.ts`
-tqis biss bħala f'cooldown wara `providerFailureThreshold` fallimenti ġewwa
-`providerFailureWindowMs`, u mbagħad tibqa' f'cooldown għal `providerCooldownMs`. DAWN mhumiex
-il-limiti tal-breaker attiv — taġġustahomx jekk tistenna imġiba tal-breaker. Kull valur predefinit
-jista' jiġi mbejjel permezz tal-env vars `OMNIROUTE_PROVIDER_BREAKER_*` u
-`OMNIROUTE_CIRCUIT_BREAKER_*`; it-tabella tar-referenza preċiża għar-runtime tinsab f'
-`docs/architecture/RESILIENCE_GUIDE.md`.
+Profil `local` (`2` fallimenti / `15s`) jeżisti wkoll `PROVIDER_PROFILES`, iżda mhuwiex irbit fil-breaker: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) jaċċetta biss `oauth` jew `apikey`, u `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) jirritorna wieħed minn dawk it-tnejn (fornituri mhux reġistrati jiksbu `apikey`).
 
-Biss statusijiet ta' falliment fil-livell tal-provider għandhom jiskattaw il-breaker tal-provider:
+`PROVIDER_PROFILES` jiddefinixxi wkoll `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) u `providerCooldownMs` (5/10/1 min) — OAuth/API key/local, fejn il-valuri lokali huma inerti għall-istess raġuni bħal hawn fuq:** tieqa gate tal-opt-in globali Fornitur Cooldown** (`PROVIDER_COOLDOWN_ENABLED`, default off) — dħul fil-livell tal-fornitur `open-sse/services/providerCooldownTracker.ts` jgħodd biss bħala tkessiħ wara `providerFailureThreshold` fallimenti ġewwa `providerFailureWindowMs`, u mbagħad jiksaħ għal `providerCooldownMs`. Huma NOT il-limiti tal-breaker ħajjin — ma tixgħelhomx jistennew imġieba tal-breaker. Kull default huwa overridable permezz tal-vars `OMNIROUTE_PROVIDER_BREAKER_*` u `OMNIROUTE_CIRCUIT_BREAKER_*` env; it-tabella ta' referenza preċiża tar-runtime tgħix `docs/architecture/RESILIENCE_GUIDE.md`.
+
+L-istatus ta' falliment fil-livell tal-fornitur biss għandu jxekkel l-interruttur tal-fornitur:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Tiskattax il-breaker tal-provider kollu għal żbalji normali ta' kont/key/mudell bħal ħafna
-każijiet `401`, `403`, jew `429`. Dawn normalment jappartjenu għall-cooldown tal-konnessjoni
-jew għall-lockout tal-mudell. `403` minn provider b'ċavetta API ġenerika għandu jkun
-irkuprabbi sakemm ma jkunx ikklassifikat bħala żball terminali tal-provider/kont.
+Tfixkilx l-interruttur tal-fornitur kollu għal żbalji account/key/model normali bħall-biċċa l-kbira tal-każijiet `401`, `403`, jew `429`. Dawk normalment jappartjenu għal cooldown tal-konnessjoni jew lockout tal-mudell. Fornitur ġeneriku ta' API-key `403` għandu jkun jista' jiġi rkuprat sakemm ma jkunx ikklassifikat bħala żball terminali provider/account.
 
-Il-breaker juża rkupru għażżien (lazy), mhux timer fl-isfond. Meta `OPEN` jiskadi,
-qrijejt bħal `getStatus()`, `canExecute()`, u `getRetryAfterMs()` jerġgħu jġeddedu
-l-istat għal `HALF_OPEN`, sabiex id-dashboards u l-bennejja tal-kandidati tal-combo
-ma jibqgħux jeskludu għal dejjem fornitur li skada.
+Il-breaker juża irkupru għażżien, mhux timer fl-isfond. Meta `OPEN` jiskadi, jaqra bħal `getStatus()`, `canExecute()`, u `getRetryAfterMs()` jġedded l-istat għal `HALF_OPEN`, sabiex dashboards u bennejja kandidati combo ma jibqgħux jeskludu fornitur skadut għal dejjem.
 
-### Cooldown tal-Konnessjoni
+### Tkessiħ tal-Konnessjoni
 
-**Ambitu**: konnessjoni/kont/ċavetta waħda tal-fornitur.
+**Ambitu** : fornitur wiehed connection/account/key.
 
-**Għan**: jaqbeż temporanjament ċavetta/kont wieħed difettuż filwaqt li jippermetti lil
-konnessjonijiet oħra tal-istess fornitur jibqgħu jservu t-talbijiet.
+**Għan** : aqbeż temporanjament key/account ħażina waħda filwaqt li tippermetti konnessjonijiet oħra għall-istess fornitur biex ikompli jservi t-talbiet.
 
-**Implimentazzjoni**:
+**Implimentazzjoni** :
 
-- Mogħdija tal-kitba/aġġornament: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Għażla/filtrazzjoni tal-kont: `src/sse/services/auth.ts::getProviderCredentials...`
-- Kalkolu tal-cooldown: `open-sse/services/accountFallback.ts::checkFallbackError()`
-- Is-settings: `src/lib/resilience/settings.ts`
+- Write/update moghdija: `src/sse/services/auth.ts::markAccountUnavailable()`
+- Kont selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Kalkolu tat-tkessiħ: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Settings: `src/lib/resilience/settings.ts`
 
-Oqsma importanti fuq il-konnessjonijiet tal-fornitur:
+Oqsma importanti dwar il-konnessjonijiet tal-fornitur:
 
 ```ts
 rateLimitedUntil;
@@ -809,67 +808,50 @@ errorCode;
 backoffLevel;
 ```
 
-Waqt l-għażla tal-kont, konnessjoni tiġi mraqba sakemm:
+Waqt l-għażla tal-kont, konnessjoni tinqabeż waqt li:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Il-cooldowns huma wkoll għażżiena: meta `rateLimitedUntil` ikun fil-passat, il-konnessjoni
-ssir eliġibbli mill-ġdid. F'użu b'suċċess, `clearAccountError()` tnaddaf `testStatus`,
-`rateLimitedUntil`, l-oqsma tal-iżball, u `backoffLevel`.
+Cooldowns huma wkoll għażżien: meta `rateLimitedUntil` huwa fil-passat, il-konnessjoni ssir eliġibbli mill-ġdid. Meta jintuża b'suċċess, `clearAccountError()` ineħħi `testStatus`, `rateLimitedUntil`, oqsma ta' żball, u `backoffLevel`.
 
-Imġiba default tal-cooldown tal-konnessjoni:
+Imġieba tat-tkessiħ tal-konnessjoni default:
 
-- Cooldown bażiku ta' OAuth: `5s`.
-- Cooldown bażiku tal-ċavetta API: `3s`.
-- `429` tal-ċavetta API għandu jippreferi ħjiel ta' retry upstream (`Retry-After`, headers
-  ta' reset, jew test ta' reset li jista' jiġi pparżjat) meta disponibbli.
-- Fallimenti rkuprabbli ripetuti jużaw backoff esponenzjali:
+- OAuth base cooldown: `5s`.
+- Cooldown bażi API-key: `3s`.
+- API-key `429` għandu jippreferi ħjiel upstream retry (`Retry-After`, reset headers, jew reset test parseable) meta disponibbli.
+- Fallimenti ripetuti li jistgħu jiġu rkuprati jużaw backoff esponenzjali:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-Il-gwardja anti-thundering-herd tiprevjeni fallimenti konkurrenti fuq l-istess konnessjoni
-milli jestendu ripetutament il-cooldown jew iżidu `backoffLevel` darbtejn.
+Il-gwardja tal-merħla kontra r-ragħad tipprevjeni fallimenti konkorrenti fuq l-istess konnessjoni milli jestendi ripetutament it-tkessiħ jew iż- `backoffLevel` inkrement doppju.
 
-L-istati terminali mhumiex cooldowns. `banned`, `expired` (li jsir terminali biss wara N
-tentattivi limitati permezz ta' `EXPIRED_RETRY_MAX`), u `credits_exhausted` huma
-maħsuba biex jibqgħu mhux disponibbli sakemm il-kredenzjali/is-settings jinbidlu jew
-operatur jerġa' jissettjahom. Tiktibx fuq l-istati terminali b'istat ta' cooldown
-transitorju.
+L-istati terminali mhumiex cooldowns. `banned`, `expired` (li jsir terminali biss wara N bounded tentattivi mill-ġdid permezz ta' `EXPIRED_RETRY_MAX`), u `credits_exhausted` huma maħsuba biex jibqgħu mhux disponibbli sakemm credentials/settings jinbidel jew operatur jerġa' jissettjahom. Tiktibx fuq l-istati terminali bi stat ta' cooldown temporanju.
 
-### Lockout tal-Mudell
+### Mudell Lockout
 
-**Ambitu**: fornitur + konnessjoni + mudell.
+**Ambitu** : provider + connection + model.
 
-**Għan**: tevita li titfi konnessjoni sħiħa meta mudell wieħed biss ikun mhux disponibbli
-jew limitat mill-kwota għal dik il-konnessjoni.
+**Għan** : evita li tiddiżattiva konnessjoni sħiħa meta mudell wieħed biss ma jkunx disponibbli jew ikun limitat għal kwota għal dik il-konnessjoni.
 
 Eżempji:
 
-- Fornituri b'kwota għal kull mudell li jirritornaw `429`.
-- Fornituri lokali li jirritornaw `404` għal mudell wieħed nieqes.
-- Fallimenti ta' permessi ta' modalità/mudell speċifiċi għall-fornitur, bħal modalitajiet
-  magħżula ta' Grok.
+- Fornituri tal-kwota għal kull mudell li jirritornaw `429`.
+- Fornituri lokali jirritornaw `404` għal mudell wieħed nieqes.
+- Ħsarat tal-permess mode/model speċifiċi għall-fornitur bħal modi Grok magħżula.
 
-Il-lockout tal-mudell jinsab f'`open-sse/services/accountFallback.ts` u jħalli l-istess
-konnessjoni tkompli sservi mudelli oħra.
+Model lockout jgħix `open-sse/services/accountFallback.ts` u ħalli l-istess konnessjoni tkompli sservi mudelli oħra.
 
-### Gwida għad-Debugging
+### Gwida ta' Debugging
 
-- Jekk il-ċwievet kollha ta' fornitur jiġu mraqba, spezzjona kemm l-istat tal-breaker
-  tal-fornitur kif ukoll `rateLimitedUntil`/`testStatus` ta' kull konnessjoni.
-- Jekk fornitur jidher eskluż b'mod permanenti wara l-tieqa tar-reset, iċċekkja jekk
-  il-kodiċi qed jaqrawx `state` grezz minflok jużaw `getStatus()`/`canExecute()`.
-- Jekk ċavetta waħda ta' fornitur tfalli iżda oħrajn għandhom jaħdmu, ippreferi l-cooldown
-  tal-konnessjoni fuq il-breaker tal-fornitur.
-- Jekk mudell wieħed biss ifalli, ippreferi l-lockout tal-mudell fuq il-cooldown
-  tal-konnessjoni.
-- Jekk stat għandu jirkupra waħdu, għandu jkollu timestamp futur/timeout ta' reset u
-  mogħdija ta' qari li taġġorna stat skadut. L-istatusi permanenti jeħtieġu bidliet
-  manwali fil-kredenzjali jew fil-konfigurazzjoni.
+- Jekk iċ-ċwievet kollha għal fornitur jinqabżu, spezzjona kemm l-istat tal-interruttur tal-fornitur kif ukoll `rateLimitedUntil`/`testStatus` ta' kull konnessjoni.
+- Jekk fornitur jidher eskluż b'mod permanenti wara t-tieqa ta' reset, iċċekkja jekk il-kodiċi huwiex jaqra `state` mhux maħdum minflok ma tuża `getStatus()`/`canExecute()`.
+- Jekk ċavetta tal-fornitur waħda tfalli iżda oħrajn għandhom jaħdmu, tippreferi tkessiħ tal-konnessjoni fuq interruttur tal-fornitur.
+- Jekk mudell wieħed biss ifalli, tippreferi lockout tal-mudell fuq cooldown tal-konnessjoni.
+- Jekk stat għandu jirkupra lilu nnifsu, għandu jkollu timeout timestamp/reset futur u mogħdija tal-qari li jġedded l-istat skadut. Status permanenti jeħtieġu kredenzjali manwali jew bidliet konfigurazzjoni.
 
 ---
 

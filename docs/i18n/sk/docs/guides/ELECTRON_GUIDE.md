@@ -4,7 +4,7 @@
 
 ---
 
-> **Zdroj pravdy:** pracovný priestor `electron/`** Posledná aktualizácia:** 2026-06-28 — v3.8.40
+> **Zdroj pravdy:** pracovný priestor `electron/`
 
 OmniRoute dodáva desktopovú aplikáciu pre rôzne platformy (Windows / macOS / Linux) postavenú na**Electron 41** +** elektron-staviteľ 26.10** . Desktopová aplikácia vytvorí samostatný server Next.js ako podriadený proces, ukáže naň `BrowserWindow` a pridá systémovú lištu, automatickú aktualizáciu, most IPC a tajný bootstrap s nulovou konfiguráciou.
 
@@ -149,6 +149,16 @@ Najdôležitejšie:
 - `before-quit` čaká až 5 s na elegantné SIGTERM (kontrolný bod WAL ), potom odošle SIGKILL.
 - Prepínač portov v zásobníku (`20128`, `3000`, `8080`) zastaví a reštartuje server a potom znova načíta BrowserWindow.
 
+### Ďalší bezplatný port (prihlásenie)
+
+V predvolenom nastavení sa vstavaný server pýta na port `20128` a tam sa zastaví. So `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (príznak funkcie vyžadujúci reštart, predvolene vypnutý) zaneprázdnený `20128` prinúti aplikáciu skúsiť `20129` na `20133`, jeden po druhom, a použiť prvý, ktorý dokáže naviazať.
+
+- **Kde sa číta vlajka.** Hlavný proces Electron je CommonJS a spúšťa server skôr, ako existuje databáza alebo dashboard, takže načíta príznak zo svojho prostredia: prostredia procesu, `<DATA_DIR>/.env` alebo `<DATA_DIR>/server.env`. Prepísanie príznaku na dashboarde neprečíta hlavný proces; nastavte premennú prostredia a reštartujte aplikáciu. Zbalená aplikácia nemá žiadnu závislosť od zod, takže hodnota príznaku a udalosti IPC sú overené ručne v `electron/lib/localServerStartup.js` (prísny typ, rozsah portov, ohraničený kód, zodpovedajúci token).
+- **Počíta sa len potvrdená väzba.** Obal servera (`server-ws.mjs`) hlási `listening` alebo chybu počúvania do shellu cez súkromný kanál IPC, označený tokenom pre každý pokus, ktorý shell prechádza prostredím (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Shell sa presunie na ďalší port až po `EADDRINUSE` hlásenom aktívnym dieťaťom a odchodom tohto dieťaťa. Iný program odpovedajúci `200` na `20128` nikdy nič neautorizuje: okno URL, tray, `port-changed`, `server-status`, `get-app-info` a serverové `PORT`/`OMNIROUTE_PORT` všetky sledujú port, ktorý aktívne dieťa potvrdilo (a prešlo kontrolou jeho stavu).
+- **Rozsah.** Miestny grafický režim iba s predvoleným portom. Explicitné `PORT` alebo `OMNIROUTE_PORT`, rozdelené `API_PORT`/`DASHBOARD_PORT`, vzdialený server, dev režim a headless režim udržujú spustenie s jedným portom. Reštartuje a prepínač portov zásobníka naďalej používa potvrdený port a už nikdy nebude hľadať. Neexistuje žiadna náhrada náhodného portu.
+- **Keď je každý prístav zaneprázdnený** (alebo väzba zlyhá z iného dôvodu, napríklad `EACCES`), aplikácia zobrazí chybové pole a namiesto otvorenia okna sa ukončí.
+- **Staršie balíky.** Balík, ktorého `server-ws.mjs` nehlási svoju väzbu (staršie zostavy alebo holé `server.js`), nemôže potvrdiť port, takže vyhľadávanie zostane vypnuté a spustenie je staré.
+
 ## Zero-config Secret Bootstrap
 
 Pri prvom spustení hlavný proces automaticky generuje a pretrváva chýbajúce tajomstvá:
@@ -198,7 +208,7 @@ Nastaviť cez `session.defaultSession.webRequest.onHeadersReceived`. Pozoruhodn�
 
 ## Automatická aktualizácia
 
-Používa `electron-updater` s poskytovateľom GitHub (`diegosouzapw/OmniRoute`).
+Používa `electron-updater` s poskytovateľom GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Udalosti preposlané do vykresľovacieho modulu cez `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (so `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ Používa `electron-updater` s poskytovateľom GitHub (`diegosouzapw/OmniRoute`)
 2. `prepare-electron-standalone.mjs` → sa prestaví do `.next/electron-standalone` a prepíše absolútne cesty vo vnútri `server.js` + `required-server-files.json` takže balík je premiestniteľný.
 3. `electron-builder` balíky `main.js`, `preload.js`, `node_modules` a `extraResources: { ../.next/electron-standalone → app }`.
 
+### Inštalujte so zakázanými skriptami životného cyklu
+
+Spustite `npm ci --ignore-scripts` v `electron/`. Súbor zámku pracovnej plochy nemá žiadne schválené inštalačné háčiky. Pracovný postup vydania používa rovnakú koreňovú inštaláciu bez skriptov pre zdieľanú samostatnú a záložnú verziu pre každého bežca, potom hydratuje voliteľné platformy pred zabalením.
+
+`prepare:bundle` vyžaduje fázovaný balík `better-sqlite3` a vopred zostavené rozhranie Node-API pre hostiteľa. Pre krížové balenie nastavte `ELECTRON_TARGET_PLATFORM` a `ELECTRON_TARGET_ARCHS` tak, aby zodpovedali cieľom inštalátora. Vydanie Linux používa `linux` a `x64,arm64` na kontrolu oboch predzostavení glibc.
+
 ### Stavať ciele
 
 | OS      | Ciele                                     |
@@ -219,7 +235,7 @@ Používa `electron-updater` s poskytovateľom GitHub (`diegosouzapw/OmniRoute`)
 | macOS   | DMG (Intel + arm64, drag-to-Applications) |
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
-NSIS settings: `oneClick: false`, umožňuje používateľovi vybrať inštalačný adresár, vytvára skratky na pracovnej ploche a v ponuke Štart.
+Nastavenia NSIS : `oneClick: false`, umožňuje používateľovi vybrať inštalačný adresár, vytvára skratky na pracovnej ploche a v ponuke Štart.
 
 ## Balená zostava na testovanie dymu
 
@@ -273,7 +289,7 @@ Artefakty pristávajú v `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Vydania sú publikované v GitHub Releases (`diegosouzapw/OmniRoute`), kde `electron-updater` tiež kontroluje nové verzie.
+Vydania sú publikované v GitHub Releases (`cheaper-inference/OmniRoute`), kde `electron-updater` tiež kontroluje nové verzie.
 
 ## Riešenie problémov
 

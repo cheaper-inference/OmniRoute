@@ -4,9 +4,9 @@
 
 ---
 
-> **Patiesības avots:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Pēdējo reizi atjaunināts:** 2026-06-28 — v3.8.40
+> **Patiesības avots:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute tver asistentu `reasoning_content`, ko ražo domāšanas režīma modeļi, un pārskatāmi atskaņo to pēc vairāku apgriezienu pieprasījumiem, kad to pieprasa augšējais pakalpojumu sniedzējs. Tādējādi tiek novērstas HTTP 400 kļūdas, ko stingrie pakalpojumu sniedzēji rada, ja klienta sarunu vēsturē trūkst iepriekšējās kārtas argumentācijas.
+OmniRoute tver `reasoning_content` palīgu, ko ražo domāšanas režīma modeļi, un pārskatāmi atskaņo to pēc vairāku apgriezienu pieprasījumiem, kad to pieprasa augšējais pakalpojumu sniedzējs. Tādējādi tiek novērstas HTTP 400 kļūdas, ko stingrie pakalpojumu sniedzēji rada, ja klienta sarunu vēsturē trūkst iepriekšējās kārtas argumentācijas.
 
 ## Kāpēc Tas Pastāv
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) atgriež zvanītāja necaurredzamu argumentāciju (`encrypted
 - Visi `muse-code` pieprasījumi apiet semantiskās kešatmiņas lasīšanu un rakstīšanu, tostarp straumēšanas rakstīšanu, tāpēc kešatmiņā saglabātā necaurspīdīgā izvade nevar iegūt citu sesijas īpašnieku.
 
 Regresijas aizsargi: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` un `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Straumes izgriešanas atsākšana pie nākamā mērķa (izvēlēties)
+
+Kombinācija veic straumēšanas mērķi, tiklīdz tā ir radījusi izvadi, tāpēc vēlāk veiktais samazinājums tiek izmantots, lai sasniegtu klientu kā neveiksmi. Kombinācijām, kas izvēlētas, pati kombinācija var atsākt atbildi savā nākamajā mērķī. Tas ir atsevišķi no iepriekš minētās argumentācijas kešatmiņas (tā nekad tajā neieraksta) un no tā paša mērķa atkopšanas `open-sse/services/streamRecovery.ts`.
+
+- **Iespējot:** objekta karodziņš `COMBO_STREAM_CHECKPOINT_ENABLED` (noklusējums** izslēgts** ) un kombinācijā** pašu** config, `resumeStreamFromCheckpoint: true` plus netukšs `reasoningCheckpointProviders`. Iestatījumi → Combo noklusējuma iestatījumi nekad nepiešķir nevienu.
+- **Darbības joma:** straumēšanas, vienas izvēles tērzēšanas pabeigšanas pieprasījums ar vienkārša teksta vēsturi (bez rīkiem, rīka rezultātiem vai multivides), bez piesaistītas sesijas vai piesprausta modeļa, secīgu nosūtīšanu (bez riska ierobežošanas, bez aizsargātas prioritātes mērķa) un vēlāku mērķi, kura nodrošinātājs ir norādīts. Viss pārējais saglabā mūsdienu uzvedību. Atbildes, ziņojumi un Gemini vietējās straumes netiek atsāktas.
+- **Kontrolpunkts:** kamēr straume plūst, katrs notikums tiek pārsūtīts nemainīts, un tā teksts un vienkāršais pamatojums tiek saglabāts atmiņā (maksimums** 64 KiB** , nekad nav reģistrēts). Parakstīts, šifrēts vai slēpts pamatojums atzīmē kontrolpunktu kā nepilnīgu, un nepilnīgs kontrolpunkts nekad netiek pārsūtīts.
+- **Griezums:** vārtejas `stream_error` rāmis, transportēšanas kļūda vai korpuss, kas beidzas bez termināļa. Šī kļūme tiek aizturēta, līdz kombinācija uzzina, vai atsākšana darbojās. Rīka izsaukums, atteikums, vairākas izvēles iespējas, likumīgs terminālis, klienta atvienošana vai jebkurš rāmis, ko kombinācija neatpazīst, izbeidz prasību: straume turpinās neskarta.
+- **Aizstāšana:** viena nosūtīšana uz nākamo uzskaitīto mērķi, ko pieļauj kombinētās parastās vārti, izmantojot vienu koplietojamā mēģinājuma budžeta slotu un bez atkārtotas kombinācijas, ģimenes vai transporta. Tā saņem piegādāto tekstu un pamatojumu kā citētus neuzticamus datus galvenajā sistēmas ziņojumā (redakciju formāta virknes rediģētas) un precīzu** enkurs** : piegādātā teksta pēdējie 64 koda punkti. Ja teksts nav piegādāts, aizstājējs vienkārši atbild no argumentācijas.
+- **Šuve:** vispirms tiek izlasīta visa nomaiņa (maksimums** 64 KiB** un** 30 s** no griezuma) un jābūt zināmam terminālim (`stop` vai `length`), bez instrumenta izsaukuma un vienai izvēlei. Kad teksts ir piegādāts, tā pirmajām rakstzīmēm precīzi jāatbilst enkuram (bez Unikoda vai atstarpes normalizēšanas); atbalss tiek noņemta vienu reizi. Pēc tam klients saņem tikai vārdus pēc enkura, tās straumes identitātē (`id`, `model`, `created`), kuru tas jau lasīja, vienu termināļa daļu, aizstājēja lietošanas reklāmklipu, ja tas tādu nosūtīja, un vienu `[DONE]`. Paša aizstājēja argumentācija netiek pārsūtīta.
+- **Kad tas nedarbojas:** nav norādīta mērķa, trūkst enkura, neizdevusies vai pārāk liela nomaiņa vai nepilnīgs kontrolpunkts. Klients saglabā prefiksu, kas tam jau ir, un saņem sākotnējo, jau sanitāro kļūdu.
+- **Prioritāte:** ja tā paša mērķa atkopšana jau ir atrisinājusi griezumu, kombinācija neredz griezumu un neko nedara. Izgriezumam kombināciju var atsākt, kombinācijas atsākšanai ir prioritāte pār tā paša mērķa vidus straumes turpinājumu (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): kombinācija atzīmē nosūtīšanu ar iekšējo pamatteksta lauku, kas tiek noņemts pirms augšupējā pieprasījuma, un augšējais apdarinātājs izlaiž šo turpinājumu (atkārtots mēģinājums, pirms izvade netiek ietekmēta).
+- **Grāmatvedība:** katrs reāls mēģinājums, ieskaitot nomaiņu, kas klientam neko nedod, tiek nosūtīts pa parasto viena modeļa ceļu un reģistrēts kā kombinētais pieprasījums.
+
+Regresa aizsargs: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Skatīt arī
 

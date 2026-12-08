@@ -4,20 +4,18 @@
 
 ---
 
-> **Doğruluk kaynağı:** `src/lib/cloudAgent/` ve `src/app/api/v1/agents/tasks/`
-> **Son güncelleme:** 2026-06-28 — v3.8.40 (frontmatter yenilemesi; cursor-cloud dahil 4 ajan)
+> **Tek doğruluk kaynağı:** `src/lib/cloudAgent/` ve `src/app/api/v1/agents/tasks/`
 
 OmniRoute, üçüncü taraf bulut tabanlı kodlama ajanlarını (Codex Cloud, Cursor,
-Devin, Jules) uzun süre çalışan görevler olarak yönetir. Her ajan, istemcilerin
-sağlayıcıya özgü API'lerle uğraşmadan bir istem + depo URL'si gönderebilmesi ve
-sonuçları alabilmesi için ortak bir arayüz arkasında kapsüllenir.
+Devin, Jules) uzun süre çalışan görevler olarak orkestre eder. Her ajan, istemcilerin
+sağlayıcıya özgü API'lerle uğraşmadan bir istem + depo URL'si göndermesine ve sonuçları
+almasına olanak tanıyan birleşik bir arayüzün arkasına sarılır.
 
-Bir Cloud Agent görevi, normal bir sohbet tamamlama işlemi **değildir**. Tamamlanması
-dakikalar veya saatler sürebilen, çıktı olarak bir Pull Request üretebilen ve takip
-mesajlarının yanı sıra (bazı sağlayıcılarda) plan onay adımlarını destekleyen, kalıcı
-ve çok adımlı bir iş birimidir.
+Bir Cloud Agent görevi **normal bir sohbet tamamlama işlemi değildir**. Dakikalardan
+saatlere kadar sürebilen, bir Pull Request'ı yapıtı olarak üretebilen ve takip mesajlarını
+ve (bazı sağlayıcılarda) plan onay aşamalarını destekleyen kalıcı, çok adımlı bir iş birimidir.
 
-![Cloud Agent görev yaşam döngüsü](../diagrams/exported/cloud-agent-flow.svg)
+![Bulut Ajanı görev yaşam döngüsü](../diagrams/exported/cloud-agent-flow.svg)
 
 > Kaynak: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -334,15 +332,12 @@ için her iki alan da yanıta dahil edilmez.
 
 `src/lib/cloudAgent/api.ts` içindeki `getCloudAgentCredentials(providerId)`:
 
-1. Etkin sağlayıcı bağlantılarını `getProviderConnections({ provider: providerId, isActive: true })` aracılığıyla yükler.
-2. Her bağlantı için öncelikle `apiKey` değerini (kırpılmış olarak) tercih eder. Yoksa `accessToken` değerini kullanır.
-3. Boş olmayan ilk belirteci `{ apiKey: token }` olarak sarmalanmış biçimde döndürür.
-4. Kullanılabilir bir belirteç bulunamazsa `null` döndürür; API, `400` durum koduyla
-   `"Bulut aracısı sağlayıcısı için etkin kimlik bilgileri yapılandırılmamış: <id>"` yanıtını verir.
+1. `getProviderConnections({ provider: providerId, isActive: true })` aracılığıyla etkin sağlayıcı bağlantılarını yükler.
+2. Her bağlantı için `apiKey` değerini (kırpılmış) tercih eder. Yoksa `accessToken` değerine başvurur.
+3. Boş olmayan ilk belirteci `{ apiKey: token }` olarak sarılmış şekilde döndürür.
+4. Kullanılabilir bir belirteç bulunamazsa `null` döndürür — API, `"No active credentials configured for cloud agent provider: <id>"` yanıtıyla `400` döndürür.
 
-Bu, Cloud Agents'ın normal LLM sağlayıcılarıyla aynı Provider Connection tablosunu yeniden kullandığı
-anlamına gelir. Jules'u etkinleştirmek için `provider: "jules"` değerine ve doldurulmuş bir
-`apiKey` alanına sahip etkin bir bağlantı oluşturun.
+Bu, Cloud Agents'ın normal LLM sağlayıcılarıyla aynı Provider Connection tablosunu yeniden kullandığı anlamına gelir. Jules'u etkinleştirmek için `provider: "jules"` değerine ve doldurulmuş bir `apiKey` değerine sahip etkin bir bağlantı oluşturun.
 
 ## Kontrol Paneli
 

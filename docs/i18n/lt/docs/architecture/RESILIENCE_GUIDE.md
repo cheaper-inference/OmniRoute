@@ -12,57 +12,53 @@ OmniRoute turi tris skirtingus, bet susijusius atsparumo mechanizmus. Kiekvienas
 
 > **Atsparumo perjungimo env-vs-dashboard pirmenybė.** Pasirenkamas atsparumas perjungiamas iš aplinkos — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — pateikia tik _numatytąjį_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Būlio reikšmė išliko `resilienceSettings` (prietaisų skydelis →** Nustatymai → atsparumas** / `PATCH /api/resilience`, saugomas `key_value`) laimi env reikšmę: normalizavimas (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) išsaugo saugomą loginę reikšmę, kai tik ji egzistuoja. Tokio env var nustatymas į `true` kai prietaisų skydelis jau išsaugojo `false` todėl niekas nekeičia — įjunkite jungiklį** Nustatymai → Atsparumas** (arba išvalykite išsaugotą lauką).
 
-## 1. Tiekėjo grandinės pertraukiklis (circuit breaker)
+## 1. Tiekėjo grandinės pertraukiklis
 
-**Apimtis:** visas tiekėjas (pvz., `glm`, `openai`, `anthropic`).
+**Taikymo sritis:** visas teikėjas (pvz., `glm`, `openai`, `anthropic`).
 
-**Paskirtis:** nutraukti srauto siuntimą tiekėjui, kuris nuolat patiria gedimus paslaugos (upstream) lygmenyje.
+**Paskirtis:** nustokite siųsti srautą tiekėjui, kuris nuolat žlunga upstream/service lygiu.
 
 **Įgyvendinimas:**
 
 - Pagrindinė klasė: `src/shared/utils/circuitBreaker.ts`
-- Integracija: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Būsenos API: `GET /api/monitoring/health`
-- Atstatymo API: `POST /api/resilience/reset`
-- Apvalkalai: `open-sse/services/accountFallback.ts`
-- DB lentelė: `domain_circuit_breakers`
+- Laidai: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Būsena API: `GET /api/monitoring/health`
+- Iš naujo nustatyti API: `POST /api/resilience/reset`
+- Įvyniojimai: `open-sse/services/accountFallback.ts`
+- DB stalas: `domain_circuit_breakers`
 
-**Būsenos:**
+**Valstybės:**
 
-- `CLOSED` — leidžiamas įprastas srautas
-- `DEGRADED` — srautas vis dar leidžiamas, tačiau stebimas padidėjęs tiekėjo gedimų skaičius; grįžtama į `CLOSED` po pakankamo sėkmingų užklausų skaičiaus, po sėkmingo ryšio patikrinimo arba praėjus ilgiausiai paskutinio gedimo rūšies `OPEN` sulaikymo trukmei (jos `cooldownByKind` reikšmei, o jei jos nėra – `resetTimeout`, × `maxBackoffMultiplier`, bet ne mažiau kaip viena atvėsinimo trukmė) be naujo gedimo
-- `OPEN` — tiekėjas laikinai užblokuojamas; kombinuotas maršrutizavimas jį praleidžia
-- `HALF_OPEN` — atstatymo laikotarpis pasibaigė; leidžiama tiriamoji užklausa
+- `CLOSED` — leidžiamas normalus eismas
+- `DEGRADED` — srautas vis dar leidžiamas, tačiau stebimi didesni teikėjo gedimai; grįžta į `CLOSED`, kai pakankamai sėkmingų rezultatų, atlikus galiojantį ryšio testą arba po ilgiausio `OPEN` palaikymo paskutiniam gedimo tipui (jo `cooldownByKind` vertė, kitaip `resetTimeout`, × `maxBackoffMultiplier`, bent vienas atvėsimas) be naujo gedimo
+- `OPEN` — teikėjas laikinai užblokuotas; kombinuotas maršrutas jį praleidžia
+- `HALF_OPEN` — reset skirtasis laikas praėjo; zondo prašymas leidžiamas
 
-**Konfigūruojamos numatytosios reikšmės (`open-sse/config/constants.ts`, rodomos skiltyje Valdymo skydas → Nustatymai → Atsparumas):**
+**Konfigūruojami numatytieji nustatymai (`open-sse/config/constants.ts`, rodomi prietaisų skydelyje → nustatymai → atsparumas):**
 
-| Klasė      | Pablogėjimas (`DEGRADED`) po | Atidarymas (`OPEN`) po | Atstatymo laikotarpis |
-| ---------- | ---------------------------- | ---------------------- | --------------------- |
-| OAuth      | 5 gedimų                     | 8 gedimų               | 60s                   |
-| API raktas | 7 gedimų                     | 12 gedimų              | 30s                   |
-| Vietinė    | išvestinė                    | 2 gedimų               | 15s                   |
+| Klasė      | Degradavo ties | Atidaroma val | Iš naujo nustatyti skirtąjį laiką |
+| ---------- | -------------- | ------------- | --------------------------------- |
+| OAuth      | 5 nesėkmės     | 8 nesėkmės    | 60-ieji                           |
+| API raktas | 7 nesėkmės     | 12 nesėkmių   | 30s                               |
 
-`degradationThreshold` nulemia, kada tiekėjas pereina į `DEGRADED`; `failureThreshold` nulemia, kada grandinė atidaroma ir tiekėjas praleidžiamas. Vietinių tiekėjų profiliai Atsparumo nustatymų puslapyje dar nerodomi.
+`degradationThreshold` valdo, kada teikėjas įveda `DEGRADED`; `failureThreshold` valdo, kada jis atsidaro ir praleidžiamas. `PROVIDER_PROFILES.local` (2 gedimai / 15s) yra apibrėžtas `open-sse/config/constants.ts` bet** dar neprijungta** : `getProviderCategory()` pateikia tik `oauth` arba `apikey`, todėl vietiniai teikėjai naudoja OAuth arba API rakto profilį.
 
-**Aktyvavimo kodai:** tik tiekėjo lygmens būsenų kodai `[408, 500, 502, 503, 504]`. Grandinė NETURI būti aktyvuojama dėl paskyros lygmens klaidų (dauguma 401/403/429 – jos priklauso atvėsinimo arba blokavimo mechanizmams).
+**Kelionės kodai:** tik teikėjo lygio būsenos `[408, 500, 502, 503, 504]`. Atlikite NOT trikdymą paskyros lygio klaidoms (dauguma 401/403/429 — tų, kurios priklauso atšalimui arba blokavimui).
 
-**Tingusis atkūrimas:** pasibaigus `OPEN` laikotarpiui, `getStatus()`, `canExecute()`, `getRetryAfterMs()` atnaujina būseną į `HALF_OPEN`. Tie patys nuskaitymai (ir kitas gedimas) laipsniškai grąžina pasenusią `DEGRADED` būseną atgal į `CLOSED`. Foninis laikmatis nereikalingas.
+**Tingus atsigavimas:** kai baigiasi `OPEN` galiojimo laikas, `getStatus()`, `canExecute()`, `getRetryAfterMs()` atnaujinama būsena į `HALF_OPEN`. Tas pats skaitymas (ir kita nesėkmė) pasenusią `DEGRADED` suskaido atgal į `CLOSED`. Nereikia foninio laikmačio.
 
 ---
 
-### Pasirenkamas globalusis tiekėjų atvėsinimas (laiko lango užtvara)
+### Pasirinkimas visuotinis teikėjo atšalimas (langų vartai)
 
-Ketvirtas, **pasirenkamas** sluoksnis (`PROVIDER_COOLDOWN_ENABLED`, pagal numatymą **išjungtas**) išlaiko tarp užklausų išlikusią gedimus patiriančių tiekėjų atmintį faile
-`open-sse/services/providerCooldownTracker.ts`, į kurią kreipiasi kombinuoto (combo) maršruto tikslų parinkimas, kad viena po kitos ateinančios combo užklausos nebebandytų ką tik sugedusio tiekėjo. Tiekėjo lygmens įrašai paiso `PROVIDER_PROFILES` laiko lango užtvaros:
+Ketvirtasis,** pasirinkti** sluoksnis (`PROVIDER_COOLDOWN_ENABLED`, numatytasis** išjungti** ) išsaugo kryžminių užklausų atmintį apie nesėkmingus teikėjus `open-sse/services/providerCooldownTracker.ts`, nagrinėjant kombinuotą tikslinę skiriamąją gebą, todėl iš eilės pateikiamos kombinuotos užklausos nustoja pakartotinai nukreipti teikėją, kuriam ką tik nepavyko. Teikėjo lygio įrašai gerbia `PROVIDER_PROFILES` lango vartus:
 
-| Profilis   | Aktyvuojama po (`providerFailureThreshold`) | Per (`providerFailureWindowMs`) | Atvėsinimo trukmė (`providerCooldownMs`) |
-| ---------- | ------------------------------------------: | ------------------------------: | ---------------------------------------: |
-| OAuth      |                                        `10` |                         `15min` |                                   `5min` |
-| API raktas |                                        `15` |                         `30min` |                                  `10min` |
+| Profilis   | kelionės po (`providerFailureThreshold`) | viduje (`providerFailureWindowMs`) | vėsina (`providerCooldownMs`) |
+| ---------- | ---------------------------------------: | ---------------------------------: | ----------------------------: |
+| OAuth      |                                     `10` |                            `15min` |                        `5min` |
+| API raktas |                                     `15` |                            `30min` |                       `10min` |
 
-Neviršijus slenksčio, tiekėjas **nėra** laikomas atvėsinamu; sėkminga užklausa išvalo langą. Ryšio lygmens įrašai (`provider:connectionId`) vietoj to išlaiko eksponentinį `minRetryCooldownMs → maxRetryCooldownMs` atsitraukimą. Perrašymai:
-`OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`.
-Regresijos apsauga: `tests/unit/provider-cooldown-window-gate.test.ts`.
+Teikėjas yra žemiau slenksčio** ne** laikomas vėsinimu; sėkmė išvalo langą. Ryšio lygio įrašai (`provider:connectionId`) išlaiko eksponentinį `minRetryCooldownMs → maxRetryCooldownMs` atsitraukimą. Nepaisoma: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Regresijos apsauga: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 ## 2. Ryšio vėsinimas
 
@@ -93,15 +89,23 @@ Regresijos apsauga: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 **Teikėjo pakartotinio bandymo delsa.** Teikėjo informacijos puslapyje yra a** Bandykite dar kartą vėluoti** pasirinkite (Automatinis, 15s iki 1h). Tai taupo `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, per `PATCH /api/resilience`). Kai greičio ribojimo klaidoje nėra užuominos apie pakartotinį bandymą prieš srovę, ši vertė pakeičia teikėjo sumažintą atsitraukimą ir iš naujo nustato `backoffLevel` į 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Ribotos spartos klaidos pirmenybė, pirmiausia didžiausia: užuomina apie pakartotinį bandymą prieš srovę, tada kiekvienam ryšiui `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, tada kiekvieno teikėjo pakartotinio bandymo delsa, tada env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, tada sumažintas atsitraukimas. Automatiškai pašalina lauką. Tai turi įtakos tik tarifo ribos priežasčiai, o ne galutinėms būsenoms.
 
+**Vidinės `Retry-After` lubos vienam teikėjui.** Pasirenkamas `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (sveikas skaičius, 1–2592000, `PATCH /api/resilience`, tuščias pagal numatytuosius nustatymus) apriboja NEW vidinį laukimą, gaunamą iš priešsrovinės `Retry-After` antraštės: connection/model atvėsimas `checkFallbackError()`, vidinis laukimas, kurį nuskaito srautinio ir ne srautinio perdavimo klaidų keliai (`internalRetryAfterMs` Codex, sukimosi klavišo-hzealth pause. Jis paverčiamas efektyviu profiliu kaip `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Taisyklės:
+
+- Apribojamas tik laukimas, sukurtas išsaugojus nustatymą; jau saugomi atvėsimai baigiasi pradiniu laiku.
+- Nustačius lubas, `Retry-After` skaitomas griežtai: teigiamos visos sekundės arba būsima HTTP data. `60junk`, `-1`, `0`, `1.5` ir galiojimo pabaigos datos atmetamos, o galiojantis `X-RateLimit-Reset` vis tiek taikomas su pradine trukme (ji niekada neribojama).
+- Aiškūs taisyklių atšalimai, dienos (TPD), savaitės ir seanso kvotų keliai, kūno /`RetryInfo` užuominos ir sintetinės šliuzo pertvarkymas išlaiko savo terminus.
+- Srautinio perdavimo ir ne srautinio perdavimo klaidos šis nustatymas neapriboja klientams siunčiamų `Retry-After` su verte ar be jos: jis išlieka toks, koks buvo išsiųstas prieš srovę, taikomas tik `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- Teikėjas, neturintis vertės, tiksliai laikosi ankstesnio elgesio. Funkcijos vėliavėlės nėra.
+
 **Apsauga nuo griaustinio:** neleidžia vienu metu atsirandantiems gedimams per daug pailginti aušinimo arba dvigubai padidinti `backoffLevel`.
 
 **Lygiagretumo limitas 429 nepakyla atsitraukimo laiptais.** `429` kurio kūnas praneša apie lygiagretumo ribą („per daug vienu metu esančių užklausų“, „lygiagretumo riba“, „lygiagrečios užklausos limitas“, GLM `并发数过高`), reiškia, kad paskyra yra sveika, bet užimta. `checkFallbackError()` grąžina priežastį `concurrency_limited`: neperjunkite prie kito ryšio dabar, atvėsinkite šį ryšį, kad gautumėte fiksuotą `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) arba užuominą prieš srovę pakartotinai, palikite `backoffLevel` nepakeistą ir nustatykite `skipProviderBreaker`. Aiškus kvotos tekstas vis tiek laimi, todėl tekstas, kuris taip pat atitinka kvotos šabloną, lieka kvotos verdiktas. Aptikimas: `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; verdiktas: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (pertraukiklio `FailureKind`) yra nepakitęs ir vis dar skaito šių kūnų `rate_limit`.
 
 **Srautinio turinio prekystaliai neatvėsina paskyros.** Kai turinio stabdymo sargybinis (`open-sse/utils/streamHandler.ts`) atsisako srauto, kuris laiku neatsiuntė modelio išvesties, `markAccountUnavailable()` įrašo ryšio klaidą, bet nenustato atvėsimo: sustabdymas priklauso tai užklausai, dažniausiai ilgas samprotavimo posūkis be išvesties. Operatoriai gali vėl pasirinkti naudodami `resilienceSettings.streamStallCooldown.enabled` (numatytasis `false`).
 
-**Pasirinkimo delsos signalas `p2c` paskyros pasirinkimui.** Kiekvienas išsiųstas bandymas įrašo laiką iki pirmojo baito ir kiekvieno ryšio (ir jungties + modelio) rezultatą: paskutinius 20 mėginių per 15 minučių (`open-sse/services/connectionLatencyTracker.ts`, įrašytas iš `safeLogEvents()` į `src/sse/handlers/chatHelpers.ts`). Kai `resilienceSettings.p2cLatency.weight` yra didesnis nei `0` (diapazonas 0–20, numatytasis `0` = išjungtas), `compareP2CConnections()` `src/sse/services/auth.ts` prideda iki `weight` taškų kiekvienam poros kandidatui. Pusė to gaunama iš delsos kaip santykio su greitesniu kandidatu (du kartus lėtesnis užtrunka visą pusę), o pusė – iš slenkančio klaidų dažnio. Terminas taikomas tik tada, kai abu kandidatai turi bent 3 pavyzdžius, todėl naujos paskyros nėra baudžiamos, o jo viršutinė riba neviršija kvotos blokuotų ir kvotų išnaudotų baudų. Ji neprideda jokios savo grandinės: sugedusias paskyras vis tiek tvarko atšaldymo, blokavimo ir pertraukiklio sluoksniai. Nustatykite jį naudodami `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Pasirinkimo delsos signalas `p2c` paskyros pasirinkimui.** Kiekvienas išsiųstas bandymas įrašo laiką iki pirmojo baito ir kiekvieno ryšio (ir jungties + modelio) rezultatą: paskutinius 20 mėginių per 15 minučių (`open-sse/services/connectionLatencyTracker.ts`, įrašytas iš `safeLogEvents()` į `src/sse/handlers/chatHelpers.ts`). Kai `resilienceSettings.p2cLatency.weight` yra didesnis nei `0` (diapazonas 0–20, numatytasis `0` = išjungtas), `compareP2CConnections()` `src/sse/services/auth.ts` prideda iki `weight` taškų kiekvienam poros kandidatui. Pusė to gaunama iš delsos kaip santykio su greitesniu kandidatu (du kartus lėtesnis užtrunka visą pusę), o pusė – iš slenkančio klaidų dažnio. Terminas taikomas tik tada, kai abu kandidatai turi bent 3 pavyzdžius, todėl naujos paskyros nėra baudžiamos, o jo viršutinė riba neviršija kvotos blokuotų ir kvotų išnaudotų baudų. Tai neprideda jokios savo grandinės: sugedusias paskyras vis tiek tvarko atšaldymo, blokavimo ir pertraukiklio sluoksniai. Nustatykite jį naudodami `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
 
-**Samprotavimo rėmeliai iš naujo paleidžia turinio sustabdymo biudžetą.** Samprotavimo modelis gali mąstyti kelias minutes prieš pirmą matomą prieigos raktą: Claude srautu perduoda `thinking_delta` kadrus, kurių mąstymo tekstas gali būti tuščias, o atsakymai API perduoda vieną samprotavimo elementą po kito. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) atpažįsta šiuos kadrus, o budėtojas iš naujo pradeda savo biudžetą kiekvienam iš jų, užuot atšaukęs posūkį. Jie vis dar nėra modelio išvestis, todėl posūkis, kuris baigiasi tik samprotavimu, vis tiek pranešamas kaip tuščias, o posūkis, kuris sustabdo samprotavimą ir siunčia tik širdies plakimus, vis tiek suveikia sarginis šuo.
+**Samprotavimo rėmeliai iš naujo paleidžia turinio sustabdymo biudžetą.** Samprotavimo modelis gali mąstyti kelias minutes prieš pirmą matomą prieigos raktą: Claude srautu perduoda `thinking_delta` kadrus, kurių mąstymo tekstas gali būti tuščias, o atsakymai API perduoda vieną samprotavimo elementą po kito. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) atpažįsta šiuos kadrus, o budėtojas iš naujo pradeda savo biudžetą kiekvienam iš jų, o ne atšaukia posūkį. Jie vis dar nėra modelio išvestis, todėl posūkis, kuris baigiasi tik samprotavimu, vis tiek pranešamas kaip tuščias, o posūkis, kuris sustabdo samprotavimą ir siunčia tik širdies plakimus, vis tiek suveikia sarginis šuo.
 
 Kiro dvejetainiai `reasoningContentEvent` kadrai su netuščiu parašu išsaugo šią samprotavimo veiklą per vykdytoją kaip tuščią `reasoning_content` delta. Parašas nepersiunčiamas. Metaduomenys, neužbaigti kadrai ir tušti parašai nepaleidžia turinio biudžeto iš naujo; nepriklausomas aktyvaus srauto skirtasis laikas ir kliento atšaukimas vis dar galioja (`open-sse/executors/kiro/reasoning.ts`).
 
@@ -145,15 +149,15 @@ Regresijos apsauga: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/c
 
 ### Automatiškai taikyti banko nustatymų atkūrimą
 
-**Taikymo sritis:** Codex ir Claude prenumeratos (OAuth) jungtys.** Pasirinkti** : pagal numatytuosius nustatymus `bankedResetAutoApply` nustatymas yra išjungtas ir veikia `dry-run` režimu (Nustatymai → AI → Automatiškai taikyti bankinius nustatymus).
+**Taikymo sritis:** Codex ir Claude prenumeratos (OAuth) jungtys.** Pasirinkti** : `bankedResetAutoApply` nustatymas yra išjungtas ir pagal numatytuosius nustatymus veikia `dry-run` režimu (Nustatymai → AI → Automatiškai taikyti bankinius nustatymus).
 
 **Paskirtis:** išleidžia banko nustatymų atstatymą, kai sąskaita atsitrenkia į naudojimo sieną, užuot laukę, kol operatorius paspaus „Išpirkti“ teikėjo limitų puslapyje.
 
-| Kredito tipas (`creditTypes`) | Kas išpirkta                                                 | Kur bėga                                                                   |
-| ----------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `codexCredits`                | Codex atstatyti kreditus                                     | foninis darbas, kas 60 s                                                   |
-| `claudeCredits`               | Claude banko dotacijos (`GRANT` kreditai)                    | foninis darbas, kas 60 s                                                   |
-| `claudeSessionReset`          | Claude savaitės seanso limito nustatymas iš naujo (aukščiau) | užklausos kelią, taikydami tą pačią politiką, kaip ir perjungimo paskyroje |
+| Kredito tipas (`creditTypes`) | Kas išpirkta                                                 | Kur bėga                                                                  |
+| ----------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `codexCredits`                | Codex atstatyti kreditus                                     | foninis darbas, kas 60 s                                                  |
+| `claudeCredits`               | Claude banko dotacijos (`GRANT` kreditai)                    | foninis darbas, kas 60 s                                                  |
+| `claudeSessionReset`          | Claude savaitės seanso limito nustatymas iš naujo (aukščiau) | užklausos kelias, taikant tą pačią politiką kaip ir paskyros perjungiklis |
 
 **Įgyvendinimas:**
 
@@ -192,6 +196,7 @@ Regresijos apsauga: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked
 
 - TTL skiriamoji geba: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Smeigtukas selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Nauji smeigtukai: `fill-first`, `priority` ir `cost-optimized` prisega naują seansą prie pirmosios tinkamos paskyros prioritetine tvarka (praleidžiant paskyras, kai jos yra lygiagrečios ribos), todėl žemesni prioritetai lieka tik pertrūkiai. Kitos paskyros strategijos prisega ją prie neseniai naudotos paskyros (`startsNewSessionsOnLru()`).
 - Antraštės ištraukimas (bendras, bet koks teikėjas): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Stalas su smeigtukais: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Nustatymas: `sessionAffinityTtlMs` (visuotinis TTL ms, `0` išjungiamas) — `src/lib/db/settings.ts`. Pervadintas iš tik Codex `codexSessionAffinityTtlMs` perkeliant `124_generic_session_affinity_ttl.sql`, kuris perkelia bet kokį anksčiau sukonfigūruotą Codex TTL kaip naują numatytąjį.
@@ -206,7 +211,7 @@ Trys seanso giminingumo antraštės niekada nepersiunčiamos, — vykdytojai suk
 
 **Paskirtis:** Suteikite ilgalaikę išskirtinę ryšio nuosavybę klientams, kuriems reikia tvirtos maršruto tvoros per užklausas. Tai skiriasi nuo seanso giminystės, kuri yra švelnaus tęstinumo pirmenybė: išskirtinė nuoma išlieka gyvavimo ciklo būsena SQLite, užtikrina visuotinį aktyvaus savininko ir aktyvaus ryšio unikalumą ir atmeta pasenusią generaciją prieš teikėjo išsiuntimą.
 
-Ši funkcija pasirenkama pagal API klavišą. Valdomas raktas turi turėti `lease:exclusive` taikymo sritį ir aiškų netuščią `allowedConnections` sąrašą. Bet kuris HTTP klientas gali naudoti gyvavimo ciklo galutinį tašką; Kliento vardo, vartotojo agento, teikėjo, OAuth metodo ar modelio nereikia. Nuomos sutarčiai priklauso ryšys, o ne modelis, todėl modelio pakeitimas išlaiko įpareigojimus, o ryšys paprastai išlieka tinkamas. Įprasto modelio, kvotos, sveikatos, atvėsimo ir leidžiamųjų sąrašo taisyklės išlieka autoritetingos ir gali perkelti tą pačią kartą į kitą nemokamą tinkamą ryšį.
+Ši funkcija pasirenkama pagal API klavišą. Valdomas raktas turi turėti `lease:exclusive` taikymo sritį ir aiškų netuščią `allowedConnections` sąrašą. Bet kuris HTTP klientas gali naudoti gyvavimo ciklo galinį tašką; Kliento vardo, vartotojo agento, teikėjo, OAuth metodo ar modelio nereikia. Nuomos sutarčiai priklauso ryšys, o ne modelis, todėl modelio pakeitimas išlaiko įpareigojimus, o ryšys paprastai išlieka tinkamas. Įprasto modelio, kvotos, sveikatos, atvėsimo ir leidžiamųjų sąrašo taisyklės išlieka autoritetingos ir gali perkelti tą pačią kartą į kitą nemokamą tinkamą ryšį.
 
 Gyvenimo ciklas yra `POST /api/v1/session-leases` su JSON veiksmais `acquire`, `renew` ir `release`. Tvarkomose išvadų užklausose pateikiama nepermatoma `X-OmniRoute-Lease-Owner` reikšmė ir tiksli `X-OmniRoute-Lease-Generation`. Savininkas naudoja `vlo_` ir 43 base64url simbolius; saugoma tik jos SHA-256 maiša. Kiekviena galutinė siuntimo tvora taip pat susieja autentifikuotą API raktą ID ir aktyvų ryšį ID. Nuomos valdymo antraštės pašalinamos iš žurnalų, išsaugotų užklausų momentinių kopijų ir ankstesnių vykdytojų antraščių.
 
@@ -781,6 +786,21 @@ kaip išeikvota kvota. Sąžiningi apribojimai:
 
 ---
 
+## Kai pats OmniRoute nepasiekiamas
+
+Tiekėjo grandinės pertraukiklis, ryšio aušinimas ir modelio užraktas veikia šliuzo viduje. Jei klientas negali pasiekti šliuzo, jis gauna ryšio klaidą. OmniRoute negali perimti tos nesėkmės. Klientas nusprendžia, ar bandyti dar kartą ir kokį pranešimą rodyti.
+
+OmniRoute šiuo metu neteikia kliento atsarginių dalių ir neapibrėžia jokios politikos. Konfigūruokite bet kokį alternatyvų maršrutą kliente arba priešais šliuzą.
+
+- `GET /api/health` tikrina gyvumą be autentifikavimo.
+- `GET /api/health/ping` patikrina pasirengimą, įskaitant tai, ar duomenų bazė reaguoja.
+- `GET /api/monitoring/health` suteikia autentiškiems skambintojams išsamesnę sveikatos apžvalgą.
+- `omniroute launch <tool>` patikrina `/api/monitoring/health` prieš paleidžiant klientą. Jis gali automatiškai paleisti vietinį šliuzą. Naudojant `--no-start`, nepasiekiamas šliuzas sukelia `GatewayUnreachable` ir išėjimo kodą `69`.
+
+Norėdami atjungti klientą nuo OmniRoute, vadovaukitės [Grąžinti kliento konfigūraciją](../guides/UNINSTALL.md#revert-client-configuration).
+
+---
+
 ## Derinimas
 
 - Svertinis combo atsako `503 all_targets_cooling_down` (`Retry-After` nustatyta, `diagnostics.excluded` išvardija kiekvieną taikinį su `model_lockout` / `circuit_open` / `provider_cooldown` / `unavailable`) → telkinys sukonfigūruotas ir prijungtas, tiesiog kiekvienas taikinys atmestas atsparumo laikmačio; įspėjimas `[COMBO] Weighted selection: every target excluded before dispatch — …` nurodo priežastis ir likusias sekundes. `404 no_executable_targets` iš to paties combo reiškia, kad atsparumo laikmatis nedalyvavo (nėra ką vykdyti arba visos paskyros neatlaikė pasiekiamumo patikros). Įgyvendinta `open-sse/services/combo/pinRecovery.ts` naudojant iš `targetResolution.ts` surinktas išimtis.
@@ -792,98 +812,74 @@ kaip išeikvota kvota. Sąžiningi apribojimai:
 
 ---
 
-## Vykdymo būsena — greitoji agento nuoroda
+## Patvirtinta, kad modelis nepasiekiamas
 
-> Pažodžiui perkelta iš `AGENTS.md` → „Resilience Runtime State“ (PR #12743), kad agento
-> vadovas neviršytų 40k konteksto biudžeto. Tai sutrumpinta, agentui skirta aukščiau
-> esančių skyrių versija; sunumeruotieji skyriai išlieka pilnuoju šaltiniu.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` pagal numatytuosius nustatymus yra išjungtas ir gali būti įjungtas neperkraunant. Tai taikoma nuolatiniams, vieno klavišo OpenAI ryšiams ir suderinamiems ryšiams su patikrinamu pokalbio užbaigimu arba atsakymų galutiniu tašku. Aiškus HTTP 404 turi identifikuoti tikslų modelį, siunčiamą prieš srovę. Dvi nepriklausomos užklausos per 24 valandas patvirtina, kad to ryšio, peržiūros, galutinio taško ir modelio nėra. Patvirtinimas baigiasi praėjus 30 dienų po antrojo stebėjimo. Sėkmingas atsakymas, priimtas tai pačiai apimčiai, jį išvalo, o kredencialų arba galutinio taško pakeitimai suteikia atnaujintam ryšiui naują versiją. Zondai vis tiek gali patikrinti modelį, o jų gedimai neprisideda prie patvirtinimo.
 
-OmniRoute turi tris susijusius, bet skirtingus laikinų gedimų mechanizmus. Derindami
-maršrutų parinkimo elgseną laikykite jų taikymo sritis atskirai. Greitosios apžvalgos
-žemėlapiui žr.
-[3 sluoksnių atsparumo diagramą](../diagrams/exported/resilience-3layers.svg)
-(šaltinis: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)).
+Maršrutas praleidžia patvirtintus tikslus ir vis tiek gali pasirinkti kitą ryšį arba kombinuotą tikslą. Jei joks tikslas nėra tinkamas dėl patvirtinto nebuvimo, tiesioginis pokalbis grąžina `404 model_not_found`. Pasibaigus galiojimo laikui, niekada neteikiamas į klientą nukreiptas `Retry-After`. Katalogo matomumas ir įprasti atvėsimai valdomi atskirai.
 
-### Teikėjo grandinės pertraukiklis
+## Vykdymo laiko būsenos — agento greita nuoroda
 
-**Apimtis**: visas teikėjas, pvz., `glm`, `openai`, `anthropic`.
+> Pažodžiui perkelta iš `AGENTS.md` → „Atsparumo vykdymo būsena“ (PR #12743), todėl agento vadovas neviršija 40 000 kontekstinio biudžeto. Tai sutrumpintas, į agentą nukreiptas aukščiau pateiktų skyrių vaizdas; sunumeruoti skyriai lieka visa nuoroda.
 
-**Paskirtis**: nustoti siųsti srautą teikėjui, kuris nuolat patiria gedimus aukštesniojo
-srauto / paslaugos lygyje, kad vienas nesveikas teikėjas nelėtintų kiekvienos užklausos.
+OmniRoute turi tris susijusius, bet skirtingus laikinų gedimų mechanizmus. Derindami maršruto elgesį, jų taikymo sritį laikykite atskirai. Žr. [3 sluoksnių atsparumo diagramą](../diagrams/exported/resilience-3layers.svg) (šaltinis: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ), kad gautumėte trumpą žemėlapį.
 
-**Įgyvendinimas**:
+### Tiekėjo grandinės pertraukiklis
+
+**Taikymo sritis** : visas teikėjas, pvz., `glm`, `openai`, `anthropic`.
+
+**Tikslas** : nustokite siųsti srautą tiekėjui, kuriam pakartotinai nepavyksta upstream/service lygiu, kad vienas nesveikas teikėjas nesustabdytų kiekvienos užklausos.
+
+**Įgyvendinimas** :
 
 - Pagrindinė klasė: `src/shared/utils/circuitBreaker.ts`
-- Pokalbio praleidimo / vykdymo sujungimas: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Vykdymo būsenos API: `src/app/api/monitoring/health/route.ts`
-- Bendrieji apvalkalai: `open-sse/services/accountFallback.ts`
-- Išsaugota būsenų lentelė: `domain_circuit_breakers`
+- Pokalbių gate/execution laidai: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Vykdymo laiko būsena API: `src/app/api/monitoring/health/route.ts`
+- Bendri įvyniojimai: `open-sse/services/accountFallback.ts`
+- Išlikusios būsenos lentelė: `domain_circuit_breakers`
 
-**Būsenos** (4 — `src/shared/utils/circuitBreaker.ts`):
+**valstybėse** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-- `CLOSED`: leidžiamas įprastas srautas.
-- `DEGRADED`: ankstyvojo įspėjimo juosta — gedimai peržengė degradacijos slenkstį, bet dar
-  ne pertraukiklio slenkstį; srautas vis dar teka, suvestinės rodo įspėjimą. Sėkmingas
-  jungties testas arba ramus langas be naujų gedimų grąžina ją į `CLOSED`
-  (langas aprašytas `docs/architecture/RESILIENCE_GUIDE.md`).
-- `OPEN`: teikėjas laikinai užblokuotas; iškvietėjai gauna „provider-circuit-open“ atsakymą
-  arba combo maršrutų parinkimas pereina prie kito taikinio.
-- `HALF_OPEN`: atstatymo laikas baigėsi; leidžiama bandomoji užklausa. Sėkmė uždaro
-  pertraukiklį, nesėkmė vėl jį atidaro.
+- `CLOSED`: leidžiamas įprastas eismas.
+- `DEGRADED`: išankstinio įspėjimo juostos — gedimai peržengė degradacijos slenkstį, bet dar ne pertraukimo slenkstį; eismas vis dar teka, prietaisų skydeliai rodo įspėjimą. Tinkamas ryšio testas arba tylus langas be naujo gedimo grąžina jį į `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` turi langą).
+- `OPEN`: teikėjas laikinai užblokuotas; skambinantieji sulaukia atviros teikėjo grandinės atsakymo arba kombinuoto maršruto parinkimo peršoka į kitą taikinį.
+- `HALF_OPEN`: iš naujo nustatytas laikas baigėsi; leisti pateikti tyrimo užklausą. Sėkmė uždaro pertraukiklį, nesėkmė vėl atidaro.
 
-**Numatytieji** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, naudojama per
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` faile `src/lib/resilience/settings.ts` →
-`getCircuitBreaker(provider, …)` faile `src/sse/handlers/chatHelpers.ts`). Viso teikėjo
-pertraukiklis veikia pagal `circuitBreakerThreshold` / `circuitBreakerReset`:
+**Numatytieji nustatymai** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, suvartojama per `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` in `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` in `src/sse/handlers/chatHelpers.ts`). Viso teikėjo pertraukiklis veikia `circuitBreakerThreshold` / `circuitBreakerReset`:
 
-| Profilis   | degraduoja nuo | atsidaro nuo (`circuitBreakerThreshold`) | atstatymas (`circuitBreakerReset`) |
-| ---------- | -------------: | ---------------------------------------: | ---------------------------------: |
-| OAuth      |            `5` |                                      `8` |                              `60s` |
-| API raktas |            `7` |                                     `12` |                              `30s` |
-| Vietinis   |    (išvestinė) |                                      `2` |                              `15s` |
+| Profilis   | degraduoja ties | atsidaro (`circuitBreakerThreshold`) | atstatyti (`circuitBreakerReset`) |
+| ---------- | --------------: | -----------------------------------: | --------------------------------: |
+| OAuth      |             `5` |                                  `8` |                             `60s` |
+| API raktas |             `7` |                                 `12` |                             `30s` |
 
-`PROVIDER_PROFILES` taip pat apibrėžia `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 min) ir `providerCooldownMs` (5/10/1 min): jie maitina
-**pasirenkamo globalaus teikėjo atvėsimo (Provider Cooldown) lango kontrolę**
-(`PROVIDER_COOLDOWN_ENABLED`, pagal numatymą išjungta) — teikėjo lygio įrašas
-`open-sse/services/providerCooldownTracker.ts` laikomas vėstančiu tik po
-`providerFailureThreshold` gedimų per `providerFailureWindowMs`, o tada vėsta
-`providerCooldownMs` trukmę. Tai NĖRA aktyvaus pertraukiklio slenksčiai — nederinkite jų
-tikėdamiesi pertraukiklio elgsenos. Kiekvieną numatytąją reikšmę galima pakeisti per
-`OMNIROUTE_PROVIDER_BREAKER_*` ir `OMNIROUTE_CIRCUIT_BREAKER_*` aplinkos kintamuosius;
-tiksli vykdymo laiko nuorodų lentelė yra `docs/architecture/RESILIENCE_GUIDE.md`.
+`local` profilis (`2` errors / `15s`) taip pat egzistuoja `PROVIDER_PROFILES`, bet jis nėra prijungtas prie pertraukiklio: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) priima tik `oauth` arba `apikey`, o `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) grąžina vieną iš šių dviejų (neregistruoti teikėjai gauna `apikey`).
 
-Teikėjo pertraukiklį turėtų suaktyvinti tik teikėjo lygio gedimų būsenos:
+`PROVIDER_PROFILES` taip pat apibrėžia `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) ir `providerCooldownMs` (5/10/1 min) — OAuth/API key/local, kur vietinės reikšmės yra inertiškos dėl tos pačios priežasties, kaip nurodyta aukščiau: šios galios** pasirenkamo pasaulinio teikėjo atvėsimo lango vartai** (`PROVIDER_COOLDOWN_ENABLED`, numatytasis išjungtas) — teikėjo lygio įrašas `open-sse/services/providerCooldownTracker.ts` laikomas vėsinimu tik po `providerFailureThreshold` gedimų `providerFailureWindowMs` viduje, o tada vėsinamas `providerCooldownMs`. Jie yra NOT gyvo pertraukiklio slenksčiai — nesuderina jų tikintis pertraukiklio elgesio. Kiekvienas numatytasis nustatymas yra nepaisomas naudojant `OMNIROUTE_PROVIDER_BREAKER_*` ir `OMNIROUTE_CIRCUIT_BREAKER_*` env vars; Vykdymo laiko tikslumo nuorodų lentelė yra `docs/architecture/RESILIENCE_GUIDE.md`.
+
+Tik teikėjo lygio gedimo būsenos turėtų išjungti tiekėjo pertraukiklį:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Neaktyvinkite viso teikėjo pertraukiklio dėl įprastų paskyros / rakto / modelio klaidų,
-kaip kad dauguma `401`, `403` ar `429` atvejų. Jos paprastai priklauso jungties atvėsimo
-arba modelio blokavimo sričiai. Bendrojo API rakto teikėjo `403` turėtų būti atstatoma,
-nebent ji klasifikuojama kaip galutinė teikėjo / paskyros klaida.
+Neišjunkite viso teikėjo pertraukiklio dėl įprastų account/key/model klaidų, tokių kaip dauguma `401`, `403` arba `429` atvejų. Paprastai jie priklauso ryšio vėsinimui arba modelio blokavimui. Bendrojo API rakto teikėjo `403` turėtų būti atkuriamas, nebent jis klasifikuojamas kaip terminalo provider/account klaida.
 
-Pertraukiklis naudoja tingųjį atsistatymą (lazy recovery), o ne foninį laikmatį. Kai `OPEN`
-laikas baigiasi, skaitymai, tokie kaip `getStatus()`, `canExecute()` ir
-`getRetryAfterMs()`, atnaujina būseną į `HALF_OPEN`, todėl suvestinės ir combo
-kandidatų kūrėjai nebeišskiria pasibaigusio providerio amžiams.
+Pertraukiklis naudoja tingų atkūrimą, o ne foninį laikmatį. Pasibaigus `OPEN` galiojimo laikui, skaitymai, pvz. `getStatus()`, `canExecute()` ir `getRetryAfterMs()` atnaujina būseną į `HALF_OPEN`, todėl prietaisų skydeliai ir kombinuoti kūrėjai nenustoja visam laikui išskirti pasibaigusio galiojimo teikėjo.
 
-### Jungties atvėsimas
+### Ryšio vėsinimas
 
-**Apimtis**: viena providerio jungtis/paskyra/raktas.
+**Taikymo sritis** : vienas tiekėjas connection/account/key.
 
-**Paskirtis**: laikinai praleisti vieną netinkamą raktą/paskyrą, tuo pačiu leidžiant
-kitoms to paties providerio jungtims ir toliau aptarnauti užklausas.
+**Tikslas** : laikinai praleisti vieną blogą key/account, o kitiems to paties teikėjo ryšiams toliau teikti užklausas.
 
-**Įgyvendinimas**:
+**Įgyvendinimas** :
 
-- Įrašymo/atnaujinimo kelias: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Paskyrų pasirinkimas/filtravimas: `src/sse/services/auth.ts::getProviderCredentials...`
-- Atvėsimo skaičiavimas: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Write/update kelias: `src/sse/services/auth.ts::markAccountUnavailable()`
+- Sąskaita selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Atvėsinimo skaičiavimas: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - Nustatymai: `src/lib/resilience/settings.ts`
 
-Svarbūs providerio jungčių laukai:
+Svarbūs teikėjo ryšių laukai:
 
 ```ts
 rateLimitedUntil;
@@ -894,68 +890,50 @@ errorCode;
 backoffLevel;
 ```
 
-Paskyros pasirinkimo metu jungtis praleidžiama, kol:
+Pasirinkus paskyrą ryšys praleidžiamas, kai:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Atvėsimai taip pat yra tingūs: kai `rateLimitedUntil` yra praeityje, jungtis vėl tampa
-tinkama. Sėkmingai panaudojus, `clearAccountError()` išvalo `testStatus`,
-`rateLimitedUntil`, klaidų laukus ir `backoffLevel`.
+Atvėsimai taip pat yra tingūs: kai `rateLimitedUntil` yra praeityje, ryšys vėl tampa tinkamas. Sėkmingai naudojant, `clearAccountError()` išvalo `testStatus`, `rateLimitedUntil`, klaidų laukus ir `backoffLevel`.
 
-Numatytoji jungties atvėsimo elgsena:
+Numatytasis ryšio aušinimo veiksmas:
 
-- OAuth bazinis atvėsimas: `5s`.
-- API rakto bazinis atvėsimas: `3s`.
-- API rakto `429` atveju, kai įmanoma, pirmenybė turėtų būti teikiama pirminio šaltinio
-  (upstream) pakartotinio bandymo užuominoms (`Retry-After`, reset antraštėms arba
-  analizuojamam reset tekstui).
-- Kartotiniams atstatomiems gedimams naudojamas eksponentinis atidėjimas (exponential
-  backoff):
+- OAuth bazinis aušinimas: `5s`.
+- API rakto bazės vėsinimas: `3s`.
+- API raktas `429` turėtų teikti pirmenybę prieš srovę bandomoms pakartotinėms užuominoms (`Retry-After`, iš naujo nustatyti antraštes arba analizuojamą atstatymo tekstą), kai jie yra.
+- Pasikartojančios atkuriamos gedimai naudoja eksponentinį atsitraukimą:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-Apsauga nuo „thundering herd" (minios antplūdžio) neleidžia lygiagretiems gedimams toje
-pačioje jungtyje pakartotinai pratęsti atvėsimo arba dukart padidinti `backoffLevel`.
+Apsauga nuo griaustinio apsaugo, kad dėl tos pačios jungties gedimų tuo pačiu metu pakartotinai pratęsiamas atvėsimas arba dvigubai padidinamas `backoffLevel`.
 
-Galutinės būsenos nėra atvėsimai. `banned`, `expired` (kuri tampa galutine tik po N
-ribotų pakartotinių bandymų per `EXPIRED_RETRY_MAX`) ir `credits_exhausted` skirtos
-likti nepasiekiamos, kol pasikeis kredencialai/nustatymai arba operatorius jas
-atstatys. Nepalikite galutinių būsenų perrašytas laikina atvėsimo būsena.
+Terminalo būsenos nėra atvėsimai. `banned`, `expired` (kuris tampa terminalu tik po N ribotų bandymų per `EXPIRED_RETRY_MAX`) ir `credits_exhausted` turi likti nepasiekiami, kol credentials/settings nepakeis arba operatorius juos nenustatys iš naujo. Neperrašykite terminalų būsenų trumpalaikio vėsinimo būsena.
 
 ### Modelio blokavimas
 
-**Apimtis**: provideris + jungtis + modelis.
+**Taikymo sritis** : teikėjo + ryšio + modelis.
 
-**Paskirtis**: išvengti visos jungties išjungimo, kai tik vienas modelis tai jungčiai
-yra nepasiekiamas arba apribotas kvotos.
+**Tikslas** : venkite išjungti viso ryšio, kai nepasiekiamas tik vienas modelis arba tam ryšiui taikoma kvota.
 
 Pavyzdžiai:
 
-- Provideriai su kvotomis pagal modelį, grąžinantys `429`.
-- Vietiniai provideriai, grąžinantys `404` vienam trūkstamam modeliui.
-- Konkrečiam provideriui būdingi režimo/modelio leidimų gedimai, pavyzdžiui, tam tikri
-  Grok režimai.
+- Pagal modelį kvotos teikėjai grąžina `429`.
+- Vietiniai tiekėjai grąžina `404` už vieną trūkstamą modelį.
+- Konkretaus teikėjo mode/model leidimo triktys, pvz., pasirinkti Grok režimai.
 
-Modelio blokavimas įgyvendintas `open-sse/services/accountFallback.ts` ir leidžia tai
-pačiai jungčiai toliau aptarnauti kitus modelius.
+Modelio blokavimas veikia `open-sse/services/accountFallback.ts` ir leidžia ta pačia jungtimi ir toliau aptarnauti kitus modelius.
 
 ### Derinimo gairės
 
-- Jei visi providerio raktai praleidžiami, patikrinkite tiek providerio pertraukiklio
-  būseną, tiek kiekvienos jungties `rateLimitedUntil`/`testStatus`.
-- Jei provideris po atstatymo lango atrodo visam laikui išskirtas, patikrinkite, ar
-  kodas nuskaito neapdorotą `state`, o ne naudoja `getStatus()`/`canExecute()`.
-- Jei vienas providerio raktas nepavyksta, bet kiti turėtų veikti, teikite pirmenybę
-  jungties atvėsimui, o ne providerio pertraukikliui.
-- Jei nepavyksta tik vienas modelis, teikite pirmenybę modelio blokavimui, o ne
-  jungties atvėsimui.
-- Jei būsena turėtų atsistatyti savaime, ji turėtų turėti būsimą laiko žymą/atstatymo
-  laiką ir skaitymo kelią, kuris atnaujina pasibaigusią būseną. Nuolatinės būsenos
-  reikalauja rankinių kredencialų ar konfigūracijos pakeitimų.
+- Jei visi teikėjo klavišai yra praleisti, patikrinkite tiek teikėjo pertraukiklio būseną, tiek kiekvieno ryšio `rateLimitedUntil`/`testStatus`.
+- Jei po atstatymo lango teikėjas pasirodo visam laikui pašalintas, patikrinkite, ar kodas skaito neapdorotą `state` o ne naudoja `getStatus()`/`canExecute()`.
+- Jei vienas teikėjo raktas sugenda, bet kiti turėtų veikti, pirmenybę teikite ryšio atvėsimui, o ne teikėjo pertraukikliui.
+- Jei sugenda tik vienas modelis, pirmenybę teikite modelio blokavimui, o ne ryšio vėsinimui.
+- Jei būsena turėtų atsistatyti savaime, ji turėtų turėti būsimą timestamp/reset skirtąjį laiką ir skaitymo kelią, kuris atnaujina pasibaigusio galiojimo būseną. Nuolatinėms būsenoms reikia rankiniu būdu pakeisti kredencialus arba konfigūraciją.
 
 ---
 

@@ -1,0 +1,2 @@
+- **fix(providers):** Command Code requests that fall back to the CLI endpoint now report a `content-filter` finish as `content_filter` instead of `stop`.
+- **fix(providers):** A Command Code CLI reply that is cut before its `finish` event now fails the request (stream error or upstream error) instead of ending as a clean `stop`, so retry and fallback can run. ([#22135](https://github.com/cheaper-inference/OmniRoute/pull/22135))

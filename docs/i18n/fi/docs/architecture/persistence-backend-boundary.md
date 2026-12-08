@@ -4,9 +4,9 @@
 
 ---
 
-- **Tila:** Ehdotettu — edellyttää ylläpitäjän hyväksyntää ennen ajonaikaisen toteutuksen aloittamista
-- **Seurantatehtävä:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Laajuus:** Vain pysyvyysarkkitehtuuri; tällä päätöksellä ei lisätä eikä valita ulkoista tietokantaa
+- **Status:** Ehdotettu — vaatii ylläpitäjän hyväksynnän ennen ajonaikaisen työn alkamista
+- **Seurantaongelma:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Laajuus:** Vain pysyvyysarkkitehtuuri; tämä päätös ei lisää tai valitse ulkoista tietokantaa
 
 ## Konteksti
 

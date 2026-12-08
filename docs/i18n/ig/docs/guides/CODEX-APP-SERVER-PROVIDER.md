@@ -4,40 +4,35 @@
 
 ---
 
-OmniRoute na-enye ụzọ **abụọ** iji OpenAI Codex:
+OmniRoute na-ekpughe** abuo** ụzọ iji OpenAI Codex:
 
-| Onye na-eweta ọrụ      | Otu o si agwa OpenAI okwu                                                                                                                                                                          | Ịdọ aka ná ntị gbasara ojiji                                  |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **`codex`**            | Na-ezigara Responses API token OAuth ChatGPT/OpenAI gị ozugbo                                                                                                                                      | **Ee** — enyeghị nnọkọ gọọmentị ikike maka ojiji proxy/router |
-| **`codex-app-server`** | Na-achịkwa **`codex app-server` nke Codex CLI n'onwe ya** site na JSON-RPC/WebSocket; CLI na-ejikwa ma na-emegharị OAuth ya n'onwe ya (`~/.codex/auth.json`) kpọmkwem dịka nnọkọ `codex` mmekọrịta | **Mba** — OmniRoute anaghị ezigharị token na API              |
+| Onye na-enye           | Otu esi agwa OpenAI okwu                                                                                                                                                                  | Akaụntụ ojiji                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **`codex`**            | Na-atụgharị akara ChatGPT/OpenAI OAuth gị ozugbo na nzaghachi API                                                                                                                         | **Ee** — enyeghị ikike nke nnọkọ maka iji proxy/router |
+| **`codex-app-server`** | Na-akwọ ụgbọala ahụ**Codex CLI nke ya `codex app-server`** karịa JSON-RPC/WebSocket; CLI nwere ma na-eme ka ya dị ọhụrụ OAuth (`~/.codex/auth.json`) dịka nnọkọ `codex` na-emekọrịta ihe. | **Mba** — OmniRoute anaghị emeghachi akara na API      |
 
-Ebe ọ bụ na `codex-app-server` anaghị ezigharị token, ịdọ aka ná ntị
-gbasara ojiji nke izigharị nnọkọ anaghị emetụta ya. Ọ chọrọ ka **Codex CLI dị
-na URL app-server ahaziri**, ma CLI ahụ ga-abụrịrị na **abanyela na akaụntụ**.
+N'ihi na `codex-app-server` anaghị emeghachi akara ngosi, ọ naghị ebu caveat ojiji nnọkọ-emegharị. Ọ chọrọ a**Codex CLI enwere ike iru na ngwa-sava ahaziri URL** , na CLI ga-abụrịrị** banyere** .
 
 ---
 
-## 1. Nhazi usoro
+## 1. Nhazi
 
 ```
-┌─ Ngwa OmniRoute ────────────────┐        ┌─ sidecar codex-app-server ──────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ token ikike)                 │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  na-ejikwa OpenAI OAuth n'onwe ya   │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, mmegharị onwe)│
-        │ na-ekekọrịta (compose volumes)     └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → token ikike WS (ha abụọ na-etinye ya)
-  codex-appserver-home    → ~/.codex (auth.json nke dashboard dere,
-                             nke codex app-server dị na sidecar na-agụ)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Sidecar na-ege ntị **naanị** na netwọkụ compose dị n'ime
-  (`ws://codex-app-server:1456`) n'azụ token ikike. **Ọ dịghị mgbe**
-  a na-eme ka host ma ọ bụ ịntanetị nweta ya.
-- E tinyelarị Codex CLI n'ime `omniroute:base`, ya mere ọ dịghị mkpa ịwụnye codex na
-  host ma ọ bụ igwe onye ọrụ mgbe ị na-agba sidecar ahụ.
+- Ụgbọ ala na-ege ntị** naanị** na esịtidem dere netwọk (`ws://codex-app-server:1456`) n'azụ a ike token. Ọ bụ** ọ dịghị mgbe** bipụtara na onye ọbịa ma ọ bụ ịntanetị.
+- The sidecar na-eji `omniroute:cli-no-docker`, wuru site na `runner-cli-no-docker` lekwasịrị anya, nke gụnyere Codex CLI.
 
 ## 2. Malite ya
 
@@ -51,21 +46,13 @@ Sidecar na-emepụta token ikike WS ya n'oge mbido mbụ (n'ime volume
 `codex-appserver-token` a na-ekekọrịta), ngwa ahụ na-agụkwa otu token ahụ site na
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Ọ dịghị mkpa ijikọ token n'aka.
 
-## 3. Jikọọ + banye na akaụntụ
+## 3. Jikọọ nbanye +
 
-1. Na dashboard, tinye njikọ maka **OpenAI Codex (App-Server)**. Achọghị API
-   key ma ọ bụ token (ọ bụ onye na-eweta ọrụ na-achọghị auth — sidecar na-ejikwa auth).
-2. Ọ bụrụ na Codex CLI nke sidecar **abanyebeghị na akaụntụ**, nyocha ahụike
-   njikọ ga-egosi _"ọ na-agba mana abanyebeghị na akaụntụ"_ (ọ bụghị njehie auth uhie). Jiri
-   **ChatGPT banye**: nke a na-agba device-OAuth Codex ọkọlọtọ n'ime
-   ihe nchọgharị gị, wee dee `~/.codex/auth.json` n'ime volume a na-ekekọrịta site na
-   **Tinye auth** (otu nbanye ahụ na-ejere ma ndị na-eweta ọrụ `codex` ma
-   `codex-app-server` ozi).
-3. Ozugbo abanyechara, nyocha ahụike ga-acha akwụkwọ ndụ (ọ na-enyocha ma `/readyz` **ma**
-   `account/read` — ya bụ, ọ na-agba ọrụ _ma_ enyochala njirimara ya) wee malite ịrụ ọrụ.
+1. Na dashboard, tinye njikọ maka**OpenAI Codex (App-Server)** . Enweghị igodo API ma ọ bụ akara achọrọ (ọ bụ onye na-eweta enweghị akwụkwọ — the sidecar nwere auth).
+2. Ọ bụrụ na akụkụ azụ Codex CLI bụ** abanyebeghị aka** , nyocha ahụike njikọ ahụ na-akọ _"na-agba ọsọ mana ọ banyeghị"_ (ọ bụghị njehie auth uhie). Jiri** Jiri ChatGPT banye** : nke a na-eme ọkọlọtọ Codex ngwaọrụ-OAuth na ihe nchọgharị gị wee dee `~/.codex/auth.json` n'ime olu nkekọrịta site na** Tinye akwụkwọ nyocha** (otu nbanye na-eje ozi ma `codex` na `codex-app-server` na-eweta).
+3. Ozugbo ịbanye, nlele ahụike na-aga akwụkwọ ndụ akwụkwọ ndụ (ọ na-enyocha ma `/readyz`** na** `account/read` — ie elu _and_ authenticated) wee tụgharịa ọrụ.
 
-Dashboard anaghị edegharị `~/.codex/auth.json` dị mma nke dị adị — ọ na-ede
-naanị mgbe faịlụ ahụ adịghị ma ọ bụ mgbe token ya ochie (a na-emepụta nkwado ndabere mgbe niile).
+Dashboard anaghị egbochi `~/.codex/auth.json` — dị mma ọ na-ede naanị mgbe faịlụ na-anọghị ma ọ bụ akara ngosi ya adịla ogologo (a na-ewere nkwado mgbe niile).
 
 ## 4. Ọnọdụ ntinye n'ọrụ
 

@@ -75,47 +75,37 @@ failure. That message is now skipped during the build phase: the module-level wa
 
 ## Bun and dependency installation
 
-OmniRoute is built and run with **Node.js** (`engines.node` in `package.json`). Install
-dependencies with `npm ci` (or `npm install`):
+OmniRoute is built and run with **Node.js** (`engines.node` in `package.json`). To reproduce
+the CI install locally, use a checkout with its own dependency tree and the npm version in
+[config/ci/toolchain.json](../../config/ci/toolchain.json).
 
 ```bash
-npm ci
-npm run build:release
+npm ci --ignore-scripts
+node scripts/ci/verify-ci-install.mjs
+npm run env:sync
+npm run check:native-deps
 ```
 
-**`bun install` is not a supported way to install OmniRoute's dependencies** for this
-branch. Bun `1.4.2` is pinned as a devDependency and is used only to run a small,
-allow-listed set of gate/generator scripts. If you install with Bun you may see:
-
-- `warn: Bun currently only supports one level of nested "overrides"` — Bun's support for
-  `package.json` `overrides` is shallower than npm's; npm applies the full tree.
-- **Blocked lifecycle scripts** for native packages (ONNX Runtime, Playwright Chromium,
-  SWC, protobufjs, Parcel Watcher, unrs-resolver). Bun blocks install scripts by default;
-  the supported `npm ci` path runs them, and `npm run check:native-deps` verifies that
-  every externalized package resolves afterward.
+The install verifier exercises SQLite, esbuild, SWC, and the ESLint resolver. The Next.js
+native dependency check also verifies that externalized optional packages resolve. Both
+`npm run build` and `npm run build:fast` run that check explicitly. The full build also
+runs standalone worker colocation after Next.js succeeds. Run `npm run build:docs` to
+regenerate the API Explorer module from the OpenAPI spec.
 
 ### Bun script-runner failures
 
-Bun runs only the allow-listed gate/generator scripts (`check:provider-consistency`,
-`check:compression-budget`, `check:known-symbols`, `gen:provider-reference`,
-`bench:compression`) plus the `test:bun:db` smoke suite — see `AGENTS.md` → Environment.
-After pulling the lockfile change, run `npm install` so `bun` resolves locally (a stale
-`node_modules` will fail those scripts with `bun: not found`).
+The lockfile pins Bun for the gate and generator scripts and the `test:bun:db` smoke suite.
+CI prepares the `ci-bun-gates` profile before running these gates and verifies the
+materialized executable on a cache hit. To prepare Bun in a local checkout after installing
+with scripts disabled, run `npm run setup:dev` or prepare just the Bun gates profile.
 
-**Two distinct Bun failures, two different fixes — do not confuse them.**
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates
+npm run test:bun:db
+```
 
-- **(a) `bun: not found`** → the tree is stale; `npm install`.
-- **(b) Bun exists but refuses to run** → `node_modules/bun/bin/bun.exe` is still the
-  ~450-byte **bash placeholder** the package ships, because its `postinstall` was skipped
-  (`npm install --ignore-scripts`, or a package manager that skips lifecycle scripts). The real
-  binary is already on disk in the platform package (e.g.
-  `node_modules/@oven/bun-windows-x64/bin/bun.exe`, ~86 MB), so nothing is missing and
-  re-running `npm install` on an already-satisfied tree may not fix it. Fix:
-  `cd node_modules/bun && node install.js`.
-
-**On Windows the error is actively misleading** — `cmd.exe` asks the loader to run a bash
-script, which reports `This version of … is not compatible with the version of Windows you're running`,
-which reads like an OS/architecture problem but means "this is not a Windows executable".
-Confirm the real cause with `ls -l node_modules/bun/bin/bun.exe` (a few hundred bytes =
-placeholder). Either way `node --import tsx <script>` is the validated byte-identical fallback
-for all four scripts.
+If Bun still fails, check that npm installed the platform package for your OS and CPU.
+The wrapper ships a small placeholder at `node_modules/bun/bin/bun.exe` that the approved
+hook replaces with the platform executable. On Windows, the placeholder can produce an
+OS compatibility error. A clean install with optional dependencies available provides the
+platform executable that the hook needs.

@@ -8,118 +8,106 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## 開発環境のセットアップ
+## 開発セットアップ
 
 ### 前提条件
 
-- **Node.js** `>=22.22.2 <23` または `>=24.0.0 <27`（推奨: 24 LTS）
-- **npm** 10 以降
+- **Node.js** `>=22.22.2 <23`または`>=24.0.0 <27` (推奨: 24 LTS)
+- **npm**+
 
-> **Node 24 を使用する Windows の場合:** 現行の 24 LTS パッチリリース（少なくとも 24.20.0）を使用してください。
-> それ以前のリリースでは、`--test-force-exit` がプロセスを終了すると、テストが成功した後に
-> 異常終了することがあります。Node の [Windows libuv 修正](https://github.com/nodejs/node/pull/61999) により
-> このランタイムクラッシュが解消されます。テストのアサーションとランナーの終了チェックは有効なままにしてください。
-
-> **npm v11 以降のユーザー（Node 24 以降）:** `npm install` の後、ネイティブモジュールがインストールされていることを確認してください:
-> `node -e "require('better-sqlite3')"`. `MODULE_NOT_FOUND` で失敗する場合は、
-> `npm approve-scripts better-sqlite3 && npm install` を実行してください。[トラブルシューティング](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module)を参照してください。
+> **Windowsとノード 24:**現在の 24 LTSパッチ リリース (少なくとも 24.20.0) を使用してください。以前のリリースでは、テストが成功した後、 `--test-force-exit`プロセスを閉じるときに中断されることがありました。ノードの[Windows libuv 修正は、](https://github.com/nodejs/node/pull/61999)このランタイム クラッシュに対処します。テスト アサーションとランナー終了チェックを有効にしておきます。
 
 - **Git**
 
 ### クローンとインストール
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+インストールには独自の依存関係ツリーを持つチェックアウトを使用します。 CIの npm バージョンと一致させるには、 [config/ci/toolchain.json](config/ci/toolchain.json)のピンを使用します。
+
+`setup:dev` 、ロックされたBun実行可能ファイルを準備し、インストールされているネイティブ ランタイムを確認し、 `.env`を同期し、Husky フックをインストールします。統合スイートをローカルで実行する前に、 OpenCode実行可能ファイルを準備します。
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### 環境変数
 
-```bash
-# テンプレートから .env を作成
-cp .env.example .env
+`npm run env:sync`を実行してテンプレートから`.env`を作成するか、欠落しているエントリを追加します。新しい環境用のマシンIDソルトを生成し、既存の値を保存します。サーバーは、最初の起動時にJWTおよびAPIキー シークレットをプロビジョニングします。
 
-# 必須のシークレットを生成
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+開発のための主要な変数:
 
-開発における主要な変数:
+| 変数                   | 開発のデフォルト         | 説明                      |
+| ---------------------- | ------------------------ | ------------------------- |
+| `PORT`                 | `20128`                  | サーバーポート            |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | フロントエンドのベースURL |
+| `JWT_SECRET`           | (起動時に生成)           | JWT署名の秘密             |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | 初回ログインパスワード    |
+| `APP_LOG_LEVEL`        | `info`                   | ログの詳細レベル          |
 
-| 変数                   | 開発時のデフォルト値     | 説明                       |
-| ---------------------- | ------------------------ | -------------------------- |
-| `PORT`                 | `20128`                  | サーバーポート             |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | フロントエンドのベース URL |
-| `JWT_SECRET`           | (上記で生成)             | JWT 署名用シークレット     |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | 初回ログインパスワード     |
-| `APP_LOG_LEVEL`        | `info`                   | ログの詳細度               |
+### ダッシュボードの設定
 
-### ダッシュボード設定
+ダッシュボードには、環境変数を介して構成できる機能のUIトグルが用意されています。
 
-ダッシュボードには、環境変数でも設定できる機能の UI 切り替えがあります:
+| 設置場所  | トグル             | 説明                              |
+| --------- | ------------------ | --------------------------------- |
+| 設定→詳細 | デバッグモード     | デバッグ要求ログを有効にする (UI) |
+| 設定→全般 | サイドバーの可視性 | Show/hideサイドバー セクション    |
 
-| 設定場所            | 切り替え項目     | 説明                                 |
-| ------------------- | ---------------- | ------------------------------------ |
-| Settings → Advanced | デバッグモード   | デバッグリクエストログを有効化（UI） |
-| Settings → General  | サイドバーの表示 | サイドバーのセクションを表示/非表示  |
+これらの設定はデータベースに保存され、再起動後も保持され、設定された環境変数のデフォルトをオーバーライドします。
 
-これらの設定はデータベースに保存され、再起動後も保持されます。設定されている場合は、環境変数のデフォルト値より優先されます。
-
-### ローカルでの実行
+### ローカルで実行する
 
 ```bash
-# 開発モード（ホットリロード）
+# Development mode (hot reload)
 npm run dev
 
-# 本番ビルド
-npm run build    # next build → .build/next/ で実行し、その後 assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# コントリビューターによる変更向けの高速なバックエンド/API 専用コンパイル
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# リリースビルド（クリーンな再ビルド + HEAD センチネル — デプロイに必須）
-npm run build:release   # rm -rf .build dist を実行してからビルドし、dist/BUILD_SHA を書き込む
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# 一般的なポート設定
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-コントリビュータービルドでは、コンパイルのみの検証が行われます。スタンドアロン
-ディストリビューションの組み立てや、オプションのネイティブパッケージングアセットの
-ビルドは行われません。出荷可能なバンドルを検証する必要がある場合は、通常の本番ビルドを使用してください。
+コントリビューター ビルドはコンパイルのみの検証を実行します。スタンドアロン ディストリビューションをアセンブルしたり、オプションのネイティブ パッケージ アセットをビルドしたりすることはありません。出荷可能なバンドルを検証する必要がある場合は、通常の実稼働ビルドを使用します。
 
-### ビルド出力の構成
+### ビルド出力レイアウト
 
-| ディレクトリ | 内容                                                                        | Git 管理 |
-| ------------ | --------------------------------------------------------------------------- | -------- |
-| `src/`       | アプリケーションソース（TypeScript / TSX）                                  | あり     |
-| `.build/`    | 中間生成物 — `next build` の出力（gitignore 対象、`distDir = .build/next`） | なし     |
-| `dist/`      | 出荷可能なバンドル — `assembleStandalone` により組み立て（gitignore 対象）  | なし     |
+| ディレクトリ | コンテンツ                                                                 | 追跡済み |
+| ------------ | -------------------------------------------------------------------------- | -------- |
+| `src/`       | アプリケーションソース (TypeScript / TSX)                                  | はい     |
+| `.build/`    | 中間— `next build`出力 (gitignored、 `distDir = .build/next`)              | いいえ   |
+| `dist/`      | `assembleStandalone`によって組み立てられた出荷可能なバンドル— (gitignored) | いいえ   |
 
-ビルドパイプラインは単一のパスで実行されます:
+ビルド パイプラインは単一パスです。
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js の出力)
-  └─ assembleStandalone()                 (standalone + static + public + native assets をコピー)
-       └─ 出力: dist/                    (server.js、.next/static/、public/、node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` では、最初に両方のディレクトリをクリーンアップし、デプロイ整合性センチネルとして
-`dist/BUILD_SHA`（= `git rev-parse --short HEAD`）を追加で書き込みます。
+`npm run build:release`さらに、最初に両方のディレクトリをクリーンアップし、デプロイ整合性センチネルとして`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) を書き込みます。
 
-`npm run build:contributor` はバックエンド専用のビルドプロファイルを使用します。ビルド中に
-ダッシュボード UI ファイルを一時的にスタブ化し、API ルートハンドラーを維持したうえで、
-ビルド後に元のファイルを復元します。ダッシュボード UI に影響する変更や完全なリリース検証には
-`npm run build` を使用してください。コントリビュータープロファイルはリリースビルドの代替ではありません。
+`npm run build:contributor`バックエンド専用のビルド プロファイルを使用します。ビルド中にダッシュボードのUIファイルを一時的にスタブし、 APIルート ハンドラーを保持し、ビルド後に元のファイルを復元します。ダッシュボードUIに影響を与える変更、または完全なリリースの検証には`npm run build`使用します。貢献者プロファイルは、リリース ビルドに代わるものではありません。
 
-> **VPS デプロイに関する注意:** リモートのイメージディレクトリ `/usr/lib/node_modules/omniroute/app/`
-> は変更されません。デプロイ用スキルは `dist/` の内容をそこに rsync します。
-> リポジトリ内でのビルド出力パスのみが移動しました（`app/` → `dist/`）。
+> **VPSデプロイに関するメモ:**リモート イメージ ディレクトリ`/usr/lib/node_modules/omniroute/app/`は変更されません。デプロイ スキルは、 `dist/`の内容をそれに rsync します。リポジトリ内のビルド出力パスのみが移動されました (`app/` → `dist/`)。
 
-デフォルト URL:
+デフォルトのURLs:
 
 - **ダッシュボード**: `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
@@ -174,86 +162,82 @@ refactor(db): consolidate rate limit tables
 ## テストの実行
 
 ```bash
-# すべてのテスト（ユニット + vitest + エコシステム + e2e）
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# 単一のテストファイル（Node.js ネイティブテストランナー — ほとんどのテストで使用）
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# 変更の影響を受けるユニットテストのみ（CI ゲートと同じ TIA セレクター、#8084）
-npm run test:scoped            # 直近のコミット（または作業ツリー）の変更
-npm run test:scoped:staged     # ステージ済みの変更のみ — pre-commit 実行との併用に最適
-npm run test:scoped:full       # 最初にインポートグラフのマップを再構築（ファイルの追加／移動後）
-# 終了コード 1 + 「フルスイートを実行」は、ハブファイル（tsconfig、package.json、…）または
-# マッピングされていないソースが変更されたことを意味します — セレクターはフェイルセーフで動作し、暗黙にスキップすることはありません。
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest（MCP サーバー、autoCombo、キャッシュ）
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E テスト（Playwright が必要）
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# プロトコルクライアントの E2E（MCP トランスポート、A2A）
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# エコシステム互換性テスト
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# カバレッジゲート：ステートメント／行／関数／分岐の 60%
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Lint + フォーマットチェック
+# Lint + format check
 npm run lint
 npm run check
 
-# ゲート付きの実アップストリームコンボのスモークテスト（VPS アクセス + 実プロバイダーのクレジットが必要）
-# 実際のプロバイダーにアクセスします — 少額の費用がかかります。CI では絶対に実行されません。ゲートがなければ正常にスキップします。
-# 必要条件：ssh root@192.168.0.15 アクセス（VPS から読み取り専用 DB スナップショットを読み込みます）。
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# フェーズ 3 の VPS ライブスモークテスト — 純粋な Node ESM スクリプトで、稼働中の .15 サーバーに直接アクセスします。
-# 必要条件：ssh root@192.168.0.15 アクセス（SSH sqlite 経由でコンボを作成／破棄します）。
-# 実際のプロバイダーにアクセスします（少額の費用）。__live_test__* コンボのみを作成／削除します。CI では絶対に実行されません。
-# .15 では REQUIRE_API_KEY=false のため API キーは不要ですが、設定されている場合は COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY を使用します。
-npm run test:combo:live:vps              # 7 つの HTTP シナリオ（優先度／ラウンドロビン／重み付き／コスト／フュージョン／自動 + ヘルス）
-npm run test:combo:live:vps:failover     # 実際のプロバイダー間フェイルオーバーシナリオを追加（合計 8 つ）
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-カバレッジに関する注意事項：
+取材メモ:
 
-- `npm run test:coverage` はメインのユニットテストスイートのソースカバレッジを測定し、`tests/**` を除外して、`open-sse/**` を含めます
-- プルリクエストでは、ステートメント／行／関数／分岐のカバレッジゲートを **60% 以上** に維持する必要があります
-- PR で `src/`、`open-sse/`、`electron/`、または `bin/` の本番コードを変更する場合、同じ PR で自動テストを追加または更新する必要があります
-- `npm run coverage:report` は、最新のカバレッジ実行からファイルごとの詳細レポートを出力します
-- `npm run test:coverage:legacy` は、過去との比較用に以前の指標を維持します
-- 段階的なカバレッジ改善ロードマップについては、`docs/ops/COVERAGE_PLAN.md` を参照してください
+- `npm run test:coverage` `c8`を実行する前に`coverage/`をクリアします。これは、メインユニットのテストスイートのソースカバレッジを測定し、 `tests/**`を除外し、 `open-sse/**`を含みます。
+- プル リクエストはカバレッジ ゲートを維持する必要があります**60%+** statements/lines/functions/branches
+- PR `src/`、 `open-sse/`、 `electron/`、または`bin/`の実稼働コードを変更する場合、同じPR内の自動テストを追加または更新する必要があります
+- `npm run coverage:report`最新のカバレッジ実行からファイルごとの詳細なレポートを出力します。
+- `npm run test:coverage:legacy`履歴比較のために古いメトリックを保存します。
+- 段階的なカバレッジ改善ロードマップについては、 `docs/ops/COVERAGE_PLAN.md`参照してください。
 
 ### プルリクエストの要件
 
-PR を作成する前に、
-[コントリビューションのゴールデンパス](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)を使用して、変更内容に応じた
-対象限定のループを実行してください。完全なユニットスイート（CI の 4 シャード）、Vitest、**60% 以上**のカバレッジゲート、および
-本番ビルドは CI が担当します。これらをローカルで実行しても、PR
-チェックから得られる以上の情報は増えず、性能の低いマシンではホストのリソースを使い果たす可能性があります（#8084）：
+PRを開く前に、[コントリビューション ゴールデン パス](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)を使用して、変更した内容に対してフォーカスされたループを実行します。完全なユニット スイート (4 つのCIシャード)、 Vitest、** 60%+**カバレッジ ゲートと運用ビルドはCIの責任であり、それらをローカルで実行する— 、 PRチェックがまだ提供していないシグナルを追加しません。また、小規模なマシンではホスト (#8084) を飽和させる可能性があります。
 
-- 変更をカバーするテストファイルを実行する：`node --import tsx/esm --test tests/unit/<file>.test.ts`
-- `npm run lint` を実行する
-- 本番コードを変更する場合は、必ず同じ PR に自動テストを追加または更新する
-- `node:test` ファイルでは、すべてのトップレベル `await`（`await import(...)` など）を最初の `test()` / `describe()` より前に配置する：`--test-force-exit` では、それより後に登録されたテストが暗黙に実行されないことがあります（#18045。`npm run check:test-tla-order` により強制）
-- 本番コードを変更した場合は、変更または追加したテストファイルを PR の説明に記載する
-- CI にプロジェクトシークレットが設定されている場合は、PR の SonarQube 結果を確認する
+- 変更をカバーするテスト ファイルを実行します: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- `npm run lint`を実行する
+- 実稼働コードが変更されるたびに、同じPRに自動テストを含めるか更新します。
+- `node:test`ファイルでは、すべてのトップレベル`await` ( `await import(...)`など) を最初の`test()` / `describe()`の前に置きます。 `--test-force-exit`の下では、その後に登録されたテストはサイレントに実行できません (#18045; `npm run check:test-tla-order`によって強制されます)。
+- 製品コードが変更されたときに、変更または追加されたテスト ファイルをPR説明に含めます。
+- プロジェクトのシークレットがCIで構成されている場合、 PRでSonarQubeの結果を確認します。
 
-現在のテスト状況：以下をカバーする **122 個のユニットテストファイル**：
+現在のテストステータス:** 122 個の単体テスト ファイル**カバー:
 
-- プロバイダートランスレーターと形式変換
-- レート制限、サーキットブレーカー、レジリエンス
-- セマンティックキャッシュ、冪等性、進捗追跡
-- データベース操作とスキーマ（21 個の DB モジュール）
-- OAuth フローと認証
-- API エンドポイントの検証（Zod v4）
-- MCP サーバーツールとスコープ適用
-- Memory および Skills システム
+- プロバイダーのトランスレーターとフォーマット変換
+- レート制限、サーキットブレーカー、および回復力
+- セマンティック キャッシュ、冪等性、進行状況の追跡
+- データベース操作とスキーマ (21 DBモジュール)
+- OAuthフローと認証
+- APIエンドポイント検証 (Zod v4)
+- MCPサーバー ツールとスコープの強制
+- 記憶とスキルのシステム
 
 ---
 
@@ -398,6 +382,32 @@ OAuth 認証情報を `src/lib/oauth/constants/oauth.ts` に、サービスを `
 
 ---
 
+## 10 分で無料プランを修正
+
+1. プロバイダーの公式ページを開きます。変更を示す文またはJSONフィールドをコピーします。
+2. `open-sse/config/freeModelCatalog.data.ts`で行を見つけます。必要に応じて、 `monthlyTokens`、 `freeType`、またはIDsを更新します。 `// evidence:`コメントをURL、日付、引用符で更新します。 `FREE_CATALOG_CURATED_AT`ソースをチェックした日付に設定します。
+3. まだ無料アクセスを許可する行については、更新されたプロバイダーとモデルIDsおよび公式ソースURLを使用してヘルパーを実行します。
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   JSON `config/quality/free-catalog-evidence.json`の`evidence`配列に追加し、その行のエントリを置き換えます。すべての`TODO`に、要求された場合はソースの抜粋、概要、制限事項、および名前またはGitHubハンドルを入力します。行の古いキーが存在する場合は、 `debt`から削除します。削除、名前変更、または`discontinued`マークが付けられたモデルIDsの古いレコードを削除します。
+
+4. 同じPRで、 `scripts/quality/catalog-drift/manifest.json`のプロバイダーのプローブを更新します。必要に応じて、予期されるフレーズまたはJSONアサーション、 `excerpt.sha256_16`、および`backs`を更新します。プロバイダーにプローブがない場合は追加します。プロバイダー独自のドメイン上のページまたはAPIに対してパブリックGET使用します。今日のソースがカタログと矛盾しており、修正が待たなければならない場合は、それを隠すために`backs`変更しないでください。号とPR説明にその旨を記載してください。問題が完了としてクローズされた後もプローブが同じ変更を検出した場合、検出器はプローブがまだ古いベースラインを参照しているとコメントします。
+5. 両方のチェックを実行します。
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PRを開き、その説明に`Closes #<issue>`を追加します。
+
+[無料プランへの変更を報告します](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml)。問題の書き込みが有効になっている場合、デイリー ディテクタによって誰でも取得できる`catalog-drift`問題が開かれます。
+
+---
+
 ## Pull Request チェックリスト
 
 - [ ] テストが成功する（`npm test`）
@@ -427,10 +437,10 @@ VPS へのデプロイには、`npm run build` ではなく `npm run build:relea
 
 ---
 
-## ヘルプ
+## 助けを求める
 
-- **アーキテクチャ**: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)を参照してください
-- **API リファレンス**: [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)を参照してください
-- **セキュリティドキュメント**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md)、[`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md)、[`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md)、[`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **建築**： [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)参照
+- **APIリファレンス**： [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)参照
+- **セキュリティドキュメント**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md) 、 [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md) 、 [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md) 、 [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
 - **運用ドキュメント**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Issue**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **問題**: [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

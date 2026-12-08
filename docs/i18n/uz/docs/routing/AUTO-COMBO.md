@@ -8,41 +8,60 @@
 
 > Moslashuvchan baholash va sozlamalarsiz avtomatik yoʻnaltirishga ega oʻzini oʻzi boshqaruvchi model zanjirlari
 
-## Nol konfiguratsiyali avtomatik marshrutlash (`auto/` prefiksi)
+## Nol-konfiguratsiyali avtomatik marshrutlash (`auto/` prefiksi)
 
-> **YANGI:** Kombo yaratish talab qilinmaydi. Istalgan mijozda toʻgʻridan-toʻgʻri `auto/` prefiksidan foydalaning.
+Kombinatsiya yaratish talab etilmaydi. Mijozingizda toʻgʻridan-toʻgʻri `auto` yoki `auto/` variantidan foydalaning.
 
 ### Tezkor misollar
 
-| Model ID       | Variant  | Xatti-harakat                                                                                   |
-| -------------- | -------- | ----------------------------------------------------------------------------------------------- |
-| `auto`         | standart | Barcha ulangan provayderlar, LKGP strategiyasi, muvozanatli vaznlar                             |
-| `auto/coding`  | kodlash  | Sifatga ustuvor vaznlar, kod generatsiyasi uchun mos                                            |
-| `auto/fast`    | tez      | Past kechikishga asoslangan vaznli tanlov                                                       |
-| `auto/cheap`   | arzon    | Xarajatlar uchun optimallashtirilgan marshrutlash (avval eng past xarajat)                      |
-| `auto/offline` | oflayn   | Kvota mavjudligi eng yuqori boʻlgan provayderlarga ustunlik beradi                              |
-| `auto/smart`   | aqlli    | Sifatga ustuvorlik + modellarni yaxshiroq aniqlash uchun yuqoriroq tadqiq qilish darajasi (10%) |
-| `auto/lkgp`    | lkgp     | Aniq LKGP (standart `auto` bilan bir xil)                                                       |
-| `auto/chaos`   | xaos     | Parallel tarqatish, har bir provayder uchun bittadan model (nosozlik kiritish emas)             |
+| Model ID            | Xatti-harakat                                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Mos provayder modellari, LKGP strategiyasi va muvozanatlangan vaznlar                                                                                               |
+| `auto/coding`       | Kodlash vazifalari uchun sifatga ustuvorlik beruvchi vaznlar                                                                                                        |
+| `auto/fast`         | Pastroq kechikish va sogʻlom provayderlarni afzal koʻradi                                                                                                           |
+| `auto/cheap`        | Tejamkor vaznlar: katalogdagi pastroq narxlarni afzal koʻradi; LKGP yopishqoqligini saqlaydi, qatʼiy eng arzondan boshlash tartibi emas                             |
+| `auto/subscription` | Faqat rejaga kiritilgan kvota, jonli tarzda tasdiqlanadi; boʻsh pool HTTP 503 qaytaradi, hech qachon hisoblanadigan zaxira variant yoʻq                             |
+| `auto/thrifty`      | subscription → keyless → free → cheap → premium, bir vaqtning oʻzida bir pogʻona; hisob-kitob qilinishi mumkin                                                      |
+| `auto/offline`      | Kvota mavjudligi va provayder holatini (`offline-friendly` toʻplami) afzal koʻradi; oflayn inferensiya emas — soʻrovlar baribir masofaviy provayderlarga yuboriladi |
+| `auto/smart`        | Sifatga ustuvorlik beruvchi vaznlar, 10% tadqiq qilish darajasi bilan                                                                                               |
+| `auto/lkgp`         | Aniq LKGP, standart `auto` bilan bir xil vaznlar                                                                                                                    |
+| `auto/chaos`        | Har bir provayder uchun bittadan model bilan parallel panel, sukut boʻyicha beshtagacha, bitta javob qaytaradi                                                      |
+
+Vazn variantlari LKGP yopishqoqligini saqlaydi, shuning uchun `fast` va `cheap` har bir
+soʻrovda eng past kechikish yoki narxni kafolatlamasdan, afzalliklarni ifodalaydi. `auto/chaos`
+bir nechta yuqori darajadagi soʻrovlarni yuboradi. `auto/thrifty` pullik sigʻimdan foydalanishi
+mumkin; rejadagi kvotaga qaytish faqat qayta tiklangan moslik va ulanishning sovishiga bogʻliq,
+faqat reset vaqtiga emas. [Subscription-first routing](./SUBSCRIPTION_LADDER.md) boʻlimiga qarang.
 
 ### Kategoriya × Daraja kompozitsiyasi (`auto/<category>:<tier>`)
 
-OpenRouter uslubidagi suffikslar **qanday turdagi marshrut** (kategoriya) ekanini **uni qanday optimallashtirish** (daraja) kerakligidan ajratadi, shu sababli ularni erkin birlashtirishingiz mumkin (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+OpenRouter uslubidagi suffikslar **marshrut turi** (kategoriya)ni uni **qanday optimallashtirish**
+(daraja)dan ajratadi, shuning uchun ularni erkin birlashtirishingiz mumkin (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-- **Kategoriyalar** (nomzodlar toʻplamini imkoniyat boʻyicha filtrlaydi): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` tasvirni qoʻllab-quvvatlovchi modellarni saqlab qoladi; `reasoning` mulohaza yuritish/fikrlash modellarini saqlab qoladi.
-- **Darajalar** (baholash vaznlarini / toʻplam filtrini tanlaydi): `fast` (tez yetkazish) · `cheap` (`floor` taxallusi, xarajatni tejovchi) · `reliable` (avtomatik uzgich holati + kechikish barqarorligi) · `free` / `pro` (`classifyTier` orqali toʻplamni model darajasi boʻyicha filtrlaydi — bepul daraja va premium).
+- **Kategoriyalar**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` ko‘rish qobiliyatiga ega modellarni saqlaydi; `reasoning` fikrlash/mulohaza yuritish modellarini saqlaydi. `coding` va `chat` hech qanday qobiliyat filtrini qoʻshmaydi. Chatga oid boʻlmagan kategoriyalar har qanday daraja oʻzgarishidan oldin sifatga ustuvorlik beruvchi vaznlarni tanlaydi.
+- **Darajalar** (baholash vaznlari / pool filtrini tanlang): `fast` (tez yetkazib berish) · `cheap` (taxallus `floor`, tejamkorlik) · `reliable` (circuit-breaker holati + kechikish barqarorligi) · `free` / `pro` (poolni `classifyTier` orqali model darajasi boʻyicha filtrlaydi — bepul daraja va premium). `subscription` va `thrifty` ulanishga asoslangan [subscription ladder](./SUBSCRIPTION_LADDER.md)ni qoʻllaydi.
 
-| Misol                  | Quyidagiga mos keladi                                                               |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| `auto/coding:fast`     | kodlash toʻplami, past kechikish vaznlari                                           |
-| `auto/coding:cheap`    | kodlash toʻplami, xarajat uchun optimallashtirilgan (`auto/coding:floor` taxallusi) |
-| `auto/reasoning:pro`   | faqat mulohaza yuritish/fikrlash modellari, premium daraja                          |
-| `auto/vision`          | tasvirni qoʻllab-quvvatlovchi modellar (daraja yoʻq → muvozanatli vaznlar)          |
-| `auto/multimodal:free` | multimodal imkoniyatli modellar, faqat bepul daraja                                 |
+| Misol                  | Quyidagiga yechiladi                                                    |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `auto/coding:fast`     | mos pool, past kechikish vaznlari                                       |
+| `auto/coding:cheap`    | mos pool, tejamkor vaznlar (`auto/coding:floor` taxallusi)              |
+| `auto/reasoning:pro`   | faqat fikrlash/mulohaza yuritish modellari, premium daraja              |
+| `auto/vision`          | sifatga ustuvorlik beruvchi vaznlarga ega, koʻrish qobiliyatli modellar |
+| `auto/multimodal:free` | multimodal qobiliyatli modellar, faqat bepul daraja                     |
 
-Har qanday yaroqli `auto/<category>[:<tier>]` talab boʻyicha aniqlanadi; saralangan kichik toʻplam `/v1/models` va boshqaruv panelida (`open-sse/services/autoCombo/builtinCatalog.ts` ichidagi `AUTO_SUFFIX_VARIANTS`) eʼlon qilinadi. Filtrlash **ochiq qolish** tamoyiliga amal qiladi — agar cheklov hech bir ulangan modelga mos kelmasa, marshrutlash hech qachon buzilmasligi uchun toʻliq toʻplam ishlatiladi. Asosiy baholovchi (`combo.ts`) oʻzgarmagan; kategoriya/daraja filtri `buildAutoCandidates` ichida qoʻllanadi.
+Har qanday yaroqli `auto/<category>[:<tier>]` talab boʻyicha yechiladi; tanlangan toʻplam
+`/v1/models` va boshqaruv panelida eʼlon qilinadi
+(`open-sse/services/autoCombo/builtinCatalog.ts`dagi `AUTO_SUFFIX_VARIANTS`). Kategoriya/daraja filtrlashi
+**sukut boʻyicha xavfsiz tarzda rad etadi**: agar mos modellar topilmasa, virtual kombinatsiya
+boʻsh poolga ega boʻladi va chat yechuvchisi HTTP 503 qaytaradi (`src/sse/handlers/chatHelpers.ts`). Filtr
+`open-sse/services/autoCombo/virtualFactory.ts`dagi `narrowPoolByCategoryTier` hisoblanadi.
 
-> **Jonli model tahlili:** `ARENA_ELO_SYNC_ENABLED` bayrogʻi yoqilganda, avtomatik marshrutlash mosligi jonli **Arena ELO** reytinglari + **models.dev** daraja maʼlumotlari asosida aniqlanadi (aks holda statik moslik xaritasiga qaytiladi).
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` filtrlash hech narsaga mos kelmaganda eski
+kategoriya/daraja zaxira mexanizmini toʻliq poolga qaytaradi; bu soʻralgan daraja yoki qobiliyat
+cheklovini bekor qilishi mumkin. Model oilasi filtrlari hech qachon bu zaxira mexanizmidan
+foydalanmaydi, faqat obunaga oid marshrutlash esa rejaga kiritilgan tasdiqlangan sigʻimni talab qiladi.
+
+> **Jonli model intellekti:** avtomatik marshrutlashning moslik darajasi jonli **Arena ELO** reytinglari + **models.dev** daraja maʼlumotlari orqali belgilanadi, agar `ARENA_ELO_SYNC_ENABLED` flagi yoqilgan boʻlsa (aks holda statik moslik xaritasiga qaytadi).
 
 **Foydalanish usuli:**
 
@@ -51,81 +70,82 @@ Har qanday yaroqli `auto/<category>[:<tier>]` talab boʻyicha aniqlanadi; sarala
 Asosiy URL: http://localhost:20128/v1
 API kaliti:  <your-endpoint-key>
 
-# Kod/konfiguratsiyangizda modelni quyidagicha belgilang:
-model: "auto"                 # muvozanatli standart
-model: "auto/coding"          # kodlash vazifalari uchun eng yaxshisi
-model: "auto/fast"            # mavjudlar ichida eng tezkori
-model: "auto/cheap"           # har bir token uchun eng arzoni
+# Kodingiz/konfiguratsiyangizda modelni quyidagicha belgilang:
+model: "auto"                 # muvozanatlangan standart
+model: "auto/coding"          # kodlash vazifalariga moslikni afzal koʻrish
+model: "auto/fast"            # pastroq kechikishni afzal koʻrish
+model: "auto/cheap"           # katalogdagi pastroq narxni afzal koʻrish
 ```
 
 **Nima sodir boʻladi:**
 
-1. OmniRoute `src/sse/handlers/chat.ts` ichida `auto/` prefiksini aniqlaydi
-2. Maʼlumotlar bazasidan barcha **faol provayder ulanishlarini** soʻraydi
-3. Yaroqli hisob maʼlumotlariga (API kaliti yoki OAuth tokeni) ega boʻlganlarini filtrlaydi
-4. Har bir ulanish uchun modelni aniqlaydi (`connection.defaultModel` yoki provayderning birinchi modeli)
-5. Xotirada **virtual kombo** yaratadi (MBda saqlanmaydi)
-6. Tanlangan variantning vazn profili + LKGP strategiyasi yordamida marshrutlaydi
+1. OmniRoute `src/sse/handlers/chat.ts`da `auto/` prefiksini aniqlaydi
+2. Maʼlumotlar bazasidan barcha **faol provayder ulanishlari**ni soʻraydi
+3. Hisob maʼlumotlari, model koʻrinuvchanligi va moslik filtrlarini qoʻllaydi
+4. Mavjud modellardan mantiqiy provayder/model nomzodlarini tuzadi va joʻnatish uchun mos hisoblarning ruxsat berilgan roʻyxatlarini saqlaydi
+5. Xotirada **virtual kombinatsiya** yaratadi (MBda saqlanmaydi)
+6. Tanlangan variantning vazn profili + LKGP strategiyasidan foydalanib marshrutlaydi
 
 **Asosiy xususiyatlar:**
 
-- ✅ **Doimo faol:** Hech qanday oʻzgartirgich, kombo yaratish yoki konfiguratsiya talab qilinmaydi
-- ✅ **Dinamik:** Joriy ulangan provayderlarni avtomatik aks ettiradi
-- ✅ **Sessiyaga biriktirish:** LKGP oxirgi muvaffaqiyatli provayderga ustuvorlik berilishini taʼminlaydi
-- ✅ **Bir nechta hisobni hisobga oladi:** Har bir provayder ulanishi alohida nomzodga aylanadi
-- ✅ **MBga yozuvlar yoʻq:** Virtual kombo faqat soʻrov davomida mavjud boʻlib, saqlash uchun hech qanday qoʻshimcha xarajat tugʻdirmaydi
+- ✅ **Doim yoqilgan:** Hech qanday tugma, combo yaratish yoki konfiguratsiya kerak emas
+- ✅ **Dinamik:** Hozirda ulangan provayderlarni avtomatik aks ettiradi
+- ✅ **Sessiya yopishqoqligi:** LKGP oxirgi muvaffaqiyatli provayderga ustuvorlik beradi
+- ✅ **Bir nechta akkauntni hisobga oladi:** Mantiqiy provayder/model nomzodlari foydalanishga ruxsat etilgan akkauntlar roʻyxatini saqlab qoladi
+- ✅ **Saqlangan combo talab qilinmaydi:** Virtual konfiguratsiya xotirada saqlanadi; odatiy marshrutlash koʻrsatkichlari va ish vaqtidagi holat saqlanib qolishi mumkin
 
-### Har bir kalit uchun nomzodlarni boshqarish (#7819, Level 1+2)
+### Kalit boʻyicha nomzodlarni boshqarish (#7819, 1+2-darajalar)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = `auto/` dan keyingi suffiks yoki
-asosiy kanal uchun aynan `auto`) — `auto/*` kanalining joriy nomzodlar
-toʻplamini jonli ulanish imkoniyati bilan boyitilgan holda roʻyxatlaydigan, mavjud
-bardoshlilik oʻqishlaridan qayta foydalanadigan (avtomatik uzgichning xom `state` qiymatidan hech qachon foydalanmaydigan) **faqat oʻqish uchun** endpoint:
+asosiy kanal uchun aynan `auto`) — `auto/*` kanalining joriy nomzodlar havzasini
+real vaqt rejimidagi ulanish imkoniyati bilan boyitilgan holda roʻyxatlaydigan **faqat oʻqish uchun**
+endpoint boʻlib, mavjud barqarorlik maʼlumotlarini qayta ishlatadi (breakerʼning xom `state` qiymatini
+hech qachon ishlatmaydi):
 
-- provayder avtomatik uzgichi — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- ulanishning kutish davri — aniqlangan `provider_connections` qatoridagi
+- provayder circuit breakerʼi — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- ulanishning cooldown holati — yechilgan `provider_connections` qatoridagi
   `rateLimitedUntil` / `testStatus`
 - model bloklanishi — `isModelLocked(provider, connectionId, model)`
 
-Har bir nomzod ushbu API kalitining `excluded` bayrogʻini ham oʻz ichiga oladi. Istisnolar
-har bir API kaliti uchun (`auto_candidate_overrides` jadvali, `128` migratsiyasi) saqlanadi — OmniRoute
-`users` jadvalisiz bitta ijarachili tizimdir, shu sababli `apiKeyId` har bir chaqiruvchi uchun
-mavjud eng yaqin haqiqiy identifikatordir — va ular
-`open-sse/services/autoCombo/virtualFactory.ts` ichidagi nomzodlar toʻplamining nazorat nuqtasida sof, birlik testlaridan oʻtgan
+Har bir nomzod ushbu API kalitining `excluded` flagini ham oʻz ichiga oladi. Istisnolar har bir
+API kaliti uchun alohida saqlanadi (`auto_candidate_overrides` jadvali, `128` migratsiyasi) —
+OmniRoute bitta tenantli boʻlib, unda `users` jadvali mavjud emas, shuning uchun `apiKeyId` chaqiruvchining
+real identifikatoriga eng yaqin qiymat hisoblanadi — va nomzodlar havzasi chokepointida
+`open-sse/services/autoCombo/virtualFactory.ts` ichida sof, unit-testlardan oʻtkazilgan
 `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) orqali qoʻllanadi.
-Filtr **ochiq qolish** tamoyiliga amal qiladi: belgilanmagan apiKeyId/channel yoki MB qidiruvidagi xatolik
-toʻplamni filtrlanmagan holda qoldiradi, shu sababli hech qanday bekor qilish sozlamalari oʻrnatilmagan operator uchun marshrutlash
-ushbu xususiyatdan oldingi holat bilan baytma-bayt bir xil boʻlib qoladi.
+Filtr **fail-open** tamoyiliga amal qiladi: apiKeyId/channel oʻrnatilmagan boʻlsa yoki maʼlumotlar bazasidan
+maʼlumot olishda xatolik yuz bersa, havza filtrlanmagan holda qoldiriladi; shu sababli hech qanday
+override sozlanmagan operator uchun marshrutlash ushbu funksiyadan oldingidek baytma-bayt bir xil boʻladi.
 
-**Keyingi masalaga qoldirildi:** har bir nomzod uchun vaznlar + aniq tartiblash (3-daraja
-— mavjud vaznli/ustuvorlik strategiyasi yoʻllariga uzatiladi) va har bir `auto/*`
-kanali uchun muayyan `combo.ts` strategiyasini mahkamlash (4-daraja). Yagona ijarachi
-modelini hisobga olgan holda, qayta belgilashlar har bir API kaliti uchun alohida qolishi
-yoki global boʻlishi kerakligi haqidagi ochiq savol uchun #7819 rejasiga qarang.
+**Keyingi masalaga qoldirildi:** har bir nomzod uchun ogʻirliklar + aniq tartib (3-daraja
+— mavjud weighted/priority strategiya yoʻllariga uzatiladi) va har bir `auto/*` kanali uchun muayyan
+`combo.ts` strategiyasini biriktirish (4-daraja). Bitta tenantli modelni hisobga olgan holda,
+overrideʼlar har bir API kaliti uchun alohida qolishi yoki global boʻlishi kerakmi, degan ochiq savol
+uchun #7819 rejasiga qarang.
 
-**Sahna ortida:**
+**Ichki jarayon:**
 
 ```txt
-Soʻrov: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts prefiksni aniqlaydi
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → faol ulanishlardan candidatePool
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (saqlangan kombinatsiyalar bilan bir xil mexanizm)
+handleComboChat (same engine as persisted combos)
    ↓
-Avtomatik baholash har bir soʻrov uchun eng yaxshi provayder/modelni tanlaydi
+Auto-scoring selects best provider/model per request
 ```
 
 **Amalga oshirish fayllari:**
 
-| Fayl                                                      | Maqsad                                                 |
-| --------------------------------------------------------- | ------------------------------------------------------ |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefiks tahlilchisi (`parseAutoPrefix`)                |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Virtual `AutoComboConfig` obyektlarini yaratadi        |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Provayder reyestrini soxtalashtirish uchun test ilgagi |
-| `src/sse/handlers/chat.ts`                                | Integratsiya: auto prefiks uchun qisqa tutashuv        |
-| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` tizim yozuvi                   |
+| Fayl                                                      | Maqsad                                               |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefiks parseri (`parseAutoPrefix`)                  |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Virtual `AutoComboConfig` obyektlarini yaratadi      |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Provayderlar reyestrini mock qilish uchun test hooki |
+| `src/sse/handlers/chat.ts`                                | Integratsiya: auto prefiksini qisqa tutashtirish     |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` tizim elementi               |
 
 ## Saqlangan avtomatik kombinatsiyalar uchun hisob sozlamalari
 
@@ -148,57 +168,38 @@ O'tkazib yuborilgan yoki bo'sh xarita mavjud marshrutni saqlab qoladi. Afzallikl
 
 Sozlangan afzalliklar hisob qaydnomasidan xabardor avtomatik yo'ldan foydalanadi: bog'lanmagan kontekst-kesh, smart-pipeline, tartibsizlik va soya yorliqlari yuborilmaydi. Bu soʻrovlar uchun spekulyativ xedjlash oʻchirib qoʻyilgan, shuning uchun zaxira hisoblar afzal qilinganlar bilan raqobatlasha olmaydi. Boshqa kombinatsiyalangan strategiyalar bu sozlamani izohlamaydi. Komboni Avtomatikdan uzoqroqqa o'zgartirish, keyinroq orqaga o'tish uchun saqlangan afzalliklarni saqlab qoladi.
 
-## Haqiqiy Model Idʼiga Mos Keladigan Combo Nomlari
+## Haqiqiy model identifikatoriga mos keladigan combo nomlari
 
-`name` maydoni oddiy model idʼi bilan bir xil bo‘lgan combo (masalan,
-`gpt-5.5` nomli combo) — xatolik emas, balki **ataylab yaratilgan va qo‘llab-quvvatlanadigan andoza**:
-bu [#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940) da hujjatlashtirilgan
-har bir model idʼi uchun provayderga zaxiraviy o‘tish mexanizmidir. Combo
-aniqlash oddiy model idʼini aniqlashdan oldin tekshirilgani sababli
-(`src/sse/services/model.ts` ichidagi `getComboForModel()`), oddiy
-`gpt-5.5` idʼiga yuborilgan so‘rov to‘g‘ridan-to‘g‘ri bitta provayderga emas,
-combo maqsadlari (masalan, `acme-responses/gpt-5.5`,
-`backup-responses/gpt-5.5`) orqali yo‘naltiriladi — bunda
-[#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227) uchun yaratilgan
-qayta yozishdan oldin combo ustuvorligi qayta ishlatiladi va bu
+`name` qiymati yalangʻoch model identifikatori bilan bir xil boʻlgan combo (masalan, nomi
+`gpt-5.5` boʻlgan combo) **ataylab qoʻllab-quvvatlanadigan pattern**, xato emas: bu
+[#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940) da hujjatlashtirilgan har bir model identifikatori uchun provider fallback mexanizmidir. Combo
+rezolyutsiyasi yalangʻoch model identifikatori rezolyutsiyasidan oldin tekshirilgani sababli
+(`src/sse/services/model.ts` dagi `getComboForModel()`), yalangʻoch
+`gpt-5.5` identifikatoriga yuborilgan soʻrov toʻgʻridan-toʻgʻri bitta providеrga emas, combo
+targetlari orqali (masalan,
+`acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) yoʻnaltiriladi — bu
+[#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227) uchun yaratilgan combo-before-rewrite ustuvorligidan qayta foydalanadi va
 `tests/unit/responses-combo-resolution-3227.test.ts` hamda
-`tests/unit/combo-name-codex-responses-rewrite.test.ts` orqali regressiyaga qarshi
-sinovdan o‘tkaziladi.
+`tests/unit/combo-name-codex-responses-rewrite.test.ts` orqali regressiya testidan oʻtkaziladi.
 
-Haqiqiy model idʼini berkitadigan nom bilan combo yaratish yoki uning nomini
-shunday nomga o‘zgartirish **hech qachon rad etilmaydi** — bunday qilish ushbu
-hujjatlashtirilgan ish jarayonini buzgan bo‘lardi. Buning o‘rniga
-(#8530), `POST /api/combos` va `PUT /api/combos/[id]` (yangi) nom haqiqiy
-model idʼi bilan to‘qnashganda javobga bloklamaydigan `warning` maydonini
-qo‘shadi:
+Haqiqiy model identifikatorini yashiradigan nom bilan combo yaratish yoki uning nomini oʻzgartirish **hech qachon rad etilmaydi** — bunday qilish ushbu hujjatlashtirilgan ish jarayonini buzadi. Buning oʻrniga (#8530), `POST /api/combos` va `PUT /api/combos/[id]` (yangi) nom haqiqiy model identifikatori bilan toʻqnashganda javobga bloklamaydigan
+`warning` maydonini qoʻshadi:
 
 ```json
-{
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
-  }
-}
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
 ```
 
 Ishga tushirish vaqtida `scanComboModelNameCollisionsAtBoot()`
-(`src/instrumentation-node.ts`) ham model idʼini berkitadigan har bir mavjud
-comboni sanab o‘tuvchi bir qatorli `[STARTUP]` ogohlantirishini jurnalga yozadi,
-shunda bunga ataylab emas (#6940 ga muvofiq), tasodifan duch kelgan operatorlar
-xabardor qilinadi. Aniqlash yordamchi funksiyasi
-`src/lib/combos/modelNameCollision.ts` ichida joylashgan.
+(`src/instrumentation-node.ts`) mavjud model identifikatorini yashiradigan har bir combo roʻyxatini koʻrsatib, bir qatorli `[STARTUP]` ogohlantirishini ham jurnalga yozadi; shu tariqa buni (#6940 ga muvofiq ataylab emas, tasodifan) yuzaga keltirgan operatorlar buni sezishlari mumkin.
+Aniqlash yordamchisi `src/lib/combos/modelNameCollision.ts` da joylashgan.
 
-## Mijozdan Maxsus Comboni Chaqirish
+## Mijozdan maxsus combo'ni chaqirish
 
-Saqlangan combolar (Settings → Combos) faqat mijoz `model` maydonida comboning
-**aniq nomini** yuborganda ishlatiladi — combo nomi uchun noaniq yoki qisman
-moslashtirish mavjud emas va `auto/` prefiksi ham ishlatilmaydi. Aniqlash
-tartibi (`src/sse/services/model.ts` ichidagi `getComboForModel()`):
+Saqlangan combo'lar (Settings → Combos) faqat mijoz `model` maydonida combo'ning **aniq nomini** yuborganda ishlatiladi — combo nomi noaniq yoki qisman moslashtirilmaydi va `auto/` prefiksi ham qo'llanilmaydi. Aniqlash tartibi (`getComboForModel()` in `src/sse/services/model.ts`):
 
-1. combo nomiga aniq moslik (`model: "my-combo"`),
+1. combo nomining aniq mosligi (`model: "my-combo"`),
 2. `combo/<name>` prefiksi (`model: "combo/my-combo"`),
-3. model→combo glob mosliklari (`/api/model-combo-mappings`).
+3. model→combo glob moslashtirishlari (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -207,45 +208,64 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Ikkita keng tarqalgan xato:
+Ko‘p uchraydigan ikkita muammo:
 
-- **`auto` sizning combolaringizdan foydalanmaydi.** `auto`/`auto/*` o‘zining nol sozlamali nomzodlar jamlanmasini yaratadi va faqat combo aynan `auto` deb nomlangan bo‘lsa, saqlangan combolarni ko‘rib chiqadi (tavsiya etilmaydi). Combo orqali yo‘naltirish uchun `auto` emas, uning aniq nomini yuboring.
-- **`openrouter/auto` haqiqiy pulli OpenRouter mahsulotidir** ("Auto Best Available"), OmniRoute taxallusi emas. U OpenRouter reyestrining yagona statik model yozuvidir (`open-sse/config/providers/registry/openrouter/index.ts`) va alohida hisob-kitob qilinadi. Uni `auto` jamlanmalaridan chiqarib tashlash uchun Settings → Routing → Hide paid models parametridan foydalaning.
+- **`auto` sizning combo'laringizdan foydalanmaydi.** `auto`/`auto/*` o‘zining nol-konfiguratsiyali nomzodlar havzasini yaratadi va saqlangan combo'larni faqat combo so‘zma-so‘z `auto` deb nomlangan bo‘lsa tekshiradi (tavsiya etilmaydi). Combo orqali yo‘naltirish uchun uning aniq nomini yuboring — `auto`ni emas.
+- **`openrouter/auto` haqiqiy pullik OpenRouter mahsulotidir** ("Auto Best Available"), OmniRoute taxallusi emas. U OpenRouter registridagi yagona statik model yozuvidir (`open-sse/config/providers/registry/openrouter/index.ts`) va alohida haq undiriladi. Uni `auto` havzalaridan chiqarib tashlash uchun Settings → Routing → Hide paid models sozlamasidan foydalaning.
 
-Bu yerda hujjatlashtirilgan dastlabki chalkashlik haqida [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) va [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111) ga qarang.
+Ushbu hujjatdagi dastlabki chalkashlik haqida [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) va [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) ga qarang.
 
-## U qanday ishlaydi (doimiy avtomatik kombinatsiyalar)
+## Qanday ishlaydi (saqlangan Auto-Combo’lar)
 
-Auto-Combo Engine dinamik ravishda a yordamida har bir so'rov uchun eng yaxshi provider/model tanlaydi** 16 faktorli skoring funktsiyasi** ( `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` da belgilangan). Standart og'irliklar yig'indisi `1.0`; maxsus og'irliklar `normalizeScoringWeights()` tomonidan qayta normallashtiriladi. O'n olti — `cacheAffinity` va `resetWindowAffinity` — ikkitasi `0` standart og'irligini ko'taradi; `reliability` `0` `DEFAULT_WEIGHTS` da olib boradi, lekin `0.03` umumiy paketlarda va `0.04` `reliability-first` da olib boradi va `quality` `0.02` paketlarda olib boradi (`0.03` in `quality-first`): ular hali ham har bir nomzod uchun hisoblab chiqiladi va `cacheAffinity` geyts prompt-kesh deduplication prompt-cache deduplication in the ball tashqari, shuning uchun sukut bo‘yicha ovoz bermaydi.
+Auto-Combo Engine provayder/model nomzodlarini **16 ta e’lon qilingan
+omil** yordamida dinamik ravishda baholaydi (`open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` da
+belgilangan). Standart og‘irliklar yig‘indisi `1.0` ga teng; maxsus
+og‘irliklar `normalizeScoringWeights()` orqali qayta normallashtiriladi. Uchta
+omil sukut bo‘yicha nol og‘irlikka ega: `cacheAffinity`, `resetWindowAffinity` va `reliability`.
+Rejim to‘plamlari `reliability` ga `0.03` og‘irlik beradi, `reliability-first` rejimida esa
+`0.04`; `quality` sukut bo‘yicha va `quality-first` rejimida `0.03`, boshqa
+to‘plamlarda esa `0.02` og‘irlikka ega.
+`cacheAffinity` shuningdek, vaznli baholashdan tashqarida prompt-keshni
+deduplikatsiya qilishni boshqaradi.
 
-![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
+![Auto-Combo 16 omilli baholash](../diagrams/exported/auto-combo-scoring.svg)
 
-> Manba: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) ( `npm run docs:render-diagrams` orqali qayta tiklash). Fayl nomi tarixiy; manba va ko'rsatilgan diagramma `DEFAULT_WEIGHTS` da e'lon qilingan barcha 16 omilni ko'rsatadi.
+> Manba: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (`npm run docs:render-diagrams` orqali qayta generatsiya qiling). Fayl nomi tarixiy; manba va generatsiya qilingan diagrammada `DEFAULT_WEIGHTS` da e’lon qilingan barcha 16 ta omil ko‘rsatilgan.
 
-| Faktor                | Standart vazn | Tavsif                                                                                                                                                                                                                                     |
-| :-------------------- | :------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429        | Qolgan kvota / tarif chegarasi bo'sh joy [0..1]                                                                                                                                                                                            |
-| `health`              | 0.1605        | O'chirish to'xtatuvchisidan sog'liq ko'rsatkichi (CLOSED= 1,0, HALF_OPEN= 0,5, OPEN= 0,0)                                                                                                                                                  |
-| `costInv`             | 0.1429        | Teskari** aralashtiriladi** xarajat (60% kirish + 40% chiqish tokeni narxi, normallashtirilgan) — arzonroq = yuqori ball                                                                                                                   |
-| `latencyInv`          | 0.1143        | Teskari p95 kechikishi — tezroq = yuqori ball olish uchun normallashtirildi                                                                                                                                                                |
-| `taskFit`             | 0.0762        | Vazifa tipidagi fitnes (kodlash, ko'rib chiqish, rejalashtirish, tahlil qilish, disk raskadrovka, hujjatlar)                                                                                                                               |
-| `stability`           | 0.0476        | Variance-based stability from latency standard deviation — a candidate whose response time swings scores lower                                                                                                                             |
-| `tierPriority`        | 0.0476        | Hisob darajasidagi ustuvorlik — Ultra = 1.0, Pro = 0.67, Standart = 0.33, Bepul = 0.0                                                                                                                                                      |
-| `tierAffinity`        | 0.0476        | Nomzod darajasi va manifest tomonidan tavsiya etilgan daraja o'rtasidagi yaqinlik                                                                                                                                                          |
-| `specificityMatch`    | 0.0476        | So'rovning o'ziga xosligi (manifest maslahati) va model darajasi o'rtasidagi moslik                                                                                                                                                        |
-| `contextAffinity`     | 0.0476        | So'rovning kontekst oynasi ehtiyoji va modelning kontekst oynasi o'rtasidagi yaqinlik                                                                                                                                                      |
-| `sessionAvailability` | 0.0476        | OAuth sessiyasi ushbu sessiya uchun nomzod ulanishining mavjudligi (`getOAuthSessionAvailability()`; OAuth boʻlmagan ulanishlar balli 1.0)                                                                                                 |
-| `connectionDensity`   | 0.0476        | Bir xil provayderning ulanishlari bo'ylab yukni tarqatadi (kontsentratsiyaga qarshi)                                                                                                                                                       |
-| `cacheAffinity`       | 0.00          | Rendezvous-xesh ulanishga yaqinligi bu so'rovning tezkor kesh prefiksini (`open-sse/services/combo/promptCacheAffinity.ts`) allaqachon ushlab turishi mumkin; sukut bo'yicha o'chirilgan (#8008)                                           |
-| `resetWindowAffinity` | 0.00          | Kvotani tiklash oynasi qulay bo'lgan ulanishlarga nisbatan moyillik (sukut bo'yicha o'chirilgan)                                                                                                                                           |
-| `quality`             | 0.03          | Marshrutlash hodisasi sifati kuzatuvchisidan fikr-mulohazaga asoslangan chiqish sifati signali; Kuzatuvsiz nomzodlar neytral 0,5 ball oladi                                                                                                |
-| `reliability`         | 0.00          | Kuzatilgan muvaffaqiyat ulushi, `1 - failureRate`, 24 soatlik foydalanish tarixidan o'n namunali qavat ortida (real vaqt ko'rsatkichlari aks holda); hech qanday kuzatuvi bo'lmagan nomzodlar 1,0 deb o'qiladi. Sukut bo'yicha o'chirilgan |
+| Factor                | Default Weight | Description                                                                                                                                                                                                                                                       |
+| :-------------------- | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quota`               | 0.1429         | Qolgan kvota / rate-limit zaxirasi [0..1]                                                                                                                                                                                                                         |
+| `health`              | 0.1605         | Circuit breaker’dan olingan holat bahosi (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                                                    |
+| `costInv`             | 0.1429         | Teskari **aralashtirilgan** narx (60% kirish + 40% chiqish tokeni narxi, normallashtirilgan) — arzonroq = yuqoriroq baho                                                                                                                                          |
+| `latencyInv`          | 0.1143         | Pool bo‘yicha normallashtirilgan teskari p95 kechikish — tezroq = yuqoriroq baho                                                                                                                                                                                  |
+| `taskFit`             | 0.0762         | Vazifa turiga moslik (kodlash, ko‘rib chiqish, rejalashtirish, tahlil, nosozliklarni tuzatish, hujjatlar)                                                                                                                                                         |
+| `stability`           | 0.0476         | Kechikish standart og‘ishiga asoslangan barqarorlik — javob vaqti ko‘proq o‘zgaradigan nomzod pastroq baho oladi                                                                                                                                                  |
+| `tierPriority`        | 0.0476         | Hisob darajasi ustuvorligi — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                                         |
+| `tierAffinity`        | 0.0476         | Nomzod darajasi bilan manifest tavsiya qilgan daraja o‘rtasidagi moslik                                                                                                                                                                                           |
+| `specificityMatch`    | 0.0476         | So‘rovning aniqligi (manifest ko‘rsatmasi) bilan model darajasi o‘rtasidagi moslik                                                                                                                                                                                |
+| `contextAffinity`     | 0.0476         | So‘rovning kontekst oynasiga bo‘lgan ehtiyoji bilan model kontekst oynasi o‘rtasidagi moslik                                                                                                                                                                      |
+| `sessionAvailability` | 0.0476         | Ushbu sessiya uchun nomzod ulanishining OAuth sessiyasi mavjudligi (`getOAuthSessionAvailability()`; OAuth bo‘lmagan ulanishlar 1.0 baho oladi)                                                                                                                   |
+| `connectionDensity`   | 0.0476         | Bir provayderning ulanishlari bo‘yicha yuklamani taqsimlaydi (konsentratsiyaga qarshi)                                                                                                                                                                            |
+| `cacheAffinity`       | 0.00           | Ushbu so‘rovning prompt-kesh prefiksini allaqachon saqlab turgan bo‘lishi ehtimoli eng yuqori ulanishga rendezvous-hash mosligi (`open-sse/services/combo/promptCacheAffinity.ts`); sukut bo‘yicha o‘chirilgan (#8008)                                            |
+| `resetWindowAffinity` | 0.00           | Kvotani tiklash oynasi qulay bo‘lgan ulanishlarga moyillik (sukut bo‘yicha o‘chirilgan)                                                                                                                                                                           |
+| `quality`             | 0.03           | Routing-event sifat kuzatuvchisidan olingan fikr-mulohazaga asoslangan chiqish sifati signali; kuzatuvlari bo‘lmagan nomzodlar neytral 0.5 baho oladi                                                                                                             |
+| `reliability`         | 0.00           | 24 soatlik foydalanish tarixidan olingan kuzatilgan muvaffaqiyat ulushi, `1 - failureRate`, o‘nta namuna uchun minimal chegara bilan (aks holda real vaqt ko‘rsatkichlari); kuzatuvlari bo‘lmagan nomzodlar 1.0 sifatida qayd etiladi. Sukut bo‘yicha o‘chirilgan |
 
-Xotiradagi `quality` kuzatuvchisi (`open-sse/services/routing/quality.ts`) sovuq qayta ishga tushirilgandan so'ng bo'sh, shuning uchun har bir nomzod birinchi kuzatuvlar qo'nguncha neytral `0.5` ball oladi.
+Xotiradagi `quality` kuzatuvchisi (`open-sse/services/routing/quality.ts`) sovuq
+qayta ishga tushirilgandan keyin bo‘sh bo‘ladi, shuning uchun birinchi
+kuzatuvlar kelib tushguncha har bir nomzod neytral `0.5` baho oladi.
 
-> **O'qib bo'lmaydigan kvota (#15347).** Agar provayderda kvota oluvchi bo‘lsa, lekin u o‘qib bo‘lmaydigan hech narsani qaytarmasa (muvaffaqiyatsiz qabul qilish, etishmayotgan hisobga olish ma’lumotlari, faqat xabardan foydalanish yoki tahlil qilinadigan `windows` va chekli `percentUsed` bo‘lmagan noto‘g‘ri shakllangan surat, shu jumladan `percentUsed: null`), nomzod `quota` o‘qi bo‘yicha `0` ball oladi va uning yakuniy balli `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` ga ko‘paytiriladi `autoStrategy.ts`), ulanish holati jazosi bilan bir xil yumshoq jazo namunasi. Muvaffaqiyatsiz foydalanish o'qilishi provayder emas, telemetriya haqida dalildir, shuning uchun u har qanday haqiqiy o'qishdan, jumladan, tasdiqlangan 100%-used qat'iy pastda turadi, lekin hech qachon qattiq bloklanmaydi yoki chiqarib tashlanmaydi. Cheksiz provayder `unlimited: true` va ballarni to'liq kvota sifatida hisobot qiladi; ro'yxatdan o'tgan kvota oluvchisi bo'lmagan provayderda telemetriya manbasi umuman yo'q va `100` standartini saqlaydi.
+> **Oʻqib boʻlmaydigan kvota (#15347).** Provayderda kvotani olish vositasi mavjud boʻlsa-yu, lekin u oʻqib boʻladigan hech narsa qaytarmasa
+> (olish muvaffaqiyatsiz boʻlsa, hisob maʼlumotlari yetishmasa, foydalanish haqidagi xabar mavjud boʻlsayu, qiymat boʻlmasa yoki `windows` ajratib olinadigan
+> va chekli `percentUsed` mavjud boʻlmagan notoʻgʻri snapshot boʻlsa, jumladan `percentUsed: null`), nomzod `quota` oʻqida
+> `0` ball oladi va uning yakuniy bali `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` (0.5, `autoStrategy.ts`) ga koʻpaytiriladi —
+> bu ulanish holati jarimasi bilan bir xil yumshoq jarima andozasidir. Muvaffaqiyatsiz foydalanish oʻqilishi provayder haqida emas,
+> telemetriya haqida dalildir, shuning uchun u har qanday haqiqiy oʻqishdan, jumladan foydalanish 100% ga yetgani tasdiqlangan holatdan ham
+> qatʼiy past oʻrin oladi, biroq hech qachon qattiq bloklanmaydi yoki chiqarib tashlanmaydi. Cheklovi mavjud boʻlmagan provayder
+> `unlimited: true` ni bildiradi va toʻliq kvota ballini oladi; roʻyxatdan oʻtkazilgan kvotani olish vositasi mavjud boʻlmagan provayderda
+> umuman telemetriya manbai boʻlmaydi va standart `100` qiymatini saqlab qoladi.
 
-**Yig'indi:** `DEFAULT_WEIGHTS` da e'lon qilinganidek `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` ; foydalanuvchi tomonidan sozlangan og'irliklar ball qo'yishdan oldin `normalizeScoringWeights()` tomonidan taqsimlanishga qayta normallashtiriladi.
+**Yigʻindi:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` `DEFAULT_WEIGHTS` da eʼlon qilinganidek; foydalanuvchi sozlagan ogʻirliklar baholashdan oldin `normalizeScoringWeights()` orqali taqsimotga qayta normallashtiriladi.
 
 ## Rejim paketlari
 
@@ -309,51 +329,67 @@ aniqlangan qiymatlar mexanizmning mavjud `config.modePack` / `config.budgetCap` 
 
 ## Barcha marshrutlash strategiyalari
 
-OmniRoute ning kombinatsiyalangan dvigatelini qo'llab-quvvatlaydi** 22 marshrutlash strategiyasi** ( `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES` da e'lon qilingan). Auto Combo dvigatelining o'zi `auto` strategiyasi ostida namoyon bo'ladi; qolganlari doimiy kombinatsiyalar uchun mavjud.
+OmniRoute kombinatsiya mexanizmi **22 ta marshrutlash strategiyasi**ni qoʻllab-quvvatlaydi (`src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES` faylida eʼlon qilingan). Auto Combo mexanizmining oʻzi `auto` strategiyasi ostida taqdim etiladi; qolganlari saqlangan kombinatsiyalar uchun mavjud.
 
-| Strategiya          | Tavsif                                                                                                                                                                                                                                                                                 |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Aniq ustuvorlik bilan birinchi maqsadli tartiblangan roʻyxat                                                                                                                                                                                                                           |
-| `weighted`          | Maqsadli vazn bo'yicha tasodifiy tortilgan                                                                                                                                                                                                                                             |
-| `round-robin`       | Nishonlarni tartibda aylantiring (to'plamli; pastga qarang)                                                                                                                                                                                                                            |
-| `context-relay`     | Kontekstni maqsadlar bo'ylab taqsimlang (uzoq suhbatlar)                                                                                                                                                                                                                               |
-| `fill-first`        | Keyingisiga o'tishdan oldin har bir maqsad uchun kvotani to'ldiring                                                                                                                                                                                                                    |
-| `p2c`               | Power-of-2-choices tasodifiy yuk balansi                                                                                                                                                                                                                                               |
-| `random`            | Yagona tasodifiy tanlash                                                                                                                                                                                                                                                               |
-| `least-used`        | Eng past oqim yukiga ega maqsadni tanlang                                                                                                                                                                                                                                              |
-| `cost-optimized`    | Katalog narxini hisobga olgan holda har bir so'rov uchun $ ni minimallashtiring                                                                                                                                                                                                        |
-| `reset-aware` ⭐    | Kvotani qayta o'rnatish vaqti bo'yicha birinchi o'ringa qo'ying — qisqa tiklash oynalari yuqori o'ringa ega                                                                                                                                                                            |
-| `reset-window`      | Kvota oynasi tezroq tiklanadigan maqsadlarga ustunlik bering                                                                                                                                                                                                                           |
-| `expiry-first`      | Kvota muddati tugashi mumkin bo'lgan hisobni ishlatilmagan birinchi — uchun sarflang. Qolgan eng yuqori qoldiq, eng yaqin tiklash muddati birinchi bo'ladi                                                                                                                             |
-| `headroom`          | Maqsadni eng ko'p qolgan kvotani tanlang                                                                                                                                                                                                                                               |
-| `quota-weighted`    | Tugagan hisoblarni o'tkazib yuboring, so'ngra qolgan kvotaning parvozdagi yukga bo'lingan qismiga mutanosib ravishda qolganlarini tanlang; mavjud suhbatlar mahkamlangan qoladi                                                                                                        |
-| `strict-random`     | Tasodifiy takroriy takrorlashsiz                                                                                                                                                                                                                                                       |
-| `auto`              | Auto Combo ball (16-faktor) — foydalaning** tavsiya etiladi**                                                                                                                                                                                                                          |
-| `lkgp`              | Oxirgi ma'lum - yaxshi yo'l (oxirgi muvaffaqiyatli provayderga bog'lanadi, keyin qoidalarga qaytadi)                                                                                                                                                                                   |
-| `context-optimized` | Joriy kontekst hajmiga mos keladigan maqsadni tanlang                                                                                                                                                                                                                                  |
-| `cache-optimized`   | Maqsadlarni tezkor keshga yaqinlik — bo‘yicha qayta tartiblang. Avval ushbu so‘rovning keshlangan prefiksini ushlab turishi mumkin bo‘lgan ulanish sinab ko‘riladi (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                           |
-| `fusion` 🧬         | Parallel ravishda modellar paneliga chiqing, so'ngra sudya orqali bitta javobni sintez qiling (pastga qarang)                                                                                                                                                                          |
-| `pipeline`          | Maqsadlarni ketma-ket bajaring, har bir qadamning chiqishini keyingi qadamning kirishiga bog'lang; faqat yakuniy javob qaytariladi (#6396)                                                                                                                                             |
-| `jev`               | Foydalanuvchi tomonidan berilgan imtiyozlar ro'yxati; TypeSafe Jev ushbu so'rov uchun qaysi yozuvlar bajarilishini tan oladi. Avval g'olib, boshqa qabul qilingan maqsadlar foydalanuvchi tartibini saqlaydi. Jev mavjud bo'lmaganda foydalanuvchi buyurtmasiga ochiq bo'ladi (#15276) |
+| Strategy            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Aniq ustuvorlikka ega, birinchi nishondan boshlanadigan tartiblangan roʻyxat                                                                                                                                                                                                                                                                                                                                                                                       |
+| `weighted`          | Har bir soʻrov uchun nishon vazniga koʻra proporsional tasodifiy tanlash; boshqa nishonlar zaxira variantlariga aylanadi (quyida koʻring)                                                                                                                                                                                                                                                                                                                          |
+| `round-robin`       | Yopishqoq paketlarda nishonlar boʻylab tartib bilan aylanish (sukut boʻyicha har bir nishon uchun 3 ta muvaffaqiyat; quyida koʻring)                                                                                                                                                                                                                                                                                                                               |
+| `context-relay`     | Ustuvorlik tartibi va suhbat boshqa hisobga oʻtganda kontekstni topshirish xulosasi                                                                                                                                                                                                                                                                                                                                                                                |
+| `fill-first`        | Keyingisiga oʻtishdan oldin har bir nishon kvotasini toʻldirish                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `p2c`               | Ikkita nishonni tanlab, sogʻlomroq va tezroq nishonga ustunlik berish                                                                                                                                                                                                                                                                                                                                                                                              |
+| `random`            | Har bir soʻrov uchun yangi Fisher-Yates aralashtirishi; ketma-ket soʻrovlar bir xil nishondan boshlanishi mumkin                                                                                                                                                                                                                                                                                                                                                   |
+| `least-used`        | Ushbu kombinatsiyada qayd etilgan soʻrovlar soni eng kam boʻlgan nishonni tanlash (har bir model + hisob boʻyicha)                                                                                                                                                                                                                                                                                                                                                 |
+| `cost-optimized`    | Katalogdagi kiruvchi token narxi eng past boʻlgan nishonni avval sinash; nomaʼlum narxlar oxiriga qoʻyiladi (yakuniy soʻrov narxi emas)                                                                                                                                                                                                                                                                                                                            |
+| `reset-aware` ⭐    | Qolgan sessiya va haftalik kvota hamda tiklanish shoshilinchligi asosida baholash; deyarli teng natijalarda navbatma-navbat tanlash                                                                                                                                                                                                                                                                                                                                |
+| `reset-window`      | Kvota oynasi eng tez tiklanadigan nishonlarga ustunlik berish                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `expiry-first`      | Kvotasi foydalanilmay qolgan holda avvalroq tugaydigan hisob sarflanadi — eng yaqin tiklanish muddati bo‘lgan eng katta qoldiq avval tanlanadi                                                                                                                                                                                                                                                                                                                     |
+| `headroom`          | Qolgan kvota imkoniyati eng katta boʻlgan nishonni tanlash                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `quota-weighted`    | Soʻrovlarni kvota mavjudligi va bajarilayotgan yuklama asosida taqsimlash; sessiya bogʻliqligini saqlash                                                                                                                                                                                                                                                                                                                                                           |
+| `strict-random`     | Har bir combo uchun aralashtirilgan koloda: har bir target qayta aralashtirishdan oldin bir marta ishlatiladi; bir siklning oxirgisi keyingisini hech qachon boshlamaydi                                                                                                                                                                                                                                                                                           |
+| `auto`              | Auto Combo baholashidan foydalanish (16 omil) — **tavsiya etiladi**                                                                                                                                                                                                                                                                                                                                                                                                |
+| `lkgp`              | Oxirgi ma’lum yaxshi yo‘l (oxirgi muvaffaqiyatli provider’ga biriktiriladi, keyin qoidalarga qaytadi)                                                                                                                                                                                                                                                                                                                                                              |
+| `context-optimized` | Avval ma’lum bo‘lgan eng katta context oynasini sinash (aniqlangan model imkoniyatlari cheklovlari)                                                                                                                                                                                                                                                                                                                                                                |
+| `cache-optimized`   | Prompt prefiksini keshda saqlashi ehtimoli yuqori bo‘lgan mos connection’ni afzal ko‘rish (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                                                |
+| `fusion` 🧬         | Parallel ravishda modellar paneliga so‘rov yuborish, so‘ngra judge orqali bitta javobni sintez qilish (quyida ko‘ring)                                                                                                                                                                                                                                                                                                                                             |
+| `pipeline`          | Target’larni ketma-ket ishga tushirish, har bir qadam natijasini keyingi qadam kirishiga uzatish; faqat yakuniy javob qaytariladi (#6396)                                                                                                                                                                                                                                                                                                                          |
+| `jev`               | Foydalanuvchi reytingiga asoslangan afzalliklar ro‘yxati; TypeSafe Jev ushbu so‘rov uchun qaysi yozuvlar ishga tushishini belgilaydi. Avval g‘olib, qolgan ma’qullangan target’lar esa siz belgilagan tartibda qoladi. Ixtiyoriy va pullik: faqat `COMBO_JEV_STRATEGY_ENABLED` yoqilganida chaqiriladi (standart holatda o‘chiq); har bir chaqiruv api.typesafe.ai manziliga cheklangan parcha yuboradi. Mavjud bo‘lmaganda sizning tartibingizga qaytadi (#15276) |
 
-⭐ = v3.8.0 da yangi · 🧬 = v3.8.36 da yangi
+⭐ = v3.8.0 versiyasida yangi · 🧬 = v3.8.36 versiyasida yangi
+
+`jev` strategiyasi pullik TypeSafe chaqiruvlarini faqat `COMBO_JEV_STRATEGY_ENABLED` yoqilganida amalga oshiradi.
+TypeSafe kalitining saqlangan bo‘lishi uni o‘z-o‘zidan yoqmaydi. Bayroq o‘chiq bo‘lsa, combo
+ushbu chaqiruvni amalga oshirmasdan operator tartibini saqlab qoladi (`open-sse/services/combo/jevAsk.ts`).
 
 ### `weighted` semantikasi
 
-`weighted` - a** har bir so'rov uchun mutanosib tasodifiy chizish** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), ekvalayzer emas:
+`weighted` — har bir so‘rov uchun **mutanosib tasodifiy tanlov**
+(`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), tenglashtiruvchi mexanizm emas:
 
-- Har bir so'rov chiziladi** bitta** `weight / totalWeight` ehtimolli qadam; qolgan qadamlar ushbu so'rov uchun zaxira zanjir sifatida kamayib borayotgan vazn bo'yicha tartiblanadi.
-- Og'irligi `0` (yoki etishmayotgan) bo'lgan qadam** hech qachon chizilmagan** har qanday boshqa qadamning og'irligi > 0 — bo'lsa-da, u faqat chizilgan qadam muvaffaqiyatsizlikka uchraganidan keyin zaxira sifatida xizmat qilishi mumkin. Faqat qachon** hammasi** og'irliklar 0 bo'lsa, tanlov bir xil bo'ladi.
-- Maqsadlari mavjud bo'lmagan — provayderi avtomatik to'xtatuvchisi `OPEN`, ulanishning sovishi, model blokirovkasi — bo'lgan qadamlar bu sodir bo'lishidan oldin o'yindan o'chiriladi (`open-sse/services/combo/targetResolution.ts`), shuning uchun bitta sog'lom qadam har bir so'rovni vaqtincha yutib yuborishi mumkin.
-- `stickyWeightedLimit` (kombo konfiguratsiya, sukut bo'yicha `1` = o'chirilgan) qayta chizishdan oldin ko'plab ketma-ket muvaffaqiyatlar uchun chizilgan qadamni belgilaydi.
+- Har bir so‘rov `weight / totalWeight` ehtimoli bilan **bitta** qadamni tanlaydi; qolgan qadamlar
+  ushbu so‘rov uchun zaxira zanjiri sifatida weight qiymati kamayish tartibida joylashtiriladi.
+- Weight qiymati `0` bo‘lgan (yoki ko‘rsatilmagan) qadam boshqa biror qadamning
+  weight qiymati 0 dan katta bo‘lganida **hech qachon tanlanmaydi** — u faqat tanlangan qadam
+  muvaffaqiyatsiz bo‘lgandan keyin zaxira sifatida xizmat qilishi mumkin. Faqat barcha
+  weight qiymatlari 0 bo‘lgandagina tanlov bir tekis taqsimlanadi.
+- Barcha target’lari mavjud bo‘lmagan qadamlar — provider circuit breaker’ining `OPEN` holati,
+  connection cooldown’i yoki model lockout’i sababli — tanlovdan oldin chiqarib tashlanadi
+  (`open-sse/services/combo/targetResolution.ts`), shuning uchun bitta sog‘lom qadam vaqtincha
+  har bir so‘rovda g‘olib bo‘lishi mumkin.
+- `stickyWeightedLimit` (combo konfiguratsiyasi, standart qiymati `1` = o‘chiq) tanlangan
+  qadamni qayta tanlashdan oldin ketma-ket shuncha muvaffaqiyat davomida biriktirib qo‘yadi.
 
-Qattiq aylanish uchun `round-robin` foydalaning; `weighted` bo'yicha teng og'irliklar statistik — emas, balki qat'iy — balansini beradi.
+Qat’iy aylanish uchun `round-robin`dan foydalaning; `weighted`dagi teng weight qiymatlari qat’iy emas,
+statistik muvozanatni beradi.
 
-### Agentlik quvuri rejimi
+### Agentic pipeline rejimi
 
-Kamida ikkita modelga ega `pipeline` kombinatsiyasi `config.agenticOrchestration.enabled` bilan planner/executor marshrutlashni tanlashi mumkin. Birinchi maqsad rejalashtirish va yakuniy javoblarga ega; ikkinchi maqsad mijozga tegishli vosita qo'ng'iroqlarini chiqaradi. OmniRoute so'rov protokolidan asbob-natija davomini aniqlaydi, rejalashtiruvchidan boshqa vosita bosqichi kerakmi yoki yo'qligini so'raydi va dinamik ravishda ijrochi yoki rejalashtiruvchini mijoz oldida turgan yakuniy bosqichga aylantiradi.
+Kamida ikkita modelga ega `pipeline` combo
+`config.agenticOrchestration.enabled` orqali planner/executor yo‘naltirishini yoqishi mumkin. Birinchi target rejalashtirish va yakuniy javoblar uchun javob beradi;
+ikkinchi target esa mijozga xos tool chaqiruvlarini chiqaradi. OmniRoute so‘rov protokolida tool-natija davomlarini aniqlaydi, planner’dan yana bir tool bosqichi kerak yoki kerak emasligini so‘raydi va executor yoki planner’ni dinamik ravishda mijozga ko‘rinadigan yakuniy qadamga aylantiradi.
 
-Ixtiyoriy `config.agenticOrchestration.contextCompaction` har bir rejalashtiruvchi yoki ijrochi jo'natmasidan oldin alohida foydali yuk byudjetini qo'llaydi. Uni aniq yoqing:
+Ixtiyoriy `config.agenticOrchestration.contextCompaction` har bir planner yoki executor dispatch’idan oldin alohida payload byudjetini qo‘llaydi. Uni aniq yoqing:
 
 ```json
 {
@@ -365,11 +401,28 @@ Ixtiyoriy `config.agenticOrchestration.contextCompaction` har bir rejalashtiruvc
 }
 ```
 
-Bu token kontekst oynalari yoki kafolatlangan yuqori oqim chegaralari emas, balki operator tomonidan tanlangan seriyali JSON belgilar byudjetlari. Aniq model IDs standartni bekor qiladi. Eshik chegarasidan yuqori bo'lsa, siqishni bir xil asbob ta'riflarini olib tashlaydi, katta o'lchamdagi asboblar dalillarini dayjest bilan qisqartiradi va maqsadli nisbatga nisbatan eski to'liq tarix guruhlarini olib tashlaydi. system/developer ko'rsatmalarini, foydalanuvchining so'nggi so'rovini, parallel calls/results va Gemini ning etakchi marshrutlash yo'riqnomasini o'z ichiga olgan so'nggi vosita raundini saqlaydi. Yuqori darajadagi ko'rsatmalar va asbob sozlamalari saqlanib qolgan. Tushunmaslik belgisi olib tashlangan tarixni qayd qiladi; Bu semantik xulosa emas, balki deterministik kesishdir. Agar mahkamlangan kontekst hali ham byudjetdan oshsa, so'rov modelga murojaat qilishdan oldin 413 ni qaytaradi. Siqish o'chirilgan yoki chegaradan past bo'lsa, so'rov o'zgarishsiz o'tadi.
+Bular operator tomonidan tanlangan, seriallashtirilgan JSON belgilar byudjetlaridir; ular token context oynalari yoki upstream tomonidan kafolatlangan cheklovlar emas. Aniq model ID’lari standart qiymatni almashtiradi.
+Chegaradan oshilganda kompaksiyalash bir xil tool ta’riflarini olib tashlaydi, hajmi katta tool dalillarini digest bilan qisqartiradi va eski, to‘liq tarix guruhlarini target nisbatiga qarab olib tashlaydi. U system/developer ko‘rsatmalarini, eng so‘nggi user so‘rovini, tool chaqiruvlari/natijalarini o‘z ichiga olgan oxirgi tool bosqichini hamda Gemini’ning boshidagi yo‘naltirish ko‘rsatmasini saqlab qoladi.
+Yuqori darajadagi ko‘rsatmalar va tool sozlamalari saqlanadi. O‘chirilgan tarixni omission marker qayd etadi; bu semantik xulosa emas, deterministik qisqartirishdir. Agar biriktirilgan context hali ham byudjetdan oshsa, model bilan bog‘lanishdan oldin so‘rov 413 xatosini qaytaradi.
+Kompaksiyalash o‘chiq bo‘lsa yoki chegara oshirilmagan bo‘lsa, so‘rov o‘zgartirilmasdan uzatiladi.
 
-Asbob-natijani davom ettirishda, ketma-ket bajarilgan ikkita raund bir xil asbob qo'ng'iroqlarini o'zgarmagan natijalar bilan takrorlaganda yoki ketma-ket ikkita turda har bir aniq belgilangan natija muvaffaqiyatsizlikka uchraganda, OmniRoute ham bajarishni to'xtatadi. O'zgartirilgan natijalar takroriy qo'ng'iroqlarga ruxsat beradi (masalan, so'rov). Qo'riqchi yangi foydalanuvchi so'roviga ko'ra qayta tiklanadi, parallel qo'ng'iroqlarni bir turga guruhlaydi va Anthropic, Chat yakunlari, javoblar va Gemini tarixini qo'llab-quvvatlaydi. Rejalashtiruvchi sababni oladi va boshqa vosita turini talab qilsa ham yakuniy javobga ega bo'ladi.
+Tool-natija davomlarida OmniRoute ikkita ketma-ket yakunlangan bosqichda bir xil
+tool chaqiruvlari o‘zgarmagan natijalar bilan takrorlansa yoki ikkita ketma-ket
+bosqichdagi barcha aniq belgilangan natijalar muvaffaqiyatsiz bo‘lsa, bajarilishni
+ham to‘xtatadi. O‘zgargan natijalar takroriy chaqiruvlarga (masalan, polling) ruxsat
+beradi. Himoya yangi foydalanuvchi so‘rovida qayta tiklanadi, parallel chaqiruvlarni
+bitta bosqichga guruhlaydi hamda Anthropic, Chat Completions, Responses va Gemini
+tarixlarini qo‘llab-quvvatlaydi. Planner sababni oladi va yana bir tool bosqichini
+so‘rasa ham, yakuniy javob uchun javobgar bo‘ladi.
 
-Ikkinchi nishondan keyin qo'shimcha modellar buyurtma qilingan ijrochi zahiralari. Muvaffaqiyatsiz HTTP javobi yoki transportdan istisno keyingi ijrochiga o'tadi, u bir xil rejalashtiruvchi qarori va mahalliy vositalarni, lekin o'sha ijrochining o'z qadami tez va hal qilingan ulanishni olib yuradi. Birinchi muvaffaqiyatli javob o'zgarishsiz qaytariladi, shu jumladan SSE oqimi; Muvaffaqiyatli oqim boshlanganidan keyin yuzaga kelgan nosozliklarni bu yerda qayta urinib bo‘lmaydi. Agar barcha ijrochilar muvaffaqiyatsiz bo'lsa, oxirgi muvaffaqiyatsizlik qaytariladi. Mijoz jo'natishni to'xtatadi.
+Ikkinchi targetdan keyingi qo‘shimcha modellar executor zaxiralari sifatida tartiblanadi.
+Muvaffaqiyatsiz HTTP javobi yoki transport istisnosi keyingi executor’ga o‘tadi; bunda
+o‘sha planner qarori va native tool’lar, ammo executor’ning o‘z step prompt’i va
+hal qilingan connection’i uzatiladi. Birinchi muvaffaqiyatli javob o‘zgartirilmagan
+holda qaytariladi, jumladan SSE streaming ham; muvaffaqiyatli stream boshlanganidan
+keyingi xatolarni bu yerda qayta urinib bo‘lmaydi. Agar barcha executor’lar
+muvaffaqiyatsiz bo‘lsa, oxirgi xato qaytariladi. Client abort’lari dispatch’ni
+to‘xtatadi.
 
 ```json
 {
@@ -381,17 +434,118 @@ Ikkinchi nishondan keyin qo'shimcha modellar buyurtma qilingan ijrochi zahiralar
 }
 ```
 
-Ijrochi bitta javobda bir nechta mustaqil qo'ng'iroqlarni chiqarishi mumkin. Bog'liq qo'ng'iroqlar mijoz vositasi-natijalarning keyingi navbatlarida ko'rib chiqiladi, rejalashtiruvchi har bir natijani ko'rib chiqadi. `maxToolRounds` sukut bo'yicha `8` ni qabul qiladi va `1`–`32` ni qabul qiladi; erishgandan so'ng, rejalashtiruvchi eng yaxshi mavjud yakuniy javobni ishlab chiqishi kerak. Ichki rejalashtirish qarorlari buferlanadi, tanlangan mijozga qaratilgan javob esa asl oqim afzalligini saqlab qoladi.
+Executor bitta javobda bir nechta mustaqil chaqiruv chiqarishi mumkin. Bog‘liq
+chaqiruvlar keyingi client tool-natija burilishlarida qayta ishlanadi, planner esa
+har bir natijani ko‘rib chiqadi. `maxToolRounds` sukut bo‘yicha `8` ga teng va
+`1`–`32` oralig‘idagi qiymatlarni qabul qiladi; bu chegaraga yetilgach, planner
+mavjud eng yaxshi yakuniy javobni ishlab chiqishi kerak. Ichki planner qarorlari
+buferlanadi, client’ga ko‘rsatiladigan tanlangan javob esa dastlabki streaming
+afzalligini saqlab qoladi.
 
-### `round-robin` yopishqoq partiyasi va hisobni kengaytirish
+### `round-robin` sticky batch va account kengaytirilishi
 
-Har bir bosqichda bitta so‘rov emas, davra-robin to‘plangan:
+Round-robin bosqichma-bosqich bitta so‘rov yuborish emas, batch ko‘rinishida ishlaydi:
 
-- `stickyRoundRobinLimit` (kombo konfiguratsiya, keyin `comboStickyRoundRobinLimit`, keyin `settings.stickyRoundRobinLimit`, standart** 3** ) aylanishdan oldin ko'plab ketma-ket muvaffaqiyatlar uchun bir xil maqsadni saqlaydi. Bir so'rovni aylantirish uchun kombinatsiyani bekor qilishni `1` ga o'rnating. Kombo muharriri samarali qiymatni va qaysi qatlamdan kelganligini ko'rsatadi.
-- `connectionAwareExpansion` (kombo konfiguratsiya, keyin sozlamalar, standart** yolg'on** ) aylanishdan oldin har bir provayder darajasidagi qadamni har bir hisob maqsadlariga kengaytiradi. B guruhi strategiyalari (ustuvorlik, vaznli, davra-robin, tasodifiy, p2c, eng kam ishlatiladigan, xarajat optimallashtirilgan, lkgp, birinchi to‘ldirish, qat’iy-tasodifiy, kontekst optimallashtirilgan, kesh-optimallashtirilgan, kontekst-rele, termoyadroviy, quvur liniyasi, jev) bu provayder darajasida ko‘rinishni saqlab turadi. Kombo muharriri meros / yoqish / o'chirishni ko'rsatadi; inherit global standartdan foydalanadi (o'chirilgan).
-- Tezkor-kesh joylashuvi marshrutlash (`promptCacheAffinityEnabled`, standart** rost** ) biriktirilgan ulanishlarni qayta tartiblaydi, shuning uchun mos kesh kalitlari bitta hisobda qoladi. U har bir hisob uchun belgilangan qadamlar bo'ylab aylanma va vaznli aylanishdan ustun turadi. Agar sizga qat'iy aylantirish kerak bo'lsa, uni Sozlamalar → Combo defaults ostida o'chiring. Har bir kombinatsiyani bekor qilish yo'q.
+- `stickyRoundRobinLimit` (combo config, keyin `comboStickyRoundRobinLimit`, undan
+  keyin `settings.stickyRoundRobinLimit`, sukut bo‘yicha **3**) aylantirishdan oldin
+  bir xil target’ni ketma-ket nechta muvaffaqiyat davomida saqlashni belgilaydi.
+  Bir so‘rovlik aylantirish uchun combo override’ini `1` ga o‘rnating. Combo
+  muharriri amaldagi qiymat va u qaysi qatlamdan olinganini ko‘rsatadi.
+- `connectionAwareExpansion` (combo config, keyin settings, sukut bo‘yicha
+  **false**) aylantirishdan oldin har bir provider-level bosqichni account’lar
+  bo‘yicha target’larga ajratadi. Group-B strategiyalari (priority, weighted,
+  round-robin, random, p2c, least-used, cost-optimized, lkgp, fill-first,
+  strict-random, context-optimized, cache-optimized, context-relay, fusion,
+  pipeline, jev) bu yoqilmaguncha provider-level ko‘rinishni saqlaydi. Combo
+  muharriri inherit / on / off variantlarini taqdim etadi; inherit global
+  standartdan foydalanadi (off).
+- Prompt-cache locality routing (`promptCacheAffinityEnabled`, sukut bo‘yicha
+  **true**) mos keluvchi cache key’lar bitta account’da qolishi uchun pinned
+  connection’larni qayta tartiblaydi. U pinned per-account bosqichlar bo‘ylab
+  round-robin va weighted aylantirishdan ustun turadi. Agar qat’iy aylantirish
+  kerak bo‘lsa, uni Settings → Combo defaults orqali o‘chiring. Combo bo‘yicha
+  alohida override mavjud emas.
 
-Bitta modelda bir nechta hisobni aylantirish uchun afzal qiling** bitta dinamik hisob qadami** (bo'sh `connectionId`, butun hovuz) yopishqoq chegarasi bilan `1`, uchta pinned `connectionId` s emas. Qadamlar va yaqinlik RR hisoblagich oldinga siljishida ham bir xil hisobga tushadi.
+Bitta modelda multi-account aylantirish uchun uchta pinned `connectionId` o‘rniga
+sticky limit’i `1` bo‘lgan **bitta dynamic-account bosqichi** (`connectionId`
+bo‘sh, butun pool)dan foydalaning. Pinned bosqichlar va affinity, RR hisoblagichi
+oshishda davom etsa ham, bitta account’ga jamlanadi.
+
+### Reasoning’ni ushlab turish (ixtiyoriy)
+
+Sukut bo‘yicha combo birinchi event reasoning olib kelishi bilanoq streaming
+target’ni tanlaydi. Bir muddat reasoning qilib, keyin uzilgan target stream’ni
+allaqachon tanlab bo‘lgan hisoblanadi, shuning uchun combo muammosiz failover qila
+olmaydi. Holdback bu imkoniyatni uni so‘ragan combo’lar uchun taqdim etadi:
+
+- Buning uchun `COMBO_REASONING_HOLDBACK_ENABLED` feature flag’i (sukut bo‘yicha
+  **off**) va combo’ning **o‘z** config’ida `retainReasoningBeforeAnswer: true`
+  bo‘lishi kerak. Settings → Combo defaults uni hech qachon yoqmaydi.
+- Qo‘llanish doirasi: streaming rejimidagi, bitta tanlovli Chat Completions so‘rovi,
+  oddiy matnli tarix bilan (tool’lar, tool natijalari yoki media yo‘q), bog‘langan
+  session yoki pinned model’siz va ketma-ket dispatch bilan (hedging yo‘q,
+  himoyalangan priority target yo‘q). Boshqa barcha holatlarda bugungi xatti-harakat
+  saqlanadi. U har bir target’ning first-output gate’i ichida ishlaydi, shuning
+  uchun per-target timeout ham `0` dan katta bo‘lishi kerak: timeout o‘chirilgan
+  bo‘lsa, holdback qo‘llanmaydi (reasoning odatdagidek stream qilinadi) va runner
+  target nomi ko‘rsatilgan ogohlantirishni log qiladi.
+- Target faqat reasoning, role event’lari yoki comment’larni yuborayotgan paytda
+  stream ushlab turiladi. Birinchi answer token’i, tool chaqiruvi, refusal, finish
+  reason yoki tanilmagan frame uni tanlaydi va ushlab turilgan har bir byte
+  client’ga bir marta, tartib bilan yetkaziladi. Ko‘pi bilan **64 KiB** ushlab
+  turiladi, target’ning qolgan first-output budget’i ham amal qiladi.
+- Target reasoning paytida uzilsa, timeout’ga uchrasa yoki limitdan oshsa, combo
+  keyingi target’ga o‘tadi. Faqat uzilish yoki timeout draft qoldiradi; overflow
+  draft’ni hech qachon uzatmaydi. Draft faqat provider’i combo’dagi
+  `reasoningCheckpointProviders` ro‘yxatida bo‘lgan target’ga uzatiladi: u
+  credential’ga o‘xshash satrlar redakt qilingan, ishonchsiz JSON ma’lumotlari
+  sifatida leading system message ichiga joylanadi. Ro‘yxatda bo‘lmagan target’ga
+  yoki tool chaqirishi mumkin bo‘lgan so‘rovga dastlabki body beriladi. Imzolangan,
+  shifrlangan yoki yashirilgan reasoning hech qachon draft tarkibiga kirmaydi.
+- Draft faqat so‘rov davomida xotirada saqlanadi. U hech qachon log qilinmaydi va
+  uni uzatadigan dispatch no-log so‘rov kabi qayta ishlanadi: hech qanday call log,
+  pipeline capture yoki saqlanadigan request payload body’ni saqlab qolmaydi
+  (usage hisoblagichlari va natijalar baribir qayd etiladi).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### Uzilgan stream’ni davom ettirish (ixtiyoriy)
+
+Yuqoridagi holdback reasoning paytida uzilishni qayta ishlaydi. Javobning bir qismi
+client’ga yetib borgach uzilish esa boshqa holat: combo uni keyingi target’da
+davom ettirishi mumkin.
+
+- Unga `COMBO_STREAM_CHECKPOINT_ENABLED` funksiya bayrog‘i (standart qiymati **off**),
+  combo’ning **o‘z** konfiguratsiyasidagi `resumeStreamFromCheckpoint: true` va bo‘sh bo‘lmagan
+  `reasoningCheckpointProviders` kerak; faqat ro‘yxatdagi provayderning keyingi targeti boshqaruvni o‘z zimmasiga olishi mumkin. Unga `retainReasoningBeforeAnswer` kerak emas.
+- Qamrov holdback bilan bir xil (streaming, bitta tanlovli Chat Completions, oddiy matnli
+  tarix, biriktirilgan sessiya yoki mahkamlangan model mavjud emas, ketma-ket dispatch).
+- Har bir cut uchun bitta almashtirish, odatiy gate’lardan o‘tgan holda, `maxGlobalAttempts` slotlaridan biridan foydalanadi. U yetkazilgan matndan aniq anchor’ni aks ettirishi kerak; shundan keyin mijoz faqat undan keyingi qismini oladi. Mos keluvchi anchor bo‘lmasa yoki istalgan xatolik yuz bersa, mijoz o‘z prefix’ini saqlab qoladi va dastlabki xatolikni oladi.
+
+Tafsilotlar, cheklovlar va ayni target’ning continuation’iga nisbatan ustuvorlik:
+[`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## Fusion strategiyasi
 
@@ -492,55 +646,55 @@ So‘rovlarning 5%i (sozlanishi mumkin) tadqiqot maqsadida tasodifiy provayderla
 
 ## API
 
-**Maxsus `POST /api/combos/auto` endpointi mavjud emas** — Auto-Combo ikki usulda ishlatiladi:
+**`POST /api/combos/auto` uchun maxsus endpoint mavjud emas** — Auto-Combo ikki usulda ishlatiladi:
 
-1. **Nol konfiguratsiya (tavsiya etiladi):** Istalgan chat yakunlash soʻrovini `model: "auto"` yoki `model: "auto/<variant>"` bilan yuboring. Virtual fabrika har bir soʻrov uchun komboni yaratadi — saqlash ham, API chaqiruvlari ham talab qilinmaydi.
+1. **Konfiguratsiyasiz (tavsiya etiladi):** `model: "auto"` yoki `model: "auto/<variant>"` bilan istalgan chat completion so‘rovini yuboring. Virtual factory har bir so‘rov uchun combo yaratadi — saqlash ham, API chaqiruvlari ham kerak emas.
 
-2. **`strategy: "auto"` bilan saqlanadigan kombo:** `POST /api/combos` orqali odatiy kombo yarating va `strategy: "auto"` hamda `config.auto.weights` / `config.auto.candidatePool` qiymatlarini sozlang. Xuddi shu baholash mexanizmi ishlatiladi; kombo `combos` ichida saqlanadi va ID orqali qayta ishlatilishi mumkin.
+2. **`strategy: "auto"` bilan saqlangan combo:** `POST /api/combos` orqali oddiy combo yarating va `strategy: "auto"` hamda `config.auto.weights` / `config.auto.candidatePool` qiymatlarini belgilang. Xuddi shu scoring engine ishlatiladi; combo `combos` ichida saqlanadi va ID orqali qayta ishlatilishi mumkin.
 
-Aniqlash uchun `GET /api/combos/auto` har bir variantni uning aniqlangan nomzodlar puli hamda `context_length` / `max_output_tokens` qiymatlari bilan birga roʻyxatlaydi — bu nomzodlar pulidagi kontekst oynalari orasidagi MAKSIMAL qiymatdir. Klientlar (masalan, opencode plagini) `0` oʻrniga ushbu qiymatlarni eʼlon qilishi kerak: nol kontekst opencode avtomatik ixchamlashtirishini butunlay oʻchiradi va seanslarning shlyuz tarixni tozalab, kontekstni yoʻq qilguniga qadar oʻsishiga imkon beradi. MAX qiymatini eʼlon qilish xavfsiz, chunki auto-combo kontekstining dastlabki filtri hajmi ortiqcha soʻrovlarni katta kontekst oynali nomzodlarga yoʻnaltiradi.
+Aniqlash uchun `GET /api/combos/auto` barcha variantlarni ularning aniqlangan candidate pool’i hamda `context_length` / `max_output_tokens` qiymatlari bilan ro‘yxatlaydi — bu qiymatlar candidate pool oynalaridagi MAX qiymatidir. Klientlar (masalan, opencode plagini) `0` o‘rniga ushbu qiymatlarni e’lon qilishi kerak: nol kontekst opencode’ning auto-compaction funksiyasini butunlay o‘chiradi va sessiyalar gateway tarixni tozalab, kontekstni yo‘q qilguniga qadar o‘sishiga imkon beradi. MAX qiymatini e’lon qilish xavfsiz, chunki auto-combo kontekst pre-filter’i hajmi katta so‘rovlarni katta oynali candidate’larga yo‘naltiradi.
 
 ```bash
-# Nol konfiguratsiya bilan foydalanish (kombo yaratmasdan)
+# Konfiguratsiyasiz foydalanish (combo yaratish shart emas)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Oddiy combos endpointi orqali saqlanadigan avtomatik kombo
+# Oddiy combos endpoint orqali saqlangan auto combo
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Avtomatik marshrutizator strategiyalari
+### Auto router strategiyalari
 
-Saqlanadigan `strategy: "auto"` kombolari `config.routerStrategy` (yoki eski
-`config.auto.routerStrategy`) qiymatini quyidagilardan biriga sozlashi mumkin:
+Saqlangan `strategy: "auto"` combo’lar `config.routerStrategy` (yoki eski
+`config.auto.routerStrategy`) qiymatini quyidagilardan biriga o‘rnatishi mumkin:
 
-- `rules` — standart vaznli baholash
-- `score` — sozlangan eng yuqori vaznli bahoni tanlaydi. Mutlaq tengliklarda sozlangan
-  nomzodlar tartibi saqlanadi; mavjud `explorationRate` toʻliq tartiblangan puldan namuna tanlaydi.
-- `cost` / `eco` — eng arzon sogʻlom provayder
-- `latency` / `fast` — ishonchlilik jarimasi bilan eng past p95 kechikish
-- `sla-aware` / `sla` — p95 kechikish, xatolik darajasi va ixtiyoriy
-  xarajat SLO talablarini qanoatlantiradigan nomzodlarni afzal koʻradi
-- `lkgp` — avval oxirgi maʼlum yaxshi provayder
-- `nadir` — puldagi qaysi model prompt uchun kerakligini [Nadir](https://getnadir.com) qaror API’sidan
-  soʻraydi; ixtiyoriy ravishda yoqiladi, xatolik yuz bersa `rules` strategiyasiga ochiq qaytadi
+- `rules` — standart weighted scoring
+- `score` — sozlangan weighted score qiymati eng yuqori bo‘lganini tanlaydi. To‘liq tengliklarda sozlangan
+  candidate tartibi saqlanadi; mavjud `explorationRate` to‘liq ranked pool’dan tanlaydi.
+- `cost` / `eco` — eng arzon sog‘lom provider
+- `latency` / `fast` — ishonchlilik jarimasi hisobga olingan holda eng past p95 latency
+- `sla-aware` / `sla` — p95 latency, xatolik darajasi va ixtiyoriy
+  cost SLO’larini qanoatlantiradigan candidate’larni afzal ko‘radi
+- `lkgp` — oxirgi ma’lum yaxshi provider’ni birinchi o‘ringa qo‘yadi
+- `nadir` — prompt pool’dagi qaysi modelga muhtojligini [Nadir](https://getnadir.com) qaror API’sidan so‘raydi; ixtiyoriy, ishlamasa `rules` ga qaytadi
+- `decision` — sozlangan decider’dan (TypeSafe System One, o‘zingizning decision URL’ingiz yoki combo’ning o‘z modellaridan biri) pool’dagi qaysi model so‘rovga mos kelishini so‘raydi; standart bo‘yicha o‘chirilgan `COMBO_DECISION_ROUTER_ENABLED` flag’i ortida ishlaydi, ishlamasa `rules` ga qaytadi
 
-### Marshrutizator strategiyalari batafsil
+### Router strategiyalari batafsil
 
-Auto-combo mexanizmi `config.routerStrategy` (yoki eski `config.auto.routerStrategy`)
-orqali almashtirishingiz mumkin boʻlgan 7 ta ulanadigan **RouterStrategy** implementatsiyasini taqdim etadi.
-Har bir strategiya `RoutingContext` (vazifa turi, vosita/koʻrish ishoralari, tokenlar taxmini, ixtiyoriy SLA siyosati,
-ixtiyoriy oxirgi maʼlum yaxshi provayder) asosida nomzodlar pulidan bitta provayderni tanlaydi.
+Auto-combo engine `config.routerStrategy` (yoki eski `config.auto.routerStrategy`) orqali
+almashtirishingiz mumkin bo‘lgan 7 ta plaginli **RouterStrategy** implementatsiyasini taqdim etadi.
+Har bir strategiya `RoutingContext` (task type, tool/vision hint’lari, token taxmini, ixtiyoriy SLA policy,
+ixtiyoriy oxirgi ma’lum yaxshi provider) asosida candidate pool’dan bitta provider tanlaydi.
 
-#### 1. `rules` (standart) — 16 omilli vaznli baholash
+#### 1. `rules` (standart) — 16 faktorli weighted scoring
 
-Mavjud baholash mexanizmini oʻraydi. `OPEN` holatidagi circuit-breaker
-nomzodlarini filtrlab tashlaydi, soʻng joriy vazifa turi va `getTaskFitness()` bilan `scorePool()`ni
-ishga tushirib, eng yuqori ball olgan provayderni tanlaydi.
+Mavjud scoring engine’ni o‘raydi. `OPEN` circuit-breaker holatidagi
+candidate’larni chiqarib tashlaydi, so‘ng joriy task type va `getTaskFitness()` bilan
+`scorePool()` ni ishga tushirib, eng yuqori score’ga ega provider’ni tanlaydi.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -560,16 +714,17 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Qachon foydalanish kerak**: Standart holatda. Barcha signallar orasida muvozanatli kelishuv kerak boʻlganda foydalaning.
+**Qachon foydalanish kerak**: Standart holat. Barcha signallar o‘rtasida muvozanatli
+kelishuvni xohlaganingizda foydalaning.
 
-**Taxallus**: `rules` (taxallusi yoʻq)
+**Alias**: `rules` (alias mavjud emas)
 
 ---
 
-#### 2. `cost` / `eco` — eng arzon sogʻlom provayder
+#### 2. `cost` / `eco` — eng arzon sog‘lom provider
 
-Nomzodlar pulini `costPer1MTokens` boʻyicha (oʻsish tartibida) saralaydi va eng arzonini tanlaydi.
-Avval `OPEN` holatidagi nomzodlarni filtrlab tashlaydi.
+Candidate pool’ni `costPer1MTokens` bo‘yicha (o‘sish tartibida) saralaydi va eng arzonini
+tanlaydi. Avval `OPEN` candidate’larni chiqarib tashlaydi.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -584,16 +739,18 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Qachon foydalanish kerak**: Xarajatlarga sezgir ish yuklari, paketli qayta ishlash yoki fon vazifalari uchun.
+**Qachon foydalanish kerak**: Xarajatga sezgir workload’lar, batch processing yoki
+fon vazifalari uchun.
 
-**Taxalluslar**: `cost`, `eco`
+**Aliaslar**: `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — ishonchlilik jarimasi bilan eng past p95 kechikish
+#### 3. `latency` / `fast` — ishonchlilik jarimasi bilan eng past p95 latency
 
-`p95LatencyMs + (errorRate * 1000)` boʻyicha saralaydi. Xatolik darajasi jarimasi
-ishonchsiz provayderlarning nominal kechikishi past boʻlsa ham, pastroq oʻrinda turishini taʼminlaydi.
+`p95LatencyMs + (errorRate * 1000)` bo‘yicha saralaydi. Xatolik darajasi jarimasi
+nominal latency’si past bo‘lsa ham, ishonchsiz provider’larning reytingda pastroq
+joylashishini ta’minlaydi.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -610,28 +767,29 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Qachon foydalanish kerak**: Real vaqt chatlari, avtomatik toʻldirish yoki
-interaktiv dasturlash yordamchilari kabi kechikishga sezgir ish yuklari uchun.
+**Qachon foydalanish kerak**: Real vaqt chat’i, autocomplete yoki
+interaktiv coding assistant’lar kabi latency’ga sezgir workload’lar uchun.
 
-**Taxalluslar**: `latency`, `fast`
+**Aliaslar**: `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — kechikish/xatolik/xarajat SLO talablariga muvofiqlik
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO talablariga muvofiqlik
 
-Har bir nomzodni sozlangan SLO siyosatini qanchalik yaxshi qanoatlantirishiga qarab baholaydi:
+Har bir candidate’ni sozlangan SLO policy’sini qanchalik yaxshi
+qanoatlantirishiga qarab baholaydi:
 
-| Omil             | Vazn | Formula                                                           |
-| ---------------- | ---- | ----------------------------------------------------------------- |
-| Kechikish bali   | 35%  | `threshold / max(value, ε)`                                       |
-| Xatolik bali     | 35%  | `threshold / max(value, ε)`                                       |
-| Holat bali       | 15%  | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)                 |
-| Xarajat bali     | 10%  | `threshold / max(value, ε)` yoki teskari normallashtirilgan       |
-| Barqarorlik bali | 5%   | kechikish standart ogʻishining teskari normallashtirilgan qiymati |
+| Omil               | Og‘irlik | Formula                                                     |
+| ------------------ | -------- | ----------------------------------------------------------- |
+| Kechikish bahosi   | 35%      | `threshold / max(value, ε)`                                 |
+| Xatolar bahosi     | 35%      | `threshold / max(value, ε)`                                 |
+| Sog‘lomlik bahosi  | 15%      | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)           |
+| Xarajat bahosi     | 10%      | `threshold / max(value, ε)` yoki teskari normallashtirilgan |
+| Barqarorlik bahosi | 5%       | kechikish standart og‘ishining teskari normallashtirilgani  |
 
-`hardConstraints: true` boʻlganda nomzodlar avvalo **buzilish bali**
-(ular biror SLO chegarasidan qanchalik oshib ketgani), soʻngra umumiy ball boʻyicha saralanadi. Aks holda faqat
-umumiy ball ishlatiladi.
+`hardConstraints: true` bo‘lganda, nomzodlar avvalo **buzilish bahosi**
+(istalgan SLO’dan qanchalik oshib ketgani), so‘ngra kompozit baho bo‘yicha saralanadi. Aks holda, faqat
+kompozit baho hisobga olinadi.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -640,12 +798,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... har bir nomzodni siyosat asosida baholaydi: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... har bir nomzodga quyidagi siyosat bo‘yicha baho beradi: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA maydonlari** (kombinatsiya konfiguratsiyasida belgilanadi):
+**SLA maydonlari** (combo konfiguratsiyasida o‘rnatiladi):
 
 ```json
 {
@@ -660,17 +818,17 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Qachon ishlatish kerak**: Kechikish, xatolik darajasi yoki xarajat byudjetlari qatʼiy boʻlgan ishlab chiqarish yuklamalari uchun.
+**Qachon foydalanish kerak**: Kechikish, xatolik darajasi yoki xarajat budjetlari qat’iy bo‘lgan ishlab chiqarish yuklamalari uchun.
 
 **Taxalluslar**: `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — avval oxirgi maʼlum yaxshi provayder
+#### 5. `lkgp` — avval oxirgi ma’lum yaxshi provayder
 
-Avval **oxirgi maʼlum yaxshi provayderni** (agar belgilangan boʻlsa) sinab koʻradi, soʻngra
-`rules` strategiyasiga qaytadi. Bu sessiyani bir provayderga biriktirish uchun foydali — suhbatdagi
-keyingi soʻrovlarni ham ayni provayder qayta ishlaydi.
+Avval **oxirgi ma’lum yaxshi provayder**ni (agar o‘rnatilgan bo‘lsa) sinab ko‘radi, so‘ng
+`rules` strategiyasiga qaytadi. Sessiya yopishqoqligi uchun foydali — suhbatdagi keyingi
+so‘rovlarni ham ayni provayder qayta ishlaydi.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -697,21 +855,23 @@ class LKGPStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Qachon ishlatish kerak**: Ayni provayder keyingi soʻrovlarni ham qayta ishlashi kerak boʻlgan
-koʻp bosqichli suhbatlarda (masalan, keshlash, kontekst uzluksizligi yoki narx barqarorligi uchun).
+**Qachon foydalanish kerak**: Bir xil provayder keyingi so‘rovlarni qayta ishlashi kerak bo‘lgan
+ko‘p bosqichli suhbatlarda (masalan, keshlash, kontekst uzluksizligi yoki narxlar
+izchilligi uchun).
 
-**Taxallus**: `lkgp` (boshqa taxallusi yoʻq)
+**Taxallus**: `lkgp` (taxallusi yo‘q)
 
 ---
 
-#### 6. `nadir` — Nadir orqali soʻrov mazmuniga asoslangan model tanlovi
+#### 6. `nadir` — Nadir orqali promptdan xabardor model tanlovi
 
-Yuqoridagi har bir strategiya nomzodlarni oʻz telemetriyasi boʻyicha tartiblaydi; ularning hech biri
-soʻrovni oʻqimaydi. `nadir` foydalanuvchining oxirgi xabarini va puldagi model identifikatorlarini
-[Nadir](https://getnadir.com) qaror qabul qilish API xizmatiga (`POST /v1/bucket`) yuboradi hamda
-Nadir shu roʻyxatdan tanlagan modelga yoʻnaltiradi (`simple` → vazifani bajara oladigan eng arzon model, `complex` → eng
-ilgʻor model). Ushbu modelga xizmat koʻrsatuvchi ulanish baribir `rules` orqali tanlanadi, shuning uchun kvota,
-holat va xarajat qaysi hisob ishlatilishini belgilashda davom etadi.
+Yuqoridagi har bir strategiya nomzodlarni o‘z telemetriyasi asosida saralaydi; ularning hech biri
+so‘rovni o‘qimaydi. `nadir` oxirgi foydalanuvchi navbatini hamda pooldagi model identifikatorlarini
+[Nadir](https://getnadir.com) qarorlar API’siga (`POST /v1/bucket`) yuboradi va Nadir
+menyudan tanlagan modelga yo‘naltiradi (`simple` → imkoniyatli modellar ichidagi eng arzon model,
+`complex` → frontier modeli). Ushbu modelga xizmat ko‘rsatuvchi ulanishni baribir `rules` tanlaydi,
+shuning uchun kvota, sog‘lomlik va xarajat qaysi hisob qaydnomasidan foydalanilishini belgilashda
+davom etadi.
 
 ```json
 {
@@ -727,34 +887,130 @@ holat va xarajat qaysi hisob ishlatilishini belgilashda davom etadi.
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` va `OMNIROUTE_NADIR_BASE_URL` ushbu ikki satr uchun muhitdagi
-zaxira qiymatlardir. `baseUrl` faqat mustaqil joylashtirilgan Nadir uchun kerak (oxiridagi `/v1` qabul qilinadi).
-Kalitsiz chaqiruvlar Nadir xizmatining har bir IP uchun tezligi cheklangan anonim darajasiga yuboriladi. Kalit bilan
-([kalit yarating](https://app.getnadir.com/dashboard/api-keys)) har bir qaror
-Nadir boshqaruv panelingizga yozib boriladi. Toʻliq sozlash va tekshirish:
+`OMNIROUTE_NADIR_API_KEY` va `OMNIROUTE_NADIR_BASE_URL` ikkita satr uchun muhitdagi zaxira
+qiymatlardir. `baseUrl` faqat o‘z serveringizda joylashtirilgan Nadir uchun kerak
+(oxiridagi `/v1` qabul qilinadi). Kalitsiz chaqiruvlar IP bo‘yicha tezlik cheklovi o‘rnatilgan
+Nadir’ning anonim darajasiga tushadi. Kalit bilan
+([kalit yarating](https://app.getnadir.com/dashboard/api-keys)) har bir qaror Nadir
+boshqaruv panelida qayd etiladi. To‘liq sozlash va tekshirish:
 [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-Tashqariga yuboriladigan maʼlumotlar: foydalanuvchining oxirgi xabari matni (dastlabki 16 mingta belgi), nomzod
-model identifikatorlari va `source: "omniroute"` kanal tegi. Tizim koʻrsatmasi, tarix, vositalar yoki
-sarlavhalar yuborilmaydi.
+Tizimdan tashqariga chiqadigan ma’lumotlar: oxirgi foydalanuvchi xabarining matni (dastlabki 16 ming
+belgi), nomzod modellar identifikatorlari va `source: "omniroute"` kanal tegi. Tizim prompti,
+tarix, vositalar yoki sarlavhalar yuborilmaydi.
 
-Nosozlik holatida tizim ishlashda davom etadi: vaqt tugashi (standart 2000 ms), 2xx boʻlmagan javob, ulanib boʻlmaydigan
-xost, notoʻgʻri shakllangan javob yoki pulga kirmaydigan tanlov `rules`
-qaroriga olib keladi va sabab boshiga `NadirStrategy: fallback (…)` qoʻshiladi. Muvaffaqiyatsiz chaqiruvdan keyin
-strategiya 30 soniya davomida tarmoqdan foydalanmaydi, shuning uchun uzilish har bir soʻrov uchun emas, har 30 soniyada
-faqat bir marta vaqt tugashiga olib keladi. Yoʻnaltirish hodisalari faqat tanlovni haqiqatda Nadir qilganida
-`strategy: "nadir"` haqida xabar beradi.
+Xatolik holatidagi xatti-harakat fail-open tamoyiliga asoslanadi: vaqt tugashi (standart qiymat
+2000 ms), 2xx bo‘lmagan javob, ulanib bo‘lmaydigan host, noto‘g‘ri formatdagi javob yoki pooldan
+tashqaridagi tanlov `rules` qaroriga olib keladi va sabab oldiga `NadirStrategy: fallback (…)`
+qo‘shiladi. Muvaffaqiyatsiz chaqiruvdan so‘ng strategiya 30 soniya davomida tarmoqni chetlab o‘tadi,
+shuning uchun uzilish har bir so‘rov uchun bittadan emas, har 30 soniyada bittadan vaqt tugashiga
+olib keladi. Marshrutlash hodisalari `strategy: "nadir"`ni faqat tanlovni Nadir amalga oshirgan
+hollarda qayd etadi.
 
-**Qachon ishlatish kerak**: Turli darajadagi modellarni (kichik, oʻrta
-va eng ilgʻor modelni) oʻz ichiga olgan puldagi murakkabligi aralash trafik uchun, doim eng ilgʻor modeldan foydalanish xarajatini kamaytirish kerak boʻlganda.
+**Qachon foydalanish kerak**: Turli darajadagi modellarni (kichik, o‘rta va frontier model)
+qamrab olgan pooldagi murakkabligi aralash trafik uchun; bunda doimo frontier modeldan foydalanish
+xarajatini kamaytirmoqchi bo‘lasiz.
 
-**Taxallus**: `nadir` (boshqa taxallusi yoʻq)
+**Taxallus**: `nadir` (taxallusi yo‘q)
 
 ---
 
-### Maxsus yoʻnaltiruvchi strategiyalar
+#### 7. `decision` — ulanadigan qaror qabul qiluvchi modelni tanlaydi
 
-Ommaviy API orqali oʻzingizning `RouterStrategy` implementatsiyangizni roʻyxatdan oʻtkazishingiz mumkin:
+`decision` **qaror qabul qiluvchidan** pooldagi qaysi model so‘rovga mos kelishini so‘raydi, so‘ng
+poolni shu modelgacha qisqartiradi va ulanishni `rules`ga tanlatadi (kvota, sog‘lomlik va xarajat
+baribir hisob qaydnomasini tanlaydi). Qaror qabul qiluvchi combo’ning decision blokida o‘rnatiladi —
+router sozlamalari `config`ning yuqori qismida bo‘lsa (boshqaruv paneli yozadigan ko‘rinish),
+`config.decision` orqali yoki `config.auto.routerStrategy` yonidagi
+`config.auto.decision` orqali:
+
+| `decider`     | Kim javob beradi                                                                                                                         | Kerak bo‘ladi                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), standart model `jev-latest`                                           | `typesafe` ulanishi yoki muhit kaliti                 |
+| `http`        | `baseUrl` manzilidagi o‘zingizning decider’ingiz: `wire: "systemone"` (`{baseUrl}/v1/systemone`) yoki `"openai-chat"` (chat completions) | `baseUrl` + `model`; kalit ixtiyoriy                  |
+| `combo-model` | provayder modellaringizdan biri, fusion judge kabi jarayon ichida chaqiriladi                                                            | `model`, `provider/model` ko‘rinishida (`combo` emas) |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+Maydonlar (saqlash vaqtida va yana so‘rov vaqtida qat’iy sxema orqali tekshiriladi):
+
+- `decider` — `systemone`, `http` yoki `combo-model`.
+- `model` — TypeSafe modeli, URL manzilingizdagi qaror modeli yoki
+  `combo-model` chaqiruvi uchun `provider/model` (200 belgigacha).
+- `baseUrl` — faqat `http`: 500 belgigacha bo‘lgan, hisob ma’lumotlari,
+  so‘rov parametrlari yoki fragmentisiz `http(s)` URL. Ushbu OmniRoute’ga
+  (`loopback` + `PORT`) ko‘rsatuvchi URL rad etiladi.
+- `wire` — faqat `http`: `systemone` (standart) yoki `openai-chat`.
+- `connectionId` — kaliti ishlatiladigan saqlangan ulanish (faqat chaqiruvchi API
+  kalitiga ruxsat etilgan ulanishlar ichida). U bo‘lmasa, `systemone` `typesafe`
+  ulanishini o‘qiydi, barcha tarmoq decider’lari esa `OMNIROUTE_DECISION_API_KEY` ga
+  qaytadi. `apiKey` maydoni mavjud emas: kalit hech qachon combo’da saqlanmaydi.
+- `timeoutMs` — butun son, 100–5000, standart qiymati 2000.
+- `minConfidence` — 0–1; ishonchliligi pastroq javob `rules` ga qaytadi (ishonchlilik
+  haqida xabar bermaydigan decider 0 deb hisoblanadi).
+- `descriptions` — 50 tagacha yozuv (kalit 300 tagacha, matn 1000 belgigacha),
+  model identifikatori yoki `provider/model` bo‘yicha indekslanadi; ko‘rsatilmagan
+  yozuvlarga yaratilgan xarajat darajasi tavsifi beriladi.
+
+**Bayroq.** `COMBO_DECISION_ROUTER_ENABLED` (standart qiymati `false`) barcha decider’larni
+boshqaradi. U o‘chirilgan paytda `decision` combo hech qanday hisob ma’lumotini
+o‘qimaydi, chaqiruvni amalga oshirmaydi va `rules` yordamida yo‘naltiradi; jurnalda
+`fallback (disabled)` ko‘rsatiladi. Saqlangan kalitning o‘zi uni yoqmaydi.
+`decision` bloki bo‘lmagan combo’larga bu umuman ta’sir qilmaydi.
+
+**Qutidan tashqariga nima chiqadi.** Faqat oxirgi foydalanuvchi xabarining matni (8000
+belgigacha; chat/Claude uchun `messages` yoki Responses uchun `input`) hamda
+tavsiflari bilan model identifikatorlari menyusi yuboriladi. Tizim prompti,
+Responses `instructions`, vositalar, tarix, sarlavhalar yoki hisob ma’lumotlari hech
+qachon yuborilmaydi. Tarmoq chaqiruvlari provayderning chiqish trafigini nazorat
+qiluvchi himoyasi orqali amalga oshiriladi; qayta urinishlar va yo‘naltirishlar yo‘q,
+javob hajmi 64 KB bilan cheklangan. `combo-model` chaqiruvi oqimsiz, vositalarsiz,
+`temperature: 0` bilan va 256 tokenlik byudjetda amalga oshiriladi; qaror chaqiruvi
+ichida boshlangan qaror rad etiladi.
+
+**Xatolik holatidagi xatti-harakat** fail-open tamoyiliga asoslanadi: har qanday
+xatolik `rules` qaroriga olib keladi va sabab
+`decision(<decider>): fallback (<reason>)` ko‘rinishida bo‘ladi; bunda `<reason>` quyidagilardan
+biri bo‘ladi: `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`,
+`invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`,
+`low_confidence`, `single_option` yoki `no_user_text`. Timeout, HTTP xatosi yoki tarmoq
+xatosidan so‘ng endpoint 30 soniyaga o‘tkazib yuboriladi. Muvaffaqiyatli tanlov
+`decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)` ko‘rinishida
+bo‘ladi. Hech qanday URL, kalit, prompt yoki upstream tanasi jurnalga yozilmaydi.
+
+Router strategiyasi `decision` bo‘lganda combo builder ushbu maydonlarni ko‘rsatadi;
+yaratilgan tavsiflar joy to‘ldiruvchi sifatida beriladi va **Test decision** tugmasi
+saqlanmagan sozlamalar bilan `POST /api/combos/decision-preview` ga bir marta
+chaqiruv yuboradi (xuddi shu bayroq qo‘llanadi).
+
+**Qachon foydalanish kerak**: aralash qiyinlikdagi trafikda darajani aynan Nadir emas,
+siz tanlagan klassifikator har bir so‘rov uchun tanlashi kerak bo‘lganda.
+
+**Taxallus**: `decision` (taxallus yo‘q)
+
+---
+
+### Maxsus router strategiyalari
+
+Ommaviy API orqali o‘zingizning `RouterStrategy` amalga oshirishingizni ro‘yxatdan
+o‘tkazishingiz mumkin:
 
 ```ts
 import {
@@ -767,7 +1023,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Yoʻnaltirish mantiqingiz shu yerda
+    // Bu yerga yo‘naltirish mantiqingizni yozing
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -782,7 +1038,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Soʻngra undan foydalaning:
+So‘ng undan foydalaning:
 
 ```json
 {
@@ -795,16 +1051,17 @@ Soʻngra undan foydalaning:
 
 ---
 
-### Yoʻnaltiruvchi strategiyani tanlash boʻyicha qoʻllanma
+### Router strategiyasini tanlash bo‘yicha qo‘llanma
 
-| Foydalanish holati        | Strategiya  | Sabab                                            |
-| ------------------------- | ----------- | ------------------------------------------------ |
-| Muvozanatli ish yuklamasi | `rules`     | Standart — barcha omillarni hisobga oladi        |
-| Xarajatni kamaytirish     | `cost`      | Har doim eng arzonini tanlaydi                   |
-| Kechikishni kamaytirish   | `latency`   | Eng tezkor ishonchli provayderni tanlaydi        |
-| Qatʼiy SLO talablar       | `sla-aware` | p95/xato/xarajat chegaralari bo‘yicha filtrlaydi |
-| Ko‘p bosqichli chat       | `lkgp`      | Sessiyaga bog‘liqlik                             |
-| Aralash murakkablik       | `nadir`     | Har bir so‘rov uchun model darajasini tanlaydi   |
+| Foydalanish holati            | Strategiya  | Sabab                                                 |
+| ----------------------------- | ----------- | ----------------------------------------------------- |
+| Muvozanatlangan yuklama       | `rules`     | Standart — barcha omillarni hisobga oladi             |
+| Xarajatni minimallashtirish   | `cost`      | Har doim eng arzonini tanlaydi                        |
+| Kechikishni minimallashtirish | `latency`   | Ishonchli provayderlar ichidan eng tezkorini tanlaydi |
+| Qat’iy SLO’lar                | `sla-aware` | p95/xatolik/xarajat chegaralari bo‘yicha filtrlash    |
+| Ko‘p navbatli chat            | `lkgp`      | Sessiyaga yopishib qolish                             |
+| Aralash qiyinlik              | `nadir`     | Har bir prompt uchun model darajasini tanlaydi        |
+| O‘z klassifikatoringiz        | `decision`  | Modellarni sizning decider’ingiz tanlaydi             |
 
 SLA-aware maydonlari:
 
@@ -825,13 +1082,20 @@ SLA-aware maydonlari:
 
 30 dan ortiq model 6 ta vazifa turi (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`) boʻyicha baholangan. Joker belgili andozalarni qoʻllab-quvvatlaydi (masalan, `*-coder` → kodlash uchun yuqori ball).
 
-## Avtomatik variantlar haqida qisqacha
+## Auto variantlari xulosasi
 
-Oddiy `auto` (standart) hamda `autoPrefix.ts` faylida eʼlon qilingan 6 ta `AutoVariant` qiymatini hisobga olganda, **ishga tushirish mumkin boʻlgan 7 ta model identifikatori** mavjud:
+`AutoVariant` in `autoPrefix.ts` **7 ta qiymat**ni (`coding`, `fast`, `cheap`, `offline`,
+`smart`, `lkgp`, `chaos`) e'lon qiladi. `parseAutoPrefix()` tomonidan
+`variant: undefined` sifatida qayta ishlanadigan oddiy `auto` hamda `builtinCatalog.ts` dagi
+`FLAT_TIER_OVERLAY_IDS` tarkibidagi ikkita tekis daraja overlay'i — `auto/subscription` va
+`auto/thrifty` — bilan birgalikda **10 ta tekis model ID** mavjud:
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`,
+`auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant`ning oʻzi 6 ta qiymatni sanab oʻtadi; 7-variant — «variantsiz», yaʼni oddiy `auto` — `parseAutoPrefix()` tomonidan `variant: undefined` sifatida qayta ishlanadi.)
+Bulardan tashqari, `auto/<category>[:<tier>]` kompozitsiyalari, model oilasi ID'lari (masalan,
+`auto/claude-opus`) hamda `builtinCatalog.ts` dagi `auto/best-*` / `auto/pro-*` taxalluslari ham
+yechiladi.
 
 ## Darajalar Auto-Combo bilan qanday ishlaydi
 
@@ -855,29 +1119,32 @@ Tier 1’ni (obunani) kuchli afzal ko‘rish uchun `tierPriority` vaznini oshiri
 
 Daraja ta’riflari va provayderlar tasnifi uchun [`docs/guides/TIERS.md`](../guides/TIERS.md)ga qarang.
 
-## Sinov va qamrov
+## Testlash va qamrov
 
-### Deterministik marshrutlash-qaror matritsasi (`npm run test:combo:matrix`)
+### Deterministik marshrutlash-qarori matritsasi (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` marshrutlashni isbotlaydi** qaror** ommaviy strategiyalar u masxara yuqori oqimi bilan haqiqiy kombo quvur liniyasi orqali uchidan uchini qamrab oladi. Qamrov quyidagilarni o'z ichiga oladi:
+`tests/integration/combo-matrix/*.test.ts` haqiqiy combo pipeline va mock qilingan upstream orqali qamrab olingan ommaviy strategiyalarning marshrutlash **qarorini** end-to-end tarzda tasdiqlaydi.
+Qamrov quyidagilarni o‘z ichiga oladi:
 
-- Barcha 21 `ROUTING_STRATEGY_VALUES` strategiyasi (tartibli, vaznli, xarajat, kontekst, termoyadroviy, …).
-- `quota-share` (ichki) end-to-end: DRR adolatlilik + to'yinganlik haqiqiy `selectQuotaShareTarget` tikuv (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`) orqali deprioritizatsiya.
-- `context-relay` universal-handoff qamrovi har bir maqsadli hisobda.
+- 22 ta ommaviy `ROUTING_STRATEGY_VALUES` strategiyasidan 18 tasi (ordered, weighted, cost, context,
+  fusion, …); `quota-weighted`, `cache-optimized`, `pipeline` va `jev` matritsa tomonidan sinovdan o‘tkazilmaydi va o‘z unit testlariga tayanadi.
+- `quota-share` (ichki) end-to-end: haqiqiy `selectQuotaShareTarget` seam’i (`registerQuotaFetcher` / `setLKGP` /
+  `__setHeadroomSaturationFetcherForTests`) orqali DRR adolatliligi + to‘yinganlikni past ustuvorlikka tushirish.
+- Har qanday target soni bo‘ylab `context-relay` universal-handoff qamrovi.
 
-Bu to'plam CI (`test:integration` job) da `--test-concurrency=1` va `--test-force-exit` bilan ishlaydi, shuning uchun u deterministik va jonli hisob ma'lumotlarini talab qilmaydi.
+Ushbu to‘plam CI’da (`test:integration` job) `--test-concurrency=1` va
+`--test-force-exit` parametrlari bilan ishga tushadi, shuning uchun u deterministik bo‘lib, jonli credentiallarni talab qilmaydi.
 
-### Gated jonli tutun (NOT in CI — real provayderlar)
+### Cheklangan jonli smoke testi (CI’da EMAS — haqiqiy providerlar)
 
-| Buyruq                                 | Nima qiladi                                                                                |
-| :------------------------------------- | :----------------------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | `RUN_COMBO_LIVE=1` bilan jarayonda real marshrutlash; jonli OmniRoute DB suratlarini oladi |
-| `npm run test:combo:live:vps`          | HTTP jonli OmniRoute serveriga qo'ng'iroqlar ( `COMBO_LIVE_BASE_URL` o'rnating)            |
-| `npm run test:combo:live:vps:failover` | Xuddi shunday, ataylab o'chirilish stsenariylari bilan                                     |
+| Buyruq                                 | U nima qiladi                                                                                                           |
+| :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | `RUN_COMBO_LIVE=1` bilan jarayon ichidagi haqiqiy marshrutlashni ishga tushiradi; jonli OmniRoute DB’dan snapshot oladi |
+| `npm run test:combo:live:vps`          | Jonli OmniRoute serveriga HTTP so‘rovlarini yuboradi (`COMBO_LIVE_BASE_URL` ni o‘rnating)                               |
+| `npm run test:combo:live:vps:failover` | Xuddi shu, ammo ataylab yuzaga keltirilgan failover ssenariylari bilan                                                  |
 
-Ushbu tutun testlari haqiqiy sim yo'lini amalga oshiradi (combo → provayderi → yakuni). Ular CI dan ataylab chiqarib tashlanadi, chunki ular jonli hisobga olish ma'lumotlari va VPS ruxsatini talab qiladi.
-
----
+Ushbu smoke testlar haqiqiy wire path’ni (combo → provider → completion) sinovdan o‘tkazadi. Ular
+jonli credentiallar va VPS’ga kirishni talab qilgani sababli ataylab CI’dan chiqarib tashlangan.
 
 ## Fayllar
 

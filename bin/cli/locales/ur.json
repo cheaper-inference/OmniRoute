@@ -13,7 +13,8 @@
     "cancelled": "منسوخ کر دیا گیا۔",
     "jsonOpt": "JSON کی صورت میں آؤٹ پٹ دیں",
     "yesOpt": "تصدیقی پیغام کو چھوڑ دیں",
-    "positiveIntegerRequired": "حد ایک مثبت صحیح عدد ہونی چاہیے۔"
+    "positiveIntegerRequired": "حد ایک مثبت صحیح عدد ہونی چاہیے۔",
+    "starHint": "★ OmniRoute مفت ہے۔ اگر اس سے مدد ملتی ہے، تو ستارہ دوسروں کو اسے تلاش کرنے میں مدد کرتا ہے: {url}"
   },
   "setup": {
     "title": "OmniRoute سیٹ اپ",
@@ -287,6 +288,7 @@
     "retentionOpt": "صرف آخری N بیک اپس رکھیں",
     "passphrasePrompt": "انکرپشن پاس فریز:",
     "noPassphrase": "انکرپٹڈ بیک اپ کے لیے پاس فریز درکار ہے۔",
+    "restoreDecryptFailed": "بیک اپ {name} ڈکرپٹ نہیں کیا جا سکا (غلط پاس فریز یا خراب فائل)؛ کچھ بھی نہیں بدلا.",
     "cloudFailed": "انتباہ: کلاؤڈ اپ لوڈ ناکام رہا۔ مقامی بیک اپ محفوظ کر لیا گیا۔",
     "cloudUploaded": "کلاؤڈ بیک اپ اپ لوڈ ہو گیا: {url}",
     "auto": {
@@ -939,7 +941,31 @@
   "radar": {
     "description": "مقامی Radar کیٹلاگ فیڈز کا معائنہ اور ہم وقت سازی کریں",
     "status": "مقامی Radar ترتیبات اور فیڈ کیش کی حالت دکھائیں",
-    "sync": "مقامی سرور کے ذریعے کیٹلاگ، ریفرلز، آفرز اور Intel کو ہم وقت کریں"
+    "sync": "مقامی سرور کے ذریعے کیٹلاگ، ریفرلز، آفرز اور Intel کو ہم وقت کریں",
+    "star": {
+      "description": "GitHub کے ساتھ غیر مقفل کریں۔",
+      "statusOption": "مقامی ریڈار ستارے کی حیثیت دکھائیں۔",
+      "forgetOption": "محفوظ شدہ ریڈار اسٹار کی اجازت کو صاف کریں۔",
+      "recheckOption": "محفوظ کردہ GitHub لاگ ان کا استعمال کرتے ہوئے ستارے کی جانچ کریں۔",
+      "jsonOption": "نتیجہ JSON کے بطور پرنٹ کریں۔",
+      "prompt": "GitHub کے ساتھ انلاک کریں۔ {verificationUri} پر {userCode} درج کریں۔",
+      "unlocked": "@{login} بطور غیر مقفل۔ ستارے کے لیے آپ کا شکریہ۔",
+      "unlockedStatus": "ریڈار غیر مقفل ہے۔",
+      "locked": "ریڈار بند ہے۔ اسے غیر مقفل کرنے کے لیے omniroute ریڈار اسٹار چلائیں۔",
+      "announced": "ریڈار کو {enforceAfter} سے GitHub اسٹار کی ضرورت ہوگی۔",
+      "notRequired": "ریڈار کو فی الحال GitHub اسٹار کی ضرورت نہیں ہے۔",
+      "forgotten": "ریڈار اسٹار کی اجازت کو صاف کر دیا گیا۔",
+      "not_starred": "ہم ابھی تک آپ کا ستارہ تلاش نہیں کر سکے۔ ریپوزٹری کو اسٹار کریں، پھر دوبارہ چیک کریں۔",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, پر جائیں پھر omniroute radar star --recheck چلائیں۔",
+      "expired": "GitHub اجازت ختم ہو گئی۔ کمانڈ کو دوبارہ چلائیں۔",
+      "denied": "GitHub اجازت سے انکار کر دیا گیا۔",
+      "tryLater": "ریڈار اسٹار کی تصدیق عارضی طور پر دستیاب نہیں ہے۔ بعد میں دوبارہ کوشش کریں۔",
+      "tokenInvalid": "omniroute ریڈار اسٹار کے ساتھ GitHub دوبارہ اختیار دیں۔",
+      "notConfigured": "GitHub لاگ ان مقامی سرور پر کنفیگر نہیں ہے۔",
+      "loginRequired": "GitHub اجازت دینے کے لیے اومنی روٹ ریڈار اسٹار چلائیں۔",
+      "conflictingOptions": "--status، --forget، یا --recheck میں سے صرف ایک کا انتخاب کریں۔",
+      "error": "ریڈار اسٹار انلاک کو مکمل نہیں کیا جا سکا۔"
+    }
   },
   "resilience": {
     "description": "لچک پذیری کے طریقہ کار کا معائنہ اور نظم کریں",
@@ -973,7 +999,8 @@
       "description": "لچک پذیری کی کنفیگریشن کا نظم کریں",
       "threshold": "ناکامی کی حد",
       "resetTimeout": "ری سیٹ ٹائم آؤٹ، ms میں",
-      "baseCooldown": "بنیادی کول ڈاؤن، ms میں"
+      "baseCooldown": "بنیادی کول ڈاؤن، ms میں",
+      "p2cLatencyWeight": "p2c لیٹنسی وزن، 0 (آف) سے 20"
     }
   },
   "nodes": {
@@ -1280,10 +1307,12 @@
     "scaffold": "ایک نئے پلگ اِن کا بنیادی ڈھانچہ تیار کریں"
   },
   "launch": {
-    "description": "OmniRoute کی جانب اشارہ کرتے ہوئے Claude Code چلائیں (مقامی یا ریموٹ، --profile کے ساتھ)",
+    "description": "OmniRoute کی جانب متعین AI کوڈنگ ٹول لانچ کریں: omniroute launch <tool> (اگر کسی ٹول کا نام نہ دیا جائے تو Claude Code)",
     "token": "وہ ٹوکن جو Claude کلائنٹ کو بھیجنا چاہیے (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute سے {port} پر رابطہ نہیں ہو پا رہا۔ اسے 'omniroute serve' کے ساتھ شروع کریں۔",
-    "notFound": "'claude' CLI، PATH میں نہیں ملا۔"
+    "notFound": "'claude' CLI، PATH میں نہیں ملا۔",
+    "toolsHelp": "ایک کوڈنگ ٹول لانچ کریں (گیٹ وے کو خود بخود شروع کریں، آپ کے منسلک فراہم کنندگان سے ماڈل کی فہرست): omniroute launch <tool> [options] [-- toolArgs...] omniroute launch --list فہرست لانچ ایبل ٹولز omniroute launch <tool> --help آپشنز ٹول لانچ کے لیے (--model, --all-models start with the tool ... اوپر والے اختیارات (فرسودہ)۔",
+    "gatewayDescription": "اس گیٹ وے کا معائنہ کریں یا کنٹرول کریں جس سے اومنی روٹ لانچ شروع ہوا۔"
   },
   "run": {
     "description": "OmniRoute کے ذریعے ایک معاونت یافتہ CLI ہدف چلائیں"

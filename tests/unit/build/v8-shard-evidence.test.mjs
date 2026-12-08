@@ -16,6 +16,10 @@ const helperPath = join(root, "scripts/ci/prepare-v8-coverage.mjs");
 const helpers = () => import(pathToFileURL(helperPath).href);
 const workflow = load(readFileSync(join(root, ".github/workflows/ci.yml"), "utf8"));
 const total = workflow.jobs["test-unit"].strategy.matrix.shard.length;
+// The fold-mechanics fixtures below were derived for eight producers (counts 1..8 sum to 36);
+// they keep eight whatever the matrix size, while the real-workflow tests use the matrix.
+const EIGHT = { count: 8, shards: 8 };
+const SUM = (total * (total + 1)) / 2;
 const posix = { skip: process.platform === "win32" };
 const runId = "987654321";
 const runAttempt = "2";
@@ -50,7 +54,10 @@ async function workspace(t) {
   return dir;
 }
 
-async function matrixArtifacts(t, { count = total, sourceRoot = root, input = rawCoverage } = {}) {
+async function matrixArtifacts(
+  t,
+  { count = total, shards = total, sourceRoot = root, input = rawCoverage } = {}
+) {
   const { packCoverageShard } = await helpers();
   const dir = await workspace(t);
   const directory = join(dir, "downloads");
@@ -65,7 +72,7 @@ async function matrixArtifacts(t, { count = total, sourceRoot = root, input = ra
       await packCoverageShard({
         inputDirectory,
         outputDirectory,
-        shard: `${index}/${total}`,
+        shard: `${index}/${shards}`,
         candidateSha,
         runId,
         runAttempt,
@@ -78,7 +85,7 @@ async function matrixArtifacts(t, { count = total, sourceRoot = root, input = ra
     manifests,
     directory,
     outputDirectory: join(dir, "verified"),
-    total,
+    total: shards,
     candidateSha,
     runId,
     runAttempt,
@@ -114,7 +121,7 @@ async function exerciseWorkflow(t, count) {
     join(dir, "coverage/coverage-selection.json"),
     JSON.stringify({
       schemaVersion: 1,
-      policy: "v8-shard-provenance-v1",
+      policy: "v8-shard-partial-provenance-v1",
       repository,
       candidateSha,
       runHeadSha,
@@ -126,8 +133,8 @@ async function exerciseWorkflow(t, count) {
         producerAttempt: runAttempt,
         jobId: String(101 + offset),
         artifactId: String(201 + offset),
-        artifactName: `coverage-shard-${runAttempt}-${offset + 1}`,
-        artifactDigest: `sha256:${String(offset + 1).repeat(64)}`,
+        artifactName: `coverage-partial-${runAttempt}-${offset + 1}`,
+        artifactDigest: `sha256:${(offset + 1).toString(16).padStart(2, "0").repeat(32)}`,
         jobStartedAt: "2026-11-18T12:00:00.000Z",
         artifactCreatedAt: "2026-11-18T12:01:00.000Z",
         jobCompletedAt: "2026-11-18T12:02:00.000Z",
@@ -156,11 +163,21 @@ async function exerciseWorkflow(t, count) {
     await writeFile(join(raw, rawName), JSON.stringify(rawCoverage(index)));
     let artifact = raw;
     if (pack) {
-      artifact = join(dir, `packed-${index}`);
-      await (
-        await helpers()
-      ).packCoverageShard({
+      // The shard seals its raw coverage, then merges it into the partial it uploads.
+      const { mergeCoverageShard, packCoverageShard } = await helpers();
+      const packed = join(dir, `packed-${index}`);
+      await packCoverageShard({
         inputDirectory: raw,
+        outputDirectory: packed,
+        shard: `${index}/${total}`,
+        candidateSha,
+        runId,
+        runAttempt,
+        sourceRoot: root,
+      });
+      artifact = join(dir, `partial-${index}`);
+      await mergeCoverageShard({
+        artifactDirectory: packed,
         outputDirectory: artifact,
         shard: `${index}/${total}`,
         candidateSha,
@@ -172,7 +189,7 @@ async function exerciseWorkflow(t, count) {
     const output =
       download.with["merge-multiple"] === true
         ? target
-        : join(target, `coverage-shard-${runAttempt}-${index}`);
+        : join(target, `coverage-partial-${runAttempt}-${index}`);
     await cp(artifact, output, { recursive: true });
   }
   // The helper reads the same candidate sources even though the downloaded
@@ -205,18 +222,21 @@ async function exerciseWorkflow(t, count) {
 }
 
 test(
-  "the real eight-shard workflow merges contributions with colliding filenames before c8",
+  "the real 16-shard workflow merges contributions with colliding filenames before c8",
   posix,
   async (t) => {
-    assert.deepEqual(workflow.jobs["test-unit"].strategy.matrix.shard, [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.deepEqual(
+      workflow.jobs["test-unit"].strategy.matrix.shard,
+      Array.from({ length: 16 }, (_, i) => i + 1)
+    );
     const result = await exerciseWorkflow(t, total);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.equal(result.observed.length, 1);
-    assert.equal(result.observed[0].result[0].functions[0].ranges[0].count, 36);
+    assert.equal(result.observed[0].result[0].functions[0].ranges[0].count, SUM);
   }
 );
 
-test("the real workflow cannot report with only seven of eight shards", posix, async (t) => {
+test("the real workflow cannot report with one shard missing", posix, async (t) => {
   const result = await exerciseWorkflow(t, total - 1);
   assert.notEqual(result.status, 0);
   assert.equal(result.observed, null, "admission must fail before c8 is invoked");
@@ -224,9 +244,9 @@ test("the real workflow cannot report with only seven of eight shards", posix, a
 
 test("shard transport preserves producer bytes and accounts for the single c8 input", async (t) => {
   const { prepareCoverageShards } = await helpers();
-  const options = await matrixArtifacts(t);
+  const options = await matrixArtifacts(t, EIGHT);
   const prepared = await prepareCoverageShards(options);
-  assert.equal(prepared.inputFiles, total);
+  assert.equal(prepared.inputFiles, options.total);
   const files = await readdir(options.outputDirectory);
   assert.deepEqual(files, ["coverage-merged.json"]);
   const aggregate = await readFile(join(options.outputDirectory, files[0]));
@@ -904,7 +924,7 @@ test("coverage rejects query aliases with incompatible layouts for one source", 
 
 test("coverage consumer bounds retained raw without losing the eight original producers", async (t) => {
   const { prepareCoverageShards } = await helpers();
-  const options = await matrixArtifacts(t);
+  const options = await matrixArtifacts(t, EIGHT);
   const originals = [];
   for (const [offset, manifest] of options.manifests.entries()) {
     const artifact = join(options.directory, `coverage-shard-${runAttempt}-${offset + 1}`);
@@ -949,7 +969,7 @@ test(
   posix,
   async (t) => {
     const { assertBoundedPreparation } = await import("./fixtures/v8-disk-quota-harness.mjs");
-    await assertBoundedPreparation(await matrixArtifacts(t), { expectedCount: 36 });
+    await assertBoundedPreparation(await matrixArtifacts(t, EIGHT), { expectedCount: 36 });
   }
 );
 
@@ -966,6 +986,7 @@ test("coverage consumer retains distinct scripts when the aggregate exceeds a re
     "scripts/quality/classify-pr-changes.mjs",
   ];
   const options = await matrixArtifacts(t, {
+    ...EIGHT,
     input(index, sourceRoot) {
       const sample = rawCoverage(index, sourceRoot);
       sample.result[0].url = pathToFileURL(join(sourceRoot, files[index - 1])).href;
@@ -1027,6 +1048,7 @@ test(
 test("coverage consumer preserves incremental c8 semantics for mixed function and block samples", async (t) => {
   const { prepareCoverageShards } = await helpers();
   const options = await matrixArtifacts(t, {
+    ...EIGHT,
     input(index, sourceRoot) {
       const sample = rawCoverage(index, sourceRoot);
       const script = sample.result[0];

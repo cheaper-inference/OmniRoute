@@ -8,21 +8,20 @@ interface ActiveModelLockout {
 }
 
 /**
- * Selection outcome for a no-auth provider whose model is temporarily locked on
- * the shared synthetic connection.
+ * Selection outcome for a model temporarily locked on a synthetic connection.
  *
  * Real connections report the same situation as "all credentials cooling down
  * for this model" (`allRateLimited`, model scope), which the chat handler waits
  * out or answers with a 429 and a Retry-After. Returning null here instead made
  * a lock of a few seconds surface as a fatal 401 "No active credentials".
  */
-export function buildNoAuthModelCooldown(
+export function buildSyntheticModelCooldown(
   provider: string,
   model: string,
   lockout: ActiveModelLockout,
   connectionId: string
 ) {
-  return buildNoAuthCooldownEnvelope({
+  return buildSyntheticCooldownEnvelope({
     provider,
     connectionId,
     remainingMs: lockout.remainingMs,
@@ -52,7 +51,7 @@ export function pauseCooldownIfPaused(
 }
 
 function buildNoAuthPauseCooldown(provider: string, remainingMs: number, connectionId: string) {
-  return buildNoAuthCooldownEnvelope({
+  return buildSyntheticCooldownEnvelope({
     provider,
     connectionId,
     remainingMs,
@@ -63,7 +62,7 @@ function buildNoAuthPauseCooldown(provider: string, remainingMs: number, connect
   });
 }
 
-function buildNoAuthCooldownEnvelope({
+function buildSyntheticCooldownEnvelope({
   provider,
   connectionId,
   remainingMs,

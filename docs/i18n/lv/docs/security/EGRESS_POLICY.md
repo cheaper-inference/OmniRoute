@@ -53,29 +53,29 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Kāpēc tā pastāv
+## Kāpēc tas pastāv
 
-Ieviesta PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Galvenās problēmas, kuru dēļ tā tika ieviesta:
+Ieviests PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Motivējošās problēmas:
 
-| Problēma                                                        | Ko direktīva novērš                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tikai IPv6 izejas noplūde uz IPv4**                           | Ja starpniekservera resursdatoram ir gan A, gan AAAA ieraksti (vai operētājsistēma dod priekšroku IPv4), „Happy Eyeballs” var izveidot izejošo savienojumu, izmantojot IPv4, pat ja ir paredzēts tikai IPv6 ceļš. Piesaistīšana `ipv6` novērš šo noplūdi.                                                                                                        |
-| **Anomāliju dēļ atsaukta koplietota izeja**                     | Rotējošie pakalpojumu sniedzēji (codex/openai) atsauc pilnvaras, ja daudzi konti lielā apjomā izmanto izeju caur **vienu un to pašu** IP adresi. Izejas saimes kontrolēšana palīdz uzturēt kontus atšķirīgos, paredzamos izejas ceļos (skatiet [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts), lai uzzinātu par ar to saistīto izejas IP diagnostiku). |
-| **Deterministiska izeja atbilstības nodrošināšanai/testēšanai** | Ja ir jāgarantē, ka datplūsma iziet, izmantojot konkrētu saimi, ar `auto` nepietiek.                                                                                                                                                                                                                                                                             |
+| Problēma                                       | Ko nosaka direktīva                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IPv6-only izeja noplūst uz IPv4**            | Ja starpniekservera resursdatoram ir gan A, gan AAAA ieraksti (vai OS dod priekšroku IPv4), Happy Eyeballs var veikt zvanu, izmantojot IPv4 pat ja plānojat IPv6-only ceļu. Piespraužot `ipv6` šī noplūde tiek novērsta.                                                                                                                  |
+| **Koplietojamās izejas anomālijas atsaukšana** | Rotējošie pakalpojumu sniedzēji (codex/openai) atsauc pilnvaras, ja daudzi konti iziet cauri** tas pats** IP lielā skaļumā. Izejas saimes kontrole ir daļa no kontu uzturēšanas atšķirīgos, paredzamos izejas ceļos (skatiet [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) par izejas-IP diagnostiku, kas ir savienota ar šo). |
+| **Deterministiskā izeja compliance/testing**   | Ja jums ir jāgarantē satiksmes atvaļinājumi konkrētai ģimenei, `auto` nepietiek.                                                                                                                                                                                                                                                          |
 
-Direktīva ir apzināti paredzēta **katram starpniekserverim atsevišķi**, nevis globāli — dažādiem starpniekserveriem jūsu pūlā var būt atšķirīgas politikas.
+Direktīva ir ar nolūku** uz starpniekserveri** , nevis globāli — dažādiem starpniekserveriem jūsu baseinā var būt atšķirīgas politikas.
 
 ---
 
 ## Trīs vērtības
 
-| Vērtība | UI etiķete                 | Darbība                                                                                                                                                                                   |
-| ------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`  | `Automātiski (duālā kopa)` | OS izvēlas saimi. Ja starpniekservera resursdators ir norādīts kā IP literālis, saimi nosaka pats literālis; resursdatora nosaukumam ir pieejamas abas saimes. Šī ir noklusējuma vērtība. |
-| `ipv4`  | `Tikai IPv4`               | Piesaista savienojumu IPv4. Savienojums netiek izveidots, ja starpniekservera resursdatoram nav IPv4 (A) ieraksta.                                                                        |
-| `ipv6`  | `Tikai IPv6`               | Piesaista savienojumu IPv6. Savienojums netiek izveidots, ja starpniekservera resursdatoram nav IPv6 (AAAA) ieraksta.                                                                     |
+| Vērtība | UI etiķete          | Uzvedība                                                                                                                                                                    |
+| ------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`  | `Auto (dual-stack)` | OS izvēlas ģimeni. IP-literāla starpniekservera resursdatoram ģimene ir burtiskā sastāvdaļa; resursdatora nosaukumam ir piemērotas abas ģimenes. Šī ir noklusējuma vērtība. |
+| `ipv4`  | `IPv4 only`         | Piesprauž savienojumu ar IPv4. Neizdodas aizvērt, ja starpniekservera saimniekdatoram nav IPv4 (A) ieraksta.                                                                |
+| `ipv6`  | `IPv6 only`         | Piesprauž savienojumu ar IPv6. Neizdevās aizvērt, ja starpniekservera resursdatoram nav IPv6 (AAAA) ieraksta.                                                               |
 
-UI virknes atrodas failā `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+UI virknes dzīvo `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
 
 ---
 
@@ -83,21 +83,21 @@ UI virknes atrodas failā `src/i18n/messages/en.json` (`labelFamily`, `familyAut
 
 ### Informācijas panelis
 
-Atlasītājs atrodas cilnes **Starpniekserveru pūls** starpniekservera veidlapā:
+Atlasītājs ir starpniekservera formā** Starpniekservera baseins** cilne:
 
-1. Atveriet **Informācijas panelis → Iestatījumi → Starpniekserveris → Starpniekserveru pūls**
+1. Atvērt** Informācijas panelis → iestatījumi → starpniekserveris → starpniekservera kopa**
 2. Pievienojiet vai rediģējiet starpniekserveri
-3. Iestatiet nolaižamajā sarakstā **IP saime** vērtību `Automātiski (duālā kopa)`, `Tikai IPv4` vai `Tikai IPv6`
-4. Saglabājiet
+3. Iestatiet**IP ģimene** nolaižamajā izvēlnē uz `Auto (dual-stack)`, `IPv4 only` vai `IPv6 only`
+4. Saglabāt
 
-Vadīklu atveido `ProxyRegistryManager.tsx` (montēts failā `proxy/ProxyPoolTab.tsx`).
+Vadību nodrošina `ProxyRegistryManager.tsx` (uzstādīts `proxy/ProxyPoolTab.tsx`).
 
 ### API
 
-Lauks `family` ir daļa no starpniekserveru reģistra izveides/atjaunināšanas lietderīgajām slodzēm; to validē `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) un apstrādā `POST` / `PATCH /api/v1/management/proxies`:
+Lauks `family` ir daļa no starpniekservera reģistra create/update lietderīgās slodzes, ko apstiprina `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) un apstrādā `POST` / `PATCH /api/v1/management/proxies`:
 
 ```bash
-# Izveidot starpniekserveri, kas izmanto tikai IPv6
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# Mainīt esošu starpniekserveri, lai tas izmantotu tikai IPv4
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-To pašu lauku pieņem arī iekļautais starpniekservera konfigurācijas objekts, kas tiek izmantots augšupstraumes starpniekservera ierakstiem (`upstream_proxy_config.family`; skatiet sadaļu [Datu modelis](#data-model)).
+To pašu lauku pieņem arī iekļautais starpniekservera konfigurācijas objekts, kas tiek izmantots augšpus starpniekservera ierakstiem (`upstream_proxy_config.family`, skatiet [sadaļu Datu modelis](#data-model) ).
 
-Informāciju par pārējo starpniekserveru CRUD/piešķiršanas API skatiet failā [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
+Par pārējo starpniekserveri CRUD/assignment API skatiet [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
 
 ---
 

@@ -26,10 +26,10 @@ Elsőbbség: először a tiltólistát kell bejelölni (a megtagadott bejegyzés
 
 ## Két fojtópont, nem egy
 
-A #6512 tanulsága (a `hidePaidModels` -only katalógusszűrő továbbra is lehetővé tette, hogy `auto/*` egy fizetős modellhez irányítson, mivel a kombinált jelöltkészlet önállóan épült) itt is ugyanúgy érvényes. A megfelelő `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) predikátumot a BOTH hívják :
+A #6512 tanulsága (a `hidePaidModels` -only katalógusszűrő továbbra is lehetővé teszi, hogy `auto/*` fizetős modellre irányítson, mivel a kombinált jelöltkészlet önállóan épült) itt is ugyanúgy érvényes. A megfelelő `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) predikátum BOTH ből származik :
 
-- `src/app/api/v1/models/catalog.ts` — magát a `/v1/models` listát, ugyanazon forrásonkénti 5 fojtóponton `shouldHidePaid()` már kapuk (statikus `PROVIDER_MODELS`, szinkronizált szolgáltatói sorok, egyéni sorok, álnévvel támogatott sorok, felügyelt tartalék sorok).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — hívott `virtualFactory.ts::buildPreparedPool`-ből, közvetlenül az egyenértékű `filterPaidOnlyCandidates()` hívás után, így a denied modell soha nem választható ki a `auto/*` jelöltkészletbe.
+- `src/app/api/v1/models/catalog.ts` — magát a `/v1/models` listát, ugyanazon forrásonkénti 5 fojtóponton `shouldHidePaid()` már kapuk (statikus `PROVIDER_MODELS`, szinkronizált szolgáltatói sorok, egyéni sorok, álnévvel támogatott sorok, kezelt tartalék sorok), valamint a Codex-natív csupasz azonosító hurok (`CODEX_NATIVE_UNPREFIXED_MODELS`) élő OpenRouter the-rowsqtf #20970).
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — hívott `virtualFactory.ts::buildPreparedPool`-ből, közvetlenül az ekvivalens `filterPaidOnlyCandidates()` hívás után, így a denied modell sem választható ki a `auto/*` jelöltkészletbe.
 
 ## Mi a NOT szűrt
 
@@ -48,3 +48,16 @@ A fenti listákhoz hasonlóan ez is csak a hirdetést módosítja:
 - egy explicit `provider/model` id továbbra is elküldi, és `GET /v1/models/{id}` továbbra is feloldja;
 - a műszerfali katalógus (`GET /api/models/catalog`, a modellválasztók által használt) nincs szűkítve;
 - nem tükröződik a `auto/*` jelölt készletekben, így `auto/*` kombók megtartják a teljes készletüket.
+
+## Lean katalógus (`leanCatalog`)
+
+Egy harmadik opcionális logikai érték, alapértelmezés szerint `false` olyan ügyfelek számára, akik megfulladnak egy hosszú, szintetikus változatokkal (#9418, #13562) teli `/v1/models` listával. Egy kapcsoló érvényes, csak a nyilvános listára:
+
+- `hideAutoCombos` — a beépített `auto/*` kombókat nem hirdetik;
+- `hideNoThinkVariants` — a `no-think/*` tükröket nem hirdetik;
+- nincsenek erőfeszítés-utótag változatok (`-low` / `-medium` / `-high`), ugyanaz a hatás, mint `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanonikus előtagok csak — Minden modell kétszer szerepel a valódi szolgáltatói azonosítója alatt (alias + canonical). Az explicit `?prefix=alias|canonical|dual` lekérdezés továbbra is nyer.
+
+A saját kombóid a listán maradnak. Kapcsolja be** Beállítások → Útválasztás → Modellek API lista** , vagy `PATCH /api/settings {"leanCatalog": true}`-vel.
+
+Az ezen az oldalon található többi listához hasonlóan ez is csak a hirdetést változtatja meg: minden rejtett azonosító továbbra is továbbítódik, ha kifejezetten elküldik, és a műszerfali katalógus (`GET /api/models/catalog`) nincs szűkítve.

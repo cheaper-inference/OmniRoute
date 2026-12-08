@@ -15,6 +15,7 @@ export function buildNonStreamingResponseHeaders(
   args: {
     provider: string | null | undefined;
     model: string | null | undefined;
+    contextWindow?: number;
     startTime: number;
     responseUsage: Record<string, unknown> | null | undefined;
     estimatedCost: number;
@@ -35,6 +36,7 @@ export function buildNonStreamingResponseHeaders(
   deps.attachOmniRouteMetaHeaders(responseHeaders, {
     provider: args.provider,
     model: args.model,
+    contextWindow: args.contextWindow,
     cacheHit: false,
     latencyMs: deps.now() - args.startTime,
     usage: args.responseUsage,

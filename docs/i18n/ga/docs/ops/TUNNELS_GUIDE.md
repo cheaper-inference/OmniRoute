@@ -5,19 +5,14 @@
 ---
 
 > **Foinse na fírinne:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Nuashonraithe den uair dheireanach:** 2026-06-28 — v3.8.40
 
-Is féidir le OmniRoute a fhreastalaí áitiúil (`http://localhost:20128`) a nochtadh don
-idirlíon poiblí trí thrí inneall tolláin. Tá sé seo úsáideach le haghaidh:
+Is féidir le OmniRoute a fhreastalaí áitiúil (`http://localhost:20128`) a nochtadh don idirlíon poiblí trí thrí inneall tolláin. Tá sé seo úsáideach le haghaidh:
 
-- Aisghlaonna OAuth ó sholáthraithe néil (Antigravity, Gemini, Cursor) a bhfuil URL
-  atreoraithe atá inrochtana go poiblí de dhíth orthu.
-- Do shampla áitiúil a roinnt le comhghleacaithe gan VM a imscaradh.
-- Tástáil mhóibíleach, chianda nó trast-líonra.
+- aisghlaonna OAuth ó sholáthróirí néal (Antigravity, Gemini, Cursor) a dteastaíonn atreorú sroichte go poiblí URL.
+- Do chás áitiúil a roinnt le comhghleacaithe foirne gan VM a imscaradh .
+- Tástáil soghluaiste, iargúlta nó tras-líonra.
 
-Déantar na trí inneall a bhainistiú laistigh den phróiseas — tosaíonn/stadann OmniRoute an
-dénártha nó an SDK foluiteach ón deais nó ón REST API. Ní theastaíonn aon socrú
-seachfhreastalaí droim ar ais ná systemd.
+Déantar gach ceann de na trí hinnill a bhainistiú in-phróiseas — OmniRoute starts/stops an dénártha bunúsach nó SDK ón deais nó REST API. Níl gá le seachfhreastalaí droim ar ais nó socrú córasach.
 
 ## Sracfhéachaint ar na hinnill
 

@@ -92,23 +92,10 @@ memori; lorong adaptif mengehadkan kos penghantaran bagi setiap penyewa. Kriteri
 #9654 ("lonjakan satu sesi tidak menyebabkan sesi lain menerima 503") dikuatkuasakan
 oleh sistem 1 tanpa syarat dan oleh sistem 2 setelah pilihan penyertaan didayakan.
 
-## 4. `/v1/responses` berpanjangan dalam satu proses (ruang lebihan sihat)
+## 4. `/v1/responses` panjang satu proses (ruang kepala sihat)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) menambahkan
-`tryAcquireHealthyHeadroom` supaya permintaan kedua yang berat dari segi struktur
-diterima apabila timbunan berada di bawah `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`.
-Laluan BYTE yang digunakan oleh `admitChatRequest` (badan ≥
-`OMNIROUTE_CHAT_LARGE_BODY_BYTES`, lalai 256 KiB, termasuk `POST /v1/responses`)
-menggunakan mekanisme pelepasan yang **sama**.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) menambah `tryAcquireHealthyHeadroom` supaya permintaan berat berstruktur kedua diterima apabila timbunan berada di bawah `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Laluan BYTE yang digunakan oleh `admitChatRequest` (badan ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, lalai 256 KiB, termasuk `POST /v1/responses`) menggunakan** sama** melarikan diri.
 
-Ini ialah kaedah **satu proses** yang disokong untuk lebih daripada dua sambungan
-SSE `/v1/responses` berpanjangan yang serentak: tingkatkan had utama + ruang lebihan
-sihat hanya setakat yang dibenarkan oleh timbunan dan belanjawan bait dalam penerbangan
-seluruh proses (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Puluhan klien SSE
-berpanjangan (40–50) ialah persoalan belanjawan memori tersebut, bukannya had produk
-“maksimum 2” yang tetap. Timbunan yang tertekan masih menggugurkan permintaan dengan
-`503` yang boleh dicuba semula supaya #7849 tidak berulang.
+Ini adalah yang disokong** satu proses** resipi untuk lebih daripada dua SSE `/v1/responses` panjang serentak : tingkatkan ruang kepala sihat + utama hanya setakat timbunan dan belanjawan bait dalam penerbangan (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) keseluruhan proses membenarkan. Berpuluh-puluh pelanggan SSE yang panjang (40–50) ialah soalan belanjawan memori, bukan had produk "maks 2" yang keras. Timbunan bertekanan masih mengalir dengan `503` yang boleh dicuba semula supaya #7849 tidak kembali.
 
-Untuk **menggandakan timbunan**, jalankan N `DATA_DIR` bebas (#11024). Jangan sekali-kali
-gunakan `replicas > 1` pada satu fail SQLite (#10350). Bahagian ini bukan pembukaan
-semula kaedah penskalaan keluar DATA_DIR.
+Kepada** membiak timbunan** , jalankan N bebas `DATA_DIR` s (#11024). Jangan sekali-kali `replicas > 1` pada satu fail SQLite (#10350). Bahagian ini bukan pembukaan semula resipi skala DATA_DIR.

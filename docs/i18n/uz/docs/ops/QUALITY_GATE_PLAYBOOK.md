@@ -18,145 +18,111 @@
 
 ---
 
-## 1-qism — Xulosa va yetuklik tasnifi
+## 1-qism — Hukm va etuklik tasnifi
 
-**Umumiy baho: A− / "Ilgʻor". Loyihalarning eng yaxshi ~5–10% qatorida.** Tizim sohada
-aniq nomlangan bir nechta namunalarni mustaqil ravishda amalga oshiradi — bu muvofiqlikning
-eng kuchli belgisidir (biz nazorat roʻyxatidan nusxa olmadik; toʻgʻri amaliyotlarga mustaqil ravishda keldik).
+**Umumiy baho: A − / "Kengaytirilgan". Loyihalarning eng ~ 5–10%.** Tizim mustaqil ravishda sanoat — deb ataydigan bir nechta naqshlarni amalga oshiradi, bu eng kuchli moslashtirish signalidir (biz nazorat ro'yxatidan nusxa ko'chirmadik; biz to'g'ri amaliyotlarni birlashtirdik).
 
-| Etalon tizim                            | Bizning holatimiz                                                                                                                                                                                                                                                                                       | Baho                         |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| **OWASP DSOMM** (5 daraja, 5 oʻlchov)   | Mustahkam 3-daraja, _Test intensivligi_ va _Statik tahlil chuqurligi_ boʻyicha 4-darajaga yaqin. Aksariyat tashkilotlar 1–2-darajada.                                                                                                                                                                   | **L3→L4**                    |
-| **OpenSSF Scorecard** (18 ta tekshiruv) | Biz CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (kelib chiqish dalili), Token-Permissions, Vulnerabilities, Dangerous-Workflow tekshiruvlaridan oʻtamiz. **Kamchiliklar:** `main` uchun Branch-Protection OʻCHIRILGAN; ayrim action versiyalari qatʼiy belgilanmagan. | **~7–8/10**                  |
-| **SLSA** (4 daraja)                     | `npm publish --provenance` + `id-token: write` + GitHub tomonidan joylashtirilgan build = **L2**, L3 ga yaqinlashmoqda. L3+ uchun mustahkamlangan/germetik builder yetishmaydi.                                                                                                                         | **L2→L3**                    |
-| **SonarQube "Clean as You Code"**       | Falsafasi aynan bir xil: ratchet _regressiyaga yoʻl qoʻymaslikni_ taʼminlaydi (yangi kod metrikani yomonlashtirmaydi). **Farqi:** Sonar **kam sonli** shartlarni tavsiya qiladi; bizda ~46 ta nazorat mavjud (charchoq xavfi).                                                                          | **Muvofiq, ammo izoh bilan** |
-| **Quality-Ratchet namunasi**            | Etalon amalga oshirish: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + xatolarga chidamli oʻtkazib yuborish. Ochiq misollarning aksariyatidan murakkabroq.                                                                                                                          | **Namunali**                 |
-| **DORA 2024**                           | _Barqarorlik_ yoʻnalishi boʻyicha juda kuchli. Xavf: ogʻir nazoratlar _yetkazib berish vaqtini_ uzaytirishi mumkin — fast-gates orqali ajratish bilan yumshatilgan, ammo qamrovda boʻshliq bor (2-qismga qarang).                                                                                       | **Kuchli (barqarorlik)**     |
-| **OWASP LLM Top 10 (2025)**             | Biz 1-xavfni (prompt-injection) ish vaqtidagi himoya + promptfoo (baholash) + garak (red-team) orqali qamrab olamiz. Standart sanoat vositalari.                                                                                                                                                        | **Qamrab olingan**           |
-| **Mutatsion testlash**                  | Stryker har kecha, chegaralar 70/50, 8 ta muhim modul. Soha konsensusi (mavjud kod uchun 60% / yangi kod uchun 80%, har kecha) — **biz bundan yaxshiroqmiz**. **Kamchilik:** natija hali ratchet emas.                                                                                                  | **Deyarli tayyor**           |
+| Malumot tizimi                                | Biz qayerda turamiz                                                                                                                                                                                                                                                     | Baho                              |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **OWASP DSOMM** (5 daraja, 5 o'lchov)         | Qattiq 3-daraja, _Test intensivligi_ va _Statik chuqurlik_ bo'yicha 4 ga etadi. Aksariyat tashkilotlar 1-2 o'rinda turadi.                                                                                                                                              | **L3 → L4**                       |
+| **OpenSSF reyting kartasi** (18 ta tekshiruv) | Biz CI-testlari, kodlarni ko'rib chiqish, bog'liqlik-yangilash-vosita, Fuzzing, SAST, imzolangan-relizlar (ishlab chiqish), token-ruxsatlar, zaifliklar, xavfli-ish oqimidan o'tamiz.** Bo'shliqlar:** `main` OFF bo'yicha filial-himoya; ba'zi amallar mahkamlanmagan. | **~7–8/10**                       |
+| **SLSA** (4 daraja)                           | `npm publish --provenance` + `id-token: write` + GitHub-hostlangan =** L2** , L3 ga yaqinlashmoqda. L3 + uchun hardened/hermetic quruvchisi etishmayapti.                                                                                                               | **L2 → L3**                       |
+| **SonarQube "Kodlash kabi tozalang"**         | Xuddi shunday falsafa: ratchet gates _non-regression_ (yangi kod metrikani yomonlashtirmaydi).** Farqlanish:** Sonar tavsiya qiladi** oz** shartlar; bizda ~ 46 eshiklari bor (charchoq xavfi).                                                                         | **Tegishli, ogohlantirish bilan** |
+| **Sifat - Ratchet naqsh**                     | Malumotni amalga oshirish: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. Ko'pgina ommaviy misollarga qaraganda ancha murakkab.                                                                                                      | **Namunali**                      |
+| **DORA 2024**                                 | _Barqarorlik_ o'qida juda kuchli. Xavf: og'ir eshiklar _etish vaqti_ — qimmatga tushishi mumkin, bu tezkor eshiklarning bo'linishi bilan yumshatiladi, ammo qoplama bo'shlig'i bilan (2-qismga qarang).                                                                 | **Kuchli (barqaror)**             |
+| **OWASP LLM Top 10 (2025)**                   | Biz xavfni #1 (tezkor in'ektsiya) ish vaqti himoyachisi + promptfoo (baholash) + garak (qizil jamoa) bilan qoplaymiz. Standart sanoat vositalari.                                                                                                                       | **Qoplangan**                     |
+| **Mutatsion test**                            | Stryker kechasi, 70/50 chegaralari, 8 ta muhim modul. Sanoat konsensusi (60% mavjud / 80% yangi, tungi) —** biz uni yengdik** .** Bo'shliq:** ball hali ratchet emas.                                                                                                   | **Deyarli bor**                   |
 
 ---
 
-## 2-qism — Tanqidiy baholash (kuchli jihatlar + xolis zaifliklar)
+## 2-qism — tanqidiy baholash (kuchli tomonlari + halol zaif tomonlari)
 
-### Kuchli jihatlar (oʻrtachadan yuqori tomonlar)
+### Kuchli tomonlar (o'rtachadan yuqori)
 
-1. **Koʻp metrikali ratchet mexanizmi.** Tizimning yuragi. `quality-baseline.json` faylida 24 ta metrika
-   - 4 ta maxsus bazaviy koʻrsatkich; har birida yoʻnalish (`up`/`down`), bardoshlilik (`eps`), zaxira
-     (`tightenSlack`) va `dedicatedGate` bayrogʻi mavjud. Tuzatilgan narsalar tuzatilgan holatda **qoladi** — bu
-     kod bazasi entropiyasiga qarshi vositadir.
-2. **Taʼminot zanjiri uchun koʻp qatlamli himoya.** SAST (CodeQL/Sonar) + maxfiy maʼlumotlar (gitleaks,
-   `useDefault` bilan) + SCA (osv/npm-audit/Trivy/Dependabot) + litsenziyalar + lockfile + SBOM + SLSA
-   kelib chiqish maʼlumotlari + Scorecard + workflowʼlarni mustahkamlash (zizmor). Juda kam kod bazalarida bunday toʻliq stek mavjud.
-3. **Gudhart qonuniga qarshi choralar.** Qamrovni maqsad sifatida belgilash — klassik anti-pattern
-   («oʻlchov maqsadga aylanganda, u yaxshi oʻlchov boʻlishdan toʻxtaydi»). Bizda bunga qarshi
-   muvozanatlovchi vositalar bor: **mutation testing** (test shunchaki qatorni bajarganini emas,
-   balki xatoni aniqlay olishini oʻlchaydi), **`check-test-masking`** (testdan oʻtish uchun assertʼlarni zaiflashtirishni bloklaydi),
-   **har bir modul uchun minimal qamrov chegaralari** (faqat oson qismlarni emas, YUQORI xavfli kodni ham sinashga majbur qiladi) va
-   **`check-pr-evidence`** (18-qatʼiy qoida).
-4. **Gallyutsinatsiyaga qarshi / izchillik gateʼlari.** Kam uchraydigan va qimmatli toifa: `check-known-symbols`,
-   `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` hujjatlar, spetsifikatsiyalar va
-   satr orqali dispatch qilish amaldagi symbolʼlarga ishora qilishini taʼminlaydi. Lint/test aniqlamaydigan «chirkinlik»ni aniqlaydi.
-5. **Maslahat beruvchidan bloklovchiga oʻtish hayotiy sikli.** Yangi gateʼlar avval maslahat beruvchi sifatida kiritiladi (yetilish
-   jarayonida mergeʼlarni bloklamaydi), keyin sikl oxirida bloklovchiga aylanadi. Yuqori chegarani yoʻqotmasdan ishqalanishni kamaytiradi.
-6. **Infratuzilma mavjud boʻlmaganda muammosiz oʻtkazib yuborish.** Skanerlar (`--ratchet`) binary/network
-   ishlamasa, `exit 0` bilan yakunlanadi — yetishmayotgan infratuzilma hech qachon qonuniy PRʼni bloklamaydi. Yetuk muhandislik yondashuvi.
-7. **Kodlashtirilgan madaniyat.** Qatʼiy qoidalar + `trust-but-verify` + eskirgan allowlist + dalillar gateʼi
-   intizomni avtomatlashtirilgan tekshiruvga aylantiradi.
+1. **Ko'p metrikli mandalli dvigatel.** Tizimning yuragi. `quality-baseline.json` 24 ko'rsatkich
+   - Har birida yoʻnalish (`up`/`down`), bardoshlik (`eps`), sustlik (`tightenSlack`) va `dedicatedGate` bayrogʻi boʻlgan 4 ta ajratilgan asosiy chiziq. To'g'rilanadigan narsalar** qoling** belgilangan — bu kod bazasi entropiyasiga qarshi vositadir.
+2. **Ta'minot zanjiri uchun chuqur mudofaa.** SAST (CodeQL/Sonar) + sirlari ( `useDefault` bilan gitleaks ) + SCA (osv/npm-audit/Trivy/Dependabot) + litsenziyalari + lockfile + SBOM + SLSA provenance + Scorecard + ish oqimining qattiqlashishi (zizmor). Bir nechta kod bazalarida bu to'liq stek mavjud.
+3. **Gudxart qonuniga qarshi antidotlar.** Maqsad sifatida qamrov klassik anti-naqshdir ("o'lchov nishonga aylanganda, u yaxshi o'lchov bo'lishni to'xtatadi"). Bizda qarshi og'irliklar mavjud:** mutatsiya testi** (sinov xatoni ushlaydimi yoki yo'qligini o'lchaydi, u faqat chiziqni bajaradimi yoki yo'qmi),**`check-test-masking`** (o'tish uchun zaiflashtiruvchi tasdiqlarni bloklaydi),** har bir modul uchun qoplamali qavatlar** (faqat oson qismlarni emas, balki YUQORI xavf kodini sinab ko'rishga majbur qiladi) va**`check-pr-evidence`** (Qattiq qoida #18).
+4. **Gallyutsinatsiyaga qarshi / mustahkamlik eshiklari.** Noyob va qimmatli turkum: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` hujjatlar, spetsifikatsiyalar va string jo'natmalari jonli belgilarga ishora qilishini ta'minlaydi. lint/test bo'lmagan "chirigan" ni ushlaydi.
+5. **Maslahat → blokirovkasi hayot aylanishi.** Yangi eshiklar maslahat sifatida kiradi (pishirish paytida birlashishni bloklamang), so'ngra tsikl oxirida blokirovka qilinadi. Shiftni yo'qotmasdan ishqalanishni kamaytiradi.
+6. **Infra etishmayotganda chiroyli o'tish.** Skanerlar (`--ratchet`) `exit 0` dan chiqadi, agar binary/network muvaffaqiyatsiz bo'lsa — etishmayotgan infra hech qachon qonuniy PR bloklamaydi. Yetuk muhandislik.
+7. **Kodifikatsiyalangan madaniyat.** Qattiq qoidalar + `trust-but-verify` + stale-allowlist + dalillar-gate intizomini avtomatlashtirilgan tekshirishga aylantiradi.
 
-### Xolis zaifliklar (haqiqiy boʻshliqlar)
+### Halol kamchiliklar (haqiqiy kamchiliklar)
 
-1. **🔴 Fast-gates ajratilishi hanuz tuzilmaviy boʻshliq qoldirmoqda.** `quality.yml` (PR→`release/**`)
-   endi kod PRʼlari uchun typecheck, tezkor deterministik testlar va maslahat beruvchi production buildʼni
-   ishga tushiradi, biroq u hali ham `ci.yml` dagi release-PR tekshiruvlarining toʻliq qamrovini (qamrov ratchetʼlari,
-   paket artefakti, integratsiya, E2E, SonarQube) ishga tushirmaydi. Sabab (tezlik) asosli, ammo gate
-   merge amalga oshadigan joyda boʻlishi kerak (shift-left). **Eng katta kutilayotgan tuzilmaviy tuzatish.**
-2. **🟠 Gateʼlar haddan tashqari koʻpayishi/charchoq xavfi.** ~46 ta gate + 25 ta job — bu JUDA KOʻP. Sonarʼning oʻzi ogohlantiradi:
-   shartlarning haddan tashqari koʻpligi «gate charchogʻi» va ustuvorlik boʻyicha bahslarga sabab boʻlib, ayrim gateʼlarning
-   eʼtiborsiz qoldirilishi xavfini tugʻdiradi. DORA ogʻir gateʼlar bajarilish muddatini uzaytirishi haqida ogohlantiradi. Biz buni maslahat beruvchi darajalar va
-   mutlaq boʻlmagan ratchetʼlar bilan yumshatamiz, ammo **har bir gate uchun davriy ROI tekshiruvi** mavjud emas (doc-sync uchun ayrim
-   mikro-gateʼlarni birlashtirish mumkin).
-3. **🟠 Mutation score hali ratchet emas.** Qamrov koʻrsatkichlarini sunʼiy yaxshilashga qarshi eng kuchli vosita hozircha
-   **maslahat beruvchi** holatda. Bu kutilayotgan eng qimmatli vazifa (va uning 90% qismi allaqachon tayyor).
-4. **🟡 Bloklashi kerak boʻlgan maslahat beruvchi tekshiruvlar (toʻgʻri qamrovda).** `osv` (vulnCount) va `oasdiff`
-   muzlatilgan bazaviy koʻrsatkichlarga qaramay maslahat beruvchi holatda. osv-advisory mantiqan toʻgʻri (eski dependencyʼda yangi CVE paydo boʻlishi
-   aloqasiz PRʼni bloklashi mumkin) — ammo oraliq yechim mavjud (Trivyʼda qilganimiz kabi faqat CRITICAL+fixable holatlarini
-   bloklash). oasdiffʼning maslahat beruvchi holatda boʻlishi kontraktni buzuvchi oʻzgarish oʻtib ketishi mumkinligini anglatadi.
-5. **🟡 Runtime xavfsizligi faqat tungi rejimda.** schemathesis/garak/promptfoo/chaos/k6 kechasi ishga tushadi.
-   Bu toʻgʻri qaror (sekin ishlaydi, faol server kerak), ammo PR injection-guard regressiyasini kiritishi va u
-   faqat keyingi kecha aniqlanishi mumkin.
-6. **🟡 `main` da branch-protection OʻCHIRILGAN.** `BRANCH_LOCK_TOKEN` _release_ branchʼlarini qulflaydi, ammo
-   `main` ning oʻzi himoyalanmagan. Scorecard/DSOMM buni kamchilik deb baholaydi. Owner tomonidan chora koʻrish talab etiladi.
-7. **🟡 CodeQL default-setup rejimida; semgrep kodlashtirilmagan.** default-setup ishlaydi (0 ta ogohlantirish), ammo
-   commit qilingan `codeql.yml` koʻproq boshqaruv imkonini beradi; semgrep repoda versiyalanmasdan, tashqi bulut platformasi orqali ishlaydi.
+1. **🔴 Tezkor eshiklarning bo'linishi hali ham tizimli teshik qoldiradi.** `quality.yml` (PR→ `release/**`) hozirda PRs kodi uchun tip tekshiruvi, tezkor deterministik testlar va maslahat ishlab chiqarish tuzilmasini ishga tushiradi, lekin u hali ham `ci.yml` dan toʻliq reliz-PR yuzasini ishga tushirmaydi (qamrov latchets, paket artefakt, integratsiya, E2E, SonarQube). Motivatsiya (tezlik) amal qiladi, lekin eshik birlashish sodir bo'ladigan joyda bo'lishi kerak (shift-chap).** Kutilayotgan eng katta tuzilmaviy tuzatish.**
+2. **🟠 Gate sprawl/fatigue xavfi.** ~ 46 darvozasi + 25 ish o'rinlari A LOT hisoblanadi. Sonarning o'zi ogohlantiradi: juda ko'p shartlar "darvoza charchoqlari" va ustuvor munozaralarga sabab bo'ladi, darvoza e'tiborsiz qolishi xavfi bilan. DORA og'ir eshiklar yetkazib berish vaqtini talab qilishi haqida ogohlantiradi. Biz maslahat darajalari va mutlaq bo'lmagan ratchets bilan yumshatamiz, lekin a** har bir darvoza uchun davriy ROI ko'rib chiqish** yo'q (doc-sinx uchun ba'zi mikro-shlyuzlar birlashtirilgan).
+3. **🟠 Mutatsion ball hali ratchet emas.** O'yin o'ynashga qarshi eng kuchli antidot** maslahat** . Bu kutilayotgan eng yuqori qiymatli element (va allaqachon 90% qurilgan).
+4. **🟡 Bloklash kerak bo'lgan maslahatlar (to'g'ri doirada).** `osv` (vulnCount) va `oasdiff` muzlatilgan bazaviy ko‘rsatkichlarga qaramay maslahat hisoblanadi. osv-maslahat mantiqiy (eski depdagi yangi CVE bog'liq bo'lmagan PR bloklaydi) — lekin o'rta zamin bor (blok faqat CRITICAL+ tuzatish mumkin, biz Trivy bilan qilganimiz kabi). oasdiff maslahati shartnomani buzadigan o'zgarish o'tishi mumkinligini anglatadi.
+5. **🟡 Runtime xavfsizligi faqat tunda ishlaydi.** schemathesis/garak/promptfoo/chaos/k6 tunda yuguradi. To'g'ri qaror (sekin, jonli server kerak), lekin PR faqat keyingi kechada qo'lga olinadigan in'ektsiya himoyasi regressiyasini kiritishi mumkin.
+6. **🟡 `main` bo'yicha filialni himoya qilish OFF hisoblanadi.** `BRANCH_LOCK_TOKEN` _release_ shoxlarini qulflaydi, lekin `main` o'zi himoyalanmagan. Scorecard/DSOMM ding. Egasining harakati talab qilinadi.
+7. **🟡 CodeQL sukut bo'yicha sozlash; semgrep kodlanmagan.** sukut bo'yicha o'rnatish ishlaydi (0 ta ogohlantirish), lekin belgilangan `codeql.yml` ko'proq nazoratni beradi; semgrep tashqi bulut platformasi orqali ishlaydi, repoda versiyasi bo'lmagan.
 
 ---
 
-## 3-qism — Sifat nazorati nuqtalarining toʻliq katalogi (koʻchma)
+## 3-qism — Sifatni tekshirish punktlarining to'liq katalogi (portativ)
 
-Quyidagi 12 ta toifa qayta foydalanish mumkin boʻlgan shakldagi «sifat tizimi»dir. Har birida
-**maqsad** (nimani himoya qilish), **biz foydalanadigan vositalar** va istalgan stekda takrorlash uchun **muayyan vositaga bogʻliq boʻlmagan muqobil**
-keltirilgan.
+Quyidagi 12 ta toifa - qayta foydalanish mumkin bo'lgan shakldagi "sifat tizimi". Har bir ro'yxat** ob'ektiv** (nima himoya qilish kerak), the** biz foydalanadigan vositalar** va** asbob-agnostik ekvivalent** har qanday stekda takrorlash uchun.
 
 ### 1. Uslub va formatlash (deterministik, tezkor)
 
-- **OmniRoute:** lint-staged orqali Prettier + ESLint (pre-commit), 2 ta boʻsh joy/qoʻsh tirnoqlar/100 ta ustun.
-- **Umumiy:** avtomatik tuzatish imkoniga ega bitta formatlovchi + bitta linter; ular pre-commit bosqichida staged fayllarda ishga tushadi.
+- **OmniRoute:** Prettier + ESLint orqali lint bosqichli (oldindan topshiriq), 2-spaces/double-quotes/100col.
+- **Umumiy:** Avtomatik tuzatiladigan bitta formatlovchi + bir linter, bosqichli fayllarda oldindan bajarilishda ishlaydi.
 
-### 2. Turlar
+### 2. Turlari
 
-- **OmniRoute:** `typecheck:core` (bloklovchi) + `typecheck:noimplicit:core` (tavsiyaviy) + `type-coverage` uchun 92.17% ratchet + har bir fayl uchun any-byudjet.
-- **Umumiy:** CI ichida qatʼiy tur tekshiruvi + ratchet bilan boshqariladigan type-coverage koʻrsatkichi + har bir fayl uchun `any`/istisno yoʻli byudjeti.
+- **OmniRoute:** `typecheck:core` (bloklash) + `typecheck:noimplicit:core` (maslahat) + `type-coverage` ratchet 92,17% + har bir fayl uchun har qanday byudjet.
+- **Umumiy:** CI + qattiq tip tekshiruvi ratcheted type-qamrov metrik + har bir fayl `any`/escape-hatch byudjeti.
 
-### 3. Testlar (intensivlik)
+### 3. Sinovlar (intensivlik)
 
-- **OmniRoute:** bir-birini takrorlamaydigan 2 ta runner (Node native + vitest), 8 ta shard, umumiy qamrov 60/60/60/60 + ratchet ~76% + **muhim modullar uchun 8 ta modulga xos quyi chegara** + tungi property testlar + tungi **mutation testing**.
-- **Umumiy:** test runner(lar)i + **mutlaq** qamrovning quyi chegarasi (nolga tushishdan himoya) + qamrov **ratchet**i (regressiyadan himoya) + **yuqori xavfli kod uchun modulga xos quyi chegaralar** (Goodhart taʼsiridan himoya) + sof mantiq uchun property-based testlar + test sifatining haqiqiy oʻlchovi sifatida tungi **mutation testing**.
+- **OmniRoute:** 2 ta bir-biriga o'xshamaydigan yuguruvchi (Node native + vitest), 16 birlik parchalari, global qamrov 60/60/60/60 + ratchet ~ 76% +** Muhim modullar uchun har bir modul uchun 8 ta qavat** + tungi mulk sinovlari +** mutatsiya testi** kechasi.
+- **Umumiy:** test yuguruvchi(lar) +** mutlaq** qamrov qavati (nolga qarshi) + qamrovi** mandal** (anti-regressiya) +** yuqori xavfli kod uchun modulli qavatlar** (anti-Godhart) + xossasi sof mantiq + uchun** mutatsiya testi** sinov sifatining haqiqiy o'lchovi sifatida tungi.
 
-### 4. Test siyosati (tizimni aldashga qarshi)
+### 4. Sinov siyosati (oʻyinga qarshi)
 
-- **OmniRoute:** `pr-test-policy` (ishlab chiqarish kodi testni talab qiladi), `check-test-masking` (zaiflashtirilgan assertlarni bloklaydi), `pr-evidence` (muvaffaqiyat daʼvosi dalillar blokini talab qiladi), `test-discovery` (har bir test runner tomonidan aniqlanadi).
-- **Umumiy:** «yangi kod ⇒ yangi test» nazorat nuqtasi + olib tashlangan assert/tautologiya detektori + dalil talabi (TDD yoki amaldagi test) + hech bir test globlardan tashqarida yetim qolmasligi kafolati.
+- **OmniRoute:** `pr-test-policy` (mahsulot kodi sinovni talab qiladi), `check-test-masking` (zaiflashtirilgan tasdiqlarni bloklaydi), `pr-evidence` (muvaffaqiyat da'vosi dalil blokini talab qiladi), `test-discovery` (yuguruvchi tomonidan to'plangan har bir test).
+- **Umumiy:** "yangi kod ⇒ yangi test" darvozasi + assert-removed/tautology detektori + dalil talabi (TDD yoki jonli test) + hech qanday test globsdan tashqarida qolmasligini kafolatlaydi.
 
-### 5. Murakkablik va kod salomatligi (ratchetlar)
+### 5. Murakkablik va kod salomatligi (ratchets)
 
-- **OmniRoute:** ESLint ogohlantirishlari (3769↓), jscpd takrorlanishi (5.72%↓), siklomatik murakkablik+max-lines (1800↓), sonarjs kognitiv murakkabligi (753↓), knip orqali oʻlik kod/foydalanilmagan eksportlar (339↓), har bir faylning hajmi (muzlatilgan, faqat qisqarishi mumkin), siklik bogʻliqliklar (maxsus Tarjan, bloklovchi).
-- **Umumiy:** har bir salomatlik koʻrsatkichini ratchet bilan boshqarish (ogohlantirishlar, takrorlanish, siklomatik **va** kognitiv murakkablik, oʻlik kod, fayl hajmi, import sikllari). Yoʻnalish doimo «regressiyaga yoʻl qoʻymang».
+- **OmniRoute:** ESLint-ogohlantirishlar (3769 ↓), jscpd dublikatsiyasi (5,72%↓), siklomatik + max-lines murakkabligi (1800 ↓), kognitiv murakkablik sonarjlari (753 ↓), dead-code/unused-exports knip (339 ↓, per fayl), faqat qisqarish), dumaloq-deps (maxsus Tarjan, blokirovka qilish).
+- **Umumiy:** Har bir sog'liqni saqlash ko'rsatkichini (ogohlantirishlar, takrorlash, siklomatik** va** kognitiv murakkablik, o'lik kod, fayl hajmi, import davrlari). Yo'nalish har doim "qaytarmang".
 
-### 6. Statik xavfsizlik (SAST + sirlar)
+### 6. Statik xavfsizlik (SAST + sirlari)
 
-- **OmniRoute:** CodeQL (ogohlantirishlar ratcheti = 0), gitleaks (`[extend] useDefault=true` — juda muhim!), SonarQube, maxsus xavfsizlik qoidalari (public-creds, error-helper, route-guard-membership, route-validation).
-- **Umumiy:** ogohlantirishlar ratchetiga ega SAST (CodeQL/Sonar/semgrep) + **meros qilib olingan standart qoidalar toʻplami**ga ega sirlar skaneri (standart sozlamani almashtirib yuboradigan maxsus konfiguratsiya = koʻr zona) + loyihaga xos Hard Rule xavfsizlik nazorat nuqtalari.
+- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — kritik!), SonarQube, maxsus xavfsizlik qoidalari (ommaviy kreditlar, xatolik yordamchisi, marshrutni qo‘riqlash a’zoligi, marshrutni tekshirish).
+- **Umumiy:** SAST (CodeQL/Sonar/semgrep) alert ratchet + sirlari skaneri bilan** meros qilib olingan standart qoidalar to'plami** (standart = ko'r-ko'ronasini bekor qiladigan maxsus konfiguratsiya) + loyihasiga xos Hard Rule xavfsizlik eshiklari.
 
-### 7. Taʼminot zanjiri (bogʻliqliklar)
+### 7. Ta'minot zanjiri (qaramlik)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX ruxsat roʻyxati), lockfile-lint (HTTPS+sha512+registry), slopsquattingga qarshi `check-deps` (ruxsat roʻyxati + yoshi ≥72 soat).
-- **Umumiy:** bir nechta manbaga asoslangan SCA + litsenziyalar ruxsat roʻyxati + lockfile yaxlitligini tekshirish + yosh/typosquatting tekshiruviga ega bogʻliqliklar ruxsat roʻyxati + yangilanishlarni guruhlovchi bot.
+- **OmniRoute:** osv-skaner + npm-audit + Trivy + Dependabot (SCA), litsenziya tekshiruvi (SPDX ruxsat ro‘yxati) ≥ lockfile-lint (HTTPS+ sha512 + registr), `check-deps` anti-slopsquatting ( + ).
+- **Umumiy:** ko'p manbali SCA + litsenziyasi ruxsat etilgan ro'yxat + lockfile yaxlitligini tekshirish + qaramlik ruxsat ro'yxati bilan age/typosquatting tekshirish + guruhlangan yangilash bot.
 
-### 8. Taʼminot zanjiri (yigʻish va reliz)
+### 8. Ta'minot zanjiri (yaratish va chiqarish)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA kelib chiqish maʼlumotlari (`--provenance`), OpenSSF Scorecard (har hafta), workflowlarni mustahkamlash (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **Umumiy:** chop etishda SBOM yaratish + imzolangan kelib chiqish maʼlumotlari (SLSA L2+) + jadval asosida Scorecard + barcha workflowlarni mustahkamlash (minimal imtiyozli tokenlar, push qilmaydigan checkoutda saqlanib qoluvchi hisob maʼlumotlari boʻlmasligi, actionlar SHA orqali mahkamlanishi).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (haftalik), ish jarayonini qattiqlashtirish (zizmor: artipacked → `persist-credentials:false`, kesh-zaharlanish, token-ruxsatlar).
+- **Umumiy:** nashr qilishda SBOM yaratish + imzolangan manba (SLSA L2 +) + rejalashtirilgan ko‘rsatkichlar kartasi + barcha ish oqimlarini qattiqlashtirish (minimal imtiyozli tokenlar, itarishsiz hisob-kitobda doimiy hisobga olish ma’lumotlari yo‘q, SHA tomonidan mahkamlangan amallar).
 
 ### 9. Shartnomalar va API
 
-- **OmniRoute:** oasdiff (OpenAPIdagi moslikni buzuvchi oʻzgarishlar), schemathesis (tungi shartnoma fuzz-testi), openapi-coverage (hujjatlashtirilgan routelar foizi, ratchet 38.3%), openapi-security-tiers (spetsifikatsiya va route-guard).
-- **Umumiy:** moslikni buzuvchi oʻzgarishlar uchun shartnoma diffi (oasdiff/buf) + spetsifikatsiyaga qarshi property-based fuzz-test (schemathesis) + ratchet bilan boshqariladigan hujjatlashtirish qamrovi + spetsifikatsiya↔kod muvofiqligi.
+- **OmniRoute:** oasdiff (buzilish-o'zgartirish OpenAPI), sxemalar (kechalik shartnoma fuzz), openapi qamrovi (% hujjatlashtirilgan marshrutlar, ratchet 38,3%), openapi-xavfsizlik darajalari (spec va marshrutni qo'riqlash).
+- **Umumiy:** breaking-change contract diff (oasdiff/buf) + xossaga asoslangan fuzz spesifikatsiya (sxema) + ratcheted documentation coverage + spec ↔ code izchilligi.
 
-### 10. Hujjatlar va i18n (eskirishga qarshi)
+### 10. Docs & i18n (chirishga qarshi)
 
-- **OmniRoute:** docs-sync (aks ettirilgan versiyalar), docs-counts-sync (hujjatlardagi sonlar va koddagi sonlar), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
-- **Umumiy:** hujjatlar va kod oʻrtasida versiyalar/sonlar/muhit oʻzgaruvchilarini sinxronlash (ishonch emas, nazorat nuqtasi) + ichki havolalarni tekshirish + ratchet bilan boshqariladigan i18n qamrovi.
+- **OmniRoute:** docs-sync (ko‘zgulangan versiyalar), docs-counts-sinxronizatsiya (hujjatlardagi raqamlar va kodlar), env-doc-sync, doc-links, made-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1%).
+- **Umumiy:** versions/counts/env-vars hujjatlar va kod o'rtasida sinxronlash (ishonch emas, darvoza) + ichki havolalarni tasdiqlash + ratcheted i18n qamrovi.
 
-### 11. Gallyutsinatsiyaga qarshi kurash / izchillik (noyob toifa)
+### 11. Anti-gallyutsinatsiya / mustahkamlik (kamdan-kam uchraydigan toifa)
 
-- **OmniRoute:** known-symbols (satr orqali dispatch ⇒ amaldagi belgi), provider-consistency, fetch-targets (mijoz fetch soʻrovi ⇒ haqiqiy route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Umumiy:** har bir «takrorlangan yagona haqiqat manbasi» (registr, satr orqali dispatch, qatlamlararo havolalar) uchun ikkala tomonning mosligini isbotlaydigan nazorat nuqtasi. Typecheck/test aniqlay olmaydigan eskirishni tutadi.
+- **OmniRoute:** ma'lum belgilar (string jo'natma ⇒ yashash belgisi), provayder-mustahkamlik, olib kelish-maqsadlar (mijoz ⇒ haqiqiy marshrutni olish), hujjatlar-ramzlar, db-qoidalar (Qattiq qoidalar #2/#5), migratsiya-raqamlash.
+- **Umumiy:** har bir "haqiqatning takrorlangan manbasi" uchun (ro'yxatga olish kitobi, string jo'natma, o'zaro faoliyat havolalar) ikkala tomonning mos kelishini tasdiqlovchi eshik. typecheck/test qilmagan chiriganni ushlaydi.
 
-### 12. Barqarorlik va predmet sohasi (mahsulotga xos)
+### 12. Moslashuvchanlik va domen (mahsulotga xos)
 
-- **OmniRoute:** chaos (nosozlik kiritish), heap-growth (sizib chiqish), k6 (uzoq muddatli yuklama), promptfoo+garak (LLM red-team OWASP LLM Top 10), barqarorlikning 3 ta qonuni (circuit-breaker/cooldown/lockout).
-- **Umumiy:** **oʻz** predmet sohangizdagi nosozlik rejimlarini aniqlang va har biri uchun nazorat nuqtasiga ega boʻling (hatto u faqat tunda ishlasa ham). AI ilovalari uchun: inyeksiyaga qarshi red-team. Taqsimlangan tizimlar uchun: chaos + sizib chiqish + uzoq muddatli yuklama.
+- **OmniRoute:** betartiblik (noto'g'ri in'ektsiya), to'p o'sishi (oqish), k6 (ho'llash), promptfoo + garak (LLM red-team OWASP LLM Top 10), 3 ta chidamlilik qonunlari (circuit-breaker/cooldown/lockout).
+- **Umumiy:** nosozlik usullarini aniqlang** sizning** domen va har biri uchun darvoza (hatto tungi bo'lsa ham) mavjud. AI ilovalari uchun: injection red-team. Tarqalgan tizimlar uchun: chaos + leak + ho'llash.
 
 ---
 

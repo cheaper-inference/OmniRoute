@@ -13,7 +13,8 @@
     "cancelled": "Cancelado.",
     "jsonOpt": "Salida como JSON",
     "yesOpt": "Omitir confirmación",
-    "positiveIntegerRequired": "El límite debe ser un número entero positivo."
+    "positiveIntegerRequired": "El límite debe ser un número entero positivo.",
+    "starHint": "★ OmniRoute es gratis. Si ayudó, una estrella ayuda a otros a encontrarla: {url}"
   },
   "setup": {
     "title": "Configuración de OmniRoute",
@@ -287,6 +288,7 @@
     "retentionOpt": "Conservar solo las últimas N copias de seguridad",
     "passphrasePrompt": "Frase de contraseña de cifrado:",
     "noPassphrase": "Se requiere una frase de contraseña para la copia de seguridad cifrada.",
+    "restoreDecryptFailed": "La copia de seguridad {name} no se pudo descifrar (frase de contraseña incorrecta o archivo dañado); No se cambió nada.",
     "cloudFailed": "Advertencia: no se pudo subir a la nube. La copia de seguridad local se guardó.",
     "cloudUploaded": "Copia de seguridad subida a la nube: {url}",
     "auto": {
@@ -939,7 +941,31 @@
   "radar": {
     "description": "Inspeccionar y sincronizar los feeds del catálogo local de Radar",
     "status": "Mostrar la configuración local de Radar y el estado de la caché de feeds",
-    "sync": "Sincronizar el catálogo, las referencias, las ofertas y Intel mediante el servidor local"
+    "sync": "Sincronizar el catálogo, las referencias, las ofertas y Intel mediante el servidor local",
+    "star": {
+      "description": "desbloquear con GitHub",
+      "statusOption": "Mostrar el estado de las estrellas del radar local",
+      "forgetOption": "Borrar autorización de estrella de radar guardada",
+      "recheckOption": "Busque la estrella utilizando el inicio de sesión GitHub guardado",
+      "jsonOption": "Imprime el resultado como JSON",
+      "prompt": "Desbloquear con GitHub. Introduzca {userCode} en {verificationUri}.",
+      "unlocked": "Desbloqueado como {login}. Gracias por la estrella.",
+      "unlockedStatus": "El radar está desbloqueado.",
+      "locked": "El radar está bloqueado. Ejecute la estrella del radar omniruta para desbloquearlo.",
+      "announced": "El radar requerirá una estrella GitHub de {enforceAfter}.",
+      "notRequired": "Actualmente, el radar no requiere una estrella GitHub.",
+      "forgotten": "Autorización de estrella de radar borrada.",
+      "not_starred": "Aún no hemos podido encontrar tu estrella. Destaca el repositorio y vuelve a comprobarlo.",
+      "recheckHint": "Visite https://github.com/cheaper-inference/OmniRoute, y luego ejecute el radar omniruta estrella --recheck.",
+      "expired": "La autorización GitHub expiró. Ejecute el comando nuevamente.",
+      "denied": "La autorización GitHub fue denegada.",
+      "tryLater": "La verificación de estrellas por radar no está disponible temporalmente. Vuelve a intentarlo más tarde.",
+      "tokenInvalid": "Autorizar GitHub nuevamente con estrella de radar omniruta.",
+      "notConfigured": "El inicio de sesión GitHub no está configurado en el servidor local.",
+      "loginRequired": "Ejecute la estrella del radar omniruta para autorizar GitHub.",
+      "conflictingOptions": "Elija solo uno de --status, --forget o --recheck.",
+      "error": "No se pudo completar el desbloqueo de la estrella del radar."
+    }
   },
   "resilience": {
     "description": "Inspeccionar y gestionar los mecanismos de resiliencia",
@@ -973,7 +999,8 @@
       "description": "Gestionar la configuración de resiliencia",
       "threshold": "Umbral de fallos",
       "resetTimeout": "Tiempo de espera de restablecimiento en ms",
-      "baseCooldown": "Tiempo de espera base en ms"
+      "baseCooldown": "Tiempo de espera base en ms",
+      "p2cLatencyWeight": "Peso de latencia p2c, 0 (apagado) a 20"
     }
   },
   "nodes": {
@@ -1280,10 +1307,12 @@
     "scaffold": "Generar la estructura inicial de un nuevo plugin"
   },
   "launch": {
-    "description": "Iniciar Claude Code conectado a OmniRoute (local o remoto, con --profile)",
+    "description": "Inicia una herramienta de programación con IA orientada a OmniRoute: omniroute launch <tool> (Claude Code cuando no se especifica ninguna herramienta)",
     "token": "Token que debe enviar el cliente de Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "No se puede acceder a OmniRoute en {port}. Inícialo con 'omniroute serve'.",
-    "notFound": "No se encontró la CLI 'claude' en PATH."
+    "notFound": "No se encontró la CLI 'claude' en PATH.",
+    "toolsHelp": "Inicie una herramienta de codificación (inicia automáticamente la puerta de enlace, lista de modelos de sus proveedores conectados): omniroute launch <tool> [opciones] [-- toolArgs...] omniroute launch --list lista de herramientas ejecutables omniroute launch <tool> --help opciones para el lanzamiento de una herramienta (--model, --all-models, ...) Sin un nombre de herramienta, el lanzamiento inicia Claude Code con las opciones anteriores (en desuso).",
+    "gatewayDescription": "Inspeccionar o controlar la puerta de enlace que inició el lanzamiento omniruta"
   },
   "run": {
     "description": "Iniciar un destino de CLI compatible a través de OmniRoute"

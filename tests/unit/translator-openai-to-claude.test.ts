@@ -180,10 +180,12 @@ test("OpenAI -> Claude converts multimodal content, tool declarations, tool call
   );
 
   assert.equal(result.tools.length, 1);
-  assert.equal(result.tools[0].name, `${CLAUDE_OAUTH_TOOL_PREFIX}weather.get`);
+  // `weather.get` has a dot, which Claude rejects: it is sent as a legal alias that maps back.
+  const WIRE_WEATHER = result.tools[0].name;
+  assert.match(WIRE_WEATHER, /^proxy_weather_get_[0-9a-f]{12}$/);
   assert.deepEqual(result.tools[0].input_schema, { type: "object", properties: {} });
   assert.deepEqual(result.tools[0].cache_control, { type: "ephemeral", ttl: "1h" });
-  assert.equal(result._toolNameMap.get(`${CLAUDE_OAUTH_TOOL_PREFIX}weather.get`), "weather.get");
+  assert.equal(result._toolNameMap.get(WIRE_WEATHER), "weather.get");
 
   assert.equal(result.messages[0].role, "user");
   assert.equal(result.messages[0].content.length, 3);
@@ -210,7 +212,7 @@ test("OpenAI -> Claude converts multimodal content, tool declarations, tool call
   assert.equal(assistantMessage.content[0].data, undefined);
   assert.equal(assistantMessage.content[0].text, "Calling tool");
   assert.equal(assistantMessage.content[1].type, "tool_use");
-  assert.equal(assistantMessage.content[1].name, `${CLAUDE_OAUTH_TOOL_PREFIX}weather.get`);
+  assert.equal(assistantMessage.content[1].name, WIRE_WEATHER);
   assert.deepEqual(assistantMessage.content[1].input, { city: "Tokyo" });
   assert.deepEqual(assistantMessage.content[1].cache_control, { type: "ephemeral" });
 

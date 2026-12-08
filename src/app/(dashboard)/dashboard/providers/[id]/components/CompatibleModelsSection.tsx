@@ -24,6 +24,7 @@ import {
   type CompatModelRow,
 } from "../providerPageHelpers";
 import { ModelVisibilityToolbar } from "./ModelRow";
+import CompatibleModelImportModal from "./CompatibleModelImportModal";
 import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
 import { useModelOutputOverrides } from "../hooks/useModelOutputOverrides";
@@ -134,6 +135,7 @@ export default function CompatibleModelsSection({
   const [newModel, setNewModel] = useState("");
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [previewConnectionId, setPreviewConnectionId] = useState<string | null>(null);
   const [modelFilter, setModelFilter] = useState("");
   const [visibilityFilter, setVisibilityFilter] = useState<"all" | "visible" | "hidden">("all");
   const [freeFilter, setFreeFilter] = useState<"all" | "free" | "paid">("all");
@@ -344,14 +346,19 @@ export default function CompatibleModelsSection({
     }
   };
 
+  const activeConnectionId = connections.find((conn) => conn.isActive !== false && conn.id)?.id;
+  const useSelectiveImport = providerStorageAlias !== "openrouter";
+
   const handleImport = async () => {
-    if (!allowImport || importing) return;
-    const activeConnection = connections.find((conn) => conn.isActive !== false);
-    if (!activeConnection?.id) return;
+    if (!allowImport || importing || !activeConnectionId) return;
+    if (useSelectiveImport) {
+      setPreviewConnectionId(activeConnectionId);
+      return;
+    }
 
     setImporting(true);
     try {
-      await onImportWithProgress(activeConnection.id);
+      await onImportWithProgress(activeConnectionId);
     } catch (error) {
       console.error("Error importing models:", error);
       notify.error(t("failedImportModelsTryAgain"));
@@ -360,7 +367,7 @@ export default function CompatibleModelsSection({
     }
   };
 
-  const canImport = connections.some((conn) => conn.isActive !== false);
+  const canImport = Boolean(activeConnectionId);
 
   // Handle delete: remove from both alias and customModels DB
   const handleDeleteModel = async (modelId: string, alias?: string | null) => {
@@ -410,13 +417,33 @@ export default function CompatibleModelsSection({
             onClick={handleImport}
             disabled={!canImport || importing}
           >
-            {importing ? t("importingModels") : t("importFromModels")}
+            {useSelectiveImport
+              ? providerText(t, "fetchModelsForImport", "Fetch models")
+              : t(importing ? "importingModels" : "importFromModels")}
           </Button>
         )}
       </div>
 
       {allowImport && !canImport && (
         <p className="text-xs text-text-muted">{t("addConnectionToImport")}</p>
+      )}
+
+      {previewConnectionId && (
+        <CompatibleModelImportModal
+          connectionId={previewConnectionId}
+          provider={providerStorageAlias}
+          registeredIds={
+            new Set([
+              ...availableModels.map((model) => model.id),
+              ...customModels.map((model) => model.id),
+              ...fallbackModels.map((model) => model.id),
+              ...providerAliases.map(([, target]) => target.slice(providerStorageAlias.length + 1)),
+            ])
+          }
+          onClose={() => setPreviewConnectionId(null)}
+          onModelsChanged={onModelsChanged}
+          t={t}
+        />
       )}
 
       {allModels.length > 0 && (

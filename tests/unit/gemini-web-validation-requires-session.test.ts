@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 const { validateGeminiWebProvider } =
   await import("../../src/lib/providers/validation/webProvidersB.ts");
 const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
 const originalFetch = globalThis.fetch;
 test.afterEach(() => {
   globalThis.fetch = originalFetch;
 });
+test.after(resetDbInstance);
 
 const SIGNED_OUT_HTML = "<html><body>Gemini landing page (signed out)</body></html>";
 const SIGNED_IN_HTML = '<html><script>WIZ_global_data={"SNlM0e":"AKlEn5xyz123"}</script></html>';
@@ -27,6 +29,37 @@ test("gemini-web public validator: 200 signed-out page is not a valid session", 
   assert.equal(result.valid, false);
   assert.match(result.error || "", /Not signed in/i);
 });
+
+const exportedCookies = [
+  { name: "__Secure-1PSID", value: "FAKE-PSID", domain: ".google.com", path: "/" },
+  { name: "__Secure-1PSIDTS", value: "FAKE-TS" },
+];
+
+for (const [format, exported] of [
+  ["array", exportedCookies],
+  ["wrapped array", { cookies: exportedCookies }],
+] as const) {
+  test(`gemini-web public validator accepts a Cookie-Editor ${format}`, async () => {
+    const requests: { url: string; cookie: string | null }[] = [];
+    globalThis.fetch = async (url, init) => {
+      requests.push({ url: String(url), cookie: new Headers(init?.headers).get("cookie") });
+      return new Response(SIGNED_IN_HTML, { status: 200 });
+    };
+
+    const result = await validateProviderApiKey({
+      provider: "gemini-web",
+      apiKey: JSON.stringify(exported),
+    });
+
+    assert.deepEqual(requests, [
+      {
+        url: "https://gemini.google.com/app",
+        cookie: "__Secure-1PSID=FAKE-PSID; __Secure-1PSIDTS=FAKE-TS",
+      },
+    ]);
+    assert.equal(result.valid, true);
+  });
+}
 
 test("junk cookie value + 200 signed-out landing page (no SNlM0e) must be invalid (#15387)", async () => {
   globalThis.fetch = async () =>

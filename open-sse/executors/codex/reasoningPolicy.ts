@@ -1,3 +1,4 @@
+import { isAdaptiveEffort } from "../../services/adaptiveEffort.ts";
 import {
   CODEX_EFFORT_ORDER as EFFORT_ORDER,
   getCodexAliasEffortCap,
@@ -147,7 +148,8 @@ function requestedEffort(
 ): WireEffort | undefined {
   if (restoreOriginal && Object.hasOwn(metadata, "requestedThinkingEffort")) {
     const originalEffort = effort(metadata.requestedThinkingEffort);
-    if (originalEffort !== undefined) return originalEffort;
+    // The prepared request carries either the resolved tier or a supported native auto.
+    if (originalEffort !== undefined && !isAdaptiveEffort(originalEffort)) return originalEffort;
   }
   return effort(reasoning.effort) ?? effort(body.reasoning_effort);
 }

@@ -1,0 +1,103 @@
+export const APIKEY_PROVIDERS_COVERAGE_C1 = {
+  meldport: {
+    id: "meldport",
+    alias: "meldport",
+    name: "Meldport",
+    icon: "router",
+    color: "#0E7490",
+    textIcon: "MP",
+    website: "https://meldport.com",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: true,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    freeNote:
+      "Verified email accounts share 3,000,000 tokens per month across eligible free aliases. Meldport is run by an individual and sends prompts to undisclosed upstreams with their own data policies.",
+    apiHint:
+      "Create a workspace API key for https://api.meldport.com/v1. Turn off wallet fallback in both the account and key settings and use a :free alias.",
+  },
+  lucidity: {
+    id: "lucidity",
+    alias: "lucidity",
+    name: "Lucidity Composite",
+    icon: "router",
+    color: "#6D28D9",
+    textIcon: "LC",
+    website: "https://composite.lucidity.sh",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: true,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    freeNote:
+      "Eligible free aliases share 80 requests per day. Synth has no daily cap and a 5 requests per minute limit. Composite collects prompts and responses for training by default. You can opt out in Account Settings.",
+    apiHint:
+      "Create a Composite API key for https://composite.lucidity.sh/v1. Composite permits chat clients and prohibits coding-agent integrations and tool calls.",
+  },
+  cherryin: {
+    id: "cherryin",
+    alias: "cherryin",
+    name: "CherryIN",
+    icon: "router",
+    color: "#BE185D",
+    textIcon: "CI",
+    website: "https://cherryin.net",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: false,
+    freeNote: "Models marked free are available to paying users after their first payment.",
+    apiHint:
+      "Create an API key in the CherryIN console. Use https://open.cherryin.net/v1 with a key for the model group you want to access.",
+  },
+  neosantara: {
+    id: "neosantara",
+    alias: "neosantara",
+    name: "Neosantara",
+    icon: "router",
+    color: "#0F766E",
+    textIcon: "NS",
+    website: "https://www.neosantara.xyz",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    freeNote:
+      "Neosantara offers free monthly credits in rupiah. Its terms define the service to include the API and prohibit automated access. Violations can lead to suspension.",
+    apiHint:
+      "Neosantara issues API keys through its dashboard for https://api.neosantara.xyz/v1. Review its restrictions on automated access before connecting.",
+  },
+  "amazon-nova": {
+    id: "amazon-nova",
+    alias: "amazon-nova",
+    name: "Amazon Nova",
+    icon: "api",
+    color: "#A84300",
+    textIcon: "AN",
+    website: "https://nova.amazon.com/dev",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: true,
+    freeNote:
+      "Amazon offers free developer access and describes this API as unsuitable for production use.",
+    apiHint:
+      "Sign in at https://nova.amazon.com/dev/api for a Nova API key. Use it with https://api.nova.amazon.com/v1.",
+  },
+  shengsuanyun: {
+    id: "shengsuanyun",
+    alias: "shengsuanyun",
+    name: "Shengsuanyun",
+    icon: "router",
+    color: "#1D4ED8",
+    textIcon: "SY",
+    website: "https://router.shengsuanyun.com",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: false,
+    freeNote:
+      "The model list includes zero-priced routes. The quickstart asks users to confirm they have an available account balance.",
+    apiHint:
+      "Sign in by mobile number or WeChat to create an API key. Use it with https://router.shengsuanyun.com/api/v1.",
+  },
+} as const;

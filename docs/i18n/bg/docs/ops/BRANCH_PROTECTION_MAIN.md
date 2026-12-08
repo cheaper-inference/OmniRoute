@@ -4,10 +4,10 @@
 
 ---
 
-Действие от собственика. Приложете чрез Settings → Branches → Add rule или:
+Действие на собственика. Приложете чрез Настройки → Клонове → Добавете правило или:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Повишава оценката на Scorecard за Branch-Protection от 0. `enforce_admins:false` запазва съществуващия
-процес за сливане напред работещ; задайте го на `true`, след като процесът се стабилизира.
+Повдига Scorecard Branch-Protection от 0. `enforce_admins:false` поддържа съществуващия поток за препращащо сливане работещ; затегнете до `true` след като стане стабилен.

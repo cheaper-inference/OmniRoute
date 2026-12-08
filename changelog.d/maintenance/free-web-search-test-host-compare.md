@@ -1,0 +1,1 @@
+- **tests:** The free web search anti-bot test matches mocked requests by exact URL hostname.

@@ -4,7 +4,7 @@
 
 ---
 
-> **Quelle der Wahrheit:** `electron/` Arbeitsbereich** Letzte Aktualisierung:** 28.06.2026 — v3.8.40
+> **Quelle der Wahrheit:** `electron/` Arbeitsbereich
 
 OmniRoute liefert eine plattformübergreifende Desktop-App (Windows / macOS / Linux), die darauf aufbaut**Electron 41** +** Elektronenbildner 26.10** . Die Desktop-App erzeugt den eigenständigen Next.js -Server als untergeordneten Prozess, richtet einen `BrowserWindow` darauf und fügt eine Taskleiste, einen automatischen Updater, IPC Brücke und einen geheimen Null-Konfigurations-Bootstrap hinzu.
 
@@ -132,7 +132,7 @@ Die Empfangshelfer geben a zurück** Entsorgerfunktion** Anstatt sich auf `remov
 
 ## Serverlebenszyklus
 
-`main.js` erzeugt das eigenständige Next.js -Bundle direkt mit der Electron Node-Laufzeitumgebung, um eine Nichtübereinstimmung des nativen Moduls ABI mit dem System-Node zu vermeiden:
+`main.js` erzeugt das eigenständige Next.js Bundle direkt mit der Electron Knotenlaufzeit, um eine Nichtübereinstimmung des nativen Moduls ABI mit dem Systemknoten zu vermeiden:
 
 ```js
 spawn(process.execPath, [serverScript], {
@@ -144,10 +144,20 @@ spawn(process.execPath, [serverScript], {
 
 Höhepunkte:
 
-- `waitForServer()` fragt den URL bis zu 30 s ab, bevor das Fenster angezeigt wird (kein leerer Bildschirm beim Kaltstart).
+- `waitForServer()` fragt den URL bis zu 30 s lang ab, bevor das Fenster angezeigt wird (kein leerer Bildschirm beim Kaltstart).
 - `stdio: "pipe"` erfasst stdout/stderr; Fertige Phrasen (`Ready` / `listening`) geben `server-status: running` über IPC aus.
 - `before-quit` wartet bis zu 5 s auf ordnungsgemäßen SIGTERM (WAL Prüfpunkt) und sendet dann SIGKILL.
 - Der Port-Umschalter im Fach (`20128`, `3000`, `8080`) stoppt und startet den Server neu und lädt dann den BrowserWindow neu.
+
+### Nächster freier Port (Opt-in)
+
+Standardmäßig fragt der eingebettete Server nach Port `20128` und stoppt dort. Mit `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (ein Feature-Flag, das einen Neustart erfordert, standardmäßig deaktiviert) sorgt ein ausgelasteter `20128` dafür, dass die App `20129` nacheinander an `20133` versucht und den ersten verwendet, den sie binden kann.
+
+- **Wo die Flagge gelesen wird.** Der Electron Hauptprozess ist CommonJS und startet den Server, bevor eine Datenbank oder ein Dashboard existiert, sodass er das Flag aus seiner Umgebung liest: der Prozessumgebung `<DATA_DIR>/.env` oder `<DATA_DIR>/server.env`. Eine Dashboard-Überschreibung des Flags wird vom Hauptprozess nicht gelesen; Legen Sie die Umgebungsvariable fest und starten Sie die App neu. Die gepackte App hat keine Zod-Abhängigkeit, daher werden der Flag-Wert und die IPC -Ereignisse manuell in `electron/lib/localServerStartup.js` validiert (strikter Typ, Portbereich, begrenzter Code, passendes Token).
+- **Es zählt nur eine bestätigte Bindung.** Der Server-Wrapper (`server-ws.mjs`) meldet `listening` oder den Listen-Fehler über einen privaten IPC Kanal an die Shell, der mit einem Token pro Versuch versehen ist, den die Shell durch die Umgebung (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) leitet. Die Shell wechselt erst zum nächsten Port, nachdem vom aktiven Kind ein `EADDRINUSE` gemeldet und das Kind beendet wurde. Ein anderes Programm, das `200` auf `20128` antwortet, autorisiert niemals etwas: Das Fenster URL, Tray, `port-changed`, `server-status`, `get-app-info` und das `PORT`/`OMNIROUTE_PORT` des Servers folgen alle dem Port, den das aktive Kind bestätigt hat (und seine Gesundheitsprüfung bestanden hat).
+- **Umfang.** Lokaler Grafikmodus nur mit dem Standardport. Ein expliziter `PORT` oder `OMNIROUTE_PORT`, ein geteilter `API_PORT`/`DASHBOARD_PORT`, ein Remote-Server, ein Dev-Modus und ein Headless-Modus behalten den Single-Port-Start bei. Wird neu gestartet und der Tray-Port-Umschalter verwendet weiterhin den bestätigten Port und sucht nie wieder. Es gibt keinen Fallback für zufällige Ports.
+- **Wenn jeder Port belegt ist** (oder die Bindung schlägt aus einem anderen Grund fehl, z. B. `EACCES`) Die App zeigt ein Fehlerfeld an und wird beendet, anstatt ein Fenster zu öffnen.
+- **Legacy-Pakete.** Ein Bundle, dessen `server-ws.mjs` seine Bindung nicht meldet (ältere Builds oder ein nackter `server.js`), kann einen Port nicht bestätigen, daher bleibt die Suche ausgeschaltet und der Start erfolgt mit dem Legacy-Paket.
 
 ## Geheimer Bootstrap ohne Konfiguration
 
@@ -198,7 +208,7 @@ Die Prozessumgebung wird erfasst, wenn die App gestartet wird, sodass eine Syste
 
 ## Automatische Aktualisierung
 
-Verwendet `electron-updater` mit dem GitHub Anbieter (`diegosouzapw/OmniRoute`).
+Verwendet `electron-updater` mit dem GitHub Anbieter (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Über `update-status` IPC an den Renderer weitergeleitete Ereignisse: `checking`, `available`, `not-available`, `downloading` (mit `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ Verwendet `electron-updater` mit dem GitHub Anbieter (`diegosouzapw/OmniRoute`).
 1. `npm run build` → Next.js eigenständig in `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → wird erneut in `.next/electron-standalone` bereitgestellt und schreibt absolute Pfade innerhalb `server.js` + `required-server-files.json` neu, sodass das Bundle verschoben werden kann.
 3. `electron-builder` -Pakete `main.js`, `preload.js`, `node_modules` und `extraResources: { ../.next/electron-standalone → app }`.
+
+### Installation mit deaktivierten Lebenszyklusskripten
+
+Führen Sie `npm ci --ignore-scripts` in `electron/` aus. Die Desktop-Sperrdatei verfügt über keine genehmigten Installations-Hooks. Der Release-Workflow verwendet die gleiche skriptfreie Root-Installation für die gemeinsame Standalone-Version und den Pro-Runner-Fallback und hydratisiert dann Plattform-Optionale vor dem Packen.
+
+`prepare:bundle` erfordert das bereitgestellte `better-sqlite3` -Paket und den Node-API-Prebuild für den Host. Stellen Sie für Cross-Packaging `ELECTRON_TARGET_PLATFORM` und `ELECTRON_TARGET_ARCHS` so ein, dass sie mit den Zielen des Installationsprogramms übereinstimmen. Die Linux Version verwendet `linux` und `x64,arm64` um beide Glibc-Prebuilds zu überprüfen.
 
 ### Ziele aufbauen
 
@@ -273,7 +289,7 @@ Artefakte landen in `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Releases werden in GitHub Releases (`diegosouzapw/OmniRoute`) veröffentlicht, wo `electron-updater` auch nach neuen Versionen sucht.
+Releases werden in GitHub Releases (`cheaper-inference/OmniRoute`) veröffentlicht, wo `electron-updater` auch nach neuen Versionen sucht.
 
 ## Fehlerbehebung
 

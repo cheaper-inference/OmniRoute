@@ -4,10 +4,10 @@
 
 ---
 
-Åtgärd för ägaren. Tillämpa via Inställningar → Branches → Add rule, eller:
+Ägarens åtgärd. Ansök via Inställningar → Branches → Lägg till regel, eller:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Höjer Scorecard Branch-Protection från 0. `enforce_admins:false` gör att det befintliga
-flödet för framåtriktad sammanslagning förblir användbart; ändra till `true` när det är stabilt.
+Lyfter Scorecard Branch-Protection från 0. `enforce_admins:false` håller det befintliga forward-merge-flödet fungerande; dra åt till `true` när den är stabil.

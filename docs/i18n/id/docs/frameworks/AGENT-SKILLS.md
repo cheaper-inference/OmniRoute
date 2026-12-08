@@ -4,21 +4,20 @@
 
 ---
 
-> **Sumber acuan:** `src/lib/agentSkills/` (katalog, generator, parser) + direktori `skills/` (file SKILL.md)
-> **Terakhir diperbarui:** 2026-08-02 — v3.8.50
+> **Sumber kebenaran:** `src/lib/agentSkills/` (katalog, generator, parser) direktori + `skills/` (file SKILL.md )
 
-Agent Skills adalah file SKILL.md terstruktur yang mengajarkan agen eksternal, klien MCP, dan orkestrator A2A cara menggunakan REST API dan CLI OmniRoute. Tidak seperti [Omni Skills](./SKILLS.md) (yang merupakan definisi alat LLM yang dijalankan di dalam OmniRoute), Agent Skills adalah sebuah _katalog dokumentasi_ — markdown statis yang dapat dimasukkan secara langsung ke dalam konteks agen.
+Keterampilan Agen adalah file SKILL.md terstruktur yang mengajarkan agen eksternal, klien MCP, dan orkestrator A2A cara menggunakan OmniRouteREST dan CLI dari API. Tidak seperti [Omni Skills](./SKILLS.md) (yang merupakan definisi alat LLM yang dijalankan di dalam OmniRoute), Agent Skills adalah _katalog dokumentasi_ penurunan harga statis — yang dapat dimasukkan langsung ke dalam konteks agen.
 
 ---
 
-## Ikhtisar
+## Ringkasan
 
-Katalog ini berisi **45 Agent Skills** (23 REST API + 21 CLI + 1 alur kerja konfigurasi). Setiap skill memiliki:
+Katalog berisi** 45 Keterampilan Agen** (23 REST API + 21 CLI + 1 alur kerja konfigurasi). Setiap keterampilan memiliki:
 
-- Sebuah **ID kanonis** (`omni-auth`, `cli-serve`, dll.)
-- Sebuah file **SKILL.md** di `skills/{id}/SKILL.md` dengan frontmatter YAML (`name`, `description`) + isi markdown yang kaya
-- **Endpoint REST** (skill API) atau **subperintah CLI** (skill CLI) yang diturunkan dari spesifikasi OpenAPI dan registri CLI
-- Sebuah **URL raw GitHub** untuk pengambilan langsung: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** ID kanonik** (`omni-auth`, `cli-serve`, dll.)
+- A**SKILL.md** file dalam `skills/{id}/SKILL.md` dengan YAML frontmatter (`name`, `description`) + rich markdown body
+- **titik akhir REST** (keterampilan API ) atau** subperintah CLI** (keterampilan CLI ) berasal dari spesifikasi OpenAPI dan registri CLI
+- A**GitHub mentah URL** untuk pengambilan langsung: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ Lihat [A2A-SERVER.md](./A2A-SERVER.md) untuk detail protokol.
 
 ---
 
-## Cara Agen Eksternal Menggunakan Skill
+## Bagaimana Agen Eksternal Mengonsumsi Keterampilan
 
 ### 1. Penemuan melalui REST
 
 ```bash
-# Dapatkan katalog lengkap
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Dapatkan SKILL.md untuk injeksi konteks
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Penemuan melalui MCP
 
 ```typescript
-// Di klien MCP Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → larik AgentSkill dengan rawUrl untuk masing-masing
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Penemuan melalui A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table adalah tabel markdown dengan semua 45 ID skill + kolom rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Pengambilan langsung raw GitHub (tidak memerlukan server)
+### 4. Pengambilan mentah GitHub langsung (tidak diperlukan server)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Respons generator adalah `GeneratorReport`:
 
 ---
 
-## API Cakupan
+## Cakupan API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

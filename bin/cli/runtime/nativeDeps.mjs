@@ -6,13 +6,32 @@ import {
   readSync,
   closeSync,
   mkdirSync,
+  mkdtempSync,
+  copyFileSync,
+  renameSync,
+  rmSync,
+  realpathSync,
 } from "node:fs";
-import { join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { platform as osPlatform } from "node:os";
 import { resolveDataDir } from "../data-dir.mjs";
+import { npmBin, npmExecInvocation } from "../npm-exec.mjs";
+import { isTermux } from "../../../scripts/build/postinstallSupport.mjs";
+import {
+  localRebuildEnv,
+  planBetterSqliteRebuild,
+} from "../../../scripts/build/sqliteRebuildPlan.mjs";
+import { BETTER_SQLITE3_VERSION } from "./sqliteRuntime.mjs";
 
-const BETTER_SQLITE3_VERSION = "12.10.1";
+const PACKAGE_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
+const SQLITE_VERSION = BETTER_SQLITE3_VERSION.split("@")[1];
+const KEYTAR_VERSION = "7.9.0";
+const SQLITE_BUILD = "node-gyp clean && node-gyp rebuild --release --force_build=1";
+const KEYTAR_INSTALL = "prebuild-install || npm run build";
+const KEYTAR_BUILD = "node-gyp rebuild";
 
 // #14355: better-sqlite3's own install script writes here on npm 11+ once
 // the script is actually permitted to run — see ensureRuntimeDir()'s
@@ -225,30 +244,247 @@ export function npmInstallRuntime(pkgs, opts = {}) {
 }
 
 /**
- * Ensure better-sqlite3 is installed and valid in the runtime dir.
- * Returns { betterSqlite: boolean }.
+ * Probe the same module resolution as the standalone server. Keep native crashes
+ * and a hung Windows loader outside the CLI process.
  */
-export function ensureBetterSqliteRuntime({ silent = false, force = false } = {}) {
-  ensureRuntimeDir();
-  const valid = hasModule("better-sqlite3") && isBetterSqliteBinaryValid();
-  if (valid && !force) {
-    if (!silent) process.stdout.write("[omniroute][runtime] better-sqlite3 OK\n");
+export function probeBetterSqlite(appDir, spawn = spawnSync, nativeBinding = "") {
+  try {
+    const result = spawn(
+      process.execPath,
+      [
+        "-e",
+        `const requireFromApp = require("node:module").createRequire(process.argv[1]);
+        const Database = requireFromApp("better-sqlite3");
+        const db = new Database(":memory:", process.argv[2] ? { nativeBinding: process.argv[2] } : {});
+        try {
+          if (db.prepare("SELECT 42 AS value").get().value !== 42) process.exitCode = 1;
+        } finally { db.close(); }`,
+        join(appDir, "server.js"),
+        nativeBinding,
+      ],
+      { timeout: 5_000, stdio: "ignore", windowsHide: true }
+    );
+    return result.status === 0;
+  } catch {
+    return false;
+  }
+}
+
+export function installedAppDir(root = PACKAGE_ROOT) {
+  return existsSync(join(root, "dist", "server.js")) ? join(root, "dist") : join(root, "app");
+}
+
+/** Accept only a real package in this install or its immediate npm hoist directory. */
+function resolveInstalledManifest(root, name, version) {
+  const realRoot = realpathSync(root);
+  const requireFromInstall = createRequire(join(realRoot, "package.json"));
+  const file = requireFromInstall.resolve(`${name}/package.json`);
+  const parent = dirname(realRoot);
+  const candidates = [join(realRoot, "node_modules", name, "package.json")];
+  if (basename(parent) === "node_modules") {
+    candidates.push(join(parent, name, "package.json"));
+  }
+  if (!candidates.includes(file) || realpathSync(file) !== file) {
+    throw new Error(`unexpected installed path for ${name}`);
+  }
+  const manifest = JSON.parse(readFileSync(file, "utf8"));
+  if (manifest.name !== name || manifest.version !== version) {
+    throw new Error(`expected installed ${name}@${version}`);
+  }
+  return { file, manifest };
+}
+
+function runInstalledScript(args, options) {
+  const [command, argv, invocation] = npmExecInvocation(process.platform, npmBin(), args);
+  return spawnSync(command, argv, { ...invocation, ...options, stdio: "inherit" });
+}
+
+function installedScriptEnv(env) {
+  // Drop cross-target overrides before preparing the binding for this Node process.
+  const local = localRebuildEnv(env);
+  for (const key of Object.keys(local)) {
+    if (
+      /^npm_config_(arch|target_arch|platform|target_platform|target|runtime|libc|build_from_source|disturl|nodedir|script_shell)$/i.test(
+        key
+      )
+    ) {
+      delete local[key];
+    }
+  }
+  return local;
+}
+
+/**
+ * Patch node-gyp's common.gypi to include the android_ndk_path variable.
+ *
+ * On Termux/Android, node-gyp's bundled common.gypi (in ~/.cache/node-gyp/<version>/)
+ * does not define the `android_ndk_path` variable that the build system expects.
+ * Setting GYP_DEFINES="android_ndk_path=''" is not enough because common.gypi
+ * is parsed separately and the variable must be declared in the 'variables' section.
+ *
+ * This function finds and patches the common.gypi for the current Node.js version,
+ * adding `'android_ndk_path%': ''` to the variables block. The patch is idempotent.
+ */
+function patchNodeGypCommonGypi(env) {
+  try {
+    const nodeVersion = process.version; // e.g. "v26.4.0"
+    const gypDir = join(
+      env.HOME || env.USERPROFILE || "/root",
+      ".cache",
+      "node-gyp",
+      nodeVersion.replace(/^v/, "")
+    );
+    const commonGypi = join(gypDir, "include", "node", "common.gypi");
+
+    if (!existsSync(commonGypi)) {
+      console.warn(`  ⚠️  common.gypi not found at ${commonGypi}, skipping patch`);
+      return;
+    }
+
+    let content = readFileSync(commonGypi, "utf8");
+
+    // Check if already patched
+    if (content.includes("android_ndk_path")) {
+      return;
+    }
+
+    // Find the variables section and add android_ndk_path
+    // The pattern is: 'variables': { 'node_use_openssl%': ... }
+    // We insert our variable right after the opening of the variables block
+    const variablesMatch = content.match(/('variables'\s*:\s*\{)/);
+    if (variablesMatch) {
+      const insertPos = content.indexOf(variablesMatch[0]) + variablesMatch[0].length;
+      content =
+        content.slice(0, insertPos) + "\n      'android_ndk_path%': ''," + content.slice(insertPos);
+      writeFileSync(commonGypi, content, "utf8");
+      console.log(`  ✅ Patched common.gypi for Android at ${commonGypi}`);
+    }
+  } catch (err) {
+    console.warn(`  ⚠️  Could not patch common.gypi: ${err.message}`);
+  }
+}
+
+function replaceBrokenPrebuild(app, plan, file, probe) {
+  // Reuse the driver's own target lookup. On Termux a Node build reporting
+  // linux can select a glibc/musl prebuild before checking build/Release.
+  const requireFromPackage = createRequire(file);
+  const { getPrebuildPath } = requireFromPackage(join(plan.packageDir, "lib", "binding.js"));
+  const prebuild = getPrebuildPath();
+  const prebuildDir = join(plan.packageDir, "prebuilds");
+  if (
+    !prebuild ||
+    dirname(prebuild) !== prebuildDir ||
+    realpathSync(prebuildDir) !== prebuildDir ||
+    realpathSync(plan.binaryFrom) !== plan.binaryFrom ||
+    !probe(app, undefined, plan.binaryFrom)
+  ) {
+    return false;
+  }
+  const temporary = mkdtempSync(join(prebuildDir, ".omniroute-repair-"));
+  try {
+    const pending = join(temporary, basename(prebuild));
+    copyFileSync(plan.binaryFrom, pending);
+    renameSync(pending, prebuild);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+  return probe(app);
+}
+
+/** Explicit source repair of the installed SQLite package. Ordinary boot only probes. */
+export function ensureBetterSqliteRuntime({
+  root = PACKAGE_ROOT,
+  silent = false,
+  force = false,
+  env = process.env,
+  platform = process.platform,
+  arch = process.arch,
+  probe = probeBetterSqlite,
+  run = runInstalledScript,
+  patchTermux = patchNodeGypCommonGypi,
+} = {}) {
+  const app = installedAppDir(root);
+  if (!force && probe(app)) return { betterSqlite: true };
+
+  const isAndroid = platform === "android" || isTermux(env);
+  const timeout = isAndroid ? 600_000 : 300_000;
+  try {
+    if (!["linux", "darwin", "win32"].includes(platform) && !isAndroid) {
+      throw new Error(`unsupported SQLite repair platform ${platform}-${arch}`);
+    }
+    const { file, manifest } = resolveInstalledManifest(root, "better-sqlite3", SQLITE_VERSION);
+    const plan = planBetterSqliteRebuild({
+      resolvePackageJson: () => file,
+      exists: existsSync,
+      env: installedScriptEnv(env),
+    });
+    if (plan.action !== "rebuild" || manifest.scripts?.["build-release"] !== SQLITE_BUILD) {
+      throw new Error("installed better-sqlite3 has no reviewed source build");
+    }
+    if (isAndroid) {
+      plan.env.GYP_DEFINES = "android_ndk_path=''";
+      patchTermux(plan.env);
+    }
+    const result = run(
+      ["run", "build-release", "--ignore-scripts", "--offline", "--no-audit", "--no-fund"],
+      { cwd: plan.packageDir, env: plan.env, timeout }
+    );
+    if (result.error?.code === "ETIMEDOUT") {
+      throw new Error(`better-sqlite3 build timed out after ${timeout / 1000}s`);
+    }
+    if (result.status !== 0 || (!probe(app) && !replaceBrokenPrebuild(app, plan, file, probe))) {
+      throw new Error("better-sqlite3 build or native query failed");
+    }
     return { betterSqlite: true };
+  } catch (err) {
+    if (!silent) console.error(`[omniroute][runtime] ${err.message}`);
+    return { betterSqlite: false };
   }
-  if (!silent) {
-    process.stdout.write(
-      `[omniroute][runtime] Installing better-sqlite3@${BETTER_SQLITE3_VERSION} into runtime...\n`
-    );
+}
+
+function probeKeytar(root) {
+  try {
+    const requireFromPackage = createRequire(join(root, "package.json"));
+    return typeof requireFromPackage("keytar").getPassword === "function";
+  } catch {
+    return false;
   }
-  const ok = npmInstallRuntime([`better-sqlite3@${BETTER_SQLITE3_VERSION}`], { silent });
-  if (!ok && !silent) {
-    process.stderr.write(
-      "[omniroute][runtime] better-sqlite3 install failed.\n" +
-        "  This usually means npm install scripts are blocked.\n" +
-        "  Try: npm install-scripts approve better-sqlite3\n"
-    );
+}
+
+/** Explicit compatibility hook for credentials already stored using keytar. */
+export function prepareInstalledKeytar({
+  root = PACKAGE_ROOT,
+  platform = process.platform,
+  arch = process.arch,
+  env = process.env,
+  silent = false,
+  probe = probeKeytar,
+  run = runInstalledScript,
+} = {}) {
+  try {
+    if (
+      !["linux", "darwin", "win32"].includes(platform) ||
+      !["x64", "arm64"].includes(arch) ||
+      isTermux(env)
+    ) {
+      throw new Error(`unsupported keytar platform ${platform}-${arch}`);
+    }
+    const { file, manifest } = resolveInstalledManifest(root, "keytar", KEYTAR_VERSION);
+    if (probe(root)) return true;
+    if (manifest.scripts?.install !== KEYTAR_INSTALL || manifest.scripts?.build !== KEYTAR_BUILD) {
+      throw new Error("installed keytar has no reviewed install/build scripts");
+    }
+    const result = run(["run", "install", "--ignore-scripts", "--no-audit", "--no-fund"], {
+      cwd: dirname(file),
+      env: installedScriptEnv(env),
+      timeout: 180_000,
+    });
+    if (result.status !== 0 || !probe(root)) throw new Error("keytar binding did not load");
+    return true;
+  } catch (err) {
+    if (!silent) console.error(`[omniroute][runtime] ${err.message}`);
+    return false;
   }
-  return { betterSqlite: ok && hasModule("better-sqlite3") && isBetterSqliteBinaryValid() };
 }
 
 /**

@@ -343,7 +343,9 @@ export async function listEmbeddingProviders(): Promise<EmbeddingProviderListing
   for (const [providerId, config] of Object.entries(EMBEDDING_PROVIDERS)) {
     let hasKey = false;
     try {
-      const creds = await getProviderCredentials(providerId);
+      const creds = await getProviderCredentials(providerId, null, null, null, {
+        serviceKind: "embedding",
+      });
       hasKey = !!(
         creds &&
         !("allRateLimited" in creds && creds.allRateLimited) &&
@@ -395,7 +397,9 @@ export async function listEmbeddingProviders(): Promise<EmbeddingProviderListing
     for (const id of derivable) {
       let hasKey = false;
       try {
-        const creds = await getProviderCredentials(id);
+        const creds = await getProviderCredentials(id, null, null, null, {
+          serviceKind: "embedding",
+        });
         hasKey = !!(
           creds &&
           !("allRateLimited" in creds && creds.allRateLimited) &&

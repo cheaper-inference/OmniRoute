@@ -4,9 +4,7 @@
 
 ---
 
-Ushbu hujjatda
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) uchun amalga oshirish qarori qayd etilgan. Ommaviy mahsulotlar
-toʻrtta provayder oilasi sifatida taqdim etiladi. Mintaqa alohida mahsulot emas, balki ulanish maʼlumotidir.
+Ushbu hujjat [#7854 soni](https://github.com/cheaper-inference/OmniRoute/issues/7854) bo'yicha qarorni amalga oshirishni qayd etadi. Jamoat mahsulotlari to'rtta provayder oilasi sifatida taqdim etiladi. Hudud alohida mahsulot emas, ulanish ma'lumotlaridir.
 
 ## Qaror
 
@@ -26,17 +24,16 @@ ish vaqti hostlaridan birgalikda foydalanadi, ammo ular alohida provayder identi
 hisoblarni shu interfeyslar orqali boshqaradi. Alibaba va Qwen Cloud Token Plan mahsulotlari
 turli endpoint oilalaridan foydalanadi, shuning uchun barcha toʻrtta mahsulot alohida provayder IDlari sifatida qoladi.
 
-## Endpoint matritsasi
+## Yakuniy nuqta matritsasi
 
-| Provayder oilasi        | `global-sg`                                                              | `china-beijing`                                                      | Uzatish formati |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic       |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI          |
+| Provayder oilasi        | `global-sg`                                                              | `china-beijing`                                                      | Tel formati |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-API kaliti va endpoint bir xil mahsulot hamda mintaqaga tegishli boʻlishi kerak. Mintaqani tanlash
-tekshiruv va odatiy soʻrovlar uchun ishlatiladigan oldindan sozlangan endpointni oʻzgartiradi.
+API kaliti va oxirgi nuqta bir xil mahsulot va mintaqaga tegishli bo'lishi kerak. Hududni tanlash tekshirish va oddiy so'rovlar tomonidan ishlatiladigan oldindan o'rnatilgan so'nggi nuqtani o'zgartiradi.
 
 ## Ulanish shartnomasi
 

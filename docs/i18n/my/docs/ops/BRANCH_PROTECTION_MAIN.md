@@ -4,10 +4,10 @@
 
 ---
 
-ပိုင်ရှင်မှ လုပ်ဆောင်ရန်။ Settings → Branches → Add rule မှတစ်ဆင့် အသုံးပြုပါ၊ သို့မဟုတ်-
+ပိုင်ရှင်အရေးယူ။ ဆက်တင်များ → ဘဏ်ခွဲများ → စည်းမျဉ်းကို ပေါင်းထည့်ပါ သို့မဟုတ် လျှောက်ထားပါ-
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Scorecard Branch-Protection ကို 0 မှ မြှင့်တင်ပေးသည်။ `enforce_admins:false` သည် လက်ရှိ
-forward-merge လုပ်ငန်းစဉ်ကို ဆက်လက်လုပ်ဆောင်နိုင်စေသည်။ တည်ငြိမ်သွားသည်နှင့် `true` သို့ တင်းကျပ်သတ်မှတ်ပါ။
+အမှတ်စာရင်းကတ်ကို ဘဏ်ခွဲ-ကာကွယ်မှု 0. `enforce_admins:false` သည် လက်ရှိရှေ့ဆက်-ပေါင်းစပ်စီးဆင်းမှုကို လုပ်ဆောင်နိုင်စေပါသည်။ တည်ငြိမ်သည်နှင့်တစ်ပြိုင်နက် `true` သို့တင်းကျပ်ပါ။

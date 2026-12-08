@@ -95,8 +95,15 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       setMixed(indeterminate);
     }, [indeterminate, props.checked]);
 
+    // Bare variant (no label/description/card): the control itself is the <label>, so a click on
+    // the visible box reaches the visually hidden input (#326). Otherwise it is a plain span inside
+    // the row's own <label>.
+    const bare = label == null && description == null && !card;
+    const ControlTag = bare ? "label" : "span";
+
     const control = (
-      <span
+      <ControlTag
+        htmlFor={bare ? inputId : undefined}
         className="ci-checkbox__control"
         data-state={state}
         data-error={error || undefined}
@@ -139,11 +146,11 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
             />
           </svg>
         </span>
-      </span>
+      </ControlTag>
     );
 
     // No label/description/card → just the control, for custom layouts.
-    if (label == null && description == null && !card) {
+    if (bare) {
       return cloneElement(control, {
         className: cn("ci-checkbox__control", className),
       });
