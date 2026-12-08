@@ -738,7 +738,7 @@ async function startMitmServer() {
       upstreamLatencyMs: 0,
     });
 
-    const isChatRequest = routeConfig.chatUrlPatterns.some((p) => req.url.includes(p));
+    const isChatRequest = standaloneRoutingShim.isChatUrl(routeConfig, req.url);
 
     if (!isChatRequest) {
       vlog(1, `[MITM] → PASSTHROUGH (URL ${req.url} does not match chat patterns)`);

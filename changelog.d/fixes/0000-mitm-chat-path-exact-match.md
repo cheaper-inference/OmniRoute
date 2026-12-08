@@ -1,0 +1,1 @@
+- **fix(mitm):** the AgentBridge proxy now treats only `/v1/messages` (any query string) as a Claude Code or Kiro chat request. `/v1/messages/count_tokens` and `/v1/messages/batches` (and their sub-paths) pass through to the upstream instead of being sent to the router's chat endpoint; the `:generateContent` patterns still match as part of the path
