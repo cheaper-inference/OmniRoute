@@ -113,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 103,
-    "ciRuns": 104,
+    "batchSeq": 104,
+    "ciRuns": 105,
     "landedPrs": 168,
     "landedBatches": 98,
     "redBatches": 9,
@@ -122,28 +122,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T07:10:53.245Z",
-      "type": "checks-red",
-      "batchId": "b55",
-      "prs": [
-        22355
-      ],
-      "sha": "df47446bf6a843e3319b153c667fcf04edca3767",
-      "detail": "Gate / CI, Package Artifact",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Package Artifact",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47769673966"
-    },
     {
       "at": "2026-12-07T07:10:53.245Z",
       "type": "flaky-rerun",
@@ -2675,8 +2653,69 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48138542011"
+    },
+    {
+      "at": "2026-12-08T19:15:29.838Z",
+      "type": "batch-started",
+      "batchId": "b104",
+      "prs": [
+        20484
+      ],
+      "sha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
+      "detail": "1 PR(s) on 5bfc476994d3; window 7; stacked on b103, compared with 409bc8463796",
+      "labeledAt": {
+        "20484": "2026-12-08T19:14:09Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48139656198"
     }
   ],
-  "updatedAt": "2026-12-08T19:09:25.406Z",
-  "batchWindow": 7
+  "updatedAt": "2026-12-08T19:15:31.932Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-08T19:15:01.178Z",
+  "stack": [
+    {
+      "batchId": "b104",
+      "candidateRef": "omni-queue/release-v3.8.56/b104-fc518f6cbe9e",
+      "candidateSha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
+      "baseSha": "5bfc476994d392ba57b951a814db0f2c50479921",
+      "compareSha": "409bc84637968e07e986c5d3dd92de8b643e0835",
+      "treeSha": "2051be492056bfa1f967d537ceef9044ae6edee1",
+      "prs": [
+        {
+          "n": 20484,
+          "head": "1576613f4df71ca7ccfe4df849dbbe8a90e999bf",
+          "title": "fix(build): verify standalone workers on direct builds",
+          "author": "adevwithpurpose",
+          "labeledAt": "2026-12-08T19:14:09Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22244,
+          "head": "5d5ab8f02175e63e591623f3d541da166e0f38c4",
+          "title": "fix(translator): keep a bare content block and refuse an empty message list in Claude to OpenAI requests",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-08T18:59:24Z"
+        },
+        {
+          "n": 22275,
+          "head": "f5f6596d9a1d5e1e600731136bddd432b8aca4cb",
+          "title": "fix(dashboard): keep model tests available after failure",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-08T18:59:31Z"
+        },
+        {
+          "n": 22289,
+          "head": "00303e086252ba0c60d29fd54428840a7c638092",
+          "title": "fix(api): clear expired cooldowns from model health reports",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-08T18:59:37Z"
+        }
+      ],
+      "startedAt": "2026-12-08T19:15:25.451Z",
+      "status": "testing"
+    }
+  ]
 }
