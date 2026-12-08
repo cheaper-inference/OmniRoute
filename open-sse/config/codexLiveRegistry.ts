@@ -2,6 +2,8 @@
 export const CODEX_LIVE_MODEL = "gpt-live-1.1-codex";
 export const CODEX_LIVE_MODEL_ID = `codex/${CODEX_LIVE_MODEL}`;
 export const CODEX_LIVE_ENDPOINT = "codex-live";
+export const CODEX_LIVE_VOICES = ["cove", "ember", "spruce", "juniper"] as const;
+export type CodexLiveVoice = (typeof CODEX_LIVE_VOICES)[number];
 export const CODEX_LIVE_SIGNALING_ENDPOINT = {
   path: "/v1/realtime/calls",
   method: "POST",

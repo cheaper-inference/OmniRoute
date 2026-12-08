@@ -94,6 +94,26 @@ test("sends explicit agent instructions and enables client delegation in the nat
   assert.equal(result.ok, true);
 });
 
+test("sets the requested voice in native Codex audio output configuration", async () => {
+  const voice = "ember";
+  const result = await createCodexLiveCall(
+    { sdp: OFFER, account: ACCOUNT, instructions: "", voice },
+    async (_url, options) => {
+      assert.deepEqual(JSON.parse(String(options.body)), {
+        sdp: OFFER,
+        session: {
+          model: CODEX_LIVE_MODEL,
+          instructions: "",
+          delegation: { type: "client" },
+          audio: { output: { voice } },
+        },
+      });
+      return new Response(ANSWER, { headers: { location: LOCATION } });
+    }
+  );
+  assert.equal(result.ok, true);
+});
+
 test("reads a UUID call id from an absolute Location on explicit direct egress", async () => {
   const callId = "9e0612c1-b46d-49ba-b869-0f47a753ecc9";
   const requests: CapturedRequest[] = [];

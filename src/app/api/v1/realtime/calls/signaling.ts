@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import {
   CODEX_LIVE_MODEL_ID,
   CODEX_LIVE_SIGNALING_ENDPOINT,
+  CODEX_LIVE_VOICES,
 } from "@omniroute/open-sse/config/codexLiveRegistry.ts";
 import type { createCodexLiveCall } from "@omniroute/open-sse/services/realtime/codexLive.ts";
 import {
@@ -30,6 +31,7 @@ const SIGNALING_HEADERS = { ...CORS_HEADERS, "Cache-Control": "no-store" };
 const agentSessionSchema = z.strictObject({
   mode: z.literal("agent"),
   instructions: z.string().refine((value) => Buffer.byteLength(value) <= MAX_INSTRUCTIONS_BYTES),
+  voice: z.enum(CODEX_LIVE_VOICES).optional(),
 });
 
 type SignalingOffer = { sdp: string; agent?: z.infer<typeof agentSessionSchema> };
@@ -75,7 +77,10 @@ function invalidAgentOffer(): Response {
   return signalingError(
     400,
     "invalid_agent_offer",
-    "Expected exactly two text fields, sdp and session, with mode agent and up to 8 KiB of instructions"
+    "Expected sdp and session text fields, with mode agent, up to 8 KiB of instructions, " +
+      "and an optional supported voice (" +
+      CODEX_LIVE_VOICES.join(", ") +
+      ")"
   );
 }
 
@@ -255,6 +260,7 @@ async function exchangeOffer(
       sdp: offer.sdp,
       account: authorization.account,
       instructions: offer.agent?.instructions,
+      voice: offer.agent?.voice,
       signal: request.signal,
     });
     const interrupted = startSideband(

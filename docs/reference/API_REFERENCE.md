@@ -1229,8 +1229,10 @@ the same POST endpoint as `multipart/form-data` with exactly two text fields.
 `sdp` contains the offer as text (up to 64 KiB). `session` contains JSON such as
 `{"mode":"agent","instructions":"Delegate private lookups to the controller."}`.
 Set `instructions` to a string of up to 8 KiB in UTF-8. The multipart body is
-limited to 80 KiB. OmniRoute passes those instructions in the provider's
-initial call setup.
+limited to 80 KiB. The optional `voice` field accepts `cove`, `ember`, `spruce`
+or `juniper`.
+OmniRoute sends the instructions and any selected voice in the initial Codex
+call setup. Omit `voice` to use the provider's default.
 
 1. Read the `200` response as `application/sdp` and apply it to the original
    peer immediately. Keep its outgoing audio track muted while ICE connects.

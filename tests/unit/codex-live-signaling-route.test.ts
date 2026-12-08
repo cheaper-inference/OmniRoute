@@ -176,8 +176,9 @@ test("Codex Live hands off the private sideband and returns only the SDP answer"
 
 test("the agent offer returns an authenticated opaque handle without waiting for sideband", async () => {
   const harness = signalingHarness({
-    async createCall({ instructions, sdp, account }) {
+    async createCall({ instructions, sdp, account, voice }) {
       assert.equal(instructions, INSTRUCTIONS);
+      assert.equal(voice, undefined);
       assert.equal(sdp, OFFER);
       assert.equal(account, ACCOUNT);
       return { ok: true, sdp: ANSWER, ...CALL };
@@ -206,6 +207,37 @@ test("the agent offer returns an authenticated opaque handle without waiting for
     ]);
   } finally {
     harness.hub.closeAll();
+  }
+});
+
+test("passes supported agent voices to the provider call", async () => {
+  for (const voice of ["cove", "ember", "spruce", "juniper"]) {
+    const harness = signalingHarness({
+      async createCall(options) {
+        assert.equal(options.voice, voice);
+        return { ok: true, sdp: ANSWER, ...CALL };
+      },
+    });
+    try {
+      const session = JSON.stringify({ mode: "agent", instructions: INSTRUCTIONS, voice });
+      const response = await harness.post(agentOfferRequest(agentForm(OFFER, session)));
+      assert.equal(response.status, 200);
+      assert.equal(await response.text(), ANSWER);
+    } finally {
+      harness.hub.closeAll();
+    }
+  }
+});
+
+test("rejects unsupported voice names and types before registering an agent call", async () => {
+  for (const voice of ["", "Cove", "invalid-voice", null, 123, { name: "cove" }]) {
+    const harness = signalingHarness();
+    const session = JSON.stringify({ mode: "agent", instructions: INSTRUCTIONS, voice });
+    const response = await harness.post(agentOfferRequest(agentForm(OFFER, session)));
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error.message, /supported voice/);
+    assert.equal(response.headers.get("location"), null);
+    assert.deepEqual(harness.events, ["authorize", "release-signaling", "release"]);
   }
 });
 

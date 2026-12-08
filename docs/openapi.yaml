@@ -1703,9 +1703,24 @@ paths:
                   description: Audio-only SDP offer as a text field, up to 64 KiB.
                 session:
                   type: string
-                  description: JSON text with exactly two fields, mode set to agent and instructions up to 8 KiB in UTF-8.
+                  description: JSON text with mode set to agent, instructions up to 8 KiB in UTF-8, and an optional voice. Omit voice to use the Codex default.
+                  contentMediaType: application/json
+                  contentSchema:
+                    type: object
+                    additionalProperties: false
+                    required: [mode, instructions]
+                    properties:
+                      mode:
+                        const: agent
+                      instructions:
+                        type: string
+                        description: Instructions for the call, up to 8 KiB in UTF-8.
+                      voice:
+                        type: string
+                        enum: [cove, ember, spruce, juniper]
                   examples:
                     - '{"mode":"agent","instructions":"Delegate private lookups to the controller."}'
+                    - '{"mode":"agent","instructions":"Delegate private lookups to the controller.","voice":"ember"}'
             encoding:
               sdp:
                 contentType: text/plain
