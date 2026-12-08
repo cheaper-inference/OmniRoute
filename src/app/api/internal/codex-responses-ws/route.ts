@@ -87,6 +87,9 @@ type CodexWsReasoningRoute = {
   routingTags: ReturnType<typeof resolveRequestRoutingTags>;
 };
 
+/** A turn for a non-Codex model: the proxy runs it through the HTTP Responses pipeline. */
+type CodexWsHttpTurn = { http: { provider: string | null; model: string | null } };
+
 type CodexWsCredentials = {
   credentials: NonNullable<Awaited<ReturnType<typeof checkAndRefreshToken>>>;
   leaseId: string;
@@ -506,9 +509,50 @@ async function resolveCodexCredentials(
   };
 }
 
+/** The 426 answer for a model that needs the HTTP transport for lease/quota coordination, else null. */
+async function httpFallbackRequired(requestedModel: string): Promise<Response | null> {
+  const combo = await getComboByName(requestedModel).catch(() => null);
+  if (combo) {
+    if (combo.strategy === "quota-share") {
+      return jsonError(
+        426,
+        "responses_websocket_http_fallback",
+        "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
+      );
+    }
+    const models = Array.isArray(combo.models) ? combo.models : [];
+    if (models.some((model) => getComboModelString(model)?.startsWith("chatgpt-web-codex/"))) {
+      return jsonError(
+        426,
+        "responses_websocket_http_fallback",
+        "This Combo contains ChatGPT Web (Codex) and must use the HTTP/SSE Responses transport"
+      );
+    }
+  }
+  if (isQuotaModelName(requestedModel)) {
+    return jsonError(
+      426,
+      "responses_websocket_http_fallback",
+      "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
+    );
+  }
+  return null;
+}
+
+/**
+ * A model that is not Codex runs through the normal HTTP Responses pipeline, which applies reasoning
+ * rules, combos and translation itself. Models that need a 426 stay on the Codex path.
+ */
+async function resolveHttpTurn(requestedModel: string): Promise<CodexWsHttpTurn | null> {
+  if (await httpFallbackRequired(requestedModel)) return null;
+  const info = await resolveCodexWsModelInfo(requestedModel, getModelInfo).catch(() => null);
+  if (!info || info.provider === "codex") return null;
+  return { http: { provider: info.provider ?? null, model: info.model ?? null } };
+}
+
 async function resolveCodexRequestContext(
   body: JsonRecord
-): Promise<CodexWsFailure | CodexWsRequestContext> {
+): Promise<CodexWsFailure | CodexWsHttpTurn | CodexWsRequestContext> {
   if (!isFeatureFlagEnabled("OMNIROUTE_CODEX_WS_ENABLED")) {
     return {
       error: jsonError(503, "codex_ws_disabled", "Codex Responses WebSocket transport is disabled"),
@@ -520,10 +564,7 @@ async function resolveCodexRequestContext(
   const authRequest = getAuthRequest(body);
   const apiKey = extractWsTokenFromRequest(authRequest);
   const responseBody = isRecord(body.response) ? body.response : {};
-  const rawRequestedModel =
-    typeof responseBody.model === "string" && responseBody.model.trim()
-      ? responseBody.model.trim()
-      : "gpt-5.5";
+  const rawRequestedModel = toStringOrNull(responseBody.model) ?? "gpt-5.5";
   // cc discovery alias (`claude/<provider>/<model>`, `claude/combo/<name>`):
   // resolve back to the real id before provider/policy resolution — the shared
   // resolver used by src/sse/handlers/chat.ts. This WS bridge never goes through
@@ -550,6 +591,8 @@ async function resolveCodexRequestContext(
     metadata && Array.isArray(metadata.allowedConnections) && metadata.allowedConnections.length > 0
       ? metadata.allowedConnections
       : null;
+  const httpTurn = await resolveHttpTurn(requestedModel);
+  if (httpTurn) return httpTurn;
   const reasoningRoute = await prepareReasoningRoute(
     authRequest,
     apiKey,
@@ -669,31 +712,9 @@ async function prepare(body: JsonRecord) {
   const browser = newestChromeProfile();
   const context = await resolveCodexRequestContext(body);
   if ("error" in context) return context.error;
-  const combo = await getComboByName(context.requestedModel).catch(() => null);
-  if (combo) {
-    if (combo.strategy === "quota-share") {
-      return jsonError(
-        426,
-        "responses_websocket_http_fallback",
-        "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
-      );
-    }
-    const models = Array.isArray(combo.models) ? combo.models : [];
-    if (models.some((model) => getComboModelString(model)?.startsWith("chatgpt-web-codex/"))) {
-      return jsonError(
-        426,
-        "responses_websocket_http_fallback",
-        "This Combo contains ChatGPT Web (Codex) and must use the HTTP/SSE Responses transport"
-      );
-    }
-  }
-  if (isQuotaModelName(context.requestedModel)) {
-    return jsonError(
-      426,
-      "responses_websocket_http_fallback",
-      "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
-    );
-  }
+  if ("http" in context) return NextResponse.json({ ok: true, transport: "http", ...context.http });
+  const fallback = await httpFallbackRequired(context.requestedModel);
+  if (fallback) return fallback;
   const upstream = await resolveCodexUpstreamContext(context);
   if ("error" in upstream) return upstream.error;
   const {

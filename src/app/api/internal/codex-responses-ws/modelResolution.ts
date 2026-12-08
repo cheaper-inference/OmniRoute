@@ -1,16 +1,15 @@
 /**
  * Model resolution for the Codex Responses-over-WebSocket bridge.
  *
- * The bridge is codex-only, but the OpenAI Codex CLI rejects provider-prefixed
- * model ids (e.g. "codex/gpt-5.5") client-side when `supports_websockets` is
- * enabled — it only accepts bare ChatGPT model ids (e.g. "gpt-5.5"). Those bare
- * ids can resolve to a different default provider (openai / openrouter) under
- * OmniRoute's global model routing, which the bridge would then reject with
- * `codex_ws_provider_required` (or fail the credentials lookup).
+ * The Codex upstream only takes bare ChatGPT model ids, and the OpenAI Codex CLI
+ * rejects provider-prefixed ids (e.g. "codex/gpt-5.5") client-side when
+ * `supports_websockets` is enabled — it only sends bare ids (e.g. "gpt-5.5").
+ * Those bare ids can resolve to a different default provider (openai / openrouter)
+ * under OmniRoute's global model routing, and the turn would leave the Codex socket.
  *
- * Since this endpoint only ever talks to the Codex upstream, re-resolve a bare
- * id under the `codex/` prefix so it is treated as codex. Provider-prefixed ids
- * (already containing a "/") are left untouched.
+ * So re-resolve a bare id under the `codex/` prefix so it is treated as codex.
+ * Provider-prefixed ids (already containing a "/") are left untouched; a model that
+ * still does not resolve to codex is served by the HTTP Responses pipeline.
  *
  * See docs/reference/API_REFERENCE.md → "Responses over WebSocket (Codex)".
  */

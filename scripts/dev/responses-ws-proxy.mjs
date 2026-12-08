@@ -137,6 +137,57 @@ function buildFailurePayload(code, message) {
   };
 }
 
+// A non-Codex turn is served by the HTTP Responses pipeline; its error reply becomes one error
+// event. Codex reads `status` on a wrapped error event (codex-api responses_websocket.rs).
+function buildHttpErrorEvent(status, text) {
+  const parsed = parseJsonRecord(text);
+  const error = isRecord(parsed?.error) ? parsed.error : {};
+  return {
+    type: "error",
+    status,
+    error: {
+      type: error.type ?? "api_error",
+      code: error.code ?? null,
+      message:
+        toStringOrNull(error.message) ||
+        toStringOrNull(parsed?.error) ||
+        STATUS_CODES[status] ||
+        "Request failed",
+    },
+  };
+}
+
+const HTTP_TURN_TERMINAL_TYPES = new Set([
+  "response.completed",
+  "response.failed",
+  "response.incomplete",
+  "error",
+]);
+
+/** Yields the `data:` payload of every SSE event in a byte stream; skips comments and [DONE]. */
+async function* readSseData(body) {
+  const decoder = new TextDecoder();
+  let pending = "";
+  const events = function* (final) {
+    const blocks = pending.split(/\r?\n\r?\n/);
+    pending = final ? "" : blocks.pop();
+    for (const block of blocks) {
+      const data = block
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).replace(/^ /, ""))
+        .join("\n");
+      if (data && data !== "[DONE]") yield data;
+    }
+  };
+  for await (const chunk of body) {
+    pending += decoder.decode(chunk, { stream: true });
+    yield* events(false);
+  }
+  pending += decoder.decode();
+  yield* events(true);
+}
+
 function getResponseErrorStatus(error) {
   if (!isRecord(error)) return null;
   const candidates = [
@@ -520,6 +571,9 @@ class ResponsesWsSession {
     this.processing = Promise.resolve();
     this.upstream = null;
     this.upstreamReady = null;
+    this.httpServed = false;
+    this.httpTurn = null;
+    this.httpAbort = null;
     this.firstResponseBody = null;
     this.currentRequestBody = null;
     this.preparedContext = null;
@@ -769,6 +823,11 @@ class ResponsesWsSession {
       this.currentRequestBody = responseBody;
 
       const prepared = await this.runPrepare(firstMessage, responseBody);
+      if (prepared.json.transport === "http") {
+        // Not a Codex turn: no upstream socket is opened, and the next turn prepares again.
+        this.upstreamReady = null;
+        return { http: true };
+      }
 
       const wsOptions = {
         // Match the prepare route (src/app/api/internal/codex-responses-ws/route.ts),
@@ -842,9 +901,17 @@ class ResponsesWsSession {
       this.turnFirstOutputAt = null;
     }
     try {
+      if (!this.upstream && this.httpServed && getResponseCreatePayload(message) === null) {
+        // No upstream socket exists to steer. Answer an interrupt as rejected; ignore other frames.
+        if (String(message?.type).startsWith("response.interrupt")) {
+          this.sendJson({ type: "response.interrupt.failed", response_id: message.response_id });
+        }
+        return;
+      }
       if (!this.upstream) {
-        const { upstream, firstMessage } = await this.ensureUpstream(message);
-        upstream.send(jsonStringifySafe(firstMessage));
+        const ready = await this.ensureUpstream(message);
+        if (ready.http) return this.serveOverHttp(getResponseCreatePayload(message));
+        ready.upstream.send(jsonStringifySafe(ready.firstMessage));
         return;
       }
       // #7388: a reused WS connection forwards subsequent response.create
@@ -859,6 +926,7 @@ class ResponsesWsSession {
         // otherwise every turn after the first bypasses the whole pipeline. This reuses
         // the already-established upstream transport; it must NOT recreate the socket.
         const prepared = await this.runPrepare(message, nextTurnBody);
+        if (prepared.json.transport === "http") return this.serveOverHttp(nextTurnBody);
         this.upstream.send(
           jsonStringifySafe(withPreparedResponseCreate(message, prepared.json.response))
         );
@@ -895,6 +963,74 @@ class ResponsesWsSession {
         terminalMessage: failurePayload,
       });
       this.close(1011, "upstream_connect_failed");
+    }
+  }
+
+  // A non-Codex model: run the turn through the normal HTTP Responses pipeline (same auth, combos,
+  // translation, call log) and write each SSE event as one text frame. The stream runs detached so
+  // client pings and pongs keep flowing; turns on one connection stay in order.
+  serveOverHttp(responseBody) {
+    this.httpServed = true;
+    const { generate, ...body } = responseBody;
+    if (generate === false) {
+      // A warm-up primes upstream state a non-Codex model does not have: acknowledge it locally.
+      // The empty id makes Codex send its next turn in full, not chained to a response nobody stored.
+      const response = { id: "", object: "response", output: [] };
+      this.sendJson({ type: "response.created", response: { ...response, status: "in_progress" } });
+      this.sendJson({ type: "response.completed", response: { ...response, status: "completed" } });
+      return;
+    }
+    this.httpTurn = (this.httpTurn ?? Promise.resolve()).then(() =>
+      this.runHttpTurn({ ...body, stream: true })
+    );
+  }
+
+  async runHttpTurn(body) {
+    if (this.closed) return;
+    const abort = (this.httpAbort = new AbortController());
+    try {
+      const response = await this.fetchImpl(new URL("/api/v1/responses", this.baseUrl), {
+        method: "POST",
+        headers: {
+          ...getAuthHeaders(this.requestUrl, this.requestHeaders, this.forwarding),
+          "content-type": "application/json",
+          accept: "text/event-stream",
+        },
+        body: JSON.stringify(body),
+        signal: abort.signal,
+      });
+      if (!response.ok) {
+        this.sendJson(buildHttpErrorEvent(response.status, await response.text()));
+        return;
+      }
+      let finished = false;
+      for await (const data of readSseData(response.body)) {
+        if (this.closed) return;
+        this.sendFrame(0x1, Buffer.from(data, "utf8"));
+        finished = HTTP_TURN_TERMINAL_TYPES.has(parseJsonRecord(data)?.type);
+        if (finished) break;
+      }
+      if (!finished && !this.closed) {
+        this.sendJson(
+          buildHttpErrorEvent(
+            502,
+            '{"error":{"code":"stream_ended_early","message":"Upstream stream ended before completion"}}'
+          )
+        );
+      }
+    } catch {
+      // Hard Rule #12: a fetch error can carry the internal address; the client gets a fixed message.
+      if (!this.closed) {
+        this.sendJson(
+          buildHttpErrorEvent(
+            502,
+            '{"error":{"code":"http_pipeline_failed","message":"Request failed"}}'
+          )
+        );
+      }
+    } finally {
+      if (this.httpAbort === abort) this.httpAbort = null;
+      abort.abort();
     }
   }
 
@@ -1005,6 +1141,7 @@ class ResponsesWsSession {
     if (this.closed) return;
     this.closed = true;
     this.releaseLease();
+    this.httpAbort?.abort();
 
     clearInterval(this.pingTimer);
     this.cleanupBuffers();
@@ -1033,6 +1170,7 @@ class ResponsesWsSession {
     if (this.closed) return;
     this.closed = true;
     this.releaseLease();
+    this.httpAbort?.abort();
     clearInterval(this.pingTimer);
     this.cleanupBuffers();
     try {
