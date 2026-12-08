@@ -1,0 +1,1 @@
+- **fix(dashboard):** Explain why a combo with targets only on non-chat tabs cannot be saved, and guide users to add a Chat target without losing their other routes ([#22522](https://github.com/cheaper-inference/OmniRoute/pull/22522)) — thanks @fabioKoruja00
