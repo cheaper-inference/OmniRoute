@@ -1,19 +1,23 @@
 import { createHash } from "node:crypto";
 
 /**
- * OpenAI Chat Completions rejects tool-call IDs longer than 64 characters
- * (`Invalid 'messages[N].tool_calls[0].id': string too long`). Clients such as
- * Cursor replay IDs minted elsewhere that exceed that cap.
+ * OpenAI rejects tool-call IDs over a per-endpoint cap: 64 characters on Responses
+ * (`OPENAI_TOOL_CALL_ID_MAX_LENGTH`), 40 on Chat Completions
+ * (`OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH`; `Invalid 'messages[N].tool_calls[0].id': string too long`).
+ * Clients such as Cursor replay IDs minted elsewhere that exceed those caps.
  *
  * Every distinct overlong ID is rewritten once per request to
- * `<sanitized 20-char prefix>_<sha256 base64url>` (≤ 64 chars, `[A-Za-z0-9_-]`),
+ * `<sanitized prefix>_<sha256 base64url>` (exactly the cap, `[A-Za-z0-9_-]`),
  * so `assistant.tool_calls[].id` and `tool.tool_call_id` stay linked regardless of
  * encounter order. The digest covers the full ID, so IDs that only differ past the
  * retained prefix never collide, and the mapping is deterministic across turns.
- * IDs of 64 characters or fewer are left untouched.
+ * IDs within the cap of their endpoint are left untouched.
  */
 export const OPENAI_TOOL_CALL_ID_MAX_LENGTH = 64;
 const OPENAI_TOOL_CALL_ID_PREFIX_LENGTH = 20;
+// OpenAI Chat Completions answers `string too long. Expected a string with maximum length 40`
+// (OpenAI community thread 1341548, 43 characters on api.openai.com); Responses allows 64.
+export const OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH = 40;
 // Azure OpenAI answers `string too long. Expected a string with maximum length 40` (Azure resource
 // endpoints, litellm#11392). A shorter cap keeps a 7-character prefix and a 32-character digest.
 export const AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH = 40;

@@ -72,6 +72,8 @@ import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import {
   AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH,
+  OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH,
+  OPENAI_TOOL_CALL_ID_MAX_LENGTH,
   normalizeOpenAIToolCallIds,
 } from "./default/openaiToolCallIds.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
@@ -839,7 +841,14 @@ export class DefaultExecutor extends BaseExecutor {
 
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
     if (this.provider === "openai") {
-      withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+      // Same endpoint test as buildUrl: Responses allows 64 characters, Chat Completions 40.
+      const onResponses =
+        credentials?.providerSpecificData?._omnirouteForceResponsesUpstream === true ||
+        getModelTargetFormat(this.provider, model) === "openai-responses";
+      withDefaults = normalizeOpenAIToolCallIds(
+        withDefaults,
+        onResponses ? OPENAI_TOOL_CALL_ID_MAX_LENGTH : OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH
+      );
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
     }
     if (this.provider === "azure-openai") {
