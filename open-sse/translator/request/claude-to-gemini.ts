@@ -36,6 +36,7 @@ import {
   mergeConsecutiveSameRoleContents,
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
+  jsonModeBlockedByFunctionTools,
   type GeminiContent,
 } from "./openai-to-gemini/helpers.ts";
 
@@ -523,7 +524,10 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     result.tools = geminiTools;
   }
 
-  const outputSchema = readClaudeOutputSchema(body);
+  // On a Gemini 1.x/2.x model the function tools win and JSON mode is dropped, as Gemini would reject both.
+  const outputSchema = jsonModeBlockedByFunctionTools(model, result.tools)
+    ? undefined
+    : readClaudeOutputSchema(body);
   if (outputSchema) {
     result.generationConfig.responseMimeType = "application/json";
     result.generationConfig.responseSchema = cleanJSONSchemaForAntigravity(outputSchema, {

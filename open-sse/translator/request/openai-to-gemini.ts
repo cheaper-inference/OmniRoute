@@ -65,6 +65,7 @@ import {
   moveFunctionResponsesLast,
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
+  jsonModeBlockedByFunctionTools,
 } from "./openai-to-gemini/helpers.ts";
 
 export {
@@ -250,11 +251,6 @@ type GeminiBaseOptions = {
   // historical promotion, so it stays off unless the Cloud Code caller sets it.
   keepMixedGoogleSearchCallable?: boolean;
 };
-
-// Gemini 1.x and 2.x answer HTTP 400 "Function calling with a response mime type: 'application/json'
-// is unsupported" when JSON mode comes with function declarations. Gemini 3 and later accept both.
-// Only an explicit 1.x/2.x id matches: aliases and unknown ids keep JSON mode.
-const PRE_GEMINI_3_MODEL = /(?:^|\/)gemini-[12](?:$|[-.])/i;
 
 const BILLING_LINE_RE = /^x-anthropic-billing-header:[^\n]*(?:\r?\n)?/i;
 
@@ -898,9 +894,7 @@ function openaiToGeminiBase(
       }
     | undefined;
   // On a pre-Gemini-3 model the tools win and JSON mode is dropped, as Gemini would reject both.
-  const jsonModeBlockedByTools =
-    PRE_GEMINI_3_MODEL.test(model) &&
-    result.tools?.some((tool) => (tool.functionDeclarations?.length ?? 0) > 0) === true;
+  const jsonModeBlockedByTools = jsonModeBlockedByFunctionTools(model, result.tools);
   if (responseFormat && !(jsonModeBlockedByTools && responseFormat.type !== "text")) {
     if (responseFormat.type === "json_schema" && responseFormat.json_schema) {
       result.generationConfig.responseMimeType = "application/json";

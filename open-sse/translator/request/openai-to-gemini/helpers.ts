@@ -293,3 +293,19 @@ export function sanitizeGeminiPartFunctionResponse(part: GeminiPart): GeminiPart
     },
   };
 }
+
+// Gemini 1.x and 2.x answer HTTP 400 "Function calling with a response mime type: 'application/json'
+// is unsupported" when JSON mode comes with function declarations. Gemini 3 and later accept both.
+// Only an explicit 1.x/2.x id matches: aliases and unknown ids keep JSON mode.
+const PRE_GEMINI_3_MODEL = /(?:^|\/)gemini-[12](?:$|[-.])/i;
+
+/** True when `model` is an explicit Gemini 1.x/2.x id and the request declares at least one function. */
+export function jsonModeBlockedByFunctionTools(
+  model: string,
+  tools: Array<{ functionDeclarations?: unknown[] }> | undefined
+): boolean {
+  return (
+    PRE_GEMINI_3_MODEL.test(model) &&
+    tools?.some((tool) => (tool.functionDeclarations?.length ?? 0) > 0) === true
+  );
+}
