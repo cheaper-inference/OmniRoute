@@ -211,3 +211,65 @@ test("availabilityScopes maps gemini_4_argon to argon family, additively synthes
   assert.ok(cooldownGroups.includes("claude_gpt"));
   assert.ok(cooldownGroups.includes("gemini_4_argon"));
 });
+
+test("availabilityScopes excludes gemini_4_argon_* windows from regular gemini evidence", () => {
+  const scopes = availabilityScopes("antigravity", {
+    quotaGroups: [{ id: "gemini_4_argon", models: ["gemini-4-argon-medium"] }],
+    quotas: {
+      gemini_4_argon_weekly: { remainingPercentage: 70 },
+      argon_weekly: { remainingPercentage: 70 },
+      "gemini-4-argon-medium": { remainingPercentage: 70 },
+    },
+  });
+  const groupIds = scopes.filter((s) => s.kind === "group").map((s) => s.id);
+  assert.deepEqual(groupIds, ["gemini_4_argon"]);
+});
+
+test("getAntigravityUsage resets synthesized quota group percentage when resetAt has passed", async () => {
+  const pastReset = "2020-01-01T00:00:00Z";
+  await withMockedFetch(
+    (async (url) => {
+      const urlStr = String(url);
+      if (urlStr.includes("loadCodeAssist")) {
+        return new Response(JSON.stringify({ currentTier: { id: "free-tier" } }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (urlStr.includes("retrieveUserQuotaSummary")) {
+        return new Response(JSON.stringify({ groups: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (urlStr.includes("fetchAvailableModels")) {
+        return new Response(
+          JSON.stringify({
+            models: {
+              "gemini-3-flash": { quotaInfo: { remainingFraction: 0.2, resetTime: pastReset } },
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      }
+      return new Response(JSON.stringify({ buckets: [] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch,
+    async () => {
+      const usage = await getAntigravityUsage(
+        "antigravity",
+        "tok-expired-reset-1",
+        undefined,
+        undefined,
+        "conn-expired-reset-1",
+        { forceRefresh: true }
+      );
+      const groups = usage.quotaGroups as QuotaGroupEntry[];
+      const gemini = groups.find((g) => g.id === "gemini");
+      assert.ok(gemini);
+      assert.equal(gemini.windows?.session?.remainingPercentage, 100);
+    }
+  );
+});

@@ -111,18 +111,27 @@ function hasFamilyCooldown(familyCooldowns: unknown, family: string): boolean {
     Object.hasOwn(familyCooldowns, family)
   );
 }
+function matchesAggregateWindowForFamily(
+  name: string,
+  family: "gemini" | "claude" | "argon"
+): boolean {
+  if (family === "argon") {
+    return name.startsWith("gemini_4_argon_") || name === "argon_weekly";
+  }
+  if (family === "claude") {
+    return name.startsWith("claude_gpt_");
+  }
+  return name.startsWith("gemini_") && !name.startsWith("gemini_4_argon_");
+}
 function hasDirectFamilyEvidence(
   names: string[],
   familyCooldowns: unknown,
   family: "gemini" | "claude" | "argon"
 ): boolean {
-  const groupId =
-    family === "claude" ? "claude_gpt" : family === "argon" ? "gemini_4_argon" : "gemini";
   return (
     names.some(
       (name) =>
-        name.startsWith(`${groupId}_`) ||
-        (family === "argon" && name === "argon_weekly") ||
+        matchesAggregateWindowForFamily(name, family) ||
         (!isAntigravityAggregateWindowKey(name) && getAntigravityQuotaFamily(name) === family)
     ) || hasFamilyCooldown(familyCooldowns, family)
   );
@@ -164,17 +173,36 @@ function inferredGroups(names: string[], catalog: Catalog, familyCooldowns: unkn
   }
   return groups;
 }
+interface AntigravityGroupLike {
+  id: string;
+  models?: unknown;
+}
+
 function resolveAntigravityGroups(
   usage: Partial<ProviderLimitsCacheEntry>,
   names: string[],
   catalog: Catalog,
   familyCooldowns: unknown
-) {
+): AntigravityGroupLike[] {
   if (!usage.quotaGroups?.length) {
     return inferredGroups(names, catalog, familyCooldowns);
   }
-  const groups = [...usage.quotaGroups];
-  const existingIds = new Set(groups.map((group) => String(group.id)));
+  const groups: AntigravityGroupLike[] = usage.quotaGroups
+    .filter(
+      (group): group is Record<string, unknown> & { id: unknown } =>
+        Boolean(
+          group &&
+            typeof group === "object" &&
+            group.id !== undefined &&
+            group.id !== null &&
+            String(group.id).trim() !== ""
+        )
+    )
+    .map((group) => ({
+      ...group,
+      id: String(group.id),
+    }));
+  const existingIds = new Set(groups.map((group) => group.id));
   for (const family of ["gemini", "claude", "argon"] as const) {
     const groupId =
       family === "claude" ? "claude_gpt" : family === "argon" ? "gemini_4_argon" : "gemini";
@@ -189,16 +217,19 @@ function resolveAntigravityGroups(
   return groups;
 }
 function selectGroupWindows(id: string, names: string[]): string[] {
-  return names.filter(
-    (name) => name.startsWith(`${id}_`) || (id === "gemini_4_argon" && name.startsWith("argon_"))
-  );
+  return names.filter((name) => {
+    if (id === "gemini") {
+      return name.startsWith("gemini_") && !name.startsWith("gemini_4_argon_");
+    }
+    return name.startsWith(`${id}_`) || (id === "gemini_4_argon" && name.startsWith("argon_"));
+  });
 }
 function resolveGroupAlternatives(
-  group: { id: unknown; models?: unknown },
+  group: AntigravityGroupLike,
   names: string[],
   catalog: Catalog
 ): string[] {
-  const id = String(group.id);
+  const id = group.id;
   const models = Array.isArray(group.models)
     ? group.models.filter((model): model is string => typeof model === "string")
     : [];

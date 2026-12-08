@@ -576,27 +576,38 @@ const SYNTHESIZED_QUOTA_GROUPS = [
   ["gemini_4_argon", "argon", "Gemini 4 Argon"],
 ] as const;
 
+function isPastResetAt(resetAt: string | null | undefined, nowMs: number): boolean {
+  if (!resetAt) return false;
+  const resetMs = Date.parse(resetAt);
+  return Number.isFinite(resetMs) && nowMs >= resetMs;
+}
+
 function summarizeFamilyQuota(reported: Array<{ q: UsageQuota }>): {
   minPct: number;
   earliestReset: string | null;
   allUnlimited: boolean;
 } {
+  const nowMs = Date.now();
   let minPct = 100;
   let earliestReset: string | null = null;
   let allUnlimited = true;
   for (const { q } of reported) {
+    const expired = isPastResetAt(q.resetAt, nowMs);
     const pct =
-      q.unlimited === true ? 100 : Math.max(0, Math.min(100, q.remainingPercentage as number));
+      q.unlimited === true || expired
+        ? 100
+        : Math.max(0, Math.min(100, q.remainingPercentage as number));
+    const resetAt = expired ? null : (q.resetAt ?? null);
     if (q.unlimited !== true) allUnlimited = false;
     if (pct < minPct) {
       minPct = pct;
-      earliestReset = q.resetAt ?? null;
+      earliestReset = resetAt;
     } else if (
       pct === minPct &&
-      q.resetAt &&
-      (!earliestReset || Date.parse(q.resetAt) < Date.parse(earliestReset))
+      resetAt &&
+      (!earliestReset || Date.parse(resetAt) < Date.parse(earliestReset))
     ) {
-      earliestReset = q.resetAt;
+      earliestReset = resetAt;
     }
   }
   return { minPct, earliestReset, allUnlimited };
