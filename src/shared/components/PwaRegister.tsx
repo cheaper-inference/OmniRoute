@@ -62,6 +62,17 @@ export function PwaRegister() {
         // Detection is best-effort; fall through to a normal registration.
       }
       sessionStorage.removeItem(RESET_FLAG);
+
+      // The quota panel port does not serve the service worker.
+      try {
+        const response = await fetch(workerUrl, { method: "HEAD", cache: "no-store" });
+        if (!response.ok) {
+          return;
+        }
+      } catch {
+        return;
+      }
+
       void navigator.serviceWorker.register(workerUrl)?.catch(() => {
         // Ignore registration failures to avoid blocking app rendering.
       });

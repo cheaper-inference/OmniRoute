@@ -487,6 +487,42 @@ test("execute (non-stream): a generic turn failure keeps the 200 Responses error
   assert.equal(body.error?.code, "codex_app_server_turn_failed");
 });
 
+test("execute (non-stream): an event backlog overflow ends the turn with an error instead of hanging", async () => {
+  const ctrl = makeFakeSocket();
+  const { fn } = fakeTransport(ctrl);
+  const executor = new CodexAppServerExecutor({ websocketFn: fn });
+  ctrl.socket.send = ((originalSend) => (data: string) => {
+    originalSend(data);
+    const frame = JSON.parse(data) as Record<string, unknown>;
+    if (frame.id == null || !frame.method) return;
+    queueMicrotask(() => {
+      if (frame.method === "thread/start") {
+        ctrl.emit({ jsonrpc: "2.0", id: frame.id, result: { threadId: "thr_1" } });
+      } else if (frame.method === "turn/start") {
+        ctrl.emit({ jsonrpc: "2.0", id: frame.id, result: {} });
+        // More events than the queue holds, in one synchronous burst, alternating kinds so
+        // they cannot coalesce. No terminal notification follows.
+        for (let i = 0; i < 10_050; i += 1) {
+          ctrl.emit({
+            jsonrpc: "2.0",
+            method: i % 2 ? "item/reasoning/textDelta" : "item/agentMessage/delta",
+            params: { delta: "x" },
+          });
+        }
+      } else {
+        ctrl.emit({ jsonrpc: "2.0", id: frame.id, result: {} });
+      }
+    });
+  })(ctrl.socket.send);
+
+  const result = await executor.execute(makeExecuteInput({ stream: false }));
+  const response = "response" in result ? result.response : (result as Response);
+  const body = (await response.json()) as { status?: string; error?: { code?: string } };
+  assert.equal(body.status, "failed");
+  assert.equal(body.error?.code, "codex_app_server_turn_failed");
+  assert.equal(ctrl.closed, true, "the client socket is torn down once the turn fails");
+});
+
 // ── Tool path: INBOUND advertise + OUTBOUND passthrough ──────────────────────
 
 test("dynamicToolWireName: flattens namespaced tools, passes plain ones through", () => {
@@ -1093,6 +1129,87 @@ test("testCodexAppServerConnection: env token + remote psd URL reports unconfigu
     assert.equal(fetched, false, "binding refusal must happen before any network call");
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test("testCodexAppServerConnection: readyz 200 without a websocket transport reports transport_unavailable (#21515)", async () => {
+  const { testCodexAppServerConnection } =
+    await import("../../src/app/api/providers/[id]/test/codexAppServerHealth.ts");
+  const { __setCodexWebSocketTransportForTesting } =
+    await import("../../open-sse/executors/codex.ts");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("ok", { status: 200 });
+  __setCodexWebSocketTransportForTesting(null);
+
+  try {
+    const result = await testCodexAppServerConnection({
+      provider: "codex-app-server",
+      providerSpecificData: {
+        codexAppServerUrl: "ws://127.0.0.1:1456",
+        codexAppServerToken: "deadbeef",
+      },
+    });
+    assert.ok(result);
+    assert.equal(result.valid, false);
+    assert.equal((result.diagnosis as { code?: string })?.code, "app_server_transport_unavailable");
+  } finally {
+    globalThis.fetch = originalFetch;
+    __setCodexWebSocketTransportForTesting(undefined);
+  }
+});
+
+test("testCodexAppServerConnection: an inconclusive auth probe stays valid when the transport exists (#21515)", async () => {
+  const { testCodexAppServerConnection } =
+    await import("../../src/app/api/providers/[id]/test/codexAppServerHealth.ts");
+  const { __setCodexWebSocketTransportForTesting } =
+    await import("../../open-sse/executors/codex.ts");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("ok", { status: 200 });
+  __setCodexWebSocketTransportForTesting(async () => {
+    throw new Error("connect ECONNREFUSED");
+  });
+
+  try {
+    const result = await testCodexAppServerConnection({
+      provider: "codex-app-server",
+      providerSpecificData: {
+        codexAppServerUrl: "ws://127.0.0.1:1456",
+        codexAppServerToken: "deadbeef",
+      },
+    });
+    assert.ok(result);
+    assert.equal(result.valid, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    __setCodexWebSocketTransportForTesting(undefined);
+  }
+});
+
+test("testCodexAppServerConnection: a logged-out app-server reports login_required through the health check (#21515)", async () => {
+  const { testCodexAppServerConnection } =
+    await import("../../src/app/api/providers/[id]/test/codexAppServerHealth.ts");
+  const { __setCodexWebSocketTransportForTesting } =
+    await import("../../open-sse/executors/codex.ts");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("ok", { status: 200 });
+  __setCodexWebSocketTransportForTesting(
+    fakeAuthTransport({ result: { requiresOpenaiAuth: true } })
+  );
+
+  try {
+    const result = await testCodexAppServerConnection({
+      provider: "codex-app-server",
+      providerSpecificData: {
+        codexAppServerUrl: "ws://127.0.0.1:1456",
+        codexAppServerToken: "deadbeef",
+      },
+    });
+    assert.ok(result);
+    assert.equal(result.valid, false);
+    assert.equal((result.diagnosis as { code?: string })?.code, "app_server_login_required");
+  } finally {
+    globalThis.fetch = originalFetch;
+    __setCodexWebSocketTransportForTesting(undefined);
   }
 });
 

@@ -33,6 +33,7 @@ const ROOT = join(import.meta.dirname, "..", "..");
 // to spawn the server.
 test("electron build copies the standalone runtime AND its root node_modules into resources/app", () => {
   const electronPackage = JSON.parse(readFileSync(join(ROOT, "electron", "package.json"), "utf8"));
+  assert.equal(electronPackage.build.npmRebuild, false);
 
   const extraResources = electronPackage.build?.extraResources;
   assert.ok(Array.isArray(extraResources), "electron build.extraResources must be an array");
@@ -53,6 +54,18 @@ test("electron build copies the standalone runtime AND its root node_modules int
       filter: ["**/*"],
     },
   ]);
+});
+
+test("Electron verifies staged SQLite before removing stale natives and staging optional packs", () => {
+  const prepare = readFileSync(join(ROOT, "scripts/build/prepare-electron-standalone.mjs"), "utf8");
+  assert.match(prepare, /verifyElectronSqlitePrebuilds\(destMod, \{/);
+  assert.match(prepare, /targetPlatform: process\.env\.ELECTRON_TARGET_PLATFORM/);
+  assert.match(prepare, /targetArchs: process\.env\.ELECTRON_TARGET_ARCHS/);
+  assert.doesNotMatch(prepare, /skipping prebuild check/);
+  assert.match(
+    prepare,
+    /verifyBetterSqlite3Prebuilds\(join\(ELECTRON_STANDALONE_DIR, "node_modules"\)\);[\s\S]*?assertNoStaleHashedNatives\([\s\S]*?await stageOptionalPacks\(/
+  );
 });
 
 test("electron standalone assembly normalizes Turbopack hashed external imports", () => {
