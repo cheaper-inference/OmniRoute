@@ -60,7 +60,7 @@
         "labeledAt": "2026-12-08T20:10:26Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-08T20:11:38.794Z",
     "attempts": 0,
     "bisect": null,
@@ -74,7 +74,8 @@
       "jobs": [
         "Unit Tests (8/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -161,18 +162,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T07:50:38.684Z",
-      "type": "land-blessed",
-      "batchId": "b58",
-      "prs": [
-        22362,
-        22380
-      ],
-      "sha": "f6f3b330e9f964476344dc384740d8afabdb58c3",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47775031624"
-    },
     {
       "at": "2026-12-07T07:50:41.413Z",
       "type": "landed",
@@ -2719,9 +2708,30 @@
       "sha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
       "detail": "re-running the failed jobs of b106 once (Unit Tests (8/16)) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48154868712"
+    },
+    {
+      "at": "2026-12-08T20:50:23.029Z",
+      "type": "checks-green",
+      "batchId": "b106",
+      "prs": [
+        20328,
+        22021,
+        22074,
+        22089,
+        22119,
+        22128,
+        22149
+      ],
+      "sha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
+      "detail": "green after re-running Unit Tests (8/16) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48158234550"
     }
   ],
-  "updatedAt": "2026-12-08T20:34:04.013Z",
+  "updatedAt": "2026-12-08T20:50:53.081Z",
   "batchWindow": 7,
   "stack": [
     {
@@ -2815,5 +2825,9 @@
       "startedAt": "2026-12-08T20:11:48.862Z",
       "status": "green"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-08T20:50:53.081Z"
+  }
 }
