@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b113",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b113-f9a265394c73",
+    "candidateSha": "f9a265394c73aa440268966b12605b76b7587284",
+    "baseSha": "b9fcb8958fce5a29f30626061106a5755af7927e",
+    "treeSha": "70942c653a3defd79b917aec532dd27143a7493d",
+    "prs": [
+      {
+        "n": 22521,
+        "head": "0bd4ddcd5ae41a4d915e2b2aa42ca5c603a2e966",
+        "title": "fix(ci): ready --external reads review plans from _tasks origin/main",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-09T04:38:33Z"
+      },
+      {
+        "n": 22150,
+        "head": "71fe9ded4011515353e3a77c8e13077631fc23d0",
+        "title": "fix(executors): keep muse-spark-web turns alive while streaming and map handshake 401 and 1006 drops",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-09T04:45:45Z"
+      },
+      {
+        "n": 22167,
+        "head": "0a78c28ec931bc761e1e57102a946917c62d0723",
+        "title": "fix(translator): skip the web tool contract when tool_choice is none",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-09T04:45:51Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-09T04:46:23.323Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "b9fcb8958fce5a29f30626061106a5755af7927e",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 112,
-    "ciRuns": 113,
+    "batchSeq": 113,
+    "ciRuns": 114,
     "landedPrs": 203,
     "landedBatches": 108,
     "redBatches": 11,
@@ -88,16 +122,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T12:32:57.218Z",
-      "type": "landed",
-      "batchId": "b65",
-      "prs": [
-        22400
-      ],
-      "sha": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47821099644"
-    },
     {
       "at": "2026-12-07T13:29:00.611Z",
       "type": "batch-started",
@@ -2758,8 +2782,28 @@
       ],
       "sha": "b9fcb8958fce5a29f30626061106a5755af7927e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190842146"
+    },
+    {
+      "at": "2026-12-09T04:46:29.181Z",
+      "type": "batch-started",
+      "batchId": "b113",
+      "prs": [
+        22521,
+        22150,
+        22167
+      ],
+      "sha": "f9a265394c73aa440268966b12605b76b7587284",
+      "detail": "3 PR(s) on b9fcb8958fce; window 9",
+      "labeledAt": {
+        "22150": "2026-12-09T04:45:45Z",
+        "22167": "2026-12-09T04:45:51Z",
+        "22521": "2026-12-09T04:38:33Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48230918963"
     }
   ],
-  "updatedAt": "2026-12-09T04:39:15.654Z",
+  "updatedAt": "2026-12-09T04:46:30.883Z",
   "batchWindow": 9
 }
