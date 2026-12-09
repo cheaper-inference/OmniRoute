@@ -363,7 +363,13 @@ export function isAnthropicOAuthProvider(provider?: string | null): boolean {
 }
 
 export function isAnthropicRequestNotAllowed(errorText: string): boolean {
-  return /\brequest not allowed\b/i.test(String(errorText || ""));
+  // "OAuth authentication is currently not allowed for this organization." is the same kind of
+  // refusal: it lands on a single request of an otherwise healthy Claude OAuth token, and the
+  // connection serves again as soon as it is re-enabled. A real account block repeats on every
+  // request, so the REQUEST_REJECTED streak still escalates it to `banned`.
+  return /\brequest not allowed\b|\boauth authentication is currently not allowed for this organization\b/i.test(
+    String(errorText || "")
+  );
 }
 
 export function isGrokOAuthProvider(provider?: string | null): boolean {
