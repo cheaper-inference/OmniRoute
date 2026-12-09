@@ -101,8 +101,17 @@ test("omitted fallbackAttempts does not invent a count", () => {
   assert.equal("fallbackAttempts" in metaCalls[0].meta, false);
 });
 
-// #20345: a Claude-format client gets the upstream Anthropic account headers under the same
-// per-key policy the streaming path applies; every other client format gets none.
+// #20345: with ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED on, a Claude-format client gets the upstream Anthropic
+// account headers under the same per-key policy the streaming path applies; every other client
+// format gets none. Off (the default), no client format gets them.
+const HEADERS_FLAG = "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED";
+
+function enableHeadersFlag(t: { after: (fn: () => void) => void }) {
+  process.env[HEADERS_FLAG] = "true";
+  t.after(() => {
+    delete process.env[HEADERS_FLAG];
+  });
+}
 const UPSTREAM = {
   "content-type": "application/json; charset=utf-8",
   "anthropic-ratelimit-requests-limit": "50",
@@ -112,7 +121,20 @@ const UPSTREAM = {
   "retry-after": "12",
 };
 
-test("claude source format copies only the Anthropic account headers", () => {
+test("with the flag off (the default), a claude source format gets no account headers", () => {
+  delete process.env[HEADERS_FLAG];
+  const { deps } = makeDeps();
+  const h = buildNonStreamingResponseHeaders(
+    baseArgs({ provider: "claude", sourceFormat: "claude", providerHeaders: UPSTREAM }),
+    deps
+  );
+  assert.equal(h["anthropic-ratelimit-requests-limit"], undefined);
+  assert.equal(h["anthropic-organization-id"], undefined);
+  assert.equal(h["Content-Type"], "application/json");
+});
+
+test("claude source format copies only the Anthropic account headers", (t) => {
+  enableHeadersFlag(t);
   const { deps } = makeDeps();
   const h = buildNonStreamingResponseHeaders(
     baseArgs({ provider: "claude", sourceFormat: "claude", providerHeaders: UPSTREAM }),
@@ -127,7 +149,8 @@ test("claude source format copies only the Anthropic account headers", () => {
   assert.equal(h["Content-Type"], "application/json");
 });
 
-test("claude source format honours a `strip` key", () => {
+test("claude source format honours a `strip` key", (t) => {
+  enableHeadersFlag(t);
   const { deps } = makeDeps();
   const h = buildNonStreamingResponseHeaders(
     baseArgs({
@@ -142,7 +165,8 @@ test("claude source format honours a `strip` key", () => {
   assert.equal(h["anthropic-organization-id"], undefined);
 });
 
-test("claude source format honours an `auto` key that is not pinned to one connection", () => {
+test("claude source format honours an `auto` key that is not pinned to one connection", (t) => {
+  enableHeadersFlag(t);
   const { deps } = makeDeps();
   const h = buildNonStreamingResponseHeaders(
     baseArgs({
@@ -160,7 +184,8 @@ test("claude source format honours an `auto` key that is not pinned to one conne
   assert.equal(h["anthropic-ratelimit-requests-limit"], undefined);
 });
 
-test("non-claude source formats never get upstream Anthropic account headers", () => {
+test("non-claude source formats never get upstream Anthropic account headers", (t) => {
+  enableHeadersFlag(t);
   for (const sourceFormat of ["openai", "openai-responses", "gemini", undefined]) {
     const { deps } = makeDeps();
     const h = buildNonStreamingResponseHeaders(

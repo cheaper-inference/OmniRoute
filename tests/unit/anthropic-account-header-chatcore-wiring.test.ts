@@ -4,9 +4,10 @@
 // - Streaming: upstream headers are forwarded by assembleStreamingResponseHeaders
 //   (chatCore/streamingTail.ts), so the key's policy has to be passed there.
 // - Non-streaming: the client response headers are rebuilt from scratch by
-//   buildNonStreamingResponseHeaders. For a Claude-format client (/v1/messages) it
-//   copies the upstream Anthropic account headers under the same per-key policy
-//   (#20345); other client formats get none. The upstream Response itself is never
+//   buildNonStreamingResponseHeaders. With ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED
+//   on (off by default), a Claude-format client (/v1/messages) gets the upstream
+//   Anthropic account headers under the same per-key policy (#20345); other client
+//   formats get none, and with the flag off no client does. The upstream Response itself is never
 //   stripped: that would only blind the internal consumers that read its headers
 //   (rate-limit learning, call logs).
 // - In both cases the rate-limit learner still sees the anthropic-ratelimit-*
@@ -185,7 +186,29 @@ test("streaming: a `forward` key (the default) keeps receiving them", async () =
   assert.equal(headers.get("anthropic-organization-id"), "org-anthropic-wiring");
 });
 
-test("non-streaming /v1/messages: a `strip` key does not receive the upstream Anthropic account headers", async () => {
+const HEADERS_FLAG = "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED";
+
+function enableHeadersFlag(t: { after: (fn: () => void) => void }) {
+  process.env[HEADERS_FLAG] = "true";
+  t.after(() => {
+    delete process.env[HEADERS_FLAG];
+  });
+}
+
+test("non-streaming: with the flag off (the default), the client response never carries upstream Anthropic account headers", async () => {
+  delete process.env[HEADERS_FLAG];
+  for (const [connectionId, apiKeyInfo] of [
+    ["conn-ns-off-strip", STRIP_KEY],
+    ["conn-ns-off-forward", FORWARD_KEY],
+  ] as const) {
+    const headers = await invoke({ stream: false, connectionId, apiKeyInfo });
+    assert.equal(headers.get("anthropic-ratelimit-requests-limit"), null, connectionId);
+    assert.equal(headers.get("anthropic-organization-id"), null, connectionId);
+  }
+});
+
+test("non-streaming /v1/messages: a `strip` key does not receive the upstream Anthropic account headers", async (t) => {
+  enableHeadersFlag(t);
   const headers = await invoke({
     stream: false,
     connectionId: "conn-ns-strip",
@@ -196,7 +219,8 @@ test("non-streaming /v1/messages: a `strip` key does not receive the upstream An
   assert.equal(headers.get("anthropic-organization-id"), null);
 });
 
-test("non-streaming /v1/messages: a `forward` key receives them, like the streaming path (#20345)", async () => {
+test("non-streaming /v1/messages: a `forward` key receives them, like the streaming path (#20345)", async (t) => {
+  enableHeadersFlag(t);
   const headers = await invoke({
     stream: false,
     connectionId: "conn-ns-forward",
@@ -209,12 +233,14 @@ test("non-streaming /v1/messages: a `forward` key receives them, like the stream
   assert.match(headers.get("content-type") || "", /application\/json/);
 });
 
-test("non-streaming /v1/messages without an API key forwards them (no-key default, as streaming)", async () => {
+test("non-streaming /v1/messages without an API key forwards them (no-key default, as streaming)", async (t) => {
+  enableHeadersFlag(t);
   const headers = await invoke({ stream: false, connectionId: "conn-ns-nokey", apiKeyInfo: null });
   assert.equal(headers.get("anthropic-ratelimit-requests-limit"), "100");
 });
 
-test("non-streaming non-Claude client format (/v1/chat/completions) never carries them", async () => {
+test("non-streaming non-Claude client format (/v1/chat/completions) never carries them", async (t) => {
+  enableHeadersFlag(t);
   const headers = await invoke({
     stream: false,
     connectionId: "conn-ns-openai",
