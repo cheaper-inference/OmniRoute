@@ -1,0 +1,1 @@
+- **fix(api):** Route Microsoft-Decision-1.1 through a configured EU OpenRouter connection in `/v1/systemone`, preserving caller permissions and preventing global fallback. ([#22592](https://github.com/cheaper-inference/OmniRoute/pull/22592), thanks @tiangao88)
