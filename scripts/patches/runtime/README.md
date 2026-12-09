@@ -35,13 +35,18 @@ original files.
 
 ## Settings
 
-| Environment variable            | When to set it    | Effect of `0`                             |
-| ------------------------------- | ----------------- | ----------------------------------------- |
-| `OMNIROUTE_CACHE_DIAGNOSTICS`   | Start OmniRoute   | Disable cache diagnostics.                |
-| `OMNIROUTE_TOKEN_BREAKDOWN`     | Start OmniRoute   | Disable the local token breakdown worker. |
-| `OMNIROUTE_USAGE_INPUT_PARTIAL` | Run the installer | Skip the dashboard hint edit.             |
+| Environment variable             | When to set it    | Effect of `0`                             |
+| -------------------------------- | ----------------- | ----------------------------------------- |
+| `OMNIROUTE_CACHE_DIAGNOSTICS`    | Start OmniRoute   | Disable cache diagnostics.                |
+| `OMNIROUTE_USAGE_LOG_CACHE_ZERO` | Start OmniRoute   | Disable the reported-zero log display.    |
+| `OMNIROUTE_TOKEN_BREAKDOWN`      | Start OmniRoute   | Disable the local token breakdown worker. |
+| `OMNIROUTE_USAGE_INPUT_PARTIAL`  | Run the installer | Skip the dashboard hint edit.             |
 
-Diagnostics write JSON Lines under `DATA_DIR/logs/cache-diagnostics`. They
+Packages that ship the diagnostics preload natively (3.8.56 and newer) already
+list it in the launcher and keep it off until `OMNIROUTE_CACHE_DIAGNOSTICS=1`;
+on older packages the kit adds the preload and it stays on unless set to `0`.
+Diagnostics write JSON Lines under `DATA_DIR/logs/cache-diagnostics` (older
+packages) or `DATA_DIR/cache-diagnostics` (native). They
 record counts, sizes and opaque identifiers or digests. The files omit raw
 request content and credentials. Observation stops when the log reaches its
 10 MiB limit. The dashboard hint only changes how the existing input total is
