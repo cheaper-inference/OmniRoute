@@ -3,6 +3,10 @@
  * GPT-6.2 never caches a Responses request's top-level `instructions`; the same text as a leading
  * developer message in `input` caches from the second step. When a Chat or Messages client reaches
  * an OpenAI-family Responses route, the system prompt must therefore travel in `input`.
+ * GitHub Copilot routes are handled by the translator and the post-translation pass in this change;
+ * the OpenAI API route is handled by the default executor's own hoist
+ * (hoistOpenAIResponsesInstructionsToInput), so the openai cases pin that result: one provider, one
+ * implementation, exactly one leading developer item.
  *
  * Two-call tests: call N and call N+1 (N plus one tool turn) go through handleChatCore and the
  * bytes the upstream cache keys on must stay identical.
@@ -139,6 +143,11 @@ const withNextTurn = (body) => {
 const leadingDeveloper = (upstream) => {
   const first = upstream.body.input[0];
   assert.equal(first.role, "developer", "input[0] must be the developer message");
+  assert.equal(
+    upstream.body.input.filter((item) => item.role === "developer").length,
+    1,
+    "exactly one developer item"
+  );
   return first;
 };
 
@@ -267,13 +276,21 @@ test("a native /v1/responses client on the OpenAI API gets its instructions as t
     },
   });
   assert.equal("instructions" in upstream.body, false);
-  assert.equal(upstream.body.input[0].role, "developer");
-  assert.equal(upstream.body.input[0].content[0].text, SYSTEM);
+  assert.equal(leadingDeveloper(upstream).content[0].text, SYSTEM);
   assert.equal(upstream.body.input[1].role, "user");
 });
 
 const translate = (provider, model, messages, extra = {}) =>
   openaiToOpenAIResponsesRequest(model, { messages, ...extra }, true, { _provider: provider });
+
+test("the OpenAI API translation keeps `instructions`: the default executor hoists them (one implementation per provider)", () => {
+  const out = translate("openai", "gpt-6.2-sol", [
+    { role: "system", content: SYSTEM },
+    { role: "user", content: "hi" },
+  ]);
+  assert.equal(out.instructions, SYSTEM);
+  assert.equal(out.input[0].role, "user");
+});
 
 test("GitHub Copilot Enterprise (ghe-copilot) gpt models get the developer message too", () => {
   const out = translate("ghe-copilot", "gpt-6.1-sol", [
@@ -287,7 +304,7 @@ test("GitHub Copilot Enterprise (ghe-copilot) gpt models get the developer messa
 });
 
 test("text-part system content is joined exactly as before and later system turns stay in order", () => {
-  const out = translate("openai", "gpt-6.2-astra", [
+  const out = translate("github", "gpt-6.2-astra", [
     {
       role: "system",
       content: [
@@ -307,7 +324,7 @@ test("text-part system content is joined exactly as before and later system turn
 });
 
 test("a developer-role first message is moved the same way", () => {
-  const out = translate("openai", "gpt-6.2-sol", [
+  const out = translate("github", "gpt-6-astra", [
     { role: "developer", content: SYSTEM },
     { role: "user", content: "hi" },
   ]);
@@ -323,8 +340,8 @@ test("system-only conversations still ship a user item after the developer messa
 
 test("json_object mode counts the developer message that now carries the system prompt", () => {
   const out = translate(
-    "openai",
-    "gpt-6.2-sol",
+    "github",
+    "gpt-6-astra",
     [
       { role: "system", content: "Reply with a single valid JSON object." },
       { role: "user", content: "Review the draft." },
@@ -335,14 +352,43 @@ test("json_object mode counts the developer message that now carries the system 
   assert.equal(out.input[0].content[0].text, "Reply with a single valid JSON object.");
 });
 
+test("openai with json_object: the executor hoist puts the system text first, the constant JSON hint follows it", async () => {
+  // On the OpenAI API route `instructions` stay in the body until the default executor hoists them, so
+  // the translator's JSON hint (which only looks at `input`) is added as on the release branch.
+  const upstream = await send({
+    provider: "openai",
+    model: "gpt-6.2-sol",
+    endpoint: "/v1/chat/completions",
+    credentials: { apiKey: "sk-test", providerSpecificData: {} },
+    body: {
+      model: "gpt-6.2-sol",
+      stream: false,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: "hi" },
+      ],
+    },
+  });
+  assert.equal("instructions" in upstream.body, false);
+  assert.deepEqual(
+    upstream.body.input.map((item) => item.role),
+    ["developer", "developer", "user"]
+  );
+  assert.equal(upstream.body.input[0].content[0].text, SYSTEM);
+  assert.match(upstream.body.input[1].content[0].text, /json/i);
+  const carriers = upstream.body.input.filter((item) => item.content?.[0]?.text === SYSTEM);
+  assert.equal(carriers.length, 1, "the system text is carried exactly once");
+});
+
 test("no system message keeps the empty instructions string", () => {
-  const out = translate("openai", "gpt-6.2-sol", [{ role: "user", content: "hi" }]);
+  const out = translate("github", "gpt-6-astra", [{ role: "user", content: "hi" }]);
   assert.equal(out.instructions, "");
   assert.equal(out.input[0].role, "user");
 });
 
 test("an empty system message adds no empty developer item", () => {
-  const out = translate("openai", "gpt-6.2-sol", [
+  const out = translate("github", "gpt-6-astra", [
     { role: "system", content: "" },
     { role: "user", content: "hi" },
   ]);
@@ -356,6 +402,7 @@ test("other providers and non-GPT models keep `instructions`", () => {
     ["mistral", "mistral-large-latest"],
     ["deepseek", "deepseek-chat"],
     ["openai", "o3"],
+    ["openai", "gpt-6.2-sol"], // the default executor hoists for openai
     ["github", "o4-mini"],
     [undefined, "gpt-6.2-sol"],
   ]) {

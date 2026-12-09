@@ -4,9 +4,11 @@ import { getResponsesSubpath } from "../executors/codex/responsesSubpath.ts";
 /**
  * GPT-6.2 never caches a Responses request's top-level `instructions`; the same text as the leading
  * developer message of `input` caches. The Chat/Messages translator and this pass share one target
- * test. The codex executor does its own move (restoreHoistedInstructionsToInput), so codex is not here.
+ * test. Two providers do their own move and are not here: codex (restoreHoistedInstructionsToInput)
+ * and openai (the default executor's hoistOpenAIResponsesInstructionsToInput, which also covers
+ * `/responses/compact`). One implementation per provider: this pass serves the two Copilot routes.
  */
-const PROVIDERS = new Set(["openai", "github", "ghe-copilot"]);
+const PROVIDERS = new Set(["github", "ghe-copilot"]);
 
 type Body = Record<string, unknown>;
 

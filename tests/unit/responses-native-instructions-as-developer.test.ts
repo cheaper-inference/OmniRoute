@@ -2,9 +2,12 @@
 /**
  * GPT-6.2 never caches a Responses request's top-level `instructions`; the same text as the
  * leading developer message of `input` caches. A native /v1/responses client that still sends
- * `instructions` to the OpenAI API or GitHub Copilot gets the same shape, and an enabled global
- * system prompt wraps that developer message. Two-call tests: call N and call N+1 (N plus one
- * turn) go through handleChatCore and the bytes the upstream cache keys on must stay identical.
+ * `instructions` to GitHub Copilot gets the same shape, and an enabled global system prompt wraps
+ * that developer message. The OpenAI API route is served by the default executor's own hoist
+ * (hoistOpenAIResponsesInstructionsToInput): one implementation per provider, so the openai cases
+ * below pin the executor's result, and that a request ends with exactly ONE developer item.
+ * Two-call tests: call N and call N+1 (N plus one turn) go through handleChatCore and the bytes
+ * the upstream cache keys on must stay identical.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -137,6 +140,8 @@ const turn2 = (route, extra = {}) => {
   return next;
 };
 
+const developerItems = (upstream) => upstream.body.input.filter((i) => i.role === "developer");
+
 async function assertTwoCalls(route, { text = SYSTEM, endpoint = "/v1/responses" } = {}) {
   const a = await send(route, endpoint, turn1(route));
   const b = await send(route, endpoint, turn2(route));
@@ -145,6 +150,7 @@ async function assertTwoCalls(route, { text = SYSTEM, endpoint = "/v1/responses"
     assert.equal("instructions" in upstream.body, false, "no top-level instructions");
     assert.equal(upstream.body.input[0].role, "developer", "input[0] is the developer message");
     assert.equal(upstream.body.input[0].content[0].text, text);
+    assert.equal(developerItems(upstream).length, 1, "exactly one developer item");
   }
   assert.equal(
     JSON.stringify(b.body.input.slice(0, a.body.input.length)),
@@ -173,15 +179,18 @@ test("the model test covers the gpt-*-latest aliases and a provider-prefixed id,
     "gpt-terra-latest",
     "ghe-copilot/gpt-6.1-sol",
   ]) {
-    assert.equal(sendsInstructionsAsDeveloper("openai", model), true, model);
+    assert.equal(sendsInstructionsAsDeveloper("github", model), true, model);
+    assert.equal(sendsInstructionsAsDeveloper("ghe-copilot", model), true, model);
   }
   for (const [provider, model] of [
-    ["openai", "o3"],
-    ["openai", "claude-sonnet-5"],
+    ["github", "o3"],
+    ["github", "claude-sonnet-5"],
+    ["ghe-copilot", ""],
+    ["github", undefined],
+    // openai and codex move their own instructions (default executor hoist, codex executor)
+    ["openai", "gpt-6.2-sol"],
     ["codex", "gpt-6.2-sol"],
     ["xai", "gpt-6.2-sol"],
-    ["openai", ""],
-    ["openai", undefined],
   ]) {
     assert.equal(sendsInstructionsAsDeveloper(provider, model), false, `${provider}/${model}`);
   }
@@ -189,7 +198,7 @@ test("the model test covers the gpt-*-latest aliases and a provider-prefixed id,
 
 test("a leading additional_tools item stays first, the developer message follows it", () => {
   const tools = { type: "additional_tools", role: "developer", tools: [] };
-  const out = move("openai", "gpt-6.2-sol", { instructions: SYSTEM, input: [tools, user("hi")] });
+  const out = move("github", "gpt-6-astra", { instructions: SYSTEM, input: [tools, user("hi")] });
   assert.deepEqual(
     out.input.map((i) => (i.type === "message" ? i.role : i.type)),
     ["additional_tools", "developer", "user"]
@@ -253,21 +262,57 @@ test("two calls with a global system prompt: a Chat client reaches the same wrap
   }
 });
 
-test("a global prompt with no client instructions still reaches GPT-6.2 as a developer message", async () => {
-  setSystemPromptConfig({ enabled: true, prefixPrompt: "PREFIX-RULES", suffixPrompt: "" });
-  try {
-    const body = { model: "gpt-6.2-sol", stream: false, input: [user("hi")] };
-    const upstream = await send(ROUTES.openai, "/v1/responses", body);
-    assert.equal("instructions" in upstream.body, false);
-    assert.equal(upstream.body.input[0].content[0].text, "PREFIX-RULES");
-    assert.equal(upstream.body.input[1].role, "user");
-  } finally {
-    setSystemPromptConfig({ enabled: false, prefixPrompt: "", suffixPrompt: "" });
-  }
+for (const name of ["openai", "github"]) {
+  test(`a global prompt with no client instructions still reaches GPT-6.2 as a developer message on ${name}`, async () => {
+    setSystemPromptConfig({ enabled: true, prefixPrompt: "PREFIX-RULES", suffixPrompt: "" });
+    try {
+      const body = { model: ROUTES[name].model, stream: false, input: [user("hi")] };
+      const upstream = await send(ROUTES[name], "/v1/responses", body);
+      assert.equal("instructions" in upstream.body, false);
+      assert.equal(upstream.body.input[0].content[0].text, "PREFIX-RULES");
+      assert.equal(upstream.body.input[1].role, "user");
+      assert.equal(developerItems(upstream).length, 1, "exactly one developer item");
+    } finally {
+      setSystemPromptConfig({ enabled: false, prefixPrompt: "", suffixPrompt: "" });
+    }
+  });
+}
+
+// The OpenAI API route is the opposite case: the default executor hoists `instructions` of every
+// stateless Responses body there (hoistOpenAIResponsesInstructionsToInput), compact included.
+// The OpenAI API developer item is the executor hoist's item: type, role, content and nothing else,
+// first in `input` (ahead of a leading additional_tools item). Two code paths used to act here.
+test("openai: the leading developer item is exactly the executor hoist's item", async () => {
+  const upstream = await send(ROUTES.openai, "/v1/responses", turn1(ROUTES.openai));
+  assert.deepEqual(upstream.body.input[0], {
+    type: "message",
+    role: "developer",
+    content: [{ type: "input_text", text: SYSTEM }],
+  });
+  assert.equal(developerItems(upstream).length, 1, "exactly one developer item");
 });
 
-// The OpenAI API route is left out: the default executor already hoists `instructions` of every
-// stateless Responses body there (hoistOpenAIResponsesInstructionsToInput), compact included.
+test("openai: a leading additional_tools item follows the hoisted developer item", async () => {
+  const tools = { type: "additional_tools", role: "developer", tools: [] };
+  const upstream = await send(ROUTES.openai, "/v1/responses", {
+    ...turn1(ROUTES.openai),
+    input: [tools, user("hi")],
+  });
+  assert.equal("instructions" in upstream.body, false);
+  assert.deepEqual(
+    upstream.body.input.map((i) => (i.type === "message" ? i.role : i.type)),
+    ["developer", "additional_tools", "user"]
+  );
+});
+
+test("/responses/compact on openai: the executor hoist moves instructions, one developer item", async () => {
+  const upstream = await send(ROUTES.openai, "/v1/responses/compact", turn1(ROUTES.openai));
+  assert.equal("instructions" in upstream.body, false);
+  assert.equal(upstream.body.input[0].role, "developer");
+  assert.equal(upstream.body.input[0].content[0].text, SYSTEM);
+  assert.equal(developerItems(upstream).length, 1, "exactly one developer item");
+});
+
 for (const name of ["github", "ghe-copilot"]) {
   test(`/responses/compact keeps its instructions on ${name}`, async () => {
     const body = turn1(ROUTES[name]);
@@ -291,6 +336,16 @@ test("a chain the upstream keeps (openaiStoreEnabled) keeps instructions: the st
   assert.equal(upstream.body.input[0].role, "user");
 });
 
+test("openai: a body with `conversation` keeps instructions (the executor hoist leaves stateful bodies alone)", async () => {
+  const upstream = await send(ROUTES.openai, "/v1/responses", {
+    ...turn1(ROUTES.openai),
+    conversation: "conv_1",
+  });
+  assert.equal(upstream.body.instructions, SYSTEM);
+  assert.equal(developerItems(upstream).length, 0, "no developer item on a stateful body");
+  assert.equal(upstream.body.input[0].role, "user");
+});
+
 test("a chain the state policy strips (stateless connection) is a plain request again, so the move applies", async () => {
   const upstream = await send(ROUTES.openai, "/v1/responses", {
     ...turn1(ROUTES.openai),
@@ -310,7 +365,7 @@ const move = (provider, model, body, endpoint = "/v1/responses") =>
   });
 
 test("a string input becomes a user item after the developer message", () => {
-  const out = move("openai", "gpt-6.2-sol", { instructions: SYSTEM, input: "hi" });
+  const out = move("github", "gpt-6-astra", { instructions: SYSTEM, input: "hi" });
   assert.deepEqual(
     out.input.map((i) => i.role),
     ["developer", "user"]
@@ -319,7 +374,7 @@ test("a string input becomes a user item after the developer message", () => {
   assert.equal("instructions" in out, false);
 });
 
-test("other providers, non-GPT models, other formats, empty instructions and codex are left alone", () => {
+test("other providers (openai and codex included), non-GPT models, other formats and empty instructions are left alone", () => {
   const body = { instructions: SYSTEM, input: [user("hi")] };
   for (const [provider, model, extra] of [
     ["xai", "grok-4"],
@@ -327,7 +382,8 @@ test("other providers, non-GPT models, other formats, empty instructions and cod
     ["codex", "gpt-6.2-sol"],
     ["openai", "o3"],
     ["github", "o4-mini"],
-    ["openai", "gpt-6.2-sol", { targetFormat: "openai" }],
+    ["openai", "gpt-6.2-sol"], // the default executor hoists for openai
+    ["github", "gpt-6-astra", { targetFormat: "openai" }],
   ]) {
     const out = moveResponsesInstructionsToDeveloper(body, {
       provider,
@@ -344,7 +400,7 @@ test("other providers, non-GPT models, other formats, empty instructions and cod
     { instructions: SYSTEM, input: [] },
     { instructions: SYSTEM, input: [user("hi")], previous_response_id: "resp_prev" },
   ]) {
-    assert.equal(move("openai", "gpt-6.2-sol", odd), odd, JSON.stringify(odd));
+    assert.equal(move("github", "gpt-6-astra", odd), odd, JSON.stringify(odd));
   }
 });
 
