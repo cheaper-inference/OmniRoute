@@ -47,53 +47,63 @@ Ambii furnizori utilizează **același backend Google** — client OAuth, reîmp
 
 ---
 
-## 2. Google One AI Pro: Sistemul de cote
+## 2. Google One AI Pro: Sistem de cote
 
-> Consultați [Documentația Antigravity: Planuri](https://antigravity.google/docs/plans) pentru detalii oficiale despre cote și [Modificări ale planurilor Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) pentru cele mai recente actualizări ale prețurilor.
+> Consultați [Antigravity Docs: Planuri](https://antigravity.google/docs/plans) pentru detalii oficiale privind cotele și [Modificări ale planurilor Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) pentru cele mai recente actualizări ale prețurilor.
 
-Google Antigravity utilizează o **cotă pe două niveluri**, bazată pe „Volumul de lucru efectuat” (ponderea computațională), nu pe numărul de mesaje.
+Google Antigravity folosește a** cotă cu două straturi** bazat pe „Lucrul terminat” (ponderea de calcul), nu pe numărul de mesaje.
 
-### Cele două niveluri
+### Google Un credit AI
 
-| Nivel                 | Ce reprezintă                        | Ciclu de reîmprospătare                                                                                  |
-| --------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| **Interval de 5 ore** | Rezervă imediată de „lucru efectuat” | Se resetează la 5 ore după prima solicitare dintr-o sesiune                                              |
-| **Limită de 7 zile**  | Limită maximă săptămânală            | Are prioritate față de reîmprospătarea la 5 ore; blochează accesul până la următoarea perioadă de 7 zile |
+În** Tabloul de bord → Settings → Routing → Antigravity Google One AI Credits** , alegeți când OmniRoute utilizează credite pentru Antigravity și Antigravity CLI:
 
-**Cum este calculat „Volumul de lucru efectuat”**: Sarcinile care utilizează intens agenții (de exemplu, „Refactorizează întregul depozit”) consumă cota mult mai rapid decât sarcinile simple (de exemplu, „Corectează această funcție”). Nu există un tablou de bord în timp real care să afișeze consumul.
+- **Dezactivat (implicit)** (`off`): nu utilizați credite Google One AI.
+- **Reîncercați la epuizarea cotei** (`retry`): încercați mai întâi cota normală, apoi reîncercați cu credite numai după o cotă eligibilă epuizată HTTP 429.
+- **Întotdeauna (creditele mai întâi)** (`always`): solicitați credite la prima solicitare. Acest lucru poate consuma credite plătite imediat, inclusiv în timpul verificărilor soldului creditului. Consultați termenii Google și riscul executării contului înainte de a activa utilizarea creditului.
 
-### Nivelurile planurilor
+O alegere salvată, inclusiv** Dezactivat** , se aplică fără repornire și suprascrie `ANTIGRAVITY_CREDITS`. Înainte de a salva o alegere, tabloul de bord arată valoarea efectivă moștenită de la acea variabilă de mediu sau** Dezactivat** dacă variabila lipsește sau este invalidă.
 
-| Plan         | Preț         | Cotă                                            | Limită săptămânală                                               |
-| ------------ | ------------ | ----------------------------------------------- | ---------------------------------------------------------------- |
-| Gratuit      | $0           | Cotă semnificativă, reîmprospătată săptămânal   | Da                                                               |
-| AI Pro       | $19.99/lună  | Cotă ridicată, reîmprospătare continuă la 5 ore | Da (are prioritate față de intervalul de 5 ore dacă este atinsă) |
-| AI Ultra 5x  | $99.99/lună  | De 5 ori cota Pro                               | Fără limită săptămânală                                          |
-| AI Ultra 20x | $199.99/lună | De 20 de ori cota Pro                           | Fără limită săptămânală                                          |
+### Cele Două Straturi
 
-### Modele Gemini comparativ cu modelele non-Gemini
+| Strat                            | Ce este                            | Ciclu de reîmprospătare                                                                              |
+| -------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Sprint de 5 ore**              | Rezervă imediată de „muncă făcută” | Se resetează la 5 ore de la prima solicitare într-o sesiune                                          |
+| **Linia de referință de 7 zile** | Saptamanal capac dur               | Ignoră reîmprospătarea de 5 ore dacă este lovită; se blochează până la următoarea perioadă de 7 zile |
 
-- **Modelele Gemini** (Flash + Pro): Partajează o singură limită de utilizare, consumată conform tarifelor API. Dacă Flash este de 8 ori mai ieftin decât Pro, primiți de 8 ori mai multe tokenuri Flash.
-- **Modelele non-Gemini** (Claude, GPT-OSS): Au limite de utilizare **separate**. Pot rămâne disponibile chiar și atunci când Gemini este blocat.
+**Cum se calculează „Work Done”.** : Sarcinile grele de agent (de ex. „Refactorizați acest întreg depozit”) epuizează cota mult mai rapid decât sarcinile simple (de exemplu, „Remediați această funcție”). Nu există un tablou de bord în timp real care să arate consumul.
 
-### Credite AI (utilizare suplimentară)
+### Niveluri de plan
 
-> Consultați [Credite Google One AI](https://support.google.com/googleone/answer/14534406) pentru a afla cum funcționează creditele.
+| Plan         | Preţ       | Cotă                                       | Limită săptămânală                     |
+| ------------ | ---------- | ------------------------------------------ | -------------------------------------- |
+| Gratuit      | $0         | Cotă semnificativă, actualizată săptămânal | Da                                     |
+| AI Pro       | $19.99/mo  | Cotă mare, reîmprospătare de 5 ore         | Da (înlocuiește 5 ore dacă este lovit) |
+| AI Ultra 5x  | $99.99/mo  | 5x cotă Pro                                | Fără limită săptămânală                |
+| AI Ultra 20x | $199.99/mo | 20x cotă Pro                               | Fără limită săptămânală                |
 
-Când cota de bază este epuizată:
+### Gemini vs modele non-Gemeni
 
-- **Niciodată**: Așteaptă reîmprospătarea cotei; afișează „Cota modelului de bază a fost atinsă”
-- **Întotdeauna**: Utilizează automat creditele AI; revine la cota de bază atunci când aceasta este reîmprospătată
+- **modele Gemini** (Flash + Pro): Partajați o limită de tarif unică, redusă de prețul API. Dacă Flash este de 8 ori mai ieftin decât Pro, primești de 8 ori mai multe jetoane Flash.
+- **Modele non-Gemeni** (Claude, GPT-OSS): Au** separa** limitele ratei. Poate rămâne disponibil chiar și atunci când Gemini este blocat.
 
-Creditele sunt achiziționate separat și deduse conform tarifelor API standard.
+### Credite AI (Excesor)
 
-### Detalii importante
+> Consultați [Google One AI credits](https://support.google.com/googleone/answer/14534406) pentru a afla cum funcționează creditele.
 
-- Cota este **partajată la nivel de cont** — același cont Google utilizat în Antigravity IDE, CLI și OmniRoute partajează o singură rezervă de cotă
-- Fiecare cont Google are propria cotă independentă — mai multe conturi = mai multe rezerve de cotă
-- Utilizatorii AI Pro au raportat **blocări de 7 zile** în locul resetărilor la 5 ore atunci când limita săptămânală de bază este atinsă (Google a confirmat că acest comportament este intenționat în perioadele cu cerere ridicată)
+Când cota de referință este epuizată:
 
-**Când cota contului este epuizată**: OmniRoute reîncearcă automat cu următorul cont disponibil din ruta combinată. Nu este necesară nicio intervenție manuală.
+- **Nu** : Așteptați ca cota să se reîmprospăteze; afișează „Cota de model de bază atinsă”
+- **Întotdeauna** : Utilizarea automată a creditelor AI ; comută înapoi la linia de bază când se reîmprospătează
+
+Creditele sunt achiziționate separat și deduse la prețul standard API.
+
+### Detalii cheie
+
+- Cota este** partajat la nivel de cont** — același cont Google în Antigravity IDE, CLI și OmniRoute partajează un grup de cote
+- Fiecare cont Google are propria sa cotă independentă — mai multe conturi = mai multe pool-uri de cote
+- Utilizatorii AI Pro au raportat** Blocări de 7 zile** în loc de resetări de 5 ore când este atinsă linia de bază săptămânală (Google a confirmat că acest lucru este prin proiectare pentru cerere mare)
+
+**Când contul tău este epuizat** : OmniRoute reîncearcă automat cu următorul cont disponibil din ruta combinată. Nu necesita interventie manuala.
 
 ---
 
@@ -263,14 +273,10 @@ Contul nu funcționează?
 
 ## Referință rapidă
 
-| Sarcină                     | Comandă / URL                                                                           |
-| --------------------------- | --------------------------------------------------------------------------------------- |
-| Schimbați regiunea contului | [Google Country Association Form](https://policies.google.com/country-association-form) |
-| Autentificare în agy CLI    | `agy login`                                                                             |
-| Verificați projectId în DB  | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
-| Verificați jurnalele        | `podman logs omniroute 2>&1 \| grep projectId`                                          |
-| Reîmprospătați tokenul      | Dashboard → Providers → agy → Faceți clic pe pictograma de reîmprospătare               |
-
----
-
-_Ultima actualizare: 2026-07-31. Bazat pe OmniRoute v3.8.50._
+| Sarcină                     | Comanda / URL                                                                            |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| Schimbați regiunea contului | [Google Formular de Asociere Țară](https://policies.google.com/country-association-form) |
+| agy CLI login               | `agy login`                                                                              |
+| Verificați projectId în DB  | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                 |
+| Verificați jurnalele        | `podman logs omniroute 2>&1 \| grep projectId`                                           |
+| Jeton de reîmprospătare     | Tabloul de bord → Furnizori → agy → clic pe pictograma de reîmprospătare                 |

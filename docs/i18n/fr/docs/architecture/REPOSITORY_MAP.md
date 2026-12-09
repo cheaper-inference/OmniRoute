@@ -4,9 +4,9 @@
 
 ---
 
-> **Qu'est-ce qui se trouve où : chaque répertoire de niveau supérieur et fichier racine suivis, avec un objectif sur une seule ligne.** Dernière mise à jour : 2026-11-13 (OmniRoute v3.8.54)
+> **Qu'est-ce qui se trouve où : chaque répertoire de niveau supérieur et fichier racine suivis, avec un objectif sur une seule ligne.**
 >
-> Utilisez cette carte pour vous repérer dans la base de code, puis suivez les liens vers les documents dédiés. Le nombre de fichiers a été mesuré avec `git ls-files` à la date ci-dessus. Ils changent à chaque version, alors traitez-les comme des ordres de grandeur.
+> Utilisez cette carte pour vous repérer dans la base de code, puis suivez les liens vers les documents dédiés. Le nombre de fichiers provient de `git ls-files` et change avec presque chaque version. Traitez-les comme des ordres de grandeur.
 
 ## Arbre de niveau supérieur
 
@@ -221,9 +221,11 @@ src/
 | `app/(dashboard)/home/`                                             | Écran d'accueil et ses widgets                                                                                                                                                                        |
 | `app/docs/`                                                         | Visionneuse de documents affichant les sections Fumadocs répertoriées dans `source.config.ts`                                                                                                         |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Disposition racine, entrée racine (redirections), manifeste PWA, CSS global                                                                                                                           |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Limites d’erreur et solutions de repli                                                                                                                                                                |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Limites d’erreur et solutions de secours                                                                                                                                                              |
 
 les itinéraires API suivent `Route → CORS → Zod validation → optional auth → policy → handler`; voir [ARCHITECTURE.md](ARCHITECTURE.md) et [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Les écrans Radar sont visibles par défaut. La synchronisation du flux commence après le consentement de l'écran Radar ou Niveaux gratuits. Voir [Activation du radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### bibliothèques de serveur `src/lib/` —
 
@@ -454,12 +456,13 @@ Points d'entrée fréquemment utilisés :
 | Scénario                                                            | But                                                                                                          |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `dev/run-next.mjs`                                                  | coureur `npm run dev` / `npm start`                                                                          |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (version autonome Next.js )                                                                  |
+| `build/build-next-isolated.mjs`                                     | Construit Next.js après la vérification des dépendances natives dans `npm run build` et `npm run build:fast` |
+| `build/colocate-standalone.mjs`                                     | Regroupe les travailleurs autonomes après la réussite Next.js dans `npm run build`                           |
 | `build/prepublish.ts`                                               | `npm run build:cli`: assemble le npm `dist/`                                                                 |
 | `build/postinstall.mjs`                                             | crochet npm `postinstall`                                                                                    |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                 |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (régénère PROVIDER_REFERENCE.md)                                            |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (génère `src/app/docs/lib/openapi.generated.ts`)                                             |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (génère `src/app/docs/lib/openapi.generated.ts`)                                        |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (miroirs de documents)                                                                    |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                    |
 | `release/aggregate-changelog.mjs`                                   | Plie les fragments `changelog.d/` en `CHANGELOG.md`                                                          |

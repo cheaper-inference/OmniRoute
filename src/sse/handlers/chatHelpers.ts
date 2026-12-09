@@ -20,11 +20,13 @@ import { clearRequestRejectedStreak } from "@omniroute/open-sse/services/request
 import { clearAntigravityVerificationUrl } from "@omniroute/open-sse/handlers/chatCore/antigravityVerificationState.ts";
 import {
   createBuiltinAutoCombo,
+  isBuiltInAutoRoute,
   prepareBuiltinAutoComboInputs,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import * as log from "../utils/logger";
 import { updateProviderCredentials } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
+import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
 import {
@@ -39,8 +41,16 @@ import {
 import { inheritTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
+import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { isReservedComboName } from "@/lib/combos/autoNames";
+import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
+import {
+  createVirtualAutoCombo,
+  resolveAutoRoutingState,
+  unknownAutoComboResponse,
+} from "./autoRouting";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import {
   runWithProxyContext,
@@ -128,7 +138,33 @@ export async function resolveModelOrError(
   endpointPath: string = "",
   requestHeaders: Record<string, unknown> | null | undefined = null
 ) {
-  const modelInfo = await getModelInfoOrRetirementResponse(modelStr);
+  const isReservedModel = isReservedComboName(modelStr);
+  if (isReservedModel && !isBuiltInAutoRoute(modelStr)) {
+    const combo = await resolveStoredAutoCombo(modelStr);
+    const model = modelStr.toLowerCase();
+    return combo
+      ? { combo, provider: "auto", model: model.slice("auto/".length), isVirtualAutoCombo: false }
+      : { error: unknownAutoComboResponse(model) };
+  }
+  if (isReservedModel) modelStr = modelStr.toLowerCase();
+  if (modelStr === "auto") {
+    const claudeCodeCombo = await resolveClaudeCodeAutoCombo(requestHeaders);
+    if (claudeCodeCombo) {
+      return { combo: claudeCodeCombo, provider: "auto", model: "", isVirtualAutoCombo: true };
+    }
+    const state = await resolveAutoRoutingState(modelStr);
+    if (state.response) return { error: state.response };
+    const combo = await createVirtualAutoCombo(state, null);
+    if (combo instanceof Response) return { error: combo };
+    if (combo?.models?.length)
+      return { combo, provider: "auto", model: "", isVirtualAutoCombo: true };
+    return {
+      error: errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "No connected providers match 'auto'."),
+    };
+  }
+
+  const tierModifier = parseModelServiceTier(modelStr);
+  const modelInfo = await getModelInfoOrRetirementResponse(tierModifier?.model ?? modelStr);
   if ("error" in modelInfo) return modelInfo;
   const sourceFormat = detectFormatFromEndpoint(body, endpointPath);
 
@@ -195,23 +231,13 @@ export async function resolveModelOrError(
 
   // "auto" is a built-in virtual combo prefix, not a provider. parseModel("auto/fast")
   // splits it into provider="auto" model="fast", so resolve it before credential lookup.
-  if (modelInfo.provider === "auto") {
-    const suffix = modelInfo.model || "";
+  if (isReservedModel || modelInfo.provider === "auto") {
+    const suffix = isReservedModel ? modelStr.slice("auto/".length) : modelInfo.model || "";
     const fuzzyCandidates = [`auto/best-${suffix}`, `auto/${suffix}`];
 
-    const exactCombo = await getComboForModel(modelStr);
-    if (exactCombo) {
-      log.info("ROUTING", `"auto" provider → combo "${modelStr}"`);
-      return { combo: exactCombo, provider: "auto", model: suffix };
-    }
-
-    // Preserve persisted fuzzy combo behavior before falling back to built-in virtual catalog ids.
-    for (const candidate of fuzzyCandidates) {
-      const fuzzyCombo = await getComboForModel(candidate);
-      if (fuzzyCombo) {
-        log.info("ROUTING", `"auto/${suffix}" → combo "${candidate}" (fuzzy)`);
-        return { combo: fuzzyCombo, provider: "auto", model: suffix };
-      }
+    if (!isReservedModel) {
+      const combo = await getComboForModel(modelStr);
+      if (combo) return { combo, provider: "auto", model: suffix, isVirtualAutoCombo: false };
     }
 
     // One pool preparation shared by the attempt below and the fuzzy fallbacks,
@@ -241,7 +267,7 @@ export async function resolveModelOrError(
         log.warn("AUTO", msg, { model: modelStr });
         return { error: errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, msg) };
       }
-      return { combo: virtualCombo, provider: "auto", model: suffix };
+      return { combo: virtualCombo, provider: "auto", model: suffix, isVirtualAutoCombo: true };
     } catch (err) {
       log.warn("CHAT", `Failed to create built-in auto combo "${modelStr}"`, { err });
     }
@@ -258,15 +284,13 @@ export async function resolveModelOrError(
           "AUTO",
           `"auto/${suffix}" → built-in virtual combo "${candidate}" (fuzzy, ${virtualCombo.candidatePool?.length || 0} candidates)`
         );
-        return { combo: virtualCombo, provider: "auto", model: suffix };
+        return { combo: virtualCombo, provider: "auto", model: suffix, isVirtualAutoCombo: true };
       } catch {
         /* Try next fuzzy candidate */
       }
     }
 
-    const message = `Model '${modelStr}' is not a valid combo or provider. Unknown built-in auto combo.`;
-    log.warn("CHAT", message, { model: modelStr });
-    return { error: errorResponse(HTTP_STATUS.BAD_REQUEST, message) };
+    return { error: unknownAutoComboResponse(modelStr) };
   }
 
   if (!modelInfo.provider) {
@@ -278,7 +302,7 @@ export async function resolveModelOrError(
         (modelInfo as any).errorMessage ||
         `Model '${modelStr}' could not be resolved to a known provider.`;
       log.warn("CHAT", message, { model: modelStr });
-      return { error: errorResponse(HTTP_STATUS.BAD_REQUEST, message) };
+      return { error: errorResponse(HTTP_STATUS.NOT_FOUND, message) };
     }
 
     if ((modelInfo as any).errorType === "ambiguous_model") {
@@ -357,7 +381,9 @@ export async function resolveModelOrError(
     extendedContext,
     apiFormat,
     resolvedThinkingEffort: modelInfo.resolvedThinkingEffort,
-    modelInfo,
+    modelInfo: tierModifier?.selection
+      ? { ...modelInfo, modelServiceTier: tierModifier.selection }
+      : modelInfo,
   };
 }
 
@@ -453,6 +479,7 @@ export async function executeChatWithBreaker({
   comboName,
   comboStrategy,
   isCombo,
+  isVirtualAutoCombo = false,
   comboStepId,
   comboExecutionKey,
   extendedContext,
@@ -541,6 +568,7 @@ export async function executeChatWithBreaker({
             comboName,
             comboStrategy,
             isCombo,
+            isVirtualAutoCombo,
             comboStepId,
             comboExecutionKey,
             cachedSettings,
@@ -826,8 +854,14 @@ export function handleNoCredentials(
   candidateAliases?: readonly string[],
   isCombo: boolean = false,
   shadowedNode: ShadowedProviderNode | null = null,
-  correlationId?: string | null
+  correlationId?: string | null,
+  lastErrorCode?: string | null
 ) {
+  if (credentials?.modelUnavailable) {
+    return errorResponse(404, "Model is unavailable for the selected upstream endpoint", {
+      code: "model_not_found",
+    });
+  }
   if (credentials?.allRateLimited) {
     return credentialCooldownResponse(credentials, provider, model, lastError, lastStatus);
   }
@@ -839,7 +873,13 @@ export function handleNoCredentials(
       lastStatus,
       ...(correlationId ? { correlationId } : {}),
     });
-    return errorResponse(lastStatus, lastError);
+    // Keep the upstream's own code (e.g. gemini_web_signed_out); without it the status
+    // table's default (401 → invalid_api_key) reads as "your OmniRoute key is invalid".
+    return errorResponse(
+      lastStatus,
+      lastError,
+      lastErrorCode ? { code: lastErrorCode } : undefined
+    );
   }
   if (credentials?.allExpired) {
     // Every connection for this provider is in a terminal state (expired,

@@ -51,6 +51,7 @@ export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
   "/api/cli-tools/claude-settings", // spawns via getCliRuntimeStatus() to detect the `claude` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/cline-settings", // spawns via getCliRuntimeStatus() to detect the `cline` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/codewhale-settings", // spawns via getCliRuntimeStatus() to detect the `codewhale` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
+  "/api/cli-tools/codex-profiles", // PUT rebuilds the managed catalog and reloads the Codex daemon.
   "/api/cli-tools/codex-settings", // spawns via getCliRuntimeStatus() to detect the `codex` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/crush-settings", // spawns via getCliRuntimeStatus() to detect the `crush` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/deepseek-tui-settings", // spawns via getCliRuntimeStatus() to detect the `deepseek-tui` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
@@ -189,6 +190,8 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   "/api/skills/marketplace/install",
   "/api/skills/skillssh/install",
   "/api/providers/health-autopilot/actions",
+  // Enabling daily check-in authorizes background writes to connected provider accounts.
+  "/api/settings/checkin",
   "/api/settings/database",
   // Full-database export/import: a credential dump and an irreversible replace.
   // Must stay authenticated even under requireLogin=false, for the same reason
@@ -418,6 +421,10 @@ export const LOCAL_ONLY_API_GET_EXEMPTIONS: ReadonlySet<string> = new Set([
 /** Safe HTTP methods that can be exempted for read-only paths. */
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+const LOCAL_ONLY_API_METHODS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ["/api/cli-tools/codex-profiles", new Set(["PUT"])],
+]);
+
 /**
  * Returns true when `path` is a local-only route that must be blocked from
  * non-loopback / non-LAN callers.
@@ -433,6 +440,9 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  *                conservative classification used by `check-route-guard-membership`.
  */
 export function isLocalOnlyPath(path: string, method?: string): boolean {
+  const scopedMethods = LOCAL_ONLY_API_METHODS.get(path.replace(/\/$/, ""));
+  if (method && scopedMethods) return scopedMethods.has(method.toUpperCase());
+
   // Method-aware GET exemption: only exact-match paths in the exemption set
   // are eligible; prefix/wildcard matching is intentionally NOT used to avoid
   // accidentally opening sub-paths of a spawn-capable route.

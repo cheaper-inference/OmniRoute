@@ -185,6 +185,7 @@ export default function QuotaCard({
           now={clockNow}
           cursorModelUsage={connection.provider === "cursor" ? quota?.raw?.modelUsage : undefined}
           providerId={connection.provider}
+          authType={connection.authType}
           loading={loading}
           error={error}
           message={quota?.message ?? null}
