@@ -1,7 +1,7 @@
 /**
  * The Codex backend answers `invalid_prompt: Request blocked` to a request whose text carries a
  * literal Harmony control token, and a token that reached the history fails every later turn.
- * Hermes and pi-style clients swap the ASCII bars for fullwidth ones (U+FF5C) before sending.
+ * Other agent clients swap the ASCII bars for fullwidth ones (U+FF5C) before sending.
  * The backend drops Unicode format characters (U+200B ...) before its token check, so a token
  * split by one is matched here too.
  */
