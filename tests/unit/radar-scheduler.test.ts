@@ -77,6 +77,7 @@ function deps(overrides: Record<string, unknown> = {}) {
         } as const;
       },
       getOffersCache: () => ({ fetchedAt: FRESH }),
+      getPromotionsCache: () => ({ fetchedAt: FRESH }),
       syncOffers: async () => {
         offersSyncCalls.push(1);
         return { status: "updated", version: "2026.08.06.1" } as const;

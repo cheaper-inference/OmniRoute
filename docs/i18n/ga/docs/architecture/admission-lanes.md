@@ -122,21 +122,10 @@ Cuireann na lánaí ar leibhéal na mbeart teorainn leis an gcosán parsála/com
 teorainn leis an gcostas seolta in aghaidh an tionónta. Cuireann córas 1 critéar 1 de #9654 ("ní chuireann borradh seisiúin amháin
 faoi deara 503 do sheisiún eile") i bhfeidhm gan choinníoll, agus cuireann córas 2 i bhfeidhm é a luaithe a chumasaítear an rogha roghnach.
 
-## 4. `/v1/responses` fada in aon phróiseas amháin (corrlach-sláintiúil)
+## 4. `/v1/responses` fada aonphróiseas (seomra ceann sláintiúil)
 
-Chuir [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437)
-`tryAcquireHealthyHeadroom` leis ionas go gceadaítear an dara hiarratas atá trom ó thaobh struchtúir de
-nuair atá an carn faoi bhun `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Úsáideann an cosán BYTE
-a úsáideann `admitChatRequest` (coirp ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-256 KiB de réir réamhshocraithe, lena n-áirítear `POST /v1/responses`) an **mheicníocht chéanna**.
+Chuir [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` leis mar sin glactar leis an dara hiarratas atá trom ó thaobh struchtúir de nuair a bhíonn an gcarn faoi bhun `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Úsáideann an cosán BYTE a úsáideann `admitChatRequest` ( comhlachtaí ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, réamhshocraithe 256 KiB, lena n - áirítear `POST /v1/responses`) an** céanna** éalú.
 
-Seo é an t-oideas **aon phróisis** a dtacaítear leis le haghaidh níos mó ná dhá
-`/v1/responses` SSE fhada chomhthráthacha: ná hardaigh an phríomhacmhainn + an corrlach sláintiúil ach chomh fada agus a cheadaíonn an carn
-agus buiséad beartanna ar eitilt ar fud an phróisis (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110). Is ceist faoin mbuiséad cuimhne sin iad na deicheanna de chliaint SSE fhada (40–50),
-ní teorainn chrua táirge de “2 ar a mhéad”. Diúltaíonn carn atá faoi bhrú d'ualach fós le
-`503` in-atriailte ionas nach bhfillfidh #7849.
+Is é seo an tacaíocht** aon-phróiseas** oideas ar feadh níos mó ná dhá chomhthráthach fada SSE `/v1/responses`: ardú + bunscoile sláintiúil-seomra ceann ach amháin chomh fada agus is féidir leis an gcarn agus an próiseas ar fud an inflight-beart bhuiséad (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) . Is í na mílte cliant SSE fada (40–50) an cheist sin maidir le buiséad cuimhne, ní teorainn chrua táirge “2 ar a mhéad”. Cailleann carn faoi bhrú fós le `503` in-athraithe ionas nach bhfilleann #7849.
 
-Chun **líon na gcarn a iolrú**, rith N `DATA_DIR` neamhspleácha (#11024). Ná húsáid
-`replicas > 1` riamh ar chomhad SQLite amháin (#10350). Ní athoscailt é an rannán seo ar
-an oideas scálaithe amach le DATA_DIR.
+Chuig** heaps iolrú** , rith N neamhspleách `DATA_DIR` s (#11024). Ná `replicas > 1` riamh ar chomhad SQLite amháin (#10350). Ní athoscailt an chuid seo den oideas scála amach DATA_DIR.

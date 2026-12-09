@@ -10,6 +10,7 @@ import ProviderIcon from "@/shared/components/ProviderIcon";
 import { FlowCanvas } from "@/shared/components/flow/FlowCanvas";
 import { StatusDot } from "@/shared/components/flow/StatusDot";
 import { edgeStyle, FLOW_EDGE_COLORS, flowColorAlpha } from "@/shared/components/flow/edgeStyles";
+import { getCompatibleProviderIcon } from "@/shared/utils/compatibleProviderIcon";
 import { getFallbackProviderColor } from "@/shared/utils/providerFallbackColor";
 import { resolveTopologyNodeLabel } from "./topologyLabel";
 import {
@@ -48,6 +49,8 @@ type ProviderNodeData = {
   label: string;
   color: string;
   providerId: string;
+  iconSrc?: string;
+  iconFallbackText?: string;
   active: boolean;
   error: boolean;
   /** Connection-health base state: a healthy connection with no in-flight traffic. */
@@ -56,8 +59,35 @@ type ProviderNodeData = {
   last: boolean;
 };
 
+function ProviderNodeIcon({
+  providerId,
+  label,
+  color,
+  iconSrc,
+  iconFallbackText,
+}: Pick<ProviderNodeData, "providerId" | "label" | "color" | "iconSrc" | "iconFallbackText">) {
+  return (
+    <div
+      className="size-6 rounded flex items-center justify-center shrink-0"
+      style={{ backgroundColor: flowColorAlpha(color, 9) }}
+    >
+      <ProviderIcon
+        key={iconSrc}
+        providerId={providerId}
+        size={16}
+        type="color"
+        src={iconSrc}
+        alt={label}
+        fallbackText={iconFallbackText}
+        fallbackColor={color}
+      />
+    </div>
+  );
+}
+
 function ProviderNode({ data }: { data: ProviderNodeData }) {
-  const { label, color, providerId, active, error, healthy, last } = data;
+  const { label, color, providerId, iconSrc, iconFallbackText, active, error, healthy, last } =
+    data;
   const GREEN = FLOW_EDGE_COLORS.active;
   const RED = FLOW_EDGE_COLORS.error;
   const AMBER = FLOW_EDGE_COLORS.last;
@@ -115,12 +145,13 @@ function ProviderNode({ data }: { data: ProviderNodeData }) {
         />
       ))}
 
-      <div
-        className="size-6 rounded flex items-center justify-center shrink-0"
-        style={{ backgroundColor: flowColorAlpha(color, 9) }}
-      >
-        <ProviderIcon providerId={providerId} size={16} type="color" />
-      </div>
+      <ProviderNodeIcon
+        providerId={providerId}
+        label={label}
+        color={color}
+        iconSrc={iconSrc}
+        iconFallbackText={iconFallbackText}
+      />
 
       <span
         className="text-xs font-medium truncate flex-1"
@@ -228,7 +259,13 @@ const nodeTypes: NodeTypes = {
 };
 
 type ProviderHealth = "active" | "error" | "idle";
-type ProviderEntry = { id?: string; provider: string; name?: string; status?: ProviderHealth };
+type ProviderEntry = {
+  id?: string;
+  provider: string;
+  name?: string;
+  status?: ProviderHealth;
+  iconUrl?: string;
+};
 
 const NODE_W = 156;
 const NODE_H = 28;
@@ -315,6 +352,7 @@ function layoutProvider(
     ctx.errorSet
   );
   const config = getProviderConfig(p.provider);
+  const icon = getCompatibleProviderIcon(p.provider);
   const nodeId = `provider-${p.provider}`;
   const angle = -Math.PI / 2 + (2 * Math.PI * slot.i) / slot.count;
   const cx = slot.rx * Math.cos(angle);
@@ -329,6 +367,8 @@ function layoutProvider(
       label: resolveTopologyNodeLabel(p.name, config.name, p.provider),
       color: config.color || FLOW_EDGE_COLORS.idle,
       providerId: p.provider,
+      iconSrc: p.iconUrl?.trim() || icon?.src,
+      iconFallbackText: icon?.fallbackText,
       active,
       error,
       healthy,

@@ -24,13 +24,19 @@ import Toggle from "@/shared/components/Toggle";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import ApiKeyFilterBar from "./components/ApiKeyFilterBar";
+import QuickKeyPermissionControls from "./components/QuickKeyPermissionControls";
 import KeyPolicySixTabEditor from "./components/KeyPolicySixTabEditor";
 import KeyExpiryQuickPicker from "./components/KeyExpiryQuickPicker";
 import SaveKeyAsTemplateModal from "./components/SaveKeyAsTemplateModal";
 import KeyTemplatesLibrarySection from "./components/KeyTemplatesLibrarySection";
-import { summarizeKeyTemplatePolicy, type KeyTemplate } from "./keyTemplatePolicyUtils";
+import {
+  summarizeKeyTemplatePolicy,
+  validateKeyName,
+  type KeyTemplate,
+} from "./keyTemplatePolicyUtils";
 import {
   isKeyActive,
   isExpired,
@@ -53,8 +59,6 @@ import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 
 import { useCreateKeySubmission } from "./useCreateKeySubmission";
 import { useKeyTemplateCreation } from "./useKeyTemplateCreation";
-
-const MAX_KEY_NAME_LENGTH = 200;
 
 interface AccessSchedule {
   enabled: boolean;
@@ -104,6 +108,7 @@ interface ApiKey {
 
 interface KeyUsageStats {
   totalRequests: number;
+  totalTokens: number;
   totalCost: number;
   lastUsed: string | null;
 }
@@ -111,7 +116,10 @@ interface KeyUsageStats {
 export default function ApiManagerPageClient() {
   const t = useTranslations("apiManager");
   const tc = useTranslations("common");
+  const tCosts = useTranslations("costs");
+  const tv = useTranslations("formValidation");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const { requestConfirm, confirmDialog } = useConfirmDialog();
   const newKeyNameInputId = useId();
   const createKeyFormRef = useRef<HTMLDivElement | null>(null);
@@ -165,8 +173,6 @@ export default function ApiManagerPageClient() {
     handleSelectTemplateInCreateModal,
     newKeyName,
     setNewKeyName,
-    newKeyManageEnabled,
-    setNewKeyManageEnabled,
     newKeySelfUsageEnabled,
     setNewKeySelfUsageEnabled,
     newKeyAccountQuotaEnabled,
@@ -181,6 +187,10 @@ export default function ApiManagerPageClient() {
     setCreateError,
     templateConfirmDialog,
   } = templateCreation;
+
+  const newKeyNameValidation = validateKeyName(newKeyName, t, (max, count) =>
+    tv("maxLength", { field: t("keyName"), max, count })
+  );
 
   const { copied, copy } = useCopyToClipboard();
 
@@ -273,6 +283,7 @@ export default function ApiManagerPageClient() {
       const totals: Array<{
         apiKeyId: string;
         requests: number;
+        totalTokens: number;
         cost: number;
         lastUsed: string | null;
       }> = res.ok ? (await res.json()).byApiKey || [] : [];
@@ -283,6 +294,7 @@ export default function ApiManagerPageClient() {
         const cost = Number(entry?.cost);
         stats[key.id] = {
           totalRequests: Number(entry?.requests) || 0,
+          totalTokens: Number(entry?.totalTokens) || 0,
           totalCost: Number.isFinite(cost) ? cost : 0,
           lastUsed: entry?.lastUsed || null,
         };
@@ -352,7 +364,7 @@ export default function ApiManagerPageClient() {
   // them so the calls are not TDZ reads (react-hooks/immutability).
   const fetchData = async () => {
     try {
-      const res = await fetch("/api/keys");
+      const res = await fetch("/api/keys", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setKeys(data.keys || []);
@@ -455,10 +467,10 @@ export default function ApiManagerPageClient() {
     setIsSubmitting,
     focusName: scrollCreateKeyFormToTop,
     onCreated: async (key) => {
-      setCreatedKey(key);
-      await fetchData();
       resetCreateKeyModalState();
       setShowAddModal(false);
+      setCreatedKey(key);
+      await fetchData();
     },
   });
 
@@ -964,14 +976,21 @@ export default function ApiManagerPageClient() {
                         {stats?.totalRequests ?? 0}{" "}
                         <span className="text-text-muted font-normal text-xs">{t("reqs")}</span>
                       </span>
-                      {(stats?.totalRequests ?? 0) > 0 && (
-                        <span className="text-3xs text-success tabular-nums">
-                          {formatUsdCost(stats?.totalCost ?? 0, locale)}
-                        </span>
+                      {stats && stats.totalRequests > 0 && (
+                        <>
+                          <span className="text-3xs text-text-muted tabular-nums">
+                            {stats.totalTokens.toLocaleString(locale)} {tCosts("tokens")}
+                          </span>
+                          <span className="text-3xs text-success tabular-nums">
+                            {formatUsdCost(stats.totalCost, locale)}
+                          </span>
+                        </>
                       )}
                       {stats?.lastUsed ? (
                         <span className="text-3xs text-text-muted">
-                          {t("lastUsedOn", { date: new Date(stats.lastUsed).toLocaleDateString() })}
+                          {t("lastUsedOn", {
+                            date: new Date(stats.lastUsed).toLocaleDateString(locale, { timeZone }),
+                          })}
                         </span>
                       ) : (
                         <span className="text-3xs text-text-muted italic">{t("neverUsed")}</span>
@@ -979,7 +998,7 @@ export default function ApiManagerPageClient() {
                     </div>
                   </TableCell>
                   <TableCell className="text-text-muted whitespace-nowrap">
-                    {new Date(key.createdAt).toLocaleDateString()}
+                    {new Date(key.createdAt).toLocaleDateString(locale, { timeZone })}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
@@ -1142,8 +1161,7 @@ export default function ApiManagerPageClient() {
                 setNameError(null);
               }}
               placeholder={t("keyNamePlaceholder")}
-              maxLength={MAX_KEY_NAME_LENGTH}
-              error={nameError}
+              error={nameError ?? (newKeyName ? newKeyNameValidation.error : undefined)}
               autoFocus
               hint={t("keyNameDesc")}
             />
@@ -1191,23 +1209,10 @@ export default function ApiManagerPageClient() {
             </div>
           </Card.Section>
 
-          <Card.Section className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-text-main">{t("managementAccess")}</p>
-              <p className="text-xs text-text-muted">{t("managementAccessDesc")}</p>
-            </div>
-            <Toggle
-              size="sm"
-              className="shrink-0"
-              checked={newKeyManageEnabled}
-              disabled={isSubmitting || loadingTemplatePolicy}
-              onChange={(checked) => {
-                setNewKeyManageEnabled(checked);
-                setCreateKeyFormState((prev) => ({ ...prev, manageEnabled: checked }));
-              }}
-              ariaLabel={t("managementAccess")}
-            />
-          </Card.Section>
+          <QuickKeyPermissionControls
+            draft={templateCreation}
+            disabled={isSubmitting || loadingTemplatePolicy}
+          />
           <Card.Section className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-text-main">{t("selfServiceVisibility")}</p>
@@ -1336,7 +1341,7 @@ export default function ApiManagerPageClient() {
               onClick={handleCreateKey}
               fullWidth
               disabled={
-                !newKeyName.trim() ||
+                !newKeyNameValidation.valid ||
                 loadingTemplatePolicy ||
                 hasCreatePolicyErrors ||
                 hasBlockingCreateRefIssues
