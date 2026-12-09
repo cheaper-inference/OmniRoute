@@ -1,20 +1,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  getVideoJobPreset,
-  handleVideoJobGeneration,
-} from "../../open-sse/handlers/videoGeneration/job.ts";
-import { handleImageGeneration } from "../../open-sse/handlers/imageGeneration.ts";
-import { createMediaSink, readMediaFile } from "../../src/lib/media/mediaStore.ts";
-import { getVideoProvider, parseVideoModel } from "../../open-sse/config/videoRegistry.ts";
-import { IMAGE_PROVIDERS } from "../../open-sse/config/imageRegistryData.ts";
-import { parseImageModel } from "../../open-sse/config/imageRegistry.ts";
-import { getRegistryMediaKinds } from "../../open-sse/config/mediaServiceKinds.ts";
-import { APIKEY_PROVIDERS_SPECIALTY } from "../../src/shared/constants/providers/apikey/specialty-media.ts";
-import {
-  IMAGE_ONLY_PROVIDER_IDS,
-  VIDEO_PROVIDER_IDS,
-} from "../../src/shared/constants/providers.ts";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+// mediaStore resolves its directory from DATA_DIR at load time, so point it at a
+// throwaway dir before any project module is imported (direct single-file runs
+// skip the tests/_setup/isolateDataDir.ts preload).
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-yir-provider-"));
+process.env.DATA_DIR = dataDir;
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+test.after(() => {
+  resetDbInstance();
+  fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+const { getVideoJobPreset, handleVideoJobGeneration } =
+  await import("../../open-sse/handlers/videoGeneration/job.ts");
+const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
+const { createMediaSink, readMediaFile } = await import("../../src/lib/media/mediaStore.ts");
+const { getVideoProvider, parseVideoModel } =
+  await import("../../open-sse/config/videoRegistry.ts");
+const { IMAGE_PROVIDERS } = await import("../../open-sse/config/imageRegistryData.ts");
+const { parseImageModel } = await import("../../open-sse/config/imageRegistry.ts");
+const { getRegistryMediaKinds } = await import("../../open-sse/config/mediaServiceKinds.ts");
+const { APIKEY_PROVIDERS_SPECIALTY } =
+  await import("../../src/shared/constants/providers/apikey/specialty-media.ts");
+const { IMAGE_ONLY_PROVIDER_IDS, VIDEO_PROVIDER_IDS } =
+  await import("../../src/shared/constants/providers.ts");
 
 const GATEWAY = "https://gateway.yir.ai/openai/v1";
 const API_KEY = "yir_sk_test";
