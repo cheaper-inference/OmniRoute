@@ -1,0 +1,28 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+import { getCliConfigPaths } from "@/shared/services/cliRuntime";
+import { buildCodexModelCatalog, readCatalogChatModels } from "./codexModelCatalog";
+
+export const getCodexDesktopTemplatePath = (codexDir: string) =>
+  path.join(codexDir, "omniroute-catalog-template.json");
+
+/** Convert the authorized OpenAI listing into a provider-specific Codex catalog. */
+export async function codexDesktopCatalogResponse(response: Response) {
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  headers.set("cache-control", "private, no-store");
+  try {
+    const codexDir = path.dirname(getCliConfigPaths("codex").config);
+    const template = JSON.parse(await fs.readFile(getCodexDesktopTemplatePath(codexDir), "utf8"));
+    const models = readCatalogChatModels(await response.json());
+    const catalog = buildCodexModelCatalog(template, models);
+    return Response.json(catalog, { headers });
+  } catch {
+    return Response.json(buildErrorBody(503, "Codex Desktop model catalog unavailable"), {
+      status: 503,
+      headers,
+    });
+  }
+}

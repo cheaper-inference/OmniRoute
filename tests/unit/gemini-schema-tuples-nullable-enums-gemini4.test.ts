@@ -101,16 +101,16 @@ test("guard: a plain string enum is unchanged", () => {
   assert.deepEqual(out.enum, ["a", "b"]);
 });
 
-// Gemini 4 answers 400 "Requests ending with a model turn are not supported", like Gemini 3.
-test("the trailing model turn gate covers gemini-4 models", () => {
-  assert.equal(rejectsTrailing("gemini-4-argon"), true);
-  assert.equal(rejectsTrailing("gemini-4"), true);
-  assert.equal(rejectsTrailing("gemini-4.1-pro"), true);
+// Gemini 4 stays outside the trailing-turn family except on Vertex (owner option 3, #21439).
+test("the trailing model turn gate keeps gemini-4 outside the base family", () => {
+  assert.equal(rejectsTrailing("gemini-4-argon"), false);
+  assert.equal(rejectsTrailing("google/gemini-4-argon"), false);
 });
 
 test("the trailing model turn gate sees through a provider path prefix", () => {
   assert.equal(rejectsTrailing("models/gemini-3-pro-preview"), true);
-  assert.equal(rejectsTrailing("google/gemini-4-argon"), true);
+  assert.equal(rejectsTrailing("google/gemini-3-pro-preview"), true);
+  assert.equal(rejectsTrailing("models/gemini-3-pro-image-preview"), false);
 });
 
 test("guard: gemini-2.5 and image models are not gated", () => {

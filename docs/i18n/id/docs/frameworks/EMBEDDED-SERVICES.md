@@ -4,9 +4,9 @@
 
 ---
 
-> **Versi:** v3.8.44** Terakhir diperbarui:** 28-10-2026** Hadirin:** Insinyur menambahkan, memelihara, atau men-debug layanan tertanam (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
+> **Versi:** v3.8.44** Hadirin:** Insinyur menambahkan, memelihara, atau men-debug layanan tertanam (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
 
-Layanan tertanam adalah alat sespan proses yang diinstal secara lokal yang OmniRoute instal, awasi, dan ekspos sebagai target perutean kelas satu. Tidak seperti penyedia eksternal (yang dijangkau melalui internet melalui kunci API ), layanan tertanam berjalan pada mesin yang sama dengan OmniRoute dan berkomunikasi melalui loopback.
+Layanan tertanam adalah alat sespan proses yang dipasang secara lokal yang dipasang, diawasi, dan diekspos OmniRoute sebagai target perutean kelas satu. Tidak seperti penyedia eksternal (yang dijangkau melalui internet melalui kunci API ), layanan tertanam berjalan pada mesin yang sama dengan OmniRoute dan berkomunikasi melalui loopback.
 
 ---
 
@@ -556,6 +556,8 @@ Proksi ini:
 - Menulis ulang respons HTML untuk memasukkan `<base href>` dan menormalkan jalur absolut (`/foo` → `/dashboard/.../embed/foo`)
 
 pemutakhiran WebSocket untuk dasbor tertanam ditangani oleh server pendamping pada port khusus (lihat `src/lib/services/embedWsProxy.ts`).
+
+Setiap pemutakhiran diotorisasi sebelum terowongan dibuka, dengan aturan yang sama seperti rute penyematan HTTP : rekan harus berupa loopback tanpa header penerusan proxy terbalik, `Origin` browser harus merupakan asal dasbor (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` memperpanjang default loopback), dan pemanggil memerlukan sesi dasbor atau kunci API cakupan manajemen kecuali login dasbor dinonaktifkan.
 
 **Keamanan:** Rute proxy yang disematkan diklasifikasikan dalam `LOCAL_ONLY_API_PREFIXES` dan hanya dapat dijangkau dari loopback. Penyerang yang memperoleh JWT melalui terowongan Cloudflare/Ngrok tidak dapat melakukan proksi ke layanan tertanam.
 

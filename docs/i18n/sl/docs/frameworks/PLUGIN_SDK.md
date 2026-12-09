@@ -4,7 +4,7 @@
 
 ---
 
-## Hiter začetek
+## Hitri začetek
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -25,36 +25,36 @@ export default definePlugin({
 });
 ```
 
-## Referenca API-ja
+## Referenca API
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Tovarniška funkcija, ki ustvari objekt Plugin s privzetimi vrednostmi.
+Tovarniška funkcija, ki ustvari objekt vtičnika s privzetimi nastavitvami.
 
 **Parametri:**
 
-- `name` (string, obvezno) — Ime vtičnika v zapisu kebab-case
-- `priority` (number, neobvezno, privzeto: 100) — Nižja vrednost se izvede prej
-- `enabled` (boolean, neobvezno, privzeto: true) — Ali naj bo ob zagonu omogočen?
-- `onRequest` (function, neobvezno) — Izvede se pred obravnavalnikom klepeta
-- `onResponse` (function, neobvezno) — Izvede se po obravnavalniku klepeta
-- `onError` (function, neobvezno) — Izvede se ob napaki obravnavalnika
+- `name` (niz, obvezno) — Ime vtičnika v kebab-case
+- `priority` (število, neobvezno, privzeto: 100) — Lower se najprej zažene
+- `enabled` (logična vrednost, neobvezno, privzeto: resnično) — Start omogočen?
+- `onRequest` (funkcija, neobvezno) — Zažene se pred upravljalnikom klepeta
+- `onResponse` (funkcija, neobvezno) — Zažene se po upravljalniku klepeta
+- `onError` (funkcija, neobvezno) — Zažene se ob napaki upravljalnika
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Blokira zahtevo in po želji vrne odziv po meri.
+Blokirajte zahtevo in po želji vrnite odgovor po meri.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Spremeni telo zahteve, preden ta doseže ponudnika.
+Spremenite telo zahteve, preden doseže ponudnika.
 
 ```ts
 onRequest: (ctx) => {
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-Kontekstu zahteve doda metapodatke.
+Priložite metapodatke kontekstu zahteve.
 
 ```ts
 onRequest: (ctx) => {
@@ -74,15 +74,18 @@ onRequest: (ctx) => {
 
 ## Kontekst vtičnika (`PluginContext`)
 
-| Polje       | Vrsta                     | Opis                           |
-| ----------- | ------------------------- | ------------------------------ |
-| `requestId` | `string`                  | Enolični identifikator zahteve |
-| `model`     | `string`                  | Ime zahtevanega modela         |
-| `provider`  | `string`                  | ID ciljnega ponudnika          |
-| `body`      | `Record<string, unknown>` | Telo zahteve                   |
-| `headers`   | `Record<string, string>`  | Glave zahteve                  |
-| `metadata`  | `Record<string, unknown>` | Spremenljivi metapodatki       |
-| `timestamp` | `number`                  | Časovni žig zahteve            |
+| Polje        | Vrsta                     | Opis                                   |
+| ------------ | ------------------------- | -------------------------------------- |
+| `requestId`  | `string`                  | Enolični identifikator zahteve         |
+| `model`      | `string`                  | Zahtevano ime modela                   |
+| `provider`   | `string`                  | Ciljni ponudnik ID                     |
+| `body`       | `Record<string, unknown>` | Telo zahteve                           |
+| `headers`    | `Record<string, string>`  | Glave zahtev (glejte opombo)           |
+| `metadata`   | `Record<string, unknown>` | Spremenljivi metapodatki               |
+| `timestamp`  | `number`                  | Časovni žig zahteve                    |
+| `apiKeyInfo` | `object` (neobvezno)      | metapodatki ključa API (glejte opombo) |
+
+Kontekst nikoli ne nosi odjemalčevih poverilnic: glave `authorization`, `x-api-key`, `proxy-authorization` in `cookie` so odstranjene (poljubna mala črka), `apiKeyInfo` pa obdrži metapodatke ključa (kot so `id`, `name` in `scopes`), ne pa vrednosti ključa ali njegovega prstnega odtisa (`redactPluginContext()` in `src/lib/plugins/hooks.ts`). To velja za `onRequest`, `onResponse` in `onError`.
 
 ## Manifest (`plugin.json`)
 
@@ -140,17 +143,26 @@ Ali kot preproste logične vrednosti (privzeta prednost je 100):
 
 ## Sistem dovoljenj
 
-Vtičniki se izvajajo v kontekstu navideznega stroja v peskovniku. Dostop do zunanjih virov zahteva izrecna dovoljenja:
+Privzeto so vtičniki** ni v peskovniku** . Vsak aktivni vtičnik se izvaja kot ločen, navaden podrejeni proces Node.js (`loadPlugin()` in `src/lib/plugins/loader.ts`) pod istim uporabnikom operacijskega sistema kot OmniRoute, brez konteksta VM in zastavic za dovoljenje Node.js. Koda vtičnika lahko uporablja `node:fs`, `node:child_process`, `fetch` in vse druge Node.js API: lahko bere in piše katero koli datoteko, ki jo lahko uporabnik OmniRoute (vključno z imenikom podatkov), izvaja programe in doseže omrežje.
 
-| Dovoljenje   | Omogoča                                                      |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Posrednik `process.env` samo za branje                       |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` manifesta sprejema `network`, `file-read`, `file-write`, `env` in `exec`. S privzetimi nastavitvami ima samo `env` učinek med izvajanjem.
 
-Brez ustreznega dovoljenja povezane globalne spremenljivke v peskovniku preprosto niso na voljo.
+### Model dovoljenja za privolitev (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+Zastavica funkcije `PLUGIN_PERMISSION_MODEL_ENABLED` (kategorija `security`,** privzeto izklopljeno** ) zažene vsak postopek vtičnika z [modelom dovoljenj Node.js](https://nodejs.org/api/permissions.html) (`--permission`, sprejema ga vsaka podprta vrstica Node.js : 22.22 +, 24 in 26). Zastavice so zgrajene iz manifesta `buildPermissionModelArgs()` v `src/lib/plugins/permissionModel.ts`. Zastavica se prebere, ko je vtičnik aktiviran, zato velja za vtičnike, aktivirane po spremembi; deaktivirajte in aktivirajte aktivni vtičnik, da ga uporabite.
+
+Imenik podatkov vtičnika je `plugin-data/<plugin-name>` poleg korena vtičnika (privzeto `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Ko je zastavica vklopljena, se njegova pot posreduje vtičniku kot `PLUGIN_DATA_DIR`.
+
+| Dovoljenje   | Označi izklopljeno (privzeto)                                                                                                                                                                                             | Označi                                                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (brez)       | Polne pravice uporabnika OmniRoute.                                                                                                                                                                                       | Datoteka se bere samo znotraj imenika vtičnikov. Brez pisanja datotek, brez podrejenih procesov, brez delovnih niti, brez izvornih dodatkov, brez WASI.                                                                                                               |
+| `env`        | Proces vtičnika prejme tudi `PORT`, `HOSTNAME`, `TZ` in `TMPDIR`. Brez njega prejme samo `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` in `PLUGIN_NAME` (ter `SystemRoot` in `windir` na Windows). | Enako kot pri ugasnjeni zastavi.                                                                                                                                                                                                                                      |
+| `file-read`  | Brez (samo deklaracija).                                                                                                                                                                                                  | Imenik podatkov vtičnika postane prav tako berljiv (ustvarjen je, če manjka).                                                                                                                                                                                         |
+| `file-write` | Brez (samo deklaracija).                                                                                                                                                                                                  | Imenik podatkov vtičnika postane berljiv in zapisljiv (`--allow-fs-write`). Nič drugega ni za pisanje.                                                                                                                                                                |
+| `exec`       | Brez (samo deklaracija).                                                                                                                                                                                                  | Podrejeni procesi so dovoljeni (`--allow-child-process`). Node.js posreduje zastavice dovoljenj podrejenim procesom Node.js prek `NODE_OPTIONS`, vendar kateri koli drug program deluje brez omejitev, tako da `exec` učinkovito dvigne omejitve datotečnega sistema. |
+| `network`    | Brez (samo deklaracija).                                                                                                                                                                                                  | Noben. Model dovoljenj Node.js ne omejuje odhodnega dostopa do omrežja, zato `network` ostane deklaracija in se nikoli ne uveljavi.                                                                                                                                   |
+
+Vklop zastavice prekine vtičnike, ki berejo datoteke zunaj lastnega imenika (na primer modul, razrešen iz nadrejenega `node_modules`), pišejo kamor koli razen v svoj podatkovni imenik ali ustvarjajo procese, ne da bi navedli `exec`. Tudi z zastavico na vtičniku ohranja dostop do omrežja in se izvaja kot uporabnik OmniRoute, zato namestite samo vtičnike, katerih virom zaupate.
 
 ## Konfiguracijska shema
 
@@ -194,7 +206,7 @@ Konfiguracijske vrednosti so shranjene v podatkovni zbirki in dostopne prek konf
 
 ## Primeri
 
-### Beleženje zahtev
+### Request Logger
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +219,7 @@ export default definePlugin({
 });
 ```
 
-### Omejevalnik pogostosti
+### Omejevalnik hitrosti
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 minuta
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### Preoblikovalnik odgovorov
+### Odzivni transformator
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

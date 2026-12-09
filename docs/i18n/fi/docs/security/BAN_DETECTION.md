@@ -24,7 +24,7 @@ käsittelevän 403-haaran osalta.
 
 ## Sisäänrakennetut avainsanat
 
-Nämä 7 alimerkkijonoa ovat aina käytössä (kirjainkoosta riippumatta), riippumatta mukautetusta luettelosta:
+Nämä 7 alimerkkijonoa ovat aina voimassa (kirjainkoolla ei väliä), riippumatta mukautetusta luettelosta:
 
 ```
 account_deactivated
@@ -36,72 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Tämä luettelo kehittyy palveluntarjoajien muuttaessa estoviestiensä sanamuotoja. Auktoritatiivinen
-> kopio on `ACCOUNT_DEACTIVATED_SIGNALS` tiedostossa `open-sse/services/accountFallback.ts`;
-> käsittele yllä olevaa lohkoa tilannekuvana.
+> Tämä luettelo kehittyy, kun palveluntarjoajat muuttavat kieltojen sanamuotoaan. Virallinen kopio on `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts`; käsittele yllä olevaa lohkoa tilannekuvana.
 
-### Ei esto: ylläpitäjän ratkaistavissa olevat vahvistuskehotteet
+### Ei kielto: operaattorin toiminnalliset vahvistuskehotteet
 
-`verify your account to continue` **oli aiemmin** yllä olevassa luettelossa. Se ei ole estosta
-kertova signaali, ja se on nyt luettelossa `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, joka luokittelee sen
-palautuvaksi `PROJECT_ROUTE_ERROR`-virheeksi yhteyden päättämisen sijaan.
+`verify your account to continue`** ennen oli** yllä olevassa luettelossa. Se ei ole kieltosignaali, ja se elää nyt `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` ssä, joka luokitellaan palautettavaksi `PROJECT_ROUTE_ERROR` ksi sen sijaan, että se päättäisi yhteyden.
 
-Google Cloud Code / Antigravity palauttaa sen muodossa `403 VALIDATION_REQUIRED`. Se on
-**tilapäinen ja esiintyy myös toimivilla tileillä, joiden kiintiöt ovat kokonaan käytettävissä** — tämä mitattiin tuotantokäytössä
-(2026-09-25, `proxy_logs`): yksi Antigravity-yhteys palautti 33 tällaista
-403-virhettä 10 minuutin aikana ja pysyi `active`-tilassa, kun taas rinnakkainen yhteys, jolla oli 100 % sen
-kiintiöstä kaikissa 17 aikaikkunassa, estettiin pysyvästi **yhden ainoan** tällaisen virheen perusteella. Ainoa
-ero oli siinä, mikä yritys sattui tulemaan käsitellyksi.
+Google Cloud Code / Antigravity palauttaa sen muodossa `403 VALIDATION_REQUIRED`. Se on** ohimenevä ja syttyy terveistä, täysin kiintiöisistä tileistä** — mitattuna reaaliaikaisessa käyttöönotossa (2026-09-25, `proxy_logs`): yksi Antigravity yhteys palautti 33 näistä 403:sta 10 minuutin sisällä ja pysyi `active`, kun taas sisarusyhteys, jolla oli 100 % kiintiöstään kaikissa 17 ikkunassa, kielsi pysyvästi** sinkku** yksi. Ainoa ero oli se, mikä yritys sattui palvelemaan.
 
-Erottelu on tärkeä, koska päättävä osuma on `permanent: true` (1 vuoden jäähtymisaika,
-ei palaudu koskaan automaattisesti), kun taas ylläpitäjä voi kuitata vahvistuskehotteen selaimessa.
-Lauseen pitäminen estoluettelossa teki myös `classifyProviderError`-toiminnon palautuvan cloud-code 403 -haaran
-saavuttamattomaksi tämän sanamuodon tapauksessa, koska `accountDeactivated` arvioidaan
-ensin — joten Gemini Code Assistia varten lisätty projektireitin palautus muutoksissa
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) ja
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) ei voinut koskaan käynnistyä.
+Erotuksella on merkitystä, koska pääteosuma on `permanent: true` (1 vuoden cooldown, ei koskaan palautuu automaattisesti), kun taas operaattori tyhjentää varmennuskehotteen selaimessa. Ilmauksen pitäminen kieltoluettelossa teki myös `classifyProviderError` palautettavan pilvikoodin 403 haaran saavuttamattomaksi tälle sanamuodolle, koska `accountDeactivated` arvioidaan ensin — joten Gemini Code Assistille lisätty projektireitin palautus [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) ssä ja [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) ssä ei voinut koskaan toimia.
 
-Kolme vierekkäistä, **erillistä** signaalitaulukkoa _eivät_ kuulu estettyjen avainsanojen tunnistukseen:
+Kolme vierekkäistä,** erillinen** signaalitaulukot _eivät_ ole osa kiellettyjen avainsanojen tunnistusta:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — laskutusvarat/kiintiö käytetty loppuun (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → päättävä `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **ei-päättävä**; tunnuksen päivitys voi palauttaa toiminnan.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **ei-päättävä**; ylläpitäjän on
-  vahvistettava tili uudelleen palveluntarjoajan puolella. Sijaitsee tiedostossa `open-sse/services/errorClassifier.ts`
-  (kaksi muuta sijaitsevat tiedostossa `accountFallback.ts`). Katso yllä oleva osio.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota tyhjentynyt (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminaali `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** ei-pääte** ; Token-päivitys voi palautua.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** ei-pääte** ; operaattorin on vahvistettava tili uudelleen alkupäässä. Asuu `open-sse/services/errorClassifier.ts` ssä (kaksi muuta asuvat `accountFallback.ts` ssä). Katso yllä oleva kohta.
 
-Huomautus: yleiset tilapäiset ilmaukset, kuten **`rate limit`** / `429`, käsitellään
-nopeusrajoitus-/yhteyden jäähtymispolussa, eivätkä ne ole estosignaaleja.
+Huomaa: yleisiä ohimeneviä lauseita, kuten**`rate limit`** / `429` käsitellään nopeusrajoitus- / yhteys-jäähdytyspolulla ja ovat** ei** kieltosignaalit.
 
-## Tunnistuksen kulku
+## Havaintovirta
 
 ```
-ylävirran virhevastaus
-  → runko muunnetaan merkkijonoksi + pieniksi kirjaimiksi
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [osamerkkijonon täsmäys]
-  → osuma?
-      → yhteyden testStatus = "banned"      (pysyvä — yhden vuoden jäähdytys, ei palaudu koskaan automaattisesti)
-      → jos asetus `autoDisableBannedAccounts` on käytössä ja `autoDisableBannedScope`
-        sisältää tämän yhteyden (`all` tai `subscription` OAuth-/eväste-/istuntoyhteyksille)
-        → myös isActive = false. Ennakkoon maksetut API-avaimet pysyvät aktiivisina, kun laajuus on
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → yhteys ohitetaan tiliä valittaessa (yhdistelmän QUOTA_BLOCKING-tilat)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Täsmäys on kirjainkoosta riippumaton **osamerkkijonohaku** vastauksen **rungosta**
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- Pysyvä siirtyminen lopulliseen `banned`-tilaan käynnistyy estosignaalin sisältävästä rungosta **millä
-  tahansa HTTP-tilakoodilla** (ketjussa `markAccountUnavailable` → `checkFallbackError`). Suppeampi
-  **`deactivated`**-tunniste (`isActive=false`, kun yhteydellä ei ole
-  vara-API-avaimia) kirjoitetaan `chatCore.ts`-tiedoston sisäisellä polulla **HTTP 401 / 403** -tilakoodeilla
-  (luokittelu ketjussa `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Huomaa, että
-  `markAccountUnavailable()`-polku kirjoittaa samalle `ACCOUNT_DEACTIVATED`-signaalille _eri_ lopullisen tilan —
-  **`expired`** — (`resolveTerminalConnectionStatus`-toiminnon kautta), joten sama esto voi näkyä joko
-  `deactivated`- tai `expired`-tilana riippuen siitä, kumpi polku käsitteli vastauksen. (Vanhemmassa
-  koodikommentissa sanotaan "kun 401-vastauksen runko sisältää nämä merkkijonot" — tämä
-  kuvaa nykyistä toimintaa puutteellisesti.)
-- `banned`-yhteys jätetään valinnan ulkopuolelle kaikkialla, missä lopulliset tilat
-  suodatetaan (`isTerminalConnectionStatus`, yhdistelmän `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Ottelu on a** alamerkkijono, jossa kirjainkoolla ei ole merkitystä** etsi vastausta** kehon** (`isAccountDeactivated`, `accountFallback.ts`).
+- Pysyvä `banned` -pääte laukeaa kiellettyyn signaalikappaleeseen missä tahansa HTTP tilassa** paitsi 408, 429 ja 5xx** (lyhytaikainen tila, joka lainaa vain kieltolauseketta, ei ole kielto), kautta `markAccountUnavailable` → `checkFallbackError`. Mitä kapeampi**`deactivated`** otsikko (`isActive=false` kun yhteydellä ei ole vara- API -näppäimiä) kirjoitetaan rivin `chatCore.ts` -polulla**HTTP 401/403** (luokiteltu kautta `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Huomaa, että `markAccountUnavailable()` -polku kirjoittaa _eri_ terminaalin tilan —**`expired`** — samalle `ACCOUNT_DEACTIVATED` signaalille ( `resolveTerminalConnectionStatus` kautta), joten sama kielto voi esiintyä joko `deactivated` tai `expired` riippuen siitä, mikä polku käsitteli vastauksen. (Vanhempi koodikommentti sanoo "kun 401-runko sisältää nämä merkkijonot" —, joka aliarvioi nykyisen toiminnan.)
+- `banned` yhteys jätetään valinnan ulkopuolelle kaikkialla, missä päätteiden tilat suodatetaan (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Soveltamisala — mitkä palveluntarjoajat tarkistetaan
 

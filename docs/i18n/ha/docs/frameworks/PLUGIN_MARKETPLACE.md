@@ -4,52 +4,34 @@
 
 ---
 
-> **Tushen sahihancin bayanai:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, da
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Sabuntawa ta ƙarshe:** 2026-06-28 — v3.8.40
+> **Tushen gaskiya:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, da `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute na zuwa da tsarin plugin mai irin na WordPress. Plugins kundin adireshi ne
-masu zaman kansu — kowanne yana da manifest na `plugin.json` da fayil ɗin shigarwa — waɗanda ke haɗuwa
-da jerin sarrafa buƙata (`onRequest` / `onResponse` / `onError`) da kuma
-abubuwan zagayowar rayuwa (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute yana jigilar tsarin plugin ɗin salon WordPress. Plugins kundayen adireshi ne masu ƙunshe da kansu — kowannensu tare da bayanin `plugin.json` da fayil ɗin shigarwa — wanda ke ɗaure cikin bututun buƙatun (`onRequest` / `onResponse` / `onError`) kuma cikin abubuwan da suka faru na rayuwa (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-**Kasuwar Plugin** ita ce shimfiɗar ganowa da ke saman wannan tsarin. Tana
-bayar da kundin plugins da za a iya lilo da girkawa. A tsari na asali, kundin ƙaramin
-rijistar farko ce da aka gina a ciki; mai gudanarwa zai iya nuna masa URL na rijista
-mai nisa na musamman, wanda a wannan yanayin ake ƙarfafa aikin ɗauko bayanan da kariyar SSRF
-mai warware DNS (duba [Tsaro](#security)).
+The** Wurin Kasuwar Filogi** shine Layer ganowa a saman wannan tsarin. Yana fallasa kasidar da za a iya lilo na plugins masu shigarwa. Ta tsohuwa kundin ƙasidar ƙaramin ginannen rajistan iri ne; ma'aikaci zai iya nuna shi a wani al'ada rejista rejista URL, a cikin abin da yanayin da ake samu ya taurare ta hanyar DNS mai warware SSRF guard (duba [Tsaro](#security) ).
 
-Kowace hanyar plugin **loopback-only** ce (Tier 1 — `LOCAL_ONLY`): plugins suna lodawa
-kuma suna aiwatar da lamba a cikin child processes, don haka ba za a iya isa ga hanyoyin
-daga tushen da ba na loopback ba, ba tare da la’akari da auth ba. Duba
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Kowane plugin hanya ne** loopback-kawai** (Tier 1 — `LOCAL_ONLY`): plugins suna ɗauka kuma suna aiwatar da lamba a cikin matakan yara, don haka hanyoyin ba za a iya isa ga asalin madauki ba ko da kuwa autth. Duba [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
-## Yadda Sassan Ke Haɗuwa
+## Yadda Ya Dace Together
 
 ```
 Dashboard (/dashboard/plugins)
-  ├─ Shafin "Installed"  → GET /api/plugins            (listPlugins)
-  │                        POST /api/plugins/scan      (pluginManager.scan)
-  │                        POST /api/plugins/{name}/activate|deactivate
-  │                        DELETE /api/plugins/{name}   (cirewa)
-  └─ Shafin "Marketplace" → GET /api/plugins/marketplace
-                             → listMarketplacePlugins()
-                               ├─ babu URL na musamman → SEED_REGISTRY da aka gina a ciki
-                               └─ URL na musamman → kariyar SSRF ta isSafeMarketplaceUrl()
-                                                  → safeOutboundFetch(guard:"public-only")
+  ├─ "Installed" tab  → GET /api/plugins            (listPlugins)
+  │                     POST /api/plugins/scan      (pluginManager.scan)
+  │                     POST /api/plugins/{name}/activate|deactivate
+  │                     DELETE /api/plugins/{name}   (uninstall)
+  └─ "Marketplace" tab → GET /api/plugins/marketplace
+                          → listMarketplacePlugins()
+                            ├─ no custom URL → built-in SEED_REGISTRY
+                            └─ custom URL → isSafeMarketplaceUrl() SSRF guard
+                                          → safeOutboundFetch(guard:"public-only")
 ```
 
-- **Shimfiɗar rijista** — `src/lib/plugins/marketplace.ts`: tana jera / bincika
-  kundin, tana komawa ga rijistar farko idan wata matsala ta faru.
-- **Shimfiɗar zagayowar rayuwa** — `src/lib/plugins/manager.ts` (singleton na `pluginManager`):
-  girkawa, haɓakawa, kunnawa, kashewa, cirewa, dubawa, lodawar farawa.
-- **Shimfiɗar manifest** — `src/lib/plugins/manifest.ts`: tsarin Zod + tsoffin ƙimomi na
-  `plugin.json`.
-- **Na’urar dubawa** — `src/lib/plugins/scanner.ts`: tana gano plugins a kan faifai ƙarƙashin
-  kundin adireshin plugin.
-- **Mai lodawa** — `src/lib/plugins/loader.ts`: yana fara kowanne plugin a cikin
-  child process da aka ware, sannan yana shiga tsakani wajen kiran hooks ta IPC.
+- **Layer Registry** — `src/lib/plugins/marketplace.ts`: jeri/bincike kasidar, fadowa baya ga rijistar iri akan kowace gazawa.
+- **Layer na rayuwa** — `src/lib/plugins/manager.ts` (`pluginManager` singleton): shigarwa, haɓakawa, kunnawa, kashewa, cirewa, duba, ɗaukar nauyi.
+- **Bayyanar Layer** — `src/lib/plugins/manifest.ts`: Zod schema + tsoho don `plugin.json`.
+- **Scanner** — `src/lib/plugins/scanner.ts`: yana gano plugins akan faifai a ƙarƙashin jagorar plugin.
+- **Mai lodi** — `src/lib/plugins/loader.ts`: yana haifar da kowane plugin a cikin wani tsari na yara Node.js daban kuma dillalai suna yin kira akan IPC. Yaron ba akwatin yashi bane (duba "keɓancewar aiwatar da plugin" a ƙasa).
 
 ## Kundin Kasuwa
 
@@ -86,34 +68,32 @@ ga jerin farko.
 
 ## REST API
 
-Duk endpoints suna buƙatar tantancewar gudanarwa (`requireManagementAuth`) **kuma**
-ana iya isa gare su ne kawai ta loopback — `/api/plugins` da `/api/plugins/` suna cikin
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
+Duk wuraren ƙarewa suna buƙatar auth gudanarwa (`requireManagementAuth`)** kuma** an jera madogara-kawai — `/api/plugins` da `/api/plugins/` a cikin `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Endpoint                         | Hanya  | Bayani                                                       |
-| -------------------------------- | ------ | ------------------------------------------------------------ |
-| `/api/plugins`                   | GET    | Jera plugins da aka girka (tacewar `?status=` na zaɓi)       |
-| `/api/plugins`                   | POST   | Girka plugin daga cikakkiyar hanyar fayil ta gida            |
-| `/api/plugins/scan`              | POST   | Bincika kundin plugins sannan a yi rajistar sababbin plugins |
-| `/api/plugins/marketplace`       | GET    | Jera bayanan katalog na kasuwa                               |
-| `/api/plugins/[name]`            | GET    | Samu cikakkun bayanan plugin da aka girka                    |
-| `/api/plugins/[name]`            | DELETE | Cire plugin                                                  |
-| `/api/plugins/[name]/activate`   | POST   | Kunna (loda + yi rajistar hooks)                             |
-| `/api/plugins/[name]/deactivate` | POST   | Kashe (ƙaddamar da `onDeactivate`, cire rajistar hooks)      |
-| `/api/plugins/[name]/config`     | GET    | Samu saitin plugin + tsarin saitin                           |
-| `/api/plugins/[name]/config`     | PUT    | Sabunta saitin plugin (an tabbatar da shi bisa tsarin)       |
+| Ƙarshen Ƙarshe                     | Hanya  | Bayani                                                              |
+| ---------------------------------- | ------ | ------------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Jerin abubuwan da aka shigar (fitar `?status=` na zaɓi)             |
+| `/api/plugins`                     | POST   | Shigar da plugin daga kundin tushen tushen plugin                   |
+| `/api/plugins/scan`                | POST   | Bincika kundin adireshin plugin ɗin kuma yi rajistar sabbin plugins |
+| `/api/plugins/marketplace`         | GET    | Lissafin shigarwar kasida ta kasuwa                                 |
+| `/api/plugins/marketplace/install` | POST   | Sanya plugin ɗin kasuwa da suna ( sigar + )                         |
+| `/api/plugins/[name]`              | GET    | Samun bayanan plugin ɗin da aka shigar                              |
+| `/api/plugins/[name]`              | DELETE | Cire plugin                                                         |
+| `/api/plugins/[name]/activate`     | POST   | Kunna (saukar da ƙugiya masu rijistar + )                           |
+| `/api/plugins/[name]/deactivate`   | POST   | Kashe (wuta `onDeactivate`, unregister hooks)                       |
+| `/api/plugins/[name]/config`       | GET    | Samun plugin config + config schema                                 |
+| `/api/plugins/[name]/config`       | PUT    | Sabunta saitin plugin (an inganta shi da tsari)                     |
 
-Tacewar `status` ta `GET /api/plugins` tana karɓar ɗaya daga cikin
-`installed` / `active` / `inactive` / `error`. Ƙima marar inganci tana mayar da `400`.
+Tacewar `GET /api/plugins` `status` tana karɓar ɗayan `installed` / `active` / `inactive` / `error`. Ƙimar mara aiki tana mayar da `400`.
 
-### Jera plugins da aka girka
+### Jerin abubuwan da aka shigar
 
 ```bash
 curl http://localhost:20128/api/plugins \
   -H "Cookie: auth_token=..."
 ```
 
-### Girka daga hanyar fayil ta gida
+### Shigar daga hanyar gida
 
 ```bash
 curl -X POST http://localhost:20128/api/plugins \
@@ -122,17 +102,51 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-Dole ne `path` ta kasance **cikakkiya**, kuma ba za ta iya ƙunsar sassan kewayawar `..`
-ko null bytes ba (Zod ne ke tilasta wannan). Dole ne kundin tushe ya ƙunshi ingantaccen
-`plugin.json` (ko kuma ya zama kundin iyayensa). Idan an yi nasara, amsar ita ce `201`
-tare da layin plugin da aka girka.
+Dole ne `path` ta kasance** cikakke** hanyar zuwa directory** a cikin kundin tushen tushen plugin** : `plugin-sources` kusa da tushen plugin, don haka `~/.omniroute/plugin-sources/` ta tsohuwa, ko `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` lokacin da aka saita wannan canjin (`getPluginSourcesDir()` a `src/lib/plugins/installSource.ts`). Kwafi ko clone da plugin a can farko. Ana ƙi shigarwar tare da `400` lokacin da hanyar ta ƙunshi `..` ko babu byte, yana kwance a wajen waccan directory, yana warwarewa a wajensa ta hanyar alamar alama, yana ƙunshe da alamar alamar wanda manufarsa ke wajensa, ko lokacin da directory ɗin ba ya wanzu. Dole ne kundin adireshin tushen ya ƙunshi ingantaccen `plugin.json` (ko kuma ya zama iyayen ɗaya). A cikin nasara amsar ita ce `201` tare da layin plugin ɗin da aka shigar.
 
-### Bincika kasuwa
+Ba kamar sauran hanyoyin plugin ɗin ba, wannan yana buƙatar takardar shaidar gudanarwa (zaman dashboard ko maɓallin API mai sarrafa-scoped) koda lokacin da aka kashe shiga (`requireLogin=false`): shigar da lambar ba wani aiki ne da ba a san shi ba. Hakanan ya shafi `POST /api/plugins/marketplace/install` (jiki `{ "name": "<plugin>" }`).
+
+### Yi lilo a kasuwa
 
 ```bash
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Shigar da aka sanya (ficewa)
+
+Bayan alamar alamar `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (kashe ta tsohuwa), `POST /api/plugins/marketplace/install` yana shigarwa daga cikin** fihirisar sa hannun hukuma** . Tare da tutar babu abin da ke ƙasa ya shafi kuma ainihin kwangilar (ciki har da rajistar al'ada URL) ba ta canzawa.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+Ana buƙatar `version` ta wannan yanayin. Matakai, duk a cikin `src/lib/plugins/`:
+
+1. Ɗauki fihirisar da sa hannunta da aka keɓe (`marketplace.ts`, ta hanyar `safeOutboundFetch` tare da gadin `public-only`, ƙarewar lokaci da iyakoki masu girma).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) yana duba sa hannun Ed25519 akan** daidai bytes** da aka karɓa, tare da kowane amintaccen maɓalli a halin yanzu, sannan kawai a gwada su tare da rufaffiyar tsarin Zod : URLHTTPS SHA-256 na wajibi kowane fakiti, sigar + na musamman, da taga `issuedAt` / `expiresAt` wanda dole ne ya ƙunshi lokacin yanzu.
+3. Nemo ainihin `name` + `version` a cikin fihirisar da aka tabbatar.
+4. Zazzage fakitin kuma `verifyMarketplaceArchive()` ta kwatanta SHA-256 ɗinta tare da narkar da lissafin fihirisar da aka sanya hannu.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) tana kwance baiti iri ɗaya zuwa cikin kundin adireshi mai zaman kansa. Yana rubuta fayiloli na yau da kullun da kundayen adireshi kawai, kuma yana ƙin hanyoyin haɗin gwiwa, cikakkun ko hanyoyin `..`, ja da baya, NUL bytes, hanyoyin kwafi, sama da shigarwar 2000 da fiye da 50 MiB ba a tattara su ba. Rumbun dole ne ya riƙe daidai `plugin.json` ɗaya, a tushen ko shugabanci ɗaya ƙasa, wanda `name` da `version` daidai da shigarwar da aka sanya hannu.
+6. Daga nan ne ake kiran `pluginManager.install()`, tare da fitar da littafin. Wannan ya haɗa da hanyar haɓakawa na plugin ɗin da aka riga aka shigar.
+
+Rashin gazawa a matakin tabbatarwa yana ɗaga `MarketplaceIntegrityError` kafin a kai ga mai sarrafa, don haka shigar plugin ɗin da sigar sa mai rijista ta tsaya kamar yadda suke. Kuskuren da `pluginManager.install()` ya taso yana biye da halayen mai sarrafa kuma yana iya barin plugin ɗin rajista. Amsa don gazawar tabbatarwa shine ƙayyadadden saƙo ( gazawar tantancewar `400`, sigar `404` wanda ba a san sunan + ba, fihirisar `502` ko kunshin da ba za a iya kaiwa ba, `503` ba a daidaita shi ba) tare da gazawar mataki a cikin `error.reason`; runduna na sama, hanyoyi da tari ba a dawo da su ba.** Rashin gazawar yanayin da aka sanya hannu ba zai taɓa kunna shigar da ba a sanya hannu ba** : wannan yanayin baya karanta saitin `pluginMarketplaceUrl` kwata-kwata.
+
+#### Abin da mai shi ke bayarwa kafin kunna tuta
+
+Amintaccen anga shine `OFFICIAL_MARKETPLACE_TRUST` a cikin `src/lib/plugins/marketplaceIntegrity.ts`. Yana jigilar kaya** fanko** :
+
+- `keys`: maɓallin jama'a na hukuma Ed25519, base64 SPKI-DER ko PEM. Don juyawa, ƙara sabon maɓalli kuma a ba tsohon `notAfter` don tagar mai haɗe-haɗe; Maɓallai masu ritaya da mara kyau an tsallake su. Maɓallan jama'a kawai ke cikin ma'ajiyar.
+- `indexUrl` da `signatureUrl`: HTTPS URLs na index JSON da na sa hannun da aka ware (base64 Ed25519 akan madaidaicin bytes).
+
+Duk da yake ɗayan waɗannan babu komai, kunna tuta yana sa kowane shigarwa ya gaza tare da `503` ("ba a daidaita shi ba"): ba za a iya amfani da tuta don ketare wani abu ba.
+
+#### Rajista na musamman (mataki na gaba)
+
+Tabbacin sa hannu ya ƙunshi fihirisar hukuma kawai. Rijista na al'ada wanda aka sanya hannu tare da maɓallin da aka zaɓa na afareta daban ne, mataki na gaba: zai ƙara `MarketplaceTrustSource` na biyu (index URL, sa hannu URL, maɓallai) wanda aka zaɓa ta wani fili fili na buƙatar shigarwa. An rubuta wurin tsawo a cikin `marketplaceIntegrity.ts`; ba a aiwatar da shi ba, kuma ba a taɓa ɗaukar saitin `pluginMarketplaceUrl` azaman tushen aminci ba.
 
 ### Sabunta saitin plugin
 
@@ -143,10 +157,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` yana tabbatar da kowace ƙima da aka bayar bisa `configSchema`
-na plugin (wanda aka ayyana a manifest): filayen `number` suna bin `min`/`max`,
-kuma dole ne filayen `select` su dace da `enum` da aka ayyana. Ana barin keys
-waɗanda ba su cikin tsarin su wuce.
+`PUT .../config` yana inganta jiki akan `configSchema` na plugin (an bayyana a cikin bayyani) tare da `validatePluginConfig()` daga `src/lib/plugins/manifest.ts`: kowane maɓalli dole ne a bayyana shi a cikin tsari, ƙimar dole ne ta dace da nau'in da aka ayyana, filayen `number` suna girmama `min`/`max`, kuma filayen `select` dole ne su dace da ayyana `enum`. Duk wani cin zarafi ya dawo `400` kuma ba a adana komai. Plugin da ke bayyana babu `configSchema` ba shi da maɓallai masu daidaitawa, don haka an ƙi buƙatar da `400` ("Plugin baya ayyana kowane maɓallan daidaitawa").
 
 ## Saitawa
 
@@ -209,80 +220,58 @@ shi daga `GET /api/settings`).
 
 ## Tsaro
 
-### Matakin hanya — loopback kawai
+### Hanyar tier — loopback kawai
 
-Plugins suna aiwatar da lamba a cikin child processes da aka ƙaddamar, don haka an ware dukkan farfajiyar `/api/plugins`
-a matsayin `LOCAL_ONLY` (Mataki na 1). Ana aiwatar da tilasta loopback
-ba tare da wani sharadi ba **kafin** duk wani binciken auth, don haka ko da management token da ya zube ya isa
-na'urar ta hanyar tunnel, har yanzu ba zai iya shigarwa, kunnawa, ko cire plugin ba.
-Duba [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) da
-Dokoki Masu Tsauri #15 / #17.
+Plugins suna aiwatar da lamba a cikin tsarin yara da aka haifa, don haka gabaɗayan saman `/api/plugins` an rarraba `LOCAL_ONLY` (Tier 1). Aiwatar da Loopback yana gudana ba tare da sharadi ba** kafin** duk wani tambarin auth, don haka alamar gudanarwar leaked ta isa akwatin da ke kan rami har yanzu ba zai iya shigar, kunnawa, ko cire plugin ɗin ba. Duba [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) da Dokokin Hard #15 / #17.
 
-### Kariyar SSRF ta rajistar marketplace
+### Rajistar kasuwa SSRF guard
 
-URL na rajista na musamman saitin da maharin zai iya yin tasiri a kansa ne, don haka kafin
-ɗauko shi `listMarketplacePlugins()` yana bi da shi ta matakai biyu:
+Tsarin rajista na al'ada URL yana da tasiri mai tasiri, don haka kafin a ɗauko shi `listMarketplacePlugins()` yana tafiyar da shi ta hanyoyi biyu:
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
-   - Yana ƙin duk abin da ba `http:` / `https:` ba.
-   - Yana ƙin hosts na zahiri waɗanda suke private/loopback/link-local/ULA (IPv4 **da** IPv6,
-     gami da IPv4-mapped) ta hanyar canonical `isPrivateHost`
-     (`src/shared/network/outboundUrlGuard.ts`).
-   - Yana warware bayanan **duka** `A` da `AAAA`, sannan ya ƙi idan **kowane** adireshin
-     da aka warware private ne — yana toshe hanyar kaucewa ta public-hostname → private-IP.
-   - **Yana ƙin amincewa idan an gaza**: gazawar warware DNS tana sa a ƙi URL ɗin.
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
-   (`src/shared/network/safeOutboundFetch.ts`): yana sake amfani da kariyar URL ta public-only
-   a lokacin fetch kuma yana **toshe redirects** (babu karkatar public → private ta `30x`).
+   - Ya ƙi duk wani abu da ba `http:` / `https:` ba.
+   - Ya ƙi rundunonin private/loopback/link-local/ULA na zahiri (IPv4** kuma** IPv6, gami da IPv4-mapped) ta hanyar canonical `isPrivateHost` (`src/shared/network/outboundUrlGuard.ts`).
+   - Yana warwarewa** duka biyu** `A` da `AAAA` ya rubuta kuma ya ƙi idan** kowane** adireshin da aka warware — na sirri ne yana rufe sunan mai masaukin jama'a → keɓaɓɓen-IP wucewa.
+   - **Ya kasa rufe** : gazawar ƙudurin DNS ya ƙi URL.
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): sake amfani da jama'a-kawai gadin URL a lokacin kawo da** toshe turawa** (babu → na jama'a mai zaman kansa `30x` pivot).
 
-URL da ya gaza a ɗaya daga cikin matakan ba ya dakatar da request ɗin — marketplace
-yana komawa ga ginanniyar seed registry cikin shiru, sannan ya rubuta gargadi a log.
+URL da ta gaza ko wanne Layer baya soke buƙatun — wurin kasuwa a shiru ya faɗi baya ga ginanniyar rajistar iri kuma ya yi rajistar gargaɗi.
 
-> An ƙarfafa wannan kariya a PR #3774 musamman don warware A + AAAA da kuma amfani da
-> canonical `isPrivateHost` maimakon binciken IPv4 kawai.
+> Wannan mai gadin ya taurare a cikin PR #3774 musamman don warware A + AAAA da kuma amfani da `isPrivateHost` na canonical maimakon cakin IPv4-only.
 
-### Keɓance aiwatar da plugin
+### Warewa aiwatar da plugin
 
-- **Keɓance process** — `loadPlugin()` (`src/lib/plugins/loader.ts`) yana ƙaddamar da
-  kowane plugin a cikin wani Node.js child process na daban kuma yana sadarwa ta IPC.
-  Kiran hook suna da timeout tare da haɓakar mataki daga `SIGTERM` → `SIGKILL`.
-- **Jerin env da aka yarda** — child ɗin yana karɓar saitin environment
-  variables da aka amince da su kawai; ana ba da saitin da ya fi faɗi ne kawai idan manifest ya nemi
-  izinin `env`.
-- **Tsare path a iyaka** — install/upgrade/uninstall suna tabbatar da cewa directory na plugin
-  da `manifest.main` suna warwarewa **a cikin** tushen plugin da ake sarrafawa
-  kafin duk wani copy ko recursive delete (yana karewa daga paths na DB da aka sauya da kuma
-  traversal na `../` a cikin `manifest.main`). Activation yana warware symlinks ta hanyar
-  `realpath` kuma yana ƙin loda entry point da ya fita daga directory na plugin.
-- **Pin na integrity na zaɓi** — manifest na iya ayyana filin `integrity`
-  (`sha256-<base64>`, tsarin SRI). Idan yana nan, loader yana tabbatar da hash na
-  entry file a lokacin lodawa kuma yana ƙin kunnawa idan ba su dace ba. Wannan gano kutsen sauyi ne na
-  zaɓi, **ba** iyakar tsaro ba — routing na loopback-only
-  da tsarin izini su ne ainihin iyakokin.
+> **Plugins ba a cikin akwati ta tsohuwa.** Yaro tsari ne Node.js na yau da kullun yana gudana azaman mai amfani OmniRoute, ba tare da mahallin VM ba kuma babu tutocin izini Node.js, don haka lambar plugin ɗin zata iya karantawa da rubuta kowane fayil ɗin da mai amfani zai iya, gudanar da shirye-shirye kuma isa hanyar sadarwa. `requires.permissions` kawai ya yanke shawarar waɗanne canjin yanayi ne yaron ya karɓa; sauran izini ba a tilasta su. Tutar fasalin ficewa na `PLUGIN_PERMISSION_MODEL_ENABLED` (kashe ta tsohuwa) tana gudanar da kowane plugin ƙarƙashin ƙirar izinin Node.js da aka gina daga waɗannan izini, ban da `network`, wanda Node.js ba zai iya ƙuntatawa ba (duba [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Sanya plugins ɗin da kuka dogara kawai. Iyakar tsarin da ke ƙasa ya ƙunshi hadarurruka da rataye; ba iyakar tsaro ba ce.
 
-## Manifest (`plugin.json`)
+- **Tsari warewa** — `loadPlugin()` (`src/lib/plugins/loader.ts`) yana haifar da kowane plugins a cikin wani tsari na Node.js na daban kuma yana sadarwa akan IPC. Kiran ƙugiya yana da lokacin ƙarewa tare da haɓaka `SIGTERM` → `SIGKILL`.
+- **Jerin izini na Env** — yaron yana karɓar jeri kawai na masu canjin yanayi; Ana ba da mafi girman saiti ne kawai lokacin da bayyananniyar ta nemi izinin `env`.
+- **Shigar da tushen tushen** — `POST /api/plugins` kawai yana karantawa daga kundin adireshi na tushen plugin (duba "Shigar daga hanyar gida"): hanyar tana canonicalized tare da `realpath`, dole ne ta tsaya a cikin wannan kundin adireshin, kuma itacen tushen da ke ɗauke da alamar alamar da ke tserewa an ƙi kafin a kwafi komai.
+- **Tsarewar hanya** — install/upgrade/uninstall sun tabbatar da cewa plugin directory da `manifest.main` sun warware** ciki** Tushen plugin ɗin da aka sarrafa kafin kowane kwafi ko sharewa mai maimaitawa (masu kariya daga ɓarna hanyoyin DB da `../` traversal a `manifest.main`). Kunnawa yana warware alamomi ta hanyar `realpath` kuma ya ƙi ɗaukan wurin shigarwa wanda ya tsere wa kundin adireshi.
+- **fil ɗin mutunci na zaɓi** — bayyananne zai iya bayyana filin `integrity` (`sha256-<base64>`, tsarin SRI ). Lokacin da ake ciki, mai ɗaukar kaya yana tabbatar da hash ɗin fayil ɗin shigarwa a lokacin ɗauka kuma ya ƙi kunna rashin daidaituwa. Yana da ficewa-in-tamper-ganewa,** ba** iyakar tsaro: baya iyakance abin da kayan aikin da aka ɗora zai iya yi.
+- **Babu takardun shaidar abokin ciniki a cikin ƙugiya** — mahallin da aka wuce zuwa `onRequest`, `onResponse` da `onError` an cire maɓallan `authorization`, `x-api-key`, `proxy-authorization` da `cookie`, kuma rikodin maɓalli API ba shi da ƙima mai mahimmanci (`redactPluginContext()` a `src/lib/plugins/hooks.ts`).
 
-`PluginManifestSchema` (`src/lib/plugins/manifest.ts`) ne yake inganta shi:
+## Bayyanawa (`plugin.json`)
 
-| Fili               | Nau'i     | Bayani                                                         |
-| ------------------ | --------- | -------------------------------------------------------------- |
-| `name`             | string    | Wajibi; kebab-case (`^[a-z0-9-]+$`), haruffa 1–100             |
-| `version`          | string    | Wajibi; semver (`MAJOR.MINOR.PATCH`)                           |
-| `description`      | string?   | Haruffa ≤ 500                                                  |
-| `author`           | string?   | Haruffa ≤ 200                                                  |
-| `license`          | string?   | Tsoho shi ne `MIT`                                             |
-| `main`             | string?   | Entry file; tsoho shi ne `index.js`                            |
-| `source`           | enum?     | `local` \| `marketplace` (tsoho shi ne `local`)                |
-| `tags`             | string[]? | Tags na bincike                                                |
-| `requires`         | object?   | `{ omniroute?, permissions[] }`                                |
-| `hooks`            | object?   | Booleans masu bayyana hooks ɗin da plugin yake aiwatarwa       |
-| `skills`           | object[]? | Ma'anar skills na zaɓi                                         |
-| `enabledByDefault` | boolean?  | Kunna kai tsaye yayin shigarwa                                 |
-| `configSchema`     | object?   | Taswirar filayen config (`string`/`number`/`boolean`/`select`) |
-| `integrity`        | string?   | Pin na entry-file na `sha256-<base64>` na zaɓi                 |
+Ya inganta daga `PluginManifestSchema` (`src/lib/plugins/manifest.ts`):
 
-Ana ɗauko izini daga enum
-`network` / `file-read` / `file-write` / `env` / `exec`.
+| Filin              | Nau'in   | Bayanan kula                                                       |
+| ------------------ | -------- | ------------------------------------------------------------------ |
+| `name`             | kirtani  | Da ake bukata; kebab-case (`^[a-z0-9-]+$`), 1-100 chars            |
+| `version`          | kirtani  | Da ake bukata; semver (`MAJOR.MINOR.PATCH`)                        |
+| `description`      | kirtani? | ≤ 500 char                                                         |
+| `author`           | kirtani? | ≤ 200 chars                                                        |
+| `license`          | kirtani? | Default to `MIT`                                                   |
+| `main`             | kirtani? | Fayil ɗin shigarwa; gazawa zuwa `index.js`                         |
+| `source`           | enum?    | `local` \| `marketplace` (tsoho zuwa `local`)                      |
+| `tags`             | zaren[]? | Bincika tags                                                       |
+| `requires`         | abu?     | `{ omniroute?, permissions[] }`                                    |
+| `hooks`            | abu?     | Booleans yana bayyana abin da ke haɗa plugin ɗin                   |
+| `skills`           | abu[]?   | Ma'anar fasaha na zaɓi                                             |
+| `enabledByDefault` | boolean? | Kunna ta atomatik akan shigarwa                                    |
+| `configSchema`     | abu?     | Taswirar filayen daidaitawa (`string`/`number`/`boolean`/`select`) |
+| `integrity`        | kirtani? | Wurin shigar fayil `sha256-<base64>` na zaɓi                       |
+
+Ana samun izini daga enum `network` / `file-read` / `file-write` / `env` / `exec`. `env` ne kawai yana da tasirin lokacin aiki (wani ɗan ƙaramin yanayi mafi girma-jerin ba da izini ga yaro); sauran sanarwar ce kuma ba a aiwatar da su ba.
 
 ## Gudanarwar Zagayowar Rayuwa
 
@@ -343,17 +332,14 @@ Ana bibiyar ma'aunai/binciken plugin a cikin ƙarin tebura
 
 ## Dashboard
 
-Shafin dashboard da ke `/dashboard/plugins`
-(`src/app/(dashboard)/dashboard/plugins/page.tsx`) yana samar da shafuka biyu:
+Shafin dashboard a `/dashboard/plugins` (`src/app/(dashboard)/dashboard/plugins/page.tsx`) yana ba da shafuka biyu:
 
-- **Waɗanda aka girka** — yana jera plugins da aka girka tare da hooks da suka
-  ayyana, maɓallin activate/deactivate, maɓallin uninstall, da aikin "Bincika
-  plugins" (`POST /api/plugins/scan`).
-- **Kasuwa** — yana nuna kundin daga `GET /api/plugins/marketplace` tare da
-  fili don saita URL na registry na musamman.
+- **An shigar** — yana lissafin abubuwan da aka shigar tare da ƙugiya da aka ayyana, maɓallin activate/deactivate, maɓallin cirewa, da aikin "Scan for plugins" (`POST /api/plugins/scan`).
+- **Kasuwa** — yana nuna kas ɗin daga `GET /api/plugins/marketplace` tare da fili don saita URL rajista na al'ada.
 
-Shafin config na kowane plugin yana a `/dashboard/plugins/[name]/config`
-(`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`).
+Shafin koyaushe yana nuna gargaɗin da plugins ke gudana tare da cikakken gata na tsarin OmniRoute.
+
+Shafin saiti na kowane-plugin yana rayuwa a `/dashboard/plugins/[name]/config` (`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`).
 
 ## Duba Kuma
 
