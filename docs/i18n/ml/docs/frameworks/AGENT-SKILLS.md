@@ -4,21 +4,20 @@
 
 ---
 
-> **ആധികാരിക ഉറവിടം:** `src/lib/agentSkills/` (കാറ്റലോഗ്, ജനറേറ്റർ, പാർസറുകൾ) + `skills/` ഡയറക്ടറി (SKILL.md ഫയലുകൾ)
-> **അവസാനം പുതുക്കിയത്:** 2026-08-02 — v3.8.50
+> **സത്യത്തിൻ്റെ ഉറവിടം:** `src/lib/agentSkills/` (കാറ്റലോഗ്, ജനറേറ്റർ, പാർസറുകൾ) + `skills/` ഡയറക്ടറി (SKILL.md ഫയലുകൾ)
 
-OmniRoute-ന്റെ REST API-യും CLI-യും എങ്ങനെ ഉപയോഗിക്കണമെന്ന് ബാഹ്യ ഏജന്റുമാരെയും MCP ക്ലയന്റുകളെയും A2A ഓർക്കസ്ട്രേറ്ററുകളെയും പഠിപ്പിക്കുന്ന ഘടനാപരമായ SKILL.md ഫയലുകളാണ് Agent Skills. OmniRoute-നുള്ളിൽ നിർവഹിക്കപ്പെടുന്ന LLM ടൂൾ നിർവചനങ്ങളായ [Omni Skills](./SKILLS.md)-ൽ നിന്ന് വ്യത്യസ്തമായി, Agent Skills ഒരു _ഡോക്യുമെന്റേഷൻ കാറ്റലോഗ്_ ആണ് — ഏജന്റ് കോൺടെക്സ്റ്റിലേക്ക് നേരിട്ട് നൽകാവുന്ന സ്റ്റാറ്റിക് മാർക്ക്ഡൗൺ.
+ബാഹ്യ ഏജൻ്റുമാർ, MCP ക്ലയൻ്റുകൾ, A2A ഓർക്കസ്ട്രേറ്റർമാർ എന്നിവരെ OmniRoute ൻ്റെ REST API, CLI എന്നിവ എങ്ങനെ ഉപയോഗിക്കണമെന്ന് പഠിപ്പിക്കുന്ന ഘടനാപരമായ SKILL.md ഫയലുകളാണ് ഏജൻ്റ് സ്കിൽസ്. [ഓമ്നി സ്കിൽസിൽ](./SKILLS.md) നിന്ന് വ്യത്യസ്തമായി ( OmniRoute ക്കുള്ളിൽ നടപ്പിലാക്കിയിട്ടുള്ള LLM ടൂൾ നിർവചനങ്ങളാണ്), ഏജൻ്റ് സ്കിൽസ് ഒരു _ഡോക്യുമെൻ്റേഷൻ കാറ്റലോഗ്_ — സ്റ്റാറ്റിക് മാർക്ക്ഡൗൺ ആണ്, അത് ഏജൻ്റ് സന്ദർഭത്തിലേക്ക് നേരിട്ട് നൽകാം.
 
 ---
 
 ## അവലോകനം
 
-കാറ്റലോഗിൽ **45 Agent Skills** അടങ്ങിയിരിക്കുന്നു (23 REST API + 21 CLI + 1 കോൺഫിഗറേഷൻ വർക്ക്ഫ്ലോ). ഓരോ സ്കില്ലിലും ഇവയുണ്ട്:
+കാറ്റലോഗിൽ അടങ്ങിയിരിക്കുന്നു** 45 ഏജൻ്റ് കഴിവുകൾ** (23 REST API + 21 CLI + 1 കോൺഫിഗറേഷൻ വർക്ക്ഫ്ലോ). ഓരോ കഴിവിനും ഉണ്ട്:
 
-- ഒരു **കാനോണിക്കൽ ID** (`omni-auth`, `cli-serve` തുടങ്ങിയവ)
-- YAML ഫ്രണ്ട്മാറ്ററും (`name`, `description`) സമ്പന്നമായ മാർക്ക്ഡൗൺ ഉള്ളടക്കവുമുള്ള `skills/{id}/SKILL.md` എന്ന **SKILL.md** ഫയൽ
-- OpenAPI സ്പെക്കിൽ നിന്നും CLI രജിസ്ട്രിയിൽ നിന്നും ലഭ്യമാക്കുന്ന **REST എൻഡ്പോയിന്റുകൾ** (API സ്കില്ലുകൾ) അല്ലെങ്കിൽ **CLI സബ്കമാൻഡുകൾ** (CLI സ്കില്ലുകൾ)
-- തത്സമയം ലഭ്യമാക്കുന്നതിനുള്ള ഒരു **GitHub റോ URL**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- എ** കാനോനിക്കൽ ID** (`omni-auth`, `cli-serve`, മുതലായവ)
+- എ**SKILL.md** YAML ഫ്രണ്ട്മാറ്റർ (`name`, `description`) + റിച്ച് മാർക്ക്ഡൗൺ ബോഡി ഉപയോഗിച്ച് `skills/{id}/SKILL.md` ൽ ഫയൽ ചെയ്യുക
+- **REST അവസാന പോയിൻ്റുകൾ** (API കഴിവുകൾ) അല്ലെങ്കിൽ**CLI ഉപകമാൻഡുകൾ** (CLI കഴിവുകൾ) OpenAPI സ്പെക്കിൽ നിന്നും CLI രജിസ്ട്രിയിൽ നിന്നും ഉരുത്തിരിഞ്ഞതാണ്
+- എ**GitHub റോ URL** തത്സമയം ലഭ്യമാക്കുന്നതിന്: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ A2A സ്കിൽ `list-capabilities`, 45 സ്കില്ലുകളുള
 
 ---
 
-## ബാഹ്യ ഏജന്റുകൾ സ്കില്ലുകൾ ഉപയോഗിക്കുന്ന വിധം
+## ബാഹ്യ ഏജൻ്റുമാർ എങ്ങനെ കഴിവുകൾ ഉപയോഗിക്കുന്നു
 
-### 1. REST വഴിയുള്ള കണ്ടെത്തൽ
+### 1. REST വഴി കണ്ടെത്തൽ
 
 ```bash
-# പൂർണ്ണ കാറ്റലോഗ് നേടുക
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# സന്ദർഭ ഇൻജക്ഷനുവേണ്ടി SKILL.md നേടുക
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. MCP വഴിയുള്ള കണ്ടെത്തൽ
+### 2. MCP വഴി കണ്ടെത്തൽ
 
 ```typescript
-// ഒരു Claude Desktop / Cursor MCP ക്ലയന്റിൽ:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → ഓരോന്നിനും rawUrl ഉള്ള AgentSkill അറേ
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. A2A വഴിയുള്ള കണ്ടെത്തൽ
+### 3. A2A വഴി കണ്ടെത്തൽ
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table എന്നത് എല്ലാ 45 സ്കിൽ ID-കളും + rawUrl കോളങ്ങളും ഉൾക്കൊള്ളുന്ന ഒരു markdown പട്ടികയാണ്
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. നേരിട്ടുള്ള GitHub raw ലഭ്യമാക്കൽ (സെർവർ ആവശ്യമില്ല)
+### 4. നേരിട്ടുള്ള GitHub raw Fatch (സെർവർ ആവശ്യമില്ല)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 

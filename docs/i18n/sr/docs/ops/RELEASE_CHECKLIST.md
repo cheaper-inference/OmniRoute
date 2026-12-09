@@ -4,12 +4,9 @@
 
 ---
 
-> **Последње ажурирање:** 2026-08-28 — v3.8.51
-> Поједностављен ток издавања који користи вештине Claude Code-а за аутоматизацију.
+> Поједностављени ток издања који користи Claude Цоде вештине за аутоматизацију.
 >
-> **Одржавајте ред/грану у исправном стању између издања:** погледајте [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (породица `/green-prs` + `npm run check:release-green` + `/babysit` + ноћно покретање). Периодично покретање
-> овога — а нарочито **пре** ове контролне листе — обезбеђује да PR за издање од почетка буде исправан.
+> **Нека queue/branch буде зелена између издања:** види [RELEASE_GREEN.мд](./RELEASE_GREEN.md) (`/green-prs` породица + `npm run check:release-green` + `/babysit` + нигхтли). Покретање овог периодично — и посебно** пре** ова контролна листа — чини издање PR зелено.
 
 ## Укратко
 
@@ -41,6 +38,8 @@ npm run test:e2e           # опционално, али препоручено
 
 **Једнократно подешавање (власник):** нпмјс.цом → пакет `omniroute` → Подешавања → _Трустед Публисхер_ → GitHub: власник `diegosouzapw`, репо `OmniRoute`, ток посла `npm-publish.yml` (окружење: нема). Док то не постоји, аутоматски корак не успе са `ENEEDAUTH`: поново отпреми са `publish_mode=staged` (испод) или `direct`.
 
+Пошаљите `npm-publish.yml` на реф кандидата са `dry_run=true` да потврдите његову архивску датотеку и инсталирате матрицу без објављивања. Резиме покретања бележи SHA-256.
+
 ### Постепено објављивање (на захтев — `publish_mode=staged`)
 
 Радни ток нпм-публисх се више не објављује директно: покреће упаковани тарбалл (`check:pack-boot`), а затим покреће `npm stage publish` — тачни бајтови су паркирани у регистру,** није могуће инсталирати** док власник не одобри. Људска 2ФА капија се померила на AFTER доказ, а не пре њега.
@@ -60,7 +59,9 @@ npm run test:e2e           # опционално, али препоручено
 
 **Docker Хуб `latest` (потребно при сваком стабилном SemVer објављивању):** `docker-publish` радни ток мора да означи** обоје** `X.Y.Z` и, када се `should-promote-latest.sh` слаже, ово је највиша стабилна SemVer, `:latest` са** исти дигест** . После посла: Хуб `latest` дигест је једнак новом SemVer дигест и `last_updated` је померен. Не остављајте `:latest` на старијој верзији док белешке о издању говоре о исправкама које постоје само на гит-у. Састављање брзих почетака користите `:latest`; GitOps треба да настави да закачи `X.Y.Z`. Погледајте [Docker канале издања](../guides/DOCKER_GUIDE.md#release-channels) и #10317.
 
-**Docker Хуб организационо складиште (`cheaperinference/omniroute`):** Docker Хуб не може да помера спремиште између простора имена, тако да `diegosouzapw/omniroute` чува своју историју повлачења и свако издање, а `mirror-org-dockerhub` посао `docker-publish` копира сваку објављену верзију (и `:latest` када се унапреди) из `ghcr.io/cheaper-inference/omniroute` у репозиторијум организације. Потребне су тајне `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; без њих посао остаје зелен са упозорењем „Docker Хуб орг огледало прескочено“ и други регистри се објављују нормално. Да бисте касније тамо објавили објављену верзију, покрените** Радње → Пресликавање Docker слике у Docker Хуб орг → Покрени ток посла** са `version=X.Y.Z` (и `promote_latest` за највишу стабилну верзију): копира постојеће слике, без реконструкције.
+**Docker Хуб организационо складиште (`cheaperinference/omniroute`):** Docker Хуб не може да помера спремиште између простора имена, тако да `diegosouzapw/omniroute` чува своју историју повлачења и свако издање, а `mirror-org-dockerhub` посао `docker-publish` копира сваку објављену верзију (и `:latest` када се унапреди) из `ghcr.io/cheaper-inference/omniroute` у репозиторијум организације. Потребне су тајне `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; без њих посао остаје зелен са упозорењем „Docker Хуб орг огледало прескочено“ и други регистри се објављују нормално. Да бисте касније тамо објавили објављену верзију, покрените** Радње → Пресликавање Docker слике у Docker Хуб орг → Покрени ток посла** са `version=X.Y.Z` (и `promote_latest` за највишу стабилну верзију): копира постојеће слике, без реконструкције. Преглед Docker Хуб-а тог спремишта се поставља ручно: API који га уређује одбија токене за приступ организацији.
+
+Исти ток посла такође копира свако издање у застарели GHCR пакет `ghcr.io/diegosouzapw/omniroute` до 30.06.2027, тако да се инсталације које су и даље закачене за њега стално ажурирају; његов индекс носи опис "премештено у `ghcr.io/cheaper-inference/omniroute`". Потребна му је тајна `GHCR_LEGACY_TOKEN` (класични лични токен за приступ `diegosouzapw` са `write:packages`); без тога тај посао прескаче са упозорењем „Легаци GHCR миррор прескочен“.
 
 ## Брза трака за хитне исправке (ознака `hotfix`)
 
@@ -151,7 +152,7 @@ quality-gate, quality-extended) и задржава брзе провере ви
 ### Документација
 
 - [ ] `npm run check:docs-sync` пролази (аутоматски се покреће пре урезивања)
-- [ ] `npm run check:docs-all` пролази (кишобран: доцс-синц + доцс-цоунтс + енв-доц-синц + застареле верзије + доц-линкс)
+- [ ] `npm run check:docs-all` пролази. Његов саветодавни `check:deprecated-versions` означава верзије експлицитно приписане OmniRoute (3.6.к и раније) и игнорише датуме.
 - [ ] `npm run check:env-doc-sync` излази 0 — код ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` уговор је нетакнут
 - [ ] `npm run check:doc-links` излази 0 — нема прекинутих интерних референци смањења вредности након реструктурирања
 - [ ] `docs/architecture/ARCHITECTURE.md` прегледан за storage/runtime дрифт
@@ -205,7 +206,7 @@ quality-gate, quality-extended) и задржава брзе провере ви
 
 Репозиторијум користи три различита излазна директоријума — их никада не меша:
 
-| Именик    | сврха                                                               | Пратили?        |
+| Именик    | Сврха                                                               | Пратили?        |
 | --------- | ------------------------------------------------------------------- | --------------- |
 | `src/`    | Извор апликације (TypeScript / TSX)                                 | Да              |
 | `.build/` | Направи интермедијере — `next build` оутпут (`distDir`)             | Не (игнорисано) |
@@ -266,7 +267,7 @@ npm run build:release
 
 - [ ] Покрени `/capture-release-evidences-cc` ( вештина Claude кода)
   - Снима WebP screenshots/recordings нових функција
-  - Прилаже уз белешке о издању / пост на блогу
+  - Прилаже се белешкама о издању/посту на блогу
 - [ ] Ажурирајте GitHub Дисцуссионс / Discord са најавом издања
 - [ ] Отворите прекретницу за следећу верзију
 - [ ] Ако је критично: закачите дискусију или поставите у `news.json` за банер у апликацији
@@ -276,7 +277,7 @@ npm run build:release
 Радарска објава је намерно извршена са `active: false`. Активација је посебна промена након што се докаже свака ставка испод:
 
 - [ ] Сви наслагани Радар PRs су спојени и врх за отпуштање CI је зелен
-- [ ] Поставите и димите руте OSS радара са `RADAR_ENABLED` који је подразумевано искључен
+- [ ] Поставите и потврдите да су радарски екрани подразумевано видљиви и да синхронизација фида остаје неактивна док се не омогући
 - [ ] Смоке `GET /planos`, `/termos`, `/privacidade` и `/reembolso` на именованом Радар хосту
 - [ ] Оператор евиденције identity/contact/address и правни преглед који је одобрио власник у приватној служби
 - [ ] Екерцисе Стрипе Цхецкоут и потписани веб-хук само у тестном режиму
@@ -355,111 +356,70 @@ npm run build:release
 
 ---
 
-## Издвајање 3.9.0 LTS (увежбано у 3.8.58)
+## 3.9.0 LTS цут (увежбано у 3.8.58)
 
-После v3.8.59, следећа верзија је 3.9.0, а њен врх постаје основа за две дуготрајне гране:
-`stable/v3` (v3 LTS линија, npm `latest`) и `develop` (v4, подигнута на 4.0.0, npm
-`nightly`). Модел грана/канала, прослеђивање измена и ознаке описани су у
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); план је у [ROADMAP](../../ROADMAP.md) (фаза 3). Издвајање се обавља једном;
-3.8.58 га увежбава од почетка до краја на форку, а 3.8.59 се завршава
-[GO/NO-GO контролном листом](./LTS_GO_NO_GO.md).
+После в3.8.59 следећа верзија је 3.9.0, а њен врх постаје две дуговечне гране: `stable/v3` (линија в3 LTS, нпм `latest`) и `develop` (в4, пребачена на 4.0.0, нпм `nightly`). Модел branch/channel, порт за напред и ознаке су у [RELEASE_STRATEGY.мд](./RELEASE_STRATEGY.md) ; план је у [ROADMAP](../../ROADMAP.md) (3. фаза). Рез се изводи једном; 3.8.58 га увежбава од краја до краја на виљушку, а 3.8.59 се затвара са [GO/NO-GO контролном листом](./LTS_GO_NO_GO.md).
 
-### Пробно покретање (само за читање, безбедно у сваком тренутку)
+### Рад на суво (само за читање, безбедно у било које време)
 
 ```bash
-npm run release:dry-run-lts-cut                       # стварно издвајање: 3.9.0 из HEAD, претходна ознака v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # фиксирај изворни комит
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` не извршава ништа: чита git и `gh` и исписује
-целокупан редослед — предуслове (извор се разрешава, изворно спремиште има комплетну историју —
-плитки клон не може да пошаље `stable/v3`, пријемна страна одбија пакет код првог
-накалемљеног родитеља, зато издвајање обавите из потпуног клона или најпре покрените
-`git fetch --unshallow origin` — претходна ознака постоји, `package.json` има циљну верзију,
-отворен је проблем `release-freeze`, нема отвореног проблема `Release branch not green`
-на постојећој грани издања — грана која не постоји пријављује `?` као непознато стање, никада
-као зелено — Mergify ред `release` је конфигурисан (G11: `queue_rules`, `checks_timeout`,
-ознака `queue`), скуп правила `release/*` и даље блокира брисање и принудно слање, а
-`stable/v3` и `develop` још не постоје), два корака за гране, који окидачи неактивних токова рада
-и услови `if:` постају тачни (а који остају ограничени променљивом спремишта или
-фиксирани на канонско спремиште), очекиване dist-tags ознаке (`latest` → 3.9.0, `next` и
-`nightly` су празне) и враћање на претходно стање. Излазни код `0` = `RESULT: READY`, `1` = блокирајући
-предуслов није испуњен (`✗`), `2` = грешка при употреби. `--advisory <id,...>` снижава проверу на упозорење (`!`)
-не скривајући је.
+`scripts/release/dry-run-lts-cut.mjs` не извршава ништа: чита гит и `gh` и штампа читав низ — предуслова (извор решава, изворно спремиште има пуну историју — плитки клон не може да притисне `stable/v3`, страна која прима одбацује пакет на првом калемљеном родитељу, тако да исече из пуног клона или `git fetch --unshallow origin` постоји прва — верзија зки, `package.json` претходна верзија је циљна верзија отворен, нема отвореног `release-freeze` `Release branch not green` на постојећој грани издања — грана која не постоји пријављује `?` непознато, никад зелено — омни-ред поставља издање PRs (Г11: `config/merge-queue/config.json` је валидан, његов `bases` управља граном издања, `mode` `live`, њена ознака постоји), `release/*` скуп правила и даље блокира брисање и зк још не постоји `stable/v3`, а `develop` грана не постоји који окидачи тока рада у мировању и `if:` услови постају истинити (и који остају ограничени променљивом спремишта или закачени за канонско спремиште), очекиване дист-тагове (`latest` → 3.9.0, `next` и `nightly` празни) и враћање. Изађи `0` = `RESULT: READY`, `1` = неуспешан предуслов за блокирање (`✗`), грешка употребе `2` =. `--advisory <id,...>` снижава чек на упозорење (`!`) без скривања.
 
-Покрените пробно покретање стварног издвајања док је замрзавање издања 3.9.0 још активно — гране се
-праве после ознаке и пре него што фаза 12c укине замрзавање.
+Покрените суво тестирање стварног резања док је замрзавање издања 3.9.0 још увек отворено — гране се стварају након ознаке и пре него што фаза 12ц укине замрзавање.
 
-### Проба за 3.8.58 (само на форку)
+### 3.8.58 проба (само виљушка)
 
 ```bash
-# 1. Пробно покретање на тренутном врху са параметрима пробе
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Извршите над удаљеним ФОРКОМ (origin, или било који удаљени чији URL води до канонског
-#    спремишта, биће одбијен; сваки корак тражи потврду у терминалу)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Испробајте неактивне токове рада у форку (workflow_dispatch тамо где пробно покретање
-#    пријављује фиксирање на канонско спремиште), а затим вратите претходно стање
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-Комит за подизање верзије гране develop прави се помоћу git plumbing механизама (радно стабло се не мења) и ажурира
-истих пет датотека као комит за отварање циклуса: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` и `docs/openapi.yaml`. Одељак `[4.0.0]`
-у CHANGELOG-у и његови i18n еквиваленти накнадно се отварају на `develop`, пре његовог првог
-PR-а. Скрипта никада не мења npm dist-tags ознаке — увежбајте их на пробном пакету.
+Урезивање бумп-а за развој је направљено помоћу гит-а (ниједно радно стабло се не дира) и урезује истих пет датотека као урезивање са отвореним циклусом: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` и `docs/openapi.yaml`. `[4.0.0]` CHANGELOG одељак и његова и18н огледала се отварају на `develop` касније, пре његовог првог PR. Скрипта никада не мења нпм дист-тагове — увежбава оне на Сцратцх пакету.
 
-### Артефакт за преглед PR-а (направите једном, промовишите исте бајтове)
+### PR превиев артефакт (направи једном, промовишу исте бајтове)
 
-`.github/workflows/preview-artifact.yml` прави једну продукциону tarball архиву из врха PR-а и
-проверава управо ту верзију (#8084, део (a)). Само за PR-ове у истом спремишту; ништа се не објављује.
+`.github/workflows/preview-artifact.yml` прави један продукцијски тарбалл из PR главе и потврђује ту тачну верзију (#8084 исечак (а)). Само PRs исто спремиште; ништа се не објављује.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # или додајте ознаку `preview-artifact`
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # пробна инсталација
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Покретање извршава `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, пакује
-tarball архиву, покреће `npm run check:pack-boot` (лажне тајне, привремени директоријум података), поново пакује и
-не успева ако сажетак није идентичан, затим бележи `artifact-identity.json` (SHA врха, SHA основе,
-хеш lockfile датотеке, платформа, архитектура, node ABI, алат за паковање, политика изградње —
-`scripts/release/artifact-identity.mjs`) и у засебном задатку атестира tarball архиву. Промовисање
-пробне верзије значи инсталирање те tarball архиве: никада је немојте поново правити из изворног кода.
+Покретање врши `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, пакује тарбалл, покреће `npm run check:pack-boot` (лажне тајне, ефемерни дир података), поново пакује и не успе осим ако сажетак није идентичан, затим снима `artifact-identity.json` (глава SHA, база SHA, хеш закључане датотеке, платформа, ABI, чвор — ) зки буилд `scripts/release/artifact-identity.mjs` атестира тарбалл у посебном послу. Промовисање прегледа значи инсталирање тог тарбалл-а: никада немојте поново правити из извора.
 
-### Издвајање (3.9.0, после одлуке GO)
+### Рез (3.9.0, после GO)
 
-1. Одлука GO је забележена у [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` исписује `RESULT: READY`.
-3. Ручно направите гране на `origin` помоћу команди које испише пробно покретање —
-   скрипта одбија да шаље на `origin`. Да бисте поново употребили прегледани develop комит, најпре покрените
-   пробу са `--execute` на врху 3.9.0 према свом форку; она исписује оба SHA-а, а
-   исти комити се могу послати:
+1. GO снимљено у [LTS_GO_NO_GO.мд](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` штампа `RESULT: READY`.
+3. Креирајте гране на `origin` ручно помоћу команди суво покретање штампа — скрипта одбија да гурне у `origin`. Да бисте поново користили прегледани развојни урезивање, прво покрените `--execute` пробу на савету 3.9.0 на свом виљушку; штампа оба SHAs, а исто урезивање се може гурати:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Zaštitite `stable/v3` i `develop` (skupovi pravila + red za spajanje) pre nego što prvi PR bude prihvaćen.
-5. Neaktivni radni tokovi se uključuju postojanjem grane: `forward-port.yml` (slanje izmena na
-   `stable/v3`), `validate-stable-pr.yml` (PR-ovi ka `stable/v3`) i `nightly-v4-build.yml`
-   (izgradnja grane `develop`). Pre puštanja u rad, podesite repozitorijumsku tajnu `secrets.FORWARD_PORT_TOKEN` (kako bi se CI pokretao za
-   PR-ove za prosleđivanje izmena); noćno objavljivanje ostaje isključeno dok vlasnik ne podesi repozitorijumsku
-   promenljivu `vars.NIGHTLY_PUBLISH` na `true` i npm Trusted Publishing ne prihvati
-   `nightly-v4-build.yml`. Razrešavanje kanala obavlja `scripts/release/dist-tag.mjs`, isti
-   razrešavač koji koristi `npm-publish.yml`.
-6. Proverite kanale: `npm view omniroute dist-tags --json` prikazuje `latest` = 3.9.0 i nema
-   `next` / `nightly` dok se v4 ne objavi.
-7. Vraćanje na prethodno stanje, ako je potrebno: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   i `npm dist-tag add omniroute@3.8.59 latest`.
+4. Заштитите `stable/v3` и `develop` (ред за спајање скупова правила + ) пре него што први PR дође.
+5. Неактивни токови посла се укључују према постојању гране: `forward-port.yml` (пусх то `stable/v3`), `validate-stable-pr.yml` (PRs то `stable/v3`) и `nightly-v4-build.yml` (буилд `develop`). Пре покретања, поставите тајну `secrets.FORWARD_PORT_TOKEN` спремишта (тако да CI ради на порту за прослеђивање PRs); ноћно објављивање остаје искључено све док власник не постави променљиву спремишта `vars.NIGHTLY_PUBLISH` на `true` и нпм Поуздано објављивање прихвати `nightly-v4-build.yml`. Резолуција канала је `scripts/release/dist-tag.mjs`, исти резолвер који користи `npm-publish.yml`.
+6. Проверите канале: `npm view omniroute dist-tags --json` приказује `latest` = 3.9.0 и нема `next` / `nightly` док се в4 не објави.
+7. Враћање, ако је потребно: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` и `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 

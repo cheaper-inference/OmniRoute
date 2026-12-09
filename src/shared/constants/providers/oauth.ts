@@ -82,18 +82,40 @@ export const OAUTH_PROVIDERS = {
     authHint:
       "Sign in with your browser, or paste your ~/.grok/auth.json (or the JWT access token) from the Grok Build CLI; refresh_token is rotated automatically either way. Imagine image/video and TTS/STT reuse this login where your account is entitled.",
   },
+  qwenwork: {
+    id: "qwenwork",
+    alias: "qww",
+    name: "QwenWork",
+    serviceKinds: ["llm"],
+    icon: "grid_view",
+    color: "#8B5CF6",
+    website: "https://qwenwork.cn",
+  },
+  "qwenwork-enterprise": {
+    id: "qwenwork-enterprise",
+    alias: "qwwe",
+    name: "QwenWork Enterprise",
+    serviceKinds: ["llm"],
+    icon: "business",
+    color: "#6D28D9",
+    website: "https://qwenwork.cn",
+  },
   qoder: {
     id: "qoder",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "image"],
     alias: "if",
     name: "Qoder",
     authHint:
-      "PAT (pt-): requires local qodercli; plain chat only, no caller tools, buffered streaming and a 45-second chat limit. HTTP keys use DashScope; browser OAuth requires administrator configuration.",
+      "PAT (pt-): supports ImageGen via Qoder Cloud Agents. PAT chat requires local qodercli, with buffered streaming, no caller tools and a 45-second limit. HTTP keys use DashScope. Browser OAuth requires administrator configuration.",
     icon: "water_drop",
     color: "#6366F1",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
     hasFree: true,
+    freeNote:
+      "Eligible Qoder client accounts get 300 tool credits for 14 days. Qoder verifies eligibility for each account.",
+    apiHint:
+      "A PAT (pt-) uses the local CLI for plain chat with buffered streaming and a 45-second limit. HTTP keys use DashScope. Browser OAuth requires administrator configuration. Trial credits apply to eligible Qoder client accounts.",
   },
   agy: {
     id: "agy",
@@ -108,7 +130,9 @@ export const OAUTH_PROVIDERS = {
     riskNoticeVariant: "oauth",
     hasFree: true,
     authHint:
-      "Import your Antigravity CLI (`agy`) login (paste/upload its token file), auto-detect a local CLI login, or sign in with Google. Shares the Antigravity backend (incl. Claude models).",
+      "Import your Antigravity CLI login, use a detected local login, or sign in with Google. Review the Antigravity terms before connecting.",
+    freeNote:
+      "The official Antigravity client includes a weekly baseline quota. Antigravity restricts where you can use its credentials.",
   },
   kiro: {
     id: "kiro",
@@ -132,7 +156,9 @@ export const OAUTH_PROVIDERS = {
     color: "#FF9900",
     textIcon: "AQ",
     website: "https://aws.amazon.com/q/developer/",
-    hasFree: true,
+    hasFree: false,
+    freeNote:
+      "No new Free Tier sign-ups since 2026-05-15; the IDE plugins reach end of support on 2027-04-30 (checked 2026-11-23).",
     authHint:
       "Uses the same AWS Builder ID or imported refresh-token flow as Kiro, but keeps Amazon Q connections separate.",
   },
@@ -155,6 +181,8 @@ export const OAUTH_PROVIDERS = {
     color: "#F59E0B",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
+    hasFree: false,
+    freeNote: "Same Antigravity integration as agy",
   },
   codex: {
     id: "codex",
@@ -217,6 +245,9 @@ export const OAUTH_PROVIDERS = {
     color: "#101010",
     textIcon: "ZH",
     website: "https://zed.dev",
+    hasFree: true,
+    freeNote:
+      "Hosted models are not part of the free Personal plan; new users get a Pro trial with $5 of tokens included, once (https://zed.dev/pricing, checked 2026-12-07).",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
     authHint:
@@ -231,6 +262,9 @@ export const OAUTH_PROVIDERS = {
     color: "#FF7849",
     textIcon: "TR",
     website: "https://trae.ai",
+    hasFree: true,
+    freeNote:
+      "The Free plan allows limited usage in Auto mode only, with limited autocomplete; the amount is not published (https://www.trae.ai/pricing, checked 2026-12-07).",
     authHint:
       "Trae is an AI-native IDE by ByteDance (SOLO remote agent). Authorize via trae.ai in the popup, or sign in at solo.trae.ai and paste the Cloud-IDE-JWT (sent as 'Authorization: Cloud-IDE-JWT <token>', ~14-day lifetime) as the access token; web_id/biz_user_id/user_unique_id/scope/tenant/region propagate via providerSpecificData. No headless refresh for pasted tokens — re-paste on expiry.",
   },
@@ -258,6 +292,9 @@ export const OAUTH_PROVIDERS = {
     icon: "code",
     color: "#FF6B35",
     textIcon: "KC",
+    hasFree: true,
+    freeNote:
+      "Kilo Code offers free models for coding and background tasks; availability and limits change with the live catalog (kilo.ai docs, checked 2026-12-07).",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
     // #4019: serve Kilo's free models without signup. With no account connected,
@@ -355,6 +392,9 @@ export const OAUTH_PROVIDERS = {
     color: "#006EFF",
     textIcon: "CB",
     website: "https://www.codebuddy.ai",
+    hasFree: true,
+    freeNote:
+      "The Free plan includes 100 credits per month in the CodeBuddy client, plus a limited-time daily promotional bonus (codebuddy.ai pricing docs, checked 2026-12-07). Credits are CodeBuddy's own unit, not tokens.",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
     authHint:
@@ -369,6 +409,9 @@ export const OAUTH_PROVIDERS = {
     color: "#1A73E8",
     textIcon: "WB",
     website: "https://www.workbuddy.ai",
+    hasFree: true,
+    freeNote:
+      "The Free plan includes 100 credits per month in the WorkBuddy client, plus a limited-time daily promotional bonus (workbuddy.ai pricing docs, checked 2026-12-07). Credits are WorkBuddy's own unit, not tokens.",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
     // Not to be confused with CodeBuddy CN above: WorkBuddy is a separate

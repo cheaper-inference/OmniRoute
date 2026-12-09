@@ -4,55 +4,34 @@
 
 ---
 
-> **Sors awtorevoli:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, u
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Aġġornat l-aħħar:** 2026-06-28 — v3.8.40
+> **Sors tal-verità:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, u `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute jiġi b'sistema ta' plugins fuq l-istil ta' WordPress. Il-plugins huma
-direttorji awtonomi — kull wieħed b'manifest `plugin.json` u fajl tad-dħul — li
-jintegraw mal-pipeline tat-talbiet (`onRequest` / `onResponse` / `onError`) u
-mal-avvenimenti taċ-ċiklu tal-ħajja (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute jibgħat sistema ta’ plugin stil WordPress. Il-plugins huma direttorji awtonomi — kull wieħed b'manifest `plugin.json` u fajl ta' dħul — li jgħaqqdu fil-pipeline tar-rikjesta (`onRequest` / `onResponse` / `onError`) u f'avvenimenti taċ-ċiklu tal-ħajja (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-Il-**Marketplace tal-Plugins** huwa s-saff tal-iskoperta mibni fuq dik is-sistema.
-Dan jipprovdi katalogu li jista' jiġi esplorat ta' plugins li jistgħu jiġu
-installati. B'mod awtomatiku, il-katalogu huwa reġistru żgħir inizjali integrat;
-operatur jista' jikkonfigurah biex juża URL ta' reġistru remot personalizzat,
-f'liema każ it-talba tiġi protetta minn kontroll kontra l-SSRF li jirriżolvi d-DNS
-(ara [Sigurtà](#security)).
+Il-** Plugin Marketplace** huwa s-saff ta 'skoperta fuq dik is-sistema. Tesponi katalogu browsable ta 'plugins installati. B'mod awtomatiku l-katalgu huwa reġistru żgħir taż-żerriegħa mibni; operatur jista 'jippuntah lejn reġistru remot tad-dwana URL, f'liema każ il-fetch huwa mwebbes minn gwardja SSRF li tissolva DNS (ara [Sigurtà](#security) ).
 
-Kull rotta tal-plugins hija **għal loopback biss** (Livell 1 — `LOCAL_ONLY`):
-il-plugins jgħabbu u jeżegwixxu kodiċi fi proċessi sekondarji, għalhekk ir-rotot
-ma jistgħux jintlaħqu minn oriġini li mhijiex loopback, irrispettivament
-mill-awtentikazzjoni. Ara
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Kull rotta plugin hija** loopback-biss** (Livell 1 — `LOCAL_ONLY`): plugins jillowdja u jesegwixxi kodiċi fi proċessi tfal, għalhekk ir-rotot ma jistgħux jintlaħqu minn oriġini mhux loopback irrispettivament mill-awth. Ara [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
-## Kif Jiffunzjona Kollox Flimkien
+## Kif Taqbel Together
 
 ```
 Dashboard (/dashboard/plugins)
-  ├─ Tab "Installati"  → GET /api/plugins            (listPlugins)
-  │                      POST /api/plugins/scan      (pluginManager.scan)
-  │                      POST /api/plugins/{name}/activate|deactivate
-  │                      DELETE /api/plugins/{name}   (diżinstallazzjoni)
-  └─ Tab "Marketplace" → GET /api/plugins/marketplace
-                           → listMarketplacePlugins()
-                             ├─ ebda URL personalizzat → SEED_REGISTRY integrat
-                             └─ URL personalizzat → kontroll SSRF isSafeMarketplaceUrl()
-                                                   → safeOutboundFetch(guard:"public-only")
+  ├─ "Installed" tab  → GET /api/plugins            (listPlugins)
+  │                     POST /api/plugins/scan      (pluginManager.scan)
+  │                     POST /api/plugins/{name}/activate|deactivate
+  │                     DELETE /api/plugins/{name}   (uninstall)
+  └─ "Marketplace" tab → GET /api/plugins/marketplace
+                          → listMarketplacePlugins()
+                            ├─ no custom URL → built-in SEED_REGISTRY
+                            └─ custom URL → isSafeMarketplaceUrl() SSRF guard
+                                          → safeOutboundFetch(guard:"public-only")
 ```
 
-- **Saff tar-reġistru** — `src/lib/plugins/marketplace.ts`: jelenka / ifittex
-  fil-katalogu, u jerġa' juża r-reġistru inizjali jekk isseħħ xi ħsara.
-- **Saff taċ-ċiklu tal-ħajja** — `src/lib/plugins/manager.ts` (singleton `pluginManager`):
-  installazzjoni, aġġornament, attivazzjoni, diżattivazzjoni, diżinstallazzjoni,
-  skennjar, tagħbija waqt l-istartjar.
-- **Saff tal-manifest** — `src/lib/plugins/manifest.ts`: skema Zod + valuri
-  predefiniti għal `plugin.json`.
-- **Skenner** — `src/lib/plugins/scanner.ts`: jiskopri plugins fuq id-diska
-  taħt id-direttorju tal-plugins.
-- **Loader** — `src/lib/plugins/loader.ts`: iniedi kull plugin fi proċess
-  sekondarju iżolat u jimmedja s-sejħiet tal-hooks permezz tal-IPC.
+- **Saff tar-reġistru** — `src/lib/plugins/marketplace.ts`: telenka/tfittex fil-katalgu, li taqa' lura għar-reġistru taż-żerriegħa fuq kwalunkwe falliment.
+- **Saff taċ-ċiklu tal-ħajja** — `src/lib/plugins/manager.ts` (`pluginManager` singleton): installa, jaġġorna, jattiva, iddiżattiva, iddiżinstalla, skennja, tagħbija tal-istartjar.
+- **Saff manifest** — `src/lib/plugins/manifest.ts`: Zod schema + defaults għal `plugin.json`.
+- **Skaner** — `src/lib/plugins/scanner.ts`: jiskopri plugins fuq disk taħt id-direttorju tal-plugins.
+- **Loader** — `src/lib/plugins/loader.ts`: ibid kull plugin fi proċess tat-tfal Node.js separat u s-sensara jgħaqqdu sejħiet fuq IPC. It-tifel mhuwiex sandbox (ara "Iżolament tal-eżekuzzjoni tal-Plugin" hawn taħt).
 
 ## Katalogu tal-Marketplace
 
@@ -91,34 +70,32 @@ li mhuwiex `200`, jew jirritorna kontenut mhux rikonoxxut,
 
 ## REST API
 
-L-endpoints kollha jeħtieġu awtentikazzjoni tal-ġestjoni (`requireManagementAuth`) **u**
-huma aċċessibbli biss mil-loopback — `/api/plugins` u `/api/plugins/` huma elenkati
-f’`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
+L-endpoints kollha jeħtieġu awtorizzazzjoni tal-ġestjoni (`requireManagementAuth`)** u** huma loopback-only — `/api/plugins` u `/api/plugins/` huma elenkati fi `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Endpoint                         | Metodu | Deskrizzjoni                                                           |
-| -------------------------------- | ------ | ---------------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Elenka l-plugins installati (filtru fakultattiv `?status=`)            |
-| `/api/plugins`                   | POST   | Installa plugin minn path lokali assolut                               |
-| `/api/plugins/scan`              | POST   | Skennja d-direttorju tal-plugins u rreġistra plugins ġodda             |
-| `/api/plugins/marketplace`       | GET    | Elenka l-entrati tal-katalgu tal-marketplace                           |
-| `/api/plugins/[name]`            | GET    | Ikseb id-dettalji tal-plugin installat                                 |
-| `/api/plugins/[name]`            | DELETE | Iddiżinstalla plugin                                                   |
-| `/api/plugins/[name]/activate`   | POST   | Attiva (tella’ + irreġistra l-hooks)                                   |
-| `/api/plugins/[name]/deactivate` | POST   | Iddiżattiva (iskatta `onDeactivate`, neħħi r-reġistrazzjoni tal-hooks) |
-| `/api/plugins/[name]/config`     | GET    | Ikseb il-konfigurazzjoni tal-plugin + l-iskema tal-konfigurazzjoni     |
-| `/api/plugins/[name]/config`     | PUT    | Aġġorna l-konfigurazzjoni tal-plugin (ivvalidata mal-iskema)           |
+| Endpoint                           | Metodu | Deskrizzjoni                                                    |
+| ---------------------------------- | ------ | --------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Lista plugins installati (filtru `?status=` mhux obbligatorju)  |
+| `/api/plugins`                     | POST   | Installa plugin mid-direttorju tas-sorsi tal-plugin             |
+| `/api/plugins/scan`                | POST   | Skennja d-direttorju tal-plugins u rreġistra plugins ġodda      |
+| `/api/plugins/marketplace`         | GET    | Elenka l-entrati fil-katalgu tas-suq                            |
+| `/api/plugins/marketplace/install` | POST   | Installa plugin tas-suq bl-isem (verżjoni + )                   |
+| `/api/plugins/[name]`              | GET    | Ikseb id-dettalji tal-plugin installat                          |
+| `/api/plugins/[name]`              | DELETE | Iddiżinstalla plugin                                            |
+| `/api/plugins/[name]/activate`     | POST   | Attiva (tagħbija + reġistru ganċi)                              |
+| `/api/plugins/[name]/deactivate`   | POST   | Iddiżattiva (fire `onDeactivate`, unregister hooks)             |
+| `/api/plugins/[name]/config`       | GET    | Ikseb plugin config + config schema                             |
+| `/api/plugins/[name]/config`       | PUT    | Aġġorna l-konfigurazzjoni tal-plugin (validata kontra l-iskema) |
 
-Il-filtru `status` ta’ `GET /api/plugins` jaċċetta wieħed minn
-`installed` / `active` / `inactive` / `error`. Valur invalidu jirritorna `400`.
+Il-filtru `GET /api/plugins` `status` jaċċetta wieħed minn `installed` / `active` / `inactive` / `error`. Valur invalidu jirritorna `400`.
 
-### Elenka l-plugins installati
+### Lista plugins installati
 
 ```bash
 curl http://localhost:20128/api/plugins \
   -H "Cookie: auth_token=..."
 ```
 
-### Installa minn path lokali
+### Installa minn mogħdija lokali
 
 ```bash
 curl -X POST http://localhost:20128/api/plugins \
@@ -127,17 +104,51 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-Il-`path` irid ikun **assolut** u ma jistax ikun fih segmenti ta’ traversal `..` jew
-bytes null (infurzat minn Zod). Id-direttorju tas-sors irid ikun fih
-`plugin.json` validu (jew ikun parent ta’ wieħed). Meta jirnexxi, ir-rispons ikun `201`
-bir-ringiela tal-plugin installat.
+`path` trid tkun an** assoluta** mogħdija għal direttorju** ġewwa d-direttorju tas-sorsi tal-plugin** : `plugin-sources` ħdejn l-għerq tal-plugin, għalhekk `~/.omniroute/plugin-sources/` b'mod awtomatiku, jew `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` meta dik il-varjabbli tkun issettjata (`getPluginSourcesDir()` `src/lib/plugins/installSource.ts`). Ikkopja jew ikklonja l-plugin hemm l-ewwel. L-installazzjoni tiġi rrifjutata `400` meta l-mogħdija jkun fiha `..` jew byte null, tinsab barra dak id-direttorju, issolvi barra minnu permezz ta' symlink, ikun fiha symlink li l-mira tiegħu tkun barra minnu, jew meta d-direttorju ma jeżistix. Id-direttorju tas-sors għandu jkun fih `plugin.json` validu (jew ikun ġenitur ta' wieħed). Fuq suċċess ir-rispons huwa `201` bir-ringiela tal-plugin installat.
 
-### Ibbrawżja l-marketplace
+B'differenza mir-rotot tal-plugins l-oħra, din teħtieġ il-kredenzjali tal-ġestjoni (sessjoni dashboard jew ċavetta API b'ambitu ta' ġestjoni) anki meta l-login huwa diżattivat (`requireLogin=false`): l-installazzjoni tal-kodiċi qatt ma hija azzjoni anonima. L-istess japplika għal `POST /api/plugins/marketplace/install` (korp `{ "name": "<plugin>" }`).
+
+### Fittex is-suq
 
 ```bash
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Installazzjoni ffirmata (opt-in)
+
+Wara l-bandiera tal-karatteristika `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (mitfi b'mod awtomatiku), `POST /api/plugins/marketplace/install` jinstalla biss mill-** indiċi ffirmat uffiċjali** . Bil-bandiera mitfija xejn hawn taħt ma japplika u l-kuntratt oriġinali (inkluż reġistru tad-dwana URL) ma nbidilx.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+Iż `version` hija meħtieġa f'dan il-mod. Passi, kollha `src/lib/plugins/`:
+
+1. Iġbor l-indiċi u l-firma maqlugħa tiegħu (`marketplace.ts`, permezz ta' `safeOutboundFetch` bil-gwardja `public-only`, timeouts u tappijiet tad-daqs).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) jiċċekkja l-firma Ed25519 fuq il** bytes eżatti** riċevuti, bi kwalunkwe ċavetta fdata bħalissa, u mbagħad biss teżaminahom bi skema Zod magħluqa: HTTPS download URL, SHA-256 obbligatorju għal kull pakkett, isem uniku + verżjoni, u tieqa `issuedAt` / `expiresAt` li għandu jkun fiha l-ħin attwali.
+3. Fittex l-eżatt `name` + `version` fl-indiċi vverifikat.
+4. Niżżel il-pakkett u `verifyMarketplaceArchive()` tqabbel SHA-256 tagħha mad-diġest tal-listi tal-indiċi ffirmati.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) jispakkja l-istess bytes f'direttorju ta' staging privat. Jikteb fajls u direttorji regolari biss, u jirrifjuta links, mogħdijiet assoluti jew `..`, backslashes, NUL bytes, mogħdijiet duplikati, aktar minn 2000 daħla u aktar minn 50 MiB mhux ippakkjat. L-arkivju għandu jżomm eżattament `plugin.json` wieħed, fl-għerq jew direttorju wieħed 'l isfel, li `name` u `version` huma ugwali għall-entrata ffirmata.
+6. Imbagħad biss tissejjaħ `pluginManager.install()`, bid-direttorju estratt. Dan jinkludi l-passaġġ tal-aġġornament ta 'plugin diġà installat.
+
+Falliment fi pass ta' verifika jqajjem `MarketplaceIntegrityError` qabel ma jintlaħaq il-maniġer, għalhekk plugin installat u l-verżjoni reġistrata tiegħu jibqgħu kif kienu. Żball imqajjem minn `pluginManager.install()` isegwi l-imġieba eżistenti tal-maniġer u jista 'jħalli l-plugin irreġistrat. Ir-rispons għal falliment ta' verifika huwa messaġġ fiss (falliment ta' verifika `400`, `404` isem mhux magħruf + version, indiċi `502` jew pakkett mhux milħuq, `503` mhux konfigurat) bil-pass ifalli `error.reason`; hosts upstream, mogħdijiet u traċċi tal-munzell qatt ma jintbagħtu lura.** Falliment tal-mod iffirmat qatt ma jippermetti installazzjoni mhux iffirmata** : din il-modalità ma taqra l-issettjar `pluginMarketplaceUrl` xejn.
+
+#### Dak li jipprovdi s-sid qabel ma jixgħel il-bandiera
+
+The trust anchor huwa `OFFICIAL_MARKETPLACE_TRUST` fi `src/lib/plugins/marketplaceIntegrity.ts`. Huwa vapuri** vojta** :
+
+- `keys`: iċ-ċavetta(i) pubblika Ed25519 uffiċjali, base64 SPKI-DER jew PEM. Għal rotazzjoni, żid iċ-ċavetta l-ġdida u agħti lill-qadima `notAfter` għat-tieqa ta 'koinċidenza; ċwievet irtirati u malformati jinqabżu. Ċwievet pubbliċi biss jappartjenu fir-repożitorju.
+- `indexUrl` u `signatureUrl`: HTTPS URLs tal-indiċi JSON u tal-firma maqlugħa tiegħu (base64 Ed25519 fuq il-bytes tal-indiċi eżatti).
+
+Filwaqt li xi wieħed minn dawn huwa vojt, l-attivazzjoni tal-bandiera tagħmel kull installazzjoni tfalli `503` ("mhux konfigurat"): il-bandiera ma tistax tintuża biex tevita xejn.
+
+#### Reġistri tad-dwana (pass futur)
+
+Verifika ffirmata tkopri l-indiċi uffiċjali biss. Reġistru tad-dwana li huwa ffirmat b'ċavetta magħżula mill-operatur huwa pass separat aktar tard: iżid it-tieni `MarketplaceTrustSource` (indiċi URL, firma URL, ċwievet) magħżula minn qasam espliċitu tat-talba għall-installazzjoni. Il-punt ta' estensjoni huwa dokumentat `marketplaceIntegrity.ts`; mhuwiex implimentat, u l-issettjar `pluginMarketplaceUrl` qatt ma jiġi ttrattat bħala sors ta 'fiduċja.
 
 ### Aġġorna l-konfigurazzjoni tal-plugin
 
@@ -148,10 +159,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` jivvalida kull valur ipprovdut mal-`configSchema` tal-plugin
-(iddikjarata fil-manifest): il-fields `number` jirrispettaw `min`/`max`,
-u l-fields `select` iridu jaqblu mal-`enum` iddikjarat. Keys li mhumiex preżenti
-fl-iskema huma permessi.
+`PUT .../config` jivvalida l-korp kontra `configSchema` tal-plugin (iddikjarat fil-manifest) `validatePluginConfig()` minn `src/lib/plugins/manifest.ts`: kull ċavetta għandha tiġi ddikjarata fl-iskema, il-valuri għandhom jaqblu mat-tip iddikjarat, `number` fields jonoraw `min`/`max`, u `select` fields għandhom jaqblu `enum` ddikjarat . Kwalunkwe ksur jirritorna `400` u ma jinħażen xejn. Plugin li ma jiddikjara l-ebda `configSchema` m'għandux ċwievet konfigurabbli, għalhekk it-talba tiġi rrifjutata `400` ("Plugin ma jiddikjara l-ebda ċwievet konfigurabbli").
 
 ## Konfigurazzjoni
 
@@ -210,57 +218,35 @@ It-tab "Marketplace" tad-dashboard turi field għal dan il-URL (li jinqara lura 
 
 ## Sigurtà
 
-### Livell tar-rotta — loopback biss
+### Rotta tier — loopback biss
 
-Il-plugins jeżegwixxu kodiċi fi proċessi sekondarji mniedija separatament, għalhekk is-superfiċje kollha ta’ `/api/plugins`
-hija kklassifikata bħala `LOCAL_ONLY` (Livell 1). L-infurzar tal-loopback jitħaddem
-mingħajr kundizzjonijiet **qabel** kwalunkwe verifika tal-awtentikazzjoni, għalhekk token ta’ ġestjoni żvelat li jasal
-fuq il-magna permezz ta’ mina xorta ma jistax jinstalla, jattiva, jew ineħħi plugin.
-Ara [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) u
-r-Regoli Stretti #15 / #17.
+Il-plugins jeżegwixxu kodiċi fi proċessi tfal imnissla, għalhekk il-wiċċ kollu `/api/plugins` huwa kklassifikat `LOCAL_ONLY` (Livell 1). L-infurzar tal-loopback jaħdem mingħajr kundizzjonijiet** qabel** kwalunkwe verifika ta' awtorizzazzjoni, għalhekk token ta' ġestjoni leaked li jilħaq il-kaxxa fuq mina xorta ma jistax jinstalla, jattiva jew jiddiżinstalla plugin. Ara [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) u Hard Rules #15 / #17.
 
-### Protezzjoni SSRF tar-reġistru tas-suq
+### Reġistru tas-suq SSRF guard
 
-URL personalizzat tar-reġistru huwa konfigurazzjoni li tista’ tiġi influwenzata minn attakkant, għalhekk qabel
-ma jġibu, `listMarketplacePlugins()` jgħaddih minn żewġ saffi:
+Reġistru personalizzat URL huwa konfigurazzjoni influwenzabbli mill-attakkant, għalhekk qabel ma jġibu `listMarketplacePlugins()` jgħaddiha minn żewġ saffi:
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
-   - Jirrifjuta kull ħaġa li mhijiex `http:` / `https:`.
-   - Jirrifjuta hosts litterali privati/loopback/link-local/ULA (IPv4 **u** IPv6,
-     inklużi dawk immappjati għal IPv4) permezz tal-`isPrivateHost` kanoniku
-     (`src/shared/network/outboundUrlGuard.ts`).
-   - Jirriżolvi **kemm** ir-rekords `A` kif ukoll `AAAA` u jirrifjuta jekk **kwalunkwe** indirizz
-     riżolt ikun privat — u b’hekk jagħlaq il-bypass minn hostname pubbliku → IP privat.
-   - **Jfalli b’mod magħluq**: falliment fir-riżoluzzjoni DNS iwassal għar-rifjut tal-URL.
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
-   (`src/shared/network/safeOutboundFetch.ts`): jerġa’ japplika l-protezzjoni tal-URL għal URLs pubbliċi biss
-   fil-ħin tal-fetch u **jimblokka r-ridirezzjonijiet** (ebda bidla minn indirizz pubbliku → privat permezz ta’ `30x`).
+   - Jirrifjuta kull ħaġa li mhix `http:` / `https:`.
+   - Jirrifjuta l-ospiti private/loopback/link-local/ULA letterali (IPv4** u** IPv6, inkluż IPv4-mapped) permezz tal-kanoniku `isPrivateHost` (`src/shared/network/outboundUrlGuard.ts`).
+   - Issolvi** it-tnejn** `A` u `AAAA` jirreġistra u jiċħad jekk** kwalunkwe** l-indirizz riżolt huwa — privat li jagħlaq il-bypass ta' l-isem pubbliku tal-host → privat-IP.
+   - **Jfalli magħluq** : nuqqas ta ' riżoluzzjoni DNS jirrifjuta l URL.
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): jerġa’ japplika l-gwardja URL għall-pubbliku biss fil-ħin tal-ġbir u** jimblokka indirizzi mill-ġdid** (l-ebda public → privat `30x` pivot).
 
-URL li jfalli f’wieħed miż-żewġ saffi ma jwaqqafx it-talba — is-suq
-jaqa’ lura fis-skiet għar-reġistru inizjali inkorporat u jirreġistra twissija fil-log.
+A URL li tfalli kwalunkwe saff ma abort it-talba — is-suq skiet jaqa lura għar-reġistru taż-żerriegħa mibni u jirreġistra twissija.
 
-> Din il-protezzjoni ġiet imsaħħa fi PR #3774 speċifikament biex tirriżolvi A + AAAA u tuża
-> l-`isPrivateHost` kanoniku minflok verifika għal IPv4 biss.
+> Din il-gwardja kienet imwebbsa fiż PR #3774 speċifikament biex tissolva A + AAAA u tuża `isPrivateHost` kanoniku minflok IPv4-only check.
 
 ### Iżolament tal-eżekuzzjoni tal-plugin
 
-- **Iżolament tal-proċess** — `loadPlugin()` (`src/lib/plugins/loader.ts`) iniedi
-  kull plugin fi proċess sekondarju separat ta’ Node.js u jikkomunika permezz tal-IPC.
-  Is-sejħiet tal-hooks għandhom timeout b’eskalazzjoni minn `SIGTERM` → `SIGKILL`.
-- **Lista permessa tal-varjabbli tal-ambjent** — il-proċess sekondarju jirċievi biss sett permess ta’ varjabbli
-  tal-ambjent; is-sett usa’ jingħata biss meta l-manifest jitlob il-permess
-  `env`.
-- **Konteniment tal-mogħdija** — l-installazzjoni/aġġornament/tneħħija jivverifikaw li d-direttorju tal-plugin
-  u `manifest.main` jiġu riżolti **ġewwa** l-għerq ġestit tal-plugins
-  qabel kwalunkwe kkopjar jew tħassir rikursiv (jipproteġi kontra mogħdijiet tad-DB imbagħbsa u
-  traversal `../` f’`manifest.main`). L-attivazzjoni tirriżolvi s-symlinks permezz ta’
-  `realpath` u tirrifjuta li ttella’ punt tad-dħul li joħroġ mid-direttorju
-  tal-plugin.
-- **Pin tal-integrità fakultattiv** — manifest jista’ jiddikjara qasam `integrity`
-  (`sha256-<base64>`, format SRI). Meta jkun preżenti, il-loader jivverifika l-hash tal-fajl
-  tad-dħul waqt it-tagħbija u jirrifjuta li jattiva jekk ma jkunx jaqbel. Din hija
-  detezzjoni fakultattiva ta’ tbagħbis, **mhux** limitu tas-sigurtà — ir-routing għal
-  loopback biss u l-mudell tal-permessi huma l-limiti reali.
+> **Il-plugins mhumiex sandboxed awtomatikament.** It-tifel huwa proċess Node.js ordinarju li jaħdem bħala l-utent OmniRoute, mingħajr l-ebda kuntest VM u l-ebda bnadar ta 'permess Node.js, għalhekk il-kodiċi tal-plugin jista' jaqra u jikteb kwalunkwe fajl li l-utent jista ', imexxi programmi u jilħaq in-netwerk. `requires.permissions` jiddeċiedi biss liema varjabbli ambjentali jirċievi t-tifel; il-permessi l-oħra mhumiex infurzati. Il-bandiera tal-karatteristika `PLUGIN_PERMISSION_MODEL_ENABLED` opt-in (off awtomatikament) tmexxi kull plugin taħt il-mudell tal-permess Node.js mibni minn dawk il-permessi, ħlief `network`, li Node.js ma jistax jirrestrinġi (ara [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Installa biss plugins li tafda. Il-konfini tal-proċess hawn taħt fih ħabtiet u hang; mhuwiex konfini tas-sigurtà.
+
+- **Iżolament tal-proċess** — `loadPlugin()` (`src/lib/plugins/loader.ts`) ibid kull plugin fi proċess separat Node.js child u jikkomunika fuq IPC. Is-sejħiet tal-ganċ għandhom timeout b'eskalazzjoni `SIGTERM` → `SIGKILL`.
+- **Env allowlist** — it-tifel jirċievi biss sett allowlisted ta' varjabbli ambjentali; is-sett usa' jingħata biss meta l-manifest jitlob il-permess `env`.
+- **Installa konteniment tas-sors** — `POST /api/plugins` jaqra biss mid-direttorju tas-sorsi tal-plugin (ara "Installa minn mogħdija lokali"): il-mogħdija hija canonicalized `realpath`, trid tibqa' strettament ġewwa dak id-direttorju, u siġra tas-sors li ġġorr symlink li taħrab minnha tiġi rrifjutata qabel ma tiġi kkupjata xi ħaġa.
+- **Konteniment tal-mogħdija** — install/upgrade/uninstall jasserixxu li d-direttorju tal-plugin u `manifest.main` isolvu** fi ħdan** l-għerq tal-plugin amministrat qabel kwalunkwe kopja jew tħassir rikorsiv (gwardji kontra mogħdijiet DB imbagħbsa u traversal `../` `manifest.main`). L-attivazzjoni ssolvi symlinks permezz ta' `realpath` u tirrifjuta li tgħabbi punt ta' dħul li jaħrab mid-direttorju tal-plugin.
+- **Pin ta 'integrità fakultattiv** — manifest jista' jiddikjara qasam `integrity` (`sha256-<base64>`, SRI format). Meta jkun preżenti, il-loader jivverifika l-hash tal-fajl tad-dħul fil-ħin tat-tagħbija u jirrifjuta li jattiva fuq nuqqas ta 'qbil. Hija skoperta ta' tbagħbis opt-in,** le** fruntiera tas-sigurtà: ma tillimitax dak li jista 'jagħmel plugin mgħobbi.
+- **L-ebda kredenzjali tal-klijent fil-ganċijiet** — il-kuntest mgħoddi lil `onRequest`, `onResponse` u `onError` għandu l-headers `authorization`, `x-api-key`, `proxy-authorization` u `cookie` imneħħija, u r-rekord ewlieni API ma jġorr l-ebda valur ewlieni (`redactPluginContext()` `src/lib/plugins/hooks.ts`).
 
 ## Manifest (`plugin.json`)
 
@@ -268,23 +254,22 @@ Ivvalidat minn `PluginManifestSchema` (`src/lib/plugins/manifest.ts`):
 
 | Qasam              | Tip       | Noti                                                                       |
 | ------------------ | --------- | -------------------------------------------------------------------------- |
-| `name`             | string    | Meħtieġ; kebab-case (`^[a-z0-9-]+$`), 1–100 karattru                       |
-| `version`          | string    | Meħtieġ; semver (`MAJOR.MINOR.PATCH`)                                      |
-| `description`      | string?   | ≤ 500 karattru                                                             |
-| `author`           | string?   | ≤ 200 karattru                                                             |
-| `license`          | string?   | Il-valur predefinit huwa `MIT`                                             |
-| `main`             | string?   | Fajl tad-dħul; il-valur predefinit huwa `index.js`                         |
-| `source`           | enum?     | `local` \| `marketplace` (il-valur predefinit huwa `local`)                |
-| `tags`             | string[]? | Tags tat-tiftix                                                            |
-| `requires`         | object?   | `{ omniroute?, permissions[] }`                                            |
-| `hooks`            | object?   | Valuri Boolejani li jiddikjaraw liema hooks jimplimenta l-plugin           |
-| `skills`           | object[]? | Definizzjonijiet fakultattivi tal-ħiliet                                   |
-| `enabledByDefault` | boolean?  | Jiġi attivat awtomatikament mal-installazzjoni                             |
-| `configSchema`     | object?   | Mappa tal-oqsma tal-konfigurazzjoni (`string`/`number`/`boolean`/`select`) |
-| `integrity`        | string?   | Pin fakultattiv `sha256-<base64>` tal-fajl tad-dħul                        |
+| `name`             | spag      | Meħtieġa; kebab-case (`^[a-z0-9-]+$`), 1–100 chars                         |
+| `version`          | spag      | Meħtieġa; semver (`MAJOR.MINOR.PATCH`)                                     |
+| `description`      | spag?     | ≤ 500 chars                                                                |
+| `author`           | spag?     | ≤ 200 chars                                                                |
+| `license`          | spag?     | Defaults li `MIT`                                                          |
+| `main`             | spag?     | Fajl tad-dħul; defaults li `index.js`                                      |
+| `source`           | enum?     | `local` \| `marketplace` (defaults għal `local`)                           |
+| `tags`             | spag[]?   | Fittex tags                                                                |
+| `requires`         | oġġett?   | `{ omniroute?, permissions[] }`                                            |
+| `hooks`            | oġġett?   | Booleans li jiddikjaraw liema ganċijiet jimplimenta l-plugin               |
+| `skills`           | oġġett[]? | Definizzjonijiet tal-ħiliet fakultattivi                                   |
+| `enabledByDefault` | boolean?  | Attiva awtomatikament mal-installazzjoni                                   |
+| `configSchema`     | oġġett?   | Mappa tal-oqsma tal-konfigurazzjoni (`string`/`number`/`boolean`/`select`) |
+| `integrity`        | spag?     | Fakultattiv `sha256-<base64>` entry-file pin                               |
 
-Il-permessi jittieħdu mill-enum
-`network` / `file-read` / `file-write` / `env` / `exec`.
+Il-permessi jittieħdu mill-enum `network` / `file-read` / `file-write` / `env` / `exec`. `env` biss għandu effett runtime (allowlist varjabbli għall-ambjent kemmxejn akbar għat-tifel); l-oħrajn huma dikjarazzjonijiet u mhumiex infurzati.
 
 ## Fluss taċ-Ċiklu tal-Ħajja
 
@@ -342,19 +327,16 @@ Tabella `plugins` (migrazzjoni `076_create_plugins.sql`):
 Il-metrika/l-analitika tal-plugins tiġi ssorveljata f’tabelli addizzjonali
 (`090_plugin_metrics.sql`, `091_plugin_analytics.sql`).
 
-## Dashboard
+## Daxxbord
 
-Il-paġna tad-dashboard f’`/dashboard/plugins`
-(`src/app/(dashboard)/dashboard/plugins/page.tsx`) tipprovdi żewġ tabs:
+Il-paġna tad-dashboard `/dashboard/plugins` (`src/app/(dashboard)/dashboard/plugins/page.tsx`) tipprovdi żewġ tabs:
 
-- **Installati** — telenka l-plugins installati flimkien mal-hooks iddikjarati tagħhom, buttuna
-  biex tattiva/tiddiżattiva, buttuna biex tneħħi l-installazzjoni, u azzjoni "Skennja għall-plugins"
-  (`POST /api/plugins/scan`).
-- **Suq** — turi l-katalgu minn `GET /api/plugins/marketplace` flimkien ma’
-  qasam biex jiġi ssettjat il-URL tar-reġistru personalizzat.
+- **Installat** — telenka plugins installati bil-ganċijiet iddikjarati tagħhom, toggle activate/deactivate, buttuna ta' uninstall, u azzjoni "Scan għall-plugins" (`POST /api/plugins/scan`).
+- **Suq** — juri l-katalgu minn `GET /api/plugins/marketplace` b'field biex tissettja r-reġistru tad-dwana URL.
 
-Paġna ta’ konfigurazzjoni għal kull plugin tinsab f’`/dashboard/plugins/[name]/config`
-(`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`).
+Il-paġna dejjem turi twissija li l-plugins jaħdmu bil-privileġġi sħaħ tal-proċess OmniRoute.
+
+Paġna ta 'konfigurazzjoni għal kull plugin tgħix `/dashboard/plugins/[name]/config` (`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`).
 
 ## Ara Wkoll
 
