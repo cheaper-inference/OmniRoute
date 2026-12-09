@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { ChatGptWebExecutor } from "../../open-sse/executors/chatgpt-web.ts";
+import { shouldTripProviderBreakerForResult } from "../../src/sse/handlers/chatPredicates.ts";
 
 const storageState = JSON.stringify({
   cookies: [
@@ -50,12 +51,43 @@ for (const message of [
   "ChatGPT Web first-party request module was not loaded",
   "ChatGPT Web direct request requires a model selection",
   "ChatGPT Web browser turn requires a non-empty prompt",
+  "ChatGPT Web prompt submission failed",
+  "browserPool: OMNIROUTE_BROWSER_POOL=off — context requested but pool is disabled",
+  "ChatGPT Web first-party request client is unavailable",
+  "ChatGPT Web request cancellation scope is unavailable",
+  "ChatGPT Web request scope is unavailable",
+  "ChatGPT Web first-party bridge module failed to load " +
+    "(no CSP violation, failed request or page error was captured)",
 ]) {
   test(`a local bridge failure is a 502, not a client 400: ${message}`, async () => {
     const result = await statusFor({ runTurnError: message });
     assert.equal(result.status, 502, `${message} -> ${result.status} ${result.text}`);
   });
+
+  test(`a local 502 does not trip the ChatGPT Web provider breaker: ${message}`, () => {
+    assert.equal(
+      shouldTripProviderBreakerForResult(
+        { status: 502, error: message },
+        false,
+        false,
+        "chatgpt-web"
+      ),
+      false
+    );
+  });
 }
+
+test("a generic 502 trips the ChatGPT Web provider breaker", () => {
+  assert.equal(
+    shouldTripProviderBreakerForResult(
+      { status: 502, error: "Bad Gateway" },
+      false,
+      false,
+      "chatgpt-web"
+    ),
+    true
+  );
+});
 
 test("the adapter's own request validation stays a 400", async () => {
   const cases: Array<[string, Parameters<typeof statusFor>[0]]> = [
