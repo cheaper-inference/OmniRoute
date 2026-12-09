@@ -266,12 +266,16 @@ test("a global prompt with no client instructions still reaches GPT-6.2 as a dev
   }
 });
 
-test("/responses/compact keeps its instructions", async () => {
-  const body = turn1(ROUTES.openai);
-  const upstream = await send(ROUTES.openai, "/v1/responses/compact", body);
-  assert.equal(upstream.body.instructions, SYSTEM);
-  assert.equal(upstream.body.input[0].role, "user");
-});
+// The OpenAI API route is left out: the default executor already hoists `instructions` of every
+// stateless Responses body there (hoistOpenAIResponsesInstructionsToInput), compact included.
+for (const name of ["github", "ghe-copilot"]) {
+  test(`/responses/compact keeps its instructions on ${name}`, async () => {
+    const body = turn1(ROUTES[name]);
+    const upstream = await send(ROUTES[name], "/v1/responses/compact", body);
+    assert.equal(upstream.body.instructions, SYSTEM);
+    assert.equal(upstream.body.input[0].role, "user");
+  });
+}
 
 test("a chain the upstream keeps (openaiStoreEnabled) keeps instructions: the stored history must not gain a developer item per turn", async () => {
   const stateful = {
