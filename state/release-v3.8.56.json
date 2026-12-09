@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b132",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b132-9eaaf067b1a4",
-    "candidateSha": "9eaaf067b1a4df53f20e7deabf730b7b300306bb",
-    "baseSha": "a2a3d739c0b03855529740003608ba0921b6b3aa",
-    "treeSha": "339abcd826844ce63abe512a423d5e4d4e5465d4",
-    "prs": [
-      {
-        "n": 22555,
-        "head": "96ee029629fee1c61c9313391c954eec2bb70590",
-        "title": "fix(tunnels): accept an ngrok authToken in the POST body only from loopback or LAN",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-09T20:56:34Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-09T21:14:04.243Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "9eaaf067b1a4df53f20e7deabf730b7b300306bb",
+      "ref": "omni-queue/release-v3.8.56/b132-9eaaf067b1a4",
+      "status": "green",
+      "startedAt": "2026-12-09T21:14:04.243Z",
+      "signatures": []
+    },
     {
       "baseSha": "a2a3d739c0b03855529740003608ba0921b6b3aa",
       "ref": "omni-queue/release-v3.8.56/b131-a2a3d739c0b0",
@@ -87,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-09T10:32:08.202Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2d33e77f1e20a674d5e81fa1793ef7efd4adce96",
-      "ref": "omni-queue/release-v3.8.56/b118-2d33e77f1e20",
-      "status": "green",
-      "startedAt": "2026-12-09T10:24:35.679Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,46 +81,13 @@
   "counters": {
     "batchSeq": 132,
     "ciRuns": 133,
-    "landedPrs": 239,
-    "landedBatches": 123,
+    "landedPrs": 240,
+    "landedBatches": 124,
     "redBatches": 13,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T23:46:25.751Z",
-      "type": "checks-red",
-      "batchId": "b83",
-      "prs": [
-        22452
-      ],
-      "sha": "aa01599c5948ae1b71042473402d5befabcae394",
-      "detail": "Gate / CI, Unit Tests (6/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47947511362"
-    },
-    {
-      "at": "2026-12-07T23:46:25.751Z",
-      "type": "flaky-rerun",
-      "batchId": "b83",
-      "prs": [
-        22452
-      ],
-      "sha": "aa01599c5948ae1b71042473402d5befabcae394",
-      "detail": "re-running the failed jobs of b83 once (Gate / CI, Unit Tests (6/16)) before dequeuing #22452",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47947511362"
-    },
     {
       "at": "2026-12-08T00:05:01.149Z",
       "type": "checks-red",
@@ -2959,13 +2905,29 @@
       ],
       "sha": "9eaaf067b1a4df53f20e7deabf730b7b300306bb",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48410776780"
+    },
+    {
+      "at": "2026-12-09T21:35:45.232Z",
+      "type": "land-blessed",
+      "batchId": "b132",
+      "prs": [
+        22555
+      ],
+      "sha": "9eaaf067b1a4df53f20e7deabf730b7b300306bb",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48410776780"
+    },
+    {
+      "at": "2026-12-09T21:35:47.852Z",
+      "type": "landed",
+      "batchId": "b132",
+      "prs": [
+        22555
+      ],
+      "sha": "9eaaf067b1a4df53f20e7deabf730b7b300306bb",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48410776780"
     }
   ],
-  "updatedAt": "2026-12-09T21:35:43.006Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-09T21:20:52.907Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-09T21:35:43.006Z"
-  }
+  "updatedAt": "2026-12-09T21:35:57.231Z",
+  "batchWindow": 9
 }
