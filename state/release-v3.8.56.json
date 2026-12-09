@@ -3,13 +3,41 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b115",
+    "batchId": "b116",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b115-ef0ab64530f5",
-    "candidateSha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
-    "baseSha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
-    "treeSha": "87ef8d508aea6b89354103b67135709c2a10e9f1",
+    "candidateRef": "omni-queue/release-v3.8.56/b116-55cf509574a2",
+    "candidateSha": "55cf509574a2c8862955e95b8c839da658da76cc",
+    "baseSha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
+    "treeSha": "697f8f97ad4c18dbcb1eff5b1913bb08e4a3d39f",
     "prs": [
+      {
+        "n": 21504,
+        "head": "7b50b56b7a8cc57ee55f7aab1f2010ee087154e0",
+        "title": "feat(quota): honour a saved quota-snapshot retention, keep 90 days otherwise",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-09T05:15:26Z"
+      },
+      {
+        "n": 21317,
+        "head": "23e205acbe14499e117f137a931bb5ccd7edca2c",
+        "title": "fix(sse): scope prompt cache affinity to authenticated sessions",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-09T05:22:58Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-09T05:32:03.826Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "f9a265394c73aa440268966b12605b76b7587284",
+    "chainPrs": [
+      {
+        "n": 21226,
+        "head": "1c1d9de836cc3db32593b56af7aaafec91279a0a",
+        "title": "fix(codex): park a connection whose refresh token was revoked instead of re-picking it",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-09T04:54:00Z"
+      },
       {
         "n": 20335,
         "head": "6728995f8efd730fa9f89efa6292b88372085bc0",
@@ -31,24 +59,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-09T05:14:29Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-09T05:15:29.465Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "f9a265394c73aa440268966b12605b76b7587284",
-    "chainPrs": [
-      {
-        "n": 21226,
-        "head": "1c1d9de836cc3db32593b56af7aaafec91279a0a",
-        "title": "fix(codex): park a connection whose refresh token was revoked instead of re-picking it",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-09T04:54:00Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
+      "ref": "omni-queue/release-v3.8.56/b115-ef0ab64530f5",
+      "status": "green",
+      "startedAt": "2026-12-09T05:15:29.465Z",
+      "signatures": []
+    },
     {
       "baseSha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
       "ref": "omni-queue/release-v3.8.56/b114-2a825b2ef1f5",
@@ -111,13 +131,6 @@
       "status": "green",
       "startedAt": "2026-12-08T20:11:38.794Z",
       "signatures": []
-    },
-    {
-      "baseSha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
-      "ref": "omni-queue/release-v3.8.56/b105-420dd2c0ea66",
-      "status": "green",
-      "startedAt": "2026-12-08T19:32:26.544Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,42 +139,13 @@
   "counters": {
     "batchSeq": 116,
     "ciRuns": 117,
-    "landedPrs": 207,
-    "landedBatches": 110,
+    "landedPrs": 210,
+    "landedBatches": 111,
     "redBatches": 11,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T14:32:33.593Z",
-      "type": "checks-green",
-      "batchId": "b67",
-      "prs": [
-        20854,
-        22126
-      ],
-      "sha": "44c083c24abcfd890611db6ea0174d3f519c303f",
-      "detail": "green after re-running Gate / CI, Unit Tests (2/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47843025493"
-    },
-    {
-      "at": "2026-12-07T14:32:53.822Z",
-      "type": "land-blessed",
-      "batchId": "b67",
-      "prs": [
-        20854,
-        22126
-      ],
-      "sha": "44c083c24abcfd890611db6ea0174d3f519c303f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47843025493"
-    },
     {
       "at": "2026-12-07T14:32:57.634Z",
       "type": "landed",
@@ -2792,71 +2776,34 @@
       ],
       "sha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48237326795"
-    }
-  ],
-  "updatedAt": "2026-12-09T05:37:23.327Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-09T05:31:35.881Z",
-  "stack": [
+    },
     {
-      "batchId": "b116",
-      "candidateRef": "omni-queue/release-v3.8.56/b116-55cf509574a2",
-      "candidateSha": "55cf509574a2c8862955e95b8c839da658da76cc",
-      "baseSha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
-      "compareSha": "f9a265394c73aa440268966b12605b76b7587284",
-      "treeSha": "697f8f97ad4c18dbcb1eff5b1913bb08e4a3d39f",
+      "at": "2026-12-09T05:37:26.495Z",
+      "type": "land-blessed",
+      "batchId": "b115",
       "prs": [
-        {
-          "n": 21504,
-          "head": "7b50b56b7a8cc57ee55f7aab1f2010ee087154e0",
-          "title": "feat(quota): honour a saved quota-snapshot retention, keep 90 days otherwise",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-09T05:15:26Z"
-        },
-        {
-          "n": 21317,
-          "head": "23e205acbe14499e117f137a931bb5ccd7edca2c",
-          "title": "fix(sse): scope prompt cache affinity to authenticated sessions",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-09T05:22:58Z"
-        }
+        20335,
+        20684,
+        20691
       ],
-      "chainPrs": [
-        {
-          "n": 21226,
-          "head": "1c1d9de836cc3db32593b56af7aaafec91279a0a",
-          "title": "fix(codex): park a connection whose refresh token was revoked instead of re-picking it",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-09T04:54:00Z"
-        },
-        {
-          "n": 20335,
-          "head": "6728995f8efd730fa9f89efa6292b88372085bc0",
-          "title": "fix(tools): let operators extend the Claude custom-tool-type reject list",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-09T05:14:15Z"
-        },
-        {
-          "n": 20684,
-          "head": "f49eb7ee33055c3952a47790ad9b40e0a2c3fea0",
-          "title": "feat(images): record Codex image tool usage in the call log only",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-09T05:14:22Z"
-        },
-        {
-          "n": 20691,
-          "head": "b0a29c63c76f864f0407fb96268fe62e4cbec52e",
-          "title": "feat(providers): opt-in allowOverwrite:false refusal and one-transaction connection renumber",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-09T05:14:29Z"
-        }
+      "sha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48237326795"
+    },
+    {
+      "at": "2026-12-09T05:37:30.094Z",
+      "type": "landed",
+      "batchId": "b115",
+      "prs": [
+        20335,
+        20684,
+        20691
       ],
-      "startedAt": "2026-12-09T05:32:03.826Z",
-      "status": "testing"
+      "sha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48237326795"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-09T05:37:23.327Z"
-  }
+  "updatedAt": "2026-12-09T05:37:51.229Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-09T05:37:45.342Z"
 }
