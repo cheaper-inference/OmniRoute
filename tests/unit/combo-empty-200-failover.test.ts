@@ -69,15 +69,15 @@ const claudeEmpty = (outputTokens: number) => ({
   usage: { input_tokens: 40, output_tokens: outputTokens },
 });
 
-test("claude message with no content and no output token: valid by default, failover with the flag", async () => {
-  assert.equal((await verdict(claudeEmpty(0), false)).valid, true);
-  const out = await verdict(claudeEmpty(0), true);
+test("trusted claude message with no content and no output token: valid by default, failover with the flag", async () => {
+  assert.equal((await verdict(claudeEmpty(0), false, true)).valid, true);
+  const out = await verdict(claudeEmpty(0), true, true);
   assert.equal(out.valid, false);
   assert.match(out.reason ?? "", /no output token/);
 });
 
 test("with the flag, a claude message that counted output tokens stays valid", async () => {
-  assert.equal((await verdict(claudeEmpty(300), true)).valid, true);
+  assert.equal((await verdict(claudeEmpty(300), true, true)).valid, true);
 });
 
 const responsesEmpty = (outputTokens: number) => ({
@@ -98,16 +98,7 @@ test("with the flag, a trusted empty responses turn that counted output tokens s
   assert.equal((await verdict(responsesEmpty(25), true, true)).valid, true);
 });
 
-const geminiEmpty = (candidatesTokens: number) => ({
-  candidates: [{ content: { role: "model", parts: [] }, finishReason: "STOP" }],
-  usageMetadata: { promptTokenCount: 12, candidatesTokenCount: candidatesTokens },
-});
-
-test("gemini empty STOP: valid by default, failover with the flag; a reply with text is untouched", async () => {
-  assert.equal((await verdict(geminiEmpty(0), false)).valid, true);
-  const out = await verdict(geminiEmpty(0), true);
-  assert.equal(out.valid, false);
-  assert.match(out.reason ?? "", /empty STOP/);
+test("with the flag, a gemini reply with text is untouched", async () => {
   const text = { candidates: [{ content: { parts: [{ text: "hi" }] }, finishReason: "STOP" }] };
   assert.equal((await verdict(text, true)).valid, true);
 });

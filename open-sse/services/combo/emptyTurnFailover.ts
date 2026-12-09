@@ -3,6 +3,7 @@
  * carries no output and counted no output token fails the combo target, so the
  * combo tries the next member instead of ending the turn with an empty message.
  * Streaming turns keep their own opt-in recovery (FLUSH_EMPTY_RETRY_ENABLED).
+ * An empty Gemini body is not handled here: validateQuality.ts fails it by default.
  */
 
 const SPENT_BUDGET_TOKENS = 1024;
@@ -72,24 +73,10 @@ function responsesFailure(json: Json, trusted: boolean): string | null {
   return silent && out === 0 ? "empty 200: response with no output token and no content" : null;
 }
 
-function geminiFailure(json: Json): string | null {
-  const candidate = Array.isArray(json.candidates) ? json.candidates[0] : null;
-  if (!isRecord(candidate) || candidate.finishReason !== "STOP") return null;
-  const parts = isRecord(candidate.content) ? candidate.content.parts : null;
-  const empty =
-    !Array.isArray(parts) ||
-    parts.every(
-      // Media (an image-only generation) is output too: `inlineData` or `fileData`.
-      (p) => !isRecord(p) || (isBlank(p.text) && !p.functionCall && !p.inlineData && !p.fileData)
-    );
-  return empty ? "empty STOP: candidate with no text, media or function call" : null;
-}
-
 /** A failure reason for an empty 200 body, or null (flag off, or the body said something). */
 export function emptyTurnFailure(json: Json, trusted: boolean): string | null {
   if (!isEmpty200FailoverEnabled()) return null;
   if (json.object === "response") return responsesFailure(json, trusted);
   if (json.type === "message") return claudeFailure(json);
-  if (Array.isArray(json.candidates)) return geminiFailure(json);
   return chatFailure(json, trusted);
 }
