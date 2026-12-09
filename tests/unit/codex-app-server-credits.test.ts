@@ -48,6 +48,17 @@ const lostReply = Symbol("response lost after provider commit");
 let managementKey: string;
 let inferenceKey: string;
 
+const RELEASE_FLAG = "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN";
+function releaseCooldown(t: { after: (fn: () => void) => void }, on = true) {
+  const previous = process.env[RELEASE_FLAG];
+  if (on) process.env[RELEASE_FLAG] = "true";
+  else delete process.env[RELEASE_FLAG];
+  t.after(() => {
+    if (previous === undefined) delete process.env[RELEASE_FLAG];
+    else process.env[RELEASE_FLAG] = previous;
+  });
+}
+
 function snapshot(accountId: string | null = "fixture-account", resetCount = 1) {
   return {
     accountId,
@@ -432,6 +443,7 @@ test(
 );
 
 test("matching quota refreshes can update windows without confirming an omitted balance", async (t) => {
+  releaseCooldown(t);
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const connection = await newConnection();
   await updateProviderConnection(connection.id, {
@@ -638,7 +650,8 @@ test("legacy connections use ordinary OAuth usage when the App Server feature is
   }
 });
 
-test("confirmed legacy reset releases only the captured ordinary quota scope and its family lock", async () => {
+test("confirmed legacy reset releases only the captured ordinary quota scope and its family lock", async (t) => {
+  releaseCooldown(t);
   const connection = await newConnection(true);
   const until = new Date(Date.now() + 60_000).toISOString();
   await updateProviderConnection(connection.id, {
@@ -670,7 +683,8 @@ test("confirmed legacy reset releases only the captured ordinary quota scope and
   ]);
 });
 
-test("native quota cooldown recovery requires affirmative matched evidence and preserves a newer failure", async () => {
+test("native quota cooldown recovery requires affirmative matched evidence and preserves a newer failure", async (t) => {
+  releaseCooldown(t);
   const priorUntil = new Date(Date.now() + 60_000).toISOString();
   const laterUntil = new Date(Date.now() + 120_000).toISOString();
   for (const [ordinaryUsageAllowed, newerFailure] of [
@@ -705,6 +719,57 @@ test("native quota cooldown recovery requires affirmative matched evidence and p
       newerFailure ? laterUntil : ordinaryUsageAllowed ? null : priorUntil
     );
   }
+});
+
+test("with the release flag off a confirmed reset keeps the native and legacy cooldowns", async (t) => {
+  releaseCooldown(t, false);
+  const priorUntil = new Date(Date.now() + 60_000).toISOString();
+  const native = await newConnection();
+  await updateProviderConnection(native.id, {
+    testStatus: "rate_limited",
+    lastErrorType: "quota_exhausted",
+    lastErrorAt: new Date().toISOString(),
+    rateLimitedUntil: priorUntil,
+    errorCode: 429,
+  });
+  mockDaemon(
+    () => snapshot(),
+    () => ({ outcome: "reset" })
+  );
+  const nativeListed = await (await list(native.id)).json();
+  const nativeResponse = await redeem(native.id, nativeListed.credits[0].selectionToken);
+  assert.equal(nativeResponse.status, 200);
+  assert.equal((await nativeResponse.json()).outcome, "reset");
+  assert.equal((await getProviderConnectionById(native.id))?.rateLimitedUntil ?? null, priorUntil);
+
+  const legacy = await newConnection(true);
+  const until = new Date(Date.now() + 60_000).toISOString();
+  await updateProviderConnection(legacy.id, {
+    providerSpecificData: {
+      ...config,
+      codexTransport: "app-server",
+      codexScopeRateLimitedUntil: { codex: until },
+      codexScopeRateLimitSource: { codex: "quota_reset" },
+    },
+  });
+  lockModel("codex", legacy.id, "gpt-5.3-codex", RateLimitReason.QUOTA_EXHAUSTED, 60_000);
+  mockDaemon(
+    () => snapshot(),
+    () => ({ outcome: "reset" })
+  );
+  const legacyListed = await (await list(legacy.id)).json();
+  assert.equal((await redeem(legacy.id, legacyListed.credits[0].selectionToken)).status, 200);
+  const data = (await getProviderConnectionById(legacy.id))?.providerSpecificData as Record<
+    string,
+    unknown
+  >;
+  assert.deepEqual(data.codexScopeRateLimitedUntil, { codex: until });
+  assert.ok(
+    getAllModelLockouts().some(
+      (lock) =>
+        lock.connectionId === legacy.id && lock.model === "codex" && lock.scope === "quota_family"
+    )
+  );
 });
 
 function replaceDaemon(connectionId: string) {

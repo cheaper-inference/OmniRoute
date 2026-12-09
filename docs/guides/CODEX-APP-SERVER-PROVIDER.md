@@ -79,6 +79,11 @@ credit in the credit picker to reset the App Server account's usage limits. API
 clients need a management credential to list or redeem banked credits. App Server versions or accounts that omit reset-credit details
 may show a count without offering a reset.
 
+A confirmed reset does not clear OmniRoute's local quota cooldown for the connection by
+default: the cooldown runs to its end. Turn on the `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`
+feature flag to clear it, and the connection's Codex quota-family model lock, as soon as a fresh
+reading from the same daemon and account reports that ordinary usage is allowed again.
+
 ## 4. Deployment scenarios
 
 - **Operator with an already-authenticated Codex CLI** — mount your host

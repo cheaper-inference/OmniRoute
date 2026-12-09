@@ -27,6 +27,7 @@ import {
   consumeCodexAppServerResetCredit,
   getCodexAppServerUsageAccountKey,
 } from "@omniroute/open-sse/services/usage/codexAppServer.ts";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { toProviderLimitsCacheEntry } from "./providerLimitsCache";
 
 type Connection = NonNullable<Awaited<ReturnType<typeof getProviderConnectionById>>>;
@@ -40,6 +41,8 @@ type ResetEvidence = {
 };
 
 const TERMINAL_STATUSES = new Set(["banned", "expired", "deactivated", "credits_exhausted"]);
+// Default off (#22278): a confirmed reset only clears the local cooldown when the operator opts in.
+const RESET_RELEASES_COOLDOWN_FLAG = "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN";
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -189,7 +192,8 @@ async function applyMatchedUsage(evidence: ResetEvidence, usage: Usage, reset?: 
     if (
       reset?.outcome === "reset" &&
       usage.ordinaryUsageAllowed === true &&
-      published?.fetchedAt === usage.fetchedAt
+      published?.fetchedAt === usage.fetchedAt &&
+      isFeatureFlagEnabled(RESET_RELEASES_COOLDOWN_FLAG)
     ) {
       await recoverObservedCooldown(current, evidence);
     }
