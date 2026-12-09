@@ -3,13 +3,41 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b114",
+    "batchId": "b115",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b114-2a825b2ef1f5",
-    "candidateSha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
-    "baseSha": "f9a265394c73aa440268966b12605b76b7587284",
-    "treeSha": "f1d118f1a46c6fe75ec804a835dd0ac97ea51048",
+    "candidateRef": "omni-queue/release-v3.8.56/b115-ef0ab64530f5",
+    "candidateSha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
+    "baseSha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
+    "treeSha": "87ef8d508aea6b89354103b67135709c2a10e9f1",
     "prs": [
+      {
+        "n": 20335,
+        "head": "6728995f8efd730fa9f89efa6292b88372085bc0",
+        "title": "fix(tools): let operators extend the Claude custom-tool-type reject list",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-09T05:14:15Z"
+      },
+      {
+        "n": 20684,
+        "head": "f49eb7ee33055c3952a47790ad9b40e0a2c3fea0",
+        "title": "feat(images): record Codex image tool usage in the call log only",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-09T05:14:22Z"
+      },
+      {
+        "n": 20691,
+        "head": "b0a29c63c76f864f0407fb96268fe62e4cbec52e",
+        "title": "feat(providers): opt-in allowOverwrite:false refusal and one-transaction connection renumber",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-09T05:14:29Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-09T05:15:29.465Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "f9a265394c73aa440268966b12605b76b7587284",
+    "chainPrs": [
       {
         "n": 21226,
         "head": "1c1d9de836cc3db32593b56af7aaafec91279a0a",
@@ -17,14 +45,16 @@
         "author": "xiaoyaner0201",
         "labeledAt": "2026-12-09T04:54:00Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-09T05:09:40.091Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
+      "ref": "omni-queue/release-v3.8.56/b114-2a825b2ef1f5",
+      "status": "green",
+      "startedAt": "2026-12-09T05:09:40.091Z",
+      "signatures": []
+    },
     {
       "baseSha": "f9a265394c73aa440268966b12605b76b7587284",
       "ref": "omni-queue/release-v3.8.56/b113-f9a265394c73",
@@ -87,77 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-08T19:32:26.544Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
-      "ref": "omni-queue/release-v3.8.56/b104-fc518f6cbe9e",
-      "status": "green",
-      "startedAt": "2026-12-08T19:15:25.451Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 115,
-    "ciRuns": 116,
-    "landedPrs": 206,
-    "landedBatches": 109,
+    "batchSeq": 116,
+    "ciRuns": 117,
+    "landedPrs": 207,
+    "landedBatches": 110,
     "redBatches": 11,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T14:04:52.393Z",
-      "type": "landed",
-      "batchId": "b66",
-      "prs": [
-        22408
-      ],
-      "sha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47837480535"
-    },
-    {
-      "at": "2026-12-07T14:05:34.021Z",
-      "type": "batch-started",
-      "batchId": "b68",
-      "prs": [
-        22411
-      ],
-      "sha": "8a22882950418a93759deb15b5a319c2312988d8",
-      "detail": "1 PR(s) on 44c083c24abc; window 8; stacked on b67, compared with ec4b15a4b5e1",
-      "labeledAt": {
-        "22411": "2026-12-07T13:57:26Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47837480535"
-    },
-    {
-      "at": "2026-12-07T14:16:43.058Z",
-      "type": "checks-red",
-      "batchId": "b67",
-      "prs": [
-        20854,
-        22126
-      ],
-      "sha": "44c083c24abcfd890611db6ea0174d3f519c303f",
-      "detail": "Gate / CI, Unit Tests (2/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47839891148"
-    },
     {
       "at": "2026-12-07T14:16:43.059Z",
       "type": "flaky-rerun",
@@ -2778,20 +2752,82 @@
       ],
       "sha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48236583096"
+    },
+    {
+      "at": "2026-12-09T05:31:23.575Z",
+      "type": "land-blessed",
+      "batchId": "b114",
+      "prs": [
+        21226
+      ],
+      "sha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48236583096"
+    },
+    {
+      "at": "2026-12-09T05:31:27.432Z",
+      "type": "landed",
+      "batchId": "b114",
+      "prs": [
+        21226
+      ],
+      "sha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48236583096"
+    },
+    {
+      "at": "2026-12-09T05:32:09.026Z",
+      "type": "batch-started",
+      "batchId": "b116",
+      "prs": [
+        21504,
+        21317
+      ],
+      "sha": "55cf509574a2c8862955e95b8c839da658da76cc",
+      "detail": "2 PR(s) on ef0ab64530f5; window 9; stacked on b115, compared with f9a265394c73",
+      "labeledAt": {
+        "21317": "2026-12-09T05:22:58Z",
+        "21504": "2026-12-09T05:15:26Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48236583096"
     }
   ],
-  "updatedAt": "2026-12-09T05:31:21.115Z",
+  "updatedAt": "2026-12-09T05:32:10.567Z",
   "batchWindow": 9,
-  "lastFullReadAt": "2026-12-09T05:14:58.094Z",
+  "lastFullReadAt": "2026-12-09T05:31:35.881Z",
   "stack": [
     {
-      "batchId": "b115",
-      "candidateRef": "omni-queue/release-v3.8.56/b115-ef0ab64530f5",
-      "candidateSha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
-      "baseSha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
+      "batchId": "b116",
+      "candidateRef": "omni-queue/release-v3.8.56/b116-55cf509574a2",
+      "candidateSha": "55cf509574a2c8862955e95b8c839da658da76cc",
+      "baseSha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
       "compareSha": "f9a265394c73aa440268966b12605b76b7587284",
-      "treeSha": "87ef8d508aea6b89354103b67135709c2a10e9f1",
+      "treeSha": "697f8f97ad4c18dbcb1eff5b1913bb08e4a3d39f",
       "prs": [
+        {
+          "n": 21504,
+          "head": "7b50b56b7a8cc57ee55f7aab1f2010ee087154e0",
+          "title": "feat(quota): honour a saved quota-snapshot retention, keep 90 days otherwise",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-09T05:15:26Z"
+        },
+        {
+          "n": 21317,
+          "head": "23e205acbe14499e117f137a931bb5ccd7edca2c",
+          "title": "fix(sse): scope prompt cache affinity to authenticated sessions",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-09T05:22:58Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21226,
+          "head": "1c1d9de836cc3db32593b56af7aaafec91279a0a",
+          "title": "fix(codex): park a connection whose refresh token was revoked instead of re-picking it",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-09T04:54:00Z"
+        },
         {
           "n": 20335,
           "head": "6728995f8efd730fa9f89efa6292b88372085bc0",
@@ -2814,21 +2850,8 @@
           "labeledAt": "2026-12-09T05:14:29Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 21226,
-          "head": "1c1d9de836cc3db32593b56af7aaafec91279a0a",
-          "title": "fix(codex): park a connection whose refresh token was revoked instead of re-picking it",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-09T04:54:00Z"
-        }
-      ],
-      "startedAt": "2026-12-09T05:15:29.465Z",
+      "startedAt": "2026-12-09T05:32:03.826Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-09T05:31:21.115Z"
-  }
+  ]
 }
