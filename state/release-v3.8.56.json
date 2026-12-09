@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 121,
-    "ciRuns": 122,
+    "batchSeq": 122,
+    "ciRuns": 123,
     "landedPrs": 217,
     "landedBatches": 116,
     "redBatches": 11,
@@ -115,16 +115,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T16:47:16.627Z",
-      "type": "landed",
-      "batchId": "b72",
-      "prs": [
-        22336
-      ],
-      "sha": "3fd6a4204c788fca23b46a7fff29098ec7a5a4f0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47870585219"
-    },
     {
       "at": "2026-12-07T16:50:36.732Z",
       "type": "checks-green",
@@ -2779,8 +2769,134 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48317029540"
+    },
+    {
+      "at": "2026-12-09T14:01:14.227Z",
+      "type": "batch-started",
+      "batchId": "b122",
+      "prs": [
+        19721,
+        20210,
+        20413,
+        20416,
+        20472,
+        21221,
+        21810,
+        21821,
+        21823
+      ],
+      "sha": "def67dc436667eb0324975a9834bb7b4a8b4c215",
+      "detail": "9 PR(s) on b090769d42d5; window 9; stacked on b121, compared with 208be54b1928",
+      "labeledAt": {
+        "19721": "2026-12-09T13:53:58Z",
+        "20210": "2026-12-09T13:54:03Z",
+        "20413": "2026-12-09T13:54:11Z",
+        "20416": "2026-12-09T13:54:17Z",
+        "20472": "2026-12-09T13:54:26Z",
+        "21221": "2026-12-09T13:54:31Z",
+        "21810": "2026-12-09T13:54:39Z",
+        "21821": "2026-12-09T13:54:46Z",
+        "21823": "2026-12-09T13:54:52Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48318583973"
     }
   ],
-  "updatedAt": "2026-12-09T13:52:33.191Z",
-  "batchWindow": 9
+  "updatedAt": "2026-12-09T14:01:16.249Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-09T14:00:28.606Z",
+  "stack": [
+    {
+      "batchId": "b122",
+      "candidateRef": "omni-queue/release-v3.8.56/b122-def67dc43666",
+      "candidateSha": "def67dc436667eb0324975a9834bb7b4a8b4c215",
+      "baseSha": "b090769d42d516559636a7ec6df10e9fd984f4d1",
+      "compareSha": "208be54b1928d529514770d3e3ebbf31583efd76",
+      "treeSha": "c0d548f1574cd832edda19895da8faa44472e76c",
+      "prs": [
+        {
+          "n": 19721,
+          "head": "5ba20dd3d0e85ebad0fcd3ee8c9a7b269b5b6847",
+          "title": "fix: request auth and routing: 4 fixes",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-09T13:53:58Z"
+        },
+        {
+          "n": 20210,
+          "head": "d826f36c78acebad2186c3bb3623de8deb469e1c",
+          "title": "fix(cursor): preserve standard speed for Grok 4.7 effort aliases",
+          "author": "prabhtheone",
+          "labeledAt": "2026-12-09T13:54:03Z"
+        },
+        {
+          "n": 20413,
+          "head": "fc6b57df9c9cf0f342d6621b1876e1d9c995e5b1",
+          "title": "fix(taskfitness): match wildcard boosts at model id segment boundaries",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-09T13:54:11Z"
+        },
+        {
+          "n": 20416,
+          "head": "6ab0477ffb7bdf55447c4250d2b4803beabb889e",
+          "title": "fix(sse): stop retrying non-transient thrown errors",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-09T13:54:17Z"
+        },
+        {
+          "n": 20472,
+          "head": "5e682c65cdf991b61eda37935fda90ce9bc0b20b",
+          "title": "perf(batch): reject oversized batch files before parsing",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-09T13:54:26Z"
+        },
+        {
+          "n": 21221,
+          "head": "138745f5a7d20cda5af499e718a2cbff74dc782e",
+          "title": "fix(providers): enable live model discovery for zai",
+          "author": "sprintberlin",
+          "labeledAt": "2026-12-09T13:54:31Z"
+        },
+        {
+          "n": 21810,
+          "head": "fa9471bccb8623608d841f6861c5e5d9102be42e",
+          "title": "fix(sse): honour max_completion_tokens in the reasoning budget floor",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-09T13:54:39Z"
+        },
+        {
+          "n": 21821,
+          "head": "c4c0b7a532162116d18c790ab60af29daccaa583",
+          "title": "fix(combo): stop a slow round-robin request rewinding the counter",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-09T13:54:46Z"
+        },
+        {
+          "n": 21823,
+          "head": "1c84337d1519253974f4abf970f5faa54c251497",
+          "title": "fix(combo): keep comboTimeoutMs a wall-clock budget across set retries",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-09T13:54:52Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22572,
+          "head": "7c6bfaa656f040e24c770b5eb46beeebeadb5453",
+          "title": "fix(security): allowlist the cloud-agent test fixtures in the staged secret scan",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-09T13:42:16Z"
+        },
+        {
+          "n": 22556,
+          "head": "1eee4098cb47e017c9737be1e877bce54c0c01d6",
+          "title": "docs(oauth): name the IPv6 bind addresses and test /auth/callback on the callback server",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-09T13:42:23Z"
+        }
+      ],
+      "startedAt": "2026-12-09T14:01:07.824Z",
+      "status": "testing"
+    }
+  ]
 }
