@@ -86,6 +86,28 @@ describe("accountSemaphore queue ticket", () => {
     assert.equal(waiter.read(), null);
     holder();
   });
+
+  it("keeps reporting an earlier hedged wait after a later one ends", async () => {
+    const otherKey = buildAccountSemaphoreKey({ provider: "openai", accountKey: "conn-other" });
+    const holderA = await acquireMany([{ key: accountKey, maxConcurrency: 1 }]);
+    const holderB = await acquireMany([{ key: otherKey, maxConcurrency: 1 }]);
+    const controller = new AbortController();
+    const hedged = runWithQueueTicket(() => [
+      acquireMany([{ key: accountKey, maxConcurrency: 1 }]),
+      acquireMany([{ key: otherKey, maxConcurrency: 1 }], { signal: controller.signal }),
+    ]);
+    const [earlier, later] = hedged.result;
+    assert.equal(hedged.read()?.position, 1);
+
+    controller.abort();
+    await assert.rejects(later);
+    assert.equal(hedged.read()?.position, 1);
+
+    holderA();
+    (await earlier)();
+    assert.equal(hedged.read(), null);
+    holderB();
+  });
 });
 
 describe("openAIQueueKeepaliveFrame", () => {

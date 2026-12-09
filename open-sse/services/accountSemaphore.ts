@@ -88,7 +88,8 @@ const queueTicketContext = new AsyncLocalStorage<QueueTicketSlot>();
 
 /**
  * Run `callback` so that any semaphore wait it starts publishes its ticket.
- * `read()` returns the latest wait's ticket, or null when nothing is waiting.
+ * `read()` returns the ticket of the newest wait that is still queued (hedged targets can queue
+ * several), or null when nothing is waiting.
  */
 export function runWithQueueTicket<T>(callback: () => T): {
   result: T;
@@ -464,7 +465,10 @@ export function acquireMany(
     queuedRequests.add(request);
     for (const key of keys) gates.get(key)!.queue.push({ request });
     const ticketSlot = queueTicketContext.getStore();
-    if (ticketSlot) ticketSlot.current = () => readTicket(request);
+    if (ticketSlot) {
+      const earlier = ticketSlot.current;
+      ticketSlot.current = () => readTicket(request) ?? earlier?.() ?? null;
+    }
     drainQueues(keys);
   });
 }
