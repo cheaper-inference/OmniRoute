@@ -1054,7 +1054,10 @@ export async function handleRoundRobinCombo({
             if (stickyRoundRobinEnabled) {
               const servedStep = initialTargets[servedIndex] ?? target;
               recordStickyRoundRobinSuccess(combo.name, servedStep, stickyLimit, initialTargets);
-            } else {
+            } else if (offset > 0) {
+              // Only a fallback needs the correction. A first-try success was already counted
+              // by the increment at request start, and writing an absolute index here would
+              // rewind the pointer past any request that started and finished meanwhile.
               rrCounters.set(combo.name, servedIndex >= 0 ? servedIndex + 1 : counter + 1);
             }
 
