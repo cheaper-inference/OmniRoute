@@ -28,8 +28,8 @@ Priorita: nejprve je zkontrolován denylist (odmítnutý záznam je vždy skryt�
 
 Lekce z #6512 (katalogový filtr `hidePaidModels` -only stále umožňuje směrování `auto/*` do placeného modelu, protože fond kandidátů na kombo byl vytvořen nezávisle) zde platí identicky. Odpovídající predikát `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) je volán z BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — samotný výpis `/v1/models`, na stejných 5 tlumicích bodech na zdroj `shouldHidePaid()` již brány (statické `PROVIDER_MODELS`, synchronizované řádky poskytovatelů, vlastní řádky, řádky zálohované aliasy, řádky spravovaných záložních řádků).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — volalo z `virtualFactory.ts::buildPreparedPool`, bezprostředně po ekvivalentním volání `filterPaidOnlyCandidates()`, takže odmítnutý model nelze nikdy vybrat ani do skupiny kandidátů `auto/*`.
+- `src/app/api/v1/models/catalog.ts` — samotný výpis `/v1/models`, na stejných 5 tlumicích bodech `shouldHidePaid()` každý zdroj již hradla (statické `PROVIDER_MODELS`, synchronizované řádky poskytovatelů, vlastní řádky, řádky zálohované aliasy, řádky spravovaných záložních řádků), plus smyčka nativního kódu Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) a řádky chatu OpenRouter živého katalogu #20970.
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — volalo z `virtualFactory.ts::buildPreparedPool`, bezprostředně po ekvivalentním volání `filterPaidOnlyCandidates()`, takže odmítnutý model nelze nikdy vybrat ani do fondu kandidátů `auto/*`.
 
 ## Co je filtrováno NOT
 
@@ -48,3 +48,16 @@ Stejně jako výše uvedené seznamy mění pouze reklamy:
 - explicitní `provider/model` id stále odesílá a `GET /v1/models/{id}` jej stále řeší;
 - katalog přístrojové desky (`GET /api/models/catalog`, používaný výběrčími modelů) není zúžený;
 - nezrcadlí se do `auto/*` kandidátských fondů, takže `auto/*` komba si udrží svůj plný fond.
+
+## Lean katalog (`leanCatalog`)
+
+Třetí logická hodnota pro přihlášení, ve výchozím nastavení `false`, pro klienty, kteří se dusí dlouhým seznamem `/v1/models` plným syntetických variant (#9418, #13562). Jeden přepínač platí pouze pro veřejný zápis:
+
+- `hideAutoCombos` — vestavěná komba `auto/*` nejsou inzerována;
+- `hideNoThinkVariants` — zrcadla `no-think/*` nejsou inzerována;
+- žádné varianty s příponou úsilí (`-low` / `-medium` / `-high`), stejný účinek jako `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- pouze kanonické předpony — každý model je uveden jednou pod svým skutečným ID poskytovatele místo dvakrát (také znám jako + canonical). Explicitní dotaz `?prefix=alias|canonical|dual` stále vítězí.
+
+Vaše vlastní komba zůstanou v seznamu. Zapněte to** Nastavení → Routing → Modely API výpis** , nebo se `PATCH /api/settings {"leanCatalog": true}`.
+
+Stejně jako ostatní seznamy na této stránce mění pouze reklamu: každé skryté id je stále směrováno, když je odesláno explicitně, a katalog dashboardu (`GET /api/models/catalog`) není zúžen.

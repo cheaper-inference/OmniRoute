@@ -1,12 +1,88 @@
 "use client";
 
+import { useState } from "react";
 import type { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
+import Checkbox from "@/shared/components/Checkbox";
 import Pager from "@/shared/components/Pager";
 import Input from "@/shared/components/Input";
+import Select from "@/shared/components/Select";
 import { getI18nOrFallback } from "./comboPageHelpers";
+import { BULK_STRATEGY_LABELS, type BulkComboStrategy } from "./useComboBulkActions";
 
 type Translator = ReturnType<typeof useTranslations>;
+
+type ComboBulkControlsProps = {
+  t: Translator;
+  total: number;
+  count: number;
+  busy: "strategy" | "delete" | null;
+  onToggleAll: () => void;
+  onApply: (strategy: BulkComboStrategy) => void;
+  onDelete: () => void;
+};
+
+function ComboBulkControls({
+  t,
+  total,
+  count,
+  busy,
+  onToggleAll,
+  onApply,
+  onDelete,
+}: ComboBulkControlsProps) {
+  const [strategy, setStrategy] = useState<BulkComboStrategy | "">("");
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Checkbox
+        label={t("bulkSelectAll")}
+        checked={count === total}
+        indeterminate={count > 0 && count < total}
+        disabled={busy !== null}
+        onChange={onToggleAll}
+      />
+      {count > 0 && (
+        <>
+          <span className="text-xs text-text-muted" aria-live="polite">
+            {t("bulkSelectedCount", { count })}
+          </span>
+          <Select
+            native
+            nativeSize="sm"
+            aria-label={t("bulkStrategyLabel")}
+            placeholder={t("routingStrategy")}
+            options={Object.entries(BULK_STRATEGY_LABELS).map(([value, key]) => ({
+              value,
+              label: t(key),
+            }))}
+            value={strategy}
+            onChange={(event) => setStrategy(event.target.value as BulkComboStrategy)}
+            disabled={busy !== null}
+          />
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!strategy || busy !== null}
+            loading={busy === "strategy"}
+            onClick={() => strategy && onApply(strategy)}
+          >
+            {t("bulkSetStrategy")}
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={busy !== null}
+            loading={busy === "delete"}
+            onClick={onDelete}
+          >
+            {t("bulkDeleteSelected")}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
 
 type ComboListToolbarProps = {
   t: Translator;
@@ -20,6 +96,7 @@ type ComboListToolbarProps = {
   /** Search box above the list. Shown only when `onSearchChange` is given. */
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  bulk: Omit<ComboBulkControlsProps, "t" | "total">;
 };
 
 /** Page summary + the "Reorder all" switch above the combo inventory. */
@@ -34,6 +111,7 @@ export function ComboListToolbar({
   onToggleReorder,
   searchQuery = "",
   onSearchChange,
+  bulk,
 }: ComboListToolbarProps) {
   const summary = reordering
     ? getI18nOrFallback(
@@ -54,9 +132,14 @@ export function ComboListToolbar({
       className="flex flex-col gap-2 rounded-xl border border-border bg-bg-subtle p-3 sm:flex-row sm:items-center sm:justify-between"
       data-testid="combo-list-toolbar"
     >
-      <p className="text-xs text-text-muted" aria-live="polite">
-        {summary}
-      </p>
+      <div className="flex min-w-0 flex-col gap-2">
+        <p className="text-xs text-text-muted" aria-live="polite">
+          {summary}
+        </p>
+        {!reordering && filteredCount > 0 && (
+          <ComboBulkControls t={t} total={filteredCount} {...bulk} />
+        )}
+      </div>
       {onSearchChange && (
         <Input
           type="search"
@@ -76,7 +159,7 @@ export function ComboListToolbar({
           variant={reordering ? "primary" : "secondary"}
           icon={reordering ? "check" : "swap_vert"}
           onClick={onToggleReorder}
-          disabled={savingOrder}
+          disabled={savingOrder || bulk.busy !== null}
           aria-pressed={reordering}
           data-testid="combo-reorder-all-toggle"
         >

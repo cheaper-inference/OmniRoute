@@ -4,9 +4,9 @@
 
 ---
 
-> **Totuuden lähde:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Viimeksi päivitetty:** 28.6.2026 — v3.8.40
+> **Totuuden lähde:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute kaappaa ajattelutilan mallien tuottaman avustajan `reasoning_content` ja toistaa sen läpinäkyvästi usean kierroksen pyynnöissä, kun ylävirran toimittaja sitä vaatii. Tämä eliminoi HTTP 400 -virheet, joita tiukat palveluntarjoajat nostavat esiin, kun asiakkaan keskusteluhistoriasta puuttuu edellisen vuoron perustelut.
+OmniRoute kaappaa ajattelutilan mallien tuottaman avustajan `reasoning_content` ja toistaa sen läpinäkyvästi usean kierroksen pyynnöissä, kun ylävirran toimittaja sitä vaatii. Tämä eliminoi HTTP 400 -virheet, joita tiukat palveluntarjoajat tuovat esiin, kun asiakkaan keskusteluhistoriasta puuttuu edellisen vuoron perustelut.
 
 ## Miksi tämä on olemassa
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) palauttaa soittajaan sidotun läpinäkymättömän päättely
 - Kaikki `muse-code` pyynnöt ohittavat semanttisen välimuistin luku- ja kirjoitustoiminnot, mukaan lukien suoratoistokirjoitukset, joten välimuistissa oleva läpinäkymätön tulos ei voi saada eri istunnon omistajaa.
 
 Regressiovartijat: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` ja `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Katkaistavan virran jatkaminen seuraavassa kohteessa (opt-in)
+
+Yhdistelmä sitoo suoratoistokohteen heti, kun se on tuottanut tulosteen, joten myöhemmin tulevaa leikkausta käytetään asiakkaan saavuttamiseen epäonnistumisena. Jos yhdistelmä valitaan, yhdistelmä voi itse jatkaa vastausta seuraavaan kohteeseen. Tämä on erillään yllä olevasta päättelyvälimuistista (se ei koskaan kirjoita siihen) ja `open-sse/services/streamRecovery.ts` n saman kohteen palautuksesta.
+
+- **Ota käyttöön:** ominaisuuslippu `COMBO_STREAM_CHECKPOINT_ENABLED` (oletus** pois** ) ja yhdistelmässä** oma** config, `resumeStreamFromCheckpoint: true` plus ei-tyhjä `reasoningCheckpointProviders`. Asetukset → Combo oletukset eivät koskaan myönnä kumpaakaan.
+- **Laajuus:** suoratoisto, yhden valinnan Chat Completions -pyyntö, jossa on pelkkä tekstihistoria (ei työkaluja, työkalutuloksia tai mediaa), ei sidottua istuntoa tai kiinnitettyä mallia, peräkkäinen lähetys (ei suojausta, ei suojattua prioriteettikohdetta) ja myöhempi kohde, jonka tarjoaja on listattu. Kaikki muu säilyttää tämän päivän käytöksen. Vastauksia, viestejä ja Gemini natiivistreameja ei jatketa.
+- **Tarkistuspiste:** kun virta virtaa, jokainen täydellinen tapahtuma välitetään muuttumattomana ja sen teksti ja selkeät perustelut säilytetään muistissa (korkeintaan** 64 KiB** , ei koskaan kirjautunut). Allekirjoitettu, salattu tai piilotettu päättely merkitsee tarkistuspisteen epätäydellisenä ja puutteellista tarkistuspistettä ei koskaan lähetetä eteenpäin.
+- **Leikkaus:** yhdyskäytävän `stream_error` kehys, kuljetusvirhe tai runko, joka päättyy ilman päätettä. Tätä epäonnistumista pidätetään, kunnes yhdistelmä tietää, toimiko jatkaminen. Työkalukutsu, kieltäytyminen, useita vaihtoehtoja, laillinen pääte, asiakkaan katkaisu tai mikä tahansa kehys, jota yhdistelmä ei tunnista, lopettaa vaatimuksen: stream jatkuu koskemattomana.
+- **Korvaava:** yksi lähetys seuraavaan listattuun kohteeseen, jonka yhdistelmän normaalit portit hyväksyvät, käyttämällä yhtä jaetun yritysbudjetin paikkaa ilman yhdistelmä-, perhe- tai kuljetusyritystä. Se vastaanottaa toimitetun tekstin ja perustelut lainattuina epäluotettavina tietoina johtavassa järjestelmäviestissä (tunnistetietojen muotoiset merkkijonot poistettu) ja tarkan** ankkuri** : toimitetun tekstin viimeiset 64 koodipistettä. Jos tekstiä ei olisi toimitettu, korvaava vastaa vain perusteluista.
+- **Sauma:** koko korvaava teksti luetaan ensin (korkeintaan** 64 KiB** ja** 30 s** leikkauksesta) ja siinä on oltava tunnettu liitin (`stop` tai `length`), ei työkalun kutsua ja yksi valinta. Kun teksti on toimitettu, sen ensimmäisten merkkien on vastattava täsmälleen ankkuria (ei Unicode- tai välilyöntien normalisointia); kaiku poistetaan kerran. Asiakas saa tällöin vain sanat ankkurin jälkeen, sen jo lukeman virran identiteetissä (`id`, `model`, `created`), yhden päätekappaleen, korvaavan käyttötrailerin, jos se lähetti sellaisen, ja yhden `[DONE]`. Korvaavan omaa perustelua ei välitetä eteenpäin.
+- **Kun se ei toimi:** ei listattua kohdetta, puuttuu ankkuri, epäonnistunut tai ylimitoitettu vaihto tai puutteellinen tarkistuspiste. Asiakas säilyttää jo olemassa olevan etuliiteensä ja vastaanottaa alkuperäisen, jo desinfioidun virheen.
+- **Ensisijaisuus:** jos saman kohteen palautus on jo ratkaissut leikkauksen, yhdistelmä ei näe leikkausta eikä tee mitään. Leikkauksessa, jota yhdistelmä voi jatkaa, yhdistelmän jatkaminen on etusijalla saman kohteen keskivirran jatkumiseen (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): yhdistelmä merkitsee lähetyksen sisäisellä runkokentällä, joka poistetaan ennen ylävirran pyyntöä, ja ylävirran käsittelijä ohittaa tämän jatkon (uudelleenyritys ennen kuin tulos ei vaikuta).
+- **Kirjanpito:** jokainen todellinen yritys, mukaan lukien korvaaminen, joka ei tuota asiakkaalle mitään, lähetetään tavallisen yhden mallin polun kautta ja kirjataan yhdistelmäpyynnöksi.
+
+Regressiovartija: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Katso myös
 

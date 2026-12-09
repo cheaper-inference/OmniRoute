@@ -245,14 +245,18 @@ test("R8: the toggle's UI strings exist in English and Vietnamese", () => {
   }
 });
 
-test("R6: the catalog skips auto/* synthesis for a key that opted out", () => {
+test("R6: the catalog drops the auto/* rows for a key that opted out", () => {
   const catalog = read("src/app/api/v1/models/catalog.ts");
+  // The auto/* rows live in the shared, key-independent base (models-catalog-shared-base);
+  // the per-key step drops them for a key with allowAutoCombos=false.
   assert.ok(
-    catalog.includes("autoCombosDisallowedForKey"),
-    "catalog must compute a per-key auto/* suppression flag"
+    /earlyKeyMeta\?\.allowAutoCombos === false\s*\?\s*\(modelsWithoutShadowing\?\.slice\(\) \?\? models\.slice\(autoRowCount\)\)/.test(
+      catalog
+    ),
+    "the per-key step must drop the auto/* rows for an opted-out key"
   );
   assert.ok(
-    /if \(hideAuto \|\| autoCombosDisallowedForKey\) break;/.test(catalog),
-    "the auto/* synthesis loop must break for an opted-out key, as it already does for hideAuto"
+    /if \(hideAuto\) break;/.test(catalog),
+    "the auto/* synthesis loop must still break when hideAuto is on"
   );
 });

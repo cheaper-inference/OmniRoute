@@ -4,14 +4,9 @@
 
 ---
 
-> **ਸਥਿਤੀ:** ਸਵੀਕਾਰਿਆ ਗਿਆ · **ਸੰਦਰਭ:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **ਕਾਂਟ੍ਰੈਕਟ:** `domain/routing/routerBackends.ts`
-> (ਟਾਈਪਡ ਰਜਿਸਟਰੀ — ਕੋਡ [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) ਨਾਲ ਸ਼ਾਮਲ ਹੁੰਦਾ ਹੈ)
+> **ਸਥਿਤੀ:** ਸਵੀਕਾਰ ਕੀਤਾ ·** ਸੰਦਰਭ:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** ਇਕਰਾਰਨਾਮਾ:** `domain/routing/routerBackends.ts` (ਟਾਈਪ ਕੀਤੀ ਰਜਿਸਟਰੀ — ਕੋਡ [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ਨਾਲ ਲੈਂਡ ਕਰਦਾ ਹੈ)
 
-ਇਹ ADR ਸਪਸ਼ਟ ਕਰਦਾ ਹੈ ਕਿ `ts` (ਨੇਟਿਵ), `bifrost`, `cliproxy`, `9router`, ਅਤੇ
-VibeProxy-ਅਨੁਕੂਲ ਇੰਜਣਾਂ ਦਾ ਆਪਸ ਵਿੱਚ ਕੀ ਸੰਬੰਧ ਹੈ, ਤਾਂ ਜੋ ਯੋਗਦਾਨਕਾਰ ਆਰਕੀਟੈਕਚਰ ਦੇ ਪੱਖੋਂ
-ਵੱਖਰੀਆਂ ਦੋ ਚੀਜ਼ਾਂ ਨੂੰ ਇੱਕੋ ਨਾ ਸਮਝਣ। ਇਹ router-backend-registry ਕੰਮ ਦੁਆਰਾ ਪੇਸ਼ ਕੀਤੀ ਗਈ
-ਟਾਈਪਡ ਰਜਿਸਟਰੀ ਨੂੰ ਇਸ ਮਾਡਲ ਲਈ ਸੱਚਾਈ ਦੇ ਇੱਕੋ-ਇੱਕ ਸਰੋਤ ਵਜੋਂ ਦਸਤਾਵੇਜ਼ਬੱਧ ਕਰਦਾ ਹੈ।
+ਇਹ ADR ਇਹ ਦਰਸਾਉਂਦਾ ਹੈ ਕਿ ਕਿਵੇਂ `ts` (ਮੂਲ), `bifrost`, `cliproxy`, `9router`, ਅਤੇ VibeProxy-ਅਨੁਕੂਲ ਇੰਜਣ ਇੱਕ ਦੂਜੇ ਨਾਲ ਸੰਬੰਧਿਤ ਹਨ, ਇਸਲਈ ਯੋਗਦਾਨਕਰਤਾ ਦੋ ਚੀਜ਼ਾਂ ਨੂੰ ਜੋੜਨਾ ਬੰਦ ਕਰ ਦਿੰਦੇ ਹਨ ਜੋ ਆਰਕੀਟੈਕਚਰਲ ਤੌਰ 'ਤੇ ਵੱਖਰੀਆਂ ਹਨ। ਇਹ ਰਾਊਟਰ-ਬੈਕਐਂਡ-ਰਜਿਸਟ੍ਰੀ ਦੇ ਕੰਮ ਦੁਆਰਾ ਪੇਸ਼ ਕੀਤੀ ਗਈ ਟਾਈਪ ਰਜਿਸਟਰੀ ਨੂੰ ਉਸ ਮਾਡਲ ਲਈ ਸੱਚਾਈ ਦੇ ਇੱਕਲੇ ਸਰੋਤ ਵਜੋਂ ਦਸਤਾਵੇਜ਼ ਦਿੰਦਾ ਹੈ।
 
 ## ਮੁੱਖ ਅੰਤਰ — ਦੋ ਸੁਤੰਤਰ ਧੁਰੇ
 
@@ -36,32 +31,21 @@ VibeProxy-ਅਨੁਕੂਲ ਇੰਜਣਾਂ ਦਾ ਆਪਸ ਵਿੱਚ �
 `bifrost` ਇਸਦਾ ਉਲਟ ਹੈ — ਇੱਕ ਰੀਲੇ ਡਿਸਪੈਚ ਬੈਕਐਂਡ, ਜੋ (ਇਤਿਹਾਸਕ ਤੌਰ 'ਤੇ)
 ਸਿਰਫ਼ `external` ਸੀ।
 
-## ਰਜਿਸਟਰੀ — ਸੱਚਾਈ ਦਾ ਇੱਕੋ-ਇੱਕ ਸਰੋਤ
+## ਰਜਿਸਟਰੀ — ਸੱਚ ਦਾ ਸਿੰਗਲ ਸਰੋਤ
 
-`domain/routing/routerBackends.ts` ਕਾਂਟ੍ਰੈਕਟ (ਕੋਡ
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) ਨਾਲ ਸ਼ਾਮਲ ਹੁੰਦਾ ਹੈ) ਹਰੇਕ ਇੰਜਣ ਨੂੰ ਉਸਦੇ
-ਜੀਵਨ-ਚੱਕਰ, ਸਮਰੱਥਾਵਾਂ, ਸਰਵਿਸ ਪਛਾਣ, ਡਿਫਾਲਟ ਪੋਰਟ, ਸਿਹਤ ਕਨਫਿਗਰੇਸ਼ਨ, ਅਤੇ
-ਟੈਲੀਮੀਟਰੀ ਸਮਰਥਨ ਸਮੇਤ ਇੱਕ ਵਾਰ ਘੋਸ਼ਿਤ ਕਰਦਾ ਹੈ। ਵਰਤੋਂਕਾਰ ਹਰੇਕ ਸਾਈਡਕਾਰ ਲਈ
-ਖਾਸ ਸ਼ਰਤਾਂ ਲਿਖਣ ਦੀ ਬਜਾਏ `getRouterBackend(id)`, `listRouterBackends()`, ਅਤੇ
-`listRouterBackendsByCapability(cap)` ਰਾਹੀਂ ਇੰਜਣ ਲੱਭਦੇ ਹਨ।
+`domain/routing/routerBackends.ts` ਇਕਰਾਰਨਾਮਾ ( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ਦੇ ਨਾਲ ਕੋਡ ਲੈਂਡਜ਼) ਹਰ ਇੰਜਣ ਨੂੰ ਇੱਕ ਵਾਰ ਘੋਸ਼ਿਤ ਕਰਦਾ ਹੈ, ਇਸਦੇ ਜੀਵਨ ਚੱਕਰ, ਸਮਰੱਥਾਵਾਂ, ਸੇਵਾ ਪਛਾਣ, ਡਿਫਾਲਟ ਪੋਰਟ, ਸਿਹਤ ਸੰਰਚਨਾ, ਅਤੇ ਟੈਲੀਮੈਟਰੀ ਸਹਾਇਤਾ ਦੇ ਨਾਲ। ਖਪਤਕਾਰ ਹਰੇਕ ਸਾਈਡਕਾਰ ਨੂੰ ਵਿਸ਼ੇਸ਼-ਕੇਸ ਕਰਨ ਦੀ ਬਜਾਏ `getRouterBackend(id)`, `listRouterBackends()`, ਅਤੇ `listRouterBackendsByCapability(cap)` ਦੁਆਰਾ ਇੰਜਣਾਂ ਨੂੰ ਦੇਖਦੇ ਹਨ।
 
-| ਬੈਕਐਂਡ      | ਜੀਵਨ-ਚੱਕਰ    | ਸਰਵਿਸ (ਧੁਰਾ A) | ਰੀਲੇ ਬੈਕਐਂਡ (ਧੁਰਾ B) | ਸਿਹਤ          | ਡਿਫਾਲਟ ਪੋਰਟ |
-| ----------- | ------------ | -------------- | -------------------- | ------------- | ----------- |
-| `ts`        | `in-process` | —              | `ts` (ਨੇਟਿਵ)         | —             | —           |
-| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto`   | `/health`     | —           |
-| `cliproxy`  | `supervised` | `cliproxy`     | — (ਪ੍ਰਦਾਤਾ)          | `/v1/models`  | 8317        |
-| `9router`   | `supervised` | `9router`      | — (ਪ੍ਰਦਾਤਾ)          | `/api/health` | 20130       |
-| `vibeproxy` | `external`   | —              | — (ਪ੍ਰਦਾਤਾ ਅਡੈਪਟਰ)   | `/v1/models`  | —           |
+| ਬੈਕਐਂਡ      | ਜੀਵਨ ਚੱਕਰ    | ਸੇਵਾ (ਧੁਰਾ A) | ਰੀਲੇਅ ਬੈਕਐਂਡ (ਧੁਰਾ B) | ਸਿਹਤ          | ਪੂਰਵ-ਨਿਰਧਾਰਤ ਪੋਰਟ |
+| ----------- | ------------ | ------------- | --------------------- | ------------- | ----------------- |
+| `ts`        | `in-process` | —             | `ts` (ਮੂਲ)            | —             | —                 |
+| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`    | `/health`     | —                 |
+| `cliproxy`  | `supervised` | `cliproxy`    | — (ਪ੍ਰਦਾਤਾ)           | `/v1/models`  | 8317              |
+| `9router`   | `supervised` | `9router`     | — (ਪ੍ਰਦਾਤਾ)           | `/api/health` | 20130             |
+| `vibeproxy` | `external`   | —             | — (ਪ੍ਰਦਾਤਾ ਅਡਾਪਟਰ)    | `/v1/models`  | —                 |
 
-¹ Bifrost ਨੂੰ ਇੱਕ `supervised` ਐਂਬੈਡਿਡ ਸਰਵਿਸ ਵਜੋਂ ਉੱਨਤ ਕਰਨਾ (`/api/services/bifrost/`
-ਤੋਂ ਇੰਸਟਾਲ/ਸ਼ੁਰੂ ਕਰਨਯੋਗ)
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817) ਵਿੱਚ ਟ੍ਰੈਕ ਕੀਤਾ ਗਿਆ ਹੈ; ਇਸਦੇ ਮਰਜ ਹੋਣ ਤੱਕ,
-Bifrost ਸਿਰਫ਼ `external` ਹੈ (ਕੇਵਲ `BIFROST_BASE_URL` ਰਾਹੀਂ ਪਹੁੰਚਯੋਗ)।
+¹ ਇੱਕ `supervised` ਏਮਬੈਡਡ ਸੇਵਾ ( `/api/services/bifrost/` ਤੋਂinstallable/startable ) ਲਈ Bifrost ਦਾ ਪ੍ਰਚਾਰ [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ਵਿੱਚ ਟਰੈਕ ਕੀਤਾ ਗਿਆ ਹੈ; ਜਦੋਂ ਤੱਕ ਇਹ ਅਭੇਦ ਨਹੀਂ ਹੋ ਜਾਂਦਾ, Bifrost `external` -only ਹੈ (ਕੇਵਲ `BIFROST_BASE_URL` ਦੁਆਰਾ ਪਹੁੰਚਯੋਗ)।
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ਕਾਲਰਾਂ ਨੂੰ
-ਹਰੇਕ id ਲਈ ਸ਼ਾਖਾਵਾਂ ਹਾਰਡ-ਕੋਡ ਕਰਨ ਦੀ ਬਜਾਏ ਕਿਸੇ ਇੰਜਣ ਦੀਆਂ ਅਸਲ ਸਮਰੱਥਾਵਾਂ ਦੇ ਆਧਾਰ 'ਤੇ
-ਫਿਲਟਰ ਕਰਨ ਦਿੰਦੀਆਂ ਹਨ।
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ਕਾਲਰਾਂ ਨੂੰ ਇਸ ਦੁਆਰਾ ਫਿਲਟਰ ਕਰਨ ਦਿਓ ਕਿ ਇੱਕ ਇੰਜਣ ਅਸਲ ਵਿੱਚ ਕੀ ਕਰ ਸਕਦਾ ਹੈ ਨਾ ਕਿ ਹਾਰਡ-ਕੋਡਿੰਗ ਪ੍ਰਤੀ-ਆਈਡੀ ਸ਼ਾਖਾਵਾਂ ਦੀ ਬਜਾਏ।
 
 ## ਧੁਰਾ A — ਐਂਬੈੱਡ ਕੀਤੀਆਂ ਸੇਵਾਵਾਂ (ਨਿਗਰਾਨੀ ਅਧੀਨ ਪ੍ਰਕਿਰਿਆ ਵਾਲਾ ਪਾਸਾ)
 
@@ -106,26 +90,18 @@ Bifrost ਸਿਰਫ਼ `external` ਹੈ (ਕੇਵਲ `BIFROST_BASE_URL` ਰ�
 ਕਾਲਰ ਨੂੰ **ਪ੍ਰਮਾਣੀਕਰਨ ਤੋਂ ਪਹਿਲਾਂ** ਰੱਦ ਕਰਦਾ ਹੈ, ਕਿਉਂਕਿ ਇਹ ਰੂਟ ਚਾਈਲਡ ਪ੍ਰਕਿਰਿਆਵਾਂ ਸਪੌਨ ਕਰਦੇ ਹਨ (ਸਖ਼ਤ ਨਿਯਮ 15
 ਅਤੇ 17)। ਕਿਸੇ ਜਨਤਕ ਟਨਲ ਰਾਹੀਂ ਇਨ੍ਹਾਂ ਤੱਕ ਪਹੁੰਚਣ 'ਤੇ ਡਿਜ਼ਾਈਨ ਅਨੁਸਾਰ `403` ਮਿਲਦਾ ਹੈ।
 
-## ਧੁਰਾ B — ਰੀਲੇ ਰੂਟਿੰਗ ਬੈਕਐਂਡ (ਡਿਸਪੈਚ ਵਾਲਾ ਪਾਸਾ)
+## Axis B — ਰੀਲੇਅ ਰਾਊਟਿੰਗ ਬੈਕਐਂਡ (ਡਿਸਪੈਚ ਸਾਈਡ)
 
-ਕੇਵਲ ਰੀਲੇ ਪ੍ਰੌਕਸੀ ਪਾਥ `/api/v1/relay/chat/completions` ਹੀ ਇੱਕ ਡਿਸਪੈਚ
-ਬੈਕਐਂਡ ਚੁਣਦਾ ਹੈ; ਮੁੱਖ `/api/v1/chat/completions` ਸਰਫੇਸ ਕਦੇ ਵੀ
-`routingBackend.ts` ਨਾਲ ਸਲਾਹ ਨਹੀਂ ਕਰਦੀ।
+ਸਿਰਫ਼ ਰੀਲੇਅ ਪ੍ਰੌਕਸੀ ਮਾਰਗ `/api/v1/relay/chat/completions` ਇੱਕ ਡਿਸਪੈਚ ਬੈਕਐਂਡ ਦੀ ਚੋਣ ਕਰਦਾ ਹੈ; ਮੁੱਖ `/api/v1/chat/completions` ਸਤ੍ਹਾ ਕਦੇ ਵੀ `routingBackend.ts` ਨਾਲ ਸਲਾਹ ਨਹੀਂ ਕਰਦੀ।
 
-- **ਚੋਣ** (`resolveRelayRoutingBackend`): ਇੱਕੋ ਗਲੋਬਲ env ਟੌਗਲ —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}।
-  ਜੇ ਸੈੱਟ ਨਾ ਹੋਵੇ, ਤਾਂ Bifrost ਦੇ ਸੰਰਚਿਤ+ਸਮਰੱਥ ਹੋਣ 'ਤੇ `auto`, ਨਹੀਂ ਤਾਂ `ts`।
+- **ਚੋਣ** (`resolveRelayRoutingBackend`): ਇੱਕ ਸਿੰਗਲ ਗਲੋਬਲ ਐਨਵੀ ਟੌਗਲ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. ਜੇਕਰ ਸੈੱਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ, `auto` ਜਦੋਂ Bifrost ਨੂੰ ਸੰਰਚਿਤ ਕੀਤਾ ਗਿਆ ਹੈ+ ਸਮਰਥਿਤ ਹੈ, ਨਹੀਂ ਤਾਂ `ts`।
 - **ਵਿਵਹਾਰ:**
-  - `bifrost` (ਜ਼ਬਰਦਸਤੀ): Bifrost ਅਸਫਲਤਾ → ਸਖ਼ਤ `502`, ਕੋਈ fallback ਨਹੀਂ।
-  - `auto`: Bifrost ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ; ਅਸਫਲਤਾ/cooldown ਉੱਤੇ ਚੁੱਪਚਾਪ native ਵੱਲ ਚਲੇ ਜਾਓ।
-  - `ts` / fallback ਤੋਂ ਬਾਅਦ: native `open-sse` ਅਨੁਵਾਦਕ/ਐਗਜ਼ੀਕਿਊਟਰ ਪਾਈਪਲਾਈਨ।
-- **Cooldown:** `bifrostCooldown.ts` ਵਿੱਚ ਪ੍ਰਤੀ-`baseUrl` ਅਸਫਲਤਾ cooldown।
+  - `bifrost` (ਜ਼ਬਰਦਸਤੀ): Bifrost ਅਸਫਲਤਾ → hard `502`, ਕੋਈ ਫਾਲਬੈਕ ਨਹੀਂ।
+  - `auto`: Bifrost ਨੂੰ ਅਜ਼ਮਾਓ, failure/cooldown 'ਤੇ ਚੁੱਪਚਾਪ ਜੱਦੀ ਵੱਲ ਜਾਓ।
+  - `ts` / ਪੋਸਟ-ਫਾਲਬੈਕ: ਮੂਲ `open-sse` translator/executor ਪਾਈਪਲਾਈਨ।
+- **ਠੰਡਾ ਪੈਣਾ:** `bifrostCooldown.ts` ਵਿੱਚ per-`baseUrl` ਅਸਫਲਤਾ ਠੰਡਾ.
 
-ਅੱਜ ਰੀਲੇ ਪੱਧਰ 'ਤੇ ਚੋਣ **ਪੂਰੀ ਤਰ੍ਹਾਂ ਜਾਂ ਬਿਲਕੁਲ ਨਹੀਂ** ਹੈ — `release/v3.8.43` ਉੱਤੇ ਕੋਈ ਪ੍ਰਤੀ-provider
-ਜਾਂ ਪ੍ਰਤੀ-request ਇੰਜਣ ਤਬਦੀਲੀ ਨਹੀਂ ਹੈ। ਪ੍ਰਤੀ-request ਗੇਟ ਨੂੰ sidecar-manifest ਕੰਮ ਦੁਆਰਾ ਜੋੜਿਆ ਜਾ ਰਿਹਾ ਹੈ
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-ਜੋ `auto` ਨੂੰ ਕੇਵਲ manifest-ਯੋਗ providers ਨੂੰ Bifrost ਰਾਹੀਂ ਰੂਟ ਕਰਨ ਦਿੰਦਾ ਹੈ।
+ਚੋਣ ਹੈ** ਅੱਜ ਰੀਲੇਅ ਪੱਧਰ 'ਤੇ ਸਭ-ਜਾਂ ਕੁਝ ਵੀ ਨਹੀਂ** — `release/v3.8.43` ਤੇ ਕੋਈ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਜਾਂ ਪ੍ਰਤੀ-ਬੇਨਤੀ ਇੰਜਨ ਸਵੈਪ ਨਹੀਂ ਹੈ। ਪ੍ਰਤੀ-ਬੇਨਤੀ ਗੇਟ ਨੂੰ ਸਾਈਡਕਾਰ-ਮੈਨੀਫੈਸਟ ਕੰਮ ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) ਮੈਨੀਫੈਸਟ + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) ਦੁਆਰਾ ਜੋੜਿਆ ਜਾ ਰਿਹਾ ਹੈ, ਜੋ `auto` Bifrost ਰਾਹੀਂ ਸਿਰਫ਼ ਮੈਨੀਫੈਸਟ-ਯੋਗ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਰੂਟ ਕਰਨ ਦਿੰਦਾ ਹੈ।
 
 ## ਡੈਸ਼ਬੋਰਡ ਇੰਟੀਗ੍ਰੇਸ਼ਨ
 

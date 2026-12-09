@@ -4,9 +4,7 @@
 
 ---
 
-Det här dokumentet redovisar implementeringsbeslutet för
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). De publika produkterna
-representeras som fyra leverantörsfamiljer. Region är anslutningsdata, inte en separat produkt.
+Detta dokument registrerar genomförandebeslutet för [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). De offentliga produkterna representeras som fyra leverantörsfamiljer. Region är anslutningsdata, inte en separat produkt.
 
 ## Beslut
 
@@ -21,16 +19,16 @@ Det befintliga ID:t `alibaba-cn` förblir ett kompatibilitetsalias vid körning 
 
 Qwen Cloud med betalning per användning och Alibaba Cloud Model Studio delar för närvarande de DashScope-kompatibla körningsvärdarna, men de förblir separata leverantörsidentiteter eftersom användarna hämtar nycklar och hanterar konton via olika produktytor. Produkterna Alibaba och Qwen Cloud Token Plan använder olika endpoint-familjer, så alla fyra produkterna förblir separata leverantörs-ID:n.
 
-## Endpoint-matris
+## Slutpunktsmatris
 
-| Leverantörsfamilj       | `global-sg`                                                              | `china-beijing`                                                      | Trådformat |
+| Försörjarfamilj         | `global-sg`                                                              | `china-beijing`                                                      | Trådformat |
 | ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
 | `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
 | `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic  |
 | `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
 | `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI     |
 
-API-nyckeln och endpointen måste tillhöra samma produkt och region. När en region väljs ändras den förinställda endpoint som används vid validering och vanliga anrop.
+API -nyckeln och slutpunkten måste tillhöra samma produkt och region. Genom att välja en region ändras den förinställda slutpunkten som används av validering och normala förfrågningar.
 
 ## Anslutningskontrakt
 

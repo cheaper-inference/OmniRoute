@@ -4,21 +4,20 @@
 
 ---
 
-> **සත්යයේ මූලාශ්රය:** `src/lib/agentSkills/` (නාමාවලිය, ජනකය, විග්රහක) + `skills/` නාමාවලිය (SKILL.md ගොනු)
-> **අවසන් වරට යාවත්කාලීන කළේ:** 2026-08-02 — v3.8.50
+> **සත්‍ය මූලාශ්‍රය:** `src/lib/agentSkills/` (නාමාවලිය, උත්පාදක, විග්‍රහ කරන්නන්) + `skills/` නාමාවලිය (SKILL.md ගොනු)
 
-Agent Skills යනු OmniRoute හි REST API සහ CLI භාවිත කරන ආකාරය බාහිර නියෝජිතයන්ට, MCP සේවාලාභීන්ට සහ A2A සංවිධායකයන්ට උගන්වන ව්යුහගත SKILL.md ගොනු වේ. [Omni Skills](./SKILLS.md) (OmniRoute තුළ ක්රියාත්මක වන LLM මෙවලම් අර්ථදැක්වීම්) මෙන් නොව, Agent Skills යනු _ප්රලේඛන නාමාවලියකි_ — නියෝජිත සන්දර්භයට සෘජුවම ලබා දිය හැකි ස්ථිතික markdown වේ.
+නියෝජිත කුසලතා යනු බාහිර නියෝජිතයින්ට, MCP සේවාදායකයින්ට සහ A2A වාද්‍ය වෘන්දකයන්ට OmniRoute's REST API සහ CLI භාවිතා කරන ආකාරය උගන්වන ව්‍යුහගත SKILL.md ගොනු වේ. [Omni Skills](./SKILLS.md) මෙන් නොව ( OmniRoute තුළ ක්‍රියාත්මක වන LLM මෙවලම් නිර්වචන වේ), නියෝජිත කුසලතා යනු නියෝජිත සන්දර්භය වෙත සෘජුවම පෝෂණය කළ හැකි _ලේඛන නාමාවලිය_ — ස්ථිතික සලකුණුකරණයකි.
 
 ---
 
 ## දළ විශ්ලේෂණය
 
-නාමාවලියෙහි **Agent Skills 45ක්** (REST API 23ක් + CLI 21ක් + වින්යාස කාර්ය ප්රවාහයක් 1ක්) අඩංගු වේ. සෑම කුසලතාවකටම පහත දෑ ඇත:
+නාමාවලියෙහි අඩංගු වේ** 45 නියෝජිත කුසලතා** (23 REST API + 21 CLI + 1 වින්‍යාස කාර්ය ප්‍රවාහය). සෑම කුසලතාවයකටම ඇත්තේ:
 
-- **සම්මත ID එකක්** (`omni-auth`, `cli-serve`, ආදිය)
-- YAML ඉදිරි දත්ත (`name`, `description`) + සවිස්තරාත්මක markdown අන්තර්ගතයක් සහිත `skills/{id}/SKILL.md` හි **SKILL.md** ගොනුවක්
-- OpenAPI පිරිවිතරයෙන් සහ CLI ලේඛනයෙන් ව්යුත්පන්න කළ **REST අන්ත ලක්ෂ්ය** (API කුසලතා) හෝ **CLI උපවිධාන** (CLI කුසලතා)
-- සජීවීව ලබා ගැනීම සඳහා **GitHub raw URL එකක්**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ඒ** කැනොනිකල් ID** (`omni-auth`, `cli-serve`, ආදිය)
+- ඒ**SKILL.md** YAML frontmatter (`name`, `description`) + රිච් මාර්ක්ඩවුන් බොඩි සමඟ `skills/{id}/SKILL.md` හි ගොනු කරන්න
+- **REST අවසාන ලක්ෂ්‍ය** (API කුසලතා) හෝ**CLI උප විධාන** (CLI කුසලතා) OpenAPI පිරිවිතර සහ CLI රෙජිස්ට්‍රි වෙතින් ව්‍යුත්පන්න කර ඇත
+- ඒ**GitHub අමු URL** සජීවීව ලබා ගැනීම සඳහා: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ A2A කුසලතාව වන `list-capabilities`, කුසලතා 45ක �
 
 ---
 
-## බාහිර නියෝජිතයන් කුසලතා භාවිත කරන ආකාරය
+## බාහිර නියෝජිතයන් කුසලතා පරිභෝජනය කරන ආකාරය
 
-### 1. REST හරහා සොයාගැනීම
+### 1. REST හරහා සොයා ගැනීම
 
 ```bash
-# සම්පූර්ණ නාමාවලිය ලබාගන්න
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# සන්දර්භය ඇතුළත් කිරීම සඳහා SKILL.md ලබාගන්න
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. MCP හරහා සොයාගැනීම
+### 2. MCP හරහා සොයා ගැනීම
 
 ```typescript
-// Claude Desktop / Cursor MCP සේවාලාභියෙකු තුළ:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → එක් එක් අයිතමය සඳහා rawUrl සහිත AgentSkill අරාවකි
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. A2A හරහා සොයාගැනීම
+### 3. A2A හරහා සොයා ගැනීම
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table යනු කුසලතා ID 45 ම සහ rawUrl තීරු සහිත markdown වගුවකි
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. සෘජු GitHub raw ලබාගැනීම (සේවාදායකයක් අවශ්ය නොවේ)
+### 4. සෘජු GitHub raw ලබා ගැනීම (සේවාදායකයක් අවශ්‍ය නොවේ)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## ආවරණ API
+## ආවරණය API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"
