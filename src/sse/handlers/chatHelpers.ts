@@ -40,6 +40,7 @@ import {
 } from "@omniroute/open-sse/utils/error.ts";
 import { inheritTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
+import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
 import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
@@ -637,12 +638,26 @@ export async function executeChatWithBreaker({
                 Number(failure?.status) === 499 ||
                 failure?.code === "client_disconnected" ||
                 failure?.type === "client_disconnected" ||
-                // A 200 stream cut without an upstream status is a transport event, not an
-                // account refusal: a real refusal carries its own status/code and keeps cooling.
-                (failure?.code === "stream_terminated" &&
-                  Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY) ||
                 isRequestScopedUpstreamFailure(failure) ||
                 isLocalStreamLifecycleError(failure?.message ?? failure) // client abort, #4602
+              ) {
+                return;
+              }
+              // Like onRequestSuccess: after an in-pipeline rotation, the account that
+              // served (and failed) is in refreshedCredentials.
+              await evictAffinityAfterStreamFailure(
+                sessionAffinityKey,
+                provider,
+                refreshedCredentials?.connectionId || credentials.connectionId
+              );
+              // A 200 stream cut without an upstream status is a transport event, not an
+              // account refusal: a real refusal carries its own status/code and keeps cooling.
+              // A missing terminal found after the stream was recorded as served (#22014) is
+              // the same kind of upstream drop, so it only moves the session pin.
+              if (
+                failure?.afterCompletion === true ||
+                (failure?.code === "stream_terminated" &&
+                  Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY)
               ) {
                 return;
               }

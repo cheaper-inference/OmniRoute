@@ -37,6 +37,10 @@ import { parseGrokCliPasteToken } from "@/lib/oauth/utils/grokCliAuthJson";
 import { buildGoogleLoopbackHint } from "@/lib/oauth/utils/googleLoopbackHint";
 import { errorMessageFromBody } from "@/shared/utils/fetchError";
 import {
+  OAUTH_CALLBACK_STORAGE_KEY,
+  readOAuthCallbackStorage,
+} from "@/shared/utils/oauthCallbackStorage";
+import {
   buildPkceLoopbackMismatchHint,
   type PkceLoopbackMismatchHint,
 } from "@/lib/oauth/utils/pkceLoopbackWarning";
@@ -935,31 +939,30 @@ function LegacyOAuthModal({
 
     // Method 3: localStorage event
     const handleStorage = (event) => {
-      if (event.key === "oauth_callback" && event.newValue) {
+      if (event.key === OAUTH_CALLBACK_STORAGE_KEY && event.newValue) {
         try {
           const data = JSON.parse(event.newValue);
           handleCallback(data);
-          localStorage.removeItem("oauth_callback");
+          localStorage.removeItem(OAUTH_CALLBACK_STORAGE_KEY);
         } catch (e) {
+          // Malformed relay data is unusable; do not leave it behind for the next page load.
+          localStorage.removeItem(OAUTH_CALLBACK_STORAGE_KEY);
           console.log("Failed to parse localStorage data");
         }
       }
     };
     window.addEventListener("storage", handleStorage);
 
-    // Also check localStorage on mount (in case callback already happened)
+    // Also check localStorage on mount (in case callback already happened). The helper
+    // deletes malformed or expired entries instead of leaving the code/state in storage.
     try {
-      const stored = localStorage.getItem("oauth_callback");
-      if (stored) {
-        const data = JSON.parse(stored);
-        // Only use if recent (within 30 seconds)
-        if (data.timestamp && Date.now() - data.timestamp < 30000) {
-          handleCallback(data);
-          localStorage.removeItem("oauth_callback");
-        }
+      const data = readOAuthCallbackStorage(localStorage);
+      if (data) {
+        handleCallback(data);
+        localStorage.removeItem(OAUTH_CALLBACK_STORAGE_KEY);
       }
     } catch {
-      // localStorage may be unavailable or data may be malformed - ignore silently
+      // localStorage may be unavailable - ignore silently
     }
 
     return () => {
