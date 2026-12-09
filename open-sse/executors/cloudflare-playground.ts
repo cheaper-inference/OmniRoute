@@ -91,6 +91,71 @@ export interface CfStreamEvent {
 }
 
 /**
+ * Some playground models (seen 2026-12-09 on mistral-small-3.1-24b-instruct, llama-4-scout-17b-16e-instruct and
+ * qwen2.5-coder-32b-instruct) send every text delta twice, each copy with its own consecutive `seq` and no `replay`
+ * flag ("P","P","ONG","ONG" -> "PPONGONG"), so the seq high-water mark cannot catch them. A single repeated token is
+ * legitimate ("ha","ha"), so one pair proves nothing: deltas go out as they come unless the first two of a part are
+ * equal; then they are held until the next pair, and only two identical pairs make the part doubled, after which the second of each pair is dropped. A pair that
+ * does not match ends doubled mode and its delta is kept. Held deltas are released at the part's end.
+ */
+export class DeltaDoubling {
+  private seen: string[] = [];
+  private held: string[] = [];
+  private mode: "probing" | "doubled" | "normal" = "probing";
+  private firstOfPair: string | null = null;
+
+  /** The text to emit now for this delta ("" to emit nothing yet). */
+  push(delta: string): string {
+    if (this.mode === "normal") return delta;
+    if (this.mode === "doubled") {
+      if (this.firstOfPair === null) {
+        this.firstOfPair = delta;
+        return delta;
+      }
+      const same = delta === this.firstOfPair;
+      this.firstOfPair = null;
+      if (same) return "";
+      this.mode = "normal";
+      return delta;
+    }
+    // probing: the first delta goes out at once; a second that differs settles it (normal, nothing held). Only when
+    // the first two are equal is anything held, until the next pair says doubled (equal) or not (different).
+    this.seen.push(delta);
+    const n = this.seen.length;
+    if (n === 1) return delta;
+    if (n === 2) {
+      if (delta !== this.seen[0]) {
+        this.mode = "normal";
+        return delta;
+      }
+      this.held.push(delta);
+      return "";
+    }
+    this.held.push(delta);
+    if (n < 4) return "";
+    const [, , c, d] = this.seen;
+    const held = this.held;
+    this.held = [];
+    if (c === d) {
+      this.mode = "doubled";
+      return c; // seen[1] and seen[3] were the copies
+    }
+    this.mode = "normal";
+    return held.join("");
+  }
+
+  /** At the end of a text or reasoning part: whatever is still held, as sent. */
+  flush(): string {
+    const out = this.held.join("");
+    this.held = [];
+    this.seen = [];
+    this.mode = "probing";
+    this.firstOfPair = null;
+    return out;
+  }
+}
+
+/**
  * Translates `cf_agent_use_chat_response` frames for one chat id into
  * OpenAI-format stream events. Frames for other ids (RPC responses such as
  * `setConfig` also carry `done:true`!) and non-chat frame types
@@ -105,6 +170,7 @@ export class CfStreamParser {
   error: { status: number; message: string } | null = null;
   private seenStart = false;
   private maxSeq = -1;
+  private doubled = { content: new DeltaDoubling(), reasoning: new DeltaDoubling() };
 
   constructor(chatId: string) {
     this.chatId = chatId;
@@ -135,6 +201,8 @@ export class CfStreamParser {
     }
     if (msg.done) {
       this.done = true;
+      this.text += this.doubled.content.flush();
+      this.reasoningText += this.doubled.reasoning.flush();
       return null;
     }
 
@@ -164,14 +232,30 @@ export class CfStreamParser {
       case "reasoning-delta": {
         const delta = typeof body.delta === "string" ? body.delta : "";
         if (!delta) return null;
-        this.reasoningText += delta;
-        return { type: "reasoning", value: delta };
+        const out = this.doubled.reasoning.push(delta);
+        if (!out) return null;
+        this.reasoningText += out;
+        return { type: "reasoning", value: out };
       }
       case "text-delta": {
         const delta = typeof body.delta === "string" ? body.delta : "";
         if (!delta) return null;
-        this.text += delta;
-        return { type: "content", value: delta };
+        const out = this.doubled.content.push(delta);
+        if (!out) return null;
+        this.text += out;
+        return { type: "content", value: out };
+      }
+      case "reasoning-end": {
+        const out = this.doubled.reasoning.flush();
+        if (!out) return null;
+        this.reasoningText += out;
+        return { type: "reasoning", value: out };
+      }
+      case "text-end": {
+        const out = this.doubled.content.flush();
+        if (!out) return null;
+        this.text += out;
+        return { type: "content", value: out };
       }
       case "finish": {
         const meta = (body.messageMetadata ?? {}) as Record<string, unknown>;
