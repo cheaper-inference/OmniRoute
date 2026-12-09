@@ -107,6 +107,23 @@ test("a CLI failure is reported, never a silent empty catalog", async () => {
   assert.match(result.failure ?? "", /not signed in/);
 });
 
+test("dedicated ACP model reads require a registered home", async () => {
+  const run = async () => {
+    assert.fail("model discovery must not use the host's default CLI sign-in");
+  };
+  for (const agyHome of [undefined, "../unregistered"]) {
+    const result = await readAgyCliModels({
+      connectionId: "native-acp",
+      provider: "agy-acp",
+      providerSpecificData: { agyHome },
+      binary: "/fake/agy",
+      run,
+    });
+    assert.deepEqual(result.models, []);
+    assert.match(result.failure ?? "", /account home/i);
+  }
+});
+
 test("the discovery response keeps the CLI's ids and names", () => {
   assert.deepEqual(toDiscoveryModels(parseAgyModelsOutput(REAL_MODELS)), [
     { id: "gemini-4-neon-high", name: "Gemini 4 Neon (High)" },

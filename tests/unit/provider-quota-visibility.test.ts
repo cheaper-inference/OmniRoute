@@ -22,9 +22,25 @@ test("supportsProviderQuota is true for moonshot-native shaped connection", () =
     supportsProviderQuota("openai-compatible-chat-e2971611-bc02-4c37-8fc5-39b8e3906fdf", {
       providerSpecificData: { baseUrl: "https://api.moonshot.cn/v1" },
     }),
-    true,
+    true
   );
   assert.equal(supportsProviderQuota("moonshot"), true);
   assert.equal(supportsProviderQuota("kimi"), true);
   assert.equal(supportsProviderQuota("openai"), false);
+});
+
+test("dedicated ACP quota is visible only with a registered account home", () => {
+  assert.equal(supportsProviderQuota("agy-acp"), false);
+  assert.equal(
+    supportsProviderQuota("agy-acp", {
+      providerSpecificData: { agyHome: "../wrong-home" },
+    }),
+    false
+  );
+  assert.equal(
+    supportsProviderQuota("agy-acp", {
+      providerSpecificData: { agyHome: "abcdef01234567" },
+    }),
+    true
+  );
 });

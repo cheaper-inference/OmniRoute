@@ -1162,6 +1162,16 @@ test("the same conversation reuses its process, and a different one does not", a
   });
 });
 
+test("unscoped requests each get a single-use worker", async () => {
+  await withTransport("happy", async ({ run, log }) => {
+    await run({ conversationId: undefined });
+    assert.equal(agyProcessCount(), 0);
+    await run({ conversationId: undefined });
+    assert.equal(agyProcessCount(), 0);
+    assert.equal(log().filter((entry) => entry.event === "argv").length, 2);
+  });
+});
+
 /** The prompt text agy received on each turn, in order. */
 function promptsSent(
   log: Array<{ event: string; parts?: Array<{ type: string; text?: string }> }>

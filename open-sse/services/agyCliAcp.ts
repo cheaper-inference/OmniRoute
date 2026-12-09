@@ -1381,7 +1381,8 @@ export function agyProcessKeys(): string[] {
 
 export type AgyPromptRequest = AgyPromptInput & {
   connectionId: string;
-  conversationId: string;
+  /** Omit for a single-use worker that receives the full client transcript. */
+  conversationId?: string;
   workDir: string;
   agyPath?: string | null;
   /** Per-account egress (sticky proxy) and other spawn-only variables. */
@@ -1396,9 +1397,10 @@ export type AgyPromptRequest = AgyPromptInput & {
  */
 export async function runAgyPrompt(request: AgyPromptRequest): Promise<AgyTurnResult> {
   const agyPath = requiredAgyPath(request);
+  const singleUse = !request.conversationId;
   const key = processKey({
     connectionId: request.connectionId,
-    conversationId: request.conversationId,
+    conversationId: request.conversationId || crypto.randomUUID(),
     agyPath,
     model: request.model,
   });
@@ -1413,7 +1415,12 @@ export async function runAgyPrompt(request: AgyPromptRequest): Promise<AgyTurnRe
     if (admitted) return admitted.prompt(request);
     if (processes.size + retiring.size >= limit) throw poolBusy();
   }
-  return createInstance(key, request, agyPath).prompt(request);
+  const instance = createInstance(key, request, agyPath);
+  try {
+    return await instance.prompt(request);
+  } finally {
+    if (singleUse) instance.dispose("agy bridge: scoped request ended");
+  }
 }
 
 function poolBusy(): AgyTurnError {

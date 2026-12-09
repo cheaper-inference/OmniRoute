@@ -25,6 +25,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 import { getRegisteredDataDir } from "../utils/registeredDataDir.ts";
+import { isAgyAccountHomeId } from "./agyTransport.ts";
 
 const run = promisify(execFile);
 /** The official CLI installer; it places `agy` in the per-user dir discovery already reads. */
@@ -36,8 +37,6 @@ let installing: Promise<unknown> | null = null;
 type AccountScope = { home: string | null };
 
 const accountScope = new AsyncLocalStorage<AccountScope>();
-
-const HOME_ID = /^[a-z0-9]{8,32}$/;
 
 /**
  * The data directory the rest of the install uses.
@@ -68,7 +67,7 @@ export function accountsDir(env: NodeJS.ProcessEnv = process.env): string {
 
 /** The folder of the account home `id` names, or null when `id` is not one. */
 export function homeOf(id: unknown, env: NodeJS.ProcessEnv = process.env): string | null {
-  return typeof id === "string" && HOME_ID.test(id) ? path.join(accountsDir(env), id) : null;
+  return isAgyAccountHomeId(id) ? path.join(accountsDir(env), id) : null;
 }
 
 /** The home a saved sign-in names, "" for agy's own (the first account). */
@@ -81,7 +80,7 @@ export function homeIdOfAuth(auth: unknown): string {
   // sign-in record carries. Both are read so the caller does not have to know
   // which shape it holds — an id that is not one of ours is "" either way.
   const id = source?.providerSpecificData?.agyHome ?? source?.metadata?.agyHome;
-  return typeof id === "string" && HOME_ID.test(id) ? id : "";
+  return isAgyAccountHomeId(id) ? id : "";
 }
 
 /**

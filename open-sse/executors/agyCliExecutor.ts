@@ -324,18 +324,8 @@ export type AgyCliRequest = {
   credentials: ProviderCredentials;
   provider?: string | null;
   signal?: AbortSignal | null;
+  conversationId?: string;
 };
-
-/** A stable conversation id so successive requests of one chat share a session. */
-export function conversationKey(credentials: ProviderCredentials, body: unknown): string {
-  const envelope = isRecord(body) ? body : {};
-  const request = isRecord(envelope.request) ? envelope.request : envelope;
-  if (typeof request.sessionId === "string" && request.sessionId) return request.sessionId;
-  if (typeof envelope.sessionId === "string" && envelope.sessionId) return envelope.sessionId;
-  // Without one the connection is its own conversation: agy keeps one session
-  // per process, and a fresh process per request would lose every turn.
-  return `connection:${credentials.connectionId || "default"}`;
-}
 
 /**
  * The client's system prompt.
@@ -409,7 +399,7 @@ async function agyTurnInput(
     : undefined;
   return {
     connectionId: request.credentials.connectionId || "default",
-    conversationId: conversationKey(request.credentials, request.body),
+    conversationId: request.conversationId,
     workDir: typeof inner.cwd === "string" ? inner.cwd : process.cwd(),
     model: agyModelId(request.model),
     messages: parsed.messages,

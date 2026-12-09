@@ -27,6 +27,16 @@ export type AgyTransport = "http" | "acp";
 /** The three provider ids that share this executor (`agy` is the CLI-era alias). */
 const AGY_PROVIDER_IDS = new Set(["antigravity", "agy", "agy-acp"]);
 
+/** A session name can only reuse a worker within its authenticated caller's scope. */
+export function agyConversationScope(
+  provider: string,
+  apiKeyId?: string | null,
+  conversationId?: string | null
+): string | undefined {
+  if (!AGY_PROVIDER_IDS.has(provider) || !apiKeyId || !conversationId) return undefined;
+  return JSON.stringify([apiKeyId, conversationId]);
+}
+
 /** Anything that carries a connection's per-provider settings. */
 export type AgyConnectionLike =
   | {
@@ -40,6 +50,20 @@ function recordOf(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+}
+
+/** Account home ids name subdirectories of OmniRoute's managed home root. */
+export function isAgyAccountHomeId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-z0-9]{8,32}$/.test(value);
+}
+
+/** Dedicated ACP requires a home. A legacy connection may omit its home marker. */
+export function hasUsableAgyAccountHome(connection: AgyConnectionLike): boolean {
+  const marker = recordOf(connection?.providerSpecificData)?.agyHome;
+  if (isAgyAccountHomeId(marker)) return true;
+  const dedicated =
+    typeof connection?.provider === "string" && connection.provider.toLowerCase() === "agy-acp";
+  return !dedicated && (marker == null || marker === "");
 }
 
 /**

@@ -13,9 +13,13 @@
  * module refuses the reverse — a second row for an account that already exists,
  * and an ACP row for an account whose row holds an imported token.
  */
-import { createProviderConnection } from "@/lib/db/providers";
+import { createProviderConnection, getRawProviderConnections } from "@/lib/db/providers";
 import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
-import { discardAccountHome, homeOf } from "@omniroute/open-sse/services/agyCliPlatform.ts";
+import {
+  discardAccountHome,
+  homeIdOfAuth,
+  homeOf,
+} from "@omniroute/open-sse/services/agyCliPlatform.ts";
 
 import { AgyAuthFileError, findExistingAgyConnection } from "./agyAuthImport";
 
@@ -29,11 +33,9 @@ export type CreateAgyAcpConnectionOptions = {
 /**
  * Create the connection, or remove the sign-in's home and rethrow.
  *
- * By the time this runs the CLI has already stored a renewable token in the
- * account home. If the row cannot be created — the account already has one, the
- * write fails — nothing points at that home, so the dashboard can neither use
- * the sign-in nor revoke it: it is removed instead of left on disk. A row that
- * was written keeps its home; only a failed create reaches the cleanup.
+ * The CLI already signed in under this home. The insert can commit before
+ * priority updates finish, so check the live database before removing it.
+ * Preserve the home if the database cannot confirm that it is unreferenced.
  */
 export async function persistAgyAcpConnection(
   options: CreateAgyAcpConnectionOptions
@@ -41,7 +43,12 @@ export async function persistAgyAcpConnection(
   try {
     return await createAgyAcpConnection(options);
   } catch (error) {
-    discardAccountHome(options.homeId);
+    const rows = await getRawProviderConnections({ provider: "agy-acp" }, undefined, undefined, [
+      "provider_specific_data",
+    ]).catch(() => null);
+    if (rows?.every((row) => homeIdOfAuth(row) !== options.homeId)) {
+      discardAccountHome(options.homeId);
+    }
     throw error;
   }
 }

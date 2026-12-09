@@ -1910,8 +1910,20 @@ export async function GET(
       // the CLI and cached per connection (never in the provider-wide live-model
       // cache, which HTTP users share).
       if (isAgyAcpConnection(connection)) {
+        if (
+          request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) !== "loopback" ||
+          isModelSyncLocalSpawnDenied(request)
+        ) {
+          const fallback = buildDiscoveryFallbackResponse({
+            cacheWarning: "agy model discovery requires a local request — using cached catalog",
+            localWarning: "agy model discovery requires a local request — using local catalog",
+            failure: { code: "LOCALITY_REFUSED" },
+          });
+          return fallback ?? errorResponse(403, "agy model discovery requires a local request");
+        }
         const cliModels = await readAgyCliModels({
           connectionId,
+          provider,
           providerSpecificData: connection.providerSpecificData,
           forceRefresh: refresh,
         });

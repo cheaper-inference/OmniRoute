@@ -34,6 +34,29 @@ import {
   type BridgeTool,
 } from "../../open-sse/services/agyMcpBridge.ts";
 
+test("closing the listener destroys a connected client that has not sent a line", async () => {
+  const port = await ensureControlServer();
+  const socket = net.createConnection({ port, host: "127.0.0.1" });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      socket.once("connect", resolve);
+      socket.once("error", reject);
+    });
+    socket.write("{");
+    const closed = new Promise<void>((resolve) => socket.once("close", () => resolve()));
+    const deadline = AbortSignal.timeout(1_000);
+    const exceeded = new Promise<never>((_, reject) => {
+      deadline.addEventListener("abort", () => reject(new Error("bridge shutdown hung")), {
+        once: true,
+      });
+    });
+    await Promise.race([Promise.all([closeControlServer(), closed]), exceeded]);
+  } finally {
+    socket.destroy();
+    await closeControlServer();
+  }
+});
+
 const shimPath = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../open-sse/lib/agy-mcp-server.mjs"

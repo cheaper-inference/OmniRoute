@@ -15,6 +15,7 @@
 import os from "node:os";
 
 import { findAgyBinary, agyHomeOf, inAccount } from "./agyCliPlatform.ts";
+import { hasUsableAgyAccountHome } from "./agyTransport.ts";
 import { spawnAgyUsage } from "./usage/agyCli.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -26,7 +27,7 @@ const MAX_OUTPUT_BYTES = 500_000;
 
 export type AgyModelEntry = { id: string; name: string };
 
-const cache = new Map<string, { models: AgyModelEntry[]; readAt: number }>();
+const cache = new Map<string, { models: AgyModelEntry[]; readAt: number; home: string | null }>();
 
 /**
  * Parse `agy models` stdout.
@@ -52,6 +53,7 @@ export function parseAgyModelsOutput(stdout: string): AgyModelEntry[] {
 
 export type ReadAgyModelsOptions = {
   connectionId: string;
+  provider?: string;
   providerSpecificData?: unknown;
   timeoutMs?: number;
   /** Skip the per-connection cache (an explicit refresh). */
@@ -72,13 +74,16 @@ export type ReadAgyModelsOptions = {
 export async function readAgyCliModels(
   options: ReadAgyModelsOptions
 ): Promise<{ models: AgyModelEntry[]; failure?: string }> {
+  if (!hasUsableAgyAccountHome(options)) {
+    return { models: [], failure: "agy: this connection has no valid account home." };
+  }
+  const home = agyHomeOf(options);
   const now = options.now?.() ?? Date.now();
   const cached = cache.get(options.connectionId);
-  if (!options.forceRefresh && cached && now - cached.readAt < CACHE_TTL_MS) {
+  if (!options.forceRefresh && cached?.home === home && now - cached.readAt < CACHE_TTL_MS) {
     return { models: cached.models };
   }
 
-  const home = agyHomeOf({ providerSpecificData: options.providerSpecificData });
   const binary = options.binary ?? findAgyBinary(process.env, home ?? os.homedir());
   if (!binary) {
     return {
@@ -99,7 +104,7 @@ export async function readAgyCliModels(
     if (stdout.length > MAX_OUTPUT_BYTES) throw new Error("agy models output was too large");
     const models = parseAgyModelsOutput(stdout);
     if (models.length === 0) throw new Error("agy models printed no models");
-    cache.set(options.connectionId, { models, readAt: now });
+    cache.set(options.connectionId, { models, readAt: now, home });
     return { models };
   } catch (error) {
     return { models: [], failure: error instanceof Error ? error.message : String(error) };

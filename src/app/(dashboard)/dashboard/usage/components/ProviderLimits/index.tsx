@@ -616,7 +616,9 @@ export default function ProviderLimits({
         (conn) =>
           isProviderQuotaVisible(conn) &&
           (conn.provider === "chatgpt" || supportsProviderQuota(conn.provider, conn)) &&
-          (conn.authType === "oauth" || conn.authType === "apikey")
+          (conn.provider === "agy-acp"
+            ? conn.authType === "none"
+            : conn.authType === "oauth" || conn.authType === "apikey")
       ),
     [connections]
   );

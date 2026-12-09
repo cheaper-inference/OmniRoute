@@ -130,6 +130,46 @@ test("a refused create removes the home the CLI signed in to", async () => {
   }
 });
 
+test("a priority update failure after insertion preserves the registered home", async () => {
+  const homeId = "abcdeabcde12345";
+  const { homeIdOfAuth, homeOf } = await import("../../open-sse/services/agyCliPlatform.ts");
+  const home = homeOf(homeId);
+  assert.ok(home);
+  fs.mkdirSync(home, { recursive: true });
+
+  const db = core.getDbInstance();
+  db.exec(`
+    CREATE TEMP TRIGGER fail_acp_priority_update BEFORE UPDATE OF priority ON provider_connections
+    WHEN NEW.provider = 'agy-acp'
+    BEGIN SELECT RAISE(FAIL, 'test priority update failed'); END
+  `);
+  try {
+    await assert.rejects(
+      persistAgyAcpConnection({ homeId, email: "partial-storage@example.test" }),
+      /test priority update failed/
+    );
+    const rows = await providersDb.getRawProviderConnections({ provider: "agy-acp" });
+    assert.ok(rows.some((row) => homeIdOfAuth(row) === homeId));
+    assert.ok(fs.existsSync(home));
+  } finally {
+    db.exec("DROP TRIGGER fail_acp_priority_update");
+  }
+});
+
+test("native quota refresh requires trusted local access", async () => {
+  const { GET } = await import("../../src/app/api/usage/[connectionId]/route.ts");
+  const connection = await persistAgyAcpConnection({
+    homeId: "abcd0abcd0123",
+    email: "quota@example.test",
+  });
+  const connectionId = connection.id as string;
+  // A local-looking URL is no substitute for the stamped socket locality.
+  const response = await GET(new Request(`http://localhost/api/usage/${connectionId}`), {
+    params: Promise.resolve({ connectionId }),
+  });
+  assert.equal(response.status, 403);
+});
+
 test("a saved row keeps the home its sign-in lives in", async () => {
   const homes = fs.mkdtempSync(path.join(os.tmpdir(), "agy-acp-kept-"));
   const previous = process.env.AGY_CLI_ACCOUNTS_DIR;

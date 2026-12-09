@@ -14,13 +14,13 @@ import {
   agySseBody,
   bridgeTools,
   clientInstructions,
-  conversationKey,
   declaredTools,
   finishReasonOf,
   quotaCooldownMs,
   replyParts,
   resolveAgyTransport,
 } from "../../open-sse/executors/agyCliExecutor.ts";
+import { agyConversationScope } from "../../open-sse/services/agyTransport.ts";
 import { AgyTurnError } from "../../open-sse/services/agyCliAcp.ts";
 import { FULL_QUOTA_COOLDOWN_MS } from "../../open-sse/services/antigravity429Engine.ts";
 import { ANTIGRAVITY_DEFAULT_SYSTEM } from "../../open-sse/config/constants.ts";
@@ -143,21 +143,19 @@ describe("agyModelId", () => {
   });
 });
 
-describe("conversationKey", () => {
-  it("uses the request's session id when it carries one", () => {
-    assert.equal(conversationKey(credentials(), { request: { sessionId: "s-1" } }), "s-1");
-    assert.equal(conversationKey(credentials(), { sessionId: "s-2" }), "s-2");
+describe("agyConversationScope", () => {
+  it("scopes a stable session to the authenticated caller", () => {
+    const scope = agyConversationScope("agy-acp", "key-a", "conversation");
+    assert.ok(scope);
+    assert.equal(agyConversationScope("agy-acp", "key-a", "conversation"), scope);
+    assert.notEqual(agyConversationScope("agy-acp", "key-b", "conversation"), scope);
+    assert.notEqual(agyConversationScope("agy-acp", "key-a", "conversation-2"), scope);
   });
 
-  it("falls back to the connection so turns keep one session", () => {
-    // A key per request would start a new agy session every turn and lose the
-    // conversation the client keeps resending.
-    assert.equal(conversationKey(credentials(), {}), "connection:conn-1");
-    assert.equal(conversationKey(credentials({ connectionId: "" }), {}), "connection:default");
-  });
-
-  it("ignores an empty session id", () => {
-    assert.equal(conversationKey(credentials(), { sessionId: "" }), "connection:conn-1");
+  it("requires a caller and conversation and only applies to Antigravity", () => {
+    assert.equal(agyConversationScope("agy-acp", null, "client-selected"), undefined);
+    assert.equal(agyConversationScope("agy-acp", "key-a", null), undefined);
+    assert.equal(agyConversationScope("codex", "key-a", "conversation"), undefined);
   });
 });
 

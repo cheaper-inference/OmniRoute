@@ -1503,6 +1503,7 @@ export class AntigravityExecutor extends BaseExecutor {
       credentials: input.credentials,
       provider: this.getProvider(),
       signal: input.signal,
+      conversationId: input.agyConversationId,
     });
     return {
       response,
