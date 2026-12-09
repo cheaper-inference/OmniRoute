@@ -71,6 +71,7 @@ import {
   type SyntxSseUsage,
   type SyntxToolCall,
 } from "./syntxChat.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 
 export { SYNTX_REQUEST_TIMEOUT_MS } from "./syntxChat.ts";
 
@@ -126,6 +127,8 @@ function redactedGenerate(ctx: SyntxExecuteCtx, extra: ExecutorExecuteResult) {
 }
 
 const SYNTX_DONE_LINE = /^\s*data:\s*\[DONE\]\s*$/m;
+// Off by default: a reply cut before its final frame is returned as a finished answer (#22162).
+const SYNTX_STRICT_EOF_FLAG = "SYNTX_STRICT_EOF";
 
 export async function readSyntxSse(
   upstream: Response,
@@ -182,7 +185,7 @@ export async function readSyntxSse(
         }
       );
     }
-    if (!terminated) {
+    if (!terminated && isRegisteredFeatureFlagEnabled(SYNTX_STRICT_EOF_FLAG)) {
       return {
         ok: false,
         text: full,
