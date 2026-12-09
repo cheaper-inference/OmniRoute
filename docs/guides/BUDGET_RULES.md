@@ -65,7 +65,7 @@ Spend is recorded in every mode, so switching from `shadow` to `enforce` starts 
 
 ## Self-service visibility
 
-`GET /v1/me/status` lists every enabled limit of the calling key in `limits[]`. Budget rule allowances and pools appear there with `source: "budget_rule"`. Entra users call it with their Entra access token as the bearer token. Shadow keys created for SSO users get the `self:usage` scope, and a one-time migration adds that scope to existing SSO shadow keys.
+`GET /v1/me/status` lists every enabled limit of the calling key in `limits[]`. Budget rule allowances and pools appear there with `source: "budget_rule"`. Entra users call it with their Entra access token as the bearer token. Like any key, the SSO shadow key needs the `self:usage` scope for this; shadow keys are created without scopes.
 
 ## Admin API
 

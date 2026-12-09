@@ -6,7 +6,6 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import DatabaseSync from "better-sqlite3";
 import { NextRequest } from "next/server";
 
 type Period = "daily" | "weekly" | "monthly" | "total";
@@ -320,7 +319,9 @@ function statusRequest(headers: Record<string, string>): Request {
   return new Request("http://localhost/api/v1/me/status", { headers });
 }
 
-async function provisionSsoUser(oid: string) {
+// Shadow keys are created without scopes (#22334): an administrator grants self:usage on the key,
+// as on any other key, before its Entra user can read /v1/me/status.
+async function provisionSsoUser(oid: string, grantSelfUsage = true) {
   const keyGroup = groupsDb.createKeyGroup(`sso-eng-${++seq}`);
   const secret = await ssoDb.provisionSsoIdentity({
     oid,
@@ -331,6 +332,9 @@ async function provisionSsoUser(oid: string) {
   });
   const identity = ssoDb.getSsoIdentity(oid);
   assert.ok(secret && identity, "SSO identity provisioned");
+  if (grantSelfUsage) {
+    await apiKeysDb.updateApiKeyPermissions(identity.apiKeyId, { scopes: [SELF_USAGE_SCOPE] });
+  }
   return { secret, apiKeyId: identity.apiKeyId, groupId: keyGroup.id };
 }
 
@@ -340,48 +344,23 @@ const ssoHeaders = (oid: string) => ({
   [AUTHZ_HEADER_AUTH_ID]: oid,
 });
 
-test("shadow keys carry the self:usage scope", async () => {
-  const { secret } = await provisionSsoUser(`oid-scope-${++seq}`);
+test("shadow keys are created without the self:usage scope", async () => {
+  const oid = `oid-scope-${++seq}`;
+  const { secret } = await provisionSsoUser(oid, false);
   const metadata = await apiKeysDb.getApiKeyMetadata(secret, { bypassCache: true });
   assert.ok(metadata, "shadow key metadata");
-  assert.ok(metadata.scopes.includes(SELF_USAGE_SCOPE), JSON.stringify(metadata.scopes));
+  assert.ok(!metadata.scopes.includes(SELF_USAGE_SCOPE), JSON.stringify(metadata.scopes));
+
+  const response = await statusRoute.GET(statusRequest(ssoHeaders(oid)));
+  assert.equal(response.status, 403, "no self-service status until the scope is granted");
 });
 
-test("the migration adds self:usage to existing shadow keys only", () => {
+test("no migration backfills self:usage onto existing shadow keys", () => {
   const migrationsDir = path.join(repoRoot, "src/lib/db/migrations");
-  const file = fs
+  const backfill = fs
     .readdirSync(migrationsDir)
-    .find((name) => name.endsWith("_sso_shadow_key_self_usage_scope.sql"));
-  assert.ok(file, "backfill migration exists");
-  const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
-
-  const db = new DatabaseSync(":memory:");
-  db.exec(`
-    CREATE TABLE api_keys (id TEXT PRIMARY KEY, scopes TEXT, source TEXT);
-    INSERT INTO api_keys (id, scopes, source) VALUES
-      ('sso-empty', '[]', 'sso'),
-      ('sso-null', NULL, 'sso'),
-      ('sso-has', '["self:usage"]', 'sso'),
-      ('sso-other', '["custom:scope"]', 'sso'),
-      ('manual-empty', '[]', 'manual');
-  `);
-  db.exec(sql);
-  db.exec(sql);
-
-  const rows = db.prepare("SELECT id, scopes FROM api_keys").all() as Array<{
-    id: string;
-    scopes: string | null;
-  }>;
-  const scopes = new Map(rows.map((row) => [row.id, row.scopes]));
-  assert.deepEqual(JSON.parse(scopes.get("sso-empty") as string), [SELF_USAGE_SCOPE]);
-  assert.deepEqual(JSON.parse(scopes.get("sso-null") as string), [SELF_USAGE_SCOPE]);
-  assert.deepEqual(JSON.parse(scopes.get("sso-has") as string), [SELF_USAGE_SCOPE]);
-  assert.deepEqual(JSON.parse(scopes.get("sso-other") as string), [
-    "custom:scope",
-    SELF_USAGE_SCOPE,
-  ]);
-  assert.equal(scopes.get("manual-empty"), "[]");
-  db.close();
+    .filter((name) => name.endsWith("_sso_shadow_key_self_usage_scope.sql"));
+  assert.deepEqual(backfill, []);
 });
 
 test("/v1/me/* is a client API route, so the SSO evaluation runs on it", () => {

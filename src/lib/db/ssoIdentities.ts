@@ -16,7 +16,6 @@
 import { getDbInstance } from "./core";
 import { clearApiKeyCaches, createApiKey, deleteApiKey } from "./apiKeys";
 import { addKeyToGroup, getKeyGroupsForApiKey, removeKeyFromGroup } from "./apiKeyGroups";
-import { SELF_USAGE_SCOPE } from "@/shared/constants/selfServiceScopes";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import * as log from "@/sse/utils/logger";
 
@@ -181,9 +180,7 @@ export async function provisionSsoIdentity(input: ProvisionInput): Promise<strin
 
   const machineId = (await getConsistentMachineId().catch(() => null)) || "0000000000000000";
   const label = input.upn || input.oid;
-  // self:usage lets the user read their own usage and limits at /v1/me/status, as a manual key
-  // holder can. Shadow keys created before this got it from a one-time migration.
-  const created = await createApiKey(`sso:${label}`, machineId, [SELF_USAGE_SCOPE]);
+  const created = await createApiKey(`sso:${label}`, machineId, []);
 
   const db = getDbInstance();
   const inserted = db
