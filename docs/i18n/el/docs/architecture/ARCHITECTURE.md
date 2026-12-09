@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Γλώσσες:** 🇺🇸 [Αγγλικά](./ARCHITECTURE.md) | 🇪🇹 [Αμχαρικά](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Αραβικά](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Αζερικά](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Βουλγαρικά](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Μπενγκάλι](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Βοσνιακά](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Τσεχικά](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Δανικά](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Γερμανικά](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Ισπανικά](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Εσθονικά](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Περσικά](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Φινλανδικά](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Γαλλικά](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Ιρλανδικά](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Γκουτζαρατικά](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Χάουσα](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Εβραϊκά](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Χίντι](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Κροατικά](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Ουγγρικά](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Αρμενικά](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Ινδονησιακά](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Ίγκμπο](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Ιταλικά](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Ιαπωνικά](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Γεωργιανά](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Χμερ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Κανάντα](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Κορεατικά](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Λιθουανικά](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Λετονικά](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Μαλαγιαλαμικά](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Μαραθικά](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Μαλαισιανά](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Μαλτεζικά](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Βιρμανικά](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Νεπαλικά](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Ολλανδικά](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Νορβηγικά](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Οντίγια](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Παντζαμπικά](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Φιλιππινέζικα](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Πολωνικά](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Πορτογαλικά (Πορτογαλία)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Πορτογαλικά (Βραζιλία)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Ρουμανικά](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Ρωσικά](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Σινχαλεζικά](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Σλοβακικά](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Σλοβενικά](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Σερβικά](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Σουηδικά](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Σουαχίλι](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Ταμίλ](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Τελούγκου](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Ταϊλανδικά](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Τουρκικά](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ουκρανικά](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Ουρντού](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Ουζμπεκικά](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Βιετναμικά](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Γιορούμπα](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Κινεζικά (Απλοποιημένα)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Κινεζικά (Παραδοσιακά)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-_Τελευταία ενημέρωση: 2026-06-28_
+## Εκτελεστική σύνοψη
 
-## Εκτελεστική Περίληψη
-
-OmniRoute είναι μια τοπική πύλη δρομολόγησης AI και ταμπλό που έχουν δημιουργηθεί σε Next.js. Παρέχει ένα ενιαίο τελικό σημείο συμβατό με OpenAI (`/v1/*`) και δρομολογεί την κυκλοφορία σε πολλούς παρόχους upstream με μετάφραση, εναλλακτική, ανανέωση διακριτικού και παρακολούθηση χρήσης.
+Το OmniRoute είναι μια τοπική πύλη δρομολόγησης AI και ένας πίνακας ελέγχου, βασισμένα στο Next.js.
+Παρέχει ένα ενιαίο endpoint συμβατό με το OpenAI (`/v1/*`) και δρομολογεί την κίνηση μεταξύ πολλών upstream παρόχων, με μετάφραση, εφεδρική λειτουργία, ανανέωση token και παρακολούθηση χρήσης.
 
 Βασικές δυνατότητες:
 
-- Επιφάνεια API συμβατή με OpenAI για CLI/tools (395 πάροχοι, 159 λειτουργικές μονάδες)
-- μετάφραση Request/response σε μορφές παρόχων
-- Εναλλακτικός συνδυασμός μοντέλων (ακολουθία πολλαπλών μοντέλων)
-- Δομημένα σύνθετα βήματα (`provider + model + connection`) με σειρά χρόνου εκτέλεσης κατά `compositeTiers`
-- Εναλλακτικά σε επίπεδο λογαριασμού (πολλοί λογαριασμοί ανά πάροχο)
-- Επιλογή λογαριασμού P2C προκαταρκτικής πτήσης και ποσοστώσεων στην κύρια διαδρομή συνομιλίας
-- Διαχείριση σύνδεσης παρόχου κλειδιού API OAuth + (27 μονάδες παρόχου OAuth )
-- Ενσωμάτωση δημιουργίας μέσω `/v1/embeddings` (18 πάροχοι)
-- Δημιουργία εικόνας μέσω `/v1/images/generations` (10 πάροχοι +, 20 μοντέλα + )
-- Μεταγραφή ήχου μέσω `/v1/audio/transcriptions` (18 πάροχοι)
-- Μετατροπή κειμένου σε ομιλία μέσω `/v1/audio/speech` (24 ενσωματωμένοι πάροχοι)
-- Δημιουργία βίντεο μέσω `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Δημιουργία μουσικής μέσω `/v1/music/generations` (ComfyUI)
-- Αναζήτηση στον Ιστό μέσω `/v1/search` (20 πάροχοι)
-- Εποπτεία μέσω `/v1/moderations`
-- Ανακατάταξη μέσω `/v1/rerank`
-- Σκεφτείτε την ανάλυση ετικετών (`<think>...</think>`) για συλλογιστικά μοντέλα
-- Απολύμανση απόκρισης για αυστηρή συμβατότητα OpenAI SDK
-- Κανονικοποίηση ρόλων (σύστημα προγραμματιστή →, σύστημα χρήστη →) για συμβατότητα μεταξύ παρόχων
+- Επιφάνεια API συμβατή με το OpenAI για CLI/εργαλεία (423 πάροχοι, 159 modules εκτέλεσης)
+- Μετάφραση αιτημάτων/απαντήσεων μεταξύ μορφών παρόχων
+- Εφεδρική λειτουργία συνδυασμού μοντέλων (ακολουθία πολλαπλών μοντέλων)
+- Δομημένα βήματα συνδυασμού (`provider + model + connection`) με δυναμική ταξινόμηση κατά τον χρόνο εκτέλεσης μέσω του `compositeTiers`
+- Εφεδρική λειτουργία σε επίπεδο λογαριασμού (πολλαπλοί λογαριασμοί ανά πάροχο)
+- Προέλεγχος quota και επιλογή λογαριασμού P2C με επίγνωση του quota στην κύρια διαδρομή συνομιλίας
+- Διαχείριση συνδέσεων παρόχων μέσω OAuth και API key (27 modules παρόχων OAuth)
+- Δημιουργία embeddings μέσω του `/v1/embeddings` (18 πάροχοι)
+- Δημιουργία εικόνων μέσω του `/v1/images/generations` (10+ πάροχοι, 20+ μοντέλα)
+- Μεταγραφή ήχου μέσω του `/v1/audio/transcriptions` (18 πάροχοι)
+- Μετατροπή κειμένου σε ομιλία μέσω του `/v1/audio/speech` (24 ενσωματωμένοι πάροχοι)
+- Δημιουργία βίντεο μέσω του `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Δημιουργία μουσικής μέσω του `/v1/music/generations` (ComfyUI)
+- Αναζήτηση στον ιστό μέσω του `/v1/search` (20 πάροχοι)
+- Εποπτείες μέσω του `/v1/moderations`
+- Επανακατάταξη μέσω του `/v1/rerank`
+- Ανάλυση ετικετών σκέψης (`<think>...</think>`) για μοντέλα συλλογισμού
+- Εξυγίανση απαντήσεων για αυστηρή συμβατότητα με το OpenAI SDK
+- Κανονικοποίηση ρόλων (developer→system, system→user) για συμβατότητα μεταξύ παρόχων
 - Μετατροπή δομημένης εξόδου (json_schema → Gemini responseSchema)
-- Τοπική επιμονή για παρόχους, κλειδιά, ψευδώνυμα, συνδυασμούς, ρυθμίσεις, τιμολόγηση (122 μονάδες DB )
-- παρακολούθηση Usage/cost και καταγραφή αιτημάτων
-- Προαιρετικός συγχρονισμός cloud για συγχρονισμό multi-device/state
-- IP allowlist/blocklist για έλεγχο πρόσβασης API
+- Τοπική διατήρηση για παρόχους, κλειδιά, ψευδώνυμα, συνδυασμούς, ρυθμίσεις και τιμολόγηση (122 modules βάσης δεδομένων)
+- Παρακολούθηση χρήσης/κόστους και καταγραφή αιτημάτων
+- Προαιρετικός συγχρονισμός cloud για συγχρονισμό πολλών συσκευών/κατάστασης
+- Λίστα επιτρεπόμενων/αποκλεισμένων IP για έλεγχο πρόσβασης API
 - Διαχείριση προϋπολογισμού σκέψης (passthrough/auto/custom/adaptive)
-- Άμεση έγχυση παγκόσμιου συστήματος
-- Παρακολούθηση συνεδρίας και λήψη δακτυλικών αποτυπωμάτων
-- Βελτιωμένος περιορισμός χρεώσεων ανά λογαριασμό με προφίλ για συγκεκριμένους παρόχους
-- Μοτίβο διακόπτη κυκλώματος για ανθεκτικότητα παρόχου
-- Προστασία αγέλης κατά της βροντής με κλείδωμα mutex
-- Προσωρινή μνήμη κατάργησης διπλότυπων αιτημάτων βάσει υπογραφών
-- Επίπεδο τομέα: κανόνες κόστους, εναλλακτική πολιτική, πολιτική κλειδώματος
-- Context Relay: περιλήψεις μεταβίβασης συνεδρίας για συνέχεια εναλλαγής λογαριασμού
-- Εμμονή κατάστασης τομέα (κρυφή μνήμη SQLite εγγραφής για εναλλακτικά, προϋπολογισμούς, κλειδώματα, διακόπτες κυκλώματος)
-- Μηχανή πολιτικής για κεντρική αξιολόγηση αιτημάτων (lockout → budget → backback)
-- Ζητήστε τηλεμετρία με συσσώρευση λανθάνοντος χρόνου p50/p95/p99
-- Συνδυαστική τηλεμετρία στόχων και ιστορική σύνθετη υγεία στόχων μέσω `combo_execution_key` / `combo_step_id`
-- Συσχέτιση ID (X-Request-Id) για ανίχνευση από άκρο σε άκρο
-- Καταγραφή ελέγχου συμμόρφωσης με εξαίρεση ανά κλειδί API
-- Eval πλαίσιο για τη διασφάλιση ποιότητας LLM
-- Πίνακας ελέγχου υγείας με κατάσταση διακόπτη κυκλώματος παρόχου σε πραγματικό χρόνο
-- Διακομιστής MCP (110 εργαλεία) με 3 μεταφορές (stdio/SSE/Streamable HTTP)
-- Διακομιστής A2A (JSON-RPC 2.0 + SSE) με δεξιότητες και κύκλο ζωής εργασιών
+- Έγχυση καθολικού prompt συστήματος
+- Παρακολούθηση συνεδριών και δημιουργία fingerprint
+- Ενισχυμένος περιορισμός ρυθμού ανά λογαριασμό με προφίλ ειδικά για κάθε πάροχο
+- Μοτίβο circuit breaker για ανθεκτικότητα παρόχων
+- Προστασία από το φαινόμενο thundering herd με κλείδωμα mutex
+- Cache αποδιπλοποίησης αιτημάτων βάσει υπογραφής
+- Επίπεδο domain: κανόνες κόστους, πολιτική εφεδρικής λειτουργίας, πολιτική αποκλεισμού
+- Context Relay: περιλήψεις παράδοσης συνεδριών για συνέχεια κατά την εναλλαγή λογαριασμών
+- Διατήρηση κατάστασης domain (cache write-through SQLite για εφεδρείες, προϋπολογισμούς, αποκλεισμούς και circuit breakers)
+- Μηχανή πολιτικών για κεντρική αξιολόγηση αιτημάτων (αποκλεισμός → προϋπολογισμός → εφεδρική λειτουργία)
+- Τηλεμετρία αιτημάτων με συγκέντρωση λανθάνοντος χρόνου p50/p95/p99
+- Τηλεμετρία στόχων συνδυασμών και ιστορική κατάσταση υγείας στόχων συνδυασμών μέσω των `combo_execution_key` / `combo_step_id`
+- ID συσχέτισης (X-Request-Id) για ανίχνευση από άκρο σε άκρο
+- Καταγραφή ελέγχων συμμόρφωσης με δυνατότητα εξαίρεσης ανά API key
+- Πλαίσιο αξιολόγησης για διασφάλιση ποιότητας LLM
+- Πίνακας ελέγχου υγείας με κατάσταση circuit breaker παρόχων σε πραγματικό χρόνο
+- MCP Server (110 εργαλεία) με 3 transports (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) με δεξιότητες και κύκλο ζωής εργασιών
 - Σύστημα μνήμης (εξαγωγή, έγχυση, ανάκτηση, σύνοψη)
-- Σύστημα δεξιοτήτων (μητρώο, εκτελεστής, sandbox, ενσωματωμένες δεξιότητες)
+- Σύστημα δεξιοτήτων (registry, executor, sandbox, ενσωματωμένες δεξιότητες)
 - MITM proxy με διαχείριση πιστοποιητικών και χειρισμό DNS
-- Ενδιάμεσο λογισμικό προστασίας έγχυσης
-- Άμεση γραμμή συμπίεσης με Caveman, RTK, στοιβαγμένες αγωγές, συνδυασμούς συμπίεσης, πακέτα γλώσσας και αναλυτικά στοιχεία
-- ACP (Agent Communication Protocol).
-- Αρθρωτοί πάροχοι OAuth (22 μεμονωμένες ενότητες στο `src/lib/oauth/providers/`)
-- Uninstall/full-uninstall σενάρια
-- δράση επισκευής περιβάλλοντος OAuth
-- WebSocket bridge για πελάτες WS συμβατούς με OpenAI (`/v1/ws`)
-- Διαχείριση διακριτικών συγχρονισμού (issue/revoke, λήψη πακέτου διαμόρφωσης έκδοσης ETag)
-- GLM Thinking (`glmt`) πρώτης κατηγορίας προεπιλογή παρόχου
-- Καταμέτρηση υβριδικών διακριτικών ( `/messages/count_tokens` από την πλευρά του παρόχου με εναλλακτική εκτίμηση)
-- Αυτόματη σπορά ψευδωνύμου μοντέλου (30 κανονικοποιήσεις διαλέκτων διαμεσολάβησης + κατά την εκκίνηση)
-- Ασφαλής λήψη εξερχόμενων με SSRF guard, ιδιωτικό κλείδωμα URL και ρυθμιζόμενη επανάληψη
-- Επανάληψη συνομιλίας με επίγνωση της καθυστέρησης με διαμορφώσιμα `requestRetry` και `maxRetryIntervalSec`
-- Επικύρωση περιβάλλοντος χρόνου εκτέλεσης με Zod κατά την εκκίνηση
-- Έλεγχος συμμόρφωσης v2 με σελιδοποίηση, συμβάντα CRUD παρόχου και καταγραφή επικύρωσης αποκλεισμένη από SSRF
+- Middleware προστασίας από έγχυση prompt
+- Pipeline συμπίεσης prompt με Caveman, RTK, στοιβαγμένα pipelines, συνδυασμούς συμπίεσης, πακέτα γλωσσών και αναλυτικά στοιχεία
+- Registry ACP (Agent Communication Protocol)
+- Modular πάροχοι OAuth (22 μεμονωμένα modules κάτω από το `src/lib/oauth/providers/`)
+- Scripts απεγκατάστασης/πλήρους απεγκατάστασης
+- Ενέργεια επιδιόρθωσης περιβάλλοντος OAuth
+- Γέφυρα WebSocket για clients WS συμβατούς με το OpenAI (`/v1/ws`)
+- Διαχείριση token συγχρονισμού (έκδοση/ανάκληση, λήψη πακέτου διαμόρφωσης με έκδοση ETag)
+- Πρώτης τάξης preset παρόχου GLM Thinking (`glmt`)
+- Υβριδική καταμέτρηση token (πλευρά παρόχου `/messages/count_tokens` με εφεδρική εκτίμηση)
+- Αυτόματη αρχικοποίηση ψευδωνύμων μοντέλων (30+ κανονικοποιήσεις διαλέκτων μεταξύ proxy κατά την εκκίνηση)
+- Ασφαλές outbound fetch με προστασία SSRF, αποκλεισμό ιδιωτικών URL και ρυθμιζόμενες επαναλήψεις
+- Επαναλήψεις συνομιλίας με επίγνωση cooldown, με ρυθμιζόμενα `requestRetry` και `maxRetryIntervalSec`
+- Επικύρωση περιβάλλοντος εκτέλεσης με Zod κατά την εκκίνηση
+- Έλεγχος συμμόρφωσης v2 με σελιδοποίηση, συμβάντα CRUD παρόχων και καταγραφή επικύρωσης αποκλεισμού SSRF
 
-Κύριο μοντέλο χρόνου εκτέλεσης:
+Κύριο μοντέλο εκτέλεσης:
 
-- Οι διαδρομές εφαρμογών Next.js στο `src/app/api/*` εφαρμόζουν τόσο τον πίνακα ελέγχου APIs όσο και τη συμβατότητα APIs
-- Ένας κοινός πυρήνας SSE/routing στο `src/sse/*` + `open-sse/*` χειρίζεται την εκτέλεση, τη μετάφραση, τη ροή, την εναλλακτική λύση και τη χρήση του παρόχου
+- Τα app routes του Next.js κάτω από το `src/app/api/*` υλοποιούν τόσο τα API του πίνακα ελέγχου όσο και τα API συμβατότητας
+- Ένας κοινόχρηστος πυρήνας SSE/δρομολόγησης στα `src/sse/*` + `open-sse/*` χειρίζεται την εκτέλεση παρόχων, τη μετάφραση, τη ροή, την εφεδρική λειτουργία και τη χρήση
 
 ## Διαγράμματα Αναφοράς
 
@@ -514,9 +513,10 @@ flowchart LR
 
 ## 5) Συγχρονισμός Cloud
 
-- Αρχικοποίηση χρονοπρογραμματιστή: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Αρχικοποίηση scheduler: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Περιοδική εργασία: `src/shared/services/cloudSyncScheduler.ts`
 - Περιοδική εργασία: `src/shared/services/modelSyncScheduler.ts`
+- Περιοδική εργασία (προαιρετική ενεργοποίηση ανά σύνδεση): `src/shared/services/modelHealthCheckScheduler.ts` — ελέγχει τα μοντέλα μιας σύνδεσης, αποκρύπτει αυτόματα τις αποτυχίες και επαναφέρει μόνο όσα απέκρυψε η ίδια (`src/lib/db/modelHealthAutoHidden.ts`)
 - Διαδρομή ελέγχου: `src/app/api/sync/cloud/route.ts`
 
 ## Κύκλος Ζωής Αιτήματος (`/v1/chat/completions`)

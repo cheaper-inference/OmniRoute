@@ -55,6 +55,20 @@ export function toString(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+export function normalizeResponsesToolChoice(choice: unknown): unknown {
+  const record = toRecord(choice);
+  const { type, name, function: nested } = record;
+  if (name === undefined && nested === undefined) {
+    if (type === "auto" || type === "required" || type === "none") return type;
+  }
+  if (type !== "function" || typeof name === "string") return choice;
+
+  const functionName = toString(toRecord(nested).name).trim();
+  if (!functionName) return choice;
+  const { function: _nested, ...flatChoice } = record;
+  return { ...flatChoice, name: functionName };
+}
+
 export function imageUrlToText(value: unknown): string {
   if (typeof value === "string") return value;
   const record = toRecord(value);

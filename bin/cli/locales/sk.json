@@ -13,7 +13,8 @@
     "cancelled": "Zrušené.",
     "jsonOpt": "Výstup ako JSON",
     "yesOpt": "Preskočiť potvrdenie",
-    "positiveIntegerRequired": "Limit musí byť kladné celé číslo."
+    "positiveIntegerRequired": "Limit musí byť kladné celé číslo.",
+    "starHint": "★ OmniRoute je zadarmo. Ak to pomohlo, hviezda pomáha ostatným nájsť to: {url}"
   },
   "setup": {
     "title": "Nastavenie OmniRoute",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "Skontrolovať a synchronizovať lokálne kanály katalógu Radar",
     "status": "Zobraziť lokálne nastavenia Radar a stav vyrovnávacej pamäte kanálov",
-    "sync": "Synchronizovať katalóg, odporúčania, ponuky a Intel prostredníctvom lokálneho servera"
+    "sync": "Synchronizovať katalóg, odporúčania, ponuky a Intel prostredníctvom lokálneho servera",
+    "star": {
+      "description": "Odomknite pomocou GitHub",
+      "statusOption": "Zobraziť stav hviezdy miestneho radaru",
+      "forgetOption": "Vymazať uloženú autorizáciu radarovej hviezdy",
+      "recheckOption": "Skontrolujte hviezdu pomocou uloženého prihlásenia GitHub",
+      "jsonOption": "Vytlačte výsledok ako JSON",
+      "prompt": "Odomknite pomocou GitHub. Zadajte {userCode} na {verificationUri}.",
+      "unlocked": "Odomknuté ako @{login}. Ďakujem za hviezdičku.",
+      "unlockedStatus": "Radar je odblokovaný.",
+      "locked": "Radar je uzamknutý. Spustite omniroute radar star, aby ste ho odomkli.",
+      "announced": "Radar bude vyžadovať hviezdu GitHub od {enforceAfter}.",
+      "notRequired": "Radar v súčasnosti nevyžaduje hviezdu GitHub.",
+      "forgotten": "Autorizácia radarovej hviezdy bola vymazaná.",
+      "not_starred": "Vašu hviezdu sa nám zatiaľ nepodarilo nájsť. Označte úložisko a potom znova skontrolujte.",
+      "recheckHint": "Navštívte https://github.com/cheaper-inference/OmniRoute, a potom spustite omniroute radar star --recheck.",
+      "expired": "Platnosť autorizácie GitHub vypršala. Znova spustite príkaz.",
+      "denied": "Autorizácia GitHub bola zamietnutá.",
+      "tryLater": "Overenie radarovou hviezdičkou je dočasne nedostupné. Skúste to znova neskôr.",
+      "tokenInvalid": "Autorizujte GitHub znova pomocou všesmerovej radarovej hviezdy.",
+      "notConfigured": "Prihlásenie GitHub nie je nakonfigurované na lokálnom serveri.",
+      "loginRequired": "Spustite omniroute radar star, aby ste autorizovali GitHub.",
+      "conflictingOptions": "Vyberte len jeden z --status, --forget alebo --recheck.",
+      "error": "Nepodarilo sa dokončiť odomknutie hviezdičkou radaru."
+    }
   },
   "resilience": {
     "description": "Skontrolovať a spravovať mechanizmy odolnosti",
@@ -1282,7 +1307,7 @@
     "scaffold": "Vytvoriť základnú štruktúru nového doplnku"
   },
   "launch": {
-    "description": "Spustiť Claude Code nasmerovaný na OmniRoute (lokálne alebo vzdialene, s --profile)",
+    "description": "Spustite nástroj AI na programovanie nasmerovaný na OmniRoute: omniroute launch <tool> (Claude Code, ak nie je zadaný žiadny nástroj)",
     "token": "Token, ktorý má klient Claude odosielať (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nie je dostupný na porte {port}. Spustite ho pomocou príkazu 'omniroute serve'.",
     "notFound": "CLI 'claude' sa nenašlo v PATH.",

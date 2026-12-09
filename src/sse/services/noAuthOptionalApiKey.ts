@@ -16,6 +16,7 @@ import type { ProviderConnectionView } from "@/lib/db/providers/lazyConnectionVi
 import { buildConnectionConcurrencyFields } from "./connectionConcurrencyFields.ts";
 import { getCachedRawProviderConnections } from "@/lib/db/readCache";
 import { supportsApiKeyOnFreeProvider } from "@/shared/constants/providers";
+import { isMediaServiceEnabled, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 
 export function noAuthProviderAcceptsOptionalApiKey(providerId: string): boolean {
   if (supportsApiKeyOnFreeProvider(providerId)) return true;
@@ -62,7 +63,8 @@ function isConnectionHealthy(connection: ProviderConnectionView): boolean {
 
 export async function loadOptionalNoAuthApiKeyCredentials(
   providerId: string,
-  excludedConnectionIds: Set<string>
+  excludedConnectionIds: Set<string>,
+  serviceKind?: ConnectionMediaKind
 ): Promise<{
   apiKey: string;
   accessToken: null;
@@ -105,6 +107,7 @@ export async function loadOptionalNoAuthApiKeyCredentials(
         conn.id.length > 0 &&
         !excludedConnectionIds.has(conn.id) &&
         conn.isActive !== false &&
+        (!serviceKind || isMediaServiceEnabled(conn.providerSpecificData, serviceKind)) &&
         hasUsableConnectionCredential(conn)
     )
     .sort((a, b) => (a.priority || 999) - (b.priority || 999));

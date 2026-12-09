@@ -17,6 +17,7 @@ import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFin
 import type { SqliteAdapter } from "../adapters/types";
 import { parseModelAccessMode } from "../apiKeys/modelAccessMode";
 import { parseAllowedModels, parseIsActive, parseIsBanned } from "../apiKeys/rowParsers";
+import { decodeCompressionEngines } from "../apiKeys/compressionEngines";
 import { ensureApiKeyFallbackColumns } from "../apiKeyColumnFallbacks";
 import { decryptApiKeySecret, encryptApiKeySecret } from "../apiKeys/secretAtRest";
 import { SYSTEM_API_KEY_SOURCE, isSystemApiKeySecret } from "../apiKeys/systemKey";
@@ -127,12 +128,26 @@ export class ReservedSystemApiKeyImportError extends Error {
   }
 }
 
+// A database trigger can abort with this message to reserve an API key ID.
+export const RESERVED_API_KEY_ID_ABORT_MESSAGE = "Reserved system API key ID";
+
 export function importApiKeyRecord(db: SqliteAdapter, columns: string[], apiKey: JsonRecord) {
   if (isReservedSystemApiKeyImport(db, apiKey)) throw new ReservedSystemApiKeyImportError();
   const existing = selectExistingRow(db, "api_keys", apiKey.id);
   const values = mapBackupRecordToColumns(apiKey, columns);
+  if (values.compression_engines !== undefined) {
+    const parsed = decodeCompressionEngines(values.compression_engines);
+    if (!parsed.success) throw new Error("Invalid API key compression engines in backup");
+  }
   applyModelAccess(values, apiKey, existing);
   if (existing) applyStricterLifecycle(values, existing);
   else applyNewKeyDefaults(values, columns);
-  upsertColumns(db, "api_keys", values, existing !== undefined);
+  try {
+    upsertColumns(db, "api_keys", values, existing !== undefined);
+  } catch (error) {
+    if (error instanceof Error && error.message === RESERVED_API_KEY_ID_ABORT_MESSAGE) {
+      throw new ReservedSystemApiKeyImportError();
+    }
+    throw error;
+  }
 }

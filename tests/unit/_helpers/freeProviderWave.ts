@@ -61,7 +61,7 @@ export interface ProviderExpectation {
   discontinued?: string[];
   absent?: string[];
   unit?: FreeQuotaUnit;
-  hasFree: boolean;
+  hasFree: boolean | undefined;
   freeNote?: RegExp;
   contribution: Contribution;
   retired?: Array<Pick<RetiredFreeRow, "modelId" | "lastListedMonthlyTokens" | "reason">>;
@@ -81,7 +81,7 @@ export interface WaveRegistryExpectation {
 
 export interface RiskNoticeExpectation {
   id: string;
-  tos: "ok" | "caution" | "avoid";
+  tos: "ok" | "caution" | "ambiguous" | "avoid";
   riskNotice?: RiskNoticeVariant;
 }
 

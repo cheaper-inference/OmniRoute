@@ -18,94 +18,119 @@
 
 ## 1. गोष्टी कुठे असतात
 
-- **किट.** `packages/ui-kit/src` ही `packages/ui-kit/UPSTREAM.md` मध्ये पिन केलेल्या कमिटमधील अपस्ट्रीम `src/` ची बाइट-टू-बाइट प्रत आहे (याच फाइलमध्ये परवान्याची अधिकृतताही नोंदवलेली आहे); `PATCHES.md` मध्ये स्थानिक पॅचची यादी आहे (एकही नाही). हे स्रोत म्हणून वापरले जाते, बिल्डशिवाय: `next.config.mjs` ते ट्रान्सपाइल करते, आणि `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src` तसेच `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` असे मॅप करते (`vitest.config.ts` आणि `vitest.mcp.config.ts` मध्येही तोच अलायस आहे). किट घटक त्याच्या सबपाथद्वारे (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…) इम्पोर्ट करा; `@omniroute/ui-kit` बॅरलद्वारे कधीही करू नका: बॅरल प्रत्येक इम्पोर्टरमध्ये प्रत्येक घटक (डेट पिकरसह) आणते. किटची स्टाइलशीट `src/app/globals.css` द्वारे समाविष्ट केली जाते (`@import "../../packages/ui-kit/src/ci-styles.css"`, ही संपूर्ण शीट आहे: कोअर `ci-ui.css` तसेच प्रत्येक पॅटर्न फॅमिली).
-- **टोकन्स.** `packages/ui-kit/src/ci-tokens.css` मध्ये `--ci-*` टोकन्स घोषित केले आहेत; `src/app/globals.css` त्यांना जुन्या OmniRoute नावांशी (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`) जोडते, त्यामुळे विद्यमान `var(--color-*)` रीड्स आणि Tailwind युटिलिटीज कार्यरत राहतात. नवीन कोडमध्ये Tailwind युटिलिटीज (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) किंवा किट क्लासेस वापरा — हेक्स मूल्य कधीही वापरू नका (`tests/unit/design-kit-bridge.test.ts` हा नियम तपासते). `text-primary` हे `--text-color-primary` द्वारे `--color-primary-ink` ला रिझॉल्व्ह होते, त्यामुळे प्राथमिक मजकूर वाचनीय राहतो, तर `bg-primary`/`border-primary` अॅक्सेंट पृष्ठभाग कायम ठेवतात: Editions अंतर्गत ते किटचे `--ci-color-accent-active` असते (लाइटमध्ये गडद कॉपर `#99562f`, डार्कमध्ये कॉपर अॅक्सेंट); Classic अंतर्गत लाइटमध्ये lime-800 आणि डार्कमध्ये लाइम अॅक्सेंट असतो. चार्ट मालिकांमध्ये `--color-chart-1` … `--color-chart-8` वापरले जातात; प्रत्येकासाठी मजकुरासाठी सुरक्षित `--color-chart-N-ink` आणि अपारदर्शक `--color-chart-N-subtle` चिप टिंट असते, आणि त्यांची नेमणूक किटच्या मालिका क्रमाने (`ciChartSeriesOrder`) केली जाते.
-- **थीम्स.** `<html className="ci-theme">` (`src/app/layout.tsx`) दस्तऐवजासाठी किट थीम सक्षम करते. पसंती `light`, `dark` किंवा `system` असते (`src/shared/constants/appConfig.ts` मधील `THEME_CONFIG.defaultTheme = "system"`; `system` हे `prefers-color-scheme` चे अनुसरण करते). `src/store/themeStore.ts` मधील `applyTheme()` (`src/app/layout.tsx` मध्ये इनलाइन केलेल्या `THEME_BOOT_SCRIPT` द्वारे प्रतिबिंबित) `data-theme="dark"|"light"` सेट करते आणि `<html>` वरील `.dark` क्लास एकत्र टॉगल करते. किटचा डार्क टोकन संच `data-theme="dark"` वर आधारित आहे (`packages/ui-kit/src/ci-tokens.css`); OmniRoute चे स्वतःचे डार्क ओव्हरराइड्स (`globals.css` मधील `.dark` ब्लॉक) आणि जुनी Tailwind `dark:` युटिलिटीज `.dark` क्लासवर आधारित आहेत. अॅक्सेंट रंगाचे कोणतेही प्रीसेट नाहीत: अॅक्सेंट नेहमी किटमधून येतो, आणि जुन्या बिल्डमधील जतन केलेला प्रीसेट स्टोअर लोड झाल्यावर काढून टाकला जातो.
-- **पॅलेट्स.** दोन पॅलेट्स आहेत, दोन्ही किटमधून (`src/shared/constants/appearancePalette.ts`): डीफॉल्ट `editions` आणि `classic`. Editions म्हणजे `<html>` वरील किटचा `data-ci-appearance="editions"` अॅट्रिब्यूट, जो `ci-editions.css` (`ci-ui.css` द्वारे इम्पोर्ट केलेले) `data-theme` सोबत एकत्र वापरते; Classic म्हणजे या अॅट्रिब्यूटचा अभाव. रूट लेआउट हे अॅट्रिब्यूट सर्व्हरवर रेंडर करते, त्यामुळे काहीही साठवलेले नसलेल्या (किंवा JS नसलेल्या) अभ्यागताला प्रत्येक पृष्ठभागावर — डॅशबोर्ड, लॉगिन, `/status`, एरर पेजेस, `/docs` आणि PWA — Editions मिळते. ही निवड थीमसोबत त्याच `theme` स्टोअरमध्ये (`palette`, `setPalette()`, `applyPalette()` `src/store/themeStore.ts` मध्ये) जतन केली जाते आणि `THEME_BOOT_SCRIPT` द्वारे पेंटपूर्वी लागू केली जाते (`src/shared/utils/themeBootScript.ts`, लेआउटच्या `<head>` मध्ये इनलाइन); साठवलेले पॅलेट `"classic"` असेल तेव्हाच हे अॅट्रिब्यूट काढते. रूट लेआउटच्या बाहेर असलेले `src/app/global-error.tsx` त्याच स्टोअरमधून ते लागू करते. `data-ci-appearance` इतर कोणत्याही घटकावर ठेवू नका: किट ते `html:root:has([data-ci-appearance="editions"])` सोबत जुळवते, त्यामुळे एक वंशज संपूर्ण दस्तऐवज बदलून टाकेल. Editions मधील `data-ci-editions-variant="landing"` व्हेरिएंट मार्केटिंग पेजेससाठी आहे, डॅशबोर्डसाठी नाही. ब्राउझर क्रोम: सर्व्हर डीफॉल्ट Editions `viewport.themeColor` मध्ये रेंडर करतो (`prefers-color-scheme` साठी प्रत्येकी एक टॅग) आणि वेब मॅनिफेस्टमध्ये — `src/shared/constants/pwaThemeColors.ts` मधील `PWA_THEME_COLORS`, Editions मधील `--ci-color-background` (`#f3f1e9` / `#11120f`) ची एकमेव प्रतिकृती, `tests/unit/pwa-theme-colors.test.ts` द्वारे `ci-editions.css` शी पिन केलेली. त्यानंतर लाइव्ह `<meta name="theme-color">` साठवलेल्या पॅलेट आणि मोडचे अनुसरण करते: `THEME_BOOT_SCRIPT` पेंटपूर्वी टॅग पुन्हा लिहिते आणि थीम स्टोअरच्या अॅक्शन्स प्रत्येक बदलानंतर ते करते (`src/shared/utils/themeColorMeta.ts` मधील `resolveThemeColor()` / `applyThemeColor()`, तसेच किटच्या `ciTokens` मधून वाचलेले `CLASSIC_PAGE_BACKGROUND`). स्पष्ट light/dark थीम प्रत्येक टॅग त्या मोडवर सेट करते; `system` प्रत्येक स्कीमसाठी एक रंग ठेवते. मॅनिफेस्ट Editionsच राहतो: तो प्रत्येक इन्स्टॉलेशनवेळी एकदाच फेच केला जातो आणि पसंतीशिवाय असतो. Monaco त्याचे रंग एका प्रोबमधून वाचते (`monacoKitTheme.ts`); Editions अंतर्गत, किट Editions light/dark हे रूटवरून रिझॉल्व्ह करत असल्यामुळे, प्रोब रीड एका सिंक्रोनस पाससाठी रूटचे `data-theme` उलटवते.
-- **घटक (अॅडॅप्टर्स).** `src/shared/components/index.tsx` OmniRoute घटक API (तीच नावे, डीफॉल्ट एक्सपोर्ट्स आणि प्रॉप्स) कायम ठेवते आणि त्यामागील प्रिमिटिव्ह्ज किटवरील अॅडॅप्टर्स आहेत: फॉर्म्स (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), ओव्हरले आणि फीडबॅक (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), रचना (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) आणि टेबल्स (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). अॅडॅप्टर किट घटक सबपाथद्वारे इम्पोर्ट करतो आणि जुन्या प्रॉप्सना त्यावर मॅप करतो — उदाहरणार्थ, `Button variant="primary"` हा किटचा `default` बटण आहे (`--ci-button-primary-*`: लाइटमध्ये इन्व्हर्स पृष्ठभाग, डार्कमध्ये त्याच्या `--ci-color-accent-foreground` इंकसह अॅक्सेंट), `danger` हे `destructive` आहे आणि `warning` हे किटचे `warning` बटण आहे. `Badge` चे स्टेटस व्हेरिएंट्स किट टोन आहेत आणि `<option>` चिल्ड्रेन असलेला `Select` किटचा `NativeSelect` रेंडर करतो.
-  दोन अॅडॅप्टर्स इंडेक्समधून नव्हे तर पाथद्वारे इम्पोर्ट केले जातात: `InteractiveTableRow` (`src/shared/components/InteractiveTableRow.tsx`) हा किटचा `TableRow` आहे, जो `onActivate` आणि `selected` स्वीकारतो आणि Tab, Enter व Space ला प्रतिसाद देतो; तसेच `CodePreview` (`src/shared/components/CodePreview.tsx`) हा किटचा कोड ब्लॉक आहे, ज्याची कॉपी लेबले भाषांतरित केलेली आहेत. `tests/unit/ui/adapters/*.test.tsx` प्रत्येक अॅडॅप्टरला निश्चित करतात.
-- **शेल.** `src/app/(dashboard)/layout.tsx` `DashboardLayout` रेंडर करते, जे
-  `src/shared/components/layouts/DashboardShell.tsx` रेंडर करते: किटचे `SidebarProvider` / `Sidebar` /
-  `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), ज्यामध्ये OmniRoute चे नेव्हिगेशन लॉजिक
-  `src/shared/components/Sidebar.tsx` मध्ये आहे. `#main-content` कडे जाणारी "सामग्रीकडे जा" लिंक ही फोकस करता येणारी
-  पहिली घटक आहे. `src/shared/components/Header.tsx` मध्ये किटचे `SidebarTrigger` (शेलमधील एकमेव साइडबार
-  टॉगल), Keak चे `ProductSwitcher` आणि कमांड-पॅलेट ओपनर असतात; `#main-content` मध्ये किटचे
-  `PageHeader` (`.ci-page-header`) माउंट केलेले नसतानाच ते रूटचे शीर्षक दाखवते, त्यामुळे स्वतःचा
-  `PageHeader` असलेल्या पेजवर एकच `h1` असतो. `src/shared/components/CommandPalette.tsx` हा किटचा `Dialog` आहे.
+- **किट.** `packages/ui-kit/src` हे `packages/ui-kit/UPSTREAM.md` मध्ये पिन केलेल्या कमिटवरील upstream `src/` ची byte-for-byte प्रत आहे (याच फाइलमध्ये परवान्याची अधिकृतताही नोंदवलेली आहे); `PATCHES.md` मध्ये स्थानिक patchesची यादी आहे (एकही नाही). हे source म्हणून वापरले जाते, build शिवाय: `next.config.mjs` त्याचे transpile करते आणि `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src` तसेच `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` असे मॅप करते (`vitest.config.ts` आणि `vitest.mcp.config.ts` मध्येही हाच alias आहे). किट component त्याच्या subpathद्वारे (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…) import करा; `@omniroute/ui-kit` barrelद्वारे कधीही करू नका: barrel प्रत्येक importerमध्ये प्रत्येक component (date pickerसह) ओढतो. किट stylesheet `src/app/globals.css` मधून येते (`@import "../../packages/ui-kit/src/ci-styles.css"`, पूर्ण sheet: core `ci-ui.css` तसेच प्रत्येक pattern family).
+- **Tokens.** `packages/ui-kit/src/ci-tokens.css` मध्ये `--ci-*` tokens घोषित केले आहेत; `src/app/globals.css` त्यांना legacy OmniRoute नावांशी (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`) जोडते, त्यामुळे सध्याचे `var(--color-*)` reads आणि Tailwind utilities कार्यरत राहतात. नवीन codeमध्ये Tailwind utilities (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) किंवा kit classes वापरा — hex value कधीही वापरू नका (`tests/unit/design-kit-bridge.test.ts` bridgeची अंमलबजावणी तपासते). `text-primary` हे `--text-color-primary` द्वारे `--color-primary-ink` वर resolve होते, त्यामुळे primary text वाचनीय राहतो, तर `bg-primary`/`border-primary` accent surface कायम ठेवतात: Editions अंतर्गत ते किटचे `--ci-color-accent-active` आहे (lightमध्ये गडद copper `#99562f`, darkमध्ये copper accent); Classic अंतर्गत lightमध्ये lime-800 आणि darkमध्ये lime accent. Chart series `--color-chart-1` … `--color-chart-8` वापरतात; प्रत्येकाकडे text-safe `--color-chart-N-ink` आणि अपारदर्शक `--color-chart-N-subtle` chip tint असते, जी किटच्या series क्रमाने (`ciChartSeriesOrder`) नियुक्त केली जाते.
+- **Themes.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) documentला kit theme आणि kit scrollbars (`--ci-scrollbar-*` tokens) वापरण्यास सक्षम करते (`globals.css` मध्ये स्वतःचा scrollbar rule नाही; तसेच कोणत्याही elementने `scrollbar-width` किंवा `scrollbar-color` सेट करू नये, कारण त्यामुळे Chromium आणि Safariमध्ये kit styling काढली जाते; `tests/unit/design-kit-bridge.test.ts` दोन्ही बाबींची खात्री करते). Preference `light`, `dark` किंवा `system` आहे (`src/shared/constants/appConfig.ts` मधील `THEME_CONFIG.defaultTheme = "system"`); `system` `prefers-color-scheme`चे अनुसरण करते. `src/store/themeStore.ts` मधील `applyTheme()` (`src/app/layout.tsx` मध्ये inline केलेल्या `THEME_BOOT_SCRIPT`द्वारे प्रतिबिंबित) `data-theme="dark"|"light"` सेट करते आणि `<html>` वरील `.dark` class एकत्र toggle करते. किटचा dark token set `data-theme="dark"` वर आधारित आहे (`packages/ui-kit/src/ci-tokens.css`); OmniRouteचे स्वतःचे dark overrides (`globals.css` मधील `.dark` block) आणि legacy Tailwind `dark:` utilities `.dark` classवर आधारित आहेत. Accent color presets नाहीत: accent नेहमी kitमधून येतो आणि जुन्या buildमधील persisted preset store load होताना काढून टाकला जातो.
+- **Palettes.** दोन, दोन्ही kitमधून (`src/shared/constants/appearancePalette.ts`): default असलेले `editions` आणि `classic`. Editions म्हणजे `<html>` वरील kitचे `data-ci-appearance="editions"` attribute, जे `ci-ui.css`ने import केलेले `ci-editions.css`, `data-theme`सोबत combine केले जाते; Classic म्हणजे या attributeचा अभाव. Root layout हे attribute server-render करते, त्यामुळे काहीही stored नसलेल्या (किंवा JS नसलेल्या) visitorला प्रत्येक surfaceवर — dashboard, login, `/status`, error pages, `/docs` आणि PWAवर — Editions मिळते. Choice त्याच `theme` storeमध्ये themeच्या शेजारी persisted केली जाते (`palette`, `setPalette()`, `applyPalette()` in `src/store/themeStore.ts`) आणि `THEME_BOOT_SCRIPT`द्वारे paintपूर्वी लागू केली जाते (`src/shared/utils/themeBootScript.ts`, layoutच्या `<head>`मध्ये inline केलेले); stored palette `"classic"` असतानाच attribute काढले जाते; `src/app/global-error.tsx`, root layoutच्या बाहेर असल्याने, त्याच storeमधून ते लागू करते. `data-ci-appearance` इतर कोणत्याही elementवर ठेवू नका: kit ते `html:root:has([data-ci-appearance="editions"])`सह match करते, त्यामुळे एक descendant संपूर्ण document switch करेल. Editionsचे `data-ci-editions-variant="landing"` variant marketing pagesसाठी आहे, dashboardसाठी नाही. Browser chrome: server default, Editions, `viewport.themeColor`मध्ये (प्रत्येक `prefers-color-scheme`साठी एक tag) आणि web manifestमध्ये render करतो — `src/shared/constants/pwaThemeColors.ts` मधील `PWA_THEME_COLORS`, Editionsच्या `--ci-color-background` (`#f3f1e9` / `#11120f`)चा एकमेव mirror, `tests/unit/pwa-theme-colors.test.ts`द्वारे `ci-editions.css`ला pinned आहे. Live `<meta name="theme-color">` त्यानंतर stored palette आणि modeचे अनुसरण करते: `THEME_BOOT_SCRIPT` paintपूर्वी tags पुन्हा लिहिते आणि theme storeच्या actions प्रत्येक बदलाच्या वेळी ते करतात (`src/shared/utils/themeColorMeta.ts` मधील `resolveThemeColor()` / `applyThemeColor()`, `ciTokens`मधून वाचलेल्या `CLASSIC_PAGE_BACKGROUND`सह). स्पष्ट light/dark theme प्रत्येक tag त्या modeवर सेट करते; `system` प्रत्येक schemeसाठी एक colour ठेवते. Manifest Editionsच राहतो: तो प्रत्येक installवेळी एकदाच fetch केला जातो, preferenceशिवाय. Monaco त्याचे colours probeमधून वाचतो (`monacoKitTheme.ts`); Editions अंतर्गत probe read एका synchronous passसाठी root `data-theme` flip करते, कारण kit Editions light/darkचे resolution rootमधून करते.
+- **Components (adapters).** `src/shared/components/index.tsx` OmniRoute component API (तीच names, default exports आणि props) कायम ठेवते आणि त्यामागील primitives kitवरील adapters आहेत: forms (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays आणि feedback (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) आणि tables (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Adapter kit componentला subpathद्वारे import करतो आणि legacy props त्यावर मॅप करतो — उदाहरणार्थ, `Button variant="primary"` हे kitचे `default` button आहे (`--ci-button-primary-*`: lightमध्ये inverse surface, darkमध्ये त्याच्या `--ci-color-accent-foreground` inkसह accent), `danger` म्हणजे `destructive`, आणि `warning` हे kitचे `warning` button आहे. `Badge` status variants हे kit tones आहेत आणि `<option>` children असलेला `Select` kitचे `NativeSelect` render करतो.
+  एक adapter indexमधून नव्हे, तर pathद्वारे import केला जातो: `CodePreview` (`src/shared/components/CodePreview.tsx`), म्हणजे copy labelsचे भाषांतर केलेला kit code block.
+  Clickable table rowसाठी adapter नाही: तो `onActivate` आणि `selected`सह kitचा `TableRow` आहे.
+  `tests/unit/ui/adapters/*.test.tsx` प्रत्येक adapterला pin करतात.
+- **शेल.** `src/app/(dashboard)/layout.tsx` `DashboardLayout` रेंडर करते, जे शेलला
+  `KitLabelsProvider` मध्ये रॅप करते (प्रत्येक स्क्रीनसाठी किटमधील मजकूर एकदाच सेट केला जातो:
+  टेबलच्या कायमस्वरूपी स्क्रोलबारचे नाव देणारे भाषांतरित वाक्य) आणि
+  `src/shared/components/layouts/DashboardShell.tsx` रेंडर करते: किटचे
+  `SidebarProvider` / `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), ज्यामध्ये
+  OmniRoute चे नेव्हिगेशन लॉजिक `src/shared/components/Sidebar.tsx` मध्ये आहे. `#main-content` कडे
+  "सामग्रीकडे वगळा" ही लिंक फोकस करता येणारा पहिला घटक आहे. `src/shared/components/Header.tsx` मध्ये किटचे
+  `SidebarTrigger` (शेलचा एकमेव साइडबार टॉगल), Keak चे `ProductSwitcher` आणि कमांड-पॅलेट उघडणारा घटक
+  आहे; `#main-content` मध्ये किटचे `PageHeader` (`.ci-page-header`) माउंट केलेले नसतानाच ते रूटचे शीर्षक
+  दाखवते, त्यामुळे स्वतःचा `PageHeader` असलेल्या पेजवर एकच `h1` असतो. `src/shared/components/CommandPalette.tsx`
+  हा किटचा `Dialog` आहे.
 - **आयकॉन्स.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) हे नाव
-  `ICON_MAP` (`src/shared/constants/iconMap.ts`) द्वारे स्क्रीन वापरत असलेल्या Material Symbols शब्दसंग्रहातून
-  Lucide ग्लिफमध्ये रूपांतरित करते. Material Symbols फॉन्ट आणि पॅकेज काढून टाकले आहेत: नकाशामध्ये नसलेले
-  नाव तटस्थ प्लेसहोल्डर ग्लिफ (`data-icon-missing="true"`) रेंडर करते आणि production बाहेरील
-  वातावरणात कन्सोल चेतावणी नोंदवते. `npm run gen:icon-map` वापरात असलेली पण नकाशामध्ये नसलेली नावे
-  प्रिंट करते (`tests/unit/icon-map-coverage.test.ts` Lucide आयकॉन नसलेल्या कोणत्याही नावावर अयशस्वी होते;
-  `tests/unit/icon-map-object-values.test.ts` लुकअप ऑब्जेक्टमध्ये साठवलेल्या नावांची तपासणी करते);
+  `ICON_MAP` (`src/shared/constants/iconMap.ts`) मार्फत — स्क्रीन वापरत असलेल्या Material Symbols शब्दसंग्रहातून —
+  Lucide ग्लिफशी जोडते. Material Symbols फॉन्ट आणि पॅकेज काढून टाकले आहेत: मॅपमध्ये नसलेले नाव
+  तटस्थ प्लेसहोल्डर ग्लिफ (`data-icon-missing="true"`) रेंडर करते आणि प्रॉडक्शनच्या बाहेर कन्सोल चेतावणी
+  नोंदवते. `npm run gen:icon-map` वापरात असलेली पण मॅपमध्ये नसलेली नावे प्रिंट करते
+  (`tests/unit/icon-map-coverage.test.ts` Lucide आयकॉn नसलेल्या कोणत्याही नावावर अयशस्वी होते;
+  `tests/unit/icon-map-object-values.test.ts` लुकअप ऑब्जेक्ट्समध्ये साठवलेल्या नावांची तपासणी करते);
   `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` लिटरल
   `<span className="material-symbols-outlined">` स्पॅन्सचे `<Icon>` मध्ये पुनर्लेखन करते.
-- **ब्रँड.** `src/shared/components/OmniRouteLogo.tsx` किटला रॅप करते: डीफॉल्ट एक्सपोर्ट `OmniRouteLogo`
-  `ProductIcon product="omniroute" variant="glyph"` (inline SVG, `basePath`-safe) रेंडर करते आणि
-  `OmniRouteLockup` `ProductLockup product="omniroute"` (सुलभ नाव "Keak OmniRoute") किंवा, व्हाइट-लेबल
-  ऑपरेटरसाठी, त्यांचे स्वतःचे `name`/`logoSrc` रेंडर करते. प्रॉडक्ट-स्विचरची गंतव्ये
+- **ब्रँड.** `src/shared/components/OmniRouteLogo.tsx` किटला रॅप करते: डीफॉल्ट एक्सपोर्ट
+  `OmniRouteLogo` `ProductIcon product="omniroute" variant="glyph"` (इनलाइन SVG, `basePath`-सुरक्षित)
+  रेंडर करते आणि `OmniRouteLockup` `ProductLockup product="omniroute"` (अॅक्सेसिबल नाव "Keak OmniRoute")
+  किंवा, व्हाइट-लेबल ऑपरेटर्ससाठी, त्यांचे स्वतःचे `name`/`logoSrc` रेंडर करते. प्रॉडक्ट-स्विचरची गंतव्ये
   `src/shared/constants/keakProducts.ts` (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`) मध्ये आहेत.
   स्वतंत्र स्क्रीन — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
   `src/app/offline/page.tsx`, `src/app/not-found.tsx` आणि `src/shared/components/ErrorPageScaffold.tsx`
   — लॉकअप दाखवतात; `tests/unit/brand-pages-static.test.ts` याची खात्री करते.
 
-## 2. नियम
+## २. नियम
 
-1. टोकन वापरा, लिटरल्स कधीही नाही. जाणीवपूर्वक ठेवलेले अपवाद: नेहमी गडद असलेले कन्सोल टर्मिनल आणि
-   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), लिटरल हेक्सची गरज असलेल्या कॉलर्ससाठी
-   किटच्या स्टेटस पॅलेटचा resolved-hex आरसा. कॅटेगॉरिकल पॅलेट्स आता अपवाद नाहीत:
-   ते किटच्या आठ चार्ट टोकन्सवर (`--color-chart-1..8`, तसेच `-ink`/`-subtle`) आणि किट
-   सिरीज क्रमाने, `src/shared/utils/categoricalPalette.ts` द्वारे आणि रूटिंग स्ट्रॅटेजीसाठी
-   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` द्वारे आधारित असतात; ReactFlow edges आणि orchestration
-   canvas थीम-जागरूक `--orch-status-*` व्हेरिएबल्स वाचतात (`src/shared/components/flow/edgeStyles.ts`).
-2. `packages/ui-kit/src` मध्ये हाताने कधीही बदल करू नका: `scripts/dev/sync-ui-kit.sh <commit>` सह सिंक करा; कोणताही बाइट
-   पिन केलेल्या upstream commit पेक्षा वेगळा असल्यास pre-commit gate
-   `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) अयशस्वी होतो
-   (upstream clone, `UI_KIT_CLONE` किंवा `_references/cheaper-inference-ui-kit` उपलब्ध नसल्यास तो चेतावणीसह
-   वगळला जातो). किटमध्ये एखादी गोष्ट नसल्यास, adapter किंवा screen मध्ये त्याभोवती उपाय करा आणि upstream कडे ती मागा.
-3. किटमधील मजकुराचे डीफॉल्ट इंग्रजीत आहेत (`label = "Loading"`, `loadingLabel = "Loading table"`…) — किटचा
-   कोणताही component मजकूर रेंडर करतो तेव्हा `useTranslations(...)` मधून भाषांतरित स्ट्रिंग्स पास करा.
-4. Tailwind utilities किट component classes वर प्राधान्य मिळवतात (किट
-   `@layer theme, base, components, utilities` घोषित करते आणि त्याचे नियम `components` मध्ये असतात) — spacing आणि
-   layout साठी utilities वापरा, किट components ला पुन्हा रंग देण्यासाठी नाही. Typography हा अपवाद आहे:
-   `packages/ui-kit/src/ci-typography.css` कोणत्याही layer च्या बाहेर import केला जातो, त्यामुळे त्याचे tag rules
-   utilities वर मात करतात. Weight, `tracking-*` आणि `leading-*` classes चा `h1`–`h6` वर काहीही परिणाम होत नाही,
-   table cells वर weight आणि `tracking-*` चा काहीही परिणाम होत नाही, आणि buttons वर weight चा काहीही परिणाम होत नाही
-   (`tests/unit/dead-typography-classes.test.ts` त्यांना तेथे नाकारते); `font-mono` चा
-   `th`, `td`, `button`, `input` आणि `textarea` वर काहीही परिणाम होत नाही. Size, colour आणि `uppercase` utilities मात्र लागू होतात.
+1. टोकन्स, कधीही लिटरल्स नाहीत. जाणीवपूर्वक ठेवलेले अपवाद: नेहमी गडद असलेले कन्सोल टर्मिनल आणि
+   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), म्हणजे लिटरल हेक्स आवश्यक असलेल्या कॉलर्ससाठी
+   किट स्टेटस पॅलेटचा resolved-hex आरसा. वर्गीकरणात्मक पॅलेट्स आता अपवाद नाहीत:
+   `src/shared/utils/categoricalPalette.ts` द्वारे आणि रूटिंग स्ट्रॅटेजीसाठी
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` द्वारे, किटच्या आठ चार्ट टोकन्सवर
+   (`--color-chart-1..8`, तसेच `-ink`/`-subtle`) आणि किट सीरिज क्रमाने ती आधारित असतात;
+   ReactFlow edges आणि orchestration canvas थीम-जागरूक `--orch-status-*` व्हेरिएबल्स वाचतात
+   (`src/shared/components/flow/edgeStyles.ts`).
+2. `packages/ui-kit/src` मध्ये हाताने कधीही बदल करू नका: `scripts/dev/sync-ui-kit.sh <commit>` वापरून
+   सिंक करा; `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) हे प्री-कमिट गेट पिन केलेल्या
+   upstream commit पेक्षा वेगळ्या कोणत्याही बाइटवर अपयशी ठरते (upstream clone,
+   `UI_KIT_CLONE` किंवा `_references/cheaper-inference-ui-kit` उपलब्ध नसल्यास ते इशाऱ्यासह
+   वगळले जाते). किटमध्ये काही गोष्ट नसल्यास, adapter किंवा screen मध्ये त्यावर उपाय करा आणि
+   upstream कडे ती मागा.
+3. किटमधील मजकुराची डीफॉल्ट मूल्ये इंग्रजीत आहेत (`label = "Loading"`, `loadingLabel = "Loading table"`…) —
+   किटचा एखादा घटक मजकूर रेंडर करतो तेव्हा `useTranslations(...)` मधून भाषांतरित स्ट्रिंग्स पास करा.
+4. Tailwind utilities किट घटकांच्या classes पेक्षा प्रभावी ठरतात (किट
+   `@layer theme, base, components, utilities` घोषित करते आणि त्याचे नियम `components` मध्ये असतात) —
+   spacing आणि layout साठी utilities वापरा, किट घटकांना नव्या रंगात रंगवण्यासाठी नाही. Typography हा अपवाद आहे:
+   `packages/ui-kit/src/ci-typography.css` कोणत्याही layer च्या बाहेर import केले जाते, त्यामुळे त्याची tag
+   defaults utilities वर प्रभावी ठरतात. `h1`–`h6` वर weight, `tracking-*` आणि `leading-*` classes चा
+   परिणाम होत नाही; table cells वर weight आणि `tracking-*` चा परिणाम होत नाही; तसेच buttons वर weight चा
+   परिणाम होत नाही (`tests/unit/dead-typography-classes.test.ts` येथे त्या नाकारते);
+   `th`, `td`, `button`, `input` आणि `textarea` वर `font-mono` चा परिणाम होत नाही. Size, colour आणि
+   `uppercase` utilities मात्र लागू होतात. Tag defaults मधून बाहेर पडण्याचे दोन मार्ग आहेत आणि
+   त्यांपैकी कोणताही weight किंवा tracking सेट करण्यासाठी utility वापरण्याचा मार्ग बनत नाही:
+   - किट type class असलेला element tag defaults मधून वगळला जातो, त्यामुळे class कोणत्याही tag वर समान
+     दिसतो. Role classes (`type-heading`, `type-body`, `type-reading`, `type-control`, `type-data`,
+     `type-caption`) देखील unlayered आहेत, त्यामुळे त्यांच्या शेजारी utilities अजूनही प्रभावहीन ठरतात.
+     `ci-eyebrow` हा `components` rule आहे: `<h3 className="ci-eyebrow">` ला आता eyebrow type मिळतो,
+     आणि त्यावरील utility लागू होते (guard त्यावर आक्षेप घेत नाही), पण eyebrow चे स्वतःचे
+     `data-size` आणि `data-weight` प्राधान्याने वापरा. `ci-heading` हा असा मार्ग नाही: heading default
+     अजूनही लागू होतो.
+   - Container वर `data-ci-type-roles="layered"` दिल्यास त्याखालील सर्व गोष्टींचे tag defaults
+     `@layer utilities.ci-type-roles` मध्ये, host utilities च्या खाली, हलवले जातात. Dashboard हे सेट करत
+     नाही: ते सेट केल्यास त्याखालील प्रत्येक weight, tracking आणि leading utility त्वरित लागू होऊ लागते,
+     त्यामुळे हाच rule आणि guard यांचा त्याच बदलात आढावा घेणे आवश्यक आहे (attribute `src/` अंतर्गत दिसल्यास
+     guard अपयशी ठरतो).
 5. Headings: page आणि section titles साठी `.ci-heading`; error-page status code सारख्या मोठ्या, विरळ
    display text साठीच `.ci-dashboard-display`. दोन्ही Switzer वापरतात.
-6. `tests/unit/dashboard-kit-sweep.test.ts` किटचा अवलंब तपासते: `src/app` किंवा `src/shared/components` अंतर्गत
-   Material ligature span नसावा; dashboard tree मध्ये (`src/app/(dashboard)` आणि `src/shared/components`) raw
-   `<select>`, `<textarea>` किंवा `<table>` नसावे आणि सूचीबद्ध अपवादांबाहेर हाताने तयार केलेले
-   `role="dialog"` नसावे ( `Select` adapter ची native branch,
-   `RequestLoggerDetail`); तेथे असलेल्या प्रत्येक raw `<button>` किंवा `<input>` च्या जास्तीत जास्त
-   3 ओळी आधी कारणासह `kit-exception:` असलेली comment असणे आवश्यक आहे; palette hues आणि `dark:` variants
-   फक्त test मध्ये सूचीबद्ध केलेल्या files मध्येच असाव्यात.
-7. PR पूर्वी दोन्ही themes आणि 390 px viewport तपासा (screenshots); `tests/e2e/a11y.spec.ts` axe चालवते.
-8. Colour utility ने `src/app/globals.css` मधील `@theme` block च्या token चे नाव वापरले पाहिजे: तेथे नसलेले नाव
-   (`text-text`, `bg-bg-muted`, `text-danger`…) कोणतेही CSS तयार करत नाही आणि element ला inherited colour मिळतो
-   (`tests/unit/theme-color-classes.test.ts`). `card` class नाही: `Card` adapter वापरा
-   (`tests/unit/no-bare-card-class.test.ts`). Chart colour मधील text साठी `text-chart-N-ink` वापरा;
-   `text-chart-N` icons आणि strokes साठी आहे
-   (`tests/unit/chart-ink-for-text.test.ts`). Translucent colour `color-mix` वापरून तयार करा; `var()` असू शकणाऱ्या
-   value ला hex alpha जोडून कधीही तयार करू नका
+6. `tests/unit/dashboard-kit-sweep.test.ts` किटचा अवलंब तपासते: `src/app` किंवा
+   `src/shared/components` अंतर्गत Material ligature span नसावा; dashboard tree मध्ये
+   (`src/app/(dashboard)` आणि `src/shared/components`) कोणतेही raw `<select>`, `<textarea>` किंवा
+   `<table>` नसावे आणि सूचीबद्ध अपवादांबाहेर हाताने तयार केलेले `role="dialog"` नसावे
+   (`Select` adapter ची native branch, `RequestLoggerDetail`); तेथे प्रत्येक raw `<button>` किंवा
+   `<input>` च्या वर जास्तीत जास्त 3 ओळींच्या अंतरात कारणासह `kit-exception:` असलेली comment
+   आवश्यक आहे; palette hues आणि `dark:` variants केवळ test ने सूचीबद्ध केलेल्या files मध्येच असावेत.
+7. PR करण्यापूर्वी दोन्ही themes आणि 390 px viewport तपासा (screenshots); `tests/e2e/a11y.spec.ts`
+   axe चालवते.
+8. Colour utility ने `src/app/globals.css` मधील `@theme` block च्या token चे नाव वापरले पाहिजे:
+   तेथे नसलेले नाव (`text-text`, `bg-bg-muted`, `text-danger`…) कोणतेही CSS निर्माण करत नाही आणि
+   element ला inherited colour मिळत राहतो (`tests/unit/theme-color-classes.test.ts`). `card` class नाही:
+   `Card` adapter वापरा (`tests/unit/no-bare-card-class.test.ts`). Chart colour मधील text साठी
+   `text-chart-N-ink` वापरा; `text-chart-N` icons आणि strokes साठी आहे
+   (`tests/unit/chart-ink-for-text.test.ts`). Translucent colour `color-mix` वापरून तयार करा; `var()`
+   असू शकणाऱ्या value ला hex alpha जोडून कधीही तयार करू नका
    (`tests/unit/color-alpha-concatenation.test.ts`).
-9. Tables: प्रत्येक kit `Table` ने `scrollLabel`, त्याच्या scroll region चे नाव, आणि persistent scrollbar
-   रेखाटताना `scrollbarLabel` पास करणे आवश्यक आहे
-   (`tests/unit/kit-tables-have-accessible-name.test.ts`). क्लिक करता येणारी row ही
-   `onActivate` असलेली `InteractiveTableRow` असते; `<TableRow onClick>` कधीही वापरू नका
-   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Card मध्ये किंवा कोणत्याही bordered box मध्ये असलेली
-   table स्वतःचा frame `containerClassName="rounded-none border-0"` सह काढून टाकते
-   (`tests/unit/datatable-not-framed-inside-card.test.ts`).
-10. Amount दाखवणारा bar हा किटचा `Progress` असावा, किंवा किटचा bar तो दाखवू शकत नसल्यास नाव आणि value असलेला
-    `role="progressbar"` धारण करावा (`tests/unit/progress-bars-have-semantics.test.ts`). Menus,
-    popovers आणि tooltips किटमधून (`Popover`, `SearchableSelect`, `Tooltip` adapter) यावेत; local state ने उघडलेल्या
-    absolutely positioned panel मधून नव्हे
+9. Tables: प्रत्येक किट `Table` मध्ये scroll region चे नाव असलेले `scrollLabel` आणि persistent scrollbar
+   काढताना `scrollbarLabel` पास करा
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). Clickable row म्हणजे किटचे
+   `<TableRow onActivate>` (tab stop, click, Enter आणि Space; row मधील control, त्यातून उघडलेला
+   portal आणि text selection संपवणारा click त्याला activate करत नाही), आणि निवडलेल्या row साठी
+   `selected` वापरा; pointer-only `<TableRow onClick>` कधीही वापरू नका
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Card मध्ये किंवा कोणत्याही bordered box मध्ये
+   असलेली table तिची स्वतःची frame काढून टाकते: किट `Table` किंवा `DataTableShell` वर
+   `variant="plain"`, `DataTable` adapter वर `framed={false}` (`containerClassName="rounded-none border-0"`
+   हे जुने spelling अजूनही स्वीकारले जाते) (`tests/unit/datatable-not-framed-inside-card.test.ts`).
+10. Amount दाखवणारा bar म्हणजे किटचा `Progress`, किंवा किट bar ते रेखाटू शकत नसल्यास नाव आणि value
+    असलेला `role="progressbar"` धारण करतो (`tests/unit/progress-bars-have-semantics.test.ts`). Menus,
+    popovers आणि tooltips किटमधून (`Popover`, `SearchableSelect`, `Tooltip` adapter) येतात; local state ने
+    उघडलेल्या absolutely positioned panel मधून नाही
     (`tests/unit/hand-positioned-overlays.test.ts`).
-11. `Input` adapter वर `className` field wrapper ला style करते; control साठी असलेली class
-    `inputClassName` मध्ये द्या (`tests/unit/input-adapter-classname-destination.test.ts`).
+11. `Input` अॅडॅप्टरमध्ये `className` फील्ड रॅपरला शैली देतो; कंट्रोलसाठी असलेला क्लास
+    `inputClassName` मध्ये द्यावा (`tests/unit/input-adapter-classname-destination.test.ts`).
 
 ## 3. स्क्रीन जोडणे
 
