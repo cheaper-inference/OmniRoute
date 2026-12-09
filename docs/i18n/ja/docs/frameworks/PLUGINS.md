@@ -15,7 +15,7 @@ omniroute plugin install stripe
 # 開発中のローカルプラグインをインストール
 omniroute plugin install ./my-plugin
 
-# インストール済みプラグインを一覧表示
+# インストール済みのプラグインを一覧表示
 omniroute plugin list
 
 # 新しいプラグインのひな形を作成
@@ -31,7 +31,7 @@ omniroute plugin install .
 ```
 omniroute-cmd-myplugin/
 ├── package.json     # "type": "module" と "main": "index.mjs" が必須
-├── index.mjs        # register(program, ctx) と省略可能な meta をエクスポート
+├── index.mjs        # register(program, ctx) + オプションの meta をエクスポート
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "OmniRoute 用のプラグイン",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -90,18 +90,21 @@ export function register(program, ctx) {
 
 ## 検出
 
-プラグインは以下の場所から検出されます：
+プラグインは以下の場所から検出されます。
 
-1. `~/.omniroute/plugins/<name>/` — ユーザーローカルのインストール先
-2. `OMNIROUTE_PLUGIN_PATH` 環境変数 — カスタムディレクトリ
+1. `~/.omniroute/plugins/node_modules/<name>/` — `omniroute plugin install` によってパッケージが配置される場所（`npm -g` ではなく、npm の `--prefix`）
+2. `~/.omniroute/plugins/<name>/` — 手動でコピーしたプラグインディレクトリ
+3. `OMNIROUTE_PLUGIN_PATH` 環境変数 — カスタムディレクトリ
 
-どちらも **CLI 専用**です。サーバー側のプラグインランタイム（プロキシ内で実行されるマーケットプレイス／`plugin.json`
-プラグイン）には、独自のオーバーライドである
-`OMNIROUTE_PLUGINS_DIR` を使用する独自のスキャナーがあります。詳細は
-[PLUGIN_MARKETPLACE.md → プラグインディレクトリ](./PLUGIN_MARKETPLACE.md#plugin-directory)
-を参照してください。一方を設定しても、もう一方には影響しません。
+シンボリックリンクされたディレクトリ（`plugin install ./dir` によって npm が作成するもの）も追跡されます。
 
-読み込みエラーは捕捉され、警告として表示されます。壊れたプラグインが CLI をクラッシュさせることはありません。
+どちらも **CLI 専用** です。サーバー側のプラグインランタイム（プロキシ内で実行されるマーケットプレイス/`plugin.json`
+プラグイン）には独自のスキャナーと独自のオーバーライド設定
+`OMNIROUTE_PLUGINS_DIR` があります。詳しくは
+[PLUGIN_MARKETPLACE.md → プラグインディレクトリ](./PLUGIN_MARKETPLACE.md#plugin-directory) を参照してください。
+一方を設定しても、もう一方には影響しません。
+
+読み込みエラーは捕捉され、警告として出力されます。壊れたプラグインによって CLI がクラッシュすることはありません。
 
 ## セキュリティ
 

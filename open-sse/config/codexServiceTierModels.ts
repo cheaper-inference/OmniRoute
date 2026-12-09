@@ -5,13 +5,21 @@
  * it for the dashboard and the settings modules.
  */
 
-/** Official Ultrafast model IDs; automatic defaults must not guess future variants. */
-export const CODEX_ULTRAFAST_SUPPORTED_MODELS: readonly string[] = ["gpt-6-astra", "gpt-6.1-sol"];
+import { splitGpt62ReasoningSelector } from "./gpt62Models.ts";
+
+/** Model IDs eligible for automatic Ultrafast defaults. */
+export const CODEX_ULTRAFAST_SUPPORTED_MODELS: readonly string[] = [
+  "gpt-6-astra",
+  "gpt-6.1-sol",
+  "gpt-6.2-sol",
+];
 
 export function isCodexUltrafastModel(model: unknown): boolean {
   if (typeof model !== "string") return false;
-  const id = model.trim().toLowerCase().split("/").pop();
-  return CODEX_ULTRAFAST_SUPPORTED_MODELS.includes(id || "");
+  const id = model.trim().toLowerCase().split("/").pop() ?? "";
+  return CODEX_ULTRAFAST_SUPPORTED_MODELS.includes(
+    splitGpt62ReasoningSelector(id)?.baseModel ?? id
+  );
 }
 
 /** Scope defaults only. Explicit caller and upstream-reported tiers keep their contract. */

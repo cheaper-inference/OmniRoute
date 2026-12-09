@@ -133,81 +133,48 @@ Iniulat ng upstream ng RTK ang `60-90%` na pagtitipid para sa compression ng com
 
 ## LLMLingua-2 (Semantic Pruning)
 
-Nagsasagawa ang LLMLingua-2 mode ng **semantic token pruning** sa prosa gamit ang isang maliit na ONNX token classifier, bilang pandagdag sa mga rule-based engine na Caveman at RTK:
+gumaganap LLMLingua-2 mode** semantic token pruning** sa prosa gamit ang isang maliit ONNX token classifier, na umaakma sa mga engine na nakabatay sa panuntunan na Caveman at RTK :
 
-- kino-compress lamang ang prosa sa mga mensaheng hindi system; hindi kailanman binabago ang mga fenced code block at iba pang pinapanatiling construct
-- pinapatakbo ang `@atjsh/llmlingua-2` backend (ONNX sa pamamagitan ng `@huggingface/transformers`) sa isang worker thread, kaya hindi kailanman bina-block ng model inference ang request event loop
-- ay **maaaring i-stack** (`stackPriority` 35): sa isang stacked pipeline, tumatakbo ito pagkatapos ng mga structural engine (CCR, session-dedup, headroom, Caveman) ngunit bago ang `ultra`, dahil pinakamabisa ang semantic pruning sa text na structurally compressed na — hal.
-  `rtk -> caveman -> llmlingua`
-- **nagfa-fail-open sa anumang error** (nawawalang optional deps, worker spawn, model load, inference,
-  o timeout) → ibinabalik ang orihinal na text nang walang pagbabago, at hindi kailanman error
+- nag-compress ng prosa sa mga mensaheng hindi sistema lamang; Ang mga nabakuran na bloke ng code at iba pang napanatili na mga konstruksyon ay hindi kailanman binabago
+- pinapatakbo ang `@atjsh/llmlingua-2` backend (ONNX sa pamamagitan ng `@huggingface/transformers`) sa isang thread ng manggagawa, kaya hindi kailanman hinaharangan ng inference ng modelo ang loop ng kaganapan ng kahilingan
+- ay** nasasalansan** (`stackPriority` 35): sa isang stacked pipeline ito ay tumatakbo pagkatapos ng structural engines (CCR, session-dedup, headroom, Caveman) ngunit bago ang `ultra`, dahil ang semantic pruning ay pinakaepektibo sa naka-structurally-compressed na text — hal `rtk -> caveman -> llmlingua`
+- **mabibigo-bubukas sa anumang error** (nawawalang opsyonal na deps, worker spawn, model load, inference, o timeout) → ang orihinal na text ay ibinalik nang hindi nabago, hindi kailanman isang error
 
-Lokasyon ng engine: `open-sse/services/compression/engines/llmlingua/`. Ang dashboard surface
-ay `Dashboard -> Context & Cache -> LLMLingua`.
+Lokasyon ng makina: `open-sse/services/compression/engines/llmlingua/`. Ang ibabaw ng dashboard ay `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Mga Model
+### Mga modelo
 
-Ang default na model ay **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-mabilis). Available ang mas tumpak na **BERT-base** model (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) sa pamamagitan ng `model` field ng engine config. Dina-download ng `@huggingface/transformers`
-ang napiling model nang lazy mula sa HuggingFace Hub papunta sa
-`${DATA_DIR}/models/llmlingua` sa unang call (`modelStore.ts`); sa halip, maaaring gamitin ang
-`modelPath` config override upang ituro ito sa isang lokal na kopya (mga offline / air-gapped na installation).
+Ang default na modelo ay**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, mabilis). Isang mas mataas na katumpakan** BERT-base** modelo (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ay available sa pamamagitan ng engine config `model` field. Tamad na dina-download ng `@huggingface/transformers` ang napiling modelo mula sa HuggingFace Hub papunta sa `${DATA_DIR}/models/llmlingua` sa unang tawag (`modelStore.ts`); itinuturo ito ng isang `modelPath` config override sa isang lokal na kopya sa halip (offline / air-gapped na mga pag-install).
 
 ### Mga opsyonal na dependency at on-demand na pag-install
 
-**Opsyonal** ang prunable na LLMLingua runtime peer stack. Dalawang package ang idineklarang
-`optionalDependencies` sa `package.json` at pinananatiling **external** ng production build
-(hindi isinasama ng `scripts/build/prepublish.ts` ang mga ito sa bundle):
+Ang prunable LLMLingua runtime peer stack ay** opsyonal** . Dalawang pakete ang idineklara bilang `optionalDependencies` sa `package.json` at pinananatili** panlabas** sa pamamagitan ng pagbuo ng produksyon ( hindi ibinu-bundle ng `scripts/build/prepublish.ts` ang mga ito):
 
-| Package              | Bersyon (pin) | Mga Tala                                            |
-| -------------------- | ------------- | --------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Entry package; idinedeklara ang iba bilang mga peer |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                           |
+| Package              | Bersyon (pin) | Mga Tala                                                |
+| -------------------- | ------------- | ------------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Entry package; ipinapahayag ang iba bilang mga kapantay |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                               |
 
-Naka-pin ang `@huggingface/transformers` sa `^4.2.0` (nakabahagi sa local embeddings path at
-naka-trace rin sa standalone bundle); gumagamit ang `@atjsh/llmlingua-2@2.0.5` ng
-`"^3.5.2 || ^4.0.0"` bilang peer range nito, kaya sinusuportahan ang Transformers.js v3 at v4. Mula noong 2.0.4,
-hindi na kinakailangan ng `@atjsh/llmlingua-2` ang `@tensorflow/tfjs`, na nag-alis sa pinakamalaking
-nag-iisang contributor (TensorFlow.js) mula sa SLM stack. Ang dalawang package lamang sa itaas ang mga prunable na SLM
-peer. Awtomatikong ini-install ng karaniwang `npm install` (dev) ang opsyonal na stack maliban kung
-hindi isinama ang mga optional dependency.
+`@huggingface/transformers` ay naka-pin sa `^4.2.0` (ibinahagi sa lokal na landas ng mga pag-embed at na-trace din sa standalone na bundle); `@atjsh/llmlingua-2@2.0.5` ay nakikipag-peer dito gamit ang `"^3.5.2 || ^4.0.0"`, kaya parehong Transformers.js v3 at v4 ay sinusuportahan. Mula noong 2.0.4, hindi na nangangailangan ang `@atjsh/llmlingua-2` `@tensorflow/tfjs`, na nag-alis ng pinakamalaking nag-iisang contributor (TensorFlow.js) mula sa SLM stack. Tanging ang dalawang pakete sa itaas ay prunable SLM peer. Awtomatikong ini-install ng karaniwang `npm install` (dev) ang opsyonal na stack maliban kung ang mga opsyonal na dependencies ay tinanggal.
 
-**Bakit on-demand:** ipinapadala ang package na naka-publish sa npm, ang standalone bundle, at ang Docker image
-nang **wala** ang mga dependency na ito upang manatiling maliit. Kapag wala ang mga ito, nabibigo ang dependency
-gate ng worker (isang `@atjsh/llmlingua-2` resolve probe sa `worker.ts`) at **tahimik na nagfa-fail-open** ang engine — nagiging no-op ang pagpili sa LLMLingua (ibinabalik ang text nang walang pagbabago at walang
-nila-log na error). Upang i-activate ito sa isang pruned environment, i-install ang opsyonal na stack:
+**Bakit on-demand:** ang npm-published package, ang standalone na bundle, at ang Docker image ship** walang** itong mga deps para manatiling slim. Kapag wala sila, ang gate ng dependency ng manggagawa (isang `@atjsh/llmlingua-2` solve probe sa `worker.ts`) ay nabigo at ang makina** mabibigo-nagbubukas ng tahimik** Ang pagpili ng — LLMLingua ay nagiging isang no-op (ang teksto ay ibinalik nang hindi nabago, walang error na naka-log). Upang i-activate ito sa isang pruned environment, i-install ang opsyonal na stack:
 
 ```bash
-# i-pin sa mga bersyong idineklara sa package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Inaalis ng pagtanggal sa `@tensorflow/tfjs` (2.0.4+) ang dating dominanteng ~800 MB
-na contributor — ang natitirang footprint ay ang mga runtime ng transformers.js + onnxruntime-node,
-kasama ang TinyBERT model (~57 MB) na dina-download sa unang paggamit (hindi sa pamamagitan ng npm).
+Ang `@tensorflow/tfjs` removal (2.0.4 +) ay nag-aalis ng dating nangingibabaw ~ 800 MB contributor — ang natitirang footprint ay ang transformers.js + onnxruntime-node runtime, kasama ang TinyBERT model (~ 57 MB) na na-download sa unang paggamit (hindi sa pamamagitan ng npm).
 
-Bawat environment:
+Bawat kapaligiran:
 
-- **Dev / `npm install`** — awtomatikong ini-install maliban kung ipinasa mo ang `--omit=optional`
-  (o `--no-optional`). Walang kailangang gawin.
-- **Global npm (`npm i -g omniroute`) / standalone** — patakbuhin ang command sa pag-install sa itaas sa loob
-  ng direktoryo ng naka-install na package, o muling mag-install nang hindi inaalis ang mga optional na dependency.
-- **Docker** — idagdag ang command sa pag-install sa isang derived image layer; sadyang
-  slim ang inilalathalang image.
-- **VPS (PM2)** — mag-install sa `node_modules` ng app, pagkatapos ay i-restart ang proseso upang
-  muling ma-probe ng worker ang gate.
-- **Raw Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — HINDI kasama sa
-  standalone trace ang worker o ang mga optional na dependency, kaya tahimik na nagfa-fail-open
-  ang engine. Muling inilalapat ng `scripts/build/colocate-standalone.mjs` ang dalawa (worker esbuild +
-  optional-dep closure sa standalone tree); awtomatiko itong tumatakbo sa pamamagitan ng
-  `postbuild` npm hook pagkatapos ng bawat build. Idempotent, at banayad na nagfa-fail kapag wala ang mga dependency.
+- **Dev / `npm install`** Awtomatikong naka-install — maliban kung naipasa mo `--omit=optional` (o `--no-optional`). Walang kinakailangang aksyon.
+- **Global npm (`npm i -g omniroute`) / standalone** — patakbuhin ang install command sa itaas sa loob ng naka-install na direktoryo ng package, o muling i-install nang hindi inaalis ang mga opsyonal na deps.
+- **Docker** — idagdag ang utos sa pag-install sa isang hinangong layer ng imahe; ang nai-publish na imahe ships slim sa pamamagitan ng disenyo.
+- **VPS (PM2)** — i-install sa `node_modules` ng app, pagkatapos ay i-restart ang proseso upang muling suriin ng manggagawa ang gate.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Sinusuri ng command ang mga native na dependencies, bubuo ng Next.js, pagkatapos ay nagpapatakbo ng `scripts/build/colocate-standalone.mjs` pagkatapos magtagumpay ang build. Bini-bundle ng colocation script ang manggagawa ng esbuild at kinokopya ang mga opsyonal na dependencies nito sa standalone tree dahil inaalis sila ng Next.js trace. Idempotent ang colocation, at nabigo ang makina kapag wala ang mga dependency nito.
 
-**Tiyaking aktibo ito:** kapag LLMLingua ang napili, talagang umiikli ang aktuwal na prosa (hindi na
-nagfa-fail-open ang engine), at iti-trigger ng unang request ang pag-download ng model sa
-`${DATA_DIR}/models/llmlingua`. Sadyang `@atjsh/llmlingua-2` lamang ang pino-probe ng gate —
-ESM-only ang iba pang peer at nagti-throw ang `require.resolve` sa mga ito kahit naroon ang mga ito — kaya
-nagfa-fail-open pa rin ang worker kung talagang nawawala ang alinmang peer sa oras ng `import()`.
+**I-verify na ito ay aktibo:** kapag pinili LLMLingua, talagang lumiliit ang tunay na prose (hihinto ang pagbukas ng makina), at ang unang kahilingan ay nagti-trigger ng pag-download ng modelo sa `${DATA_DIR}/models/llmlingua`. Ang gate ay sadyang probe lamang `@atjsh/llmlingua-2` — ang iba pang mga kapantay ay ESM-only at `require.resolve` throws sa kanila kahit na naroroon — kaya ang manggagawa pa rin mabibigo-bubuksan kung ang anumang mga kapantay ay tunay na nawawala sa `import()` oras.
 
 ## Mga Stacked Pipeline
 

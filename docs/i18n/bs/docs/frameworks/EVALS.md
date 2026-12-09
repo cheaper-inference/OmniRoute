@@ -4,20 +4,17 @@
 
 ---
 
-# Evaluacije (Evals)
-
 > **Izvor istine:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Posljednje ažurirano:** 2026-06-28 — v3.8.40
 
-OmniRoute isporučuje generički okvir za evaluaciju koji možete koristiti za benchmark konfiguracija rutiranja, pojedinačnih provajdera/modela ili ugrađenih "golden set" suite-ova. Koristite ga za verifikaciju promjena rutiranja, validaciju novih provajdera i kontrolu izdanja prije nego što ih promovišete u produkcijski saobraćaj.
+OmniRoute isporučuje generički okvir za evaluaciju koji možete koristiti za usporedbu konfiguracija rutiranja, pojedinačni providers/models ili paket "zlatnog skupa" paketa. Koristite ga za provjeru promjena rutiranja, validaciju novih provajdera i izdanja vrata prije nego što ih promovirate u proizvodni promet.
 
-Okvir je implementiran kao:
+Okvir se implementira kao:
 
-- Čisti pokretač (`src/lib/evals/evalRunner.ts`) koji registruje ugrađene suite-ove u memoriji, evaluira izlaze prema očekivanim kriterijumima i agregira scorecards.
-- Sloj za perzistenciju (`src/lib/db/evals.ts`) za prilagođene (korisnički definisane) suite-ove i istorijska pokretanja u SQLite-u.
-- Sloj za orkestraciju (`src/lib/evals/runtime.ts`) koji izvršava svaki slučaj slanjem stvarnih poziva na `POST /v1/chat/completions`, bilježi latenciju i izlaze, te čuva pokretanje.
-- REST krajnje tačke pod `/api/evals/*` (samo za management-auth).
-- Površina kontrolne table na `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Čisti runner (`src/lib/evals/evalRunner.ts`) koji registruje ugrađene pakete u memoriji, procjenjuje izlaze prema očekivanim kriterijima i agregira tablice rezultata.
+- Sloj postojanosti (`src/lib/db/evals.ts`) za prilagođene (korisnički definirane) pakete i historijske radove u SQLite.
+- Sloj orkestracije (`src/lib/evals/runtime.ts`) koji izvršava svaki slučaj slanjem stvarnih poziva na `POST /v1/chat/completions`, bilježi kašnjenje i izlaze i nastavlja izvođenje.
+- REST krajnje tačke pod `/api/evals/*` (samo za autentifikaciju upravljanja).
+- Površina kontrolne ploče na `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Koncepti
 

@@ -1,0 +1,1 @@
+- **fix(ci):** Pace the release PR re-home: list every open PR on the frozen base (no silent 300 cap), retarget in batches of 30, wait for the workflow-run queue to drain before each batch, and accept `--first`, `--batch`, `--max-queued`, `--wait-timeout-min` and `--max-batches`.
