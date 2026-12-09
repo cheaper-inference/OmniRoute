@@ -4,9 +4,7 @@
 
 ---
 
-**Állapot:** javaslat (@diegosouzapw felülvizsgálatára vár)
-**Dátum:** 2026-06-20
-**Hivatkozások:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Állapot:** javaslat (a @diegosouzapw értékelésére vár)** Dátum:** 2026-06-20** Hivatkozások:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## Röviden
 

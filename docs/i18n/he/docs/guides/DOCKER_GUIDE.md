@@ -6,34 +6,31 @@
 
 > מדריך עזר מלא לפריסה באמצעות Docker. להתחלה מהירה, ראו את [סעיף Docker ב-README](../README.md#-docker).
 
-## תוכן עניינים
+## תוֹכֶן הָעִניָנִים
 
-- [הפעלה מהירה](#quick-run)
+- [ריצה מהירה](#quick-run)
 - [עם קובץ סביבה](#with-environment-file)
 - [Docker Compose](#docker-compose)
 - [פרופילים זמינים](#available-profiles)
-- [הגדרת כלי CLI במארח כאשר OmniRoute פועל ב-Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [התקשות מיכל](#container-hardening)
+- [הגדרת כלי CLI מארח כאשר OmniRoute פועל ב- Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
-- [Compose לסביבת ייצור](#production-compose)
-- [שלבי Dockerfile](#dockerfile-stages)
+- [הפקה חיבור](#production-compose)
+- [Dockerfile Stages](#dockerfile-stages)
 - [משתני סביבה קריטיים](#critical-environment-variables)
-- [Docker Compose עם Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [מנהרה מהירה של Cloudflare](#cloudflare-quick-tunnel)
-- [תגיות Image](#image-tags)
-- [עדכוני לוח הבקרה ב-Docker](#dashboard-updates-in-docker)
-- [זמינות: SQLite המוגדר כברירת מחדל תומך ברפליקה יחידה](#availability-default-sqlite-is-single-replica)
-- [שגיאות אזוריות של Gemini בתוך Docker](#gemini-regional-errors-inside-docker)
+- [Docker Compose with Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare המנהרה המהירה](#cloudflare-quick-tunnel)
+- [תגיות תמונה](#image-tags)
+- [עדכוני לוח המחוונים ב- Docker](#dashboard-updates-in-docker)
+- [זמינות: ברירת המחדל SQLite היא עותק יחיד](#availability-default-sqlite-is-single-replica)
+- [שגיאות אזוריות Gemini בתוך Docker](#gemini-regional-errors-inside-docker)
 - [הערות חשובות](#important-notes)
 
 ---
 
-## הפעלה מהירה
+## ריצה מהירה
 
-> **אירוח עצמי בפקודה אחת?** ראו את
-> [המדריך לאירוח עצמי](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (Image שפורסם +
-> Redis, גישה מ-loopback בלבד, ללא בחירת פרופיל). ההפעלה המהירה שלהלן היא
-> מסלול המבוסס על קונטיינר יחיד עבור משתמשים שכבר מפעילים Redis במקום אחר.
+> **אירוח עצמי בפקודה אחת?** עיין [במדריך לארח עצמי](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (תמונה שפורסמה + Redis, לולאה-בחור בלבד, ללא בחירה בפרופיל). ההפעלה המהירה למטה היא הנתיב עם מיכל יחיד עבור משתמשים שכבר מריצים Redis במקום אחר.
 
 ```bash
 docker run -d \
@@ -42,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## עם קובץ סביבה
 
 ```bash
-# תחילה העתיקו וערכו את .env
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -58,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -93,6 +90,30 @@ OmniRoute מספק פרופילי Compose עבור תצורות הפריסה ה�
 | `web`               | `omniroute-web`  | ספקים מבוססי הפעלת Web שזקוקים לדפדפן: `gemini-web`,‏ `claude-web`,‏ `claude-turnstile` (בונה את `runner-web`, כולל Chromium)        | `docker compose --profile web up -d`         |
 
 > ניתן לשלב מספר פרופילים: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## התקשות מיכל
+
+שירותי האפליקציה `base`, `web`, `cli` ו- `host` ב- `docker-compose.yml` משתמשים ב- `cap_drop: [ALL]` ובאפשרות האבטחה `no-new-privileges:true`. התמונה פועלת כמשתמש הלא-שורש `node` ומאזינה ביציאות גבוהות, כך שהיא לא זקוקה ליכולות Linux. אפשרות האבטחה מונעת מתהליכים לקבל הרשאות באמצעות קבצים בינאריים של setuid.
+
+רק פרופיל `cli` מעלה את שקע Docker עבור העדכון האוטומטי. ראה [Escape hatch: הגדר את CLIs של המכולה](#escape-hatch-configure-the-containers-own-clis-use-sparingly) עבור השלכות האבטחה.
+
+מערכת הקבצים הבסיסית נשארת ניתנת לכתיבה כברירת מחדל. פרופיל `cli` כותב את תצורת CLI ומטמונים בספריית הבית של המכולה, פרופיל `web` מאחסן את מצב ההפעלה של Chromium, וזמן הריצה Next.js יכול לכתוב מטמונים מחוץ `/app/data`.
+
+כדי לנסות מערכת קבצים לקריאה בלבד עם פרופיל `base`, שמור את זה כ- `docker-compose.override.yml` ליד `docker-compose.yml`. Compose קורא את העקיפה באופן אוטומטי.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+תושבת `/app/data` הקיימת נשארת ניתנת לכתיבה. בדוק את עומס העבודה שלך לפני השימוש בעקיפה זו בייצור, מכיוון שייתכן שיהיה צורך לכתוב לנתיבים אחרים.
 
 ## הגדרת כלי CLI במארח כאשר OmniRoute פועל ב-Docker
 
@@ -237,18 +258,18 @@ docker compose -f docker-compose.prod.yml down
 
 מערך הייצור פועל במקביל ל-Compose של סביבת הפיתוח (עם שמות קונטיינרים, פורטים ואמצעי אחסון שונים), כך שתוכלו להמשיך לעבוד מקומית בזמן שסביבת הייצור נשארת פעילה.
 
-## שלבי Dockerfile
+## Dockerfile Stages
 
-המאגר כולל Dockerfile רב-שלבי (`Dockerfile`). ארבעה שלבים חשופים; בחרו את ה-`target` המתאים לתרחיש השימוש שלכם.
+המאגר שולח Dockerfile רב-שלבי (`Dockerfile`). נחשפים ארבעה שלבים; בחר את `target` המתאים למקרה השימוש שלך.
 
-| שלב           | תמונת בסיס            | מטרה                                                                                                                                                                                                                                             |
-| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `builder`     | `node:26-trixie-slim` | מתקין תלויות (`npm ci --legacy-peer-deps`) ומריץ `npm run build` (כברירת מחדל עם Turbopack — ראו משאבים בזמן הבנייה להלן)                                                                                                                        |
-| `runner-base` | `node:26-trixie-slim` | סביבת הרצה לייצור עם הפלט העצמאי של Next.js. **אינה כוללת ממשקי CLI של ספקים.**                                                                                                                                                                  |
-| `runner-cli`  | `runner-base`         | מוסיף את `git`,‏ `docker.io`,‏ `docker-compose` וממשקי CLI גלובליים: `@openai/codex`,‏ `@anthropic-ai/claude-code`,‏ `droid`,‏ `openclaw`. **בחרו בזה עבור תהליכי עבודה מבוססי סוכנים.**                                                         |
-| `runner-web`  | `runner-base`         | מוסיף Playwright ודפדפן Chromium (`--with-deps`) עבור ספקי סשנים באינטרנט: `gemini-web`,‏ `claude-web`,‏ `claude-turnstile`. **בחרו בזה בעת שימוש בספקים האלה** — התמונה הרגילה נכשלת בזמן הבקשה בלעדיו (ראו את ההערה על `-web` תחת ערוצי הפצה). |
+| שָׁלָב        | תמונת בסיס            | מַטָרָה                                                                                                                                                                                                                                            |
+| ------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | מתקין deps (`npm ci --legacy-peer-deps`) ומפעיל `npm run build` (Turbopack כברירת מחדל — ראה משאבים בזמן בנייה למטה)                                                                                                                               |
+| `runner-base` | `node:26-trixie-slim` | זמן ייצור עם פלט Next.js העצמאי.** אין ספק CLIs ארוז.**                                                                                                                                                                                            |
+| `runner-cli`  | `runner-base`         | מוסיף `git`, `docker.io`, `docker-compose` ו- CLIs גלובלי: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** בחר את זה עבור זרימות עבודה סוכניות.**                                                                             |
+| `runner-web`  | `runner-base`         | מוסיף Playwright + דפדפן Chromium (`--with-deps`) עבור ספקי הפעלה באינטרנט: `gemini-web`, `claude-web`, `claude-turnstile`.** בחר באפשרות זו כאשר אתה משתמש בספקים אלה** — התמונה הפשוטה נכשלת בזמן בקשה בלעדיה (ראה הערת `-web` תחת ערוצי שחרור). |
 
-בנו יעד מסוים באופן ידני:
+בנה יעד ספציפי באופן ידני:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -256,42 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### משאבים בזמן הבנייה
+### משאבים בזמן בנייה
 
-שלושה ארגומנטים של בנייה שולטים בעלות המשאבים של שלב ה-`builder`. הם חלים בזמן הבנייה בלבד —
-`OMNIROUTE_MEMORY_MB` (להלן) הוא פרמטר נפרד לזמן הריצה.
+שלושה ארג'ים לבנות שולטות בעלות שלב `builder`. הם בזמן בנייה רק — `OMNIROUTE_MEMORY_MB` (להלן) הוא כפתור נפרד, זמן ריצה.
 
-| ארגומנט בנייה               | ברירת מחדל | השפעה                                                                                          |
-| --------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`        | `0` בונה באמצעות webpack: צריכת זיכרון מרבית נמוכה יותר, אך איטי יותר. `1` מפעיל את Turbopack. |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`     | תקרת ערימת V8 (`--max-old-space-size`) עבור תהליך `next build` שנוצר.                          |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`        | מזין את `CIRCLE_NODE_TOTAL`;‏ Next גוזר `workers = N - 1` לאיסוף נתוני דפים.                   |
+| בנה ארג                     | בְּרִירַת מֶחדָל | אֵפֶקְט                                                                       |
+| --------------------------- | ---------------- | ----------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`              | `0` בונה עם webpack: זיכרון שיא נמוך יותר, איטי יותר. `1` מצטרף ל- Turbopack. |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`           | תקרת ערימה V8 (`--max-old-space-size`) עבור `next build` שהולידה.             |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`              | מאכיל `CIRCLE_NODE_TOTAL`; Next מפיקה `workers = N - 1` לאיסוף נתוני עמוד.    |
 
-`OMNIROUTE_BUILD_WORKERS` הוא הפרמטר שיש להגדיל בסביבת בנייה חזקה, והפרמטר
-שיש לחשוד בו כאשר בנייה בסביבה מוגבלת נכשלת **לאחר** `✓ Compiled successfully`. כל
-תהליך עיבוד של נתוני דפים הוא תהליך נפרד, וכך גם תהליך האב `next build` עצמו;
-שחזור בסביבת VPS פעילה (בעיה #7518) מדד שיא RSS של
-~4.5 GB לכל תהליך, ללא תלות בדגל הערימה `NODE_OPTIONS` (‏Turbopack מבצע הידור
-בזיכרון מקורי/Rust מחוץ לערימת V8). ברירת המחדל `2` (← תהליך עיבוד אחד, 2
-תהליכים בסך הכול) מותאמת לסביבות הריצה המתארחות ב-GitHub עם 16 GB / 4 vCPU שבהן
-משתמש תהליך הפרסום. בערך `8` (← 7 תהליכי עיבוד) אזל הזיכרון בסביבת הריצה ו-
-buildkit הכשיל את השלב עם `ResourceExhausted: ... cannot allocate memory`;
-גם `3` (← 2 תהליכי עיבוד) לא התאים לאחר שה-RSS לכל תהליך נמדד
-ישירות במקום להיות מוסק. הקובץ `tests/unit/docker-build-memory-budget.test.ts`
-מבצע את החישוב מול הנתון שנמדד ונכשל אם אחד מהפרמטרים
-חורג מקיבולת סביבת הריצה.
+`OMNIROUTE_BUILD_WORKERS` הוא זה שיעלה על בנאי גדול וזה שחושד כשמבנה מוגבל מת** לְאַחַר** `✓ Compiled successfully`. כל עובד דפי נתונים הוא תהליך משלו, וכך גם האב `next build` עצמו; רפרודוקציה חיה VPS (בעיה #7518) מדדה את שיא RSS של כל תהליך ב- ~ 4.5 GB ללא תלות בדגל `NODE_OPTIONS` heap (Turbopack קומפילציה בזיכרון native/Rust מחוץ ל-V8 heap). ברירת המחדל של `2` (→ 1 עובד, 2 תהליכים בסך הכל) היא בגודל של 16 GB / 4 vCPU GitHub המתארחים בהם צינור הפרסום משתמש. ב- `8` (→ 7 עובדים) לאותו ראנר נגמר הזיכרון וה-buildkit נכשל בשלב עם `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 עובדים) עדיין לא התאימו ברגע שה- RSS לכל תהליך נמדד ישירות במקום להסיק. `tests/unit/docker-build-memory-budget.test.ts` עושה את החשבון מול הנתון הנמדד ונכשל אם אחד הכפתורים גדל מהרץ.
 
-Turbopack מבצע הידור בזיכרון Rust מקורי שנמצא **מחוץ** לערימת V8, ולכן
-`OMNIROUTE_BUILD_MEMORY_MB` אינו מגביל אותו. במארח עם תקרת זיכרון,
-תהליך הבנייה מומת ב-SIGKILL על ידי מנגנון ה-OOM ללא טקסט שגיאה כלל — הוא פשוט
-נעצר באמצע `Creating an optimized production build`, דבר שנראה כמו תקיעה ולא
-כמחסור בזיכרון. זו הסיבה שברירת המחדל של `Dockerfile` היא webpack
-(`OMNIROUTE_USE_TURBOPACK=0`), בשונה מ-`npm run dev` / `npm run build`, שבהם
-Turbopack הוא ברירת המחדל בקוד: הפעלה פשוטה של `docker build .` ללא ארגומנטים לבנייה (כפי
-ש-Railway ושירותי אירוח אחרים בלחיצה אחת מריצים) אינה יכולה להיכשל בשקט בסביבת בנייה
-עם מגבלת זיכרון. התמונות שפורסמו כבר מעבירות במפורש את
-`OMNIROUTE_USE_TURBOPACK=0` בתוך `docker-publish.yml`. בסביבת בנייה עם כמות גדולה של RAM, הפעילו את
-Turbopack לקבלת בנייה מהירה יותר:
+Turbopack מלקט בזיכרון חלודה מקורי שחי** בָּחוּץ** ערימת ה-V8, אז `OMNIROUTE_BUILD_MEMORY_MB` לא כובל אותה. במארח עם תקרת זיכרון ה-build אז הוא SIGKILLed על ידי ה- OOM killer ללא טקסט שגיאה בכלל — הוא פשוט מפסיק באמצע `Creating an optimized production build`, שנקרא כמו תלייה ולא מחוץ לזיכרון. זו הסיבה שה- `Dockerfile` הוא ברירת המחדל ל-webpack (`OMNIROUTE_USE_TURBOPACK=0`), שלא כמו `npm run dev` / `npm run build`, שבו Turbopack הוא ברירת המחדל של הקוד: `docker build .` חשוף ללא args build (מה ש-Railway ומארחים אחרים בלחיצה אחת מריצים) אסור למות בשקט על בונה עם מכסת זיכרון. התמונות שפורסמו כבר עוברות `OMNIROUTE_USE_TURBOPACK=0` במפורש ב- `docker-publish.yml`. בבונה עם הרבה RAM, הצטרף ל- Turbopack לבנייה מהירה יותר:
 
 ```bash
 docker build --target runner-base \
@@ -299,48 +297,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` מופעל, ולכן `next build` מריץ תהליך אב **וגם** תהליך עיבוד,
-וכל אחד מהם מכבד בנפרד את `OMNIROUTE_BUILD_MEMORY_MB`. הגדירו את תקרת הקונטיינר
-ליותר מכפליים מערך זה בקירוב, ולא לערך יחיד.
+`webpackBuildWorker` מופעל, אז `next build` מפעיל הורה** ו** תהליך עובד וכל אחד מכבד `OMNIROUTE_BUILD_MEMORY_MB` בנפרד. גודל תקרת המיכל מעל בערך פי שניים מהערך הזה, לא פעם אחת.
 
-נמדד בעץ זה (`--target runner-base`,‏ `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+נמדד על העץ הזה (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| מאגד      | תקרת הקונטיינר | תוצאה                               |
-| --------- | -------------- | ----------------------------------- |
-| Turbopack | 8 GiB / 16 GiB | הומת עקב OOM בשני המקרים, ללא הודעה |
-| webpack   | 8 GiB          | תהליך הבנייה הומת ב-SIGKILL         |
-| webpack   | 12 GiB         | הצליח, עם שיא של 11.1 GiB           |
+| באנדלר        | תקרת מיכל      | תוֹצָאָה                     |
+| ------------- | -------------- | ---------------------------- |
+| Turbopack     | 8 GiB / 16 GiB | OOM-הרוג בשניהם, בשקט        |
+| חבילת אינטרנט | 8 GiB          | לבנות עובד SIGKILLed         |
+| חבילת אינטרנט | 12 GiB         | הצליח, הגיע לשיא של 11.1 GiB |
 
-### ברירות מחדל בזמן הריצה
+### ברירת מחדל של זמן ריצה
 
-ברירות המחדל שמיוצאות על ידי `runner-base`:‏ `PORT=20128`,‏ `HOSTNAME=0.0.0.0`,‏ `OMNIROUTE_MEMORY_MB=1024`,‏ `NODE_OPTIONS=--max-old-space-size=1024`,‏ `DATA_DIR=/app/data`,‏ `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+ברירות מחדל מיוצאות על ידי `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
-התנהגות הזיכרון ב-Docker:
+התנהגות זיכרון ב- Docker:
 
-- התמונה מגדירה `OMNIROUTE_MEMORY_MB=1024` וגוזרת ממנה את `NODE_OPTIONS=--max-old-space-size=1024`.
-- תהליך השרת בפועל מופעל על ידי המשגר העצמאי, שקורא את `OMNIROUTE_MEMORY_MB` ומוסיף `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
-- Node משתמש בערך האחרון של `--max-old-space-size` כאשר הדגל מופיע מספר פעמים, ולכן הגדרת `OMNIROUTE_MEMORY_MB` שולטת במגבלת ערימת הזיכרון האפקטיבית ב-Docker.
-- מכיוון שהתמונה תמיד מגדירה אותו, ברירת המחדל של המשגר עצמו, המכוילת לפי זיכרון ה-RAM, לעולם אינה חלה תחת Docker. הגדילו אותו במפורש בהתאם לעומס העבודה (בטבלה שלהלן). גם `2048` קטן מדי עבור `/v1/responses` של סוכני תכנות.
+- התמונה מגדירה `OMNIROUTE_MEMORY_MB=1024` ומפיקה ממנה `NODE_OPTIONS=--max-old-space-size=1024`.
+- תהליך השרת בפועל מופעל על ידי המשגר העצמאי, שקורא `OMNIROUTE_MEMORY_MB` ומוסיף `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- הצומת משתמש בערך `--max-old-space-size` החוזר האחרון, כך שהגדרת `OMNIROUTE_MEMORY_MB` שולטת במגבלת ה- Docker heap האפקטיבית.
+- מכיוון שהתמונה תמיד מגדירה את זה, ה-fallback מכויל RAM משלו של המשגר לעולם לא חל תחת Docker. הרם אותו במפורש עבור עומס העבודה (טבלה למטה). `2048` עדיין קטן מדי עבור סוכן הקידוד `/v1/responses`.
 
-### זיכרון RAM בזמן ריצה עבור סוכני תכנות
+### זמן ריצה RAM עבור סוכני קידוד
 
-ברירת המחדל של 1 GiB ב-Docker היא רף מינימלי ללוח מחוונים/צ'אט קל, ולא גודל המתאים לסביבת ייצור. גופי בקשה ארוכים של `POST /v1/responses` (מאות הודעות, עשרות כלים) שומרים מספר גרפים בזיכרון במהלך הדחיסה. שתי בקשות חופפות בגודל של כ-3 MiB / כ-750k טוקנים גרמו ל-V8 להפסיק לפעול עם מרחב אובייקטים ישנים של **12 GiB** (`FATAL ERROR: Reached heap limit`), וגם הגיעו למצב OOM של cgroup בנפח 16 GiB. ראו [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+ברירת המחדל של 1 GiB Docker היא רצפת dashboard/light-chat, לא גודל ייצור. גופי `POST /v1/responses` ארוכים (מאות הודעות, עשרות כלים) שומרים על גרפים מרובים בזיכרון במהלך הדחיסה. שתי בקשות חופפות ~ 3 MiB / ~ 750k-token ביטלו את V8 בשעה** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) וגם פגע ב-16 GiB cgroup OOM. ראה [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
-הגדירו את **`--memory` של cgroup לערך גבוה מגודל הערימה** — מאגרים מקומיים, SQLite ותוצרי ביניים של דחיסה נמצאים מחוץ ל-V8.
+גוֹדֶל** cgroup `--memory` מעל הערימה** חוצצים מקוריים של —, SQLite וחומרי ביניים דחיסה יושבים מחוץ ל-V8.
 
-| עומס עבודה                              | `OMNIROUTE_MEMORY_MB`       | קונטיינר / cgroup      | הערות                                                                                           |
-| --------------------------------------- | --------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| לוח מחוונים, צ'אט קל אחד                | `1024` (ברירת המחדל בתמונה) | ≥2 GiB                 |                                                                                                 |
-| סוכן תכנות אחד (Claude/Codex/Grok)      | `8192`                      | ≥10 GiB                | הפעלה טיפוסית של `/v1/responses` בסשן יחיד                                                      |
-| שתי בקשות `/v1/responses` ארוכות במקביל | `10240`–`12288`             | ≥12–16 GiB             | נמדדה הפסקת פעולה של V8 בערימת זיכרון של כ-12 GiB                                               |
-| שלושה הקשרים ארוכים או יותר במקביל      | אין להריץ בתהליך יחיד       | עיבוד סדרתי / יותר RAM | ברירת המחדל לקבלת עומסים כבדים היא בקשה אחת בביצוע; הגדלתה ללא RAM נוסף תגרום שוב להפסקת הפעולה |
+| עומס עבודה                         | `OMNIROUTE_MEMORY_MB`        | מיכל / cgroup   | הערות                                                                         |
+| ---------------------------------- | ---------------------------- | --------------- | ----------------------------------------------------------------------------- |
+| לוח מחוונים, צ'אט קל אחד           | `1024` (ברירת מחדל של תמונה) | ≥2 GiB          |                                                                               |
+| סוכן קידוד אחד (Claude/Codex/Grok) | `8192`                       | ≥10 GiB         | `/v1/responses` אופייני למפגש בודד                                            |
+| שני `/v1/responses` ארוכים במקביל  | `10240`–`12288`              | ≥12–16 GiB      | נמדד V8 לבטל בערימת ~ 12 GiB                                                  |
+| שלושה + ארוכים במקביל              | לא על תהליך אחד              | סדרה / יותר RAM | ברירת המחדל של קבלה במשקל כבד היא 1 בטיסה; העלאתו ללא RAM מציגה מחדש את ההפלה |
 
-`omniroute serve` על חומרה פיזית מכייל כ-35% מזיכרון ה-RAM (מוגבל לטווח `[512, 4096]`) כאשר `OMNIROUTE_MEMORY_MB` **אינו מוגדר**. Docker תמיד מגדיר אותו כ-`1024`, ולכן הכיול הזה לעולם אינו מופעל בתמונה הרשמית.
+`omniroute serve` על מתכת חשופה מכייל ~ 35% מ- RAM (clamped `[512, 4096]`) כאשר `OMNIROUTE_MEMORY_MB` הוא** לא מוגדר** . Docker תמיד מגדיר `1024`, כך שהכיול לעולם אינו פועל בתמונה הרשמית.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## משתני סביבה קריטיים
@@ -364,23 +360,13 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 | `PROD_DASHBOARD_PORT`         | הפורט בצד המארח עבור לוח המחוונים של `docker-compose.prod.yml`                                                                                                                                                                                                     | `20130`                |
 | `CLIPROXYAPI_PORT`            | הפורט בצד המארח עבור ה-sidecar מסוג `cliproxyapi`                                                                                                                                                                                                                  | `8317`                 |
 
-## פרוקסי הפוך בתת-נתיב (Traefik / nginx)
+## פרוקסי הפוך על נתיב משנה (Traefik / nginx)
 
-הערך `basePath` של Next.js עובר הידור לתוך החבילה העצמאית. OmniRoute מתעד את הערך
-המוטמע בקובץ sentinel בשורש היישום (נכתב במהלך `npm run build`; נקרא על ידי
-`scripts/docker/ensure-docker-base-path.mjs`) ומשווה אותו מול
-`OMNIROUTE_BASE_PATH` כאשר הקונטיינר מופעל. כאשר הערכים שונים והתמונה נבנתה עבור
-שורש הדומיין, נקודת הכניסה משכתבת את המניפסטים העצמאיים, את הליטרלים המוטמעים של
-`basePath`/`assetPrefix` (Next 16 מרנדר כתובות URL של נכסי SSR מתוך
-`assetPrefix` בלבד — כלי התיקון משקף לתוכו את תת-הנתיב), את כתובות ה-URL המוטמעות
-של נכסי `/_next/static` (מניפסטים של הפניות לקוח, ייבואי מדיה, דפי שגיאה שעברו
-רינדור מראש) ואת ה-shim של `process.env` בצד הלקוח, לפני הרצת
-`node dev/run-standalone.mjs`.
+Next.js `basePath` מורכב לתוך החבילה העצמאית. OmniRoute מתעד את הערך האפוי בקובץ זקיף בשורש האפליקציה (נכתב במהלך `npm run build`; נקרא על ידי `scripts/docker/ensure-docker-base-path.mjs`) ומשווה אותו ל- `OMNIROUTE_BASE_PATH` כאשר המיכל מתחיל. כאשר הם שונים והתמונה נבנתה עבור שורש הדומיין, נקודת הכניסה משכתבת את המניפסטים העצמאיים, את ה- `basePath`/`assetPrefix` המשובצים (הבא 16 מעבד SSR asset URLs מ- `assetPrefix` בלבד — התיקון משקף את תת-הנתיב לתוכו), את ה- `/_next/static` asset אפוי URLs, rendered media preference (cl, rendered media; client `process.env` shim לפני `node dev/run-standalone.mjs` פועל.
 
-### בנייה באמצעות Compose (מומלץ)
+### מבנה חיבור (מומלץ)
 
-הגדירו את שני המשתנים בקובץ `.env`, ולאחר מכן בנו מחדש כדי שהתמונה וסביבת הריצה
-יהיו תואמות:
+הגדר את שני המשתנים ב- `.env` ולאחר מכן בנה מחדש כך שהתמונה וזמן הריצה יסכימו:
 
 ```bash
 # .env
@@ -392,69 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` מעביר את `OMNIROUTE_BASE_PATH` כארגומנט בנייה של Docker
-וכמשתנה סביבת ריצה.
+`docker-compose.yml` מעביר `OMNIROUTE_BASE_PATH` כ- Docker build-arg וכמשתנה סביבת זמן ריצה.
 
-### תמונת שורש שנבנתה מראש + תת-נתיב בזמן ריצה
+### תת נתיב זמן ריצה + תמונת שורש בנויה מראש
 
-התמונות המפורסמות `diegosouzapw/omniroute:*` נבנות עבור שורש הדומיין. עדיין ניתן
-להגדיר את `OMNIROUTE_BASE_PATH` בזמן ריצה; הקונטיינר מתקן את החבילה פעם אחת בעת
-ההפעלה. השתמשו בו יחד עם המקור הציבורי התואם:
+תמונות `cheaperinference/omniroute:*` שפורסמו בנויות עבור שורש הדומיין. אתה עדיין יכול להגדיר `OMNIROUTE_BASE_PATH` בזמן ריצה; המיכל מתקן את החבילה פעם אחת בעת ההפעלה. הצמד אותו למקור הציבורי התואם:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-הגדירו את הפרוקסי ההפוך כך שיעביר את הנתיב החיצוני **במלואו** (אין להסיר את
-הקידומת). על Traefik לנתב את `PathPrefix(`/omniroute`)` אל הקונטיינר ללא
-`StripPrefix`, כדי ש-Next.js יקבל את `/omniroute/...` ויגיש נכסים מתוך
-`/omniroute/_next/...`.
+הגדר את ה-proxy ההפוך כדי להעביר את** מָלֵא** נתיב חיצוני (אל תסיר את הקידומת). Traefik צריך לנתב את `PathPrefix(`/omniroute `)` לקונטיינר ללא `StripPrefix`, אז Next.js מקבל `/omniroute/...` ומשרת נכסים מ- `/omniroute/_next/...`.
 
-בדיקת התקינות של Docker בודקת את נקודת הקצה הקלה של מחזור החיים `/healthz`,
-בתוספת `OMNIROUTE_BASE_PATH` הפעיל כקידומת. הנתיב `/api/monitoring/health` נותר
-זמין לאבחון ידני או באמצעות לוח מחוונים; כדי להפנות אליו מחדש את ה-HEALTHCHECK
-של הקונטיינר (לדוגמה, לצורך אכיפת תקינות מעמיקה), הגדירו
-`OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. נתיב זה מבצע בדיקה
-**מעמיקה** (מסד נתונים + סיכום ניטור) — מתאימה ל-`HEALTHCHECK` הלא-תכוף של Docker
-אם תבחרו להפעיל אותה מחדש, אך **לא** למרווחי `livenessProbe` של Kubernetes.
+בדיקת הבריאות Docker בודקת את נקודת הקצה הקלת משקל של מחזור החיים `/healthz` עם קידומת `OMNIROUTE_BASE_PATH` הפעיל. `/api/monitoring/health` נשאר זמין עבור אבחון human/dashboard ; כדי להפנות אליו את המכולה HEALTHCHECK (לדוגמה לאכיפת בריאות עמוקה), הגדר את `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. השביל הזה הוא א** עָמוֹק** בדוק ( תקציר ניטור DB + ) — מתאים ל- `HEALTHCHECK` נדיר של Docker אם תצטרף שוב, אבל** לֹא** עבור מרווחי Kubernetes `livenessProbe`.
 
-עבור מערכות תזמור (Kubernetes, Nomad וכדומה):
+עבור מתזמרים (Kubernetes, Nomad וכו'):
 
-| בדיקה                | העדפה                                                                | הימנעות                                                      |
-| -------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
-| חיות                 | HTTP `GET /livez`, או TCP ביציאה הראשית (`PORT`, ברירת מחדל `20128`) | `/api/monitoring/health` כבדיקת חיות                         |
-| מוכנות               | HTTP `GET /healthz`                                                  | מרווחי זמן קצרים שמתייחסים ללולאת אירועים עמוסה כאל תהליך מת |
-| מעמיקה / קופסה שחורה | `/api/monitoring/health`                                             | —                                                            |
+| בְּדִיקָה       | לְהַעֲדִיף                                                           | לְהִמָנַע                                       |
+| --------------- | -------------------------------------------------------------------- | ----------------------------------------------- |
+| חיים            | HTTP `GET /livez`, או TCP ביציאה הראשית (`PORT`, ברירת מחדל `20128`) | `/api/monitoring/health` כחיות                  |
+| נְכוֹנוּת       | HTTP `GET /healthz`                                                  | פסקי זמן צמודים שמתייחסים לאירוע לולאה תפוס כמת |
+| Deep / Blackbox | `/api/monitoring/health`                                             | —                                               |
 
-`/healthz` מדווח על מחזור החיים של התהליך (`ok` / `starting` / `stopping`).
-`/livez` בודק רק שהתהליך חי (200 בכל פעם שהמטפל יכול לפעול; הוא אינו ממתין
-למוכנות). שניהם עדיין פועלים על אותה לולאת אירועים של Node המשמשת לטיפול בבקשות,
-ולכן עבודת קטלוג או דחיסה עתירת CPU עלולה לעכב אותם — עמוס ≠ מת. העדיפו בדיקת
-חיות באמצעות TCP אם הזמן המוקצב לבדיקות HTTP מסתיים. הנחיות מלאות לבדיקות:
-[מדריך ניטור — המלצות לבדיקות Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` מדווח על מחזור החיים של תהליך (`ok` / `starting` / `stopping`). `/livez` הוא תהליך חי בלבד (200 בכל פעם שהמטפל יכול לרוץ; הוא לא ממתין למוכנות). שניהם עדיין פועלים על אותה לולאת אירועי Node כטיפול בבקשות, כך שעבודת קטלוג או דחיסה קשורה ל-CPU יכולה לעכב את מותם — busy ≠. העדיפו חיוניות TCP אם פסק זמן של בדיקות HTTP. הנחיית בדיקה מלאה: [מדריך ניטור — Kubernetes המלצות בדיקה](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Compose עם Caddy ‏(HTTPS Auto-TLS)
+## Docker Compose with Caddy (HTTPS Auto-TLS)
 
-ניתן לחשוף את OmniRoute באופן מאובטח באמצעות הקצאה אוטומטית של אישורי SSL על ידי Caddy. ודאו שרשומת ה-A ב-DNS של הדומיין שלכם מפנה לכתובת ה-IP של השרת.
+ניתן לחשוף OmniRoute בצורה מאובטחת באמצעות הקצאת SSL האוטומטית של Caddy. ודא שרשומה DNS A של הדומיין שלך מפנה ל- IP של השרת שלך.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # מקור הפונה לדפדפן עבור קריאות חוזרות של OAuth, קישורי לוח הבקרה וכתובות URL ציבוריות שנוצרו.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # כתובת URL פנימית לתקשורת בין שרתים עבור משימות מתוזמנות / בקשות עצמיות.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -471,11 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy מגדיר את כותרות ההעברה הסטנדרטיות עבור הקונטיינר שבמעלה הזרם. OmniRoute משתמש
-ב-`NEXT_PUBLIC_BASE_URL` כמקור הציבורי הקנוני עבור קריאות חוזרות של OAuth וקישורים ציבוריים
-שנוצרו; פעולות כתיבה מאומתות בלוח הבקרה משתמשות בבקשות מאותו מקור יחד עם הגנת CSRF
-הקשורה להפעלה. הפעילו את `OMNIROUTE_TRUST_PROXY` רק בפריסות מתקדמות שבהן ברצונכם
-ש-OmniRoute יגזור את המקור הציבורי מכותרות העברה מהימנות במקום מתצורה מפורשת.
+Caddy מגדיר את כותרות ההעברה הסטנדרטיות עבור המכולה במעלה הזרם. OmniRoute משתמש ב- `NEXT_PUBLIC_BASE_URL` כמקור הציבורי הקנוני להתקשרות חוזרת OAuth וקישורים ציבוריים שנוצרו; כתיבת לוח מחוונים מאומתת משתמשת בבקשות מאותו מקור בתוספת הגנת CSRF הקשורה להפעלה. אפשר `OMNIROUTE_TRUST_PROXY` רק עבור פריסות מתקדמות שבהן אתה רוצה בכוונה OmniRoute יגזור את המקור הציבורי מכותרות מועברות מהימנות במקום תצורה מפורשת.
 
 ## מנהרה מהירה של Cloudflare
 
@@ -494,47 +459,49 @@ Caddy מגדיר את כותרות ההעברה הסטנדרטיות עבור ה
 
 ## תגיות תמונה
 
-| תמונה                    | תגית     | גודל   | תיאור                                                       |
-| ------------------------ | -------- | ------ | ----------------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB | גרסת SemVer היציבה **שפורסמה** הגבוהה ביותר (לא git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB | קבעו תגית מסוג זה עבור GitOps                               |
+| תְמוּנָה                     | תָג      | גוֹדֶל  | תֵאוּר                                              |
+| ---------------------------- | -------- | ------- | --------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 250MB | הֲכִי גָבוֹהַ** פורסם** SemVer יציב (לא git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | הצמד מחלקה זו של תג עבור GitOps                     |
 
-מניפסט מרובה פלטפורמות: `linux/amd64` + `linux/arm64` באופן מקורי (Apple Silicon, AWS Graviton, Raspberry Pi). ‏Docker בוחר אוטומטית את הארכיטקטורה המתאימה; העבירו `--platform linux/amd64` אם עליכם לכפות אמולציית AMD64 במארחי ARM.
+אותן תמונות מתפרסמות בשלושה מאגרים, עם אותם תקצירים לכל ארכיטקטורה: `cheaperinference/omniroute` (Docker Hub, ארגון Cheaper Inference, מ-3.8.53 ואילך), `ghcr.io/cheaper-inference/omniroute` וה- `diegosouzapw/omniroute` מדור קודם, ששומר על היסטוריית המשיכה שלו ועדיין מקבל כל מהדורה. פריסות `diegosouzapw/omniroute` קיימות ממשיכות להתעדכן; החלפת שם התמונה היא אופציונלית. ערוץ `:next` / `:next-web` לפני ההפצה למטה מפורסם ל- `diegosouzapw/omniroute` ו- GHCR בלבד.
 
-### ערוצי הפצה
+מניפסט ריבוי פלטפורמות: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Docker בוחר את הארכיטקטורה המתאימה באופן אוטומטי; העבר `--platform linux/amd64` אם אתה צריך לכפות אמולציית AMD64 על מארחי ARM.
 
-OmniRoute מפרסם ערוצי Docker נפרדים עבור גרסאות יציבות, בדיקות פעילות של ענף ההפצה וגרסאות פיתוח.
+### שחרור ערוצים
 
-| ערוץ                            | מקור                                        | יכולת שינוי                 | שימוש מומלץ                                                                                                             |
-| ------------------------------- | ------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | הפצה חתומה/בעלת גרסה                        | בלתי ניתן לשינוי            | פריסות ייצור המקבעות גרסה מדויקת                                                                                        |
-| `:latest` / `:latest-web`       | גרסת SemVer היציבה **שפורסמה** הגבוהה ביותר | מצביע יציב הניתן לשינוי     | עוקב אחר גרסאות יציבות **לאחר** משימת פרסום SemVer — **אינו** עוקב אחר `main` או אחר קומיטים שטרם פורסמו ב-`release/v*` |
-| `:next` / `:next-web`           | ענף `release/v*` הנוכחי המוגדר כברירת מחדל  | מצביע קדם-הפצה הניתן לשינוי | בדיקת תיקונים שהוטמעו בענף ההפצה הפעיל אך עדיין אינם חלק מגרסה יציבה                                                    |
-| `:main` / `:main-web`           | ענף `main`                                  | מצביע פיתוח הניתן לשינוי    | לפיתוח ולבדיקות אינטגרציה בלבד                                                                                          |
+OmniRoute מפרסמת ערוצי Docker נפרדים עבור מהדורות יציבות, בדיקות סניף מהדורות אקטיביות ובניית פיתוחים.
+
+| עָרוּץ                          | מָקוֹר                                | השתנות                       | שימוש מומלץ                                                                                                              |
+| ------------------------------- | ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `:<version>` / `:<version>-web` | שחרור Signed/versioned                | בלתי ניתן לשינוי             | פריסות ייצור שמצמידות גרסה מדויקת                                                                                        |
+| `:latest` / `:latest-web`       | הֲכִי גָבוֹהַ** פורסם** SemVer יציב   | מצביע יציב משתנה             | עוקב אחר מהדורות יציבות** לְאַחַר** עבודה SemVer לפרסם — עושה** לֹא** עקוב אחר `main` או commits `release/v*` שלא פורסמו |
+| `:next` / `:next-web`           | ברירת המחדל הנוכחית סניף `release/v*` | מצביע טרום שחרור ניתן לשינוי | תיקוני בדיקה שנחתו על ענף השחרור הפעיל אך עדיין אינם במהדורה יציבה                                                       |
+| `:main` / `:main-web`           | סניף `main`                           | מצביע פיתוח ניתן לשינוי      | בדיקות פיתוח ואינטגרציה בלבד                                                                                             |
 
 #### ספקי הפעלות אינטרנט: תמונות `-web`
 
-כל אחד מהערוצים לעיל זמין גם כתגית `-web`‏ (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), הנבנית מהשלב `runner-web` — אותה תמונה בתוספת Playwright ודפדפן Chromium. התמונה הרגילה מסופקת **ללא** Chromium; הספקים `gemini-web`, `claude-web` ו-`claude-turnstile` זקוקים לו.
+כל ערוץ למעלה משמש כתג `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), בנוי משלב `runner-web` — אותה תמונה בתוספת Playwright ודפדפן Chromium. התמונה הפשוטה נשלחת** לְלֹא** כְּרוֹם; `gemini-web`, `claude-web` ו- `claude-turnstile` צריכים את זה.
 
-הכשל נדחה ואינו מתרחש בזמן האתחול: ספקים אלה מציגים את המודלים שלהם ומופיעים כמחוברים בלוח הבקרה, ורק הבקשה הראשונה נכשלת עם
+הכשל נדחה, לא זמן ההפעלה: אותם ספקים מפרטים את הדגמים שלהם ומציגים כמחוברים בלוח המחוונים, ורק הבקשה הראשונה נכשלת עם
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-אם אתם משתמשים בספקים אלה, משכו את תגית `-web` של הערוץ שבו אתם כבר נמצאים — דבר אחר אינו משתנה. בהתקנת npm/CLI (ללא תמונת Docker), הרכיב החסר המקביל הוא הקובץ הבינארי של הדפדפן: הריצו `npx playwright install chromium` במארח.
+אם אתה משתמש בספקים האלה, משוך את תג `-web` של הערוץ שבו אתה כבר נמצא ב- — שום דבר אחר לא משתנה. בהתקנת npm/CLI (ללא תמונת Docker ), החלק החסר המקביל הוא הדפדפן הבינארי: הרץ `npx playwright install chromium` על המארח.
 
-#### שימוש בערוץ הקדם-הפצה
+#### שימוש בערוץ טרום-הפצה
 
-הערוץ `next` נבנה מחדש בכל דחיפה לענף ברירת המחדל הנוכחי `release/v*`, ומתפרסם הן עבור AMD64 והן עבור ARM64. ענפי תחזוקה ישנים יותר אינם יכולים לדרוס אותו. הערוץ מספק image שניתן למשוך, הכולל תיקונים שמוזגו לענף הגרסה הפעיל לפני יצירת תג הגרסה היציבה הבא.
+ערוץ `next` נבנה מחדש בכל דחיפה לסניף ברירת המחדל הנוכחי `release/v*` ומתפרסם הן עבור AMD64 והן ARM64. ענפי תחזוקה ישנים יותר אינם יכולים לדרוס אותו. הערוץ מספק תמונה ניתנת למשיכה עבור תיקונים שהתמזגו בענף השחרור הפעיל לפני חיתוך התג היציב הבא.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-עבור Docker Compose, החליפו את תג ה-image המשמש את הפרופיל שנבחר, ולאחר מכן משכו וצרו מחדש את השירות:
+עבור Docker Compose, עוקף את תג התמונה המשמש את הפרופיל הנבחר, ולאחר מכן משוך וצור מחדש את השירות:
 
 ```yaml
 services:
@@ -547,32 +514,32 @@ docker compose pull
 docker compose up -d
 ```
 
-#### בטיחות וחזרה לגרסה קודמת
+#### בטיחות והחזרה לאחור
 
-`next` הוא ערוץ קדם-גרסה צף. הוא עשוי להשתנות בכל דחיפה לענף הגרסה הפעיל, ו**אינו נתמך לשימוש בסביבת ייצור**. קבעו את תקציר ה-image בזמן הערכת build מסוים:
+`next` הוא ערוץ טרום שחרור צף. זה עשוי להשתנות בכל דחיפה לסניף השחרור הפעיל והוא** לא נתמך לשימוש בייצור** . הצמד את תקציר התמונה בעת הערכת מבנה ספציפי:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-לפני הבדיקה, גבו את אמצעי האחסון של נתוני OmniRoute או את ספריית הנתונים המחוברת באמצעות bind mount. כדי לחזור לגרסה קודמת, שחזרו את הגרסה היציבה או את התקציר שבהם השתמשתם קודם, וצרו מחדש את הקונטיינר:
+לפני הבדיקה, גבה את נפח הנתונים OmniRoute או ספריית הנתונים המותאמים ל-bind. כדי לחזור אחורה, שחזר את הגרסה היציבה בעבר או עכל וצור מחדש את המיכל:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-build מענף גרסה לעולם אינו יכול להזיז את `latest`; רק גרסה סמנטית יציבה העומדת בתנאים יכולה לקדם את המצביע היציב. ה-images של `next` ממשיכים לכלול את בדיקת ה-image של הגרסה ואת שער החסימה עבור פגיעויות ברמת CRITICAL.
+מבנה ענף שחרור לעולם לא יכול להזיז `latest`; רק גרסה סמנטית יציבה מתאימה עשויה לקדם את המצביע היציב. תמונות `next` שומרות על בדיקת תמונת השחרור וחוסמות שער CRITICAL-vulnerability.
 
-**`latest` אינו מבטיח עדכניות ביחס ל-git.** תיקונים שמוזגו אל `main` או אל הענף הפעיל `release/v*` **אינם** כלולים ב-`:latest` עד לפרסום image יציב בגרסת SemVer ועד שמשימת הפרסום מקדמת את `:latest` (עם אותו תקציר כמו אותה גרסת SemVer). אם נראה ש-`latest` תקוע בזמן שהתיקון כבר מופיע ב-GitHub, משכו את `:next` כדי לבדוק את ענף הגרסה, או המתינו לתג ה-SemVer.
+**`latest` אינה ערובה למטבע עבור git.** תיקונים ממוזגים ב- `main` או בענף `release/v*` הפעיל הם** לֹא** ב- `:latest` עד שתתפרסם תמונת SemVer יציבה ועבודת הפרסום תקדם `:latest` (אותו תקציר כמו ה- SemVer הזה). אם `latest` נראה קפוא בזמן ש- GitHub כבר מציג את התיקון, משוך `:next` כדי לבדוק את ענף השחרור או המתן לתג SemVer.
 
-| מה ברצונכם לעשות                                           | במה להשתמש                          |
-| ---------------------------------------------------------- | ----------------------------------- |
-| GitOps / סביבת ייצור שאסור שתסטה                           | קבעו `:X.Y.Z` (או את תקציר ה-image) |
-| לעקוב אחר גרסאות יציבות שפורסמו ולאפשר יצירה מחדש בכל גרסה | `:latest`                           |
-| לבדוק commits של `release/v*` שטרם פורסמו                  | `:next` (לא לייצור)                 |
-| לבדוק את `main`                                            | `:main` (לא לייצור)                 |
+| אתה רוצה                                      | לְהִשְׁתַמֵשׁ                  |
+| --------------------------------------------- | ------------------------------ |
+| GitOps / הפקה שאסור להיסחף                    | Pin `:X.Y.Z` (או תקציר התמונה) |
+| עקוב אחר אורוות שפורסמו וקבל שחזור בכל מהדורה | `:latest`                      |
+| בדוק מתחייב `release/v*` שלא פורסם            | `:next` (לא ייצור)             |
+| בדוק `main`                                   | `:main` (לא ייצור)             |
 
 ## עדכוני לוח הבקרה ב-Docker
 
@@ -645,15 +612,15 @@ sudo systemctl enable --now omniroute-update.path
 השירות מסיר את הבקשה לפני משיכת התמונה, כך שהרצה שנכשלה לא תיכנס ללולאה. ללא
 `DOCKER_UPDATE_TRIGGER_FILE`, לוח הבקרה ממשיך להשתמש בתהליך הפקודות הידני.
 
-## זמינות: ברירת המחדל SQLite היא עותק בודד
+## זמינות: ברירת המחדל SQLite היא עותק יחיד
 
 מלאי Docker / Kubernetes OmniRoute הוא** תהליך צומת אחד + כותב SQLite אחד** . זמינות גבוהה היא** לא נתמך** על הטופולוגיה ההיא.
 
-| כְּפִיָה                                | תוֹצָאָה                                                                                                                                                                                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| סופר יחיד                               | לַעֲשׂוֹת** לֹא** הפעל מספר העתקים כנגד אותו קובץ SQLite. זה משחית את ה- DB.                                                                                                                                                                                        |
-| צור מחדש / הפעל מחדש / HEALTHCHECK kill | **הפסקה מלאה** של SSE בטיסה, הפעלות של לוח המחוונים ומצב בזיכרון. כל לקוח מחובר נופל. בקשות חדשות במהלך חלון נקודת הקצה הריקה מקבלים פרוקסי הפוך**`502 Bad Gateway: Unknown error`** , לא OmniRoute JSON — לקוחות אינם יכולים להבחין בין זה לבין כשל בספק (#11015). |
-| אותה לולאת אירוע כמו `/healthz`         | קטלוג עמוס או תקתק דחיסה עלולים לעכב בדיקות; פסק זמן קצר ואז מפעיל מחדש את** רַק** הֶעתֵק מְדוּיָק.                                                                                                                                                                 |
+| כְּפִיָה                                | תוֹצָאָה                                                                                                                                                                                                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| סופר יחיד                               | לַעֲשׂוֹת** לֹא** הפעל מספר העתקים כנגד אותו קובץ SQLite. זה משחית את ה- DB.                                                                                                                                                                                      |
+| צור מחדש / הפעל מחדש / HEALTHCHECK kill | **הפסקה מלאה** של SSE בטיסה, הפעלות של לוח המחוונים ומצב בזיכרון. כל לקוח מחובר נופל. בקשות חדשות במהלך חלון נקודת הקצה הריקה מקבלים פרוקסי הפוך**`502 Bad Gateway: Unknown error`** , לא OmniRoute JSON — לקוחות לא יכולים להבחין בין זה לבין כשל בספק (#11015). |
+| אותה לולאת אירוע כמו `/healthz`         | קטלוג עמוס או תקתק דחיסה עלולים לעכב בדיקות; פסק זמן קצר ואז מפעיל מחדש את** רַק** הֶעתֵק מְדוּיָק.                                                                                                                                                               |
 
 **מטריצת בדיקה** (ראה גם [המלצות בדיקה של Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -663,9 +630,9 @@ sudo systemctl enable --now omniroute-update.path
 | נְכוֹנוּת      | HTTP `GET /healthz`                                       | פסקי זמן צמודים שמתייחסים לאירוע לולאה תפוס כמת |
 | עמוק / בני אדם | `/api/monitoring/health`                                  | חיוניות קובלת אוטומטית                          |
 
-**שדרוגים:** מצפים שכל פגישה תרד. לרוקן לקוחות אם אתה יכול; אין עדכון מתגלגל על ברירת המחדל SQLite. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` יחליף גם את התהליך היחיד כאשר המיכל אינו בריא - אותו רדיוס פיצוץ.
+**שדרוגים:** מצפים שכל פגישה תרד. לרוקן לקוחות אם אתה יכול; אין עדכון מתגלגל על ברירת המחדל SQLite. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` יחליף גם את התהליך היחיד כאשר המיכל הוא לא בריא — אותו רדיוס הפיצוץ.
 
-מניפסטים מוכנים ותרשים Helm חיים ב- `deploy/kubernetes/` ו- `deploy/helm/omniroute/` - עיין [במדריך הפריסה של Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+מניפסטים מוכנים ותרשים הלמה בשידור חי ב- `deploy/kubernetes/` ו- `deploy/helm/omniroute/` — עיין [במדריך הפריסה של Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
 קטע Kubernetes עבור א** העתק בודד** (צריך ליצור מחדש; אין להעלות `replicas` כנגד קובץ SQLite אחד):
 
@@ -694,9 +661,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep מאפשר ל-kube להוריד את נקודות הקצה של השירות לפני SIGTERM** חָדָשׁ** התנועה מפסיקה לפגוע בתהליך הגוסס. `/v1/responses` SSE בטיסה מתנקז עד ל- `SHUTDOWN_TIMEOUT_MS` (ברירת מחדל של 30s) באמצעות חוזי קבלה במשקל כבד (#11015). בקשות חדשות שעדיין מגיעות לתהליך מקבלות `503` + `Retry-After: 5`. הפער מחדש של נקודת הקצה הריקה עד שההחלפה תהיה מוכנה נותרה הפסקה קשה - כלומר טופולוגיית SQLite, לא תצורת בדיקה שגויה.
+`preStop` sleep מאפשר ל-kube להוריד את נקודות הקצה של השירות לפני SIGTERM** חָדָשׁ** התנועה מפסיקה לפגוע בתהליך הגוסס. בטיסות `/v1/responses` SSE מתנקז עד `SHUTDOWN_TIMEOUT_MS` (ברירת מחדל של 30s) באמצעות חוזי קבלה במשקל כבד (#11015). בקשות חדשות שעדיין מגיעות לתהליך מקבלות `503` + `Retry-After: 5`. הפער מחדש של נקודת קצה ריקה עד שההחלפה תהיה מוכנה נותרה הפסקה קשה — שהיא טופולוגיית SQLite, לא תצורת בדיקה שגויה.
 
-Postgres חיצוני / multi-writer HA הוא** לֹא** נתיב מלאי מתועד. אם אתה צריך HA, שמור העתק בודד או הפעל טופולוגיה שהפרויקט נבדק ותיעד בנפרד. עבודת Postgres/MySQL גרה ב- [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075). עד שזה יישלח, הדרך הנתמכת היחידה להתרבות** גָדוֹל** קיבולת `/v1/responses` היא N תהליכים עצמאיים (הסעיף הבא), לא `replicas > 1` על כרך אחד.
+Postgres חיצוני / multi-writer HA הוא** לֹא** נתיב מלאי מתועד. אם אתה צריך HA, שמור העתק בודד או הפעל טופולוגיה שהפרויקט נבדק ותיעד בנפרד. עבודת Postgres/MySQL גרה ב- [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). עד שזה יישלח, הדרך הנתמכת היחידה להתרבות** גָדוֹל** קיבולת `/v1/responses` היא N תהליכים עצמאיים (הסעיף הבא), לא `replicas > 1` על כרך אחד.
 
 ## קנה מידה: N תהליכים עצמאיים
 
@@ -706,11 +673,11 @@ Postgres חיצוני / multi-writer HA הוא** לֹא** נתיב מלאי מת
 
 המופע הפסיבי קורא מחדש את החיבור כאשר יש צורך ברענון ומאמץ רק אסימון גישה אחר שלא פג. אחרת, הרענון מושבת מבלי לפוג או לבטל את החיבור או לספור כשל מפסק הרענון. כשלי אימות אמיתיים במעלה הזרם עדיין משתמשים בחשבונאות כשלים רגילה, צינון אקספוננציאלי ובשגיאת הלקוח הרגילה; השבתת החשבון נשארת לצמיתות. סנכרן את האסימונים המסובבים של הבעלים לפני שפג תוקפם של אסימוני הגישה (ברירת המחדל של הפקת הרענון הפרואקטיבית היא חמש דקות), או ייבא מחדש את קובץ Codex Auth. יבוא פסיבי מאחסן את האסימונים שסופקו מבלי לאמת אותם בנקודת הקצה של האסימון. רענון dashboard/API ידני מחזיר את `409 refresh_disabled`; כניסות OAuth חדשות לא השתנו. ראה [התייחסות לסביבה](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-תהליך צומת אחד הוא** ערימת V8 אחת** . שניים חופפים ~ 3 MiB / ~ 750k-token-coding agent `POST /v1/responses` (RTK + Caveman) מבטלים את הערימה הזו ב- ~ 12 Gi (`FATAL ERROR: Reached heap limit`) ויכולים OOM ל-16 Gi cgroup. ראה [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). המדידה הזו היא א** זיכרון-תקציב** אזהרה, לא מוצר hard-max של שניים בו-זמניים ארוך `/v1/responses`. כניסת צ'אט במשקל כבד מסודרת על ידי תקציב בייט אינטגרציה הנגזר אוטומטית (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) בגודל מאותה תקרת V8/cgroup — עוקף אותו כלפי מעלה (או הגדרת מכסת ספירת הבקשות `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` מדור קודם) בתהליך בגודל כבר מפעיל מחדש את ההפסקה. צ'אטים קטנים, `/healthz`, `/v1/models` ו- MCP הם** לֹא** בכובע הזה.
+תהליך צומת אחד הוא** ערימת V8 אחת** . שניים חופפים ~ 3 MiB / ~ 750k-token-coding agent `POST /v1/responses` (RTK + Caveman) מבטלים את הערימה הזו ב- ~ 12 Gi (`FATAL ERROR: Reached heap limit`) ויכולים OOM ל-16 Gi cgroup. ראה [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). המדידה הזו היא א** זיכרון-תקציב** אזהרה, לא מוצר hard-max של שניים בו-זמנית ארוכה `/v1/responses`. כניסת צ'אט במשקל כבד מסודרת על ידי תקציב בייט אינטגרציה הנגזר אוטומטית (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) בגודל מאותה תקרה V8/cgroup — עוקף אותו כלפי מעלה (או הגדרת מכסת ספירת בקשות `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` מדור קודם) בתהליך שכבר גודלו כבר מציג את ההפסקה. צ'אטים קטנים, `/healthz`, `/v1/models` ו- MCP הם** לֹא** בכובע הזה.
 
 ### תהליך אחד: יותר משני `/v1/responses` ארוכים
 
-א** בָּרִיא** תהליך (ערימה מתחת ל- `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, ברירת המחדל `0.75`)** מַאִי** להפעיל יותר משני `POST /v1/responses` ארוכים בו-זמנית כאשר עדיין יש מקום לתקציב בתים בטיסה (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) הכולל את התהליך. גופים ב- `OMNIROUTE_CHAT_LARGE_BODY_BYTES` או מעליו (ברירת מחדל 256 KiB) לוקחים את אותה חוזה שכירות כבד כמו בקשות כבדות מבנה ומשתמשים באותו [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` escape (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). עשרות לקוחות SSE ארוכים במקביל (המפעילים צריכים לעתים קרובות 40–50) הוא א** זיכרון-תקציב** שאלה — size heap + primary/headroom חריצים + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — לא מגבלת מוצר "מקסימום 2" קשה. ערימה בלחץ עדיין נשירה עם `503` שניתן לנסות שוב כך ש-#7849 לא חוזר.
+א** בָּרִיא** תהליך (ערימה מתחת ל- `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, ברירת המחדל `0.75`)** מַאִי** להריץ יותר משני `POST /v1/responses` ארוכים בו-זמנית כאשר לתקציב בתים בטיסה (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) בכל התהליך יש עדיין מקום. גופים בגובה `OMNIROUTE_CHAT_LARGE_BODY_BYTES` או מעל (ברירת מחדל 256 KiB) לוקחים את אותה חכירה כבדה כמו בקשות כבדות מבנה ומשתמשות באותו [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` escape (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). עשרות לקוחות SSE ארוכים במקביל (המפעילים צריכים לעתים קרובות 40–50) הוא א** זיכרון-תקציב** שאלה גודל — heap + primary/headroom חריצים + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — לא מגבלת מוצר קשה "מקסימום 2". ערימה בלחץ עדיין נשפכת עם `503` שניתן לנסות שוב אז #7849 לא חוזר.
 
 אֶל** להרבות ערימות** (חללי V8 עצמאיים)** הַיוֹם** :
 
@@ -722,11 +689,11 @@ Postgres חיצוני / multi-writer HA הוא** לֹא** נתיב מלאי מת
 | שכפל סודות ספק לכל מופע (או קבל לוחות מחוונים מחולקים)                                                    | צפו ללוח מחוונים אחד / יומן שיחות אחד על פני מופעים |
 | חזית עם כל מאזן עומסים; דביק על ידי מקש API או סשן זה מספיק                                               | דרוש תוכנת ביניים המודעת לגודל ספציפי לספק          |
 
-ניתן לשתף זיקה בין הפעלה לחשבון גם באמצעות Redis: הגדר `OMNIROUTE_SESSION_AFFINITY_STORE=redis` ו- `REDIS_URL` בכל תהליך, עם אותו `REDIS_KEY_PREFIX` והגדרת `sessionAffinityTtlMs` חיובית. סיכות פותרות זהויות של חשבון שימוש גיבוב לחיבור המקומי הכשיר של כל תהליך, כך שחשבונות OAuth עם מטא-נתונים של זהות תואמים אינם צריכים להיות בעלי חיבור תואם IDs. זהויות חשבון ידועות עדיפות על פני IDs מקומי סותר ברזולוציית סיכות ובפינוי מוגן; רשומות ללא זהות (או מתקשרים לפינוי ללא זהות) שומרים על משמר ID מדור קודם. חשבונות ללא זהות שימוש יציבה עדיין דורשים התאמת IDs. שגיאות Redis או שיחות העולות על 100 ms נופלות בחזרה ל- SQLite המקומי. כל חנות זיקה של Redis מגדירה פעולות יוצאות דופן ב-8, עוקפת Redis מיד כשהיא מלאה, ומשחררת משבצות רק כשהעבודה הבסיסית מסתיימת, לא במועד האחרון של המתקשר. במהלך הפסקת Redis אין אמת משותפת: כל מופע חוזר לזיקה המקומית שלו, הפעלות עשויות להצמיד מחדש פעם אחת בכל מופע, ומופעים עשויים להתפצל. הדביקות מתכנסת מחדש דרך Redis כאשר היא מתאוששת. גבולות הזמן הקצוב ממתינים, לא שלח EVAL, שעלול לנחות לאחר החזרה. כתיבת ניתוב משווה את הערך המדויק שנצפה על ידי החלטת הניתוב, לא קריאה חדשה בזמן המוטציה; החמצה נצפתה או תצפית ניתנת להשוואה של SQLite כמפתח Redis נעדר. סיכות מיושנות מוחלפות ב- CAS אחד, כך שפקודה מאוחרת לא יכולה להחליף או למחוק סיכה חדשה יותר ושונה. Redis קורא באופן אטומי מחזיר את הערך ואת השרת הנותר TTL; PTTL חיובי (או ללא תפוגה) קובע את רמת החיים, לא את חותמת ה- JSON של הכותב או את השעון של הקורא. צילומי מצב מקומיים ממפים את TTL שנותר לתאריך יעד מקומי; מפתחות JSON קיימים נשארים קריאים והבתים הגולמיים שלהם נשמרים עבור CAS. Redis הוא מקור האמת היחיד בזמן שהוא עונה. העלאות, נגיעות ומחיקות משותפות שאושרו מסירות את הערך המקומי, לעולם אל תתקין או תרענן אותו. SQLite בנתיב Redis מחזיק רק את החלטות הנפילה של מופע זה משלו משגיאות Redis, פסקי זמן או רווית קבלה, מוגבלת TTL כמו קודם. סיכה מקומית חסרה בהפסקה מאוחרת יותר עולה בחירה חדשה אחת (החמצה אחת של פקודה-מטמון), לא חשבון שגוי או פונה. העליות שנדחו מחזירות את הזוכה המשותף ואת TTL הנותר שלו מבחינה אטומית: בחירה רגילה בודקת מחדש את המועד האחרון המקומי הממופת ומשתמשת בזוכה זכאי עדיין חי, נוגעת בשימוש וברישום עבור חשבון זה ללא כתיבה משותפת נוספת. אם הוא לא זמין, הבחירה שומרת על המועמד המקומי, משאירה את הסיכה המשותפת ללא שינוי ופולטת הודעת ניפוי באגים אחת. דחוי CAS לא כותב SQLite; שגיאות Redis, פסקי זמן או רוויה בכניסה להחיל את הפעולה המקומית הקיימת במקום זאת. אם תשובת מוטציה שנשלחה מגיעה לאחר פסק זמן (התקבלה, נדחתה או שגיאה), השווה-ומחיקה של ערך סידורי מדויק מסיר רק את שורת פסק-זמן זהה ל-bytes. אין לחכות בין ההשוואה הזו לבין המחיקה; כתיבת הפסקה חדשה יותר נשמרת. פינוי שמור מסיר את הסיכה המקומית של החשבון הכושל אפילו עם Redis למטה, ומנקה אותו שוב לאחר פינוי משותף שאושר. ממתינים לתשובות משותפות קודמות לא ניתן לשחזר סיכה מקומית שסולקה מכיוון שהצלחות משותפות לעולם לא כותבות SQLite. הפסקה מאוחרת יותר יכולה להצמיד חשבון מחדש; כתיבה משותפת שהתקבלה מאוחר יותר קיימת רק ב- Redis. מתפסים Redis אין להתייעץ עם מדינת החזרה המקומית. כשהנהג כבוי, פינים שנבחרו לאחרונה שומרים על צורת SQLite JSON של ארבעה שדות; רק ניתוב Redis מוסיף את זהות החשבון המגובב. סיכות שנשלפו מראש נבדקות מחדש בגבול התפוגה שלהן. בחירה ללא חכירה Redis קוראת מחדש את החנות, אך תכנון שכירות סינכרוני עדיין יכול להשתמש בסיכה שפונה בין אחזור מראש לתכנון (חלון מקובל של מאמץ מיטבי). התחייבות לחכירה אינה יכולה להחליף חשבונות לאחר תביעה מתמשכת: בהעלאה שנדחתה היא שומרת על המועמד הנטען עבור בקשה זו בלבד ומשאירה את הזוכה המשותף ללא נגיעה, כך שהסכמה בין המקרים מוגבלת לנתיב זה. שאר הטבלה עדיין חלה: זה לא חולק דביקות של הפעלה משולבת, סיכות סיבוב Codex מקוריות, סמפורות חשבון, נעילות, מגבלות הוצאות, תצורה או יומני שיחות.
+ניתן לשתף זיקה בין הפעלה לחשבון גם באמצעות Redis: הגדר `OMNIROUTE_SESSION_AFFINITY_STORE=redis` ו- `REDIS_URL` בכל תהליך, עם אותו `REDIS_KEY_PREFIX` והגדרת `sessionAffinityTtlMs` חיובית. סיכות פותרות זהויות של חשבון שימוש גיבוב לחיבור המקומי הכשיר של כל תהליך, כך שחשבונות OAuth עם מטא-נתונים של זהות תואמים אינם צריכים להיות בעלי חיבור תואם IDs. זהויות חשבון ידועות עדיפות על פני IDs מקומי סותר ברזולוציית סיכות ובפינוי מוגן; רשומות ללא זהות (או מתקשרים לפינוי ללא זהות) שומרים על משמר ID מדור קודם. חשבונות ללא זהות שימוש יציבה עדיין דורשים התאמת IDs. שגיאות Redis או שיחות העולות על 100 ms נופלות בחזרה ל- SQLite המקומי. כל חנות זיקה של Redis מגדירה פעולות יוצאות דופן ב-8, עוקפת Redis מיד כשהיא מלאה, ומשחררת משבצות רק כשהעבודה הבסיסית מסתיימת, לא במועד האחרון של המתקשר. במהלך הפסקת Redis אין אמת משותפת: כל מופע חוזר לזיקה המקומית שלו, הפעלות עשויות להצמיד מחדש פעם אחת בכל מופע, ומופעים עשויים להתפצל. הדביקות מתכנסת מחדש דרך Redis כאשר היא מתאוששת. גבולות הזמן הקצוב ממתינים, לא שלח EVAL, שעלול לנחות לאחר החזרה. כתיבת ניתוב משווה את הערך המדויק שנצפה על ידי החלטת הניתוב, לא קריאה חדשה בזמן המוטציה; החמצה נצפתה או תצפית ניתנת להשוואה של SQLite כמפתח Redis נעדר. סיכות מיושנות מוחלפות ב- CAS אחד, כך שפקודה מאוחרת לא יכולה להחליף או למחוק סיכה חדשה יותר ושונה. Redis קורא באופן אטומי מחזיר את הערך ואת השרת הנותר TTL; PTTL חיובי (או ללא תפוגה) קובע את החיים, לא חותמת JSON של הכותב או השעון של הקורא. צילומי מצב מקומיים ממפים את TTL שנותר לתאריך יעד מקומי; מפתחות JSON קיימים נשארים קריאים והבתים הגולמיים שלהם נשמרים עבור CAS. Redis הוא המקור היחיד של האמת בזמן שהוא עונה. העליות, נגיעות ומחיקות משותפות שאושרו מסירות את הערך המקומי, לעולם אל תתקין או תרענן אותו. SQLite בנתיב Redis מחזיק רק את החלטות הנפילה של מופע זה משלו משגיאות Redis, פסקי זמן או רווית קבלה, מוגבלת TTL כמו קודם. סיכה מקומית חסרה בהפסקה מאוחרת יותר עולה בחירה חדשה אחת (החמצה אחת של הנחיה-מטמון), לא חשבון שגוי או פונה. העליות שנדחו מחזירות את הזוכה המשותף ואת TTL הנותר שלו מבחינה אטומית: בחירה רגילה בודקת מחדש את המועד האחרון המקומי הממופת ומשתמשת בזוכה זכאי עדיין חי, נוגעת בשימוש וברישום עבור חשבון זה ללא כתיבה משותפת נוספת. אם הוא לא זמין, הבחירה שומרת על המועמד המקומי, משאירה את הסיכה המשותפת ללא שינוי ופולטת הודעת ניפוי באגים אחת. דחוי CAS לא כותב SQLite; שגיאות Redis, פסקי זמן או רוויה בכניסה להחיל את הפעולה המקומית הקיימת במקום זאת. אם תשובת מוטציה שנשלחה מגיעה לאחר פסק זמן (התקבלה, נדחתה או שגיאה), השווה-ומחיקה של ערך סידורי מדויק מסיר רק את שורת פסק-זמן זהה ל-bytes. אין לחכות בין ההשוואה הזו לבין המחיקה; כתיבת הפסקה חדשה יותר נשמרת. פינוי שמור מסיר את הסיכה המקומית של החשבון הכושל אפילו עם Redis למטה, ומנקה אותו שוב לאחר פינוי משותף שאושר. ממתינים לתשובות משותפות קודמות לא ניתן לשחזר סיכה מקומית שסולקה מכיוון שהצלחות משותפות לעולם לא כותבות SQLite. הפסקה מאוחרת יותר יכולה להצמיד חשבון מחדש; כתיבה משותפת שהתקבלה מאוחר יותר קיימת רק ב- Redis. מתפסים Redis אין להתייעץ עם מדינת החזרה המקומית. כשהנהג כבוי, פינים שנבחרו לאחרונה שומרים על צורת SQLite JSON עם ארבעה שדות מדור קודם; רק ניתוב Redis מוסיף את זהות החשבון המגובב. סיכות שנשלפו מראש נבדקות מחדש בגבול התפוגה שלהן. בחירה ללא חכירה Redis קוראת מחדש את החנות, אך תכנון שכירות סינכרוני עדיין יכול להשתמש בסיכה שפונה בין אחזור מראש לתכנון (חלון מקובל של מאמץ מיטבי). התחייבות לחכירה אינה יכולה להחליף חשבונות לאחר תביעה מתמשכת: בהעלאה שנדחתה היא שומרת על המועמד הנטען עבור בקשה זו בלבד ומשאירה את הזוכה המשותף ללא נגיעה, כך שהסכמה בין המקרים מוגבלת לנתיב זה. שאר הטבלה עדיין חלה: זה לא חולק דביקות של הפעלה משולבת, סיכות סיבוב Codex מקוריות, סמפורות חשבון, נעילות, מגבלות הוצאות, תצורה או יומני שיחות.
 
-חומרה: לכל מופע בו זמנית `/v1/responses` ארוך הוא a** זיכרון-תקציב** שאלה (heap + inflight-byte / #10110). `N` עצמאיים `DATA_DIR` עדיין מכפילים ערימות: המארח RAM חייב לכסות `N × cgroup`, לא "תרמיל אחד של 16 Gi עם N = 8." לעולם `replicas > 1` על קובץ SQLite אחד.
+חומרה: לכל מופע בו זמנית `/v1/responses` ארוך הוא a** זיכרון-תקציב** שאלה (heap + inflight-byte / #10110). `N` עצמאיים `DATA_DIR` עדיין מכפילים ערימות: המארח RAM חייב לכסות `N × cgroup`, לא "תרמיל אחד של 16 Gi עם N = 8." לעולם אין `replicas > 1` על קובץ SQLite אחד.
 
-חיבור סקיצה (שתי ערמות, שני כרכים — לא `deploy.replicas: 2`):
+חיבור סקיצה (שתי ערימות, שני כרכים — לא `deploy.replicas: 2`):
 
 ```yaml
 services:
@@ -753,55 +720,32 @@ volumes:
   omniroute-b-data:
 ```
 
-צפיפות בתהליך (דחיסה מחוץ ל- HTTP isolate) היא [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). אשכול לוגי אחד במצב עמיד משותף הוא [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+צפיפות בתהליך (דחיסה מחוץ ל- HTTP isolate) היא [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). אשכול לוגי אחד במצב עמיד משותף הוא [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
 
-## שגיאות אזוריות של Gemini בתוך Docker
+## שגיאות אזוריות Gemini בתוך Docker
 
-Google AI Studio / Gemini API עשוי להחזיר HTTP 400 עם FAILED_PRECONDITION ועם
-`User location is not supported for the API use.` בקשה שהצליחה במארח
-אינה מוכיחה שהקונטיינר משתמש באותו נתיב יציאה. סדר ה-DNS,
-קישוריות IPv4/IPv6, ניתוב VPN ושרתי proxy מוגדרים עשויים להיות שונים. בדקו את
-[האזורים הנתמכים של Google](https://ai.google.dev/gemini-api/docs/available-regions)
-וכן את נתיב החיבור בפועל; שגיאה זו לבדה אינה מצביעה על מפתח API שגוי.
+Google AI Studio / Gemini API יכול להחזיר HTTP 400 עם FAILED_PRECONDITION ו- `User location is not supported for the API use.` בקשה מוצלחת על המארח אינה מוכיחה שהמכולה משתמשת באותו מסלול יוצא. הזמנת DNS, קישוריות IPv4/IPv6, ניתוב VPN ופרוקסי מוגדרים יכולים להיות שונים. בדוק [את האזורים הנתמכים של Google](https://ai.google.dev/gemini-api/docs/available-regions) וכן את נתיב החיבור בפועל; שגיאה זו לבדה אינה מזהה מפתח API גרוע.
 
-### העדיפו proxy ייעודי לחיבור
+### העדיפו פרוקסי ספציפי לחיבור
 
-השתמשו ב[תצורת proxy לכל חיבור](../ops/PROXY_GUIDE.md#4-level-proxy-system) של OmniRoute
-עבור חיבור Gemini המושפע, ולאחר מכן הפעילו שוב את **בדיקת החיבור** ובקשה קטנה
-עם אותו מודל. כך שינוי הניתוב נשאר מוגבל לאותו חיבור. ודאו
-שה-proxy נגיש מתוך הקונטיינר ושהחיבור אכן בוחר
-בו. שינוי הנתיב אינו מבטיח זכאות אזורית אצל ספק השירות.
+השתמש [בתצורת ה-proxy לכל חיבור](../ops/PROXY_GUIDE.md#4-level-proxy-system) של OmniRoute עבור חיבור Gemini המושפע, ולאחר מכן חזור** בדיקת חיבור** ובקשה קטנה עם אותו דגם. זה שומר על הטווח של שינוי הניתוב לחיבור זה. ודא שה-proxy נגיש מהמכולה, ושהחיבור באמת בוחר אותו. שינוי המסלול אינו מבטיח זכאות אזורית במעלה הזרם.
 
-### השוו בין רשת המארח לרשת הקונטיינר
+### השווה בין רשת מארח למכולות
 
-בעת השוואת תוצאות מאומתות, השאירו את המפתח, המודל והבקשה זהים; לעולם אל
-תדביקו בפרסום בעיה פרטי גישה, סיסמאות proxy או כותרות הרשאה מלאות.
-תחילה בדקו אילו משפחות כתובות מציע פותר השמות של מערכת ההפעלה, באמצעות אותה פקודה
-במארח ובתוך הקונטיינר:
+שמור על המפתח, הדגם והבקשה זהים בעת השוואת תוצאות מאומתות; לעולם אל תדביק אישורים, סיסמאות פרוקסי או כותרות הרשאות מלאות בבעיה. ראשית בדוק אילו משפחות כתובות מציע ה- OS resolver, באמצעות אותה פקודה על המארח ובתוך הקונטיינר:
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-החליפו את `omniroute` בשירות שאתם מפעילים (לדוגמה, `omniroute-web`). פקודות אלה
-מדפיסות משפחות כתובות ללא פרטי גישה או כתובות IP. הערך `6` שמוחזר
-מציין רק תוצאת DNS מסוג IPv6: הוא **אינו** מוכיח שקיים נתיב IPv6 שמיש או שיש גישה ל-API.
-כאשר `curl` מותקן, השוו את `curl -4 -I https://generativelanguage.googleapis.com`
-עם `curl -6 -I https://generativelanguage.googleapis.com` בשתי הסביבות.
-תגובת HTTP מוכיחה קישוריות עבור בדיקה זו, גם אם מדובר בשגיאה
-ללא אימות; רק בקשת מודל מאומתת בודקת זכאות לשימוש ב-Gemini.
+החלף `omniroute` בשירות שאתה מפעיל (לדוגמה, `omniroute-web`). פקודות אלו מדפיסות משפחות כתובות ללא אישורים או כתובות IP. `6` שהוחזר מראה רק תוצאת IPv6 DNS : הוא כן** לֹא** להוכיח נתיב IPv6 שמיש או גישת API. במקום שבו מותקן `curl`, השווה `curl -4 -I https://generativelanguage.googleapis.com` עם `curl -6 -I https://generativelanguage.googleapis.com` בשתי הסביבות. תגובת HTTP מוכיחה קישוריות עבור אותו בדיקה, גם אם זו שגיאה לא מאומתת; רק בקשת הדגם המאומת בודקת את זכאות Gemini.
 
-### חלופה ברמת המארח: IPv6 פעיל ומדיניות פותר השמות
+### אלטרנטיבה ברמת המארח: מדיניות IPv6 ו-Resolver פועלת
 
-המדווח על [#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762) החזיר
-את הגישה בסביבה שלו באמצעות הפעלת IPv6 בקונטיינר ושינוי
-בחירת הכתובות של glibc. התייחסו לכך כאל חלופה התלויה בסביבה. ודאו ש-IPv6
-פועל במארח, ושניתוב היציאה של הקונטיינר וכללי חומת האש תקינים, לפני שינוי העדפות פותר השמות.
-כתובת ULA פרטית בפני עצמה אינה מעידה על קישוריות IPv6 ציבורית.
+הכתב של [#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) החזיר את הגישה לסביבתם על ידי הפעלת ה- IPv6 של מיכל ושינוי בחירת כתובת glibc. התייחס לזה כאל חלופה ספציפית לסביבה. אשר את כללי המארח העובד IPv6, container egress/routing וחומת אש לפני התאמת העדפות הפותר. כתובת ULA פרטית בפני עצמה אינה מייצרת קישוריות IPv6 ציבורית.
 
-עבור שירותים שכבר מחוברים לרשת ברירת המחדל של Compose, מקטע זה מפעיל
-IPv6 ברשת זו; השאירו ללא שינוי את יתר הגדרות השירות, היציאות, אמצעי האחסון והתצורה:
+עבור שירותים שכבר מחוברים לרשת ברירת המחדל של Compose, קטע זה מאפשר IPv6 ברשת זו; שמור על שאר השירות, היציאות, אמצעי האחסון והתצורה שלך:
 
 ```yaml
 networks:
@@ -809,30 +753,13 @@ networks:
     enable_ipv6: true
 ```
 
-עבור רשת בעלת שם, הפעילו זאת ברשת שאליה השירות מחובר בפועל. Docker יכול
-להקצות רשת משנה מסוג ULA; בחרו רשת משנה מפורשת שאינה חופפת רק כאשר הרשת שלכם
-דורשת זאת. ראו [רשתות IPv6 ב-Docker](https://docs.docker.com/engine/daemon/ipv6/)
-ו[אפשרויות רשת של Compose](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
+עבור רשת בעלת שם, הפעל אותה ברשת שאליה השירות מצטרף בפועל. Docker יכול להקצות תת-רשת ULA ; בחר רשת משנה מפורשת שאינה חופפת רק כאשר הרשת שלך דורשת זאת. ראה אפשרויות [רשת Docker IPv6](https://docs.docker.com/engine/daemon/ipv6/) [וחיבור רשת](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
 
-ב-**image המבוסס על glibc**, הקובץ `/etc/gai.conf` יכול לשנות את בחירת הכתובות. קובץ
-ה-Dockerfile הנוכחי של המאגר משתמש ב-Debian; מנגנון זה אינו קיים ב-images מותאמים המבוססים על musl.
-השינוי שדווח משנה את תווית ה-ULA מ-`label fc00::/7 6` ל-
-`label fc00::/7 1`. התחילו מטבלת המדיניות המלאה של ה-image ושמרו על שאר
-הרשומות שלה: הוספת רשומת `label` או `precedence` מחליפה את טבלת ברירת המחדל הזו, ולכן קובץ
-שמכיל רק את השורה שהשתנתה אינו מספיק. ה-
-[מפרט התצורה של glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf)
-מתעד את הסמנטיקה הזו. בצעו bind mount לקובץ שנבדק במצב קריאה בלבד ב-`/etc/gai.conf`
-וצרו מחדש את השירות כדי להחיל אותו.
+על א** תמונה מבוססת glibc** , `/etc/gai.conf` יכול לשנות את בחירת הכתובת. המאגר הנוכחי Dockerfile משתמש בדביאן; תמונות מבוססות musl מותאמות אישית אינן חולקות מנגנון זה. ההתאמה המדווחת משנה את תווית ULA מ- `label fc00::/7 6` ל- `label fc00::/7 1`. התחל מטבלת המדיניות המלאה של התמונה ושמר את הערכים האחרים שלה: הוספת ערך `label` או `precedence` מחליפה את טבלת ברירת המחדל, כך שקובץ המכיל רק את השורה שהשתנתה אינו מספיק. [הפניה לתצורת glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf) מתעדת את הסמנטיקה הזו. התקן את הקובץ הנבדק לקריאה בלבד ב- `/etc/gai.conf` וצור מחדש את השירות כדי להחיל אותו.
 
-שינוי זה משפיע על בחירת הכתובות של מערכת ההפעלה עבור **כל תעבורת היציאה בקונטיינר הזה**.
-הוא אינו מאלץ כל יישום לבחור ב-IPv6: גם סדר ה-DNS ובחירת החיבור
-של Node משפיעים. בפרט, `--dns-result-order=ipv4first` נותן עדיפות ל-IPv4
-ואינו פתרון לכשל שמתרחש ב-IPv4 בלבד. ראו [סדר DNS ב-Node](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
+זה משנה את בחירת כתובת OS עבור** כל התעבורה היוצאת באותו מיכל** . זה לא מאלץ כל אפליקציה לבחור IPv6: סדר DNS ובחירת החיבורים של Node גם הם חשובים. בפרט, `--dns-result-order=ipv4first` מעדיף IPv4 ואינו תרופה לכשל IPv4-only. ראה [סדר Node DNS](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
 
-בדקו מחדש את Gemini ואת הספקים האחרים שלכם לאחר כל שינוי ברמת המארח. כדי לחזור לאחור,
-הסירו את ה-mount המותאם של `gai.conf`, שחזרו את תצורת הרשת הקודמת
-וצרו מחדש את השירות/הרשת המושפעים במהלך חלון תחזוקה. יצירה מחדש של רשת
-עלולה לשבש קונטיינרים אחרים שמחוברים אליה; אל תמחקו את אמצעי האחסון של הנתונים המתמשכים.
+בדוק מחדש Gemini ואת הספקים האחרים שלך לאחר כל שינוי ברמת המארח. כדי לחזור אחורה, הסר את תושבת ה- `gai.conf` המותאמת אישית, שחזר את תצורת הרשת הקודמת וצור מחדש את service/network המושפע במהלך חלון תחזוקה. יצירה מחדש של רשת יכולה להפריע למכולות אחרות המחוברות אליה; אל תמחק את נפח הנתונים הקבוע.
 
 ## הערות חשובות
 

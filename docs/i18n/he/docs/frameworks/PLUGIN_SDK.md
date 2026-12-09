@@ -25,36 +25,36 @@ export default definePlugin({
 });
 ```
 
-## עיון ב-API
+## API
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-פונקציית מפעל שיוצרת אובייקט Plugin עם ערכי ברירת מחדל.
+פונקציית מפעל שיוצרת אובייקט פלאגין עם ברירות מחדל.
 
 **פרמטרים:**
 
-- `name` (מחרוזת, חובה) — שם התוסף בתבנית kebab-case
-- `priority` (מספר, אופציונלי, ברירת מחדל: 100) — ערך נמוך יותר מופעל ראשון
-- `enabled` (בוליאני, אופציונלי, ברירת מחדל: true) — האם להתחיל במצב מופעל?
-- `onRequest` (פונקציה, אופציונלי) — מופעלת לפני מטפל הצ'אט
-- `onResponse` (פונקציה, אופציונלי) — מופעלת אחרי מטפל הצ'אט
-- `onError` (פונקציה, אופציונלי) — מופעלת כאשר מתרחשת שגיאה במטפל
+- `name` (מחרוזת, חובה) — שם תוסף ב-kebab-case
+- `priority` (מספר, אופציונלי, ברירת מחדל: 100) — Lower פועל ראשון
+- `enabled` (בוליאנית, אופציונלי, ברירת מחדל: אמיתי) — התחל מופעלת?
+- `onRequest` (פונקציה, אופציונלי) — פועל לפני המטפל בצ'אט
+- `onResponse` (פונקציה, אופציונלי) — פועל לאחר מטפל בצ'אט
+- `onError` (פונקציה, אופציונלי) — פועל על שגיאת מטפל
 
 ### `blockRequest(response?): BlockingHookResult`
 
-חסימת הבקשה והחזרת תגובה מותאמת אישית באופן אופציונלי.
+חסום את הבקשה ואפשר להחזיר תגובה מותאמת אישית.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-שינוי גוף הבקשה לפני שהוא מגיע לספק.
+שנה את גוף הבקשה לפני שהוא מגיע לספק.
 
 ```ts
 onRequest: (ctx) => {
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-צירוף מטא-נתונים להקשר הבקשה.
+צרף מטא נתונים להקשר הבקשה.
 
 ```ts
 onRequest: (ctx) => {
@@ -72,17 +72,20 @@ onRequest: (ctx) => {
 };
 ```
 
-## הקשר התוסף (`PluginContext`)
+## ההקשר של הפלאגין (`PluginContext`)
 
-| שדה         | סוג                       | תיאור                     |
-| ----------- | ------------------------- | ------------------------- |
-| `requestId` | `string`                  | מזהה ייחודי של הבקשה      |
-| `model`     | `string`                  | שם המודל המבוקש           |
-| `provider`  | `string`                  | מזהה ספק היעד             |
-| `body`      | `Record<string, unknown>` | גוף הבקשה                 |
-| `headers`   | `Record<string, string>`  | כותרות הבקשה              |
-| `metadata`  | `Record<string, unknown>` | מטא-נתונים הניתנים לשינוי |
-| `timestamp` | `number`                  | חותמת הזמן של הבקשה       |
+| שָׂדֶה       | סוּג                      | תֵאוּר                            |
+| ------------ | ------------------------- | --------------------------------- |
+| `requestId`  | `string`                  | מזהה בקשה ייחודי                  |
+| `model`      | `string`                  | שם הדגם המבוקש                    |
+| `provider`   | `string`                  | ספק היעד ID                       |
+| `body`       | `Record<string, unknown>` | גוף הבקשה                         |
+| `headers`    | `Record<string, string>`  | כותרות בקשה (ראה הערה)            |
+| `metadata`   | `Record<string, unknown>` | מטא נתונים ניתנים לשינוי          |
+| `timestamp`  | `number`                  | בקש חותמת זמן                     |
+| `apiKeyInfo` | `object` (אופציונלי)      | מטא נתונים של מפתח API (ראה הערה) |
+
+ההקשר לעולם לא נושא את האישורים של הלקוח: הכותרות `authorization`, `x-api-key`, `proxy-authorization` ו- `cookie` מוסרות (כל עט), ו- `apiKeyInfo` שומר על המטא-נתונים של המפתח (כגון `id`, `name` ו- `scopes`) אך לא את ערך המפתח או טביעת האצבע שלו (`redactPluginContext()` in `src/lib/plugins/hooks.ts`). זה חל על `onRequest`, `onResponse` ו- `onError`.
 
 ## מניפסט (`plugin.json`)
 
@@ -140,17 +143,26 @@ onRequest: (ctx) => {
 
 ## מערכת הרשאות
 
-תוספים פועלים בהקשר של VM מבודד. גישה למשאבים חיצוניים דורשת הרשאות מפורשות:
+כברירת מחדל תוספים הם** לא בארגז חול** . כל תוסף פעיל פועל כתהליך צאצא נפרד, רגיל של Node.js (`loadPlugin()` ב- `src/lib/plugins/loader.ts`) תחת אותו משתמש מערכת הפעלה כמו OmniRoute, ללא הקשר VM וללא דגלי הרשאות Node.js. קוד הפלאגין יכול להשתמש `node:fs`, `node:child_process`, `fetch` ובכל Node.js API אחר: הוא יכול לקרוא ולכתוב כל קובץ שמשתמש OmniRoute יכול (כולל ספריית הנתונים), להפעיל תוכניות ולהגיע לרשת.
 
-| הרשאה        | מעניקה גישה אל                                               |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | מתווך `process.env` לקריאה בלבד                              |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` של המניפסט מקבל `network`, `file-read`, `file-write`, `env` ו- `exec`. עם הגדרות ברירת המחדל רק `env` יש השפעה בזמן ריצה.
 
-ללא הרשאה, המשתנים הגלובליים המתאימים פשוט אינם זמינים בארגז החול.
+### מודל הרשאת הצטרפות (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+דגל התכונה `PLUGIN_PERMISSION_MODEL_ENABLED` (קטגוריה `security`,** כבוי כברירת מחדל** ) מתחיל כל תהליך תוסף עם [מודל ההרשאות Node.js](https://nodejs.org/api/permissions.html) (`--permission`, מקובל על כל קו Node.js נתמך: 22.22 +, 24 ו- 26). הדגלים בנויים מהמניפסט על ידי `buildPermissionModelArgs()` ב- `src/lib/plugins/permissionModel.ts`. הדגל נקרא כאשר תוסף מופעל, כך שהוא חל על תוספים שהופעלו לאחר השינוי; השבת והפעל תוסף פועל כדי להחיל אותו.
+
+ספריית הנתונים של הפלאגין היא `plugin-data/<plugin-name>` ליד שורש הפלאגין (`~/.omniroute/plugin-data/<plugin-name>` כברירת מחדל, `getPluginDataDir()`). כשהדגל דולק, הנתיב שלו מועבר לפלאגין כ- `PLUGIN_DATA_DIR`.
+
+| רְשׁוּת         | סמן כבוי (ברירת מחדל)                                                                                                                                                                                               | דגל דולק                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (אַף לֹא אֶחָד) | הרשאות מלאות של משתמש OmniRoute.                                                                                                                                                                                    | הקובץ נקרא רק בתוך ספריית הפלאגין. אין כתיבת קובץ, אין תהליכי צאצא, אין שרשורי עובדים, אין תוספות מקוריות, אין WASI.                                                                                       |
+| `env`           | תהליך הפלאגין מקבל גם `PORT`, `HOSTNAME`, `TZ` ו- `TMPDIR`. בלעדיו, הוא מקבל רק `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ו- `PLUGIN_NAME` (בתוספת `SystemRoot` ו- `windir` על Windows). | אותו דבר כמו עם הדגל כבוי.                                                                                                                                                                                 |
+| `file-read`     | אין (הצהרה בלבד).                                                                                                                                                                                                   | גם ספריית הנתונים של הפלאגין הופכת לקריאה (היא נוצרת אם היא חסרה).                                                                                                                                         |
+| `file-write`    | אין (הצהרה בלבד).                                                                                                                                                                                                   | ספריית הנתונים של הפלאגין הופכת לקריאה ולכתיבה (`--allow-fs-write`). שום דבר אחר לא ניתן לכתיבה.                                                                                                           |
+| `exec`          | אין (הצהרה בלבד).                                                                                                                                                                                                   | מותרים תהליכי ילד (`--allow-child-process`). Node.js מעבירה את דגלי ההרשאה לתהליכי Node.js צאצאים דרך `NODE_OPTIONS`, אך כל תוכנית אחרת פועלת ללא הגבלות, כך ש- `exec` למעשה מסירה את מגבלות מערכת הקבצים. |
+| `network`       | אין (הצהרה בלבד).                                                                                                                                                                                                   | אַף לֹא אֶחָד. מודל ההרשאות Node.js אינו מגביל גישה לרשת יוצאת, כך ש- `network` נשאר בהצהרה ולעולם לא נאכף.                                                                                                |
+
+הפעלת הדגל פוגעת בתוספים שקוראים קבצים מחוץ לספרייה שלהם (לדוגמה מודול שנפתר מ- `node_modules` אב), כותבים בכל מקום מלבד ספריית הנתונים שלהם, או מעוררים תהליכים מבלי להכריז על `exec`. אפילו עם הדגל על הפלאגין שומר על גישה לרשת ופועל כמשתמש OmniRoute, אז התקן רק תוספים שאתה סומך על המקור שלהם.
 
 ## סכמת תצורה
 
@@ -194,7 +206,7 @@ onRequest: (ctx) => {
 
 ## דוגמאות
 
-### רושם בקשות
+### בקש לוגר
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +219,7 @@ export default definePlugin({
 });
 ```
 
-### מגביל קצב
+### מגביל שיעור
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // דקה אחת
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### משנה תגובות
+### שנאי תגובה
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

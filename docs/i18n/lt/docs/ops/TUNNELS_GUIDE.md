@@ -4,20 +4,15 @@
 
 ---
 
-> **Pirminis šaltinis:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Paskutinį kartą atnaujinta:** 2026-06-28 — v3.8.40
+> **Tiesos šaltinis:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute gali padaryti savo vietinį serverį (`http://localhost:20128`) pasiekiamą iš viešojo
-interneto per tris tunelių realizacijas. Tai naudinga:
+OmniRoute gali atskleisti savo vietinį serverį (`http://localhost:20128`) viešajam internetui per tris tunelinius pagrindinius įrenginius. Tai naudinga:
 
-- OAuth atgaliniams iškvietimams iš debesijos paslaugų teikėjų (Antigravity, Gemini, Cursor), kuriems reikia
-  viešai pasiekiamo peradresavimo URL.
-- Norint bendrinti vietinį egzempliorių su komandos nariais nediegiant VM.
-- Testuojant mobiliuosiuose įrenginiuose, nuotoliniu būdu arba skirtinguose tinkluose.
+- OAuth atgaliniai skambučiai iš debesies paslaugų teikėjų (Antigravity, Gemini, Cursor), kuriems reikia viešai pasiekiamo peradresavimo URL.
+- Bendrinkite savo vietinį egzempliorių su komandos draugais nenaudodami VM.
+- Mobilusis, nuotolinis arba kelių tinklų testavimas.
 
-Visos trys realizacijos valdomos tame pačiame procese — OmniRoute paleidžia ir sustabdo atitinkamą
-dvejetainį failą arba SDK iš valdymo skydelio ar per REST API. Atvirkštinio tarpinio serverio ar systemd konfigūruoti
-nereikia.
+Visos trys užpakalinės programos yra valdomos proceso metu — OmniRoute starts/stops pagrindinis dvejetainis failas arba SDK iš prietaisų skydelio arba REST API. Nereikia jokio atvirkštinio tarpinio serverio ar sistemos sąrankos.
 
 ## Trumpa realizacijų apžvalga
 
