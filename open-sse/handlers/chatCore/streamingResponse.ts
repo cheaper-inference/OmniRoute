@@ -856,8 +856,10 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
                 effort: trustedEffortContext?.profileEffort,
               },
               orchestrationPricing,
-              (signal) =>
-                executor.execute({
+              (signal) => {
+                // Shared admission can await pricing after the original lease check.
+                assertManagedLeaseFence(retryConnectionId);
+                return executor.execute({
                   model: retryModelId,
                   body: retryBody,
                   stream: upstreamStream,
@@ -874,7 +876,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
                   skipUpstreamRetry: isCombo,
                   contextEditing: { enabled: contextEditingEnabled },
                   correlationId,
-                }),
+                });
+              },
               streamController.signal
             )
           )
