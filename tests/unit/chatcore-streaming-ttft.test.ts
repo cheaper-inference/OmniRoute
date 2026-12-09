@@ -17,6 +17,7 @@ process.env.OMNIROUTE_CODEX_WS_ENABLED = "false";
 
 const core = await import("../../src/lib/db/core.ts");
 const { getUsageHistory } = await import("../../src/lib/usage/usageHistory.ts");
+const { getCallLogs, waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 
 const originalFetch = globalThis.fetch;
@@ -108,7 +109,9 @@ function openAiChatStream(firstContentReceived) {
     {
       waitFor: firstContentReceived,
       delayMs: TAIL_DELAY_MS,
-      text: `data: ${JSON.stringify({ id: "c1", object: "chat.completion.chunk", created: 1, model: "m", choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 5, completion_tokens: 1, total_tokens: 6 } })}\n\ndata: [DONE]\n\n`,
+      text:
+        chunk({ content: "!" }) +
+        `data: ${JSON.stringify({ id: "c1", object: "chat.completion.chunk", created: 1, model: "m", choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 } })}\n\ndata: [DONE]\n\n`,
     },
   ]);
 }
@@ -139,7 +142,7 @@ async function latestRow(provider, timeoutMs = 4000) {
   return null;
 }
 
-async function runStreamed({ provider, model, credentials, upstream }) {
+async function runStreamed({ provider, model, credentials, upstream, noLog = false }) {
   // Start the upstream tail delay only once the client has seen the first content.
   const { promise: firstContentReceived, resolve: onFirstContent } = Promise.withResolvers();
   const tailGate = Promise.race([firstContentReceived, ceiling(FIRST_CONTENT_WAIT_CEILING_MS)]);
@@ -153,7 +156,10 @@ async function runStreamed({ provider, model, credentials, upstream }) {
     clientRawRequest: {
       endpoint: "/v1/chat/completions",
       body: structuredClone(body),
-      headers: new Headers({ accept: "text/event-stream" }),
+      headers: new Headers({
+        accept: "text/event-stream",
+        ...(noLog ? { "x-omniroute-no-log": "true" } : {}),
+      }),
     },
     connectionId: `${provider}-conn`,
   });
@@ -199,6 +205,15 @@ test("Chat Completions upstream records the first-content time, not the first fr
     model: "gpt-4o-mini",
     credentials: { apiKey: "sk-test", providerSpecificData: {} },
     upstream: openAiChatStream,
+    // Verify the summary independently of the asynchronous payload artifact writer.
+    noLog: true,
   });
   assertTtftCoversContentDelay(row, "openai");
+
+  assert.equal(await waitForCallLogSaves(5000), true);
+  core.resetDbInstance();
+  const calls = await getCallLogs({ provider: "openai", status: "ok" });
+  const call = calls.find((entry) => entry.requestType !== "upstream_http_attempt");
+  assert.ok(call?.generationMs >= TAIL_DELAY_MS - 50, `output window: ${call?.generationMs}`);
+  assert.equal(call.maxOutputGapMs, call.generationMs);
 });
