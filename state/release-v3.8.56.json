@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 114,
-    "ciRuns": 115,
+    "batchSeq": 115,
+    "ciRuns": 116,
     "landedPrs": 206,
     "landedBatches": 109,
     "redBatches": 11,
@@ -108,22 +108,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T14:04:31.865Z",
-      "type": "checks-green",
-      "batchId": "b66",
-      "prs": [
-        22408
-      ],
-      "sha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
-      "detail": "green after re-running Gate / CI, Unit Tests (4/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47837480535"
-    },
     {
       "at": "2026-12-07T14:04:48.517Z",
       "type": "land-blessed",
@@ -2774,8 +2758,73 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48233706503"
+    },
+    {
+      "at": "2026-12-09T05:15:34.081Z",
+      "type": "batch-started",
+      "batchId": "b115",
+      "prs": [
+        20335,
+        20684,
+        20691
+      ],
+      "sha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
+      "detail": "3 PR(s) on 2a825b2ef1f5; window 9; stacked on b114, compared with f9a265394c73",
+      "labeledAt": {
+        "20335": "2026-12-09T05:14:15Z",
+        "20684": "2026-12-09T05:14:22Z",
+        "20691": "2026-12-09T05:14:29Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48234467161"
     }
   ],
-  "updatedAt": "2026-12-09T05:09:45.220Z",
-  "batchWindow": 9
+  "updatedAt": "2026-12-09T05:15:35.678Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-09T05:14:58.094Z",
+  "stack": [
+    {
+      "batchId": "b115",
+      "candidateRef": "omni-queue/release-v3.8.56/b115-ef0ab64530f5",
+      "candidateSha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
+      "baseSha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
+      "compareSha": "f9a265394c73aa440268966b12605b76b7587284",
+      "treeSha": "87ef8d508aea6b89354103b67135709c2a10e9f1",
+      "prs": [
+        {
+          "n": 20335,
+          "head": "6728995f8efd730fa9f89efa6292b88372085bc0",
+          "title": "fix(tools): let operators extend the Claude custom-tool-type reject list",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-09T05:14:15Z"
+        },
+        {
+          "n": 20684,
+          "head": "f49eb7ee33055c3952a47790ad9b40e0a2c3fea0",
+          "title": "feat(images): record Codex image tool usage in the call log only",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-09T05:14:22Z"
+        },
+        {
+          "n": 20691,
+          "head": "b0a29c63c76f864f0407fb96268fe62e4cbec52e",
+          "title": "feat(providers): opt-in allowOverwrite:false refusal and one-transaction connection renumber",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-09T05:14:29Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21226,
+          "head": "1c1d9de836cc3db32593b56af7aaafec91279a0a",
+          "title": "fix(codex): park a connection whose refresh token was revoked instead of re-picking it",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-09T04:54:00Z"
+        }
+      ],
+      "startedAt": "2026-12-09T05:15:29.465Z",
+      "status": "testing"
+    }
+  ]
 }
