@@ -660,10 +660,10 @@ function getLimiter(provider, connectionId, model = null) {
  * requests killed at exactly the 120s default, ten times in a row).
  *
  * Controlled by OMNIROUTE_EXECUTION_EXPIRATION_MS:
- *  - unset (default): returns baseMs unchanged — zero behavior change
+ *  - unset, empty or invalid: returns undefined (no floor)
  *  - "auto": scale by max_tokens at a conservative ~20ms/token decode floor
- *    (50 tok/s), clamped to [baseMs, 15min]
- *  - a number: use it as a fixed floor (ms)
+ *    (50 tok/s), cap the scaled value at 15 min, and use at least baseMs
+ *  - a positive number: use it as a fixed floor (ms); 0 adds no floor
  * The result is a floor for withRateLimit's three-way max — it can only raise
  * the deadline, never undercut the per-connection / upstream floors.
  */
@@ -671,14 +671,12 @@ export function computeNonStreamExecutionExpirationMs(
   baseMs: number,
   maxTokens: number | undefined,
   env: Record<string, string | undefined> = process.env
-): number {
+): number | undefined {
   const raw = env.OMNIROUTE_EXECUTION_EXPIRATION_MS;
-  if (raw === undefined || raw === "") return baseMs;
+  if (raw === undefined || raw.trim() === "") return undefined;
   if (raw !== "auto") {
     const parsed = Number(raw);
-    // Non-numeric or negative values are ignored (keep the base deadline).
-    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
-    return baseMs;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
   }
   const budgetMs = Number(maxTokens) > 0 ? Number(maxTokens) * 20 : 0;
   return Math.max(baseMs, Math.min(budgetMs, 900_000));

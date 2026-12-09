@@ -62,6 +62,7 @@ import {
   isRateLimitEnabled,
   withRateLimit,
   resolveRequestQueueMaxWaitMs,
+  resolveExecutionMaxWaitMs,
   computeNonStreamExecutionExpirationMs,
 } from "../../services/rateLimitManager.ts";
 import { acquireMany as acquireConcurrencyGates } from "../../services/accountSemaphore.ts";
@@ -498,7 +499,7 @@ export async function executeProviderRequest(
                   upstreamStream === true
                     ? undefined
                     : computeNonStreamExecutionExpirationMs(
-                        resolveRequestQueueMaxWaitMs(provider, undefined, attemptConnectionId),
+                        resolveExecutionMaxWaitMs(attemptConnectionId ?? undefined),
                         Number(bodyToSend?.max_tokens ?? bodyToSend?.max_output_tokens ?? 0)
                       ),
               }
