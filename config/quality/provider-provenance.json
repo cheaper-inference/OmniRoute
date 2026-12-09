@@ -1229,6 +1229,19 @@
         "url": "https://www.router9.com/terms",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "scaledown",
+      "addedOn": "2026-12-09",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://scaledown.ai/#pricing",
+      "checkedAt": "2026-12-09",
+      "checkedExcerpt": "\"50M free tokens to start, no credit card needed\". Class D starter offer. The site llms.txt cites 1M tokens and the documentation introduction says \"free for December\". The credited amount is unconfirmed. ScaleDown terms text not published as of 2026-12-09.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://scaledown.ai/terms/",
+        "checkedAt": "2026-12-09"
+      }
     }
   ],
   "contributorPending": [
@@ -7470,6 +7483,58 @@
           "source": "official-doc",
           "sourceUrl": "https://www.router9.com/docs",
           "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "scaledown": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.scaledown.ai/api-reference/summarize",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.scaledown.ai/api-reference/summarize",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://scaledown.ai/terms/",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "summarize",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.scaledown.ai/api-reference/summarize",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "extract",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.scaledown.ai/api-reference/extract",
+          "checkedAt": "2026-12-09"
         }
       ],
       "historicalGaps": []
