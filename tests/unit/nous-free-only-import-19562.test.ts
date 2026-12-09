@@ -15,6 +15,9 @@ import {
 // #19562: Nous Portal's live /models list marks free models with `isFree: true` and a `:free`
 // id. The shipped catalog has no Nous rows (#16781/#16791 removed the unsupported Hermes-4
 // claims), so the free-only import option was never offered and live evidence was never read.
+// The owner chose the import-only fix: Nous gets the free-only import, but it stays outside the
+// documented free tier, so isPaidModelTarget, the hide-paid filters and the Auto-Combo free tier
+// do not change.
 const PROVIDER = "nous-research";
 const liveFreeIds = [
   "upstage/solar-mini4:free",
@@ -31,8 +34,15 @@ function discover(data: unknown[]) {
 }
 
 test("#19562 Nous offers the free-only import option", () => {
-  assert.equal(providerHasFreeModels(PROVIDER), true);
   assert.equal(providerSupportsFreeOnlyImport(PROVIDER), true);
+});
+
+test("#19562 Nous stays outside the documented free tier", () => {
+  assert.equal(providerHasFreeModels(PROVIDER), false);
+  for (const id of [...liveFreeIds, ...hermes4Ids]) {
+    assert.equal(isPaidModelTarget(`${PROVIDER}/${id}`), "unknown", id);
+    assert.equal(isFreeForProvider(PROVIDER, { id, isFree: true }), false, id);
+  }
 });
 
 test("#19562 (a) the four live :free Nous models are accepted by free-only import", () => {
@@ -46,10 +56,6 @@ test("#19562 (a) the four live :free Nous models are accepted by free-only impor
     liveFreeIds
   );
   assert.equal(result.freeFilterEmpty, false);
-  for (const id of liveFreeIds) {
-    assert.equal(isFreeModel(PROVIDER, { id, isFree: true }), true, id);
-    assert.equal(isFreeForProvider(PROVIDER, { id }), true, id);
-  }
 });
 
 test("#19562 discovery keeps free evidence on a Nous model without the :free suffix", () => {
@@ -98,7 +104,6 @@ test("#19562 (c) Hermes-4 is not treated as free and stays out of the shipped ca
     assert.equal(isFreeModel(PROVIDER, { id }), false, id);
     assert.equal(isFreeModel(PROVIDER, { id, pricing: paidPricing }), false, id);
     assert.equal(isFreeForProvider(PROVIDER, { id }), false, id);
-    assert.equal(isPaidModelTarget(`${PROVIDER}/${id}`), "paid", id);
   }
   const fetched = discover(hermes4Ids.map((id) => ({ id, pricing: paidPricing })));
   const result = selectModelsForImport(PROVIDER, fetched, true);
