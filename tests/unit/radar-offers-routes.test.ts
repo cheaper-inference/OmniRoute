@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { generateKeyPairSync, sign } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -51,7 +52,7 @@ test.after(() => {
 
 test("offers routes are inert before auth when the feature flag is off", async () => {
   resetStorage();
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
   const { GET } = await import("../../src/app/api/radar/offers/route.ts");
   const { POST } = await import("../../src/app/api/radar/offers/sync/route.ts");
 
@@ -84,7 +85,13 @@ test("GET offers returns only the local cache and never exposes supporter key ma
     fetchedAt: "2026-08-09T12:05:00.000Z",
   });
   const { GET } = await import("../../src/app/api/radar/offers/route.ts");
-  const response = await GET(request("/api/radar/offers", "GET", await authHeaders()));
+  const headers = await authHeaders();
+  const beforeOptIn = await GET(request("/api/radar/offers", "GET", headers));
+  assert.equal(beforeOptIn.status, 200);
+  assert.deepEqual(await beforeOptIn.json(), { offers: [], meta: null });
+
+  radarDb.setRadarOptIn(true);
+  const response = await GET(request("/api/radar/offers", "GET", headers));
   const body = await response.json();
 
   assert.equal(response.status, 200);
@@ -93,20 +100,44 @@ test("GET offers returns only the local cache and never exposes supporter key ma
   assert.ok(!JSON.stringify(body).includes("omr_"));
 });
 
-test("POST offers sync validates an empty body and gates a missing key without network", async () => {
+test("POST offers sync validates the body and updates without a key after opt-in", async (t) => {
   resetStorage();
   process.env.RADAR_ENABLED = "true";
   radarDb.setRadarOptIn(true);
   const { POST } = await import("../../src/app/api/radar/offers/sync/route.ts");
 
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  process.env.RADAR_FEED_PUBKEY = publicKey
+    .export({ type: "spki", format: "der" })
+    .toString("base64");
+  t.after(() => {
+    delete process.env.RADAR_FEED_PUBKEY;
+  });
+  const bytes = fs.readFileSync(
+    new URL("../fixtures/radar-offers-canonical.json", import.meta.url)
+  );
+  const fetchMock = t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(new Uint8Array(bytes), {
+        headers: {
+          "x-omniroute-feed-signature": sign(null, bytes, privateKey).toString("base64"),
+        },
+      })
+  );
+
   const invalid = await POST(
     request("/api/radar/offers/sync", "POST", await authHeaders(), { provider: "groq" })
   );
   assert.equal(invalid.status, 400);
+  assert.equal(fetchMock.mock.callCount(), 0);
 
   const response = await POST(request("/api/radar/offers/sync", "POST", await authHeaders()));
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { status: "no_key" });
+  assert.deepEqual(await response.json(), { status: "updated", version: "2026.08.09.1" });
+  assert.equal(fetchMock.mock.callCount(), 1);
+  assert.equal(radarDb.getRadarOffersCache()?.payload, bytes.toString("utf8"));
 });
 
 test("shared sync handler rejects invalid bodies before invoking a feed", async () => {

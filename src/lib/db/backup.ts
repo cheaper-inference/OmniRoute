@@ -4,9 +4,11 @@
 
 import path from "path";
 import fs from "fs";
+import { createHash } from "crypto";
 import {
   getDbInstance,
-  resetDbInstance,
+  DbRestoreInProgressError,
+  swapDbFileForRestore,
   isBuildPhase,
   isCloud,
   SQLITE_FILE,
@@ -24,6 +26,8 @@ import {
   resolveDbBackupRetention,
 } from "./backupRetention";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
+import { SYSTEM_API_KEY_SOURCE } from "./apiKeys/systemKey";
+import { isEncryptionEnabled } from "./encryption";
 
 type CountRow = { cnt?: number };
 
@@ -59,6 +63,58 @@ export function setDbBackupRetentionDays(value: number): void {
 
 export function getDbBackupRetentionDays() {
   return resolveDbBackupRetention(getDbInstance()).retentionDays;
+}
+
+const KEY_FINGERPRINT_KEY = "keyFingerprint";
+
+/**
+ * `sha256:` plus the first 16 hex of SHA-256 of the storage key, or null when encryption is off.
+ * A truncated hash is safe to print; it cannot be turned back into the key.
+ */
+function currentKeyFingerprint(): string | null {
+  if (!isEncryptionEnabled()) return null;
+  const key = process.env.STORAGE_ENCRYPTION_KEY;
+  return key ? `sha256:${createHash("sha256").update(key).digest("hex").slice(0, 16)}` : null;
+}
+
+/** Record which storage key is running, so the snapshot taken next carries it (restore checks it). */
+function stampKeyFingerprint(): void {
+  try {
+    const db = getDbInstance();
+    const fingerprint = currentKeyFingerprint();
+    if (fingerprint) {
+      db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+        DB_BACKUP_SETTINGS_NAMESPACE,
+        KEY_FINGERPRINT_KEY,
+        JSON.stringify(fingerprint)
+      );
+    } else {
+      db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run(
+        DB_BACKUP_SETTINGS_NAMESPACE,
+        KEY_FINGERPRINT_KEY
+      );
+    }
+  } catch (err) {
+    // The backup is still worth taking: it then has no fingerprint and restores unchecked.
+    console.warn(
+      "[DB] Could not record the storage-key fingerprint in the backup:",
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+}
+
+function readBackupKeyFingerprint(backupDb: {
+  prepare: (sql: string) => { get: (...params: unknown[]) => unknown };
+}): string | null {
+  try {
+    const row = backupDb
+      .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
+      .get(DB_BACKUP_SETTINGS_NAMESPACE, KEY_FINGERPRINT_KEY) as { value?: string } | undefined;
+    const parsed = row?.value ? JSON.parse(row.value) : null;
+    return typeof parsed === "string" ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 function getBackupDir() {
@@ -417,6 +473,8 @@ function planBackup(reason: string, mandatory: boolean): BackupPlan | null {
     }
   }
 
+  stampKeyFingerprint(); // the copy the caller starts carries the running key's fingerprint
+
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   return { backupFile: path.join(backupDir, `db_${timestamp}_${reason}.sqlite`), size: stat.size };
 }
@@ -517,7 +575,58 @@ export async function listDbBackups() {
 
 // ──────────────── Restore Backup ────────────────
 
-export async function restoreDbBackup(backupId: string) {
+let dbRestoreInProgress = false;
+type RestoreDbBackupOptions = { allowKeyMismatch?: boolean };
+
+async function restoreBackupFile(backupPath: string, sqliteFile: string) {
+  // Stage the copy next to the live file while its connection is still usable.
+  const stagedFile = `${sqliteFile}.restore-${process.pid}.tmp`;
+  try {
+    fs.copyFileSync(backupPath, stagedFile);
+    const stagedSize = fs.statSync(stagedFile).size;
+    const sourceSize = fs.statSync(backupPath).size;
+    if (stagedSize !== sourceSize) {
+      throw new Error(
+        `Restore copy is incomplete: expected ${sourceSize} bytes, got ${stagedSize}`
+      );
+    }
+    const fd = fs.openSync(stagedFile, "r+");
+    try {
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+
+    return await swapDbFileForRestore(async () => {
+      resetAllDbModuleState();
+
+      // On Windows, the file handle may be released asynchronously after close.
+      await sleep(500);
+
+      // Remove sidecars to avoid stale frame replay. The atomic rename leaves either the
+      // old database or the new one on disk. Retry on EBUSY/EPERM for Windows handles.
+      for (const filePath of [`${sqliteFile}-wal`, `${sqliteFile}-shm`, `${sqliteFile}-journal`]) {
+        await unlinkFileWithRetry(filePath);
+      }
+      await renameFileWithRetry(stagedFile, sqliteFile);
+    });
+  } catch (error) {
+    fs.rmSync(stagedFile, { force: true });
+    throw error;
+  }
+}
+
+export async function restoreDbBackup(backupId: string, options: RestoreDbBackupOptions = {}) {
+  if (dbRestoreInProgress) throw new DbRestoreInProgressError();
+  dbRestoreInProgress = true;
+  try {
+    return await restoreDbBackupFromDisk(backupId, options);
+  } finally {
+    dbRestoreInProgress = false;
+  }
+}
+
+async function restoreDbBackupFromDisk(backupId: string, options: RestoreDbBackupOptions) {
   const backupDir = getBackupDir();
 
   // Validate format: must be db_<timestamp>_<reason>.sqlite, no path separators
@@ -547,6 +656,7 @@ export async function restoreDbBackup(backupId: string) {
   verifyContentAddressedSnapshot(backupId, backupPath);
 
   // Validate backup integrity
+  let backupKeyFingerprint: string | null = null;
   try {
     const { tryOpenSync } = await import("@/lib/db/adapters/driverFactory");
     const testDb = tryOpenSync(backupPath, { readonly: true });
@@ -556,6 +666,7 @@ export async function restoreDbBackup(backupId: string) {
     let result: Array<{ integrity_check?: string }>;
     try {
       result = testDb.pragma("integrity_check") as Array<{ integrity_check?: string }>;
+      backupKeyFingerprint = readBackupKeyFingerprint(testDb);
     } finally {
       testDb.close();
     }
@@ -566,6 +677,22 @@ export async function restoreDbBackup(backupId: string) {
     if (e instanceof Error && e.message === "Backup integrity check failed") throw e;
     const message = e instanceof Error ? e.message : String(e);
     throw new Error(`Backup file is corrupt: ${message}`);
+  }
+
+  // Credentials in the backup are encrypted under the key it was made with. Under another key they
+  // load but cannot be read, so refuse before anything is touched. A key rotation passes
+  // `allowKeyMismatch`. A backup with no fingerprint (older, or made with encryption off) restores.
+  const runningKeyFingerprint = currentKeyFingerprint();
+  if (
+    backupKeyFingerprint &&
+    backupKeyFingerprint !== runningKeyFingerprint &&
+    !options.allowKeyMismatch
+  ) {
+    throw new Error(
+      `Backup was made under storage key ${backupKeyFingerprint}, but the running key is ` +
+        `${runningKeyFingerprint ?? "not set"}. Its stored credentials would be unreadable. ` +
+        `Run with the matching STORAGE_ENCRYPTION_KEY, or restore with allowKeyMismatch for a key rotation.`
+    );
   }
 
   // Force pre-restore backup (bypass throttle) and await so the DB is not closed while backup runs.
@@ -583,6 +710,7 @@ export async function restoreDbBackup(backupId: string) {
         `db_${new Date().toISOString().replace(/[:.]/g, "-")}_pre-restore.sqlite`
       );
       try {
+        stampKeyFingerprint(); // the copy below carries the running key's fingerprint
         const dbForBackup = getDbInstance();
         await dbForBackup.backup(preBackupPath);
       } catch (e: unknown) {
@@ -600,55 +728,8 @@ export async function restoreDbBackup(backupId: string) {
     throw new Error("SQLITE_FILE is unavailable in local backup restore");
   }
 
-  // Stage the copy next to the live file BEFORE touching it: a full disk or a short copy then
-  // fails here, with the live database still open and intact. Same directory, so the final
-  // rename never crosses a filesystem.
-  const stagedFile = `${sqliteFile}.restore-${process.pid}.tmp`;
-  try {
-    fs.copyFileSync(backupPath, stagedFile);
-    const stagedSize = fs.statSync(stagedFile).size;
-    const sourceSize = fs.statSync(backupPath).size;
-    if (stagedSize !== sourceSize) {
-      throw new Error(
-        `Restore copy is incomplete: expected ${sourceSize} bytes, got ${stagedSize}`
-      );
-    }
-    const fd = fs.openSync(stagedFile, "r+");
-    try {
-      fs.fsyncSync(fd);
-    } finally {
-      fs.closeSync(fd);
-    }
-  } catch (error) {
-    fs.rmSync(stagedFile, { force: true });
-    throw error;
-  }
+  const db = await restoreBackupFile(backupPath, sqliteFile);
 
-  // Close and reset current connection
-  resetDbInstance();
-
-  // Clear all cached prepared statements and other state bound to the old connection
-  resetAllDbModuleState();
-
-  // On Windows, the file handle may be released asynchronously after close; give it a moment.
-  await sleep(500);
-
-  try {
-    // Remove WAL sidecars to avoid stale frame replay after restore. The main file is NOT
-    // removed: the rename below replaces it in one step, so a crash or failure leaves either
-    // the old database or the new one, never none. Retry on EBUSY/EPERM (Windows may hold
-    // the handle briefly).
-    for (const filePath of [`${sqliteFile}-wal`, `${sqliteFile}-shm`, `${sqliteFile}-journal`]) {
-      await unlinkFileWithRetry(filePath);
-    }
-    await renameFileWithRetry(stagedFile, sqliteFile);
-  } catch (error) {
-    fs.rmSync(stagedFile, { force: true });
-    throw error;
-  }
-
-  // Reopen
-  const db = getDbInstance();
   const connCount =
     (db.prepare("SELECT COUNT(*) as cnt FROM provider_connections").get() as CountRow | undefined)
       ?.cnt || 0;
@@ -674,6 +755,40 @@ export async function restoreDbBackup(backupId: string) {
 
 // ──────────────── Export-All helpers (for /api/db-backups/exportAll) ────────────────
 
+export const SCRUBBED_SYSTEM_API_KEY_MARKER = "scrubbed-system-key:";
+
+/** Remove system API key secrets from a staged download before publishing it. */
+export async function scrubSystemApiKeySecretsInCopy(filePath: string): Promise<void> {
+  const { openDatabaseAsync } = await import("./adapters/driverFactory");
+  const db = await openDatabaseAsync(filePath, { fileMustExist: true });
+  const persistedCopy = db.driver === "sql.js" ? `${filePath}.scrubbed` : null;
+  try {
+    const journalMode = db.pragma("journal_mode = DELETE", { simple: true });
+    if (journalMode !== "delete" && !(persistedCopy && journalMode === "memory")) {
+      throw new Error("Could not disable WAL on the database export copy");
+    }
+    db.pragma("secure_delete = ON");
+
+    // The row-specific marker satisfies UNIQUE(key). Keeping the original key_hash
+    // makes the marker unusable as a credential, including after an import.
+    db.prepare("UPDATE api_keys SET key = ? || id, key_prefix = '' WHERE source = ?").run(
+      SCRUBBED_SYSTEM_API_KEY_MARKER,
+      SYSTEM_API_KEY_SOURCE
+    );
+    // Rebuild the file to discard stale bytes in freed pages and indexes.
+    db.exec("VACUUM");
+    // The WASM adapter's close is best-effort. Its backup propagates write errors.
+    if (persistedCopy) await db.backup(persistedCopy);
+  } finally {
+    db.close();
+  }
+
+  if (persistedCopy) fs.renameSync(persistedCopy, filePath);
+  if (["-wal", "-shm", "-journal"].some((suffix) => fs.existsSync(`${filePath}${suffix}`))) {
+    throw new Error("Database export copy has unexpected journal files");
+  }
+}
+
 export interface ExportAllRows {
   settings: Record<string, string>;
   combos: unknown[];
@@ -689,8 +804,8 @@ export interface ExportAllRows {
  * - combos:    full combos table
  * - providers: provider_connections rows, **excluding sensitive credentials**
  *              (id, provider, name, auth_type, is_active, email, created_at only)
- * - apiKeys:   api_keys rows with masked prefix
- *              (id, name, first 8 chars of key, machine_id, created_at)
+ * - apiKeys:   api_keys metadata (id, name, prefix, machine_id, created_at).
+ *              System keys have a blank prefix. Other keys retain their first 8 stored chars.
  *
  * Each category is wrapped in a try/catch so a missing table never aborts the
  * entire export — consistent with the original inline behaviour.
@@ -736,9 +851,10 @@ export function exportAllSummaryRows(): ExportAllRows {
     apiKeys.push(
       ...db
         .prepare(
-          "SELECT id, name, substr(key, 1, 8) as prefix, machine_id, created_at FROM api_keys"
+          `SELECT id, name, CASE WHEN source = ? THEN '' ELSE substr(key, 1, 8) END AS prefix,
+                  machine_id, created_at FROM api_keys`
         )
-        .all()
+        .all(SYSTEM_API_KEY_SOURCE)
     );
   } catch {
     // api_keys table might not exist
