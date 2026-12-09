@@ -275,7 +275,7 @@ test("resolveOutputStyleLanguage: samples array content parts for detection", ()
   );
 });
 
-test("cache-aware output styles keep the first human prompt's bypass and language", () => {
+test("cacheStableDecision keeps the first human prompt's bypass and language", () => {
   const english = { role: "user", content: "Summarize this implementation." };
   const russian = { role: "user", content: "Объясни, пожалуйста, как работает этот код." };
   const sensitive = { role: "user", content: "Explain the security implications." };
@@ -285,7 +285,7 @@ test("cache-aware output styles keep the first human prompt's bypass and languag
   };
   const config = { enabled: true, autoDetect: true, defaultLanguage: "en" };
   const system = [{ type: "text", text: "Base system" }];
-  const options = { preserveCachePrefix: true };
+  const options = { preserveCachePrefix: true, cacheStableDecision: true };
   const selection = sel(["terse-prose", "full"]);
   const first = { system, messages: [english] };
   const followUp = { system, messages: [english, sensitive, russian, tools] };
@@ -316,6 +316,34 @@ test("cache-aware output styles keep the first human prompt's bypass and languag
   assert.equal(laterBenign.body.system, system);
 });
 
+test("cacheable output styles follow the latest human prompt while cacheStableDecision is off", () => {
+  const english = { role: "user", content: "Summarize this implementation." };
+  const russian = { role: "user", content: "Объясни, пожалуйста, как работает этот код." };
+  const sensitive = { role: "user", content: "Explain the security implications." };
+  const config = { enabled: true, autoDetect: true, defaultLanguage: "en" };
+  const system = [{ type: "text", text: "Base system" }];
+  const options = { preserveCachePrefix: true };
+  const selection = sel(["terse-prose", "full"]);
+  assert.equal(
+    resolveOutputStyleLanguage(config, { system, messages: [english, russian] }, options),
+    "ru"
+  );
+  const laterSensitive = applyOutputStyles(
+    { system, messages: [english, sensitive] },
+    selection,
+    "en",
+    options
+  );
+  assert.equal(laterSensitive.skippedReason, "security_warning");
+  const laterBenign = applyOutputStyles(
+    { system, messages: [sensitive, english] },
+    selection,
+    "en",
+    options
+  );
+  assert.equal(laterBenign.applied, true);
+});
+
 test("cache-aware inference ignores system reminders spanning text blocks without changing them", () => {
   const body = {
     system: "Be accurate.",
@@ -337,7 +365,7 @@ test("cache-aware inference ignores system reminders spanning text blocks withou
       { role: "user", content: "Can you clarify this vulnerability?" },
     ],
   };
-  const options = { preserveCachePrefix: true };
+  const options = { preserveCachePrefix: true, cacheStableDecision: true };
   const originalMessages = structuredClone(body.messages);
   const result = applyOutputStyles(body, sel(["terse-prose", "full"]), "en", options);
   assert.equal(result.applied, true);
@@ -396,8 +424,10 @@ test("LiveZone reuses the earlier prefix when the latest human turn needs clarit
       },
     });
     const apply = (body: typeof first) =>
-      applyOutputStyles(body, sel(["terse-prose", "full"]), "en", { preserveCachePrefix: true })
-        .body;
+      applyOutputStyles(body, sel(["terse-prose", "full"]), "en", {
+        preserveCachePrefix: true,
+        cacheStableDecision: true,
+      }).body;
     const run = (body: ReturnType<typeof apply>) =>
       applyLiveZoneCompression(
         body,

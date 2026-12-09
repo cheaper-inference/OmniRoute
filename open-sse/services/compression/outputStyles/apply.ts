@@ -1,6 +1,7 @@
 import {
   applyOutputStyleInstruction,
   SHARED_BOUNDARIES,
+  usesFirstPromptDecision,
   type OutputStyleCacheOptions,
 } from "../outputMode.ts";
 import { detectCompressionLanguage } from "../languageDetector.ts";
@@ -44,17 +45,20 @@ interface OutputStyleLanguageConfig {
 
 /**
  * Resolve which language the output-style instructions inject in.
- * When auto-detect is enabled, sample the first human prompt for a cacheable
- * prefix or the latest human prompt otherwise.
+ * When auto-detect is enabled, sample the latest human prompt, or the first one when
+ * cavemanOutputMode.cacheStableDecision is on and the request has a cacheable prefix.
  */
 export function resolveOutputStyleLanguage(
   languageConfig: OutputStyleLanguageConfig | undefined,
   body: ChatRequestBody,
-  { preserveCachePrefix }: OutputStyleCacheOptions = {}
+  cacheOptions: OutputStyleCacheOptions = {}
 ): string {
   if (languageConfig?.enabled !== true) return "en";
   if (languageConfig.autoDetect === true) {
-    const text = findHumanUserText(getOutputStylePromptMessages(body), preserveCachePrefix);
+    const text = findHumanUserText(
+      getOutputStylePromptMessages(body),
+      usesFirstPromptDecision(cacheOptions)
+    );
     if (text) return detectCompressionLanguage(text);
   }
   return languageConfig.defaultLanguage || "en";
@@ -161,7 +165,7 @@ export function buildOutputStylesInstruction(
  * - Single idempotency marker; re-applying is a no-op.
  * - Content bypass runs once across the whole turn (all-or-nothing); reason recorded.
  *   `options.autoClarity: false` (the Auto-Clarity Bypass toggle) skips it.
- *   Cacheable requests keep the first human prompt's decision for the session.
+ *   With cacheStableDecision on, cacheable requests keep the first human prompt's decision.
  * - Media bypass (image/audio/file anywhere in the turn): style prompts degrade
  *   multimodal grounding on susceptible models, so skip. Not gated on Auto-Clarity.
  */

@@ -185,7 +185,7 @@ describe("Caveman output mode", () => {
     assert.equal(shouldBypassCavemanOutputMode([benign, mixed, reply]), "security_warning");
   });
 
-  it("keeps legacy Caveman output stable after the first prompt on cacheable requests", () => {
+  it("keeps legacy Caveman output stable after the first prompt with cacheStableDecision on", () => {
     const body = {
       system: [{ type: "text", text: "Keep your answer accurate." }],
       messages: [{ role: "user", content: "Summarize this implementation." }],
@@ -199,12 +199,18 @@ describe("Caveman output mode", () => {
       ],
     };
     const config = { enabled: true, intensity: "full", autoClarity: true } as const;
-    const before = applyCavemanOutputMode(body, config);
-    const warmed = applyCavemanOutputMode(followUp, config, "en", { preserveCachePrefix: true });
+    const stable = { ...config, cacheStableDecision: true };
+    const before = applyCavemanOutputMode(body, stable);
+    const warmed = applyCavemanOutputMode(followUp, stable, "en", { preserveCachePrefix: true });
     assert.equal(before.applied, true);
     assert.equal(warmed.applied, true);
     assert.equal(JSON.stringify(warmed.body.system), JSON.stringify(before.body.system));
     assert.equal(applyCavemanOutputMode(followUp, config).skippedReason, "security_warning");
+    // Off by default: the latest human prompt still decides on a cacheable request.
+    assert.equal(
+      applyCavemanOutputMode(followUp, config, "en", { preserveCachePrefix: true }).skippedReason,
+      "security_warning"
+    );
   });
 
   it("skips injection when disabled", () => {

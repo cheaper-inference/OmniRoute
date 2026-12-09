@@ -221,7 +221,8 @@ async function assertAnthropicRelayStylePrefix(hasSystem: boolean) {
     defaultMode: "off",
     autoTriggerTokens: 0,
     outputStyles: [{ id: "terse-prose", level: "full" }],
-    cavemanOutputMode: { enabled: false, autoClarity: true },
+    // The first-prompt decision is opt-in (#21972).
+    cavemanOutputMode: { enabled: false, autoClarity: true, cacheStableDecision: true },
   });
 
   const captured: Array<{ system: unknown; messages: Array<{ role: string }> }> = [];
@@ -319,7 +320,8 @@ test("chatCore gives cacheable OpenAI Chat turns a stable leading style without 
     defaultMode: "off",
     autoTriggerTokens: 0,
     outputStyles: [{ id: "terse-prose", level: "full" }],
-    cavemanOutputMode: { enabled: false, autoClarity: true },
+    // The first-prompt decision is opt-in (#21972).
+    cavemanOutputMode: { enabled: false, autoClarity: true, cacheStableDecision: true },
   });
 
   const captured: Array<{ messages: Array<{ role: string; content: string }> }> = [];

@@ -555,12 +555,13 @@ the body is left unchanged as `already_applied`.
 The **Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, on by default)
 checks human user text for security, irreversible-action, clarification or order-sensitive
 keywords. It skips assistant replies, tool output, and harness `<system-reminder>` segments
-inside user text. The original reminder text still reaches the model. Requests without
-prompt caching check the latest human text.
-When the target supports prompt caching or the request carries a cache marker, the first
-human prompt sets the choice for the conversation. Later text prompts keep the same system
-prefix and the style's existing safety boundaries. Turning off the toggle skips the keyword
-check. Requests carrying media still skip style injection to preserve multimodal grounding.
+inside user text. The original reminder text still reaches the model. By default the
+latest human text decides on every turn.
+With `cavemanOutputMode.cacheStableDecision` on (off by default; set it through
+`PUT /api/settings/compression`), a request whose target supports prompt caching or that
+carries a cache marker lets the first human prompt set the choice for the conversation.
+Later text prompts then keep the same system prefix and the style's existing safety
+boundaries. Turning off the toggle skips the keyword check. Requests carrying media still skip style injection to preserve multimodal grounding.
 
 When the bypass lets a turn with messages through, `placeSystemInstruction()` uses the
 first matching location:
@@ -612,8 +613,8 @@ English text where the legacy injector used its Hungarian one.
 Output-style language selection (`resolveOutputStyleLanguage()` in
 `outputStyles/apply.ts`): with `languageConfig.enabled` on, `autoDetect` samples human
 user text from `messages` or Responses `input` and runs the Caveman engine's language detector
-(`detectCompressionLanguage()`). It reads the first text-bearing user prompt for
-cacheable requests and the latest one otherwise. The detector returns `zh` for text with Han
+(`detectCompressionLanguage()`). It reads the latest text-bearing user prompt, or the
+first one on a cacheable request when `cavemanOutputMode.cacheStableDecision` is on. The detector returns `zh` for text with Han
 characters and no kana; otherwise it returns whichever of `it`, `pt-BR`, `es`, `de`,
 `fr`, `ru`, `ja`, `hu` and `id` has the most hint matches, and `en` when none match —
 text it cannot classify gets English, never `defaultLanguage`, and `vi` is never

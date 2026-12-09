@@ -24,6 +24,20 @@ export interface CavemanOutputModeResult {
 export interface OutputStyleCacheOptions {
   preserveCachePrefix?: boolean;
   sourceFormat?: string;
+  /**
+   * cavemanOutputMode.cacheStableDecision (off by default): on a cacheable request, the first
+   * human prompt decides the Auto-Clarity bypass and the style language for the whole
+   * conversation. Off, the latest human prompt decides on every turn.
+   */
+  cacheStableDecision?: boolean;
+}
+
+/** Whether the first human prompt, not the latest, decides bypass and language. */
+export function usesFirstPromptDecision({
+  preserveCachePrefix,
+  cacheStableDecision,
+}: OutputStyleCacheOptions = {}): boolean {
+  return preserveCachePrefix === true && cacheStableDecision === true;
 }
 
 /**
@@ -102,11 +116,12 @@ const CAVEMAN_OUTPUT_MARKER = "[OmniRoute Caveman Output Mode]";
 
 export function shouldBypassCavemanOutputMode(
   messages: readonly unknown[],
-  { preserveCachePrefix }: OutputStyleCacheOptions = {}
+  cacheOptions: OutputStyleCacheOptions = {}
 ): string | null {
-  // Keep the first prompt's decision across cacheable turns. The injected instruction
-  // still carries its shared safety boundaries when a later turn needs normal prose.
-  const text = findHumanUserText(messages, preserveCachePrefix).toLowerCase();
+  // With cacheStableDecision on, keep the first prompt's decision across cacheable turns. The
+  // injected instruction still carries its shared safety boundaries when a later turn needs
+  // normal prose.
+  const text = findHumanUserText(messages, usesFirstPromptDecision(cacheOptions)).toLowerCase();
   if (!text) return null;
   if (
     /\b(security|vulnerability|exploit|credential leak|secret leak|malware|phishing)\b/.test(text)
@@ -160,7 +175,11 @@ export function applyCavemanOutputMode(
     body,
     buildCavemanOutputInstruction(config, language),
     CAVEMAN_OUTPUT_MARKER,
-    { ...cacheOptions, autoClarity: config.autoClarity }
+    {
+      ...cacheOptions,
+      autoClarity: config.autoClarity,
+      cacheStableDecision: config.cacheStableDecision === true || cacheOptions?.cacheStableDecision,
+    }
   );
 }
 
