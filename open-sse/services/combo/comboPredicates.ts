@@ -95,6 +95,49 @@ export function isProviderCircuitOpenResult(
 }
 
 /**
+ * A later step that names the same model again is an intentional retry (best-of-N
+ * or A → B → A). It must still run after an earlier copy failed recoverably.
+ */
+export function isLaterDuplicateModelStep(
+  target: Pick<ResolvedComboTarget, "modelStr" | "executionKey">,
+  index: number,
+  orderedTargets: ReadonlyArray<Pick<ResolvedComboTarget, "modelStr" | "executionKey">>
+): boolean {
+  for (let earlier = 0; earlier < index; earlier += 1) {
+    const previous = orderedTargets[earlier];
+    if (previous.modelStr === target.modelStr && previous.executionKey !== target.executionKey) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function connectionAlreadyExhausted(
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
+  exhaustedConnections: ReadonlySet<string>
+): boolean {
+  if (!target.provider || !target.connectionId) return false;
+  return exhaustedConnections.has(`${target.provider}:${target.connectionId}`);
+}
+
+/**
+ * A repeated model still runs after an earlier copy exhausted the provider.
+ * The connection that already failed this request stays skipped.
+ */
+export function getRepeatAwareExhaustedSkipReason(
+  target: ResolvedComboTarget,
+  index: number,
+  orderedTargets: ReadonlyArray<Pick<ResolvedComboTarget, "modelStr" | "executionKey">>,
+  exhaustedProviders: ReadonlySet<string>,
+  exhaustedConnections: ReadonlySet<string>
+): string | null {
+  const reason = getExhaustedTargetSkipReason(target, exhaustedProviders, exhaustedConnections);
+  if (!reason || connectionAlreadyExhausted(target, exhaustedConnections)) return reason;
+  if (isLaterDuplicateModelStep(target, index, orderedTargets)) return null;
+  return reason;
+}
+
+/**
  * Skip reason for a combo target already known-exhausted THIS request, or null if it is not.
  *
  * De-duplicates the byte-identical #1731 / #1731v2 pre-dispatch skip checks that BOTH combo
@@ -338,6 +381,9 @@ const CREDENTIAL_AUTH_ERROR_CODES = new Set([
 const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   context_length_exceeded: true,
   context_window_exceeded: true,
+  // The provider completed the request, but its returned tool-call arguments
+  // were unusable. This must not poison connection, model, or provider health.
+  malformed_tool_call_arguments: true,
   upstream_empty_response: true,
   upstream_response_failed: true,
   // The upstream cancelled THIS attempt (the request itself was fine, the
@@ -592,7 +638,7 @@ export function shouldSkipConnDisable(
   }
   const isReqScoped400 =
     isRequestScoped400(result.status, errorText) ||
-    isProviderModelUnsupported400(result.status, errorText) ||
+    isProviderModelUnsupported400(result.status, errorText, provider, result.errorCode) ||
     isParamValidation400(errorText) ||
     (result.status === 400 &&
       !RATE_LIMIT_TEXT_PATTERNS.some((p) => p.test(errorText)) &&

@@ -128,88 +128,102 @@ Custom filter များ၊ trust၊ verify နှင့် raw-output ပြ�
 RTK upstream က command-output ချုံ့သိပ်မှုအတွက် `60-90%` ချွေတာနိုင်ကြောင်း အစီရင်ခံထားသည်။ ၎င်း၏ README ဥပမာတွင်
 မိနစ် 30 ကြာ Claude Code session တစ်ခုသည် token `~118,000` မှ `~23,900` သို့ လျော့ကျသွားပြီး `79.7%` ချွေတာနိုင်ကြောင်း ပြထားသည်။
 
-## LLMLingua-2 (အဓိပ္ပာယ်အခြေပြု ဖြတ်တောက်ခြင်း)
+## LLMLingua-2 (Semantic Pruning)
 
-LLMLingua-2 မုဒ်သည် သေးငယ်သော ONNX token
-classifier ကို အသုံးပြု၍ စကားပြေပေါ်တွင် **အဓိပ္ပာယ်အခြေပြု token ဖြတ်တောက်ခြင်း** ကို လုပ်ဆောင်ပြီး rule-based Caveman နှင့် RTK engine များကို ဖြည့်စွက်ပေးသည်-
+LLMLingua-2 မုဒ်သည် rule-based Caveman နှင့် RTK engine များကို ဖြည့်စွက်ပေးရန်အတွက်
+သေးငယ်သော ONNX token classifier ကို အသုံးပြု၍ prose အပေါ် **semantic token pruning** ကို
+လုပ်ဆောင်သည်-
 
-- system မဟုတ်သော message များရှိ စကားပြေကိုသာ ချုံ့သိပ်သည်။ fenced code block များနှင့် အခြားထိန်းသိမ်းထားသော
-  တည်ဆောက်ပုံများကို လုံးဝမပြောင်းလဲပါ
-- `@atjsh/llmlingua-2` backend (`@huggingface/transformers` မှတစ်ဆင့် ONNX) ကို
-  worker thread တစ်ခုအတွင်း လုပ်ဆောင်သဖြင့် model inference သည် request event loop ကို မည်သည့်အခါမျှ ပိတ်ဆို့ခြင်းမရှိပါ
-- **ထပ်ဆင့်အသုံးပြုနိုင်သည်** (`stackPriority` 35)- stacked pipeline တစ်ခုတွင် ၎င်းသည်
-  structural engine များ (CCR၊ session-dedup၊ headroom၊ Caveman) ပြီးနောက်၊ သို့သော် `ultra` မတိုင်မီ လုပ်ဆောင်သည်။ အဘယ်ကြောင့်ဆိုသော်
-  အဓိပ္ပာယ်အခြေပြု ဖြတ်တောက်ခြင်းသည် ဖွဲ့စည်းပုံအရ ချုံ့သိပ်ပြီးသားစာသားတွင် အထိရောက်ဆုံးဖြစ်သောကြောင့်ဖြစ်သည် — ဥပမာ
+- system မဟုတ်သော message များအတွင်းရှိ prose ကိုသာ ချုံ့ပေးသည်။ fenced code block များနှင့်
+  ထိန်းသိမ်းထားရမည့် အခြား construct များကို မည်သည့်အခါမျှ ပြောင်းလဲမည်မဟုတ်ပါ
+- `@atjsh/llmlingua-2` backend ( `@huggingface/transformers` မှတစ်ဆင့် ONNX) ကို
+  worker thread အတွင်း လုပ်ဆောင်သဖြင့် model inference သည် request event loop ကို
+  မည်သည့်အခါမျှ ပိတ်ဆို့မည်မဟုတ်ပါ
+- **stackable** (`stackPriority` 35) ဖြစ်သည်။ stacked pipeline တစ်ခုအတွင်း structural engine
+  များ (CCR, session-dedup, headroom, Caveman) အပြီးတွင်၊ `ultra` မတိုင်မီ လုပ်ဆောင်သည်။
+  အကြောင်းမှာ semantic pruning သည် structural အဆင့်ဖြင့် ချုံ့ပြီးသားစာသားပေါ်တွင်
+  အထိရောက်ဆုံး ဖြစ်သောကြောင့်ဖြစ်သည် — ဥပမာ
   `rtk -> caveman -> llmlingua`
-- **မည်သည့် error ဖြစ်ပေါ်မှုတွင်မဆို fail-open ပြုလုပ်သည်** (optional dependency များ ပျောက်ဆုံးခြင်း၊ worker spawn၊ model load၊ inference
-  သို့မဟုတ် timeout) → မူလစာသားကို မပြောင်းလဲဘဲ ပြန်ပေးပြီး error ကို မည်သည့်အခါမျှ မပြန်ပေးပါ
+- **မည်သည့် error မဆို fail-open လုပ်သည်** (မရှိသော optional dependency များ၊ worker spawn၊
+  model load၊ inference သို့မဟုတ် timeout) → မူရင်းစာသားကို မပြောင်းလဲဘဲ ပြန်ပေးပြီး
+  error မဖြစ်စေပါ
 
-Engine တည်နေရာ- `open-sse/services/compression/engines/llmlingua/`။ Dashboard ပေါ်ရှိ တည်နေရာမှာ
-`Dashboard -> Context & Cache -> LLMLingua` ဖြစ်သည်။
+Engine တည်နေရာမှာ `open-sse/services/compression/engines/llmlingua/` ဖြစ်သည်။ Dashboard
+မျက်နှာပြင်မှာ `Dashboard -> Context & Cache -> LLMLingua` ဖြစ်သည်။
 
-### Model များ
+### Models
 
-Default model သည် **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-မြန်ဆန်သည်) ဖြစ်သည်။ ပိုမိုတိကျသော **BERT-base** model (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) ကို engine config ၏ `model` field မှတစ်ဆင့် အသုံးပြုနိုင်သည်။ `@huggingface/transformers`
-သည် ပထမဆုံးခေါ်ယူမှုတွင် ရွေးချယ်ထားသော model ကို HuggingFace Hub မှ
-`${DATA_DIR}/models/llmlingua` ထဲသို့ လိုအပ်ချိန်မှသာ download လုပ်သည် (`modelStore.ts`)။ `modelPath` config
-override ဖြင့် ၎င်းကို local copy တစ်ခုသို့ ညွှန်ပြနိုင်သည် (offline / air-gapped install များ)။
+မူရင်း model သည် **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB၊
+မြန်ဆန်) ဖြစ်သည်။ ပိုမိုတိကျမှုမြင့်သော **BERT-base** model (`Arcoldd/llmlingua4j-bert-base-onnx`,
+~710 MB) ကို engine config ၏ `model` field မှတစ်ဆင့် အသုံးပြုနိုင်သည်။
+`@huggingface/transformers` သည် ရွေးချယ်ထားသော model ကို ပထမဆုံးခေါ်ဆိုချိန်တွင်
+HuggingFace Hub မှ `${DATA_DIR}/models/llmlingua` သို့ lazy ဖြင့် download လုပ်သည်
+(`modelStore.ts`)။ ထိုအစား `modelPath` config override သည် local copy တစ်ခုသို့
+ညွှန်ပြနိုင်သည် (offline / air-gapped install များအတွက်)။
 
-### Optional dependency များနှင့် လိုအပ်ချိန်မှ install လုပ်ခြင်း
+### Optional dependencies & on-demand install
 
-ဖြတ်တောက်ဖယ်ရှားနိုင်သော LLMLingua runtime peer stack သည် **optional** ဖြစ်သည်။ Package နှစ်ခုကို
-`package.json` တွင် `optionalDependencies` အဖြစ် ကြေညာထားပြီး production build က **external** အဖြစ် ထားရှိသည်
-(`scripts/build/prepublish.ts` သည် ၎င်းတို့ကို bundle မလုပ်ပါ)-
+Prunable LLMLingua runtime peer stack သည် **optional** ဖြစ်သည်။ Package နှစ်ခုကို
+`package.json` တွင် `optionalDependencies` အဖြစ် ကြေညာထားပြီး production build မှ
+**external** အဖြစ် ထားရှိသည် (`scripts/build/prepublish.ts` သည် ၎င်းတို့ကို bundle
+မလုပ်ပါ)။
 
-| Package              | Version (pin) | မှတ်ချက်များ                                            |
-| -------------------- | ------------- | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | အဓိက package၊ အခြား package များကို peer အဖြစ် ကြေညာသည် |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                               |
+| Package              | Version (pin) | Notes                                                    |
+| -------------------- | ------------- | -------------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Entry package; အခြား package များကို peer အဖြစ် ကြေညာသည် |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                                |
 
-`@huggingface/transformers` ကို `^4.2.0` တွင် pin လုပ်ထားသည် (local embedding path နှင့် မျှဝေထားပြီး
-standalone bundle ထဲသို့လည်း trace လုပ်ထားသည်)။ `@atjsh/llmlingua-2@2.0.5` သည်
-`"^3.5.2 || ^4.0.0"` ဖြင့် ၎င်းကို peer လုပ်ထားသောကြောင့် Transformers.js v3 နှင့် v4 နှစ်မျိုးစလုံးကို ပံ့ပိုးသည်။ 2.0.4 မှစ၍
-`@atjsh/llmlingua-2` သည် `@tensorflow/tfjs` ကို မလိုအပ်တော့သဖြင့် SLM stack အတွက် အကြီးဆုံးပါဝင်ပမာဏရှိခဲ့သော
-TensorFlow.js ကို ဖယ်ရှားနိုင်ခဲ့သည်။ အထက်ပါ package နှစ်ခုသာ ဖြတ်တောက်ဖယ်ရှားနိုင်သော SLM
-peer များဖြစ်သည်။ Standard `npm install` (dev) သည် optional dependency များကို ချန်လှပ်မထားပါက optional stack ကို အလိုအလျောက် install လုပ်သည်။
+`@huggingface/transformers` ကို `^4.2.0` တွင် pin လုပ်ထားသည် (local embeddings path နှင့်
+မျှဝေသုံးပြီး standalone bundle ထဲသို့လည်း trace လုပ်ထားသည်)။ `@atjsh/llmlingua-2@2.0.5`
+သည် ၎င်းကို `"^3.5.2 || ^4.0.0"` ဖြင့် peer အဖြစ် သတ်မှတ်ထားသောကြောင့် Transformers.js v3
+နှင့် v4 နှစ်မျိုးလုံးကို support လုပ်သည်။ 2.0.4 မှစ၍ `@atjsh/llmlingua-2` သည်
+`@tensorflow/tfjs` ကို မလိုအပ်တော့သဖြင့် SLM stack ထဲမှ အကြီးမားဆုံး single contributor
+(TensorFlow.js) ကို ဖယ်ရှားနိုင်ခဲ့သည်။ အထက်ဖော်ပြပါ package နှစ်ခုသာ prunable SLM
+peer များဖြစ်သည်။ ပုံမှန် `npm install` (dev) သည် optional dependency များကို
+မချန်လှပ်ထားပါက optional stack ကို အလိုအလျောက် install လုပ်ပေးသည်။
 
-**လိုအပ်ချိန်မှသာ လုပ်ဆောင်ရသည့်အကြောင်းရင်း-** npm တွင် ဖြန့်ချိထားသော package၊ standalone bundle နှင့် Docker image တို့ကို
-သေးငယ်ပေါ့ပါးစေရန် အဆိုပါ dependency များ **မပါဘဲ** ပို့ဆောင်သည်။ ၎င်းတို့ မရှိသည့်အခါ worker ၏ dependency
-gate (`worker.ts` ရှိ `@atjsh/llmlingua-2` resolve probe တစ်ခု) မအောင်မြင်ဘဲ engine သည်
-**အသံတိတ် fail-open လုပ်သည်** — LLMLingua ကို ရွေးချယ်ခြင်းသည် no-op ဖြစ်သွားသည် (စာသားကို မပြောင်းလဲဘဲ ပြန်ပေးပြီး
-error ကို log မလုပ်ပါ)။ Pruned environment တစ်ခုတွင် ၎င်းကို အသက်သွင်းရန် optional stack ကို install လုပ်ပါ-
+**On-demand ဖြစ်ရသည့်အကြောင်းရင်း:** npm-published package၊ standalone bundle နှင့် Docker
+image တို့တွင် size ကို သေးငယ်စွာ ထိန်းသိမ်းရန် ဤ dependency များ မပါဝင်ပါ။ ၎င်းတို့မရှိပါက
+worker ၏ dependency gate (`worker.ts` ထဲရှိ `@atjsh/llmlingua-2` resolve probe) သည်
+fail ဖြစ်ပြီး engine က **တိတ်တဆိတ် fail-open လုပ်သည်** — LLMLingua ကို ရွေးချယ်ခြင်းသည်
+no-op ဖြစ်သွားကာ (စာသားကို မပြောင်းလဲဘဲ ပြန်ပေးပြီး error log မရေးပါ)။ Pruned environment
+တစ်ခုတွင် ၎င်းကို activate လုပ်ရန် optional stack ကို install လုပ်ပါ-
 
 ```bash
-# package.json optionalDependencies တွင် ကြေညာထားသော version များသို့ pin လုပ်ရန်
+# package.json optionalDependencies တွင် ကြေညာထားသော version များသို့ pin လုပ်ပါ
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` ကို ဖယ်ရှားခြင်း (2.0.4+) သည် ယခင်က အဓိကနေရာယူခဲ့သော ~800 MB
-အစိတ်အပိုင်းကို ဖယ်ရှားပေးသည် — ကျန်ရှိသော footprint မှာ transformers.js + onnxruntime-node runtime များနှင့်
-ပထမဆုံးအသုံးပြုချိန်တွင် download လုပ်သော TinyBERT model (~57 MB) တို့ဖြစ်သည် (npm မှတစ်ဆင့် မဟုတ်ပါ)။
+`@tensorflow/tfjs` ကို ဖယ်ရှားခြင်း (2.0.4+) ကြောင့် ယခင်က အဓိကဖြစ်ခဲ့သော ~800 MB
+contributor ကို ဖယ်ရှားနိုင်ခဲ့သည် — ကျန်ရှိသော footprint မှာ transformers.js နှင့်
+onnxruntime-node runtime များအပြင် ပထမဆုံးအသုံးပြုချိန်တွင် download လုပ်မည့် TinyBERT
+model (~57 MB) ဖြစ်သည် (npm မှတစ်ဆင့် မဟုတ်ပါ)။
 
-Environment တစ်ခုချင်းစီအလိုက်-
+Environment အလိုက်-
 
-- **Dev / `npm install`** — `--omit=optional` (သို့မဟုတ် `--no-optional`) ကို ထည့်သွင်းအသုံးပြုထားခြင်းမရှိပါက အလိုအလျောက် install လုပ်ပေးပါသည်။
-  မည်သည့်လုပ်ဆောင်ချက်မျှ မလိုအပ်ပါ။
+- **Dev / `npm install`** — `--omit=optional` (သို့မဟုတ် `--no-optional`) ကို မသုံးထားပါက
+  အလိုအလျောက် install လုပ်ပေးသည်။ လုပ်ဆောင်ရန် မလိုပါ။
 - **Global npm (`npm i -g omniroute`) / standalone** — အထက်ပါ install command ကို
-  install လုပ်ထားသော package directory အတွင်း run ပါ၊ သို့မဟုတ် optional dependency များကို မချန်လှပ်ဘဲ ပြန်လည် install လုပ်ပါ။
-- **Docker** — ဆင့်ပွား image layer တစ်ခုတွင် install command ကို ထည့်ပါ။ ထုတ်ဝေထားသော image ကို
-  ရည်ရွယ်ချက်ရှိရှိ ပေါ့ပါးအောင် ပြုလုပ်ထားပါသည်။
-- **VPS (PM2)** — app ၏ `node_modules` ထဲသို့ install လုပ်ပြီးနောက် worker က gate ကို ပြန်လည်စစ်ဆေးနိုင်စေရန်
-  process ကို restart လုပ်ပါ။
-- **Raw Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — standalone
-  trace တွင် worker နှင့် optional dependency များ နှစ်မျိုးစလုံး မပါဝင်သောကြောင့် engine သည် အသိပေးချက်မရှိဘဲ
-  fail-open ဖြစ်သွားပါသည်။ `scripts/build/colocate-standalone.mjs` သည် နှစ်မျိုးစလုံး (worker esbuild +
-  optional dependency များ၏ closure ကို standalone tree ထဲသို့) ပြန်လည်ထည့်သွင်းပေးပြီး build တစ်ကြိမ်ပြီးတိုင်း
-  `postbuild` npm hook မှတစ်ဆင့် အလိုအလျောက် run ပါသည်။ ထပ်ခါတလဲလဲ run နိုင်ပြီး dependency များ မရှိသည့်အခါ fail-soft ဖြစ်ပါသည်။
+  install လုပ်ထားသော package directory အတွင်းတွင် လုပ်ဆောင်ပါ၊ သို့မဟုတ် optional
+  dependency များကို မချန်လှပ်ဘဲ ပြန်လည် install လုပ်ပါ။
+- **Docker** — derived image layer တစ်ခုအတွင်း install command ကို ထည့်ပါ။ ထုတ်ဝေထားသော
+  image သည် ဒီဇိုင်းအရ slim ဖြစ်သည်။
+- **VPS (PM2)** — app ၏ `node_modules` ထဲသို့ install လုပ်ပြီး worker က gate ကို
+  ပြန်လည်စစ်ဆေးနိုင်ရန် process ကို restart လုပ်ပါ။
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)**။ Command သည်
+  native dependency များကို စစ်ဆေးပြီး Next.js ကို build လုပ်ကာ build အောင်မြင်ပြီးနောက်
+  `scripts/build/colocate-standalone.mjs` ကို လုပ်ဆောင်သည်။ Colocation script သည် worker ကို
+  esbuild ဖြင့် bundle လုပ်ပြီး optional dependency များကို standalone tree ထဲသို့ copy
+  လုပ်သည်၊ အကြောင်းမှာ Next.js trace သည် ၎င်းတို့ကို ချန်လှပ်ထားသောကြောင့်ဖြစ်သည်။
+  Colocation သည် idempotent ဖြစ်ပြီး dependency များ မရှိပါက engine သည် fail-open လုပ်သည်။
 
-**၎င်း အလုပ်လုပ်နေကြောင်း စစ်ဆေးရန်:** LLMLingua ကို ရွေးချယ်ထားသည့်အခါ တကယ့်စာသားများ အမှန်တကယ် တိုသွားပြီး (engine သည်
-fail-open ဖြစ်ခြင်းကို ရပ်တန့်သွားမည်) ပထမဆုံး request က model ကို
-`${DATA_DIR}/models/llmlingua` ထဲသို့ download လုပ်ခြင်းကို စတင်စေပါသည်။ Gate သည် `@atjsh/llmlingua-2` ကိုသာ ရည်ရွယ်ချက်ရှိရှိ စစ်ဆေးပါသည် —
-အခြား peer များသည် ESM-only ဖြစ်ပြီး ၎င်းတို့ ရှိနေသည့်တိုင် `require.resolve` က error ပစ်မည်ဖြစ်သောကြောင့် —
-`import()` ပြုလုပ်ချိန်တွင် peer တစ်ခုခု အမှန်တကယ် ပျောက်ဆုံးနေပါက worker သည် fail-open ဆက်ဖြစ်နေမည်ဖြစ်သည်။
+**Active ဖြစ်နေကြောင်း အတည်ပြုရန်:** LLMLingua ကို ရွေးချယ်ထားစဉ် အမှန်တကယ် prose သည်
+တိုသွားရမည် (ထိုအချိန်တွင် engine သည် fail-open မလုပ်တော့ပါ)။ ထို့အပြင် ပထမဆုံး request
+သည် model ကို `${DATA_DIR}/models/llmlingua` သို့ download လုပ်စေမည်။ Gate သည်
+`@atjsh/llmlingua-2` တစ်ခုတည်းကိုသာ ရည်ရွယ်ချက်ရှိရှိ probe လုပ်သည် — အခြား peer များသည်
+ESM-only ဖြစ်ပြီး ရှိနေသည့်တိုင် `require.resolve` က ၎င်းတို့အပေါ် throw လုပ်သောကြောင့်ဖြစ်သည်။
+ထို့ကြောင့် `import()` အချိန်တွင် peer တစ်ခုခု အမှန်တကယ် မရှိပါက worker သည် fail-open
+ဆက်လက်လုပ်ဆောင်မည်ဖြစ်သည်။
 
 ## အဆင့်ဆင့်ချိတ်ဆက်ထားသော Pipeline များ
 

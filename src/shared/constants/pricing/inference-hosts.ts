@@ -2,6 +2,66 @@
  * Pricing data — inference-hosts family (serverless GPU / OSS-model hosts + aggregator gateways).
  * Pure data; merged by default-pricing.ts via spread (god-file decomposition; semantic split).
  */
+
+// Cheaper Inference Claude 5.5 resale rates, USD per 1M tokens.
+// Source: the Cheaper Inference "Models & pricing" page, read on 2026-12-05 (KEA-9953);
+// input and output are the charged (second) value of each pair on that page.
+// The page lists no cache-read or cache-write price and no Haiku tier above 100K
+// context, so cached = 0.1 x input and cache_creation = 1.25 x input, the same ratio
+// as the newest Cheaper Inference Claude rows (claude-opus-5, claude-sonnet-5).
+// `reasoning` mirrors `output`.
+export const CHEAPER_INFERENCE_CLAUDE_5_5_PRICING = {
+  "claude-haiku-5.5": {
+    input: 0.083,
+    output: 0.414,
+    cached: 0.0083,
+    reasoning: 0.414,
+    cache_creation: 0.10375,
+  },
+  "claude-haiku-5.5-batch": {
+    input: 0.043,
+    output: 0.213,
+    cached: 0.0043,
+    reasoning: 0.213,
+    cache_creation: 0.05375,
+  },
+  "claude-opus-5.5": {
+    input: 3.37,
+    output: 16.85,
+    cached: 0.337,
+    reasoning: 16.85,
+    cache_creation: 4.2125,
+  },
+  "claude-opus-5.5-batch": {
+    input: 1.7,
+    output: 8.5,
+    cached: 0.17,
+    reasoning: 8.5,
+    cache_creation: 2.125,
+  },
+  "claude-opus-5.5-fast": {
+    input: 5.2,
+    output: 26,
+    cached: 0.52,
+    reasoning: 26,
+    cache_creation: 6.5,
+  },
+  "claude-sonnet-5.5": {
+    input: 1.58,
+    output: 7.92,
+    cached: 0.158,
+    reasoning: 7.92,
+    cache_creation: 1.975,
+  },
+  "claude-sonnet-5.5-batch": {
+    input: 0.85,
+    output: 4.25,
+    cached: 0.085,
+    reasoning: 4.25,
+    cache_creation: 1.0625,
+  },
+};
+
 export const DEFAULT_PRICING_INFERENCE = {
   typesafe: {
     "jev-latest": { input: 0.042, output: 0, cached: 0.042, reasoning: 0 },
@@ -47,6 +107,9 @@ export const DEFAULT_PRICING_INFERENCE = {
       reasoning: 5.0,
       cache_creation: 1.0,
     },
+    // claude-*-5.5: Cheaper Inference "Models & pricing" (2026-12-05), see CHEAPER_INFERENCE_CLAUDE_5_5_PRICING.
+    "claude-haiku-5.5": CHEAPER_INFERENCE_CLAUDE_5_5_PRICING["claude-haiku-5.5"],
+    "claude-haiku-5.5-batch": CHEAPER_INFERENCE_CLAUDE_5_5_PRICING["claude-haiku-5.5-batch"],
     "claude-opus-4-7-fast": {
       input: 21.0,
       output: 105.0,
@@ -103,6 +166,9 @@ export const DEFAULT_PRICING_INFERENCE = {
       reasoning: 35.0,
       cache_creation: 8.75,
     },
+    "claude-opus-5.5": CHEAPER_INFERENCE_CLAUDE_5_5_PRICING["claude-opus-5.5"],
+    "claude-opus-5.5-batch": CHEAPER_INFERENCE_CLAUDE_5_5_PRICING["claude-opus-5.5-batch"],
+    "claude-opus-5.5-fast": CHEAPER_INFERENCE_CLAUDE_5_5_PRICING["claude-opus-5.5-fast"],
     "claude-sonnet-4.5": {
       input: 2.1,
       output: 10.5,
@@ -124,6 +190,8 @@ export const DEFAULT_PRICING_INFERENCE = {
       reasoning: 7.0,
       cache_creation: 1.75,
     },
+    "claude-sonnet-5.5": CHEAPER_INFERENCE_CLAUDE_5_5_PRICING["claude-sonnet-5.5"],
+    "claude-sonnet-5.5-batch": CHEAPER_INFERENCE_CLAUDE_5_5_PRICING["claude-sonnet-5.5-batch"],
     "deepseek-v4-flash": {
       input: 0.098,
       output: 0.196,

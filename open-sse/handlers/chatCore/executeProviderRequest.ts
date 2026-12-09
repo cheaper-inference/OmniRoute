@@ -19,6 +19,7 @@ import { getExecutionConnectionId } from "./executionCredentials.ts";
 import {
   resolveAccountSemaphoreKey,
   resolveAccountSemaphoreMaxConcurrency,
+  resolveCappedTrackedAccountConcurrency,
   resolveModelSemaphore,
 } from "./executorHelpers.ts";
 import {
@@ -91,6 +92,7 @@ import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
+import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import { readComboDispatchFlags } from "../../services/combo/reasoningCheckpoint.ts";
 
 export type ChatCoreExecutorResult = {
@@ -112,9 +114,12 @@ export type ChatCoreExecutorResult = {
 };
 
 export type TrustedEffortContext = {
+  modelRequestDefaultsOutputLimit?: number;
+  modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
+  modelServiceTier?: ModelServiceTierSelection;
 };
 
 type ChatLog =
@@ -128,6 +133,7 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
@@ -308,6 +314,7 @@ export async function executeProviderRequest(
       isOpencodeClient,
       rawBody: body,
       clientRawRequest,
+      cachePrincipalId: deps.cachePrincipalId,
       toolDisclosure,
     });
 
@@ -351,9 +358,11 @@ export async function executeProviderRequest(
           const fencedCredentialsRefreshed: typeof onCredentialsRefreshed = onCredentialsRefreshed
             ? (next) => runWithCodexConnectionFence(ownerFence, () => onCredentialsRefreshed(next))
             : undefined;
+          const rateLimitProtectionEnabled =
+            typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId);
           const configuredAccountConcurrency = resolveAccountSemaphoreMaxConcurrency(
             execCreds,
-            typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId)
+            rateLimitProtectionEnabled
           );
           const accountSemaphoreKey = resolveAccountSemaphoreKey({
             provider,
@@ -372,13 +381,18 @@ export async function executeProviderRequest(
           const providerDefaultConcurrency =
             resilienceSettings.providerQuotaOverrides[canonicalProviderKey]
               ?.defaultConnectionConcurrency;
-          const accountSemaphoreMaxConcurrency = accountSemaphoreKey
-            ? resolveConnectionConcurrencyCap(
-                configuredAccountConcurrency,
-                providerDefaultConcurrency,
-                accountSemaphoreKey
-              )
-            : configuredAccountConcurrency;
+          // The resolved cap wins; an uncapped account with a fresh-session threshold stays counted.
+          const accountSemaphoreMaxConcurrency = resolveCappedTrackedAccountConcurrency(
+            accountSemaphoreKey
+              ? resolveConnectionConcurrencyCap(
+                  configuredAccountConcurrency,
+                  providerDefaultConcurrency,
+                  accountSemaphoreKey
+                )
+              : configuredAccountConcurrency,
+            execCreds,
+            rateLimitProtectionEnabled
+          );
           const providerConcurrency =
             resilienceSettings.providerQuotaOverrides[canonicalProviderKey]?.providerConcurrency ??
             0;

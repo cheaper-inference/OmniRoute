@@ -5,6 +5,7 @@ import {
   refreshCodexClientVersion,
   type CodexClientVersionFetch,
 } from "@omniroute/open-sse/config/codexClient.ts";
+import { applyCodexAccountHeaders } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 import {
@@ -561,6 +562,7 @@ export async function fetchCodexDiscoveryModels({
       originator: CODEX_CLI_RS_ORIGINATOR,
     };
     if (workspaceId) headers["chatgpt-account-id"] = workspaceId;
+    applyCodexAccountHeaders(headers, providerSpecificData);
 
     const response = await fetchImpl(buildCodexModelsUrl(), {
       method: "GET",

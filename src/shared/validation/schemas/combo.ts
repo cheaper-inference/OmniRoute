@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { comboTargetScheduleSchema } from "@omniroute/open-sse/services/combo/targetSchedule";
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
 import {
   ACCOUNT_FALLBACK_STRATEGY_VALUES,
@@ -29,6 +30,7 @@ export const comboStepMetaSchema = {
   weight: z.number().min(0).max(100).optional().default(0),
   label: z.string().trim().min(1).max(200).optional(),
   fallbackOnlyOnQuotaExhaustion: z.boolean().optional(),
+  schedule: comboTargetScheduleSchema.optional(),
 };
 
 export const comboModelStepInputSchema = z.object({

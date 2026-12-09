@@ -18,13 +18,13 @@ test("news.json ships Radar inactive in the localized v2 feed without commercial
   assert.doesNotMatch(source, /R\$|US\$|coupon|cupom|discount|desconto/i);
 });
 
-test("news.json ships the free-Radar item inactive, linking the Radar home", async () => {
+test("news.json ships the free-Radar item active, linking the Radar home", async () => {
   const source = await readFile(new URL("news.json", root), "utf8");
   const payload = JSON.parse(source);
   const item = payload.items.find((entry: { id?: string }) => entry.id === "radar-free-2026-11");
 
   assert.ok(item, "the radar-free-2026-11 item must exist");
-  assert.equal(item.active, false);
+  assert.equal(item.active, true);
   assert.equal(item.icon, "radar");
   assert.equal(item.link, "https://radar.omniroute.online/");
   assert.ok(item.text["pt-BR"], "the item ships a pt-BR copy");
@@ -73,7 +73,7 @@ test("the generic banner is ID-dismissable and independent from the Radar featur
   assert.doesNotMatch(source, /method:\s*["']POST["']/);
 });
 
-test("public/announcements/v3.json mirrors the v2 ids and activation state, Radar still inactive", async () => {
+test("public/announcements/v3.json mirrors the v2 ids and activation state, free Radar item active", async () => {
   const releaseNotes = await import("../../src/shared/utils/releaseNotes.ts");
   const v2 = JSON.parse(await readFile(new URL("news.json", root), "utf8"));
   const source = await readFile(new URL("public/announcements/v3.json", root), "utf8");
@@ -88,21 +88,31 @@ test("public/announcements/v3.json mirrors the v2 ids and activation state, Rada
     assert.equal(item.severity, "info");
     assert.equal(item.expiresAt, undefined);
   }
-  for (const id of ["radar-free-2026-11", "radar-launch-2026-08"]) {
-    assert.equal(v3.items.find((item: { id: string }) => item.id === id)?.active, false);
-  }
+  assert.equal(
+    v3.items.find((item: { id: string }) => item.id === "radar-free-2026-11")?.active,
+    true
+  );
+  assert.equal(
+    v3.items.find((item: { id: string }) => item.id === "radar-launch-2026-08")?.active,
+    false
+  );
   assert.doesNotMatch(source, /R\$|US\$|coupon|cupom|discount|desconto/i);
 
   // Closed schema: the file parses as a v3 feed (an invalid one would read as no announcements
-  // and the distribution fixture would pass vacuously), and nothing in it is active.
+  // and the distribution fixture would pass vacuously), and only the free Radar item is active.
   assert.equal(releaseNotes.parseSeverityNewsPayload(v3)?.length, v2.items.length);
   const now = new Date("2026-12-01T00:00:00.000Z");
-  assert.deepEqual(releaseNotes.listVisibleNews(v3, "en", { severityEnabled: true, now }), []);
+  assert.deepEqual(
+    releaseNotes
+      .listVisibleNews(v3, "en", { severityEnabled: true, now })
+      .map((item: { id: string }) => item.id),
+    ["radar-free-2026-11"]
+  );
 });
 
 test("the announcement severity flag is registered off and the readers share one clock hook", async () => {
-  const flags = await import("../../src/shared/constants/featureFlagDefinitionsExtras.ts");
-  const flag = flags.EXTRA_FEATURE_FLAG_DEFINITIONS.find(
+  const flags = await import("../../src/shared/constants/featureFlagDefinitions.ts");
+  const flag = flags.FEATURE_FLAG_DEFINITIONS.find(
     (entry: { key: string }) => entry.key === "ANNOUNCEMENT_SEVERITY_ENABLED"
   );
   assert.equal(flag?.defaultValue, "false");

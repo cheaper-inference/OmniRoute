@@ -4,12 +4,14 @@ import { extractJsonErrorFields } from "./tencentEnvelope.ts";
 import { readDigitalOceanError } from "./digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../services/rateLimitManager/headers.ts";
 import { classifyProviderSafetyError } from "./providerSafety.ts";
+import { classifyCopilotContextError } from "../executors/github/contextError.ts";
 import {
   redactSensitiveErrorText,
   sanitizeErrorMessage,
   sanitizeUpstreamDetails,
 } from "./errorSanitization.ts";
 import { getDefaultErrorMessage, getErrorInfo } from "../config/errorConfig.ts";
+import { normalizeCodeBuddyErrorCode } from "../config/providerErrorRules.ts";
 import { normalizePayloadForLog } from "@/lib/logPayloads";
 import type { ModelCooldownErrorPayload } from "@/types";
 import { buildPassthroughErrorResponse } from "./upstreamErrorPassthrough.ts";
@@ -484,13 +486,12 @@ const ERROR_BODY_MAX_BYTES = 64 * 1024;
 const ERROR_BODY_READ_TIMEOUT_MS = 5_000;
 
 /**
- * Read an upstream error body as text, at most 64 KiB and at most 5 s. A stalled body must not
- * hold the request slot until the 600 s body timeout. On timeout the reader is cancelled and the
- * text read so far is returned. Past the byte cap the body is cancelled and
- * {@link NonStreamingResponseTooLargeError} is thrown.
+ * Read an upstream error body as text with a byte cap (64 KiB by default) and a 5 s timeout.
+ * On timeout the reader is cancelled and the text read so far is returned. Past the byte cap
+ * the body is cancelled and {@link NonStreamingResponseTooLargeError} is thrown.
  */
-export async function readErrorBodyText(response: Response): Promise<string> {
-  const maxBytes = Math.min(ERROR_BODY_MAX_BYTES, getMaxNonStreamingResponseBytes());
+export async function readErrorBodyText(response: Response, capBytes?: number): Promise<string> {
+  const maxBytes = capBytes ?? Math.min(ERROR_BODY_MAX_BYTES, getMaxNonStreamingResponseBytes());
   const declared = Number.parseInt(response.headers.get("content-length") ?? "", 10);
   if (Number.isFinite(declared) && declared > maxBytes) {
     void response.body?.cancel().catch(() => {});
@@ -530,6 +531,16 @@ export async function readErrorBodyText(response: Response): Promise<string> {
 // Cap maximum retry time at 24 hours to prevent infinite wait
 const MAX_RETRY_MS = 24 * 60 * 60 * 1000;
 
+function readLegacyRetryAfterHeaderMs(header: string | null | undefined): number | null {
+  if (!header) return null;
+  const seconds = Number.parseInt(header, 10);
+  if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
+
+  const retryAt = new Date(header).getTime();
+  if (Number.isFinite(retryAt) && retryAt > Date.now()) return retryAt - Date.now();
+  return null;
+}
+
 /**
  * Wait (ms) an upstream error asks for: Retry-After header first, then the structured and
  * prose hints in the body. `retryAfterHeaderMaxMs` (B12) switches the header reading to the
@@ -542,25 +553,11 @@ function deriveRetryAfterMs(
   provider: string | null,
   retryAfterHeaderMaxMs?: number
 ): number | null {
-  let retryAfterMs: number | null = null;
   const retryAfterHeader = response.headers?.get?.("retry-after");
-  if (retryAfterHeaderMaxMs !== undefined) {
-    retryAfterMs = readCappedUpstreamRetryAfterMs(
-      response.headers,
-      retryAfterHeaderMaxMs,
-      Date.now()
-    );
-  } else if (retryAfterHeader && !retryAfterMs) {
-    const retryAfterSec = Number.parseInt(retryAfterHeader, 10);
-    if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
-      retryAfterMs = retryAfterSec * 1000;
-    } else {
-      const retryAfterDate = new Date(retryAfterHeader).getTime();
-      if (Number.isFinite(retryAfterDate) && retryAfterDate > Date.now()) {
-        retryAfterMs = retryAfterDate - Date.now();
-      }
-    }
-  }
+  let retryAfterMs =
+    retryAfterHeaderMaxMs === undefined
+      ? readLegacyRetryAfterHeaderMs(retryAfterHeader)
+      : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now());
 
   if (provider === "digitalocean" && response.status === 429 && !retryAfterMs) {
     const resetAt = readDigitalOceanResetAt(response.headers);
@@ -604,18 +601,37 @@ function deriveRetryAfterMs(
   return retryAfterMs;
 }
 
+function readJsonUpstreamErrorFields(json: unknown, response: Response, provider: string | null) {
+  // ClinePass wraps errors in a {success:false, error} envelope. Consumers sanitize
+  // this upstream message through sanitizeErrorMessage/buildErrorBody (Rule #12).
+  const { error: clinepassEnvError } = unwrapClinepassEnvelope(json, provider);
+  const extracted = extractJsonErrorFields(json, clinepassEnvError?.message);
+  const digitalOcean = provider === "digitalocean" ? readDigitalOceanError(json) : undefined;
+  const message =
+    typeof extracted.message === "string" && (extracted.message || !digitalOcean?.message)
+      ? extracted.message
+      : (digitalOcean?.message ?? `Upstream error: ${response.status}`);
+  const errorCode =
+    digitalOcean && (typeof extracted.errorCode !== "string" || !extracted.errorCode)
+      ? (digitalOcean.code ?? extracted.errorCode)
+      : extracted.errorCode;
+  return { message, errorCode, errorType: extracted.errorType };
+}
+
 /**
  * Parse upstream provider error response
  * @param {Response} response - Fetch response from provider
  * @param {string} provider - Provider name (for Antigravity-specific parsing)
  * @param {number} [retryAfterHeaderMaxMs] - B12 per-provider ceiling for a wait taken from the
  *   Retry-After HEADER (body-derived hints are never capped); omitted = legacy behavior
+ * @param opts - Optional byte cap override for the non-streaming response pipeline
  * @returns {Promise<{statusCode: number, message: string, retryAfterMs: number|null, responseBody: unknown}>}
  */
 export async function parseUpstreamError(
   response: Response,
   provider: string | null = null,
-  retryAfterHeaderMaxMs?: number
+  retryAfterHeaderMaxMs?: number,
+  opts?: { maxBodyBytes?: number }
 ) {
   let message = "";
   let responseBody: unknown = null;
@@ -624,29 +640,18 @@ export async function parseUpstreamError(
   let rawText = "";
 
   try {
-    const text = await readErrorBodyText(response);
+    const text = await readErrorBodyText(response, opts?.maxBodyBytes);
     rawText = text;
     responseBody = normalizePayloadForLog(text);
 
-    // Try parse as JSON
     try {
       const parsed = JSON.parse(text);
-      // Handle array responses (e.g., from some Gemini APIs)
+      // Handle array responses (e.g., from some Gemini APIs).
       const json = (Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed) || {};
-      // ClinePass wraps upstream errors in a {success:false, error} envelope.
-      // Extract the upstream error string (an upstream JSON field, not a local
-      // stack) — still routed through sanitizeErrorMessage/buildErrorBody by
-      // every consumer below (Rule #12).
-      const { error: clinepassEnvError } = unwrapClinepassEnvelope(json, provider);
-      const extracted = extractJsonErrorFields(json, clinepassEnvError?.message);
-      message =
-        typeof extracted.message === "string"
-          ? extracted.message
-          : `Upstream error: ${response.status}`;
-      errorCode =
-        extracted.errorCode ??
-        (provider === "digitalocean" ? readDigitalOceanError(json).code : undefined);
-      errorType = extracted.errorType;
+      const fields = readJsonUpstreamErrorFields(json, response, provider);
+      message = fields.message;
+      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode);
+      errorType = fields.errorType;
     } catch {
       message = text;
     }
@@ -660,15 +665,16 @@ export async function parseUpstreamError(
     responseBody = { _rawText: message };
   }
 
-  // Code-only Responses failures still belong to the request, not account health.
-  const safety = classifyProviderSafetyError({
-    status: response.status,
-    code: errorCode,
-    type: errorType,
-    message,
-  });
-  if (safety) {
-    errorCode = safety.code;
+  // Structured refusals belong to the request, independent of account health.
+  const requestFailure =
+    classifyProviderSafetyError({
+      status: response.status,
+      code: errorCode,
+      type: errorType,
+      message,
+    }) ?? classifyCopilotContextError(provider, response.status, errorCode, message);
+  if (requestFailure) {
+    errorCode = requestFailure.code;
     errorType = "invalid_request_error";
   }
   const messageStr = message;
