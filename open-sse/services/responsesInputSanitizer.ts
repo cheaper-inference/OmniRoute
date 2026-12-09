@@ -95,7 +95,10 @@ function sanitizeContentPart(part: unknown, role: string): unknown {
     // must use `input_image` -- otherwise the Codex/Responses backend rejects
     // the replayed history with "Invalid value: 'output_text'" (#8089).
     if (role !== "assistant") {
-      const next: JsonRecord = { type: "input_image", image_url: url };
+      // Responses API requires ResponseInputImageParam.detail; a replay shape that omits
+      // it would otherwise fail upstream validation. Default to "auto" and keep any
+      // explicit value supplied by the client.
+      const next: JsonRecord = { type: "input_image", image_url: url, detail: "auto" };
       const image = toRecord(record.image_url);
       if (image?.detail !== undefined) next.detail = image.detail;
       return next;
