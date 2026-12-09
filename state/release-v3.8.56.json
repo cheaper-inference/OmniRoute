@@ -2,46 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b119",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b119-d2aa30337e8c",
-    "candidateSha": "d2aa30337e8c446b5bf821fd21ad982a92e0ab44",
-    "baseSha": "2d33e77f1e20a674d5e81fa1793ef7efd4adce96",
-    "treeSha": "761d1ac4272ae4c733825e7daf089fc362bb1b09",
-    "prs": [
-      {
-        "n": 19688,
-        "head": "668c1404bb56eb1866dc9bb2983de2e9642c8ccf",
-        "title": "fix: open-sse services: 6 fixes",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-09T10:31:06Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-09T10:32:08.202Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "594db8e0e77c2481f89d958e8f3d049cdc94d855",
-    "chainPrs": [
-      {
-        "n": 22538,
-        "head": "54c37b214d0a3e086cb612a979e3ffa262464109",
-        "title": "docs(agents): keep public agent instructions generic; drop internal skill templates",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-09T10:20:32Z"
-      },
-      {
-        "n": 22440,
-        "head": "13db947165995e08fba8ac687138db76e3321296",
-        "title": "feat(providers): add five OpenAI-compatible providers, including the first keyless HTTP one (plan 05 W18)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-09T10:23:28Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "d2aa30337e8c446b5bf821fd21ad982a92e0ab44",
+      "ref": "omni-queue/release-v3.8.56/b119-d2aa30337e8c",
+      "status": "green",
+      "startedAt": "2026-12-09T10:32:08.202Z",
+      "signatures": []
+    },
     {
       "baseSha": "2d33e77f1e20a674d5e81fa1793ef7efd4adce96",
       "ref": "omni-queue/release-v3.8.56/b118-2d33e77f1e20",
@@ -104,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-08T21:19:04.062Z",
       "signatures": []
-    },
-    {
-      "baseSha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
-      "ref": "omni-queue/release-v3.8.56/b109-08bcf37cef44",
-      "status": "green",
-      "startedAt": "2026-12-08T20:54:01.059Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,34 +81,13 @@
   "counters": {
     "batchSeq": 119,
     "ciRuns": 120,
-    "landedPrs": 215,
-    "landedBatches": 114,
+    "landedPrs": 216,
+    "landedBatches": 115,
     "redBatches": 11,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T16:08:29.911Z",
-      "type": "checks-green",
-      "batchId": "b71",
-      "prs": [
-        22426
-      ],
-      "sha": "2519a38dcc47abf06c29309a70d5010847a50c24",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47862619625"
-    },
-    {
-      "at": "2026-12-07T16:08:47.089Z",
-      "type": "land-blessed",
-      "batchId": "b71",
-      "prs": [
-        22426
-      ],
-      "sha": "2519a38dcc47abf06c29309a70d5010847a50c24",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47862619625"
-    },
     {
       "at": "2026-12-07T16:08:50.543Z",
       "type": "landed",
@@ -2788,13 +2729,29 @@
       ],
       "sha": "d2aa30337e8c446b5bf821fd21ad982a92e0ab44",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48285699426"
+    },
+    {
+      "at": "2026-12-09T10:53:51.536Z",
+      "type": "land-blessed",
+      "batchId": "b119",
+      "prs": [
+        19688
+      ],
+      "sha": "d2aa30337e8c446b5bf821fd21ad982a92e0ab44",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48285699426"
+    },
+    {
+      "at": "2026-12-09T10:53:55.093Z",
+      "type": "landed",
+      "batchId": "b119",
+      "prs": [
+        19688
+      ],
+      "sha": "d2aa30337e8c446b5bf821fd21ad982a92e0ab44",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48285699426"
     }
   ],
-  "updatedAt": "2026-12-09T10:53:48.986Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-09T10:53:04.294Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-09T10:53:48.986Z"
-  }
+  "updatedAt": "2026-12-09T10:54:05.254Z",
+  "batchWindow": 9
 }
