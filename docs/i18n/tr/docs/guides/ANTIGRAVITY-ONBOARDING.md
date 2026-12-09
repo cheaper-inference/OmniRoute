@@ -49,51 +49,61 @@ Her iki sağlayıcı da **aynı Google arka ucunu** paylaşır — aynı OAuth i
 
 ## 2. Google One AI Pro: Kota Sistemi
 
-> Resmî kota ayrıntıları için [Antigravity Dokümanları: Planlar](https://antigravity.google/docs/plans), en güncel fiyatlandırma değişiklikleri için [Antigravity Planlarındaki Değişiklikler](https://antigravity.google/blog/changes-to-antigravity-plans) sayfasına bakın.
+> Resmi kota ayrıntıları için [Antigravity Dokümanları: Planlar](https://antigravity.google/docs/plans) ve en son fiyatlandırma güncellemeleri için [Antigravity Planlarındaki Değişiklikler](https://antigravity.google/blog/changes-to-antigravity-plans) bölümüne bakın.
 
-Google Antigravity, mesaj sayısına değil, "Yapılan İş"e (hesaplama ağırlığına) dayalı **iki katmanlı bir kota** kullanır.
+Google Antigravity şunu kullanır:** çift katmanlı kota** mesaj sayısına değil, "İş Bitti"ye (hesaplama ağırlığı) dayalıdır.
+
+### Google One AI Kredisi
+
+İçinde** Kontrol Paneli → Ayarları → Yönlendirme → Antigravity Google Bir AI Kredisi** , OmniRoute Antigravity ve Antigravity CLI için ne zaman kredi kullanacağını seçin:
+
+- **Devre dışı (varsayılan)** (`off`): Google One AI kredilerini kullanmayın.
+- **Kota dolduğunda yeniden dene** (`retry`): önce normal kotayı deneyin, ardından yalnızca uygun kota dolduktan sonra kredilerle yeniden deneyin HTTP 429.
+- **Her zaman (önce krediler)** (`always`): ilk talepte kredi talep edin. Bu, kredi bakiyesi kontrolleri de dahil olmak üzere ödenen kredilerin anında tüketilmesine neden olabilir. Kredi kullanımını etkinleştirmeden önce Google şartlarını ve hesap yaptırımı riskini inceleyin.
+
+Aşağıdakiler de dahil olmak üzere kaydedilmiş bir seçim:** Engelli** , yeniden başlatmadan uygulanır ve `ANTIGRAVITY_CREDITS` geçersiz kılar. Bir seçimi kaydetmeden önce kontrol paneli, söz konusu ortam değişkeninden devralınan etkin değeri gösterir veya** Engelli** değişken eksik veya geçersizse.
 
 ### İki Katman
 
-| Katman              | Nedir?                    | Yenilenme döngüsü                                                                               |
-| ------------------- | ------------------------- | ----------------------------------------------------------------------------------------------- |
-| **5 saatlik dönem** | Anlık "yapılan iş" havuzu | Bir oturumdaki ilk istekten 5 saat sonra sıfırlanır                                             |
-| **7 günlük taban**  | Haftalık kesin üst sınır  | Ulaşılırsa 5 saatlik yenilenmeyi geçersiz kılar; sonraki 7 günlük döneme kadar erişimi engeller |
+| Katman               | Bu ne                      | Döngüyü yenile                                                                          |
+| -------------------- | -------------------------- | --------------------------------------------------------------------------------------- |
+| **5 saatlik sprint** | Anında "yapılan iş" havuzu | Bir oturumdaki ilk istekten 5 saat sonra sıfırlanır                                     |
+| **7 günlük temel**   | Haftalık hard cap          | Vurulursa 5 saatlik yenilemeyi geçersiz kılar; sonraki 7 günlük döneme kadar kilitlenir |
 
-**"Yapılan İş" nasıl hesaplanır?** Yoğun aracı kullanımı gerektiren görevler (ör. "Bu deponun tamamını yeniden düzenle"), basit görevlere (ör. "Bu fonksiyonu düzelt") kıyasla kotayı çok daha hızlı tüketir. Tüketimi gösteren gerçek zamanlı bir kontrol paneli yoktur.
+**"Yapılan İş" nasıl hesaplanır?** : Aracı ağırlıklı görevler (örneğin "Bu deponun tamamını yeniden düzenle") kotayı basit görevlerden (örneğin "Bu işlevi düzelt") çok daha hızlı tüketir. Tüketimi gösteren gerçek zamanlı bir gösterge paneli yoktur.
 
-### Plan Katmanları
+### Katmanları Planla
 
-| Plan         | Fiyat      | Kota                                     | Haftalık sınır                                         |
-| ------------ | ---------- | ---------------------------------------- | ------------------------------------------------------ |
-| Ücretsiz     | $0         | Anlamlı kota, haftalık yenilenir         | Evet                                                   |
-| AI Pro       | $19.99/ay  | Yüksek kota, 5 saatlik sürekli yenilenme | Evet (ulaşılırsa 5 saatlik yenilenmeyi geçersiz kılar) |
-| AI Ultra 5x  | $99.99/ay  | Pro kotasının 5 katı                     | Haftalık sınır yok                                     |
-| AI Ultra 20x | $199.99/ay | Pro kotasının 20 katı                    | Haftalık sınır yok                                     |
+| Planı        | Fiyat      | Kota                                        | Haftalık limit                               |
+| ------------ | ---------- | ------------------------------------------- | -------------------------------------------- |
+| Özgür        | $0         | Anlamlı kota, haftalık olarak yenilenir     | Evet                                         |
+| AI Pro       | $19.99/mo  | Yüksek kota, 5 saatlik aralıklarla yenileme | Evet (eğer vurulursa 5 saati geçersiz kılar) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro kotası                               | Haftalık limit yok                           |
+| AI Ultra 20x | $199.99/mo | 20x Pro kotası                              | Haftalık limit yok                           |
 
-### Gemini ve Gemini Olmayan Modeller
+### Gemini ve İkizler Dışı Modeller
 
-- **Gemini modelleri** (Flash + Pro): API fiyatlandırmasına göre tüketilen tek bir hız sınırını paylaşır. Flash, Pro'dan 8 kat daha ucuzsa 8 kat daha fazla Flash token'ı alırsınız.
-- **Gemini olmayan modeller** (Claude, GPT-OSS): **Ayrı** hız sınırlarına sahiptir. Gemini erişimi engellendiğinde bile kullanılabilir durumda kalabilirler.
+- **Gemini modelleri** (Flash + Pro): API fiyatlandırmasına göre belirlenen tek bir ücret limitini paylaşın. Flash, Pro'dan 8 kat daha ucuzsa, 8 kat daha fazla Flash tokenı alırsınız.
+- **İkizler olmayan modeller** (Claude, GPT-OSS): Var** ayırmak** oran sınırları. Gemini kilitlendiğinde bile kullanılabilir durumda kalabilir.
 
-### AI Kredileri (Kota Aşımı)
+### AI Kredileri (Fazla)
 
-> Kredilerin nasıl çalıştığını öğrenmek için [Google One AI kredileri](https://support.google.com/googleone/answer/14534406) sayfasına bakın.
+> Kredilerin nasıl çalıştığını öğrenmek için [Google One AI kredilerine](https://support.google.com/googleone/answer/14534406) bakın.
 
-Taban kota tükendiğinde:
+Temel kota dolduğunda:
 
-- **Asla**: Kotanın yenilenmesini bekler; "Taban model kotasına ulaşıldı" mesajını gösterir
-- **Her zaman**: AI kredilerini otomatik olarak kullanır; taban kota yenilendiğinde tekrar ona geçer
+- **Asla** : Kotanın yenilenmesini bekleyin; "Temel model kotasına ulaşıldı" mesajını gösterir
+- **Her zaman** : AI kredilerini otomatik olarak kullanın; yenilendiğinde taban çizgisine geri döner
 
-Krediler ayrı olarak satın alınır ve standart API fiyatlandırmasına göre düşülür.
+Krediler ayrı olarak satın alınır ve standart API fiyatlandırmasından düşülür.
 
 ### Önemli Ayrıntılar
 
-- Kota **hesap düzeyinde paylaşılır** — Antigravity IDE, CLI ve OmniRoute'ta kullanılan aynı Google hesabı tek bir kota havuzunu paylaşır
-- Her Google hesabının kendine ait bağımsız bir kotası vardır — birden fazla hesap = birden fazla kota havuzu
-- AI Pro kullanıcıları, haftalık taban sınıra ulaşıldığında 5 saatlik sıfırlamalar yerine **7 günlük erişim engellemeleri** yaşandığını bildirmiştir (Google, yüksek talep nedeniyle bunun tasarım gereği olduğunu doğrulamıştır)
+- Kota:** hesap düzeyinde paylaşılan** — Antigravity IDE, CLI ve OmniRoute aynı Google hesabı bir kota havuzunu paylaşır
+- Her Google hesabının kendi bağımsız kotası vardır — birden fazla hesap = birden fazla kota havuzu
+- AI Pro kullanıcıları bildirdi** 7 günlük lokavtlar** haftalık taban çizgisine ulaşıldığında 5 saatlik sıfırlamalar yerine (Google bunun yüksek talep için tasarım gereği olduğunu doğruladı)
 
-**Hesabınızın kotası tükendiğinde**: OmniRoute, birleşik rotadaki bir sonraki kullanılabilir hesapla otomatik olarak yeniden dener. Manuel müdahale gerekmez.
+**Hesabınız bittiğinde** : OmniRoute birleşik rotadaki bir sonraki kullanılabilir hesapla otomatik olarak yeniden dener. Manuel müdahaleye gerek yoktur.
 
 ---
 
@@ -261,16 +271,12 @@ Hesap çalışmıyor mu?
 
 ---
 
-## Hızlı Başvuru
+## Hızlı Referans
 
-| Görev                                   | Komut / URL                                                                              |
-| --------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Hesap bölgesini değiştirme              | [Google Ülke İlişkilendirme Formu](https://policies.google.com/country-association-form) |
-| agy CLI ile oturum açma                 | `agy login`                                                                              |
-| Veritabanında projectId'yi kontrol etme | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                 |
-| Günlükleri kontrol etme                 | `podman logs omniroute 2>&1 \| grep projectId`                                           |
-| Token'ı yenileme                        | Dashboard → Sağlayıcılar → agy → Yenile simgesine tıklayın                               |
-
----
-
-_Son güncelleme: 2026-07-31. OmniRoute v3.8.50 temel alınmıştır._
+| Görev                    | Komut / URL                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| Hesap bölgesini değiştir | [Google Ülke Birliği Formu](https://policies.google.com/country-association-form) |
+| agy CLI giriş yap        | `agy login`                                                                       |
+| DBprojectId kontrol edin | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`          |
+| Günlükleri kontrol edin  | `podman logs omniroute 2>&1 \| grep projectId`                                    |
+| Jetonu yenile            | Kontrol Paneli → Sağlayıcıları → agy → Yenileme simgesini tıklayın                |

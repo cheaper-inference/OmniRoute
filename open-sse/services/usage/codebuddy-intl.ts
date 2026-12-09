@@ -9,6 +9,7 @@ export async function getCodeBuddyIntlUsage(
   _providerSpecificData?: unknown
 ): Promise<CodeBuddyUsageResult> {
   return fetchCodeBuddyQuotaFromEndpoint(accessToken, apiKey, {
+    provider: "codebuddy-intl",
     url: INTL_USAGE_URL,
     userAgent: CODEBUDDY_INTL_USER_AGENT,
     ideType: "IDE",

@@ -4,10 +4,10 @@
 
 ---
 
-Tulajdonosi művelet. Alkalmazza a Settings → Branches → Add rule menüpontban, vagy:
+Tulajdonos intézkedése. Jelentkezés: Beállítások → Ágak → Szabály hozzáadása, vagy:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-A Scorecard Branch-Protection értékét 0-ról magasabbra emeli. Az `enforce_admins:false` mellett a meglévő előre irányuló merge-folyamat továbbra is működőképes marad; ha már stabil, szigorítsa `true` értékre.
+0-ról emeli a Scorecard Branch-Protection funkciót. `enforce_admins:false` működőképesen tartja a meglévő előre-egyesítési áramlást; húzza meg a `true` miután stabil.
