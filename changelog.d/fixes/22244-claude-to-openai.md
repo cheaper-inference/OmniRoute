@@ -1,0 +1,2 @@
+- **fix(translator):** A Claude request whose message `content` is one bare block object now keeps that block when it is sent to an OpenAI-format provider, instead of dropping the message.
+- **fix(translator):** A Claude request that has no message left after translation (for example one lone `tool_result` with no matching `tool_use`) now gets a 400 with a clear message instead of an empty `messages` array sent upstream. ([#22244](https://github.com/cheaper-inference/OmniRoute/pull/22244))

@@ -4,12 +4,9 @@
 
 ---
 
-> **Sist oppdatert:** 2026-08-28 — v3.8.51
-> Effektivisert utgivelsesflyt som bruker Claude Code-ferdigheter til automatisering.
+> Strømlinjeformet utgivelsesflyt som utnytter Claude Code-ferdighetene for automatisering.
 >
-> **Hold køen/grenen grønn mellom utgivelser:** se [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs`-familien + `npm run check:release-green` + `/babysit` + nattlig kjøring). Å kjøre
-> dette regelmessig — og spesielt **før** denne sjekklisten — gjør at utgivelses-PR-en starter grønn.
+> **Hold queue/branch grønn mellom utgivelsene:** se [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` familie + `npm run check:release-green` + `/babysit` + hver natt). Kjører denne med jevne mellomrom — og spesielt** før** denne sjekklisten — gjør at utgivelsen PR starter grønn.
 
 ## Kort fortalt
 
@@ -41,6 +38,8 @@ npm run test:e2e           # valgfritt, men anbefalt
 
 **Engangsoppsett (eier):** npmjs.com → pakke `omniroute` → Innstillinger → _Trusted Publisher_ → GitHub: eier `diegosouzapw`, repo `OmniRoute`, arbeidsflyt `npm-publish.yml` (miljø: ingen). Inntil det eksisterer, mislykkes det automatiske trinnet med `ENEEDAUTH`: re-dispatch med `publish_mode=staged` (nedenfor) eller `direct`.
 
+Send `npm-publish.yml` på kandidatreferen med `dry_run=true` for å validere tarballen og installere matrisen uten å publisere. Kjøresammendraget registrerer SHA-256.
+
 ### Iscenesatt publisering (på forespørsel — `publish_mode=staged`)
 
 npm-publish-arbeidsflyten publiserer ikke lenger direkte: den starter opp den pakkede tarballen (`check:pack-boot`) og kjører deretter `npm stage publish` — de nøyaktige bytene som er parkert i registret,** ikke installerbar** inntil eieren godkjenner det. Den menneskelige 2FA-porten flyttet for å AFTER beviset, ikke før det.
@@ -58,9 +57,11 @@ npm-publish-arbeidsflyten publiserer ikke lenger direkte: den starter opp den pa
 
 **Spillebok med ødelagte artefakter (uendret):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` som standardrefleks (minutter, reversibel); `npm unpublish` bare innenfor 72h/no-dependents vinduet og aldri som første trekk. Docker: aldri omskriv en versjonskode — tilbakerulling peker `latest` på nytt til siste gode sammendrag.
 
-**Docker Hub `latest` (påkrevd på hver stabil SemVer publisering):** `docker-publish` arbeidsflyten må merke** både** `X.Y.Z` og, når `should-promote-latest.sh` stemmer overens, er dette den høyeste stabile SemVer, `:latest` med** samme fordøyelse** . Etter jobben: Hub `latest` digest tilsvarer den nye SemVer digest og `last_updated` flyttet. Ikke la `:latest` være på en eldre versjon mens utgivelsesnotater snakker om rettelser som bare finnes på git. Skriv hurtigstarter bruk `:latest`; GitOps bør fortsette å feste `X.Y.Z`. Se [Docker -utgivelseskanaler](../guides/DOCKER_GUIDE.md#release-channels) og #10317.
+**Docker Hub `latest` (påkrevd på hver stabil SemVer publisering):** `docker-publish` -arbeidsflyten må merkes** både** `X.Y.Z` og, når `should-promote-latest.sh` stemmer overens, er dette den høyeste stabile SemVer, `:latest` med** samme fordøyelse** . Etter jobben: Hub `latest` digest tilsvarer den nye SemVer digest og `last_updated` flyttet. Ikke la `:latest` være på en eldre versjon mens utgivelsesnotater snakker om rettelser som bare finnes på git. Skriv hurtigstarter bruk `:latest`; GitOps bør fortsette å feste `X.Y.Z`. Se [Docker -utgivelseskanaler](../guides/DOCKER_GUIDE.md#release-channels) og #10317.
 
-**Docker Hub-organisasjonsdepot (`cheaperinference/omniroute`):** Docker Hub kan ikke flytte et depot mellom navneområder, så `diegosouzapw/omniroute` beholder sin pull-historikk og hver utgivelse, og `mirror-org-dockerhub` -jobben til `docker-publish` kopierer hver utgitt versjon (og `:latest` når den markedsføres) fra `ghcr.io/cheaper-inference/omniroute` til organisasjonsdepotet. Den trenger `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -hemmelighetene; uten dem forblir jobben grønn med en "Docker Hub org speil hoppet over" advarsel og de andre registrene publiserer normalt. For å publisere en utgitt versjon der senere, kjør** Handlinger → Speil Docker bilde til Docker Hub org → Kjør arbeidsflyt** med `version=X.Y.Z` (og `promote_latest` for den høyeste stabile versjonen): den kopierer de eksisterende bildene, ingen gjenoppbygging.
+**Docker Hub organisasjonsdepot (`cheaperinference/omniroute`):** Docker Hub kan ikke flytte et depot mellom navneområder, så `diegosouzapw/omniroute` beholder sin pull-historikk og hver utgivelse, og `mirror-org-dockerhub` -jobben til `docker-publish` kopierer hver utgitt versjon (og `:latest` når den markedsføres) fra `ghcr.io/cheaper-inference/omniroute` til organisasjonsdepotet. Den trenger `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -hemmelighetene; uten dem forblir jobben grønn med en "Docker Hub org speil hoppet over" advarsel og de andre registrene publiserer normalt. For å publisere en utgitt versjon der senere, kjør** Handlinger → Speil Docker bilde til Docker Hub org → Kjør arbeidsflyt** med `version=X.Y.Z` (og `promote_latest` for den høyeste stabile versjonen): den kopierer de eksisterende bildene, ingen gjenoppbygging. Det depotets Docker Hub-oversikt er satt for hånd: API som redigerer det, avviser organisasjonstilgangstokener.
+
+Den samme arbeidsflyten kopierer også hver utgivelse til den eldre GHCR pakken `ghcr.io/diegosouzapw/omniroute` frem til 2027-06-30, så installasjoner som fortsatt er festet til den oppdateres stadig; indeksen har en "flyttet til `ghcr.io/cheaper-inference/omniroute`"-beskrivelse. Den trenger `GHCR_LEGACY_TOKEN` hemmeligheten (en klassisk personlig tilgangstoken til `diegosouzapw` med `write:packages`); uten at jobben hopper over med en "Legacy GHCR mirror hoppet"-advarsel.
 
 ## Hurtigspor for kritiske feilrettinger (etikett `hotfix`)
 
@@ -151,7 +152,7 @@ Bryte endringer: legg til `BREAKING CHANGE:` bunntekst eller `!` etter omfanget 
 ### Dokumentasjon
 
 - [ ] `npm run check:docs-sync` passeringer (autokjørt av pre-commit)
-- [ ] `npm run check:docs-all` pass (paraply: docs-sync + docs-counts + env-doc-sync + utdaterte-versjoner + doc-links)
+- [ ] `npm run check:docs-all` passerer. Dens rådgivende `check:deprecated-versions` flagger versjoner som eksplisitt tilskrives OmniRoute (3.6.x og tidligere) og ignorerer datoer.
 - [ ] `npm run check:env-doc-sync` exits 0 — -kode ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env-kontrakten er intakt
 - [ ] `npm run check:doc-links` går ut 0 — ingen ødelagte interne markdown-referanser etter omstrukturering
 - [ ] `docs/architecture/ARCHITECTURE.md` anmeldt for storage/runtime drift
@@ -276,7 +277,7 @@ Utplasser ferdigheter bruk den lette rsync-flyten — no `npm pack`, no `npm i -
 Radar-kunngjøringen er med vilje begått med `active: false`. Aktivering er en separat endring etter at hvert element nedenfor er bevist:
 
 - [ ] Alle stablede Radar PRs er slått sammen og utgivelsesspissen CI er grønn
-- [ ] Distribuer og røyk OSS Radar-rutene med `RADAR_ENABLED` fortsatt av som standard
+- [ ] Distribuer og bekreft at radarskjermer er synlige som standard, og at feed-synkronisering forblir inaktiv til du registrerer deg
 - [ ] Røyk `GET /planos`, `/termos`, `/privacidade` og `/reembolso` på den navngitte radarverten
 - [ ] Plateoperatør identity/contact/address og eiergodkjent juridisk gjennomgang i den private tjenesten
 - [ ] Tren Stripe Checkout og den signerte webhook kun i testmodus
@@ -355,111 +356,70 @@ Før en v3.8.x-versjon utgis, må disse tilleggspunktene verifiseres:
 
 ---
 
-## 3.9.0 LTS-forgrening (øvd inn i 3.8.58)
+## 3.9.0 LTS cut (øvd på 3.8.58)
 
-Etter v3.8.59 er neste versjon 3.9.0, og dens spiss blir til to langsiktige grener:
-`stable/v3` (v3 LTS-linjen, npm `latest`) og `develop` (v4, oppjustert til 4.0.0, npm
-`nightly`). Gren-/kanalmodellen, fremoverportering og etiketter er beskrevet i
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); planen finnes i [ROADMAP](../../ROADMAP.md) (fase 3). Forgreningen kjøres én gang;
-3.8.58 øver inn hele prosessen på en fork, og 3.8.59 avsluttes med
-[GO/NO-GO-sjekklisten](./LTS_GO_NO_GO.md).
+Etter v3.8.59 er neste versjon 3.9.0, og tuppen blir to langlivede grener: `stable/v3` (v3 LTS linjen, npm `latest`) og `develop` (v4, bumped til 4.0.0, npm `nightly`). branch/channel modellen, forward-porten og etikettene er i [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; planen er i [ROADMAP](../../ROADMAP.md) (fase 3). Kuttet går en gang; 3.8.58 øver det ende til ende på en gaffel, og 3.8.59 avsluttes med [GO/NO-GO sjekklisten](./LTS_GO_NO_GO.md).
 
-### Prøvekjøring (skrivebeskyttet, trygg når som helst)
+### Tørrkjøring (skrivebeskyttet, trygt når som helst)
 
 ```bash
-npm run release:dry-run-lts-cut                       # den virkelige forgreningen: 3.9.0 fra HEAD, forrige tagg v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # fest kilde-commiten
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` utfører ingenting: skriptet leser git og `gh` og skriver ut
-hele sekvensen — forhåndsbetingelser (kilden kan slås opp, kilderepositoriet har full historikk —
-en grunn klone kan ikke pushe `stable/v3`, mottakersiden avviser pakken ved den første
-innskjøtede forelderen, så forgren fra en full klone eller kjør `git fetch --unshallow origin`
-først — forrige tagg finnes, `package.json` har målversjonen, en `release-freeze`-sak er åpen, ingen åpen
-`Release branch not green`-sak
-på en eksisterende utgivelsesgren — en gren som ikke finnes, rapporterer `?` ukjent, aldri
-grønn — Mergify-køen `release` er konfigurert (G11: `queue_rules`, `checks_timeout`,
-etiketten `queue`), regelsettet `release/*` blokkerer fortsatt sletting og tvangspushing, og
-`stable/v3` og `develop` finnes ikke ennå), de to grentrinnene, hvilke utløsere og
-`if:`-betingelser for inaktive arbeidsflyter som blir sanne (og hvilke som fortsatt er sperret av en repositorievariabel eller
-festet til det kanoniske repositoriet), de forventede dist-taggene (`latest` → 3.9.0, `next` og
-`nightly` tomme) og tilbakerullingen. Avslutningskode `0` = `RESULT: READY`, `1` = en blokkerende forhåndsbetingelse
-mislyktes (`✗`), `2` = bruksfeil. `--advisory <id,...>` nedgraderer en kontroll til en advarsel (`!`)
-uten å skjule den.
+`scripts/release/dry-run-lts-cut.mjs` executes nothing: it reads git and `gh` and prints the whole sequence — preconditions (source resolves, the source repository has full history — a shallow clone cannot push `stable/v3`, the receiving side rejects the pack at the first grafted parent, so cut from a full clone or `git fetch --unshallow origin` first — previous tag exists, `package.json` is the target version, a `release-freeze` issue is open, no open `Release branch not green` issue on an existing release branch — a branch that does not exist reports `?` unknown, never green — omni-queue lands the release PRs (G11: `config/merge-queue/config.json` valid, its `bases` manage the release branch, `mode` `live`, its label exists), the `release/*` ruleset still blocks deletion and force-push, and `stable/v3` and `develop` do not exist yet), the two branch steps, which dormant-workflow triggers and `if:` conditions turn true (and which stay gated by a repository variable or pinned to the canonical repository), the expected dist-tags (`latest` → 3.9.0, `next` and `nightly` empty) and the rollback. Exit `0` = `RESULT: READY`, `1` = a blocking precondition failed (`✗`), `2` = usage error. `--advisory <id,...>` downgrades a check to a warning (`!`) without hiding it.
 
-Kjør prøvekjøringen for den virkelige forgreningen mens utgivelsesfrysingen for 3.9.0 fortsatt er aktiv — grenene
-opprettes etter taggen og før fase 12c opphever frysingen.
+Kjør den virkelige kuttets tørrkjøring mens 3.9.0 utgivelsesfrysen fortsatt er åpen — grenene lages etter taggen og før fase 12c løfter frysen.
 
-### 3.8.58-øvelse (kun fork)
+### 3.8.58 øving (kun gaffel)
 
 ```bash
-# 1. Prøvekjør på gjeldende spiss med øvelsesparametere
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Kjør mot en FORK-fjernkilde (origin, eller en hvilken som helst fjernkilde med URL-en til det kanoniske
-#    repositoriet, avvises; hvert trinn ber om bekreftelse i terminalen)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Test de inaktive arbeidsflytene i forken (workflow_dispatch der prøvekjøringen
-#    rapporterer en binding til det kanoniske repositoriet), og rull deretter tilbake
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-Oppjusteringscommiten for develop bygges med git plumbing (arbeidstreet berøres ikke) og oppjusterer
-de samme fem filene som en commit som åpner en syklus: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` og `docs/openapi.yaml`. `[4.0.0]`-delen i
-CHANGELOG og dens i18n-speil åpnes på `develop` etterpå, før grenens første
-PR. Skriptet endrer aldri npm-dist-tagger — øv på disse med en midlertidig pakke.
+Development bump commit er bygget med git plumbing (ingen arbeidstre berøres) og bumper de samme fem filene som en cycle-open commit: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` og `docs/openapi.yaml`. `[4.0.0]` CHANGELOG seksjonen og dens i18n-speil åpnes på `develop` etterpå, før dens første PR. Skriptet endrer aldri npm dist-tags — repeterer de på en scratch-pakke.
 
-### Forhåndsvisningsartefakt for PR (bygg én gang, promoter de samme bytene)
+### PR forhåndsvisningsartefakt (bygg én gang, promoter de samme bytene)
 
-`.github/workflows/preview-artifact.yml` bygger én produksjonstarball fra hodet til en PR og
-validerer nøyaktig dette bygget (#8084 del (a)). Kun PR-er fra samme repositorium; ingenting publiseres.
+`.github/workflows/preview-artifact.yml` bygger en produksjons-tarball fra et PR hode og validerer den nøyaktige konstruksjonen (#8084 -slice (a)). Bare PRs i samme arkiv; ingenting er publisert.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # eller legg til etiketten `preview-artifact`
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # installasjon av forhåndsvisning
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Kjøringen utfører `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, pakker
-tarballen, kjører `npm run check:pack-boot` (falske hemmeligheter, midlertidig datamappe), pakker på nytt og
-mislykkes med mindre kontrollsummen er identisk. Deretter registrerer den `artifact-identity.json` (hode-SHA, base-SHA,
-låsfilhash, plattform, arkitektur, node ABI, bundler, byggpolicy —
-`scripts/release/artifact-identity.mjs`) og attesterer tarballen i en separat jobb. Å promotere
-en forhåndsvisning betyr å installere denne tarballen: bygg aldri på nytt fra kildekoden.
+Kjøringen gjør `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, pakker tarballen, kjører `npm run check:pack-boot` (falske hemmeligheter, flyktige data dir), pakker om og mislykkes med mindre sammendraget er identisk, og registrerer deretter `artifact-identity.json` (head SHA, base SHA, lockfile-hash, plattform, arch, node ABI, tar zq-ball , Build — `scripts/release/artifact-identity.mjs`) en egen jobb. Å fremme en forhåndsvisning betyr å installere den tarballen: aldri gjenoppbygg fra kilden.
 
-### Forgreningen (3.9.0, etter GO)
+### Kuttet (3.9.0, etter GO)
 
-1. GO er registrert i [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` skriver ut `RESULT: READY`.
-3. Opprett grenene på `origin` manuelt med kommandoene prøvekjøringen skriver ut —
-   skriptet nekter å pushe til `origin`. For å gjenbruke en gjennomgått develop-commit kjører du
-   `--execute`-øvelsen på 3.9.0-spissen mot forken din først; den skriver ut begge SHA-ene, og
-   de samme commitene kan pushes:
+1. GO registrert i [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` skriver `RESULT: READY`.
+3. Lag grenene på `origin` for hånd med kommandoene dry-run prints — scriptet nekter å presse til `origin`. For å gjenbruke en gjennomgått utviklingsforpliktelse, kjør `--execute` prøven på 3.9.0-spissen mot gaffelen din først; den skriver ut både SHAs, og de samme commitene kan skyves:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Beskytt `stable/v3` og `develop` (regelsett + flettingskø) før den første PR-en flettes.
-5. De inaktive arbeidsflytene aktiveres når grenene finnes: `forward-port.yml` (push til
-   `stable/v3`), `validate-stable-pr.yml` (PR-er til `stable/v3`) og `nightly-v4-build.yml`
-   (bygger `develop`). Før produksjonssetting må repository-hemmeligheten `secrets.FORWARD_PORT_TOKEN` angis (slik at CI kjører på
-   PR-er for fremoverportering); nattlig publisering forblir deaktivert til eieren setter repository-variabelen
-   `vars.NIGHTLY_PUBLISH` til `true` og npm Trusted Publishing godtar
-   `nightly-v4-build.yml`. Kanaloppløsningen håndteres av `scripts/release/dist-tag.mjs`, den samme
-   resolveren som `npm-publish.yml` bruker.
-6. Verifiser kanalene: `npm view omniroute dist-tags --json` viser `latest` = 3.9.0 og ingen
-   `next` / `nightly` før v4 publiseres.
-7. Tilbakestilling ved behov: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   og `npm dist-tag add omniroute@3.8.59 latest`.
+4. Beskytt `stable/v3` og `develop` (regelsett + merge queue) før den første PR lander.
+5. De sovende arbeidsflytene slås på etter greneksistens: `forward-port.yml` (push til `stable/v3`), `validate-stable-pr.yml` (PRs til `stable/v3`) og `nightly-v4-build.yml` (bygger `develop`). Før start, sett `secrets.FORWARD_PORT_TOKEN` -depothemmeligheten (slik at CI kjører på forward-port PRs); nattlig publisering forblir av til eieren setter depotvariabelen `vars.NIGHTLY_PUBLISH` til `true` og npm Trusted Publishing aksepterer `nightly-v4-build.yml`. Kanaloppløsningen er `scripts/release/dist-tag.mjs`, den samme resolveren `npm-publish.yml` bruker.
+6. Bekreft kanalene: `npm view omniroute dist-tags --json` viser `latest` = 3.9.0 og ingen `next` / `nightly` før v4 publiseres.
+7. Tilbakerull om nødvendig: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` og `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 

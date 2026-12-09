@@ -4,19 +4,15 @@
 
 ---
 
-> **အမှန်တရား၏ မူလရင်းမြစ်:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **နောက်ဆုံး အပ်ဒိတ်လုပ်ထားသည့်ရက်:** 2026-06-28 — v3.8.40
+> **အမှန်တရားအရင်းအမြစ်-** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`၊ `src/app/api/tunnels/`
 
-OmniRoute သည် tunnel backend သုံးမျိုးမှတစ်ဆင့် ၎င်း၏ local server (`http://localhost:20128`) ကို အများသုံး
-အင်တာနက်သို့ ဖွင့်ပေးနိုင်သည်။ ၎င်းသည် အောက်ပါကိစ္စများအတွက် အသုံးဝင်သည်-
+OmniRoute tunnel backends သုံးခုမှတစ်ဆင့် ၎င်း၏ပြည်တွင်းဆာဗာ (`http://localhost:20128`) ကို အများသူငှာအင်တာနက်သို့ ထုတ်ဖော်နိုင်သည်။ ဤအရာသည်-
 
-- အများပြည်သူ ဝင်ရောက်နိုင်သည့် redirect URL လိုအပ်သော cloud provider များ (Antigravity, Gemini, Cursor) ထံမှ OAuth callback များ။
-- VM တစ်ခု deploy လုပ်စရာမလိုဘဲ သင့် local instance ကို အသင်းဖော်များနှင့် မျှဝေခြင်း။
-- Mobile၊ remote သို့မဟုတ် network မတူညီသည့် စမ်းသပ်မှုများ။
+- အများသူငှာ ဆက်သွယ်နိုင်သော URL လမ်းကြောင်းလွှဲရန် လိုအပ်သော cloud ဝန်ဆောင်မှုပေးသူများ (Antigravity, Gemini, Cursor) မှOAuth ခေါ်ဆိုမှုများ။
+- VM အသုံးမပြုဘဲ သင့်ဒေသတွင်း ဥပမာကို အသင်းဖော်များနှင့် မျှဝေပါ။
+- မိုဘိုင်း၊ အဝေးထိန်း သို့မဟုတ် ကွန်ရက်ဖြတ်ကျော် စမ်းသပ်ခြင်း။
 
-Backend သုံးမျိုးလုံးကို process အတွင်းမှ စီမံသည် — OmniRoute သည် dashboard သို့မဟုတ် REST API မှတစ်ဆင့်
-နောက်ခံ binary သို့မဟုတ် SDK ကို စတင်/ရပ်တန့်ပေးသည်။ Reverse proxy သို့မဟုတ် systemd setup
-မလိုအပ်ပါ။
+နောက်ခံသုံးခုစလုံးကို လုပ်ငန်းစဉ်အတွင်း — OmniRoute starts/stops အရင်းခံ ဒွိနရီ သို့မဟုတ် SDK ဒက်ရှ်ဘုတ် သို့မဟုတ် REST API မှ စီမံခန့်ခွဲသည်။ ပြောင်းပြန်-ပရောက်စီ သို့မဟုတ် စနစ်ထည့်သွင်းမှု မလိုအပ်ပါ။
 
 ## Backend များကို အကျဉ်းချုပ်ကြည့်ခြင်း
 
@@ -220,24 +216,23 @@ admin console တွင် Funnel ကို မဖွင့်ထားပါက
 | --------------- | ---------------------------------------------- |
 | `TAILSCALE_BIN` | `tailscale` binary path ကို အစားထိုးသတ်မှတ်ရန် |
 
-## Endpoint အကျဉ်းချုပ်
+## အဆုံးမှတ်အကျဉ်းချုပ်
 
-| Endpoint                              | Method | Body                                | Auth       |
-| ------------------------------------- | ------ | ----------------------------------- | ---------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | management |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management |
+| အဆုံးမှတ်                             | နည်းလမ်း | ခန္ဓာ                               | အထောက်အထား     |
+| ------------------------------------- | -------- | ----------------------------------- | -------------- |
+| `/api/tunnels/cloudflared`            | `GET`    | —                                   | စီမံခန့်ခွဲမှု |
+| `/api/tunnels/cloudflared`            | `POST`   | `{action: "enable" \| "disable"}`   | စီမံခန့်ခွဲမှု |
+| `/api/tunnels/ngrok`                  | `GET`    | —                                   | စီမံခန့်ခွဲမှု |
+| `/api/tunnels/ngrok`                  | `POST`   | `{action, authToken?}`              | စီမံခန့်ခွဲမှု |
+| `/api/tunnels/tailscale`              | `GET`    | —                                   | စီမံခန့်ခွဲမှု |
+| `/api/tunnels/tailscale/check`        | `GET`    | —                                   | စီမံခန့်ခွဲမှု |
+| `/api/tunnels/tailscale/install`      | `POST`   | `{sudoPassword?}` (SSE)             | စီမံခန့်ခွဲမှု |
+| `/api/tunnels/tailscale/start-daemon` | `POST`   | `{sudoPassword?}`                   | စီမံခန့်ခွဲမှု |
+| `/api/tunnels/tailscale/login`        | `POST`   | `{hostname?}`                       | စီမံခန့်ခွဲမှု |
+| `/api/tunnels/tailscale/enable`       | `POST`   | `{sudoPassword?, hostname?, port?}` | စီမံခန့်ခွဲမှု |
+| `/api/tunnels/tailscale/disable`      | `POST`   | `{sudoPassword?}`                   | စီမံခန့်ခွဲမှု |
 
-ဗဟိုချုပ်ကိုင်ထားသော `/api/settings/tunnels` endpoint မရှိပါ — backend တစ်ခုချင်းစီသည်
-သီးခြားလွတ်လပ်စွာ အလုပ်လုပ်ပါသည်။
+နောက်ခံအစွန်တစ်ခုစီသည် သီးခြား `/api/settings/tunnels` အဆုံးမှတ် — မရှိပါ။
 
 ## OAuth callback အတွက် ထည့်သွင်းစဉ်းစားရမည့်အချက်များ
 

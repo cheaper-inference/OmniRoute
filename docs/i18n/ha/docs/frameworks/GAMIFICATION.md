@@ -4,17 +4,11 @@
 
 ---
 
-> **Tushen ingantaccen bayani:** `src/lib/gamification/`, `src/lib/db/gamification.ts`, `src/app/api/gamification/`
-> **Sabuntawa na ƙarshe:** 2026-06-28 — v3.8.40
+> **Tushen gaskiya:** `src/lib/gamification/`, `src/lib/db/gamification.ts`, za, `src/app/api/gamification/`
 
-OmniRoute ya ƙunshi tsarin mayar da amfani ya zama wasa wanda ke fifita bayanan cikin na’ura, yana ba masu amfani lada saboda
-mu’amala da dandamali — yin buƙatu, sauya masu samarwa, ƙirƙirar
-haɗe-haɗe, raba token, da ba da gudummawa ga al’umma. Duk bayanan yanayi suna cikin
-SQLite; haɗa kai da sabar al’umma zaɓi ne kuma yana gudana ne ta hanyar turawa.
+OmniRoute ya haɗa da Layer gamification na farko-na gida wanda ke ba masu amfani don shiga tare da dandalin — yin buƙatun, canza masu samarwa, ƙirƙirar combos, raba alamun, da ba da gudummawa ga al'umma. Duk jihar tana zaune a SQLite; tarayya tare da sabar al'umma ta hanyar ficewa ne da tushen turawa.
 
-An tsara tsarin ya kasance mai **rashin jinkiri kwata-kwata a muhimmin hanyar aiki** — ana aika
-abubuwan da suka faru na mayar da amfani ya zama wasa ba tare da jiran sakamako ba daga jerin matakan sarrafa buƙata, kuma ba sa taɓa hana
-amsar LLM gudana.
+An tsara tsarin don zama** sifili-latency akan hanya mai zafi** Ana aika abubuwan da suka faru game — da wuta-da-manta daga bututun buƙatar kuma kada a taɓa toshe martanin LLM.
 
 ---
 
@@ -503,27 +497,27 @@ idan bayanan teburin matsayi sun canza da gaske tun bayan turawa ta ƙarshe.
 
 ---
 
-## Raba Token
+## Rarraba Token
 
 **Fayil:** `src/lib/gamification/sharing.ts`
 
-### Littafin Lissafi Mai Shigarwa Biyu
+### Ledger Mai Shiga Biyu
 
 Kowane canja wuri yana ƙirƙirar layuka biyu a cikin `token_ledger`:
 
 | Layi      | `from_key_id` | `to_key_id` | `amount` |
 | --------- | ------------- | ----------- | -------- |
-| Cire kuɗi | mai aikawa    | mai karɓa   | +amount  |
-| Ƙara kuɗi | mai karɓa     | mai aikawa  | -amount  |
+| Zare kudi | mai aikawa    | mai karɓa   | adadin + |
+| Kiredit   | mai karɓa     | mai aikawa  | -amount  |
 
-Dakata — ƙa'idar ita ce:
+Jira — taron shine:
 
-| Layi   | `from_key_id` | `to_key_id` | `amount` | Ma'ana                     |
-| ------ | ------------- | ----------- | -------- | -------------------------- |
-| Aikawa | mai aikawa    | mai karɓa   | +amount  | Fitar kuɗi daga mai aikawa |
-| Karɓa  | mai karɓa     | mai aikawa  | +amount  | Shigar kuɗi ga mai karɓa   |
+| Layi  | `from_key_id` | `to_key_id` | `amount` | Ma'ana                 |
+| ----- | ------------- | ----------- | -------- | ---------------------- |
+| Aika  | mai aikawa    | mai karɓa   | adadin + | Fitowa daga mai aikawa |
+| Karba | mai karɓa     | mai aikawa  | adadin + | Shiga zuwa mai karɓa   |
 
-Ana ƙididdige ma'auni kamar haka:
+Ana lissafta ma'auni kamar:
 
 ```sql
 SELECT
@@ -534,7 +528,7 @@ FROM token_ledger
 WHERE from_key_id = ? OR to_key_id = ?
 ```
 
-### Tsarin Canja Wuri
+### Canja wurin yawo
 
 ```typescript
 export async function transferTokens(
@@ -545,19 +539,18 @@ export async function transferTokens(
 ): Promise<{ success: boolean; balance: number }>;
 ```
 
-1. **Tabbatarwa**: `amount > 0`, `fromKeyId !== toKeyId`.
-2. **Rashin maimaituwar aiki**: bincika ko `idempotency_key` ya riga ya kasance a cikin littafin lissafi.
-   Idan haka ne, mayar da sakamakon da aka adana.
-3. **Mu'amala** (mu'amalar SQLite guda ɗaya):
-   a. Ƙididdige ma'aunin mai aikawa.
-   b. Idan `balance < amount`, dakatar (kuɗi ba su isa ba).
-   c. Saka layin aikawa (`from=sender,`.
+1. **Tabbatar da** : `amount > 0`, `fromKeyId !== toKeyId`.
+2. **Rashin ƙarfi** : duba idan `idempotency_key` ta riga ta wanzu a cikin leta. Idan eh, mayar da sakamakon da aka adana.
+3. **Ma'amala** (ma'amalar SQLite guda): a. Yi lissafin ma'aunin mai aikawa. b. Idan `balance < amount`, zubar da ciki (rashin isassun kudade). c. Saka layin aikawa (`from=sender, to=receiver, amount`). d. Saka layin karba (`from=receiver, to=sender, amount`).
+4. **Iyakar ƙimar** : duba ƙimar canja wurin mai aikawa (max 10 transfers/min).
+5. **Lamarin** : ƙaddamar da taron gamification `token_share` don kimanta lambar tambarin XP +.
+6. Dawo `{ success: true, balance: newBalance }`.
 
-### Iyakance Ƙima
+### Ƙimar Ƙidaya
 
-- Mafi yawa canja wuri 10 a minti ga kowane API key.
-- Mafi yawa token 10,000 a canja wuri guda.
-- Mafi yawa token 100,000 da aka canja a rana ga kowane API key.
+- Matsakaicin canja wuri 10 a cikin minti daya akan maɓallan API.
+- Matsakaicin alamun 10,000 a kowane canja wuri guda.
+- Matsakaicin alamun 100,000 ana canjawa wuri kowace rana a kowane maɓalli API.
 
 ---
 

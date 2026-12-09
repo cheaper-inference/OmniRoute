@@ -4,12 +4,10 @@
 
 ---
 
-> **Emelitere ikpeazụ:** 2026-08-28 — v3.8.51
-> Usoro mwepụta e mere ka ọ dị mfe nke na-eji nkà Claude Code eme akpaaka.
+> Usoro mwepụta a haziri nke ọma nke na-eji nka Claude Code eme akpaaka.
 >
-> **Debe kwụ/branch ka ọ bụrụ green n'etiti mwepụta:** lee [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (ezinụlọ `/green-prs` + `npm run check:release-green` + `/babysit` + nightly). Ime
-> nke a kwa oge — karịsịa **tupu** ndepụta nlele a — na-eme ka PR mwepụta malite na green.
+> **Debe queue/branch ka ọ nọgide na green n’etiti mwepụta:** lee [RELEASE_GREEN.md](./RELEASE_GREEN.md)
+> (`/green-prs` family + `npm run check:release-green` + `/babysit` + nightly). Ịrụ nke a kwa oge — karịsịa tupu checklist a — na-eme ka release PR bido na green.
 
 ## TL;DR
 
@@ -35,32 +33,72 @@ npm run test:e2e           # nhọrọ, mana a na-atụ aro ya
 /capture-release-evidences-cc
 ```
 
-## npm ntụkwasị obi biputere (ndapụtara kemgbe v3.8.51) — emebere na arịrịọ, ozugbo dị ka ọdịda
+## npm Trusted Publishing (ndabara kemgbe v3.8.51) — a na-ahazi ya mgbe a rịọrọ, direct dị ka ụzọ nkwado
 
-`npm-publish.yml` na-ebipụta site na** npm Nkwekọrịta ntụkwasị obi (OIDC)** site na ndabara: ọrụ `stage-npm` (github-hosted) na-agbanwe GitHub's id-token maka nzere npm dị mkpụmkpụ maka nke ahụ na-agba — enweghị ogologo npm token dị na nzuzo nzuzo, enweghị 2FA ozugbo, pronance jikọtara. Nke ahụ bụ ngafe npm npm ugbu a na tokens nke na-awụ 2FA na-ala ezumike nká; ọ na-eweghachite ọsọ ọsọ na-akpaghị aka nke ọrụ ahụ nwere ruo v3.8.48 mgbe ị na-echekwa nkwa WS1.3 (a leaked token enweghị ike ibipụta naanị — enweghị akara ọ bụla).
+`npm-publish.yml` na-ebipụta site na **npm Trusted Publishing (OIDC)** na ndabara: ọrụ
+`stage-npm` (nke GitHub na-akwado) na-agbanwe id-token GitHub ka ọ bụrụ nzere npm dị mkpirikpi maka ọsọ ahụ — enweghị npm token na-adịte aka n'ime ihe nzuzo repository, enweghị arịrịọ 2FA, provenance agbakwunyere.
+Nke a bụ ụzọ gafere mmachi npm ugbu a a na-ewepụ tokens ndị na-awụpụ 2FA;
+ọ na-eweghachi usoro akpaka zuru ezu nke ọrụ ahụ nwere ruo v3.8.48 ebe ọ na-echekwa
+nkwa WS1.3 (token a tọhapụrụ enweghị ike ibipụta naanị ya — enweghị token).
 
-**Nhazi otu oge (onye nwe):** npmjs.com → ngwugwu `omniroute` → Ntọala → _Trusted Publisher_ → GitHub: onye nwe `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (gburugburu: ọ dịghị). Ruo mgbe nke ahụ dị, nzọụkwụ akpaka ga-ada na `ENEEDAUTH`: re-zipụ na `publish_mode=staged` (n'okpuru) ma ọ bụ `direct`.
+**Nhazi otu ugboro (onye nwe ya):** npmjs.com → package `omniroute` → Settings → _Trusted
+Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
+(environment: none). Ruo mgbe nke ahụ dị, usoro akpaka ahụ na-ada na `ENEEDAUTH`:
+mee dispatch ọzọ na `publish_mode=staged` (n'okpuru) ma ọ bụ `direct`.
 
-### Ebipụtala ahaziri (na arịrịọ — `publish_mode=staged`)
+Mee dispatch nke `npm-publish.yml` na candidate ref na `dry_run=true` iji kwado tarball ya na install matrix ya na-enweghị ibipụta. Nchịkọta ọsọ ahụ na-edekọ SHA-256.
 
-Usoro npm-ebipụta anaghị ebipụta ya ozugbo: ọ na-akpụ akpụ tarball (`check:pack-boot`) wee na-agba `npm stage publish` — kpọmkwem bytes na-adọba na ndekọ,** adịghị installable** ruo mgbe onye nwe ya kwadoro. Ọnụ ụzọ 2FA mmadụ kwagara na AFTER ihe akaebe, ọ bụghị n'ihu ya.
+### Ibipụta staged (mgbe a rịọrọ — `publish_mode=staged`)
 
-**Ntugharị onye nwe ma usoro ọrụ ahụ na-aga akwụkwọ ndụ akwụkwọ ndụ:**
+Workflow npm-publish anaghị ebipụta ozugbo ọzọ: ọ na-ebido tarball a kwakọtara
+(`check:pack-boot`) wee mee `npm stage publish` — a na-edobe bytes kpọmkwem na
+registry, **enweghị ike ịwụnye ha** ruo mgbe onye nwe ya kwadoro. A kpọgharịrị ọnụ ụzọ 2FA nke mmadụ
+ka ọ bụrụ nke dị AFTER proof, ọ bụghị tupu ya.
 
-1. `npm stage list omniroute` — chọta ogbo id (nke a na-ebipụtakwa na nchịkọta usoro ọrụ).
-2. Nyochaa bytes akwadoro (atụ aro): `npm stage download <id>`, wee wụnye tarball ebudatara n'ime prefix temp wee buo ya (`npm run check:pack-boot` na-akpaghị aka otu ngwugwu → wụnye → boot verdict na CI).
-3. `npm stage approve <id>` — 2FA kpaliri IS bipụta. `npm stage reject <id>` tụfuo.
-4. Netwọk mbipụta: ihe nnwapụta nke mbipụta akwụkwọ (WS1.4 nke atụmatụ v3.8.49) na-etinye mbipute ebipụtara site na ndekọ ọha na eze n'ime akpa dị ọcha na akpụkpọ ụkwụ.
+**Usoro onye nwe ya mgbe workflow gachara nke ọma:**
 
-**Ndaghachi azụ mberede:** `workflow_dispatch` nwere `publish_mode=direct` na-eweghachi `npm publish` ihe nketa ozugbo (jiri naanị ma ọ bụrụ na ịdepụta onwe ya adịghị mma; dekọọ ihe kpatara ya).
+1. `npm stage list omniroute` — chọta stage id (a na-ebipụtakwa ya na nchịkọta workflow).
+2. Nyochaa bytes ndị a staged (a na-atụ aro ya): `npm stage download <id>`, wee wụnye
+   tarball ahụ ebudatara n'ime temp prefix ma bido ya (`npm run check:pack-boot` na-eme
+   otu pack→install→boot verdict ahụ na CI).
+3. `npm stage approve <id>` — arịrịọ 2FA BỤ ibipụta ahụ. `npm stage reject <id>` na-atụfu ya.
+4. Net mgbe ebipụtachara: post-publish verifier (WS1.4 nke atụmatụ v3.8.49) na-wụnye
+   ụdị ebipụtara site na public registry n'ime clean container wee bido ya.
 
-**Isi ike otu oge (onye nwe, npmjs.com):** hazie onye mbipụta ntụkwasị obi maka `omniroute` n'ụdị naanị ogbo ka akara ngosi ogologo ndụ enweghị ike `npm publish` ozugbo site na ebe ọ bụla — CI nwere ike naanị ogbo; naanị mwepụta 2FA nke onye nwe ya.
+**Ụzọ nkwado mberede:** `workflow_dispatch` na `publish_mode=direct` na-eweghachi
+`npm publish` ochie nke na-eme ozugbo (jiri ya naanị ma ọ bụrụ na staging n'onwe ya na-akpa àgwà ọjọọ; dekọọ ihe kpatara ya).
 
-**Akwụkwọ egwuregwu gbajiri agbaji (anaghị agbanwe):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` dị ka ndabara reflex (nkeji, reversible); `npm unpublish` naanị n'ime mpio 72h/no-dependents ma ọ bụghị dị ka mbugharị mbụ. Docker: emelakwa degharịa mkpado ụdị — rollback na-atụgharị `latest` na mgbari ikpeazụ.
+**Nkwalite nchekwa otu ugboro (onye nwe ya, npmjs.com):** hazie Trusted Publisher maka
+`omniroute` ka ọ bụrụ stage-only mode ka token dị ogologo nke a tọhapụrụ ghara iji
+`npm publish` bipụta ozugbo site n'ebe ọ bụla — CI nwere ike naanị stage; naanị 2FA onye nwe ya na-ahapụ.
 
-**Docker Hub `latest` (chọrọ na mbipụta SemVer ọ bụla kwụsiri ike):** usoro ọrụ `docker-publish` kwesịrị ịkpado** ha abụọ** `X.Y.Z` na, mgbe `should-promote-latest.sh` kwetara na nke a bụ SemVer kwụsiri ike, `:latest` na nke** otu mgbari** . Mgbe ọrụ ahụ gasịrị: Hub `latest` digest nhata SemVer digest ọhụrụ na `last_updated` kwagara. Ahapụla `:latest` na ụlọ ochie mgbe ndetu ewepụtara na-ekwu maka ndozi nke dị naanị na git. Dee ngwa ngwa ngwa ngwa jiri `:latest`; GitOps kwesịrị ịnọgide na-atụnye `X.Y.Z`. Hụ [ọwa ntọhapụ Docker](../guides/DOCKER_GUIDE.md#release-channels) na #10317.
+**Akwụkwọ omume broken-artifact (agbanwebeghị):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"`
+bụ mmeghachi omume ndabara (nkeji ole na ole, enwere ike ịtụgharị); `npm unpublish` naanị n'ime windo
+72h/enweghị dependents, ọ dịghịkwa mgbe ọ bụla ka ọ bụrụ nzọụkwụ mbụ. Docker: emela rewrite version tag — rollback bụ ịtụgharị
+`latest` gaa na digest ikpeazụ dị mma.
 
-**ebe nchekwa nzukọ Docker Hub (`cheaperinference/omniroute`):** Docker Hub enweghị ike ibugharị ebe nchekwa n'etiti oghere aha, yabụ `diegosouzapw/omniroute` na-edobe akụkọ ihe mere eme ya na ntọhapụ ọ bụla, yana ọrụ `mirror-org-dockerhub` nke `docker-publish` mbipụta ọ bụla ewepụtara (na `:latest` mgbe ebuliri ya) site na `ghcr.io/cheaper-inference/omniroute` gaa na ebe nchekwa nzukọ. Ọ chọrọ ihe nzuzo `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; na-enweghị ha, ọrụ na-anọgide na-acha akwụkwọ ndụ akwụkwọ ndụ na-eji "Docker Hub org mirror wụsara" ịdọ aka ná ntị na ndekọ ndị ọzọ na-ebipụta nke ọma. Iji bipụta ụdị ewepụtara ebe ahụ ma emechaa, gbaa ọsọ** Ihe omume → Mirror Docker oyiyi gaa na Docker Hub org → Gbaa usoro ọrụ** ya na `version=X.Y.Z` (na `promote_latest` maka ụdị kwụsiri ike kachasị elu): ọ na-eṅomi ihe oyiyi dị ugbu a, ọ dịghị iwughachi ya.
+**Docker Hub `latest` (achọrọ na mbipụta SemVer kwụsiri ike ọ bụla):** workflow
+`docker-publish` ga-akpado **ma** `X.Y.Z` na, mgbe `should-promote-latest.sh` kwenyere na nke a bụ SemVer kwụsiri ike kachasị elu, `:latest`
+na **otu digest ahụ**. Mgbe ọrụ ahụ gachara: digest Hub `latest` hà nhata digest SemVer ọhụrụ ahụ ma `last_updated` agbanweela. Ahapụla `:latest` n'ebe build ochie dị mgbe release notes na-ekwu maka ndozi ndị dị naanị na git.
+Compose quickstarts na-eji `:latest`; GitOps kwesịrị ịnọgide na-akpọchi na `X.Y.Z`. Lee
+[Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) na #10317.
+
+**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub enweghị ike
+ịkwaga repository n'etiti namespaces, ya mere `diegosouzapw/omniroute` na-edobe akụkọ pull ya
+na release ọ bụla, ebe ọrụ `mirror-org-dockerhub` nke `docker-publish` na-eṅomi ụdị release ọ bụla (na `:latest` mgbe a kwalitere ya) site na
+`ghcr.io/cheaper-inference/omniroute` gaa na organization repository. Ọ chọrọ secrets
+`DOCKERHUB_ORG_USERNAME` /
+`DOCKERHUB_ORG_TOKEN`; na-enweghị ha, ọrụ ahụ na-anọ green na ịdọ aka ná ntị "Docker Hub org
+mirror skipped", ebe registries ndị ọzọ na-ebipụta nke ọma. Iji bipụta ụdị release emechara ebe ahụ, mee
+**Actions → Mirror Docker image to the Docker Hub org → Run
+workflow** na `version=X.Y.Z` (na `promote_latest` maka ụdị kwụsiri ike kachasị elu): ọ na-eṅomi images ndị dị adị, enweghị rebuild. A na-edobe Docker Hub overview nke repository ahụ site n'aka mmadụ:
+API na-edezi ya na-ajụ Organization Access Tokens.
+
+Otu workflow ahụ na-eṅomikwa release ọ bụla gaa na legacy GHCR package
+`ghcr.io/diegosouzapw/omniroute` ruo 2027-06-30, ka installs ndị ka kpọchiri na ya wee nọgide na-emelite;
+index ya nwere nkọwa "moved to `ghcr.io/cheaper-inference/omniroute`". Ọ chọrọ
+secret `GHCR_LEGACY_TOKEN` (classic personal access token nke `diegosouzapw` nwere
+`write:packages`); na-enweghị ya, ọrụ ahụ na-amapụ ya na ịdọ aka ná ntị "Legacy GHCR mirror skipped".
 
 ## Ụzọ Ọsọ maka Hotfix (label `hotfix`)
 
@@ -84,207 +122,209 @@ akụkụ coverage/ratchet ndị a mafere — ụzọ ahụ na-amafere naanị I
 Diffs nke metụtara naanị tests (faịlụ niile dị n'okpuru `tests/`, ọ dịghị nke dị n'okpuru `tests/e2e/`) na-amafere matriks E2E
 na-akpaghị aka, na-enweghị label ọ bụla.
 
-## Ndepụta nyocha zuru ezu
+## Ndepụta Nyocha Zuru Ezu
 
-### Ntọhapụ tupu
+### Tupu Mwepụta
 
-- [ ] PRs niile edoro anya na ntọhapụ a jikọtara ya na `release/vX.Y.0`
-- [ ] A na-emechi ihe Linear/issue niile mepere emepe maka ụdị a ma ọ bụ kwaga n'ọkwa na-esote
-- [ ] CI green na alaka `release/vX.Y.0`
-- [ ] Enweghị akara `TODO(release)` na koodu: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] foto ntọala Docker ruo ugbu a (ugbu a `node:24.15.0-trixie-slim`)
+- [ ] Agwakọtara PR niile ezubere maka mwepụta a na `release/vX.Y.0`
+- [ ] Emechiela ma ọ bụ kwaga n’ihe omume milestone na-esote ihe niile mepere emepe na Linear/issue maka ụdị a
+- [ ] CI na-egosi na ihe niile dị mma na ngalaba `release/vX.Y.0`
+- [ ] Enweghị akara `TODO(release)` n’ime koodu: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Emelitere Docker base image (ugbu a bụ `node:24.15.0-trixie-slim`)
 
 ### Ụdị & Changelog
 
-- [ ] Gbaa `/version-bump-cc <patch|minor|major>` ( nka koodu Claude )
-  - Bumps `package.json`, `electron/package.json`
-  - Na-eweghachi `CHANGELOG.md` na git eme kemgbe mkpado ikpeazụ
-  - Na-emelite baajị README.md
-- [ ] Jiri aka nyochaa CHANGELOG.md wee hichaa ozi ma ọ bụrụ na achọrọ ya
-- [ ] Gbaa mbọ hụ na ngalaba semver kacha ọhụrụ na `CHANGELOG.md` hà nhata ụdị `package.json`
-- [ ] Debe `## [Unreleased]` dị ka ngalaba mgbanwe mbụ maka ọrụ na-abịa
-- [ ] Mmelite `docs/openapi.yaml` → `info.version` ga-enwerịrị ụdị `package.json` nhata
+- [ ] Gbaa `/version-bump-cc <patch|minor|major>` (nkà Claude Code)
+  - Ọ na-emelite `package.json`, `electron/package.json`
+  - Ọ na-emepụta `CHANGELOG.md` ọzọ site na git commits kemgbe tag ikpeazụ
+  - Ọ na-emelite baajị ndị dị na README.md
+- [ ] Jiri aka nyochaa CHANGELOG.md ma dozie ozi commit ma ọ bụrụ na ọ dị mkpa
+- [ ] Gbaa mbọ hụ na ngalaba semver kachasị ọhụrụ dị na `CHANGELOG.md` hà nhata na ụdị dị na `package.json`
+- [ ] Debe `## [Unreleased]` ka ọ bụrụ ngalaba changelog mbụ maka ọrụ na-abịa
+- [ ] Melite `docs/openapi.yaml` → `info.version` ga-abụrịrị nha na ụdị dị na `package.json`
 
-### Ogo koodu
+### Ogo Koodu
 
-- [ ] `npm run lint` — 0 njehie (ịdọ aka ná ntị adịlarịrị)
+- [ ] `npm run lint` — njehie 0 (ịdọ aka na ntị dị adị tupu oge a)
 - [ ] `npm run typecheck:core` — dị ọcha
-- [ ] `npm run typecheck:noimplicit:core` — dị ọcha (siri ike)
-- [ ] `npm run check:cycles:ratchet` — n'ime ụlọ `metrics.cycles` oyi kpọnwụrụ (obere `check:cycles` na-apụ na 1 na okirikiri ọ bụla, #15281)
-- [ ] `npm run check:any-budget:t11` — n'ime mmefu ego
+- [ ] `npm run typecheck:noimplicit:core` — dị ọcha (strict)
+- [ ] `npm run check:cycles:ratchet` — nọ n’ime oke `metrics.cycles` e kpochiri (bare `check:cycles` na-apụ na 1 ma ọ bụrụ na cycle ọ bụla dị, #15281)
+- [ ] `npm run check:any-budget:t11` — nọ n’ime mmefu e kwere
 - [ ] `npm run check:route-validation:t06` — dị ọcha
-- [ ] `npm run check:node-runtime` — kwadoro oge ịgba ọsọ n'ala zutere (`>=22.22.2 <23`, `>=24.0.0 <27`, kwa `SUPPORTED_NODE_RANGE` na `src/shared/utils/nodeRuntimeSupport.ts`; kwadoro na `package.json` `engines`)
+- [ ] `npm run check:node-runtime` — ezutela ala runtime akwadoro (`>=22.22.2 <23`, `>=24.0.0 <27`, dịka `SUPPORTED_NODE_RANGE` dị na `src/shared/utils/nodeRuntimeSupport.ts`; kwekọrọ na `package.json` `engines`)
 
 ### Nnwale
 
-- [ ] `npm run test:unit` — ngafe
-- [ ] ngafe `npm run test:vitest` — (ihe nkesa MCP, autoCombo, cache)
-- [ ] `npm run test:coverage` — ọnụ ụzọ 60/60/60/60 juru (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — ngafe (ma ọ bụrụ na mgbanwe metụ DB / handlers)
-- [ ] `npm run test:combo:matrix` — ngafe (matrix combo Strategy matrix: na-egosipụta mkpebi 22 ọhaneze ụzọ ụzọ 'mkpebi nhọpụta nke ọma; na-agba ọsọ mgbe ị na-emetụ ihe ntugharị combo, mkpebi atụmatụ, ma ọ bụ mgbagha ọdịda)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (anwụrụ n'ezie na-agbago elu; na-enweta foto naanị DB na-agụ site na VPS `root@192.168.0.15`; na-enweta ezigbo ndị na-eweta ya, na-akwụ ụgwọ kredit; anaghị agba ọsọ na CI; na-amali nke ọma na-enweghị ọnụ ụzọ ámá)
-- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS anwụrụ ọkụ na-ebi ndụ: 7 HTTP ndapụta megide ihe nkesa `.15` dị ndụ site na Node ESM; chọrọ `ssh root@192.168.0.15`; creates/deletes naanị `__live_test__*` combos; na-akụta ezigbo ndị na-eweta ya; anaghị agba ọsọ na CI)
-- [ ] ngafe `npm run test:e2e` — (mgbanwe UI )
-- [ ] ngafe `npm run test:protocols:e2e` — (mgbanwe MCP/A2A )
-- [ ] `npm run test:ecosystem` — ngafe
+- [ ] `npm run test:unit` — gafere
+- [ ] `npm run test:vitest` — gafere (sava MCP, autoCombo, cache)
+- [ ] `npm run test:coverage` — ezutela ọnụ ụzọ 60/60/60/60 (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — gafere (ọ bụrụ na mgbanwe metụtara DB / handlers)
+- [ ] `npm run test:combo:matrix` — gafere (combo strategy matrix: na-egosi mkpebi nhọrọ nke atụmatụ routing ọha 22 niile n’ụzọ deterministic; gbaa ya mgbe ị na-emetụ combo routing, mkpebi strategy, ma ọ bụ fallback logic)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **nhọrọ/jiri aka** (smoke gated na-eji upstream dị adị; ọ na-ewepụta read-only DB snapshot site na VPS `root@192.168.0.15`; ọ na-akpọ providers dị adị, na-eri credits; ọ naghị agba na CI; ọ na-akwụsị n’enweghị nsogbu ma ọ bụrụ na gate adịghị)
+- [ ] `npm run test:combo:live:vps` — **nhọrọ/jiri aka** (Phase-3 VPS live smoke: ọnọdụ HTTP 7 megide sava `.15` dị adị site na plain Node ESM; chọrọ `ssh root@192.168.0.15`; ọ na-emepụta/ehichapụ naanị combo `__live_test__*`; ọ na-akpọ providers dị adị; ọ naghị agba na CI)
+- [ ] `npm run test:e2e` — gafere (mgbanwe UI)
+- [ ] `npm run test:protocols:e2e` — gafere (mgbanwe MCP/A2A)
+- [ ] `npm run test:ecosystem` — gafere
 
-### nko (Husky kwadoro)
+### Hooks (Husky Ekwenyere)
 
-Husky hooks na-ebi na `.husky/` ma na-arụ ọrụ git na-akpaghị aka.
+Hooks Husky dị na `.husky/` ma na-agba na-akpaghị aka n’oge arụmọrụ git.
 
-- **buru ụzọ mee:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **tupu igbapu:** ọnụ ụzọ ekpebi ngwa ngwa — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026-06-13 arụnyere). Ma ụma ewepu `test:unit` (nwayọọ; ọrụ `test-unit` CI kpuchie).
-  - Jiri aka gbaa `npm run test:unit` tupu ịkwanye alaka ntọhapụ.
+- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **pre-push:** ọnụ ụzọ ngwa ngwa deterministic — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (rụpụtara na 2026-06-13). Ọ naghị etinye `test:unit` n’ama ụma (ọ na-ewe oge; ọrụ CI `test-unit` na-ekpuchi ya).
+  - Jiri aka gbaa `npm run test:unit` tupu ịpịsa ngalaba mwepụta.
 
-Ọ bụrụ nko daa: dozie nsogbu dị n'okpuru, ejirila `--no-verify`.
+Ọ bụrụ na hook ada: dozie nsogbu kpatara ya, agafela ya site na `--no-verify`.
 
-### Nkwekọrịta Ọgbakọ
+### Conventional Commits
 
-Ntọhapụ niile ga-agbaso usoro `type(scope): subject`.
+Commit niile metụtara mwepụta ga-agbaso usoro `type(scope): subject`.
 
-**Ụdị ndị bara uru:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+**Ụdị ndị ziri ezi:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**Oghere ndị ziri ezi:** `db` `authz` `sse` `translator` `oauth` `domain` `dashboard` `compression` `api` `docker` `mcp` `ci` `cloud-agent` `a2a` `cli` `memory` `guardrails` `skills` `executors` `auto-combo` `resilience` `providers`
+**Scopes ndị ziri ezi:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
 
-Mgbanwe na-agbaji: tinye `BREAKING CHANGE:` footer ma ọ bụ `!` mgbe oke ahụ gasịrị (dịka `feat(api)!: drop /v0`).
+Mgbanwe na-emebi ndakọrịta: tinye footer `BREAKING CHANGE:` ma ọ bụ `!` mgbe scope gasịrị (dịka `feat(api)!: drop /v0`).
 
-### Akwụkwọ
+### Akwụkwọ Nkọwa
 
-- [ ] `npm run check:docs-sync` gafere (na-ebu ụzọ na-agba ọsọ)
-- [ ] `npm run check:docs-all` gafere ( nche anwụ: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] `npm run check:env-doc-sync` exits 0 — koodu ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env nkwekọrịta adịghị
-- [ ] `npm run check:doc-links` na-apụ 0 — enweghị nrụtụ aka akara n'ime agbajiri agbaji ka emezigharịrị
-- [ ] `docs/architecture/ARCHITECTURE.md` nyochara maka mbugharị storage/runtime
-- [ ] `docs/guides/TROUBLESHOOTING.md` enyochara maka env var na mbanye arụmọrụ
-- [ ] Ọ bụrụ na `.env.example` gbanwere: `docs/reference/ENVIRONMENT.md` emelitere
-- [ ] Ọ bụrụ na njirimara ọhụrụ nwere UI: `docs/guides/USER_GUIDE.md` kwuru ya
-- [ ] Ọ bụrụ na njirimara ọhụrụ nwere API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` emelitere
-- [ ] Ọ bụrụ na njirimara ọhụrụ bụ modul: `docs/<MODULE>.md` raara onwe ya dị adị
-- [ ] Ọ bụrụ na agbaji mgbanwe: `docs/guides/TROUBLESHOOTING.md` nwere ndetu ọpụpụ
+- [ ] `npm run check:docs-sync` gafere (pre-commit na-agba ya na-akpaghị aka)
+- [ ] `npm run check:docs-all` gafere. Ndụmọdụ ya `check:deprecated-versions` na-akanye ụdị ndị e kenyere OmniRoute kpọmkwem (3.6.x na ndị nke gara aga), ma na-eleghara ụbọchị anya.
+- [ ] `npm run check:env-doc-sync` pụtara na 0 — nkwekọrịta env dị n’etiti koodu ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` zuru oke
+- [ ] `npm run check:doc-links` pụtara na 0 — enweghị ntụaka markdown dị n’ime mebiri emebi mgbe emezigharịrị nhazi
+- [ ] A nyochala `docs/architecture/ARCHITECTURE.md` maka mgbanwe na storage/runtime
+- [ ] A nyochala `docs/guides/TROUBLESHOOTING.md` maka mgbanwe na env var na ọrụ arụmọrụ
+- [ ] Ọ bụrụ na `.env.example` gbanwere: emelitere `docs/reference/ENVIRONMENT.md`
+- [ ] Ọ bụrụ na feature ọhụrụ nwere UI: `docs/guides/USER_GUIDE.md` kpọtụrụ ya
+- [ ] Ọ bụrụ na feature ọhụrụ nwere API: emelitere `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml`
+- [ ] Ọ bụrụ na feature ọhụrụ bụ module: `docs/<MODULE>.md` raara nye ya dị
+- [ ] Ọ bụrụ na e nwere mgbanwe na-emebi ndakọrịta: `docs/guides/TROUBLESHOOTING.md` nwere ndetu mbugharị
 
 ### i18n
 
-- [ ] `npm run i18n:check` exits 0 — translation state (`.i18n-state.json`) in sync with source docs (no drifted sources in strict mode; warn-mode advisory is acceptable for last-minute doc touch-ups, but should be 0 before tagging)
-- [ ] `npm run i18n:check-ui-coverage` na-apụ 0 — mpaghara UI ọ bụla na ma ọ bụ karịa ala mkpuchi 80%.
-- [ ] `npm run i18n:sync-ui:dry` na-akọ igodo 0 na-efu efu n'ofe mpaghara 66 niile (mpaghara ọ bụla ma e wezụga isi iyi `en` )
-- [ ] Ọ bụrụ na isi akwụkwọ Bekee gbanwere, gbaa `npm run i18n:run` (chọrọ `OMNIROUTE_TRANSLATION_API_KEY` na `.env`) tupu ịkpado
-- [ ] Enwere ike ịnyefe ntinye ntụgharị na ntọhapụ ọzọ ma ọ bụrụ na ọ dị obere (usoro na CHANGELOG)
+- [ ] `npm run i18n:check` pụtara na 0 — ọnọdụ ntụgharị (`.i18n-state.json`) kwekọrọ na source docs (enweghị source ndị kpafuru akpafu na strict mode; ndụmọdụ warn-mode bụ nke a ga-anabata maka mmezi akwụkwọ nke nkeji ikpeazụ, mana ọ kwesịrị ịbụ 0 tupu ịkpado tag)
+- [ ] `npm run i18n:check-ui-coverage` pụtara na 0 — locale UI ọ bụla ruru ma ọ bụ gafee oke mkpuchi 80%
+- [ ] `npm run i18n:sync-ui:dry` na-akọ na igodo efu 0 n’ime locale ebumnuche 66 niile (locale ọ bụla ewezuga `en` source)
+- [ ] Ọ bụrụ na akwụkwọ English source gbanwere, gbaa `npm run i18n:run` (ọ chọrọ `OMNIROUTE_TRANSLATION_API_KEY` na `.env`) tupu ịkpado tag
+- [ ] Enwere ike ịtụgharị onyinye ntụgharị gaa na mwepụta na-esote ma ọ bụrụ na ha pere mpe (soro ha na CHANGELOG)
 
-### Mbugharị nchekwa data
+### Mbugharị Database
 
 - [ ] Ọ bụrụ na `src/lib/db/migrations/` nwere faịlụ ọhụrụ:
-  - [ ] Mbugharị ọ bụla nwere ike (`CREATE TABLE IF NOT EXISTS`, wdg)
-  - [ ] Migrations ọbọp na azụmahịa
-  - [ ] Akpọrọ aha ya nke ọma (enweghị oghere na usoro)
-- [ ] Nwalee na nrụnye ọhụrụ: hichapụ `~/.omniroute/omniroute.db` wee mee `npm run dev`
-- [ ] Nwalee na wụnye dị ugbu a: ndabere DB, na-agba ọsọ migration, nyochaa schema
-- [ ] faịlụ WAL (`-wal`, `-shm`) edozi ya nke ọma ma ọ bụrụ na njem na-edegharị tebụl
+  - [ ] Migration ọ bụla bụ idempotent (`CREATE TABLE IF NOT EXISTS`, wdg.)
+  - [ ] Ekpuchiri migrations n’ime transactions
+  - [ ] A gụrụ ha nọmba nke ọma (enweghị oghere n’usoro)
+- [ ] Nwalee na nrụnye ọhụrụ: hichapụ `~/.omniroute/omniroute.db` ma gbaa `npm run dev`
+- [ ] Nwalee na nrụnye dị adị: mee nkwado ndabere nke DB, gbaa migration, nyochaa schema
+- [ ] A na-ejikwa faịlụ WAL (`-wal`, `-shm`) nke ọma ma ọ bụrụ na migration na-edegharị tebụl
 
-### Katalọgụ onye na-eweta (Zod kwadoro)
+### Katalọgụ Ndị Na-eweta (Zod kwadoro)
 
-- [ ] `src/shared/constants/providers.ts` Zod schema dị irè n'oge ibu
-  - [ ] Ndị na-enye ihe niile chọrọ ubi (`id`, `label`, `kind`, wdg)
-  - [ ] `freeNote` nyere maka ndị na-eweta n'efu ọhụrụ
-  - [ ] ndị na-enye OAuth edebanyela aha `oauthConfig` na `src/lib/oauth/constants/oauth.ts`
-- [ ] Ọ bụrụ na onye na-eweta ọhụrụ gbakwunyere: onye mmebe kwekọrọ na `open-sse/executors/`
-- [ ] Ọ bụrụ na ọ bụghị usoro OpenAI: onye ntụgharị na `open-sse/translator/`
-- [ ] Ụdị edebanyere aha na `open-sse/config/providerRegistry.ts`
-- [ ] Nnwale otu n'ime `tests/unit/` mkpuchi nke ndị na-eweta na nhazi
+- [ ] `src/shared/constants/providers.ts` Zod schema dị irè n’oge ibunye ya
+  - [ ] Ndị na-eweta niile nwere ubi achọrọ (`id`, `label`, `kind`, wdg.)
+  - [ ] Enyere `freeNote` maka ndị na-eweta efu ọhụrụ
+  - [ ] Ndị na-eweta OAuth nwere `oauthConfig` edebanyere aha na `src/lib/oauth/constants/oauth.ts`
+- [ ] Ọ bụrụ na agbakwunyere onye na-eweta ọhụrụ: executor kwekọrọ na `open-sse/executors/`
+- [ ] Ọ bụrụ na usoro ahụ abụghị OpenAI: translator dị na `open-sse/translator/`
+- [ ] Edebanyere models na `open-sse/config/providerRegistry.ts`
+- [ ] Unit tests dị na `tests/unit/` na-ekpuchi nhazi ndị na-eweta na routing
 
-### Desktọpụ (Electron)
+### Desktop (Electron)
 
-Ọ bụrụ na `electron/` gbanwere:
+Ọ bụrụ na agbanweela `electron/`:
 
 - [ ] `npm run electron:smoke:packaged` gafere
-- [ ] Nrụpụta nwalere ma ọ dịkarịa ala otu `:win`, `:mac`, `:linux`
-- [ ] Asambodo mbinye aka koodu emebibeghị (ọ bụrụ mbinye aka)
-- [ ] ụdị `electron/package.json` dabara mgbọrọgwụ `package.json`
-- [ ] Emelite ihe nrịbama ọwa na-akpaghị aka ma ọ bụrụ na ahapụ ya na `stable`
+- [ ] A nwaleela builds maka opekata mpe otu n’ime `:win`, `:mac`, `:linux`
+- [ ] Asambodo code signing agwụbeghị (ọ bụrụ na a na-abịanye aka)
+- [ ] Ụdị `electron/package.json` kwekọrọ na ụdị dị na root `package.json`
+- [ ] Emelitere auto-update channel pointer ma ọ bụrụ na a na-ewepụta ya na `stable`
 
-### Mee Nhazi
+### Nhazi Build
 
-Ebe nchekwa ahụ na-eji akwụkwọ ndekọ aha mmepụta atọ dị iche — agwakọtaghị ha:
+Ebe nchekwa ahụ na-eji ndekọ mmepụta atọ dị iche — agwakọtala ha:
 
-| Akwụkwọ ndekọ aha | Ebumnuche                                                  | Esochiri?           |
-| ----------------- | ---------------------------------------------------------- | ------------------- |
-| `src/`            | Isi mmalite ngwa (TypeScript / TSX)                        | Ee                  |
-| `.build/`         | Mepụta mmepụta — `next build` nke etiti (`distDir`)        | Mba (agọrọ onwe ya) |
-| `dist/`           | Mbupu npm ngwugwu — gbakọtara site na `assembleStandalone` | Mba (agọrọ onwe ya) |
+| Directory | Ebumnuche                                                     | A na-eso ya?     |
+| --------- | ------------------------------------------------------------- | ---------------- |
+| `src/`    | Isi mmalite ngwa (TypeScript / TSX)                           | Ee               |
+| `.build/` | Ihe dị n’etiti build — mmepụta `next build` (`distDir`)       | Mba (gitignored) |
+| `dist/`   | npm bundle a pụrụ izipu — `assembleStandalone` na-achịkọta ya | Mba (gitignored) |
 
-> **Mara onye ọrụ:** ndekọ ihe onyonyo VPS dịpụrụ adịpụ ka dị `/usr/lib/node_modules/omniroute/app/`. Naanị nke** na-repo** wuo mmepụta kwagara (`app/` → `dist/`). The ibuga nkà rsync `dist/` ọdịnaya n'ime ime `app/` dir — dịghị VPS ụzọ mgbanwe chọrọ.
+> **Rịba ama onye ọrụ:** ndekọ oyiyi VPS dịpụrụ adịpụ ka bụ `/usr/lib/node_modules/omniroute/app/`.
+> Naanị mmepụta build **dị n’ime repository** ka gbanwere (`app/` → `dist/`). Deploy skills na-eji rsync
+> tinye ọdịnaya `dist/` n’ime ndekọ `app/` dịpụrụ adịpụ — mgbanwe ụzọ VPS adịghị mkpa.
 
-**Efere otu-ewu:**
+**Usoro single-build:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (clean)
-  └─ next build → .build/next/   (intermediates)
-  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ rm -rf .build dist          (hichaa)
+  └─ next build → .build/next/   (ihe dị n’etiti)
+  └─ assembleStandalone          (detuo standalone + static + public + natives → dist/)
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-Mee NOT na-agba ọsọ `npm run build` sochiri `npm run build:cli` dị iche maka ibuga — jiri `npm run build:release` nke na-emeghachi + sentinel dị ọcha n'otu iwu.
+EGBALA `npm run build` sochie ya na `npm run build:cli` dị iche maka deploy — jiri `npm run build:release`, nke na-eme rebuild dị ọcha + sentinel n’otu iwu.
 
-### Nkwado artifact
+### Nkwado Artifact
 
-- [ ] `npm run build:release` gara nke ọma na `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` dị ọcha — enweghị `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, ma ọ bụ ihe fọdụrụ mpaghara ndị ọzọ
-- [ ] `dist/server.js` dị mgbe ewuchara
-- [ ] Anwụrụ ọkụ ngwungwu mpaghara nke nhọrọ: `npm run dev:candidate -- validate` ka `npm run dev:candidate -- build` gbasịrị akpụkpọ ụkwụ tarball na `DATA_DIR` dịpụrụ adịpụ wee lelee `/api/health` + `/v1/models` (lee [Onyinye Ọlaedo](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] `npm run build:release` gara nke ọma ma `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` dị ọcha — enweghị `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, ma ọ bụ ihe fọdụrụ n’ime mpaghara ndị ọzọ
+- [ ] `dist/server.js` dị mgbe build gasịrị
+- [ ] Nhọrọ smoke a na-eme n’ime packaged-runtime nke mpaghara: `npm run dev:candidate -- validate` mgbe `npm run dev:candidate -- build` gasịrị na-ebido tarball a packed na `DATA_DIR` dịpụrụ adịpụ ma na-enyocha `/api/health` + `/v1/models` (lee [Ụzọ Ọlaedo Maka Ntinye Aka](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop))
 
-### Nkpado & Hapụ
+### Ịkpado & Ịwepụta
 
-- [ ] Gbaa `/generate-release-cc` ( nka koodu Claude ):
-  - Na-emepụta mkpado `vX.Y.Z`
-  - Na-agbanye mkpado na alaka
-  - Mepee ntọhapụ GitHub na ahụ mgbanwe
-  - Na-agbakwunye ndị nrụnye Electron (ọ bụrụ na arụnyere ya)
-- [ ] Ma ọ bụ aka:
+- [ ] Gbaa `/generate-release-cc` (Claude Code skill):
+  - Na-emepụta tag `vX.Y.Z`
+  - Na-eziga tag na branch
+  - Na-emepe GitHub Release nwere ahụ changelog
+  - Na-etinye Electron installers (ọ bụrụ na e wuru ha)
+- [ ] Ma ọ bụ jiri aka:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Nyefee
+### Deploy
 
-Nhazi nka na-eji ọkụ rsync eruba — no `npm pack`, enweghị `npm i -g`:
+Deploy skills na-eji light rsync flow — enweghị `npm pack`, enweghị `npm i -g`:
 
-- [ ] Jiri ike tinye nka dabara na ebumnuche:
-  - `/deploy-vps-local-cc` — mpaghara VPS (192.168.0.15)
+- [ ] Jiri deploy skill kwekọrọ na ebe a na-eziga:
+  - `/deploy-vps-local-cc` — VPS mpaghara (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
-  - `/deploy-vps-both-cc` — abụọ
-- [ ] Tupu ibuga, gosi `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Mee ga-agba ọsọ ebe `node_modules` dị adị (isi ndenye ego ma ọ bụ `npm ci`'d worktree — NOT a symlinked worktree)
-- [ ] Ebufere ule anwụrụ ọkụ:
-  - Mepee `/dashboard/health` → nlele ntọhapụ dakọtara ụdị eriri
-  - Gbaa arịrịọ `/v1/chat/completions` megide onye na-eweta amaara
-  - Nyochaa `/api/monitoring/health` na-eweghachi sekit sekit `CLOSED`
-  - Kwenye azịza MCP na-ebufe (`/mcp` HTTP, `/mcp-sse` SSE)
+  - `/deploy-vps-both-cc` — ha abụọ
+- [ ] Tupu deploy, kwenye na `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] Build ga-agbarịrị ebe `node_modules` bụ nke dị adị (main checkout ma ọ bụ worktree ejirila `npm ci` — BỌGHỊ worktree ejikọtara site na symlink)
+- [ ] Mee smoke test nke instance e dep loyara:
+  - Mepee `/dashboard/health` → lelee na version string kwekọrọ na release
+  - Gbaa arịrịọ `/v1/chat/completions` megide onye na-eweta a maara
+  - Nyochaa na `/api/monitoring/health` na-eweghachite circuit breakers `CLOSED`
+  - Kwenye na MCP transports na-azaghachi (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Mwepụta ya gachara
+### Mgbe Release Gasịrị
 
-- [ ] Gbaa `/capture-release-evidences-cc` ( nka koodu Claude )
-  - Na-eweghara WebP screenshots/recordings nke atụmatụ ọhụrụ
-  - Na-agbakwunye iji wepụta ndetu / blọgụ biputere
-- [ ] Melite mkparịta ụka GitHub / Discord na ọkwa mwepụta
-- [ ] Mepee ihe ịrịba ama maka ụdị ọzọ
-- [ ] Ọ bụrụ na ọ dị mkpa: pinye mkparịta ụka ma ọ bụ bipute na `news.json` maka ọkọlọtọ in-app
+- [ ] Gbaa `/capture-release-evidences-cc` (Claude Code skill)
+  - Na-esere screenshots/recordings WebP nke atụmatụ ọhụrụ
+  - Na-etinye ha na release notes / blog post
+- [ ] Melite GitHub Discussions / Discord site na ọkwa release
+- [ ] Mepee milestone maka ụdị na-esote
+- [ ] Ọ bụrụ na ọ dị mkpa: pin discussion ma ọ bụ bipụta na `news.json` maka in-app banner
 
-### Ọnụ ụzọ mmalite ọha radar
+### Ọnụ ụzọ mmalite ọha Radar
 
-A na-ama ụma mee ọkwa Radar na `active: false`. Ntinye ọrụ bụ mgbanwe dị iche mgbe egosiri ihe ọ bụla dị n'okpuru:
+A na-etinye ọkwa Radar n’ụzọ e kpachapụrụ anya na `active: false`. Ịgbalite ya bụ mgbanwe dị iche mgbe edepụtara ihe niile dị n’okpuru:
 
-- [ ] Ngwakọta radar PRs niile ekpokọtara ọnụ na ntọhapụ CI bụ akwụkwọ ndụ akwụkwọ ndụ
-- [ ] Bugharịa na anwụrụ ụzọ OSS Radar na `RADAR_ENABLED` adịghị na ndabara
-- [ ] Anwụrụ ọkụ `GET /planos`, `/termos`, `/privacidade`, na `/reembolso` na onye nnabata Radar aha ya bụ
-- [ ] Onye ọrụ ndekọ identity/contact/address na nyocha iwu kwadoro onye nwe ya na ọrụ nkeonwe
-- [ ] Checkout Stripe Exercipe na webhook bịanyere aka na ya na ọnọdụ nnwale naanị
-- [ ] Jiri sender/domain akwadoro mee otu nnyefe ozi-e-mail ezoro ezo
-- [ ] Gosipụta nkwado ndabere na mpaghara na otu nleba anya na-eme nyocha nke nwere mmefu ego
-- [ ] Kwado amụma nyocha BRL/PIX tupu ịnakwere akaebe onyinye
-- [ ] Kwado nlele ọhaneze naanị ka ọnụ ụzọ ámá ndị bu ụzọ megharịa, rụọ ọrụ `news.json` ID ọhụrụ
-- [ ] Nyochaa ọkọlọtọ ụlọ na-eji nnomi edebere ma ID ọhụrụ ga-apụtakwa mgbe achụpụrụ ID ochie
+- [ ] Radar PR niile a chịkọtara abanyela ma release-tip CI dị ndụ
+- [ ] Deploy ma kwenye na ihuenyo Radar na-ahụ anya na ndabara, sync feed na-anọkwa idle ruo mgbe onye ọrụ họọrọ ịbanye
+- [ ] Mee smoke `GET /planos`, `/termos`, `/privacidade`, na `/reembolso` na Radar host a kpọrọ aha
+- [ ] Debanye aha njirimara/kọntaktị/adreesị onye ọrụ na nyocha iwu onye nwe kwadoro n’ime ọrụ nzuzo
+- [ ] Mee nnwale Stripe Checkout na signed webhook naanị n’ọnọdụ test
+- [ ] Mee nnwale otu nnyefe encrypted transactional-email na sender/domain akwadoro
+- [ ] Gosipụta mweghachi backup na otu research run a na-elekọta nke nwere mmefu ego a kpachapụrụ
+- [ ] Kwado iwu nyocha BRL/PIX tupu ịnakwere ihe akaebe onyinye
+- [ ] Mee Checkout ọha ka ọ rụọ ọrụ naanị mgbe ọnụ ụzọ ndị gara aga gachara, wee rụọ ọrụ ID `news.json` ọhụrụ
+- [ ] Nyochaa na Home banner na-eji ederede mpaghara, nakwa na ID ọhụrụ na-apụta ọzọ mgbe a chụpụrụ ID ochie
 
 ## Nnwale anwụrụ ọkụ nke Ọrụ Agbakwunyere (v3.8.4+)
 
@@ -355,110 +395,91 @@ Tupu izipu mbipụta v3.8.x ọ bụla, nyochaa ihe ndị ọzọ ndị a:
 
 ---
 
-## Nkewa 3.9.0 LTS (a nwara ya na 3.8.58)
+## Mbipụ LTS 3.9.0 (a nwalere ya na 3.8.58)
 
-Mgbe v3.8.59 gasịrị, ụdị na-esote bụ 3.9.0, ọnụ ya ga-aghọ alaka abụọ ga-adị ogologo oge:
-`stable/v3` (ahịrị v3 LTS, npm `latest`) na `develop` (v4, ebuliri ya gaa 4.0.0, npm
-`nightly`). Ụdị nhazi alaka/ọwa, forward-port na label dị na
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); atụmatụ ahụ dị na [ROADMAP](../../ROADMAP.md) (Phase 3). Nkewa a ga-eme naanị otu ugboro;
-3.8.58 na-anwale ya site na mbido ruo na njedebe na fork, ebe 3.8.59 ji
-[ndepụta nyocha GO/NO-GO](./LTS_GO_NO_GO.md) mechie.
+Mgbe v3.8.59 gachara, ụdị na-esote bụ 3.9.0, isi ya aghọọ alaka abụọ ga-adị ogologo oge:
+`stable/v3` (ahịrị v3 LTS, npm `latest`) na `develop` (v4, a kwalitere ya gaa na 4.0.0, npm
+`nightly`). Ụdị alaka/ọwa, forward-port na labels dị na
+[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); atụmatụ ahụ dị na [ROADMAP](../../ROADMAP.md) (Phase 3). A na-eme mbipụ ahụ naanị otu ugboro;
+3.8.58 na-emegharị ya site na mmalite ruo ọgwụgwụ n’elu fork, ebe 3.8.59 na-emechi ya site na
+[ndepụta nyocha GO/NO-GO](./LTS_GO_NO_GO.md).
 
-### Nnwale akọrọ (naanị ọgụgụ, dị nchebe oge ọ bụla)
+### Dry-run (naanị ịgụ, ọ dị mma ime n’oge ọ bụla)
 
 ```bash
-npm run release:dry-run-lts-cut                       # ezigbo nkewa: 3.9.0 site na HEAD, tag gara aga v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # kpọgide commit isi mmalite
+npm run release:dry-run-lts-cut                       # ezigbo mbipụ: 3.9.0 site na HEAD, mkpado gara aga bụ v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # tụọ commit isi mmalite
 ```
 
 `scripts/release/dry-run-lts-cut.mjs` anaghị eme ihe ọ bụla: ọ na-agụ git na `gh` ma bipụta
-usoro niile — ihe ndị a ga-emerịrị tupu ya amalite (isi mmalite ga-ekpebi nke ọma, repository isi mmalite ahụ nwere akụkọ zuru ezu —
-shallow clone enweghị ike ịkwanye `stable/v3`, akụkụ nnata na-ajụ pack ahụ n’ebe parent mbụ
-e jikọtara malitere, ya mere mee nkewa site na full clone ma ọ bụ buru ụzọ mee `git fetch --unshallow origin` —
-tag gara aga dị, `package.json` bụ ụdị ebumnuche, issue `release-freeze` mepere emepe, ọ nweghị
-issue `Release branch not green` mepere emepe
-n’alaka mwepụta dị adị — alaka na-adịghị adị na-akọ `?` amaghị, ọ dịghị mgbe ọ ga-abụ
-green — ahaziri kwụ `release` nke Mergify (G11: `queue_rules`, `checks_timeout`,
-label `queue`), ruleset `release/*` ka na-egbochi nhichapụ na force-push, na
-`stable/v3` na `develop` adịghịkwa), nzọụkwụ alaka abụọ ahụ, trigger workflow ndị na-adịghị arụ ọrụ
-na ọnọdụ `if:` ndị ga-aghọ eziokwu (yana ndị variable repository ka na-egbochi ma ọ bụ
-ndị a kpọgidere na repository canonical), dist-tag ndị a tụrụ anya ha (`latest` → 3.9.0, `next` na
-`nightly` tọgbọ chakoo) na rollback. Ọpụpụ `0` = `RESULT: READY`, `1` = otu ihe dị mkpa
-a ga-emerịrị emezughị (`✗`), `2` = njehie ojiji. `--advisory <id,...>` na-eweda nyocha gaa n’ọkwa ịdọ aka ná ntị (`!`)
-n’ezoghị ya.
+usoro niile — ihe ndị a ga-emerịrị (isi mmalite na-edozi, ebe nchekwa isi mmalite nwere akụkọ zuru ezu —
+clone na-emighị emi enweghị ike ịpị `stable/v3`, akụkụ na-anata na-ajụ pack ahụ n’ebe nne na nna grafted mbụ nọ, ya mere mee mbipụ site na clone zuru ezu ma ọ bụ mee `git fetch --unshallow origin` tupu nke ahụ — mkpado gara aga dị, `package.json` bụ ụdị e lekwasịrị anya, okwu `release-freeze` meghere, enweghị okwu `Release branch not green` mepere emepe
+n’alaka ntọhapụ dị adị — alaka na-adịghị adị na-akọ `?` amaghị, ọ dịghị mgbe ọ na-akọ green — omni-queue na-ebute PR ntọhapụ (G11: `config/merge-queue/config.json` dị mma, `bases` ya na-achịkwa alaka ntọhapụ, `mode` bụ `live`, label ya dị), ruleset `release/*` ka na-egbochi ihichapụ na force-push, ma
+`stable/v3` na `develop` adịbeghị), usoro alaka abụọ ahụ, ihe ndị dormant-workflow na-akpalite na ọnọdụ `if:` na-aghọ ezi (na ndị na-anọgide n’okpuru mgbanwe repository ma ọ bụ ndị a kpọgidere na repository canonical), dist-tags ndị a tụrụ anya (`latest` → 3.9.0, `next` na `nightly` efu) na rollback. Exit `0` = `RESULT: READY`, `1` = ihe a chọrọ tupu ọrụ nke na-egbochi ya dara (`✗`), `2` = njehie ojiji. `--advisory <id,...>` na-agbanwe nyocha ka ọ bụrụ ịdọ aka ná ntị (`!`) kama izochi ya.
 
-Gbaa nnwale akọrọ nke ezigbo nkewa ahụ mgbe release freeze 3.9.0 ka mepere emepe — a na-emepụta alaka ndị ahụ
-mgbe tag gasịrị nakwa tupu Phase 12c ewepụ freeze ahụ.
+Mee dry-run nke mbipụ n’ezie mgbe freeze ntọhapụ 3.9.0 ka meghere — a ga-emepụta alaka ndị ahụ mgbe mkpado gachara na tupu Phase 12c ebuli freeze ahụ.
 
-### Nnwale 3.8.58 (naanị fork)
+### Nnwale 3.8.58 (naanị na fork)
 
 ```bash
-# 1. Mee nnwale akọrọ n’ọnụ dị ugbu a site na iji paramita nnwale
+# 1. Mee dry-run n’isi dị ugbu a site na iji paramita nnwale
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Mee ya megide remote FORK (a na-ajụ origin, ma ọ bụ remote ọ bụla URL ya bụ repository
-#    canonical; nzọụkwụ ọ bụla na-arịọ nkwenye na terminal)
+# 2. Mee ya megide remote FORK (origin, ma ọ bụ remote ọ bụla URL ya bụ nke
+#    repository canonical, a ga-ajụ ya; nzọụkwụ ọ bụla na-arịọ nkwenye n’ọnụ terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Nwalee workflow ndị na-adịghị arụ ọrụ n’ime fork (workflow_dispatch ebe nnwale akọrọ
-#    na-akọ njikọta na repository canonical), emesịa mee rollback
+# 3. Mee ka workflows ndị zoro ezo rụọ ọrụ na fork (workflow_dispatch ebe dry-run
+#    gosiri ntụtụ repository canonical), wee mee rollback
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-A na-eji git plumbing wuo commit mbuli `develop` (a naghị emetụ working tree aka), ọ na-ebulikwa
-faịlụ ise ndị ahụ commit mmeghe cycle na-ebuli: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` na `docs/openapi.yaml`. A ga-emepe ngalaba `[4.0.0]`
-nke CHANGELOG na iṅomi i18n ya na `develop` ma emesịa, tupu PR mbụ ya.
-Script ahụ anaghị agbanwe npm dist-tag ma ọlị — jiri package nnwale nwalee ha.
+A na-eji git plumbing wuo commit bump nke develop (a naghị emetụ working tree aka), ọ na-ebulikwa otu faịlụ ise ahụ dị ka commit cycle-open: `package.json`, `open-sse/package.json`,
+`electron/package.json`, `package-lock.json` na `docs/openapi.yaml`. A na-emeghe ngalaba CHANGELOG `[4.0.0]`
+na enyo i18n ya na `develop` emechaa, tupu PR mbụ ya. Script ahụ anaghị agbanwe npm dist-tags — mee nnwale ndị ahụ n’elu package scratch.
 
-### Artifact nlele PR (wuo otu ugboro, kwalite otu bytes ahụ)
+### Ngwa nlele PR (wuo otu ugboro, kwalite otu bytes ahụ)
 
-`.github/workflows/preview-artifact.yml` na-ewu otu tarball production site n’isi PR ma
-nyochaa build ahụ kpọmkwem (#8084 slice (a)). Naanị PR ndị sitere n’otu repository; ọ dịghị ihe a na-ebipụta.
+`.github/workflows/preview-artifact.yml` na-ewu otu tarball mmepụta site na isi PR ma na-enyocha otu build ahụ (#8084 slice (a)). Ọ bụ naanị PR sitere n’otu repository; a naghị ebipụta ihe ọ bụla.
 
 ```bash
 gh workflow run preview-artifact.yml -f pr_number=<N>   # ma ọ bụ tinye label `preview-artifact`
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # nrụnye nlele
 ```
 
-Nrụpụta ahụ na-eme `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, na-achịkọta
-tarball ahụ, na-agba `npm run check:pack-boot` (secret adịgboroja, data dir nwa oge), na-achịkọta ya ọzọ ma
-daa ma ọ bụrụ na digest ahụ abụghị otu, emesịa ọ dekọọ `artifact-identity.json` (head SHA, base
-SHA, hash lockfile, platform, arch, node ABI, bundler, iwu build —
-`scripts/release/artifact-identity.mjs`) ma kwado tarball ahụ n’ọrụ dị iche. Ịkwalite
-otu nlele pụtara ịwụnye tarball ahụ: ewughachila ya site na source ma ọlị.
+Run ahụ na-eme `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, na-akpakọ tarball,
+na-eme `npm run check:pack-boot` (secrets adịgboroja, data dir nwa oge), na-akpakọ ya ọzọ ma daa
+ọ gwụla ma digest ahụ bụ otu, wee dekọọ `artifact-identity.json` (head SHA, base
+SHA, lockfile hash, platform, arch, node ABI, bundler, build policy —
+`scripts/release/artifact-identity.mjs`) ma kwado tarball ahụ n’ọrụ dị iche. Ịkwalite preview pụtara ịwụnye tarball ahụ: ewughachila ya site na source.
 
-### Nkewa ahụ (3.9.0, mgbe GO gasịrị)
+### Mbipụ ahụ (3.9.0, mgbe GO gasịrị)
 
-1. Edekọrọ GO na [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+1. E dekọọla GO na [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` na-ebipụta `RESULT: READY`.
-3. Jiri aka mepụta alaka ndị ahụ na `origin` site na iwu ndị nnwale akọrọ bipụtara —
-   script ahụ na-ajụ ịkwanye na `origin`. Iji commit `develop` enyochalarị ọzọ, gbaa
-   nnwale `--execute` n’ọnụ 3.9.0 megide fork gị na mbụ; ọ ga-ebipụta SHA abụọ ahụ, a pụkwara
-   ịkwanye otu commit ndị ahụ:
+3. Jiri aka mepụta alaka ndị ahụ na `origin` site n’iwu ndị dry-run na-ebipụta — script ahụ jụrụ ịpị na `origin`. Iji jiri commit develop a nyochara ọzọ, buru ụzọ mee nnwale `--execute` na isi 3.9.0 megide fork gị; ọ ga-ebipụta SHA abụọ ahụ, a pụkwara ịpị commit ndị ahụ:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Chekwaa `stable/v3` na `develop` (rulesets + merge queue) tupu ejikọta PR mbụ.
-5. Workflows ndị na-adịghị arụ ọrụ ga-amalite ịrụ ọrụ ozugbo branch dị: `forward-port.yml` (push gaa
-   `stable/v3`), `validate-stable-pr.yml` (PR ndị na-aga `stable/v3`) na `nightly-v4-build.yml`
-   (na-ewu `develop`). Tupu e bido iji ya, tọọ repository secret `secrets.FORWARD_PORT_TOKEN` (ka CI wee na-arụ ọrụ na
-   PR ndị forward-port); mbipụta abalị ga-anọgide na-adịghị arụ ọrụ ruo mgbe onye nwe ya tọsịrị repository
-   variable `vars.NIGHTLY_PUBLISH` ka ọ bụrụ `true` ma npm Trusted Publishing nabata
-   `nightly-v4-build.yml`. Mkpebi ọwa dị na `scripts/release/dist-tag.mjs`, nke bụ otu
-   resolver ahụ `npm-publish.yml` na-eji.
-6. Nyochaa ọwa ndị ahụ: `npm view omniroute dist-tags --json` na-egosi `latest` = 3.9.0, na enweghị
+4. Chekwaa `stable/v3` na `develop` (usoro iwu + ahịrị njikọta) tupu PR mbụ abata.
+5. Usoro ọrụ ndị na-ehi ụra na-arụ ọrụ ozugbo alaka dị: `forward-port.yml` (ntinye na
+   `stable/v3`), `validate-stable-pr.yml` (PR ndị na-aga na `stable/v3`) na `nightly-v4-build.yml`
+   (na-ewulite `develop`). Tupu mmalite ọrụ, tọọ nzuzo nchekwa `secrets.FORWARD_PORT_TOKEN` nke ebe nchekwa (ka CI na-agba ọsọ na
+   PR ndị forward-port); mbipụta abalị ga-anọgide na-echighị ọrụ ruo mgbe onye nwe ya tọrọ
+   mgbanwe ebe nchekwa `vars.NIGHTLY_PUBLISH` ka ọ bụrụ `true` na npm Trusted Publishing nabatara `nightly-v4-build.yml`. Mkpebi ọwa dị na `scripts/release/dist-tag.mjs`, otu
+   onye mkpebi ahụ `npm-publish.yml` na-eji.
+6. Nyochaa ọwa ndị ahụ: `npm view omniroute dist-tags --json` na-egosi `latest` = 3.9.0 na enweghị
    `next` / `nightly` ruo mgbe v4 bipụtara.
-7. Ọ bụrụ na ọ dị mkpa ịlaghachi azụ: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
+7. Weghachi mgbanwe, ọ bụrụ na achọrọ: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
    na `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---

@@ -1,4 +1,3 @@
-import { fetch as undiciFetch } from "undici";
 import {
   getGuardedDispatcher,
   isConnectGuardRefusal,
@@ -22,6 +21,7 @@ import {
 } from "./directResponseStartTimeout.ts";
 import {
   getEffectiveSignal,
+  getUndiciFetch,
   isDedicatedCodexImageRequest,
   codexImageResponseStartTimeoutMs,
   canResendAfterTransportError,
@@ -34,6 +34,7 @@ import {
   type FetchWithDispatcher,
 } from "./proxyFetchTransportSupport.ts";
 import { isTlsSendEligible, tryTlsSend } from "./proxyFetchTlsTransport.ts";
+import { waitForRetry } from "./sleep.ts";
 import type { ProxyFetchDeps, ProxyTransportRuntime } from "./proxyFetchTransport.ts";
 
 function targetPart(target: string, key: "hostname" | "host"): string {
@@ -138,11 +139,12 @@ async function sendDirectWithRetry(
   const dedicatedCodexImageRequest = isDedicatedCodexImageRequest(input, target, options);
   const imageTimeout = dedicatedCodexImageRequest ? codexImageResponseStartTimeoutMs() : 0;
   const max = nonReplayable || dedicatedCodexImageRequest ? 1 : 2;
-  const raw = deps.undiciFetch ?? (undiciFetch as unknown as FetchWithDispatcher);
+  const raw = getUndiciFetch(deps.undiciFetch);
   const timeoutFor = directHeadersTimeoutResolver(directOptions, target);
   const hostname = targetPart(target, "hostname") || undefined;
   let lastError: unknown;
   for (let attempt = 0; attempt < max; attempt++) {
+    directOptions.signal?.throwIfAborted();
     try {
       return await directFetchWithBoundedResponseStart(
         input,
@@ -171,7 +173,7 @@ async function sendDirectWithRetry(
         !dedicatedCodexImageRequest && canResendAfterTransportError(input, options, error);
       validateDirectFailure(error, directOptions.signal);
       if (retryDirectFailure(error, attempt, max, replayTimeout, timeoutFor, target, canResend)) {
-        await directRetryBackoff(error);
+        await directRetryBackoff(error, directOptions.signal);
         lastError = error;
         continue;
       }
@@ -202,14 +204,13 @@ function directAttemptDispatcher(
   hostname: string | undefined,
   attempt: number
 ) {
-  if (connectGuard) return getGuardedDispatcher(connectGuard);
+  if (connectGuard) return getGuardedDispatcher(connectGuard, hostname);
   if (dedicatedCodexImageRequest) return getDedicatedCodexImageDispatcher(imageTimeout);
   return attempt === 0 ? getDefaultDispatcher(hostname) : getRetryDispatcher(hostname);
 }
 
-async function directRetryBackoff(error: unknown): Promise<void> {
-  if (!isDirectResponseStartTimeout(error))
-    await new Promise((resolve) => setTimeout(resolve, RETRY_BACKOFF_MS));
+async function directRetryBackoff(error: unknown, signal?: AbortSignal | null): Promise<void> {
+  if (!isDirectResponseStartTimeout(error)) await waitForRetry(RETRY_BACKOFF_MS, signal);
 }
 
 function retryDirectFailure(
