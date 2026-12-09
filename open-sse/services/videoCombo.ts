@@ -93,6 +93,7 @@ export async function executeVideoCombo(
   body: Record<string, unknown>,
   auth: {
     prepareFalInput?: PrepareFalInput | null;
+    generateVideo?: typeof handleVideoGeneration;
     request: Request;
     policy: { apiKeyInfo?: { id?: string; name?: string } | null };
     /** GHSA-3w2r: the caller key's scope; omitted = unrestricted (unchanged). */
@@ -105,6 +106,7 @@ export async function executeVideoCombo(
 ): Promise<Response> {
   // Every target gets the client's signal, so a disconnect stops each
   // target's local polling exactly like the single-provider route.
+  const { generateVideo = handleVideoGeneration } = auth;
   const signal = auth.request.signal;
   if (signal.aborted) return errorResponse(499, "Request aborted");
 
@@ -182,7 +184,9 @@ export async function executeVideoCombo(
           credentials = await getProviderCredentialsWithQuotaPreflight(
             resolveVideoCredentialProvider(targetProvider),
             null,
-            allowedConnections
+            allowedConnections,
+            null,
+            { serviceKind: "video" }
           );
         } catch {
           lastError = { status: 502, error: `Failed to resolve credentials for ${targetProvider}` };
@@ -219,7 +223,8 @@ export async function executeVideoCombo(
             targetProvider,
             null,
             allowedConnections,
-            targetModel
+            targetModel,
+            { serviceKind: "video" }
           );
         } catch {
           lastError = { status: 502, error: `Failed to resolve credentials for ${targetProvider}` };
@@ -251,7 +256,11 @@ export async function executeVideoCombo(
           return;
         }
       } else if (providerConfig?.authType === "none") {
-        const local = await resolveLocalOverrideCredentials(targetProvider, allowedConnections);
+        const local = await resolveLocalOverrideCredentials(
+          targetProvider,
+          allowedConnections,
+          "video"
+        );
         if (local.rejection) {
           lastError = {
             status: local.rejection.status,
@@ -263,7 +272,7 @@ export async function executeVideoCombo(
         credentials = local.credentials;
       }
 
-      const result: MediaGenerationResultLike = await handleVideoGeneration({
+      const result: MediaGenerationResultLike = await generateVideo({
         prepareFalInput: auth.prepareFalInput,
         body: { ...body, model: modelStr },
         credentials,

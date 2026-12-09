@@ -8,32 +8,29 @@
 
 ## Turinys
 
-- [Greitas paleidimas](#quick-run)
+- [Greitas bėgimas](#quick-run)
 - [Su aplinkos failu](#with-environment-file)
-- [Docker Compose](#docker-compose)
+- [Docker Sukurti](#docker-compose)
 - [Galimi profiliai](#available-profiles)
-- [Pagrindinio kompiuterio CLI įrankių konfigūravimas, kai „OmniRoute“ veikia „Docker“ aplinkoje](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [„Redis“ pagalbinis konteineris](#redis-sidecar)
-- [Gamybinės aplinkos „Compose“](#production-compose)
+- [Talpyklos grūdinimas](#container-hardening)
+- [Pagrindinio CLI įrankių konfigūravimas, kai OmniRoute veikia Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis priekaba](#redis-sidecar)
+- [Produkcija Sukurti](#production-compose)
 - [Dockerfile etapai](#dockerfile-stages)
 - [Kritiniai aplinkos kintamieji](#critical-environment-variables)
-- [Docker Compose su „Caddy“ (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [„Cloudflare“ spartusis tunelis](#cloudflare-quick-tunnel)
-- [Atvaizdų žymos](#image-tags)
-- [Valdymo skydelio naujinimai „Docker“ aplinkoje](#dashboard-updates-in-docker)
-- [Pasiekiamumas: numatytoji „SQLite“ konfigūracija palaiko vieną repliką](#availability-default-sqlite-is-single-replica)
-- [„Gemini“ regioninės klaidos „Docker“ aplinkoje](#gemini-regional-errors-inside-docker)
+- [Docker Compose with Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare greitasis tunelis](#cloudflare-quick-tunnel)
+- [Vaizdo žymos](#image-tags)
+- [Prietaisų skydelio atnaujinimai Docker](#dashboard-updates-in-docker)
+- [Prieinamumas: numatytasis SQLite yra vienos replikos](#availability-default-sqlite-is-single-replica)
+- [Gemini regioninės klaidos Docker viduje](#gemini-regional-errors-inside-docker)
 - [Svarbios pastabos](#important-notes)
 
 ---
 
-## Greitas paleidimas
+## Greitas bėgimas
 
-> **Savarankiškas diegimas viena komanda?** Žr.
-> [Savarankiško diegimo vadovą](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (publikuotas atvaizdas +
-> „Redis“, pasiekiama tik per „loopback“, nereikia rinktis profilio). Toliau aprašytas greitasis paleidimas yra
-> vieno konteinerio būdas naudotojams, kurie jau naudoja „Redis“ kitur.
+> **Savarankiškas šeimininkas vienoje komandoje?** Žr. [savarankiško prieglobos vadovą](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (paskelbtas vaizdas + Redis, tik grįžtamasis ryšys, profilio pasirinkimo nėra). Toliau pateikiamas „Quick Run“ yra vieno sudėtinio rodinio kelias naudotojams, kurie jau vykdo Redis kitur.
 
 ```bash
 docker run -d \
@@ -42,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Su aplinkos failu
 
 ```bash
-# Pirmiausia nukopijuokite ir redaguokite .env
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -58,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -93,6 +90,30 @@ docker compose --profile cli --profile cliproxyapi up -d
 | `web`                | `omniroute-web`  | Žiniatinklio seansų teikėjai, kuriems reikia naršyklės: `gemini-web`, `claude-web`, `claude-turnstile` (sukuriamas `runner-web`, įtrauktas Chromium)                                                  | `docker compose --profile web up -d`         |
 
 > Galima derinti kelis profilius: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## Talpyklos grūdinimas
+
+`base`, `web`, `cli` ir `host` programų paslaugos `docker-compose.yml` naudoja `cap_drop: [ALL]` ir `no-new-privileges:true` saugos parinktį. Vaizdas veikia kaip ne root naudotojas `node` ir klausosi per aukštus prievadus, todėl jam nereikia Linux galimybių. Saugos parinktis neleidžia procesams įgyti privilegijų per setuid dvejetainius failus.
+
+Tik `cli` profilis tvirtina Docker lizdą automatiniam atnaujinimui. Žr. [Escape Hatch: sukonfigūruokite konteinerio CLIs](#escape-hatch-configure-the-containers-own-clis-use-sparingly) kad sužinotumėte apie saugumą.
+
+Pagal numatytuosius nustatymus šakninė failų sistema lieka rašoma. `cli` profilis įrašo CLI konfigūraciją ir talpyklas į sudėtinio rodinio pagrindinį katalogą, `web` profilis išsaugo Chromium seanso būseną, o Next.js vykdymo laikas gali įrašyti talpyklas už `/app/data`.
+
+Norėdami išbandyti tik skaitomą šakninę failų sistemą su `base` profiliu, išsaugokite tai kaip `docker-compose.override.yml` šalia `docker-compose.yml`. Compose nuskaito nepaisymą automatiškai.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+Esamas `/app/data` laikiklis lieka rašomas. Prieš naudodami šį nepaisymą gamyboje, patikrinkite darbo krūvį, nes gali reikėti rašyti kitais keliais.
 
 ## Pagrindinio kompiuterio CLI įrankių konfigūravimas, kai OmniRoute veikia Docker aplinkoje
 
@@ -239,16 +260,16 @@ Gamybinis rinkinys veikia lygiagrečiai su kūrimo compose konfigūracija (naudo
 
 ## Dockerfile etapai
 
-Saugykloje pateikiamas kelių etapų Dockerfile (`Dockerfile`). Galimi keturi etapai; pasirinkite jūsų naudojimo atvejui tinkamą `target`.
+Saugykla pristato kelių pakopų Dockerfile (`Dockerfile`). Atskleidžiami keturi etapai; pasirinkite tinkamą `target` savo naudojimo atvejui.
 
-| Etapas        | Bazinis atvaizdas     | Paskirtis                                                                                                                                                                                                                                                                                                     |
-| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | Įdiegia priklausomybes (`npm ci --legacy-peer-deps`) ir paleidžia `npm run build` (pagal numatytąsias nuostatas naudojamas Turbopack — žr. toliau pateiktą skyrių „Kompiliavimo ištekliai“)                                                                                                                   |
-| `runner-base` | `node:26-trixie-slim` | Gamybinė vykdymo aplinka su autonomine Next.js išvestimi. **Teikėjų CLI neįtrauktos.**                                                                                                                                                                                                                        |
-| `runner-cli`  | `runner-base`         | Prideda `git`, `docker.io`, `docker-compose` ir visuotines CLI: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`. **Rinkitės šį etapą agentinėms darbo eigoms.**                                                                                                                             |
-| `runner-web`  | `runner-base`         | Prideda Playwright ir Chromium naršyklę (`--with-deps`), skirtą žiniatinklio seansų teikėjams: `gemini-web`, `claude-web`, `claude-turnstile`. **Rinkitės šį etapą, kai naudojate šiuos teikėjus** — be jo paprastasis atvaizdas užklausos metu neveiks (žr. pastabą apie `-web` skyriuje „Leidimų kanalai“). |
+| Scena         | Bazinis vaizdas       | Tikslas                                                                                                                                                                                                                                                                                     |
+| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | Įdiegia deps (`npm ci --legacy-peer-deps`) ir paleidžia `npm run build` (Turbopack pagal numatytuosius nustatymus — žr. toliau pateiktus kūrimo laiko išteklius)                                                                                                                            |
+| `runner-base` | `node:26-trixie-slim` | Gamybos vykdymo laikas su atskira Next.js išvestimi.** Jokio CLIs teikėjo komplekte nėra.**                                                                                                                                                                                                 |
+| `runner-cli`  | `runner-base`         | Prideda `git`, `docker.io`, `docker-compose` ir visuotinį CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Pasirinkite tai agentų darbo eigoms.**                                                                                                                 |
+| `runner-web`  | `runner-base`         | Prideda Playwright + Chromium naršyklę (`--with-deps`), skirtą žiniatinklio seansų teikėjams: `gemini-web`, `claude-web`, `claude-turnstile`.** Pasirinkite tai, kai naudojatės tais teikėjais** — paprastas vaizdas sugenda paprašius be jo (žr. `-web` pastabą dalyje Išleidimo kanalai). |
 
-Norėdami rankiniu būdu sukurti konkretų tikslinį etapą:
+Sukurkite konkretų tikslą rankiniu būdu:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -256,42 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### Kompiliavimo ištekliai
+### Sukūrimo laiko ištekliai
 
-Trys kompiliavimo argumentai valdo `builder` etapo išteklių sąnaudas. Jie taikomi tik kompiliavimo metu —
-`OMNIROUTE_MEMORY_MB` (toliau) yra atskiras vykdymo aplinkos parametras.
+Trys pastatymo argai kontroliuoja, kiek kainuoja `builder` scena. Jie skirti tik kūrimo laikui. — `OMNIROUTE_MEMORY_MB` (toliau) yra atskira vykdymo rankenėlė.
 
-| Kompiliavimo argumentas     | Numatytoji reikšmė | Poveikis                                                                                                    |
-| --------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`                | `0` kompiliuoja naudojant webpack: mažesnė didžiausia atminties apkrova, bet lėčiau. `1` įjungia Turbopack. |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`             | V8 krūvos riba (`--max-old-space-size`) paleidžiamam `next build`.                                          |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`                | Nustato `CIRCLE_NODE_TOTAL`; Next apskaičiuoja `workers = N - 1` puslapių duomenims rinkti.                 |
+| Sukurti arg                 | Numatytoji | Efektas                                                                                               |
+| --------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`        | `0` kuria naudojant žiniatinklio paketą: mažesnė maksimali atmintis, lėčiau. `1` pasirenka Turbopack. |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`     | V8 krūvos lubos (`--max-old-space-size`) pagimdytam `next build`.                                     |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`        | Maitina `CIRCLE_NODE_TOTAL`; Toliau gaunamas `workers = N - 1` puslapio duomenų rinkimui.             |
 
-`OMNIROUTE_BUILD_WORKERS` yra parametras, kurį reikia didinti galingame kompiliavimo serveryje, ir pirmasis
-įtariamasis, kai ribotų išteklių aplinkoje kompiliavimas nutrūksta **po** `✓ Compiled successfully`. Kiekvienas
-puslapių duomenų darbinis procesas yra atskiras procesas, kaip ir pats pirminis `next build`;
-realiame VPS atliktas atkūrimas (problema #7518) parodė, kad kiekvieno proceso didžiausia RSS siekė
-~4.5 GB nepriklausomai nuo `NODE_OPTIONS` krūvos parametro (Turbopack kompiliuoja
-savąją / Rust atmintį už V8 krūvos ribų). Numatytoji reikšmė `2` (→ 1 darbinis procesas, iš viso 2
-procesai) pritaikyta 16 GB / 4 vCPU GitHub valdomiems vykdymo serveriams, kuriuos
-naudoja publikavimo konvejeris. Nustačius `8` (→ 7 darbiniai procesai), tame serveryje pritrūko atminties ir
-buildkit užbaigė veiksmą su klaida `ResourceExhausted: ... cannot allocate memory`;
-`3` (→ 2 darbiniai procesai) vis tiek netilpo, kai kiekvieno proceso RSS buvo išmatuota
-tiesiogiai, o ne nustatyta netiesiogiai. `tests/unit/docker-build-memory-budget.test.ts`
-atlieka skaičiavimus pagal išmatuotą reikšmę ir nepavyksta, jei kuris nors parametras
-viršija serverio galimybes.
+`OMNIROUTE_BUILD_WORKERS` yra tas, kuris užaugina didelį statybininką ir gali įtarti, kai suvaržytas statinys miršta** po to** `✓ Compiled successfully`. Kiekvienas puslapio duomenų darbuotojas yra atskiras procesas, kaip ir pats pirminis `next build` ; gyvas VPS atkūrimas (problema #7518) matavo kiekvieno proceso piką RSS ties ~ 4,5 GB nepriklausomai nuo `NODE_OPTIONS` krūvos vėliavėlės (Turbopack kompiliuoja native/Rust atmintyje už V8 krūvos ribų). Numatytasis `2` (→ 1 darbuotojas, iš viso 2 procesai) yra pritaikytas 16 GB / 4 vCPU GitHub prieglobos vykdytojams, kuriuos naudoja publikavimo dujotiekis. `8` (→ 7 darbuotojai) tam bėgikui pritrūko atminties ir buildkit nepavyko atlikti žingsnio su `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 darbuotojai) vis tiek netilpo, kai proceso RSS buvo išmatuotas tiesiogiai, o ne padaryta išvada. `tests/unit/docker-build-memory-budget.test.ts` atlieka aritmetiką pagal išmatuotą skaičių ir nepavyksta, jei kuri nors rankenėlė perauga bėgiką.
 
-Turbopack kompiliuoja savojoje Rust atmintyje, esančioje **už** V8 krūvos ribų, todėl
-`OMNIROUTE_BUILD_MEMORY_MB` jos neriboja. Serveryje su atminties apribojimu
-kompiliavimo procesą OOM išjungiklis tuomet nutraukia SIGKILL signalu visiškai be klaidos teksto — jis tiesiog
-sustoja vykdant `Creating an optimized production build`, todėl tai atrodo kaip pakibimas, o
-ne atminties trūkumas. Dėl šios priežasties `Dockerfile` pagal numatytąsias nuostatas naudoja webpack
-(`OMNIROUTE_USE_TURBOPACK=0`), kitaip nei `npm run dev` / `npm run build`, kuriuose
-Turbopack yra numatytoji kodo nuostata: paprastas `docker build .` be kompiliavimo argumentų (kurį
-vykdo Railway ir kitos vieno spustelėjimo prieglobos paslaugos) negali tyliai nutrūkti
-ribotos atminties kompiliavimo serveryje. Publikuojami atvaizdai jau aiškiai perduoda
-`OMNIROUTE_USE_TURBOPACK=0` faile `docker-publish.yml`. Kompiliavimo serveryje, turinčiame daug RAM,
-įjunkite Turbopack, kad kompiliavimas būtų greitesnis:
+Turbopack compiles in native Rust memory that lives **outside** the V8 heap, so `OMNIROUTE_BUILD_MEMORY_MB` does not bound it. On a host with a memory ceiling the build is then SIGKILLed by the OOM killer with no error text at all — it simply stops mid-`Creating an optimized production build`, which reads like a hang rather than an out-of-memory. That is why the `Dockerfile` defaults to webpack (`OMNIROUTE_USE_TURBOPACK=0`), unlike `npm run dev` / `npm run build`, where Turbopack is the code default: a bare `docker build .` with no build args (what Railway and other one-click hosts run) must not die silently on a memory-capped builder. The published images already pass `OMNIROUTE_USE_TURBOPACK=0` explicitly in `docker-publish.yml`. On a builder with plenty of RAM, opt into Turbopack for a faster build:
 
 ```bash
 docker build --target runner-base \
@@ -299,48 +297,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` yra įjungtas, todėl `next build` paleidžia pirminį **ir** darbinį
-procesą, o kiekvienas jų atskirai laikosi `OMNIROUTE_BUILD_MEMORY_MB`. Nustatykite konteinerio
-ribą, maždaug daugiau nei du kartus viršijančią šią reikšmę, o ne vieną kartą.
+`webpackBuildWorker` įjungtas, todėl `next build` vykdo pirminę funkciją** ir** darbuotojo procesas ir kiekvienas pagerbiamas `OMNIROUTE_BUILD_MEMORY_MB` atskirai. Padidinkite konteinerio lubas maždaug dvigubai daugiau nei vieną kartą.
 
-Išmatuota šiame kode (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+Išmatuota ant šio medžio (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Pakavimo įrankis | Konteinerio riba | Rezultatas                                                |
-| ---------------- | ---------------- | --------------------------------------------------------- |
-| Turbopack        | 8 GiB / 16 GiB   | abiem atvejais tyliai nutraukta dėl OOM                   |
-| webpack          | 8 GiB            | darbinis kompiliavimo procesas nutrauktas SIGKILL signalu |
-| webpack          | 12 GiB           | pavyko, didžiausias naudojimas siekė 11.1 GiB             |
+| Bundler              | Konteinerio lubos | Rezultatas                    |
+| -------------------- | ----------------- | ----------------------------- |
+| Turbopack            | 8 GiB / 16 GiB    | OOM-nužudė abu, tyliai        |
+| internetinis paketas | 8 GiB             | statyti darbininkas SIGKILLed |
+| internetinis paketas | 12 GiB            | pavyko, pasiekė 11,1 GiB piką |
 
-### Vykdymo aplinkos numatytosios nuostatos
+### Vykdymo laiko numatytieji nustatymai
 
-`runner-base` eksportuojamos numatytosios reikšmės: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+Numatytieji nustatymai, kuriuos eksportuoja `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
-Atminties veikimas Docker aplinkoje:
+Atminties elgsena Docker:
 
-- Atvaizdas nustato `OMNIROUTE_MEMORY_MB=1024` ir pagal jį išveda `NODE_OPTIONS=--max-old-space-size=1024`.
-- Faktinį serverio procesą paleidžia autonominė paleidyklė, kuri nuskaito `OMNIROUTE_MEMORY_MB` ir prideda `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
-- Node naudoja paskutinę pasikartojančią `--max-old-space-size` reikšmę, todėl `OMNIROUTE_MEMORY_MB` nustato faktinį Docker kaupo limitą.
-- Kadangi atvaizdas visada ją nustato, paleidyklės atsarginė reikšmė, apskaičiuojama pagal RAM kiekį, naudojant Docker niekada netaikoma. Aiškiai padidinkite ją pagal darbo krūvį (žr. lentelę toliau). `2048` vis tiek yra per mažai programavimo agentų `/v1/responses` užklausoms.
+- Vaizdas nustato `OMNIROUTE_MEMORY_MB=1024` ir iš jo išveda `NODE_OPTIONS=--max-old-space-size=1024`.
+- Faktinį serverio procesą pradeda atskira paleidimo priemonė, kuri nuskaito `OMNIROUTE_MEMORY_MB` ir prideda `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- Mazgas naudoja paskutinę kartotinę `--max-old-space-size` reikšmę, todėl `OMNIROUTE_MEMORY_MB` nustatymas valdo veiksmingą Docker krūvos ribą.
+- Kadangi vaizdas visada jį nustato, paleidimo priemonės RAM sukalibruotas atsarginis režimas niekada netaikomas Docker. Aiškiai padidinkite jį darbo krūviui (lentelė toliau). `2048` vis dar per mažas kodavimo agentui `/v1/responses`.
 
-### Vykdymo aplinkos RAM programavimo agentams
+### Kodavimo agentų vykdymo laikas RAM
 
-Numatytoji Docker 1 GiB reikšmė yra apatinė riba valdymo skydui ir lengviems pokalbiams, o ne gamybinės aplinkos dydis. Ilgi `POST /v1/responses` turiniai (šimtai pranešimų, dešimtys įrankių) glaudinimo metu atmintyje išlaiko kelis grafus. Dvi persidengiančios ~3 MiB / ~750 tūkst. žetonų užklausos nutraukė V8 veikimą esant **12 GiB** senosios kartos sričiai (`FATAL ERROR: Reached heap limit`) ir taip pat pasiekė 16 GiB cgroup OOM ribą. Žr. [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+Numatytasis 1 GiB Docker yra dashboard/light-chat grindys, o ne gamybos dydis. Ilgi `POST /v1/responses` korpusai (šimtai pranešimų, dešimtys įrankių) suspaudimo metu išsaugo kelis atmintyje esančius grafikus. Dvi persidengiančios ~ 3 MiB / ~ 750 000 atpažinimo užklausos nutraukė V8** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) ir taip pat pataikė į 16 GiB cgroup OOM. Žiūrėkite [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
-Nustatykite **cgroup `--memory` reikšmę didesnę už kaupą** — savieji buferiai, SQLite ir tarpiniai glaudinimo duomenys yra už V8 ribų.
+Dydis** cgroup `--memory` virš krūvos** — vietiniai buferiai, SQLite ir suspaudimo tarpiniai elementai yra už V8 ribų.
 
-| Darbo krūvis                                     | `OMNIROUTE_MEMORY_MB`                | Konteineris / cgroup                        | Pastabos                                                                                                                                      |
-| ------------------------------------------------ | ------------------------------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Valdymo skydas, vienas lengvas pokalbis          | `1024` (numatytoji atvaizdo reikšmė) | ≥2 GiB                                      |                                                                                                                                               |
-| Vienas programavimo agentas (Claude/Codex/Grok)  | `8192`                               | ≥10 GiB                                     | Įprasta vienos sesijos `/v1/responses` užklausa                                                                                               |
-| Dvi lygiagrečios ilgos `/v1/responses` užklausos | `10240`–`12288`                      | ≥12–16 GiB                                  | Išmatuotas V8 veikimo nutraukimas esant ~12 GiB kaupui                                                                                        |
-| Trys ar daugiau lygiagrečių ilgų kontekstų       | nenaudokite viename procese          | vykdykite nuosekliai / skirkite daugiau RAM | Pagal numatytuosius nustatymus leidžiama 1 vykdoma didelio svorio užklausa; padidinus šią ribą be papildomos RAM, veikimas vėl bus nutrauktas |
+| Darbo krūvis                                | `OMNIROUTE_MEMORY_MB`        | Konteineris / cgrupė       | Pastabos                                                                                       |
+| ------------------------------------------- | ---------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| Prietaisų skydelis, vienas lengvas pokalbis | `1024` (numatytasis vaizdas) | ≥2 GiB                     |                                                                                                |
+| Vienas kodavimo agentas (Claude/Codex/Grok) | `8192`                       | ≥10 GiB                    | Tipiškas vieno seanso `/v1/responses`                                                          |
+| Du kartu ilgi `/v1/responses`               | `10240`–`12288`              | ≥12–16 GiB                 | Išmatuotas V8 nutraukimas ties ~ 12 GiB krūva                                                  |
+| Trys + vienu metu ilgieji kontekstai        | nedarykite vieno proceso     | serializuoti / daugiau RAM | Numatytasis sunkiasvorių priėmimas yra 1 skrydžio metu; jį pakėlus be RAM vėl įvedamas abortas |
 
-`omniroute serve`, vykdomas tiesiogiai sistemoje, sukalibruoja ~35 % RAM (apribojant iki `[512, 4096]`), kai `OMNIROUTE_MEMORY_MB` yra **nenustatytas**. Docker visada nustato `1024`, todėl oficialiame atvaizde šis kalibravimas niekada nevykdomas.
+`omniroute serve` ant pliko metalo kalibruoja ~ 35 % RAM (prispaustas `[512, 4096]`), kai `OMNIROUTE_MEMORY_MB` yra** nenustatyta** . Docker visada nustato `1024`, kad kalibravimas niekada nebūtų vykdomas oficialiame vaizde.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## Kritiniai aplinkos kintamieji
@@ -364,23 +360,13 @@ Be numatytųjų reikšmių, aprašytų faile [ENVIRONMENT.md](../reference/ENVIR
 | `PROD_DASHBOARD_PORT`         | Pagrindinio kompiuterio valdymo skydelio prievadas, skirtas `docker-compose.prod.yml`                                                                                                                                                                                                                                                        | `20130`                       |
 | `CLIPROXYAPI_PORT`            | Pagrindinio kompiuterio prievadas, skirtas `cliproxyapi` pagalbiniam konteineriui                                                                                                                                                                                                                                                            | `8317`                        |
 
-## Atvirkštinis tarpinis serveris pakelyje (Traefik / nginx)
+## Atvirkštinis tarpinis serveris antriniame kelyje (Traefik / nginx)
 
-Next.js `basePath` sukompiliuojamas į autonominį paketą. OmniRoute įrašo įkompiliuotą
-reikšmę kontroliniame faile programos šakniniame kataloge (įrašoma vykdant `npm run build`;
-nuskaitoma naudojant `scripts/docker/ensure-docker-base-path.mjs`) ir paleidžiant konteinerį
-palygina ją su `OMNIROUTE_BASE_PATH`. Kai jos skiriasi, o atvaizdas buvo sukurtas domeno
-šakniniam keliui, pradinis scenarijus perrašo autonominius manifestus, įterptinius
-`basePath`/`assetPrefix` literalus (Next 16 generuoja SSR išteklių URL naudodamas tik
-`assetPrefix` — taisymo priemonė į jį taip pat įrašo pakelį), įkompiliuotus
-`/_next/static` išteklių URL (kliento nuorodų manifestus, medijos importus, iš anksto
-sugeneruotus klaidų puslapius) ir kliento `process.env` pakaitalą prieš paleidžiant
-`node dev/run-standalone.mjs`.
+Next.js `basePath` is compiled into the standalone bundle. OmniRoute records the baked value in a sentinel file at the app root (written during `npm run build`; read by `scripts/docker/ensure-docker-base-path.mjs`) and compares it with `OMNIROUTE_BASE_PATH` when the container starts. When they differ and the image was built for the domain root, the entrypoint rewrites the standalone manifests, the embedded `basePath`/`assetPrefix` literals (Next 16 renders SSR asset URLs from `assetPrefix` alone — the patcher mirrors the subpath into it), the baked `/_next/static` asset URLs (client-reference manifests, media imports, prerendered error pages) and the client `process.env` shim before `node dev/run-standalone.mjs` runs.
 
-### Kūrimas naudojant Compose (rekomenduojama)
+### Sukurti konstrukcija (rekomenduojama)
 
-Nustatykite abu kintamuosius faile `.env`, tada sukurkite iš naujo, kad atvaizdo ir
-vykdymo aplinkos reikšmės sutaptų:
+Nustatykite abu kintamuosius `.env`, tada sukurkite iš naujo, kad vaizdas ir vykdymo laikas atitiktų:
 
 ```bash
 # .env
@@ -392,72 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` perduoda `OMNIROUTE_BASE_PATH` kaip Docker kūrimo argumentą ir kaip
-vykdymo aplinkos kintamąjį.
+`docker-compose.yml` persiunčia `OMNIROUTE_BASE_PATH` kaip Docker build-arg ir kaip vykdymo aplinkos kintamąjį.
 
-### Iš anksto sukurtas šakninio kelio atvaizdas + vykdymo metu nustatomas pakelis
+### Iš anksto sukurtas šakninis vaizdas + vykdymo laikas
 
-Publikuojami `diegosouzapw/omniroute:*` atvaizdai sukurti domeno šakniniam keliui. Vis tiek
-galite nustatyti `OMNIROUTE_BASE_PATH` vykdymo metu; paleidžiamas konteineris vieną kartą
-pataisys paketą. Kartu nurodykite atitinkamą viešąjį šaltinį:
+Paskelbti `cheaperinference/omniroute:*` vaizdai yra sukurti domeno šaknims. Vis tiek galite nustatyti `OMNIROUTE_BASE_PATH` vykdymo metu; konteineris vieną kartą užtaiso paketą paleidžiant. Susiekite jį su atitinkama viešąja kilme:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-Sukonfigūruokite atvirkštinį tarpinį serverį taip, kad jis persiųstų **visą** išorinį
-kelią (nepašalinkite prefikso). Traefik turėtų nukreipti `PathPrefix(`/omniroute`)` į
-konteinerį be `StripPrefix`, kad Next.js gautų `/omniroute/...` ir pateiktų išteklius iš
-`/omniroute/_next/...`.
+Sukonfigūruokite atvirkštinį tarpinį serverį, kad persiųstumėte** pilnas** išorinis kelias (nenuimkite priešdėlio). Traefik turėtų nukreipti `PathPrefix(`/omniroute `)` į konteinerį be `StripPrefix`, todėl Next.js gauna `/omniroute/...` ir aptarnauja išteklius iš `/omniroute/_next/...`.
 
-Docker būsenos patikra tikrina supaprastintą gyvavimo ciklo galinį tašką `/healthz`,
-prieš jį pridėdama aktyvų `OMNIROUTE_BASE_PATH`. `/api/monitoring/health` išlieka
-pasiekiamas žmonėms ir diagnostikos skydams; norėdami konteinerio HEALTHCHECK vėl
-nukreipti į jį (pavyzdžiui, išsamiai būsenos kontrolei), nustatykite
-`OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Šis kelias atlieka **išsamią**
-patikrą (DB + stebėsenos suvestinė) — ji tinkama retai vykdomai Docker `HEALTHCHECK`,
-jei nuspręsite ją vėl įjungti, tačiau **netinka** Kubernetes `livenessProbe`
-intervalams.
+Docker sveikatos patikrinimas tiria lengvą `/healthz` gyvavimo ciklo galinį tašką, prieš kurį yra aktyvus `OMNIROUTE_BASE_PATH`. `/api/monitoring/health` lieka prieinamas human/dashboard diagnostikai; norėdami nukreipti konteinerį HEALTHCHECK atgal į jį (pavyzdžiui, kad būtų užtikrintas gilus sveikatos patikrinimas), nustatykite `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Tas kelias yra a** giliai** patikrinkite (DB + stebėjimo santrauka) — tinka retai Docker `HEALTHCHECK` jei vėl pasirinksite, bet** ne** Kubernetes `livenessProbe` intervalams.
 
-Orkestravimo sistemoms (Kubernetes, Nomad ir kt.):
+Orkestrams („Kubernetes“, „Nomad“ ir kt.):
 
-| Patikra          | Rekomenduojama                                                                  | Venkite                                                                |
-| ---------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Gyvybingumo      | HTTP `GET /livez` arba TCP pagrindiniame prievade (`PORT`, numatytasis `20128`) | `/api/monitoring/health` naudoti gyvybingumui tikrinti                 |
-| Parengties       | HTTP `GET /healthz`                                                             | Trumpų skirtųjų laikų, kai užimtas įvykių ciklas laikomas neveikiančiu |
-| Išsami / išorinė | `/api/monitoring/health`                                                        | —                                                                      |
+| Zondas          | Pirmenybė                                                                       | Venkite                                                              |
+| --------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Gyvumas         | HTTP `GET /livez` arba TCP pagrindiniame prievade (`PORT`, numatytasis `20128`) | `/api/monitoring/health` kaip gyvumas                                |
+| Pasirengimas    | HTTP `GET /healthz`                                                             | Trumpas skirtasis laikas, dėl kurio įvykių ciklas užimtas kaip miręs |
+| Deep / blackbox | `/api/monitoring/health`                                                        | —                                                                    |
 
-`/healthz` praneša proceso gyvavimo ciklo būseną (`ok` / `starting` / `stopping`).
-`/livez` tik patvirtina, kad procesas veikia (grąžinama 200, kai tik apdorojimo funkcija
-gali veikti; parengties nelaukiama). Abu galiniai taškai vis tiek veikia tame pačiame
-Node įvykių cikle kaip ir užklausų apdorojimas, todėl procesorių intensyviai naudojančios
-katalogo arba glaudinimo operacijos gali juos uždelsti — užimtas ≠ neveikiantis. Jei
-HTTP patikrų skirtasis laikas baigiasi, gyvybingumą geriau tikrinti per TCP. Išsamios
-patikrų gairės:
-[Stebėsenos vadovas — Kubernetes patikrų rekomendacijos](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` praneša apie proceso gyvavimo ciklą (`ok` / `starting` / `stopping`). `/livez` yra tik proceso gyvas (200, kai tvarkytojas gali paleisti; jis nelaukia, kol bus parengtas). Abu vis dar veikia toje pačioje Mazgo įvykių cikle kaip ir užklausų apdorojimas, todėl CPU susietas katalogas arba glaudinimo darbai gali ≠ jų —. Pirmenybę teikite TCP gyvumui, jei baigiasi HTTP zondų laikas. Visos zondo gairės: [Stebėjimo vadovas — Kubernetes zondo rekomendacijos](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Compose su Caddy (automatinis HTTPS TLS)
+## Docker Compose with Caddy (HTTPS Auto-TLS)
 
-OmniRoute galima saugiai viešai pasiekti naudojant automatinį Caddy SSL sertifikatų parengimą. Įsitikinkite, kad jūsų domeno DNS A įrašas nurodo jūsų serverio IP adresą.
+OmniRoute galima saugiai atskleisti naudojant Caddy automatinį SSL aprūpinimą. Įsitikinkite, kad jūsų domeno DNS A įrašas nurodo jūsų serverio IP.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # Naršyklei skirta kilmė, naudojama OAuth atgaliniams iškvietimams, valdymo skydelio nuorodoms ir sugeneruotiems viešiesiems URL.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # Vidinis URL ryšiui tarp serverių, naudojamas suplanuotoms užduotims ir užklausoms į save.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -474,12 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy nustato standartines persiuntimo antraštes aukštesniojo lygmens konteineriui. OmniRoute naudoja
-`NEXT_PUBLIC_BASE_URL` kaip kanoninę viešąją kilmę OAuth atgaliniams iškvietimams ir sugeneruotoms viešosioms
-nuorodoms; autentifikuoti valdymo skydelio rašymo veiksmai naudoja tos pačios kilmės užklausas ir su seansu susietą CSRF
-apsaugą. Įjunkite `OMNIROUTE_TRUST_PROXY` tik išplėstiniuose diegimuose, kuriuose sąmoningai
-norite, kad OmniRoute nustatytų viešąją kilmę pagal patikimas persiųstas antraštes, o ne aiškią
-konfigūraciją.
+„Caddy“ nustato standartines priešsrovinio sudėtinio rodinio persiuntimo antraštes. OmniRoute naudoja `NEXT_PUBLIC_BASE_URL` kaip kanoninę viešąją OAuth skambučių ir generuojamų viešųjų nuorodų pradžią; autentifikuotas prietaisų skydelio rašymas naudoja tos pačios kilmės užklausas ir su seansu susietą CSRF apsaugą. Įgalinkite `OMNIROUTE_TRUST_PROXY` tik išplėstiniams diegimams, kai tyčia norite, kad OmniRoute gautų viešąją kilmę iš patikimų persiųstų antraščių, o ne iš aiškios konfigūracijos.
 
 ## Cloudflare Quick Tunnel
 
@@ -496,49 +457,51 @@ Galinių taškų tunelių skydelius (Cloudflare, Tailscale, ngrok) galima rodyti
 - Docker atvaizduose įtraukti sistemos šakniniai CA sertifikatai, kurie perduodami valdomam `cloudflared`, todėl išvengiama TLS pasitikėjimo klaidų, kai tunelis inicijuojamas konteineryje.
 - Jei norite, kad OmniRoute naudotų esamą vykdomąjį failą, užuot jį atsisiuntęs, nustatykite `CLOUDFLARED_BIN=/absolute/path/to/cloudflared`.
 
-## Atvaizdų žymos
+## Vaizdo žymos
 
-| Atvaizdas                | Žyma     | Dydis  | Aprašymas                                                |
-| ------------------------ | -------- | ------ | -------------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB | Aukščiausia **paskelbta** stabili SemVer (ne git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB | GitOps sistemose fiksuokite šios klasės žymą             |
+| Vaizdas                      | Žyma     | Dydis    | Aprašymas                                                  |
+| ---------------------------- | -------- | -------- | ---------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Aukščiausias** paskelbta** stabilus SemVer (ne git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | Prisekite šios klasės GitOps žymą                          |
 
-Kelių platformų manifestas: vietinis `linux/amd64` ir `linux/arm64` palaikymas (Apple Silicon, AWS Graviton, Raspberry Pi). Docker automatiškai pasirenka tinkamą architektūrą; jei ARM pagrindiniuose kompiuteriuose reikia priverstinai naudoti AMD64 emuliaciją, nurodykite `--platform linux/amd64`.
+Tie patys vaizdai skelbiami trijose saugyklose su tomis pačiomis architektūrinėmis santraukomis: `cheaperinference/omniroute` (Docker Hub, pigesnių išvadų organizacija, nuo 3.8.53), `ghcr.io/cheaper-inference/omniroute` ir senoji `diegosouzapw/omniroute`, kuri saugo savo ištraukimo istoriją ir vis tiek gauna kiekvieną leidimą. Esami `diegosouzapw/omniroute` diegimai nuolat atnaujinami; pakeisti vaizdo pavadinimą yra neprivaloma. Toliau pateiktas `:next` / `:next-web` išankstinio leidimo kanalas skelbiamas tik `diegosouzapw/omniroute` ir GHCR.
 
-### Leidimų kanalai
+Kelių platformų manifestas: `linux/amd64` + `linux/arm64` native („Apple Silicon“, AWS Graviton“, „Raspberry Pi“). Docker automatiškai parenka atitinkamą architektūrą; perduoti `--platform linux/amd64` jei reikia priverstinai AMD64 emuliaciją ARM pagrindiniuose kompiuteriuose.
 
-OmniRoute publikuoja atskirus Docker kanalus stabiliems leidimams, aktyvios leidimo šakos testavimui ir kūrimo versijoms.
+### Išleidimo kanalai
 
-| Kanalas                         | Šaltinis                                 | Kintamumas                          | Rekomenduojamas naudojimas                                                                                            |
-| ------------------------------- | ---------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Pasirašytas / versijuotas leidimas       | Nekintamas                          | Produkciniai diegimai, kuriuose fiksuotas konkretus leidimas                                                          |
-| `:latest` / `:latest-web`       | Aukščiausia **paskelbta** stabili SemVer | Kintama stabilios versijos rodyklė  | Sekami stabilūs leidimai **po** SemVer publikavimo užduoties — `main` ar neišleistų `release/v*` pakeitimų **neseka** |
-| `:next` / `:next-web`           | Dabartinė numatytoji `release/v*` šaka   | Kintama išankstinio leidimo rodyklė | Tikrinami pataisymai, jau įtraukti į aktyvią leidimo šaką, bet dar nepatekę į stabilų leidimą                         |
-| `:main` / `:main-web`           | `main` šaka                              | Kintama kūrimo versijos rodyklė     | Tik kūrimo ir integraciniam testavimui                                                                                |
+OmniRoute skelbia atskirus Docker kanalus, skirtus stabiliems leidimams, aktyviam leidimo šakos testavimui ir kūrimo versijoms.
 
-#### Žiniatinklio seansų teikėjai: `-web` atvaizdai
+| Kanalas                         | Šaltinis                                     | Kintamumas                              | Rekomenduojamas naudojimas                                                                                                           |
+| ------------------------------- | -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `:<version>` / `:<version>-web` | Signed/versioned išleidimas                  | Nekintama                               | Gamybos diegimas, pririšantis tikslų leidimą                                                                                         |
+| `:latest` / `:latest-web`       | Aukščiausias** paskelbta** stabilus SemVer   | Kintama stabili rodyklė                 | Seka stabilius leidimus** po to** SemVer publikavimo darbas — daro** ne** sekti `main` arba neišleistus `release/v*` įsipareigojimus |
+| `:next` / `:next-web`           | Dabartinis numatytasis `release/v*` filialas | Keičiamas išankstinio išleidimo rodyklė | Tikrinamos pataisos, kurios buvo aktyvios leidimo šakoje, bet dar nėra stabilios                                                     |
+| `:main` / `:main-web`           | `main` filialas                              | Kintamos plėtros rodyklė                | Tik kūrimo ir integravimo testavimas                                                                                                 |
 
-Kiekvienas pirmiau nurodytas kanalas taip pat turi `-web` žymą (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), sukurtą iš `runner-web` etapo — tai tas pats atvaizdas, papildytas Playwright ir Chromium naršykle. Įprastas atvaizdas pateikiamas **be** Chromium; jos reikia `gemini-web`, `claude-web` ir `claude-turnstile`.
+#### Interneto seansų teikėjai: `-web` vaizdai
 
-Klaida atidedama ir neįvyksta paleidimo metu: šie teikėjai pateikia savo modelių sąrašą ir valdymo skydelyje rodomi kaip prisijungę, o tik pirmoji užklausa baigiasi klaida
+Kiekvienas aukščiau pateiktas kanalas veikia kaip `-web` žyma (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), sukurta iš `runner-web` etapo — tas pats vaizdas, Playwright ir Chromium naršyklė. Paprastas vaizdas pristatomas** be** Chromas; `gemini-web`, `claude-web` ir `claude-turnstile` to reikia.
+
+Gedimas atidėtas, o ne paleidimo laikas: tie teikėjai pateikia savo modelių sąrašą ir prietaisų skydelyje rodo, kad jie yra prijungti, o tik pirmoji užklausa nepavyksta
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-Jei naudojate šiuos teikėjus, atsisiųskite jau naudojamo kanalo `-web` žymą — daugiau niekas nesikeičia. Diegiant per npm / CLI (nenaudojant Docker atvaizdo), atitinkama trūkstama dalis yra naršyklės vykdomasis failas: pagrindiniame kompiuteryje paleiskite `npx playwright install chromium`.
+Jei naudojate tuos teikėjus, ištraukite kanalo `-web` žymą, kurioje jau esate — niekas daugiau nesikeičia. Diegiant npm/CLI (nėra Docker vaizdo), atitinkama trūkstama dalis yra naršyklės dvejetainis failas: paleiskite `npx playwright install chromium` pagrindiniame kompiuteryje.
 
-#### Išankstinio leidimo kanalo naudojimas
+#### Naudojant išankstinio leidimo kanalą
 
-`next` kanalas iš naujo sukuriamas po kiekvieno pakeitimų išsiuntimo į dabartinę numatytąją `release/v*` šaką ir publikuojamas tiek AMD64, tiek ARM64 architektūroms. Senesnės priežiūros šakos negali jo perrašyti. Šis kanalas pateikia atsisiunčiamą atvaizdą su pataisymais, kurie buvo sujungti į aktyvią leidimo šaką prieš sukuriant kitą stabilią žymą.
+`next` kanalas atkuriamas kiekvieną kartą paspaudus į dabartinę numatytąją `release/v*` šaką ir skelbiamas tiek AMD64, tiek ARM64. Senesnės priežiūros šakos negali jos perrašyti. Kanalas pateikia ištraukiamą vaizdą pataisymams, kurie susiliejo į aktyvaus leidimo šaką prieš išpjaunant kitą stabilią žymą.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Naudodami „Docker Compose“, pakeiskite pasirinkto profilio naudojamą atvaizdo žymą, tada atsisiųskite atvaizdą ir iš naujo sukurkite paslaugą:
+Jei naudojate Docker Compose, nepaisykite vaizdo žymos, kurią naudoja pasirinktas profilis, tada patraukite ir iš naujo sukurkite paslaugą:
 
 ```yaml
 services:
@@ -551,32 +514,32 @@ docker compose pull
 docker compose up -d
 ```
 
-#### Saugumas ir ankstesnės versijos atkūrimas
+#### Saugumas ir atsukimas
 
-`next` yra kintantis išankstinio leidimo kanalas. Jis gali pasikeisti po bet kokio pakeitimų išsiuntimo į aktyvią leidimo šaką ir **nėra palaikomas naudoti gamybinėje aplinkoje**. Vertindami konkretų kūrinį, prisekite atvaizdo maišos reikšmę:
+`next` yra plaukiojantis išankstinio leidimo kanalas. Jis gali pasikeisti bet kuriuo paspaudimu į aktyvaus atleidimo šaką ir yra** nepalaikomas gamybiniam naudojimui** . Prisekite vaizdo santrauką vertindami konkrečią versiją:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Prieš testuodami sukurkite atsarginę „OmniRoute“ duomenų tomo arba prijungto duomenų katalogo kopiją. Norėdami grįžti prie ankstesnės versijos, atkurkite anksčiau naudotą stabilią versiją ar maišos reikšmę ir iš naujo sukurkite konteinerį:
+Prieš testuodami sukurkite atsarginę OmniRoute duomenų apimties arba įrišimo būdu prijungtų duomenų katalogo kopiją. Norėdami atšaukti, atkurkite anksčiau naudotą stabilią versiją arba sutraukite ir iš naujo sukurkite sudėtinį rodinį:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Leidimo šakos kūrinys niekada negali pakeisti `latest`; stabilų žymeklį gali atnaujinti tik reikalavimus atitinkanti stabili semantinė versija. `next` atvaizdams ir toliau taikoma leidimo atvaizdo patikra bei blokavimo užkarda, neleidžianti publikuoti aptikus CRITICAL lygio pažeidžiamumų.
+Atleidimo šakos konstrukcija niekada negali perkelti `latest`; stabilią žymeklį gali reklamuoti tik tinkama stabili semantinė versija. `next` vaizdai išlaiko išleidimo vaizdo patikrinimą ir blokuoja KRITINIO pažeidžiamumo vartus.
 
-**`latest` negarantuoja „git“ aktualumo.** Į `main` arba aktyvią `release/v*` šaką sujungtų pataisymų **nėra** `:latest` atvaizde, kol nepublikuojamas stabilus SemVer atvaizdas ir publikavimo užduotis neatnaujina `:latest` (ta pati maišos reikšmė kaip ir to SemVer atvaizdo). Jei atrodo, kad `latest` neatnaujinamas, nors „GitHub“ jau rodo pataisymą, atsisiųskite `:next`, kad išbandytumėte leidimo šaką, arba palaukite SemVer žymos.
+**`latest` nėra valiutos garantija git.** Sujungti `main` arba aktyvios `release/v*` šakos pataisymai yra** ne** `:latest` kol bus paskelbtas stabilus SemVer vaizdas ir paskelbimo užduotis reklamuos `:latest` (tas pats santrauka kaip ir SemVer). Jei `latest` atrodo sustingęs, o GitHub jau rodo pataisymą, patraukite `:next`, kad patikrintumėte išleidimo šaką arba palaukite SemVer žymos.
 
-| Ko norite                                                                                          | Ką naudoti                               |
-| -------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| „GitOps“ / gamybinė aplinka, kuri neturi nevaldomai keistis                                        | Prisekite `:X.Y.Z` (arba atvaizdo maišą) |
-| Sekti publikuojamas stabilias versijas ir sutikti iš naujo sukurti konteinerį po kiekvieno leidimo | `:latest`                                |
-| Testuoti dar neišleistus `release/v*` pakeitimus                                                   | `:next` (ne gamybinei aplinkai)          |
-| Testuoti `main`                                                                                    | `:main` (ne gamybinei aplinkai)          |
+| Tu nori                                                               | Naudokite                                 |
+| --------------------------------------------------------------------- | ----------------------------------------- |
+| GitOps / gamyba, kuri neturi dreifuoti                                | Prisegti `:X.Y.Z` (arba vaizdo santrauką) |
+| Stebėkite paskelbtas arklides ir priimkite kiekvieno leidimo atkūrimą | `:latest`                                 |
+| Išbandyti neišleistus `release/v*` įsipareigojimus                    | `:next` (ne gamyba)                       |
+| Išbandyk `main`                                                       | `:main` (ne gamyba)                       |
 
 ## Valdymo skydelio naujinimai Docker aplinkoje
 
@@ -653,11 +616,11 @@ Prieš atsisiųsdama paslauga pašalina užklausą, kad nesėkmingas vykdymas ne
 
 Akcijų Docker / Kubernetes OmniRoute yra** vienas mazgas apdoroja + vieną SQLite rašytoją** . Didelis prieinamumas yra** nepalaikoma** toje topologijoje.
 
-| Apribojimas                                    | Pasekmė                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Vienišas rašytojas                             | Daryk** ne** paleiskite kelias kopijas tame pačiame SQLite faile. Tai sugadina DB.                                                                                                                                                                                                                                                         |
-| Atkurti / paleisti iš naujo / HEALTHCHECK kill | **Visiškas išjungimas** SSE skrydžio metu, prietaisų skydelio seansų ir atminties būsenos. Kiekvienas prijungtas klientas nukrenta. Naujos užklausos tuščiame galutinio taško lange gauna atvirkštinį tarpinį serverį**`502 Bad Gateway: Unknown error`** , o ne OmniRoute JSON – klientai negali to atskirti nuo teikėjo gedimo (#11015). |
-| Tas pats įvykio ciklas kaip `/healthz`         | Užimtas katalogas arba suspaudimo žymė gali atidėti zondus; trumpas skirtasis laikas, tada paleidžiamas iš naujo** tik** replika.                                                                                                                                                                                                          |
+| Apribojimas                                    | Pasekmė                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vienišas rašytojas                             | Daryk** ne** paleiskite kelias kopijas tame pačiame SQLite faile. Tai sugadina DB.                                                                                                                                                                                                                                                       |
+| Atkurti / paleisti iš naujo / HEALTHCHECK kill | **Visiškas išjungimas** SSE skrydžio metu, prietaisų skydelio seansų ir atminties būsenos. Kiekvienas prijungtas klientas nukrenta. Naujos užklausos tuščiame galutinio taško lange gauna atvirkštinį tarpinį serverį**`502 Bad Gateway: Unknown error`** , ne OmniRoute JSON — klientai negali to atskirti nuo teikėjo gedimo (#11015). |
+| Tas pats įvykio ciklas kaip `/healthz`         | Užimtas katalogas arba suspaudimo varnelė gali atidėti zondus; trumpas skirtasis laikas, tada paleidžiamas iš naujo** tik** replika.                                                                                                                                                                                                     |
 
 **Zondo matrica** (taip pat žr. [Kubernetes zondo rekomendacijas](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -667,9 +630,9 @@ Akcijų Docker / Kubernetes OmniRoute yra** vienas mazgas apdoroja + vieną SQLi
 | Pasirengimas    | HTTP `GET /healthz`                                                | Trumpas skirtasis laikas, dėl kurio įvykių ciklas užimtas kaip miręs |
 | Giliai / žmonės | `/api/monitoring/health`                                           | Automatizuotas kubeleto gyvumas                                      |
 
-**Atnaujinimai:** tikisi, kad kiekviena sesija sumažės. Jei galite, nusausinkite klientus; nėra atnaujinamo numatytojo SQLite atnaujinimo. Sukurti `restart: unless-stopped` plus Docker `HEALTHCHECK` taip pat pakeis vienintelį procesą, kai konteineris yra nesveikas – toks pat sprogimo spindulys.
+**Atnaujinimai:** tikisi, kad kiekviena sesija sumažės. Jei galite, nusausinkite klientus; nėra atnaujinamo numatytojo SQLite atnaujinimo. Sukurti `restart: unless-stopped` plus Docker `HEALTHCHECK` taip pat pakeis vienintelį procesą, kai konteineris yra Nesveikas — toks pat sprogimo spindulys.
 
-Paruošti aprašai ir vairo diagrama veikia `deploy/kubernetes/` ir `deploy/helm/omniroute/` – žr. [Kubernetes diegimo vadovą](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+Paruoštus aprašus ir vairo diagramą tiesiogiai `deploy/kubernetes/` ir `deploy/helm/omniroute/` — žr. [Kubernetes diegimo vadove](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
 „Kubernetes“ fragmentas, skirtas a** viena kopija** (Reikia sukurti iš naujo; nekelkite `replicas` prieš vieną SQLite failą):
 
@@ -698,9 +661,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep“ leidžia „kube“ atsisakyti paslaugų galinių taškų prieš SIGTERM.** naujas** eismas nustoja smogti mirštančiam procesui. Skrydžio metu `/v1/responses` SSE išleidžiamas iki `SHUTDOWN_TIMEOUT_MS` (numatytasis 30 s) pagal sunkiasvorių įleidimo nuomos sutartis (#11015). Naujos užklausos, kurios vis dar pasiekia procesą, gauna `503` + `Retry-After: 5`. Atkurti tuščią galinio taško spragą, kol pakeitimas bus paruoštas, išlieka rimtu gedimu – tai yra SQLite topologija, o ne zondo klaidinga konfigūracija.
+`preStop` sleep“ leidžia „kube“ atsisakyti paslaugų galinių taškų prieš SIGTERM.** naujas** eismas nustoja smogti mirštančiam procesui. Skrydžio metu `/v1/responses` SSE išleidžiamas iki `SHUTDOWN_TIMEOUT_MS` (numatytasis 30 s) pagal sunkiasvorių įleidimo nuomos sutartis (#11015). Naujos užklausos, kurios vis dar pasiekia procesą, gauna `503` + `Retry-After: 5`. Atkurti tuščio galinio taško tarpą, kol pakeitimas bus paruoštas, išlieka sunkiu gedimu — kuris yra SQLite topologija, o ne zondo klaidinga konfigūracija.
 
-Išorinis Postgres / multi-writer HA yra** ne** dokumentais patvirtintas atsargų kelias. Jei jums reikia HA, pasilikite vieną kopiją arba paleiskite topologiją, kurią projektas išbandė ir dokumentavo atskirai. Postgres/MySQL darbas gyvena [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075). Kol bus išsiųstas, vienintelis palaikomas būdas daugintis** didelis** `/v1/responses` talpa yra N nepriklausomų procesų (kitas skyrius), o ne `replicas > 1` viename tome.
+Išorinis Postgres / multi-writer HA yra** ne** dokumentais patvirtintas atsargų kelias. Jei jums reikia HA, pasilikite vieną kopiją arba paleiskite topologiją, kurią projektas išbandė ir dokumentavo atskirai. Postgres/MySQL darbas gyvena [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Iki to laiko vienintelis palaikomas būdas daugintis** didelis** `/v1/responses` talpa yra N nepriklausomų procesų (kitas skyrius), o ne `replicas > 1` viename tome.
 
 ## Padidinimas: N nepriklausomų procesų
 
@@ -710,11 +673,11 @@ Vienos Codex paskyros kopijos negali atskirai sunaudoti jos vienkartinio atnauji
 
 Pasyvus egzempliorius perskaito ryšį, kai reikia atnaujinti, ir priima tik kitą, nepasibaigusį prieigos raktą. Kitu atveju atnaujinimas išjungiamas nenutrūkus ar neišaktyvinus ryšio arba neįskaičiuojant atnaujinimo pertraukiklio gedimo. Tikrosios tiekėjų autentifikavimo nesėkmės vis dar naudoja įprastą gedimų apskaitą, eksponentinį atšalimą ir įprastą kliento klaidą; paskyros išjungimas išlieka visam laikui. Sinchronizuokite savininko pasuktus prieigos raktus prieš pasibaigiant prieigos prieigos raktų galiojimo laikui (numatytasis aktyvus atnaujinimas yra penkios minutės) arba iš naujo importuokite Codex auth failą. Pasyvus importavimas saugo pateiktus prieigos raktus nepatvirtindamas jų prieigos rakto galutiniame taške. Rankinis dashboard/API atnaujinimas grąžina `409 refresh_disabled`; nauji OAuth prisijungimai nepakitę. Žr. [aplinkos nuorodą](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-„One Node“ procesas yra** viena V8 krūva** . Du persidengiantys ~ 3 MiB / ~ 750k žetonų kodavimo agentas `POST /v1/responses` (RTK + Caveman) nutraukia tą krūvą esant ~ 12 Gi (`FATAL ERROR: Reached heap limit`) ir gali OOM 16 Gi cgrupę. Žr. [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). Tas matavimas yra a** atmintis-biudžetas** įspėjimas, o ne produktas hard-max iš dviejų vienu metu vykstančių ilgų `/v1/responses`. Sunkusis pokalbių priėmimas yra apribotas automatiškai gautu apdorojimo baitų biudžetu (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`), kurio dydis yra tas pats V8/cgroup lubos — viršijantis jį aukštyn (arba nustačius seną `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` užklausų skaičiaus viršutinę ribą) jau tokio dydžio procese, vėl įvedamas nutraukimas. Maži pokalbiai, `/healthz`, `/v1/models` ir MCP yra** ne** toje kepure.
+„One Node“ procesas yra** viena V8 krūva** . Du persidengiantys ~ 3 MiB / ~ 750k žetonų kodavimo agentas `POST /v1/responses` (RTK + Caveman) nutraukia tą krūvą esant ~ 12 Gi (`FATAL ERROR: Reached heap limit`) ir gali OOM 16 Gi cgrupę. Žiūrėkite [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). Tas matavimas yra a** atmintis-biudžetas** įspėjimas, o ne produktas hard-max iš dviejų vienu metu vykstančių ilgų `/v1/responses`. Sunkusis pokalbių priėmimas yra apribotas automatiškai gaunamu apdorojimo baitų biudžetu (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`), kurio dydis yra tas pats V8/cgroup lubos — nepaisydamas jo aukštyn (arba nustačius seną `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` užklausų skaičiaus ribą) jau tokio dydžio procese, vėl įvedamas nutraukimas. Maži pokalbiai, `/healthz`, `/v1/models` ir MCP yra** ne** toje kepure.
 
 ### Vienas procesas: daugiau nei du ilgi `/v1/responses`
 
-A** sveikas** procesas (krūva žemiau `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, numatytasis `0.75`)** gali** paleiskite daugiau nei du ilgus `POST /v1/responses` vienu metu, kai viso proceso skrydžio baitų biudžete (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) dar yra vietos. Korpusai, esantys arba didesni už `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (numatytasis 256 KiB), naudojasi tokiomis pat sunkiomis nuomos sutartimis kaip ir sudėtingos struktūros užklausos ir naudoja tą patį [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` pabėgimą (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Dešimtys vienu metu veikiančių ilgų SSE klientų (operatoriams dažnai reikia 40–50) yra a** atmintis-biudžetas** klausimas — dydžio krūva + primary/headroom lizdai + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — nėra griežta „max 2“ produkto riba. Slėgio krūva vis dar išsiskiria su pakartotinai bandomu `503`, todėl #7849 negrįžta.
+A** sveikas** procesas (krūva žemiau `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, numatytasis `0.75`)** gali** paleiskite daugiau nei du ilgus `POST /v1/responses` vienu metu, kai viso proceso skrydžio baitų biudžete (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) dar yra vietos. Korpusai, esantys arba didesni už `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (numatytasis 256 KiB), nuomojami taip pat, kaip ir sudėtingos struktūros užklausos, ir naudoja tą patį [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` pabėgimą (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Dešimtys vienu metu veikiančių ilgų SSE klientų (operatoriams dažnai reikia 40–50) yra a** atmintis-biudžetas** klausimas — dydžio krūva + primary/headroom lizdai + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — nėra griežta „max 2“ produkto riba. Slėgio krūva vis tiek išsilieja su pakartotinai bandomu `503`, todėl #7849 negrįžta.
 
 Į** dauginti krūvas** (nepriklausomos V8 senosios erdvės)** šiandien** :
 
@@ -728,7 +691,7 @@ A** sveikas** procesas (krūva žemiau `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO
 
 Seanso ir paskyros giminingumas taip pat gali būti bendrinamas per Redis: kiekvienam procesui nustatykite `OMNIROUTE_SESSION_AFFINITY_STORE=redis` ir `REDIS_URL` su tuo pačiu `REDIS_KEY_PREFIX` ir teigiamu `sessionAffinityTtlMs` nustatymu. Smeigtukai išsprendžia maišos naudojimo paskyros tapatybes kiekvienam procesui tinkamam vietiniam ryšiui, todėl OAuth paskyrose su atitinkančiais tapatybės metaduomenimis nereikia turėti atitinkamo ryšio IDs. Žinomos paskyros tapatybės turi viršenybę prieš prieštaraujančią vietinę IDs kaiščio skiriamąją gebą ir apsaugotą iškeldinimą; įrašai be tapatybės (arba iškeldinami skambintojai be tapatybės) išlaiko seną ID apsaugą. Paskyroms be stabilios naudojimo tapatybės vis tiek reikia atitikti IDs. Redis klaidos arba skambučiai, viršijantys 100 ms, grįžta į vietinį SQLite. Kiekviena Redis affinity store apriboja neįvykdytas operacijas iki 8, apeina Redis iš karto, kai pilna, ir atlaisvina laiko tarpsnius tik tada, kai baigiasi pagrindinis darbas, o ne skambinančiojo termino pabaigoje. Per Redis nutrūkimą nėra bendros tiesos: kiekvienas egzempliorius grįžta į savo vietinį giminingumą, seansai gali būti pakartotinai prisegti vieną kartą ir egzemplioriai gali skirtis. Lipnumas vėl susilieja per Redis kai atsistato. Laukia skirtasis laikas, o ne išsiųstas EVAL, kuris gali nusileisti po atsarginės dalies. Maršruto rašymas lygina tikslią reikšmę, pastebėtą priimant sprendimą dėl nukreipimo, o ne naują mutacijos laiko skaitymą; pastebėtas praleidimas arba SQLite atsarginis stebėjimas palyginamas su neesančiu Redis klavišu. Pasenę kaiščiai pakeičiami vienu CAS, todėl pavėluota komanda negali pakeisti ar ištrinti naujesnio kito kaiščio. Redis nuskaito atomiškai grąžina reikšmę ir likusį serverį TTL; teigiamas PTTL (arba be galiojimo pabaigos) lemia gyvumą, o ne rašytojo JSON laiko žyma ar skaitytojo laikrodis. Vietos momentinės nuotraukos priskiria tą likusią TTL vietiniam terminui; esami JSON raktai išlieka įskaitomi, o jų neapdoroti baitai išsaugomi CAS. Redis yra vienintelis tiesos šaltinis, kol jis atsako. Patvirtinti bendrinami pakeitimai, palietimai ir ištrynimai pašalina vietinį įrašą, niekada jo neįdiekite ir neatnaujinkite. SQLite Redis kelyje turi tik šio egzemplioriaus atsarginius sprendimus dėl Redis klaidų, skirtojo laiko arba priėmimo prisotinimo, kaip ir anksčiau, apribota TTL. Trūksta vietinio PIN kodo vėlesnio gedimo metu kainuoja vieną naują pasirinkimą (vieną greitą talpyklos praleidimą), o ne neteisingą ar iškeltą paskyrą. Atmesti papildymai grąžina bendrinamą laimėtoją ir likusį TTL : įprasta atranka dar kartą patikrina susietą vietinį terminą ir naudoja vis dar gyvą tinkamą laimėtoją, paliečiant tos paskyros naudojimą ir registravimą be kito bendro rašymo. Jei jis nepasiekiamas, pasirinkus išlaikomas vietinis kandidatas, bendrai naudojamas PIN kodas paliekamas nepakeistas ir išsiunčiamas vienas derinimo pranešimas. Atmestas CAS nerašo SQLite; Redis klaidos, skirtasis laikas arba priėmimo prisotinimas taiko esamą vietinę operaciją. Jei išsiųstos mutacijos atsakymas gaunamas pasibaigus skirtajam laikui (priimta, atmesta arba klaida), sinchroninis tikslios serijinės vertės palyginimas ir ištrynimas pašalina tik baitui identišką skirtojo laiko atsarginę eilutę. Tarp šio palyginimo ir ištrynimo nereikia laukti; išsaugomas naujesnis gedimo raštas. Apsaugotas iškeldinimas pašalina nepavykusios paskyros vietinį PIN kodą, net jei Redis nuleistas, ir vėl išvalo jį patvirtinus bendrąjį iškeldinimą. Laukiama ankstesnių bendrinamų atsakymų negali atkurti iškeldinto vietinio PIN kodo, nes bendri pasisekimai niekada nerašo SQLite. Vėlesnis gedimo atsarginis atšaukimas gali atkurti paskyrą; vėliau priimtas bendras rašymas egzistuoja tik Redis. Redis misses nesikreipia į vietinę atsarginę būseną. Kai tvarkyklė išjungta, naujai pasirinkti kaiščiai išlaiko seną keturių laukų SQLite JSON formą; tik Redis maršrutizacija prideda maišos paskyros tapatybę. Iš anksto gauti kaiščiai dar kartą tikrinami pasibaigus jų galiojimo laikui. Redis ne nuomos pasirinkimas iš naujo nuskaito parduotuvę, tačiau planuojant sinchroninę nuomą vis tiek galima naudoti kaištį, iškeltą tarp išankstinio gavimo ir planavimo (priimtas geriausių pastangų langas). Nuomos įsipareigojimas negali pakeisti paskyrų po ilgalaikės pretenzijos: atmetus papildymą, jis išlaiko pretenziją tik tos užklausos kandidatą ir nepaliečia bendrinamo laimėtojo, todėl susitarimas tarp atvejų yra ribojamas šiuo keliu. Likusi lentelės dalis vis dar galioja: nebendrinamas kombinuotųjų seansų klampumas, vietiniai Codex posūkio kaiščiai, paskyros semaforai, blokavimai, išlaidų limitai, konfigūracija ar skambučių žurnalai.
 
-Techninė įranga: vienu metu vienu metu esantis ilgas `/v1/responses` yra a** atmintis-biudžetas** klausimas (heap + inflight-byte / #10110). `N` nepriklausomi `DATA_DIR` s vis dar daugina krūvas: pagrindinis RAM turi apimti `N × cgroup`, o ne „vieną 16 Gi pod su N = 8“. Niekada `replicas > 1` viename SQLite faile.
+Techninė įranga: vienu metu vienu metu esantis ilgas `/v1/responses` yra a** atmintis-biudžetas** klausimas (heap + inflight-byte / #10110). `N` nepriklausomas `DATA_DIR` s vis tiek daugina krūvas: pagrindinis RAM turi apimti `N × cgroup`, o ne „vieną 16 Gi pod su N = 8“. Niekada `replicas > 1` viename SQLite faile.
 
 Sukurkite eskizą (dvi krūvos, du tomai — ne `deploy.replicas: 2`):
 
@@ -757,57 +720,32 @@ volumes:
   omniroute-b-data:
 ```
 
-Proceso tankis (suspaudimas nuo HTTP izoliato) yra [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). Vienas loginis klasteris bendroje patvarioje būsenoje yra [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+Proceso tankis (suspaudimas nuo HTTP izoliato) yra [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). Vienas loginis klasteris bendroje patvarioje būsenoje yra [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
 
-## „Gemini“ regioninės klaidos „Docker“ aplinkoje
+## Gemini regioninės klaidos Docker viduje
 
-„Google AI Studio“ / „Gemini API“ gali grąžinti HTTP 400 klaidą su FAILED_PRECONDITION ir
-`User location is not supported for the API use.` Sėkminga užklausa pagrindinėje sistemoje
-neįrodo, kad konteineris naudoja tą patį išeinantį maršrutą. DNS eiliškumas,
-IPv4/IPv6 ryšys, VPN maršrutizavimas ir sukonfigūruoti tarpiniai serveriai gali skirtis. Patikrinkite
-[„Google“ palaikomus regionus](https://ai.google.dev/gemini-api/docs/available-regions)
-ir faktinį ryšio maršrutą; vien ši klaida nereiškia, kad API raktas yra netinkamas.
+Google AI Studio / Gemini API gali grąžinti HTTP 400 su FAILED_PRECONDITION ir `User location is not supported for the API use.` Sėkminga užklausa pagrindiniame kompiuteryje neįrodo, kad konteineris naudoja tą patį išvykimo maršrutą. DNS tvarka, IPv4/IPv6 ryšys, VPN maršrutas ir sukonfigūruoti tarpiniai serveriai gali skirtis. Patikrinkite [Google palaikomus regionus](https://ai.google.dev/gemini-api/docs/available-regions) ir tikrąjį ryšio maršrutą; Vien ši klaida nenustato blogo API rakto.
 
 ### Pirmenybę teikite konkretaus ryšio tarpiniam serveriui
 
-Paveiktam „Gemini“ ryšiui naudokite „OmniRoute“
-[konkretaus ryšio tarpinio serverio konfigūraciją](../ops/PROXY_GUIDE.md#4-level-proxy-system),
-tada pakartokite **Ryšio patikrą** ir mažą užklausą
-su tuo pačiu modeliu. Taip maršruto pakeitimas taikomas tik tam ryšiui. Patikrinkite,
-ar tarpinis serveris pasiekiamas iš konteinerio ir ar ryšys iš tiesų jį pasirenka.
-Maršruto pakeitimas negarantuoja, kad aukštesnio lygmens paslauga bus prieinama tame regione.
+Paveiktam Gemini ryšiui naudokite OmniRoute[tarpinio serverio konfigūraciją](../ops/PROXY_GUIDE.md#4-level-proxy-system), tada pakartokite** Bandomasis ryšys** ir mažas prašymas su tuo pačiu modeliu. Taip maršruto parinkimo pakeitimas bus taikomas šiam ryšiui. Patikrinkite, ar tarpinis serveris pasiekiamas iš konteinerio ir ar ryšys tikrai jį pasirenka. Maršruto pakeitimas negarantuoja regioninio tinkamumo prieš srovę.
 
-### Palyginkite pagrindinės sistemos ir konteinerio tinklą
+### Palyginkite pagrindinio kompiuterio ir konteinerio tinklą
 
-Lygindami autentifikuotų užklausų rezultatus naudokite tą patį raktą, modelį ir užklausą; niekada
-į problemos aprašą neįklijuokite prisijungimo duomenų, tarpinio serverio slaptažodžių ar visų autorizavimo antraščių.
-Pirmiausia patikrinkite, kurias adresų šeimas pateikia OS vardų išsprendimo priemonė, naudodami tą pačią komandą
-pagrindinėje sistemoje ir konteineryje:
+Lyginant autentifikuotus rezultatus, raktas, modelis ir užklausa turi būti identiški; Niekada į problemą neįklijuokite kredencialų, tarpinio serverio slaptažodžių ar pilnų įgaliojimų antraščių. Pirmiausia patikrinkite, kurias adresų šeimas siūlo OS solver, naudodami tą pačią komandą pagrindiniame kompiuteryje ir konteinerio viduje:
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-Pakeiskite `omniroute` jūsų naudojama paslauga (pavyzdžiui, `omniroute-web`). Šios
-komandos išveda adresų šeimas be prisijungimo duomenų ar IP adresų. Grąžinta reikšmė `6`
-rodo tik IPv6 DNS rezultatą: ji **neįrodo**, kad IPv6 maršrutas yra tinkamas naudoti ar kad yra prieiga prie API.
-Jei įdiegta `curl`, abiejose aplinkose palyginkite
-`curl -4 -I https://generativelanguage.googleapis.com`
-su `curl -6 -I https://generativelanguage.googleapis.com`.
-HTTP atsakymas patvirtina šio patikrinimo ryšį, net jei tai yra neautentifikuotos užklausos
-klaida; „Gemini“ tinkamumą naudoti patikrina tik autentifikuota modelio užklausa.
+Pakeiskite `omniroute` į jūsų vykdomą paslaugą (pvz., `omniroute-web`). Šios komandos spausdina adresų šeimas be kredencialų arba IP adresų. Grąžintas `6` rodo tik IPv6 DNS rezultatą: taip** ne** įrodyti tinkamą IPv6 maršrutą arba API prieigą. Ten, kur įdiegtas `curl`, palyginkite `curl -4 -I https://generativelanguage.googleapis.com` su `curl -6 -I https://generativelanguage.googleapis.com` abiejose aplinkose. HTTP atsakymas įrodo šio zondo ryšį, net jei tai neautentizuota klaida; Tik autentifikuoto modelio užklausa tikrina Gemini tinkamumą.
 
-### Pagrindinės sistemos lygmens alternatyva: veikiantis IPv6 ir vardų išsprendimo politika
+### Alternatyva prieglobos lygyje: veikianti IPv6 ir sprendiklio politika
 
-Pranešimo [#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762) autorius savo
-aplinkoje atkūrė prieigą įjungęs konteinerio IPv6 ir pakeitęs glibc adresų
-pasirinkimą. Laikykite tai konkrečiai aplinkai skirta alternatyva. Prieš keisdami vardų išsprendimo nuostatas
-įsitikinkite, kad pagrindinės sistemos IPv6, konteinerio išeinantis ryšys / maršrutizavimas ir užkardos taisyklės veikia.
-Vien privatus ULA adresas nepatvirtina viešojo IPv6 ryšio.
+[#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) reporteris atkūrė prieigą prie savo aplinkos, įjungdamas konteinerį IPv6 ir pakeisdamas „glibc“ adreso pasirinkimą. Laikykite tai kaip su aplinka susijusią alternatyvą. Patvirtinkite veikiančio pagrindinio kompiuterio IPv6, konteinerio egress/routing ir ugniasienės taisykles prieš koreguodami sprendiklio nuostatas. Pats privatus ULA adresas nesukuria viešojo IPv6 ryšio.
 
-Paslaugoms, kurios jau prijungtos prie numatytojo „Compose“ tinklo, šis fragmentas įjungia
-IPv6 tame tinkle; išsaugokite likusią paslaugos, prievadų, tomų ir konfigūracijos dalį:
+Paslaugoms, kurios jau prijungtos prie numatytojo „Compose“ tinklo, šis fragmentas įgalina IPv6 tame tinkle; išlaikyti likusią paslaugą, prievadus, apimtis ir konfigūraciją:
 
 ```yaml
 networks:
@@ -815,30 +753,13 @@ networks:
     enable_ipv6: true
 ```
 
-Jei naudojamas vardinis tinklas, įjunkite IPv6 tame tinkle, prie kurio paslauga iš tikrųjų prisijungia. „Docker“ gali
-skirti ULA potinklį; aiškiai nurodytą, su kitais nepersidengiantį potinklį rinkitės tik tada, kai to reikia jūsų tinklui.
-Žr. [„Docker“ IPv6 tinklo dokumentaciją](https://docs.docker.com/engine/daemon/ipv6/)
-ir [„Compose“ tinklo parinktis](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
+Pavadintam tinklui įjunkite jį tinkle, prie kurio paslauga iš tikrųjų prisijungia. Docker gali skirti ULA potinklį; pasirinkite aiškų, nepersidengiantį potinklį tik tada, kai to reikia jūsų tinklui. Žr. [Docker IPv6 tinklo kūrimas](https://docs.docker.com/engine/daemon/ipv6/) ir [tinklo kūrimo parinktis](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
 
-**glibc pagrįstame atvaizde** `/etc/gai.conf` gali pakeisti adresų pasirinkimą. Dabartinio
-saugyklos Dockerfile pagrindas yra „Debian“; pasirinktiniai musl pagrįsti atvaizdai šio mechanizmo nenaudoja.
-Aprašytas pakeitimas pakeičia ULA žymą iš `label fc00::/7 6` į
-`label fc00::/7 1`. Pradėkite nuo visos atvaizdo politikos lentelės ir išsaugokite kitus jos
-įrašus: pridėjus `label` arba `precedence` įrašą pakeičiama numatytoji lentelė, todėl failo,
-kuriame yra tik pakeista eilutė, nepakanka.
-[glibc konfigūracijos žinyne](https://github.com/bminor/glibc/blob/master/posix/gai.conf)
-aprašyta ši elgsena. Prijunkite peržiūrėtą failą tik skaitymo režimu prie `/etc/gai.conf`
-ir iš naujo sukurkite paslaugą, kad pakeitimai būtų pritaikyti.
+Ant a** glibc pagrindu sukurtas vaizdas** , `/etc/gai.conf` gali pakeisti adreso pasirinkimą. Dabartinė saugykla Dockerfile naudoja Debian; pasirinktiniai musliniai vaizdai neturi šio mechanizmo. Pateiktas koregavimas pakeičia ULA etiketę iš `label fc00::/7 6` į `label fc00::/7 1`. Pradėkite nuo visos vaizdo strategijos lentelės ir išsaugokite kitus jo įrašus: pridėjus `label` arba `precedence` įrašą, ši numatytoji lentelė pakeičiama, todėl failo, kuriame yra tik pakeista eilutė, nepakanka. [Glibc konfigūracijos nuoroda](https://github.com/bminor/glibc/blob/master/posix/gai.conf) dokumentuoja tą semantiką. Prijunkite peržiūrėtą failą tik skaitymui `/etc/gai.conf` ir iš naujo sukurkite paslaugą, kad ją pritaikytumėte.
 
-Tai pakeičia OS adresų pasirinkimą **visam išeinančiam srautui tame konteineryje**.
-Tai nepriverčia kiekvienos programos pasirinkti IPv6: „Node“ DNS eiliškumas ir ryšio
-pasirinkimas taip pat yra svarbūs. Visų pirma `--dns-result-order=ipv4first` pirmenybę teikia IPv4 ir
-nėra sprendimas, kai problema kyla naudojant tik IPv4. Žr. [„Node“ DNS eiliškumą](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
+Tai pakeičia OS adreso pasirinkimą** visas išeinantis srautas tame konteineryje** . Tai neverčia kiekvienos programos pasirinkti IPv6: mazgo DNS tvarka ir ryšio pasirinkimas taip pat svarbūs. Visų pirma, `--dns-result-order=ipv4first` teikia pirmenybę IPv4 ir nėra vaistas nuo IPv4-only gedimo. Žr. [mazgo DNS užsakymas](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
 
-Po bet kokio pagrindinės sistemos lygmens pakeitimo iš naujo patikrinkite „Gemini“ ir kitus savo paslaugų teikėjus. Norėdami atšaukti pakeitimus,
-pašalinkite pasirinktinio `gai.conf` prijungimą, atkurkite ankstesnę tinklo konfigūraciją ir
-techninės priežiūros laikotarpiu iš naujo sukurkite paveiktą paslaugą / tinklą. Pakartotinis tinklo sukūrimas
-gali sutrikdyti kitų prie jo prijungtų konteinerių veikimą; neištrinkite nuolatinių duomenų tomo.
+Pakeitę pagrindinio kompiuterio lygį iš naujo išbandykite Gemini ir kitus savo teikėjus. Norėdami atšaukti, pašalinkite pasirinktinį `gai.conf` laikiklį, atkurkite ankstesnę tinklo konfigūraciją ir per priežiūros langą iš naujo sukurkite paveiktą service/network. Tinklo atkūrimas gali nutraukti kitus prie jo prijungtus konteinerius; neištrinkite nuolatinio duomenų kiekio.
 
 ## Svarbios pastabos
 
