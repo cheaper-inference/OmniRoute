@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b130",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b130-aa065384297c",
+    "candidateSha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
+    "baseSha": "648457c0b33ad70ebbca4f371ab1764f08c9c0f5",
+    "treeSha": "ec71cb614ec3ab917b1ca5b8f15fffe79a2ecc10",
+    "prs": [
+      {
+        "n": 21086,
+        "head": "0ad07c4dff44436e7a58ddf9fa5cc650671cabb8",
+        "title": "fix(dashboard): keep named combos when saving an API key with All combos on",
+        "author": "fouadSalkini",
+        "labeledAt": "2026-12-09T16:45:33Z"
+      },
+      {
+        "n": 22290,
+        "head": "5bcf8ad22a2ddf01926c0edbb928fef1d459b45a",
+        "title": "fix(security): fail closed when API key encryption falls back to plaintext",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-09T16:45:39Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-09T16:54:08.154Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "648457c0b33ad70ebbca4f371ab1764f08c9c0f5",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 129,
-    "ciRuns": 130,
+    "batchSeq": 130,
+    "ciRuns": 131,
     "landedPrs": 236,
     "landedBatches": 121,
     "redBatches": 13,
@@ -88,16 +115,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T21:55:37.953Z",
-      "type": "landed",
-      "batchId": "b80",
-      "prs": [
-        22450
-      ],
-      "sha": "e2d923ad7f9ef3f3b783fe4bca890eef282f833b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47928229922"
-    },
     {
       "at": "2026-12-07T22:28:32.049Z",
       "type": "batch-started",
@@ -2938,8 +2955,26 @@
       ],
       "sha": "648457c0b33ad70ebbca4f371ab1764f08c9c0f5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48346910089"
+    },
+    {
+      "at": "2026-12-09T16:54:34.958Z",
+      "type": "batch-started",
+      "batchId": "b130",
+      "prs": [
+        21086,
+        22290
+      ],
+      "sha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
+      "detail": "2 PR(s) on 648457c0b33a; window 9",
+      "labeledAt": {
+        "21086": "2026-12-09T16:45:33Z",
+        "22290": "2026-12-09T16:45:39Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48354727304"
     }
   ],
-  "updatedAt": "2026-12-09T16:18:03.826Z",
+  "updatedAt": "2026-12-09T16:54:36.876Z",
   "batchWindow": 9
 }
