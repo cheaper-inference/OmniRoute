@@ -40,27 +40,34 @@ import {
  * `text/event-stream` frames. Messages are collected only to distinguish a rejected request
  * from a healthy one — they are never echoed back to the caller.
  */
+function metaAiResponseFrames(responseText: string): string[] {
+  const frames = responseText
+    .split(/\r?\n/)
+    .map((line) => /^\s*data:\s*(.+)$/.exec(line)?.[1]?.trim())
+    .filter((frame): frame is string => Boolean(frame));
+  return [...new Set([responseText.trim(), ...frames])].filter(Boolean);
+}
+
+/** Messages from one JSON frame's GraphQL `errors` array (empty when absent). */
+function graphqlErrorMessages(frame: string): string[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(frame);
+  } catch {
+    return [];
+  }
+  const errors = (parsed as { errors?: unknown } | null)?.errors;
+  if (!Array.isArray(errors)) return [];
+  return errors
+    .map((entry) => (entry as { message?: unknown } | null)?.message)
+    .filter(
+      (message): message is string => typeof message === "string" && message.trim().length > 0
+    )
+    .map((message) => message.trim());
+}
+
 function collectMetaAiGraphqlErrors(responseText: string): string[] {
-  const messages: string[] = [];
-  const candidates = [responseText.trim()];
-  for (const line of responseText.split(/\r?\n/)) {
-    const match = /^\s*data:\s*(.+)$/.exec(line);
-    if (match?.[1]) candidates.push(match[1].trim());
-  }
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    try {
-      const parsed = JSON.parse(candidate) as { errors?: unknown };
-      if (!Array.isArray(parsed.errors)) continue;
-      for (const entry of parsed.errors) {
-        const message = (entry as { message?: unknown } | null)?.message;
-        if (typeof message === "string" && message.trim()) messages.push(message.trim());
-      }
-    } catch {
-      // Not a JSON frame — the login/rate-limit text checks above already covered it.
-    }
-  }
-  return [...new Set(messages)];
+  return [...new Set(metaAiResponseFrames(responseText).flatMap(graphqlErrorMessages))];
 }
 
 export async function validateMuseSparkWebProvider({ apiKey, providerSpecificData = {} }: any) {
