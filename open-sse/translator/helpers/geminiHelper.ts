@@ -544,6 +544,17 @@ function expandShorthandProperties(record: JsonRecord): void {
   }
 }
 
+// A bare property map (no schema keywords at all) becomes `{ type: "object", properties: map }`.
+function wrapBarePropertyMap(record: JsonRecord): void {
+  if (!isBarePropertyMap(record)) return;
+  const props = { ...record };
+  for (const key of Object.keys(record)) {
+    delete record[key];
+  }
+  record.type = "object";
+  record.properties = props;
+}
+
 // Pre-pass for Cloud Code (#12269): boolean `required` on a property and nested
 // bare property maps both survive the later phases and 400 Gemini's proto.
 // Mirrors CLIProxyAPI normalizeMalformedSchemaObjects.
@@ -563,14 +574,7 @@ function normalizeMalformedSchemaObjects(
 
   const record = obj as JsonRecord;
   if (parentKey === undefined || !SCHEMA_MAP_KEYS.has(parentKey)) {
-    if (isBarePropertyMap(record)) {
-      const props = { ...record };
-      for (const key of Object.keys(record)) {
-        delete record[key];
-      }
-      record.type = "object";
-      record.properties = props;
-    }
+    wrapBarePropertyMap(record);
     // Only on schema nodes: a schema map's own `properties` key is a property name.
     expandShorthandProperties(record);
   }
