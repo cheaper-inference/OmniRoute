@@ -134,6 +134,7 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
   "magnific",
   "deepai",
   "deapi",
+  "yir",
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([
@@ -281,6 +282,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
   "segmind",
   "novita",
   "deapi",
+  "yir",
 ]);
 
 // IDE Providers: editors with built-in AI subscription (separate section in UI).

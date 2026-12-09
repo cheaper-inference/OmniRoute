@@ -556,6 +556,32 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
     ],
   },
+  // Yir image & video router: Sora-style async jobs on its OpenAI-compatible surface,
+  // handled by the "yir-video-job" preset. Model ids are Yir catalog ids; Yir picks the
+  // upstream channel per job and fails over between channels itself.
+  yir: {
+    id: "yir",
+    baseUrl: "https://gateway.yir.ai/openai/v1/videos",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "yir-video-job",
+    models: [
+      { id: "google/veo-3.1-generate-001", name: "Veo 3.1 (Yir)" },
+      { id: "google/veo-3.1-fast-generate-001", name: "Veo 3.1 Fast (Yir)" },
+      { id: "google/veo-3.1-lite-generate-001", name: "Veo 3.1 Lite (Yir)" },
+      { id: "klingai/kling-4.0", name: "Kling 4.0 (Yir)" },
+      { id: "klingai/kling-3.0", name: "Kling 3.0 (Yir)" },
+      { id: "bytedance/seedance-2.5", name: "Seedance 2.5 (Yir)" },
+      { id: "bytedance/seedance-2.0", name: "Seedance 2.0 (Yir)" },
+      { id: "bytedance/seedance-2.0-fast", name: "Seedance 2.0 Fast (Yir)" },
+      { id: "minimax/hailuo-2.3", name: "Hailuo 2.3 (Yir)" },
+      { id: "minimax/minimax-h3", name: "MiniMax H3 (Yir)" },
+      { id: "alibaba/wan-3.0", name: "Wan 3.0 (Yir)" },
+      { id: "alibaba/happyhorse-1.1", name: "HappyHorse 1.1 (Yir)" },
+      { id: "spacexai/grok-imagine-video-1.5", name: "Grok Imagine Video 1.5 (Yir)" },
+      { id: "sand-ai/magi-2", name: "MAGI-2 (Yir)" },
+    ],
+  },
   // Last on purpose, as in the image registry: renderhour/<model> addresses these.
   renderhour: RENDERHOUR_VIDEO_PROVIDER,
 };

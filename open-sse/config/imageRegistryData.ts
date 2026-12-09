@@ -718,6 +718,36 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     ],
     supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
   },
+
+  // Yir image & video router (https://yir.ai). OpenAI-compatible surface:
+  // https://yir.ai/docs/integrations/openai-compatibility. Yir routes each job to an
+  // upstream channel and fails over to the next one itself. Model ids are Yir catalog
+  // ids; `size` maps to the model's nearest resolution tier and aspect ratio, and `n`
+  // must be 1. The request holds the connection until the image is ready.
+  yir: {
+    id: "yir",
+    baseUrl: "https://gateway.yir.ai/openai/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      { id: "openai/gpt-image-2", name: "GPT Image 2 (Yir)" },
+      { id: "openai/gpt-image-1.5", name: "GPT Image 1.5 (Yir)" },
+      { id: "google/nano-banana-3", name: "Nano Banana 3 (Yir)" },
+      { id: "google/nano-banana-pro", name: "Nano Banana Pro (Yir)" },
+      { id: "google/nano-banana-2", name: "Nano Banana 2 (Yir)" },
+      { id: "bytedance/seedream-5.5", name: "Seedream 5.5 (Yir)" },
+      { id: "bytedance/seedream-5.0-pro", name: "Seedream 5.0 Pro (Yir)" },
+      { id: "bfl/flux-3-image", name: "FLUX 3 Image (Yir)" },
+      { id: "bfl/flux-2-pro", name: "FLUX.2 Pro (Yir)" },
+      { id: "alibaba/qwen-image-3.0-pro", name: "Qwen Image 3.0 Pro (Yir)" },
+      { id: "alibaba/z-image-turbo", name: "Z-Image Turbo (Yir)" },
+      { id: "spacexai/grok-imagine-image-2.0", name: "Grok Imagine Image 2.0 (Yir)" },
+      { id: "ideogram/ideogram-4.5", name: "Ideogram 4.5 (Yir)" },
+      { id: "midjourney/midjourney-v8.2", name: "Midjourney V8.2 (Yir)" },
+    ],
+    supportedSizes: ["auto", "1024x1024", "1536x1024", "1024x1536"],
+  },
   nanogpt: {
     id: "nanogpt",
     baseUrl: "https://nano-gpt.com/api/v1/images/generations",

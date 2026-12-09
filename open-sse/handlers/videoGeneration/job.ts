@@ -319,6 +319,40 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     maxPolls: 120,
     pollIntervalMs: 5000,
   },
+  // Yir OpenAI-compatible gateway (https://gateway.yir.ai/openai). Same Sora contract as
+  // deAPI: POST /v1/videos → { id, status: "queued" }; GET /v1/videos/{id} moves through
+  // queued → in_progress → completed | failed (a cancelled job also reports failed) and
+  // carries no URL. The clip is served by the key-gated GET /v1/videos/{id}/content.
+  // `seconds` is a string; a first frame goes in `input_reference: { image_url }`.
+  // Yir may retry a job on another upstream channel, so allow 15 minutes.
+  "yir-video-job": {
+    id: "yir-video-job",
+    displayName: "Yir Video",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: "https://gateway.yir.ai/openai",
+    submit: {
+      method: "POST",
+      path: "/v1/videos",
+      buildBody: ({ model, prompt, duration, extras }) => ({
+        model,
+        prompt,
+        ...(typeof duration === "number" ? { seconds: String(duration) } : {}),
+        ...extras,
+      }),
+    },
+    taskIdPath: "id",
+    poll: { pathTemplate: "/v1/videos/{taskId}" },
+    statusPath: "status",
+    statusDone: ["completed"],
+    statusFailed: ["failed"],
+    resultPath: "url",
+    resultUrlTemplate: "/v1/videos/{taskId}/content",
+    resultNeedsAuth: true,
+    resultFormat: "mp4",
+    maxPolls: 180,
+    pollIntervalMs: 5000,
+  },
 };
 
 /** Resolve a configured job preset; null when the preset is unknown/none. */
