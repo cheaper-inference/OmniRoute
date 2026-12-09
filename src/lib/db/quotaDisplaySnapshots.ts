@@ -16,7 +16,11 @@ export function getQuotaDisplaySnapshots(): QuotaDisplaySnapshot[] {
     .prepare(
       // Walk distinct window keys with the existing (connection_id, window_key, created_at, id)
       // index. DISTINCT/ROW_NUMBER would still visit historical observations on every poll.
-      `WITH RECURSIVE windows(connection_id, provider, window_key) AS (
+      // The statement starts with SELECT (the CTE sits in a subquery): read-only guards classify
+      // a statement by its first keyword, and a leading WITH reads as a possible write.
+      `SELECT connection_id, window_key, remaining_percentage, next_reset_at, created_at, raw_data
+       FROM (
+       WITH RECURSIVE windows(connection_id, provider, window_key) AS (
          SELECT c.id, c.provider, (
            SELECT s.window_key FROM quota_snapshots s WHERE s.connection_id = c.id
            ORDER BY s.window_key LIMIT 1
@@ -34,7 +38,8 @@ export function getQuotaDisplaySnapshots(): QuotaDisplaySnapshot[] {
          SELECT s.id FROM quota_snapshots s
          WHERE s.connection_id = w.connection_id AND s.window_key = w.window_key AND s.provider = w.provider
          ORDER BY s.created_at DESC, s.id DESC LIMIT 1
-       ) WHERE w.window_key IS NOT NULL`
+       ) WHERE w.window_key IS NOT NULL
+       )`
     )
     .all() as QuotaDisplaySnapshot[];
 }
