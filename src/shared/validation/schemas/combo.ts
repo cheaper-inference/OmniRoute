@@ -26,7 +26,7 @@ import {
   agenticOrchestrationSchema,
   getOrchestrationPlanIssue,
   hasExplicitOrchestration,
-} from "@/lib/combos/orchestrationRoles";
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 
 // ──── Combo Schemas ────
 

@@ -122,6 +122,16 @@ interface GeminiPart {
   functionResponse?: GeminiFunctionResponse;
 }
 
+function functionCallPart(name: string, rawArguments: string | undefined, id?: string): GeminiPart {
+  let args: Record<string, unknown> = {};
+  try {
+    args = JSON.parse(rawArguments || "{}") as Record<string, unknown>;
+  } catch {
+    args = {};
+  }
+  return { functionCall: { ...(typeof id === "string" && id ? { id } : {}), name, args } };
+}
+
 /**
  * Per-stream mutable accumulator for OpenAI streamed tool calls. OpenAI emits
  * a tool call's `arguments` as partial JSON fragments across several delta
@@ -147,6 +157,22 @@ export function resolveToolCallIndex(
   if (keys.length === 0) return 0;
   const latest = Math.max(...keys);
   return tc.id && accum[latest].id && tc.id !== accum[latest].id ? latest + 1 : latest;
+}
+
+function accumulateToolCalls(state: GeminiToolCallState, calls: OpenAIToolCallDelta[]): void {
+  const accum = (state.toolCallAccum ??= {});
+  for (const tc of calls) {
+    const idx = resolveToolCallIndex(accum, tc);
+    const entry = (accum[idx] ??= { id: "", name: "", arguments: "" });
+    const id = typeof tc.id === "string" && tc.id !== entry.id ? tc.id : "";
+    const { name, arguments: rawArguments } = tc.function ?? {};
+    const nameFragment = typeof name === "string" ? name : "";
+    const argsFragment = typeof rawArguments === "string" ? rawArguments : "";
+    if (!chargeRetained(state, id.length + nameFragment.length + argsFragment.length)) continue;
+    entry.id = id || entry.id;
+    entry.name += nameFragment;
+    entry.arguments += argsFragment;
+  }
 }
 
 interface GeminiCandidate {
@@ -204,18 +230,7 @@ export function openAIChunkToGeminiChunk(
   // `arguments` across chunks, keyed by index). Requires a caller-supplied
   // per-stream `state`; nothing is emitted until finish_reason arrives.
   if (state && Array.isArray(delta.tool_calls)) {
-    const accum = (state.toolCallAccum ??= {});
-    for (const tc of delta.tool_calls) {
-      const idx = resolveToolCallIndex(accum, tc);
-      const entry = (accum[idx] ??= { id: "", name: "", arguments: "" });
-      const id = typeof tc.id === "string" && tc.id !== entry.id ? tc.id : "";
-      const grown =
-        id.length + (tc.function?.name?.length ?? 0) + (tc.function?.arguments?.length ?? 0);
-      if (!chargeRetained(state, grown)) continue;
-      if (id) entry.id = id;
-      if (tc.function?.name) entry.name += tc.function.name;
-      if (tc.function?.arguments) entry.arguments += tc.function.arguments;
-    }
+    accumulateToolCalls(state, delta.tool_calls);
   }
 
   // On finish, flush accumulated tool calls as complete functionCall parts.
@@ -223,15 +238,7 @@ export function openAIChunkToGeminiChunk(
     for (const key of Object.keys(state.toolCallAccum)) {
       const entry = state.toolCallAccum[Number(key)];
       if (!entry.name) continue;
-      let args: Record<string, unknown> = {};
-      try {
-        args = JSON.parse(entry.arguments || "{}") as Record<string, unknown>;
-      } catch {
-        args = {};
-      }
-      parts.push({
-        functionCall: { ...(entry.id ? { id: entry.id } : {}), name: entry.name, args },
-      });
+      parts.push(functionCallPart(entry.name, entry.arguments, entry.id));
     }
     // A repeated finish chunk must not emit the same calls again.
     state.toolCallAccum = {};
@@ -468,14 +475,7 @@ export async function convertOpenAIResponseToGemini(
   }
   // Tool calls → functionCall parts (arguments JSON string → object).
   for (const tc of toolCalls) {
-    let args: Record<string, unknown> = {};
-    try {
-      args = JSON.parse(tc.function?.arguments || "{}") as Record<string, unknown>;
-    } catch {
-      args = {};
-    }
-    const id = typeof tc.id === "string" ? tc.id : "";
-    parts.push({ functionCall: { ...(id ? { id } : {}), name: tc.function?.name || "", args } });
+    parts.push(functionCallPart(tc.function?.name || "", tc.function?.arguments, tc.id));
   }
 
   const finishReason = OPENAI_TO_GEMINI_FINISH_REASON[finish_reason ?? "stop"] ?? "STOP";

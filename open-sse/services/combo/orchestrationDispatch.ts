@@ -1,12 +1,11 @@
-import { abortable } from "@/lib/modelValidation/limits.ts";
 import {
   agenticOrchestrationSchema,
   OrchestrationConfigError,
   resolveOrchestrationRoleTargets,
   type OrchestrationRoleTargets,
-} from "@/lib/combos/orchestrationRoles.ts";
-import { normalizeComboModels, type ComboStep } from "@/lib/combos/steps.ts";
+} from "./orchestrationRoles.ts";
 import { ANTIGRAVITY_CLIENT_ONLY_MODEL_IDS } from "../../config/antigravityModelAliases.ts";
+import { abortable } from "../../utils/abortable.ts";
 import { errorResponse } from "../../utils/error.ts";
 import { handleAgenticPipelineChat } from "../agenticPipeline.ts";
 import type { resolveComboSetupConfig } from "../comboConfig.ts";
@@ -21,7 +20,9 @@ import type { PipelineStep } from "../pipeline.ts";
 import {
   filterTargetsByRequestCompatibility,
   getComboFromData,
+  normalizeComboModels,
   resolveComboRuntimeUnits,
+  type ComboStep,
   resolveComboTargets,
 } from "./comboStructure.ts";
 import { expandTargetsForAllStrategies } from "./connectionAwareExpansion.ts";

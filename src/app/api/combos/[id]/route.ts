@@ -28,7 +28,7 @@ import {
   normalizeComboCapabilityRoutes,
   synchronizeComboChatPlan,
 } from "@/lib/combos/capabilityRoutes";
-import { getOrchestrationPlanIssue } from "@/lib/combos/orchestrationRoles";
+import { getOrchestrationPlanIssue } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
 
 // Minimal shape for the fields we read off a combo row in this route.

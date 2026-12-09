@@ -2,7 +2,7 @@ import {
   ORCHESTRATION_ROLES,
   getOrchestrationStepId,
   type AgenticOrchestrationConfig,
-} from "@/lib/combos/orchestrationRoles";
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 
 /** Keep deleted role bindings reserved so a new step cannot inherit one. */
 export function identifyOrchestrationTargets<T extends object>(

@@ -1,7 +1,7 @@
 import { COMBO_ENDPOINTS, type ComboEndpoint } from "@omniroute/open-sse/config/comboEndpoints.ts";
 import { normalizeComboModels, type ComboStep } from "./steps";
 import { stripDeadComboConfigKeys } from "./deadConfigKeys";
-import { hasExplicitOrchestration } from "./orchestrationRoles";
+import { hasExplicitOrchestration } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 
 export type ComboCapabilityRoute = {
   models: ComboStep[];

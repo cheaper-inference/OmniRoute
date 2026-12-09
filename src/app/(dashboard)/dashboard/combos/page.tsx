@@ -49,7 +49,7 @@ import {
 import {
   getOrchestrationPlanIssue,
   type AgenticOrchestrationConfig,
-} from "@/lib/combos/orchestrationRoles";
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import type { ComboBuilderOptionsPayload } from "@/lib/combos/builderOptions";
 import { isHiddenComboStep } from "@/lib/combos/hiddenComboMemberMark";
 import Textarea from "@/shared/components/Textarea";

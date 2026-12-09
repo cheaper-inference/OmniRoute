@@ -1,19 +1,16 @@
-import {
-  getNativeGeminiThinkingSpec,
-  getResolvedModelCapabilities,
-} from "@/lib/modelCapabilities.ts";
 import type {
   AgenticOrchestrationConfig,
   OrchestrationReasoning,
   OrchestrationRole,
   OrchestrationRoleTargets,
-} from "@/lib/combos/orchestrationRoles.ts";
+} from "../combo/orchestrationRoles.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
 import { errorResponse } from "../../utils/error.ts";
 import { checkFallbackError } from "../accountFallback.ts";
 import { compactAgenticBody } from "../agenticCompaction.ts";
 import { countCompletedToolRounds, stalledToolLoopReason } from "../agenticLoopGuard.ts";
 import type { ComboLogger, ResolvedComboTarget, ResolvedComboUnit } from "../combo/types.ts";
+import { getNativeGeminiThinkingSpec, getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import {
   OrchestrationLimitError,
   runWithOrchestrationPhase,
@@ -233,6 +230,33 @@ function discard(response?: Response): void {
   if (response?.body) void response.body.cancel().catch(() => undefined);
 }
 
+async function dispatchRoleCandidate(
+  ctx: RuntimeOptions,
+  target: OrchestrationTarget,
+  body: OrchestrationBody,
+  phase: OrchestrationPhase
+): Promise<Response> {
+  try {
+    const response = await runWithOrchestrationPhase(phase, () => ctx.dispatch(body, target));
+    if (ctx.signal.aborted) {
+      discard(response);
+      ctx.signal.throwIfAborted();
+    }
+    return response;
+  } catch (error) {
+    if (ctx.signal.aborted) throw error;
+    if (error instanceof OrchestrationLimitError) {
+      if (error.code !== "orchestration_price_unavailable") throw error;
+      return invalid(error.status, error.code, error.message);
+    }
+    return invalid(
+      502,
+      "orchestration_role_dispatch_failed",
+      "The role target failed before responding"
+    );
+  }
+}
+
 async function runRole(ctx: RuntimeOptions, pass: Pass): Promise<Response> {
   const route = ctx.roles[pass.role];
   if (!route) return roleFailure(pass.role);
@@ -258,29 +282,12 @@ async function runRole(ctx: RuntimeOptions, pass: Pass): Promise<Response> {
       continue;
     }
     discard(lastError);
-    let response: Response;
-    try {
-      response = await runWithOrchestrationPhase(
-        phaseReceipt(pass, target, route.reasoning, fallbackReason),
-        () => ctx.dispatch(prepared.body, target)
-      );
-    } catch (error) {
-      if (ctx.signal.aborted) throw error;
-      if (error instanceof OrchestrationLimitError) {
-        if (error.code !== "orchestration_price_unavailable") throw error;
-        response = invalid(error.status, error.code, error.message);
-      } else {
-        response = invalid(
-          502,
-          "orchestration_role_dispatch_failed",
-          "The role target failed before responding"
-        );
-      }
-    }
-    if (ctx.signal.aborted) {
-      discard(response);
-      ctx.signal.throwIfAborted();
-    }
+    const response = await dispatchRoleCandidate(
+      ctx,
+      target,
+      prepared.body,
+      phaseReceipt(pass, target, route.reasoning, fallbackReason)
+    );
     if (response.ok || index === route.targets.length - 1) return response;
     fallbackReason = await roleFallbackReason(response, target, pass, ctx.signal);
     if (!fallbackReason) return response;
@@ -434,6 +441,13 @@ async function execute(
   });
 }
 
+function toolLoopStop(ctx: RuntimeOptions): string | null {
+  const observedRounds = countCompletedToolRounds(ctx.body);
+  return observedRounds >= (ctx.config.maxToolRounds ?? 8)
+    ? "The configured limit on observed completed tool rounds was reached."
+    : stalledToolLoopReason(ctx.body);
+}
+
 async function orchestrate(ctx: RuntimeOptions): Promise<Response> {
   ctx.signal.throwIfAborted();
   const requirement = readToolRequirement(ctx.body);
@@ -442,11 +456,7 @@ async function orchestrate(ctx: RuntimeOptions): Promise<Response> {
   if (requirement.kind === "required" && !hasTools) return requiredToolFailure();
   if (requirement.kind === "none" || !hasTools) return finalize(ctx);
 
-  const observedRounds = countCompletedToolRounds(ctx.body);
-  const stopped =
-    observedRounds >= (ctx.config.maxToolRounds ?? 8)
-      ? "The configured limit on observed completed tool rounds was reached."
-      : stalledToolLoopReason(ctx.body);
+  const stopped = toolLoopStop(ctx);
   if (stopped) {
     if (requirement.kind === "required") return requiredToolFailure();
     return finalize(ctx, { limitation: stopped });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { AgenticOrchestrationConfig } from "@/lib/combos/orchestrationRoles";
+import type { AgenticOrchestrationConfig } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import Input from "@/shared/components/Input";
 import SearchableSelectField from "@/shared/components/SearchableSelectField";
 import Toggle from "@/shared/components/Toggle";
@@ -115,13 +115,63 @@ export function OrchestratorLimits({ config, onChange }: Props) {
   );
 }
 
-export function OrchestratorCompaction({ config, models, onChange }: Props & { models: string[] }) {
+type CompactionConfig = NonNullable<AgenticOrchestrationConfig["contextCompaction"]>;
+
+function ModelCompactionOverrides({
+  compaction,
+  models,
+  update,
+}: {
+  compaction: CompactionConfig;
+  models: string[];
+  update: (patch: CompactionConfig) => void;
+}) {
   const t = useTranslations("combos.orchestrator");
-  const compaction = config.contextCompaction ?? {};
   const overrides = compaction.modelMaxChars ?? {};
   const availableModels = [...new Set(models)].filter(
     (model) => model && !Object.hasOwn(overrides, model)
   );
+  return (
+    <>
+      {Object.entries(overrides).map(([model, value]) => (
+        <NumberSetting
+          key={model}
+          label={t("compactionModelThreshold", { model })}
+          value={value}
+          min={10000}
+          max={4000000}
+          onChange={(next) => {
+            const modelMaxChars = { ...overrides };
+            if (next === undefined) delete modelMaxChars[model];
+            else modelMaxChars[model] = next;
+            update({ modelMaxChars });
+          }}
+        />
+      ))}
+      {availableModels.length > 0 && (
+        <SearchableSelectField
+          label={t("compactionAddOverride")}
+          aria-label={t("compactionAddOverride")}
+          value=""
+          placeholder={t("compactionChooseModel")}
+          options={availableModels.map((model) => ({ value: model, label: model }))}
+          onValueChange={(model) =>
+            update({
+              modelMaxChars: {
+                ...overrides,
+                [model]: compaction.defaultMaxChars ?? 400000,
+              },
+            })
+          }
+        />
+      )}
+    </>
+  );
+}
+
+export function OrchestratorCompaction({ config, models, onChange }: Props & { models: string[] }) {
+  const t = useTranslations("combos.orchestrator");
+  const compaction = config.contextCompaction ?? {};
   const update = (patch: AgenticOrchestrationConfig["contextCompaction"]) =>
     onChange({ ...config, contextCompaction: { ...compaction, ...patch } });
   return (
@@ -166,38 +216,7 @@ export function OrchestratorCompaction({ config, models, onChange }: Props & { m
             max={500000}
             onChange={(toolResultMaxChars) => update({ toolResultMaxChars })}
           />
-          {Object.entries(overrides).map(([model, value]) => (
-            <NumberSetting
-              key={model}
-              label={t("compactionModelThreshold", { model })}
-              value={value}
-              min={10000}
-              max={4000000}
-              onChange={(next) => {
-                const modelMaxChars = { ...overrides };
-                if (next === undefined) delete modelMaxChars[model];
-                else modelMaxChars[model] = next;
-                update({ modelMaxChars });
-              }}
-            />
-          ))}
-          {availableModels.length > 0 && (
-            <SearchableSelectField
-              label={t("compactionAddOverride")}
-              aria-label={t("compactionAddOverride")}
-              value=""
-              placeholder={t("compactionChooseModel")}
-              options={availableModels.map((model) => ({ value: model, label: model }))}
-              onValueChange={(model) =>
-                update({
-                  modelMaxChars: {
-                    ...overrides,
-                    [model]: compaction.defaultMaxChars ?? 400000,
-                  },
-                })
-              }
-            />
-          )}
+          <ModelCompactionOverrides compaction={compaction} models={models} update={update} />
         </div>
       )}
     </fieldset>

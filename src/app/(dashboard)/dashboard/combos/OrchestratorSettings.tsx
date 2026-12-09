@@ -7,7 +7,7 @@ import {
   type AgenticOrchestrationConfig,
   type OrchestrationReasoning,
   type OrchestrationRole,
-} from "@/lib/combos/orchestrationRoles";
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import Button from "@/shared/components/Button";
 import SearchableSelectField from "@/shared/components/SearchableSelectField";
 import Select from "@/shared/components/Select";
@@ -96,6 +96,68 @@ function ReasoningSelect({
   );
 }
 
+function TargetOrder({
+  ids,
+  targetsById,
+  onChange,
+}: {
+  ids: string[];
+  targetsById: ReadonlyMap<string, OrchestrationTargetOption>;
+  onChange: (ids: string[]) => void;
+}) {
+  const t = useTranslations("combos.orchestrator");
+  const move = (from: number, to: number) => {
+    const next = [...ids];
+    [next[from], next[to]] = [next[to], next[from]];
+    onChange(next);
+  };
+  return (
+    <ol className="space-y-1">
+      {ids.map((id, index) => {
+        const target = targetsById.get(id);
+        const label = target?.label ?? t("removedTarget");
+        return (
+          <li
+            key={`${id}-${index}`}
+            className="flex items-center gap-1 rounded-md bg-surface px-2 py-1 text-xs"
+          >
+            <span className="shrink-0 text-text-muted">{index + 1}.</span>
+            <span className="min-w-0 flex-1 break-words">
+              {label}
+              {target?.unavailable && (
+                <span className="ml-1 text-text-muted">{t("unavailableTarget")}</span>
+              )}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              disabled={index === 0}
+              aria-label={t("moveEarlier", { label })}
+              onClick={() => move(index, index - 1)}
+              icon="keyboard_arrow_up"
+            />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              disabled={index === ids.length - 1}
+              aria-label={t("moveLater", { label })}
+              onClick={() => move(index, index + 1)}
+              icon="keyboard_arrow_down"
+            />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("removeTarget", { label })}
+              onClick={() => onChange(ids.filter((_, n) => n !== index))}
+              icon="close"
+            />
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function RoleTargets({
   role,
   binding,
@@ -121,11 +183,6 @@ function RoleTargets({
   ];
   const updateOrder = (ids: string[], saveTargetIds?: boolean) =>
     onChange({ ...binding, targetStepIds: ids }, saveTargetIds);
-  const move = (from: number, to: number) => {
-    const next = [...targetStepIds];
-    [next[from], next[to]] = [next[to], next[from]];
-    updateOrder(next);
-  };
   return (
     <fieldset className="min-w-0 space-y-3 rounded-lg border border-border p-3">
       <legend className="px-1 text-sm font-medium">{t(role)}</legend>
@@ -133,49 +190,7 @@ function RoleTargets({
       {targetStepIds.length === 0 && (
         <p className="text-xs text-text-muted">{t("targetsRequired")}</p>
       )}
-      <ol className="space-y-1">
-        {targetStepIds.map((id, index) => {
-          const target = targetsById.get(id);
-          const label = target?.label ?? t("removedTarget");
-          return (
-            <li
-              key={`${id}-${index}`}
-              className="flex items-center gap-1 rounded-md bg-surface px-2 py-1 text-xs"
-            >
-              <span className="shrink-0 text-text-muted">{index + 1}.</span>
-              <span className="min-w-0 flex-1 break-words">
-                {label}
-                {target?.unavailable && (
-                  <span className="ml-1 text-text-muted">{t("unavailableTarget")}</span>
-                )}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                disabled={index === 0}
-                aria-label={t("moveEarlier", { label })}
-                onClick={() => move(index, index - 1)}
-                icon="keyboard_arrow_up"
-              />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                disabled={index === targetStepIds.length - 1}
-                aria-label={t("moveLater", { label })}
-                onClick={() => move(index, index + 1)}
-                icon="keyboard_arrow_down"
-              />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("removeTarget", { label })}
-                onClick={() => updateOrder(targetStepIds.filter((_, n) => n !== index))}
-                icon="close"
-              />
-            </li>
-          );
-        })}
-      </ol>
+      <TargetOrder ids={targetStepIds} targetsById={targetsById} onChange={updateOrder} />
       <SearchableSelectField
         label={t("addRoleTarget", { role: t(role) })}
         aria-label={t("addRoleTarget", { role: t(role) })}
@@ -198,6 +213,68 @@ function RoleTargets({
   );
 }
 
+function ExplicitRoles({
+  config,
+  targets,
+  onChange,
+  onRemoveReviewer,
+  onManageTargets,
+}: Pick<Props, "targets" | "onChange" | "onRemoveReviewer" | "onManageTargets"> & {
+  config: AgenticOrchestrationConfig;
+}) {
+  const t = useTranslations("combos.orchestrator");
+  const reviewer = config.roles?.reviewer;
+  const boundIds = new Set(
+    ORCHESTRATION_ROLES.flatMap((role) => config.roles?.[role]?.targetStepIds ?? [])
+  );
+  const unassigned = targets.filter(({ id }) => !boundIds.has(id));
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-xs text-text-muted">{t("targetHelp")}</p>
+        {onManageTargets && (
+          <Button size="sm" variant="ghost" onClick={onManageTargets}>
+            {t("manageTargets")}
+          </Button>
+        )}
+      </div>
+      {unassigned.length > 0 && (
+        <p className="text-xs text-text-muted">
+          {t("unassignedTargets", {
+            targets: unassigned.map(({ label }) => label).join(", "),
+          })}
+        </p>
+      )}
+      <Toggle
+        label={t("enableReviewer")}
+        description={t("reviewerBufferHelp")}
+        checked={Boolean(reviewer)}
+        onChange={(checked) =>
+          checked
+            ? onChange({
+                ...config,
+                roles: { ...config.roles, reviewer: { targetStepIds: [] } },
+              })
+            : onRemoveReviewer()
+        }
+      />
+      {ORCHESTRATION_ROLES.map((role) =>
+        role !== "reviewer" || reviewer ? (
+          <RoleTargets
+            key={role}
+            role={role}
+            binding={config.roles?.[role]}
+            targets={targets}
+            onChange={(binding, saveTargetIds) =>
+              onChange({ ...config, roles: { ...config.roles, [role]: binding } }, saveTargetIds)
+            }
+          />
+        ) : null
+      )}
+    </>
+  );
+}
+
 export default function OrchestratorSettings({
   config,
   targets,
@@ -210,18 +287,13 @@ export default function OrchestratorSettings({
   const titleId = useId();
   const enabled = config?.enabled === true;
   const legacy = enabled && config.version !== 2;
-  const reviewer = config?.roles?.reviewer;
-  const boundIds = new Set(
-    ORCHESTRATION_ROLES.flatMap((role) => config?.roles?.[role]?.targetStepIds ?? [])
-  );
-  const unassigned = targets.filter(({ id }) => !boundIds.has(id));
   const enable = () => onChange(enableExplicitOrchestration(config, targets), true);
   return (
     <section
       aria-labelledby={titleId}
       className="mt-4 space-y-3 rounded-lg border border-border p-3"
     >
-      <h3 id={titleId} className="text-sm font-semibold">
+      <h3 id={titleId} className="ci-heading" data-size="sm">
         {t("title")}
       </h3>
       <Toggle
@@ -255,52 +327,13 @@ export default function OrchestratorSettings({
               </Button>
             </div>
           ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs text-text-muted">{t("targetHelp")}</p>
-                {onManageTargets && (
-                  <Button size="sm" variant="ghost" onClick={onManageTargets}>
-                    {t("manageTargets")}
-                  </Button>
-                )}
-              </div>
-              {unassigned.length > 0 && (
-                <p className="text-xs text-text-muted">
-                  {t("unassignedTargets", {
-                    targets: unassigned.map(({ label }) => label).join(", "),
-                  })}
-                </p>
-              )}
-              <Toggle
-                label={t("enableReviewer")}
-                description={t("reviewerBufferHelp")}
-                checked={Boolean(reviewer)}
-                onChange={(checked) =>
-                  checked
-                    ? onChange({
-                        ...config,
-                        roles: { ...config.roles, reviewer: { targetStepIds: [] } },
-                      })
-                    : onRemoveReviewer()
-                }
-              />
-              {ORCHESTRATION_ROLES.map((role) =>
-                role !== "reviewer" || reviewer ? (
-                  <RoleTargets
-                    key={role}
-                    role={role}
-                    binding={config.roles?.[role]}
-                    targets={targets}
-                    onChange={(binding, saveTargetIds) =>
-                      onChange(
-                        { ...config, roles: { ...config.roles, [role]: binding } },
-                        saveTargetIds
-                      )
-                    }
-                  />
-                ) : null
-              )}
-            </>
+            <ExplicitRoles
+              config={config}
+              targets={targets}
+              onChange={onChange}
+              onRemoveReviewer={onRemoveReviewer}
+              onManageTargets={onManageTargets}
+            />
           )}
           <OrchestratorLimits config={config} onChange={onChange} />
           <OrchestratorCompaction

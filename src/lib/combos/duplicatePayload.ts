@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from "uuid";
 import { explicitChatRoute } from "./capabilityRoutes";
-import { hasExplicitOrchestration } from "./orchestrationRoles";
+import { hasExplicitOrchestration } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import { remapOrchestrationPlan } from "./orchestrationTransfer";
 
 type DuplicatedCombo = {

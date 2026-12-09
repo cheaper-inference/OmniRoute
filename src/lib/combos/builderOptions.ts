@@ -228,7 +228,7 @@ function collectComboEfforts(
       const provider = getComboModelProvider(step) ?? target.slice(0, delimiter);
       const model = target.slice(delimiter + 1);
       const supported = effortsByModel.get(`${provider}/${model}`) ?? effortsByModel.get(target);
-      for (const effort of supported ?? []) efforts.add(effort);
+      supported?.forEach((effort) => efforts.add(effort));
     }
   }
   return [...efforts];

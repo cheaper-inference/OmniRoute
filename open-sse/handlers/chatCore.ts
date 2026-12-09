@@ -246,7 +246,7 @@ import {
 } from "@/lib/usage/pendingRequestScope";
 import { recordChatCallCost, buildCostCtx } from "@/domain/costRules";
 import { attachOmniRouteMetaToResponse as attachRouteMeta } from "@/domain/omnirouteResponseMeta";
-import { calculateCostDetailed } from "@/lib/usage/costCalculator";
+import { calculateCostDetailed, orchestrationPricing } from "@/lib/usage/costCalculator";
 import {
   createDisabledCompressionConfig,
   resolveCompressionSettings,
@@ -2948,10 +2948,10 @@ async function handleChatCoreInner({
     : null;
 
   const toolDisclosure = resolveToolDisclosureConfig(settings);
-  const apiKeyPrincipal = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
-  const cachePrincipalId = scopeSession(apiKeyPrincipal);
+  const cachePrincipalId = apiKeyInfo?.id ? scopeSession(String(apiKeyInfo.id)) : null;
   const executeProviderRequestDeps = {
     cachePrincipalId,
+    orchestrationPricing,
     agentGoalPolicy,
     assertManagedLeaseFence,
     buildUpstreamHeadersForExecute,

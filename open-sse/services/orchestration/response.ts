@@ -1,11 +1,7 @@
 import { z } from "zod";
-import {
-  normalizeNonStreamingEventPayload,
-  parseNonStreamingSSEPayload,
-} from "../../handlers/chatCore/nonStreamingSse.ts";
-import { extractSSEErrorFrame } from "../../handlers/sseParser.ts";
-import { isTruncatedStreamBody } from "../../handlers/sseParser/truncation.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { parseSSEDataLines, parseSSEDataPayload } from "../../utils/streamHelpers.ts";
+import { buildStreamSummaryFromEvents } from "../../utils/streamPayloadCollector.ts";
 import { extractPanelText } from "../fusion.ts";
 import { asArray, asRecord, type OrchestrationBody } from "./bodies.ts";
 
@@ -115,27 +111,101 @@ export async function inspectOrchestrationError(
   }
 }
 
-function eventPayloads(stream: string): OrchestrationBody[] {
-  const payloads: OrchestrationBody[] = [];
+function readSseFrames(stream: string): OrchestrationBody[] {
+  const frames: OrchestrationBody[] = [];
   let start = 0;
   let data: string[] = [];
+  let eventType = "";
   const save = () => {
-    const payload = data.join("\n");
+    const value = asRecord(parseSSEDataLines(data, { eventType, logWarning: false }));
     data = [];
-    if (!payload || payload === "[DONE]") return;
-    const value = asRecord(readDecisionJson(payload));
-    if (Object.keys(value).length > 0) payloads.push(value);
+    eventType = "";
+    if (Object.keys(value).length > 0) frames.push(value);
   };
   while (start < stream.length) {
     const end = stream.indexOf("\n", start);
-    const line = stream.slice(start, end === -1 ? stream.length : end).trimEnd();
+    const line = stream.slice(start, end === -1 ? stream.length : end).trim();
     if (line === "") save();
     else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+    else if (line.startsWith("event:")) eventType = line.slice(6).trim();
     if (end === -1) break;
     start = end + 1;
   }
   save();
-  return payloads;
+  return frames;
+}
+
+function readStreamFrames(text: string, ndjson: boolean): OrchestrationBody[] {
+  if (!ndjson) return readSseFrames(text);
+  return text
+    .split(/\r?\n/)
+    .map((line) => asRecord(parseSSEDataPayload(line, { logWarning: false })))
+    .filter((frame) => Object.keys(frame).length > 0);
+}
+
+const failedStatuses = new Set(["failed", "cancelled", "canceled"]);
+const failedEvents = new Set([
+  "error",
+  "response.failed",
+  "response.cancelled",
+  "response.canceled",
+]);
+const terminalResponses = new Set(["response.completed", "response.done", "response.incomplete"]);
+const terminalStatuses = new Set(["completed", "incomplete"]);
+
+function responseStatus(frame: OrchestrationBody): string {
+  return String(asRecord(frame.response ?? frame).status ?? "");
+}
+
+function failedFrame(frame: OrchestrationBody): boolean {
+  return (
+    failedEvents.has(String(frame.type)) ||
+    failedStatuses.has(responseStatus(frame)) ||
+    (frame.error != null && !Array.isArray(frame.choices))
+  );
+}
+
+function terminalFrame(frame: OrchestrationBody, format: string): boolean {
+  if (format === FORMATS.OPENAI_RESPONSES) {
+    return terminalResponses.has(String(frame.type)) || terminalStatuses.has(responseStatus(frame));
+  }
+  if (frame.done === true || frame.type === "message_stop") return true;
+  if (frame.type === "message_delta") return Boolean(asRecord(frame.delta).stop_reason);
+  const candidates = frame.candidates ?? asRecord(frame.response).candidates;
+  const gemini = asRecord(asArray(candidates)[0]);
+  const chat = asRecord(asArray(frame.choices)[0]);
+  return Boolean(gemini.finishReason || chat.finish_reason);
+}
+
+function decodeStream(
+  text: string,
+  contentType: string,
+  format: string,
+  model: string
+): { frames: OrchestrationBody[]; body: OrchestrationBody } {
+  const frames = readStreamFrames(text, contentType.includes("application/x-ndjson"));
+  if (frames.some(failedFrame)) {
+    throw new OrchestrationOutputError(
+      "orchestration_upstream_stream_failed",
+      "The upstream stream reported a failure before completion"
+    );
+  }
+  if (!frames.some((frame) => terminalFrame(frame, format))) {
+    throw new OrchestrationOutputError(
+      "orchestration_invalid_response",
+      "The upstream returned an invalid or incomplete response"
+    );
+  }
+  const visibleFrames = frames.filter((frame) => frame.done !== true);
+  const events = visibleFrames.map((data, index) => ({
+    index,
+    data:
+      data.response && (format === FORMATS.GEMINI || format === FORMATS.ANTIGRAVITY)
+        ? data.response
+        : data,
+  }));
+  const body = asRecord(buildStreamSummaryFromEvents(events, format, model));
+  return { frames: visibleFrames, body };
 }
 
 function readGeminiToolNames(value: OrchestrationBody): string[] {
@@ -238,6 +308,51 @@ function visibleCandidate(value: unknown): OrchestrationBody | null {
   return output;
 }
 
+function assertSuccessfulBody(body: OrchestrationBody): void {
+  if (Object.keys(body).length === 0) {
+    throw new OrchestrationOutputError(
+      "orchestration_invalid_response",
+      "The upstream returned an invalid or incomplete response"
+    );
+  }
+  if (body.error || failedStatuses.has(String(body.status))) {
+    throw new OrchestrationOutputError(
+      "orchestration_upstream_failed",
+      "The upstream reported a failed response"
+    );
+  }
+}
+
+function collectReviewContent(
+  body: OrchestrationBody,
+  frames: OrchestrationBody[] | undefined
+): unknown {
+  const reviewable = frames ? frames.map(visibleCandidate).filter(Boolean) : visibleCandidate(body);
+  if (!reviewable || (Array.isArray(reviewable) && reviewable.length === 0)) {
+    throw new OrchestrationOutputError(
+      "orchestration_invalid_response",
+      "The upstream response contains no reviewable content"
+    );
+  }
+  return reviewable;
+}
+
+function streamToolNames(
+  body: OrchestrationBody,
+  frames: OrchestrationBody[],
+  format: string
+): string[] {
+  if (format === FORMATS.GEMINI || format === FORMATS.ANTIGRAVITY)
+    return frames.flatMap(readGeminiToolNames);
+  const names = readToolNames(body);
+  if (names.length > 0 || format !== FORMATS.OPENAI_RESPONSES) return names;
+  // Some compatible servers finalize without repeating earlier output items.
+  return frames
+    .map((frame) => asRecord(frame.item))
+    .filter((item) => responsesClientTools.has(String(item.type)))
+    .map(nameFromTool);
+}
+
 export type CapturedOrchestrationResponse = {
   body: OrchestrationBody;
   toolNames: string[];
@@ -258,50 +373,17 @@ export async function captureOrchestrationResponse(
     );
   }
   const bytes = await readBounded(response.body, limit, signal);
-  const contentType = response.headers.get("content-type") || "";
+  const contentType = response.headers.get("content-type") ?? "";
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   const streamed =
     contentType.includes("text/event-stream") || contentType.includes("application/x-ndjson");
-  const payload = streamed ? normalizeNonStreamingEventPayload(text, contentType) : text;
-  if (streamed && extractSSEErrorFrame(payload)) {
-    throw new OrchestrationOutputError(
-      "orchestration_upstream_stream_failed",
-      "The upstream stream reported a failure before completion"
-    );
-  }
-  const parsed = streamed
-    ? parseNonStreamingSSEPayload(payload, format, model)?.body
-    : asRecord(readDecisionJson(payload));
-  if (!parsed || Object.keys(parsed).length === 0 || isTruncatedStreamBody(parsed)) {
-    throw new OrchestrationOutputError(
-      "orchestration_invalid_response",
-      "The upstream returned an invalid or incomplete response"
-    );
-  }
-  if (parsed.error || ["failed", "cancelled", "canceled"].includes(String(parsed.status))) {
-    throw new OrchestrationOutputError(
-      "orchestration_upstream_failed",
-      "The upstream reported a failed response"
-    );
-  }
-  const isGeminiStream = streamed && (format === FORMATS.GEMINI || format === FORMATS.ANTIGRAVITY);
-  const frames = streamed && (isGeminiStream || review) ? eventPayloads(payload) : [];
-  const toolNames = isGeminiStream ? frames.flatMap(readGeminiToolNames) : readToolNames(parsed);
-  const reviewable = review
-    ? streamed
-      ? frames.map(visibleCandidate).filter(Boolean)
-      : visibleCandidate(parsed)
-    : undefined;
-  if (review && (!reviewable || (Array.isArray(reviewable) && reviewable.length === 0))) {
-    throw new OrchestrationOutputError(
-      "orchestration_invalid_response",
-      "The upstream response contains no reviewable content"
-    );
-  }
+  const stream = streamed ? decodeStream(text, contentType, format, model) : undefined;
+  const body = stream?.body ?? asRecord(readDecisionJson(text));
+  assertSuccessfulBody(body);
   return {
-    body: parsed,
-    toolNames,
-    reviewable,
+    body,
+    toolNames: stream ? streamToolNames(body, stream.frames, format) : readToolNames(body),
+    reviewable: review ? collectReviewContent(body, stream?.frames) : undefined,
     replay: () => new Response(bytes, { status: response.status, headers: response.headers }),
   };
 }

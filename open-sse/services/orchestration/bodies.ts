@@ -1,6 +1,6 @@
-import { getNativeGeminiThinkingSpec } from "@/lib/modelCapabilities.ts";
-import type { OrchestrationReasoning } from "@/lib/combos/orchestrationRoles.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import type { OrchestrationReasoning } from "../combo/orchestrationRoles.ts";
+import { getNativeGeminiThinkingSpec } from "../modelCapabilities.ts";
 import { prependSystemInstruction } from "../pipeline.ts";
 
 export type OrchestrationBody = Record<string, unknown>;
@@ -25,19 +25,26 @@ export type ToolRequirement = {
   names: string[];
 };
 
+function geminiCallingConfig(body: OrchestrationBody): OrchestrationBody {
+  const config = asRecord(body.toolConfig ?? body.tool_config);
+  return asRecord(config.functionCallingConfig ?? config.function_calling_config);
+}
+
+function toolName(value: unknown): string | undefined {
+  const tool = asRecord(value);
+  return field(tool.name ?? asRecord(tool.function).name);
+}
+
+const REQUIRED_CHOICE_TYPES = new Set(["any", "tool", "custom", "function"]);
+
 /** Preserve the requirement the client set in its own wire format. */
 export function readToolRequirement(body: OrchestrationBody): ToolRequirement {
   const selection = body.tool_choice ?? body.toolChoice ?? body.function_call;
   const choice = asRecord(selection);
   const allowed = choice.type === "allowed_tools" ? asRecord(choice.allowed_tools ?? choice) : {};
-  const toolName = (value: unknown) => {
-    const tool = asRecord(value);
-    return field(tool.name ?? asRecord(tool.function).name);
-  };
-  const toolConfig = asRecord(body.toolConfig ?? body.tool_config);
-  const calling = asRecord(toolConfig.functionCallingConfig ?? toolConfig.function_calling_config);
-  const mode = typeof calling.mode === "string" ? calling.mode.toUpperCase() : "";
-  if (selection === "none" || choice.type === "none" || mode === "NONE")
+  const calling = geminiCallingConfig(body);
+  const mode = field(calling.mode)?.toUpperCase();
+  if ([selection, choice.type, mode?.toLowerCase()].includes("none"))
     return { kind: "none", names: [] };
   const names = [
     toolName(choice),
@@ -45,12 +52,8 @@ export function readToolRequirement(body: OrchestrationBody): ToolRequirement {
     ...asArray(calling.allowedFunctionNames ?? calling.allowed_function_names).map(field),
   ].filter((name): name is string => Boolean(name));
   const required =
-    selection === "required" ||
-    allowed.mode === "required" ||
-    choice.type === "any" ||
-    choice.type === "tool" ||
-    choice.type === "custom" ||
-    choice.type === "function" ||
+    [selection, allowed.mode].includes("required") ||
+    REQUIRED_CHOICE_TYPES.has(String(choice.type)) ||
     (selection === body.function_call && Boolean(toolName(choice))) ||
     mode === "ANY";
   return { kind: required ? "required" : "optional", names };

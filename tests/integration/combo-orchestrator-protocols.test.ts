@@ -8,6 +8,7 @@ const { POST: postMessages } = await import("../../src/app/api/v1/messages/route
 const { POST: postResponses } = await import("../../src/app/api/v1/responses/route.ts");
 const { POST: postGemini } = await import("../../src/app/api/v1beta/models/[...path]/route.ts");
 const { setModelCapabilityOverride } = await import("../../src/lib/db/modelCapabilityOverrides.ts");
+const { deleteProviderConnection } = await import("../../src/lib/db/providers.ts");
 
 const COMBO = "orchestrator-protocol-fixture";
 const REQUEST = "Look up availability for the blue and green items.";
@@ -306,6 +307,32 @@ async function seedCombo(plannerModel = PLAN_MODEL): Promise<string> {
   return asString(key.key);
 }
 
+async function seedRestrictedPlanner(
+  scope: { connectionId: string } | { allowedConnectionIds: string[] },
+  allowedConnections: string[]
+): Promise<string> {
+  const key = await harness.seedApiKey({ allowedCombos: [COMBO], allowedConnections });
+  await harness.combosDb.createCombo({
+    name: COMBO,
+    strategy: "pipeline",
+    models: [
+      { kind: "model", id: "plan", model: PLAN_MODEL, ...scope },
+      { kind: "model", id: "execute", model: EXECUTE_MODEL },
+    ],
+    config: {
+      agenticOrchestration: {
+        version: 2,
+        enabled: true,
+        roles: {
+          planner: { targetStepIds: ["plan"] },
+          executor: { targetStepIds: ["execute"] },
+        },
+      },
+    },
+  });
+  return asString(key.key);
+}
+
 function trackUpstream(respond: (model: string, attempt: number) => Response) {
   const calls: Array<{ authorization: string | null; body: JsonRecord }> = [];
   globalThis.fetch = async (url, init) => {
@@ -346,6 +373,54 @@ test.beforeEach(async () => {
 
 test.after(async () => {
   await harness.cleanup();
+});
+
+test("A15 a deleted planner pin cannot broaden to an active account in the same provider", async () => {
+  const pinned = await harness.seedConnection("openai", {
+    name: "Original planner",
+    apiKey: PLAN_KEY,
+  });
+  const unrelated = await harness.seedConnection("openai", {
+    name: "Unrelated active account",
+    apiKey: EXECUTE_KEY,
+  });
+  const pinnedId = asString(pinned.id);
+  const key = await seedRestrictedPlanner({ connectionId: pinnedId }, [
+    pinnedId,
+    asString(unrelated.id),
+  ]);
+  const calls = trackUpstream((model) => completion(model, "Inventory verified."));
+
+  await json(await sendChat(key, { tools: [] }));
+  assert.deepEqual(
+    calls.map(({ authorization }) => authorization),
+    [`Bearer ${PLAN_KEY}`]
+  );
+  calls.length = 0;
+  assert.equal(await deleteProviderConnection(pinnedId), true);
+
+  const failed = await json(await sendChat(key, { tools: [] }), 403);
+  assert.equal(record(failed.error).code, "permission_denied");
+  assert.deepEqual(calls, []);
+});
+
+test("A15 an empty intersection of key and planner allowlists cannot broaden the provider pool", async () => {
+  const scoped = await harness.seedConnection("openai", {
+    name: "Planner scope",
+    apiKey: PLAN_KEY,
+  });
+  const allowed = await harness.seedConnection("openai", {
+    name: "API key scope",
+    apiKey: EXECUTE_KEY,
+  });
+  const key = await seedRestrictedPlanner({ allowedConnectionIds: [asString(scoped.id)] }, [
+    asString(allowed.id),
+  ]);
+  const calls = trackUpstream((model) => completion(model, "Unexpected dispatch."));
+
+  const failed = await json(await sendChat(key, { tools: [] }), 503);
+  assert.equal(record(failed.error).code, "orchestration_target_unavailable");
+  assert.deepEqual(calls, []);
 });
 
 for (const [format, client] of Object.entries(clients)) {

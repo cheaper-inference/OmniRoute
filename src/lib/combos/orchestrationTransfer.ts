@@ -3,7 +3,7 @@ import {
   getOrchestrationStepId,
   OrchestrationConfigError,
   remapOrchestrationRoleIds,
-} from "./orchestrationRoles";
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 
 type JsonRecord = Record<string, unknown>;
 

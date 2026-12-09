@@ -29,7 +29,7 @@ import {
   getOrchestrationStepId,
   hasExplicitOrchestration,
   OrchestrationConfigError,
-} from "@/lib/combos/orchestrationRoles";
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import { remapOrchestrationPlan } from "@/lib/combos/orchestrationTransfer";
 import { createComboSchema } from "@/shared/validation/schemas";
 import { isNoAuthProviderKey } from "@/shared/utils/noAuthProviders";

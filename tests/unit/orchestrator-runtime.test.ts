@@ -351,6 +351,60 @@ function eventResponse(body: BodyInit): Response {
   return new Response(body, { headers: { "content-type": "text/event-stream" } });
 }
 
+function responsesStream(...events: Record<string, unknown>[]): string {
+  return events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join("");
+}
+
+test("Responses streaming decisions and tool fragments retain their native terminal sequence", async () => {
+  const planned = responsesStream(
+    {
+      type: "response.output_text.delta",
+      delta: JSON.stringify({ action: "execute", instructions: "Check the inventory." }),
+    },
+    { type: "response.completed", response: { status: "completed", output: [] } }
+  );
+  const executed = responsesStream(
+    {
+      type: "response.output_item.done",
+      item: { type: "function_call", call_id: "resp-call", name: "lookup", arguments: "{}" },
+    },
+    { type: "response.completed", response: { status: "completed", output: [] } }
+  );
+  const response = await run(
+    async (_body, target) => eventResponse(target === planner ? planned : executed),
+    {
+      body: {
+        input: "Check the inventory.",
+        tools: [{ type: "function", name: "lookup" }],
+        tool_choice: "required",
+        stream: true,
+      },
+      sourceFormat: "openai-responses",
+    }
+  );
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), executed);
+});
+
+test("Responses stream EOF without a native terminal event cannot publish a reviewed result", async () => {
+  const partial = responsesStream({ type: "response.output_text.delta", delta: "Partial result." });
+  const calls: string[] = [];
+  const response = await run(
+    async (_body, target) => {
+      calls.push(target.unit.executionKey);
+      return eventResponse(`${partial}data: [DONE]\n\n`);
+    },
+    {
+      body: { input: "Check the inventory.", stream: true },
+      roles: reviewedRoles,
+      sourceFormat: "openai-responses",
+    }
+  );
+  assert.equal(response.status, 502);
+  assert.equal(await errorCode(response), "orchestration_invalid_response");
+  assert.deepEqual(calls, ["plan"]);
+});
+
 test("review holds complete streaming content and replays exactly the approved candidate", async () => {
   const started = Promise.withResolvers<void>();
   const approve = Promise.withResolvers<void>();

@@ -1,5 +1,7 @@
 export {
+  capMaxOutputTokens,
   getExplicitModelOutputCap,
+  getNativeGeminiThinkingSpec,
   getInputModalities,
   getResolvedModelCapabilities,
   isTextOnlyChatTransport,

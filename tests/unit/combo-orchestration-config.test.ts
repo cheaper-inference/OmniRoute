@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   resolveOrchestrationRoleTargets,
   type AgenticOrchestrationConfig,
-} from "../../src/lib/combos/orchestrationRoles.ts";
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import { buildDuplicateComboPayload } from "../../src/lib/combos/duplicatePayload.ts";
 import { buildCombosExport, prepareComboImport } from "../../src/lib/combos/portable.ts";
 import {

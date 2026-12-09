@@ -1,4 +1,4 @@
-import { getOrchestrationPlanIssue } from "./orchestrationRoles";
+import { getOrchestrationPlanIssue } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 
 type JsonRecord = Record<string, unknown>;
 

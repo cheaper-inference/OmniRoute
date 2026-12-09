@@ -18,7 +18,7 @@ import { normalizeComboModels, normalizeComboRecord } from "@/lib/combos/steps";
 import {
   hasExplicitOrchestration,
   orchestrationRoutingIdentity,
-} from "@/lib/combos/orchestrationRoles";
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import { ComboReferencedError, validateComboInvariant } from "@/lib/combos/invariants";
 import { getDbInstance } from "../core";
 import { deleteLKGPRowsByComboName } from "../settings/lkgp";

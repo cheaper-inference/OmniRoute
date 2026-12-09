@@ -15,7 +15,10 @@ import { noteUpstreamDispatch } from "../../utils/proxyFetch.ts";
 import type { BaseExecutor } from "../../executors/base.ts";
 import type { AgentGoalPolicy } from "../../utils/agentGoalPolicy.ts";
 import { prepareUpstreamBody } from "./upstreamBody.ts";
-import { dispatchOrchestrationProvider } from "./orchestrationDispatch.ts";
+import {
+  dispatchOrchestrationProvider,
+  type OrchestrationPricing,
+} from "./orchestrationDispatch.ts";
 import { orchestrationRequestActive } from "../../services/orchestrationRequest.ts";
 import { getExecutionConnectionId } from "./executionCredentials.ts";
 import {
@@ -136,6 +139,7 @@ type ChatLog =
 
 export type ExecuteProviderRequestDeps = {
   cachePrincipalId?: string | null;
+  orchestrationPricing: OrchestrationPricing;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
@@ -479,6 +483,7 @@ export async function executeProviderRequest(
                           connectionId: attemptConnectionId,
                           body: bodyToSend,
                         },
+                        deps.orchestrationPricing,
                         () => {
                           noteUpstreamDispatch();
                           return executor.execute({
@@ -712,8 +717,9 @@ export async function executeProviderRequest(
                             provider,
                             model: modelToCall,
                             connectionId: attemptConnectionId,
-                            body: body,
+                            body,
                           },
+                          deps.orchestrationPricing,
                           () => {
                             noteUpstreamDispatch();
                             return executor.execute({

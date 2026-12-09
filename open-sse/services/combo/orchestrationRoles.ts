@@ -123,11 +123,11 @@ export function getOrchestrationStepId(step: unknown): string | undefined {
   return typeof step.id === "string" ? step.id.trim() || undefined : undefined;
 }
 
-function checkRoleBindings(config: AgenticOrchestrationConfig, models: readonly unknown[]): void {
+function collectOrchestrationStepIds(models: readonly unknown[], enabled?: boolean): Set<string> {
   const ids = new Set<string>();
   for (const [index, model] of models.entries()) {
     const id = getOrchestrationStepId(model);
-    if (!id && config.enabled) {
+    if (!id && enabled) {
       throw new OrchestrationConfigError("An orchestrator step requires an ID", [
         "models",
         index,
@@ -143,7 +143,11 @@ function checkRoleBindings(config: AgenticOrchestrationConfig, models: readonly 
     }
     if (id) ids.add(id);
   }
+  return ids;
+}
 
+function checkRoleBindings(config: AgenticOrchestrationConfig, models: readonly unknown[]): void {
+  const ids = collectOrchestrationStepIds(models, config.enabled);
   const assigned = new Set<string>();
   for (const role of ORCHESTRATION_ROLES) {
     const binding = config.roles?.[role];

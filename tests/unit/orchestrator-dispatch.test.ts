@@ -108,19 +108,29 @@ test("a fallback without compatible explicit reasoning effort is skipped before 
     { mode: "explicit", effort: "high" }
   );
   const calls: Array<{ model: string; effort: unknown; inherited: unknown }> = [];
+  const warnings: string[] = [];
   const response = await dispatch(
     route,
     async (body, model) => {
       calls.push({ model, effort: body.reasoning_effort, inherited: body.thinking });
       return model === planner.model ? new Response("Busy", { status: 503 }) : answer("Verified.");
     },
-    { body: { ...request, reasoning_effort: "low", thinking: { budget_tokens: 100 } } }
+    {
+      body: { ...request, reasoning_effort: "low", thinking: { budget_tokens: 100 } },
+      log: {
+        ...log,
+        warn: (_tag, message) => {
+          warnings.push(message);
+        },
+      },
+    }
   );
   assert.equal(response.status, 200);
   assert.deepEqual(calls, [
     { model: planner.model, effort: "high", inherited: undefined },
     { model: supported.model, effort: "high", inherited: undefined },
   ]);
+  assert.ok(warnings.some((message) => message.includes("unsupported_effort")));
   await response.body?.cancel();
 });
 

@@ -1,13 +1,4 @@
-import { capMaxOutputTokens } from "@/lib/modelCapabilities";
-import { estimateChatTokenCost, estimateStringTokens } from "@/lib/quota/tokenEstimator";
-import {
-  calculateCostDetailed,
-  computeCostFromPricing,
-  extractExactCostUsd,
-  resolvePricingRow,
-} from "@/lib/usage/costCalculator";
-import { isCreditMeteredProvider } from "@/lib/usage/creditMeteredProviders";
-
+import { capMaxOutputTokens } from "../../services/modelCapabilities.ts";
 import {
   orchestrationRequestActive,
   runWithOrchestrationProvider,
@@ -28,40 +19,19 @@ function explicitOutputTokens(body: Record<string, unknown>): number | undefined
     : undefined;
 }
 
-function validRate(value: unknown): boolean {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
-
-async function estimateCost(
-  provider: string,
-  model: string,
-  body: Record<string, unknown>
-): Promise<number | null> {
-  try {
-    const estimate = estimateChatTokenCost(body);
-    const serialized = JSON.stringify(body);
-    if (!serialized || serialized === "{}") return null;
-    // The full wire payload includes the role instructions, tool schema, and non-OpenAI
-    // carriers that the chat estimator does not see. Do not assume a cache discount.
-    const inputTokens = Math.max(
-      estimate.inputTokens,
-      Math.ceil(estimateStringTokens(serialized) * 1.1)
-    );
-    const outputTokens =
-      capMaxOutputTokens({ provider, model }, explicitOutputTokens(body)) ?? estimate.outputTokens;
-    // A credit-only invoice cannot be estimated from a catalog token rate.
-    if (isCreditMeteredProvider(provider)) return null;
-    const rates = record(await resolvePricingRow(provider, model));
-    if (![rates.input, rates.output].every(validRate)) return null;
-    return computeCostFromPricing(
-      rates,
-      { input_tokens: inputTokens, output_tokens: outputTokens },
-      { provider, model }
-    );
-  } catch {
-    return null;
-  }
-}
+export type OrchestrationPricing = {
+  estimate: (
+    provider: string,
+    model: string,
+    body: Record<string, unknown>,
+    boundedOutputTokens: number | null
+  ) => Promise<number | null>;
+  reconcile: (
+    provider: string,
+    model: string,
+    usage: Record<string, unknown>
+  ) => Promise<{ costUsd: number; source: "provider-reported" | "catalog-usage" } | null>;
+};
 
 function reasoningEffort(body: Record<string, unknown>): string | null {
   const thinking = record(record(body.generationConfig).thinkingConfig);
@@ -75,20 +45,21 @@ function reasoningEffort(body: Record<string, unknown>): string | null {
 
 export function dispatchOrchestrationProvider<T>(
   target: { provider: string; model: string; connectionId?: string | null; body: unknown },
+  pricing: OrchestrationPricing,
   execute: () => Promise<T>
 ): Promise<T> {
   if (!orchestrationRequestActive()) return execute();
   const body = record(target.body);
   return runWithOrchestrationProvider(
     { ...target, effectiveEffort: reasoningEffort(body) },
-    () => estimateCost(target.provider, target.model, body),
-    async (usage) => {
-      const exact = extractExactCostUsd(usage);
-      if (exact !== null) return { costUsd: exact, source: "provider-reported" };
-      if (isCreditMeteredProvider(target.provider)) return null;
-      const cost = await calculateCostDetailed(target.provider, target.model, usage);
-      return cost.priced ? { costUsd: cost.costUsd, source: "catalog-usage" } : null;
-    },
+    () =>
+      pricing.estimate(
+        target.provider,
+        target.model,
+        body,
+        capMaxOutputTokens(target, explicitOutputTokens(body))
+      ),
+    (usage) => pricing.reconcile(target.provider, target.model, usage),
     execute
   );
 }

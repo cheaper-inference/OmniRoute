@@ -2,7 +2,7 @@ import React from "react";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgenticOrchestrationConfig } from "@/lib/combos/orchestrationRoles";
+import type { AgenticOrchestrationConfig } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
