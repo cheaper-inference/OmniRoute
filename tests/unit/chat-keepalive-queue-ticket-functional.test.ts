@@ -73,7 +73,12 @@ test("a request waiting for the connection's only slot reports its queue positio
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
+  let upstreamCalled: () => void = () => {};
+  const holderHasSlot = new Promise<void>((resolve) => {
+    upstreamCalled = resolve;
+  });
   globalThis.fetch = (async () => {
+    upstreamCalled();
     await released;
     return new Response(UPSTREAM_SSE, {
       status: 200,
@@ -82,17 +87,22 @@ test("a request waiting for the connection's only slot reports its queue positio
   }) as typeof fetch;
 
   try {
-    await assertWaiterReportsPosition(release);
+    await assertWaiterReportsPosition(release, holderHasSlot);
   } finally {
     release();
   }
 });
 
-async function assertWaiterReportsPosition(release: () => void): Promise<void> {
+async function assertWaiterReportsPosition(
+  release: () => void,
+  holderHasSlot: Promise<void>
+): Promise<void> {
   const holder = await chatRoute.POST(streamingRequest());
   assert.equal(holder.status, 200);
   const holderReader = holder.body!.getReader();
-  await holderReader.read();
+  // The upstream fetch runs only after the semaphore grants the slot, so the second
+  // request below is sure to queue behind the first.
+  await holderHasSlot;
 
   const waiter = await chatRoute.POST(streamingRequest());
   assert.equal(waiter.status, 200);
