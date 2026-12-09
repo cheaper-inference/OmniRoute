@@ -141,7 +141,9 @@ function extractTextFromContent(content: unknown, renderNonText = false): string
           : field && typeof field === "object" && "url" in field && typeof field.url === "string"
             ? field.url
             : "";
-      return url ? `[Image: ${url}]` : "[Image]";
+      // An inline data: URI would copy the whole base64 payload into the prompt text.
+      if (!url || /^data:/i.test(url.trim())) return "[Image]";
+      return `[Image: ${url}]`;
     })
     .join("\n");
 }

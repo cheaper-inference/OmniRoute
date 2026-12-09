@@ -238,6 +238,39 @@ test("system image placeholder matches the Responses input sanitizer format", ()
   assert.equal(sanitized[0].content[0].text, placeholder);
 });
 
+test("inline data-URI system image folds as the bare placeholder without the base64", () => {
+  const base64 = "A".repeat(200_000);
+  const dataUri = `data:image/png;base64,${base64}`;
+  const messages = [
+    {
+      role: "system",
+      content: [
+        { type: "text", text: "Describe this image" },
+        { type: "image_url", image_url: { url: dataUri } },
+        { type: "input_image", image_url: dataUri },
+      ],
+    },
+    { role: "user", content: [{ type: "text", text: "What does it show?" }] },
+  ];
+
+  for (const [provider, model] of [
+    ["glm", "glm-4.6v"],
+    ["openai", "ernie-4.0"],
+  ]) {
+    const result = normalizeSystemRole(messages, provider, model) as Array<{
+      role: string;
+      content: string;
+    }>;
+
+    assert.equal(
+      result[0].content,
+      "[System Instructions]\nDescribe this image\n[Image]\n[Image]\n\n[User Message]\nWhat does it show?"
+    );
+    assert.ok(!result[0].content.includes("base64"), `${model}: no data URI in the folded text`);
+    assert.ok(JSON.stringify(result).length < 1_000, `${model}: folded payload stays small`);
+  }
+});
+
 test("non-image non-text system part becomes a type placeholder", () => {
   const messages = [
     {
