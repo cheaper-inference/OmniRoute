@@ -64,6 +64,7 @@ export const CATALOG_KEY_SIGNATURE_FIELDS = [
   "allowAutoCombos",
   "allowCcDiscoveryAliases",
   "allowedCombos",
+  "allowedConnections",
   "allowedModels",
   "allowedQuotas",
   "blockedModels",
