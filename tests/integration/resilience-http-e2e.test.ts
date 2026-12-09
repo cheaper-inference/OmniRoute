@@ -279,16 +279,14 @@ async function waitForServer(
 }
 
 async function stopProcess(child: ReturnType<typeof spawn>) {
-  if (child.killed) return;
+  const hasExited = () => child.exitCode !== null || child.signalCode !== null;
+  if (hasExited()) return;
+  const exited = new Promise<boolean>((resolve) => child.once("exit", () => resolve(true)));
   child.kill("SIGTERM");
-  const exited = await Promise.race([
-    new Promise<boolean>((resolve) => child.once("exit", () => resolve(true))),
-    sleep(5_000).then(() => false),
-  ]);
-  if (!exited && !child.killed) {
-    child.kill("SIGKILL");
-    await new Promise<void>((resolve) => child.once("exit", () => resolve()));
-  }
+  const stopped = await Promise.race([exited, sleep(5_000).then(() => false)]);
+  if (stopped || hasExited()) return;
+  child.kill("SIGKILL");
+  await Promise.race([exited, sleep(5_000)]);
 }
 
 async function seedCompatibleProvider(prefix: string, apiKey: string, baseUrl: string) {
@@ -532,7 +530,14 @@ test.before(async () => {
   core.closeDbInstance();
 
   app = createServerProcess(TEST_DATA_DIR, DASHBOARD_PORT);
-  await waitForServer(app.baseUrl, app);
+  try {
+    await waitForServer(app.baseUrl, app);
+  } catch (error) {
+    console.error(
+      `[resilience-http-e2e.test.ts] server failed to start: ${error instanceof Error ? error.message : String(error)}`
+    );
+    throw error;
+  }
 
   await patchResilience(app.baseUrl, buildResilienceConfig());
 

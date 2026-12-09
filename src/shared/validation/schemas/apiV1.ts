@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WEB_FETCH_PROVIDERS } from "@omniroute/open-sse/config/webFetchProviders.ts";
 import {
   ACCOUNT_FALLBACK_STRATEGY_VALUES,
   ROUTING_STRATEGY_VALUES,
@@ -749,19 +750,7 @@ export const v1WebFetchSchema = z
       .max(WEB_FETCH_URL_MAX_LENGTH, `url must be at most ${WEB_FETCH_URL_MAX_LENGTH} characters`)
       .url("url must be a valid URL (http/https)"),
     model: z.string().trim().min(1).max(300).optional(),
-    provider: z
-      .enum([
-        "firecrawl",
-        "jina-reader",
-        "tavily-search",
-        "tinyfish",
-        "context7",
-        "nimble-search",
-        "anysearch-search",
-        "parallel-search",
-        "keenable-search",
-      ])
-      .optional(),
+    provider: z.enum(WEB_FETCH_PROVIDERS).optional(),
     format: z.enum(["markdown", "html", "links", "screenshot"]).default("markdown"),
     depth: z.union([z.literal(0), z.literal(1), z.literal(2)]).default(0),
     wait_for_selector: z.string().max(256).optional(),
