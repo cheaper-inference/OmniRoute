@@ -26,6 +26,32 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+/**
+ * Chat-shape `image_url` part. The OpenAI schema allows two spellings and the translator
+ * accepts both: the canonical object `{ url, detail? }` and the shorthand string
+ * `"data:..."` / `"https://..."`. OpenCode's serializer uses either, so both have to be
+ * resolved here — a string left alone would be given the translator's generic "auto"
+ * before the post-translation pass could see that the client omitted detail.
+ */
+function applyChatImageDetail(part: Record<string, unknown>): Record<string, unknown> {
+  if (part.type !== "image_url") return part;
+  const imageUrl = part.image_url;
+
+  if (isPlainRecord(imageUrl)) {
+    if (imageUrl.detail !== undefined) return part;
+    return { ...part, image_url: { ...imageUrl, detail: "high" } };
+  }
+
+  // Shorthand string form. Normalize to the canonical object so a detail can live next to
+  // the URL; the URL string itself is carried over byte-for-byte, never rebuilt. An empty
+  // string has no URL to preserve and is left as-is rather than turned into `{ url: "" }`.
+  if (typeof imageUrl === "string" && imageUrl.length > 0) {
+    return { ...part, image_url: { url: imageUrl, detail: "high" } };
+  }
+
+  return part;
+}
+
 function applyImageDetail(body: ImageDetailBody): ImageDetailBody {
   let nextBody: ImageDetailBody = body;
 
@@ -36,11 +62,9 @@ function applyImageDetail(body: ImageDetailBody): ImageDetailBody {
       let changed = false;
       const content = message.content.map((part) => {
         if (!isPlainRecord(part)) return part;
-        const imageUrl = part.image_url;
-        if (part.type !== "image_url" || !isPlainRecord(imageUrl)) return part;
-        if (imageUrl.detail !== undefined) return part;
-        changed = true;
-        return { ...part, image_url: { ...imageUrl, detail: "high" } };
+        const next = applyChatImageDetail(part);
+        if (next !== part) changed = true;
+        return next;
       });
 
       return changed ? { ...message, content } : message;
