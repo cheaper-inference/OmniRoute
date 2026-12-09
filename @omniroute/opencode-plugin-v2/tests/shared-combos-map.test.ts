@@ -186,4 +186,22 @@ describe("mapComboToModelV2", () => {
     );
     assert.ok(!("variants" in empty));
   });
+  it("omits variants when hasSkippedStep is set even if resolved members share tiers", () => {
+    const m = mapComboToModelV2(
+      {
+        id: "combo-skipped",
+        name: "Skipped Combo",
+        models: [
+          { kind: "model", model: "a" },
+          { kind: "model", model: "missing" },
+        ],
+      },
+      [{ ...member("a"), capabilities: { effort_tiers: ["low", "high", "max"] } }],
+      "omniroute",
+      "https://gw.example.com",
+      undefined,
+      { hasSkippedStep: true }
+    );
+    assert.ok(!("variants" in m));
+  });
 });
