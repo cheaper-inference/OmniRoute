@@ -8,9 +8,9 @@
 
 ---
 
-## 步驟 1：安裝 OmniRoute
+## 第1步：安裝OmniRoute
 
-選擇您偏好的方式：
+選擇您喜歡的方法：
 
 ### 選項 A：npm（建議）
 
@@ -18,18 +18,18 @@
 npm install -g omniroute
 ```
 
-### 選項 B：Docker
+### 選項B： Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` 是已**發布**且版本號最高的穩定 SemVer。它**不會**追蹤 git `main`。若用於 GitOps，請固定使用 `diegosouzapw/omniroute:X.Y.Z`。請參閱[映像標籤／發布通道](../guides/DOCKER_GUIDE.md#release-channels)。
+`:latest`是最高的**發表**穩定SemVer。確實如此**不是**追蹤 git `main`。將`cheaperinference/omniroute:X.Y.Z`固定為GitOps。請參閱[圖像標籤/發布管道](../guides/DOCKER_GUIDE.md#release-channels)。
 
-### 選項 C：從原始碼安裝
+### 選項 C：來自源頭
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## 步驟 5：將您的 IDE 或 CLI 指向 OmniRoute
+## 步驟 5：將您的IDE或CLI指向OmniRoute
 
-在您的 IDE 或 CLI 工具中設定：
+在您的IDE或CLI工具中，設定：
 
 ```
-基礎 URL：http://localhost:20128/v1
-API 金鑰：[從儀表板 → 端點複製]
-模型：    auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-就是這樣！您的 IDE 現在會使用 OmniRoute，並自動選擇提供者。
+就是這樣！您的IDE現在使用OmniRoute進行自動提供者選擇。
 
-### IDE 範例：VSCode/Continue.dev
+### IDE範例： VSCode/Continue.dev
 
-1. 在 VSCode 中安裝 [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) 擴充功能。
-2. 更新您的 `~/.continue/config.yaml`，加入以下內容：
+1. 在VSCode中，安裝[Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue)擴充。
+2. 更新您的`~/.continue/config.yaml`以新增以下行：
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ API 金鑰：[從儀表板 → 端點複製]
     apiKey: <YOUR_KEY>
 ```
 
-3. 在 Continue.dev 聊天窗格中選取 `OmniRoute - Auto`，之後的請求就會傳送至 OmniRoute。
-4. （選用）留給讀者的練習：讓您的 IDE 使用所有其他預先建置的組態更新 `config.yaml` 😊
+3. 在Continue.dev聊天窗格中，選擇`OmniRoute - Auto` ，您將向OmniRoute發出請求。
+4. （可選）讀者練習 - 讓您的IDE使用所有其他預建配置更新`config.yaml` 😊
 
-### CLI 範例：Codex CLI
+### CLI範例： Codex CLI
 
-1. 在您的作業系統中永久設定環境變數。
-   若使用 macOS/Linux（加入您的 `~/.bashrc` 或 `~/.zshrc`）：
+1. 在您的作業系統中，永久設定環境變數。對於macOS/Linux （添加到您的`~/.bashrc`或`~/.zshrc`）：
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-若使用 Windows（命令提示字元）：
+對於Windows （命令提示字元）：
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. 現在讓我們啟動 Codex，並將其設定為使用 OmniRoute。請執行：
+2. 現在讓我們啟動Codex，但配置為OmniRoute。跑步：
 
 ```
 omniroute launch-codex --model auto
 ```
 
-您也可以透過 `codex` 和命令列參數手動指定端點與 API 金鑰；不過，使用上述命令時，OmniRoute 會為您處理一切。
+您可以透過`codex`和命令列參數手動執行此操作以指定端點和 api 金鑰，但使用上述命令， OmniRoute會為您處理一切。
 
-透過通用啟動器，其他 CLI 也支援相同的單一命令啟動方式——`omniroute run <target>` 支援 `claude`、`codex`、`aider`、`goose`、`opencode`、`qwen` 和 `gemini`（請參閱 [CLI 整合](../guides/CLI-INTEGRATIONS.md)）。
+透過通用啟動`omniroute run <target>` — CLIs支援`claude`、 `codex`、 `aider`、 `goose`、 `opencode`、 `qwen`和`gemini` （請參閱[CLI整合](../guides/CLI-INTEGRATIONS.md)）。
 
-3. CLI 現在應該會將請求傳送至 OmniRoute。
+3. CLI現在應該向OmniRoute發送請求。
 
-### 確認您的工具正透過 OmniRoute 路由
+### 確認您的工具正在路由到OmniRoute
 
-您可以按一下左側邊欄中的[監控／日誌](http://localhost:20128/dashboard/logs)，查看請求的詳細資訊。按進去即可查看更多詳細內容。順帶一提，您也可以查看自己偏好的工具框架傳送了哪些資訊。這對於學習和偵錯很有幫助。
+您可以透過點擊左側邊欄中的[Monitoring/Logs](http://localhost:20128/dashboard/logs)查看請求的詳細資訊。點擊後會顯示更多詳細資訊。作為旁注，您可以看到從您最喜歡的安全帶發送了哪些訊息。從教育和調試的角度來看，這很有幫助。
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute 會自動略過失敗的提供者，並嘗試下一個。您不需要�
 
 ---
 
-## 需要協助嗎？
+## 需要幫助嗎？
 
-- **[疑難排解](../guides/TROUBLESHOOTING.md)** — 常見問題與修正方式
-- **[Discord](https://discord.gg/U47eFqAXCn)** — 社群支援
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — 回報錯誤
+- **[故障排除](../guides/TROUBLESHOOTING.md)**—常見問題和修復
+- **[Discord](https://discord.gg/U47eFqAXCn)** —社區支持
+- **[GitHub問題](https://github.com/cheaper-inference/OmniRoute/issues)**報告—

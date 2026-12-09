@@ -191,7 +191,7 @@ export function getQuotaSnapshots(opts: {
  * old row each, thanks to the #4438 no-op-write dedup) would otherwise have
  * its recent-rows slice flooded entirely by the hot windows, silently
  * evicting the idle windows from rehydration (#8431). Scoping "latest" PER
- * window_key via a window function keeps every window visible regardless of
+ * window_key via an indexed lookup keeps every window visible regardless of
  * how skewed the write frequency is across windows.
  */
 export function getLatestQuotaSnapshotsForConnection(connectionId: string): QuotaSnapshotRow[] {
@@ -200,16 +200,17 @@ export function getLatestQuotaSnapshotsForConnection(connectionId: string): Quot
   try {
     const rows = db
       .prepare(
-        `SELECT * FROM (
-           SELECT *, ROW_NUMBER() OVER (
-             PARTITION BY window_key ORDER BY created_at DESC, id DESC
-           ) AS rn
-           FROM quota_snapshots
-           WHERE connection_id = ?
+        `SELECT snapshot.*, 1 AS rn
+         FROM (SELECT DISTINCT window_key FROM quota_snapshots WHERE connection_id = ?) AS windows
+         JOIN quota_snapshots AS snapshot ON snapshot.id = (
+           SELECT id FROM quota_snapshots
+           WHERE connection_id = ? AND window_key = windows.window_key
+           ORDER BY created_at DESC, id DESC
+           LIMIT 1
          )
-         WHERE rn = 1`
+         ORDER BY windows.window_key`
       )
-      .all(connectionId);
+      .all(connectionId, connectionId);
 
     // A window whose latest row retires it is no longer one of the connection's windows.
     return rows

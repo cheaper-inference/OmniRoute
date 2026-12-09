@@ -5,7 +5,7 @@
  * (14 axe color-contrast nodes). It must keep the muted token ink at full opacity.
  */
 import React from "react";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProviderSummaryCard, {
   type ProviderSummaryStats,
@@ -35,7 +35,10 @@ const stats = Object.fromEntries(
 
 const t = Object.assign((k: string) => k, { has: () => false });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("ProviderSummaryCard category counts", () => {
   it("renders the /total part without an opacity utility", () => {
@@ -43,8 +46,10 @@ describe("ProviderSummaryCard category counts", () => {
       <ProviderSummaryCard
         activeCategory={null}
         activeServiceKind={null}
+        connectionStatus="all"
+        onConnectionStatusChange={() => {}}
         onServiceKindChange={() => {}}
-        disabledConfigured={false}
+        catalogSync={{ connections: [{ provider: "groq" }], providerNodes: [], onSynced: () => {} }}
         displayMode={"grid" as never}
         modelSearchQuery=""
         onBatchTest={() => {}}
@@ -74,4 +79,68 @@ describe("ProviderSummaryCard category counts", () => {
       expect(total!.closest(".text-text-muted")).toBeTruthy();
     }
   });
+});
+
+it("syncs the selected providers and shows which catalog failed", async () => {
+  const onSynced = vi.fn();
+  const fetchMock = vi.fn(async (path: string) =>
+    path === "/api/providers/sync-models"
+      ? Response.json({
+          results: [
+            { provider: "groq", synced: 1, failed: 0 },
+            { provider: "openai", synced: 0, failed: 1 },
+          ],
+        })
+      : Response.json({})
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <ProviderSummaryCard
+      activeCategory={null}
+      activeServiceKind={null}
+      connectionStatus="all"
+      onConnectionStatusChange={() => {}}
+      onServiceKindChange={() => {}}
+      catalogSync={{
+        connections: [{ provider: "groq" }, { provider: "openai" }, { provider: "openrouter" }],
+        providerNodes: [],
+        onSynced,
+      }}
+      displayMode="all"
+      modelSearchQuery=""
+      onBatchTest={() => {}}
+      onCategoryChange={() => {}}
+      onDisplayModeChange={() => {}}
+      onNewProvider={() => {}}
+      onImportFromFile={() => {}}
+      searchQuery=""
+      setModelSearchQuery={() => {}}
+      setSearchQuery={() => {}}
+      showFreeOnly={false}
+      summaryStats={stats}
+      t={t}
+      tc={t}
+      testingMode={null}
+    />
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "bulkSyncModels" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(dialog.getByRole("checkbox", { name: "Groq" }));
+  fireEvent.click(dialog.getByRole("checkbox", { name: "OpenAI" }));
+  fireEvent.click(dialog.getByRole("button", { name: "bulkSyncModels" }));
+
+  const failure = await dialog.findByText("bulkSyncProviderFailed");
+  expect(failure.closest("li")?.textContent).toContain("OpenAI");
+  expect(dialog.getByText("bulkSyncProviderSucceeded").closest("li")?.textContent).toContain(
+    "Groq"
+  );
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/providers/sync-models",
+    expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({ providers: ["groq", "openai"] }),
+    })
+  );
+  expect(onSynced).toHaveBeenCalledTimes(1);
 });

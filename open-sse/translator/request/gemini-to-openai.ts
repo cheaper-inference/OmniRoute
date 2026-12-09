@@ -2,10 +2,11 @@ import { register } from "../registry.ts";
 import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
 import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
-import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
+import {
+  createGeminiToolCallIdPairing,
+  createStableGeminiCallIdFactory,
+} from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
-
-const newCallId = () => `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
 // Convert Gemini request to OpenAI format
 export function geminiToOpenAIRequest(model, body, stream) {
@@ -51,7 +52,9 @@ export function geminiToOpenAIRequest(model, body, stream) {
 
   // Convert contents to messages
   if (body.contents && Array.isArray(body.contents)) {
-    const toolCallIds = createGeminiToolCallIdPairing(newCallId);
+    const toolCallIds = createGeminiToolCallIdPairing(
+      createStableGeminiCallIdFactory(body.contents)
+    );
     for (const content of splitCoLocatedFunctionResponses(body.contents)) {
       toolCallIds.beginContent(content);
       const converted = convertGeminiContentWithReasoning(content, toolCallIds);
@@ -116,9 +119,24 @@ function splitCoLocatedFunctionResponses(contents) {
   return out;
 }
 
+/**
+ * OpenAI role of a Gemini content. `function` and `tool` carry tool results sent as the user's
+ * turn. An omitted role (single-turn requests) is inferred from the parts: model-only parts
+ * (functionCall, thought) mean assistant, anything else means user. Other roles stay assistant.
+ * shortcut: no fallback to the previous turn's role for role-less text; add it if clients send
+ * role-less multi-turn text.
+ */
+function geminiTurnRole(content): "user" | "assistant" {
+  const role = typeof content.role === "string" ? content.role.trim().toLowerCase() : "";
+  if (role === "user" || role === "function" || role === "tool") return "user";
+  if (role) return "assistant";
+  const parts = Array.isArray(content.parts) ? content.parts : [];
+  return parts.some((p) => p && (p.functionCall || p.thought === true)) ? "assistant" : "user";
+}
+
 /** Convert Gemini history to OpenAI messages with its tool calls and media intact. */
 function convertGeminiContent(content, toolCallIds) {
-  const role = content.role === "user" ? "user" : "assistant";
+  const role = geminiTurnRole(content);
 
   if (!content.parts || !Array.isArray(content.parts)) {
     return null;
@@ -208,14 +226,14 @@ function convertGeminiContentWithReasoning(content, toolCallIds) {
     return convertGeminiContent(content, toolCallIds);
   }
 
-  const converted = convertGeminiContent({ ...content, parts: visibleParts }, toolCallIds);
+  const role = geminiTurnRole(content);
+  const converted = convertGeminiContent({ ...content, role, parts: visibleParts }, toolCallIds);
 
   if (converted && converted.role !== "tool") {
     return { ...converted, reasoning_content: reasoningContent };
   }
 
   if (!converted) {
-    const role = content.role === "user" ? "user" : "assistant";
     return { role, reasoning_content: reasoningContent };
   }
 

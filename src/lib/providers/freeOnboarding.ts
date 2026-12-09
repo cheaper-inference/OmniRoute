@@ -1,4 +1,5 @@
 import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
+import { FREE_TIER_TOS } from "@omniroute/open-sse/config/freeTierCatalog";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry";
 
 interface NoAuthOnboardingMetadata {
@@ -44,7 +45,16 @@ export type FreeProviderSetupResult =
   | { providerId: string; status: "skipped"; reason: "already-configured" }
   | { providerId: string; status: "failed"; reason: "Failed to create provider" };
 
-function isEligibleProvider(provider: NoAuthOnboardingMetadata): boolean {
+/**
+ * Avoid-rated keyless providers that one-click setup already offered before the avoid guard.
+ * A new avoid-rated provider joins only when the owner approves adding its id here.
+ */
+export const GRANDFATHERED_AVOID_ONBOARDING_IDS: ReadonlySet<string> = new Set(["duckduckgo-web"]);
+
+export function isEligibleFreeOnboardingProvider(
+  provider: NoAuthOnboardingMetadata,
+  tos: Record<string, string> = FREE_TIER_TOS
+): boolean {
   return (
     provider.noAuth === true &&
     provider.hasFree === true &&
@@ -53,7 +63,8 @@ function isEligibleProvider(provider: NoAuthOnboardingMetadata): boolean {
     provider.deprecated !== true &&
     provider.disabled !== true &&
     provider.unsafe !== true &&
-    provider.hiddenFromDashboard !== true
+    provider.hiddenFromDashboard !== true &&
+    (tos[provider.id] !== "avoid" || GRANDFATHERED_AVOID_ONBOARDING_IDS.has(provider.id))
   );
 }
 
@@ -74,7 +85,7 @@ function toOnboardingProvider(provider: NoAuthOnboardingMetadata): FreeOnboardin
 
 export function getEligibleFreeOnboardingProviders(): FreeOnboardingProvider[] {
   return Object.values(NOAUTH_PROVIDERS as Record<string, NoAuthOnboardingMetadata>)
-    .filter(isEligibleProvider)
+    .filter((provider) => isEligibleFreeOnboardingProvider(provider))
     .map(toOnboardingProvider)
     .sort((left, right) => left.id.localeCompare(right.id));
 }

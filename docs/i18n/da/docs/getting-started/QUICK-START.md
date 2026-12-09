@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Mulighed B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` er den højeste **udgivne** stabile SemVer-version. Den følger **ikke** git `main`. Fastlås `diegosouzapw/omniroute:X.Y.Z` til GitOps. Se [Image-tags/udgivelseskanaler](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` er den højeste** offentliggjort** stabil SemVer. Det gør den** ikke** spor git `main`. Pin `cheaperinference/omniroute:X.Y.Z` til GitOps. Se [billedmærker/udgivelseskanaler](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Mulighed C: Fra kildekoden
+### Mulighed C: Fra kilde
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ Du bør kunne se dine tilsluttede modeller på listen.
 
 ---
 
-## Trin 5: Peg dit IDE eller CLI på OmniRoute
+## Trin 5: Peg din IDE eller CLI mod OmniRoute
 
-Angiv følgende i dit IDE eller CLI-værktøj:
+Indstil i dit IDE eller CLI -værktøj:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Det var det! Dit IDE bruger nu OmniRoute med automatisk valg af udbyder.
+Det er det! Din IDE bruger nu OmniRoute med automatisk udbydervalg.
 
-### IDE-eksempel: VSCode/Continue.dev
+### IDE Eksempel: VSCode/Continue.dev
 
-1. Installer udvidelsen [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) i VSCode.
-2. Opdater din `~/.continue/config.yaml` ved at tilføje følgende linjer:
+1. I VSCode skal du installere [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) -udvidelsen.
+2. Opdater din `~/.continue/config.yaml` for at tilføje følgende linjer:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ Det var det! Dit IDE bruger nu OmniRoute med automatisk valg af udbyder.
     apiKey: <YOUR_KEY>
 ```
 
-3. Vælg `OmniRoute - Auto` i Continue.dev-chatpanelet for at sende anmodninger til OmniRoute.
-4. (Valgfrit) En øvelse til læseren – få dit IDE til at opdatere `config.yaml` med alle de øvrige færdigbyggede konfigurationer 😊
+3. I Continue.dev chatruden skal du vælge `OmniRoute - Auto`, og du vil sende anmodninger til OmniRoute.
+4. (Valgfrit) Øvelse for læseren - få din IDE til at opdatere `config.yaml` med alle de andre forudbyggede konfigurationer 😊
 
-### CLI-eksempel: Codex CLI
+### CLI Eksempel: Codex CLI
 
-1. Angiv miljøvariablen permanent i dit operativsystem.
-   For macOS/Linux (tilføj den i din `~/.bashrc` eller `~/.zshrc`):
+1. Indstil miljøvariablen vedvarende i dit operativsystem. For macOS/Linux (tilføj til din `~/.bashrc` eller `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-For Windows (Kommandoprompt):
+For Windows (kommandoprompt):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Lad os nu starte Codex konfigureret til OmniRoute. Kør:
+2. Lad os nu starte Codex, men konfigureret til OmniRoute. Løbe:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Du kan gøre dette manuelt via `codex` og kommandolinjeparametre for at angive slutpunktet og API-nøglen, men med ovenstående kommando klarer OmniRoute det hele for dig.
+Du kan gøre dette manuelt via `codex` og kommandolinjeparametre for at angive slutpunkt og api-nøgle, men med ovenstående kommando tager OmniRoute sig af alt for dig.
 
-Den samme start med én kommando fungerer for andre CLI'er via den generiske launcher — `omniroute run <target>` understøtter `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` og `gemini` (se [CLI-integrationer](../guides/CLI-INTEGRATIONS.md)).
+Den samme lancering med én kommando fungerer for andre CLIs via den generiske launcher — `omniroute run <target>` understøtter `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` og `gemini` (se [CLI integrationer](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI'en bør nu sende anmodninger til OmniRoute.
+3. CLI skulle sende anmodninger til OmniRoute nu.
 
-### Bekræft, at dit værktøj sender trafik til OmniRoute
+### Bekræft, at dit værktøj dirigerer til OmniRoute
 
-Du kan se oplysningerne om anmodningen ved at klikke på [Overvågning/logfiler](http://localhost:20128/dashboard/logs) i venstre sidepanel. Når du klikker dig videre, vises flere oplysninger. Som en sidebemærkning kan du se, hvilke oplysninger der sendes fra dit foretrukne værktøj. Det er nyttigt både til læring og fejlfinding.
+Du kan se detaljerne for anmodningen ved at klikke på [Monitoring/Logs](http://localhost:20128/dashboard/logs) fra venstre sidebjælke. Hvis du klikker igennem, får du flere detaljer. Som en sidebemærkning kan du se, hvilken info der bliver sendt op fra din yndlingssele. Dette er nyttigt fra et uddannelses- og fejlretningsperspektiv.
 
 ---
 
@@ -163,6 +162,6 @@ OmniRoute springer automatisk over udbydere, der fejler, og prøver den næste. 
 
 ## Har du brug for hjælp?
 
-- **[Fejlfinding](../guides/TROUBLESHOOTING.md)** — Almindelige problemer og løsninger
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Hjælp fra fællesskabet
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Rapportér fejl
+- **[Fejlfinding](../guides/TROUBLESHOOTING.md)** — Almindelige problemer og rettelser
+- **[Discord](https://discord.gg/U47eFqAXCn)** — fællesskabsstøtte
+- **[GitHub problemer](https://github.com/cheaper-inference/OmniRoute/issues)** — Rapporter fejl

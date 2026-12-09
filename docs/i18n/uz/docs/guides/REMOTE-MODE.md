@@ -40,43 +40,37 @@ noutbukingiz                            masofaviy OmniRoute (VPS)
 
 ---
 
-## Ulanish
+## Ulanmoqda
 
 ### Boshqaruv paroli bilan (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# http://192.168.0.15:20128 uchun boshqaruv paroli: ********
-# ✔ http://192.168.0.15:20128 ga ulandi — kontekst '192.168.0.15' (qamrov: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Parol oqimi sukut bo‘yicha **admin** tokenini yaratadi (parol sizda bo‘lgani
-uchun sizda allaqachon to‘liq boshqaruv mavjud). `--scope` bilan qamrovni
-toraytiring:
+Parol oqimi mints an** admin** sukut bo'yicha token (siz parolni ushlab turasiz, shuning uchun siz allaqachon to'liq nazoratga egasiz). `--scope` bilan pastga qarash:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Parametrlar: `--port <p>` (hostda port ko‘rsatilmagan bo‘lsa), `--name <ctx>`
-(kontekst nomi), `--scope read|write|admin`. To‘liq URL o‘z holicha qabul qilinadi:
-`omniroute connect https://omni.example.com`.
+Variantlar: `--port <p>` (xostda hech kim bo'lmasa), `--name <ctx>` (kontekst nomi), `--scope read|write|admin`. To'liq URL avvalgidek hurmat qilinadi: `omniroute connect https://omni.example.com`.
 
-Serverda boshqaruv panelining ikki bosqichli autentifikatsiyasi yoqilganida
-(Settings → Security), faqat parol rad etiladi: shunda CLI autentifikator
-ilovasidagi kodni (yoki tiklash kodini) so‘raydi. Interaktiv bo‘lmagan
-foydalanish uchun uni `--totp <code>` bilan oldindan uzating.
+Agar serverda asboblar panelida ikki faktorli autentifikatsiya yoqilgan bo'lsa (Settings → Security), parolning o'zi rad etiladi: keyin CLI autentifikatsiya dasturidan kodni (yoki tiklash kodini) so'raydi. Interaktiv bo'lmagan foydalanish uchun uni `--totp <code>` bilan oldinga o'tkazing.
+
+Parol oqimi boshqaruv panelidagi kirish siyosatiga amal qiladi. Agar OIDC yagona tizimga kirish yoʻli boʻlsa yoki faqat kalit yordamida login yoqilgan boʻlsa, `omniroute connect` `403` bilan xuddi asboblar panelidagi parolga kirish kabi rad etiladi; faqat kalit rejimida u hali ham xostning o'zidan ishlaydi. Buning o'rniga oldindan yaratilgan tokendan foydalaning (keyingi bo'lim).
 
 ### Oldindan yaratilgan token bilan
 
-Boshqaruv panelida (yoki `omniroute tokens create` yordamida) qamrovli token
-yarating va uni kiriting — parol kerak emas:
+Boshqaruv panelida (yoki `omniroute tokens create` bilan) miqyosli token yarating va uni — parol talab qilmasdan joylashtiring:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI uni `GET /api/cli/whoami` orqali tekshiradi va faol kontekst sifatida saqlaydi.
+CLI uni `GET /api/cli/whoami` orqali tasdiqlaydi va uni faol kontekst sifatida saqlaydi.
 
 ---
 
@@ -204,52 +198,36 @@ emas.
 
 ---
 
-## Codex / Grok’ni masofaviy o‘rnatishga ulash (qat’iy loopback provayderlari)
+## Codex / Grok masofaviy o'rnatishda ulash (qat'iy orqaga qaytish provayderlari)
 
-Codex, xAI (`xai-oauth`) va Grok CLI (`grok-cli`) o‘zlarining yuqori darajadagi OAuth ilovasida **qat’iy** loopback
-`redirect_uri` manzilini ro‘yxatdan o‘tkazadi. OmniRoute uni o‘zgartira olmaydi — provayder
-brauzerni har doim bir xil, kodga qat’iy kiritilgan manzilga qaytaradi:
+Codex, xAI (`xai-oauth`) va Grok CLI (`grok-cli`) registr a** belgilangan** o'zlarining yuqori oqim OAuth ilovasi bilan orqaga qaytish `redirect_uri`. OmniRoute uni o'zgartira olmaydi — provayder har doim brauzerni bir xil qattiq kodlangan manzilga yuboradi:
 
-| Provayder   | Provayder yo‘naltiradigan qat’iy callback manzili |
-| ----------- | ------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`             |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                 |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                 |
+| Provayder   | Provayder qayta yo'naltiradigan sobit qayta qo'ng'iroq |
+| ----------- | ------------------------------------------------------ |
+| `codex`     | `http://localhost:1455/auth/callback`                  |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                      |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                      |
 
-Bu yerda `localhost` **brauzer ishlayotgan kompyuter**ni anglatadi, OmniRoute’ning PKCE
-callback serveri esa **serverning** loopback interfeysida tinglaydi. Boshqaruv panelini
-`http://192.168.0.15:20128` kabi LAN manzilida ochsangiz, ular hech qachon uchrashmaydi:
-avtorizatsiya kodi o‘z noutbukingizdagi `localhost:1455` manziliga yetkaziladi, u yerda esa
-hech narsa tinglamaydi va provayder hech qanday xatoni ko‘rsatmasdan tizimga kirishni
-muvaffaqiyatsiz yakunlaydi.
+`localhost` degani** brauzerda ishlaydigan mashina** , OmniRoute ning PKCE qayta qo'ng'iroq serveri esa tinglaydi** serverlar** orqaga qaytish. Boshqaruv panelini `http://192.168.0.15:20128` kabi LAN manzilida oching va ikkalasi hech qachon uchrashmaydi: avtorizatsiya kodi shaxsiy noutbukingiz `localhost:1455` ga yetkaziladi, u erda hech narsa eshitmaydi va provayder xatolikka yo'l qo'ymasdan tizimga kira olmaydi.
 
-Boshqaruv paneli popup oynasini ochishdan oldin buni aniqlaydi va tizimga kirishning
-indamay muvaffaqiyatsiz tugashiga yo‘l qo‘yish o‘rniga tunnel buyrug‘ini ko‘rsatadi (#8046).
+Boshqaruv paneli buni qalqib chiquvchi oynani ochishdan oldin aniqlaydi va tizimga kirishni jimgina bajarmaslik o'rniga tunnel buyrug'ini ko'rsatadi (#8046).
 
-### Yechim — **ikkala** portni ham yo‘naltiring
+### — oldinga tuzating** ikkalasi ham** portlar
 
 ```bash
-# BRAUZER ishlayotgan kompyuterda:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# keyin http://localhost:20128 manzilini oching va Codex’ni shu yerdan ulang
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Ikkita yo‘naltirish talab qilinadi va faqat bittasini yo‘naltirish hamon muvaffaqiyatsiz tugaydi:
+Ikkita forvard talab qilinadi va faqat bittasini yo'naltirish hali ham muvaffaqiyatsiz tugadi:
 
-- **`20128`** (boshqaruv paneli porti) origin’ni haqiqiy localhost qiladi, aynan shu
-  OmniRoute’ning PKCE callback serverini umuman ishga tushirishiga sabab bo‘ladi — LAN origin
-  bu tarmoqqa hech qachon yetib bormaydi.
-- **`1455`** (provayderning qat’iy callback porti) — brauzer qaytarib yuboriladigan joy;
-  u tunnel orqali serverning loopback interfeysigacha yetib borishi kerak.
+- **`20128`** (boshqaruv paneli porti) originalni true-localhost qiladi, bu esa OmniRoute PKCE qayta qo'ng'iroq qilish serverini umuman ishga tushirishga majbur qiladi — LAN kelib chiqishi hech qachon bu filialga etib bormaydi.
+- **`1455`** (provayderning sobit qayta qo'ng'iroq porti) - brauzer qayta yuboriladigan joy; u serverning orqaga qaytishiga tunnel o'tishi kerak.
 
-xAI yoki Grok CLI’ni ulashda `1455` o‘rniga `56121`/`56122`ni, `20128` o‘rniga esa
-boshqaruv panelingizning haqiqiy portini ishlating. Ulanish faol deb ko‘rsatilguncha
-tunnelni ochiq saqlang.
+xAI yoki Grok CLI ni ulashda `1455` `56121`/`56122` ga almashtiring va `20128` haqiqiy boshqaruv paneli portiga almashtiring. Ulanish faol bo'lmaguncha tunnelni ochiq tuting.
 
-> **SSH ruxsati yo‘qmi?** Codex va Grok CLI joylangan tokenni ham qabul qiladi — ulash
-> dialogidagi **API kalitini joylash** / **auth.json faylini import qilish** yorlig‘i. Bu yo‘lda
-> loopback callback mavjud emas, shuning uchun u istalgan origin’dan ishlaydi. Bundan tashqari,
-> Codex oddiy access token yoki `~/.codex/auth.json` sessiya blobini ham qabul qiladi.
+> **SSH ruxsati yo'qmi?** Codex va Grok CLI ham — the yopishtirilgan tokenni qabul qiladi** API kalitini joylashtiring** /** Import auth.json** ulanish dialog oynasidagi yorliq. Bu yo'lda qayta qo'ng'iroq yo'q, shuning uchun u har qanday manbadan ishlaydi. Codex qo'shimcha ravishda ochiq kirish tokenini yoki `~/.codex/auth.json` sessiya blokini qabul qiladi. Shaffof Codex shaxsiy kirish tokeni (`at-...`) ichiga kiradi** Kirish belgisi** tab. Tokenni saqlashdan oldin hisob tekshiriladi. Token cheklangan umrga ega va hatto emitent amal qilish muddatini taklif qilmasa ham aylantirilishi kerak. Mahalliy ulanishni o'chirish yuqori oqim tokenini bekor qilmaydi. Buni https://chatgpt.com/admin/access-tokens. da bekor qiling Bu tasdiq emas, balki ishonchli shaxsiy joylashtirish uchun rasmiy hisob ma'lumotlari bilan mos keladi. Maxsus kirish token sahifasi hozirda Biznes va Korxona ish joylarini tavsiflaydi; umumiy Codex autentifikatsiya hujjatlari hali ham Enterprise-ni tavsiflaydi.
 
 ---
 
