@@ -316,10 +316,12 @@ official Anthropic Messages endpoint, it keeps the required beta on the final re
 an operator configures other beta tokens. This also applies to compatible connections that
 point directly at Anthropic's official endpoint.
 A reference to a tool already declared in the request can instead keep the
-client-negotiated `mid-conversation-tool-changes-2026-07-01` beta.
+client-negotiated `mid-conversation-tool-changes-2026-07-01` beta, which OmniRoute
+forwards only to the official Anthropic Messages endpoint.
 
 For third-party Anthropic-compatible endpoints, OmniRoute forwards supported
-client-negotiated betas, but does not infer inline-tools support from the request.
+client-negotiated betas except `mid-conversation-tool-changes-2026-07-01`, and does not
+infer inline-tools support from the request.
 See [Anthropic's mid-conversation tool changes guide](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages)
 for availability and supported formats.
 

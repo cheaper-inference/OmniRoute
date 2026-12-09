@@ -1,1 +1,1 @@
-- **fix(claude):** Keep native mid-conversation tool definitions and their required inline-tools beta together, while preserving client-negotiated tool-change betas for compatible endpoints.
+- **fix(claude):** Keep native mid-conversation tool definitions and their required inline-tools beta together. The client-negotiated `mid-conversation-tool-changes-2026-07-01` beta is forwarded only to the official Anthropic Messages endpoint, never to third-party compatible relays.

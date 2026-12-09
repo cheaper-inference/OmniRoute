@@ -148,12 +148,13 @@ test("a native tool definition without the inline beta ships body and beta toget
   assert.equal(wire.beta.filter((flag) => flag === INLINE).length, 1);
 });
 
-test("an explicitly negotiated reference beta survives the allowlist without the inline beta", async (t) => {
+test("an explicitly negotiated reference beta reaches the official endpoint without the inline beta", async (t) => {
   const tool = { type: "tool_reference" as const, name: definition.name };
   const wire = await dispatch(t, tool, BY_REFERENCE);
   assert.ok(wire.beta.includes(BY_REFERENCE));
   assert.ok(!wire.beta.includes(INLINE));
-  assert.equal(mergeClientAnthropicBeta("", BY_REFERENCE + ",unrecognized-beta"), BY_REFERENCE);
+  // The general client allowlist does not carry it: only the official endpoint gets it (#22116).
+  assert.equal(mergeClientAnthropicBeta("", BY_REFERENCE + ",unrecognized-beta"), "");
 });
 
 test("a request without tool definitions does not gain the inline beta", async (t) => {
@@ -167,13 +168,22 @@ test("an already negotiated inline beta is not duplicated", async (t) => {
   assert.equal(wire.beta.filter((flag) => flag === INLINE).length, 1);
 });
 
-test("an Anthropic-compatible relay does not inherit a beta it did not negotiate", async (t) => {
+test("an Anthropic-compatible relay gets neither the inline beta nor the official-only reference beta", async (t) => {
   const tool = { type: "tool_definition" as const, definition };
   const wire = await dispatch(t, tool, BY_REFERENCE, {
     compatibleBaseUrl: "https://relay.example.test/v1",
   });
   assert.ok(JSON.stringify(wire.body.messages).includes("tool_definition"));
-  assert.ok(wire.beta.includes(BY_REFERENCE));
+  assert.ok(!wire.beta.includes(BY_REFERENCE));
+  assert.ok(!wire.beta.includes(INLINE));
+});
+
+test("a compatible connection to the official endpoint keeps the client's reference beta", async (t) => {
+  const tool = { type: "tool_reference" as const, name: definition.name };
+  const wire = await dispatch(t, tool, BY_REFERENCE, {
+    compatibleBaseUrl: "https://api.anthropic.com/v1",
+  });
+  assert.equal(wire.beta.filter((flag) => flag === BY_REFERENCE).length, 1);
   assert.ok(!wire.beta.includes(INLINE));
 });
 
