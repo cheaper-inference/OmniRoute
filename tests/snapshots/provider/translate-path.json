@@ -5482,6 +5482,29 @@
       "stream": "https://www.meta.ai/api/graphql"
     }
   },
+  "nace": {
+    "format": "systemone",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://console.nace.ai/v1/systemone",
+      "stream": "https://console.nace.ai/v1/systemone"
+    }
+  },
   "naga-ac": {
     "format": "openai",
     "headers": {

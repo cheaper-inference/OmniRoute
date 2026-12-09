@@ -1229,6 +1229,19 @@
         "url": "https://www.router9.com/terms",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "nace",
+      "addedOn": "2026-12-09",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://console.nace.ai/docs/drex/reference/pricing",
+      "checkedAt": "2026-12-09",
+      "checkedExcerpt": "Signup balance | $5.00 / The monthly allowance is $5.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.nace.ai/policies/terms-of-service",
+        "checkedAt": "2026-12-09"
+      }
     }
   ],
   "contributorPending": [
@@ -7470,6 +7483,38 @@
           "source": "official-doc",
           "sourceUrl": "https://www.router9.com/docs",
           "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "nace": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.nace.ai/policies/terms-of-service",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://console.nace.ai/docs/drex/api-reference/systemone",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://console.nace.ai/docs/drex/api-reference/systemone",
+          "checkedAt": "2026-12-09"
         }
       ],
       "historicalGaps": []

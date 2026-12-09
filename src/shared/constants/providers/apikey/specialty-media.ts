@@ -203,6 +203,22 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     website: "https://subq.ai",
     notice: { apiKeyUrl: "https://console.subq.ai" },
   },
+  nace: {
+    id: "nace",
+    serviceKinds: [],
+    alias: "nace",
+    name: "Nace (Drex Decisions API)",
+    icon: "psychology",
+    color: "#0F766E",
+    textIcon: "NA",
+    website: "https://www.nace.ai",
+    notice: { apiKeyUrl: "https://console.nace.ai" },
+    hasFree: true,
+    freeNote:
+      "$5 signup credit valid for 3 months, plus $5 every month. Requires sign-in with Google, a GitHub account at least 30 days old, or a card check. Drex decisions API.",
+    apiHint:
+      "Use a Drex API key from your own Nace account. Offering Nace as a standalone API to third parties requires a separate agreement with Nace.",
+  },
   "fal-ai": {
     id: "fal-ai",
     serviceKinds: [],
