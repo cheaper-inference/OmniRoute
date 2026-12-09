@@ -22,6 +22,22 @@ function pushLikeFilter(
   params[paramKey] = `%${value}%`;
 }
 
+/**
+ * Pushes a `column = value` condition. Unlike the substring filters it can seek an index
+ * (idx_cl_correlation_id for the exact correlation id).
+ */
+function pushEqualsFilter(
+  conditions: string[],
+  params: Record<string, unknown>,
+  column: string,
+  paramKey: string,
+  value: unknown
+) {
+  if (!value) return;
+  conditions.push(`cl.${column} = @${paramKey}`);
+  params[paramKey] = String(value);
+}
+
 export type CallLogFilter = {
   status?: string | number;
   model?: string;
@@ -90,11 +106,13 @@ export function buildCallLogFilterSql(filter: CallLogFilter) {
     params.apiKeyQ = `%${filter.apiKey}%`;
   }
   pushLikeFilter(conditions, params, "correlation_id", "correlationId", filter.correlationId);
-  if (filter.correlationIdExact) {
-    // Equality, unlike the substring filter above, can seek idx_cl_correlation_id.
-    conditions.push("cl.correlation_id = @correlationIdExact");
-    params.correlationIdExact = String(filter.correlationIdExact);
-  }
+  pushEqualsFilter(
+    conditions,
+    params,
+    "correlation_id",
+    "correlationIdExact",
+    filter.correlationIdExact
+  );
   pushLikeFilter(conditions, params, "session_tag", "sessionTag", filter.sessionTag);
   if (filter.combo) {
     conditions.push("cl.combo_name IS NOT NULL");

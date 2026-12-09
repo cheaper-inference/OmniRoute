@@ -64,8 +64,8 @@ test("correlationIdExact query seeks idx_cl_correlation_id instead of scanning t
   assert.ok(captured, "getCallLogs must prepare its SELECT");
   const plan = realPrepare(`EXPLAIN QUERY PLAN ${(captured as { sql: string }).sql}`).all({
     correlationIdExact: "req-42",
-    __limit: 200,
-    __offset: 0,
+    limit: 200,
+    offset: 0,
   }) as Array<{ detail: string }>;
   const callLogsStep = plan.map((step) => step.detail).find((detail) => /\bcl\b/.test(detail));
   assert.match(callLogsStep ?? "", /SEARCH cl USING INDEX idx_cl_correlation_id/);
