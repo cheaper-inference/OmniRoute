@@ -52,6 +52,8 @@ export interface CredentialSelectionOptions {
   explicitConnectionPin?: boolean;
   /** forcedConnectionId came from a combo's per-account expansion: fresh-session admission applies. */
   comboExpandedConnection?: boolean;
+  /** The combo's session stickiness bound this conversation to forcedConnectionId. */
+  comboStickyConnection?: boolean;
   excludeConnectionIds?: string[] | null;
   sessionKey?: string | null;
   sessionAffinityTtlMs?: number | null;

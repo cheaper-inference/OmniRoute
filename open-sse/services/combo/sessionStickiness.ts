@@ -512,6 +512,14 @@ export interface ApplyStickinessOptions {
 }
 
 /**
+ * #22553: the conversation continues on this account, so fresh-session admission must not
+ * treat it as new. Only per-request expanded targets are marked.
+ */
+function markStickyContinuation(target: ResolvedComboTarget): void {
+  if (target.expandedConnection === true) target.stickyConnection = true;
+}
+
+/**
  * Attempt to promote the sticky connection to the front of `orderedTargets`.
  *
  * Algorithm:
@@ -597,6 +605,8 @@ export async function applySessionStickiness(
       clearStickyBinding(messageHash);
       return { targets: orderedTargets, messageHash, stuck: false };
     }
+
+    markStickyContinuation(stickyTarget);
 
     // #15241: a caller preserving an operator-declared head keeps its order —
     // a mid-list sticky connection stays mid-list.

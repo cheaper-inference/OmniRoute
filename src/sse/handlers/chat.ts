@@ -1146,6 +1146,16 @@ async function handleAdmittedChat(
         modelString,
         isAutomatedProbe
       );
+    // An owned Muse session continues on its owner: not a fresh admission (#22553).
+    const museAdmissionTarget = <T extends { expandedConnection?: boolean }>(
+      target: T | null | undefined,
+      provider: string
+    ) =>
+      muse.museAdmissionTarget(target, provider, {
+        body: body as Record<string, unknown>,
+        headers: request?.headers ?? null,
+        apiKeyId: apiKeyInfo?.id ?? null,
+      });
     const checkModelAvailable = async (
       modelString: string,
       target?: {
@@ -1222,7 +1232,7 @@ async function handleAdmittedChat(
           sessionKey: sessionAffinityKey,
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
-          ...comboTargetConnectionOptions(target),
+          ...comboTargetConnectionOptions(await museAdmissionTarget(target, provider)),
           ...(bypassProviderQuotaPolicy ? { bypassQuotaPolicy: true } : {}),
           ...(managedLease ? { lease: credentialLease(managedLease) } : {}),
         }
@@ -1600,6 +1610,8 @@ async function handleSingleModelChat(
     forcedConnectionId?: string | null;
     /** forcedConnectionId came from a combo's per-account expansion, not an explicit pin. */
     comboExpandedConnection?: boolean;
+    /** The combo's session stickiness bound this conversation to forcedConnectionId. */
+    comboStickyConnection?: boolean;
     allowedConnectionIds?: string[] | null;
     emptyTurnConnectionId?: string | null;
     comboStepId?: string | null;
@@ -1995,6 +2007,12 @@ async function handleSingleModelChat(
     allowUnavailable: runtimeOptions.allowRateLimitedConnection === true || forceLiveComboTest,
   });
   if (museOwner instanceof Response) return museOwner;
+  // An owned Muse session continues on its owner and cannot move: not a fresh session.
+  const comboAdmissionOption = comboExpandedConnectionOption({
+    connectionId: museOwner ? null : forcedConnectionId,
+    expandedConnection: runtimeOptions.comboExpandedConnection,
+    stickyConnection: runtimeOptions.comboStickyConnection,
+  });
 
   requestAttemptLoop: while (true) {
     const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
@@ -2037,10 +2055,7 @@ async function handleSingleModelChat(
             preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
             reserveOAuthSession: true,
             ...(hasForcedConnection && !isCombo ? { explicitConnectionPin: true } : {}),
-            ...comboExpandedConnectionOption({
-              connectionId: forcedConnectionId,
-              expandedConnection: runtimeOptions.comboExpandedConnection,
-            }),
+            ...comboAdmissionOption,
             ...(agy.on ? { reserveAntigravityLease: true, routingRequestId: agy.requestId } : {}),
             ...(runtimeOptions.allowRateLimitedConnection
               ? { allowRateLimitedConnections: true }

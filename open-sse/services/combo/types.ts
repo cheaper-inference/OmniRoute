@@ -253,6 +253,11 @@ export type ResolvedComboTarget = {
    * target is a routing candidate, so fresh-session admission still applies.
    */
   expandedConnection?: boolean;
+  /**
+   * Set on an expanded target whose account the combo's session stickiness bound this
+   * conversation to: a continuing conversation, admitted up to the hard cap.
+   */
+  stickyConnection?: boolean;
   allowedConnectionIds?: string[] | null;
   weight: number;
   label: string | null;
