@@ -8,8 +8,8 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import ImportGrokCliAuthModal from "../ImportGrokCliAuthModal";
-import { parseGrokAccounts } from "../parseGrokAccounts";
+import ImportGrokCliAuthModal from "@/app/(dashboard)/dashboard/providers/[id]/components/modals/ImportGrokCliAuthModal";
+import { parseGrokAccounts } from "@/app/(dashboard)/dashboard/providers/[id]/components/modals/parseGrokAccounts";
 
 const notify = vi.hoisted(() => ({
   success: vi.fn(),
