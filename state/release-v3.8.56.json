@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b118",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b118-2d33e77f1e20",
+    "candidateSha": "2d33e77f1e20a674d5e81fa1793ef7efd4adce96",
+    "baseSha": "594db8e0e77c2481f89d958e8f3d049cdc94d855",
+    "treeSha": "166d623bc619a334bd3bb4a109b9075ff1a9c171",
+    "prs": [
+      {
+        "n": 22538,
+        "head": "54c37b214d0a3e086cb612a979e3ffa262464109",
+        "title": "docs(agents): keep public agent instructions generic; drop internal skill templates",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-09T10:20:32Z"
+      },
+      {
+        "n": 22440,
+        "head": "13db947165995e08fba8ac687138db76e3321296",
+        "title": "feat(providers): add five OpenAI-compatible providers, including the first keyless HTTP one (plan 05 W18)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-09T10:23:28Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-09T10:24:35.679Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "594db8e0e77c2481f89d958e8f3d049cdc94d855",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 117,
-    "ciRuns": 118,
+    "batchSeq": 118,
+    "ciRuns": 119,
     "landedPrs": 213,
     "landedBatches": 113,
     "redBatches": 11,
@@ -88,16 +115,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T15:09:15.711Z",
-      "type": "landed",
-      "batchId": "b69",
-      "prs": [
-        22177
-      ],
-      "sha": "4de385eb1a1c536b50a992a9b733b15b31bb81a2",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47850373228"
-    },
     {
       "at": "2026-12-07T15:29:13.153Z",
       "type": "batch-started",
@@ -2745,8 +2762,26 @@
       ],
       "sha": "594db8e0e77c2481f89d958e8f3d049cdc94d855",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48241038124"
+    },
+    {
+      "at": "2026-12-09T10:24:39.555Z",
+      "type": "batch-started",
+      "batchId": "b118",
+      "prs": [
+        22538,
+        22440
+      ],
+      "sha": "2d33e77f1e20a674d5e81fa1793ef7efd4adce96",
+      "detail": "2 PR(s) on 594db8e0e77c; window 9",
+      "labeledAt": {
+        "22440": "2026-12-09T10:23:28Z",
+        "22538": "2026-12-09T10:20:32Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48280626373"
     }
   ],
-  "updatedAt": "2026-12-09T10:21:25.171Z",
+  "updatedAt": "2026-12-09T10:24:41.596Z",
   "batchWindow": 9
 }
