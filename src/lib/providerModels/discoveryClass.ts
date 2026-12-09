@@ -11,6 +11,7 @@ export const ACCOUNT_LIVE_PROVIDER_IDS = [
   "github",
   "ghe-copilot",
   "agy",
+  "agy-acp",
   "antigravity",
   "gemini",
   "cursor",

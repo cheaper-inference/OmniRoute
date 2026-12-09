@@ -25,7 +25,8 @@ export type AntigravityQuotaWindow = UsageQuota & {
   window: AntigravityQuotaWindowName;
   quotaGroupId: AntigravityQuotaGroupId;
   quotaAggregate: true;
-  quotaSource: "retrieveUserQuotaSummary";
+  /** `retrieveUserQuotaSummary` on HTTP; `agyUsage` when the agy CLI read it. */
+  quotaSource: "retrieveUserQuotaSummary" | "agyUsage";
 };
 
 export type AntigravityQuotaGroup = {

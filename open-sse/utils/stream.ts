@@ -22,6 +22,7 @@ import { createUsageGuard } from "./streamUsageGuard.ts";
 import { createByteLengthQueueStrategies } from "./byteQueueStrategy.ts";
 import { initTranslateStreamState } from "./streamTranslateState.ts";
 import { createNativeClaudeUsageTracker } from "./nativeClaudeUsage.ts";
+import { isAgyPromptUsage } from "./agyPromptUsage.ts";
 import {
   extractUsage,
   hasValidUsage,
@@ -926,6 +927,11 @@ function accumulateGenericText(
  * @param {object} options.body - Request body (for input token estimation)
  * @param {function} options.onComplete - Callback when stream finishes: ({ status, usage }) => void
  */
+/** A Claude delta already carrying the partial usage the ACP adapter reported. */
+function isAgyPartialUsage(item: Record<string, unknown>, usage: unknown): boolean {
+  return item.type === "message_delta" && !!item.usage && isAgyPromptUsage(usage);
+}
+
 export function createSSEStream(options: StreamOptions = {}) {
   const {
     mode = STREAM_MODE.TRANSLATE,
@@ -1545,7 +1551,8 @@ export function createSSEStream(options: StreamOptions = {}) {
     if (!isUsageOnlyChunk && !hasValuableContent(itemSanitized, sourceFormat)) {
       return;
     }
-    if (!prepareTranslatedUsage(itemSanitized, isUsageOnlyChunk)) return;
+    if (isAgyPartialUsage(itemSanitized, state?.usage)) translateForwardedUsage = true;
+    else if (!prepareTranslatedUsage(itemSanitized, isUsageOnlyChunk)) return;
 
     if (
       sourceFormat === FORMATS.CLAUDE &&

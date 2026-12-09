@@ -10,7 +10,7 @@ type OverrideKind = "provider" | "model";
 
 function canonicalOverrideKey(kind: OverrideKind, key: string): string {
   const raw = key.trim().toLowerCase();
-  if (kind === "provider" && raw === "agy") return "antigravity";
+  if (kind === "provider" && (raw === "agy" || raw === "agy-acp")) return "antigravity";
   if (kind === "model" && raw.startsWith("agy/")) return "antigravity/" + raw.slice(4);
   return raw;
 }

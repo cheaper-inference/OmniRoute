@@ -6,6 +6,7 @@ import {
 import { FORMATS } from "../translator/formats.ts";
 import { MalformedToolCallArgumentsError } from "./chatCore/malformedToolCallArguments.ts";
 import { cacheCreationFields } from "../utils/cacheWriteUsage.ts";
+import { agyClaudeUsage, readAgyPromptUsage } from "../utils/agyPromptUsage.ts";
 import { readChatCacheReadCounter } from "../translator/helpers/chatCacheRead.ts";
 import {
   buildGeminiThoughtSignatureKey,
@@ -792,13 +793,16 @@ export function translateNonStreamingResponse(
 
   // Phase 3: Translate from OpenAI back to Client Source format
   if (sourceFormat === FORMATS.CLAUDE && sourceFormat !== targetFormat) {
-    return convertOpenAINonStreamingToClaude(
+    const response = convertOpenAINonStreamingToClaude(
       toRecord(intermediateOpenAI),
       toolNameMap ?? null,
       requestedThinking,
       toolSchemas,
       clientTools
     );
+    const agyUsage = readAgyPromptUsage(responseBody);
+    if (agyUsage) response.usage = agyClaudeUsage(agyUsage, false);
+    return response;
   }
 
   // Gemini-family clients (Gemini, Antigravity): the streaming SSE path already

@@ -125,6 +125,19 @@ test("provider models route falls back to the local AI/ML API catalog when the l
   assert.ok(body.models.length > 0);
 });
 
+test("dedicated ACP discovery from an unstamped request serves a local catalog", async () => {
+  const connection = await seedConnection("agy-acp", {
+    authType: "none",
+    providerSpecificData: { agyHome: "abcdeabcde12345" },
+  });
+  const response = await callRoute(connection.id, "?refresh=true");
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.source, "local_catalog");
+  assert.equal(body.degraded, true);
+  assert.equal(body.error, "LOCALITY_REFUSED");
+});
+
 test("provider models route returns 404 for unknown connections", async () => {
   const response = await callRoute("missing-connection");
 
