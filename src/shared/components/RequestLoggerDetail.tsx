@@ -35,6 +35,7 @@ import { getQuotaBadge } from "@/shared/components/requestLoggerQuota";
 import { cn } from "@/shared/utils/cn";
 import { computeLogTps, formatLogRate } from "@/shared/utils/logTps";
 import Badge from "./Badge";
+import RequestLoggerOrchestration from "./RequestLoggerOrchestration";
 import Button from "./Button";
 import Icon from "./Icon";
 import { computeBarRange, type TimelineLog } from "./RequestTimeline.utils";
@@ -1086,6 +1087,10 @@ export function RequestLoggerDetailPanel({
               )}
             </div>
           </div>
+        )}
+
+        {typeof detail?.comboTraceInvocationId === "string" && (
+          <RequestLoggerOrchestration invocationId={detail.comboTraceInvocationId} />
         )}
 
         {/* Error Message */}

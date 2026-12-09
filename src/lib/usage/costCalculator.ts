@@ -99,7 +99,7 @@ interface CostTokenUsage extends Record<string, unknown> {
  * xAI's `cost_in_usd_ticks` (see comment above) first, then the normalized
  * `cost_usd` carried from OpenRouter's `usage.cost` (bare USD number).
  */
-function extractExactCostUsd(tokens: CostTokenUsage | null | undefined): number | null {
+export function extractExactCostUsd(tokens: CostTokenUsage | null | undefined): number | null {
   const ticks = tokens?.cost_in_usd_ticks;
   if (typeof ticks === "number" && Number.isFinite(ticks) && ticks >= 0) {
     return ticks / USD_TICKS_PER_DOLLAR;

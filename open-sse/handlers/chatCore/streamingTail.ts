@@ -1,3 +1,5 @@
+import { captureOrchestrationUsage } from "../../services/orchestrationRequest.ts";
+import { isEstimatedUsage } from "../../utils/usageTracking.ts";
 import {
   acceptModelAvailabilityResponse,
   inheritModelAvailabilityEvidence,
@@ -106,6 +108,7 @@ function flushPendingStreamCapture(reqLogger: unknown): void {
 }
 
 export async function runStreamingTail(deps: StreamingTailDeps) {
+  const recordRoleUsage = captureOrchestrationUsage();
   const {
     agentGoalPolicy,
     apiKeyInfo,
@@ -589,6 +592,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       calibrationEstimatedInputTokens,
       streamUsage
     );
+    const roleUsage = streamUsage ?? streamPartialUsage;
+    recordRoleUsage(isEstimatedUsage(roleUsage) ? null : roleUsage, normalizedStreamStatus);
     recordStreamingUsageStats(streamUsage, {
       provider,
       model: billingModel,

@@ -1,3 +1,4 @@
+import { captureOrchestrationUsage } from "../../services/orchestrationRequest.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * Non-streaming response path, lifted out of handleChatCore.
@@ -104,6 +105,7 @@ type Loose = any;
 export type NonStreamingDeps = Record<string, Loose> & { [k: string]: Loose };
 
 export async function runNonStreamingResponse(deps: NonStreamingDeps) {
+  const recordRoleUsage = captureOrchestrationUsage();
   const {
     apiKeyInfo,
     appendRequestLog,
@@ -881,6 +883,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         tokens: usage,
         status: "200 OK",
       }).catch(() => {});
+      recordRoleUsage(isEstimatedUsage(usage) ? null : usage, 200);
       recordNonStreamingUsageStats(usage, {
         traceEnabled,
         provider,

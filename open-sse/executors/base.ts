@@ -1,3 +1,4 @@
+import { OrchestrationLimitError } from "../services/orchestrationRequest.ts";
 import type { ModelAvailabilityDispatch } from "../utils/modelAvailabilityTypes.ts";
 import {
   observeProviderHttpSend,
@@ -1962,6 +1963,7 @@ export class BaseExecutor {
       } catch (error) {
         // The request signal ends this execution. The per-attempt timeout can still fail over.
         signal?.throwIfAborted();
+        if (error instanceof OrchestrationLimitError) throw error;
         const err = error instanceof Error ? error : new Error(String(error));
         if (err.name === "TimeoutError") {
           log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${url}`);

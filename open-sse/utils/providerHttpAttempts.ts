@@ -1,3 +1,4 @@
+import { observeOrchestrationHttpSend } from "../services/orchestrationRequest.ts";
 import {
   currentHttpAttemptCollector,
   isProviderRequestCaptureActive,
@@ -143,7 +144,14 @@ export function retainHttpResponse(from: object, to: object): void {
 }
 
 /** Observe only an explicit inference boundary. The exact Response/exception passes through. */
-export async function observeProviderHttpSend(
+export function observeProviderHttpSend(
+  metadata: HttpAttemptMetadata,
+  send: () => Promise<Response>
+): Promise<Response> {
+  return observeOrchestrationHttpSend(metadata, () => observeHttpSend(metadata, send));
+}
+
+async function observeHttpSend(
   metadata: HttpAttemptMetadata,
   send: () => Promise<Response>
 ): Promise<Response> {

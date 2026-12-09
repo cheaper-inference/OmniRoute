@@ -931,6 +931,44 @@ async function handleComboChatInner({
     log,
   });
 
+  const dispatchPipeline = () =>
+    tryPipelineDispatch({
+      body,
+      combo,
+      config,
+      strategy,
+      settings,
+      apiKeyAllowedConnections,
+      allCombos,
+      handleSingleModel,
+      handleSingleModelWithTimeout,
+      log,
+      hiddenModelsByProvider,
+      invocationId: traceInvocationId,
+      signal,
+      nesting,
+      isModelAvailable,
+      relayOptions,
+      perTargetAdmission,
+      clientManagedResponsesContext,
+      deferContextOverflowWhenCompressible,
+      compressionExclusions,
+      sourceFormat,
+      endpointPath,
+      requestHeaders,
+      runCombo: (nestedOptions) =>
+        handleComboChat(
+          { ...nestedOptions, endpointCapability, disableFallbackCompression },
+          scheduleTime
+        ),
+    });
+  const orchestration = (
+    combo.config as { agenticOrchestration?: { enabled?: unknown } } | undefined
+  )?.agenticOrchestration;
+  if (strategy === "pipeline" && orchestration?.enabled === true) {
+    return (await dispatchPipeline()) ?? errorResponse(422, "Orchestration could not start.");
+  }
+
   // Dispatch prelude: context-cache pin → fusion → chaos → pipeline → nested
   // combo-ref execute mode → round-robin. Each branch either owns the request or
   // falls through to the target iteration loop below. Implementations live in
@@ -1021,20 +1059,7 @@ async function handleComboChatInner({
     return response;
   }
 
-  const pipelineDispatch = hasAccountPreferences
-    ? null
-    : await tryPipelineDispatch({
-        body,
-        combo,
-        config,
-        strategy,
-        settings,
-        apiKeyAllowedConnections,
-        allCombos,
-        handleSingleModelWithTimeout,
-        log,
-        hiddenModelsByProvider,
-      });
+  const pipelineDispatch = hasAccountPreferences ? null : await dispatchPipeline();
   if (pipelineDispatch) return pipelineDispatch;
   const runtimeUnitDispatch = await tryRuntimeUnitDispatch({
     invocationId: traceInvocationId,

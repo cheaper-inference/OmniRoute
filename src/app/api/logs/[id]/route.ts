@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
+import { getCallLogOrchestrationTraceId } from "@omniroute/open-sse/services/combo/orchestrationLogLink.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { sanitizeErrorFramesFromLogChunks } from "@/lib/logPayloads";
 import { getCallLogById } from "@/lib/usageDb";
@@ -225,7 +226,13 @@ export async function GET(
       ? resolveCallLogIdByResponseId(previousResponseId, persistedRequest.apiKeyId ?? null)
       : null;
 
-    return NextResponse.json({ ...persistedRequest, previousResponseId, parentLogId });
+    const comboTraceInvocationId = getCallLogOrchestrationTraceId(id);
+    return NextResponse.json({
+      ...persistedRequest,
+      previousResponseId,
+      parentLogId,
+      ...(comboTraceInvocationId ? { comboTraceInvocationId } : {}),
+    });
   } catch (err) {
     console.error("[API ERROR] /api/logs/[id] failed:", err);
     return NextResponse.json({ error: "Failed to fetch log" }, { status: 500 });

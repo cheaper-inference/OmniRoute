@@ -5,6 +5,7 @@ export interface ComboUpdateResult {
   previousName: string;
   currentName: string;
   modelsFieldProvided: boolean;
+  orchestrationChanged?: boolean;
 }
 
 export interface ComboReorderResult {

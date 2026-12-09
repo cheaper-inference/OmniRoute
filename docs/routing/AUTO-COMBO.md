@@ -432,8 +432,9 @@ strict — balance.
 ### Agentic pipeline mode
 
 A `pipeline` combo with at least two models can opt into planner/executor routing with
-`config.agenticOrchestration.enabled`. The first target owns planning and final answers;
-the second target emits client-native tool calls. OmniRoute detects tool-result
+`config.agenticOrchestration.enabled`. In configurations without an orchestration version,
+the first target owns planning and final answers. The remaining targets are ordered
+executor candidates that emit client-native tool calls. OmniRoute detects tool-result
 continuations from the request protocol, asks the planner whether another tool round is
 needed, and dynamically makes either the executor or planner the client-facing final
 step.
@@ -492,6 +493,79 @@ handled in later client tool-result turns, with the planner reviewing every resu
 `maxToolRounds` defaults to `8` and accepts `1`–`32`; once reached, the planner must
 produce the best available final answer. Internal planner decisions are buffered, while
 the selected client-facing response preserves the original streaming preference.
+
+### Orchestrator roles
+
+In the Combo editor, select **Chat**, choose **Pipeline**, and enable **Orchestrator**.
+Assign the Planner and Executor, then add an optional Reviewer. Role targets use the
+same model or Combo steps shown in the Chat plan. The order within each role sets
+its fallback order. The editor keeps account pins on the steps and preserves the
+existing executor backups when you migrate a positional configuration.
+
+This example gives the planner and executor separate models and assigns an independent
+reviewer. An ordinary Chat Combo reference can also be assigned to a role when its
+targets support that role.
+
+```json
+{
+  "name": "orchestrated-code",
+  "strategy": "pipeline",
+  "models": [
+    { "kind": "model", "id": "plan", "model": "openai/gpt-5.6-sol" },
+    { "kind": "model", "id": "execute", "model": "openai/o4-mini" },
+    { "kind": "model", "id": "review", "model": "openai/gpt-4o-mini" }
+  ],
+  "config": {
+    "agenticOrchestration": {
+      "version": 2,
+      "enabled": true,
+      "roles": {
+        "planner": {
+          "targetStepIds": ["plan"],
+          "reasoning": { "mode": "explicit", "effort": "low" }
+        },
+        "executor": { "targetStepIds": ["execute"] },
+        "reviewer": { "targetStepIds": ["review"] }
+      },
+      "review": { "maxRevisions": 1 },
+      "limits": { "maxUpstreamCalls": 16, "maxDurationMs": 180000 }
+    }
+  }
+}
+```
+
+Every active Chat step belongs to at least one role. Each role accepts between 1 and
+16 distinct step IDs. The same step can serve multiple roles. **Inherit** uses the
+client's reasoning choice, then the model default. **Provider default** starts with
+the selected model or provider's default. **Explicit** requires an effort supported
+by the selected candidate.
+
+The coding client executes the tool calls and returns the results. Its usual hooks
+and permissions apply. With independent review enabled, OmniRoute buffers the final
+answer and releases the approved candidate after review. Genuine tool calls still
+reach the client so it can continue the turn. Approval covers the delivered answer.
+
+- **Tool rounds** count completed batches visible in the current request's conversation
+  history. Parallel results that complete one batch count as one round. The default is
+  8, with a range of 1–32. Each request uses the history supplied by the client.
+- **Upstream calls** and **duration** apply to one incoming request. The defaults are
+  16 OmniRoute-observed attempts and 180,000 ms. OmniRoute counts work it dispatches,
+  including its retries. Provider adapters may perform internal work they do not report.
+- **Review revisions** default to 1 and accept 0–2. A revision uses the same request
+  limits as planning, execution, and review.
+- **Estimated cost** is an optional per-request admission guard. It requires a usable
+  pricing estimate for each admitted attempt. Provider billing depends on actual usage.
+
+Open a logged request’s details to see the available role attempts, reported token
+categories, and pricing source. The authorized `/api/usage/combo-trace/{id}` endpoint
+accepts the response’s `X-OmniRoute-Combo-Trace` ID. Traces are short-lived and scoped
+to the process that handled the request. Public response usage describes the selected
+provider response.
+
+Keep local account restrictions when duplicating a Combo. Portable exports map role
+bindings to file-local step IDs and omit local account pins. Review account choices
+after importing a portable configuration. When an explicit `routes.chat` plan is
+present, its steps and configuration define the effective Chat plan.
 
 ### `round-robin` sticky batch and account expansion
 

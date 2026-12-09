@@ -105,6 +105,7 @@ function openAIErrorToGeminiError(error: NonNullable<OpenAIStreamChunk["error"]>
 }
 
 interface GeminiFunctionCall {
+  id?: string;
   name: string;
   args: Record<string, unknown>;
 }
@@ -207,9 +208,11 @@ export function openAIChunkToGeminiChunk(
     for (const tc of delta.tool_calls) {
       const idx = resolveToolCallIndex(accum, tc);
       const entry = (accum[idx] ??= { id: "", name: "", arguments: "" });
-      if (tc.id) entry.id = tc.id;
-      const grown = (tc.function?.name?.length ?? 0) + (tc.function?.arguments?.length ?? 0);
+      const id = typeof tc.id === "string" && tc.id !== entry.id ? tc.id : "";
+      const grown =
+        id.length + (tc.function?.name?.length ?? 0) + (tc.function?.arguments?.length ?? 0);
       if (!chargeRetained(state, grown)) continue;
+      if (id) entry.id = id;
       if (tc.function?.name) entry.name += tc.function.name;
       if (tc.function?.arguments) entry.arguments += tc.function.arguments;
     }
@@ -226,7 +229,9 @@ export function openAIChunkToGeminiChunk(
       } catch {
         args = {};
       }
-      parts.push({ functionCall: { name: entry.name, args } });
+      parts.push({
+        functionCall: { ...(entry.id ? { id: entry.id } : {}), name: entry.name, args },
+      });
     }
     // A repeated finish chunk must not emit the same calls again.
     state.toolCallAccum = {};
@@ -469,7 +474,8 @@ export async function convertOpenAIResponseToGemini(
     } catch {
       args = {};
     }
-    parts.push({ functionCall: { name: tc.function?.name || "", args } });
+    const id = typeof tc.id === "string" ? tc.id : "";
+    parts.push({ functionCall: { ...(id ? { id } : {}), name: tc.function?.name || "", args } });
   }
 
   const finishReason = OPENAI_TO_GEMINI_FINISH_REASON[finish_reason ?? "stop"] ?? "STOP";

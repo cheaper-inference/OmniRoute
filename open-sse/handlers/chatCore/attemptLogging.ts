@@ -306,6 +306,8 @@ export type PersistAttemptLogsContext = {
   /** Per-attempt trace id — MUST match the id emitted in `request.started` so the live
    * dashboard can pair the terminal event and clear the topology node's active pulse. */
   traceId: string;
+  /** Captured at dispatch so a stream can log after leaving the role context. */
+  orchestrationInvocationId?: string;
   provider: string | null | undefined;
   connectionId: string | null | undefined;
   model: string | null | undefined;
@@ -680,6 +682,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     upstreamHttp: upstreamHttp?.total ? upstreamHttp : null,
     pendingRequestId: ctx.pendingRequestId,
     pendingRequestGeneration: ctx.pendingRequestGeneration,
+    orchestrationInvocationId: ctx.orchestrationInvocationId,
     method: "POST",
     path: clientRawRequest?.endpoint || "/v1/chat/completions",
     status,
