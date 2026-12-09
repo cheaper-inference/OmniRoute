@@ -140,87 +140,48 @@ sessjoni ta’ Claude Code ta’ 30 minuta li tinżel minn `~118,000` token għa
 
 ## LLMLingua-2 (Żbir Semantiku)
 
-Il-modalità LLMLingua-2 twettaq **żbir semantiku tat-tokens** fuq il-proża billi tuża klassifikatur żgħir tat-tokens
-ONNX, u tikkomplementa l-engines ibbażati fuq ir-regoli Caveman u RTK:
+LLMLingua-2 mode twettaq** żbir token semantiku** fuq proża bl-użu ta' klassifikatur ta' token ONNX żgħir, li jikkumplimenta l-magni Caveman u RTK ibbażati fuq ir-regoli:
 
-- tikkompressa l-proża f’messaġġi mhux tas-sistema biss; blokok tal-kodiċi magħluqa b’fences u strutturi oħra ppreservati
-  qatt ma jinbidlu
-- tħaddem il-backend `@atjsh/llmlingua-2` (ONNX permezz ta’ `@huggingface/transformers`) f’
-  worker thread, sabiex l-inferenza tal-mudell qatt ma timblokka l-event loop tat-talba
-- hija **stackable** (`stackPriority` 35): f’pipeline akkumulat titħaddem wara l-
-  engines strutturali (CCR, session-dedup, headroom, Caveman) iżda qabel `ultra`, peress li
-  ż-żbir semantiku huwa l-aktar effettiv fuq test li diġà ġie kkompressat strutturalment — eż.
-  `rtk -> caveman -> llmlingua`
-- **tibqa’ miftuħa u tkompli taħdem ma’ kwalunkwe żball** (dipendenzi fakultattivi neqsin, ħolqien tal-worker, tagħbija tal-mudell, inferenza,
-  jew timeout) → it-test oriġinali jintbagħat lura mingħajr tibdil, u qatt ma jintbagħat żball
+- tikkompressa proża f'messaġġi mhux tas-sistema biss; blokki tal-kodiċi magħluqa u kostruzzjonijiet ippreservati oħra qatt ma jinbidlu
+- imexxi l-backend `@atjsh/llmlingua-2` (ONNX permezz `@huggingface/transformers`) f'ħajt tal-ħaddiem, għalhekk l-inferenza tal-mudell qatt ma timblokka l-linja tal-avveniment tat-talba
+- huwa** li jista' jiġi stivat** (`stackPriority` 35): f'pipeline stacked jimxi wara l-magni strutturali (CCR, session-dedup, headroom, Caveman) iżda qabel `ultra`, peress li ż-żbir semantiku huwa l-aktar effettiv fuq test diġà kompressat strutturalment — eż. `rtk -> caveman -> llmlingua`
+- **fail-fetaħ fuq kwalunkwe żball** (nieqsin deps fakultattivi, spawn tal-ħaddiema, tagħbija tal-mudell, inferenza, jew timeout) → it-test oriġinali jintbagħat mhux mibdul, qatt żball
 
-Post tal-engine: `open-sse/services/compression/engines/llmlingua/`. Is-sezzjoni tad-dashboard
-hija `Dashboard -> Context & Cache -> LLMLingua`.
+Post tal-magna: `open-sse/services/compression/engines/llmlingua/`. Il-wiċċ tad-daxxbord huwa `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Mudelli
 
-Il-mudell default huwa **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-veloċi). Mudell **BERT-base** bi preċiżjoni ogħla (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) huwa disponibbli permezz tal-field `model` tal-konfigurazzjoni tal-engine. `@huggingface/transformers`
-iniżżel il-mudell magħżul b’mod lazy mill-HuggingFace Hub għal ġo
-`${DATA_DIR}/models/llmlingua` mal-ewwel sejħa (`modelStore.ts`); override tal-konfigurazzjoni `modelPath`
-jidderiġih lejn kopja lokali minflok (għal installazzjonijiet offline / air-gapped).
+Il-mudell default huwa**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, fast). Preċiżjoni ogħla** BERT-bażi** mudell (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) huwa disponibbli permezz tal-konfigurazzjoni tal-magna `model` field. `@huggingface/transformers` jniżżel il-mudell magħżul bil-għażż mill- HuggingFace Hub `${DATA_DIR}/models/llmlingua` fl-ewwel sejħa (`modelStore.ts`); a `modelPath` konfig override tippontaha lejn kopja lokali minflok (offline / air-gapped installs).
 
-### Dipendenzi fakultattivi u installazzjoni on-demand
+### Dipendenzi fakultattivi u installazzjoni fuq talba
 
-Il-peer stack tar-runtime ta’ LLMLingua li jista’ jitneħħa huwa **fakultattiv**. Żewġ packages huma ddikjarati bħala
-`optionalDependencies` f’`package.json` u jinżammu **external** mill-build tal-produzzjoni
-(`scripts/build/prepublish.ts` ma jinkludihomx fil-bundle):
+Il-munzell tal-pari runtime LLMLingua prunable huwa** fakultattiv** . Żewġ pakketti huma ddikjarati bħala `optionalDependencies` `package.json` u miżmuma** esterni** mill-bini tal-produzzjoni (`scripts/build/prepublish.ts` ma jgħaqqadhomx):
 
-| Package              | Verżjoni (pin) | Noti                                              |
-| -------------------- | -------------- | ------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`        | Package tad-dħul; jiddikjara l-oħrajn bħala peers |
-| `js-tiktoken`        | `^1.0.20`      | Tokenizer                                         |
+| Pakkett              | Verżjoni (pin) | Noti                                                   |
+| -------------------- | -------------- | ------------------------------------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`        | Pakkett tad-dħul; jiddikjara lill-oħrajn bħala sħabhom |
+| `js-tiktoken`        | `^1.0.20`      | Tokenizer                                              |
 
-`@huggingface/transformers` huwa ffissat fuq `^4.2.0` (kondiviż mal-mogħdija tal-embeddings lokali u
-traċċat ukoll fil-bundle standalone); `@atjsh/llmlingua-2@2.0.5` għandu peer dependency fuqu b’
-`"^3.5.2 || ^4.0.0"`, għalhekk kemm Transformers.js v3 kif ukoll v4 huma appoġġjati. Minn 2.0.4,
-`@atjsh/llmlingua-2` m’għadux jeħtieġ `@tensorflow/tfjs`, u b’hekk tneħħa l-akbar kontributur individwali
-(TensorFlow.js) mill-stack SLM. Iż-żewġ packages ta’ hawn fuq biss huma peers SLM li jistgħu jitneħħew.
-`npm install` standard (dev) jinstalla l-stack fakultattiv awtomatikament sakemm id-dipendenzi fakultattivi
-ma jiġux esklużi.
+`@huggingface/transformers` huwa ippinjat `^4.2.0` (kondiviż mal-mogħdija tal-inkorporazzjonijiet lokali u traċċat ukoll fil-pakkett waħdu); `@atjsh/llmlingua-2@2.0.5` peers fuqha `"^3.5.2 || ^4.0.0"`, għalhekk kemm Transformers.js v3 kif ukoll v4 huma appoġġjati. Minn 2.0.4, `@atjsh/llmlingua-2` m'għadux jeħtieġ `@tensorflow/tfjs`, li neħħa l-akbar kontributur wieħed (TensorFlow.js) mill-munzell SLM. Iż-żewġ pakketti ta' hawn fuq biss huma peers SLM prunable. `npm install` standard (dev) jinstalla l-munzell fakultattiv awtomatikament sakemm ma jitħallewx barra dipendenzi fakultattivi.
 
-**Għaliex on-demand:** il-package ppubblikat fuq npm, il-bundle standalone, u l-image ta’ Docker
-jitqassmu **mingħajr** dawn id-dipendenzi biex jibqgħu ħfief. Meta jkunu neqsin, il-gate tad-dipendenzi
-tal-worker (probe ta’ resolve għal `@atjsh/llmlingua-2` f’`worker.ts`) ifalli u l-engine
-**jibqa’ miftuħ u jkompli jaħdem mingħajr messaġġ** — l-għażla ta’ LLMLingua ma twettaq ebda operazzjoni (it-test jintbagħat lura mingħajr tibdil, u ma jiġi
-rreġistrat ebda żball). Biex tattivah f’ambjent imnaqqas, installa l-stack fakultattiv:
+**Għaliex on-demand:** il-pakkett ippubblikat mill-npm, il-pakkett waħdu, u l-vapur tal-immaġni Docker** mingħajr** dawn deps biex jibqgħu SLIM. Meta jkunu assenti, il-bieb tad-dipendenza tal-ħaddiem (sonda `@atjsh/llmlingua-2` resolve `worker.ts`) ifalli u l-magna** fail-jiftaħ skiet** — li jagħżel LLMLingua isir no-op (it-test lura mhux mibdul, l-ebda żball illoggjat). Biex tattivah f'ambjent imnaddaf, installa l-munzell fakultattiv:
 
 ```bash
-# iffissa għall-verżjonijiet iddikjarati f’package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-It-tneħħija ta’ `@tensorflow/tfjs` (2.0.4+) telimina l-kontributur ta’ ~800 MB li qabel kien dominanti
-— il-footprint li jifdal jikkonsisti fir-runtimes ta’ transformers.js + onnxruntime-node,
-flimkien mal-mudell TinyBERT (~57 MB) li jitniżżel mal-ewwel użu (mhux permezz ta’ npm).
+It-tneħħija `@tensorflow/tfjs` (2.0.4 +) telimina l-kontributur ~ 800 MB li qabel kien dominanti — il-footprint li jifdal huwa l-runtimes transformers.js + onnxruntime-node, flimkien mal-mudell TinyBERT (~ 57 MB) imniżżel fl-ewwel użu (not).
 
-Skont l-ambjent:
+Għal kull ambjent:
 
-- **Żvilupp / `npm install`** — jiġi installat awtomatikament sakemm ma tkunx għaddejt `--omit=optional`
-  (jew `--no-optional`). Ma hija meħtieġa l-ebda azzjoni.
-- **npm globali (`npm i -g omniroute`) / awtonomu** — ħaddem il-kmand tal-installazzjoni ta’ hawn fuq ġewwa
-  d-direttorju tal-pakkett installat, jew erġa’ installa mingħajr ma tħalli barra d-dipendenzi fakultattivi.
-- **Docker** — żid il-kmand tal-installazzjoni f’saff ta’ immaġni derivata; l-immaġni ppubblikata
-  tiġi apposta f’verżjoni ridotta.
-- **VPS (PM2)** — installa f’`node_modules` tal-app, imbagħad erġa’ ibda l-proċess sabiex il-
-  worker jerġa’ jittestja l-gate.
-- **Next awtonomu dirett (`npm run build` → `.build/next/standalone/server.js`)** — it-
-  traċċa awtonoma ma tinkludi LA l-worker U LANQAS id-dipendenzi fakultattivi, għalhekk l-engine jinfetaħ
-  silenzjożament f’każ ta’ falliment. `scripts/build/colocate-standalone.mjs` jerġa’ japplika t-tnejn (esbuild tal-worker +
-  l-għeluq tad-dipendenzi fakultattivi fis-siġra awtonoma); jitħaddem awtomatikament permezz tal-hook npm
-  `postbuild` wara kull build. Idempotenti, u jfalli b’mod mhux kritiku meta d-dipendenzi jkunu neqsin.
+- **Dev / `npm install`** — installat awtomatikament sakemm ma tkunx għaddiet `--omit=optional` (jew `--no-optional`). Ebda azzjoni meħtieġa.
+- **Global npm (`npm i -g omniroute`) / standalone** — ħaddem il-kmand tal-installazzjoni hawn fuq ġewwa d-direttorju tal-pakketti installati, jew installa mill-ġdid mingħajr ma tħalli barra d-deps fakultattivi.
+- **Docker** — żid il-kmand tal-installazzjoni f'saff tal-immaġni derivati; l-immaġni ppubblikata vapuri SLIM bid-disinn.
+- **VPS (PM2)** — install fis `node_modules` tal-app, imbagħad erġa ibda l-proċess sabiex il-ħaddiem jerġa 'jisonda l-gate.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Il-kmand jiċċekkja d-dipendenzi indiġeni, jibni Next.js, imbagħad imexxi `scripts/build/colocate-standalone.mjs` wara li l-bini jirnexxi. L-iskrittura tal-kolokazzjoni jgħaqqad lill-ħaddiem ma 'esbuild u tikkopja d-dipendenzi fakultattivi tiegħu fis-siġra waħedha minħabba li t-traċċa Next.js tħallihom barra. Il-kolokazzjoni hija idempotenti, u l-magna tonqos tiftaħ meta d-dipendenzi tagħha jkunu assenti.
 
-**Ivverifika li huwa attiv:** meta jintgħażel LLMLingua, il-proża reali effettivament tiċkien (l-engine
-ma jibqax jinfetaħ f’każ ta’ falliment), u l-ewwel request tiskatta t-tniżżil tal-mudell f’
-`${DATA_DIR}/models/llmlingua`. Il-gate intenzjonalment jittestja biss `@atjsh/llmlingua-2` —
-il-peers l-oħra huma ESM-only u `require.resolve` jiġġenera żball għalihom anke meta jkunu preżenti — għalhekk
-il-worker xorta jinfetaħ f’każ ta’ falliment jekk xi peer ikun tassew nieqes fil-ħin ta’ `import()`.
+**Ivverifika li hija attiva:** LLMLingua magħżula, proża reali fil-fatt tiċkien (il-magna tieqaf milli tiftaħ), u l-ewwel talba tixpruna t-tniżżil tal-mudell `${DATA_DIR}/models/llmlingua`. Il-bieb intenzjonalment sondi biss `@atjsh/llmlingua-2` — il-pari l-oħra huma ESM-biss u `require.resolve` jitfa fuqhom anke meta preżenti — sabiex il-ħaddiem xorta fail-ftuħ jekk xi peer ikun ġenwinament nieqes fil-ħin `import()`.
 
 ## Pipelines F’munzell
 
@@ -332,7 +293,7 @@ Tliet gwardji jżommu s-saff dejjiemi marbut — blokka tibqa' memorja biss meta
 2. ir-runtime huwa sħaba runtime (l-ebda disk lokali);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Allura "il-blokk sparixxa" mhix storja ta' bidu mill-ġdid kutra: blokka sub-512 KB fuq runtime lokali, mhux sħaba tibqa' ħaj minn bidu mill-ġdid permezz tal-livell durabbli sakemm jispiċċa TTL tagħha. Ara [referenza għall-Ambjent](../reference/ENVIRONMENT.md) għall-varjabbli.
+Allura "il-blokk sparixxa" mhix storja ta' bidu mill-ġdid kutra: blokka sub-512 KB fuq runtime lokali, mhux sħaba tibqa' ħaj mill-bidu mill-ġdid permezz tal-livell durabbli sakemm jintemm TTL tagħha, sakemm il-kitba durabbli tagħha tirnexxi. Dik il-kitba hija l-aħjar sforz u tmur barra mill-mogħdija tat-talba: titneħħa filwaqt li 1,000 kitba durabbli huma diġà pendenti, żball ta 'kitba SQLite jiġi illoggjat (`[ccr] durable persist failed`) u mhux ippruvat mill-ġdid, u ħabta qabel ma l-kitba differita taħdem titlifha wkoll. Tali blokk jibqa 'memorja biss u huwa marret wara restart. Ara [referenza għall-Ambjent](../reference/ENVIRONMENT.md) għall-varjabbli.
 
 ### Iż-żewġ markaturi
 
@@ -341,13 +302,13 @@ Allura "il-blokk sparixxa" mhix storja ta' bidu mill-ġdid kutra: blokka sub-512
 | `[CCR retrieve hash=<24hex> chars=N]` | Blokk kbir kien maħżun kontenut indirizzat.                                                                                                       | Ċempel `omniroute_ccr_retrieve` mal-** 24-hex hash ikkupjat verbatim** biex tikseb it-test oriġinali lura.                                                                                                      |
 | `[dedup:ref sha=…]`                   | `session-dedup` elided test diġà mibgħut f'dawra aktar kmieni tal-istess sessjoni. Din hija an** ħarsa intenzjonata lura** , mhux telf jew żball. | Do** le** sejħa kwalunkwe għodda u tagħmel** le** ipprova "jibni mill-ġdid". L-ewwel okkorrenza tat-test hija l-kopja kanonika; id-dawra attwali qatt ma tinkiteb mill-ġdid, hija deduppata f'dawra aktar tard. |
 
-Il-ħarsa lura `[dedup:ref]` hija deċiżjoni deliberata ta' protokoll — m'hemm l-ebda rikostruzzjoni minn qabel. Ittrattaha bħala "dan it-test eżatt kien diġà fuq il-wajer aktar kmieni f'din is-sessjoni."
+Il-ħarsa `[dedup:ref]` lura hija deċiżjoni deliberata ta' protokoll — m'hemm l-ebda rikostruzzjoni minn qabel. Ittrattaha bħala "dan it-test eżatt kien diġà fuq il-wajer aktar kmieni f'din is-sessjoni."
 
 ### Prerekwiżiti tal-klijenti
 
 - **Ċavetta (stdio):** min iċempel stdio ma jġorr l-ebda identità għal kull talba, għalhekk jawtentika `OMNIROUTE_API_KEY` (settjat fil- `env` tas-server MCP ). Mingħajrha min iċempel huwa anonimu u għodod li jeħtieġu prinċipali jistgħu jiddegradaw.
 - **`tools[]` hija l-prekundizzjoni tal-injezzjoni.** L-istruzzjoni CCR retrieve-protocol (#8033) hija injettata** biss** meta l- `tools[]` reklamat tat-talba jipprova li l-klijent jista 'attwalment jilħaq `omniroute_ccr_retrieve`. It-taqbila hija taqbila ta' segment ta' wara mdawra b'separatur (`__`, `.`, `/`, `:`) — qatt ma substring vojta — għalhekk isem spazjat bl-isem bħal `mcp__gateway__omniroute_ccr_retrieve` għadu jgħodd. `tools[]` assenti jew li ma jaqbilx ifisser li l-istruzzjoni hija _mhux_ injettata, bid-disinn.
-- **`codemode:false` ( klijenti OpenCode ).** OpenCode default għall-Modalità tal-Kodiċi, li tirreklama biss l-għodod indiġeni tagħha lill-mudell u** ma** poġġi għodod MCP fuq il-lista nattiva `tools[]`. Issettja `codemode: false` fuq id-dħul tas-server MCP sabiex l-għodod `omniroute_ccr_*` jiġu reklamati. Din hija a** klijent** setting, mhux OmniRoute wahda. L-istruzzjoni CCR għadha ma tiġix injettata: OpenCode issemmi għodda `<server>_<tool>`, għalhekk server imsejjaħ `omniroute` jesponi `omniroute_omniroute_ccr_retrieve`, u `_` mhuwiex wieħed mis-separaturi mqabbla.
+- **`codemode:false` ( klijenti OpenCode ).** OpenCode default għall-Modalità tal-Kodiċi, li tirreklama biss l-għodod indiġeni tagħha lill-mudell u** ma** poġġi għodod MCP fuq il-lista nattiva `tools[]`. Issettja `codemode: false` fuq id-dħul tas-server MCP sabiex l-għodod `omniroute_ccr_*` jiġu reklamati. Din hija a** klijent** setting, mhux OmniRoute wahda. OpenCode issemmi għodda `<server>_<tool>`, għalhekk server imsejjaħ `omniroute` jesponi `omniroute_omniroute_ccr_retrieve`; `_` huwa wieħed mis-separaturi mqabbla, għalhekk l-istruzzjoni CCR tiġi injettata taħt dak l-isem meta talba ġġorr markatur CCR.
 - **Prinċipali.** Il-ħażna u l-irkupru huma iżolati għal kull prinċipal awtentikat (għal kull ċavetta API ). Ċavetta tara l-blokki tagħha stess biss.
 
 ### Ambiti għal kull għodda
@@ -367,20 +328,20 @@ Ambitu nieqes jirritorna an**MCP tool error result** (`isError: true`, mhux HTTP
 
 ### Matriċi tal-klijenti
 
-| Klijent                | Trasport                                        | Konfigurazzjoni biex tuża                                                                                                                                                                                                                               | `tools[]` reklamata? (struzzjoni → CCR injettata)                                                                                                                                                    |
-| ---------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code            | streamable-http                                 | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                       | Iva — MCP-kapaci; injettat.                                                                                                                                                                          |
-| Cursor / Cline         | `stdio`** jew** `streamable-http`               | stdio: `omniroute --mcp` with `OMNIROUTE_API_KEY` in `env`; jew daħla MCP remota li tipponta lejn `http://localhost:20128/api/mcp/stream` (ara [Gwida ta' Setup → MCP Konfigurazzjoni tal-Klijent](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Iva — jirreklama l-għodda `omniroute_ccr_*`.                                                                                                                                                         |
-| OpenCode               | streamable-http                                 | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, flimkien ma `codemode: false`                                                                                                                                                 | Għodod reklamati biss bi `codemode: false`; l-istruzzjoni għadha mhix injettata, minħabba li `omniroute_omniroute_ccr_retrieve` ma taqbilx (ara [Prerekwiżiti tal-Klijent](#client-prerequisites) ). |
-| Kompatibbli ma' OpenAI | HTTP kompatibbli mal-OpenAI (kompleti taċ-chat) | klijent standard ta 'chat-completions kontra l-endpoint kompatibbli ma' OpenAI                                                                                                                                                                          | **Qatt** — sejjieħ sempliċi kompatibbli mal-OpenAI qatt ma jingħad li jsejjaħ l-għodda, u l-istruzzjoni ma tiġix injettata.                                                                          |
+| Klijent                | Trasport                                        | Konfigurazzjoni biex tuża                                                                                                                                                                                                                               | `tools[]` reklamata? (struzzjoni → CCR injettata)                                                                                                                |
+| ---------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code            | streamable-http                                 | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                       | Iva — MCP-kapaci; injettat.                                                                                                                                      |
+| Cursor / Cline         | `stdio`** jew** `streamable-http`               | stdio: `omniroute --mcp` with `OMNIROUTE_API_KEY` in `env`; jew daħla MCP remota li tipponta lejn `http://localhost:20128/api/mcp/stream` (ara [Gwida ta' Setup → MCP Konfigurazzjoni tal-Klijent](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Iva — jirreklama l-għodda `omniroute_ccr_*`.                                                                                                                     |
+| OpenCode               | streamable-http                                 | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, flimkien ma `codemode: false`                                                                                                                                                 | Għodod reklamati biss bi `codemode: false`; imbagħad injettat, isem `omniroute_omniroute_ccr_retrieve` (ara [Prerekwiżiti tal-Klijent](#client-prerequisites) ). |
+| Kompatibbli ma' OpenAI | HTTP kompatibbli mal-OpenAI (kompleti taċ-chat) | klijent standard ta 'chat-completions kontra l-endpoint kompatibbli ma' OpenAI                                                                                                                                                                          | **Qatt** — sejjieħ sempliċi kompatibbli mal-OpenAI qatt ma jingħad li jsejjaħ l-għodda, u l-istruzzjoni ma tiġix injettata.                                      |
 
 ### Limiti ta' rkupru u paġinazzjoni
 
-Ir-riżultati tat-test tal-għodda MCP huma maqtugħin madwar `mcpAccessibility.maxTextChars` (default `50000`). A `full` retrieve ta 'blokk huwa limitat għal 256 KiB —** m'hemm l-ebda irkupru sħiħ bla limitu** . Meta `chars=N` ta 'blokk ikun kbir, iċċempjaha minflok tiġbed il-ħaġa sħiħa:
+Ir-riżultati tat-test tal-għodda MCP huma maqtugħin madwar `mcpAccessibility.maxTextChars` (default `50000`). A `full` retrieve ta 'blokk huwa limitat għal 256 KiB —** m'hemm l-ebda irkupru sħiħ bla limitu** . Meta `chars=N` ta' blokka tkun kbira, iċċempjaha minflok ma tiġbed il-ħaġa sħiħa:
 
 - Regola ġenerali:**`chars > 40000` → uża `mode`** , qatt ma vojta sħiħa.
 - `mode:"grep"` — regex `pattern` imqabbla linja b'linja, sa 1,000 linja li jaqblu (`unique: true` drops repeats), l-irħas għal "sib il-linja waħda li għandi bżonn."
-- `mode:"lines"` — firxa linja indiċjata 1; jeħtieġ kemm `start` kif ukoll `end`.
+- `mode:"lines"` — ta' linja 1-indiċi; jeħtieġ kemm `start` kif ukoll `end`.
 - `mode:"head"` / `mode:"tail"` — first/last `n` lines.
 - `mode:"stats"` — linja, karattru, u l-għadd tal-byte mingħajr il-korp.
 

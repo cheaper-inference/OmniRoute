@@ -133,87 +133,50 @@ Los detalles operativos sobre filtros personalizados, confianza, verificación y
 
 El proyecto original de RTK informa de un ahorro del `60-90%` en la compresión de la salida de comandos. El ejemplo de su README muestra una sesión de Claude Code de 30 minutos que pasa de `~118,000` tokens a `~23,900`, lo que supone un ahorro del `79.7%`.
 
-## LLMLingua-2 (Poda semántica)
+## LLMLingua-2 (poda semántica)
 
-El modo LLMLingua-2 realiza **poda semántica de tokens** en texto mediante un pequeño clasificador de tokens ONNX, como complemento de los motores Caveman y RTK basados en reglas:
+el modo LLMLingua-2 realiza** poda de tokens semánticos** en prosa utilizando un pequeño clasificador de tokens ONNX, que complementa los motores Caveman y RTK basados en reglas:
 
-- comprime texto únicamente en mensajes que no sean del sistema; los bloques de código delimitados y otras
-  estructuras preservadas nunca se modifican
-- ejecuta el backend `@atjsh/llmlingua-2` (ONNX mediante `@huggingface/transformers`) en un
-  hilo de trabajo, por lo que la inferencia del modelo nunca bloquea el bucle de eventos de las solicitudes
-- es **combinable** (`stackPriority` 35): en un pipeline combinado se ejecuta después de los
-  motores estructurales (CCR, session-dedup, headroom y Caveman), pero antes de `ultra`, ya que
-  la poda semántica es más eficaz sobre texto previamente comprimido a nivel estructural; por ejemplo,
-  `rtk -> caveman -> llmlingua`
-- **continúa de forma segura ante cualquier error** (dependencias opcionales ausentes, creación del proceso de trabajo, carga del modelo, inferencia
-  o tiempo de espera agotado) → el texto original se devuelve sin cambios; nunca se devuelve un error
+- comprime prosa únicamente en mensajes que no son del sistema; Los bloques de código cercados y otras construcciones preservadas nunca se modifican.
+- ejecuta el backend `@atjsh/llmlingua-2` (ONNX vía `@huggingface/transformers`) en un subproceso de trabajo, por lo que la inferencia del modelo nunca bloquea el bucle de eventos de solicitud
+- es** apilable** (`stackPriority` 35): en una tubería apilada se ejecuta después de los motores estructurales (CCR, session-dedup, headroom, Caveman) pero antes de `ultra`, ya que la poda semántica es más efectiva en texto ya comprimido estructuralmente — por ejemplo `rtk -> caveman -> llmlingua`
+- **falla se abre ante cualquier error** (faltan departamentos opcionales, generación de trabajadores, carga del modelo, inferencia o tiempo de espera) → el texto original se devuelve sin cambios, nunca es un error
 
-Ubicación del motor: `open-sse/services/compression/engines/llmlingua/`. La sección correspondiente del panel
-es `Dashboard -> Context & Cache -> LLMLingua`.
+Ubicación del motor: `open-sse/services/compression/engines/llmlingua/`. La superficie del tablero es `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modelos
 
-El modelo predeterminado es **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-rápido). Hay disponible un modelo **BERT-base** de mayor precisión (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) mediante el campo `model` de la configuración del motor. `@huggingface/transformers`
-descarga de forma diferida el modelo seleccionado desde HuggingFace Hub en
-`${DATA_DIR}/models/llmlingua` durante la primera llamada (`modelStore.ts`); una configuración
-alternativa de `modelPath` permite apuntar a una copia local (instalaciones sin conexión o aisladas de la red).
+El modelo predeterminado es**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, rápido). Una mayor precisión** base BERT** El modelo (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) está disponible a través del campo `model` de configuración del motor. `@huggingface/transformers` descarga el modelo seleccionado de forma perezosa desde HuggingFace Hub a `${DATA_DIR}/models/llmlingua` en la primera llamada (`modelStore.ts`); una anulación de configuración `modelPath` apunta a una copia local (instalaciones sin conexión o aisladas).
 
 ### Dependencias opcionales e instalación bajo demanda
 
-La pila de pares del entorno de ejecución podable de LLMLingua es **opcional**. Dos paquetes están declarados como
-`optionalDependencies` en `package.json` y se mantienen **externos** en la compilación de producción
-(`scripts/build/prepublish.ts` no los incluye):
+La pila de pares de tiempo de ejecución LLMLingua podable es** opcional** . Dos paquetes se declaran como `optionalDependencies` en `package.json` y se mantienen** externo** por la compilación de producción (`scripts/build/prepublish.ts` no los agrupa):
 
-| Paquete              | Versión (fijada) | Notas                                            |
-| -------------------- | ---------------- | ------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`          | Paquete de entrada; declara los demás como pares |
-| `js-tiktoken`        | `^1.0.20`        | Tokenizador                                      |
+| Paquete              | Versión (pin) | Notas                                              |
+| -------------------- | ------------- | -------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Paquete de entrada; declara a los demás como pares |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizador                                        |
 
-`@huggingface/transformers` está fijado en `^4.2.0` (se comparte con la ruta de embeddings locales y
-también se incluye en el seguimiento del paquete independiente); `@atjsh/llmlingua-2@2.0.5` lo admite como dependencia par con
-`"^3.5.2 || ^4.0.0"`, por lo que son compatibles tanto Transformers.js v3 como v4. Desde 2.0.4,
-`@atjsh/llmlingua-2` ya no requiere `@tensorflow/tfjs`, lo que eliminó de la pila SLM el componente individual
-de mayor tamaño (TensorFlow.js). Solo los dos paquetes anteriores son pares SLM podables.
-Una ejecución estándar de `npm install` (desarrollo) instala automáticamente la pila opcional, salvo que se omitan las dependencias opcionales.
+`@huggingface/transformers` está fijado en `^4.2.0` (compartido con la ruta de incorporación local y también rastreado en el paquete independiente); `@atjsh/llmlingua-2@2.0.5` lo empareja con `"^3.5.2 || ^4.0.0"`, por lo que tanto Transformers.js v3 como v4 son compatibles. Desde 2.0.4, `@atjsh/llmlingua-2` ya no requiere `@tensorflow/tfjs`, lo que eliminó el mayor contribuyente (TensorFlow.js) de la pila SLM. Sólo los dos paquetes anteriores son pares SLM podables. Un `npm install` (dev) estándar instala la pila opcional automáticamente a menos que se omitan las dependencias opcionales.
 
-**Motivo de la instalación bajo demanda:** el paquete publicado en npm, el paquete independiente y la imagen de Docker
-se distribuyen **sin** estas dependencias para mantener un tamaño reducido. Cuando no están presentes, la comprobación de dependencias
-del proceso de trabajo (una comprobación de resolución de `@atjsh/llmlingua-2` en `worker.ts`) falla y el motor
-**continúa silenciosamente de forma segura**: seleccionar LLMLingua se convierte en una operación nula (el texto se devuelve sin cambios y no
-se registra ningún error). Para activarlo en un entorno podado, instala la pila opcional:
+**Por qué bajo demanda:** el paquete publicado por npm, el paquete independiente y el envío de imágenes Docker** sin** estos depósitos para mantenerse delgado. Cuando están ausentes, la puerta de dependencia del trabajador (una sonda de resolución `@atjsh/llmlingua-2` en `worker.ts`) falla y el motor** falla se abre silenciosamente** — al seleccionar LLMLingua se vuelve no operativo (el texto se devuelve sin cambios, no se registra ningún error). Para activarlo en un entorno podado, instale la pila opcional:
 
 ```bash
-# fija las versiones declaradas en optionalDependencies de package.json
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-La eliminación de `@tensorflow/tfjs` (2.0.4+) suprime el componente de ~800 MB que anteriormente dominaba
-el tamaño total; el espacio restante corresponde a los entornos de ejecución transformers.js + onnxruntime-node,
-además del modelo TinyBERT (~57 MB), que se descarga durante el primer uso (no mediante npm).
+La eliminación `@tensorflow/tfjs` (2.0.4 +) elimina el colaborador ~ 800 MB previamente dominante, — La huella restante son los tiempos de ejecución transformers.js + onnxruntime-node, más el modelo TinyBERT (~ 57 MB) descargado en el primer uso (no a través de npm).
 
 Por entorno:
 
-- **Desarrollo / `npm install`** — se instala automáticamente, salvo que hayas usado `--omit=optional`
-  (o `--no-optional`). No es necesario realizar ninguna acción.
-- **npm global (`npm i -g omniroute`) / independiente** — ejecuta el comando de instalación anterior dentro
-  del directorio del paquete instalado, o vuelve a instalarlo sin omitir las dependencias opcionales.
-- **Docker** — añade el comando de instalación en una capa de imagen derivada; la imagen publicada
-  es deliberadamente ligera.
-- **VPS (PM2)** — instálalo en `node_modules` de la aplicación y, a continuación, reinicia el proceso para que el
-  worker vuelva a comprobar la puerta.
-- **Next independiente sin procesar (`npm run build` → `.build/next/standalone/server.js`)** — el
-  rastreo independiente no incluye NI el worker NI las dependencias opcionales, por lo que el motor
-  pasa silenciosamente a modo abierto ante fallos. `scripts/build/colocate-standalone.mjs` vuelve a aplicar ambos elementos (esbuild del worker +
-  el cierre de dependencias opcionales en el árbol independiente); se ejecuta automáticamente mediante el hook
-  `postbuild` de npm después de cada compilación. Es idempotente y tolera los fallos cuando no hay dependencias.
+- **desarrollador/ `npm install`** — se instala automáticamente a menos que haya pasado `--omit=optional` (o `--no-optional`). No se necesita ninguna acción.
+- **Npm global (`npm i -g omniroute`) / independiente** — ejecute el comando de instalación anterior dentro del directorio del paquete instalado o reinstale sin omitir los deps opcionales.
+- **Docker** — agrega el comando de instalación en una capa de imagen derivada; La imagen publicada se envía delgada por diseño.
+- **VPS (PM2)** — instale en el `node_modules` de la aplicación, luego reinicie el proceso para que el trabajador vuelva a sondear la puerta.
+- **Next.js independiente (`npm run build` → `.build/next/standalone/server.js`)** . El comando verifica las dependencias nativas, compila Next.js y luego ejecuta `scripts/build/colocate-standalone.mjs` una vez que la compilación se realiza correctamente. El script de colocación agrupa al trabajador con esbuild y copia sus dependencias opcionales en el árbol independiente porque el seguimiento Next.js las omite. La colocación es idempotente y el motor no se abre cuando sus dependencias están ausentes.
 
-**Comprueba que está activo:** con LLMLingua seleccionado, el texto real se reduce de verdad (el motor
-deja de pasar a modo abierto ante fallos) y la primera solicitud activa la descarga del modelo en
-`${DATA_DIR}/models/llmlingua`. La puerta comprueba intencionadamente solo `@atjsh/llmlingua-2` —
-los demás pares son exclusivamente ESM y `require.resolve` genera una excepción con ellos incluso cuando están presentes—, por lo que
-el worker sigue pasando a modo abierto ante fallos si realmente falta algún par al ejecutar `import()`.
+**Verifique que esté activo:** con LLMLingua seleccionado, la prosa real en realidad se reduce (el motor deja de abrirse) y la primera solicitud activa la descarga del modelo en `${DATA_DIR}/models/llmlingua`. La puerta prueba intencionalmente solo `@atjsh/llmlingua-2` — los otros pares son solo ESM y `require.resolve` los lanza incluso cuando está presente — por lo que el trabajador aún falla al abrirse si algún par realmente falta en el momento `import()`.
 
 ## Canalizaciones apiladas
 
@@ -325,7 +288,7 @@ Tres guardias mantienen el nivel duradero delimitado — un bloque permanece sol
 2. el tiempo de ejecución es un tiempo de ejecución en la nube (sin disco local);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Entonces, "el bloque desapareció" no es una historia general de reinicio: un bloque sub-512 KB en un tiempo de ejecución local, fuera de la nube, sobrevive a un reinicio a través del nivel duradero hasta que se agota su TTL. Consulte [la referencia del entorno](../reference/ENVIRONMENT.md) para la variable.
+Por lo tanto, "el bloque desapareció" no es una historia de reinicio general: un bloque sub-512 KB en un tiempo de ejecución local, fuera de la nube, sobrevive a un reinicio a través del nivel duradero hasta que se agota su TTL, siempre que su escritura duradera se haya realizado correctamente. Esa escritura es el mejor esfuerzo y se sale de la ruta de solicitud: se descarta mientras ya hay 1000 escrituras duraderas pendientes, se registra un error de escritura SQLite (`[ccr] durable persist failed`) y no se vuelve a intentar, y una falla antes de que se ejecute la escritura diferida también la pierde. Un bloque de este tipo permanece en la memoria y desaparece después de un reinicio. Consulte [la referencia del entorno](../reference/ENVIRONMENT.md) para la variable.
 
 ### Los dos marcadores
 
@@ -340,7 +303,7 @@ La revisión `[dedup:ref]` es una decisión de protocolo deliberada — no hay r
 
 - **Clave (estdio):** una persona que llama stdio no tiene identidad por solicitud, por lo que se autentica con `OMNIROUTE_API_KEY` (configurado en `env` del servidor MCP ). Sin él, la persona que llama es anónima y las herramientas que requieren un principal pueden degradarse.
 - **`tools[]` es la condición previa de la inyección.** Se inyecta la instrucción de protocolo de recuperación CCR (#8033).** solo** cuando el `tools[]` anunciado en la solicitud demuestra que el cliente realmente puede comunicarse con `omniroute_ccr_retrieve`. La coincidencia es una coincidencia de segmento final delimitada por un separador (`__`, `.`, `/`, `:`). — nunca es una subcadena simple — por lo que un nombre con espacio de nombres como `mcp__gateway__omniroute_ccr_retrieve` todavía cuenta. Un `tools[]` ausente o que no coincide significa que la instrucción _no_ se inyecta, por diseño.
-- **`codemode:false` (clientes OpenCode ).** OpenCode utiliza de forma predeterminada el modo Código, que anuncia solo sus herramientas nativas al modelo y** no** coloque las herramientas MCP en la lista nativa `tools[]`. Configure `codemode: false` en la entrada del servidor MCP para que se anuncien las herramientas `omniroute_ccr_*`. Este es un** cliente** configuración, no una OmniRoute. Aún no se inyecta la instrucción CCR : OpenCode nombra una herramienta `<server>_<tool>`, por lo que un servidor llamado `omniroute` expone `omniroute_omniroute_ccr_retrieve` y `_` no es uno de los separadores coincidentes.
+- **`codemode:false` (clientes OpenCode ).** OpenCode tiene por defecto el Modo Código, que anuncia sólo sus herramientas nativas al modelo y** no** coloque las herramientas MCP en la lista nativa `tools[]`. Configure `codemode: false` en la entrada del servidor MCP para que se anuncien las herramientas `omniroute_ccr_*`. Este es un** cliente** configuración, no una OmniRoute. OpenCode nombra una herramienta `<server>_<tool>`, por lo que un servidor llamado `omniroute` expone `omniroute_omniroute_ccr_retrieve`; `_` es uno de los separadores coincidentes, por lo que la instrucción CCR se inyecta con ese nombre cuando una solicitud lleva un marcador CCR.
 - **Directores.** El almacenamiento y la recuperación están aislados por entidad principal autenticada (por clave API ). Una clave sólo ve sus propios bloques.
 
 ### Alcances por herramienta
@@ -360,12 +323,12 @@ Un alcance faltante devuelve un** resultado del error de la herramienta MCP** (`
 
 ### Matriz de clientes
 
-| Cliente               | Transporte                                        | Configuración para usar                                                                                                                                                                                                                                     | `tools[]` anunciado? (instrucción → CCR inyectada)                                                                                                                                                              |
-| --------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Código Claude         | streaming-http                                    | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                           | Sí — compatible con MCP; inyectado.                                                                                                                                                                             |
-| Cursor / Cline        | `stdio`** o** `streamable-http`                   | stdio: `omniroute --mcp` con `OMNIROUTE_API_KEY` en `env`; o una entrada MCP remota que apunte a `http://localhost:20128/api/mcp/stream` (consulte [la Guía de instalación → MCP Client Configuration](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Sí — anuncia las herramientas `omniroute_ccr_*`.                                                                                                                                                                |
-| OpenCode              | streaming-http                                    | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, más `codemode: false`                                                                                                                                                             | Herramientas anunciadas sólo con `codemode: false`; la instrucción aún no se inyecta porque `omniroute_omniroute_ccr_retrieve` no coincide (consulte [Requisitos previos del cliente](#client-prerequisites) ). |
-| Compatible con OpenAI | HTTP compatible con OpenAI (finalización de chat) | cliente estándar de finalización de chat contra el punto final compatible con OpenAI                                                                                                                                                                        | **Nunca** — a una persona que llama simplemente compatible con OpenAI nunca se le dice que llame a la herramienta y la instrucción no se inyecta.                                                               |
+| Cliente               | Transporte                                        | Configuración para usar                                                                                                                                                                                                                                     | `tools[]` anunciado? (instrucción → CCR inyectada)                                                                                                                                      |
+| --------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Código Claude         | streaming-http                                    | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                           | Sí — compatible con MCP; inyectado.                                                                                                                                                     |
+| Cursor / Cline        | `stdio`** o** `streamable-http`                   | stdio: `omniroute --mcp` con `OMNIROUTE_API_KEY` en `env`; o una entrada MCP remota que apunte a `http://localhost:20128/api/mcp/stream` (consulte [la Guía de instalación → MCP Client Configuration](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Sí — anuncia las herramientas `omniroute_ccr_*`.                                                                                                                                        |
+| OpenCode              | streaming-http                                    | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, más `codemode: false`                                                                                                                                                             | Herramientas anunciadas sólo con `codemode: false`; luego se inyecta, nombrando `omniroute_omniroute_ccr_retrieve` (consulte [Requisitos previos del cliente](#client-prerequisites) ). |
+| Compatible con OpenAI | HTTP compatible con OpenAI (finalización de chat) | cliente estándar de finalización de chat contra el punto final compatible con OpenAI                                                                                                                                                                        | **Nunca** — a una persona que llama simplemente compatible con OpenAI nunca se le dice que llame a la herramienta y la instrucción no se inyecta.                                       |
 
 ### Límites de recuperación y paginación
 
@@ -377,7 +340,7 @@ Los resultados del texto de la herramienta MCP se recortan alrededor de `mcpAcce
 - `mode:"head"` / `mode:"tail"` — first/last `n` líneas.
 - `mode:"stats"` — recuentos de líneas, caracteres y bytes sin el cuerpo.
 
-Utilice `mode:"lines"` con `start`/`end` para recorrer un bloque largo de páginas en lugar de solicitar todo de una vez.
+Utilice `mode:"lines"` con `start`/`end` para recorrer un bloque largo de páginas en lugar de solicitarlo todo de una vez.
 
 ### Denominación de herramientas
 

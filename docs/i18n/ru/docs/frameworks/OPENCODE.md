@@ -7,28 +7,30 @@
 > **Статус:** Общедоступно.
 > **Аудитория:** Операторы, подключающие OpenCode к развертыванию OmniRoute.
 > **Источник истины (схема конфигурации):** `src/shared/services/opencodeConfig.ts`
-> **Источник истины (пакет npm):** `@omniroute/opencode-provider/` (публикуемое рабочее пространство)
+> **Рекомендуемые npm-пакеты:** `@omniroute/opencode-plugin/` (OpenCode v1, устанавливается с помощью
+> `omniroute setup opencode`) и `@omniroute/opencode-plugin-v2/` (OpenCode v2). Устаревший
+> пакет `@omniroute/opencode-provider/` **не рекомендуется** (см. «Путь 2»).
 
-[OpenCode](https://opencode.ai) — это агентный ИИ-клиент с интерфейсами CLI и настольного приложения. Он считывает каталог провайдеров из `~/.config/opencode/opencode.json` (или `opencode.jsonc`) и использует схему по адресу `https://opencode.ai/config.json`. OmniRoute представляет себя в OpenCode как один из таких провайдеров — каждый запрос проходит через стандартный OpenAI-совместимый интерфейс `/v1` OmniRoute, поэтому OpenCode автоматически получает преимущества маршрутизации Auto-Combo, автоматических выключателей, политик ключей, наблюдаемости и т. д.
+[OpenCode](https://opencode.ai) — это CLI/настольный ИИ-клиент с агентными возможностями. Он считывает каталог провайдеров из `~/.config/opencode/opencode.json` (или `opencode.jsonc`) и следует схеме по адресу `https://opencode.ai/config.json`. OmniRoute предоставляет себя OpenCode в качестве одного из таких провайдеров — каждый запрос проходит через стандартный OpenAI-совместимый интерфейс OmniRoute `/v1`, поэтому OpenCode автоматически получает преимущества маршрутизации Auto-Combo, автоматических размыканий цепи, политик ключей, наблюдаемости и т. д.
 
-Поддерживаются **два способа интеграции**. Выберите один из них — оба создают одинаковую конфигурацию.
+На этой странице описаны два приведенных ниже пути статической конфигурации; оба создают одинаковую конфигурацию. Чтобы использовать список моделей, соответствующий вашему актуальному каталогу, вместо этого воспользуйтесь плагином: `omniroute setup opencode` устанавливает `@omniroute/opencode-plugin` (OpenCode v1), а `@omniroute/opencode-plugin-v2` предназначен для OpenCode v2 (см. [интеграции CLI](../guides/CLI-INTEGRATIONS.md) и [руководство по плагину OpenCode v2](../guides/OPENCODE-V2-PLUGIN.md)).
 
 ---
 
-## Способ 1 — генератор CLI (без установки npm)
+## Путь 1 — генератор CLI (без npm install)
 
-Рекомендуется для конечных пользователей. Поставляется вместе с OmniRoute. Записывает изменения непосредственно в `opencode.json`.
+Рекомендуется для конечных пользователей. Поставляется вместе с OmniRoute. Записывает `opencode.json` непосредственно на место.
 
 ```bash
-# После установки OmniRoute (npm i -g @omniroute/cli или локального клонирования)
+# После установки OmniRoute (npm i -g omniroute или локального клонирования)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-Внутри CLI вызывает `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), поэтому в существующем `opencode.json` сохраняются другие провайдеры и комментарии. Запись OmniRoute добавляется или заменяется атомарно.
+За кулисами CLI вызывает `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), поэтому существующий `opencode.json` сохраняет остальных провайдеров и комментарии. Запись OmniRoute добавляется или заменяется атомарно.
 
-Полученный файл (каталог моделей по умолчанию):
+Итоговый файл (каталог моделей по умолчанию):
 
 ```jsonc
 {
@@ -39,7 +41,7 @@ omniroute config opencode \
       "name": "OmniRoute",
       "options": {
         "baseURL": "http://localhost:20128/v1",
-        "apiKey": "<ваш-ключ>",
+        "apiKey": "<your-key>",
       },
       "models": {
         "claude-opus-4-5-thinking": { "name": "claude-opus-4-5-thinking" },
@@ -54,9 +56,14 @@ omniroute config opencode \
 
 ---
 
-## Способ 2 — пакет npm `@omniroute/opencode-provider`
+## Путь 2 — npm-пакет `@omniroute/opencode-provider` (устарел)
 
-Рекомендуется при создании конфигурации с помощью скриптов Node/TS (конвейеры CI, монорепозитории, пользовательские сценарии установки).
+> **Устарел.** Пакет записывает статический список моделей, который постепенно
+> отстаёт от вашего актуального каталога OmniRoute. В его README рекомендуется перейти на
+> `@omniroute/opencode-plugin` (или `@omniroute/opencode-plugin-v2` в OpenCode v2). Приведённый ниже API сохранён только для существующих
+> скриптов.
+
+Используется при написании конфигурации из Node/TS (CI-пайплайны, монорепозитории, пользовательские процессы установки).
 
 ```bash
 npm install --save-dev @omniroute/opencode-provider
@@ -69,7 +76,7 @@ import { buildOmniRouteOpenCodeConfig } from "@omniroute/opencode-provider";
 const config = buildOmniRouteOpenCodeConfig({
   baseURL: "http://localhost:20128",
   apiKey: process.env.OMNIROUTE_API_KEY ?? "sk_omniroute",
-  // Необязательно: переопределите каталог моделей, доступный в OpenCode
+  // Необязательно: переопределяет каталог моделей, предоставляемый OpenCode
   models: ["auto", "claude-opus-4-7", "gpt-5.5"],
   modelLabels: { auto: "Auto-Combo" },
 });
@@ -157,7 +164,9 @@ export const OMNIROUTE_DEFAULT_OPENCODE_MODELS = [
 
 ## См. также
 
-- [Справочник API](../reference/API_REFERENCE.md) — полное описание OmniRoute REST
+- [Справочник API](../reference/API_REFERENCE.md) — полный REST-интерфейс OmniRoute
 - [Auto-Combo](../routing/AUTO-COMBO.md) — что означает `model: "auto"`
-- [README `@omniroute/opencode-provider`](../../@omniroute/opencode-provider/README.md)
-- Исходный код: `src/shared/services/opencodeConfig.ts`, `src/lib/cli-helper/config-generator/opencode.ts`, `@omniroute/opencode-provider/src/index.ts`
+- [`@omniroute/opencode-plugin` README](../../@omniroute/opencode-plugin/README.md) (рекомендуется)
+- [`@omniroute/opencode-plugin-v2` README](../../@omniroute/opencode-plugin-v2/README.md)
+- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md) (устарел)
+- Источники: `src/shared/services/opencodeConfig.ts`, `src/lib/cli-helper/config-generator/opencode.ts`, `@omniroute/opencode-provider/src/index.ts`

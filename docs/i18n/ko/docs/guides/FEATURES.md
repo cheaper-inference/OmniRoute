@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **언어:** 🇺🇸 [영어](./FEATURES.md) | 🇪🇹 [암하라어](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [아랍어](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [아제르바이잔어](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [불가리아어](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [벵골어](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [보스니아어](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [체코어](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [덴마크어](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [독일어](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [그리스어](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [스페인어](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [에스토니아어](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [페르시아어](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [핀란드어](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [프랑스어](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [아일랜드어](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [구자라트어](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [하우사어](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [히브리어](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [힌디어](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [크로아티아어](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [헝가리어](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [아르메니아어](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [인도네시아어](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [이그보어](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [이탈리아어](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [일본어](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [조지아어](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [크메르어](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [칸나다어](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [리투아니아어](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [라트비아어](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [말라얄람어](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [마라티어](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [말레이어](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [몰타어](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [버마어](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [네팔어](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [네덜란드어](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [노르웨이어](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [오디아어](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [펀자브어](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [필리핀어](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [폴란드어](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [포르투갈어 (포르투갈)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [포르투갈어 (브라질)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [루마니아어](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [러시아어](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [싱할라어](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [슬로바키아어](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [슬로베니아어](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [세르비아어](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [스웨덴어](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [스와힐리어](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [타밀어](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [텔루구어](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [태국어](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [터키어](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [우크라이나어](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [우르두어](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [우즈베크어](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [베트남어](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [요루바어](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [중국어 (간체)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [중국어 (번체)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-OmniRoute 대시보드의 모든 섹션을 설명하는 시각적 가이드입니다.
-
-> 📅 **마지막 업데이트:** 2026-06-28 — **v3.8.40**
+OmniRoute 대시보드의 모든 섹션을 시각적으로 안내합니다.
 
 ---
 
@@ -59,27 +57,17 @@ OpenRouter 연결은 Advanced Settings에서 연결별 `preset`을 저장할 수
 
 ## 🎨 콤보
 
-19가지 공개 전략으로 모델 라우팅 콤보를 생성합니다: priority, weighted, round-robin, context-relay, fill-first, p2c(power-of-two choices), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp(last-known-good-provider), context-optimized, cache-optimized, **fusion**(여러 모델 패널에 병렬로 요청한 다음 심사 모델을 통해 하나의 답변으로 종합), **pipeline**. 각 콤보는 자동 폴백을 통해 여러 모델을 연결하며, 빠른 템플릿과 준비 상태 검사를 포함합니다.
+22가지 공개 전략을 사용하여 모델 라우팅 콤보 생성: 우선 순위, 가중치, 라운드 로빈, 컨텍스트 릴레이, 채우기 우선, p2c(2의 거듭제곱 선택), 무작위, 최소 사용, 비용 최적화, 재설정 인식, 재설정 기간, 만료 우선, 헤드룸, 할당량 가중치, 엄격한 무작위, 자동, lkgp(마지막으로 알려진 양호한 공급자), 컨텍스트 최적화, 캐시 최적화,** 퓨전** (모델 패널로 병렬로 팬아웃한 다음 심사위원을 통해 하나의 답변을 종합합니다.)** 관로** , 그리고** 예브** (귀하의 순위 목록에 대한 선택적인 TypeSafe Jev 입장). 각 콤보는 자동 폴백을 통해 여러 모델을 연결하며 빠른 템플릿과 준비 상태 확인을 포함합니다.
 
 최근 콤보 개선 사항:
 
-- **구조화된 콤보 빌더** — 제공업체, 모델 및 정확한 계정/연결을 선택하여 각 단계를 생성
-- **동일 제공업체 반복 지원** — `(provider, model, connection)` 튜플이 고유하다면 하나의 콤보에서 동일한 제공업체를 여러 번 재사용 가능
-- **콤보 대상 상태** — 분석 및 상태 화면에서 모든 항목을 모델 문자열로 통합하지 않고 개별 콤보 대상/단계를 구분
-- **복합 티어 순서** — 이제 `defaultTier -> fallbackTier`가 최상위 콤보 단계의 런타임 실행/폴백 순서에 영향을 줌
-- **시스템 프롬프트 템플릿** — 콤보 `system_message`는 서버 측
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` 및 `{{FINGERPRINT}}`
-  자리표시자를 지원하며, 디스패치 직전에 실제로 라우팅된 대상으로부터 확장됩니다.
-  허용 목록 기반이며 재귀적으로 처리되지 않습니다. 알 수 없는 자리표시자는 리터럴 그대로 유지되고, 빈 값은
-  빈 문자열로 확장되며, 클라이언트 시스템 프롬프트는 절대 다시 작성되지 않습니다. `{{FINGERPRINT}}`는
-  고정되거나 자동 순환되는 핑거프린트를 사용하는 핑거프린트 기반 무료 제공업체에서만 해석되며,
-  그 외의 경우(예:
-  단일 핑거프린트 연결, 비-fp 제공업체)에는 빈 문자열로 확장됩니다. 확장은
-  표준 디스패치 루프, round-robin 및 고정된 컨텍스트 캐시 세션에 적용됩니다.
-  fusion, chaos, pipeline 및 nested-execute 전략은 아직
-  자리표시자를 확장하지 않습니다.
+- **구조화된 콤보 빌더** — 공급자, 모델 및 정확한 account/connection 선택하여 각 단계를 생성합니다.
+- **반복적인 공급자 지원** — `(provider, model, connection)` 튜플이 고유한 한 하나의 콤보에서 동일한 공급자를 여러 번 재사용합니다.
+- **콤보 대상 체력** — 분석 및 상태 표면은 이제 모든 것을 모델 문자열로 축소하는 대신 개별 콤보 targets/steps 구별합니다.
+- **복합 계층 주문** — `defaultTier -> fallbackTier` 이제 최상위 콤보 단계의 런타임 execution/fallback 순서에 영향을 미칩니다.
+- **시스템 프롬프트 템플릿** — 콤보 `system_message` 디스패치 직전에 실제로 라우팅된 대상에서 확장된 서버 측 `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` 및 `{{FINGERPRINT}}` 자리 표시자를 지원합니다. 허용 목록에 포함되어 있으며 비재귀적입니다. 알 수 없는 자리 표시자는 문자 그대로 유지됩니다. 빈 값은 빈 값으로 확장됩니다. 클라이언트 시스템 프롬프트는 다시 작성되지 않습니다. `{{FINGERPRINT}}` 고정되거나 자동 회전된 지문을 사용하는 지문 기반 무료 공급자에 대해서만 확인합니다. — 는 다른 곳(예: 단일 지문 연결, fp가 아닌 공급자)으로 확장됩니다. 확장에는 표준 디스패치 루프, 라운드 로빈 및 고정된 컨텍스트 캐시 세션이 포함됩니다. 융합, 혼돈, 파이프라인 및 중첩 실행 전략은 아직 자리 표시자를 확장하지 않습니다.
 
-![콤보 대시보드](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -200,13 +188,13 @@ CLI 에이전트를 검색하고 관리하기 위한 대시보드입니다. 다�
 
 ---
 
-## 👁️ 모델 표시 여부 전환 _(v3.5.6+)_
+## 👁️ 모델 가시성 토글 _(v3.5.6 +)_
 
-이제 공급자 페이지의 모델 목록에 다음 기능이 포함됩니다:
+이제 공급자 페이지 모델 목록에는 다음이 포함됩니다.
 
-- **실시간 검색/필터 표시줄** — 특정 모델을 빠르게 찾을 수 있습니다
-- **모델별 표시 여부 전환**(👁 아이콘) — 숨겨진 모델은 회색으로 표시되며 `/v1/models` 카탈로그에서 제외됩니다
-- **활성 개수 배지**(`N/M 활성`) — 전체 모델 대비 활성화된 모델 수를 한눈에 보여줍니다
+- **실시간 search/filter 바** — 특정 모델을 빠르게 찾으세요
+- **모델별 공개 여부 전환** (👁 아이콘) — 숨겨진 모델은 회색으로 표시되고 `/v1/models` 카탈로그에서 제외됩니다.
+- **활성 개수 배지** (`N/M active`) — 활성화된 모델 수와 전체 모델 수를 한 눈에 보여줍니다.
 
 ---
 
@@ -316,14 +304,14 @@ Windows, macOS 및 Linux용 네이티브 Electron 데스크톱 앱입니다. 시
 
 ---
 
-## 🛡️ 안전한 아웃바운드 가져오기 및 SSRF 방어 _(v3.6.6+)_
+## 🛡️ 안전한 아웃바운드 가져오기 및 SSRF Guard _(v3.6.6 +)_
 
-이제 모든 공급자 검증 및 모델 탐색 호출은 2계층 아웃바운드 방어를 거칩니다.
+모든 공급자 검증 및 모델 검색 호출은 이제 2계층 아웃바운드 가드를 통과합니다.
 
-1. **URL 방어** (`src/shared/network/outboundUrlGuard.ts`) — 소켓이 열리기 전에 사설/루프백/링크 로컬 IP 범위를 차단합니다.
-2. **안전한 가져오기 래퍼** (`src/shared/network/safeOutboundFetch.ts`) — URL 방어를 적용하고, 시간 제한을 정규화하며, 일시적 오류 발생 시 지수 백오프로 재시도합니다.
+1. **URL 가드** (`src/shared/network/outboundUrlGuard.ts`) — 대상의 호스트 이름 또는 IP 리터럴이 먼저 작성된 것인지 확인합니다. 공개 전용 모드에서는 안전 가져오기 래퍼도 이름을 확인하고 비공개 답변을 거부합니다. 기본적으로 클라우드 메타데이터 엔드포인트 — 모든 169.254.0.0/16 와 알려진 메타데이터 호스트 이름을 차단합니다. `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` 는 개인 및 루프백 호스트도 차단합니다. `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (또는 레거시 `OUTBOUND_SSRF_GUARD_ENABLED=false`)는 검사를 끕니다. 플래그의 대시보드 토글에서 저장된 값은 해당 변수보다 우선하며 내장된 로컬 공급자는 키 검증 중에 가드를 건너뜁니다. `docs/reference/ENVIRONMENT.md` 참조하세요.
+2. **세이프 페치 래퍼** (`src/shared/network/safeOutboundFetch.ts`) — URL 가드를 적용하고, 시간 초과를 정규화하고, 지수 백오프로 일시적인 오류를 재시도합니다.
 
-방어 정책 위반은 HTTP 422(`URL_GUARD_BLOCKED`)로 표시되며 `providerAudit.ts`를 통해 규정 준수 감사 로그에 기록됩니다.
+가드 위반은 `getSafeOutboundFetchErrorStatus` — `URL_GUARD_BLOCKED` — HTTP 503으로 표면화되고 검증 중 실제 SSRF 블록은 `provider.validation.ssrf_blocked` 이벤트로 감사 로그에 기록됩니다.
 
 ---
 

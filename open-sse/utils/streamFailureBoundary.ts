@@ -99,11 +99,19 @@ export function createStreamFailureAborter(context: AborterContext) {
  */
 export function clearIdleTimerOnError(
   clearIdleTimer: () => void,
-  transform: (chunk: Uint8Array, controller: TransformStreamDefaultController<Uint8Array>) => void
+  transform: (
+    chunk: Uint8Array,
+    controller: TransformStreamDefaultController<Uint8Array>,
+    final?: boolean
+  ) => void
 ) {
-  return (chunk: Uint8Array, controller: TransformStreamDefaultController<Uint8Array>): void => {
+  return (
+    chunk: Uint8Array,
+    controller: TransformStreamDefaultController<Uint8Array>,
+    final = false
+  ): void => {
     try {
-      transform(chunk, controller);
+      transform(chunk, controller, final);
     } catch (error) {
       clearIdleTimer();
       throw error;

@@ -4,52 +4,34 @@
 
 ---
 
-> **ប្រភពសេចក្តីពិត:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, និង
-> `src/app/(dashboard)/dashboard/plugins/`
-> **បានធ្វើបច្ចុប្បន្នភាពចុងក្រោយ:** 2026-06-28 — v3.8.40
+> **ប្រភពនៃការពិត៖** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, និង `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute ភ្ជាប់មកជាមួយប្រព័ន្ធកម្មវិធីជំនួយបែប WordPress។ កម្មវិធីជំនួយគឺជាថតដាច់ដោយឡែក
-ដែលថតនីមួយៗមាន manifest `plugin.json` និងឯកសារចំណុចចូលមួយ ដើម្បីតភ្ជាប់
-ទៅក្នុងលំហូរដំណើរការសំណើ (`onRequest` / `onResponse` / `onError`) និងទៅក្នុង
-ព្រឹត្តិការណ៍វដ្តជីវិត (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`)។
+OmniRoute បញ្ជូនប្រព័ន្ធកម្មវិធីជំនួយរចនាប័ទ្ម WordPress ។ កម្មវិធីជំនួយគឺជាថតដែលមានដោយខ្លួនឯង — ដែលនីមួយៗមាន `plugin.json` manifest និងឯកសារបញ្ចូល — ដែលភ្ជាប់ទៅនឹងបំពង់ស្នើសុំ (`onRequest` / `onResponse` / `onError`) និងចូលទៅក្នុងព្រឹត្តិការណ៍វដ្តជីវិត (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`) ។
 
-**ទីផ្សារកម្មវិធីជំនួយ** គឺជាស្រទាប់ស្វែងរកនៅពីលើប្រព័ន្ធនោះ។ វា
-ផ្តល់កាតាឡុកដែលអាចរុករកបាននៃកម្មវិធីជំនួយដែលអាចដំឡើងបាន។ តាមលំនាំដើម កាតាឡុកនេះគឺជា
-បញ្ជីចុះឈ្មោះគ្រាប់ពូជដែលភ្ជាប់មកស្រាប់ និងមានទំហំតូច។ ប្រតិបត្តិករអាចកំណត់ឱ្យវាប្រើ URL នៃ
-បញ្ជីចុះឈ្មោះពីចម្ងាយផ្ទាល់ខ្លួន ដែលក្នុងករណីនេះ ការទាញយកត្រូវបានពង្រឹងសុវត្ថិភាពដោយយន្តការការពារ SSRF
-ដែលដោះស្រាយ DNS (សូមមើល [សុវត្ថិភាព](#security))។
+នេះ។** ទីផ្សារកម្មវិធីជំនួយ** គឺជាស្រទាប់នៃការរកឃើញនៅលើប្រព័ន្ធនោះ។ វាបង្ហាញកាតាឡុកដែលអាចរុករកបាននៃកម្មវិធីជំនួយដែលអាចដំឡើងបាន។ តាមលំនាំដើម កាតាឡុកគឺជាបញ្ជីឈ្មោះគ្រាប់ពូជដែលភ្ជាប់មកជាមួយតូចមួយ។ ប្រតិបត្តិករអាចចង្អុលវានៅ URL បញ្ជីឈ្មោះពីចម្ងាយផ្ទាល់ខ្លួន ក្នុងករណីនេះការទៅយកត្រូវបានរឹងដោយ DNS-resoling SSRF guard (សូមមើល [សុវត្ថិភាព](#security) ) ។
 
-គ្រប់ route របស់កម្មវិធីជំនួយគឺ **សម្រាប់តែ loopback ប៉ុណ្ណោះ** (កម្រិត 1 — `LOCAL_ONLY`)៖ កម្មវិធីជំនួយផ្ទុក
-និងប្រតិបត្តិកូដក្នុង child process ដូច្នេះ route ទាំងនេះមិនអាចចូលប្រើបានពី
-ប្រភពដែលមិនមែនជា loopback ទេ ដោយមិនគិតពីការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ។ សូមមើល
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md)។
+រាល់ផ្លូវកម្មវិធីជំនួយគឺ** loopback តែប៉ុណ្ណោះ** (Tier 1 — `LOCAL_ONLY`) : កម្មវិធីជំនួយផ្ទុក និងប្រតិបត្តិកូដនៅក្នុងដំណើរការកុមារ ដូច្នេះផ្លូវមិនអាចទៅដល់ពីប្រភពដើមដែលមិនមែនជារង្វិលជុំវិញដោយមិនគិតពីភាពត្រឹមត្រូវ។ សូមមើល [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) ។
 
-## របៀបដែលផ្នែកទាំងអស់ដំណើរការរួមគ្នា
+## របៀបដែលវាសមនឹង Together
 
 ```
-ផ្ទាំងគ្រប់គ្រង (/dashboard/plugins)
-  ├─ ផ្ទាំង "បានដំឡើង"  → GET /api/plugins            (listPlugins)
-  │                       POST /api/plugins/scan      (pluginManager.scan)
-  │                       POST /api/plugins/{name}/activate|deactivate
-  │                       DELETE /api/plugins/{name}   (លុបការដំឡើង)
-  └─ ផ្ទាំង "ទីផ្សារ" → GET /api/plugins/marketplace
+Dashboard (/dashboard/plugins)
+  ├─ "Installed" tab  → GET /api/plugins            (listPlugins)
+  │                     POST /api/plugins/scan      (pluginManager.scan)
+  │                     POST /api/plugins/{name}/activate|deactivate
+  │                     DELETE /api/plugins/{name}   (uninstall)
+  └─ "Marketplace" tab → GET /api/plugins/marketplace
                           → listMarketplacePlugins()
-                            ├─ គ្មាន URL ផ្ទាល់ខ្លួន → SEED_REGISTRY ដែលភ្ជាប់មកស្រាប់
-                            └─ URL ផ្ទាល់ខ្លួន → យន្តការការពារ SSRF isSafeMarketplaceUrl()
-                                             → safeOutboundFetch(guard:"public-only")
+                            ├─ no custom URL → built-in SEED_REGISTRY
+                            └─ custom URL → isSafeMarketplaceUrl() SSRF guard
+                                          → safeOutboundFetch(guard:"public-only")
 ```
 
-- **ស្រទាប់បញ្ជីចុះឈ្មោះ** — `src/lib/plugins/marketplace.ts`៖ រាយបញ្ជី / ស្វែងរកក្នុង
-  កាតាឡុក និងត្រឡប់ទៅប្រើបញ្ជីចុះឈ្មោះគ្រាប់ពូជវិញនៅពេលមានការបរាជ័យណាមួយ។
-- **ស្រទាប់វដ្តជីវិត** — `src/lib/plugins/manager.ts` (`pluginManager` singleton)៖
-  ដំឡើង ដំឡើងកំណែ ធ្វើឱ្យសកម្ម ធ្វើឱ្យអសកម្ម លុបការដំឡើង ស្កេន និងផ្ទុកនៅពេលចាប់ផ្តើម។
-- **ស្រទាប់ manifest** — `src/lib/plugins/manifest.ts`៖ Zod schema + តម្លៃលំនាំដើមសម្រាប់
-  `plugin.json`។
-- **កម្មវិធីស្កេន** — `src/lib/plugins/scanner.ts`៖ រកឃើញកម្មវិធីជំនួយនៅលើថាសក្រោម
-  ថតកម្មវិធីជំនួយ។
-- **កម្មវិធីផ្ទុក** — `src/lib/plugins/loader.ts`៖ ចាប់ផ្តើមកម្មវិធីជំនួយនីមួយៗក្នុង
-  child process ដាច់ដោយឡែក និងសម្របសម្រួលការហៅ hook តាម IPC។
+- **ស្រទាប់ចុះបញ្ជី** — `src/lib/plugins/marketplace.ts`: បញ្ជី / ស្វែងរកកាតាឡុកដោយត្រលប់ទៅបញ្ជីឈ្មោះគ្រាប់ពូជនៅលើការបរាជ័យណាមួយ។
+- **ស្រទាប់វដ្តជីវិត** — `src/lib/plugins/manager.ts` (`pluginManager` singleton): ដំឡើង ដំឡើងកំណែ ធ្វើឱ្យសកម្ម ធ្វើឱ្យអសកម្ម លុបការដំឡើង ស្កេន ចាប់ផ្ដើមផ្ទុក។
+- **ស្រទាប់បង្ហាញ** — `src/lib/plugins/manifest.ts`: Zod គ្រោងការណ៍ + លំនាំដើមសម្រាប់ `plugin.json`។
+- **ម៉ាស៊ីនស្កេន** — `src/lib/plugins/scanner.ts`: រកឃើញកម្មវិធីជំនួយនៅលើថាសក្រោមថតកម្មវិធីជំនួយ។
+- **ឧបករណ៍ផ្ទុក** — `src/lib/plugins/loader.ts`: បង្កើតកម្មវិធីជំនួយនីមួយៗនៅក្នុងដំណើរការកូន Node.js ដាច់ដោយឡែក ហើយឈ្មួញកណ្តាលភ្ជាប់ការហៅទូរស័ព្ទតាម IPC។ កូនមិនមែនជាប្រអប់ខ្សាច់ទេ (សូមមើល "ការដាច់ចេញពីការប្រតិបត្តិកម្មវិធីជំនួយ" ខាងក្រោម)។
 
 ## កាតាឡុកទីផ្សារ
 
@@ -85,34 +67,32 @@ OmniRoute ភ្ជាប់មកជាមួយប្រព័ន្ធកម�
 
 ## REST API
 
-ចំណុចបញ្ចប់ទាំងអស់ទាមទារការផ្ទៀងផ្ទាត់សិទ្ធិគ្រប់គ្រង (`requireManagementAuth`) **ហើយ**
-អាចចូលប្រើបានតែតាម loopback ប៉ុណ្ណោះ — `/api/plugins` និង `/api/plugins/` ត្រូវបានរាយក្នុង
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`)។
+ចំណុចបញ្ចប់ទាំងអស់ទាមទារការគ្រប់គ្រង (`requireManagementAuth`)** និង** គឺមានតែ — `/api/plugins` ហើយ `/api/plugins/` ត្រូវបានរាយក្នុង `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`)។
 
-| ចំណុចបញ្ចប់                      | វិធីសាស្ត្រ | ការពិពណ៌នា                                                       |
-| -------------------------------- | ----------- | ---------------------------------------------------------------- |
-| `/api/plugins`                   | GET         | រាយបញ្ជី plugin ដែលបានដំឡើង (តម្រង `?status=` ជាជម្រើស)          |
-| `/api/plugins`                   | POST        | ដំឡើង plugin ពី path មូលដ្ឋានដាច់ខាត                             |
-| `/api/plugins/scan`              | POST        | ស្កេនថត plugin ហើយចុះបញ្ជី plugin ថ្មីៗ                          |
-| `/api/plugins/marketplace`       | GET         | រាយធាតុនៅក្នុងកាតាឡុក marketplace                                |
-| `/api/plugins/[name]`            | GET         | ទទួលព័ត៌មានលម្អិតអំពី plugin ដែលបានដំឡើង                         |
-| `/api/plugins/[name]`            | DELETE      | លុបការដំឡើង plugin                                               |
-| `/api/plugins/[name]/activate`   | POST        | ធ្វើឱ្យសកម្ម (ផ្ទុក + ចុះបញ្ជី hooks)                            |
-| `/api/plugins/[name]/deactivate` | POST        | បិទដំណើរការ (ដំណើរការ `onDeactivate`, លុបការចុះបញ្ជី hooks)      |
-| `/api/plugins/[name]/config`     | GET         | ទទួល config របស់ plugin + config schema                          |
-| `/api/plugins/[name]/config`     | PUT         | ធ្វើបច្ចុប្បន្នភាព config របស់ plugin (បានផ្ទៀងផ្ទាត់តាម schema) |
+| ចំណុចបញ្ចប់                        | វិធីសាស្រ្ត | ការពិពណ៌នា                                                                           |
+| ---------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
+| `/api/plugins`                     | GET         | រាយបញ្ជីកម្មវិធីជំនួយដែលបានដំឡើង (តម្រង `?status=` ជាជម្រើស)                         |
+| `/api/plugins`                     | POST        | ដំឡើងកម្មវិធីជំនួយពីថតប្រភពកម្មវិធីជំនួយ                                             |
+| `/api/plugins/scan`                | POST        | ស្កេនបញ្ជីកម្មវិធីជំនួយ ហើយចុះឈ្មោះកម្មវិធីជំនួយថ្មី។                                |
+| `/api/plugins/marketplace`         | GET         | រាយបញ្ជីធាតុកាតាឡុកទីផ្សារ                                                           |
+| `/api/plugins/marketplace/install` | POST        | ដំឡើងកម្មវិធីជំនួយទីផ្សារតាមឈ្មោះ (កំណែ+ )                                           |
+| `/api/plugins/[name]`              | GET         | ទទួលបានព័ត៌មានលម្អិតកម្មវិធីជំនួយដែលបានដំឡើង                                         |
+| `/api/plugins/[name]`              | DELETE      | លុបកម្មវិធីជំនួយ                                                                     |
+| `/api/plugins/[name]/activate`     | POST        | ធ្វើឱ្យសកម្ម (ផ្ទុកទំពក់ចុះឈ្មោះ + )                                                 |
+| `/api/plugins/[name]/deactivate`   | POST        | អសកម្ម (ភ្លើង `onDeactivate`, មិនចុះឈ្មោះទំពក់)                                      |
+| `/api/plugins/[name]/config`       | GET         | ទទួលបានកម្មវិធីជំនួយ config + config schema                                          |
+| `/api/plugins/[name]/config`       | PUT         | ធ្វើបច្ចុប្បន្នភាពការកំណត់រចនាសម្ព័ន្ធកម្មវិធីជំនួយ (មានសុពលភាពប្រឆាំងនឹងគ្រោងការណ៍) |
 
-តម្រង `status` របស់ `GET /api/plugins` ទទួលយកតម្លៃមួយក្នុងចំណោម
-`installed` / `active` / `inactive` / `error`។ តម្លៃមិនត្រឹមត្រូវនឹងត្រឡប់ `400`។
+តម្រង `GET /api/plugins` `status` ទទួលយកមួយនៃ `installed` / `active` / `inactive` / `error`។ តម្លៃមិនត្រឹមត្រូវត្រឡប់ `400`។
 
-### រាយបញ្ជី plugin ដែលបានដំឡើង
+### រាយបញ្ជីកម្មវិធីជំនួយដែលបានដំឡើង
 
 ```bash
 curl http://localhost:20128/api/plugins \
   -H "Cookie: auth_token=..."
 ```
 
-### ដំឡើងពី path មូលដ្ឋាន
+### ដំឡើងពីផ្លូវក្នុងស្រុក
 
 ```bash
 curl -X POST http://localhost:20128/api/plugins \
@@ -121,19 +101,53 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-`path` ត្រូវតែជា path **ដាច់ខាត** ហើយមិនអាចមាន segment ឆ្លងកាត់ `..` ឬ
-null bytes ទេ (អនុវត្តដោយ Zod)។ ថតប្រភពត្រូវតែមាន
-`plugin.json` ត្រឹមត្រូវ (ឬជាថតមេរបស់ថតដែលមានវា)។ នៅពេលជោគជ័យ response គឺ `201` ជាមួយ
-ជួរទិន្នន័យរបស់ plugin ដែលបានដំឡើង។
+`path` ត្រូវតែជា** ដាច់ខាត** ផ្លូវទៅកាន់ថតឯកសារ** នៅខាងក្នុងថតប្រភពកម្មវិធីជំនួយ** ៖ `plugin-sources` នៅជាប់នឹង root កម្មវិធីជំនួយ ដូច្នេះ `~/.omniroute/plugin-sources/` តាមលំនាំដើម ឬ `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` នៅពេលអថេរនោះត្រូវបានកំណត់ (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). ចម្លង ឬក្លូនកម្មវិធីជំនួយនៅទីនោះជាមុនសិន។ ការដំឡើងត្រូវបានបដិសេធជាមួយ `400` នៅពេលដែលផ្លូវមាន `..` ឬ null byte ស្ថិតនៅខាងក្រៅថតនោះ ដោះស្រាយនៅខាងក្រៅវាតាមរយៈ symlink មាន symlink ដែលគោលដៅគឺនៅខាងក្រៅវា ឬនៅពេលដែលថតមិនមាន។ ថតប្រភពត្រូវតែមាន `plugin.json` ត្រឹមត្រូវ (ឬជាមេមួយ)។ នៅលើជោគជ័យ ការឆ្លើយតបគឺ `201` ជាមួយនឹងជួរកម្មវិធីជំនួយដែលបានដំឡើង។
 
-### រុករក marketplace
+មិនដូចផ្លូវកម្មវិធីជំនួយផ្សេងទៀត នេះទាមទារឱ្យមានព័ត៌មានបញ្ជាក់អំពីការគ្រប់គ្រង (សម័យផ្ទាំងគ្រប់គ្រង ឬគ្រាប់ចុច API ដែលមានវិសាលភាពគ្រប់គ្រង) សូម្បីតែពេលការចូលត្រូវបានបិទ (`requireLogin=false`)៖ ការដំឡើងកូដមិនដែលជាសកម្មភាពអនាមិកទេ។ ដូចគ្នានេះដែរអនុវត្តចំពោះ `POST /api/plugins/marketplace/install` (តួ `{ "name": "<plugin>" }`) ។
+
+### រកមើលទីផ្សារ
 
 ```bash
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
 
-### ធ្វើបច្ចុប្បន្នភាព config របស់ plugin
+### បានចុះហត្ថលេខាលើការដំឡើង (ជ្រើសរើសចូល)
+
+នៅពីក្រោយទង់មុខងារ `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (បិទតាមលំនាំដើម) `POST /api/plugins/marketplace/install` ដំឡើងតែពី** សន្ទស្សន៍ដែលបានចុះហត្ថលេខាជាផ្លូវការ** . ជាមួយនឹងការបិទទង់ជាតិ គ្មានអ្វីខាងក្រោមត្រូវបានអនុវត្តទេ ហើយកិច្ចសន្យាដើម (រួមទាំង URL បញ្ជីឈ្មោះផ្ទាល់ខ្លួន) គឺមិនផ្លាស់ប្តូរទេ។
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+`version` ត្រូវបានទាមទារនៅក្នុងរបៀបនេះ។ ជំហាន, ទាំងអស់នៅក្នុង `src/lib/plugins/`:
+
+1. យកលិបិក្រម និងហត្ថលេខាផ្ដាច់របស់វា (`marketplace.ts`, តាមរយៈ `safeOutboundFetch` ជាមួយនឹង `public-only` guard, អស់ពេល និងទំហំមួក)។
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) ពិនិត្យហត្ថលេខា Ed25519 លើ** បៃពិតប្រាកដ** បានទទួល ដោយប្រើគ្រាប់ចុចដែលអាចទុកចិត្តបាននាពេលបច្ចុប្បន្ន ហើយគ្រាន់តែញែកពួកវាជាមួយនឹងគ្រោងការណ៍ Zod ដែលបិទ៖ HTTPS ទាញយក URL, SHA-256 ចាំបាច់ក្នុងមួយកញ្ចប់ កំណែ+ ឈ្មោះតែមួយគត់ និងបង្អួច `issuedAt` / `expiresAt` ដែលត្រូវតែមានពេលវេលាបច្ចុប្បន្ន។
+3. រកមើល `name` + `version` ពិតប្រាកដនៅក្នុងសន្ទស្សន៍ដែលបានផ្ទៀងផ្ទាត់។
+4. ទាញយកកញ្ចប់ ហើយ `verifyMarketplaceArchive()` ប្រៀបធៀប SHA-256 របស់វាជាមួយនឹងការសង្ខេបបញ្ជីសន្ទស្សន៍ដែលបានចុះហត្ថលេខា។
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) ពន្លាបៃបៃដូចគ្នាទៅក្នុងថតដំណាក់កាលឯកជន។ វាសរសេរតែឯកសារ និងថតធម្មតាប៉ុណ្ណោះ ហើយបដិសេធតំណភ្ជាប់ ផ្លូវដាច់ខាត ឬ `..`, backslashes, NUL bytes, ផ្លូវស្ទួន, ធាតុច្រើនជាង 2000 និងច្រើនជាង 50 MiB unpacked។ បណ្ណសារត្រូវតែរក្សា `plugin.json` មួយយ៉ាងពិតប្រាកដនៅឫស ឬថតមួយចុះក្រោម ដែល `name` និង `version` ស្មើនឹងធាតុដែលបានចុះហត្ថលេខា។
+6. មានតែពេលនោះទេដែលត្រូវបានគេហៅថា `pluginManager.install()` ជាមួយនឹងថតដែលបានស្រង់ចេញ។ នេះរួមបញ្ចូលទាំងផ្លូវធ្វើឱ្យប្រសើរឡើងនៃកម្មវិធីជំនួយដែលបានដំឡើងរួចហើយ។
+
+ការបរាជ័យក្នុងជំហានផ្ទៀងផ្ទាត់មួយបង្កើន `MarketplaceIntegrityError` មុនពេលអ្នកគ្រប់គ្រងត្រូវបានទៅដល់ ដូច្នេះកម្មវិធីជំនួយដែលបានដំឡើង និងកំណែដែលបានចុះឈ្មោះរបស់វានៅតែដដែល។ កំហុសដែលលើកឡើងដោយ `pluginManager.install()` ធ្វើតាមឥរិយាបថដែលមានស្រាប់របស់អ្នកគ្រប់គ្រង ហើយអាចទុកឱ្យកម្មវិធីជំនួយចុះឈ្មោះ។ ការឆ្លើយតបចំពោះការបរាជ័យនៃការផ្ទៀងផ្ទាត់គឺជាសារថេរ (ការបរាជ័យការផ្ទៀងផ្ទាត់`400`, `404` មិនស្គាល់ឈ្មោះកំណែ+, សន្ទស្សន៍ `502` ឬកញ្ចប់មិនអាចទៅដល់បាន `503` មិនបានកំណត់រចនាសម្ព័ន្ធ) ជាមួយនឹងជំហានបរាជ័យនៅក្នុង `error.reason`; ម៉ាស៊ីនខាងលើ ផ្លូវ និងដានជង់ មិនត្រូវបានបញ្ជូនមកវិញទេ។** ការបរាជ័យនៃរបៀបដែលបានចុះហត្ថលេខាមិនដែលអនុញ្ញាតការដំឡើងដែលមិនបានចុះហត្ថលេខាទេ។** ៖ របៀបនេះមិនអានការកំណត់ `pluginMarketplaceUrl` ទាល់តែសោះ។
+
+#### អ្វីដែលម្ចាស់ផ្តល់ឱ្យមុនពេលបើកទង់ជាតិ
+
+យុថ្កាជឿទុកចិត្តគឺ `OFFICIAL_MARKETPLACE_TRUST` ក្នុង `src/lib/plugins/marketplaceIntegrity.ts`។ វាដឹកជញ្ជូន** ទទេ** :
+
+- `keys`: សោសាធារណៈផ្លូវការ Ed25519), base64 SPKI-DER ឬ PEM។ សម្រាប់ការបង្វិល សូមបន្ថែមកូនសោថ្មី ហើយផ្តល់ឱ្យចាស់ `notAfter` សម្រាប់បង្អួចត្រួតលើគ្នា។ សោចូលនិវត្តន៍ និងខុសទម្រង់ត្រូវបានរំលង។ មានតែសោសាធារណៈប៉ុណ្ណោះដែលមាននៅក្នុងឃ្លាំង។
+- `indexUrl` និង `signatureUrl`: HTTPS URLs នៃសន្ទស្សន៍ JSON និងហត្ថលេខាផ្ដាច់របស់វា (base64 Ed25519 លើបៃលិបិក្រមពិតប្រាកដ)។
+
+ខណៈពេលដែលណាមួយនៃទាំងនេះគឺទទេ ការបើកទង់ធ្វើឱ្យរាល់ការដំឡើងបរាជ័យជាមួយ `503` ("មិនបានកំណត់រចនាសម្ព័ន្ធ"): ទង់មិនអាចប្រើដើម្បីរំលងអ្វីបានទេ។
+
+#### ការចុះឈ្មោះផ្ទាល់ខ្លួន (ជំហាននាពេលអនាគត)
+
+ការផ្ទៀងផ្ទាត់ដែលបានចុះហត្ថលេខាគ្របដណ្តប់តែសន្ទស្សន៍ផ្លូវការប៉ុណ្ណោះ។ បញ្ជីឈ្មោះផ្ទាល់ខ្លួនដែលត្រូវបានចុះហត្ថលេខាដោយប្រើសោដែលជ្រើសរើសដោយប្រតិបត្តិករគឺជាជំហានបន្ទាប់ដាច់ដោយឡែកមួយ៖ វានឹងបន្ថែម `MarketplaceTrustSource` ទីពីរ (សន្ទស្សន៍ URL, ហត្ថលេខា URL, គ្រាប់ចុច) ដែលជ្រើសរើសដោយវាលច្បាស់លាស់នៃសំណើដំឡើង។ ចំណុចបន្ថែមត្រូវបានចងក្រងជា `marketplaceIntegrity.ts`; វាមិនត្រូវបានអនុវត្តទេ ហើយការកំណត់ `pluginMarketplaceUrl` មិនដែលត្រូវបានចាត់ទុកជាប្រភពទុកចិត្តនោះទេ។
+
+### ធ្វើបច្ចុប្បន្នភាពការកំណត់រចនាសម្ព័ន្ធកម្មវិធីជំនួយ
 
 ```bash
 curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
@@ -142,10 +156,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` ផ្ទៀងផ្ទាត់តម្លៃនីមួយៗដែលបានផ្តល់ដោយផ្អែកលើ
-`configSchema` របស់ plugin (បានប្រកាសក្នុង manifest)៖ field ប្រភេទ `number` គោរពតាម `min`/`max`
-ហើយ field ប្រភេទ `select` ត្រូវតែត្រូវគ្នានឹង `enum` ដែលបានប្រកាស។ Key ដែលមិនមានក្នុង schema
-ត្រូវបានអនុញ្ញាតឱ្យឆ្លងកាត់។
+`PUT .../config` ធ្វើឱ្យរាងកាយមានសុពលភាពប្រឆាំងនឹង `configSchema` របស់កម្មវិធីជំនួយ (បានប្រកាសនៅក្នុងការបង្ហាញ) ជាមួយ `validatePluginConfig()` ពី `src/lib/plugins/manifest.ts`: រាល់សោត្រូវតែត្រូវបានប្រកាសនៅក្នុងគ្រោងការណ៍ តម្លៃត្រូវតែផ្គូផ្គងនឹងប្រភេទដែលបានប្រកាស វាល `number` កិត្តិយស `min`/`max` និងវាល `select` ត្រូវតែផ្គូផ្គង `enum` ដែលបានប្រកាស។ ការបំពានណាមួយត្រឡប់ `400` ហើយគ្មានអ្វីត្រូវបានរក្សាទុកទេ។ កម្មវិធីជំនួយដែលប្រកាសថាគ្មាន `configSchema` មិនមានសោដែលអាចកំណត់រចនាសម្ព័ន្ធបានទេ ដូច្នេះសំណើត្រូវបានបដិសេធដោយប្រើ `400` ("កម្មវិធីជំនួយមិនប្រកាសសោដែលអាចកំណត់រចនាសម្ព័ន្ធណាមួយបានទេ")។
 
 ## ការកំណត់រចនាសម្ព័ន្ធ
 
@@ -202,83 +213,60 @@ input ដែលត្រូវបានជ្រើស (`OMNIROUTE_PLUGINS_DIR`,
 > `listMarketplacePlugins()`) គោរពតាម key នេះ នៅពេលវាមានវត្តមានក្នុង settings
 > store។
 
-## សុវត្ថិភាព
+## សន្តិសុខ
 
-### កម្រិត Route — សម្រាប់តែ loopback ប៉ុណ្ណោះ
+### Route tier — loopback តែប៉ុណ្ណោះ
 
-Plugin ប្រតិបត្តិកូដក្នុង child process ដែលបាន spawn ដូច្នេះផ្ទៃ `/api/plugins`
-ទាំងមូលត្រូវបានចាត់ថ្នាក់ជា `LOCAL_ONLY` (កម្រិត 1)។ ការអនុវត្ត loopback ដំណើរការ
-ដោយគ្មានលក្ខខណ្ឌ **មុន** ការត្រួតពិនិត្យការផ្ទៀងផ្ទាត់អត្តសញ្ញាណណាមួយ ដូច្នេះ management token ដែលបានលេចធ្លាយ ហើយចូលដល់
-ម៉ាស៊ីនតាម tunnel នៅតែមិនអាចដំឡើង ដំណើរការ ឬលុប plugin បានទេ។
-សូមមើល [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) និង
-វិធានតឹងរ៉ឹង #15 / #17។
+កម្មវិធីជំនួយប្រតិបត្តិកូដនៅក្នុងដំណើរការកូនបង្កើតកូន ដូច្នេះផ្ទៃ `/api/plugins` ទាំងមូលត្រូវបានចាត់ថ្នាក់ `LOCAL_ONLY` (Tier 1)។ ការអនុវត្ត Loopback ដំណើរការដោយគ្មានលក្ខខណ្ឌ** មុន** ការត្រួតពិនិត្យការផ្ទៀងផ្ទាត់ណាមួយ ដូច្នេះសញ្ញាសម្ងាត់គ្រប់គ្រងលេចធ្លាយទៅដល់ប្រអប់នៅលើផ្លូវរូងក្រោមដីនៅតែមិនអាចដំឡើង ធ្វើឱ្យសកម្ម ឬលុបកម្មវិធីជំនួយបានទេ។ សូមមើល [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) និង Hard Rules #15 / #17។
 
-### របាំងការពារ SSRF សម្រាប់ registry របស់ Marketplace
+### ការចុះបញ្ជីទីផ្សារ SSRF យាម
 
-URL របស់ registry ផ្ទាល់ខ្លួនគឺជាការកំណត់រចនាសម្ព័ន្ធដែលអ្នកវាយប្រហារអាចមានឥទ្ធិពលលើបាន ដូច្នេះមុនពេល
-ទាញយកវា `listMarketplacePlugins()` ដំណើរការវាឆ្លងកាត់ការការពារពីរជាន់៖
+URL បញ្ជីឈ្មោះផ្ទាល់ខ្លួនគឺជាការកំណត់រចនាសម្ព័ន្ធដែលអាចមានឥទ្ធិពលលើអ្នកវាយប្រហារ ដូច្នេះមុនពេលទាញយកវា `listMarketplacePlugins()` ដំណើរការវាតាមរយៈស្រទាប់ពីរ៖
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
    - បដិសេធអ្វីៗដែលមិនមែនជា `http:` / `https:`។
-   - បដិសេធ host ឯកជន/loopback/link-local/ULA ដែលបានបញ្ជាក់ដោយផ្ទាល់ (ទាំង IPv4 **និង** IPv6
-     រួមទាំង IPv4-mapped) តាមរយៈ `isPrivateHost` ស្តង់ដារ
-     (`src/shared/network/outboundUrlGuard.ts`)។
-   - ដោះស្រាយ record **ទាំង** `A` និង `AAAA` ហើយបដិសេធ ប្រសិនបើអាសយដ្ឋាន
-     ដែលបានដោះស្រាយ **ណាមួយ** ជាអាសយដ្ឋានឯកជន — ដើម្បីបិទចន្លោះឆ្លងកាត់ពី hostname សាធារណៈ → IP ឯកជន។
-   - **បរាជ័យដោយបិទជានិច្ច**៖ ការបរាជ័យក្នុងការដោះស្រាយ DNS នឹងធ្វើឱ្យ URL ត្រូវបានបដិសេធ។
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
-   (`src/shared/network/safeOutboundFetch.ts`)៖ អនុវត្តរបាំង URL សម្រាប់តែសាធារណៈឡើងវិញ
-   នៅពេល fetch និង **ទប់ស្កាត់ redirect** (មិនអនុញ្ញាត pivot `30x`
-   ពីសាធារណៈ → ឯកជន)។
+   - បដិសេធម៉ាស៊ីន private/loopback/link-local/ULA តាមព្យញ្ជនៈ (IPv4** និង** IPv6 រួមទាំង IPv4-mapped) តាមរយៈ Canonical `isPrivateHost` (`src/shared/network/outboundUrlGuard.ts`) ។
+   - ដោះស្រាយ** ទាំងពីរ** `A` និង `AAAA` កត់ត្រា និងបដិសេធប្រសិនបើ** ណាមួយ។** អាសយដ្ឋានដែលបានដោះស្រាយគឺជា — ឯកជនបិទឈ្មោះសាធារណៈ-ម៉ាស៊ីនភ្ញៀវ → ឯកជន-IP ផ្លូវវាង។
+   - **បរាជ័យបិទ** ៖ ការបរាជ័យដំណោះស្រាយ DNS បដិសេធ URL។
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): re-applies the public-only URL guard at fetch time and **blocks redirects** (no public → private `30x` pivot).
 
-URL ដែលបរាជ័យនៅស្រទាប់ណាមួយ មិនធ្វើឱ្យ request ត្រូវបានបញ្ឈប់ទេ — marketplace
-នឹងត្រឡប់ទៅប្រើ seed registry ដែលមានស្រាប់ដោយស្ងាត់ៗ ហើយកត់ត្រាការព្រមាន។
+URL ដែលបរាជ័យក្នុងស្រទាប់ណាមួយមិនបោះបង់សំណើ — ទីផ្សារដោយស្ងៀមស្ងាត់ត្រឡប់ទៅបញ្ជីឈ្មោះគ្រាប់ពូជដែលភ្ជាប់មកជាមួយ ហើយកត់ត្រាការព្រមាន។
 
-> របាំងនេះត្រូវបានពង្រឹងនៅក្នុង PR #3774 ជាពិសេស ដើម្បីដោះស្រាយ A + AAAA និងប្រើ
-> `isPrivateHost` ស្តង់ដារ ជំនួសឱ្យការត្រួតពិនិត្យតែ IPv4។
+> ឆ្មាំនេះត្រូវបានរឹងនៅក្នុង PR #3774 ពិសេសដើម្បីដោះស្រាយ A + AAAA ហើយប្រើ `isPrivateHost` canonical ជំនួសឱ្យការត្រួតពិនិត្យ IPv4-only ។
 
-### ការញែកដាច់ដោយឡែកនៃការប្រតិបត្តិ Plugin
+### ភាពឯកោនៃការអនុវត្តកម្មវិធីជំនួយ
 
-- **ការញែក process ដាច់ដោយឡែក** — `loadPlugin()` (`src/lib/plugins/loader.ts`) spawn
-  plugin នីមួយៗក្នុង child process របស់ Node.js ដាច់ដោយឡែក ហើយទាក់ទងគ្នាតាម IPC។
-  ការហៅ hook មាន timeout ជាមួយនឹងការបង្កើនកម្រិតពី `SIGTERM` → `SIGKILL`។
-- **បញ្ជីអនុញ្ញាត Env** — child ទទួលបានតែសំណុំ environment variable
-  ដែលស្ថិតក្នុងបញ្ជីអនុញ្ញាតប៉ុណ្ណោះ។ សំណុំដែលទូលំទូលាយជាងនេះត្រូវបានផ្តល់ជូន តែនៅពេល manifest ស្នើសុំ
-  permission `env`។
-- **ការកំណត់ path ឱ្យស្ថិតក្នុងដែន** — ប្រតិបត្តិការ install/upgrade/uninstall ផ្ទៀងផ្ទាត់ថា directory របស់ plugin
-  និង `manifest.main` ត្រូវបានដោះស្រាយ **នៅខាងក្នុង** root របស់ plugin ដែលបានគ្រប់គ្រង
-  មុនពេល copy ឬ recursive delete ណាមួយ (ការពារប្រឆាំងនឹង path របស់ DB ដែលត្រូវបានកែប្រែដោយខុសច្បាប់ និង
-  traversal `../` នៅក្នុង `manifest.main`)។ ការដំណើរការ plugin ដោះស្រាយ symlink តាមរយៈ
-  `realpath` ហើយបដិសេធមិនផ្ទុក entry point ដែលគេចចេញពី directory របស់ plugin។
-- **ការខ្ទាស់ integrity ជាជម្រើស** — manifest អាចប្រកាស field `integrity`
-  (`sha256-<base64>` ទម្រង់ SRI)។ នៅពេលមានវត្តមាន loader នឹងផ្ទៀងផ្ទាត់ hash របស់
-  entry file នៅពេលផ្ទុក ហើយបដិសេធមិនដំណើរការ ប្រសិនបើមិនត្រូវគ្នា។ វាជាការរកឃើញការកែប្រែដោយខុសច្បាប់ដែលអាចជ្រើសរើសប្រើបាន
-  **មិនមែន** ជាព្រំដែនសុវត្ថិភាពទេ — routing សម្រាប់តែ loopback
-  និងគំរូ permission គឺជាព្រំដែនពិតប្រាកដ។
+> **កម្មវិធីជំនួយមិនត្រូវបាន Sandbox តាមលំនាំដើមទេ។** កូនគឺជាដំណើរការ Node.js ធម្មតាដែលកំពុងដំណើរការជាអ្នកប្រើប្រាស់ OmniRoute ដោយគ្មានបរិបទ VM និងគ្មានទង់ការអនុញ្ញាត Node.js ដូច្នេះកូដកម្មវិធីជំនួយអាចអាន និងសរសេរឯកសារណាមួយដែលអ្នកប្រើប្រាស់អាច ដំណើរការកម្មវិធី និងទៅដល់បណ្តាញ។ `requires.permissions` គ្រាន់តែសម្រេចចិត្តថាតើអថេរបរិស្ថានណាដែលកុមារទទួលបាន។ ការអនុញ្ញាតផ្សេងទៀតមិនត្រូវបានអនុវត្តទេ។ ទង់លក្ខណៈពិសេស `PLUGIN_PERMISSION_MODEL_ENABLED` ជ្រើសរើសចូល (បិទតាមលំនាំដើម) ដំណើរការកម្មវិធីជំនួយនីមួយៗនៅក្រោមគំរូការអនុញ្ញាត Node.js ដែលបានបង្កើតឡើងពីការអនុញ្ញាតទាំងនោះ លើកលែងតែ `network` ដែល Node.js មិនអាចដាក់កម្រិត (សូមមើល [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) )។ ដំឡើងតែកម្មវិធីជំនួយដែលអ្នកទុកចិត្តប៉ុណ្ណោះ។ ព្រំដែនដំណើរការខាងក្រោមមានការគាំង និងការព្យួរ។ វាមិនមែនជាព្រំដែនសន្តិសុខទេ។
+
+- **ភាពឯកោនៃដំណើរការ** — `loadPlugin()` (`src/lib/plugins/loader.ts`) បង្កើតកម្មវិធីជំនួយនីមួយៗក្នុងដំណើរការកូន Node.js ដាច់ដោយឡែក និងទំនាក់ទំនងតាម IPC។ ការហៅតាម Hook មានការអស់ពេលជាមួយនឹងការកើនឡើង `SIGTERM` → `SIGKILL` ។
+- **បញ្ជីអនុញ្ញាត Env** — កុមារទទួលបានតែសំណុំដែលបានអនុញ្ញាតនៃអថេរបរិស្ថាន។ សំណុំទូលំទូលាយត្រូវបានផ្តល់ឱ្យតែនៅពេលដែល manifest ស្នើសុំការអនុញ្ញាត `env` ។
+- **ដំឡើងឧបករណ៍ផ្ទុកប្រភព** — `POST /api/plugins` អានតែពីថតប្រភពកម្មវិធីជំនួយប៉ុណ្ណោះ (សូមមើល "ដំឡើងពីផ្លូវមូលដ្ឋាន"): ផ្លូវនេះត្រូវបាន canonicalized ជាមួយ `realpath` ត្រូវតែស្ថិតនៅយ៉ាងតឹងរ៉ឹងនៅក្នុងថតនោះ ហើយមែកធាងប្រភពដែលមាននិមិត្តសញ្ញាដែលរត់គេចពីវាត្រូវបានបដិសេធ មុនពេលដែលអ្វីៗត្រូវបានចម្លង។
+- **ការទប់ស្កាត់ផ្លូវ** — install/upgrade/uninstall អះអាងថាថតកម្មវិធីជំនួយនិង `manifest.main` ដោះស្រាយ** នៅខាងក្នុង** root កម្មវិធីជំនួយដែលបានគ្រប់គ្រង មុនពេលច្បាប់ចម្លង ឬលុបឡើងវិញ (ការពារប្រឆាំងនឹងផ្លូវ DB ដែលត្រូវបានរំខាន និង `../` ឆ្លងកាត់នៅក្នុង `manifest.main`) ។ ការធ្វើឱ្យសកម្មដោះស្រាយ symlinks តាមរយៈ `realpath` ហើយបដិសេធមិនផ្ទុកចំណុចចូលដែលគេចចេញពីថតកម្មវិធីជំនួយ។
+- **ម្ជុលសុវត្ថិភាពស្រេចចិត្ត** — manifest អាចប្រកាសវាល `integrity` (`sha256-<base64>`, SRI format) ។ នៅពេលមានវត្តមាន កម្មវិធីផ្ទុកទិន្នន័យផ្ទៀងផ្ទាត់ hash ឯកសារចូលនៅពេលផ្ទុក ហើយបដិសេធមិនដំណើរការនៅពេលមិនស៊ីគ្នា។ វាគឺជាជម្រើសក្នុងការរកឃើញការរំខាន,** ទេ។** ព្រំដែនសុវត្ថិភាព៖ វាមិនកំណត់អ្វីដែលកម្មវិធីជំនួយដែលបានផ្ទុកអាចធ្វើបានទេ។
+- **មិនមានព័ត៌មានសម្គាល់អតិថិជននៅក្នុងទំពក់ទេ។** — បរិបទដែលបានឆ្លងទៅ `onRequest`, `onResponse` និង `onError` មានបឋមកថា `authorization`, `x-api-key`, `proxy-authorization` និង `cookie` ត្រូវបានដកចេញ ហើយកំណត់ត្រាគន្លឹះ API មិនមានតម្លៃសោ (`redactPluginContext()` ក្នុង `src/lib/plugins/hooks.ts`) ។
 
 ## Manifest (`plugin.json`)
 
-ត្រូវបានផ្ទៀងផ្ទាត់ដោយ `PluginManifestSchema` (`src/lib/plugins/manifest.ts`)៖
+បញ្ជាក់ដោយ `PluginManifestSchema` (`src/lib/plugins/manifest.ts`):
 
-| Field              | Type      | កំណត់សម្គាល់                                                          |
-| ------------------ | --------- | --------------------------------------------------------------------- |
-| `name`             | string    | ទាមទារ; kebab-case (`^[a-z0-9-]+$`), 1–100 តួអក្សរ                    |
-| `version`          | string    | ទាមទារ; semver (`MAJOR.MINOR.PATCH`)                                  |
-| `description`      | string?   | ≤ 500 តួអក្សរ                                                         |
-| `author`           | string?   | ≤ 200 តួអក្សរ                                                         |
-| `license`          | string?   | លំនាំដើមជា `MIT`                                                      |
-| `main`             | string?   | entry file; លំនាំដើមជា `index.js`                                     |
-| `source`           | enum?     | `local` \| `marketplace` (លំនាំដើមជា `local`)                         |
-| `tags`             | string[]? | tag សម្រាប់ស្វែងរក                                                    |
-| `requires`         | object?   | `{ omniroute?, permissions[] }`                                       |
-| `hooks`            | object?   | តម្លៃ Boolean ដែលប្រកាសថា plugin អនុវត្ត hook ណាខ្លះ                  |
-| `skills`           | object[]? | និយមន័យ skill ជាជម្រើស                                                |
-| `enabledByDefault` | boolean?  | ដំណើរការដោយស្វ័យប្រវត្តិនៅពេលដំឡើង                                    |
-| `configSchema`     | object?   | Map នៃ field កំណត់រចនាសម្ព័ន្ធ (`string`/`number`/`boolean`/`select`) |
-| `integrity`        | string?   | ការខ្ទាស់ entry-file `sha256-<base64>` ជាជម្រើស                       |
+| វាល                | ប្រភេទ       | កំណត់ចំណាំ                                                         |
+| ------------------ | ------------ | ------------------------------------------------------------------ |
+| `name`             | ខ្សែអក្សរ    | ទាមទារ; kebab-case (`^[a-z0-9-]+$`) 1-100 តួអក្សរ                  |
+| `version`          | ខ្សែអក្សរ    | ទាមទារ; សេវើរ (`MAJOR.MINOR.PATCH`)                                |
+| `description`      | ខ្សែអក្សរ?   | ≤ 500 តួអក្សរ                                                      |
+| `author`           | ខ្សែអក្សរ?   | ≤ 200 តួអក្សរ                                                      |
+| `license`          | ខ្សែអក្សរ?   | លំនាំដើមទៅ `MIT`                                                   |
+| `main`             | ខ្សែអក្សរ?   | ឯកសារចូល; លំនាំដើមទៅ `index.js`                                    |
+| `source`           | enum?        | `local` \\                                                         | `marketplace` (លំនាំដើមទៅ `local`) |
+| `tags`             | ខ្សែអក្សរ[]? | ស្វែងរកស្លាក                                                       |
+| `requires`         | វត្ថុ?       | `{ omniroute?, permissions[] }`                                    |
+| `hooks`            | វត្ថុ?       | Booleans ប្រកាសថា ទំពក់ណាដែលកម្មវិធីជំនួយអនុវត្ត                   |
+| `skills`           | វត្ថុ[]?     | និយមន័យជំនាញស្រេចចិត្ត                                             |
+| `enabledByDefault` | ប៊ូលីន?      | បើកដំណើរការដោយស្វ័យប្រវត្តិនៅពេលដំឡើង                              |
+| `configSchema`     | វត្ថុ?       | ផែនទីនៃវាលកំណត់រចនាសម្ព័ន្ធ (`string`/`number`/`boolean`/`select`) |
+| `integrity`        | ខ្សែអក្សរ?   | ខ្ទាស់ឯកសារបញ្ចូល `sha256-<base64>` ជាជម្រើស                       |
 
-Permission ត្រូវបានយកពី enum
-`network` / `file-read` / `file-write` / `env` / `exec`។
+ការអនុញ្ញាតត្រូវបានដកចេញពី enum `network` / `file-read` / `file-write` / `env` / `exec`។ មានតែ `env` ប៉ុណ្ណោះដែលមានឥទ្ធិពលពេលដំណើរការ (បញ្ជីអនុញ្ញាតអថេរបរិស្ថានដែលធំជាងបន្តិចសម្រាប់កុមារ); ផ្សេងទៀតគឺជាសេចក្តីប្រកាស និងមិនត្រូវបានអនុវត្ត។
 
 ## លំហូរវដ្តជីវិត
 
@@ -338,17 +326,14 @@ uninstall (DELETE /api/plugins/{name})
 
 ## ផ្ទាំងគ្រប់គ្រង
 
-ទំព័រផ្ទាំងគ្រប់គ្រងនៅ `/dashboard/plugins`
-(`src/app/(dashboard)/dashboard/plugins/page.tsx`) ផ្តល់ជូនផ្ទាំងពីរ៖
+ទំព័រផ្ទាំងគ្រប់គ្រងនៅ `/dashboard/plugins` (`src/app/(dashboard)/dashboard/plugins/page.tsx`) ផ្តល់នូវផ្ទាំងពីរ៖
 
-- **បានដំឡើង** — រាយបញ្ជី plugin ដែលបានដំឡើង ព្រមទាំង hooks ដែលបានប្រកាស ប៊ូតុងបិទ/បើក
-  activate/deactivate ប៊ូតុង uninstall និងសកម្មភាព "ស្កេនរក plugins"
-  (`POST /api/plugins/scan`)។
-- **ទីផ្សារ** — បង្ហាញកាតាឡុកពី `GET /api/plugins/marketplace` ជាមួយនឹង
-  វាលសម្រាប់កំណត់ registry URL ផ្ទាល់ខ្លួន។
+- **បានដំឡើង** — រាយបញ្ជីកម្មវិធីជំនួយដែលបានដំឡើងជាមួយនឹងទំពក់ដែលបានប្រកាសរបស់ពួកគេ បិទបើក activate/deactivate ប៊ូតុងលុបការដំឡើង និងសកម្មភាព "ស្កេនសម្រាប់កម្មវិធីជំនួយ" (`POST /api/plugins/scan`) ។
+- **ផ្សារ** — បង្ហាញកាតាឡុកពី `GET /api/plugins/marketplace` ជាមួយនឹងវាលមួយដើម្បីកំណត់ URL បញ្ជីឈ្មោះផ្ទាល់ខ្លួន។
 
-ទំព័រកំណត់រចនាសម្ព័ន្ធសម្រាប់ plugin នីមួយៗស្ថិតនៅ `/dashboard/plugins/[name]/config`
-(`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`)។
+ទំព័រតែងតែបង្ហាញការព្រមានថាកម្មវិធីជំនួយដំណើរការជាមួយនឹងសិទ្ធិពេញលេញនៃដំណើរការ OmniRoute ។
+
+ទំព័រកំណត់រចនាសម្ព័ន្ធកម្មវិធីជំនួយនីមួយៗរស់នៅ `/dashboard/plugins/[name]/config` (`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`) ។
 
 ## សូមមើលផងដែរ
 
