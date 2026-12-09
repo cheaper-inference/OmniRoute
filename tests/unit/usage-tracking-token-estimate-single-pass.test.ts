@@ -82,13 +82,17 @@ test("estimateInputTokens keeps the exact previous numbers on 3000 random texts"
 });
 
 test("estimateInputTokens counts without split or filter arrays", () => {
+  const content = "parse the HTTPResponse now, 你好 world ".repeat(2000);
   const body = {
     model: "m",
-    messages: [{ role: "user", content: "parse the HTTPResponse now, 你好 world ".repeat(2000) }],
+    messages: [{ role: "user", content }],
     tools: [{ type: "function", function: { name: "getThing", parameters: { type: "object" } } }],
   };
-  const { tools, ...withoutTools } = body;
-  const want = expected(withoutTools) + Math.ceil(JSON.stringify(tools).length / 6);
+  // The estimate counts the prompt text (4 framing tokens per message, 3 for reply priming),
+  // not the request envelope, and tool schemas by length / 6. The text still goes through the
+  // frozen split/filter oracle, so the one-pass counter must give the same number.
+  const want =
+    referenceEstimate(content) + 4 + 3 + Math.ceil(JSON.stringify(body.tools).length / 6);
 
   const origSplit = String.prototype.split;
   const origFilter = Array.prototype.filter;
