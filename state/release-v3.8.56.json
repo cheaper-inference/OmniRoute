@@ -3,120 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b126",
+    "batchId": "b127",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b126-f9df40bb9f81",
-    "candidateSha": "f9df40bb9f81b7f829b1ce5d3e7ae782925700fb",
-    "baseSha": "b090769d42d516559636a7ec6df10e9fd984f4d1",
-    "treeSha": "a36542c5d76550f13b1837eb0924d51b42417419",
+    "candidateRef": "omni-queue/release-v3.8.56/b127-9869efc36179",
+    "candidateSha": "9869efc361796d11b88269dfa676560e7fb87d03",
+    "baseSha": "f9df40bb9f81b7f829b1ce5d3e7ae782925700fb",
+    "treeSha": "2cb97f6d97968813c62c7abebb77128237d73896",
     "prs": [
       {
-        "n": 19721,
-        "head": "5ba20dd3d0e85ebad0fcd3ee8c9a7b269b5b6847",
-        "title": "fix: request auth and routing: 4 fixes",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-09T13:53:58Z"
-      },
-      {
-        "n": 20210,
-        "head": "d826f36c78acebad2186c3bb3623de8deb469e1c",
-        "title": "fix(cursor): preserve standard speed for Grok 4.7 effort aliases",
-        "author": "prabhtheone",
-        "labeledAt": "2026-12-09T13:54:03Z"
-      },
-      {
-        "n": 20413,
-        "head": "fc6b57df9c9cf0f342d6621b1876e1d9c995e5b1",
-        "title": "fix(taskfitness): match wildcard boosts at model id segment boundaries",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-09T13:54:11Z"
-      },
-      {
-        "n": 20416,
-        "head": "6ab0477ffb7bdf55447c4250d2b4803beabb889e",
-        "title": "fix(sse): stop retrying non-transient thrown errors",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-09T13:54:17Z"
-      },
-      {
-        "n": 20472,
-        "head": "5e682c65cdf991b61eda37935fda90ce9bc0b20b",
-        "title": "perf(batch): reject oversized batch files before parsing",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-09T13:54:26Z"
-      },
-      {
-        "n": 21221,
-        "head": "138745f5a7d20cda5af499e718a2cbff74dc782e",
-        "title": "fix(providers): enable live model discovery for zai",
-        "author": "sprintberlin",
-        "labeledAt": "2026-12-09T13:54:31Z"
-      },
-      {
-        "n": 21810,
-        "head": "fa9471bccb8623608d841f6861c5e5d9102be42e",
-        "title": "fix(sse): honour max_completion_tokens in the reasoning budget floor",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-09T13:54:39Z"
+        "n": 21821,
+        "head": "c4c0b7a532162116d18c790ab60af29daccaa583",
+        "title": "fix(combo): stop a slow round-robin request rewinding the counter",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-09T13:54:46Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-09T14:23:39.390Z",
+    "stage": "testing",
+    "startedAt": "2026-12-09T14:47:46.212Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b122",
       "segments": [
-        [
-          {
-            "n": 19721,
-            "head": "5ba20dd3d0e85ebad0fcd3ee8c9a7b269b5b6847",
-            "title": "fix: request auth and routing: 4 fixes",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-09T13:53:58Z"
-          },
-          {
-            "n": 20210,
-            "head": "d826f36c78acebad2186c3bb3623de8deb469e1c",
-            "title": "fix(cursor): preserve standard speed for Grok 4.7 effort aliases",
-            "author": "prabhtheone",
-            "labeledAt": "2026-12-09T13:54:03Z"
-          },
-          {
-            "n": 20413,
-            "head": "fc6b57df9c9cf0f342d6621b1876e1d9c995e5b1",
-            "title": "fix(taskfitness): match wildcard boosts at model id segment boundaries",
-            "author": "maxmad64bis",
-            "labeledAt": "2026-12-09T13:54:11Z"
-          },
-          {
-            "n": 20416,
-            "head": "6ab0477ffb7bdf55447c4250d2b4803beabb889e",
-            "title": "fix(sse): stop retrying non-transient thrown errors",
-            "author": "maxmad64bis",
-            "labeledAt": "2026-12-09T13:54:17Z"
-          },
-          {
-            "n": 20472,
-            "head": "5e682c65cdf991b61eda37935fda90ce9bc0b20b",
-            "title": "perf(batch): reject oversized batch files before parsing",
-            "author": "maxmad64bis",
-            "labeledAt": "2026-12-09T13:54:26Z"
-          },
-          {
-            "n": 21221,
-            "head": "138745f5a7d20cda5af499e718a2cbff74dc782e",
-            "title": "fix(providers): enable live model discovery for zai",
-            "author": "sprintberlin",
-            "labeledAt": "2026-12-09T13:54:31Z"
-          },
-          {
-            "n": 21810,
-            "head": "fa9471bccb8623608d841f6861c5e5d9102be42e",
-            "title": "fix(sse): honour max_completion_tokens in the reasoning budget floor",
-            "author": "jjxyxsjr",
-            "labeledAt": "2026-12-09T13:54:39Z"
-          }
-        ],
         [
           {
             "n": 21821,
@@ -124,7 +31,9 @@
             "title": "fix(combo): stop a slow round-robin request rewinding the counter",
             "author": "abhisheksharma2411",
             "labeledAt": "2026-12-09T13:54:46Z"
-          },
+          }
+        ],
+        [
           {
             "n": 21823,
             "head": "1c84337d1519253974f4abf970f5faa54c251497",
@@ -135,20 +44,30 @@
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 3,
-      "hang": false,
-      "knownRed": [
-        21821,
-        21823
+      "landed": [
+        19721,
+        20210,
+        20413,
+        20416,
+        20472,
+        21221,
+        21810
       ],
+      "steps": 4,
+      "hang": false,
       "rootRedChecks": [
         "Unit Tests (14/16)"
       ]
-    },
-    "landAttempts": 1
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "f9df40bb9f81b7f829b1ce5d3e7ae782925700fb",
+      "ref": "omni-queue/release-v3.8.56/b126-f9df40bb9f81",
+      "status": "green",
+      "startedAt": "2026-12-09T14:23:39.390Z",
+      "signatures": []
+    },
     {
       "baseSha": "b090769d42d516559636a7ec6df10e9fd984f4d1",
       "ref": "omni-queue/release-v3.8.56/b121-b090769d42d5",
@@ -211,59 +130,21 @@
       "status": "green",
       "startedAt": "2026-12-09T04:46:23.323Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b9fcb8958fce5a29f30626061106a5755af7927e",
-      "ref": "omni-queue/release-v3.8.56/b112-b9fcb8958fce",
-      "status": "green",
-      "startedAt": "2026-12-08T23:24:23.441Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 126,
-    "ciRuns": 127,
-    "landedPrs": 219,
-    "landedBatches": 117,
+    "batchSeq": 127,
+    "ciRuns": 128,
+    "landedPrs": 226,
+    "landedBatches": 118,
     "redBatches": 12,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T18:54:32.915Z",
-      "type": "land-blessed",
-      "batchId": "b76",
-      "prs": [
-        22438
-      ],
-      "sha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47896015093"
-    },
-    {
-      "at": "2026-12-07T18:54:37.049Z",
-      "type": "landed",
-      "batchId": "b76",
-      "prs": [
-        22438
-      ],
-      "sha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47896015093"
-    },
-    {
-      "at": "2026-12-07T19:01:56.418Z",
-      "type": "checks-green",
-      "batchId": "b77",
-      "prs": [
-        22441
-      ],
-      "sha": "dda06a698e8f7e0d7b2d83514f54ae25823ed7fc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47897495413"
-    },
     {
       "at": "2026-12-07T19:02:11.765Z",
       "type": "land-blessed",
@@ -3018,12 +2899,57 @@
       "sha": "f9df40bb9f81b7f829b1ce5d3e7ae782925700fb",
       "detail": "prefix of 7 green, lands first; the culprit is within #21821, #21823",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48327807227"
+    },
+    {
+      "at": "2026-12-09T14:47:07.305Z",
+      "type": "land-blessed",
+      "batchId": "b126",
+      "prs": [
+        19721,
+        20210,
+        20413,
+        20416,
+        20472,
+        21221,
+        21810
+      ],
+      "sha": "f9df40bb9f81b7f829b1ce5d3e7ae782925700fb",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48327807227"
+    },
+    {
+      "at": "2026-12-09T14:47:10.096Z",
+      "type": "landed",
+      "batchId": "b126",
+      "prs": [
+        19721,
+        20210,
+        20413,
+        20416,
+        20472,
+        21221,
+        21810
+      ],
+      "sha": "f9df40bb9f81b7f829b1ce5d3e7ae782925700fb",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48327807227"
+    },
+    {
+      "at": "2026-12-09T14:47:49.853Z",
+      "type": "batch-started",
+      "batchId": "b127",
+      "prs": [
+        21821
+      ],
+      "sha": "9869efc361796d11b88269dfa676560e7fb87d03",
+      "detail": "bisect of b122: 1 PR(s) on f9df40bb9f81",
+      "labeledAt": {
+        "21821": "2026-12-09T13:54:46Z"
+      },
+      "kind": "segment",
+      "root": "b122",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48327807227"
     }
   ],
-  "updatedAt": "2026-12-09T14:47:04.687Z",
-  "batchWindow": 8,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-09T14:47:04.687Z"
-  }
+  "updatedAt": "2026-12-09T14:48:01.345Z",
+  "batchWindow": 8
 }
