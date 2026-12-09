@@ -33,6 +33,7 @@ import {
 import { normalizeGeminiCookieInput } from "../utils/geminiCookies.ts";
 import { prepareToolMessages } from "../translator/webTools.ts";
 import { buildBoundWebToolResult } from "../translator/boundWebToolCalls.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { buildToolModeResponse } from "./chatgptWebTools.ts";
 import {
   checkGeminiWebUnsupportedControls,
@@ -315,7 +316,11 @@ export async function buildGeminiToolResponse(
     created,
     model,
     idSeed: cid,
-    readCalls: buildBoundWebToolResult,
+    // Default off (#22350): the strict, schema-validated parser is opt-in; without the flag
+    // the shared parser (buildToolAwareResult) reads the calls.
+    readCalls: isRegisteredFeatureFlagEnabled("GEMINI_WEB_STRICT_TOOL_BINDING")
+      ? buildBoundWebToolResult
+      : undefined,
     preserveText: true,
   });
 }

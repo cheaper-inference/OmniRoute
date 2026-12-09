@@ -30,6 +30,13 @@ type StreamEvent = {
 };
 
 test("Messages keeps two Gemini tool results paired with their own calls in JSON and SSE", async (t) => {
+  // The fenced example in the opening reply stays text only under the strict binding (#22350).
+  const previousStrict = process.env.GEMINI_WEB_STRICT_TOOL_BINDING;
+  process.env.GEMINI_WEB_STRICT_TOOL_BINDING = "true";
+  t.after(() => {
+    if (previousStrict === undefined) delete process.env.GEMINI_WEB_STRICT_TOOL_BINDING;
+    else process.env.GEMINI_WEB_STRICT_TOOL_BINDING = previousStrict;
+  });
   const submitted: string[] = [];
   const paths = ["first.txt", "second.txt"];
   const opening = ["I will look up both fixture paths.", "~~~xml", "<tool>", "~~~"].join("\n");

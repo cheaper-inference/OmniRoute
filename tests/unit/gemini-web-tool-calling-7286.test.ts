@@ -53,6 +53,16 @@ function weatherToolReply(city: string, nonce: string): string {
   return `<tool>${body}</tool>`;
 }
 
+function strictBinding(t: { after: (fn: () => void) => void }, on = true) {
+  const previous = process.env.GEMINI_WEB_STRICT_TOOL_BINDING;
+  if (on) process.env.GEMINI_WEB_STRICT_TOOL_BINDING = "true";
+  else delete process.env.GEMINI_WEB_STRICT_TOOL_BINDING;
+  t.after(() => {
+    if (previous === undefined) delete process.env.GEMINI_WEB_STRICT_TOOL_BINDING;
+    else process.env.GEMINI_WEB_STRICT_TOOL_BINDING = previous;
+  });
+}
+
 // ─── Pure-function tests: buildGeminiToolResponse ───────────────────────────
 // (the branching/parsing logic extracted out of the tool-mode path so it is
 // directly testable without a full Playwright mock)
@@ -208,7 +218,8 @@ test("#7286: no <tool> block and no requested tools → toolCalls untouched (pla
   assert.equal(choice.message.content, "Just a normal answer, nothing to call.");
 });
 
-test("only complete results matching an active declared tool and its argument schema become calls", async () => {
+test("only complete results matching an active declared tool and its argument schema become calls", async (t) => {
+  strictBinding(t);
   const tools = [GET_WEATHER_TOOL];
   const nonce = getToolNonce(tools);
   const rejected = [
@@ -235,7 +246,8 @@ test("only complete results matching an active declared tool and its argument sc
   }
 });
 
-test("quoted and fenced examples remain ordinary text even when showing a valid tool envelope", async () => {
+test("quoted and fenced examples remain ordinary text even when showing a valid tool envelope", async (t) => {
+  strictBinding(t);
   const tools = [GET_WEATHER_TOOL];
   const example = weatherToolReply("Paris", getToolNonce(tools));
   const text =
@@ -252,6 +264,36 @@ test("quoted and fenced examples remain ordinary text even when showing a valid 
   assert.equal(choices[0].finish_reason, "stop");
   assert.equal(choices[0].message.tool_calls, undefined);
   assert.equal(choices[0].message.content, text);
+});
+
+test("the strict binding is opt-in: without the flag the shared parser reads the call", async (t) => {
+  const tools = [GET_WEATHER_TOOL];
+  const nonce = getToolNonce(tools);
+  // Arguments outside the declared schema: only the strict parser refuses them.
+  const text = `<tool>${JSON.stringify({ name: "get_weather", arguments: { city: 3 }, _nonce: nonce })}</tool>`;
+  const respond = async () =>
+    (
+      (await (
+        await buildGeminiToolResponse(text, tools, false, "gemini-3.1-pro", "gwe-optin", 1700000000)
+      ).json()) as ChatCompletionLike
+    ).choices[0];
+
+  strictBinding(t, false);
+  const shared = await respond();
+  assert.equal(shared.finish_reason, "tool_calls");
+  const [call] = shared.message.tool_calls ?? [];
+  // The call id stays derived from the response id either way.
+  assert.match(call?.id ?? "", /^gwe-optin/);
+  assert.deepEqual(
+    [call?.function.name, JSON.parse(call?.function.arguments ?? "null")],
+    ["get_weather", { city: 3 }]
+  );
+
+  strictBinding(t);
+  const strict = await respond();
+  assert.equal(strict.finish_reason, "stop");
+  assert.equal(strict.message.tool_calls, undefined);
+  assert.equal(strict.message.content, text);
 });
 
 async function readBufferedReply(response: Response, stream: boolean) {
@@ -283,7 +325,8 @@ for (const [fenceLabel, marker] of [
   for (const tag of ["tool", "tool_call"]) {
     for (const stream of [false, true]) {
       const format = stream ? "SSE" : "JSON";
-      test(`a ${fenceLabel} example preserves a later <${tag}> call in ${format}`, async () => {
+      test(`a ${fenceLabel} example preserves a later <${tag}> call in ${format}`, async (t) => {
+        strictBinding(t);
         const tools = [GET_WEATHER_TOOL];
         const example = ["An XML example.", `${marker}xml`, `<${tag}>`, marker].join("\n");
         const envelope = JSON.stringify({
