@@ -10,7 +10,10 @@ import {
   getRadarOffersCache,
   getRadarReferralsCache,
   getRadarSettings,
+  getRadarStarGateState,
+  getRadarStarState,
 } from "@/lib/db/radar";
+import { starStatusFor } from "@/lib/radar/starGateStatus";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -23,8 +26,15 @@ export async function OPTIONS() {
 }
 
 function cacheStatus(
-  cache: { version?: string; generatedAt?: string | null; tier: string; fetchedAt: string } | null
+  readCache: () => {
+    version?: string;
+    generatedAt?: string | null;
+    tier: string;
+    fetchedAt: string;
+  } | null,
+  optIn: boolean
 ) {
+  const cache = optIn ? readCache() : null;
   if (!cache) return { available: false };
   return {
     available: true,
@@ -54,15 +64,27 @@ export async function GET(request: Request) {
     });
   }
   try {
-    const settings = getRadarSettings();
+    const { optIn } = getRadarSettings();
+    const { pass, login, passExpiresAt } = getRadarStarState();
+    const now = new Date();
+    const star = starStatusFor(
+      {
+        ...getRadarStarGateState(),
+        pass: Boolean(pass && passExpiresAt && Date.parse(passExpiresAt) > now.getTime()),
+        login,
+        expiresAt: passExpiresAt,
+      },
+      now
+    );
     return NextResponse.json(
       {
-        settings: { optIn: settings.optIn, hasSupporterKey: settings.supporterKey !== null },
+        settings: { optIn },
+        star,
         feeds: {
-          catalog: cacheStatus(getRadarCache()),
-          referrals: cacheStatus(getRadarReferralsCache()),
-          offers: cacheStatus(getRadarOffersCache()),
-          intel: cacheStatus(getRadarIntelCache()),
+          catalog: cacheStatus(getRadarCache, optIn),
+          referrals: cacheStatus(getRadarReferralsCache, optIn),
+          offers: cacheStatus(getRadarOffersCache, optIn),
+          intel: cacheStatus(getRadarIntelCache, optIn),
         },
       },
       { headers: { ...CORS_HEADERS, "Cache-Control": "no-store" } }

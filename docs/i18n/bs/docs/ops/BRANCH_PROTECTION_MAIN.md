@@ -4,12 +4,10 @@
 
 ---
 
-# Zaštita grane — `main` (OpenSSF Scorecard: Branch-Protection)
-
-Radnja vlasnika. Primijenite putem Settings → Branches → Add rule, ili:
+Akcija vlasnika. Prijavite se putem Postavke → Filijale → Dodajte pravilo ili:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -21,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Podiže Scorecard Branch-Protection sa 0. `enforce_admins:false` održava postojeći tok forward-merge-a funkcionalnim; pooštrite na `true` kada postane stabilno.
+Podiže Scorecard Branch-Protection sa 0. `enforce_admins:false` održava postojeći tok spajanja naprijed radnjim; zategnite na `true` jednom stabilno.

@@ -227,3 +227,30 @@ test("a combo pin on an antigravity account still sees the agy inventory for an 
   });
   assert.equal(idOf(operatorPinned), proAccount, "an operator pin is still tried as asked");
 });
+
+// Ported from #19878 (@bufftop25): the bare id is an alias of the medium tier, and the synced
+// inventory lists tier ids only, so routing must resolve the alias before judging accounts.
+test("a Gemini 4 Carbon request (bare or tiered) skips accounts whose plan does not list it", async () => {
+  await resetStorage();
+  const CARBON_TIERS = ["gemini-4-carbon-low", "gemini-4-carbon-medium", "gemini-4-carbon-high"];
+  const pro = await account("pro-user", 1, [...OLD, "gemini-4-argon-medium"]);
+  const ultra = await account("ultra-user", 2, [...OLD, ...CARBON_TIERS]);
+
+  const bareSelect = await auth.getProviderCredentials(PROVIDER, null, null, "gemini-4-carbon");
+  assert.equal(
+    idOf(bareSelect),
+    ultra,
+    "bare gemini-4-carbon resolves to the medium tier and routes to Ultra"
+  );
+
+  const highSelect = await auth.getProviderCredentials(
+    PROVIDER,
+    null,
+    null,
+    "gemini-4-carbon-high"
+  );
+  assert.equal(idOf(highSelect), ultra, "gemini-4-carbon-high routes to Ultra");
+
+  const next = await auth.getProviderCredentials(PROVIDER, ultra, null, "gemini-4-carbon");
+  assert.notEqual(idOf(next), pro, "failover must not pick an account without Carbon");
+});

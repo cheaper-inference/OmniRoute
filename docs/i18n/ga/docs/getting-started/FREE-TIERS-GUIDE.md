@@ -16,42 +16,42 @@ Déanann OmniRoute na naisc chumraithe a **chomhiomlánú** in aon chríochphoin
 
 ---
 
-## Soláthraithe Ionadaíocha Rochtana Saor in Aisce
+## Ionadaithe Soláthraithe Saor-rochtana
 
-### Rochtain Athfhillteach, Gan Eochair, nó Gan Uasteorainn
+### Rochtain Athfhillteach, Gan Eochrach nó Gan Teorainn
 
-Tá bealach rochtana saor in aisce athfhillteach, gan eochair, nó gan uasteorainn ag na soláthraithe seo sa chatalóg iniúchta. Ciallaíonn “gan uasteorainn” nach bhfuil aon uasteorainn fhoilsithe ar théacschomharthaí; d’fhéadfadh teorainneacha ráta, comhthreomhaireachta, cuntais, réigiúnacha agus beartais a bheith i bhfeidhm fós:
+Tá cosán saor-rochtana athfhillteach, gan eochair nó gan teorainn leis na soláthraithe seo sa chatalóg iniúchta. ciallaíonn “gan teorainn” aon chaipín comharthaí foilsithe; féadfaidh teorainneacha ráta, comhairgeadra, cuntais, réigiúnacha agus beartais a bheith i bhfeidhm fós:
 
-| Soláthraí         | Múnlaí                                                                                                   | Cuóta                                                                                                                                                 | Conas Ceangal a Dhéanamh                                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, agus cinn eile                                              | Measann an chatalóg iniúchta comhthiomsú míosúil roinnte de 25K téacschomhartha                                                                       | Sreabhadh OAuth/cuntais; tá an ToS marcáilte mar `avoid` sa chatalóg                                     |
-| **Pollinations**  | An tacar reatha múnlaí gan eochair; tá deireadh curtha le roinnt seanmhúnlaí nó teastaíonn eochair dóibh | Gan eochair; gan aon uasteorainn fhoilsithe ar théacschomharthaí                                                                                      | Ní theastaíonn dintiúr soláthraí do na múnlaí gan eochair                                                |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, agus tuilleadh                              | Eochair API saor in aisce (gan teorainneacha ráta, gan chárta); **logáiltear gach iarratas** le haghaidh taighde (diúltaigh dó ag logfare.ai/consent) | Eochair láithreach ag logfare.ai/register; ToS/príobháideachas ag logfare.ai/tos agus logfare.ai/privacy |
-| **Cloudflare AI** | Catalóg Workers AI                                                                                       | Measann an comhthiomsú iniúchta ~30M téacschomhartha/mí ó aonaid úsáide fhoilsithe                                                                    | Cuntas Cloudflare agus dintiúir API                                                                      |
-| **Gemini**        | Fine múnlaí Gemini Flash                                                                                 | Teorainneacha ráta athraitheacha de réir tionscadail/múnla; níl aon deontas seasta míosúil téacschomharthaí san áireamh sa phríomhlíne                | Eochair API Google AI Studio; seiceáil teorainneacha gníomhacha an tionscadail                           |
-| **Groq**          | Múnlaí Llama, GPT-OSS, agus Qwen                                                                         | Measann an comhthiomsú iniúchta ~15M téacschomhartha/mí                                                                                               | Eochair API Groq; tá teorainneacha ráta i bhfeidhm                                                       |
+| Soláthraí         | Múnlaí                                                                                         | Cuóta                                                                                                                                               | Conas Ceangal                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, agus daoine eile                                  | Measann catalóg iniúchta comhthiomsú míosúil 25K-token                                                                                              | sreabhadh OAuth/account ; ToS bratach `avoid` sa chatalóg                                   |
+| **Pailniú**       | Sraith samhail reatha gan eochair; tá deireadh le roinnt iar-mhúnlaí nó tá eochair-riachtanach | Gan eochair; gan caipín chomhartha foilsithe                                                                                                        | Gan aon sonraíocht soláthraí do na samhlacha gan eochair                                    |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, agus níos mó                      | Eochair API saor in aisce (gan teorainneacha rátaí, gan cárta);** tá gach iarratas logáilte** le haghaidh taighde (diúltaigh ag logfare.ai/consent) | Eochair toirt ag logfare.ai/register; ToS/privacy ag logfare.ai/tos agus logfare.ai/privacy |
+| **Cloudflare AI** | Oibrithe AI catalóg                                                                            | Meastacháin iniúchta iniúchta ~ 23M tokens/month ó aonaid úsáide foilsithe (iniúchadh ar an gcatalóg 2026-11-23)                                    | cuntas Cloudflare agus dintiúir API                                                         |
+| **Gemini**        | Gemini Flash teaghlaigh                                                                        | Teorainneacha ráta athraitheacha project/model ; níl aon deontas seasta míosúil san áireamh sa cheannlíne                                           | Google AI Stiúideo API eochair; seiceáil teorainneacha gníomhacha an tionscadail            |
+| **Groq**          | samhlacha Llama, GPT-OSS, agus Qwen                                                            | Meastacháin iniúchta iniúchta ~ 24M tokens/month (4 caipín in aghaidh an mhúnla, iniúchadh ar an gcatalóg 2026-11-23)                               | eochair Groq API ; teorainneacha rátaí i bhfeidhm                                           |
 
-### Deontais Chláraithe agus Creidmheasanna a Bhaineann go Sonrach le Soláthraithe
+### Deontais Chláraithe agus Creidmheasanna Soláthraí Sonracha
 
-Cuireann na soláthraithe seo deontais chláraithe nó creidmheasanna bolscaireachta ar fáil, faoi réir a rialacha incháilitheachta. Mar a fíoraíodh ar 2026-10-08, éilíonn [praghsáil Cerebras](https://www.cerebras.ai/pricing) modh íocaíochta le haghaidh creidmheas aonuaire $5 a théann in éag tar éis 30 lá; ní cuóta athfhillteach téacschomharthaí é. Athraíonn [teorainneacha ráta Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) de réir tionscadail, múnla agus sraithe, mar sin ní dhéantar iad a thiontú ina ndeontas ráthaithe míosúil téacschomharthaí.
+Tairgeann na soláthraithe sin deontais sínithe nó creidmheasanna cur chun cinn, faoi réir a rialacha incháilitheachta. Mar a fíoraíodh ar 2026-10-08, éilíonn [praghsáil Cerebras](https://www.cerebras.ai/pricing) modh íocaíochta le haghaidh creidmheas aonuaire $5 a théann in éag tar éis 30 lá; ní cuóta comharthaí athfhillteacha é. Athraíonn [teorainneacha rátaí Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) de réir tionscadail, múnla, agus sraithe, mar sin ní dhéantar iad a thiontú ina ndeontas comharthaí míosúil ráthaithe.
 
-| Soláthraí     | Creidmheasanna Saor in Aisce                                                   | Múnlaí                            | Conas Iad a Fháil                                                          |
-| ------------- | ------------------------------------------------------------------------------ | --------------------------------- | -------------------------------------------------------------------------- |
-| **Cerebras**  | Creidmheas bolscaireachta aonuaire $5; téann sé in éag tar éis 30 lá           | Catalóg reatha tátail             | Cuntas agus modh bailí íocaíochta                                          |
-| **DeepSeek**  | 5M téacschomhartha saor in aisce                                               | DeepSeek V4                       | Cláraigh ag platform.deepseek.com                                          |
-| **LongCat**   | Deontas aonuaire de 10M téacschomhartha                                        | LongCat 2.0                       | Eochair API + KYC; íoc de réir mar a úsáidtear tar éis an deontais         |
-| **Vertex AI** | Creidmheas cláraithe $300 léirithe mar ~300M téacschomhartha sa mhúnla buiséid | Múnlaí Gemini agus comhpháirtithe | Cuntas Google Cloud; tá rialacha billeála agus incháilitheachta i bhfeidhm |
+| Soláthraí     | Creidmheasanna Saor in Aisce                                                   | Múnlaí                                 | Conas Faigh                                                                 |
+| ------------- | ------------------------------------------------------------------------------ | -------------------------------------- | --------------------------------------------------------------------------- |
+| **Cerebras**  | Creidmheas cur chun cinn aonuaire $5; in éag tar éis 30 lá                     | Catalóg tátal reatha                   | Cuntas agus modh íocaíochta bailí                                           |
+| **DeepSeek**  | 5M comharthaí saor in aisce,                                                   | DeepSeek V4                            | Cláraigh ag platform.deepseek.com                                           |
+| **LongCat**   | Deontas aonuaire 10M                                                           | LongCat 2.0                            | eochair API + KYC; íoc mar a úsáidtear tar éis an deontais                  |
+| **vertex AI** | Creidmheas sínithe $300 arna léiriú mar chomharthaí ~ 300M i múnla an bhuiséid | Gemini agus samhlacha comhpháirtíochta | Google cuntas scamall; tá feidhm ag rialacha billeála agus incháilitheachta |
 
 ### Rochtain Theoranta Eile
 
-Tá **sraitheanna saor in aisce** ag na soláthraithe seo le teorainneacha sonracha:
+Tá na soláthraithe seo ag** sraitheanna saor in aisce** le teorainneacha ar leith:
 
-| Soláthraí                  | Teorainn Saor in Aisce                                                                                              | Múnlaí                           | Is Fearr Le Haghaidh |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------- |
-| **GitHub Models**          | Measann an comhthiomsú roinnte iniúchta ~18M téacschomhartha/mí                                                     | Meastóireacht leathan ar mhúnlaí |
-| **Hugging Face**           | Comhthiomsú beag athfhillteach míosúil                                                                              | Turgnaimh agus éagsúlacht múnlaí |
-| **OpenRouter free models** | Comhthiomsú roinnte atá teoranta ó thaobh iarratas de; méadaíonn breisiú aonuaire roghnach an liúntas athfhillteach | Catalóg leathan chúltaca         |
-| **AI Horde**               | Acmhainn phobail gan eochair; athraíonn an infhaighteacht                                                           | Tátal dáilte faille              |
+| Soláthraí                               | Teorainn saor in aisce                                                                      | Múnlaí                              | Is Fearr Le haghaidh |
+| --------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------- | -------------------- |
+| **Múnlaí GitHub**                       | Meastacháin iniúchta comhthiomsaithe ~ 18M tokens/month                                     | Meastóireacht múnla leathan         |
+| **Aghaidh Hugging**                     | Linn bheag mhíosúil athfhillteach                                                           | Turgnaimh agus éagsúlacht samhlacha |
+| **OpenRouter samhlacha saor in aisce,** | Comhthiomsú iarratas-teoranta; Méadaíonn breisiú aonuaire roghnach an liúntas athfhillteach | Catalóg leathan cúlchiste           |
+| **AI Horde**                            | Cumas pobail gan eochair; athraíonn infhaighteacht                                          | Tátal dáilte faille                 |
 
 ---
 
@@ -79,34 +79,31 @@ Ansin úsáid `model: "auto"` agus déanfaidh OmniRoute an méid seo a leanas:
 
 ---
 
-## Conas Soláthraithe Saor in Aisce a Nascadh
+## Conas a Ceangail Soláthraí Saor in Aisce
 
-### Céim 1: Oscail an Deais
+### Céim 1: Oscail an Painéal na nIonstraimí
 
-Téigh chuig `http://localhost:20128` i do bhrabhsálaí.
+Téigh go `http://localhost:20128` i do bhrabhsálaí.
 
-### Céim 2: Téigh chuig Soláthraithe
+### Céim 2: Téigh go dtí Soláthraithe
 
-Cliceáil **Soláthraithe** sa bharra taoibh.
+Cliceáil** Soláthraithe** sa bharra taobh.
 
-### Céim 3: Cliceáil Cuir Soláthraí Leis
+### Céim 3: Cliceáil Cuir Soláthraí
 
-Cliceáil an cnaipe **+ Cuir Soláthraí Leis**.
+Cliceáil ar an**+ Cuir Soláthraí leis** cnaipe.
 
 ### Céim 4: Roghnaigh Soláthraí Saor in Aisce
 
-Brabhsáil an chatalóg agus scrúdaigh meiteashonraí reatha `hasFree`, fíordheimhnithe, cuóta, príobháideachais,
-agus ToS gach soláthraí. Déanann cárta an tsoláthraí agus an
-[Tagairt do Shraitheanna Saor in Aisce](../reference/FREE_TIERS.md) idirdhealú idir comhthiomsuithe athfhillteacha,
-rochtain gan teorainn/gan eochair, creidmheasanna clárúcháin, iontrálacha scortha, agus foinsí lena mbaineann riosca níos airde.
+Brabhsáil an chatalóg agus scrúdaigh `hasFree`, auth, cuóta, príobháideacht agus meiteashonraí ToS reatha gach soláthraí. Déanann an cárta soláthraí agus an [Tagairt Sraithe In Aisce](../reference/FREE_TIERS.md) idirdhealú idir linnte athfhillteacha, rochtain uncapped/keyless, creidmheasanna sínithe, iontrálacha scortha, agus foinsí ardriosca.
 
-### Céim 5: Cliceáil Nasc
+### Céim 5: Cliceáil Connect
 
-I gcás soláthraí `NOAUTH`, ní iarrann OmniRoute dintiúr réamhtheachtach. Ní ráthaíonn sé seo go nglacann an tseirbhís réamhtheachtach le cliaint tríú páirtí ná go bhfuil acmhainn ar fáil aici. Ní mór soláthraithe OAuth agus eochrach API a nascadh trína sreabhadh cuntais doiciméadaithe. Úsáideann do chliant an eochair API OmniRoute a thaispeántar in **Deais → Críochphointí** nuair atá fíordheimhniú an ródaire cumasaithe.
+Maidir le soláthraí `NOAUTH`, ní iarrann OmniRoute dintiúir réamhtheachtacha. Ní ráthaíonn sé seo go nglacann an réamhtheachtaire le cliaint tríú páirtí nó go bhfuil an acmhainn atá ar fáil. Ní mór do sholáthraithe OAuth agus API-eochair a bheith nasctha trína sreabhadh cuntas doiciméadaithe. Úsáideann do chliant fós eochair OmniRoute API a cruthaíodh i** Méarchlár → API eochracha** (léirithe ach uair amháin, ag an gcruthú) nuair atá fíordheimhniú ródaire cumasaithe.
 
-### Céim 6: Déan Arís É
+### Céim 6: Déan arís
 
-Nasc roinnt soláthraithe a bhfuil a dtéarmaí agus a samhail phríobháideachais oiriúnach do do chás úsáide.
+Ceangail roinnt soláthraithe a bhfuil a dtéarmaí agus a múnla príobháideachta oiriúnach do do chás úsáide.
 
 ---
 
@@ -153,18 +150,16 @@ chuóta nó ar bheartas rochtana soláthraí.
 
 ---
 
-## Matamaitic na Sraithe Saor in Aisce
+## Matamaitic leibhéal saor in aisce,
 
-Tuairiscíonn an chatalóg bheo, ina ndéantar dí-dhúbailt ar chomhthiomsuithe, na luachanna seo a leanas faoi láthair:
+Tuairiscíonn an chatalóg beo, dídhúbailte linnte faoi láthair:
 
-| Méadracht                             |   Luach iniúchta reatha | Léirmhíniú                                                                                            |
-| ------------------------------------- | ----------------------: | ----------------------------------------------------------------------------------------------------- |
-| Deontas cainníochtaithe athfhillteach | **~1.62B comhartha/mí** | Ní áirítear comhthiomsuithe comhroinnte ach uair amháin; fágtar soláthraithe gan teorainn as an tsuim |
-| An chéad mhí le deontais chlárúcháin  |    **~2.22B comhartha** | An t-iomlán athfhillteach móide creidmheasanna aonuaire agus athfhillteacha                           |
+| méadrach                              |                 Luach iniúchta reatha | Léiriú                                                                                         |
+| ------------------------------------- | ------------------------------------: | ---------------------------------------------------------------------------------------------- |
+| Deontas cainníochtaithe athfhillteach | **~ 111m saor in aisce tokens/month** | Linnte comhroinnte a chomhaireamh uair amháin; ní áirítear soláthraithe neamhtheoranta ón suim |
+| An chéad mhí le deontais clárúcháin   |             **~ 111M i do chéad mhí** | Iomlán athfhillteach móide creidmheasanna aonuaire agus athfhillteacha                         |
 
-Is meastacháin iad seo don chatalóg iomlán thar chuntais incháilithe ar leith, agus ní liúntas iad a sholáthraíonn OmniRoute ná réamh-mheastachán do shuiteáil úr. Braitheann an acmhainn is féidir leat a úsáid ar na soláthraithe a nascann tú agus ar a gcoinníollacha reatha. Ríomhtar na luachanna ó `open-sse/config/freeModelCatalog.ts`; féach an
-[Tagairt do Shraitheanna Saor in Aisce](../reference/FREE_TIERS.md) le haghaidh dí-dhúbailt comhthiomsuithe, bratacha ToS,
-iontrálacha scortha, agus mhodheolaíocht na gcreidmheasanna clárúcháin.
+Is meastacháin ar fud na catalóige iad seo thar chuntais incháilithe ar leith, ní liúntas arna soláthar ag OmniRoute nó réamh-mheastachán maidir le suiteáil úr. Braitheann d’acmhainn inúsáidte ar na soláthraithe a nascann tú leo agus ar a gcoinníollacha reatha. Ríomhtar na luachanna ó `open-sse/config/freeModelCatalog.ts`; féach an [Tagairt Sraithe Saor in Aisce](../reference/FREE_TIERS.md) maidir le dídúbailt linne, bratacha ToS, iontrálacha scortha, agus modheolaíocht sínithe-creidmheasa.
 
 ---
 

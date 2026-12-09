@@ -13,7 +13,7 @@
 
 import { randomUUID } from "node:crypto";
 import { getDbInstance } from "../db/core";
-import { tryLogAuditEvent } from "../compliance";
+import { logAuditEvent } from "../compliance";
 
 const NS = "repeated400";
 const LOOKBACK_MS = 6 * 60 * 60_000;
@@ -146,7 +146,7 @@ function isSameRun(run: Run, marker: Marker): boolean {
 function recordAlert(db: Db, key: string, account: Account, run: Run): boolean {
   let recorded = false;
   db.transaction(() => {
-    recorded = tryLogAuditEvent({
+    recorded = logAuditEvent({
       action: "account.repeated_400",
       actor: "system",
       target: account.id,

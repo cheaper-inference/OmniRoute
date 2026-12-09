@@ -1,0 +1,1 @@
+- **fix(translator):** Claude clients receive joined batched queries and their search results from Responses streams. Calls identified as `open_page` or `find_in_page` in `output_item.done` or the terminal snapshot are omitted from web search results. ([#22218](https://github.com/cheaper-inference/OmniRoute/pull/22218))
