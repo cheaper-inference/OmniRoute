@@ -137,8 +137,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 116,
-    "ciRuns": 117,
+    "batchSeq": 117,
+    "ciRuns": 118,
     "landedPrs": 210,
     "landedBatches": 111,
     "redBatches": 11,
@@ -146,17 +146,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T14:32:57.634Z",
-      "type": "landed",
-      "batchId": "b67",
-      "prs": [
-        20854,
-        22126
-      ],
-      "sha": "44c083c24abcfd890611db6ea0174d3f519c303f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47843025493"
-    },
     {
       "at": "2026-12-07T14:33:38.925Z",
       "type": "checks-green",
@@ -2801,9 +2790,90 @@
       ],
       "sha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48237326795"
+    },
+    {
+      "at": "2026-12-09T05:44:19.019Z",
+      "type": "batch-started",
+      "batchId": "b117",
+      "prs": [
+        21945
+      ],
+      "sha": "594db8e0e77c2481f89d958e8f3d049cdc94d855",
+      "detail": "1 PR(s) on 55cf509574a2; window 9; stacked on b116, compared with f9a265394c73",
+      "labeledAt": {
+        "21945": "2026-12-09T05:43:03Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48238136328"
     }
   ],
-  "updatedAt": "2026-12-09T05:37:51.229Z",
+  "updatedAt": "2026-12-09T05:44:20.981Z",
   "batchWindow": 9,
-  "lastFullReadAt": "2026-12-09T05:37:45.342Z"
+  "lastFullReadAt": "2026-12-09T05:43:46.315Z",
+  "stack": [
+    {
+      "batchId": "b117",
+      "candidateRef": "omni-queue/release-v3.8.56/b117-594db8e0e77c",
+      "candidateSha": "594db8e0e77c2481f89d958e8f3d049cdc94d855",
+      "baseSha": "55cf509574a2c8862955e95b8c839da658da76cc",
+      "compareSha": "f9a265394c73aa440268966b12605b76b7587284",
+      "treeSha": "5b506deed16b18ce87b3f4128ec6782a45087386",
+      "prs": [
+        {
+          "n": 21945,
+          "head": "b81be3a8c7dabd2e1bf187c73a75b0a8d2456a0e",
+          "title": "fix(vision): propagate request cancellation to describe calls",
+          "author": "lumamax",
+          "labeledAt": "2026-12-09T05:43:03Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21226,
+          "head": "1c1d9de836cc3db32593b56af7aaafec91279a0a",
+          "title": "fix(codex): park a connection whose refresh token was revoked instead of re-picking it",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-09T04:54:00Z"
+        },
+        {
+          "n": 20335,
+          "head": "6728995f8efd730fa9f89efa6292b88372085bc0",
+          "title": "fix(tools): let operators extend the Claude custom-tool-type reject list",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-09T05:14:15Z"
+        },
+        {
+          "n": 20684,
+          "head": "f49eb7ee33055c3952a47790ad9b40e0a2c3fea0",
+          "title": "feat(images): record Codex image tool usage in the call log only",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-09T05:14:22Z"
+        },
+        {
+          "n": 20691,
+          "head": "b0a29c63c76f864f0407fb96268fe62e4cbec52e",
+          "title": "feat(providers): opt-in allowOverwrite:false refusal and one-transaction connection renumber",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-09T05:14:29Z"
+        },
+        {
+          "n": 21504,
+          "head": "7b50b56b7a8cc57ee55f7aab1f2010ee087154e0",
+          "title": "feat(quota): honour a saved quota-snapshot retention, keep 90 days otherwise",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-09T05:15:26Z"
+        },
+        {
+          "n": 21317,
+          "head": "23e205acbe14499e117f137a931bb5ccd7edca2c",
+          "title": "fix(sse): scope prompt cache affinity to authenticated sessions",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-09T05:22:58Z"
+        }
+      ],
+      "startedAt": "2026-12-09T05:44:15.714Z",
+      "status": "testing"
+    }
+  ]
 }
