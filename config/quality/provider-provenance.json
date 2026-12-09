@@ -1866,7 +1866,8 @@
     "dothoosh",
     "llmtr",
     "martllm",
-    "rosebud"
+    "rosebud",
+    "yir"
   ],
   "factsByProvider": {
     "nutrient": {
