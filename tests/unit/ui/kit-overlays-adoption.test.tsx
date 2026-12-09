@@ -154,10 +154,14 @@ describe("ComboDefaultsTab provider picker", () => {
       vi.fn((url: string) => {
         if (String(url).includes("/combo-defaults")) return okJson({ comboDefaults: {} });
         if (String(url).includes("/api/providers")) {
-          return okJson([
-            { id: "c1", provider: "openai" },
-            { id: "c2", provider: "anthropic" },
-          ]);
+          // Real GET /api/providers shape: { connections, total }.
+          return okJson({
+            connections: [
+              { id: "c1", provider: "openai" },
+              { id: "c2", provider: "anthropic" },
+            ],
+            total: 2,
+          });
         }
         return okJson({});
       })

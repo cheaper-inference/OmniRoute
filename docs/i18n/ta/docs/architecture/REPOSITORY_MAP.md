@@ -4,9 +4,9 @@
 
 ---
 
-> **எங்கு வாழ்கிறது: கண்காணிக்கப்பட்ட ஒவ்வொரு உயர்மட்ட கோப்பகமும் ரூட் கோப்பும், ஒரு வரி நோக்கத்துடன்.** கடைசியாக புதுப்பிக்கப்பட்டது: 2026-11-13 (OmniRoute v3.8.54)
+> **எங்கு வாழ்கிறது: கண்காணிக்கப்பட்ட ஒவ்வொரு உயர்மட்ட கோப்பகம் மற்றும் ரூட் கோப்பு, ஒரு வரி நோக்கத்துடன்.**
 >
-> கோட்பேஸைச் சுற்றி உங்கள் வழியைக் கண்டறிய இந்த வரைபடத்தைப் பயன்படுத்தவும், பின்னர் பிரத்யேக ஆவணங்களுக்கான இணைப்புகளைப் பின்பற்றவும். கோப்பு எண்ணிக்கைகள் மேலே உள்ள தேதியில் `git ls-files` உடன் அளவிடப்பட்டன. ஏறக்குறைய ஒவ்வொரு வெளியீட்டிலும் அவை மாறுகின்றன, எனவே அவற்றை அளவின் வரிசைகளாகக் கருதுகின்றன.
+> கோட்பேஸைச் சுற்றி உங்கள் வழியைக் கண்டறிய இந்த வரைபடத்தைப் பயன்படுத்தவும், பின்னர் பிரத்யேக ஆவணங்களுக்கான இணைப்புகளைப் பின்பற்றவும். கோப்பு எண்ணிக்கை `git ls-files` இலிருந்து வருகிறது மற்றும் கிட்டத்தட்ட ஒவ்வொரு வெளியீட்டிலும் மாறுகிறது. அவற்றை அளவின் கட்டளைகளாகக் கருதுங்கள்.
 
 ## மேல் நிலை மரம்
 
@@ -225,6 +225,8 @@ src/
 
 API வழிகள் `Route → CORS → Zod validation → optional auth → policy → handler` ஐப் பின்பற்றுகின்றன; [ARCHITECTURE.md](ARCHITECTURE.md) மற்றும் [API_REFERENCE.md](../reference/API_REFERENCE.md) ஐப் பார்க்கவும்.
 
+ரேடார் திரைகள் இயல்பாகவே தெரியும். ரேடார் அல்லது இலவச அடுக்குத் திரையின் ஒப்புதலுக்குப் பிறகு ஊட்ட ஒத்திசைவு தொடங்குகிறது. [ராடார் செயல்படுத்தலைப்](../frameworks/RADAR.md#flag-radar_enabled-default-off) பார்க்கவும்.
+
 ### `src/lib/` — சேவையக நூலகங்கள்
 
 தோராயமாக 90 துணைக் கோப்புறைகள் மற்றும் 90 உயர்மட்ட தொகுதிகள். முக்கிய குழுக்கள்:
@@ -263,8 +265,8 @@ API வழிகள் `Route → CORS → Zod validation → optional auth → 
 | பாதை                  | நோக்கம்                                                                                                                                     |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL ஜர்னலிங்)                                                                                                  |
-| `db/migrations/`      | எண்ணிடப்பட்ட, வலிமையற்ற `.sql` இடம்பெயர்வுகள் (எழுதும் நேரத்தில் 236 கோப்புகள்; `check-migration-numbering.mjs` காவலர்கள் எண்ணிடுதல்)       |
-| `db/migrationRunner/` | இடம்பெயர்வு ஓடுபவர்                                                                                                                         |
+| `db/migrations/`      | எண்ணிடப்பட்ட, வலிமையற்ற `.sql` இடம்பெயர்வுகள் (எழுதும் நேரத்தில் 236 கோப்புகள்; `check-migration-numbering.mjs` காவலர்களின் எண்ணிக்கை)      |
+| `db/migrationRunner/` | இடம்பெயர்வு ரன்னர்                                                                                                                          |
 | `db/adapters/`        | SQLite இயக்கி அடாப்டர்கள் (better-sqlite3, முனை:sqlite, bun:sqlite, sql.js)                                                                 |
 | `db/repositories/`    | SQLite களஞ்சிய செயலாக்கங்கள் (காம்போஸ், விளையாட்டு மைதான முன்னமைவுகள், ரூட்டிங் கட்டமைப்பு)                                                 |
 | `db/<domain>.ts`      | சுமார் 175 டொமைன் தொகுதிகள் (வழங்குபவர்கள், சேர்க்கைகள், apiKeys, அமைப்புகள், பயன்பாடு, ...) — எப்போதும் இவற்றை நேரடியாக இறக்குமதி செய்யும் |
@@ -454,12 +456,13 @@ scripts/
 | ஸ்கிரிப்ட்                                                          | நோக்கம்                                                                                                                   |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` ரன்னர்                                                                                        |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js தனித்த உருவாக்கம்)                                                                               |
+| `build/build-next-isolated.mjs`                                     | `npm run build` மற்றும் `npm run build:fast` இல் நேட்டிவ் சார்பு சரிபார்த்த பிறகு Next.js உருவாக்குகிறது                  |
+| `build/colocate-standalone.mjs`                                     | `npm run build` இல் Next.js வெற்றியடைந்த பிறகு, தனித்தனியான தொழிலாளர்களை மூட்டையாக்குகிறது                                |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ஐ அசெம்பிள் செய்கிறது                                                                    |
 | `build/postinstall.mjs`                                             | npm `postinstall` கொக்கி                                                                                                  |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                              |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ஐ மீண்டும் உருவாக்குகிறது)                                       |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` ஐ உருவாக்குகிறது)                                               |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` ஐ உருவாக்குகிறது)                                          |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (டாக்ஸ் கண்ணாடிகள்)                                                                                    |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                                 |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` துண்டுகளை `CHANGELOG.md` ஆக மடிக்கிறது                                                                     |
