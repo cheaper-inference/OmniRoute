@@ -19,18 +19,18 @@ keep failing.
 
 The `WebhookEvent` type (`src/lib/webhooks/eventDescriptions.ts`) defines the supported events:
 
-| Event                     | Fires when                                                                               |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| `request.completed`       | A proxied request completes successfully                                                 |
-| `request.failed`          | A proxied request fails after all retries/fallback                                       |
-| `quota.exceeded`          | An API key crosses a budget/quota threshold                                              |
-| `proxy.set_aside`         | A proxy pool member is set aside after repeated refusals (transition only)               |
-| `proxy.pool.exhausted`    | Every member of a proxy pool scope is set aside                                          |
-| `provider.reset_redeemed` | Auto-apply banked resets redeemed a reset credit or the Claude weekly session reset      |
-| `provider.exhausted`      | Every account of a provider is cooling down (at most once per provider every 10 minutes) |
-| `connection.auth_failed`  | One account failed authentication or now needs re-authentication (see below)             |
-| `token.refresh_failed`    | An OAuth token refresh fails for a provider connection (explicit subscription required)  |
-| `test.ping`               | Synthetic event used by the test endpoint                                                |
+| Event                     | Fires when                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `request.completed`       | A proxied request completes successfully                                                      |
+| `request.failed`          | A proxied request fails after all retries/fallback                                            |
+| `quota.exceeded`          | An API key crosses a budget/quota threshold                                                   |
+| `proxy.set_aside`         | A proxy pool member is set aside after repeated refusals (transition only)                    |
+| `proxy.pool.exhausted`    | Every member of a proxy pool scope is set aside                                               |
+| `provider.reset_redeemed` | Auto-apply banked resets redeemed a reset credit or the Claude weekly session reset           |
+| `provider.exhausted`      | Every account of a provider is cooling down (at most once per provider every 10 minutes)      |
+| `connection.auth_failed`  | One account failed authentication or needs re-authentication (explicit subscription required) |
+| `token.refresh_failed`    | An OAuth token refresh fails for a provider connection (explicit subscription required)       |
+| `test.ping`               | Synthetic event used by the test endpoint                                                     |
 
 Subscriptions accept `"*"` for standard events. Add `"token.refresh_failed"`
 explicitly to receive OAuth refresh alerts, including when subscribing with `"*"`.
@@ -70,6 +70,9 @@ other accounts. Two sources send it:
 `account` is the connection's display name, or its masked email. `code` is a short machine
 code (an upstream error code or OmniRoute's error class); free text is dropped. The payload
 never carries tokens, refresh tokens or upstream response bodies.
+
+Like `token.refresh_failed`, this event is not covered by a `*` subscription: a webhook
+receives it only when its event list names `connection.auth_failed`.
 
 ## Architecture
 
