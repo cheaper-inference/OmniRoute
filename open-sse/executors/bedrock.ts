@@ -573,6 +573,13 @@ function claudeThinkingFields(model, request, inferenceConfig, payload) {
   };
 }
 
+// Claude 4.6+ answers 400 to a Converse request whose last turn is the assistant's. Same-role
+// turns are already merged, so one pop leaves a user turn; a lone turn is kept.
+function dropRejectedAssistantPrefill(model, messages) {
+  if (!claudeModelRejectsAssistantPrefill(model) || messages.length < 2) return;
+  if (messages.at(-1)?.role === "assistant") messages.pop();
+}
+
 export function openAIToBedrockConverse(model, body) {
   const request = asRecord(body);
   const messages = Array.isArray(request.messages) ? request.messages : [];
@@ -602,11 +609,7 @@ export function openAIToBedrockConverse(model, body) {
     messages: messagesFromOpenAI(messages, cachePoints),
   };
 
-  // Claude 4.6+ answers 400 to a Converse request whose last turn is the assistant's. Same-role
-  // turns are already merged, so one pop leaves a user turn; a lone turn is kept.
-  if (claudeModelRejectsAssistantPrefill(model) && payload.messages.length > 1) {
-    if (payload.messages.at(-1)?.role === "assistant") payload.messages.pop();
-  }
+  dropRejectedAssistantPrefill(model, payload.messages);
 
   const system = systemBlocksFromOpenAI(messages, cachePoints);
   if (cachePoints) enforceCachePointLimit(system, payload.messages);
