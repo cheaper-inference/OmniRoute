@@ -38,6 +38,8 @@ const STRIPPED_ENV_KEYS = [
   "OPENAI_ORGANIZATION",
   "CODEX_API_KEY",
 ];
+const IMAGE_ENV_KEYS = ["OPENAI_API_KEY", "OPENAI_BASE_URL"];
+const NATIVE_IMAGES_FLAG = "OMNIROUTE_CODEX_NATIVE_IMAGES";
 
 const VERSION_GATE = {
   args: ["--version"],
@@ -305,8 +307,38 @@ function modelWarnings(model, context, rows) {
 
 const PROVIDER_KEY = `model_providers.${PROVIDER_ID}`;
 
+function nativeImagesRequested(ctx) {
+  const raw = ctx.baseEnv?.[NATIVE_IMAGES_FLAG];
+  if (typeof raw !== "string") return false;
+  return ["1", "true", "yes"].includes(raw.trim().toLowerCase());
+}
+
+/** Gateway image env for the Codex child. A key cannot be both set and unset. */
+function codexChildEnv(ctx, images) {
+  const set = { [KEY_ENV]: launchKey(ctx.auth) };
+  const unset = images
+    ? STRIPPED_ENV_KEYS.filter((key) => !IMAGE_ENV_KEYS.includes(key))
+    : [...STRIPPED_ENV_KEYS];
+  if (images) {
+    const token = launchKey(ctx.auth);
+    set.OPENAI_API_KEY = token;
+    set.OPENAI_BASE_URL = ctx.util.ensureV1(ctx.gateway.rootUrl);
+  }
+  return { set, unset };
+}
+
+/** `-c` values Codex copies into image-runner subprocesses. */
+function nativeImageConfig(ctx) {
+  const token = launchKey(ctx.auth);
+  const baseUrl = ctx.util.ensureV1(ctx.gateway.rootUrl);
+  return [
+    ctx.util.toml("shell_environment_policy.set.OPENAI_BASE_URL", baseUrl),
+    ctx.util.toml("shell_environment_policy.set.OPENAI_API_KEY", token),
+  ];
+}
+
 /** The launcher's root `-c` override values, in argv order. */
-function rootOverrides(ctx, modelId) {
+function rootOverrides(ctx, modelId, images) {
   const t = ctx.util.toml;
   return [
     t("model_provider", PROVIDER_ID),
@@ -326,6 +358,7 @@ function rootOverrides(ctx, modelId) {
     // Reproduced live on 0.169.0 with a fresh CODEX_HOME: without this override `exec` created
     // .tmp/plugins and plugins.sync.lock; with features.plugins=false it created nothing.
     t("features.plugins", false),
+    ...(images ? nativeImageConfig(ctx) : []),
     // `-c model=` instead of `-m`: root `-c` overrides reach every subcommand (exec, resume),
     // which was verified live; root `-m` is not guaranteed to.
     t("model", modelId),
@@ -333,9 +366,9 @@ function rootOverrides(ctx, modelId) {
 }
 
 /** Full argv: launcher overrides, the user's hoisted `-c` values, profile, then the rest. */
-function codexArgv(ctx, modelId, notes) {
+function codexArgv(ctx, modelId, notes, images) {
   const user = splitConfigArgs(ctx.passthroughArgs);
-  const overrides = [...rootOverrides(ctx, modelId), ...user.config];
+  const overrides = [...rootOverrides(ctx, modelId, images), ...user.config];
   const argv = overrides.flatMap((value) => ["-c", value]);
   if (user.config.length > 0) {
     notes.push("Your -c options are passed at the Codex root, after the launcher's");
@@ -441,19 +474,18 @@ export default defineAdapter({
     const warnings = versionChecks(ctx);
 
     const rows = injectRows(ctx, VIEW_LIMIT);
+    const images = nativeImagesRequested(ctx);
     const notes = [
       `Codex model catalog: ${rows.length} OmniRoute model(s) in ${ctx.util.statePath(CATALOG_FILE)}`,
     ];
+    if (images) notes.push("Image subprocesses get OPENAI_BASE_URL and OPENAI_API_KEY");
     warnings.push(...modelWarnings(model, context, rows));
-    const argv = codexArgv(ctx, model.id, notes);
+    const argv = codexArgv(ctx, model.id, notes, images);
 
     return withTokenSites(
       createPlan("codex", {
         argv,
-        env: {
-          set: { [KEY_ENV]: launchKey(ctx.auth) },
-          unset: STRIPPED_ENV_KEYS,
-        },
+        env: codexChildEnv(ctx, images),
         tempFiles: [catalogTempFile(ctx, rows)],
         notes,
         warnings,

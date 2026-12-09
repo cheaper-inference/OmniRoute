@@ -29,6 +29,8 @@ export const NOAUTH_PROVIDERS = {
     color: "#DE5833",
     textIcon: "DDG",
     website: "https://duckduckgo.com/duckchat",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     noAuth: true,
     hasFree: true,
     serviceKinds: ["llm"],

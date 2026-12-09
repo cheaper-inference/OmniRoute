@@ -1,6 +1,23 @@
 /**
  * Pricing data — shared per-MTok tier constants (god-file decomposition). Pure data; merged by the barrel.
  */
+// Standard API rates up to 272K input tokens (30-minute cache writes).
+export const GPT_6_2_SOL_PRICING = {
+  input: 2,
+  cached: 0.1,
+  output: 10,
+  reasoning: 10,
+  cache_creation: 2.5,
+};
+
+export const GPT_6_2_ASTRA_PRICING = {
+  input: 8,
+  cached: 0.4,
+  output: 40,
+  reasoning: 40,
+  cache_creation: 10,
+};
+
 // OpenAI API Standard; Codex Standard has the same dollar-equivalent rates.
 // https://openai.com/index/gpt-6-astra/
 export const GPT_6_ASTRA_PRICING = {
@@ -110,6 +127,18 @@ export const GEMINI_4_HYDROGEN_PRICING = {
   cached: 0.075,
   reasoning: 7.5,
   cache_creation: 1.5,
+};
+
+// Gemini 4 Neon (2026-11-18) launched at a flat paid-tier price with no introductory
+// discount: $3/$15 per 1M input/output tokens, cached input $0.15 (95% off input).
+// https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon
+// https://aistudio.google.com/docs/pricing
+export const GEMINI_4_NEON_PRICING = {
+  input: 3.0,
+  output: 15.0,
+  cached: 0.15,
+  reasoning: 15.0,
+  cache_creation: 3.0,
 };
 
 // Gemini 3.8 Flash paid-tier pricing through 2026-12-31; standard becomes

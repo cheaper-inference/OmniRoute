@@ -4,15 +4,9 @@
 
 ---
 
-> **Status:** Godkjent · **Kontekst:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Kontrakt:** `domain/routing/routerBackends.ts`
-> (typet register — koden kommer med [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Status:** Akseptert ·** Kontekst:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Kontrakt:** `domain/routing/routerBackends.ts` (skrivet register — -kode lander med [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Denne ADR-en fastsetter hvordan `ts` (integrert), `bifrost`, `cliproxy`, `9router` og
-VibeProxy-kompatible motorer forholder seg til hverandre, slik at bidragsytere ikke
-lenger blander sammen to ting som er arkitektonisk adskilte. Den dokumenterer det typede
-registeret som ble introdusert gjennom arbeidet med registeret for rutingsmotorer, som den eneste
-sannhetskilden for denne modellen.
+Denne ADR viser hvordan `ts` (native), `bifrost`, `cliproxy`, `9router` og VibeProxy-kompatible motorer forholder seg til hverandre, så bidragsytere slutter å blande to ting som er arkitektonisk forskjellige. Den dokumenterer det maskinskrevne registret introdusert av ruter-backend-registerarbeidet som den eneste sannhetskilden for den modellen.
 
 ## Hovedforskjellen — to ortogonale akser
 
@@ -36,96 +30,60 @@ som brukes av den integrerte datakjeden**, ikke en alternativ rutingsmotor for v
 `bifrost` er det motsatte — en rutingsmotor for videresending som (historisk sett)
 kun var `external`.
 
-## Registeret — eneste sannhetskilde
+## Registeret — enkelt kilde til sannhet
 
-Kontrakten `domain/routing/routerBackends.ts` (koden kommer med
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) deklarerer hver motor én gang, med dens
-livssyklus, funksjoner, tjenesteidentitet, standardport, helsesjekkonfigurasjon og
-telemetristøtte. Konsumenter slår opp motorer via `getRouterBackend(id)`,
-`listRouterBackends()` og `listRouterBackendsByCapability(cap)` i stedet for å
-spesialbehandle hver sideprosess.
+`domain/routing/routerBackends.ts` kontrakten (koden lander med [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) erklærer hver motor én gang, med livssyklus, kapasiteter, tjenesteidentitet, standardport, helsekonfigurasjon og telemetristøtte. Forbrukere ser opp motorer via `getRouterBackend(id)`, `listRouterBackends()` og `listRouterBackendsByCapability(cap)` i stedet for å spesialhuse hver sidevogn.
 
-| Motor       | Livssyklus   | Tjeneste (akse A) | Rutingsmotor for videresending (akse B) | Helsesjekk    | Standardport |
-| ----------- | ------------ | ----------------- | --------------------------------------- | ------------- | ------------ |
-| `ts`        | `in-process` | —                 | `ts` (integrert)                        | —             | —            |
-| `bifrost`   | `external`¹  | —¹                | `bifrost` / `auto`                      | `/health`     | —            |
-| `cliproxy`  | `supervised` | `cliproxy`        | — (leverandør)                          | `/v1/models`  | 8317         |
-| `9router`   | `supervised` | `9router`         | — (leverandør)                          | `/api/health` | 20130        |
-| `vibeproxy` | `external`   | —                 | — (leverandøradapter)                   | `/v1/models`  | —            |
+| Backend     | Livssyklus   | Tjeneste (akse A) | Relé backend (akse B) | Helse         | Standard port |
+| ----------- | ------------ | ----------------- | --------------------- | ------------- | ------------- |
+| `ts`        | `in-process` | —                 | `ts` (innfødt)        | —             | —             |
+| `bifrost`   | `external`¹  | —¹                | `bifrost` / `auto`    | `/health`     | —             |
+| `cliproxy`  | `supervised` | `cliproxy`        | — (leverandør)        | `/v1/models`  | 8317          |
+| `9router`   | `supervised` | `9router`         | — (leverandør)        | `/api/health` | 20130         |
+| `vibeproxy` | `external`   | —                 | — (leverandøradapter) | `/v1/models`  | —             |
 
-¹ Promoteringen av Bifrost til en `supervised` innebygd tjeneste (som kan installeres/startes
-fra `/api/services/bifrost/`) spores i
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); frem til den er slått sammen,
-er Bifrost kun `external` (utelukkende tilgjengelig via `BIFROST_BASE_URL`).
+¹ Bifrosts forfremmelse til en `supervised` innebygd tjeneste (installable/startable fra `/api/services/bifrost/`) spores i [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; til den smelter sammen, er Bifrost `external` -only (kun tilgjengelig via `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) gjør det mulig for kallere
-å filtrere etter hva en motor faktisk kan gjøre, i stedet for å hardkode forgreninger per ID.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) lar innringere filtrere etter hva en motor faktisk kan gjøre i stedet for å hardkode per-id-grener.
 
-## Akse A — innebygde tjenester (siden for overvåkede prosesser)
+## Axis A — innebygde tjenester (overvåket prosessside)
 
-- **Register over overvåkede prosesser:** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (i dag: `9router`, `cliproxy`).
-- **Livssykluseier:** `src/lib/services/ServiceSupervisor.ts` — `start()` starter
-  underprosessen, venter på `waitForHealthy()`, og leder stdout/stderr inn i en ringbuffer;
-  `stop()` bruker SIGTERM→SIGKILL; alt serialiseres under en lås.
-- **Tilstandsunion** (`src/lib/services/types.ts`):
-  `not_installed | stopped | starting | running | stopping | error`, pluss en
-  ortogonal `HealthState = healthy | unhealthy | unknown`.
-- **Hvorfor en separat prosess (ikke en SDK i samme prosess)?** Prosessisolasjon er det som gjør
-  installasjon/start/stopp/helse/logger uavhengig kontrollerbare for hver sidecar og lar
-  loopback-vernet for prosessoppstart gjelde. Modellering av en adapter i samme prosess er fremtidig arbeid —
-  kapabilitetsflagget `native-hot-path` er der dette vil bli uttrykt.
+- **Register over overvåkede prosesser:** `src/lib/services/bootstrap.ts` `SERVICES[]` (i dag: `9router`, `cliproxy`).
+- **Livssykluseier:** `src/lib/services/ServiceSupervisor.ts` — `start()` skaper barnet, porter på `waitForHealthy()`, trykker stdout/stderr inn i en ringbuffer; `stop()` SIGTERM→SIGKILL; alt serialisert under en lås.
+- **Statsforbund** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error`, pluss en ortogonal `HealthState = healthy | unhealthy | unknown`.
+- **Hvorfor en egen prosess (ikke en in-proc SDK)?** Prosessisolering er det som gjør install/start/stop/health/logs uavhengig kontrollerbar per sidevogn og lar loopback spawn-guard gjelde. Å modellere en in-proc-adapter er fremtidig arbeid — `native-hot-path` -evneflagget er der det vil bli uttrykt.
 
-### Kontrakt for livssyklusruter (`/api/services/<tool>/…`)
+### Livssyklusrutekontrakt (`/api/services/<tool>/…`)
 
-Statuskodene er **tilstands-/verb-/banespesifikke med hensikt** — dette er kontrakten, ikke
-inkonsistens:
+Statuskoder er**state/verb/path-specific av design** — dette er kontrakten, ikke inkonsekvens:
 
-| Kall                         | Betingelse                           | Status                               |
-| ---------------------------- | ------------------------------------ | ------------------------------------ |
-| `POST .../start`             | tjenesten er `not_installed`         | **409** (forhåndsbetingelse)         |
-| `POST .../stop`              | allerede stoppet                     | **200** (idempotent ingen operasjon) |
-| `GET .../status`             | OK                                   | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`             | feil ved prosessoppstart             | **503** (midlertidig)                |
-| `GET .../status`, `.../stop` | ufanget feil                         | **500**                              |
-| `GET /api/services/<x>/logs` | ukjent verktøy `<x>`                 | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`  | mangler `X-Reveal-Confirm: yes`      | **403** (kun 9router)                |
-| **alle** `/api/services/*`   | kalleren er ikke loopback/privat LAN | **403 LOCAL_ONLY**                   |
+| Ringe                        | Betingelse                          | Status                               |
+| ---------------------------- | ----------------------------------- | ------------------------------------ |
+| `POST .../start`             | tjeneste `not_installed`            | **409** (forutsetning)               |
+| `POST .../stop`              | allerede stoppet                    | **200** (idempotent no-op)           |
+| `GET .../status`             | OK                                  | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | gytefeil                            | **503** (forbigående)                |
+| `GET .../status`, `.../stop` | uoppdaget feil                      | **500**                              |
+| `GET /api/services/<x>/logs` | ukjent verktøy `<x>`                | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | mangler `X-Reveal-Confirm: yes`     | **403** (kun 9-ruter)                |
+| **noen** `/api/services/*`   | innringer ikke loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
-Alle feiltekster formes av `createErrorResponse()` →
-`{ error: { message, type }, requestId }`, der `type` avledes fra statusen
-(`500→server_error`, `404→not_found`, `409→conflict`, ellers `invalid_request`) og er
-den maskinbehandlebare diskriminatoren. Meldinger forhåndssaniteres
-(`sanitizeErrorMessage()`, streng regel nr. 12).
+Alle feillegemer er formet av `createErrorResponse()` → `{ error: { message, type }, requestId }`, der `type` er utledet fra statusen (`500→server_error`, `404→not_found`, `409→conflict`, else `invalid_request`) og er den maskin-handlingsbare diskriminatoren. Meldinger er forhåndssanert (`sanitizeErrorMessage()`, Hard Rule #12).
 
-**Loopback-vernet** er den vanligste kilden til en `403`: `/api/services/` finnes i
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`), og
-`src/server/authz/policies/management.ts` avviser alle kallere som ikke bruker loopback eller
-privat LAN, **før autentisering**, fordi disse rutene starter underprosesser (strenge regler 15
-og 17). Å nå dem gjennom en offentlig tunnel gir `403` med hensikt.
+**Loopback-beskyttelsen** er den vanligste kilden til en `403`: `/api/services/` er i `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) og `src/server/authz/policies/management.ts` avviser enhver ikke-loopback/ikke-privat LAN-anroper** før aut** , fordi disse rutene skaper underordnede prosesser (harde regler 15 og 17). Å nå dem gjennom en offentlig tunnel er `403` av design.
 
-## Akse B — rutingsbackend for relé (distribusjonssiden)
+## Akse B — relé ruting backend (ekspedisjonsside)
 
-Bare reléproxybanen `/api/v1/relay/chat/completions` velger en distribusjonsbackend;
-hovedgrensesnittet `/api/v1/chat/completions` bruker aldri
-`routingBackend.ts`.
+Bare reléproxybanen `/api/v1/relay/chat/completions` velger en sendingsbackend; `/api/v1/chat/completions` overflaten konsulterer aldri `routingBackend.ts`.
 
-- **Valg** (`resolveRelayRoutingBackend`): én global miljøvariabel —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Hvis den ikke er angitt, brukes `auto` når Bifrost er konfigurert+aktivert, ellers `ts`.
-- **Atferd:**
-  - `bifrost` (tvunget): Bifrost-feil → hard `502`, ingen reserve.
-  - `auto`: prøv Bifrost; ved feil/nedkjøling fortsettes det stille med den integrerte backenden.
-  - `ts` / etter reservebytte: den integrerte oversetter-/eksekveringsprosessen for `open-sse`.
-- **Nedkjøling:** feilnedkjøling per `baseUrl` i `bifrostCooldown.ts`.
+- **Utvalg** (`resolveRelayRoutingBackend`): en enkelt global env-veksle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Hvis ikke, `auto` når Bifrost er konfigurert + aktivert, ellers `ts`.
+- **Oppførsel:**
+  - `bifrost` (tvungen): Bifrost-feil → hard `502`, ingen fallback.
+  - `auto`: prøv Bifrost, på failure/cooldown faller stille gjennom til native.
+  - `ts` / post-fallback: den opprinnelige `open-sse` translator/executor rørledningen.
+- **Nedkjøling:** per-`baseUrl` feil nedkjøling i `bifrostCooldown.ts`.
 
-Valget er **alt eller ingenting på relénivå i dag** — det finnes ikke noe motorbytte per
-leverandør eller per forespørsel i `release/v3.8.43`. Porten per forespørsel legges til
-av arbeidet med sidecar-manifestet
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-som lar `auto` rute bare manifestkvalifiserte leverandører gjennom Bifrost.
+Utvalg er** alt-eller-ingenting på stafettnivå i dag** — det er ingen motorbytte per leverandør eller per forespørsel på `release/v3.8.43`. Per-forespørsel-porten blir lagt til av sidevognmanifest-arbeidet ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), som lar `auto` bare rute manifest-kvalifiserte leverandører gjennom Bifrost.
 
 ## Integrasjon med kontrollpanelet
 
