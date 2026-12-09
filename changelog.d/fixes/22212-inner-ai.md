@@ -1,0 +1,3 @@
+- **fix(inner-ai):** a pasted cookie line keeps the `token` cookie for `USER-TOKEN` and `Cookie`, uses a trailing email as `USER-EMAIL` only when it is not another cookie, and the same parse runs for chat, validation, and catalog refresh
+- **fix(inner-ai):** a model list entry without `llm_model` no longer throws during filtering, and a catalog with no usable model id returns an error instead of calling chat without one ([#22212](https://github.com/cheaper-inference/OmniRoute/pull/22212))
+- **fix(inner-ai):** Inner.ai catalog discovery redacts credentials from failure warnings and error responses

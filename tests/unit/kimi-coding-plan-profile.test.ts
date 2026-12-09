@@ -421,12 +421,11 @@ test("profile deadline cancels a stalled body through the real relay wrapper aft
   assert.deepEqual(relayPaths, ["/coding/v1/usages", "/coding/v1/me"]);
 });
 
-test("profile header deadline survives relay retry backoff and cancels a late response body", async (t) => {
+test("profile header deadline survives relay retry backoff and a caller abort stops the retry", async (t) => {
   stubProfile(() => jsonResponse({}));
   const baseline = await getKimiUsage(undefined, "fixture-key");
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let callerSignal: AbortSignal | undefined;
-  let retrySignal: AbortSignal | undefined;
   let rejectFirst: ((reason: Error) => void) | undefined;
   let resolveLate: ((response: Response) => void) | undefined;
   let profileAttempts = 0;
@@ -454,7 +453,6 @@ test("profile header deadline survives relay retry backoff and cancels a late re
             rejectFirst = reject;
           });
         }
-        retrySignal = relayInit.signal ?? undefined;
         return new Promise<Response>((resolve) => {
           resolveLate = resolve;
         });
@@ -497,14 +495,12 @@ test("profile header deadline survives relay retry backoff and cancels a late re
   await yieldEventLoop();
   assert.equal(
     profileAttempts,
-    2,
-    "exercise the wrapper's retry after caller abort during backoff"
+    1,
+    "a caller abort during the relay backoff must not fire another attempt"
   );
-  assert.equal(retrySignal?.aborted, false);
-  assert.ok(resolveLate);
-  resolveLate(new Response(lateBody));
-  await yieldEventLoop();
-  assert.equal(cancellations, 1, "a response arriving after the deadline must be cancelled");
-  assert.equal(lateBody.locked, false);
+  assert.equal(resolveLate, undefined, "no late response can arrive without a retry");
+  assert.equal(cancellations, 0, "there is no late body to cancel without a retry");
+  assert.equal(lateBody.locked, false, "the late body is never read");
+  assert.equal(settled, true, "the profile still settles at its own deadline");
   assert.equal(getEventListeners(callerSignal!, "abort").length, 0);
 });

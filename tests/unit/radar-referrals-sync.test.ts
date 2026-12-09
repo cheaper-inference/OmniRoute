@@ -16,6 +16,8 @@
  */
 
 import test from "node:test";
+
+import type { RadarReferralsCacheEntry } from "../../src/lib/radar/referralsSync.ts";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 
@@ -151,21 +153,25 @@ test("shouldSyncReferralsOnRead: unparseable fetchedAt => stale", () => {
   assert.equal(referralsSync.shouldSyncReferralsOnRead("garbage", Date.now()), true);
 });
 
-test("shouldSyncReferralsOnRead: fresh (< 1h) => not stale", () => {
+test("referrals staleness window is six hours", () => {
+  assert.equal(referralsSync.REFERRALS_STALE_MS, 21_600_000);
+});
+
+test("shouldSyncReferralsOnRead: fresh (< 6h) => not stale", () => {
   const now = Date.parse("2026-08-07T12:00:00.000Z");
-  const fetchedAt = new Date(now - 30 * 60 * 1000).toISOString(); // 30m ago
+  const fetchedAt = new Date(now - 5 * 60 * 60 * 1000).toISOString(); // 5h ago
   assert.equal(referralsSync.shouldSyncReferralsOnRead(fetchedAt, now), false);
 });
 
 test("shouldSyncReferralsOnRead: exactly at the boundary => stale", () => {
   const now = Date.parse("2026-08-07T12:00:00.000Z");
-  const fetchedAt = new Date(now - 60 * 60 * 1000).toISOString(); // exactly 1h ago
+  const fetchedAt = new Date(now - 6 * 60 * 60 * 1000).toISOString(); // exactly 6h ago
   assert.equal(referralsSync.shouldSyncReferralsOnRead(fetchedAt, now), true);
 });
 
-test("shouldSyncReferralsOnRead: old (> 1h) => stale", () => {
+test("shouldSyncReferralsOnRead: old (> 6h) => stale", () => {
   const now = Date.parse("2026-08-07T12:00:00.000Z");
-  const fetchedAt = new Date(now - 2 * 60 * 60 * 1000).toISOString(); // 2h ago
+  const fetchedAt = new Date(now - 7 * 60 * 60 * 1000).toISOString(); // 7h ago
   assert.equal(referralsSync.shouldSyncReferralsOnRead(fetchedAt, now), true);
 });
 
@@ -208,7 +214,7 @@ test("syncRadarReferrals: valid signature => cache updated, payload byte-identic
   const feed = baseReferralsFeed();
   const bytes = feedBytes(feed);
   const sig = signBytes(bytes);
-  const cacheStore: referralsSync.RadarReferralsCacheEntry[] = [];
+  const cacheStore: RadarReferralsCacheEntry[] = [];
 
   const result = await referralsSync.syncRadarReferrals({
     getFlag: () => true,
@@ -317,7 +323,7 @@ test("syncRadarReferrals: same generatedAt with a new served tier replaces the c
   ];
   const bytes = feedBytes(feed);
   const sig = signBytes(bytes);
-  const cacheStore: referralsSync.RadarReferralsCacheEntry[] = [];
+  const cacheStore: RadarReferralsCacheEntry[] = [];
 
   const result = await referralsSync.syncRadarReferrals({
     getFlag: () => true,
@@ -378,7 +384,7 @@ test("syncRadarReferrals: newer generatedAt than cache => updated", async () => 
   const feed = baseReferralsFeed("2026-08-07T13:00:00.000Z"); // newer
   const bytes = feedBytes(feed);
   const sig = signBytes(bytes);
-  const cacheStore: referralsSync.RadarReferralsCacheEntry[] = [];
+  const cacheStore: RadarReferralsCacheEntry[] = [];
 
   const result = await referralsSync.syncRadarReferrals({
     getFlag: () => true,
@@ -414,7 +420,7 @@ test("syncRadarReferrals: two identical fetches (no cache between) produce ident
   const feed = baseReferralsFeed();
   const bytes = feedBytes(feed);
   const sig = signBytes(bytes);
-  const cacheStore: referralsSync.RadarReferralsCacheEntry[] = [];
+  const cacheStore: RadarReferralsCacheEntry[] = [];
 
   const run = () =>
     referralsSync.syncRadarReferrals({
@@ -447,7 +453,7 @@ test("syncRadarReferrals: two identical fetches (no cache between) produce ident
 test("syncRadarReferrals: header 'community' => cache + result use community", async () => {
   const bytes = feedBytes(baseReferralsFeed());
   const sig = signBytes(bytes);
-  const cacheStore: referralsSync.RadarReferralsCacheEntry[] = [];
+  const cacheStore: RadarReferralsCacheEntry[] = [];
 
   const result = await referralsSync.syncRadarReferrals({
     getFlag: () => true,
@@ -470,10 +476,10 @@ test("syncRadarReferrals: header 'community' => cache + result use community", a
   assert.equal(cacheStore[0]!.tier, "community");
 });
 
-test("syncRadarReferrals: header 'live' (supporter key) => cache + result use live", async () => {
+test("syncRadarReferrals: header 'live' => cache + result use live", async () => {
   const bytes = feedBytes(baseReferralsFeed());
   const sig = signBytes(bytes);
-  const cacheStore: referralsSync.RadarReferralsCacheEntry[] = [];
+  const cacheStore: RadarReferralsCacheEntry[] = [];
 
   const result = await referralsSync.syncRadarReferrals({
     getFlag: () => true,
@@ -499,7 +505,7 @@ test("syncRadarReferrals: header 'live' (supporter key) => cache + result use li
 test("syncRadarReferrals: header absent => falls back to 'community' (no body tier field to fall back to)", async () => {
   const bytes = feedBytes(baseReferralsFeed());
   const sig = signBytes(bytes);
-  const cacheStore: referralsSync.RadarReferralsCacheEntry[] = [];
+  const cacheStore: RadarReferralsCacheEntry[] = [];
 
   const result = await referralsSync.syncRadarReferrals({
     getFlag: () => true,
@@ -522,7 +528,7 @@ test("syncRadarReferrals: header absent => falls back to 'community' (no body ti
 test("syncRadarReferrals: garbage tier header => never trusted, falls back to 'community'", async () => {
   const bytes = feedBytes(baseReferralsFeed());
   const sig = signBytes(bytes);
-  const cacheStore: referralsSync.RadarReferralsCacheEntry[] = [];
+  const cacheStore: RadarReferralsCacheEntry[] = [];
 
   const result = await referralsSync.syncRadarReferrals({
     getFlag: () => true,
@@ -551,7 +557,7 @@ test("syncRadarReferrals: garbage tier header => never trusted, falls back to 'c
 // syncRadarReferrals — Authorization header (supporter key)
 // ===========================================================================
 
-test("syncRadarReferrals: sends Authorization header when supporter key exists", async () => {
+test("syncRadarReferrals: omits Authorization even when a legacy key exists", async () => {
   let capturedHeaders: Record<string, string> = {};
   const bytes = feedBytes(baseReferralsFeed());
   const sig = signBytes(bytes);
@@ -561,7 +567,7 @@ test("syncRadarReferrals: sends Authorization header when supporter key exists",
     getSettings: () => ({ optIn: true, supporterKey: "omr_test-key-123" }),
     getCache: () => null,
     setCache: () => {},
-    fetch: ((url: string, init: RequestInit) => {
+    fetch: ((_url: string, init: RequestInit) => {
       capturedHeaders = Object.fromEntries(
         (init.headers as Record<string, string> | undefined)
           ? Object.entries(init.headers as Record<string, string>)
@@ -571,7 +577,7 @@ test("syncRadarReferrals: sends Authorization header when supporter key exists",
     }) as unknown as typeof globalThis.fetch,
   });
 
-  assert.equal(capturedHeaders["Authorization"], "Bearer omr_test-key-123");
+  assert.equal(capturedHeaders["Authorization"], undefined);
 });
 
 test("syncRadarReferrals: no Authorization header when no supporter key", async () => {
@@ -584,7 +590,7 @@ test("syncRadarReferrals: no Authorization header when no supporter key", async 
     getSettings: () => ({ optIn: true, supporterKey: null }),
     getCache: () => null,
     setCache: () => {},
-    fetch: ((url: string, init: RequestInit) => {
+    fetch: ((_url: string, init: RequestInit) => {
       capturedHeaders = Object.fromEntries(
         (init.headers as Record<string, string> | undefined)
           ? Object.entries(init.headers as Record<string, string>)

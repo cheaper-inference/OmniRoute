@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## โครงสร้างปลั๊กอิน
+## กายวิภาคศาสตร์ปลั๊กอิน
 
-ปลั๊กอินคือแพ็กเกจ npm ที่มีชื่อว่า `omniroute-cmd-<name>` (หรือ `@scope/omniroute-cmd-<name>`)
+ปลั๊กอินคือแพ็คเกจ npm ชื่อ `omniroute-cmd-<name>` (หรือ `@scope/omniroute-cmd-<name>`)
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # ต้องมี "type": "module" และ "main": "index.mjs"
-├── index.mjs        # ส่งออก register(program, ctx) และ meta ที่เป็นตัวเลือก
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "ปลั๊กอินของฉันสำหรับ OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | URL ฐานที่ผ่านการกำหนดค่าแล้ว                                     |
 | `ctx.apiKey`                 | `string \| null` | คีย์ API หากมีการระบุ                                             |
 
-## การค้นหา
+## การค้นพบ
 
-ระบบค้นหาปลั๊กอินจาก:
+ปลั๊กอินถูกค้นพบจาก:
 
-1. `~/.omniroute/plugins/<name>/` — การติดตั้งเฉพาะผู้ใช้
-2. ตัวแปรสภาพแวดล้อม `OMNIROUTE_PLUGIN_PATH` — ไดเรกทอรีที่กำหนดเอง
+1. `~/.omniroute/plugins/node_modules/<name>/` — โดยที่ `omniroute plugin install` ใส่แพ็คเกจ (npm `--prefix` ไม่ใช่ `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — ไดเร็กทอรีปลั๊กอินที่คัดลอกด้วยมือ
+3. `OMNIROUTE_PLUGIN_PATH` env var — ไดเร็กทอรีที่กำหนดเอง
 
-ทั้งสองรายการใช้สำหรับ **CLI เท่านั้น** รันไทม์ปลั๊กอินฝั่งเซิร์ฟเวอร์ (ปลั๊กอิน marketplace/`plugin.json`
-ที่ทำงานภายในพร็อกซี) มีตัวสแกนและตัวแปรสำหรับเขียนทับเป็นของตนเองคือ
-`OMNIROUTE_PLUGINS_DIR` — ดู
-[PLUGIN_MARKETPLACE.md → ไดเรกทอรีปลั๊กอิน](./PLUGIN_MARKETPLACE.md#plugin-directory)
-การตั้งค่ารายการหนึ่งจะไม่ส่งผลต่ออีกรายการหนึ่ง
+ไดเร็กทอรี Symlinked (สิ่งที่ npm สร้างสำหรับ `plugin install ./dir`) จะถูกติดตาม
 
-ข้อผิดพลาดในการโหลดจะถูกดักจับและแสดงเป็นคำเตือน — ปลั๊กอินที่เสียหายจะไม่ทำให้ CLI หยุดทำงาน
+ทั้งสองเป็น** CLI เท่านั้น** . รันไทม์ปลั๊กอินฝั่งเซิร์ฟเวอร์ (ปลั๊กอิน Marketplace/`plugin.json` ที่ทำงานภายในพร็อกซี) มีสแกนเนอร์ของตัวเองพร้อมการแทนที่ของตัวเอง `OMNIROUTE_PLUGINS_DIR` — ดู [PLUGIN_MARKETPLACE.md → Plugin directory](./PLUGIN_MARKETPLACE.md#plugin-directory) การตั้งค่าอย่างใดอย่างหนึ่งจะไม่ส่งผลกระทบต่ออีกอัน
+
+ข้อผิดพลาดในการโหลดจะถูกตรวจพบและพิมพ์ออกมาเป็นคำเตือน — ปลั๊กอินที่ใช้งานไม่ได้จะไม่ทำให้ CLI ขัดข้อง
 
 ## ความปลอดภัย
 
