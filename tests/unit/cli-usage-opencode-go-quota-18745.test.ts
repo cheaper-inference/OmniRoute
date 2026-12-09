@@ -98,6 +98,8 @@ test("usage quota shows cached OpenCode Go subscription windows without replacin
 
   const requests: Array<{ method: string; path: string; filter: string | null }> = [];
   let cacheStatus = 200;
+  let delayCacheBody = false;
+  let slowCacheHeadersAt: number | undefined;
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
@@ -121,7 +123,15 @@ test("usage quota shows cached OpenCode Go subscription windows without replacin
             : new Response(null, { status: cacheStatus });
       } else response = new Response(null, { status: 404 });
       res.writeHead(response.status, Object.fromEntries(response.headers));
-      res.end(await response.text());
+      const body = await response.text();
+      if (url.pathname === paths.cache && response.ok && delayCacheBody) {
+        slowCacheHeadersAt = performance.now();
+        res.flushHeaders();
+        const timer = setTimeout(() => res.end(body), 8_000);
+        res.once("close", () => clearTimeout(timer));
+      } else {
+        res.end(body);
+      }
     } catch (error) {
       res.writeHead(500).end(String(error));
     }
@@ -199,6 +209,24 @@ test("usage quota shows cached OpenCode Go subscription windows without replacin
   const unavailable = JSON.parse((await run("opencode-go")).stdout);
   assert.equal(unavailable.length, 2);
   assert.ok(unavailable.every((row: Record<string, unknown>) => !("subscriptionWindows" in row)));
+  cacheStatus = 200;
+  delayCacheBody = true;
+  requests.length = 0;
+  const slowCache = JSON.parse((await run("opencode-go")).stdout);
+  delayCacheBody = false;
+  assert.ok(
+    slowCacheHeadersAt !== undefined && performance.now() - slowCacheHeadersAt < 3_500,
+    "the report must respect the 2-second cache budget, allowing 1.5 seconds for scheduling"
+  );
+  assert.deepEqual(
+    slowCache,
+    unavailable,
+    "a slow cache body must not delay the base quota report"
+  );
+  assert.deepEqual(requests, [
+    { method: "GET", path: paths.quota, filter: "opencode-go" },
+    { method: "GET", path: paths.cache, filter: null },
+  ]);
   for (const path of Object.values(paths)) {
     const denied = await fetch(baseUrl + path, {
       headers: { Authorization: `Bearer ${inference.key}` },

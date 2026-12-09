@@ -294,8 +294,11 @@ async function readSubscriptionWindowsByConnection(rows, globalOpts) {
   try {
     // An older/unreachable server may not serve this cache endpoint. Keep the
     // original rate-limit report in that case and never trigger a live refresh.
+    const timeout = Math.max(1, Math.trunc(Math.min(Number(globalOpts.timeout) || 2_000, 2_000)));
     const response = await apiFetch("/api/usage/provider-limits", {
-      timeout: Math.min(Number(globalOpts.timeout) || 2_000, 2_000),
+      // Unlike apiFetch's header timeout, this signal also covers response.json().
+      signal: AbortSignal.timeout(timeout),
+      timeout: 0, // Disable only the redundant header timer; apiFetch keeps the caller signal.
       retry: false,
       redirect: "error",
       acceptNotOk: true,
