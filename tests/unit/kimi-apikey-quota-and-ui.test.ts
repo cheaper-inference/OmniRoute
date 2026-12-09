@@ -30,6 +30,16 @@ const providerColumns =
 const providerOrder =
   await import("../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/providerOrder.ts");
 
+const APIKEY_QUOTA_FLAG = "APIKEY_QUOTA_REFRESH_ENABLED";
+
+/** Turn the opt-in flag on for one test only. */
+function enableApikeyQuotaFlag(t: { after: (fn: () => void) => void }) {
+  process.env[APIKEY_QUOTA_FLAG] = "true";
+  t.after(() => {
+    delete process.env[APIKEY_QUOTA_FLAG];
+  });
+}
+
 test.after(() => {
   quotaCache.stopBackgroundRefresh();
   quotaCache.__clearForTests();
@@ -37,8 +47,45 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("quotaCache: refreshEntry refreshes active kimi-coding-apikey instead of evicting it", async () => {
+test("quotaCache: with APIKEY_QUOTA_REFRESH_ENABLED off, an API-key connection stays out of the refresh", async () => {
   quotaCache.__clearForTests();
+  delete process.env[APIKEY_QUOTA_FLAG];
+
+  const kimiConn = await providersDb.createProviderConnection({
+    provider: "kimi-coding-apikey",
+    authType: "apikey",
+    apiKey: "sk-kimi-test-flag-off-key",
+    name: "Kimi API Key Flag Off",
+    isActive: true,
+  });
+  assert.equal(quotaCache.isQuotaRefreshableConnection(kimiConn), false);
+  assert.equal(
+    quotaCache.isQuotaRefreshableConnection({ ...kimiConn, authType: "oauth" }),
+    true,
+    "OAuth connections are refreshed either way"
+  );
+
+  quotaCache.setQuotaCache(kimiConn.id, "kimi-coding-apikey", {
+    code_5h: { used: 100, total: 100, remainingPercentage: 0 },
+  });
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    return new Response("{}", { status: 200 });
+  }) as typeof fetch;
+  try {
+    await quotaCache.__refreshEntryForTests(kimiConn.id);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(fetchCalls, 0, "no live quota fetch for an API-key connection");
+  assert.equal(quotaCache.getQuotaCache(kimiConn.id), null, "dropped from the cache, as before");
+});
+
+test("quotaCache: refreshEntry refreshes active kimi-coding-apikey instead of evicting it", async (t) => {
+  quotaCache.__clearForTests();
+  enableApikeyQuotaFlag(t);
 
   const kimiConn = await providersDb.createProviderConnection({
     provider: "kimi-coding-apikey",
@@ -213,7 +260,39 @@ test("quotaCache: persists metadata-only upgrade for legacy snapshot and dedupli
   assert.equal(rehydrated?.quotas.code_7d?.windowSeconds, 604_800);
 });
 
-test("quotaPreflightPolicy & combo cutoffs: kimi-coding-apikey inherits kimi-coding defaults", () => {
+test("quotaPreflightPolicy & combo cutoffs: with APIKEY_QUOTA_REFRESH_ENABLED off, no kimi-coding inheritance", () => {
+  delete process.env[APIKEY_QUOTA_FLAG];
+  const policy = {
+    enabled: false,
+    defaultThresholdPercent: 2,
+    providerWindowDefaults: {
+      "kimi-coding": { code_5h: 15, code_7d: 10 },
+      "kimi-coding-apikey": { code_5h: 25 },
+    },
+  };
+  const connection = { provider: "kimi-coding-apikey", quotaWindowThresholds: null };
+  assert.equal(
+    quotaPreflightPolicy.resolveMinRemainingPercent(
+      "kimi-coding-apikey",
+      connection,
+      policy,
+      "code_7d"
+    ),
+    2
+  );
+  assert.equal(
+    quotaPreflightPolicy.isConfiguredCutoff("kimi-coding-apikey", connection, policy, "code_7d"),
+    false
+  );
+  const thresholds = quotaExhaustionCutoff.buildAutoQuotaThresholds("kimi-coding-apikey", {}, {
+    quotaPreflight: policy,
+  } as Parameters<typeof quotaExhaustionCutoff.buildAutoQuotaThresholds>[2]);
+  assert.equal(thresholds.resolveMinRemainingPercent("code_5h"), 25);
+  assert.equal(thresholds.resolveMinRemainingPercent("code_7d"), 2);
+});
+
+test("quotaPreflightPolicy & combo cutoffs: kimi-coding-apikey inherits kimi-coding defaults", (t) => {
+  enableApikeyQuotaFlag(t);
   const policy = {
     enabled: false,
     defaultThresholdPercent: 2,

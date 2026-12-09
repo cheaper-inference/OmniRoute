@@ -29,7 +29,7 @@ import { isCompleteUsageReading } from "@/lib/usage/usageReading";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { safePercentage } from "@/shared/utils/formatting";
-import { isQuotaWindowBoundedParkEnabled } from "@/shared/utils/featureFlags";
+import { isFeatureFlagEnabled, isQuotaWindowBoundedParkEnabled } from "@/shared/utils/featureFlags";
 import { getLatestQuotaSnapshotsForConnection } from "@/lib/db/quotaSnapshots";
 import { runQuotaSnapshotCleanup } from "./quotaSnapshotCleanup";
 import {
@@ -1297,11 +1297,15 @@ export function markAccountExhaustedFrom429(connectionId: string, provider: stri
 
 // ─── Background Refresh ─────────────────────────────────────────────────────
 
+/** Off by default: API-key connections stay out of the background quota refresh (#22007). */
+export const APIKEY_QUOTA_REFRESH_FLAG = "APIKEY_QUOTA_REFRESH_ENABLED";
+
 export function isQuotaRefreshableConnection(
   connection: Record<string, unknown> | null | undefined
 ): boolean {
   if (!connection || !connection.isActive) return false;
   if (connection.authType === "oauth") return true;
+  if (!isFeatureFlagEnabled(APIKEY_QUOTA_REFRESH_FLAG)) return false;
   if (
     (connection.authType === "apikey" || connection.authType === "api_key") &&
     typeof connection.provider === "string" &&

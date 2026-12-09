@@ -1,6 +1,7 @@
 import { hasCodexCreditOptIn } from "@/lib/providers/quotaCutoffOptIns";
 import { isQuotaPreflightEnabled } from "@omniroute/open-sse/services/quotaPreflight.ts";
 import { toCodexBaseQuotaWindowName } from "@omniroute/open-sse/config/codexQuotaScopes.ts";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
 export interface QuotaPreflightPolicy {
   enabled: boolean;
@@ -12,13 +13,16 @@ export interface QuotaPreflightConnection {
   quotaWindowThresholds?: Record<string, number> | null;
 }
 
-/** Provider-window default lookup chain: exact provider id, then canonical family parent. */
+/**
+ * Provider-window default lookup chain: exact provider id, then, with
+ * APIKEY_QUOTA_REFRESH_ENABLED on (off by default), the kimi-coding family parent.
+ */
 function providerWindowDefaultsFor(
   policy: QuotaPreflightPolicy,
   provider: string
 ): Record<string, number> {
   const exact = policy.providerWindowDefaults[provider];
-  if (provider === "kimi-coding-apikey") {
+  if (provider === "kimi-coding-apikey" && isFeatureFlagEnabled("APIKEY_QUOTA_REFRESH_ENABLED")) {
     const family = policy.providerWindowDefaults["kimi-coding"];
     if (family && exact) return { ...family, ...exact };
     if (family) return family;
