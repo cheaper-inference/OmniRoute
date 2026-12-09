@@ -3,7 +3,7 @@
  * messages[].reasoning_content (Qwen Code v0.29.4, issue 11045); Fireworks accepts
  * messages[].reasoning_content but answers 400 "Extra inputs are not permitted" to the mirrored
  * messages[].reasoning (issue 11657); Fireworks also breaks when a request carries both
- * reasoning_effort and thinking (Crush v0.105.0 coordinator.go, oh-my-pi 19.4.5 fireworks rules).
+ * reasoning_effort and thinking (Crush v0.105.0 coordinator.go, another open-source client's Fireworks rules).
  */
 import "../_setup/isolateDataDir.ts";
 import assert from "node:assert/strict";

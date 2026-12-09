@@ -3,8 +3,7 @@
  * stored image fails every later turn too, so the image is replaced by a text note naming the
  * type and the target. The bytes are never echoed.
  *  - xAI accepts png, jpeg and webp only (OpenCode 2.4.5, `session/model-request.ts`).
- *  - OpenAI and Codex Responses reject svg, bmp and tiff (Hermes 0.23.6,
- *    `agent/codex_responses_adapter.py`).
+ *  - OpenAI and Codex Responses reject svg, bmp and tiff (seen in an open-source agent client).
  * Only `data:image/...` URLs are judged; a remote URL is left to the provider.
  */
 type Target = "xai" | "openai" | "codex";

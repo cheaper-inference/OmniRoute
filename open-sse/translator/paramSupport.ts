@@ -96,7 +96,7 @@ const STRIP_RULES: StripRule[] = [
     drop: ["thinking", "reasoning_effort"],
   },
   // Fireworks breaks when a request carries both `reasoning_effort` and `thinking` (Crush v0.105.0
-  // `coordinator.go` sends only one; oh-my-pi 19.4.5 `drop-thinking-when-reasoning-effort`). Keep
+  // `coordinator.go` sends only one; another open-source client's `drop-thinking-when-reasoning-effort` rule). Keep
   // the effort, drop `thinking`; `thinking` alone is untouched.
   {
     provider: "fireworks",
