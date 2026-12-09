@@ -611,8 +611,43 @@ export async function cleanupExpiredLogs() {
   let trimmedCallLogs = 0;
   let trimmedProxyLogs = 0;
 
+  const { deleteFromTableBeforeInBatches, deleteWholeDaysBefore, tableExists } =
+    await import("../db/cleanup/usagePurge");
+
+  const deleteTableBeforeWithPartialCount = async (
+    target: Parameters<typeof deleteFromTableBeforeInBatches>[0],
+    cutoffIso: string
+  ): Promise<number> => {
+    const progress = { deleted: 0 };
+    try {
+      await deleteFromTableBeforeInBatches(target, cutoffIso, { progress });
+    } catch {
+      /* table may not exist or later batch failed after earlier batches committed */
+    }
+    return progress.deleted;
+  };
+
+  const AUDIT_LOG_DELETE_BATCH_SIZE = 10_000;
+  const deleteAuditLogsBeforeWithPartialCount = async (cutoffIso: string): Promise<number> => {
+    let deleted = 0;
+    try {
+      while (true) {
+        const batch = auditRepositories.legacySync.deleteAuditLogRowsBefore(
+          db,
+          cutoffIso,
+          AUDIT_LOG_DELETE_BATCH_SIZE
+        );
+        deleted += batch;
+        if (batch < AUDIT_LOG_DELETE_BATCH_SIZE) return deleted;
+        await new Promise<void>((resolve) => setImmediate(resolve));
+      }
+    } catch {
+      /* table may not exist or later batch failed after earlier batches committed */
+    }
+    return deleted;
+  };
+
   try {
-    const { tableExists, deleteWholeDaysBefore } = await import("../db/cleanup/usagePurge");
     if (tableExists("usage_history")) {
       // This pass runs at boot, before the periodic retention job, and the rows it
       // removes are the only source daily_usage_summary and daily_team_usage_summary
@@ -656,32 +691,22 @@ export async function cleanupExpiredLogs() {
     /* table may not exist */
   }
 
-  try {
-    const r3 = db.prepare("DELETE FROM proxy_logs WHERE timestamp < ?").run(callCutoff);
-    deletedProxyLogs = r3.changes;
-  } catch {
-    /* table may not exist */
-  }
+  deletedProxyLogs = await deleteTableBeforeWithPartialCount(
+    { table: "proxy_logs", column: "timestamp", cutoff: "iso" },
+    callCutoff
+  );
 
-  try {
-    const r4 = db.prepare("DELETE FROM request_detail_logs WHERE timestamp < ?").run(callCutoff);
-    deletedRequestDetailLogs = r4.changes;
-  } catch {
-    /* legacy table may not exist */
-  }
+  deletedRequestDetailLogs = await deleteTableBeforeWithPartialCount(
+    { table: "request_detail_logs", column: "timestamp", cutoff: "iso" },
+    callCutoff
+  );
 
-  try {
-    deletedAuditLogs = auditRepositories.legacySync.deleteAuditLogRowsBefore(db, appCutoff);
-  } catch {
-    /* table may not exist */
-  }
+  deletedAuditLogs = await deleteAuditLogsBeforeWithPartialCount(appCutoff);
 
-  try {
-    const r6 = db.prepare("DELETE FROM mcp_tool_audit WHERE created_at < ?").run(mcpCutoff);
-    deletedMcpAuditLogs = r6.changes;
-  } catch {
-    /* table may not exist */
-  }
+  deletedMcpAuditLogs = await deleteTableBeforeWithPartialCount(
+    { table: "mcp_tool_audit", column: "created_at", cutoff: "iso" },
+    mcpCutoff
+  );
 
   // Enforce row count limits to prevent unbounded DB growth (batched to avoid long locks)
   const BATCH_SIZE = 5000;
@@ -712,6 +737,7 @@ export async function cleanupExpiredLogs() {
         trimmedProxyLogs += trimmed.changes;
         currentProxyCount.cnt -= trimmed.changes;
         if (trimmed.changes === 0) break;
+        await new Promise<void>((resolve) => setImmediate(resolve));
       }
     } catch {
       /* best effort */
