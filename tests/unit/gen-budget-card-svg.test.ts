@@ -98,15 +98,15 @@ test(
   }
 );
 
-test("the card embeds only the mono subset, draws Switzer as outlines and nothing external", async () => {
+test("the card embeds only the mono subset, draws Inter as outlines and nothing external", async () => {
   const svg = await renderBudgetCard();
-  // Switzer is never embedded (FFL): only the code roles keep a face, the OFL IBM Plex Mono subset.
+  // The OFL IBM Plex Mono subset is the only embedded face.
   assert.equal((svg.match(/@font-face/g) || []).length, 1);
   assert.ok(svg.includes(`font-family:"CI Mono"`), "CI Mono");
-  for (const family of ["CI Serif", "CI Sans", "Switzer"]) {
+  for (const family of ["CI Serif", "CI Sans", "Inter", "Switzer"]) {
     assert.ok(!svg.includes(`font-family:"${family}"`), `${family} must not be embedded`);
   }
-  assert.match(svg, /<use href="#g[0-9a-z]+"/, "the Switzer text is drawn as outlines");
+  assert.match(svg, /<use href="#g[0-9a-z]+"/, "the Inter text is drawn as outlines");
   assert.doesNotMatch(svg, /https?:\/\/(?!www\.w3\.org\/2000\/svg)|@import|<script|<foreignObject/);
   assert.match(svg, /^<svg viewBox="0 0 1200 \d+" [^>]*role="img"/);
   assert.ok(Buffer.byteLength(svg) < 200 * 1024, "must stay under the 200 KB studio target");

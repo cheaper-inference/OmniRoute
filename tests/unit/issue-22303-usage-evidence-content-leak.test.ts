@@ -7,7 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCredentialSseTransform } from "../../src/lib/streamingCredentialTransform.ts";
-import { classifyField } from "../../src/lib/sseTextTransform.ts";
+import { isMetadataSubtree } from "../../src/lib/sseTextTransform.ts";
 
 async function run(transform: TransformStream, chunks: string[]): Promise<string> {
   const writer = transform.writable.getWriter();
@@ -66,9 +66,12 @@ const usageChunk = (usageEvidence: unknown) =>
     timings: { predicted_per_second: 23.658 },
   })}\n\n`;
 
-test("#22303 usage_evidence is metadata, not streamed content", () => {
-  assert.equal(classifyField("usage_evidence", ""), null);
-  assert.equal(classifyField("usage_evidence", "usage"), null);
+test("#22303 usage_evidence is an envelope metadata subtree, not payload", () => {
+  assert.equal(isMetadataSubtree("usage_evidence", "root"), true);
+  assert.equal(isMetadataSubtree("usage_evidence", "message"), true);
+  assert.equal(isMetadataSubtree("usage_evidence", "response"), true);
+  assert.equal(isMetadataSubtree("usage_evidence", "x_groq"), true);
+  assert.equal(isMetadataSubtree("usage_evidence", "payload"), false);
 });
 
 test("#22303 streamed usage_evidence stays out of the assembled answer", async () => {

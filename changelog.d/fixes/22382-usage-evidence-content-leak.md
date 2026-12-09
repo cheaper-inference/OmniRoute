@@ -1,1 +1,0 @@
-- **fix(sse):** `usage.usage_evidence.*.source` strings are no longer walked as streamed answer text, so a usage chunk no longer appends `reportedreported…` to `delta.content` (tool-call turns stay text-free) and the evidence stays inside `usage` ([#22382](https://github.com/cheaper-inference/OmniRoute/pull/22382)) — thanks @TuanNancy

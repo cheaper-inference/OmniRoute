@@ -29,6 +29,17 @@ const RESULT_PAGE = `<table><tr><td><a rel="nofollow" href="https://example.com/
 
 let calls: string[] = [];
 
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+}
+
+const isDuckDuckGo = (url: string) => hostOf(url) === "lite.duckduckgo.com";
+const isBraveSearch = (url: string) => hostOf(url) === "api.search.brave.com";
+
 function stubFetch(duckDuckGoBody: string) {
   calls = [];
   setSafeOutboundPinnedFetchTestOverride(
@@ -37,13 +48,13 @@ function stubFetch(duckDuckGoBody: string) {
   globalThis.fetch = (async (input: unknown) => {
     const url = String(input);
     calls.push(url);
-    if (url.includes("duckduckgo.com")) {
+    if (isDuckDuckGo(url)) {
       return new Response(duckDuckGoBody, {
         status: 200,
         headers: { "content-type": "text/html" },
       });
     }
-    if (url.includes("api.search.brave.com")) {
+    if (isBraveSearch(url)) {
       return Response.json({
         web: { results: [{ title: "T", url: "https://example.com/", description: "d" }] },
       });
@@ -68,14 +79,8 @@ test("handleSearch fails over to the alternate provider when DuckDuckGo serves t
     alternateProvider: "brave-search",
     alternateCredentials: { apiKey: "test-key", connectionId: "c1" },
   } as never)) as { success: boolean; data?: { provider: string; results: unknown[] } };
-  assert.ok(
-    calls.some((u) => u.includes("duckduckgo.com")),
-    "DuckDuckGo was contacted"
-  );
-  assert.ok(
-    calls.some((u) => u.includes("api.search.brave.com")),
-    "the alternate was tried"
-  );
+  assert.ok(calls.some(isDuckDuckGo), "DuckDuckGo was contacted");
+  assert.ok(calls.some(isBraveSearch), "the alternate was tried");
   assert.equal(result.success, true);
   assert.equal(result.data?.provider, "brave-search");
   assert.equal(result.data?.results.length, 1);

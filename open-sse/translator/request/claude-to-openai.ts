@@ -12,6 +12,7 @@ import {
   readClaudeOutputSchema,
 } from "../helpers/claudeOutputFormat.ts";
 import { chatStrictFrom } from "../helpers/toolStrict.ts";
+import { createToolHistoryError } from "../helpers/toolArguments.ts";
 
 type JsonRecord = Record<string, unknown>;
 const TOOL_CHOICE_ANY = ["a", "n", "y"].join("");
@@ -346,6 +347,16 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
     result.messages.push({ role: "user", content: "(continue)" });
   }
 
+  // Nothing is left to send: the client sent no message, or translateRequest dropped them all
+  // (for example one lone tool_result whose tool_use is not in the request). An empty `messages`
+  // array only fails upstream, so refuse it here.
+  if (result.messages.length === 0 && Array.isArray(body.messages)) {
+    throw createToolHistoryError(
+      "No message of the request can be sent upstream: a tool_result needs the tool_use that it answers",
+      "invalid_request_error"
+    );
+  }
+
   const nativeWebSearchTarget = nativeWebSearchTargetFormat(credentials);
   const useResponsesWebSearch = nativeWebSearchTarget === FORMATS.OPENAI_RESPONSES;
   // Gemini/Antigravity grounding is enabled only when the Claude server tool is the
@@ -626,6 +637,11 @@ function convertClaudeMessage(
       : msg.role === "system"
         ? "system"
         : "assistant";
+
+  // A content that is one bare block object (not an array) is that one block, as in openai-to-claude.
+  if (msg.content && typeof msg.content === "object" && !Array.isArray(msg.content)) {
+    msg = { ...msg, content: [msg.content] };
+  }
 
   // Simple string content
   if (typeof msg.content === "string") {
