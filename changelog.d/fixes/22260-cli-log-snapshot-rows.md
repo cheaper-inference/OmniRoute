@@ -1,0 +1,1 @@
+- **fix(cli):** Print, filter, and export each entry in an `omniroute logs` snapshot, producing an empty file when no entries match ([#22260](https://github.com/cheaper-inference/OmniRoute/pull/22260)) — thanks @fabioKoruja00

@@ -25,12 +25,17 @@
  *
  * Usage:
  *   node scripts/check/check-install-upgrade.mjs [--from <version>] [--skip-upgrade]
+ *                                                [--tarball <path>]
  *
  * `--from` pins the previous version (default: the current `latest` dist-tag on npm).
+ * `--tarball` (or OMNIROUTE_PACKED_TARBALL) installs an already-packed tarball instead of
+ * packing the tree again — the npm-publish workflow packs once and proves that one file.
+ * Its package.json name/version must match ./package.json. Without it the gate packs
+ * itself, as it always did.
  * Requires `npm run build:cli` first — this is a --with-build gate, like check:pack-boot.
  */
 
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -38,17 +43,26 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 
+import {
+  installedCliArgs,
+  obtainTarball,
+  packageRootFor,
+  planGlobalInstall,
+  readSmokeOption,
+  runSmokeNpm,
+  createStartupEvidence,
+  stopChild,
+  resolvePrebuiltTarballOption,
+  verifyPrebuiltTarball,
+  verifyTarballDigest,
+} from "./check-pack-boot.mjs";
+
 const BOOT_DEADLINE_MS = 180_000;
 const POLL_INTERVAL_MS = 2_000;
 const ALLOWLIST_PATH = "config/quality/install-upgrade-allowlist.json";
 
 const log = (msg) => console.log(`[install-upgrade] ${msg}`);
 const warn = (msg) => console.log(`[install-upgrade] ⚠️  ${msg}`);
-
-/** Root of the installed package inside an `npm install -g --prefix` tree. */
-function packageRootFor(prefix) {
-  return path.join(prefix, "lib", "node_modules", "omniroute");
-}
 
 /**
  * Credential for the health probe.
@@ -98,12 +112,6 @@ function derivePackagedCliToken(prefix, dataDir) {
     // probe running (it will fail loudly on its own) instead of crashing the gate here.
     return null;
   }
-}
-
-function pickTarball(packJson) {
-  const filename = JSON.parse(packJson)?.[0]?.filename;
-  if (!filename) throw new Error("npm pack --json returned no filename");
-  return filename;
 }
 
 /** Free-ish port per phase so a leaked child from a previous run cannot collide. */
@@ -173,25 +181,33 @@ function findDb(dataDir) {
 }
 
 /** Boot an installed CLI and poll health. Returns { ok, version, failures, tail }. */
-async function bootAndProbe({ prefix, dataDir, port, expectVersion, label }) {
-  const binPath = path.join(prefix, "bin", "omniroute");
-  if (!fs.existsSync(binPath)) {
-    return { ok: false, failures: [`${label}: bin not found at ${binPath}`], tail: [] };
+async function bootAndProbe({ prefix, dataDir, port, expectVersion, label, requireNative }) {
+  const [command, args] = installedCliArgs(prefix, [
+    "serve",
+    "--port",
+    String(port),
+    "--log",
+    "--no-open",
+  ]);
+  if (!fs.existsSync(command)) {
+    return { ok: false, failures: [`${label}: bin not found at ${command}`], tail: [] };
   }
   const cliToken = derivePackagedCliToken(prefix, dataDir);
   const probeHeaders = {
     [INTERNAL_SERVICE_HEADER]: INTERNAL_SERVICE_TOKEN,
     ...(cliToken ? { "x-omniroute-cli-token": cliToken } : {}),
   };
-  const child = spawn(binPath, ["serve", "--port", String(port)], {
+  const child = spawn(command, args, {
     env: {
       ...process.env,
       PORT: String(port),
+      OMNIROUTE_SERVER_HOST: "127.0.0.1",
       DATA_DIR: dataDir,
       JWT_SECRET: "install-upgrade-gate-secret-with-sufficient-length",
       API_KEY_SECRET: "install-upgrade-gate-api-key-secret-long",
       DISABLE_SQLITE_AUTO_BACKUP: "true",
       OMNIROUTE_SKIP_SYSTEM_TRUST: "1",
+      OMNIROUTE_PACK_BOOT_FORCE_SQLJS: "0",
       OMNIROUTE_INTERNAL_SERVICE_TOKEN: INTERNAL_SERVICE_TOKEN,
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -199,10 +215,16 @@ async function bootAndProbe({ prefix, dataDir, port, expectVersion, label }) {
   });
 
   const tail = [];
+  const nativeEvidence = createStartupEvidence("better-sqlite3");
   const keepTail = (chunk) => {
+    nativeEvidence.push(chunk);
     tail.push(String(chunk));
     while (tail.length > 80) tail.shift();
   };
+  child.once("error", (error) => {
+    keepTail(error.message);
+    childExit = -1;
+  });
   child.stdout.on("data", keepTail);
   child.stderr.on("data", keepTail);
   let childExit = null;
@@ -240,6 +262,10 @@ async function bootAndProbe({ prefix, dataDir, port, expectVersion, label }) {
                 : "")
           );
         }
+        if (requireNative) {
+          const failure = nativeEvidence.failure();
+          if (failure) failures.push(`${label}: ${failure}`);
+        }
         result = { ok: failures.length === 0, version: reportedVersion, failures, tail };
         break;
       }
@@ -249,13 +275,7 @@ async function bootAndProbe({ prefix, dataDir, port, expectVersion, label }) {
     await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
   }
 
-  try {
-    if (childExit === null) process.kill(-child.pid, "SIGTERM");
-  } catch {
-    /* already gone */
-  }
-  // Give the process a moment to flush and release the SQLite handle before we read the file.
-  await new Promise((r) => setTimeout(r, 3_000));
+  await stopChild(child);
   return result;
 }
 
@@ -271,15 +291,11 @@ async function bootAndProbe({ prefix, dataDir, port, expectVersion, label }) {
  *
  * So: surface the truncation at the install, where it is unambiguous.
  */
-function npmInstallInto(prefix, spec, label = spec) {
-  // spawnSync (not execFileSync): execFileSync forwards the child's stderr straight to the
-  // parent's, so the ENOSPC warnings scrolled past in CI without the script ever seeing
-  // them. spawnSync hands both streams back.
-  const run = spawnSync(
-    "npm",
-    ["install", "-g", "--prefix", prefix, "--no-audit", "--no-fund", spec],
-    { encoding: "utf8", maxBuffer: 512 * 1024 * 1024 }
-  );
+function npmInstallInto(prefix, spec, label, workDir, profile) {
+  // Keep npm stderr available even on success: per-entry disk errors may exit 0.
+  const { args, cwd, env } = planGlobalInstall({ workDir, prefix, spec, profile });
+  log(`${label}: profile=${profile}`);
+  const run = runSmokeNpm(args, { cwd, env, encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
   const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
   // Keep the install log visible, but a truncated package emits thousands of identical
   // warnings — collapse them so the real message is not buried.
@@ -353,7 +369,22 @@ async function main() {
     console.error("[install-upgrade] dist/server.js missing — run `npm run build:cli` first");
     process.exit(2);
   }
-  const version = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
+  const rootManifest = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  const version = rootManifest.version;
+  let prebuilt;
+  try {
+    prebuilt = resolvePrebuiltTarballOption(args);
+    // Validate before creating the work directory: a bad --tarball fails fast, packs nothing.
+    if (prebuilt) {
+      prebuilt = verifyPrebuiltTarball(prebuilt, {
+        expectedName: rootManifest.name,
+        expectedVersion: version,
+      });
+    }
+  } catch (e) {
+    console.error(`[install-upgrade] FAIL — ${e.message}`);
+    process.exit(1);
+  }
   const allowlist = loadAllowlist(ROOT);
   // NOT os.tmpdir(): on the self-hosted runner /tmp is a 12 GB tmpfs backed by RAM, while
   // the root filesystem has ~66 GB free. This gate needs ~12 GB, so it exhausted the tmpfs
@@ -373,16 +404,22 @@ async function main() {
     // v3.8.50 publish `npm pack` alone took 24m37s, leaving 5 of the step's 30-minute
     // budget for two installs and two boots. Without a duration here the log showed
     // only "packing…" then a timeout, which reads like a hang and is not.
+    // The prebuilt tarball lives outside `tmp`, so the cleanup in `finally` never deletes
+    // the file the publish job still has to upload.
     const packStarted = Date.now();
-    log(`packing v${version}…`);
-    const packOut = execFileSync("npm", ["pack", "--json", "--pack-destination", tmp], {
-      cwd: ROOT,
-      encoding: "utf8",
-      maxBuffer: 128 * 1024 * 1024,
+    if (prebuilt) log(`using prebuilt tarball ${prebuilt} (v${version}) — not packing`);
+    else log(`packing v${version}…`);
+    const { tarball, packed } = obtainTarball({
+      root: ROOT,
+      destDir: tmp,
+      prebuilt,
+      expectedName: rootManifest.name,
+      expectedVersion: version,
     });
-    const tarball = path.join(tmp, pickTarball(packOut));
     const packMb = (fs.statSync(tarball).size / 1024 / 1024).toFixed(1);
-    log(`packed in ${Math.round((Date.now() - packStarted) / 1000)}s (${packMb} MB)`);
+    if (packed) log(`packed in ${Math.round((Date.now() - packStarted) / 1000)}s (${packMb} MB)`);
+    else log(`prebuilt tarball verified (${packMb} MB)`);
+    await verifyTarballDigest(tarball, readSmokeOption(args, "--tarball-sha256"));
 
     // Each install tree is ~3 GB and this run builds two of them, side by side, plus the
     // ~275 MB tarball. On the v3.8.50 publish run that overflowed the runner disk mid-way
@@ -405,13 +442,17 @@ async function main() {
     const aPrefix = path.join(tmp, "a-prefix");
     const aData = path.join(tmp, "a-data");
     fs.mkdirSync(aData, { recursive: true });
-    npmInstallInto(aPrefix, tarball, "clean install");
+    const profile = readSmokeOption(args, "--install-profile") ?? "ignore-scripts";
+    const previousProfile = readSmokeOption(args, "--previous-install-profile") ?? "default";
+    const requireNative = args.includes("--require-native");
+    npmInstallInto(aPrefix, tarball, "clean install", tmp, profile);
     const a = await bootAndProbe({
       prefix: aPrefix,
       dataDir: aData,
       port: pickPort(0),
       expectVersion: version,
       label: "clean",
+      requireNative,
     });
     failures.push(...a.failures);
     const cleanBooted = a.ok;
@@ -451,7 +492,13 @@ async function main() {
       const bData = path.join(tmp, "b-data");
       fs.mkdirSync(bData, { recursive: true });
 
-      npmInstallInto(bPrefix, `omniroute@${previous}`, `previous(${previous}) install`);
+      npmInstallInto(
+        bPrefix,
+        `omniroute@${previous}`,
+        `previous(${previous}) install`,
+        tmp,
+        previousProfile
+      );
       const before = await bootAndProbe({
         prefix: bPrefix,
         dataDir: bData,
@@ -466,18 +513,30 @@ async function main() {
           `previous version ${previous} did not boot cleanly — upgrade path unverified`
         );
         for (const f of before.failures) warn(f);
+        if (requireNative)
+          failures.push(`previous version ${previous} did not boot; upgrade unverified`);
       } else {
         const beforeDb = findDb(bData);
         const beforeTables = beforeDb ? readTables(beforeDb) : new Set();
         log(`previous(${previous}) schema: ${beforeTables.size} tables — upgrading in place`);
+        if (!beforeDb) throw new Error("previous version did not create a database to upgrade");
+        const db = new DatabaseSync(beforeDb);
+        try {
+          db.prepare(
+            "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'debugMode', 'true')"
+          ).run();
+        } finally {
+          db.close();
+        }
 
-        npmInstallInto(bPrefix, tarball, "upgrade install");
+        npmInstallInto(bPrefix, tarball, "upgrade install", tmp, profile);
         const after = await bootAndProbe({
           prefix: bPrefix,
           dataDir: bData,
           port: pickPort(2),
           expectVersion: version,
           label: "upgraded",
+          requireNative,
         });
         failures.push(...after.failures);
         if (after.ok) log(`upgrade healthy on v${after.version}`);
@@ -488,6 +547,21 @@ async function main() {
         }
 
         const afterDb = findDb(bData);
+        if (afterDb) {
+          const upgradedDb = new DatabaseSync(afterDb, { readOnly: true });
+          try {
+            const setting = upgradedDb
+              .prepare(
+                "SELECT value FROM key_value WHERE namespace = 'settings' AND key = 'debugMode'"
+              )
+              .get();
+            if (setting?.value !== "true")
+              failures.push("upgrade lost the existing debugMode setting");
+            else log("existing debugMode setting survived the upgrade");
+          } finally {
+            upgradedDb.close();
+          }
+        }
         upgradedTables = afterDb ? readTables(afterDb) : null;
         if (!upgradedTables) {
           failures.push("upgraded: database disappeared after the upgrade");
@@ -531,11 +605,13 @@ async function main() {
     if (failures.length) {
       console.error(`[install-upgrade] FAIL — ${failures.length} problem(s):`);
       for (const f of failures) console.error(`  ✗ ${f}`);
-      process.exit(1);
+      return 1;
     }
     log("PASS — clean install and upgrade path both boot; schema converges.");
-    process.exit(0);
+    return 0;
   } finally {
+    // Return the verdict instead of exiting here: `process.exit()` inside the `try` skipped
+    // this cleanup and left both install trees behind on every run (#20643).
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
@@ -546,8 +622,11 @@ if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)
 ) {
-  main().catch((err) => {
-    console.error(`[install-upgrade] crashed: ${err?.message ?? err}`);
-    process.exit(1);
-  });
+  main().then(
+    (code) => process.exit(code),
+    (err) => {
+      console.error(`[install-upgrade] crashed: ${err?.message ?? err}`);
+      process.exit(1);
+    }
+  );
 }

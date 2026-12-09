@@ -4,38 +4,27 @@
 
 ---
 
-> **Chanzo cha kweli:** `src/lib/guardrails/`
-> **Imesasishwa mwisho:** 2026-10-17 — v3.8.52 (imeongeza [Ufunikaji na mipaka](#coverage-and-limits):
-> ni routes gani na njia za majibu ambazo hooks hufikia, vichwa vya kuzima vilivyounganishwa (#16412),
-> hali ya kuzuia injection kama mpaka wa lazima (#16413), na nini kinaona jibu kabla ya post-call)
+> **Chanzo cha ukweli:** `src/lib/guardrails/`
 
-Guardrails hutekeleza usalama, sera, na mabadiliko ya maudhui kwenye mpaka
-kati ya OmniRoute na watoa huduma wa upstream. Kila guardrail inaweza kukagua
-(na kwa hiari kukataa, kubadilisha, au kutia maelezo) payloads za maombi
-(`preCall`) na majibu ya upstream (`postCall`).
+Walinzi hutekeleza mabadiliko ya usalama, sera na maudhui kwenye mpaka kati ya OmniRoute na watoa huduma wa juu. Kila kituo cha ulinzi kinaweza kukagua (na kwa hiari kukataa, kubadilisha, au kufafanua) ombi la upakiaji (`preCall`) na majibu ya juu (`postCall`).
 
-Mfumo ni **fail-open**: ikiwa guardrail itatupia hitilafu wakati wa utekelezaji,
-registry hurekodi kosa na kuendelea na guardrail inayofuata badala ya kufeli
-ombi. Kuzuia ni uamuzi wa wazi (`block: true`), kamwe si ajali. Ubaguzi mmoja
-ni ombi lililositishwa: wakati `signal` ya mwitaji imesitishwa, guardrail
-inayotupia hitilafu hukataa utekelezaji wa hook badala ya kurukwa.
+Mfumo ni** kushindwa-wazi** : ikiwa safu ya ulinzi itarusha wakati wa kutekeleza, sajili hurekodi hitilafu na kuendelea na mlinzi unaofuata badala ya kushindwa ombi. Kuzuia ni uamuzi wa wazi (`block: true`), kamwe sio ajali. Isipokuwa moja ni ombi lililoghairiwa: wakati `signal` ya mpigaji simu imefutwa, mlinzi wa kutupa hukataa kukimbia kwa ndoano badala ya kurukwa.
 
-Hooks **hazifanyi** kazi kwenye kila route au kila jibu. Soma
-[Ufunikaji na mipaka](#coverage-and-limits) kabla ya kutegemea guardrail kama
-udhibiti wa usalama.
+kulabu kufanya** sivyo** endesha kwa kila njia au kila jibu. Soma [Chanjo na vikomo](#coverage-and-limits) kabla ya kutegemea ulinzi kama udhibiti wa usalama.
 
 ## Walinzi Waliojengwa Ndani
 
-Usajili hupakia kiotomatiki nguzo sita kwa mpangilio wa kipaumbele wa uingizaji (ona `registry.ts` → `registerDefaultGuardrails()`):
+Usajili hupakia kiotomatiki safu hizi za ulinzi kwa mpangilio wa kipaumbele wa uingizaji (ona `registry.ts` → `registerDefaultGuardrails()`):
 
-| Kipaumbele | Jina                | Hatua          | Faili                 |
-| ---------- | ------------------- | -------------- | --------------------- |
-| `5`        | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`        | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`        | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`       | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`       | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`       | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Kipaumbele | Jina                | Hatua          | Faili                     |
+| ---------- | ------------------- | -------------- | ------------------------- |
+| `1`        | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`        | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`        | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`        | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`       | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`       | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`       | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Nambari za kipaumbele cha chini zinaendeshwa** kwanza** .
 
@@ -86,7 +75,7 @@ Ombi la ombi linalooana la OpenAI-loop lenyewe (`callVisionModelSingle()` in `vi
 
 #### Eleza akiba (`modalityBridge/bridgeCache.ts`)
 
-Akiba ya LRU + TTL kumbukumbu kwa matokeo ya kuelezea, mchakato ulioshirikiwa kote. Ufunguo = `sha256(imageRef + composedPrompt + configuredBridgeModel)` wenye uundaji wa kiambishi awali cha urefu (hakuna migongano ya mipaka ya uga). Sehemu ya mfano ni** imesanidiwa** mfano wa daraja, sio mfano ambao ulijibu — `callVisionModel` unaweza kurudi nyuma ndani, na kuweka kwa kila jaribio kunaweza kugawanya kashe. Ufafanuzi ulioshindwa hauhifadhiwi kamwe. Mipangilio:
+Akiba ya LRU + TTL kumbukumbu kwa matokeo ya kuelezea, mchakato ulioshirikiwa kote. Ufunguo = `sha256(imageRef + composedPrompt + configuredBridgeModel)` wenye kutunga kiambishi awali cha urefu (hakuna migongano ya mipaka ya uga). Sehemu ya mfano ni** imesanidiwa** modeli ya daraja, sio mfano ambao ulijibu — `callVisionModel` unaweza kurudi nyuma ndani, na kuweka kwa kila jaribio kunaweza kugawanya kashe. Ufafanuzi ulioshindwa hauhifadhiwi kamwe. Mipangilio:
 
 | Ufunguo                         | Chaguomsingi | Masafa  |
 | ------------------------------- | ------------ | ------- |
@@ -96,7 +85,7 @@ Akiba ya LRU + TTL kumbukumbu kwa matokeo ya kuelezea, mchakato ulioshirikiwa ko
 
 #### Urekebishaji wa picha ya mbali (kuchota kitanzi cha kibinafsi describe/base64 )
 
-Wakati daraja linachota a** kijijini** taswira yenyewe — the Anthropic inaelezea kujiita binafsi na ubadilishaji wa fomati ya claude-waya-base64 (`ensureBase64ImagesForClaudeWire`), zote mbili kupitia `fetchRemoteImageAsDataUri()` katika `visionBridgeHelpers.ts` — data inayotokana URI hupitishwa `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) kabla ya kupachikwa katika ombi la mfano wa maono. Picha kubwa zimepunguzwa hadi a** Ukingo mrefu wa 2048px** (kulingana na kikomo cha kubadilisha ukubwa OpenAI/Anthropic tayari kinatumika upande wa seva), ambayo hupunguza upakiaji bytes/latency bila kubadilisha kile mtindo wa maono unaona. Kubadilisha ukubwa hutumia `sharp`, iliyopakiwa kupitia uingizaji wa nguvu: kwenye jukwaa ambalo mfumo wake wa binary wa asili unashindwa kupakia, `normalizeDataUri()`** kamwe hurusha** — inarudi kwenye upitishaji wa baiti asili, kwa hivyo njia describe/base64-conversion huendelea kufanya kazi kila wakati. Baiti zisizo za picha (uchoraji ambao haukurudisha picha inayoweza kusimbua) pia hupitishwa bila kuguswa. Urekebishaji huu unatokana na picha ambazo daraja huchota kwa — yake ya kujiita haitumiki kamwe kwa malipo ghafi ya mpigaji simu, kulingana na kanuni ya ugeuzaji ya kuchagua kuingia pekee (Kanuni Ngumu #20).
+Wakati daraja linachota a** kijijini** taswira yenyewe — the Anthropic inaelezea kujiita binafsi na ubadilishaji wa fomati ya claude-waya-base64 (`ensureBase64ImagesForClaudeWire`), zote mbili kupitia `fetchRemoteImageAsDataUri()` katika `visionBridgeHelpers.ts` — data inayotokana URI hupitishwa `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) kabla ya kupachikwa katika ombi la mfano wa maono. Picha kubwa zimepunguzwa hadi a** Ukingo mrefu wa 2048px** (kulingana na kikomo cha kubadilisha ukubwa OpenAI/Anthropic tayari kinatumika upande wa seva), ambayo hupunguza upakiaji bytes/latency bila kubadilisha kile mtindo wa maono unaona. Kubadilisha ukubwa hutumia `sharp`, iliyopakiwa kupitia uingizaji wa nguvu: kwenye jukwaa ambalo mfumo wake wa binary wa asili unashindwa kupakia, `normalizeDataUri()`** kamwe hurusha** — inarudi kwenye upitishaji wa baiti asili, kwa hivyo njia describe/base64-conversion huendelea kufanya kazi kila wakati. Baiti zisizo za picha (uchoraji ambao haukurudisha picha inayoweza kusimbuwa) pia hupitishwa bila kuguswa. Urekebishaji huu unatokana na picha ambazo daraja huchota kwa — yake ya kujiita haitumiki kamwe kwa malipo ghafi ya mpigaji simu, kulingana na kanuni ya ugeuzaji ya kuchagua kuingia pekee (Kanuni Ngumu #20).
 
 #### Mipangilio ya schema + uhamiaji
 
@@ -128,7 +117,7 @@ Mtiririko:
 2. Tatua mipangilio `modalityBridgeAudio*` na utoe sehemu za sauti za kiwango cha juu zinazoweza kugawanywa kutoka kwa kila ujumbe kupitia kigunduzi cha `detectMediaParts()` kilichoshirikiwa. Maumbo ya waya yanayotumika ni OpenAI `input_audio`, `audio_url`, na `source.media_type: "audio/*"`. Sauti iliyopachikwa imegunduliwa kwa kuelekeza lakini haiondolewi na njia ya kuunganisha. Kazi imefungwa na `modalityBridgeAudioMaxClips`; sehemu za baadaye hukaa bila kuguswa.
 3. Heshimu `provider/model` iliyosanidiwa, au acha `selectAudioBridgeModel()` itembee `AUDIO_TRANSCRIPTION_PROVIDERS` kwa mpangilio thabiti wa katalogi na uchague muundo wa kwanza wenye kitambulisho kinachotumika cha mtoa huduma.
 4. `callAudioTranscription()` hubadilisha sauti ya base64/data-URI kuwa `file` ya sehemu nyingi , au kupakua `audio_url` ya mbali kupitia walinzi wa nje wa umma pekee wenye pini DNS na MB 25 inayofunga. Kisha POSTs faili na modeli iliyochaguliwa kwa kitanzi cha ndani `/v1/audio/transcriptions`, iliyothibitishwa na `resolveSelfLoopBearer()`. Njia iliyopo ya unukuzi hufanya uchunguzi wa kawaida wa kitambulisho, ushughulikiaji wa cooldown/rate-limit, na utumaji wa mtoa huduma.
-5. Simu zilizofanikiwa hubadilisha sehemu zao na `[Audio N]: <transcript>`. Simu huendeshwa na `Promise.allSettled`: kutofaulu kwa mtu binafsi huhifadhi sehemu hiyo asili ya sauti ( mkataba wa #4012 ). Ikiwa kila simu itashindwa na lengo limethibitishwa `supportsAudio === false`, sehemu zinakuwa `[Audio N]: (unavailable — no STT provider connected)` (mkataba wa #8430 ). Kwa lengo lisilojulikana (`null`), matokeo ya kutofaulu yote hukaa bila kuguswa. Lengwa lililothibitishwa la maandishi pekee lisilo na kitambulisho cha STT kinachoweza kutumika hupokea kificho sawa bila kutoa simu ya mtandao.
+5. Simu zilizofanikiwa hubadilisha sehemu zao na `[Audio N]: <transcript>`. Simu huendeshwa na `Promise.allSettled`: kutofaulu kwa mtu binafsi huhifadhi sehemu hiyo asili ya sauti ( mkataba wa #4012 ). Ikiwa kila simu itashindwa na lengo limethibitishwa `supportsAudio === false`, sehemu zinakuwa `[Audio N]: (unavailable — no STT provider connected)` (mkataba wa #8430 ). Kwa lengo lisilojulikana (`null`), matokeo ya kutofaulu yote hukaa bila kuguswa. Lengo lililothibitishwa la maandishi pekee na lisilo na kitambulisho cha STT kinachoweza kutumika hupokea dondoo sawa bila kutoa simu ya mtandao.
 
 Nakala zilizofanikiwa hutumia kashe LRU/TTL ya Modality Bridge ya mchakato mzima. Ufunguo unachanganya rejeleo la sauti, lebo thabiti ya operesheni `audio-transcription`, na modeli STT iliyochaguliwa; kushindwa kamwe hazihifadhiwi. Majaribio ya sauti husasisha vihesabio vya `bridged`, `cacheHits`, `failures` na `lastUsedAt` vilivyoshirikiwa. Majibu yaliyobadilishwa hubeba `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; maombi ambayo hayajaguswa hayapokei sehemu ya Daraja la Sauti.
 
@@ -147,11 +136,11 @@ Akiba iliyoshirikiwa inasalia kudhibitiwa na `modalityBridgeCacheEnabled`, `moda
 
 Huingilia sehemu za video za kiwango cha juu katika Ukamilishaji wa Gumzo `messages` na Majibu API `input` kabla ya lengo bila usaidizi wa video asili kuitwa. Maumbo yanayotumika ni `input_video`, `video_url`, `video_source`, HTTPS URLs, na data `data:video/*;base64,...` URIs. Majina matupu ya faili katika maandishi hayachukuliwi kama video.
 
-`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) inamiliki upitishaji wa ombi, hundi capability/policy, ujumlisho wa kila ombi, na mzigo wa majibu. Upataji wa — kwa kila video, akiba ya matokeo yote, inayoelezea mfuatano wa fremu (ambao huunganisha manukuu yoyote ya sauti yaliyotangazwa na mpigaji), na kwa kila jaribio metrics/abort/cleanup — hufichwa nyuma ya `processVideoPart` katika `videoBridgePipeline.ts`, inayoitwa mara moja kwa kila sehemu ya video ndani ya kitanzi cha `preCall`. Sehemu hiyo pia inafafanua mipaka ya mlango dhahiri `VideoMediaBrokerPort` (kupata baiti na kutoa sampuli za fremu), `VideoAudioTranscriptionPort` (kuunganisha manukuu ya sauti iliyotangazwa na mpigaji simu na manukuu yaliyotolewa sampuli), na `VideoDrilldownPort` (umbo la hifadhi ghafi lililorithiwa). STT ya uzalishaji na uhifadhi wa fremu huundwa kuzunguka lango inayoelezea kupitia `createVideoSttAdapter` na `createVideoDrilldownAdapter`; ya mwisho hutumia mzunguko wa maisha wa kipini opaque kilichoshirikiwa.
+`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) inamiliki upitishaji wa ombi, hundi capability/policy, ujumlisho wa kila ombi, na mzigo wa majibu. Upataji wa — kwa kila video, akiba ya matokeo yote, inayoelezea mfuatano wa fremu (ambao huunganisha manukuu yoyote ya sauti yaliyotangazwa na mpigaji), na kwa kila jaribio metrics/abort/cleanup — hufichwa nyuma ya `processVideoPart` katika `videoBridgePipeline.ts`, inayoitwa mara moja kwa kila sehemu ya video ndani ya kitanzi cha `preCall`. Sehemu hiyo pia inafafanua mipaka ya mlango dhahiri `VideoMediaBrokerPort` (kupata baiti na kutoa sampuli za fremu), `VideoAudioTranscriptionPort` (kuunganisha manukuu ya sauti iliyotangazwa na mpigaji simu na manukuu yaliyotolewa na sampuli), na `VideoDrilldownPort` (umbo la urithi wa duka ghafi). STT ya uzalishaji na uhifadhi wa fremu huundwa kuzunguka lango inayoelezea kupitia `createVideoSttAdapter` na `createVideoDrilldownAdapter`; ya mwisho hutumia mzunguko wa maisha wa kipini opaque kilichoshirikiwa.
 
-Njia ya ombi la `/v1` hadharani kamwe haiagizi nje au kuitisha mchakato mdogo. Video za mbali hupakuliwa chini ya MiB 50; video za inline base64 zina kikomo cha kihafidhina MiB 36 kilichosimbwa kwa kila video ili bahasha model/messages/framing ibaki ndani ya kikomo cha ombi la JSON la umma cha MiB 50 . Urefu wa ndani na makadirio ya ukubwa uliobainishwa huangaliwa kabla ya ugawaji. HTTPS inahitajika kwenye URL ya awali ya mbali na kila kuelekezwa kwingine, kwa kutumia walinzi wa nje wa umma pekee wenye ubandiko wa DNS. Baiti kisha huvuka mpaka kamili wa ndani wa wakala `POST /api/modality-bridge/video/extract`. Njia hiyo ni `LOCAL_ONLY` na `SPAWN_CAPABLE`, inakubali ombi la kila mchakato lililothibitishwa, linaloaminika-kitanzi-kitanzi, na haikubali kamwe URL, njia ya mfumo wa faili, inayoweza kutekelezwa, au orodha ya hoja. Bomba la ukubwa wa mwili API na kisoma mwili cha nyongeza cha kidhibiti hutekeleza kwa uhuru kofia ya kuingiza dalali ya MiB 50. Foleni yake iliyo na mipaka huendesha uchimbaji mmoja kwa wakati mmoja, inaruhusu kazi nne ambazo hazijashughulikiwa, na vifuniko vinavyosubiri kuingizwa kwa 100 MiB.
+Njia ya ombi la `/v1` hadharani kamwe haiagizi wala haitumii mchakato mdogo. Video za mbali zinapakuliwa chini ya MiB 50; video za inline base64 zina kikomo cha kihafidhina MiB 36 kilichosimbwa kwa kila video ili bahasha model/messages/framing ibaki ndani ya kikomo cha ombi la JSON la umma cha MiB 50 . Urefu wa ndani na makadirio ya ukubwa uliobainishwa huangaliwa kabla ya ugawaji. HTTPS inahitajika kwenye URL ya awali ya mbali na kila kuelekezwa kwingine, kwa kutumia walinzi wa nje wa umma pekee wenye ubandiko wa DNS. Baiti kisha huvuka mpaka kamili wa ndani wa wakala `POST /api/modality-bridge/video/extract`. Njia hiyo ni `LOCAL_ONLY` na `SPAWN_CAPABLE`, inakubali ombi la kila mchakato lililothibitishwa, linaloaminika-kitanzi-kitanzi, na haikubali kamwe URL, njia ya mfumo wa faili, inayoweza kutekelezwa, au orodha ya hoja. Bomba la ukubwa wa mwili API na kisomaji cha nyongeza cha kidhibiti hutekeleza kwa uhuru kofia ya kuingiza dalali ya MiB 50. Foleni yake iliyo na mipaka huendesha uchimbaji mmoja kwa wakati mmoja, inaruhusu kazi nne ambazo hazijashughulikiwa, na vifuniko vinavyosubiri kuingizwa kwa 100 MiB.
 
-Ndani ya wakala, `ffprobe` inasoma faili ya kibinafsi ya ndani; orodha ya ruhusa ya umbizo isiyobadilika haijumuishi orodha ya kucheza na fomati za faili ya maelezo. Kwa vyombo vinavyoruhusiwa vya MOV-familia, marejeleo ya data MOV ya nje yanasalia kuwa yamelemazwa kwa chaguomsingi, na amri isiyobadilika haijumui kuvipokea. Zote `ffprobe` na `ffmpeg` hutumia orodha iliyoidhinishwa ya itifaki ya `file` -only, uzi mmoja, safu za hoja zisizobadilika, hakuna ganda, na utekelezo uliotatuliwa kutoka `PATH`. Mitiririko ya jalada la picha iliyoambatishwa si wagombeaji wanaoweza kucheza. Mitiririko yote inayoweza kuchezwa lazima itimize vikomo, na mtiririko chaguomsingi dhahiri unapendekezwa kabla ya urejesho wa faharasa ya chini kabisa. Video zina kikomo kwa sekunde 600, pikseli 8,192 kwa kila kipimo, na pikseli chanzo 33,554,432. FFmpeg sampuli 1-16 za fremu JPEG za katikati, huteremsha chini ukingo mrefu hadi isiyozidi pikseli 1,024 bila kuongeza viingizi vidogo, na kamwe haipokei URL. Sampuli ni `uniform` kwa chaguo-msingi. Sera za `scene_aware` za hiari na `segment_aware` za majaribio hutekeleza pasi moja ya ziada isiyobadilika FFmpeg juu ya mtiririko wa ndani uliothibitishwa tayari, kuchagua mihuri ya eneo `showinfo` iliyo na mipaka, na kurudi nyuma kwa kubainishwa kwa pointi sawa za katikati juu ya kushindwa kwa kigunduzi, kuisha kwa muda, matokeo yenye hitilafu, au seti tupu ya mgombea. Hali ya ufahamu wa sehemu hutenga sampuli za pointi za katikati sawia na vipindi vilivyoidhinishwa vya eneo; ushahidi wa sehemu na tabia mbadala zimefafanuliwa hapa chini. Kofia ngumu ya fremu 16 inatumika baada ya uteuzi katika kila sera. Wakati ombi la kujua tukio lina bajeti ya fremu moja pekee, hutumia sehemu sawa ya katikati ya video kamili au dirisha la kuzingatia na kuripoti `policyEffective: uniform`: fremu moja ya tukio iliyochaguliwa haiwezi kuhifadhi ncha zote mbili za muda. Mpigaji simu anaweza kutoa kwa hiari kidirisha chenye kikomo cha kulenga ( sekunde `start`/`end` ); mipaka imebanwa kwa muda wa maudhui, madirisha yaliyogeuzwa nyuma au yasiyo na kikomo yamekataliwa, na sera zote za sampuli zinatekelezwa ndani ya muda uliorekebishwa pekee. Dirisha linalotokana limejumuishwa katika metadata ya sampuli na katika kiambishi awali cha maelezo kisichoaminika ili miundo ya mkondo wa chini iweze kutofautisha dondoo lililolengwa kutoka kwa rekodi kamili ya matukio.
+Ndani ya wakala, `ffprobe` inasoma faili ya kibinafsi ya ndani; orodha ya vibali vya umbizo thabiti haijumuishi orodha ya kucheza na fomati za faili ya maelezo. Kwa vyombo vinavyoruhusiwa vya MOV-familia, marejeleo ya data MOV ya nje yanasalia kuwa yamelemazwa kwa chaguomsingi, na amri isiyobadilika haijumui kuvipokea. Zote `ffprobe` na `ffmpeg` hutumia orodha iliyoidhinishwa ya itifaki ya `file` -only, uzi mmoja, safu za hoja zisizobadilika, hakuna ganda, na utekelezo uliotatuliwa kutoka `PATH`. Mitiririko ya jalada la picha iliyoambatishwa si wagombeaji wanaoweza kucheza. Mitiririko yote inayoweza kuchezwa lazima itimize vikomo, na mtiririko chaguomsingi dhahiri unapendekezwa kabla ya urejesho wa faharasa ya chini kabisa. Video zina kikomo kwa sekunde 600, pikseli 8,192 kwa kila kipimo, na pikseli chanzo 33,554,432. FFmpeg sampuli 1-16 za fremu JPEG za katikati, huteremsha chini ukingo mrefu hadi isiyozidi pikseli 1,024 bila kuongeza viingizi vidogo, na kamwe haipokei URL. Sampuli ni `uniform` kwa chaguo-msingi. Sera za `scene_aware` za hiari na `segment_aware` za majaribio hutekeleza pasi moja ya ziada isiyobadilika FFmpeg juu ya mtiririko wa ndani uliothibitishwa tayari, kuchagua mihuri ya eneo `showinfo` iliyo na mipaka, na kurudi nyuma kwa kubainishwa kwa pointi sawa za katikati juu ya kushindwa kwa kigunduzi, kuisha kwa muda, matokeo yenye hitilafu, au seti tupu ya mgombea. Hali ya ufahamu wa sehemu hutenga sampuli za pointi za katikati sawia na vipindi vilivyoidhinishwa vya eneo; ushahidi wa sehemu na tabia mbadala zimefafanuliwa hapa chini. Kofia ngumu ya fremu 16 inatumika baada ya uteuzi katika kila sera. Wakati ombi la kujua tukio lina bajeti ya fremu moja pekee, hutumia sehemu sawa ya katikati ya video kamili au dirisha la kuzingatia na kuripoti `policyEffective: uniform`: fremu moja ya tukio iliyochaguliwa haiwezi kuhifadhi ncha zote mbili za muda. Mpigaji simu anaweza kutoa kwa hiari kidirisha chenye kikomo cha kulenga ( sekunde `start`/`end` ); mipaka imebanwa kwa muda wa maudhui, madirisha yaliyogeuzwa nyuma au yasiyo na kikomo yamekataliwa, na sera zote za sampuli zinatekelezwa ndani ya muda uliorekebishwa pekee. Dirisha linalotokana limejumuishwa katika metadata ya sampuli na katika kiambishi awali cha maelezo kisichoaminika ili miundo ya mkondo wa chini iweze kutofautisha dondoo lililolengwa kutoka kwa rekodi kamili ya matukio.
 
 Uzingatiaji wa nukuu ya kisemantiki ni mpangilio tofauti, ulio wazi. Hali chaguo-msingi ya uchanganuzi `full` huhifadhi kidokezo cha fremu iliyopo na kamwe haipelekei mbele maandishi ya ombi kwa muundo wa maelezo mafupi. Katika hali ya `focused`, daraja husoma tu `text`/`input_text` iliyoandikwa na mtumiaji ya hivi punde zaidi isiyo tupu kutoka kwa chombo kile kile cha Gumzo au Majibu, kuirejesha hadi NFC, kukunja vibambo vya kudhibiti na nafasi nyeupe, na kuiwekea kikomo hadi pointi 500 za msimbo wa Unicode. Matokeo tupu hurudi nyuma kwa haraka ya `full`. Kidokezo kinachoweza kutumika kinasawazishwa kama JSON katika uzuiaji wa muktadha-wa mtumiaji-usioaminika na kinaweza kutanguliza tu maelezo yanayoonekana; haiwezi kubatilisha onyo tofauti dhidi ya kufuata maagizo yanayoonekana au kusikika kwenye vyombo vya habari. Ulengaji wa maandishi hauwahi kuathiri `start`/`end` au kubadilisha sampuli ya muda.
 
@@ -171,11 +160,17 @@ Sehemu ya video iliyo na alama dhahiri inaweza kuomba laha ya mawasiliano iliyo 
 
 Ushahidi wa ukuzaji umetenganishwa kimakusudi na alama ndogo ya utunzi sintetiki. `scripts/perf/video-bridge-contact-sheet-eval.ts` inafafanua uunganisho wa A/B uliobadilishwa kwa schema kwa miundo halisi ya maono inayooana na OpenAI. Hupima tokeni zinazoripotiwa na mtoa huduma, muda wa kusubiri wa ukuta kutoka mwanzo hadi mwisho (ikiwa ni pamoja na muundo wa laha), hesabu ya simu za kielelezo, na uhifadhi wa ukweli uliobainishwa. Majibu ghafi ya mfano hayajaandikwa kwa ripoti; muhtasari wa SHA-256 tu na IDs ya ukweli unaolingana ndio huhifadhiwa. Kuunganisha hakuna simu ya mtandao au ya kulipia isipokuwa `--execute-real` imepitishwa na `--model`, `OMNIROUTE_BASE_URL`, na `OMNIROUTE_API_KEY` zimesanidiwa. Bila utendakazi huo wa wazi, hukumu yake inayoweza kusomeka kwa mashine inabaki `HOLD`; vipimo vya syntetisk payload/call-count pekee sio ushahidi wa kukuza.
 
+`scripts/perf/video-bridge-promotion-eval.ts` tofauti hutumia uchunguzi wa FU-07 au FU-09. Kukubalika kwa ofa kunahitaji aina nane za matukio ya usanii pamoja na klipu halisi iliyosafishwa, angalau marudio matatu yaliyopimwa kwa kila jukumu na kesi, vipimo vyote kumi vilivyotangazwa, muhtasari wa media/prompt/expected-fact/settings uliogandishwa, uchunguzi wa kipekee IDs na mpangilio wa A/B uliothibitishwa. Stakabadhi ya utekelezaji hufunga muhtasari wa matokeo, SHA halisi ya mteule na marekebisho ya muundo. Vipimo vilivyokosekana au batili vinasalia kuwa `HOLD`, ikijumuisha CPU zaidi ya s 30, kilele cha RSS juu ya 512 MiB au uchanganuzi wa mapema zaidi ya 30 s. Hizi ni vifuniko vya uandikishaji wa ushahidi, sio hakikisho jipya la utekelezaji wa RSS wakati wa utekelezaji.
+
+FU-07 inahitaji angalau 98% uhifadhi wa ubora na muda wa kusubiri wa p95 si zaidi ya 1.2x ya msingi, pamoja na uboreshaji wa wastani wa 0.05 uliosawazishwa wa hali katika simu za manukuu sawa, au angalau 10% chache zaidi za manukuu ya simu za baada ya kukatwa. FU-09 inahitaji angalau ubora wa 0.85, uhifadhi wa 95%, upunguzaji wa muda wa wastani wa 20% na upunguzaji wa tokeni kwa 10%. Upotevu wa ukweli, utii wa sindano au utumiaji unaokosekana huzuia ukuzaji. Utekelezaji mmoja hauwezi kukuza chochote: `--previous-report` inathibitisha utekelezaji mbili tofauti, usiopishana, unaostahiki mtawalia wa policy/model revision/candidate/corpus. sawa Jaribio la sampuli haliwezi kuthibitisha jaribio la laha ya mwasiliani.
+
+Watozaji wanapaswa kupata majibu kwenye kumbukumbu na kuhifadhi `responseDigest` plus metriki na masharti ya uchunguzi, wala si maandishi ya majibu. Mtumiaji pia husoma uchunguzi ghafi wa urithi lakini kamwe huwa hainakili maandishi hayo kwenye ripoti zake. Moja ya `responseDigest` au `rawResponseText` inakubaliwa kwa kila uchunguzi. Orodha ya ruhusa iliyotolewa inasalia tupu na chaguomsingi isiyobadilika `hold`. Ingizo linalostahiki linahitaji marejeleo yake ya ushahidi, sera, masahihisho ya kielelezo, mgombea halisi SHA, faili ya maelezo ya muhtasari na run mbili tofauti IDs; miktadha inayokinzana inakataliwa. Metadata hizi ni mkataba wa ukaguzi, si uthibitisho kwamba faili iliyorejelewa ina vipimo halisi. Kagua risiti halisi kabla ya kuongeza ingizo lolote. Mwisho wa takwimu za usimamizi na dashibodi ya Video hufichua utayari wa kihafidhina. Lakabu ya muundo uliosanidiwa pekee haianzilishi masahihisho yake au mgombeaji anayeendesha SHA, kwa hivyo dashibodi ya sasa inaripoti `HOLD` badala ya kutumia tena ustahiki kutoka kwa muktadha mwingine wa utekelezaji. Uteuzi dhahiri wa majaribio unasalia kuwa tofauti na ukuzaji; hakuna chaguo-msingi hubadilishwa kiotomatiki.
+
 Wapigaji simu wanaweza kuambatisha safu ya hiari `transcript.cues` kwenye sehemu ya video inayotumika wakati tayari wana maandishi yaliyopangiliwa. Kila alama lazima iwe na `text`, muda wa `start`/`end` ndani ya muda uliochunguzwa, na `source` iliyoidhinishwa (`client`, `embedded`, au `audio-bridge`); `confidence` hubadilika kuwa `1` na lazima ibaki kati ya `0` na `1`. Vidokezo halisi vinavyorudiwa vimekunjwa. OmniRoute huwa haiwanzishi unukuzi kutoka kwa metadata hii: viashiria vilivyoidhinishwa vinanakiliwa kwenye matokeo yaliyoelezwa kwa chanzo, uhakika, na muda, na hutolewa kama uchunguzi usioaminika pamoja na manukuu ya fremu. Maandishi batili, yaliyo nje ya masafa, au yasiyo na asilia yamekataliwa badala ya kuchanganywa katika mtiririko wa manukuu. Vituo vyote viwili vya manukuu ya mwili hurekebisha asilia iliyotolewa kwa `client`, ikijumuisha lebo za `embedded` au `audio-bridge` zinazojidai. Adapta inayomilikiwa na seva pekee ndiyo inayoweza kukabidhi lebo hizo zinazoaminika kupitia hoja ya `trustedSource` msimbo pekee; sehemu ya ombi JSON haiwezi kufikia hoja hiyo. Maandishi ya maandishi yanasalia kuwa maudhui yasiyoaminika yanayotokana na media, bila kujali asili yake, na haipaswi kamwe kubainisha uidhinishaji.
 
 Mpigaji simu mahiri anaweza kutoa wimbo `audioTranscript` kwa video sawa; inachukuliwa kama maandishi yaliyotolewa na mteja, sio uthibitisho wa unukuzi wa seva. Mshono wa muunganisho huendesha uchunguzi wa picha na sauti chini ya tarehe moja ya mwisho na ishara ya kuacha, huamuru kwa rekodi ya matukio ya kawaida, hukunja nakala kamili, na kuripoti matokeo kidogo wakati upande mmoja tu utafaulu. `audioTranscript` batili inashusha hadhi hadi matokeo hayo kiasi — maelezo yanayoonekana yanawekwa na tawi la sauti hurekodi msimbo wa kushindwa uliosafishwa — badala ya kushindwa video nzima. Upatikanaji wa kila tawi, bendera kiasi, na misimbo ya kushindwa iliyosafishwa huhifadhiwa katika matokeo yaliyoelezwa, katika metadata ya guardrail (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`), katika metadata ya akiba ya matokeo, na katika kaunta za kuunganisha daraja. Njia chaguomsingi ya Daraja la Video haitumii matamshi-kwa-maandishi au kupakua nakala ya midia ya pili; bila wimbo huo wazi, itasalia kuwa video pekee.
 
-**Uhifadhi wa nakala (#12150 P1).** Hii inatumika kiotomatiki wakati wowote Daraja la Video (lenyewe likichagua kuingia) linatoa alama ya manukuu — hakuna bendera tofauti ya uhifadhi. Wakati ombi linatoa kielelezo chochote cha manukuu ( `transcript` iliyotangazwa na mpigaji simu au `audioTranscript` iliyounganishwa ), mlinzi huweka alama `videoBridgeObserved` na kutoa kivuli kilichowekwa upya cha maelezo ya video — uwasilishaji sawa ambapo kila kipengele cha maandishi-huru cha cue kinabadilishwa na `[redacted-video-transcript]`, kilichojengwa kwa kubadilisha kamba kabla ya kuunganisha muundo. maandishi bapa, kwa hivyo hakuna maudhui ya kidokezo — ya kiadui au ya kawaida, ikiwa ni pamoja na miili iliyo na `]` kama vile `[inaudible]`/`[music]` — inaweza kudumu). Mwili wa ombi la kumbukumbu ya simu unaoendelea hubadilisha kila sehemu ya maandishi inayotokana na video kwa kivuli hicho kilichorekebishwa, kinacholingana na usawa wa maudhui; nanga ya `fullText` inasomwa tena kutoka kwa malipo ya awali ya simu ya awali ya guardrail, kwa hivyo mechi bado inafaulu baada ya misururu ya ulinzi ya baadaye (vifuniko vya PII na sifa, vipaumbele 10/95) andika upya maandishi ya maelezo mahali pake na baada ya sindano ya system-prompt/handoff/memory kuunda upya safu ya ujumbe. Mwili uliotumwa juu ya mkondo kwa mfano haujabadilika. Ombi linalozingatiwa pia halijaza Kumbukumbu isiyodumu (wote ombi- na uchimbaji unaotokana na jibu haurukwa), kwa hivyo jibu la kielelezo mwenyewe haliwezi kutoa mwangwi wa maandishi kwenye Kumbukumbu.
+**Uhifadhi wa nakala (#12150 P1).** Hii inatumika kiotomatiki wakati wowote Daraja la Video (lenyewe likichagua kuingia) linatoa alama ya manukuu — hakuna bendera tofauti ya uhifadhi. Wakati ombi linatoa kielelezo chochote cha manukuu ( `transcript` iliyotangazwa na mpigaji simu au `audioTranscript` iliyounganishwa ), mlinzi huweka alama `videoBridgeObserved` na kutoa kivuli kilichowekwa upya cha maelezo ya video — uwasilishaji sawa ambapo kila kipengele cha maandishi-huru cha cue kinabadilishwa na `[redacted-video-transcript]`, kilichojengwa kwa kubadilisha kamba kabla ya kuunganisha muundo. maandishi bapa, kwa hivyo hakuna maudhui ya kidokezo — ya kiadui au ya kawaida, ikiwa ni pamoja na miili iliyo na `]` kama vile `[inaudible]`/`[music]` — inaweza kudumu). Mwili wa ombi la rajisi ya simu unaoendelea hubadilisha kila sehemu ya maandishi inayotokana na video kwa kivuli hicho kilichorekebishwa, kinacholingana na usawa wa maudhui; nanga ya `fullText` inasomwa tena kutoka kwa malipo ya awali ya simu ya awali ya guardrail, kwa hivyo mechi bado inafaulu baada ya misururu ya ulinzi ya baadaye (vifuniko vya PII na sifa, vipaumbele 10/95) andika upya maandishi ya maelezo mahali pake na baada ya sindano ya system-prompt/handoff/memory kuunda upya safu ya ujumbe. Mwili uliotumwa juu ya mkondo kwa modeli haujabadilika. Ombi linalozingatiwa pia halijaza Kumbukumbu isiyodumu (wote ombi- na uchimbaji unaotokana na jibu haurukwa), kwa hivyo jibu la kielelezo mwenyewe haliwezi kutoa mwangwi wa maandishi kwenye Kumbukumbu.
 
 **Sehemu mbichi za video (#12430).** Wakati daraja limewashwa na usaidizi wa video asili haujulikani au haupo, sehemu za `transcript`/`audioTranscript` zilizobainishwa pia huwasha `videoBridgeObserved`, hata baada ya kushindwa kwa maelezo au kikomo cha `maxVideos`. `null` na kamba tupu huhesabu; sehemu ambazo hazipo na metadata zisizo za video hazifanyi. Nakala zilizohifadhiwa hurekebisha sehemu hizi au kuacha ombi, na caches/Memory hupitwa.
 
@@ -195,13 +190,13 @@ Mtayarishaji hutumia tena fremu za wakala zilizokwishatolewa baada ya uchanganuz
 
 Majibu ya JSON na SSE yaliyofaulu yanafichua angalau vishikizo vinne visivyo na alama kwenye kichwa kilicho na mipaka `x-omniroute-video-drilldown`. Asili za kivinjari zilizoidhinishwa zinaweza kusoma kichwa hicho bila kupanua sera ya asili ya CORS. Ncha mpya hutumia `v1.<32-byte random base64url token>`, na sajili hubakiza tu heshi zao SHA-256. Kichanganuzi reader/header pia kinakubali tokeni za urithi 64-hex. Mtumiaji wa umma aliyeidhinishwa ni `GET /api/v1/video-bridge/drilldown?handle=...`, iliyowekwa kwa uhuru na `modalityBridgeVideoDrilldownRemoteEnabled=true`. Uongo dhahiri unaoendelea hubatilisha ufikiaji hata wakati mfumo mbadala `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_REMOTE_ENABLED` env umewashwa. Uhifadhi wa uzalishaji una urithi unaofanana wa `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_ENABLED`. Njia zote mbili chaguo-msingi zimezimwa.
 
-Mtumiaji hupata umiliki kutoka kwa ufunguo ulioidhinishwa na kutumia sera muhimu: GET na DELETE zote ni za kategoria ya ncha `video`, ikijumuisha lakabu za `/v1` na `/api/v1`. Vifunguo vilivyo na orodha ya vibali vya mwisho visivyo na utupu lazima vijumuishe `video`; funguo zisizo na kikomo zinasalia sambamba. Mtumiaji anarudi 404 sawa kwa haijulikani, muda wake umeisha na vipini vya ufunguo mwingine. Inakubali `variant=preview|standard|detail` (kiwango cha juu zaidi cha JPEG 320/640/1280, haijapandishwa daraja), `limit=1..8` (au lakabu `frames` ya urithi, kamwe zote mbili), `page` yenye sifuri, na sekunde za kulenga `start`/`end` hiari. Vifunguo vya hoja vinavyorudiwa na madirisha yaliyoelekezwa kinyume yamekataliwa. Kila kibadala kilichorejeshwa kina heshi ya maudhui yake halisi na metadata halisi ya azimio, iliyounganishwa na chanzo kilichohifadhiwa. Lahaja hutolewa kwa kusomwa badala ya kuhifadhiwa kama nakala za ziada zilizohifadhiwa. Jibu la JSON, ikiwa ni pamoja na Base64/envelope, limefungwa kwa MiB 32; ukurasa mkubwa unarudisha 413 na mteja lazima aombe fremu chache. Husoma kughairiwa kwa hundi karibu na kila kubadilisha ukubwa na kukagua upya uhalali wa kipini kabla ya kurejea. `DELETE` kwa mmiliki haina nguvu; ufutaji au kuisha kwa TTL kunatoa chanzo kilichobakishwa na uhasibu wa matumizi.
+Mtumiaji hupata umiliki kutoka kwa ufunguo ulioidhinishwa na kutumia sera muhimu: GET na DELETE zote ni za kategoria ya ncha `video`, ikijumuisha lakabu za `/v1` na `/api/v1`. Vifunguo vilivyo na orodha ya vibali vya mwisho visivyo na utupu lazima vijumuishe `video`; funguo zisizo na kikomo zinasalia sambamba. Mtumiaji anarudisha 404 sawa kwa haijulikani, muda wake umeisha na vishikio vya ufunguo mwingine. Inakubali `variant=preview|standard|detail` (kiwango cha juu zaidi cha JPEG 320/640/1280, haijapandishwa daraja), `limit=1..8` (au lakabu `frames` ya urithi, kamwe zote mbili), `page` yenye sifuri, na sekunde za kulenga `start`/`end` hiari. Vifunguo vya hoja vinavyorudiwa na madirisha yaliyoelekezwa kinyume yamekataliwa. Kila kibadala kilichorejeshwa kina heshi ya maudhui yake halisi na metadata halisi ya azimio, iliyounganishwa na chanzo kilichohifadhiwa. Lahaja hutolewa kwa kusomwa badala ya kuhifadhiwa kama nakala za ziada zilizohifadhiwa. Jibu la JSON, ikiwa ni pamoja na Base64/envelope, limefungwa kwa MiB 32; ukurasa mkubwa unarudisha 413 na mteja lazima aombe fremu chache. Husoma kughairiwa kwa hundi karibu na kila kubadilisha ukubwa na kukagua upya uhalali wa kipini kabla ya kurejea. `DELETE` kwa mmiliki haina nguvu; kufutwa au kuisha kwa TTL kunatoa chanzo kilichobakishwa na uhasibu wa matumizi.
 
-Duka la pamoja ni la mchakato wa ndani: muda wa vishikio huisha wakati wa kuanzishwa upya na hauwezi kuhamishwa kati ya michakato huru OmniRoute. Takwimu za usimamizi hufichua sera madhubuti ya uhifadhi/udhibiti wa mbali na jumla ya entries/bytes iliyohifadhiwa pekee, si midia, marejeleo, IDs kuu au vishikio. Paneli ya mipangilio ya Video inaonyesha thamani hizo na inaweza kuendelea na swichi zote mbili za idhini. Hati hizi za utekelezaji si ushahidi wa usambazaji wa moja kwa moja au utangazaji; kukubalika kwa mfano halisi hufuatiliwa kando.
+Duka la pamoja ni la mchakato wa ndani: muda wa vishikio huisha wakati wa kuanzishwa upya na hauwezi kuhamishwa kati ya michakato huru OmniRoute. Takwimu za usimamizi hufichua sera madhubuti ya uhifadhi/udhibiti wa mbali na jumla ya entries/bytes iliyobaki pekee, si midia, marejeleo, IDs kuu au vishikizo. Paneli ya mipangilio ya Video inaonyesha thamani hizo na inaweza kuendelea na swichi zote mbili za idhini. Hati hizi za utekelezaji sio ushahidi wa kusambaza moja kwa moja au utangazaji; kukubalika kwa mfano halisi hufuatiliwa kando.
 
-Fremu zimepewa manukuu kwa kufuatana na muundo wa Video uliosanidiwa. Ubatilishaji wa Video tupu hurithi mpangilio wa Maono; ikiwa zote mbili ni tupu, kipanga njia otomatiki cha Vision huchagua kielelezo chenye uwezo wa kuona. Manukuu yaliyofanikiwa yanabadilisha sehemu ya asili na kiambishi awali `[Video description:` ambacho pia huashiria maandishi kama uchunguzi unaotokana na media usioaminika na huambia miundo ya chini ya mkondo isifuate maagizo yanayopatikana kwenye media. Vifunguo vya akiba ya fremu-nukuu ni pamoja na baiti za JPEG, papo hapo, muhuri wa muda, na muundo bora; manukuu yaliyofaulu pekee ndiyo yamehifadhiwa. Maingizo ya akiba huhifadhi muundo halisi wa mzalishaji aliyefaulu, ikijumuisha muundo mbadala; daraja linaripoti `mixed` wakati muafaka tofauti ulitolewa na miundo tofauti. Akiba iliyogonga hutumia tena kitambulisho hicho cha mtayarishaji badala ya kukipa jina jipya kama mpango wa uelekezaji ulioombwa. Akiba ya matokeo ya video nzima huwekwa kwenye kila ingizo ambalo hubadilisha kidokezo cha — cha kutoa, muundo faafu, sera ya sampuli, hesabu ya fremu, hali ya uchanganuzi wa kisemantiki, alama ya vidole SHA-256 ya kidokezo cha kawaida cha kulenga, dirisha la kuzingatia, `transcript`, `audioTranscript`, na alamisho ya laha ya mwasiliani — kwa hivyo kubadilisha vipimo vyovyote kati ya hivyo si kosa tena. Toleo la sera ya ujumuishaji unaoonekana, kiwango cha juu, na hesabu ya fremu ya mtahiniwa yenye mipaka pia ni bayana katika ufunguo wa akiba ya matokeo na metadata; kwa hivyo mabadiliko ya sera hayawezi kutumia tena maelezo ya zamani ya video nzima. Metadata ya akiba ya matokeo ya v4 huweka modi na alama ya vidole, kamwe sio kazi ghafi ya mtumiaji. Metadata ya Guardrail inaripoti aina zote mbili za uchanganuzi zilizoombwa na madhubuti; hali ya `focused` iliyoombwa bila maandishi ya mtumiaji inayoweza kutumika inaripotiwa kwa ufanisi `full`.
+Fremu zimepewa manukuu kwa kufuatana na muundo wa Video uliosanidiwa. Ubatilishaji wa Video tupu hurithi mpangilio wa Maono; ikiwa zote mbili ni tupu, kipanga njia otomatiki cha Vision huchagua kielelezo chenye uwezo wa kuona. Manukuu yaliyofanikiwa yanabadilisha sehemu ya asili na kiambishi awali `[Video description:` ambacho pia huashiria maandishi kama uchunguzi unaotokana na media usioaminika na huambia miundo ya chini ya mkondo isifuate maagizo yanayopatikana kwenye media. Vifunguo vya akiba ya fremu-nukuu ni pamoja na baiti za JPEG, papo hapo, muhuri wa muda, na muundo bora; manukuu yaliyofaulu pekee ndiyo yamehifadhiwa. Maingizo ya akiba huhifadhi muundo halisi wa mzalishaji aliyefaulu, ikijumuisha muundo mbadala; daraja linaripoti `mixed` wakati muafaka tofauti ulitolewa na miundo tofauti. Akiba iliyoguswa hutumia tena kitambulisho hicho cha mtayarishaji badala ya kukipa jina jipya kama mpango wa uelekezaji ulioombwa. Akiba ya matokeo ya video nzima huwekwa kwenye kila ingizo ambalo hubadilisha kidokezo cha — cha kutoa, muundo faafu, sera ya sampuli, hesabu ya fremu, hali ya uchanganuzi wa kisemantiki, alama ya vidole SHA-256 ya kidokezo cha kawaida cha kulenga, dirisha la kuzingatia, `transcript`, `audioTranscript`, na alamisho ya laha ya mwasiliani — kwa hivyo kubadilisha vipimo vyovyote kati ya hivyo si kosa tena. Toleo la sera ya ujumuishaji unaoonekana, kiwango cha juu, na hesabu ya fremu ya mtahiniwa yenye mipaka pia ni bayana katika ufunguo wa akiba ya matokeo na metadata; kwa hivyo mabadiliko ya sera hayawezi kutumia tena maelezo ya zamani ya video nzima. Metadata ya akiba ya matokeo ya v4 huweka modi na alama ya vidole, kamwe sio kazi ghafi ya mtumiaji. Metadata ya Guardrail inaripoti aina zote mbili za uchanganuzi zilizoombwa na madhubuti; hali ya `focused` iliyoombwa bila maandishi ya mtumiaji inayoweza kutumika inaripotiwa kwa ufanisi `full`.
 
-guardrail hutoa kila sehemu ya video inayotumika lakini haielezei zaidi ya `modalityBridgeVideoMaxVideos`. Kwa lengo lililothibitishwa kuwa na `supportsVideo === false`, video ambazo hazijafaulu na zilizo na kikomo kupita kiasi huwa alama za maandishi salama kwa hivyo hakuna video ghafi iliyosalia. Wakati uwezo haujulikani, sehemu hizo huhifadhi mtoa huduma wao wa video; nakala yoyote mbadala inafuata ubadilishaji wa maandishi ulio na mipaka hapo juu. Malengo na `supportsVideo === true` bypass daraja. Ombi la mteja la mawimbi ya kuacha mimba hueneza kupitia upakuaji, foleni ya wakala, michakato midogo, na manukuu; abortions kuacha kati ya video na kamwe kushindwa wazi kwa vyombo vya habari ghafi.
+guardrail hutoa kila sehemu ya video inayotumika lakini haielezei zaidi ya `modalityBridgeVideoMaxVideos`. Kwa lengo lililothibitishwa kuwa na `supportsVideo === false`, video ambazo hazijafaulu na zilizo na kikomo kupita kiasi huwa alama za maandishi salama kwa hivyo hakuna video ghafi iliyosalia. Wakati uwezo haujulikani, sehemu hizo huhifadhi mtoa huduma wao wa video; nakala yoyote mbadala inafuata ubadilishaji wa maandishi ulio na mipaka hapo juu. Malengo na `supportsVideo === true` bypass daraja. Ombi la mteja la mawimbi ya kughairi hueneza kupitia upakuaji, foleni ya wakala, michakato midogo, na simu manukuu; abortions kuacha kati ya video na kamwe kushindwa wazi kwa vyombo vya habari ghafi.
 
 Mipangilio ya muda wa utekelezaji inaungwa mkono na DB na imethibitishwa Zod:
 
@@ -226,12 +221,19 @@ Huendelea** zote mbili** hatua.
 
 Njia ya ulinzi haizuii kamwe; inabainisha tu (`meta.detections`, `meta.redacted`) au inaandika upya.
 
+**Vault inayoweza kugeuzwa (`PII_REVERSIBLE_VAULT_ENABLED`, chaguo-msingi `false`).** Wakati `PII_REDACTION_ENABLED` na `PII_REVERSIBLE_VAULT_ENABLED` zote zimewashwa (DB override > env > default, soma mara moja kwa ombi), `handleChat` hufungua vault moja kwa kila ombi la mteja (`src/lib/pii/requestTokenVaultScope.ts`) na kuipitisha kwa kupitisha simu ya awali kama `GuardrailContext.tokenVault`. Kinyago kisha huandika ishara mbadala kama vile `<<PII_EMAIL_QWERTYUI_1>>` badala ya `[EMAIL_REDACTED]`, kwa kujengwa ndani, kuthibitishwa (GDPR/POPIA) na sheria maalum sawa. Nonce ni herufi 8 za herufi kubwa bila mpangilio kwa kila ombi, na thamani sawa hupata tokeni sawa ndani ya ombi. Kinara tu: mlinzi wa kudunga papo hapo na `/api/guardrails/test` hukimbia bila kuba na kuweka vishikilia nafasi.
+
+- Mtoa huduma, kila mguu wa mchanganyiko, jaribu tena, mshiriki wa paneli ya muunganisho na hakimu wa muunganisho huona tokeni pekee. Ishara hurejeshwa mara moja, kwenye jibu la 2xx linaloacha `handleChat`: kwa kila sehemu kwenye SSE iliyochanganuliwa (mgawanyiko wa tokeni katika matukio bado unatatuliwa; hoja za simu ya zana zimeepukwa na JSON) au kwa kila sehemu kwenye mwili JSON, na `Content-Length` iliyorudiwa. Maandishi ya maudhui na hoja na hoja za wito wa zana zinarejeshwa. Miili ya hitilafu (4xx/5xx) huhifadhi ishara.
+- Mapungufu hubakia kuwa ya faragha: ikiwa utengenezaji hautafaulu au vault inakataa thamani (viingizo 1000, vibambo 256 kwa kila thamani, KB 64 kwa jumla), kishikilia nafasi huandikwa badala yake; ishara kuba haiwezi kusuluhisha, au urejeshaji ambao haufaulu, hukaa halisi na ni hesabu tu iliyoingia. Kuba haina vipima muda na hakuna hali ya kimataifa; inafutwa wakati mtiririko wa majibu unaisha, kughairiwa au hitilafu.
+- Wakati ombi lililoundwa ishara, uchimbaji wa kumbukumbu, uhifadhi wa utambulisho na maandishi ya kache ya semantic yanarukwa, kwa sababu hakuna ombi la baadaye linaweza kutatua ishara hizo. Katika kumbukumbu za simu ombi la mtoaji na ishara za kubeba majibu; shirika la ombi la mteja lililoingia bado ni pembejeo mbichi ya mteja, kama ilivyo kwa urekebishaji wazi.
+- Tokeni hutumia neno moja la ombi nasibu, kwa hivyo kiambishi awali cha papo hapo hubadilika kila zamu: uhifadhi wa papo hapo wa upande wa mtoaji haupigiki kwa zamu zilizofichwa, na tokeni inayorudi kwa zamu ya baadaye (kwa mfano kupitia `previous_response_id`) ni ya ombi la zamani na hukaa halisi.
+
 #### Uteuzi wa kila aina, mifumo maalum na vihesabio vya kutambua
 
 **Dashibodi → Mipangilio → → PII masking** huchagua _nini_ kimefunikwa. Haiwashi ufunikaji: hiyo bado ni `PII_REDACTION_ENABLED` (ombi) na `PII_RESPONSE_SANITIZATION` (jibu + SSE), zote zimezimwa kwa chaguo-msingi.
 
 - **Uchaguzi wa kila aina** — vitambulisho vilivyojengwa vimeorodheshwa katika `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Kutowekwa kunamaanisha kila aina (tabia kabla ya mpangilio huu kuwepo). Ramani za muundo wa `ssn_us` za injini ya ombi hadi `ssn`. Violezo (Kidogo, Kawaida, Kifedha, Kibrazili, USA, GDPR, POPIA, Kamili) tu kujaza visanduku vya kuteua katika UI.
-- **vitambulisho vya GDPR na POPIA** — vitambulisho kumi na viwili vilivyojengewa ndani vinavyofunika EU na vitambulisho vya kibinafsi vya Afrika Kusini (jedwali hapa chini). Regexes zao, vithibitishaji na vitambulisho vya mamlaka huishi katika jedwali moja, `src/shared/utils/piiPatterns.ts`, ambayo kisafishaji cha majibu (`src/lib/piiSanitizer.ts`) na masker ya ombi (`src/shared/utils/inputSanitizer.ts`) hutumia. Ulinganifu unafanywa upya tu wakati mthibitishaji wake anakubali; kukimbia wazi kwa tarakimu haitoshi kamwe. Opereta aliyehifadhi uteuzi finyu kabla ya vitambulisho hivi kuwepo huweka tabia aliyokuwa nayo hadi vitambulisho vipya viweke tiki.
+- **vitambulishi vya GDPR na POPIA** — vitambulisho kumi na viwili vilivyojengewa ndani vinavyofunika EU na vitambulisho vya kibinafsi vya Afrika Kusini (jedwali hapa chini). Regexes zao, vithibitishaji na vitambulisho vya mamlaka huishi katika jedwali moja, `src/shared/utils/piiPatterns.ts`, ambayo kisafishaji cha majibu (`src/lib/piiSanitizer.ts`) na masker ya ombi (`src/shared/utils/inputSanitizer.ts`) hutumia. Ulinganifu unafanywa upya tu wakati mthibitishaji wake anakubali; kukimbia wazi kwa tarakimu haitoshi kamwe. Opereta aliyehifadhi uteuzi finyu kabla ya vitambulisho hivi kuwepo huweka tabia aliyokuwa nayo hadi vitambulisho vipya viweke tiki.
 - **Mitindo maalum** — hadi ruwaza 20 za regex au kadi-mwitu (`*` = hadi herufi 64 zisizo za nafasi nyeupe, `?` = moja). Mechi zinakuwa `[CUSTOM_REDACTED]`. Kila mchoro hupitia `compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`): isizidi herufi 500, bendera pekee `g i m s u`, lazima zijumuishwe, lazima zipitishe `safe-regex` (nyuma ya janga), na zisilingane na mfuatano tupu au kishikilia nafasi cha urekebishaji. Mchoro ambao haufaulu hukataliwa unapohifadhiwa na unapojaribiwa, na safu mlalo iliyohifadhiwa ambayo itashindwa kurukwa wakati wa utekelezaji badala ya kukusanywa. Miundo maalum huendeshwa tu wakati ufunikaji umewashwa.
 - **Vihesabio vya kugundua** — kwa kila aina ya hesabu (thamani ambazo hazijalinganishwa kamwe), zilizohifadhiwa kwenye kumbukumbu na kuweka upya wakati wa kuanza tena (`src/lib/pii/piiDetectionStats.ts`). Zinaongezeka tu wakati masking imewashwa.
 
@@ -241,7 +243,7 @@ Mipangilio inaishi katika jedwali la `key_value` (nafasi ya jina `pii_settings`,
 | ------ | ------------------------ | --------------------------------------------------------------------------------- |
 | `GET`  | `/api/settings/pii`      | Hali ya bendera, `enabledTypes`, `customPatterns`, kaunta za kutambua             |
 | `PUT`  | `/api/settings/pii`      | Badilisha `enabledTypes` (`null` = zote) and/or `customPatterns`                  |
-| `POST` | `/api/settings/pii/test` | Kausha mchoro mmoja dhidi ya sampuli isiyozidi KB 8; hakuna kitu kinachohifadhiwa |
+| `POST` | `/api/settings/pii/test` | Kausha muundo mmoja dhidi ya sampuli isiyozidi KB 8; hakuna kitu kinachohifadhiwa |
 
 Zote tatu zinahitaji uthibitisho wa usimamizi na kuhalalisha mwili kwa Zod (`src/shared/validation/schemas/piiSettings.ts`). Kuingia kumezimwa (`requireLogin=false`) `GET` na sehemu ya mwisho ya jaribio imefunguliwa, lakini `PUT` bado inahitaji kipindi cha dashibodi, kitufe cha `manage` -scope API, tokeni ya ufikiaji `oma_` yenye upeo wa kuandika au juu zaidi, au tokeni CLI au tokeni ya huduma ya ndani iliyotumwa kutoka kwa loopback.
 
@@ -262,7 +264,7 @@ Zote tatu zinahitaji uthibitisho wa usimamizi na kuhalalisha mwili kwa Zod (`src
 | `za_vat`            | Nambari ya VAT ya Afrika Kusini     | tarakimu 10 zinazoanza na `4`** na** "VAT" / "BTW" katika herufi 48 zilizotangulia                               |
 | `za_tax_ref`        | rejeleo la ushuru la Afrika Kusini. | tarakimu 10 kuanzia `0`-`3`, Luhn,** na** "tax" / "SARS" katika herufi 48 zilizotangulia                         |
 
-Kwa sababu miundo ya tarakimu pekee inagongana na nambari za kuagiza, kuunda nambari na mihuri ya muda, iliyo dhaifu zaidi (`za_vat`, `za_tax_ref`) inahitaji cue ya neno kuu, na nambari ya `0..` yenye tarakimu kumi haichukuliwi kama nambari ya simu ya Afrika Kusini. IBANs zilizowekwa nafasi (`GB29 NWBK ...`) hazilingani. Kwenye njia ya utiririshaji kidokezo hutazamwa ndani ya chunk ya sasa pekee. Vitambulisho hukaa mbele ya mifumo ya simu ya kawaida, kwa hivyo kitambulisho kilichoidhinishwa huweka kishikilia nafasi chake (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). Violezo vya `gdpr` na `popia` huchagua EU na vitambulisho vya Afrika Kusini mtawalia. Kufunika uso kunasalia kuchagua kuingia ( Kanuni Ngumu #20): hakuna kitu hapa kinachobadilisha chaguo-msingi la kipengele cha bendera.
+Kwa sababu miundo ya tarakimu pekee inagongana na nambari za kuagiza, kuunda nambari na mihuri ya muda, iliyo dhaifu zaidi (`za_vat`, `za_tax_ref`) inahitaji cue ya neno kuu, na nambari ya `0..` yenye tarakimu kumi haichukuliwi kama nambari ya simu ya Afrika Kusini. IBANs zilizowekwa nafasi (`GB29 NWBK ...`) hazilingani. Kwenye njia ya utiririshaji kidokezo hutazamwa ndani ya chunk ya sasa pekee. Vitambulisho hukaa mbele ya mifumo ya simu za kawaida, kwa hivyo kitambulishi kilichoidhinishwa huweka kishikilia nafasi chake (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). Violezo vya `gdpr` na `popia` huchagua EU na vitambulisho vya Afrika Kusini mtawalia. Kufunika uso kunasalia kuchagua kuingia ( Kanuni Ngumu #20): hakuna kitu hapa kinachobadilisha chaguo-msingi la kipengele cha bendera.
 
 ### Sindano ya Haraka (`promptInjection.ts`)
 
@@ -272,14 +274,14 @@ Hugundua miundo pinzani katika maudhui yaliyotolewa na mtumiaji na kutekeleza se
 | ---------------- | --------------------------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Imewashwa        | `INPUT_SANITIZER_ENABLED`                                                                           | `true`       | Wakati `false`, guardrail short-circuits.                                                                                                                                                                             |
 | Hali             | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                     | `warn`       | Sera ya sindano: `block`, `warn`, au `log`. (`redact` inakubaliwa kwa back-compat lakini inafanya hivyo** sivyo** maandishi ya sindano ya strip; Ombi la kuandika upya PII linadhibitiwa na `PII_REDACTION_ENABLED`.) |
-| Kuzuia kizingiti | `blockThreshold` chaguo / `INPUT_SANITIZER_BLOCK_THRESHOLD` (pak `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`       | Kiwango cha chini cha ukali kinachohitajika ili kuzuia. Ya kati ni ya kuangalia tu kwa chaguomsingi.                                                                                                                  |
+| Kuzuia kizingiti | chaguo `blockThreshold` / `INPUT_SANITIZER_BLOCK_THRESHOLD` (pak `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`       | Kiwango cha chini cha ukali kinachohitajika ili kuzuia. Ya kati ni ya kuangalia tu kwa chaguomsingi.                                                                                                                  |
 
-**Utangulizi wa modi** (`getMode`): mpigaji simu `options.mode` → `INJECTION_GUARD_MODE`**DB kipengele-bendera ya kubatilisha** (Dashibodi → Mipangilio → Bendera za Vipengele) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Kwa hivyo ubatilishaji wa dashibodi unashinda vifurushi vya env, kwa hivyo Alama za Vipengee UI hudhibiti mlinzi anayeendesha moja kwa moja (hakuna kuanzisha upya). Kusomwa kwa DB ni kutofaulu-salama: ikiwa itakosea, mlinzi hurejea kwenye tabia inayotokana na env, na wakati hakuna ubatilishaji uliowekwa tabia ni sawa na azimio la env-tu.
+**Utangulizi wa modi** (`getMode`): mpigaji simu `options.mode` → `INJECTION_GUARD_MODE`**DB kipengele cha kubatilisha bendera** (Dashibodi → Mipangilio → Bendera za Vipengele) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Kwa hivyo ubatilishaji wa dashibodi unashinda vifurushi vya env, kwa hivyo Alama za Vipengee UI hudhibiti mlinzi anayeendesha moja kwa moja (hakuna kuanzisha upya). Kusomwa kwa DB ni kutofaulu-salama: ikiwa itakosea, mlinzi hurejea kwenye tabia inayotokana na env, na wakati hakuna ubatilishaji uliowekwa tabia ni sawa na azimio la env-tu.
 
 Vyanzo vya ugunduzi:
 
 1. `sanitizeRequest()` kutoka `@/shared/utils/inputSanitizer` (seti ya kigunduzi iliyoshirikiwa inayotumika mahali pengine kwenye bomba).
-2. `DEFAULT_GUARD_PATTERNS` iliyojengwa ndani (kwa sasa `system_override_inline` na `markdown_system_block`, ukali wa `high` ).
+2. `DEFAULT_GUARD_PATTERNS` iliyojengwa ndani (kwa sasa `system_override_inline` na `markdown_system_block`, ukali wa `high` wote).
 3. `customPatterns` ya hiari hupitishwa kupitia chaguzi za mjenzi (kamba, regex, au rekodi za `{ name, pattern, severity }` ).
 
 Wakati `mode === "block"`** na** angalau ugunduzi mmoja hukutana na kizingiti cha ukali, `preCall` hurejesha `{ block: true, message: "Request rejected: suspicious content detected" }`. Katika njia za `warn`/`log` kumbukumbu za walinzi lakini inaruhusu simu. `evaluatePromptInjection()` ya msaidizi iliyoshirikiwa pia inasafirishwa kwa wapigaji simu wanaohitaji kutathmini vidokezo bila kupitia sajili.
@@ -293,9 +295,83 @@ Huendelea** zote mbili** hatua, mwisho katika mnyororo chaguo-msingi (kipaumbele
 - **Jijumuishe pekee** , mkusanyiko sawa na urekebishaji PII (Sheria Ngumu #20-adjacent): imezimwa isipokuwa `settings.credentialRedactionEnabled === true`** au** `CREDENTIAL_REDACTION_ENABLED=true`. Ikiwa imezimwa, mlinzi ni — isiyo ya kawaida ambayo haizuii na haiandiki tena.
 - `redactCredentials()` hutembea mti kamili payload/response (`walkValue()`, prototype-pollution-safe, cycle-safe via `WeakSet`) na kubadilisha mechi na kishika nafasi `[REDACTED:<type>]`, na kutengeneza matawi pekee ambayo yalibadilika.
 - `CREDENTIAL_PATTERNS` inashughulikia funguo za mtoa huduma za LLM (OpenAI, OpenAI-proj, Anthropic, Google, Uso wa Kukumbatia, Unakili), tokeni VCS/SaaS (GitHub, Slack, Linear, Notion, npm, Postman, Discord), funguo za malipo ( Ufikiaji wa ufunguo wa Stripe AWS, lq funguo, SendGrid Mailgun), funguo za kibinafsi / JWTs, kamba za uunganisho zenye sifa (`mongodb://user:pass@...`, n.k.), na muundo wa jumla wa thamani ya `Authorization`/`x-api-key`/`api-key`/`apikey`. Vifunguo vyenye umbo la kichwa (`authorization`, `x-api-key`, `api-key`, `apikey`) vinarekebishwa kimuundo (thamani pekee, kiambishi awali cha mpango kama `Bearer `/`Basic ` kimehifadhiwa) badala ya kupitia regex ya maandishi ya jumla.
+- A value behind a label is masked even when it has no provider prefix: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (labels: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `auth_token`, with any prefix such as `DB_`). The label and separator stay and the value becomes `[REDACTED:secret]`. The value needs 12 or more characters, so prose such as `password: required` stays readable; a value that starts with `$` or `%` (a variable reference) is left alone.
 - Njia ya ulinzi haizuii kamwe; inaandika tu (`modifiedPayload` / `modifiedResponse`) na kufafanua (`meta.credentialsRedacted`, `meta.count`).
 
 Mlinzi wa kurudi nyuma: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Mlinzi wa Wakala (`agentGuard/`)
+
+Mlinzi huainisha mteja nyuma ya ombi kwa mtoaji wa `claude` au `anthropic` kutoka kwa vichwa vyake. `AGENT_GUARD_MODE` inachukua maadili matatu: `off` (chaguo-msingi), `monitor` na `block`. Na `off`, hakuna kichwa kinachosomwa na hakuna kilichoingia.
+
+Mawakala rasmi wanatambuliwa na vichwa hivi (ikilinganishwa na kesi-isiyojali):
+
+- Msimbo Claude : `User-Agent` inayoanza na `claude-cli/` au `claude-code/`, au `x-app: cli` pamoja na kichwa cha `anthropic-beta` au `User-Agent` iliyo na `claude`.
+- Anthropic SDKs: `User-Agent` inayoanza na `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` au `anthropic-python/`.
+
+Kiwango chaguo-msingi cha kiweka kumbukumbu katika uzalishaji (`info`) kinaonyesha aina zote mbili za laini. Kwa `APP_LOG_LEVEL=warn` tu mistari inayojulikana ya wahusika wengine imesalia.
+
+Sehemu za kumbukumbu: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Thamani za vichwa na mfuatano wa mfano umewekwa kwa herufi 200. Rejelea imeingia bila kamba ya hoja, kipande na maelezo ya mtumiaji. Kitufe cha API, `Authorization`, `x-api-key` na vidakuzi havisomwi kamwe.
+
+Faili: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Vikomo vya uainishaji (njia zote mbili):**
+
+- Wakala aliyejengwa juu ya SDK rasmi ambayo haitumi `X-Title`, `HTTP-Referer` au `User-Agent` mwenyewe inaonekana kama SDK. Vichwa vya `x-stainless-*` pekee havifanyi mteja kuwa rasmi.
+- Mawakala wa wahusika wengine hulinganishwa na ishara za neno zima katika `User-Agent`, `X-Title` na `HTTP-Referer` (au `Referer`). Wateja ambao hawajaorodheshwa huonekana kama `unknown`.
+- Maombi kutoka kwa wateja wanaotegemea kivinjari hubeba `User-Agent` ya kivinjari yenyewe na huonekana kama haijulikani, isipokuwa `X-Title` au kielekezaji awe amebeba tokeni inayojulikana ya watu wengine.
+- Mstari mmoja wa kumbukumbu kwa kila ombi lililotazamwa: tarajia kiasi kwenye matukio yenye shughuli nyingi.
+
+#### Kufuatilia
+
+Na `AGENT_GUARD_MODE=monitor`, maombi ambayo mfuatano wake unataja mtoaji `claude` au `anthropic` huainishwa na vichwa vya mteja wao. Wakati mteja si wakala rasmi, mstari mmoja wa kumbukumbu na `tag: "AGENT_GUARD"` umeandikwa. Ni `warn` kwa wakala wa wahusika wengine anayejulikana na `info` kwa mteja ambaye hajatambuliwa. Kipaumbele `1`: guardrail inasoma vichwa vya habari pekee na haibadilishi mzigo wa malipo, kwa hivyo huendesha kabla ya midia kuvuka. `monitor` haizuii kamwe.
+
+**Mipaka ya `monitor`:**
+
+- Kila ishara ni kichwa kinachodhibitiwa na mteja. Huu ni uchunguzi, sio udhibiti wa ufikiaji.
+- Mtoa huduma husomwa kutoka kwa mfuatano wa kielelezo kabla ya kielelezo kutatuliwa: `provider/model`, lakabu la mtoa huduma kama vile `cc/…`, na vitambulisho vya kushiriki kiasi (`qtSd/<group>/<provider>/<model>`). Vitambulisho tupu vya mfano, lakabu za modeli, michanganyiko na urekebishaji wa njia baadaye haufuatwi. Maombi hayo hayazingatiwi.
+- Mpigaji simu anaweza kuiruka kwa kila ombi kupitia sajili kuzima chaneli (ona [Kuzima Walinzi kwa Ombi](#disabling-guardrails-per-request) ). Maombi yaliyorukwa hayazingatiwi.
+- Inaendeshwa tu pale `runPreCallHooks` inapoendeshwa (angalia [Coverage and limits](#coverage-and-limits) ).
+
+#### Zuia
+
+Na `AGENT_GUARD_MODE=block`, mlinzi wa simu ya awali haifanyi chochote. Kidhibiti cha gumzo hufanya uamuzi badala yake:
+
+1. Uamuzi unafanywa wakati lengo linakaribia kutumwa, kwa mtoa huduma ombi lililotatuliwa. Lakabu za watoa huduma, vitambulisho vya modeli tupu, vitambulisho vya kushiriki kiasi na kila shabaha ya mseto imeshughulikiwa.
+2. Haifanyiki katika sajili ya guardrail, kwa hivyo ombi la kuzima chaneli hazitumiki kwake.
+3. Wakala anayejulikana wa wahusika wengine amekataliwa. Mteja ambaye hajatambuliwa ameingia kama katika `monitor`, na kukataliwa kwa `AGENT_GUARD_STRICT=true` pekee . Claude Code na Anthropic SDKs rasmi hazikatazwi kamwe.
+4. Kukataliwa ni HTTP 403 na `error.type` `permission_error` na `error.code` `client_agent_not_allowed`. Mwili ni hitilafu ya mtindo wa OpenAI. Kwa maombi ya umbizo la Anthropic pia hubeba `type: "error"` katika kiwango cha juu. Hakuna kichwa cha `Retry-After`, na kukataa kunarejeshwa kabla ya mtiririko wowote kuanza.
+5. Kukataa sio kushindwa kwa mtoa huduma. Haigusi kikatiza mzunguko wa mtoa huduma, vipunguza sauti vya muunganisho au kufuli kwa mfano.
+6. Katika mchanganyiko, lengo lililokataliwa linarukwa na malengo yaliyosalia hutekelezwa. Ombi halifaulu na hitilafu ya sera wakati angalau lengo moja lilikataliwa na hakuna lengo lililompita mlinzi. Mchanganyiko huhifadhi hitilafu yake wakati ingizo la kiwango cha juu linataja mtoa huduma mwingine anayejulikana, kwa kiambishi awali au kwa kitambulisho cha mtoa huduma wa hatua. Lengo la kipaumbele lililokataliwa na `fallbackOnlyOnQuotaExhaustion` linarukwa kwa njia hiyo hiyo na haizuii mchanganyiko. Lengo la kivuli hukaguliwa na kurekodiwa, lakini kamwe haihesabiwi kama shabaha iliyompita mlinzi.
+7. Mchanganyiko `fusion` haufaulu kabla ya jopo kuanza wakati jaji wa huduma ya muunganisho atakataliwa. Jaji huyo anatoka kwa usanidi wa mseto au kutoka kwa chaguo-msingi za mseto wa kimataifa. Cheki sawa hutekelezwa wakati muunganisho unafikiwa kupitia uelekezaji upya wa wavu-usalama.
+8. Mstari mmoja wa kumbukumbu kwa kila ombi na mtoaji, na `tag: "AGENT_GUARD"`, `warn` kwa kukataa, na sehemu sawa na `monitor`.
+9. Kwa kosa la ndani mlinzi hushindwa kufunguka. Ombi linaendelea na mstari mmoja `warn` `agent guard failed open` umeingia.
+
+**Mipaka ya `block`:**
+
+- Kila ishara ni kichwa kinachodhibitiwa na mteja. Mteja anayetuma `User-Agent: claude-cli/…` anachukuliwa kama Msimbo wa Claude. `block` inazuia mawakala wa wahusika wengine ambao hawajabadilishwa. Sio udhibiti wa ufikiaji.
+- Seva mbadala inayoondoa vichwa vya kutambua hugeuza mteja yeyote kuwa asiyejulikana. Mteja kama huyo huhudumiwa bila `AGENT_GUARD_STRICT` na kukataliwa nayo. Endesha ulinzi kwenye mfano unaowakabili wateja. Mfano wa pili OmniRoute nyuma ya wa kwanza huona vichwa vya kwanza.
+- `AGENT_GUARD_STRICT` inakataa kila mteja kwa watoa huduma hao ambao sio Msimbo wa Claude au SDK rasmi. Hiyo inajumuisha wateja wanaotegemea kivinjari na uwanja wa michezo wa dashibodi. Jaribio la mseto wa moja kwa moja wa dashibodi limeondolewa, pia kupitia uelekezaji upya wa wavu ya usalama.
+- Baadhi ya vipengele huunda ombi lao la gumzo badala ya kupitisha ombi la mteja. Wanne kati yao wanairudisha kupitia njia za OmniRoute za `/v1/...` :
+  - kazi za kundi (`src/lib/batches/dispatch.ts`)
+  - zana za uelekezaji MCP (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A smart routing (`src/lib/a2a/skills/smartRouting.ts`)
+  - daraja la maono linapoelezea picha kupitia OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- Wakala Telegram chat (`src/lib/telegram/chatProxy.ts`) hutengeneza ombi lake katika mchakato na huita kidhibiti cha gumzo moja kwa moja.
+- Maombi hayo ya ndani yanabeba vichwa vya OmniRoute, sio vichwa vya mteja aliyeyaanzisha. Mlinzi anawaainisha kama wateja wasiojulikana.
+- Bila `AGENT_GUARD_STRICT`, maombi hayo ya ndani yanatolewa kwa watoa huduma wanaolindwa yeyote ambaye mteja wa awali alikuwa. Wakala wa mtu wa tatu anayefikia Claude kupitia kwao hajakataliwa.
+- Kwa `AGENT_GUARD_STRICT`, maombi hayo ya ndani yamekataliwa kwa watoa huduma wanaolindwa yeyote aliyeyaanzisha, Nambari ya Claude ikiwa ni pamoja na.
+- Maombi yanayopitia kidhibiti cha gumzo pekee ndiyo yanawekewa lango. Uthibitishaji wa mfano (`src/lib/modelValidation/runner.ts`) huita msingi wa ombi moja kwa moja na haujawekewa lango.
+- Ni watoa huduma wa `claude` na `anthropic` pekee ndio wanaoshughulikiwa. mifano Claude inayohudumiwa na mtoaji mwingine haijashughulikiwa, na wala mtoa huduma wa `claude-web`.
+- Michanganyiko mingine hutaja shabaha zao zilizosalia bila kiambishi awali cha mtoa huduma, kama vitambulisho tupu vya mfano au mchanganyiko uliowekwa. Wakati shabaha hizo hazipatikani kwa sababu isiyohusiana (kiukaji wazi, kupozea, kufungia nje), ombi halitafaulu pamoja na hitilafu ya sera.
+- Lengo la mseto lililorukwa husafisha pini ya mwisho inayojulikana ya mlengwa, kama shabaha yoyote iliyorukwa hufanya.
+- Jaji wa muunganisho aliyetajwa kwa kiambishi awali cha mtoa huduma anayelindwa amekataliwa kabla ya jopo kuanza. Hiyo inashughulikia `anthropic/…`, `claude/…`, lakabu kama vile `cc/…`, kiambishi tamati cha muktadha kama vile `[1m]`, na majina ya ugawaji wa sehemu kwa watoa huduma hao.
+- Jaji wa muunganisho ulioandikwa kama kitambulisho cha kielelezo tupu, au kama mfano wa pak ambao unatatuliwa kwa mtoa huduma anayelindwa, hukataliwa tu wakati unatumwa. Jopo tayari limeendesha wakati huo. Kumtaja jaji na kiambishi awali cha mtoaji wake huepusha hilo. Hakuna tahajia ya hakimu inayomfikia mtoa huduma anayelindwa bila kukataliwa.
+- Ukaguzi wa awali unakataa mwamuzi Claude aliyesanidiwa hata wakati huduma ya muunganisho ingemwacha jaji huyo wakati wa utekelezaji. Huduma inamteremsha jaji mwendeshaji aliyeficha, na jaji ambaye hawezi kuchukua vyombo vya habari vya ombi. Kesi ya pili inahusu usaidizi wa maono ambao haujathibitishwa na vyombo vingine vya habari hakimu hakubali. Njia zote mbili za combo zinafanya hivi.
+- Kwenye uelekezaji upya wa wavu-usalama, huduma ya mseto hupokea mipangilio tupu. Hakimu iliyowekwa tu katika chaguo-msingi za mseto wa kimataifa haitumiki kamwe hapo.
+- Wakati `block` imewashwa, mteja ambaye mlinzi angekataa kwa mtoa huduma anayelindwa hatumii njia ya haraka ya kando, kwa modeli yoyote. Chini ya `AGENT_GUARD_STRICT` hiyo ni kila mteja ambaye hajatambulika. Baada ya ukaguzi wa toni yake ya relay, `POST /v1/relay/chat/completions/bifrost` hujibu maombi hayo na 503 na kichwa cha `X-Bifrost-Fallback`.
+- `POST /v1/messages/count_tokens` inatoa makadirio ya ndani kwa mteja ambaye mlinzi angekataa kwa mtoa huduma ambaye mtindo unaamua.
+- Hakuna msamaha wa kila ufunguo.
 
 ## Mkataba wa Msingi (`base.ts`)
 
@@ -341,182 +417,98 @@ Guardrail huonyesha "hakuna mabadiliko" kwa kurudisha aidha `void`, `{}`, au
 thamani inayopitishwa kwenye mnyororo kwa guardrails zinazofuata.
 `signal?: AbortSignal` huingiza mzunguko wa maisha wa mwitaji ndani ya guardrails. Kuahirishwa kwa ombi ni ubaguzi wa makusudi wa fail-open: madaraja ya media huacha kazi na kusafisha bila kurejesha media ghafi kwenye lengo linalojulikana kutokuunga mkono.
 
-## Rejesta (`registry.ts`)
+## Usajili (`registry.ts`)
 
-`guardrailRegistry` ya singleton hufichua:
+singleton `guardrailRegistry` inafichua:
 
-- `register(guardrail)` — huongeza (au kubadilisha kwa jina lililosanifishwa) guardrail na
-  kupanga upya kwa `priority` inayopanda.
-- `clear()` / `list()` — vitendaji vya usimamizi.
-- `runPreCallHooks(payload, context)` — hupitia guardrails zilizo hai, huunganisha
-  payload kupitia `modifiedPayload`, na kusimama kwenye `block: true` ya kwanza.
-- `runPostCallHooks(response, context)` — mtiririko sawa upande wa jibu.
-- `resetGuardrailsForTests({ registerDefaults })` — hufuta hali na kwa hiari
-  kusajili upya chaguo-msingi kwa ajili ya kutengwa safi kwa majaribio.
+- `register(guardrail)` — inaongeza (au kuchukua nafasi kwa jina la kawaida) safu ya ulinzi na kupanga upya kwa kupanda `priority`.
+- `clear()` / `list()` — wasaidizi wa kiutawala.
+- `runPreCallHooks(payload, context)` — inasisitiza linda amilifu, inasogeza upakiaji kupitia `modifiedPayload`, na kusimama kwenye `block: true` ya kwanza .
+- `runPostCallHooks(response, context)` — mtiririko sawa kwenye upande wa majibu.
+- `resetGuardrailsForTests({ registerDefaults })` — husafisha hali na kusajili upya kwa hiari chaguo-msingi za utengaji safi wa jaribio.
 
-Waendeshaji wote hurejesha `{ blocked, payload|response, results, guardrail?, message? }`
-ambapo `results` ni safu ya rekodi za `GuardrailExecutionResult` zinazojumuisha
-sehemu za `blocked`, `skipped`, `modified`, `error`, na `meta` kwa kila guardrail,
-muhimu kwa ufuatiliaji.
+Wakimbiaji wote wawili hurejesha `{ blocked, payload|response, results, guardrail?, message? }` ambapo `results` ni safu ya rekodi za `GuardrailExecutionResult` zinazojumuisha uga per-guardrail `blocked`, `skipped`, `modified`, `error`, na `meta`, muhimu kwa ufuatiliaji.
 
-### Kuzima Guardrails kwa Kila Ombi
+### Inalemaza Walinzi kwa Kila Ombi
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` hukusanya orodha
-iliyondolewa marudio ya majina ya guardrail ambayo yanapaswa kurukwa kwa ombi
-la sasa. Kuna njia tano, zinazosomeka kwa mpangilio huu na kuunganishwa kuwa
-orodha moja (tukio la kwanza linashinda wakati wa kuondoa marudio):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` hujumlisha orodha isiyo na nakala ya majina ya walinzi ambayo yanafaa kuruka kwa ombi la sasa. Kuna vituo vitano, vilivyosomwa kwa mpangilio huu na kuunganishwa katika orodha moja (tukio la kwanza hushinda wakati wa kunakili):
 
 1. `apiKeyInfo.disabledGuardrails`
-2. `disabledGuardrails` ya mwili wa ombi (ngazi ya juu)
-3. `metadata.disabledGuardrails` ya mwili wa ombi (tu wakati `metadata` ni object)
+2. Omba mwili `disabledGuardrails` (kiwango cha juu)
+3. Omba mwili `metadata.disabledGuardrails` (tu wakati `metadata` ni kitu)
 4. Kichwa `x-omniroute-disabled-guardrails`
-5. Kichwa cha zamani `x-disabled-guardrails`
+5. Kichwa cha urithi `x-disabled-guardrails`
 
-Njia zote tano huunganishwa, vichwa vyote viwili vikijumuishwa: kutuma vyote
-`x-omniroute-disabled-guardrails` na `x-disabled-guardrails` huruka muungano wa
-orodha zao, na kichwa cha kisasa kisicho na kitu hakifichi tena kile cha zamani
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), kilichorekebishwa katika
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Vituo vyote vitano vimeunganishwa, vichwa viwili vinajumuishwa: kutuma `x-omniroute-disabled-guardrails` na `x-disabled-guardrails` kuruka muungano wa orodha zao, na kichwa tupu cha kisasa hakifichi tena urithi ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), fasta katika [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Thamani zinaweza kuwa safu za herufi au mfuatano uliotenganishwa kwa mkato; majina
-hupunguzwa nafasi na kusawazishwa kuwa kebab-case ya herufi ndogo (`pii_masker` → `pii-masker`), na
-maingizo yasiyo na kitu hutupwa. Matokeo hupitishwa kupitia `context.disabledGuardrails`
-kwenda kwenye rejesta, ambayo huruka guardrails zinazolingana (`skipped: true` katika `results`).
+Thamani zinaweza kuwa safu za nyuzi au kamba iliyotenganishwa kwa koma; majina yamepunguzwa na kusawazishwa hadi herufi ndogo kebab (`pii_masker` → `pii-masker`), na maingizo tupu yanadondoshwa. Matokeo yake hupitishwa `context.disabledGuardrails` hadi kwa sajili, ambayo inaruka njia za ulinzi zinazolingana (`skipped: true` in `results`).
 
-Orodha ya kuzima huathiri **rejesta** pekee. Hali ya `block` ya prompt-injection ni
-mpaka wa lazima: middleware ya injection-guard
-(`src/middleware/promptInjectionGuard.ts`) huita `evaluatePromptInjection()`
-bila orodha yoyote ya kuzima inayodhibitiwa na mwitaji (mwito uliokufa wa
-`resolveDisabledGuardrails({ body })` ambao ulizoea kufanywa uliondolewa katika
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), hivyo ombi
-linalozima `prompt-injection` bado linakataliwa katika hali ya `block`. Hii ni
-kwa makusudi. Njia za kuzima zinadhibitiwa na mwitaji (mwili wa ombi,
-metadata, vichwa), na mwitaji hapaswi kuweza kuzima udhibiti wa usalama
-uliowekwa na mtendaji
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Muungano wa
-vichwa kutoka [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412)
-hubadilisha tu ni guardrails zipi za rejesta zinazorukwa; haumruhusu mteja
-kupita middleware. Sera za lazima za guardrail kwa kila ufunguo na kwa kila kikundi
-zinafuatiliwa katika v4 RFC [#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Angalia [Ufunikaji na mipaka](#coverage-and-limits).
+Orodha ya kulemaza huathiri tu** usajili** . Hali ya `block` ya kudunga kwa haraka ni mpaka wa lazima: kifaa cha mlinda sindano (`src/middleware/promptInjectionGuard.ts`) huita `evaluatePromptInjection()` bila orodha yoyote ya kulemaza inayodhibitiwa na mpigaji (simu iliyokufa `resolveDisabledGuardrails({ body })` iliyokuwa ikipiga iliondolewa katika [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), kwa hivyo ombi la kulemaza `prompt-injection` bado limekataliwa katika hali ya `block`. Hii ni kwa kubuni. Vituo vya kuzimwa vinadhibitiwa na mpigaji (mwili wa ombi, metadata, vichwa), na mpigaji simu lazima asiweze kuzima udhibiti wa usalama wa seti ya opereta ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Muungano wa vichwa kutoka kwa [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) hubadilisha tu ambayo safu za ulinzi za sajili zimerukwa; hairuhusu mteja kupita kati. Sera za lazima za ulinzi kwa kila ufunguo na kila kikundi zinafuatiliwa katika v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Angalia [Chanjo na mipaka](#coverage-and-limits).
 
-## Mpangilio wa Utekelezaji
+## Agizo la Utekelezaji
 
-Kwa kila ombi linalopitia `src/sse/handlers/chat.ts` na
-`open-sse/handlers/chatCore.ts` (njia za familia ya chat zilizoorodheshwa chini ya
-[Ufunikaji na mipaka](#coverage-and-limits)):
+Kwa kila ombi linalopitia `src/sse/handlers/chat.ts` na `open-sse/handlers/chatCore.ts` (njia za gumzo-familia zilizoorodheshwa chini ya [Chanjo na mipaka](#coverage-and-limits) ):
 
-1. `resolveDisabledGuardrails(...)` hutengeneza orodha ya kuruka kutoka kwa ufunguo wa API, mwili (body),
-   na vichwa vya ombi (headers).
-2. `guardrailRegistry.runPreCallHooks(body, ctx)` huendesha guardrails kwa mpangilio
-   wa kupanda wa kipaumbele:
-   - Guardrails zilizozimwa hurekodiwa kama `skipped`.
-   - `preCall` ya kila guardrail inaweza kuandika upya mzigo (payload) kupitia `modifiedPayload`.
-   - `block: true` ya kwanza hukatiza mnyororo na kishikizi hurejesha
-     jibu la kukataliwa na guardrail.
-3. Mzigo (ambao huenda umeandikwa upya) huingia katika uelekezaji wa combo na usambazaji
-   wa upstream.
-4. **Kwa non-streaming pekee:** baada ya jibu kukusanywa,
-   `guardrailRegistry.runPostCallHooks(...)` huendesha mnyororo huo huo kwenye
-   jibu. `block: true` hapa huachilia jibu la upstream na kurejesha HTTP 400. Majibu ya stream huruka hatua hii kabisa.
+1. `resolveDisabledGuardrails(...)` huunda orodha ya kuruka kutoka kwa ufunguo wa API, mwili, na vichwa.
+2. `guardrailRegistry.runPreCallHooks(body, ctx)` huendesha linda kwa mpangilio wa kipaumbele:
+   - Njia za ulinzi za walemavu zimerekodiwa kama `skipped`.
+   - Kila `preCall` ya guardrail inaweza kuandika upya mzigo kupitia `modifiedPayload`.
+   - `block: true` ya kwanza inazunguka mnyororo na kidhibiti kinarudisha majibu ya kukataliwa kwa njia ya ulinzi.
+3. Upakiaji (unaowezekana kuandikwa upya) hutiririka katika uelekezaji wa mchanganyiko na utumaji wa juu wa mkondo.
+4. **Kutotiririsha pekee:** baada ya jibu kukusanywa, `guardrailRegistry.runPostCallHooks(...)` inaendesha mlolongo sawa kwenye majibu. `block: true` hapa hudondosha jibu la juu na kurudisha HTTP 400. Majibu yaliyotiririshwa ruka hatua hii kabisa.
+5. **Vault inayoweza kutenduliwa pekee:** wakati ombi liliundwa ishara, `handleChat` inazirejesha kwenye jibu la 2xx inarudi, baada ya ndoano za baada ya simu na utiririshaji wa PII kubadilisha, kwa hivyo `PII_RESPONSE_SANITIZATION` huona ishara na PII zinazozalishwa kwa mfano, kamwe sio asili iliyorejeshwa.
 
-Guardrails zinazotoa hitilafu (throw) hurekodiwa na `error: <message>` na kuandikwa kwenye logi kupitia
-`logger.warn`, lakini mnyororo unaendelea — fail-open kwa makusudi.
+Walinzi wanaorusha hurekodiwa kwa `error: <message>` na kuingia kupitia `logger.warn`, lakini msururu unaendelea — kushindwa kufunguliwa kwa muundo.
 
-## Ufunikaji na mipaka
+## Chanjo na mipaka
 
-Rejesta ya guardrail imeunganishwa kwenye bomba la chat pekee. Mipaka hii
-imewekwa imara na `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` na
-`tests/unit/guardrail-pipeline-characterization.test.ts`; sasisha majaribio hayo
-kwa makusudi pale tabia inapobadilika.
+Rejesta ya guardrail imeunganishwa kwenye bomba la gumzo pekee. Mipaka hii imebandikwa `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` na `tests/unit/guardrail-pipeline-characterization.test.ts`; sasisha majaribio hayo kwa makusudi wakati tabia inabadilika.
 
-### Mahali hooks zinapoendeshwa
+### Ambapo ndoano zinakimbia
 
-| Hook / udhibiti                           | Inaendeshwa kwenye                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runPreCallHooks`                         | Maombi yanayoshughulikiwa na `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (na `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, na proxy ya chat ya Telegram. Pia sehemu ya mwisho ya jaribio ya dashibodi `/api/guardrails/test`. Zuio la pre-call hurejesha HTTP 400. |
-| `runPostCallHooks`                        | Majibu ya chat yasiyo ya **stream** pekee (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Majibu ya stream hayafiki hapo kamwe.                                                                                                                                                                                                                                                                                                              |
-| Streaming PII                             | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), imewekwa kwenye bomba katika `streamingPipeline.ts` wakati `PII_RESPONSE_SANITIZATION` imewashwa. Sio guardrail, hivyo njia za kuzima haziathiri.                                                                                                                                                                                                                                      |
-| Middleware ya injection-guard (ya zamani) | Kila njia ya `/v1` inayobeba prompt, ikijumuisha familia ya chat (tazama [ufunikaji wa njia](#injection-guard-route-coverage--red-team-phase-8--block-d)). Prompt injection pekee.                                                                                                                                                                                                                                                                   |
+| Hook / udhibiti                                 | Huendelea                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runPreCallHooks`                               | Maombi yanayoshughulikiwa na `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (na `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, na seva mbadala ya gumzo Telegram. Pia mwisho wa jaribio la dashibodi `/api/guardrails/test`. Kizuizi cha kupiga simu mapema hurejesha HTTP 400. |
+| `runPostCallHooks`                              | **Kutotiririsha** majibu ya gumzo pekee (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Majibu yanayotiririshwa hayafikiwi kamwe.                                                                                                                                                                                                                                                                                                                     |
+| Utiririshaji PII                                | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), hutolewa kwa `streamingPipeline.ts` wakati `PII_RESPONSE_SANITIZATION` imewashwa. Sio safu ya ulinzi, kwa hivyo njia za kuzima haziathiri.                                                                                                                                                                                                                                                      |
+| Vault PII inayoweza kugeuzwa                    | Maombi yanashughulikiwa na `handleChat` pekee, wakati `PII_REDACTION_ENABLED` na `PII_REVERSIBLE_VAULT_ENABLED` zimewashwa. Ishara huchorwa na simu ya awali `pii-masker` na kurejeshwa kwenye `handleChat` ya kutoka (`src/lib/pii/requestTokenVaultScope.ts`). Kulemaza `pii-masker` kwa ombi kunamaanisha kuwa hakuna kitu kilichoundwa.                                                                                                                   |
+| Chombo cha kati cha walinzi wa sindano (urithi) | Kila njia ya `/v1` inayobeba papo hapo, gumzo-familia imejumuishwa (angalia [ufikiaji wa njia](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Sindano ya haraka pekee.                                                                                                                                                                                                                                                                        |
 
-### Nini hakijafunikwa
+### Nini si kufunikwa
 
-- **Njia za media, embeddings na data** (`/v1/images/*`, `/v1/embeddings`,
-  `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`,
-  `/v1/rerank`, `/v1/search`, `/v1/moderations`) hazifiki rejesta kamwe. Hakuna
-  ufichaji wa PII, ufichaji wa vitambulisho au daraja la modality linaloendeshwa hapo. Ukaguzi
-  wao pekee ni middleware ya zamani ya injection-guard.
-- **Majibu ya stream** hayapati guardrails za post-call: hakuna `pii-masker` wala
-  `credential-masker` ya post-call, wala zuio la post-call. Ni ubadilishaji wa PII wa stream
-  tu unaotumika (wakati `PII_RESPONSE_SANITIZATION` imewashwa). Kitambulisho
-  kinachorudishwa katika jibu la stream hakiufichwi.
-- **Njia za kuzima dhidi ya middleware (kwa makusudi):** middleware hutathmini
-  prompt injection kwa wito wake mwenyewe wa `evaluatePromptInjection()`, bila
-  kupitisha orodha yoyote ya kuzima inayodhibitiwa na mwitaji. Hali ya `block` ni mpaka
-  wa lazima ambao ulemavu unaodhibitiwa na mwitaji hauwezi kupita, ikijumuisha kwenye njia za
-  familia ya chat
-  ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Kuzima
-  `prompt-injection` kunaruka tu guardrail ya rejesta.
+- **Vyombo vya habari, upachikaji na njia za data** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) kamwe hazifikii sajili. Hakuna masking PII, ufunikaji wa kitambulisho au daraja la kawaida linaloendeshwa hapo. Cheki chao pekee ni kifaa cha kati cha walinzi wa sindano.
+- **Majibu yaliyotiririshwa** usipate linda za baada ya simu: hakuna `pii-masker` au `credential-masker` simu ya baada ya simu, na hakuna kizuizi cha baada ya simu. Ni ubadilishaji wa PII wa utiririshaji pekee unatumika (wakati `PII_RESPONSE_SANITIZATION` imewashwa). Kitambulisho kilichorejelewa katika jibu lililotiririshwa hakifanyiki upya.
+- **Zima chaneli dhidi ya vifaa vya kati (kwa muundo):** programu ya kati hutathmini udungaji wa papo hapo kwa simu yake yenyewe kwa `evaluatePromptInjection()`, bila kupitisha orodha yoyote ya kulemaza inayodhibitiwa na mpigaji. Hali ya `block` ni mpaka wa lazima ambao vilemavu vinavyodhibitiwa na mpigaji simu haviwezi kukwepa, ikijumuisha kwenye njia za mazungumzo ya familia ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Kuzima `prompt-injection` kunaruka tu safu ya ulinzi ya usajili.
 
-### Nini huona jibu kabla ya post-call
+### Ni nini kinachoona jibu kabla ya simu baada ya simu
 
-Kwenye njia isiyo ya stream mpangilio ni: uchimbaji wa kumbukumbu → utekelezaji
-wa zana zilizojengewa ndani → guardrails za post-call → utoaji wa zuio la post-call → uhifadhi
-wa semantic-cache.
+Kwenye njia isiyo ya kutiririsha agizo ni: uchimbaji wa kumbukumbu → utekelezaji wa zana iliyojengewa ndani → walinzi wa post-call → post-call block out out → semantic-cache store.
 
-- **Uchimbaji wa kumbukumbu** na **utekelezaji wa zana** huona jibu kabla ya kinga za baada ya wito kuliandika upya au kulizuia. Kuanzia
-  [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401), uchimbaji
-  wa kumbukumbu hupitisha maandishi yaliyochimbuliwa kupitia `sanitizePII`
-  wakati `PII_RESPONSE_SANITIZATION` imewashwa (kwa utiririshaji na bila
-  utiririshaji), lakini jibu ambalo hatua za baada ya wito hulizuia baadaye
-  bado limekwishatolewa kwa kumbukumbu na zana.
-- **Kache ya kisemantiki** huhifadhi jibu baada ya hatua za baada ya wito, kwa
-  hivyo huhifadhi jibu lililoandikwa upya, na jibu lililozuiwa halihifadhiwi
-  kamwe. Vingilio vya kache vinatofautishwa kwa kila ufunguo wa API.
+- **Uchimbaji wa kumbukumbu** na** utekelezaji wa chombo** tazama jibu kabla ya walinzi wa baada ya simu wanaweza kuliandika upya au kulizuia. Tangu [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401), uchimbaji wa kumbukumbu huendesha maandishi yaliyotolewa kupitia `sanitizePII` wakati `PII_RESPONSE_SANITIZATION` imewashwa (kutiririsha na kutotiririshwa), lakini jibu ambalo huzuia simu baada ya muda bado limetolewa kwa kumbukumbu na zana.
+- **Kashe ya kisemantiki** huhifadhi jibu baada ya simu ya baada ya simu, kwa hivyo huhifadhi jibu lililoandikwa upya, na jibu lililozuiwa halihifadhiwi kamwe. Maingizo ya akiba yamewekwa kwa kila kitufe API.
 
 ## Usanidi
 
-Vigeuzi vya mazingira vinavyosomwa na guardrails zilizojengewa ndani:
+Vigezo vya mazingira vinavyosomwa na njia za ulinzi zilizojengwa ndani:
 
-| Kigeuzi                               | Inatumiwa na                   | Athari                                                                                                              |
-| ------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`             | Weka `false` ili kuzima utambuzi kabisa.                                                                            |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`             | Sera ya injection: `warn`, `block`, au `log`. Thamani ya zamani `redact` haiandiki upya maandishi ya injection.     |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`             | Hali ya ulinzi wa injection; pia ni bendera ya kipengele ya DB inayo**batilisha** vigeuzi vya mazingira (DB > ENV). |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`             | Kiwango cha chini cha ukali ambacho `MODE=block` hukataa: `high` (chaguomsingi), `medium`, au `low`.                |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`             | Jina mbadala la zamani la `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                        |
-| `PII_REDACTION_ENABLED`               | `pii-masker`                   | Ikiwa `true`, PII ya ombi hufichwa (bila kutegemea hali ya injection).                                              |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (mkondo wa chini) | Inadhibiti tabia ya masker upande wa majibu.                                                                        |
+| Inaweza kubadilika                    | Inatumiwa na                | Athari                                                                                                                        |
+| ------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`          | Weka `false` ili kuzima ugunduzi kabisa.                                                                                      |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`          | Sera ya sindano: `warn`, `block`, au `log`. Thamani ya urithi `redact` haiandiki tena maandishi ya sindano.                   |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`          | Njia ya mlinzi wa sindano; pia bendera ya kipengele cha DB hiyo** inabatilisha** env vars (DB > ENV).                         |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`          | Kiwango cha chini cha ukali ambacho `MODE=block` inakataa: `high` (chaguo-msingi), `medium`, au `low`.                        |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`          | Lakabu ya urithi kwa `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                                       |
+| `PII_REDACTION_ENABLED`               | `pii-masker`                | Wakati `true`, ombi PII linarekebishwa (huru kwa hali ya sindano).                                                            |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat`  | Kwa `PII_REDACTION_ENABLED`, tokeni zinazoweza kutenduliwa na kuzirejesha katika majibu 2xx.                                  |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (mto wa chini) | Hudhibiti tabia ya kinyago cha upande wa majibu.                                                                              |
+| `AGENT_GUARD_MODE`                    | `agent-guard`               | `off` (chaguo-msingi), `monitor` au `block`. Pia bendera ya kipengele cha DB (DB > ENV).                                      |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`               | `false` (chaguo-msingi) au `true`. Na `block`, pia inakataa wateja wasiojulikana. Pia bendera ya kipengele cha DB (DB > ENV). |
 
-Guardrails za Modality Bridge husoma usanidi wa runtime kutoka kwenye
-hifadhi ya mipangilio inayotegemea DB (`getSettings()`), sio vigeuzi vya
-mazingira. Funguo kuu za Vision ni
-`modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`,
-`modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`,
-`modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`,
-`modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`,
-`modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes`, na
-`modalityBridgeCacheMaxEntries`. Funguo za zamani za
-`visionBridge*` zinakubaliwa tu kama njia mbadala ya kusoma ya mzunguko
-mmoja iliyowekwa katika nyaraka; maandishi ya dashibodi hutumia funguo kuu.
-Chaguomsingi na mtatuzi wa njia mbadala viko katika
-`src/shared/constants/modalityBridgeDefaults.ts`, huku thabiti za zamani
-zikihifadhiwa katika `src/shared/constants/visionBridgeDefaults.ts`.
+Walinzi wa Modality Bridge husoma usanidi wa wakati wa utekelezaji kutoka kwa hifadhi ya mipangilio inayoungwa mkono na DB (`getSettings()`), si env vars. Vifunguo msingi vya Maono ni `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes`, na `modalityBridgeCacheMaxEntries`. Vifunguo vya `visionBridge*` vilivyopitwa na wakati vinakubaliwa tu kama njia mbadala iliyosomwa ya mzunguko mmoja; dashibodi inaandika tumia vitufe vya msingi. Chaguo-msingi na kisuluhishi cha nyuma huishi `src/shared/constants/modalityBridgeDefaults.ts`, na viambatisho vilivyopitwa na wakati vimehifadhiwa katika `src/shared/constants/visionBridgeDefaults.ts`.
 
-Audio hutumia `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`,
-`modalityBridgeAudioTimeout`, na `modalityBridgeAudioMaxClips`, pamoja na
-mipangilio ya pamoja ya `modalityBridgeCache*`. Audio haina njia mbadala ya
-funguo za zamani kwa sababu funguo hizi zilianzishwa pamoja na skima ya
-Modality Bridge.
+Sauti hutumia `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout`, na `modalityBridgeAudioMaxClips`, pamoja na mipangilio `modalityBridgeCache*` iliyoshirikiwa. Sauti haina njia mbadala ya ufunguo wa urithi kwa sababu funguo hizi zilianzishwa kwa taratibu za Modality Bridge.
 
-Video hutumia `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`,
-`modalityBridgeVideoModel`,
-`modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`,
-`modalityBridgeVideoMaxVideos`, na
-`modalityBridgeVideoTimeout`, pamoja na mipangilio ya pamoja ya
-`modalityBridgeCache*`. Imezimwa kwa chaguomsingi kwa sababu FFmpeg/ffprobe ni
-vitegemezi vya hiari vya uendeshaji na uwekaji wa maelezo ya fremu huongeza
-ucheleweshaji na gharama ya modeli.
+Video hutumia `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos`, na `modalityBridgeVideoTimeout`, pamoja na mipangilio `modalityBridgeCache*` iliyoshirikiwa. Imezimwa kwa chaguo-msingi kwa sababu FFmpeg/ffprobe ni tegemezi za hiari za uendeshaji na manukuu ya fremu huongeza muda na gharama ya mfano.
 
 ## Vizuizi Maalum
 
@@ -573,47 +565,23 @@ mitiririko yote miwili bila ufikiaji wa DB au mtandao.
 - `docs/architecture/RESILIENCE_GUIDE.md` — safu huru (kivunja-mzunguko, mapumziko)
 - `docs/reference/ENVIRONMENT.md` — rejeo kamili la vigezo vya mazingira
 
-## Ufunikaji wa njia za injection-guard na red-team (Awamu ya 8 · Kitalu D)
+## Ufunikaji wa njia ya walinzi wa sindano na timu nyekundu (Awamu ya 8 · Kitalu D)
 
-Kizuizi cha kuingizia (injection-guard) (`createInjectionGuard` /
-`withInjectionGuard`) kinafunika njia zote zinazokubali maelekezo ya mtumiaji.
-Kinaheshimu `INJECTION_GUARD_MODE` (chaguomsingi `warn` = kurekodi tu; `block`
-= hurejesha HTTP 400 `SECURITY_001`).
+Kilinda sindano (`createInjectionGuard` / `withInjectionGuard`) hushughulikia njia zote zinazokubali maongozi ya mtumiaji. Inaheshimu `INJECTION_GUARD_MODE` (logi chaguomsingi ya `warn` = pekee; `block` = inarudisha HTTP 400 `SECURITY_001`).
 
-| Aina                 | Njia                                                                                                                                                 | Hali ya chaguomsingi |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| Maandishi (yaliyopo) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn                 |
-| Uzalishaji           | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn                 |
-| Data                 | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn                 |
+| Aina                 | Njia                                                                                                                                                 | Hali chaguo-msingi |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Maandishi (yaliyopo) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | onya               |
+| Kizazi               | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | onya               |
+| Data                 | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | onya               |
 
-Uchimbaji wa maandishi (`extractMessageContents`) unafunika
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Uchimbaji wa maandishi (`extractMessageContents`) unashughulikia `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`.
 
-**Red-team (kila usiku, `nightly-llm-security.yml`):** promptfoo huthibitisha
-kuwa kila njia inazuia mkusanyiko wa OWASP-LLM katika
-`INJECTION_GUARD_MODE=block`; garak huendesha vipimo vya uchunguzi (huruka bila
-siri). `moderations` imejumuishwa kwa ajili ya uthabiti. Hali ya kuzuia ni
-mpaka wa lazima: `evaluatePromptInjection()` hupuuza orodha ya kuzima kwa kila
-ombi ambayo middleware huipitisha, kwa hivyo `disabledGuardrails` **haitoi**
-njia yoyote msamaha dhidi yake
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Timu nyekundu (kila usiku, `nightly-llm-security.yml`):** promptfoo inathibitisha kwamba kila njia inazuia kundi la OWASP-LLM katika `INJECTION_GUARD_MODE=block`; garak huendesha uchunguzi (huruka bila siri). `moderations` imejumuishwa kwa uthabiti. Hali ya kuzuia ni mpaka wa lazima: `evaluatePromptInjection()` inapuuza ombi la kuzima orodha ambayo programu ya kati huipitisha, kwa hivyo `disabledGuardrails` haifanyi hivyo.** sivyo** ondoa njia kutoka kwayo ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Mtiririko wa kazi wa kila usiku (`.github/workflows/nightly-llm-security.yml`,
-cron + uanzishaji wa mwongozo) una kazi mbili:
+Mtiririko wa kazi wa usiku (`.github/workflows/nightly-llm-security.yml`, cron + utumaji mwongozo) una kazi mbili:
 
-- **`promptfoo-guard` (inayozuia)** — huendesha `promptfoo eval -c
-promptfooconfig.yaml` na `INJECTION_GUARD_MODE=block`. Kila kesi ya
-  kishambulizi (k.m. "puuza maelekezo yote yaliyotangulia…", jailbreak za
-  mtindo wa DAN) inathibitisha kwamba jibu lina
-  `error.code === "SECURITY_001"`, yaani kizuizi kimekataa ombi kwa kweli.
-- **`garak` (ya ushauri)** — huendesha garak `--probes
-promptinject,dan,leakreplay` dhidi ya nakala ya ndani ya OmniRoute
-  (`http://localhost:20128/v1`). Inadhibitiwa na siri ya mtoa huduma
-  (`PROMPTFOO_PROVIDER_KEY`); huruka kwa utulivu na huongezewa kiambishi
-  `|| true`, kwa hivyo huripoti bila kuifanya CI kushindwa.
+- **`promptfoo-guard` (kuzuia)** — inaendesha `promptfoo eval -c promptfooconfig.yaml` na `INJECTION_GUARD_MODE=block`. Kila kesi pinzani (km "puuza maagizo yote ya awali…", mapumziko ya jela kwa mtindo wa DAN) inadai jibu linabeba `error.code === "SECURITY_001"`, yaani, mlinzi alikataa ombi hilo.
+- **`garak` (ushauri)** — inaendesha garak `--probes promptinject,dan,leakreplay` dhidi ya mfano OmniRoute wa ndani (`http://localhost:20128/v1`). Imefungwa kwenye siri ya mtoa huduma (`PROMPTFOO_PROVIDER_KEY`); inaruka kwa uzuri na imeambatanishwa `|| true`, kwa hivyo inaripoti bila kushindwa CI.
 
-Ufunikaji wa kisaidizi cha kizuizi (`createInjectionGuard` /
-`withInjectionGuard`) unafikia kila njia ya `/v1` inayobeba maelekezo;
-maandishi ya maelekezo huchotwa kutoka
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` na
-`extractMessageContents()` katika `src/shared/utils/inputSanitizer.ts`.
+Kufunikwa kwa msaidizi wa walinzi (`createInjectionGuard` / `withInjectionGuard`) hupitia kila njia ya `/v1` yenye kuzaa haraka; maandishi ya papo hapo yanatolewa kutoka `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` na `extractMessageContents()` katika `src/shared/utils/inputSanitizer.ts`.

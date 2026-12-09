@@ -128,82 +128,50 @@ RTK ሁነታ በትዕዛዝ እና በመሣሪያ ውጤት ላይ ያተኩ�
 የRTK ዋና ፕሮጀክት ለትዕዛዝ-ውጤት መጭመቅ `60-90%` ቁጠባ እንዳለ ዘግቧል። የREADME ምሳሌው
 የ30-ደቂቃ Claude Code ክፍለ ጊዜ ከ`~118,000` ቶከኖች ወደ `~23,900` ሲቀንስ፣ ወይም `79.7%` ሲቆጠብ ያሳያል።
 
-## LLMLingua-2 (የትርጉም መከርከም)
+## LLMLingua-2 (የፍቺ መከርከም)
 
-LLMLingua-2 ሁነታ አነስተኛ ONNX የቶከን መደብ አውጪን በመጠቀም በጽሑፍ ላይ **የትርጉም ቶከን መከርከም** ያከናውናል፣ በዚህም በደንብ ላይ የተመሠረቱትን Caveman እና RTK ሞተሮች ያሟላል፦
+LLMLingua-2 ሁነታ ይሰራል** የትርጉም ቶከን መቁረጥ** ደንብን መሰረት ያደረጉ Caveman እና RTK ሞተሮችን በማሟላት ትንሽ ONNX ማስመሰያ ክላሲፋየር በመጠቀም በስድ ፕሮዝ፡-
 
-- በsystem ያልሆኑ መልዕክቶች ውስጥ ያለ ጽሑፍን ብቻ ይጭመቃል፤ fenced የኮድ ብሎኮች እና ሌሎች የሚጠበቁ አወቃቀሮች ፈጽሞ አይቀየሩም
-- የ`@atjsh/llmlingua-2` backendን (ONNX በ`@huggingface/transformers` በኩል) በworker thread ውስጥ ያስኬዳል፤ ስለዚህ የሞዴል inference የጥያቄ event loopን ፈጽሞ አያግድም
-- **ሊደራረብ ይችላል** (`stackPriority` 35)፦ በተደራረበ የሂደት ቧንቧ ውስጥ ከመዋቅራዊ ሞተሮች (CCR፣ session-dedup፣ headroom፣ Caveman) በኋላ ነገር ግን ከ`ultra` በፊት ይሰራል፤ ምክንያቱም የትርጉም መከርከም አስቀድሞ በመዋቅር በተጨመቀ ጽሑፍ ላይ የበለጠ ውጤታማ ነው — ለምሳሌ
-  `rtk -> caveman -> llmlingua`
-- **በማንኛውም ስህተት ጊዜ ክፍት ሆኖ ይቀጥላል** (የጎደሉ optional deps፣ worker spawn፣ model load፣ inference፣
-  ወይም timeout) → የመጀመሪያው ጽሑፍ ሳይቀየር ይመለሳል፣ ስህተት ፈጽሞ አይመለስም
+- የሥርዓት ባልሆኑ መልእክቶች ውስጥ ፕሮሴስን ይጨመቃል ፤ የታጠሩ የኮድ ብሎኮች እና ሌሎች የተጠበቁ ግንባታዎች በጭራሽ አይለወጡም።
+- የ `@atjsh/llmlingua-2` ጀርባን (ONNX via `@huggingface/transformers`) በሠራተኛ ክር ውስጥ ያስኬዳል፣ ስለዚህ የሞዴል ማጠቃለያ የጥያቄውን ክስተት ሉፕ በጭራሽ አያግደውም።
+- ነው።** ሊደረደር የሚችል** (`stackPriority` 35)፡ በተደራረበ የቧንቧ መስመር ውስጥ የሚሠራው ከመዋቅር ሞተሮች በኋላ ነው (CCR፣ ክፍለ-ጊዜ-ድፕ፣ ዋና ክፍል፣ Caveman) ነገር ግን ከ `ultra` በፊት፣ የትርጉም መግረዝ አስቀድሞ መዋቅራዊ በሆነ የታመቀ ጽሑፍ — ለምሳሌ `rtk -> caveman -> llmlingua` በጣም ውጤታማ ነው።
+- **ውድቀት - በማንኛውም ስህተት ላይ ይከፈታል** (የጠፋው አማራጭ ዴፕ፣ የሰራተኛ መራቢያ፣ የሞዴል ጭነት፣ ግምት ወይም የጊዜ ማብቂያ) → ዋናው ጽሁፍ ሳይለወጥ ተመልሷል፣ በጭራሽ ስህተት የለም።
 
-የሞተሩ መገኛ፦ `open-sse/services/compression/engines/llmlingua/`። የዳሽቦርዱ መገኛ
-`Dashboard -> Context & Cache -> LLMLingua` ነው።
+የሞተር ቦታ `open-sse/services/compression/engines/llmlingua/`. የዳሽቦርዱ ገጽ `Dashboard -> Context & Cache -> LLMLingua` ነው።
 
 ### ሞዴሎች
 
-ነባሪው ሞዴል **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`፣ ~57 MB፣
-ፈጣን) ነው። ከፍተኛ-ትክክለኛነት ያለው **BERT-base** ሞዴል (`Arcoldd/llmlingua4j-bert-base-onnx`፣
-~710 MB) በሞተሩ ውቅር `model` መስክ በኩል ይገኛል። `@huggingface/transformers`
-የተመረጠውን ሞዴል በመጀመሪያው ጥሪ (`modelStore.ts`) ጊዜ ከHuggingFace Hub ወደ
-`${DATA_DIR}/models/llmlingua` በሚያስፈልግበት ጊዜ ያወርዳል፤ የ`modelPath` ውቅር
-መሻር በምትኩ ወደ አካባቢያዊ ቅጂ ይጠቁማል (ከመስመር ውጭ / ከአውታረ መረብ የተነጠሉ ጭነቶች)።
+ነባሪው ሞዴል ነው።**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`፣ ~ 57 MB፣ ፈጣን)። ከፍተኛ ትክክለኛነት** BERT-መሰረት** ሞዴል (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) በሞተር ውቅር `model` መስክ በኩል ይገኛል። `@huggingface/transformers` የተመረጠውን ሞዴል በስንፍና ከ HuggingFace Hub ወደ `${DATA_DIR}/models/llmlingua` በመጀመሪያ ጥሪ (`modelStore.ts`) ያወርዳል። የ `modelPath` ውቅር ይሽረው በምትኩ (ከመስመር ውጭ/በአየር ላይ የተጫኑ ጭነቶች) በአካባቢያዊ ቅጂ ላይ ይጠቁመዋል።
 
-### አማራጭ ጥገኞች እና በፍላጎት ጊዜ መጫን
+### አማራጭ ጥገኞች እና በትዕዛዝ መጫን
 
-ሊከረከም የሚችለው የLLMLingua runtime peer stack **አማራጭ** ነው። ሁለት ጥቅሎች በ
-`package.json` ውስጥ እንደ `optionalDependencies` ተገልጸዋል፣ እና በproduction build በ**ውጭ** ተይዘዋል
-(`scripts/build/prepublish.ts` አያጠቃልላቸውም)፦
+ሊገረዝ የሚችለው LLMLingua ሩጫ ጊዜ አቻ ቁልል ነው።** አማራጭ** . ሁለት ጥቅሎች በ `package.json` ውስጥ `optionalDependencies` ተብለው ይታወቃሉ እና ይቀመጣሉ።** ውጫዊ** በምርት ግንባታ (`scripts/build/prepublish.ts` አያጠቃልላቸውም)፡-
 
-| ጥቅል                  | ስሪት (የተቆለፈ) | ማስታወሻዎች                      |
-| -------------------- | ----------- | ---------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`     | ዋና ጥቅል፤ ሌሎቹን እንደ peers ይገልጻል |
-| `js-tiktoken`        | `^1.0.20`   | ቶከን አውጪ                      |
+| ጥቅል                  | ስሪት (ፒን)  | ማስታወሻዎች                       |
+| -------------------- | --------- | ----------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`   | የመግቢያ ጥቅል; ሌሎቹን እንደ እኩያ ያውጃል። |
+| `js-tiktoken`        | `^1.0.20` | ማስመሰያ                         |
 
-`@huggingface/transformers` በ`^4.2.0` ላይ ተቆልፏል (ከአካባቢያዊው embeddings ዱካ ጋር የሚጋራ እና
-ወደ standalone bundleም የሚካተት)፤ `@atjsh/llmlingua-2@2.0.5` በ
-`"^3.5.2 || ^4.0.0"` ላይ peer ጥገኝነት አለው፣ ስለዚህ ሁለቱም Transformers.js v3 እና v4 ይደገፋሉ። ከ2.0.4 ጀምሮ፣
-`@atjsh/llmlingua-2` ከእንግዲህ `@tensorflow/tfjs`ን አይፈልግም፤ ይህም ከSLM stack ውስጥ ትልቁን ነጠላ
-አስተዋጽኦ አድራጊ (TensorFlow.js) አስወግዷል። ከላይ ያሉት ሁለት ጥቅሎች ብቻ ሊከረከሙ የሚችሉ SLM
-peers ናቸው። መደበኛ `npm install` (dev)፣ አማራጭ ጥገኞች ካልተወገዱ በስተቀር፣ አማራጭ stackን በራስ-ሰር ይጭናል።
+`@huggingface/transformers` በ `^4.2.0` ላይ ተያይዟል (ከአካባቢው የመክተት ዱካ ጋር የተጋራ እና እንዲሁም ወደ ገለልተኛ ጥቅል ውስጥ የገባ)። `@atjsh/llmlingua-2@2.0.5` በላዩ ላይ ከ `"^3.5.2 || ^4.0.0"` ጋር፣ ስለዚህ ሁለቱም Transformers.js v3 እና v4 ይደገፋሉ። ከ2.0.4 ጀምሮ፣ `@atjsh/llmlingua-2` ከአሁን በኋላ `@tensorflow/tfjs` አያስፈልገውም፣ ይህም ትልቁን ነጠላ አበርካች (TensorFlow.js) ከ SLM ቁልል አስወግዷል። ከላይ ያሉት ሁለቱ ጥቅሎች ብቻ ሊቆረጡ የሚችሉ SLM እኩዮች ናቸው። አንድ መደበኛ `npm install` (dev) አማራጭ ጥገኝነቶች ካልተወገዱ በስተቀር የአማራጭ ቁልል በራስ-ሰር ይጭናል።
 
-**ለምን በፍላጎት ጊዜ፦** በnpm የታተመው ጥቅል፣ standalone bundle እና Docker image
-መጠናቸውን አነስተኛ ለማድረግ እነዚህን deps **ሳያካትቱ** ይላካሉ። እነሱ በማይኖሩበት ጊዜ፣ የworker ጥገኝነት
-በር (`@atjsh/llmlingua-2` resolve probe በ`worker.ts` ውስጥ) ይወድቃል እና ሞተሩ
-**ያለምንም ድምፅ ክፍት ሆኖ ይቀጥላል** — LLMLinguaን መምረጥ ምንም ተግባር አይኖረውም (ጽሑፉ ሳይቀየር ይመለሳል፣
-ምንም ስህተት አይመዘገብም)። በተከረከመ አካባቢ ውስጥ ለማግበር፣ አማራጭ stackን ይጫኑ፦
+**ለምን ተጠየቀ፡-** በ npm የታተመ ጥቅል፣ ራሱን የቻለ ጥቅል እና የ Docker ምስል መርከብ** ያለ** እነዚህ deps ቀጭን ለመቆየት. በማይኖሩበት ጊዜ የሰራተኛው ጥገኝነት በር (በ `worker.ts` ውስጥ `@atjsh/llmlingua-2` መፍታት ፍተሻ) ይወድቃል እና ሞተሩ** አልተሳካም - በፀጥታ ይከፈታል** — LLMLingua መምረጥ ምንም-op ይሆናል (ጽሑፍ ሳይለወጥ ተመልሷል፣ ምንም ስህተት አልተመዘገበም)። በተቆረጠ አካባቢ ውስጥ እሱን ለማግበር የአማራጭ ቁልል ይጫኑ፡-
 
 ```bash
-# በpackage.json optionalDependencies ውስጥ የተገለጹትን ስሪቶች ይጠቀሙ
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-የ`@tensorflow/tfjs` መወገድ (2.0.4+) ከዚህ ቀደም አብዛኛውን የያዘውን ~800 MB
-አስተዋጽኦ ያስወግዳል — የቀረው መጠን transformers.js + onnxruntime-node runtimes፣
-በመጀመሪያ አጠቃቀም ጊዜ የሚወርደው TinyBERT ሞዴል (~57 MB) ጋር ነው (በnpm በኩል አይደለም)።
+`@tensorflow/tfjs` ማስወገድ (2.0.4 +) ቀደም ሲል የበላይ የሆነውን ~ 800 MB አስተዋፅዖ አበርካችውን ያስወግዳል — ቀሪው አሻራ የ transformers.js + onnxruntime-node runtimes ነው፣ በተጨማሪም የ TinyBERT ሞዴል (~ 57 MB) በመጀመሪያ ጥቅም ላይ የዋለው (በ npm በኩል አይደለም)።
 
-በእያንዳንዱ አካባቢ፦
+በየአካባቢው፡-
 
-- **Dev / `npm install`** — `--omit=optional` ካላስተላለፉ በስተቀር በራስ-ሰር ይጫናል
-  (ወይም `--no-optional`)። ምንም እርምጃ አያስፈልግም።
-- **Global npm (`npm i -g omniroute`) / ራሱን የቻለ** — ከላይ ያለውን የመጫኛ ትዕዛዝ በተጫነው
-  package ማውጫ ውስጥ ያስኪዱ፣ ወይም አማራጭ dependenciesን ሳያስቀሩ እንደገና ይጫኑ።
-- **Docker** — የመጫኛ ትዕዛዙን ከእሱ በተዘጋጀ የimage ንብርብር ውስጥ ያክሉ፤ የታተመው image
-  ሆን ተብሎ ቀለል ተደርጎ ይቀርባል።
-- **VPS (PM2)** — በመተግበሪያው `node_modules` ውስጥ ይጫኑ፣ ከዚያም worker የgateን ሁኔታ
-  እንደገና እንዲፈትሽ ሂደቱን ዳግም ያስጀምሩ።
-- **Raw Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — የstandalone
-  trace workerንም ሆነ አማራጭ dependenciesን አያካትትም፤ ስለዚህ engine ያለማስጠንቀቂያ ክፍት ሆኖ ውድቀቱን ያልፋል። `scripts/build/colocate-standalone.mjs` ሁለቱንም (worker esbuild +
-  የአማራጭ dependency ሙሉ ስብስብን ወደ standalone tree) እንደገና ያክላል፤ ከእያንዳንዱ build በኋላ በ
-  `postbuild` npm hook በኩል በራስ-ሰር ይሰራል። ደጋግሞ ሲሰራ ተመሳሳይ ውጤት ያለው ሲሆን፣ dependencies ከሌሉ ችግር ሳያስከትል ያልፋል።
+- **Dev/ `npm install`** `--omit=optional` (ወይም `--no-optional`) ካላለፉ በቀር — በራስ-ሰር ተጭኗል። ምንም እርምጃ አያስፈልግም።
+- **ግሎባል npm (`npm i -g omniroute`) / ለብቻው** — ከላይ ያለውን የመጫኛ ትዕዛዙን በተጫነው የጥቅል ማውጫ ውስጥ ያሂዱ ወይም አማራጭ deps ሳያስቀሩ እንደገና ይጫኑ።
+- **Docker** — በተገኘው የምስል ንብርብር ውስጥ የመጫኛ ትዕዛዙን ይጨምሩ; የታተመው ምስል በንድፍ ቀጭን ይላካል.
+- **VPS (PM2)** — ወደ መተግበሪያው `node_modules` ጫን እና ሰራተኛው በሩን እንደገና እንዲፈትሽ ሂደቱን እንደገና አስጀምር።
+- **Next.js ብቻውን (`npm run build` → `.build/next/standalone/server.js`)** . ትዕዛዙ ቤተኛ ጥገኞችን ይፈትሻል፣ Next.js ይገነባል፣ ግንባታው ከተሳካ በኋላ `scripts/build/colocate-standalone.mjs` ይሰራል። የኮሎክሽን ስክሪፕቱ ሰራተኛውን ከ esbuild ጋር ያጠቃለለ እና አማራጭ ጥገኞቹን ወደ ገለልተኛ ዛፍ ይገለብጣል ምክንያቱም የ Next.js ዱካ ስለዘለላቸው። ቀለም ኃይለኛ ነው፣ እና ሞተሩ ጥገኛዎቹ በማይኖሩበት ጊዜ አይከፈትም።
 
-**ንቁ መሆኑን ያረጋግጡ:** LLMLingua ሲመረጥ እውነተኛ ጽሑፍ በትክክል ያጥራል (engine
-ውድቀቱን ክፍት ሆኖ ማለፍ ያቆማል)፣ እና የመጀመሪያው ጥያቄ modelን ወደ
-`${DATA_DIR}/models/llmlingua` እንዲወርድ ያደርጋል። gate ሆን ብሎ `@atjsh/llmlingua-2`ን ብቻ ይፈትሻል —
-ሌሎቹ peers ESM-only ናቸው፣ እና በሚገኙበት ጊዜም `require.resolve` በእነሱ ላይ ስህተት ይጥላል — ስለዚህ
-በ`import()` ጊዜ ከpeers መካከል አንዱ በእውነት ከጎደለ worker አሁንም ውድቀቱን ክፍት ሆኖ ያልፋል።
+**ንቁ መሆኑን ያረጋግጡ፡-** በ LLMLingua ከተመረጠ ፣ እውነተኛ ፕሮሴ በትክክል ይቀንሳል (ሞተሩ መከፈት ያቆማል) እና የመጀመሪያው ጥያቄ ሞዴሉን ወደ `${DATA_DIR}/models/llmlingua` እንዲወርድ ያደርገዋል። በሩ ሆን ብሎ `@atjsh/llmlingua-2` — ብቻ ነው የሚመረምረው ሌሎቹ እኩዮች ኢኤስኤም ብቻ ናቸው እና `require.resolve` በእነርሱ ላይ ይጥላል — በተገኘበት ጊዜም እንኳ ሰራተኛው በ `import()` ሰአት እኩያ ከጠፋ ይከፈታል።
 
 ## የተደራረቡ ፓይፕላይኖች
 
@@ -306,7 +274,7 @@ CCR (`ccr`) እና `session-dedup` ጽሑፍን ይተኩ ወይም ይሽሩ �
 
 CCR ሀ** ባለ ሁለት ደረጃ** ማከማቻ፣ በማህደረ ትውስታ-ብቻ አይደለም፡-
 
-- **ትኩስ የማህደረ ትውስታ ደረጃ** — በብሎክ ካፕ 2 MiB፣ በርዕሰ መምህር 16 MiB፣ ዓለም አቀፍ 64 MiB። ግቤቶች ነባሪ የ24 h TTL (ቢበዛ 7 ቀናት)። ሙሉ MCP ከማስታወሻ ማግኘት በ 256 KiB ተሸፍኗል; ማንኛውም ትልቅ ነገር አሁንም በክልል / ግሬፕ ሁነታዎች ሊደረስበት ይችላል.
+- **ትኩስ የማህደረ ትውስታ ደረጃ** — በብሎክ ካፕ 2 MiB፣ በርዕሰ መምህር 16 MiB፣ ዓለም አቀፍ 64 MiB። ግቤቶች ወደ 24 h TTL ነባሪ (ቢበዛ 7 ቀናት)። ሙሉ MCP ከማስታወሻ ማግኘት በ 256 KiB ተሸፍኗል; ማንኛውም ትልቅ ነገር አሁንም በክልል / ግሬፕ ሁነታዎች ሊደረስበት ይችላል.
 - **የሚበረክት SQLite ደረጃ** (`ccr_blocks`፣ `COMPRESSION_CCR_DURABLE_STORE`፣ በነባሪነት) — የውስጠ-ማህደረ ትውስታ ደረጃን ስለሚደግፍ ብሎክ LRU ማስወጣት፣ ዳግም ማስጀመር ወይም ሰርስሮ ማረፍን በሌላ አጋጣሚ ይተርፋል። ረድፉ የብሎኩን TTL ያቆያል፣ስለዚህ ከ TTL ያለፈ ብሎክ ከሁለቱም እርከኖች ጠፍቷል።
 
 ሶስት ጠባቂዎች ዘላቂውን የደረጃ ወሰን — ጠብቀው የሚቆዩት የማስታወስ ችሎታ ሲኖር ብቻ ነው፡-
@@ -315,7 +283,7 @@ CCR ሀ** ባለ ሁለት ደረጃ** ማከማቻ፣ በማህደረ ትውስ
 2. የሩጫ ጊዜው የደመና ጊዜ ነው (አካባቢያዊ ዲስክ የለም);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-ስለዚህ "ብሎክው ጠፋ" ብርድ ልብስ ዳግም ማስጀመሪያ ታሪክ አይደለም sub-512 KB ብሎክ በአካባቢያዊ፣ ደመና ያልሆነ የሩጫ ጊዜ እንደገና ሲጀመር TTL እስኪያልቅ ድረስ በዘላቂው እርከን በኩል ይኖራል። ለተለዋዋጭ [የአካባቢ ማጣቀሻን](../reference/ENVIRONMENT.md) ይመልከቱ።
+ስለዚህ "ብሎኩ ጠፋ" ብርድ ልብስ ዳግም ማስጀመር ታሪክ አይደለም፡ ዝቃ KB sub-512 በአካባቢያዊ፣ ደመና ያልሆነ የሩጫ ጊዜ ከዳግም ማስጀመር የሚቆየው TTL እስኪያልቅ ድረስ ዘላቂ ፅሁፉ እስካልሆነ ድረስ ነው። ያ መፃፍ በጣም ጥሩ ጥረት ነው እና ከጥያቄው መንገድ ላይ ይሄዳል፡ 1,000 የሚበረክት ፅሁፎች በመጠባበቅ ላይ እያሉ ይወድቃሉ፣ የ SQLite ፅሁፍ ስህተት ገብቷል (`[ccr] durable persist failed`) እና እንደገና አልተሞከረም ፣ እና የዘገየ ፅሁፍ ከመጀመሩ በፊት ብልሽት እሱንም ያጣል። እንዲህ ዓይነቱ እገዳ ማህደረ ትውስታ-ብቻ የሚቆይ እና እንደገና ከተጀመረ በኋላ ይጠፋል. ለተለዋዋጭ [የአካባቢ ማጣቀሻን](../reference/ENVIRONMENT.md) ይመልከቱ።
 
 ### ሁለቱ ምልክቶች
 
@@ -330,7 +298,7 @@ CCR ሀ** ባለ ሁለት ደረጃ** ማከማቻ፣ በማህደረ ትውስ
 
 - **ቁልፍ (ስቲዲዮ)** የ stdio ደዋይ በየጥያቄው ማንነት የለውም፣ ስለዚህ በ `OMNIROUTE_API_KEY` ያረጋግጣል (በ MCP አገልጋይ `env` ውስጥ ተቀምጧል)። ያለ እሱ ደዋዩ ስም-አልባ ነው እና ርእሰ መምህር የሚያስፈልጋቸው መሳሪያዎች ዝቅ ሊያደርጉ ይችላሉ።
 - **`tools[]` የመርፌ ቅድመ ሁኔታ ነው።** የ CCR ሰርስሮ-ፕሮቶኮል መመሪያ (#8033) በመርፌ ገብቷል።** ብቻ** የጥያቄው ማስታወቂያ `tools[]` ደንበኛው በትክክል ወደ `omniroute_ccr_retrieve` መድረስ እንደሚችል ሲያረጋግጥ። ግጥሚያው በተከፋፋይ (`__` — `.` `mcp__gateway__omniroute_ccr_retrieve` `/`፣ `:`) የታሰረ ተከታይ-ክፍል ግጥሚያ ነው — የማይዛመድ ወይም የማይዛመድ `tools[]` ማለት መመሪያው በንድፍ _አልተወጋም_ ማለት ነው።
-- **`codemode:false` (OpenCode ደንበኞች).** OpenCode ወደ ኮድ ሁነታ ነባሪ ያደርገዋል፣ ይህም ወደ ሞዴሉ እና ቤተኛ መሳሪያዎቹን ብቻ የሚያስተዋውቅ ነው።** አይደለም** MCP መሳሪያዎችን በቤተኛ `tools[]` ዝርዝር ላይ ያስቀምጡ። የ `omniroute_ccr_*` መሳሪያዎች እንዲተዋወቁ በ MCP አገልጋይ መግቢያ ላይ `codemode: false` ያዘጋጁ። ይህ ሀ** ደንበኛ** ቅንብር፣ አንድ OmniRoute አይደለም። የ CCR መመሪያን እስካሁን አልተወጋም OpenCode መሳሪያን `<server>_<tool>` ሰይሞታል፣ ስለዚህ `omniroute` የሚባል አገልጋይ `omniroute_omniroute_ccr_retrieve` ያጋልጣል፣ እና `_` ከተመሳሰሉት መለያያቶች ውስጥ አንዱ አይደለም።
+- **`codemode:false` (OpenCode ደንበኞች).** OpenCode ወደ ኮድ ሁነታ ነባሪ ያደርገዋል፣ ይህም ወደ ሞዴሉ እና ቤተኛ መሳሪያዎቹን ብቻ የሚያስተዋውቅ ነው።** አይደለም** MCP መሳሪያዎችን በቤተኛ `tools[]` ዝርዝር ላይ ያስቀምጡ። የ `omniroute_ccr_*` መሳሪያዎች እንዲተዋወቁ በ MCP አገልጋይ መግቢያ ላይ `codemode: false` ያዘጋጁ። ይህ ሀ** ደንበኛ** ቅንብር፣ አንድ OmniRoute አይደለም። OpenCode አንድ መሣሪያ `<server>_<tool>` ይሰይማል፣ ስለዚህ `omniroute` የሚባል አገልጋይ `omniroute_omniroute_ccr_retrieve` ያጋልጣል። `_` ከተመሳሰሉት መለያዎች አንዱ ነው፣ስለዚህ የ CCR መመሪያ የሚወጋው ጥያቄ የ CCR ምልክት ሲይዝ ነው።
 - **ርዕሰ መምህራን.** ማከማቻ እና ሰርስሮ ማውጣት በእያንዳንዱ የተረጋገጠ ርእሰመምህር (በ API ቁልፍ) ተነጥለዋል። ቁልፍ የሚያየው የራሱን ብሎኮች ብቻ ነው።
 
 ### ወሰኖች በአንድ መሣሪያ
@@ -350,20 +318,20 @@ CCR ሀ** ባለ ሁለት ደረጃ** ማከማቻ፣ በማህደረ ትውስ
 
 ### የደንበኛ ማትሪክስ
 
-| ደንበኛ           | መጓጓዣ                              | ለመጠቀም ያዋቅሩ                                                                                                                                                                                                                | `tools[]` አስተዋወቀ? (→ CCR መመሪያ በመርፌ)                                                                                                                           |
-| -------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude ኮድ      | ሊተላለፍ የሚችል-http                   | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                         | አዎ — MCP-የሚችል; በመርፌ መወጋት.                                                                                                                                     |
-| Cursor / Cline | `stdio`** ወይም** `streamable-http` | stdio: `omniroute --mcp` ከ `OMNIROUTE_API_KEY` ጋር በ `env`; ወይም የርቀት MCP ግቤት `http://localhost:20128/api/mcp/stream` ላይ የሚያመለክት ( [የማዋቀር መመሪያ → MCP የደንበኛ ውቅረትን](../guides/SETUP_GUIDE.md#mcp-client-configuration) ይመልከቱ) | አዎ — የ `omniroute_ccr_*` መሳሪያዎችን ያስተዋውቁ።                                                                                                                      |
-| OpenCode       | ሊተላለፍ የሚችል-http                   | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                          | በ `codemode: false` ብቻ የሚተዋወቁ መሳሪያዎች; መመሪያው አሁንም አልተወጋም, ምክንያቱም `omniroute_omniroute_ccr_retrieve` አይዛመድም ( [የደንበኛ ቅድመ ሁኔታዎችን](#client-prerequisites) ይመልከቱ). |
-| ክፍት AI-ተኳሃኝ    | ክፍት AI-ተኳሃኝ HTTP (ቻት ማጠናቀቅ)       | መደበኛ የውይይት ማጠናቀቂያ ደንበኛ ከOpenAI-ተኳሃኝ የመጨረሻ ነጥብ ጋር                                                                                                                                                                          | **በጭራሽ** — ግልጽ የሆነ ከOpenAI ጋር ተኳሃኝ የሆነ ደዋይ ወደ መሳሪያው እንዲደውል በጭራሽ አይነገረውም እና መመሪያው አልተወጋም።                                                                      |
+| ደንበኛ           | መጓጓዣ                              | ለመጠቀም ያዋቅሩ                                                                                                                                                                                                                | `tools[]` አስተዋወቀ? (→ CCR መመሪያ በመርፌ)                                                                                                         |
+| -------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude ኮድ      | ሊተላለፍ የሚችል-http                   | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                         | አዎ — MCP-የሚችል; በመርፌ መወጋት.                                                                                                                   |
+| Cursor / Cline | `stdio`** ወይም** `streamable-http` | stdio: `omniroute --mcp` ከ `OMNIROUTE_API_KEY` ጋር በ `env`; ወይም የርቀት MCP ግቤት `http://localhost:20128/api/mcp/stream` ላይ የሚያመለክት ( [የማዋቀር መመሪያ → MCP የደንበኛ ውቅረትን](../guides/SETUP_GUIDE.md#mcp-client-configuration) ይመልከቱ) | አዎ — የ `omniroute_ccr_*` መሳሪያዎችን ያስተዋውቁ።                                                                                                    |
+| OpenCode       | ሊተላለፍ የሚችል-http                   | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                          | በ `codemode: false` ብቻ የሚተዋወቁ መሳሪያዎች; ከዚያም መርፌ, `omniroute_omniroute_ccr_retrieve` በመሰየም ( [የደንበኛ ቅድመ ሁኔታዎች](#client-prerequisites) ይመልከቱ). |
+| ክፍት AI-ተኳሃኝ    | ክፍት AI-ተኳሃኝ HTTP (ቻት ማጠናቀቅ)       | መደበኛ የውይይት ማጠናቀቂያ ደንበኛ ከOpenAI-ተኳሃኝ የመጨረሻ ነጥብ ጋር                                                                                                                                                                          | **በጭራሽ** — ግልጽ የሆነ ከOpenAI ጋር ተኳሃኝ የሆነ ደዋይ ወደ መሳሪያው እንዲደውል በጭራሽ አይነገረውም እና መመሪያው አልተወጋም።                                                    |
 
 ### የመልሶ ማግኛ ገደቦች እና ገጽ ማውጣት
 
-MCP መሣሪያ ጽሑፍ ውጤቶች በ `mcpAccessibility.maxTextChars` ዙሪያ ተቆርጠዋል (ነባሪ `50000`)። የአንድ ብሎክ የ `full` ሰርስሮ ማውጣት በ256 KiB — ተሸፍኗል** ያልተገደበ ሙሉ ሰርስሮ ማውጣት የለም።** . የብሎክ `chars=N` ትልቅ ሲሆን ሙሉውን ከመጎተት ይልቅ ገጹን ይለጥፉት፡-
+MCP መሣሪያ ጽሑፍ ውጤቶች በ `mcpAccessibility.maxTextChars` ዙሪያ ተቆርጠዋል (ነባሪ `50000`)። የአንድ ብሎክ የ `full` ሰርስሮ ማውጣት በ256 KiB — ተሸፍኗል** ያልተገደበ ሙሉ ሰርስሮ ማውጣት የለም።** . የብሎክ `chars=N` ትልቅ ሲሆን ሙሉውን ከመጎተት ይልቅ ገጹን ገፅ ያድርጉት፡-
 
 - ዋና ደንብ፡-**`chars > 40000` → `mode` ይጠቀሙ** ፣ በጭራሽ ባዶ ሙሉ።
 - `mode:"grep"` — regex `pattern` በመስመር የተጣጣመ መስመር፣ እስከ 1,000 የሚደርሱ ተዛማጅ መስመሮች (`unique: true` drops ተደጋጋሚ)፣ "እኔ የሚያስፈልገኝን አንድ መስመር ፈልግ" በጣም ርካሽ።
-- `mode:"lines"` — ባለ 1 ጠቋሚ መስመር ክልል; ሁለቱንም `start` እና `end` ያስፈልገዋል።
+- `mode:"lines"` — ባለ 1-ኢንዴክስ መስመር ክልል; ሁለቱንም `start` እና `end` ያስፈልገዋል።
 - `mode:"head"` / `mode:"tail"` — first/last `n` መስመሮች.
 - `mode:"stats"` — መስመር፣ ቁምፊ እና ባይት ያለ ሰውነት ይቆጠራሉ።
 
@@ -371,7 +339,7 @@ MCP መሣሪያ ጽሑፍ ውጤቶች በ `mcpAccessibility.maxTextChars` ዙ�
 
 ### የመሳሪያ መሰየም
 
-የማውጫ መሳሪያው በአሁኑ ጊዜ `omniroute_ccr_retrieve` ይባላል (የ `omniroute_` ቅድመ ቅጥያ የአገልጋይ ስም ግጭቶች ቀኑ ያለፈበት መፍትሄ ነው)። ይበልጥ ንጹህ የሆነ የታሰረ-ቅጥያ መሳሪያ ስም እና ለ MCP JSON ውጤቶች የተቆራረጡ መካከለኛ ሕብረቁምፊዎች እንደ ላይኛው ተከታታዮች ይከተላሉ; ይህ ገጽ አሁን ያለውን፣ የተላከውን ባህሪ ብቻ ይመዘግባል።
+የማውጫ መሳሪያው በአሁኑ ጊዜ `omniroute_ccr_retrieve` ይባላል (የ `omniroute_` ቅድመ ቅጥያ የአገልጋይ ስም ግጭቶች ቀኑ ያለፈበት መፍትሄ ነው)። ይበልጥ ንጹህ የሆነ የታሰረ-ቅጥያ መሣሪያ ስም እና ለ MCP JSON ውጤቶች የተቆራረጡ መካከለኛ ሕብረቁምፊዎች እንደ ላይኛው ተከታይ ክትትል ይደረግባቸዋል። ይህ ገጽ አሁን ያለውን፣ የተላከውን ባህሪ ብቻ ይመዘግባል።
 
 ### የክፍለ ጊዜ የሕይወት ዑደት
 

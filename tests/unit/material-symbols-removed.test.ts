@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { FEATURE_FLAG_DEFINITIONS } from "../../src/shared/constants/featureFlagDefinitions.ts";
 
 // KEA-7886 F4 (Task 41): the cutover is over — the legacy shell, its UI_KIT_SHELL kill switch and
 // the Material Symbols icon font are gone; every icon renders through <Icon> → Lucide.
@@ -48,7 +49,14 @@ test("the legacy shell, its CSS hooks and the UI_KIT_SHELL flag are removed", ()
     !fs.existsSync(path.join(ROOT, "src/shared/components/layouts/legacy")),
     "legacy shell removed"
   );
-  assert.doesNotMatch(read("src/shared/constants/featureFlagDefinitions.ts"), /UI_KIT_SHELL/);
+  assert.ok(
+    !FEATURE_FLAG_DEFINITIONS.some((d) => d.key === "UI_KIT_SHELL"),
+    "UI_KIT_SHELL is not a registered flag"
+  );
+  assert.ok(
+    !fs.existsSync(path.join(ROOT, "src/shared/constants/featureFlags/UI_KIT_SHELL.ts")),
+    "no UI_KIT_SHELL flag file"
+  );
   assert.doesNotMatch(read("src/shared/utils/featureFlags.ts"), /UI_KIT_SHELL|isUiKitShellEnabled/);
   assert.doesNotMatch(read("src/app/(dashboard)/layout.tsx"), /isUiKitShellEnabled|shell=/);
   // The hand-rolled desktop column / mobile drawer hooks only the legacy shell rendered.
@@ -63,8 +71,7 @@ test("the legacy shell, its CSS hooks and the UI_KIT_SHELL flag are removed", ()
 });
 
 test("no font is loaded from the Google Fonts CDN (#3695: unreachable in some regions)", () => {
-  // Carried over from the deleted material-icons-self-hosted.test.ts: the guard is about the CDN,
-  // not about Material — every font (the kit's Switzer included) stays self-hosted.
+  // Carried over from material-icons-self-hosted.test.ts to keep web fonts self-hosted.
   for (const file of ["src/app/layout.tsx", "src/app/globals.css"]) {
     assert.doesNotMatch(
       read(file),

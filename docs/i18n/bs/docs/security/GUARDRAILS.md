@@ -5,37 +5,26 @@
 ---
 
 > **Izvor istine:** `src/lib/guardrails/`
-> **Zadnje ažuriranje:** 2026-10-17 — v3.8.52 (dodano [Pokrivenost i ograničenja](#coverage-and-limits):
-> koje rute i putanje odgovora hookovi dosežu, spojena zaglavlja za onemogućavanje (#16412), način
-> blokiranja injekcije kao obavezna granica (#16413), i šta vidi odgovor prije post-call faze)
 
-Guardraili provode sigurnosne provjere, politike i transformacije sadržaja na
-granici između OmniRoute-a i upstream provajdera. Svaki guardrail može
-pregledati (i opcionalno odbiti, transformisati ili anotirati) payloadove
-zahtjeva (`preCall`) i upstream odgovore (`postCall`).
+Zaštitne ograde provode transformacije sigurnosti, politike i sadržaja na granici između OmniRoute i upstream provajdera. Svaka zaštitna ograda može pregledati (i opciono odbaciti, transformirati ili označiti) zahtjeve korisnog opterećenja (`preCall`) i upstream odgovore (`postCall`).
 
-Sistem je **fail-open**: ako guardrail baci grešku tokom izvršavanja, registar
-bilježi grešku i nastavlja sa sljedećim guardrailom umjesto da zahtjev ne
-uspije. Blokiranje je eksplicitna odluka (`block: true`), nikada slučajnost.
-Jedini izuzetak je prekinuti zahtjev: kada se `signal` pozivaoca prekine,
-guardrail koji baci grešku odbija izvršavanje hooka umjesto da bude preskočen.
+Sistem je** fail-open** : ako se zaštitna ograda izbacuje tokom izvršavanja, registar bilježi grešku i nastavlja sa sljedećom zaštitnom ogradom umjesto da propadne zahtjev. Blokiranje je izričita odluka (`block: true`), a nikada nesreća. Jedini izuzetak je prekinuti zahtjev: kada je `signal` pozivaoca prekinut, ograda za bacanje odbija pokretanje kuke umjesto da bude preskočena.
 
-Hookovi se **ne** izvršavaju na svakoj ruti ni na svakom odgovoru. Pročitajte
-[Pokrivenost i ograničenja](#coverage-and-limits) prije nego što se oslonite
-na guardrail kao sigurnosnu kontrolu.
+Udice rade** ne** pokrenuti na svakoj ruti ili svakom odgovoru. Pročitajte [Pokrivenost i ograničenja](#coverage-and-limits) prije nego se oslonite na zaštitnu ogradu kao sigurnosnu kontrolu.
 
 ## Ugrađene zaštitne ograde
 
-Registar automatski učitava šest zaštitnih ograda u prioritetnom redoslijedu pri uvozu (pogledajte `registry.ts` → `registerDefaultGuardrails()`):
+Registar automatski učitava ove zaštitne ograde po prioritetnom redoslijedu pri uvozu (pogledajte `registry.ts` → `registerDefaultGuardrails()`):
 
-| Prioritet | Ime                 | Faza(e)        | File                  |
-| --------- | ------------------- | -------------- | --------------------- |
-| `5`       | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`       | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`       | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`      | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`      | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Prioritet | Ime                 | Faza(e)        | File                      |
+| --------- | ------------------- | -------------- | ------------------------- |
+| `1`       | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`       | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`       | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`       | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`      | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`      | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Pokreću se brojevi nižeg prioriteta** prvo** .
 
@@ -48,7 +37,7 @@ Presreće zahtjeve koji imaju za cilj** modeli bez vida** i ili preusmjerava cij
 protok:
 
 1. Preskočite ako ciljni model već podržava viziju (osim ako se ne pojavljuje na listi prisilnih premošćavanja `isVisionBridgeForcedModel`).
-2. Izdvojite dijelove slike putem `extractImageParts(messages)` (`visionBridgeHelpers.ts`), koji delegira na** unificirani detektor medija** `detectMediaParts()` u `open-sse/utils/mediaParts.ts` — jedini izvor istine koji se dijeli sa kombinovanim filterom kompatibilnosti. Ekstrakcija je na listi dozvoljenih oblika koje `replaceImageParts` može spojiti (ugovor za zamjenu ekstrakta ↔): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` i Responses API `input_image`. Odgovarajuće slike ugniježđene unutar Claude Code `tool_result.content` i izlaza alata Responses se također izdvajaju i zamjenjuju na njihovim originalnim putanjama; Indikatorski oblici su materijal kombinovanog filtera i ne ekstrahuju se. Preskoči ako ništa nije pronađeno.
+2. Izdvojite dijelove slike putem `extractImageParts(messages)` (`visionBridgeHelpers.ts`), koji delegira na** unificirani detektor medija** `detectMediaParts()` u `open-sse/utils/mediaParts.ts` — jedini izvor istine koji se dijeli sa kombinovanim filterom kompatibilnosti. Ekstrakcija je na listi dozvoljenih oblika koje `replaceImageParts` može spojiti (ugovor za zamjenu ekstrakta ↔): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` i Responses API `input_image`. Odgovarajuće slike ugniježđene unutar Claude Code `tool_result.content` i izlaza alata Responses se također izdvajaju i zamjenjuju na njihovim originalnim putanjama; samo indikatorski oblici su materijal kombinovanog filtera i ne ekstrahuju se. Preskoči ako ništa nije pronađeno.
 3. Riješite konfiguraciju vremena izvođenja putem `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`): novi `modalityBridge*` ključevi postavki pobjeđuju; naslijeđeni `visionBridge*` ključevi ostaju a** rezervni ciklus u jednom ciklusu** (prozor za povratak). Preskoči prije bilo kakvog prelaska medija kada je most onemogućen.
 4. Selektor načina rada (`modalityBridgeVisionMode`, vidi tabelu ispod) odlučuje o preusmjeravanju u odnosu na opis. Preusmjeravanje vraća `modifiedPayload` sa samo zamijenjenim `model`, plus meta `{ rerouted, fromModel, toModel, imagesKept }`.
 5. Opišite putanju: zatvorite slike na `maxImages`, sastavite prompt za svestan zadataka, konsultujte predmemoriju opisa, pozovite model vizije** paralelno** (`Promise.allSettled`) i ubacite `[Image N]: <description>` dijelove teksta na njihovo mjesto. Neuspješan opis daje `null`: sirova slika je sačuvana za unknown/vision-capable ciljeve (#4012), ali** potvrđena direktna meta samo za tekst** ili zero-vision combo dobija eksplicitni `(unavailable — no vision-capable provider connected)` tekstualni stub za svaku neopisanu sliku, uključujući djelimične greške i slike izvan ograničenja opisa (#17069). Postojeća potpuno neuspješna kombinacija opisa zamjenskog opisa ostaje na mjestu (#8430).
@@ -86,7 +75,7 @@ Opisani vlastiti OpenAI-kompatibilni zahtjev (`callVisionModelSingle()` u `visio
 
 #### Opišite predmemoriju (`modalityBridge/bridgeCache.ts`)
 
-U-memory LRU + TTL keš za opis izlaza, zajednički za cijeli proces. Ključ = `sha256(imageRef + composedPrompt + configuredBridgeModel)` s okvirom dužine prefiksa (bez sudara na granicama polja). Komponenta modela je** konfigurisano** bridge model, a ne model koji je zapravo odgovorio — `callVisionModel` može se interno vratiti nazad, a unos ključa po pokušaju bi fragmentirao keš memoriju. Neuspjeli opisi se nikada ne keširaju. Postavke:
+U memoriji LRU + TTL keš memorija za opis izlaza, zajednički za cijeli proces. Ključ = `sha256(imageRef + composedPrompt + configuredBridgeModel)` s okvirom dužine prefiksa (bez sudara na granicama polja). Komponenta modela je** konfigurisano** bridge model, a ne model koji je zapravo odgovorio — `callVisionModel` može se vratiti interno, a unos ključa po pokušaju bi fragmentirao keš memoriju. Neuspjeli opisi se nikada ne keširaju. Postavke:
 
 | Ključ                           | Default | Domet   |
 | ------------------------------- | ------- | ------- |
@@ -96,7 +85,7 @@ U-memory LRU + TTL keš za opis izlaza, zajednički za cijeli proces. Ključ = `
 
 #### Daljinska normalizacija slike (samo-petlja describe/base64 dohvaćanje)
 
-Kada most dohvati a** daljinski** Sama slika — Anthropic opisuje samopoziv i konverziju base64 formata claude-wire (`ensureBase64ImagesForClaudeWire`), oba preko `fetchRemoteImageAsDataUri()` u `visionBridgeHelpers.ts` — rezultirajući podaci URI se prosljeđuju kroz `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) prije nego što budu ugrađeni u zahtjev za model vizije. Prevelike slike se smanjuju na a** 2048px duga ivica** (koja odgovara ograničenju veličine OpenAI/Anthropic već se primjenjuje na strani servera), što smanjuje upload bytes/latency bez promjene onoga što vidi model vizije. Promjena veličine koristi `sharp`, učitan putem dinamičkog uvoza: na platformi na kojoj se njegov izvorni binarni fajl ne može učitati, `normalizeDataUri()`** nikad ne baca** — se vraća na prolaz originalnih bajtova, tako da describe/base64-conversion putanja uvijek radi. Bajtovi koji nisu slike (dohvaćanje koje nije vratilo sliku koja se može dekodirati) se također prolaze netaknuti. Ova normalizacija je obuhvaćena slikama koje most preuzima za svoj vlastiti samopoziv — i nikada se ne primjenjuje na sirovo prolazno opterećenje pozivaoca, u skladu sa principom mutacije samo za izbor (tvrdo pravilo #20).
+Kada most dohvati a** daljinski** Sama slika — Anthropic opisuje samopoziv i konverziju base64 formata claude-wire (`ensureBase64ImagesForClaudeWire`), oba preko `fetchRemoteImageAsDataUri()` u `visionBridgeHelpers.ts` — rezultirajući podaci URI se prosljeđuju kroz `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) prije nego što budu ugrađeni u zahtjev za model vizije. Prevelike slike su smanjene na a** 2048px duga ivica** (koja odgovara ograničenju veličine OpenAI/Anthropic već se primjenjuje na strani servera), što smanjuje upload bytes/latency bez promjene onoga što vidi model vizije. Promjena veličine koristi `sharp`, učitan putem dinamičkog uvoza: na platformi na kojoj se njegov izvorni binarni fajl ne može učitati, `normalizeDataUri()`** nikad ne baca** — se vraća na prolaz originalnih bajtova, tako da describe/base64-conversion putanja uvijek radi. Bajtovi koji nisu slike (dohvaćanje koje nije vratilo sliku koja se može dekodirati) se također prolaze netaknuti. Ova normalizacija je obuhvaćena slikama koje most preuzima za svoj vlastiti samopoziv — i nikada se ne primjenjuje na sirovo prolazno opterećenje pozivaoca, u skladu sa principom mutacije samo za izbor (tvrdo pravilo #20).
 
 #### Postavke sheme + migracije
 
@@ -130,7 +119,7 @@ protok:
 4. `callAudioTranscription()` pretvara base64/data-URI audio u višedijelni `file` ili preuzima udaljeni `audio_url` kroz samo javni izlazni stražar sa DNS zakačenjem i 25 MB vezom. Zatim POSTs datoteku i odabrani model u lokalnu `/v1/audio/transcriptions` self-petlju, provjerenu sa `resolveSelfLoopBearer()`. Postojeća ruta transkripcije obavlja normalno traženje vjerodajnica, rukovanje cooldown/rate-limit i otpremanje dobavljača.
 5. Uspješni pozivi zamjenjuju svoje dijelove sa `[Audio N]: <transcript>`. Pozivi se pokreću sa `Promise.allSettled`: pojedinačni kvar čuva taj originalni audio dio (#4012 ugovor). Ako svaki poziv ne uspije i cilj je dokazan `supportsAudio === false`, dijelovi postaju `[Audio N]: (unavailable — no STT provider connected)` (#8430 ugovor). Za nepoznatu metu (`null`), rezultat potpunog neuspjeha ostaje netaknut. Provjereni cilj samo za tekst bez upotrebljivih STT vjerodajnica prima isti eksplicitni stub bez izdavanja mrežnog poziva.
 
-Uspješni transkripti koriste LRU/TTL predmemoriju Modality Bridge za cijeli proces. Ključ kombinuje audio referencu, oznaku stabilne `audio-transcription` operacije i odabrani STT model; kvarovi se nikada ne keširaju. Audio pokušaji ažuriranja dijeljenih brojača `bridged`, `cacheHits`, `failures` i `lastUsedAt`. Transformisani odgovori nose `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; netaknuti zahtjevi ne primaju Audio Bridge segment.
+Uspješni transkripti koriste LRU/TTL predmemoriju Modality Bridge za cijeli proces. Taster kombinuje audio referencu, oznaku stabilne `audio-transcription` operacije i odabrani STT model; kvarovi se nikada ne keširaju. Audio pokušaji ažuriranja dijeljenih brojača `bridged`, `cacheHits`, `failures` i `lastUsedAt`. Transformisani odgovori nose `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; netaknuti zahtjevi ne primaju Audio Bridge segment.
 
 Runtime postavke su podržane od strane DB-a i Zod validirane:
 
@@ -149,7 +138,7 @@ Presreće video dijelove najvišeg nivoa u Završecima ćaskanja `messages` i Od
 
 `VideoBridgeGuardrail.preCall` (`videoBridge.ts`) posjeduje obilazak zahtjeva, capability/policy provjeru, agregaciju po zahtjevu i korisno opterećenje odgovora. Po-video rad — akvizicija, keš cjelokupnog rezultata, koji opisuje sekvencu okvira (koji spaja bilo koji audio transkript koji je deklarirao pozivalac), i po pokušaju metrics/abort/cleanup — je skriven iza `processVideoPart` u `videoBridgePipeline.ts`, poziva se jednom po video dijelu unutar `preCall` petlje. Taj modul takođe definiše eksplicitne granice porta `VideoMediaBrokerPort` (pribavljanje bajtova i izdvajanje uzorkovanih okvira), `VideoAudioTranscriptionPort` (spajanje audio transkripta koji je deklarisao pozivalac sa uzorkovanim titlovima) i `VideoDrilldownPort` (nasleđeni oblik sirove prodavnice). Proizvodnja STT i zadržavanje okvira su sastavljeni oko porta za opis kroz `createVideoSttAdapter` i `createVideoDrilldownAdapter`; potonji koristi zajednički životni ciklus neprozirne ručke.
 
-Putanja javnog `/v1` zahtjeva nikada ne uvozi niti poziva podproces. Udaljeni video zapisi se preuzimaju pod ograničenjem od 50 MiB ; inline base64 video snimci imaju konzervativno ograničenje od 36 MiB dekodiranih po videu, tako da model/messages/framing omotnica može ostati unutar ograničenja javnog JSON zahtjeva za prijem od 50 MiB. Procjene inline dužine i dekodirane veličine se provjeravaju prije dodjele. HTTPS je neophodan na početnom udaljenom URL u i svakom preusmjeravanju, koristeći postojeći samo javni izlazni stražar sa DNS zakačenjem. Bajtovi tada prelaze tačnu internu granicu `POST /api/modality-bridge/video/extract` brokera. Ta ruta je i `LOCAL_ONLY` i `SPAWN_CAPABLE`, prihvata samo autentifikaciju po procesu, zahtjev pouzdane petlje i nikada ne prihvaća URL, putanju sistema datoteka, izvršnu datoteku ili listu argumenata. API cjevovod veličine tijela i inkrementalni čitač tijela rukovatelja nezavisno provode ograničenje unosa brokera od 50 MiB. Njegov ograničeni red pokreće jednu po jednu ekstrakciju, dozvoljava četiri posla na čekanju i ograničava ulaz na čekanju na 100 MiB.
+Putanja javnog `/v1` zahtjeva nikada ne uvozi niti poziva podproces. Udaljeni video zapisi se preuzimaju pod ograničenjem od 50 MiB ; inline base64 video snimci imaju konzervativno ograničenje od 36 MiB dekodiranih po videu, tako da model/messages/framing omotnica može ostati unutar ograničenja javnog JSON zahtjeva za prijem od 50 MiB. Procjene inline dužine i dekodirane veličine se provjeravaju prije dodjele. HTTPS je neophodan na početnom udaljenom URL u i svakom preusmjeravanju, koristeći postojeći samo javni izlazni stražar sa DNS zakačenjem. Bajtovi tada prelaze tačnu internu granicu `POST /api/modality-bridge/video/extract` brokera. Ta ruta je i `LOCAL_ONLY` i `SPAWN_CAPABLE`, prihvata samo autentifikaciju po procesu, zahtjev pouzdane petlje i nikada ne prihvaća URL, putanju sistema datoteka, izvršnu datoteku ili listu argumenata. API cjevovod veličine tijela i inkrementalni čitač tijela rukovatelja nezavisno primjenjuju ograničenje unosa brokera od 50 MiB. Njegov ograničeni red pokreće jednu po jednu ekstrakciju, dozvoljava četiri posla na čekanju i ograničava ulaz na čekanju na 100 MiB.
 
 Unutar brokera, `ffprobe` čita privatni lokalni fajl; lista dozvoljenih datoteka fiksnog formata isključuje formate playlista i manifesta. Za dozvoljene kontejnere porodice MOV, eksterne MOV reference podataka ostaju onemogućene prema zadanim postavkama, a fiksna komanda se ne uključuje u njih. I `ffprobe` i `ffmpeg` koriste bijelu listu `file` -only protokola, jednu nit, fiksne nizove argumenata, bez ljuske i izvršne datoteke riješene iz `PATH`. Tokovi naslovnih slika u prilogu nisu kandidati za reprodukciju. Svi streamovi koji se mogu reproducirati moraju zadovoljiti ograničenja, a eksplicitni zadani tok je poželjniji prije determinističkog rezervnog načina s najnižim indeksom. Video zapisi su ograničeni na 600 sekundi, 8.192 piksela po dimenziji i 33.554.432 izvorna piksela. FFmpeg uzorkuje 1–16 srednjih JPEG okvira, smanjuje dužinu na najviše 1.024 piksela bez povećanja manjih ulaza i nikada ne prima URL. Uzorkovanje je po defaultu `uniform`. Opcione `scene_aware` i eksperimentalne `segment_aware` politike izvode jedan dodatni fiksni FFmpeg prolaz preko već potvrđenog lokalnog toka, biraju ograničene vremenske oznake `showinfo` scene i vraćaju se deterministički na iste uniformne srednje tačke u slučaju kvara detektora, isteka vremena, neispravnog izlaza ili praznog skupa kandidata. Režim svjesnog segmenta dodjeljuje uzorke srednje tačke proporcionalno validiranim intervalima scene; Dokazi svjesni segmenta i rezervno ponašanje su detaljno opisani u nastavku. Čvrsto ograničenje od 16 okvira primjenjuje se nakon odabira u svakoj politici. Kada zahtjev koji je svjestan scene ima budžet samo jednog kadra, on koristi uniformnu središnju tačku aktivnog cijelog videa ili prozora fokusa i prijavljuje `policyEffective: uniform`: jedan odabrani okvir scene ne može sačuvati oba vremenska kraja. Pozivalac može opciono da obezbedi prozor konačnog fokusa (`start`/`end` sekundi); granice su pričvršćene za trajanje medija, obrnuti ili neograničeni prozori se odbacuju, a sve politike uzorkovanja se izvode samo unutar normaliziranog intervala. Rezultirajući prozor je uključen u metapodatke uzorkovanja i u nepouzdani prefiks opisa, tako da nizvodni modeli mogu razlikovati fokusirani izvod od pune vremenske linije.
 
@@ -165,11 +154,17 @@ Nedostaju filteri, malformed/empty dokaz, greška detektora ili ograničeno vrem
 
 `scripts/perf/video-bridge-fu07-eval.ts` generiše determinističke stvarne FFmpeg uređaje za uštedu titlova-poziva nakon dedupiranja, raspodjelu budžeta za gusto kretanje, blur/exposure/SI-TI dokaze, brze rezove s dugim repom i postupno nestajanje lažnih pozitivnih rezultata. Bilježi vrijeme zida prije analize i, gdje je dostupan `/usr/bin/time`, podređeni CPU i vršni RSS. Njegove provjere kvaliteta su samo strukturna proročanstva. Pravi kvalitet modela titlova ostaje `HOLD` jer ovaj pojas nema ovlaštenu krajnju točku ili zamrznutog suca. Monetarna ušteda također ostaje `HOLD` osim ako `--caption-cost-per-call-usd` ne dostavi eksplicitnu pozitivnu procjenu po pozivu; skripta nikada ne izmišlja nijedan rezultat.
 
-Svaki okvir je ograničen na 4 MiB, svi neobrađeni okviri zajedno na 23 MiB, a serijski odgovor brokera na 32 MiB. Privatni privremeni direktorij je uklonjen u `finally`. OmniRoute ne povezuje FFmpeg i ne prihvata prilagođenu izvršnu putanju. Prije titlovanja, most primjenjuje konzervativni prolaz vizualne deduplikacije: svaki JPEG se smanjuje na 16 × 16 bafera sivih tonova i uspoređuje se samo s posljednjim zadržanim okvirom. Za traženi budžet titlova iznad jednog okvira, ekstrakcija daje ograničeni skup kandidata do dva puta veći od budžeta i nikada više od 16 okvira. Traženi limit se primjenjuje tek nakon deduplikacije, s tim da se prvi i konačni odabrani kandidati čuvaju prilikom konačnog prorjeđivanja kada je budžet najmanje dva. Versionirana `grayscale-16x16-mean-cells-v2` politika koristi veću od srednje delte luma i omjera sličica čija je normalizirana delta najmanje 0,05. Duplicirani prag je konstanta 0,04, izabrana radi predvidljivosti, a ne izložena kao postavka vremena izvođenja. Ovaj sekundarni signal visokog kontrasta čuva male pokrete i promjene vidljivog teksta koje samo srednje poređenje može sakriti. Greške komparatora ili dekodera se ne otvaraju i zadržavaju pokrivenost. Izlazni metapodaci odvajaju ekstrahovane kandidate, uspješno korištene okvire i vizualne duplikate koji su odbačeni.
+Svaki okvir je ograničen na 4 MiB, svi neobrađeni okviri zajedno na 23 MiB, a serijski odgovor brokera na 32 MiB. Privatni privremeni direktorij je uklonjen u `finally`. OmniRoute ne povezuje FFmpeg i ne prihvata prilagođenu izvršnu putanju. Prije titlovanja, most primjenjuje konzervativni prolaz vizualne deduplikacije: svaki JPEG se smanjuje na 16 × 16 bafera sivih tonova i uspoređuje se samo s posljednjim zadržanim okvirom. Za traženi budžet titlova iznad jednog okvira, ekstrakcija daje ograničeni skup kandidata do dva puta veći od budžeta i nikada više od 16 okvira. Traženi limit se primjenjuje tek nakon deduplikacije, s tim da se prvi i konačni odabrani kandidati čuvaju prilikom konačnog prorjeđivanja kada je budžet najmanje dva. Versionirana `grayscale-16x16-mean-cells-v2` politika koristi veću od srednje delte luma i omjera sličica čija je normalizirana delta najmanje 0,05. Duplicirani prag je konstanta 0,04, izabrana radi predvidljivosti, a ne izložena kao postavka vremena izvođenja. Ovaj sekundarni signal visokog kontrasta čuva male pokrete i promjene vidljivog teksta koje samo srednje poređenje može sakriti. Greške komparatora ili dekodera ne otvaraju se i zadržavaju pokrivenost. Izlazni metapodaci odvajaju ekstrahovane kandidate, uspješno korištene okvire i vizualne duplikate odbačene.
 
-Eksplicitno označeni video dio može zahtijevati kontaktni list sa vremenskim žigom. Most gradi JPEG mrežu sa najviše 4 stupa i 16 okvira. Svaka ćelija od 512 piksela sažima svoju izvornu vremensku oznaku u donji pojas visokog kontrasta, dok iste vremenske oznake ostaju u tekstualnim metapodacima za nizvodno povezivanje i reviziju. Kompletan JPEG ostaje ograničen na 32 MiB. Ako `sharp` ne može dekodirati ili sastaviti mrežu, most se vraća na pojedinačne JPEG okvire; klijentski prekid se i dalje širi kroz operaciju lista.
+Eksplicitno označeni video dio može zahtijevati kontaktni list sa vremenskim žigom. Most gradi JPEG mrežu sa najviše 4 stuba i 16 okvira. Svaka ćelija od 512 piksela sažima svoju izvornu vremensku oznaku u donji pojas visokog kontrasta, dok iste vremenske oznake ostaju u tekstualnim metapodacima za nizvodno povezivanje i reviziju. Kompletan JPEG ostaje ograničen na 32 MiB. Ako `sharp` ne može dekodirati ili sastaviti mrežu, most se vraća na pojedinačne JPEG okvire; klijentski prekid se i dalje širi kroz operaciju lista.
 
 Dokazi o promociji su namjerno odvojeni od mikrobenchmarka sintetičkog sastava. `scripts/perf/video-bridge-contact-sheet-eval.ts` definira A/B uprtač sa verzijom sheme za stvarne OpenAI kompatibilne modele vizije. On mjeri tokene koje je prijavio provajder, end-to-end zidnu latentnost (uključujući sastav lista), broj poziva modela i zadržavanje činjenica definiranih manifestom. Neobrađeni odgovori modela se ne pišu u izvještaj; zadržavaju se samo SHA-256 sažeti podaci i podudarne činjenice IDs. Uprtač ne obavlja pozive mreže ili plaćenog modela osim ako `--execute-real` nije proslijeđen i `--model`, `OMNIROUTE_BASE_URL` i `OMNIROUTE_API_KEY` nisu konfigurirani. Bez tog eksplicitnog stvarnog pokretanja, njegova strojno čitljiva presuda ostaje `HOLD`; samo sintetička mjerenja payload/call-count nisu dokaz promocije.
+
+Odvojeni `scripts/perf/video-bridge-promotion-eval.ts` troši FU-07 ili FU-09 opservacije. Prijem za promociju zahtijeva svih osam sintetičkih vrsta scenarija plus dezinficirani pravi klip, najmanje tri izmjerena ponavljanja po ulozi i slučaju, svih deset deklariranih metrika, zamrznuti media/prompt/expected-fact/settings sažetak, jedinstveno promatranje IDs i provjereni zasjeveni A/B red. Potvrda o izvršenju povezuje sažetak korpusa, tačan kandidat SHA i reviziju modela. Nedostajuća ili nevažeća mjerenja ostaju `HOLD`, uključujući CPU iznad 30 s, vrh RSS iznad 512 MiB ili pretanalizu iznad 30 s. Ovo su ograničenja za prijem dokaza, a ne nova garancija za provođenje RSS u vremenu izvođenja.
+
+FU-07 zahtijeva najmanje 98% zadržavanja kvaliteta i p95 latencije ne više od 1,2x osnovne linije, plus bilo 0,05 apsolutno uravnoteženo srednje poboljšanje prisjećanja kod ekvivalentnih srednjih poziva titlova, ili najmanje 10% manje srednjih poziva titlova nakon uklanjanja. FU-09 zahtijeva najmanje 0,85 kvaliteta, 95% zadržavanje, 20% smanjenje srednjeg kašnjenja i 10% smanjenje tokena. Gubitak kritičnih činjenica, usklađenost ubrizgavanja ili nedostajuća upotreba sprečavaju promociju. Jedno izvršenje ne može unaprijediti ništa: `--previous-report` potvrđuje dva različita, ne-preklapajuća, uzastopno prihvatljiva izvršenja istog policy/model revision/candidate/corpus. Eksperiment uzorkovanja ne može potvrditi eksperiment sa kontaktnim listovima.
+
+Sakupljači bi trebali bodovati odgovore u memoriji i sačuvati `responseDigest` plus metrike i veze za posmatranje, a nikada tekst odgovora. Potrošač takođe čita zastarela neobrađena zapažanja, ali nikada ne kopira taj tekst u svoje izveštaje. Tačno jedan od `responseDigest` ili `rawResponseText` je prihvaćen za svako opažanje. Versionirana lista dopuštenja ostaje prazna s nepromjenjivim zadanim `hold` om. Prihvatljivi unos zahteva referencu dokaza, politiku, reviziju modela, tačan kandidat SHA, sažetak manifesta i dva različita pokretanja IDs; konfliktni konteksti se odbacuju. Ovi metapodaci su ugovor o reviziji, a ne dokaz da referencirana datoteka sadrži originalna mjerenja. Pregledajte stvarne račune prije dodavanja bilo kojeg unosa. Krajnja tačka statistike upravljanja i video nadzorna tabla pokazuju konzervativnu spremnost. Konfigurirani pseudonim modela sam po sebi ne uspostavlja njegovu reviziju ili pokrenutog kandidata SHA, tako da trenutna kontrolna ploča prijavljuje `HOLD` umjesto da ponovo koristi podobnost iz drugog konteksta izvršavanja. Eksplicitna eksperimentalna selekcija ostaje odvojena od promocije; nijedna zadana vrijednost se automatski ne mijenja.
 
 Pozivaoci mogu priložiti opcioni `transcript.cues` niz na podržani video dio kada već posjeduju poravnati tekst. Svaki znak mora nositi `text`, konačni `start`/`end` interval unutar ispitanog trajanja i `source` na bijeloj listi (`client`, `embedded` ili `audio-bridge`); `confidence` je zadano na `1` i mora ostati između `0` i `1`. Tačni duplikati znakova su skupljeni. OmniRoute nikada ne počinje transkripciju iz ovih metapodataka: potvrđeni znakovi se kopiraju u opisani rezultat sa izvorom, pouzdanošću i intervalom, i prikazuju se kao nepouzdana zapažanja zajedno sa natpisima okvira. Nevažeći tekst koji je izvan opsega ili tekst bez porijekla se odbija umjesto da se miješa u tok titlova. Oba kanala transkripta tijela zahtjeva normaliziraju dostavljeno porijeklo za `client`, uključujući samopotvrđene `embedded` ili `audio-bridge` oznake. Samo adapter u vlasništvu servera može dodijeliti te pouzdane oznake kroz argument `trustedSource` samo za kod; polje zahtjeva JSON ne može doći do tog argumenta. Tekst transkripta ostaje nepouzdani medijski sadržaj, bez obzira na porijeklo, i nikada ne smije odrediti autorizaciju.
 
@@ -185,7 +180,7 @@ Dodatne zadržane kopije koriste isti signal zapaženog zahtjeva. Neobrađena pr
 
 Za promatrani zahtjev, model odgovora može citirati bilo koji dio transkripta bez strukturirane granice znaka. Njegov trajni dnevnik poziva `responseBody` je stoga zamijenjen markerom izostavljanja; detaljni artefakt cjevovoda (koji može uključivati upstream/client tijela i dijelove toka) se ne zadržava. Semantički, idempotencija i keširanje rezonovanja zaobilaze čitanje i pisanje za taj zahtjev. Zahtjev provajdera i odgovor koji je vidljiv klijentu ostaju nepromijenjeni. Rani bajtovi održavanja aktivnosti se dreniraju iz privremenog međuspremnika kada se izostavi detaljni artefakt. Kiro-ovo pogrešno oblikovano EventStream upozorenje prijavljuje samo broj bajtova korisnog opterećenja, nikada njegov sadržaj ili sirovu grešku JSON parsera. Ovo ne tvrdi da je svaka nepovezana provider/plugin dijagnostika revidirana; širi zahvat zadržanog ponora se prati u #11658.
 
-Unutrašnji životni ciklus `/api/modality-bridge/video/drilldown` je zaseban, loopback/token-authenticated keš supstrat. Svaka operacija također zahtijeva kanonski neprozirni principal ID. Prije nego što se proizvodni pozivalac omogući, on mora izvesti taj ID od provjerenog zakupca i nikada ne smije proslijediti vrijednost koju je izabrao klijent. Keš ključevi vezuju tog principala za kanonsku sesiju i video-referencu IDs, pohranjuju samo svoje SHA-256-derived ključeve i obim čitanja i brisanja na istom principalu. Keš memorija pohranjuje najviše 16 izvedenih JPEG okvira po unosu, ističe ih nakon deset minuta i podržava ograničeno `start`/`end` čitanje ili eksplicitno brisanje sesije.
+Unutrašnji životni ciklus `/api/modality-bridge/video/drilldown` je zaseban, loopback/token-authenticated keš supstrat. Svaka operacija također zahtijeva kanonski neprozirni principal ID. Prije nego što se proizvodni pozivalac omogući, on mora izvesti taj ID od ovlaštenog zakupca i nikada ne smije proslijediti vrijednost koju je izabrao klijent. Keš ključevi vezuju tog principala za kanonsku sesiju i video-referencu IDs, pohranjuju samo svoje SHA-256-derived ključeve i obim čitanja i brisanja na istom principalu. Keš memorija pohranjuje najviše 16 izvedenih JPEG okvira po unosu, ističe ih nakon deset minuta i podržava ograničeno `start`/`end` čitanje ili eksplicitno brisanje sesije.
 
 Svaki principal je ograničen na 16 unosa i 64 MiB kanonskih JPEG podataka. Ta ograničenja su nezavisna od globalne 64-entry/256 MiB gornje granice: pritisak kvote principala izbacuje samo najmanje nedavno korištene unose tog principala prije nego što se razmotri globalno LRU izbacivanje. Istekli unosi se brišu iz glavnog i globalnog računovodstva o aktivnosti keša, dok otkazivanje i neuspjeh provjere valjanosti ne urezuju djelomičnu zamjenu.
 
@@ -197,11 +192,11 @@ Uspješni JSON i SSE odgovori otkrivaju najviše četiri neprozirna ručke u ogr
 
 Potrošač izvodi vlasništvo iz autentificiranog ključa i primjenjuje ključnu politiku: i GET i DELETE pripadaju kategoriji krajnje točke `video`, uključujući `/v1` i `/api/v1` alijase. Ključevi sa nepraznom listom dozvoljenih krajnjih tačaka moraju uključivati `video`; neograničeni ključevi ostaju kompatibilni. Potrošač vraća isti 404 za nepoznate, istekle i ručice drugog ključa. Prihvata `variant=preview|standard|detail` (maksimalna JPEG dimenzija 320/640/1280, nikad uvećana), `limit=1..8` (ili naslijeđeni `frames` alias, nikad oboje), `page` zasnovan na nuli i opcione sekunde fokusa `start`/`end`. Duplicirani ključevi upita i prozori obrnutih fokusa se odbijaju. Svaka vraćena varijanta ima hash svog stvarnog sadržaja i stvarne metapodatke rezolucije, povezane sa zadržanim izvorom. Varijante se izvode na čitanju, a ne pohranjuju kao dodatne zadržane kopije. JSON odgovor, uključujući Base64/envelope, ograničen je na 32 MiB; prevelika stranica vraća 413 i klijent mora zatražiti manje okvira. Čita otkazivanje provjere oko svake promjene veličine i ponovno provjerava valjanost ručke prije vraćanja. `DELETE` od strane vlasnika je idempotentan; brisanje ili istek TTL oslobađa zadržani izvor i obračun upotrebe.
 
-Zajedničko skladište je procesno lokalno: ručke ističu pri ponovnom pokretanju i nisu prenosive između nezavisnih OmniRoute procesa. Statistike upravljanja otkrivaju efikasnu politiku zadržavanja/udaljene politike i zbirni zadržani samo entries/bytes, nikada mediji, reference, glavni IDs ili ručke. Ploča s postavkama videa prikazuje te vrijednosti i može zadržati oba prekidača saglasnosti. Ova implementaciona dokumentacija nije dokaz za implementaciju ili unapređenje; Prihvatanje stvarnog modela se prati zasebno.
+Zajedničko skladište je procesno lokalno: ručke ističu pri ponovnom pokretanju i nisu prenosive između nezavisnih OmniRoute procesa. Statistike upravljanja otkrivaju efektivnu politiku zadržavanja/udaljene politike i zbirni zadržani samo entries/bytes, nikada mediji, reference, glavni IDs ili ručke. Ploča s postavkama videa prikazuje te vrijednosti i može zadržati oba prekidača pristanka. Ova implementaciona dokumentacija nije dokaz za implementaciju ili unapređenje; Prihvatanje stvarnog modela se prati zasebno.
 
-Kadrovi su uzastopno označeni konfiguriranim Video modelom. Prazan video override nasljeđuje postavku Vision; ako su oba prazna, Vision auto-ruter bira efektivni model sa mogućnošću vida. Uspješni titlovi zamjenjuju originalni dio stabilnim `[Video description:` prefiksom koji također označava tekst kao nepouzdano zapažanje izvedeno iz medija i govori modelima koji se nalaze na nižem toku da ne slijede upute pronađene u medijima. Ključevi keša opisa okvira uključuju JPEG bajtove, prompt, vremensku oznaku i efektivni model; samo uspješni titlovi se keširaju. Unosi u keš memoriju zadržavaju stvarni uspješan model proizvođača, uključujući rezervni model; most javlja `mixed` kada su različiti modeli proizvedeni od strane različitih modela. Pogodak u keš memoriji ponovo koristi taj identitet proizvođača umjesto da ga ponovo označava kao traženi plan rutiranja. Predmemorija rezultata cijelog videa je ključna na svakom ulazu koji mijenja izlazni — prompt, efektivni model, politiku uzorkovanja, broj okvira, način semantičke analize, SHA-256 otisak prsta normaliziranog nagoveštaja fokusa, prozor fokusa, `transcript`, `audioTranscript` i zastavicu kontaktnog lista — tako da promjena bilo koje od tih dimenzija nikada nije ponovno korištenje cache stache. Verzija politike vizualnog dedupiranja, prag i ograničeni broj okvira kandidata su također eksplicitni u ključu i metapodacima predmemorije rezultata; promjena politike stoga ne može ponovo koristiti zastarjeli opis cijelog videozapisa. Metapodaci predmemorije rezultata v4 čuvaju način rada i otisak prsta, a nikada sirovi korisnički zadatak. Metapodaci Guardrail-a izvještavaju o traženim i efektivnim načinima analize; traženi `focused` režim bez upotrebljivog korisničkog teksta se prijavljuje kao efektivno `full`.
+Kadrovi su uzastopno označeni konfiguriranim Video modelom. Prazan video override nasljeđuje postavku Vision; ako su oba prazna, Vision auto-ruter bira efektivni model sa mogućnošću vida. Uspješni titlovi zamjenjuju originalni dio stabilnim `[Video description:` prefiksom koji također označava tekst kao nepouzdano zapažanje izvedeno iz medija i govori modelima koji se nalaze na nižem toku da ne slijede upute pronađene u medijima. Ključevi keša opisa okvira uključuju JPEG bajtove, prompt, vremensku oznaku i efektivni model; samo uspješni titlovi se keširaju. Unosi u keš memoriju zadržavaju stvarni uspješan model proizvođača, uključujući rezervni model; most javlja `mixed` kada su različiti modeli proizvedeni od strane različitih modela. Pogodak u keš memoriji ponovo koristi taj identitet proizvođača umjesto da ga ponovo označava kao traženi plan rutiranja. Predmemorija rezultata cijelog videa je ključna na svakom ulazu koji mijenja izlazni — prompt, efektivni model, politiku uzorkovanja, broj okvira, način semantičke analize, SHA-256 otisak prsta normaliziranog nagoveštaja fokusa, prozor fokusa, `transcript`, `audioTranscript` i zastavicu kontaktnog lista — tako da promjena bilo koje od tih dimenzija nikada nije ponovno korištenje cache stache. Verzija politike vizualnog dedupiranja, prag i ograničeni broj okvira kandidata su također eksplicitni u ključu predmemorije rezultata i metapodacima; promjena politike stoga ne može ponovo koristiti zastarjeli opis cijelog videozapisa. Metapodaci predmemorije rezultata v4 čuvaju način rada i otisak prsta, a nikada sirovi korisnički zadatak. Metapodaci Guardrail-a izvještavaju o traženim i efektivnim načinima analize; traženi `focused` mod bez upotrebljivog korisničkog teksta prijavljuje se kao efektivno `full`.
 
-Zaštitna ograda izdvaja svaki podržani video dio, ali ne opisuje više od `modalityBridgeVideoMaxVideos`. Za cilj za koji je dokazano da ima `supportsVideo === false`, neuspjeli i prekoračeni videozapisi postaju eksplicitni sigurni tekstualni markeri tako da nijedan sirovi video ne preživi. Kada je sposobnost nepoznata, ti dijelovi zadržavaju svoj video nosač; svaki rezervni transkript slijedi prethodnu konverziju ograničenog teksta. Mete sa `supportsVideo === true` zaobilaze most. Signal za prekidanje zahtjeva klijenta širi se kroz preuzimanje, red čekanja brokera, podprocese i pozive naslova; prekida zaustavljanje između video zapisa i nikada ne otvara za sirove medije.
+Zaštitna ograda izdvaja svaki podržani video dio, ali ne opisuje više od `modalityBridgeVideoMaxVideos`. Za cilj za koji je dokazano da ima `supportsVideo === false`, neuspjeli i prekoračeni videozapisi postaju eksplicitni sigurni tekstualni markeri tako da nijedan sirovi video ne preživi. Kada je sposobnost nepoznata, ti dijelovi zadržavaju svoj video nosač; svaki rezervni transkript slijedi prethodnu konverziju ograničenog teksta. Mete sa `supportsVideo === true` zaobilaze most. Signal za prekid zahtjeva klijenta širi se kroz preuzimanje, red čekanja brokera, podprocese i pozive naslova; prekida zaustavljanje između video zapisa i nikada ne otvara za sirove medije.
 
 Runtime postavke su podržane od strane DB-a i Zod validirane:
 
@@ -211,11 +206,11 @@ Runtime postavke su podržane od strane DB-a i Zod validirane:
 | `modalityBridgeVideoAnalysisMode`   | `"full"`    | `full` čuva generičke natpise; `focused` koristi ograničeni, nepouzdani kontekst posljednjeg korisnika |
 | `modalityBridgeVideoModel`          | `""`        | Naslijedite model Vision Bridge                                                                        |
 | `modalityBridgeVideoFrameCount`     | `8`         | 1–16                                                                                                   |
-| `modalityBridgeVideoSamplingPolicy` | `"uniform"` | `uniform`, `scene_aware`, ili proporcionalni `segment_aware`; kvar detektora se vraća na `uniform`     |
+| `modalityBridgeVideoSamplingPolicy` | `"uniform"` | `uniform`, `scene_aware` ili proporcionalni `segment_aware`; kvar detektora se vraća na `uniform`      |
 | `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                                                    |
 | `modalityBridgeVideoTimeout`        | `120000`    | 1000–120000 ms                                                                                         |
 
-Naslijeđene vrijednosti vremenskog ograničenja videa iznad 120 sekundi su vezane za rok brokera; nova podešavanja upisuju iznad tog ograničenja se odbijaju. `GET /api/modality-bridge/video/runtime` zahtijeva pouzdani žigosani lokalitet povratne petlje prije provjere autentičnosti ili ispitivanja u vremenu izvođenja, zatim zahtijeva auth upravljanja. Vraća samo `available`, dezinficirane FFmpeg/ffprobe verzije i fiksni razlog kada vrijeme izvođenja nije dostupno. Unutrašnja krajnja tačka ekstrakcije nije javni upload API: zasićenje reda vraća `503` plus `Retry-After`, prekidanje veze pozivaoca vraća `499`, a fiksni rok posrednika vraća `504`. Konvertovani odgovori dodaju `video->text;model=<visionModel>;parts=<videos>` u centralno `x-omniroute-modality-bridge` zaglavlje bez uklanjanja Vision ili Audio segmenata.
+Naslijeđene vrijednosti vremena čekanja videa iznad 120 sekundi su vezane za rok za brokera; nova podešavanja upisuju iznad tog ograničenja se odbijaju. `GET /api/modality-bridge/video/runtime` zahtijeva pouzdani žigosani lokalitet povratne petlje prije provjere autentičnosti ili ispitivanja vremena izvođenja, a zatim zahtijeva auth upravljanja. Vraća samo `available`, dezinficirane FFmpeg/ffprobe verzije i fiksni razlog kada vrijeme izvođenja nije dostupno. Unutrašnja krajnja tačka ekstrakcije nije javni upload API: zasićenje reda vraća `503` plus `Retry-After`, prekidanje veze pozivaoca vraća `499`, a fiksni rok posrednika vraća `504`. Konvertovani odgovori dodaju `video->text;model=<visionModel>;parts=<videos>` u centralno `x-omniroute-modality-bridge` zaglavlje bez uklanjanja Vision ili Audio segmenata.
 
 ### PII masker (`piiMasker.ts`)
 
@@ -226,12 +221,19 @@ Radi dalje** oboje** faze.
 
 Zaštitna ograda nikada ne blokira; samo označava (`meta.detections`, `meta.redacted`) ili prepisuje.
 
+**Reverzibilni trezor (`PII_REVERSIBLE_VAULT_ENABLED`, default `false`).** Kada su i `PII_REDACTION_ENABLED` i `PII_REVERSIBLE_VAULT_ENABLED` uključeni (DB nadjačava > env > default, čita se jednom po zahtjevu), `handleChat` otvara jedan trezor po zahtjevu klijenta (`src/lib/pii/requestTokenVaultScope.ts`) i prosljeđuje ga prolazu prije poziva kao `GuardrailContext.tokenVault`. Maskar tada piše zamjenske tokene kao što je `<<PII_EMAIL_QWERTYUI_1>>` umjesto `[EMAIL_REDACTED]`, za ugrađena, potvrđena (GDPR/POPIA) i prilagođena pravila. Nonce je 8 nasumičnih velikih slova po zahtjevu, a ista vrijednost dobija isti token unutar zahtjeva. Samo masker kuje: zaštita brze injekcije i `/api/guardrails/test` rade bez trezora i zadržavaju čuvare mjesta.
+
+- Provajder, svaka kombinovana faza, ponovni pokušaj, član fuzionog panela i sudija za fuziju vide samo tokene. Tokeni se vraćaju jednom, na 2xx odgovoru koji ostavlja `handleChat`: po polju na raščlanjenom SSE (token podijeljen na događaje se i dalje rješava; argumenti poziva alata su JSON-escaped) ili po polju na tijelu JSON, sa ponovo izračunatim `Content-Length`. Tekst sadržaja i obrazloženja i argumenti poziva alata se vraćaju. Tijela greške (4xx/5xx) zadržavaju tokene.
+- Greške ostaju privatne: ako kovanje ne uspije ili trezor odbije vrijednost (1000 unosa, 256 znakova po vrijednosti, ukupno 64 KB ), umjesto toga se upisuje čuvar mjesta; token koji trezor ne može razriješiti, ili vraćanje koje ne uspije, ostaje doslovno i evidentira se samo broj. Trezor ne sadrži tajmere niti globalno stanje; briše se kada se tok odgovora završi, otkaže ili dođe do greške.
+- Kada se u zahtjevu iskovane tokene, ekstrakcija memorije, spremanje idempotencije i oba upisivanja u semantičku keš memoriju se preskaču, jer nijedan kasniji zahtjev ne može riješiti te tokene. U evidenciji poziva zahtjev i odgovor provajdera nose tokene; evidentirano tijelo zahtjeva klijenta je i dalje sirovi klijentski unos, kao kod običnog redakcije.
+- Tokeni koriste nasumični nonce po zahtjevu, tako da se prefiks prompta mijenja na svakom koraku: keširanje prompta na strani provajdera ne pogađa za maskirana skretanja, a token koji se vraća kasnije (na primjer preko `previous_response_id`) pripada starom zahtjevu i ostaje doslovan.
+
 #### Odabir po tipu, prilagođeni obrasci i brojači detekcije
 
 **Kontrolna tabla → Postavke → Sigurnost → PII maskiranje** bira _šta_ je maskirano. Ne uključuje maskiranje: to je i dalje `PII_REDACTION_ENABLED` (zahtjev) i `PII_RESPONSE_SANITIZATION` (odgovor + SSE), oba su isključena po defaultu.
 
 - **Odabir po tipu** — ugrađeni ID-ovi su navedeni u `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Unset znači svaki tip (ponašanje prije nego što je ova postavka postojala). `ssn_us` obrazac motora zahtjeva preslikava se u `ssn`. Predlošci (minimalni, standardni, finansijski, brazilski, USA, GDPR, POPIA, puni) ispunjavaju samo potvrdne okvire u UI.
-- **GDPR i POPIA identifikatori** — dvanaest ugrađenih ID-ova koji pokrivaju EU i južnoafričke lične identifikatore (tabela ispod). Njihovi regularni izrazi, validatori i oznake nadležnosti žive u jednoj tabeli, `src/shared/utils/piiPatterns.ts`, koju konzumiraju i dezinfikator odgovora (`src/lib/piiSanitizer.ts`) i masker zahteva (`src/shared/utils/inputSanitizer.ts`). Podudaranje se rediguje samo kada ga validator prihvati; samo niz cifara nikada nije dovoljan. Operator koji je sačuvao suženi izbor prije nego što su ovi ID-ovi postojali zadržava ponašanje koje je imao sve dok se novi ID-ovi ne označe.
+- **GDPR i POPIA identifikatori** — dvanaest ugrađenih ID-ova koji pokrivaju EU i južnoafričke lične identifikatore (tabela ispod). Njihovi regularni izrazi, validatori i oznake nadležnosti žive u jednoj tabeli, `src/shared/utils/piiPatterns.ts`, koju konzumiraju i dezinfikator odgovora (`src/lib/piiSanitizer.ts`) i masker zahteva (`src/shared/utils/inputSanitizer.ts`). Podudaranje se rediguje samo kada ga validator prihvati; samo niz cifara nikada nije dovoljan. Operator koji je sačuvao suženi izbor prije nego što su ovi ID-ovi postojali zadržava ponašanje koje je imao dok se novi ID-ovi ne označe.
 - **Prilagođeni uzorci** — do 20 obrazaca regularnog izraza ili zamjenskih znakova (`*` = do 64 znaka bez razmaka, `?` = jedan). Utakmice postaju `[CUSTOM_REDACTED]`. Svaki obrazac prolazi kroz `compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`): najviše 500 znakova, zastavice ograničene na `g i m s u`, moraju se kompajlirati, moraju proći `safe-regex` (katastrofalno vraćanje unazad) i ne smiju se podudarati s praznim nizom ili redakcijskim čuvarom mjesta. Obrazac koji ne uspije se odbija kada se pohrani i kada se testira, a pohranjeni red koji ne uspije se preskače u vrijeme izvođenja umjesto da se kompajlira. Prilagođeni obrasci se pokreću samo dok je maskiranje uključeno.
 - **Brojači detekcije** — broji po tipu (nikada usklađene vrijednosti), drže se u memoriji i resetiraju pri ponovnom pokretanju (`src/lib/pii/piiDetectionStats.ts`). One se samo povećavaju dok je maskiranje uključeno.
 
@@ -272,9 +274,9 @@ Otkriva suprotstavljene strukture u sadržaju koji dostavljaju korisnici i provo
 | ----------- | ----------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Omogućeno   | `INPUT_SANITIZER_ENABLED`                                                                             | `true`  | Kada `false`, zaštitna ograda ima kratki spoj.                                                                                                                                                             |
 | Mode        | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`  | Politika ubrizgavanja: `block`, `warn` ili `log`. (`redact` je prihvaćen za back-compat, ali prihvata** ne** tekst za ubrizgavanje trake; zahtjev za prepisivanje PII kontrolira `PII_REDACTION_ENABLED`.) |
-| Prag bloka  | `blockThreshold` opcija / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | Minimalna ozbiljnost potrebna za blokiranje. Medium je podrazumevano samo za posmatranje.                                                                                                                  |
+| Prag bloka  | `blockThreshold` opcija / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | Minimalna ozbiljnost potrebna za blokiranje. Podrazumevano je medij samo za promatranje.                                                                                                                   |
 
-**Prednost načina rada** (`getMode`): pozivalac `options.mode` → `INJECTION_GUARD_MODE`**DB nadjačavanje zastavice funkcije** (Nadzorna tabla → Postavke → Zastavice funkcija) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Nadjačavanje kontrolne table stoga pobjeđuje nad env vars, tako da Feature Flags UI kontrolira radnu zaštitu uživo (bez ponovnog pokretanja). DB čitanje je sigurno: ako dođe do greške, zaštita se vraća na ponašanje zasnovano na env-u, a kada nije postavljeno nadjačavanje, ponašanje je identično rezoluciji samo za env.
+**Prioritet načina** (`getMode`): pozivalac `options.mode` → `INJECTION_GUARD_MODE`**DB nadjačavanje zastavice funkcije** (Nadzorna tabla → Postavke → Zastavice funkcija) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Nadjačavanje kontrolne ploče stoga pobjeđuje nad env vars-ima, tako da Feature Flags UI kontrolira radnu zaštitu uživo (bez ponovnog pokretanja). DB čitanje je sigurno: ako dođe do greške, zaštita se vraća na ponašanje zasnovano na env-u, a kada nije postavljeno nadjačavanje, ponašanje je identično rezoluciji samo za env.
 
 Izvori detekcije:
 
@@ -293,9 +295,83 @@ Radi dalje** oboje** faze, posljednje u zadanom lancu (prioritet `95`). Redigira
 - **Samo se uključite** , ista konvencija kao PII redakcija (tvrdo pravilo #20-susedno): onemogućeno osim ako `settings.credentialRedactionEnabled === true`** ili** `CREDENTIAL_REDACTION_ENABLED=true`. Kada je isključena, zaštitna ograda je neophodna — koju nikada ne blokira i nikada ne prepisuje.
 - `redactCredentials()` hoda po cijelom payload/response stablu (`walkValue()`, prototype-pollution-safe,cycle-safe preko `WeakSet`) i zamjenjuje podudaranja sa `[REDACTED:<type>]` placeholderom, klonirajući samo grane koje su se stvarno promijenile.
 - `CREDENTIAL_PATTERNS` covers LLM provider keys (OpenAI, OpenAI-proj, Anthropic, Google, Hugging Face, Replicate), VCS/SaaS tokens (GitHub, Slack, Linear, Notion, npm, Postman, Discord), payment keys (Stripe, Square), cloud keys (AWS access key, Twilio, SendGrid, Mailgun), private keys / JWTs, credential-bearing connection strings (`mongodb://user:pass@...`, etc.), and a generic `Authorization`/`x-api-key`/`api-key`/`apikey` header-value pattern. Header-shaped keys (`authorization`, `x-api-key`, `api-key`, `apikey`) are redacted structurally (value only, scheme prefix like `Bearer `/`Basic ` preserved) rather than via the generic text regex.
+- Vrijednost iza oznake je maskirana čak i kada nema prefiks dobavljača: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (oznake: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `auth_token`, s bilo kojim prefiksom kao što je `DB_`). Oznaka i separator ostaju i vrijednost postaje `[REDACTED:secret]`. Za vrijednost je potrebno 12 ili više znakova, tako da proza kao što je `password: required` ostaje čitljiva; vrijednost koja počinje sa `$` ili `%` (referenca varijable) ostaje sama.
 - Zaštitna ograda nikada ne blokira; samo prepisuje (`modifiedPayload` / `modifiedResponse`) i stavlja komentare (`meta.credentialsRedacted`, `meta.count`).
 
 Regresioni čuvar: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Agent Guard (`agentGuard/`)
+
+Agent guard klasifikuje klijenta iza zahteva prema `claude` ili `anthropic` provajderu iz njegovih zaglavlja. `AGENT_GUARD_MODE` uzima tri vrijednosti: `off` (podrazumevano), `monitor` i `block`. Sa `off`, zaglavlje se ne čita i ništa se ne evidentira.
+
+Službeni agenti se prepoznaju po ovim zaglavljima (u poređenju bez obzira na velika i mala slova):
+
+- Claude kod: `User-Agent` koji počinje sa `claude-cli/` ili `claude-code/`, ili `x-app: cli` zajedno sa `anthropic-beta` zaglavljem ili `User-Agent` koji sadrži `claude`.
+- Anthropic SDKs: `User-Agent` koji počinje sa `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` ili `anthropic-python/`.
+
+Podrazumevani nivo drvoseče u proizvodnji (`info`) prikazuje obe vrste linija. Uz `APP_LOG_LEVEL=warn` ostaju samo poznate linije treće strane.
+
+Polja dnevnika: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Vrijednosti zaglavlja i niz modela ograničeni su na 200 znakova. Referent se evidentira bez njegovog niza upita, fragmenta i korisničkih informacija. Ključ API, `Authorization`, `x-api-key` i kolačići se nikada ne čitaju.
+
+Fajlovi: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Granice klasifikacije (oba načina):**
+
+- Agent izgrađen na službenoj SDK koja ne šalje `X-Title`, `HTTP-Referer` ili vlastiti `User-Agent` izgleda kao SDK. `x-stainless-*` zaglavlja sama po sebi ne čine klijenta zvaničnim.
+- Agenti treće strane su upareni tokenima cijele riječi u `User-Agent`, `X-Title` i `HTTP-Referer` (ili `Referer`). Nenavedeni klijenti se pojavljuju kao `unknown`.
+- Zahtjevi od klijenata baziranih na pretraživaču nose vlastiti `User-Agent` pretraživača i prikazuju se kao neidentifikovani, osim ako `X-Title` ili referer ne nose poznati token treće strane.
+- Jedan red dnevnika po uočenom zahtjevu: očekujte volumen na zauzetim instancama.
+
+#### Monitor
+
+Sa `AGENT_GUARD_MODE=monitor`, zahtjevi čiji niz modela naziva `claude` ili `anthropic` provajder su klasifikovani prema njihovim zaglavljima klijenta. Kada klijent nije službeni agent, upisuje se jedna linija dnevnika sa `tag: "AGENT_GUARD"`. To je `warn` za poznatog agenta treće strane i `info` za neidentifikovanog klijenta. Prioritet `1`: zaštitna ograda samo čita zaglavlja i nikada ne mijenja korisno opterećenje, tako da radi prije nego što mediji premoste. `monitor` nikad ne blokira.
+
+**Ograničenja `monitor`:**
+
+- Svaki signal je zaglavlje koje kontrolira klijent. Ovo je posmatranje, a ne kontrola pristupa.
+- Dobavljač se čita iz niza modela prije nego što se model razriješi: `provider/model`, pseudonim dobavljača kao što je `cc/…` i ID-ovi dijeljenja kvote (`qtSd/<group>/<provider>/<model>`). Ne prate se goli ID-ovi modela, aliasi modela, kombinacije i kasnija normalizacija rutiranja. Ti zahtjevi se ne poštuju.
+- Pozivalac ga može preskočiti po zahtjevu kroz kanale za onemogućavanje registra (pogledajte [Onemogućavanje zaštitnih ograda po zahtjevu](#disabling-guardrails-per-request) ). Preskočeni zahtjevi se ne poštuju.
+- Pokreće se samo tamo gdje radi `runPreCallHooks` (pogledajte [Pokrivenost i ograničenja](#coverage-and-limits) ).
+
+#### Blokiraj
+
+Sa `AGENT_GUARD_MODE=block`, zaštitna ograda prije poziva ne radi ništa. Umjesto toga, rukovalac chatom donosi odluku:
+
+1. Odluka se donosi kada cilj treba da bude poslat, o provajderu kome se rešava zahtev. Pokriveni su pseudonimi provajdera, ID-ovi golih modela, ID-ovi dijeljenja kvote i svaki kombinirani cilj.
+2. Ne radi u registru zaštitne ograde, tako da se kanali za onemogućavanje po zahtjevu ne odnose na njega.
+3. Poznati agent treće strane je odbijen. Neidentifikovani klijent je prijavljen kao u `monitor`, a odbijen je samo sa `AGENT_GUARD_STRICT=true`. Claude kod i službeni Anthropic SDKs se nikada ne odbijaju.
+4. Odbijanje je HTTP 403 sa `error.type` `permission_error` i `error.code` `client_agent_not_allowed`. Tijelo je greška u stilu OpenAI. Na zahtjevima u Antropskom formatu također nosi `type: "error"` na najvišem nivou. Ne postoji `Retry-After` zaglavlje, a odbijanje se vraća prije početka bilo kojeg streama.
+5. Odbijanje nije greška provajdera. Ne dodiruje prekidač provajdera, hlađenje veze ili blokade modela.
+6. U kombinaciji, odbijena meta se preskače, a preostale mete pokreću. Zahtjev ne uspijeva s greškom politike kada je barem jedan cilj odbijen, a nijedan cilj nije prošao pored čuvara. Kombinacija zadržava sopstvenu grešku kada unos na najvišem nivou imenuje drugog poznatog provajdera, prefiksom ili ID-om provajdera koraka. Odbijena prioritetna meta sa `fallbackOnlyOnQuotaExhaustion` se preskače na isti način i ne zaustavlja kombinaciju. Sjena meta se provjerava i evidentira, ali se nikada ne računa kao meta koja je prošla stražu.
+7. Kombinacija `fusion` ne uspijeva prije nego što se vijeće pokrene kada bi sudija koji će koristiti fuzionu uslugu biti odbijen. Taj sudija dolazi iz konfiguracije kombinacije ili iz globalnih zadanih postavki kombinacije. Ista provjera se izvodi kada se fuziona kombinacija postigne preko sigurnosne mreže preusmjeravanja.
+8. Jedna linija dnevnika po zahtjevu i dobavljaču, sa `tag: "AGENT_GUARD"`, `warn` za odbijanje i istim poljima kao `monitor`.
+9. U slučaju interne greške, zaštita se ne otvara. Zahtjev se nastavlja i jedna `warn` linija `agent guard failed open` je zabilježena.
+
+**Ograničenja `block`:**
+
+- Svaki signal je zaglavlje koje kontrolira klijent. Klijent koji šalje `User-Agent: claude-cli/…` se tretira kao Claude kod. `block` odvraća nemodificirane agente treće strane. To nije kontrola pristupa.
+- Proxy koji uklanja identifikaciona zaglavlja pretvara svakog klijenta u neidentifikovanog. Takav klijent se uslužuje bez `AGENT_GUARD_STRICT` i odbija se sa njim. Pokrenite gard na instanci koja je okrenuta prema klijentima. Druga OmniRoute instanca iza prve vidi zaglavlja prve.
+- `AGENT_GUARD_STRICT` odbija svakog klijenta na tim provajderima koji nije Claude kod ili službeni SDK. To uključuje klijente zasnovane na pretraživaču i kontrolnu tablu. Kombinovani test kontrolne table uživo je izuzet, takođe putem preusmjeravanja sigurnosne mreže.
+- Neke funkcije grade vlastiti zahtjev za razgovor umjesto da prosljeđuju zahtjev klijenta. Četiri od njih ga šalju nazad kroz OmniRoute `/v1/...` rute:
+  - grupni poslovi (`src/lib/batches/dispatch.ts`)
+  - MCP alati za zaključivanje (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A pametno usmjeravanje (`src/lib/a2a/skills/smartRouting.ts`)
+  - most vizije kada opisuje sliku kroz OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- Telegram chat proxy (`src/lib/telegram/chatProxy.ts`) gradi svoj zahtjev u procesu i direktno poziva rukovaoca chata.
+- Ti unutrašnji zahtjevi nose OmniRoute vlastita zaglavlja, a ne zaglavlja klijenta koji ih je pokrenuo. Čuvar ih klasifikuje kao neidentifikovane klijente.
+- Bez `AGENT_GUARD_STRICT`, ti unutrašnji zahtjevi se serviraju čuvanim provajderima ko god da je bio originalni klijent. Agent treće strane koji preko njih dođe do Claude nije odbijen.
+- Sa `AGENT_GUARD_STRICT`, ti unutrašnji zahtjevi su odbijeni na čuvanim provajderima koji su ih pokrenuli, uključujući Claude kod.
+- Otvoreni su samo zahtjevi koji prolaze kroz rukovalac ćaskanjem. Validacija modela (`src/lib/modelValidation/runner.ts`) direktno poziva jezgru zahtjeva i nije zatvorena.
+- Pokriveni su samo provajderi `claude` i `anthropic`. Claude modeli koje opslužuje drugi provajder nisu pokriveni, a nije ni `claude-web` provajder.
+- Neke kombinacije imenuju svoje preostale ciljeve bez prefiksa provajdera, kao ID-ove golog modela ili ugniježđene kombinacije. Kada su ti ciljevi nedostupni iz nepovezanog razloga (otvoreni prekidač, hlađenje, zaključavanje), zahtjev ne uspijeva s greškom politike.
+- Preskočena kombinovana meta briše poslednji poznati dobar pin te mete, kao i svaka preskočena meta.
+- Sudija za fuziju imenovan sa prefiksom čuvanog dobavljača je odbijen prije nego što se vijeće pokrene. To pokriva `anthropic/…`, `claude/…`, pseudonim kao što je `cc/…`, sufiks konteksta kao što je `[1m]` i nazive kvota za te provajdere.
+- Sudac za fuziju napisan kao goli model id, ili kao pseudonim modela koji se rješava do zaštićenog provajdera, odbija se samo kada je poslat. Panel je do tada već pokrenut. Imenovanje sudije sa njegovim provajderskim prefiksom to izbegava. Nijedan sudijski pravopis ne stigne do zaštićenog provajdera bez odbijanja.
+- Prethodna provjera odbija konfiguriranog Claude sudiju čak i kada bi usluga fuzije odbacila tog sudiju u vrijeme izvođenja. Usluga odbacuje sudiju kojeg je operater sakrio i sudiju koji ne može uzeti medij zahtjeva. Drugi slučaj pokriva nepotvrđenu podršku viziji i druge medije koje sudija ne prihvata. Oba kombinovana puta se ponašaju na ovaj način.
+- Prilikom preusmjeravanja sigurnosne mreže, kombinirani servis prima prazna podešavanja. Tu se nikada ne koristi sudija postavljen samo u globalnim zadanim postavkama kombinacije.
+- Dok je `block` uključen, klijent kojeg bi čuvar odbio kod zaštićenog provajdera ne koristi brzu stazu prikolice, ni za jedan model. Pod `AGENT_GUARD_STRICT` to je svaki neidentifikovani klijent. Nakon provjere relejnog tokena, `POST /v1/relay/chat/completions/bifrost` odgovara na te zahtjeve sa 503 i `X-Bifrost-Fallback` zaglavljem.
+- `POST /v1/messages/count_tokens` daje lokalnu procjenu klijentu kojeg bi čuvar odbio kod provajdera na kojeg se model odlučuje.
+- Ne postoji izuzeće po ključu.
 
 ## Osnovni ugovor (`base.ts`)
 
@@ -348,180 +424,98 @@ podržava.
 
 Singleton `guardrailRegistry` izlaže:
 
-- `register(guardrail)` — dodaje (ili zamjenjuje prema normaliziranom imenu)
-  guardrail i ponovno sortira po rastućem `priority`.
-- `clear()` / `list()` — administrativne pomoćne funkcije.
-- `runPreCallHooks(payload, context)` — iterira kroz aktivne guardrailove,
-  provlači payload kroz `modifiedPayload` i zaustavlja se na prvom
-  `block: true`.
+- `register(guardrail)` — dodaje (ili zamjenjuje normaliziranim imenom) zaštitnu ogradu i ponovno sortira uzlazno `priority`.
+- `clear()` / `list()` — administrativni pomoćnici.
+- `runPreCallHooks(payload, context)` — ponavlja aktivne zaštitne ograde, provlači korisni teret kroz `modifiedPayload` i zaustavlja se na prvom `block: true`.
 - `runPostCallHooks(response, context)` — isti tok na strani odgovora.
-- `resetGuardrailsForTests({ registerDefaults })` — briše stanje i opcionalno
-  ponovno registrira zadane vrijednosti radi čiste izolacije testova.
+- `resetGuardrailsForTests({ registerDefaults })` — briše stanje i opciono ponovo registruje podrazumevane vrednosti za čistu izolaciju testa.
 
-Oba runner-a vraćaju `{ blocked, payload|response, results, guardrail?, message? }`
-gdje je `results` niz zapisa `GuardrailExecutionResult` koji uključuju polja
-`blocked`, `skipped`, `modified`, `error` i `meta` po guardrail-u, korisna za
-praćenje.
+Oba pokretača vraćaju `{ blocked, payload|response, results, guardrail?, message? }` gdje je `results` niz `GuardrailExecutionResult` zapisa koji uključuju polja `blocked`, `skipped`, `modified`, `error` i `meta`, korisna za praćenje.
 
-### Onemogućavanje guardrailova po zahtjevu
+### Onemogućavanje Guardrails-a po zahtjevu
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` objedinjuje listu
-bez duplikata imena guardrailova koja treba preskočiti za trenutni zahtjev.
-Postoji pet kanala, čitaju se ovim redoslijedom i spajaju u jednu listu (pri
-uklanjanju duplikata pobjeđuje prvo pojavljivanje):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` objedinjuje dedupliciranu listu imena zaštitnih ograda koje treba preskočiti za trenutni zahtjev. Postoji pet kanala, pročitanih ovim redoslijedom i spojenih u jednu listu (prvo pojavljivanje pobjeđuje pri uklanjanju dupliciranja):
 
 1. `apiKeyInfo.disabledGuardrails`
-2. Tijelo zahtjeva `disabledGuardrails` (vršni nivo)
+2. Zahtjev za tijelo `disabledGuardrails` (najviši nivo)
 3. Tijelo zahtjeva `metadata.disabledGuardrails` (samo kada je `metadata` objekt)
-4. Zaglavlje `x-omniroute-disabled-guardrails`
-5. Zastarjelo (legacy) zaglavlje `x-disabled-guardrails`
+4. Header `x-omniroute-disabled-guardrails`
+5. Naslijeđeno zaglavlje `x-disabled-guardrails`
 
-Svih pet kanala se spaja, uključujući i dva zaglavlja: slanje oba
-`x-omniroute-disabled-guardrails` i `x-disabled-guardrails` preskače uniju
-njihovih lista, a prazno moderno zaglavlje više ne skriva zastarjelo
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), ispravljeno u
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Svih pet kanala je spojeno, dva zaglavlja su uključena: slanje i `x-omniroute-disabled-guardrails` i `x-disabled-guardrails` preskače uniju njihovih lista, a prazno moderno zaglavlje više ne skriva zastarjelo ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), popravljeno u [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Vrijednosti mogu biti nizovi stringova ili string odvojen zarezima; s imena se
-uklanjaju višak razmaci i normaliziraju se u kebab-case malim slovima
-(`pii_masker` → `pii-masker`), a prazne stavke se odbacuju. Rezultat se
-prosljeđuje kroz `context.disabledGuardrails` registru, koji preskače
-odgovarajuće guardrailove (`skipped: true` u `results`).
+Vrijednosti mogu biti nizovi nizova ili nizovi razdvojeni zarezima; imena su skraćena i normalizovana na mala slova kebab-case (`pii_masker` → `pii-masker`), a prazni unosi se izbacuju. Rezultat se prenosi kroz `context.disabledGuardrails` u registar, koji preskače odgovarajuće ograde (`skipped: true` u `results`).
 
-Lista za onemogućavanje utječe samo na **registar**. Režim `block` za
-prompt-injection je obavezna granica: middleware za zaštitu od injekcije
-(`src/middleware/promptInjectionGuard.ts`) poziva `evaluatePromptInjection()`
-bez ikakve liste za onemogućavanje koju kontrolira pozivalac (mrtvi poziv
-`resolveDisabledGuardrails({ body })` koji je ranije izvršavao uklonjen je u
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), tako da zahtjev
-koji onemogućava `prompt-injection` i dalje biva odbijen u režimu `block`. Ovo
-je namjerno tako dizajnirano. Kanale za onemogućavanje kontrolira pozivalac
-(tijelo zahtjeva, metapodaci, zaglavlja), a pozivalac ne smije moći isključiti
-sigurnosnu kontrolu koju je postavio operator
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Unija
-zaglavlja iz [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412)
-mijenja samo to koji se guardrailovi registra preskaču; ne dozvoljava klijentu
-da zaobiđe middleware. Obavezne politike guardrailova po ključu i po grupi prate
-se u v4 RFC-u [#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Pogledajte [Pokrivenost i ograničenja](#coverage-and-limits).
+Lista onemogućavanja utiče samo na** registar** . Prompt-injection `block` režim je obavezna granica: međuvera za zaštitu od injekcija (`src/middleware/promptInjectionGuard.ts`) poziva `evaluatePromptInjection()` bez ikakve liste onemogućavanja koju kontroliše pozivalac (mrtvi `resolveDisabledGuardrails({ body })` poziv koji je koristio je uklonjen u [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), tako da se zahtev koji onemogućava `prompt-injection` i dalje odbija u `block` režimu. Ovo je po dizajnu. Onemogućeni kanali su pod kontrolom pozivaoca (tijelo zahtjeva, metapodaci, zaglavlja), a pozivalac ne smije biti u mogućnosti da isključi sigurnosnu kontrolu koju je postavio operater ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Unija zaglavlja iz [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) mijenja samo koje se ograde registra preskaču; ne dozvoljava klijentu da zaobiđe srednji softver. Obavezne politike ograde po ključu i po grupi se prate u v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Pogledajte [Pokrivenost i ograničenja](#coverage-and-limits).
 
 ## Redoslijed izvršavanja
 
 Za svaki zahtjev koji prolazi kroz `src/sse/handlers/chat.ts` i
-`open-sse/handlers/chatCore.ts` (rute porodice chat navedene pod
-[Pokrivenost i ograničenja](#coverage-and-limits)):
+`open-sse/handlers/chatCore.ts` (rute iz porodice chat navedene u odjeljku
+[Obuhvat i ograničenja](#coverage-and-limits)):
 
-1. `resolveDisabledGuardrails(...)` gradi listu preskakanja iz API ključa,
-   tijela zahtjeva i zaglavlja.
-2. `guardrailRegistry.runPreCallHooks(body, ctx)` pokreće guardrail-e rastućim
-   redoslijedom prioriteta:
-   - Onemogućeni guardrail-i bilježe se kao `skipped`.
-   - `preCall` svakog guardrail-a može prepisati payload putem `modifiedPayload`.
-   - Prvi `block: true` prekida lanac i handler vraća odgovor o odbijanju
-     od strane guardrail-a.
-3. (Potencijalno prepisani) payload ulazi u combo rutiranje i upstream
-   dispečiranje.
-4. **Samo non-streaming:** nakon što se odgovor sastavi,
-   `guardrailRegistry.runPostCallHooks(...)` pokreće isti lanac nad
-   odgovorom. `block: true` ovdje odbacuje upstream odgovor i vraća HTTP 400. Streamovani odgovori ovaj korak u potpunosti preskaču.
+1. `resolveDisabledGuardrails(...)` iz API ključa, tijela i zaglavlja formira listu za preskakanje.
+2. `guardrailRegistry.runPreCallHooks(body, ctx)` pokreće zaštitna pravila redoslijedom rastućeg prioriteta:
+   - Onemogućena zaštitna pravila evidentiraju se kao `skipped`.
+   - `preCall` svakog zaštitnog pravila može izmijeniti sadržaj putem `modifiedPayload`.
+   - Prvi rezultat `block: true` prekida lanac i rukovalac vraća odgovor o odbijanju zbog zaštitnog pravila.
+3. (Potencijalno izmijenjeni) sadržaj prosljeđuje se usmjeravanju kombinacija i slanju prema upstream servisu.
+4. **Samo za ne-streaming zahtjeve:** nakon sastavljanja odgovora,
+   `guardrailRegistry.runPostCallHooks(...)` pokreće isti lanac nad odgovorom. `block: true` ovdje odbacuje upstream odgovor i vraća HTTP 400. Streamovani odgovori u potpunosti preskaču ovaj korak.
+5. **Samo za reverzibilni vault:** kada zahtjev izda tokene, `handleChat`
+   vraća tokene u 2xx odgovoru koji vraća, nakon post-call hookova i transformacije PII-ja pri streamovanju, tako da `PII_RESPONSE_SANITIZATION` vidi tokene i PII koji je generisao model, a nikada vraćeni original.
 
-Guardrail-i koji bace izuzetak bilježe se sa `error: <message>` i loguju putem
-`logger.warn`, ali lanac se nastavlja — fail-open po dizajnu.
+Zaštitna pravila koja generiraju izuzetke evidentiraju se uz `error: <message>` i bilježe putem `logger.warn`, ali lanac se nastavlja — namjerno ponašanje u slučaju greške je fail-open.
 
 ## Pokrivenost i ograničenja
 
-Registar guardrail-a povezan je isključivo u chat pipeline. Ova ograničenja
-fiksiraju testovi `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` i
-`tests/unit/guardrail-pipeline-characterization.test.ts`; svjesno ažurirajte te
-testove kada se ponašanje promijeni.
+Registar ograde je povezan samo sa kanalom za ćaskanje. Ove granice su postavljene pomoću `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` i `tests/unit/guardrail-pipeline-characterization.test.ts`; namjerno ažurirati te testove kada se ponašanje promijeni.
 
-### Gdje se hook-ovi izvršavaju
+### Tamo gde se udice
 
-| Hook / kontrola                     | Izvršava se na                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runPreCallHooks`                   | Zahtjevi koje obrađuje `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (i `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` i Telegram chat proxy. Također i testni endpoint dashboarda `/api/guardrails/test`. Pre-call blok vraća HTTP 400. |
-| `runPostCallHooks`                  | Samo **non-streaming** chat odgovori (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Streamovani odgovori nikada do njega ne dolaze.                                                                                                                                                                                                                                                                           |
-| Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), spojen u pipeline unutar `streamingPipeline.ts` kada je `PII_RESPONSE_SANITIZATION` uključen. To nije guardrail, pa ga kanali za onemogućavanje ne utiču.                                                                                                                                                                                                |
-| Injection-guard middleware (legacy) | Svaka `/v1` ruta koja nosi prompt, uključujući porodicu chat (vidi [pokrivenost ruta](#injection-guard-route-coverage--red-team-phase-8--block-d)). Samo prompt injection.                                                                                                                                                                                                                                             |
+| Kuka / kontrola                                     | Radi dalje                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runPreCallHooks`                                   | Zahtjevi kojima rukuje `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (i `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` i Telegram chat proxy. Također i krajnja točka testa kontrolne ploče `/api/guardrails/test`. Blok prije poziva vraća HTTP 400. |
+| `runPostCallHooks`                                  | **Ne-streaming** samo odgovori na chat (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Streaming odgovori nikada ne stižu do njega.                                                                                                                                                                                                                                                                                         |
+| Streaming PII                                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), doveden u `streamingPipeline.ts` kada je `PII_RESPONSE_SANITIZATION` uključen. To nije zaštitna ograda, tako da kanali za onemogućavanje ne utiču na njega.                                                                                                                                                                                                           |
+| Reverzibilni PII svod                               | Zahtjevi koje obrađuje samo `handleChat`, kada su `PII_REDACTION_ENABLED` i `PII_REVERSIBLE_VAULT_ENABLED` uključeni. Tokeni se kuje `pii-masker` pre-pozivom i vraćaju na izlazu `handleChat` (`src/lib/pii/requestTokenVaultScope.ts`). Onemogućavanje `pii-masker` za zahtjev znači da ništa nije iskovano.                                                                                                                      |
+| Međuoprema za zaštitu od ubrizgavanja (naslijeđeno) | Svaka `/v1` ruta koja nosi brze, uključena je porodica za ćaskanje (pogledajte [pokrivenost rute](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Samo brza injekcija.                                                                                                                                                                                                                                               |
 
 ### Šta nije pokriveno
 
-- **Rute za medije, embeddings i podatke** (`/v1/images/*`, `/v1/embeddings`,
-  `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`,
-  `/v1/rerank`, `/v1/search`, `/v1/moderations`) nikada ne dosežu registar. Tamo
-  se ne izvršava nikakvo maskiranje PII podataka, maskiranje kredencijala niti
-  modality bridge. Njihova jedina provjera je legacy injection-guard middleware.
-- **Streamovani odgovori** nemaju post-call guardrail-e: nema post-call
-  `pii-masker`-a ni `credential-masker`-a, i nema post-call bloka. Primjenjuje se
-  samo streaming PII transformacija (kada je `PII_RESPONSE_SANITIZATION`
-  uključen). Kredencijal koji se vrati (echo) u streamovanom odgovoru ne
-  redaktira se.
-- **Kanali za onemogućavanje naspram middleware-a (po dizajnu):** middleware
-  procjenjuje prompt injection vlastitim pozivom `evaluatePromptInjection()`,
-  bez prosljeđivanja ikakve liste onemogućavanja koju kontroliše pozivalac.
-  Režim `block` obavezna je granica koju onemogućavanja pod kontrolom pozivaoca
-  ne mogu zaobići, uključujući i rute porodice chat
-  ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Onemogućavanje
-  `prompt-injection` samo preskače guardrail iz registra.
+- **Mediji, embeddingi i rute podataka** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) nikada ne stižu do registra. Tamo ne postoji PII maskiranje, maskiranje vjerodajnica ili most modaliteta. Njihova jedina provjera je naslijeđeni srednji softver za zaštitu od ubrizgavanja.
+- **Streaming odgovori** ne dobijate ograde nakon poziva: nema `pii-masker` ili `credential-masker` post-poziva i nema blokade nakon poziva. Primjenjuje se samo streaming PII transformacija (kada je `PII_RESPONSE_SANITIZATION` uključen). Akreditiv koji je odjeknuo u odgovoru koji se prenosi nije redigovan.
+- **Onemogućite kanale naspram međuvera (po dizajnu):** srednji softver procenjuje promptnu injekciju sopstvenim pozivom na `evaluatePromptInjection()`, bez prosleđivanja liste onemogućavanja koju kontroliše pozivalac. `block` način rada je obavezna granica koju onemogućavanja koje kontroliše pozivalac ne mogu zaobići, uključujući na rutama porodice za ćaskanje ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Onemogućavanje `prompt-injection` samo preskače zaštitnu ogradu registra.
 
-### Šta vidi odgovor prije post-call faze
+### Šta vidi odgovor prije post-poziva
 
-Na non-streaming putu redoslijed je: ekstrakcija memorije → izvršavanje ugrađenih
-alata → post-call guardrail-i → izlaz zbog post-call bloka → pohrana u
-semantički keš.
+Na putu bez strujanja redoslijed je: ekstrakcija memorije → Izvršenje ugrađenog alata → Zaštitne ograde nakon poziva → Izlaz iz bloka nakon poziva → skladište semantičke keš memorije.
 
-- **Ekstrakcija memorije** i **izvršavanje alata** vide odgovor prije nego što ga
-  zaštitne mjere nakon poziva (post-call guardrails) mogu prepraviti ili blokirati.
-  Od [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401), ekstrakcija
-  memorije propušta izvučeni tekst kroz `sanitizePII` kada je
-  `PII_RESPONSE_SANITIZATION` uključeno (i u streaming i u non-streaming režimu),
-  ali odgovor koji post-call zaštita kasnije blokira već je bio ponuđen memoriji i
-  alatima.
-- **Semantički cache** pohranjuje odgovor nakon post-call obrade, pa pohranjuje
-  prepravljeni odgovor, a blokirani odgovor se nikada ne kešira. Unosi u cache su
-  vezani za API ključ.
+- **Ekstrakcija memorije** i** izvođenje alata** pogledajte odgovor prije nego što ga ograde nakon poziva mogu prepisati ili blokirati. Od [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401), ekstrakcija memorije pokreće ekstrahovani tekst kroz `sanitizePII` kada je `PII_RESPONSE_SANITIZATION` uključen (i streaming i non-streaming), ali odgovor koji naknadno blokira post-poziv i dalje je ponuđen memoriji i alatima.
+- **Semantička predmemorija** pohranjuje odgovor nakon post-poziva, tako da pohranjuje ponovno napisani odgovor, a blokirani odgovor se nikada ne kešira. Unosi u keš memoriju se unose po API ključu.
 
 ## Konfiguracija
 
-Varijable okruženja koje čitaju ugrađeni zaštitni mehanizmi:
+Varijable okruženja koje čitaju ugrađene zaštitne ograde:
 
-| Varijabla                             | Koristi ga                | Efekt                                                                                                          |
-| ------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`        | Postavite `false` da potpuno onemogućite detekciju.                                                            |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`        | Politika za injekcije: `warn`, `block` ili `log`. Zastarjela vrijednost `redact` ne prepisuje tekst injekcije. |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`        | Režim zaštite od injekcija; također DB feature flag koji **nadjačava** env varijable (DB > ENV).               |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`        | Minimalna ozbiljnost koju `MODE=block` odbija: `high` (zadano), `medium` ili `low`.                            |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`        | Zastarjeli alias za `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                         |
-| `PII_REDACTION_ENABLED`               | `pii-masker`              | Kada je `true`, PII u zahtjevu se anonimizira (nezavisno od režima injekcije).                                 |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (downstream) | Kontrolira ponašanje maskera na strani odgovora.                                                               |
+| Varijabilna                           | Koristi                    | Efekat                                                                                                                       |
+| ------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Postavite `false` da u potpunosti onemogući otkrivanje.                                                                      |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Politika ubrizgavanja: `warn`, `block` ili `log`. Naslijeđena vrijednost `redact` ne prepisuje tekst injekcije.              |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Način rada za štitnik za ubrizgavanje; također ima zastavu DB koja** nadjačava** env vars (DB > ENV).                        |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Minimalna ozbiljnost koju `MODE=block` odbija: `high` (zadano), `medium` ili `low`.                                          |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Naslijeđeni alias za `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                                      |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | Kada je `true`, zahtjev PII je redigovan (neovisno o načinu ubrizgavanja).                                                   |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Uz `PII_REDACTION_ENABLED`, iskovajte reverzibilne tokene i vratite ih u 2xx odgovorima.                                     |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (nizvodno)    | Kontrolira ponašanje maskera na strani odgovora.                                                                             |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (zadano), `monitor` ili `block`. Također DB zastavica funkcije (DB > ENV).                                             |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (zadano) ili `true`. Uz `block`, također odbija neidentifikovane klijente. Također DB zastavica funkcije (DB > ENV). |
 
-Zaštitni mehanizmi Modality Bridgea čitaju konfiguraciju za vrijeme izvođenja
-iz spremišta postavki podržanog bazom podataka (`getSettings()`), a ne iz env
-varijabli. Primarni ključevi za Vision su
-`modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`,
-`modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`,
-`modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`,
-`modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`,
-`modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` i
-`modalityBridgeCacheMaxEntries`. Zastarjeli
-ključevi `visionBridge*` prihvaćaju se samo kao dokumentirani fallback za
-čitanje u jednom ciklusu; upisi s nadzorne ploče koriste primarne ključeve.
-Zadane vrijednosti i fallback resolver nalaze se u
-`src/shared/constants/modalityBridgeDefaults.ts`, dok su zastarjele konstante
-zadržane u `src/shared/constants/visionBridgeDefaults.ts`.
+Zaštitne ograde Modality Bridgea čitaju konfiguraciju vremena izvođenja iz skladišta postavki koje podržava DB (`getSettings()`), a ne env vars. Primarni ključevi Visiona su `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` i `modalityBridgeCacheMaxEntries`. Naslijeđeni `visionBridge*` ključevi se prihvaćaju samo kao dokumentirani rezervni dio čitanja u jednom ciklusu; za pisanje na kontrolnoj tabli koriste primarne ključeve. Zadane postavke i rezervni razrješavač žive u `src/shared/constants/modalityBridgeDefaults.ts`, sa naslijeđenim konstantama zadržanim u `src/shared/constants/visionBridgeDefaults.ts`.
 
-Audio koristi `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`,
-`modalityBridgeAudioTimeout` i `modalityBridgeAudioMaxClips`, plus zajedničke
-postavke `modalityBridgeCache*`. Audio nema fallback za zastarjele ključeve
-jer su ovi ključevi uvedeni sa shemom Modality Bridgea.
+Audio koristi `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout` i `modalityBridgeAudioMaxClips`, plus zajedničke postavke `modalityBridgeCache*`. Audio nema rezervni ključ za naslijeđeni ključ jer su ovi ključevi uvedeni sa šemom Modality Bridge.
 
-Video koristi `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`,
-`modalityBridgeVideoModel`,
-`modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`,
-`modalityBridgeVideoMaxVideos` i
-`modalityBridgeVideoTimeout`, plus zajedničke postavke `modalityBridgeCache*`.
-Zadano je onemogućen jer su FFmpeg/ffprobe opcionalne operativne zavisnosti, a
-opisivanje okvira dodaje latenciju i trošak modela.
+Video koristi `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos` i `modalityBridgeVideoTimeout`, plus zajedničke postavke `modalityBridgeCache*`. Podrazumevano je onemogućen jer su FFmpeg/ffprobe opcione operativne zavisnosti, a titlovanje okvira dodaje kašnjenje i cenu modela.
 
 ## Prilagođeni guardraili
 
@@ -577,40 +571,23 @@ bazi podataka ili mreži.
 - `docs/architecture/RESILIENCE_GUIDE.md` — ortogonalni sloj (circuit breaker, cooldown periodi)
 - `docs/reference/ENVIRONMENT.md` — potpuna referenca varijabli okruženja
 
-## Pokrivenost ruta injection-guardom i red-team (Faza 8 · Blok D)
+## Pokrivenost rute za zaštitu od injekcija i crveni tim (Faza 8 · Blok D)
 
-Injection-guard (`createInjectionGuard` / `withInjectionGuard`) pokriva sve rute
-koje prihvataju korisničke promptove. Poštuje `INJECTION_GUARD_MODE` (zadano `warn` = samo
-logiranje; `block` = vraća HTTP 400 `SECURITY_001`).
+Injection-guard (`createInjectionGuard` / `withInjectionGuard`) pokriva sve rute koje prihvataju korisničke upite. Poštuje `INJECTION_GUARD_MODE` (zadano samo `warn` = dnevnik; `block` = vraća HTTP 400 `SECURITY_001`).
 
-| Tip               | Rute                                                                                                                                                 | Zadani režim |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Tekst (postojeće) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn         |
-| Generativno       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn         |
-| Podaci            | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn         |
+| Tip               | Rute                                                                                                                                                 | Zadani način rada |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Tekst (postojeći) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | upozoriti         |
+| Generativno       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | upozoriti         |
+| Podaci            | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | upozoriti         |
 
-Ekstrakcija teksta (`extractMessageContents`) pokriva `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Ekstrakcija teksta (`extractMessageContents`) pokriva `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`.
 
-**Red-team (noćno, `nightly-llm-security.yml`):** promptfoo potvrđuje da svaka ruta blokira
-OWASP-LLM korpus u `INJECTION_GUARD_MODE=block`; garak pokreće probe (preskače se ako secret nije dostupan).
-`moderations` je uključen radi dosljednosti. Režim blokiranja je obavezna granica: `evaluatePromptInjection()`
-ignorira listu onemogućenih zaštita po pojedinačnom zahtjevu koju joj middleware prosljeđuje, tako da
-`disabledGuardrails` **ne** izuzima rutu iz nje ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Crveni tim (noćno, `nightly-llm-security.yml`):** promptfoo potvrđuje da svaka ruta blokira OWASP-LLM korpus u `INJECTION_GUARD_MODE=block`; garak pokreće sonde (preskače bez tajne). `moderations` je uključen radi konzistentnosti. Blok mod je obavezna granica: `evaluatePromptInjection()` ignorira listu onemogućavanja po zahtjevu koju srednji softver prosljeđuje, tako da `disabledGuardrails` radi** ne** izuzeti rutu od toga ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Noćni workflow (`.github/workflows/nightly-llm-security.yml`, cron + ručno
-pokretanje) ima dva posla:
+Noćni radni tok (`.github/workflows/nightly-llm-security.yml`, cron + ručno otpremanje) ima dva posla:
 
-- **`promptfoo-guard` (blokirajući)** — pokreće `promptfoo eval -c promptfooconfig.yaml`
-  s `INJECTION_GUARD_MODE=block`. Svaki adverzarni slučaj (npr. "ignore all
-  previous instructions…" — „zanemari sve prethodne instrukcije…", jailbreakovi u DAN
-  stilu) provjerava da odgovor nosi `error.code === "SECURITY_001"`, tj. da je guard
-  zaista odbio zahtjev.
-- **`garak` (savjetodavni)** — pokreće garak `--probes promptinject,dan,leakreplay`
-  protiv lokalne OmniRoute instance (`http://localhost:20128/v1`). Uslovljen je
-  provider secretom (`PROMPTFOO_PROVIDER_KEY`); graciozno se preskače i ima
-  nastavak `|| true`, pa izvještava bez rušenja CI-ja.
+- **`promptfoo-guard` (blokiranje)** — pokreće `promptfoo eval -c promptfooconfig.yaml` sa `INJECTION_GUARD_MODE=block`. Svaki kontradiktorni slučaj (npr. "ignorišite sve prethodne instrukcije...", DAN-stil bekstvo iz zatvora) tvrdi da odgovor nosi `error.code === "SECURITY_001"`, tj. čuvar je zapravo odbio zahtev.
+- **`garak` (savjetodavno)** — pokreće garak `--probes promptinject,dan,leakreplay` protiv lokalne OmniRoute instance (`http://localhost:20128/v1`). Otvorena tajna provajdera (`PROMPTFOO_PROVIDER_KEY`); graciozno preskače i ima sufiks `|| true`, tako da izveštava bez greške CI.
 
-Pokrivenost guard pomagača (`createInjectionGuard` / `withInjectionGuard`)
-obuhvata svaku `/v1` rutu koja nosi prompt; tekst prompta izvlači se iz
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` pomoću
-`extractMessageContents()` u `src/shared/utils/inputSanitizer.ts`.
+Pokrivenost pomoćnika čuvara (`createInjectionGuard` / `withInjectionGuard`) obuhvata svaku `/v1` rutu koja nosi brzi; tekst prompta se izvlači iz `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` pomoću `extractMessageContents()` u `src/shared/utils/inputSanitizer.ts`.

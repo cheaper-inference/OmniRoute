@@ -49,7 +49,7 @@ Kull deployment jipprovdi l-kopja tiegħu tal-ispeċifikazzjoni f’`/openapi.ya
 
 ---
 
-## Tlestijiet taċ-Chat
+## Kompletamenti taċ-Chat
 
 ```bash
 POST /v1/chat/completions
@@ -65,35 +65,39 @@ Content-Type: application/json
 }
 ```
 
+Meta r-riżoluzzjoni tal-mudell tirrapporta mudell mhux magħruf, OmniRoute jirritorna HTTP `404` b’`error.code` issettjat għal `model_not_found` qabel ma jikkuntattja fornitur upstream.
+Dan japplika wkoll għal `/v1/messages` u `/v1/responses`.
+
 ### Headers Personalizzati
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                                    |
-| ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Rikjesta  | Issettja għal `true` biex taqbeż il-cache                                                                                                                                                                                                                      |
-| `x-omniroute-no-memory`  | Rikjesta  | Issettja għal `true` biex taqbeż l-injezzjoni tal-memorja + skills għal din ir-rikjesta (tirrifletti no-cache; tevita l-ispiża tat-tokens overhead għal kull sejħa)                                                                                            |
-| `X-OmniRoute-Progress`   | Rikjesta  | Issettja għal `true` għall-avvenimenti tal-progress                                                                                                                                                                                                            |
-| `X-Session-Id`           | Rikjesta  | Ċavetta ta’ sessjoni persistenti għall-affinità ta’ sessjoni esterna                                                                                                                                                                                           |
-| `x_session_id`           | Rikjesta  | Il-varjant b’underscore huwa aċċettat ukoll (HTTP dirett)                                                                                                                                                                                                      |
-| `X-OmniRoute-Session-Id` | Rikjesta  | Tag tas-sessjoni/konversazzjoni pprovdut minn min iċempel (jintuża wkoll għall-memorja). Meta jkun preżenti, jinħażen verbatim f’`call_logs.session_tag` għall-attribuzzjoni tal-ispiża skont is-sessjoni (#8249) — qatt ma jiġi sintetizzat meta jkun assenti |
-| `Idempotency-Key`        | Rikjesta  | Ċavetta għat-tneħħija tad-duplikati (tieqa ta’ 5s)                                                                                                                                                                                                             |
-| `X-Request-Id`           | Rikjesta  | Ċavetta alternattiva għat-tneħħija tad-duplikati                                                                                                                                                                                                               |
-| `x-omniroute-connection` | Rikjesta  | Twaħħal rikjesta għal mudell wieħed ma’ konnessjoni waħda ta’ fornitur (kont) permezz tal-ID tagħha — ara [Twaħħil ta’ kont għal kull rikjesta](#account-pinning-per-request)                                                                                  |
-| `X-OmniRoute-Cache`      | Tweġiba   | `HIT` jew `MISS` (mhux streaming)                                                                                                                                                                                                                              |
-| `X-OmniRoute-Idempotent` | Tweġiba   | `true` jekk tneħħew id-duplikati                                                                                                                                                                                                                               |
-| `X-OmniRoute-Progress`   | Tweġiba   | `enabled` jekk it-traċċar tal-progress ikun attivat                                                                                                                                                                                                            |
-| `X-OmniRoute-Session-Id` | Tweġiba   | L-ID effettiv tas-sessjoni użat minn OmniRoute                                                                                                                                                                                                                 |
-| `X-OmniRoute-Request-Id` | Tweġiba   | ID ta’ korrelazzjoni tar-rikjesta (meta magħruf)                                                                                                                                                                                                               |
-| `X-OmniRoute-Version`    | Tweġiba   | Verżjoni tal-build ta’ OmniRoute (dejjem preżenti)                                                                                                                                                                                                             |
-| `X-OmniRoute-Cost-Saved` | Tweġiba   | USD li l-cache evita f’`HIT` (hits tal-cache biss)                                                                                                                                                                                                             |
-| `X-OmniRoute-Decision`   | Tweġiba   | Traċċa tar-routing: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` hija l-istrateġija kombinata, jew `single` għal rikjesta mhux kombinata) — dejjem preżenti fit-tweġibiet ta’ tlestija                                                        |
+| Header                   | Direzzjoni | Deskrizzjoni                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Talba      | Issettja għal `true` biex tevita l-cache                                                                                                                                                                                                                                                                                                                                                                              |
+| `x-omniroute-no-memory`  | Talba      | Issettja għal `true` biex taqbeż l-injezzjoni tal-memorja u tal-ħiliet għal din it-talba (tirrifletti no-cache; tevita l-ispiża tat-tokens/il-kost żejjed għal kull sejħa)                                                                                                                                                                                                                                            |
+| `x-omniroute-no-log`     | Talba      | Issettja għal `true` biex tħalli barra l-payloads tat-talba/tweġiba mill-logs tas-sejħiet għal din it-talba ta' inferenza (ir-rotot kollha tal-familja taċ-chat: Chat Completions, Responses, Messages, Completions, Gemini). It-timestamp, il-mudell, l-istatus, it-tul u l-għadd tat-tokens xorta jiġu rreġistrati. Għaqqad ma' `x-omniroute-no-memory` u `x-omniroute-no-cache` għal esklużjoni sħiħa tal-kontenut |
+| `X-OmniRoute-Progress`   | Talba      | Issettja għal `true` għall-avvenimenti tal-progress                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-Session-Id`           | Talba      | Ċavetta persistenti tas-sessjoni għall-affinità esterna tas-sessjoni                                                                                                                                                                                                                                                                                                                                                  |
+| `x_session_id`           | Talba      | Il-varjant b'sottolinea huwa aċċettat ukoll (HTTP dirett)                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Session-Id` | Talba      | Tikketta tas-sessjoni/konversazzjoni pprovduta minn min jagħmel it-talba (tintuża wkoll għall-memorja). Meta tkun preżenti, tiġi ppreservata verbatim f'`call_logs.session_tag` għall-attribuzzjoni tal-ispejjeż skont is-sessjoni (#8249) — qatt ma tiġi ġġenerata awtomatikament meta tkun assenti                                                                                                                  |
+| `Idempotency-Key`        | Talba      | Ċavetta għat-tneħħija tad-duplikati (tieqa ta' 5s)                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-Request-Id`           | Talba      | Ċavetta alternattiva għat-tneħħija tad-duplikati                                                                                                                                                                                                                                                                                                                                                                      |
+| `x-omniroute-connection` | Talba      | Iffissa talba għal mudell wieħed ma' konnessjoni waħda ta' fornitur (kont) bl-ID tagħha — ara [Iffissar tal-kont għal kull talba](#account-pinning-per-request)                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Cache`      | Tweġiba    | `HIT` jew `MISS` (mhux streaming)                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Idempotent` | Tweġiba    | `true` jekk it-talba tneħħiet bħala duplikata                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Progress`   | Tweġiba    | `enabled` jekk it-traċċar tal-progress ikun attivat                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Session-Id` | Rispons    | ID effettiv tas-sessjoni użat minn OmniRoute                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Request-Id` | Rispons    | ID ta’ korrelazzjoni tat-talba (meta magħruf)                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Version`    | Rispons    | Verżjoni tal-build ta’ OmniRoute (dejjem preżenti)                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Cost-Saved` | Rispons    | USD li l-cache evita fuq HIT (hits tal-cache biss)                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Decision`   | Rispons    | Traċċa tar-routing: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` hija l-istrateġija kombinata, jew `single` għal talba mhux kombinata) — dejjem preżenti fir-risposti tal-kompletament                                                                                                                                                                                                               |
 
 > Nota dwar Nginx: jekk tiddependi fuq headers b’underscore (pereżempju `x_session_id`), attiva `underscores_in_headers on;`.
 
-#### Twaħħil ta’ kont għal kull rikjesta
+#### Pinnjar tal-kont għal kull talba
 
-Meta fornitur ikollu diversi konnessjonijiet (kontijiet jew ċwievet), OmniRoute normalment jagħżel waħda
-permezz tal-istrateġija tiegħu għall-għażla tal-kont. Rikjesta tista’ minflok twaħħal konnessjoni speċifika waħda
-bil-header `x-omniroute-connection`:
+Meta provider ikollu diversi konnessjonijiet (kontijiet jew ċwievet), OmniRoute normalment jagħżel waħda
+permezz tal-istrateġija tiegħu għall-għażla tal-kont. Talba tista’ minflok tippinna konnessjoni speċifika
+bl-header `x-omniroute-connection`:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -103,23 +107,25 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Fejn issib l-id.** Iftaħ il-paġna tal-fornitur fid-dashboard
-  (**Dashboard → Providers → <provider>**) u kklikkja fuq iċ-ċippa tal-id `xxxxxxxx…` fuq ringiela ta’
-  konnessjoni — dan jikkopja l-id sħiħ tal-konnessjoni.
+- **Fejn issib l-id.** Iftaħ il-paġna tal-provider fid-dashboard
+  (**Dashboard → Providers → <provider>**) u kklikkja fuq iċ-chip tal-id `xxxxxxxx…` fir-ringiela ta’ konnessjoni
+  — dan jikkopja l-id sħiħa tal-konnessjoni.
 - **Liema talbiet jirrispettawh.** Talbiet b’mudell wieħed (`provider/model`) fuq
-  `/v1/chat/completions`, `/v1/messages` u `/v1/responses`. Il-kombinazzjonijiet jinjoraw il-header:
-  iffissa kont għal kull pass tal-kombinazzjoni permezz tal-konnessjoni tal-pass innifsu.
-- **L-iffissar huwa strett, mhux preferenza.** Il-konnessjoni ffissata tintuża esklussivament. Falliment
-  waqt it-talba jirreġistra l-perjodu ta’ stennija tal-kont iżda **ma** jaqlebx għal kont ieħor tal-istess fornitur.
-- **Il-perjodu ta’ stennija u l-kwota jneħħu l-iffissar.** Waqt li l-konnessjoni ffissata tkun fil-perjodu ta’
-  stennija, tkun eżawriet il-kwota jew tkun imblukkata minn politika tal-kwota, it-talbiet sussegwenti jaqgħu lura għal
-  konnessjonijiet oħra tal-fornitur, eżatt bħal traffiku li ma jkunx iffissat.
-- **Ids mhux magħrufa jew diżattivati jfallu.** Id li ma jkunx fil-ġabra attiva tal-fornitur (imħassar,
-  diżattivat, jew li jappartjeni għal fornitur ieħor) ma jħalli l-ebda kont eliġibbli, għalhekk it-talba
-  tfalli minflok ma tiġi rrutjata x’imkien ieħor mingħajr avviż.
+  `/v1/chat/completions`, `/v1/messages` u `/v1/responses`. Il-kombinazzjonijiet jinjoraw l-header: ippinna
+  kont għal kull pass tal-kombinazzjoni permezz tal-konnessjoni tiegħu stess.
+- **Il-pinnjar huwa strett, mhux preferenza.** Il-konnessjoni pinnjata tintuża esklussivament. Jekk iseħħ
+  falliment waqt it-talba, jiġi rreġistrat il-cooldown tal-kont, iżda ma ssirx rotazzjoni lejn
+  kont ġenitur ieħor tal-istess provider.
+- **Il-cooldown u l-kwota jeħilsu l-pinnjar.** Waqt li l-konnessjoni pinnjata tkun fil-cooldown,
+  tkun eżawriet il-kwota jew tkun imblukkata minn politika tal-kwota, talbiet sussegwenti jerġgħu jaqgħu fuq
+  il-konnessjonijiet l-oħra tal-provider, eżatt bħal traffiku mhux pinnjat.
+- **Ids mhux magħrufa jew diżattivati jikkawżaw falliment.** Id li ma jkunx fil-pool attiv tal-provider (imħassar,
+  diżattivat, jew li jappartjeni għal provider ieħor) ma jħalli l-ebda kont eliġibbli, għalhekk it-talba
+  tfalli minflok ma ssir routing lejn post ieħor mingħajr avviż.
 
-Claude Code jibgħat headers personalizzati permezz ta’ `ANTHROPIC_CUSTOM_HEADERS`. Poġġih fil-blokka `env`
-ta’ `~/.claude/settings.json`, jew f’`.claude/settings.json` fil-livell tal-proġett biex tiffissa kont differenti għal kull proġett:
+Claude Code jibgħat headers personalizzati permezz ta’ `ANTHROPIC_CUSTOM_HEADERS`. Poġġih fil-blokk `env`
+ta’ `~/.claude/settings.json`, jew f’`.claude/settings.json` fil-livell tal-proġett biex tippinna kont
+differenti għal kull proġett:
 
 ```jsonc
 {
@@ -132,11 +138,25 @@ ta’ `~/.claude/settings.json`, jew f’`.claude/settings.json` fil-livell tal-
 ```
 
 Sors: `src/sse/handlers/chat.ts` (qari tal-header), `src/sse/services/auth.ts` u
-`src/sse/services/sessionAffinityPin.ts` (rilaxx tal-iffissar u l-kontroll li l-id tkun nieqsa mill-ġabra).
+`src/sse/services/sessionAffinityPin.ts` (rilaxx tal-pinnjar u l-verifika li l-id huwa nieqes mill-pool).
 
-> **Headers tat-telemetrija tal-ispiża:** it-tweġibiet ta’ suċċess mhux streaming iġorru wkoll is-sett tat-telemetrija tal-ispiża `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, 10 ċifri deċimali fissi; `0.0000000000` għal dawk b’xejn/mingħajr prezz), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, u `X-OmniRoute-Fallback-Attempts` (biss meta > 0), flimkien ma’ `X-OmniRoute-Request-Id` u `X-OmniRoute-Version`. Dawn jinħarġu minn chat completions, `/v1/responses`, `/v1/messages`, **u mill-endpoints tal-midja** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, u `/v1/moderations` (dejjem bi spiża `0`). L-ispiża tal-midja tiġi kkalkulata skont il-modalità (għal kull immaġni, għal kull sekonda, għal kull karattru, għal kull unità ta’ tfittxija) meta l-ipprezzar ikun disponibbli; inkella tkun `0` (fail-open).
+> **Headers tat-telemetrija tal-ispiża:** ir-risposti ta’ suċċess li ma jużawx streaming iġorru wkoll is-sett
+> ta’ telemetrija tal-ispiża `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, 10 ċifri fissi;
+> `0.0000000000` għal kontenut b’xejn/mingħajr prezz), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`,
+> `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, u
+> `X-OmniRoute-Fallback-Attempts` (biss meta jkun > 0), flimkien ma’ `X-OmniRoute-Request-Id` u
+> `X-OmniRoute-Version`. Dawn jiġu emessi minn chat completions, `/v1/responses`, `/v1/messages`,
+> **u l-endpoints tal-midja** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`,
+> `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, u
+> `/v1/moderations` (dejjem bi spiża `0`). L-ispiża tal-midja tiġi kkalkulata għal kull modalità
+> (għal kull immaġni, kull sekonda, kull karattru, għal kull unità ta’ tfittxija) meta l-ipprezzar ikun disponibbli,
+> inkella tkun `0` (fail-open).
 
-> **Semantika tal-ispiża ta’ cache-hit:** fuq HIT tal-cache semantiku (`X-OmniRoute-Cache-Hit: true`) ma ssir l-ebda sejħa upstream, għalhekk `X-OmniRoute-Response-Cost` tkun `0.0000000000` (l-ispiża **inkrementali** biex jiġi servut il-hit). L-ispiża oriġinali/kif kienet tkun tiġi rrappurtata separatament f’`X-OmniRoute-Cost-Saved`. Il-konsumaturi tal-kontijiet għandhom jgħoddu flimkien `X-OmniRoute-Response-Cost` (il-hits ma jiswew xejn); l-analitiċi tal-cache jistgħu jiġbru flimkien `X-OmniRoute-Cost-Saved`.
+> **Semantika tal-ispiża tal-cache hit:** fuq HIT tal-cache semantiku (`X-OmniRoute-Cache-Hit: true`) ma ssir l-ebda
+> sejħa upstream, għalhekk `X-OmniRoute-Response-Cost` tkun `0.0000000000` (l-ispiża **inkrementali** biex jiġi servut
+> il-hit). L-ispiża oriġinali/kieku saret tiġi rrappurtata separatament f’`X-OmniRoute-Cost-Saved`. Il-konsumaturi
+> tal-kontijiet għandhom jiġbru s-somma ta’ `X-OmniRoute-Response-Cost` (il-hits ma jiswew xejn); l-analitika
+> tal-cache tista’ tiġbor flimkien `X-OmniRoute-Cost-Saved`.
 
 ## Kirjiet ta' Sessjonijiet Immaniġġjati Esklussivi
 
@@ -325,7 +345,7 @@ GET /v1/embeddings
 
 ---
 
-## Ġenerazzjoni tal-Immaġni
+## Ġenerazzjoni tal-Immaġini
 
 ```bash
 POST /v1/images/generations
@@ -339,28 +359,44 @@ Content-Type: application/json
 }
 ```
 
-Fornituri disponibbli jinkludu OpenAI (GPT Image 2 ), xAI (Grok Image ), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (lokali), ComfyUI (lokali).
+Il-fornituri disponibbli jinkludu OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (lokali), u ComfyUI (lokali).
 
-`n` jirritorna immaġini `n` `data[]`. Fornituri li API upstream tagħhom jirritorna immaġni waħda għal kull sejħa (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) jiksbu `n` sejħiet upstream separati, l-iktar 4 waqt it-titjira. `seed` fiss huwa kkumpensat bl-indiċi tas-sejħa (`seed`, `seed + 1`, ...), għalhekk l-immaġini huma differenti iżda jibqgħu riproduċibbli. `n` huwa limitat għal 10. It-talba tfalli kollha kemm hi jekk xi sejħa tonqos. Il-lista ta' formati ta' fan-out hija `SINGLE_IMAGE_FANOUT_FORMATS` `open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` jirritorna `n` immaġini f’`data[]`. Il-fornituri li l-API upstream tagħhom tirritorna immaġini waħda għal kull sejħa
+(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
+NVIDIA NIM, Cloudflare Workers AI) jagħmlu `n` sejħiet upstream separati, b’massimu ta’ 4 sejħiet għaddejjin
+fl-istess ħin. `seed` fiss jiġi aġġustat bl-indiċi tas-sejħa (`seed`, `seed + 1`, …), sabiex l-immaġini jkunu differenti iżda jibqgħu riproduċibbli. `n` huwa limitat għal 10. It-talba tfalli kollha kemm hi jekk tfalli kwalunkwe sejħa. Il-lista tal-formati fan-out tinsab f’`SINGLE_IMAGE_FANOUT_FORMATS` f’`open-sse/handlers/imageGeneration/fanOut.ts`.
 
-ZenMux jerġa' juża l-konnessjoni eżistenti taċ-ċavetta API u jaċċetta prefissi `zenmux/` jew `zm/` :
+Il-mudelli Codex GPT Image (`codex/gpt-image-*`) jirritornaw PNG biss: l-upstream iwieġeb `200` b’bytes PNG anki meta tintalab `jpeg` jew `webp`. Talba bi kwalunkwe `output_format` ieħor
+(`webp`, `jpeg`, ...) tiġi rrifjutata b’HTTP 400 minflok ma tiġi injorata fis-skiet; ħalliha barra jew ibgħat `png`. `output_compression` ma tintbagħatx lill-upstream.
 
-- `zenmux/openai/gpt-image-2` juża ZenMux's OpenAI Images API. Għażliet jinkludu `size`, `quality`, `n`, `output_format`, `output_compression`, `background`, u `response_format`.
-- Pubblikaturi oħra, bħal `zm/meta/muse-image-1.0`, jużaw l-endpoint Vertex AI `:predict` ' ZenMux. `n` mapep għal `sampleCount`, `aspect_ratio` għal `aspectRatio`, u `image_size` (`1K`, `2K`, `4K`) għal `sampleImageSize`. Pixel `size` jipprovdi biss proporzjon tal-aspett, mhux garantit dimensjonijiet tal-pixel. Il-proporzjonijiet, ir-riżoluzzjonijiet u l-għadd appoġġjati jvarjaw skont il-mudell.
-- `zm/inclusionai/ming-image-0.1-design` jagħżel id-dimensjonijiet tiegħu. Ħalli barra `size`, `aspect_ratio`, u `image_size`; valuri espliċiti jirritornaw HTTP 400. PNG, JPEG, u WebP jistgħu jintalbu `output_format`.
+ZenMux jerġa’ juża l-konnessjoni eżistenti taċ-ċavetta API u jaċċetta l-prefissi `zenmux/` jew `zm/`:
 
-Din l-integrazzjoni tappoġġja l-ġenerazzjoni minn test għal immaġni, mhux editjar ta 'immaġni ta' referenza. L-output tal-vertiċi huwa normalizzat għal `data[].b64_json`; `response_format: "url"` jirritorna HTTPS URL upstream jew URL tad-data base64 meta bytes tal-immaġni biss huma disponibbli. outputs Empty/filtered jirritorna żball aktar milli suċċess vojt. L-aċċess għall-mudell jiddependi fuq il-kont ZenMux. [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) u [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+- `zenmux/openai/gpt-image-2` juża l-API Images ta’ OpenAI ta’ ZenMux. L-għażliet jinkludu `size`,
+  `quality`, `n`, `output_format`, `output_compression`, `background`, u `response_format`.
+- Pubblikaturi oħra, bħal `zm/meta/muse-image-1.0`, jużaw l-endpoint `:predict` ta’ Vertex AI ta’ ZenMux. `n` jiġi mmappjat għal `sampleCount`, `aspect_ratio` għal `aspectRatio`, u `image_size`
+  (`1K`, `2K`, `4K`) għal `sampleImageSize`. `size` f’pixels jipprovdi biss proporzjon tal-aspett,
+  mhux dimensjonijiet f’pixels garantiti. Il-proporzjonijiet, ir-riżoluzzjonijiet, u l-għaddijiet appoġġjati jvarjaw skont il-mudell.
+- `zm/inclusionai/ming-image-0.1-design` jagħżel id-dimensjonijiet tiegħu stess. Ħalli barra `size`,
+  `aspect_ratio`, u `image_size`; valuri speċifikati b’mod espliċitu jirritornaw HTTP 400. PNG, JPEG, u WebP
+  jistgħu jintalbu permezz ta’ `output_format`.
 
-Konnessjoni ta' sinjal Microsoft 365 Copilot isservi `copilot-m365-web/m365-copilot-image` permezz tal-għodda ta' immaġini integrata ta' Copilot: dawra Copilot waħda għal kull immaġini (`n` 1–4), `size` tmexxi biss l-orjentazzjoni, u immaġini rritornati inline (`b64_json`, jew data URL għal `response_format: "url"`). Ara [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+Din l-integrazzjoni tappoġġja l-ġenerazzjoni ta’ test għal immaġni, mhux l-editjar ta’ immaġini ta’ referenza. L-output ta’ Vertex jiġi normalizzat għal `data[].b64_json`; `response_format: "url"` jirritorna URL HTTPS upstream jew URL tad-dejta base64 meta jkunu disponibbli biss bytes tal-immaġni. Outputs vojta jew iffiltrati jirritornaw żball minflok suċċess vojt. L-aċċess għall-mudelli jiddependi mill-kont ta’ ZenMux. Ara [l-API Vertex ta’ ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) u
+[l-API Images ta’ OpenAI](https://docs.zenmux.ai/api/openai/generate-an-image).
+
+Konnessjoni ta’ dħul f’Microsoft 365 Copilot isservi `copilot-m365-web/m365-copilot-image`
+permezz tal-għodda integrata tal-immaġini ta’ Copilot: dawra waħda ta’ Copilot għal kull immaġni (`n` 1–4), u `size` tikkontrolla biss l-orjentazzjoni; l-immaġini jiġu rritornati inline (`b64_json`, jew URL tad-dejta għal
+`response_format: "url"`). Ara [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+Konnessjoni Qoder PAT isservi `qoder/imagegen` (`if/imagegen`) permezz ta’ aġent cloud ta’ Qoder, b’sa 3 immaġini ta’ referenza ta’ 5 MiB kull waħda. Il-prompt ta’ min jagħmel is-sejħa jgħaddi għand dak l-aġent bħala l-istruzzjoni tiegħu, u l-aġent jaħdem bil-PAT ta’ Qoder tal-operatur. Għalhekk, kull min iċ-ċavetta API tiegħu tista’ tilħaq dan il-mudell jista’ jmexxi aġent fuq il-kont Qoder tal-operatur (injezzjoni ta’ prompt). Espożih biss għal ċwievet fdati: illimita ċ-ċwievet l-oħra b’`allowedConnections` sabiex ma jkunux jistgħu jaċċessaw il-konnessjoni Qoder.
 
 ```bash
-# List all image models
+# Elenka l-mudelli kollha tal-immaġini
 GET /v1/images/generations
 ```
 
 ---
 
-## OCR tad-Dokumenti
+## OCR tad-Dokument
 
 ```bash
 POST /v1/ocr
@@ -376,16 +412,17 @@ Content-Type: application/json
 }
 ```
 
-`model` jagħżel il-fornitur tal-OCR permezz ta’ prefiss `provider/model`; id tal-mudell mingħajr prefiss (eż.
-`mistral-ocr-latest`) jiġi riżolt għall-fornitur irreġistrat tiegħu, u meta `model` ma jingħatax, id-default huwa Mistral (`mistral-ocr-latest`). Il-fornituri rreġistrati (`open-sse/config/ocrRegistry.ts`):
+`model` jagħżel il-fornitur tal-OCR permezz ta’ prefiss `provider/model`; id ta’ mudell waħdu (eż.
+`mistral-ocr-latest`) jiġi riżolt għall-fornitur irreġistrat tiegħu, u jekk `model` jitħalla barra, jintuża
+Mistral (`mistral-ocr-latest`) bħala valur awtomatiku. Il-fornituri rreġistrati (`open-sse/config/ocrRegistry.ts`):
 
-| Provider id                   | Model id             | `model` value                                               | Notes                                                                                                                      |
-| ----------------------------- | -------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | Sinkronu — it-tweġiba tiġi rritornata direttament mill-unika sejħa upstream.                                               |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                 | Upstream asinkronu (`analyze` + poll) — ara hawn taħt.                                                                     |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                     | Sinkronu, permezz tal-endpoint partner ta’ Vertex AI `openapi/chat/completions` — ara hawn taħt għall-awtentikazzjoni/URL. |
+| ID tal-fornitur               | ID tal-mudell                             | Valur ta’ `model`                                       | Noti                                                                                                                                                                                                                      |
+| ----------------------------- | ----------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                      | `mistral/mistral-ocr-latest` (jew `mistral-ocr-latest`) | Sinkronu — ir-rispons jintbagħat direttament mis-sejħa unika upstream.                                                                                                                                                    |
+| `azure-document-intelligence` | `prebuilt-read`                           | `azure-document-intelligence/prebuilt-read`             | Upstream asinkronu (`analyze` + poll) — ara hawn taħt.                                                                                                                                                                    |
+| `vertex-deepseek-ocr`         | imqassam waħdu (l-ebda mudell inkorporat) | `vertex-deepseek-ocr/<your-deployed-model-id>`          | Sinkronu, permezz tal-endpoint tiegħek ta’ Vertex AI Model Garden DeepSeek-OCR (`openapi/chat/completions` shape); Google rtirat il-`deepseek-ocr-maas` ġestit fil-2026-10-21 (#20423), għalhekk dak l-id jirritorna 400. |
 
-It-tliet fornituri kollha jwieġbu bl-istess korp fil-format ta’ Mistral:
+It-tliet fornituri kollha jirrispondu bl-istess korp fil-format ta’ Mistral:
 
 ```json
 {
@@ -395,22 +432,28 @@ It-tliet fornituri kollha jwieġbu bl-istess korp fil-format ta’ Mistral:
 }
 ```
 
-### Fluss ta’ polling ta’ Azure Document Intelligence
+### Fluss ta’ polling għal Azure Document Intelligence
 
 L-API `analyze` ta’ Azure Document Intelligence hija asinkrona: it-talba inizjali tirritorna header
-`Operation-Location` minflok korp, u r-riżultat irid jiġi mmonitorjat permezz ta’ polling. Il-handler
-(`open-sse/handlers/ocr.ts`) jagħmel polling ta’ dak il-URL kull sekonda sa massimu ta’ 30 tentattiv, ifalli malajr (ma
-jkomplix jagħmel polling) meta tweġiba ta’ polling ma tkunx `ok` jew meta l-istatus ikun `"failed"`, u jirritorna `504` jekk
-l-operazzjoni tkun għadha għaddejja wara li jispiċċa l-baġit tat-tentattivi. It-tweġiba finali ta’ Azure tiġi
-normalizzata fl-istess forma `pages`/`markdown` użata minn Mistral qabel ma tintbagħat lura lill-klijent, sabiex il-kodiċi tal-klijent ma jkollux għalfejn jimmaniġġja l-fornitur b’mod speċjali.
+`Operation-Location` minflok korp, u r-riżultat irid jiġi mistħarreġ permezz tal-polling. Il-handler
+(`open-sse/handlers/ocr.ts`) jagħmel polling ta’ dak l-URL kull sekonda għal massimu ta’ 30 tentattiv,
+jieqaf immedjatament (u ma jkomplix jagħmel polling) meta r-rispons tal-polling ma jkunx `ok` jew l-istatus
+ikun `"failed"`, u jirritorna `504` jekk l-operazzjoni tkun għadha għaddejja wara li jispiċċa l-baġit tat-tentattivi. Ir-rispons finali ta’ Azure jiġi
+normalizzat fl-istess struttura `pages`/`markdown` użata minn Mistral qabel ma jintbagħat lura lil min jagħmel
+is-sejħa, għalhekk il-kodiċi tal-klijent ma jkollux għalfejn jittratta l-fornitur b’mod speċjali.
 
 ### Awtentikazzjoni u riżoluzzjoni tal-endpoint ta’ Vertex AI DeepSeek OCR
 
-`vertex-deepseek-ocr` jerġa’ juża l-istess awtentikazzjoni ta’ Vertex AI li OmniRoute diġà jappoġġja għat-traffiku taċ-chat/immaġini
-(`open-sse/executors/vertex.ts`): iċ-ċavetta API tal-konnessjoni hija jew kredenzjali JSON ta’ Service Account (skambjata għal token ta’ aċċess OAuth b’ħajja qasira permezz tal-fluss JWT-bearer) jew token ta’ aċċess OAuth maħluq minn qabel li jintuża kif inhu. Il-URL tal-endpoint upstream huwa l-endpoint partner ġeneriku ta’ Vertex `openapi/chat/completions`, mibni mill-proġett u r-reġjun tal-konnessjoni — `providerSpecificData.project`/`providerSpecificData.region` espliċiti dejjem jieħdu preċedenza;
-inkella l-proġett jiġi derivat mill-`project_id` tal-JSON tas-Service Account u r-reġjun ikun default għal `us-central1`. Iż-żewġ riżoluzzjonijiet iseħħu f’`open-sse/handlers/ocr.ts`
+`vertex-deepseek-ocr` juża mill-ġdid l-istess awtentikazzjoni ta’ Vertex AI li OmniRoute diġà jappoġġja
+għat-traffiku taċ-chat/l-immaġini (`open-sse/executors/vertex.ts`): l-API key tal-konnessjoni hija jew
+kredenzjal JSON ta’ Service Account (skambjat għal token ta’ aċċess OAuth b’ħajja qasira permezz tal-fluss
+JWT-bearer) jew token ta’ aċċess OAuth diġà maħluq, li jintuża kif inhu. Il-URL tal-endpoint upstream huwa
+l-endpoint ġeneriku tal-imsieħba ta’ Vertex `openapi/chat/completions`, mibni mill-proġett u r-reġjun
+tal-konnessjoni — `providerSpecificData.project`/`providerSpecificData.region` speċifikati b’mod espliċitu
+dejjem jieħdu prijorità; inkella l-proġett jiġi derivat mill-`project_id` tal-JSON tas-Service Account u r-reġjun
+jkun `us-central1` b’mod awtomatiku. Iż-żewġ riżoluzzjonijiet iseħħu f’`open-sse/handlers/ocr.ts`
 (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), u jintużaw minn
-`src/app/api/v1/ocr/route.ts` qabel ma jintbagħat il-kompitu lil `handleOcr`.
+`src/app/api/v1/ocr/route.ts` qabel ma jsir dispatch lejn `handleOcr`.
 
 ---
 
@@ -657,7 +700,7 @@ Kuntratti upstream: [effetti tal-ħoss](https://elevenlabs.io/docs/api-reference
 
 ---
 
-## Endpoint ta’ Kompatibbiltà
+## Endpoints ta' Kompatibbiltà
 
 | Metodu | Mogħdija                                  | Format                                       |
 | ------ | ----------------------------------------- | -------------------------------------------- |
@@ -667,42 +710,45 @@ Kuntratti upstream: [effetti tal-ħoss](https://elevenlabs.io/docs/api-reference
 | POST   | `/v1/embeddings`                          | OpenAI                                       |
 | POST   | `/v1/images/generations`                  | OpenAI Images                                |
 | POST   | `/v1/images/edits`                        | OpenAI Images (edit/inpaint)                 |
-| POST   | `/v1/videos/generations`                  | Ġenerazzjoni ta’ vidjows stil OpenAI         |
-| POST   | `/v1/music/generations`                   | Ġenerazzjoni ta’ mużika stil OpenAI          |
+| POST   | `/v1/videos/generations`                  | Ġenerazzjoni ta' vidjows bl-istil ta' OpenAI |
+| POST   | `/v1/music/generations`                   | Ġenerazzjoni ta' mużika bl-istil ta' OpenAI  |
 | POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                           |
 | POST   | `/v1/audio/speech`                        | OpenAI TTS (jirritorna l-kontenut tal-awdjo) |
-| POST   | `/v1/rerank`                              | Riordinar stil Cohere/Voyage                 |
-| POST   | `/v1/classify`                            | Klassifikazzjoni ta’ Jina (`api.jina.ai`)    |
-| POST   | `/v1/segment`                             | Segmentatur ta’ Jina (`segment.jina.ai`)     |
+| POST   | `/v1/rerank`                              | Rerank bl-istil ta' Cohere/Voyage            |
+| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)                |
+| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)           |
 | POST   | `/v1/moderations`                         | OpenAI Moderations                           |
+| POST   | `/v1/systemone`                           | Deċiżjonijiet ittajpjati ta' System One      |
+| POST   | `/v1/decisions`                           | OpenAI Decisions (nattiv)                    |
+| GET    | `/v1/systemone/models`                    | Katalgu tal-mudelli tad-deċiżjoni            |
 | GET    | `/v1/models`                              | OpenAI                                       |
-| POST   | `/v1/models/query`                        | Lista qasira ffiltrata ta’ mudelli           |
+| POST   | `/v1/models/query`                        | Lista qasira ta' mudelli ffiltrata           |
 | POST   | `/v1/messages/count_tokens`               | Anthropic                                    |
 | GET    | `/v1beta/models`                          | Gemini                                       |
 | POST   | `/v1beta/models/{...path}`                | Gemini generateContent                       |
 | POST   | `/v1/api/chat`                            | Ollama                                       |
 | GET    | `/api/v1/vscode/{token}/`                 | Alias tal-katalgu OpenAI                     |
 | GET    | `/api/v1/vscode/{token}/models`           | Alias tal-mudelli OpenAI                     |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | Alias tokenizzat ta’ OpenAI                  |
-| POST   | `/api/v1/vscode/{token}/responses`        | Alias tokenizzat ta’ OpenAI Responses        |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Alias tokenizzat ta’ Ollama                  |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Alias tokenizzat tat-tags ta’ Ollama         |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | Alias tokenizzat ta' OpenAI                  |
+| POST   | `/api/v1/vscode/{token}/responses`        | Alias tokenizzat ta' OpenAI Responses        |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Alias tokenizzat ta' Ollama                  |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Alias tokenizzat tat-tags ta' Ollama         |
 
-Ir-rotot kollha ta’ POST isegwu l-istess struttura: `Bearer your-api-key` flimkien ma’ korp JSON ivvalidat minn Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, eċċ.; ara `src/shared/validation/schemas.ts`). Jirritorna kodiċi 4xx meta l-iskema tfalli.
+Ir-rotot kollha ta' POST isegwu l-istess struttura: `Bearer your-api-key` + korp JSON ivvalidat minn Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, eċċ.; ara `src/shared/validation/schemas.ts`). Jirritorna 4xx meta l-iskema tfalli.
 
-Għall-klijenti li ma jistgħux iżidu `Authorization: Bearer ...`, OmniRoute jaċċetta wkoll ċwievet API fil-URL permezz ta’ kompatibbiltà bil-query string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) jew permezz tal-endpoints iddedikati `/api/v1/vscode/{token}/...` dokumentati hawn taħt.
+Għall-klijenti li ma jistgħux iżidu `Authorization: Bearer ...`, OmniRoute jaċċetta wkoll ċwievet API fil-URL permezz ta' kompatibbiltà query-string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) jew permezz tal-endpoints dedikati `/api/v1/vscode/{token}/...` dokumentati hawn taħt.
 
 ```bash
-# Riordinar (fornitur tar-reġistru tal-cloud, jew nodu ta’ fornitur kompatibbli ma’ OpenAI bħala "<prefix>/<model>")
+# Rerank (fornitur tar-reġistru tal-cloud, jew nodu ta' fornitur kompatibbli ma' OpenAI bħala "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Klassifikazzjoni ta’ Jina (kredenzjali tal-Foundation API)
+# Jina classify (kredenzjali tal-API tal-Fondazzjoni)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Segmentatur ta’ Jina
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Tiftix ta’ Jina (s.jina.ai; psewdonimi tal-fornitur: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; aliases tal-fornitur: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # Moderazzjonijiet
@@ -711,42 +757,78 @@ POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 # TTS — jirritorna korp audio/mpeg (jew il-format mitlub)
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS jeħtieġ lingwa u vuċi: `language` juża "en" b’mod awtomatiku; vuċi nieqsa
-# jew isem ta’ vuċi standard ta’ OpenAI (alloy, nova, …) isir "Adrian"
+# Soniox TTS jeħtieġ lingwa u vuċi: `language` għandu "en" bħala valur awtomatiku; jekk tonqos
+# il-vuċi jew jintuża isem ta' vuċi standard ta' OpenAI (alloy, nova, …), isir "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Editjar ta’ immaġni (multipart)
+# Editjar ta' immaġni (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Ġenerazzjoni ta’ vidjows / mużika (ID tal-mudell bil-prefiss tal-fornitur)
+# Ġenerazzjoni ta' vidjows / mużika (ID tal-mudell prefissat bil-fornitur)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Nodi tal-fornituri għall-klassifikazzjoni mill-ġdid:** `POST /v1/rerank` jgħaddi wkoll lejn nodi tal-fornituri kompatibbli ma' OpenAI
-> (oMLX, vLLM, Infinity, TEI wara gateway, …) indirizzati bħala `<node-prefix>/<model>`. Nodi
+> **Nodi tal-fornituri tar-rerank:** `POST /v1/rerank` jgħaddi wkoll lejn nodi tal-fornituri kompatibbli ma’ OpenAI
+> (oMLX, vLLM, Infinity, TEI wara gateway, …) indirizzati bħala `<node-prefix>/<model>`. In-nodi
 > loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) huma dejjem eliġibbli, kif ukoll l-ismijiet tal-hosts li
-> l-operatur jelenka f'`OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (eż. isem ta' servizz Docker/Compose bħal
-> `http://reranker:8080/v1`; dawn jissejħu direttament, qatt permezz ta' `HTTP(S)_PROXY` jew ta'
-> proxy mwaħħal ma' konnessjoni). Nodi fuq kwalunkwe host ieħor — kompjuter fuq LAN jew peer ta'
-> Tailscale — huma eliġibbli biss meta l-operatur jattiva l-bandiera tal-karatteristika
-> `RERANK_REMOTE_PROVIDER_NODES` **u** l-URL bażi tan-node jgħaddi mill-politika tal-URLs tal-ħruġ tal-fornitur
+> l-operatur jelenka f’`OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (pereżempju isem ta’ servizz Docker/Compose bħal
+> `http://reranker:8080/v1`; dawn jissejħu direttament, qatt permezz ta’ `HTTP(S)_PROXY` jew ta’
+> proxy ippinjat tal-konnessjoni). In-nodi fuq kwalunkwe
+> host ieħor — kompjuter fuq il-LAN jew peer ta’ Tailscale — huma eliġibbli biss meta l-operatur jippermetti l-
+> feature flag `RERANK_REMOTE_PROVIDER_NODES` **u** l-URL bażi tan-node jgħaddi mill-politika tal-URLs tal-ħruġ tal-fornitur
 > (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Il-magna tal-memorja ssejjaħ din ir-rotta permezz tal-loopback, għalhekk l-istess regola tirregola
-> `rerankProviderModel` fis-settings tal-Memorja.
+> Il-magna tal-memorja ssejjaħ il-pass tar-rerank permezz ta’
+> loopback, għalhekk l-istess regola tirregola `rerankProviderModel` fis-settings tal-Memory.
 >
-> **Forom tas-server lokali:** in-node jissejjaħ fuq `<base>/v1/rerank` u, f'każ ta' 404, fuq `<base>/rerank`
-> (Infinity, TEI). Il-body upstream fih kemm il-forma ta' Cohere/OpenAI (`documents`,
-> `return_documents`) kif ukoll il-forma ta' TEI (`texts`, `return_text`), u r-rispons upstream jiġi
-> normalizzat għall-envelope ta' Cohere: il-lista mhux imgeżwra ta' TEI `[{index, score, text}]`, `{results: [{index, score}]}`
-> minn gateways irqaq, u `{data: [...]}` tal-istil ta' Voyage kollha jaslu għand il-klijent bħala
+> **Forom tas-server lokali:** in-node jissejjaħ fuq `<base>/v1/rerank` u, fuq 404, fuq `<base>/rerank`
+> (Infinity, TEI). Il-body upstream ikun fih iż-żewġ forom tal-ismijiet Cohere/OpenAI (`documents`,
+> `return_documents`) u l-forma TEI (`texts`, `return_text`), u r-rispons upstream jiġi
+> normalizzat għall-envelope ta’ Cohere: il-`[{index, score, text}]` vojt ta’ TEI, `{results: [{index, score}]}`
+> minn gateways irqaq, u `{data: [...]}` ta’ stil Voyage kollha jaslu għand il-klijent bħala
 > `{results: [{index, relevance_score, document?}]}`, magħżula skont il-punteġġ u limitati għal `top_n`.
 
-> **Skoperta tan-nodi tal-fornituri:** mudelli fuq node tal-fornitur kompatibbli ma' OpenAI jidhru f'`GET /v1/models`
-> taħt il-prefiss tan-node. Ringieli li ma fihom l-ebda metadata tal-endpoint (tipiku għal listi lokali ta' `/v1/models`)
-> jirtu l-`apiType` tan-node tagħhom, għalhekk il-mudelli ta' node `embeddings` ikollhom `type: "embedding"` u l-
-> mudelli ta' node `rerank` ikollhom `type: "rerank"` minflok ma jiġi stabbilit awtomatikament chat; `supportedEndpoints` espliċitu
-> fuq ringiela sinkronizzata jew miżjuda manwalment jibqa' jieħu preċedenza.
+> **Skoperta tan-nodi tal-fornituri:** il-mudelli fuq node ta’ fornitur kompatibbli ma’ OpenAI jidhru f’`GET /v1/models`
+> taħt il-prefiss tan-node. Ringieli li ma jġorru l-ebda metadata tal-endpoint (tipiċi għal listi lokali ta’ `/v1/models`)
+> jirtu l-`apiType` tan-node, għalhekk il-mudelli ta’ node `embeddings` ikollhom `type: "embedding"` u dawk ta’
+> node `rerank` ikollhom `type: "rerank"` minflok ma jaqgħu awtomatikament għal chat; `supportedEndpoints` espliċitu
+> fuq ringiela sinkronizzata jew miżjuda manwalment jibqa’ jieħu preċedenza.
+
+### Deċiżjonijiet Ittipjati
+
+Il-mudelli tad-deċiżjonijiet iwieġbu mistoqsijiet itt ipjati bi probabbiltajiet kalibrati minflok jiġġeneraw
+test. Qatt ma huma mudelli ta’ chat, u ż-żewġ formati wire qatt ma jiġu tradotti f’xulxin:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
+  deċiżjonijiet ta’ OpenRouter, Cloudflare Workers AI, Ollama lokali).
+- `POST /v1/decisions` — OpenAI Decisions nattiv `{ model, input, questions: [...] }`, servut minn
+  konnessjoni `openai`. Il-mudell huwa `openai/gpt-6-luna` (il-`gpt-6-luna` mingħajr prefiss jaħdem ukoll).
+  It-tweġibiet jiġu lura fl-ordni tal-mistoqsijiet, mingħajr tibdil.
+- `GET /v1/systemone/models` — katalgu wieħed taż-żewġ tipi; kull ringiela ssemmi l-`api_format`
+  tagħha (`systemone` jew `decisions`). `limit` / `after` jagħmlu paginazzjoni tal-lista finali.
+  Il-header `X-OmniRoute-Catalog-Status` jaqra `complete`, `partial` jew `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+Fuq `/v1/decisions` il-lista ta’ mudelli permessi taċ-ċavetta API, il-kategorija tal-endpoint `decisions`, il-baġit u
+l-ambitu tal-konnessjoni jiġu vverifikati qabel ma tinqara kwalunkwe kredenzjali. Il-kredenzjali hija l-konnessjoni
+`openai` maħżuna fl-ambitu taċ-ċavetta (qatt ċavetta tal-ambjent); URL bażi ta’ konnessjoni jiġi rrispettat biss meta
+jkun URL `http(s)` mingħajr kredenzjali, query jew fragment li ma jippontax lejn dan l-OmniRoute. Is-sejħa toħroġ
+permezz tal-istess trasport protett bħall-auto-router `decision`
+([AUTO-COMBO](../routing/AUTO-COMBO.md)): protezzjoni tal-ħruġ tal-fornitur, l-ebda retries, l-ebda redirects,
+timeout ta’ 5 s u limitu ta’ tweġiba ta’ 64 KB (tweġiba akbar tirritorna 502). Il-bodies tat-talbiet huma limitati
+għal 4 MiB. Kull sejħa tibgħat `Idempotency-Key` ġdida. L-iżbalji jġorru biss l-istatus upstream, qatt il-body,
+il-URL, iċ-ċavetta jew il-prompt tiegħu.
 
 ### Rotot Dedikati tal-Fornituri
 
@@ -792,66 +874,168 @@ Ipproċessar ta’ lottijiet kompatibbli ma’ OpenAI.
 
 ---
 
-## Fittex API
+## API tat-Tiftix
 
-Web/search fornitur estrazzjoni (Tavily, Brave, Exa, Serper, eċċ.).
+Astraat tal-fornituri tat-tiftix fuq il-web (Tavily, Brave, Exa, Serper, eċċ.).
 
-| Metodu | Mogħdija               | Deskrizzjoni                                                                                      |
-| ------ | ---------------------- | ------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/search`           | Elenka l-fornituri tat-tiftix konfigurati + kapaċitajiet                                          |
-| POST   | `/v1/search`           | Mexxi mistoqsija ta' tfittxija — body validat minn `v1SearchSchema`, jappoġġja caching/coalescing |
-| GET    | `/v1/search/analytics` | Per-provider hit/latency/cache stats                                                              |
+| Metodu | Mogħdija               | Deskrizzjoni                                                                                                  |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/search`           | Jelenka l-fornituri tat-tiftix ikkonfigurati + il-kapaċitajiet                                                |
+| POST   | `/v1/search`           | Iħaddem mistoqsija ta’ tiftix — il-korp jiġi vvalidat minn `v1SearchSchema`, u jappoġġja l-caching/coalescing |
+| GET    | `/v1/search/analytics` | Statistika tal-hits/latency/cache skont il-fornitur                                                           |
 
-**Awth:** Bearer API key (`extractApiKey` + `isValidApiKey`). Politika ta' tfittxija infurzata permezz `enforceApiKeyPolicy`.
+**Awtentikazzjoni:** Ċavetta API Bearer (`extractApiKey` + `isValidApiKey`). Il-politika tat-tiftix tiġi infurzata permezz ta’ `enforceApiKeyPolicy`.
 
-**Agħżel awtomatikament:** mingħajr `provider`, l-orħos fornitur b'konnessjoni kkonfigurata jaħdem l-ewwel u l-irħas li jmiss huwa l-failover. Fornituri tal-aħħar riżors b'xejn (`duckduckgo-free`) jintużaw biss meta xejn ieħor ma jkun ikkonfigurat. SearXNG self-hosted jgħodd bħala kkonfigurat ladarba l-konnessjoni tiegħu taħżen `baseUrl` reali (mhux il-katalgu default `http://localhost:8888/search`): imbagħad jikklassifika bħala fornitur ta '$0 qabel dawk b'keyed, bl-orħos fornitur keyed bħala failover, inkluż meta SearXNG iwieġeb 400, 401, 403 jew 403 jew URL `baseUrl` li ma jkunx validu `http(s)` jew 404. punti f'indirizz ta' metadata ta' cloud ma jgħoddux. Konnessjoni SearXNG li taħżen token tikklassifika b'dan il-mod biss fuq `https://` jew loopback `http://`. Fuq `http://` sempliċi remot qatt ma huwa failover u jibqa 'l-aħħar għażla, użat biss meta l-ebda fornitur ieħor ma jkun ikkonfigurat jew meta mitlub b'isem, għalhekk jibgħat it-token f'test ċar f'dawk iż-żewġ każijiet.
+### Kombinazzjonijiet imsemmija ta’ tiftix/ġbir
 
-### Exa u Tavily `provider_options`
+Kemm `POST /v1/search` kif ukoll `POST /v1/web/fetch` jaċċettaw `model` bħala isem ta’ kombinazzjoni ssejvjata.
+Uża jew `model` jew `provider` espliċitu; jekk tibgħat it-tnejn, jintbagħat `400`.
+Mingħajr l-ebda wieħed minn dawn il-kampijiet, l-għażla awtomatika eżistenti tal-fornitur tibqa’ l-istess.
 
-Exa u Tavily jaqraw oqsma speċifiċi għall-fornitur minn borża spazjata bl-isem: `provider_options.exa` (jew `provider_options["exa-search"]`) u `provider_options.tavily` (jew `provider_options["tavily-search"]`). Iċ-ċwievet ta' hawn taħt biss jintbagħtu. Kull wieħed huwa ċċekkjat mal-iskema Zod tiegħu stess `open-sse/handlers/search/providerOptionsPassthrough.ts`, u ċavetta bit-tip ħażin tinżel. Kwalunkwe ċavetta oħra tiġi injorata, inklużi auth, base URL, `stream` u `outputSchema`. Iċ-ċwievet ċatti użati minn fornituri oħra (`cx`, `depth`, ...) jaħdmu bħal qabel.
+Kemm il-Combo Builder kif ukoll il-katalgu Add Model tiegħu jesponu entrati ta’ operazzjonijiet nattivi tal-web għall-fornituri konnessi, anki meta ma jkollhom l-ebda lista ta’ mudelli LLM. Serper juri **Tiftix fuq il-web**;
+Tavily juri **Tiftix fuq il-web / Estrazzjoni tal-paġni**, u l-fornituri li jappoġġjaw il-ġbir biss juru **Estr bezzjoni tal-paġni**.
+Agħżel l-entrata u l-kont bħas-soltu. Entrata waħda ta’ Tavily tintuża għaż-żewġ endpoints tal-web;
+dawn l-entrati tal-operazzjonijiet ma jiżdiedux mas-seletturi tal-klijenti li jappoġġjaw iċ-chat biss jew mal-probes tal-mudelli taċ-chat.
 
-| Fornitur | Oqsma tal-ogħla livell                                                                                                                                                                                                                                                                                                                                                    | Nedjati                                                                                                                               |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (flat primitives), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` magħquda fuq `{ text: true, highlights: true }` default |
-| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                     |
+Pereżempju, oħloq kombinazzjoni ta’ **prijorità** bl-isem `shared-free` b’dawn il-miri f’din l-ordni:
 
-L-oqsma ġeneriċi dejjem jirbħu: `query`, `max_results`, `filters` (dominji), `country` u s-suġġett derivat minn `search_type`. Fuq Exa, `search_type: "news"` iżomm `category: "news"`. Tavily jaċċetta wkoll `search_type: "finance"` (`topic: "finance"`).
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
 
-L-ispiża tat-tfittxija Firecrawl hija rreġistrata għal kull blokka mibdija ta '10 riżultati rritornati, għal $0.002 (2 krediti) blokka u mill-inqas blokka waħda għal kull sejħa ( [Billing Firecrawl](https://docs.firecrawl.dev/billing) ): 11-il riżultat jiswew $0.004.
+Imbagħad uża l-istess isem fuq kull wiċċ:
 
-Iż- `time_range` ġeneriku issa jilħaq iż-żewġ fornituri: Exa gets `startPublishedDate` (ISO timestamp ) u Tavily gets `start_date` (`YYYY-MM-DD`). Data espliċita `provider_options` tipprevali dik mappata.
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
 
-Ir-riżultati Exa jżommu `id`, `highlights` (kull enfasi, mhux biss l-ewwel wieħed użat bħala l- `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` u `extras` fi `provider_raw`. Ir-riżultati tavily iżommu `images` u `favicon`.
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
 
-L-ispiża tat-tfittxija tal-linkup hija rreġistrata għal $0.005 għal `depth` `fast` u `standard` u $0.05 għal `deep` ( [prezzijiet tal-Linkup](https://docs.linkup.so/pages/documentation/development/pricing) ), kemm jekk `depth` ġej minn `provider_options` jew mis-settings tal-konnessjoni.
+It-tiftix jikkunsidra Tavily u mbagħad Serper; il-ġbir jikkunsidra Tavily u mbagħad Jina Reader;
+iċ-chat jaqbeż il-fornituri ddedikati għat-tiftix/ġbir u jikkunsidra OpenAI. Il-kompatibbiltà
+ġejja mir-reġistri tal-eżekuturi tat-tiftix/ġbir, mhux mill-kliem f’isem mudell.
+Il-filtrazzjoni ssir qabel l-għażla tal-kredenzjali u d-dispaċċ, u qatt ma timmodifika l-kombinazzjoni ssejvjata.
 
-Exa `type: "lite"` (Exa 3.0) jaċċetta sett iżgħar ta' oqsma u jirrifjuta t-talba kollha meta jkun issettjat kwalunkwe qasam ieħor. Għal lite, `additionalQueries`, `systemPrompt` u kull ċavetta `contents` ħlief `text` u `highlights` jintefgħu qabel is-sejħa. `subpages`, `subpageTarget`, `highlights.numSentences` u `highlights.highlightsPerUrl` deprecati m'għadhomx jintbagħtu.
+Ir-rotot tal-kapaċitajiet li mhumiex taċ-chat jappoġġjaw `priority`, `fill-first`, `round-robin`, `weighted`,
+`random`, `strict-random`, `least-used`, u `p2c`. Strateġiji ta’ sinteżi ddedikati għaċ-chat biss, bħal
+`fusion`, `pipeline`, u `context-relay`, jiġu rifjutati fuq rotot li mhumiex taċ-chat minflok ma jiġu applikati
+mingħajr avviż għat-tiftix jew għall-midja ġġenerata.
+Il-magna eżistenti tal-kombinazzjonijiet tieħu ħsieb il-fallback ordnat, inklużi l-fallimenti tal-kwota upstream,
+u żżomm l-IDs tal-passi, il-pins tal-kontijiet, il-listi ta’ kontijiet permessi għal kull pass, ir-referenzi nested,
+l-ambiti tal-konnessjoni/kwota ta’ min jagħmel it-talba u l-politika tal-aċċess għall-kombinazzjoni. Ir-riżultati jżommu
+l-iskema nattiva tat-tiftix/ġbir tagħhom, inkluż il-fornitur attwali; `X-OmniRoute-Combo-Trace` jidentifika
+d-deċiżjoni tar-routing. Kombinazzjonijiet mhux magħrufa jirritornaw `404`; kombinazzjonijiet inattivi u kombinazzjonijiet
+mingħajr miri kompatibbli jirritornaw `400`.
 
-Il-kontabilità tal-ispejjeż hija r-reġistru ċatt `costPerQuery`, ħlief għal Exa, li jsegwi l-ipprezzar ta 'Exa stess: $0.007 għal kull sejħa għal `auto` (u l-legacy `fast`) jew $0.004 għal `lite` (u l-legacy `instant`), li jkopri 10 riżultati; $0.001 għal kull riżultat ieħor; u $0.001 għal kull riżultat ritornat meta `contents.summary` huwa stabbilit. Tavily huwa rreġistrat f'kreditu 1 ($0.008) għal `search_depth` `basic`, `fast` u `ultra-fast`, u 2 krediti ($0.016) għal `advanced` ( [krediti Tavily API](https://docs.tavily.com/documentation/api-credits) ). Sejħa `auto_parameters: true` li Tavily jaġġorna għal avvanzat għadha rreġistrata bi kreditu 1.
+Kull tentattiv ta’ kombinazzjoni juża fornitur espliċitu wieħed.
+Ma jistax jinvoka l-grupp nattiv awtomatiku tal-fornituri minn wara dahar il-kombinazzjoni. It-talbiet b’fornitur espliċitu
+jżommu l-imġiba eżistenti tagħhom ta’ fornitur wieħed. Talbiet diretti taċ-chat li jimmiraw lejn fornituri ddedikati
+għat-tiftix/ġbir jirritornaw `400` JSON li jindika x’għandu jsir, minflok ma jaqgħu lura għal eżekutur stil OpenAI.
+
+### Rotot ta’ kombinazzjonijiet speċifiċi għall-kapaċità
+
+Il-kombinazzjonijiet ssejvjati jista’ jkun fihom oġġett `routes` li ċ-ċwievet tiegħu huma kapaċitajiet tal-API. Kull rotta għandha
+l-lista tal-miri, l-istrateġija u l-konfigurazzjoni runtime tagħha. L-`models`, `strategy` u `config` tal-ogħla livell
+jibqgħu l-pjan taċ-Chat kompatibbli mal-verżjonijiet preċedenti; kombinazzjonijiet qodma mingħajr `routes` jibqgħu jaħdmu mingħajr tibdil.
+
+Iċ-ċwievet tar-rotot appoġġjati huma `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
+`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
+`audio-translations`, u `audio-generation`. Il-projezzjoni tal-endpoint issir qabel l-għażla tal-kredenzjali, il-punteġġjar
+jew id-dispaċċ. Referenzi nested għal kombinazzjonijiet jagħżlu r-rotta tal-kombinazzjoni tfal għall-istess kapaċità.
+
+`POST /v1/music/generations` u `POST /v1/ocr` jaċċettaw isem ta’ kombinazzjoni f’`model`. Il-
+`POST /v1/music` nattiv kompatibbli ma’ ElevenLabs jaċċetta wkoll isem ta’ kombinazzjoni f’`model_id`, iżda kull mira li tista’ tintuża fuq dak l-endpoint nattiv trid tkun mudell tal-mużika ElevenLabs sabiex jiġi ppreservat il-kuntratt tar-rispons binarju tiegħu. `POST /v1/sound-generation` jaċċetta kombinazzjoni `audio-generation` f’`model_id` taħt l-istess restrizzjoni nattiva binarja. Uża `/v1/music/generations` għal fornituri tal-mużika eteroġenji.
+
+**Għażla awtomatika:** mingħajr `provider`, l-ewwel jaħdem il-fornitur bl-inqas spiża li għandu konnessjoni kkonfigurata, u t-tieni l-irħas wieħed jintuża bħala failover. Il-fornituri b’xejn tal-aħħar għażla (`duckduckgo-free`) jintużaw biss meta ma jkun ikkonfigurat xejn ieħor. SearXNG ospitat waħdu jitqies ikkonfigurat ladarba l-konnessjoni tiegħu taħżen `baseUrl` reali (mhux il-default tal-katalgu `http://localhost:8888/search`): imbagħad jiġi kklassifikat bħala fornitur ta’ $0 qabel dawk li jeħtieġu ċavetta, bil-fornitur bl-inqas spiża li jeħtieġ ċavetta bħala failover, anki meta SearXNG jirrispondi b’400, 401, 403 jew 404. `baseUrl` li mhuwiex URL `http(s)` validu jew li jindika indirizz tal-metadejta tal-cloud ma jgħoddx. Konnessjoni ta’ SearXNG li taħżen token tiġi kklassifikata b’dan il-mod biss fuq `https://` jew loopback `http://`. Fuq `http://` remot sempliċi qatt ma tintuża bħala failover u tibqa’ tal-aħħar għażla, u tintuża biss meta ma jkun ikkonfigurat l-ebda fornitur ieħor jew meta tintalab bl-isem; għalhekk tibgħat it-token f’test sempliċi f’dawk iż-żewġ każijiet.
+
+### `provider_options` ta’ Exa u Tavily
+
+Exa u Tavily jaqraw oqsma speċifiċi għall-fornitur minn borża namespaced:
+`provider_options.exa` (jew `provider_options["exa-search"]`) u `provider_options.tavily`
+(jew `provider_options["tavily-search"]`). Huma jgħaddu biss iċ-ċwievet hawn taħt. Kull waħda tiġi
+ċċekkjata kontra l-iskema Zod tagħha stess f’`open-sse/handlers/search/providerOptionsPassthrough.ts`,
+u ċavetta bit-tip żbaljat titneħħa. Kwalunkwe ċavetta oħra tiġi injorata, inklużi l-awtentikazzjoni,
+il-URL bażi, `stream` u `outputSchema`. Iċ-ċwievet ċatti użati minn fornituri oħra (`cx`, `depth`, ...)
+jaħdmu bħal qabel.
+
+| Fornitur | Oqsma tal-ogħla livell                                                                                                                                                                                                                                                                                                                                                    | Imnaddfa                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (primitivi ċatti), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` magħquda fuq l-inadempjenza `{ text: true, highlights: true }` |
+| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                            |
+
+L-oqsma ġeneriċi dejjem għandhom prijorità: `query`, `max_results`, `filters` (dominji), `country` u s-suġġett
+derivat minn `search_type`. F’Exa, `search_type: "news"` iżomm `category: "news"`.
+Tavily jaċċetta wkoll `search_type: "finance"` (`topic: "finance"`).
+
+L-ispiża tat-tfittxija ta’ Firecrawl tiġi rreġistrata għal kull blokka ta’ 10 riżultati rritornati li tinbeda, bi $0.002 (2
+krediti) għal kull blokka u mill-inqas blokka waħda għal kull sejħa
+([kontijiet ta’ Firecrawl](https://docs.firecrawl.dev/billing)): 11-il riżultat jiswew $0.004.
+
+Il-`time_range` ġeneriku issa jasal għand iż-żewġ fornituri: Exa jirċievi `startPublishedDate` (timbru taż-żmien ISO) u Tavily jirċievi `start_date` (`YYYY-MM-DD`). Data espliċita f’`provider_options`
+tissostitwixxi dik immappjata.
+
+Ir-riżultati ta’ Exa jżommu `id`, `highlights` (kull highlight, mhux biss l-ewwel wieħed użat bħala
+`snippet`), `highlight_scores`, `summary`, `subpages`, `entities` u `extras` f’`provider_raw`. Ir-riżultati ta’ Tavily jżommu `images` u `favicon`.
+
+L-ispiża tat-tfittxija ta’ Linkup tiġi rreġistrata bħala $0.005 għal `depth` `fast` u `standard` u $0.05 għal
+`deep` ([ipprezzar ta’ Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
+kemm jekk `depth` ġej minn `provider_options` kif ukoll mis-settings tal-konnessjoni.
+
+Exa `type: "lite"` (Exa 3.0) jaċċetta sett iżgħar ta’ oqsma u jirrifjuta t-talba kollha
+meta jkun issettjat kwalunkwe qasam ieħor. Għal lite, `additionalQueries`, `systemPrompt` u kull ċavetta ta’
+`contents` ħlief `text` u `highlights` jitneħħew qabel is-sejħa. `subpages`, `subpageTarget`,
+`highlights.numSentences` u `highlights.highlightsPerUrl` li m’għadhomx rakkomandati ma
+jgħaddux aktar.
+
+Il-kontabilità tal-ispejjeż tuża r-reġistru ċatt `costPerQuery`, ħlief għal Exa, li jsegwi l-ipprezzar tiegħu stess:
+$0.007 għal kull sejħa għal `auto` (u l-legacy `fast`) jew $0.004 għal `lite` (u l-legacy `instant`), li jkopru 10 riżultati; $0.001 għal kull riżultat addizzjonali; u $0.001 għal kull
+riżultat rritornat meta jiġi ssettjat `contents.summary`. Tavily jiġi rreġistrat bħala kreditu 1 ($0.008) għal
+`search_depth` `basic`, `fast` u `ultra-fast`, u 2 krediti ($0.016) għal `advanced`
+([krediti tal-API ta’ Tavily](https://docs.tavily.com/documentation/api-credits)). Sejħa b’
+`auto_parameters: true` li fiha Tavily jaġġorna għal advanced xorta tiġi rreġistrata bħala kreditu 1.
 
 ---
 
-## API ta’ Ġbir mill-Web
+## API tal-Ġbir mill-Web
 
-Estratt kontenut minn URL permezz ta’ fornitur ikkonfigurat għall-ġbir mill-web (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract).
+Estratt kontenut minn URL permezz ta' provider ikkonfigurat għall-ġbir mill-web (Firecrawl, Jina
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
 
-Parallel Extract (`parallel-search`, l-istess ċavetta API bħal Parallel Search) jirritorna Markdown
-biss — kwalunkwe `format` ieħor jirriżulta f’`400` — u jillimita l-kontenut għal 100,000 karattru. Meta l-paġna fil-mira nnifisha ma tkunx tista’ tiġi estratta, is-servizz upstream jirrapporta dan ġewwa HTTP 200;
-OmniRoute jesponi dan bħala `422` b’messaġġ fiss.
+Parallel Extract (`parallel-search`, bl-istess ċavetta API bħal Parallel Search) jirritorna Markdown
+biss — kwalunkwe `format` ieħor jikkawża `400` — u jillimita l-kontenut għal 100,000 karattru. Meta
+l-paġna fil-mira nnifisha ma tkunx tista' tiġi estratta, is-servizz upstream jirrapporta dan fi
+ħdan HTTP 200; OmniRoute jippreżentah bħala `422` b'messaġġ fiss.
 
-| Metodu | Mogħdija        | Deskrizzjoni                                                       |
-| ------ | --------------- | ------------------------------------------------------------------ |
-| POST   | `/v1/web/fetch` | Iġbor/estratta URL — il-body jiġi vvalidat minn `v1WebFetchSchema` |
+Keenable Fetch (`keenable-search`) jirritorna wkoll Markdown biss (kwalunkwe `format` ieħor jikkawża
+`400`) u jillimita l-kontenut għal 100,000 karattru. Jaħdem mingħajr ċavetta: talba esplicita b'
+`provider: "keenable-search"` mingħajr konnessjoni tuża l-endpoint ta' Keenable mingħajr ċavetta
+(limiti tar-rata għal kull IP). Ċavetta kkonfigurata tneħħi biss dawn il-limiti; l-għażla awtomatika
+tuża Keenable biss meta tkun ikkonfigurata ċavetta.
 
-**Awtentikazzjoni:** Ċavetta API Bearer (`extractApiKey` + `isValidApiKey`). Il-politika tiġi infurzata permezz ta’ `enforceApiKeyPolicy`.
+| Metodu | Mogħdija        | Deskrizzjoni                                                    |
+| ------ | --------------- | --------------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | Iġbor/aqla' URL — il-korp jiġi vvalidat minn `v1WebFetchSchema` |
 
-**Fall-back konxju tal-kwota (#8297):** meta ma jingħata l-ebda `provider` espliċitu, il-pool
+**Awtentikazzjoni:** Ċavetta API Bearer (`extractApiKey` + `isValidApiKey`). Il-politika tiġi infurzata permezz ta'
+`enforceApiKeyPolicy`.
+
+Il-kombinazzjonijiet imsemmija jużaw il-[kuntratt tar-routing ta' `model`](#named-searchfetch-combinations)
+hawn fuq, filwaqt li jippreservaw l-għażliet u r-risposti speċifiċi għall-ġbir.
+
+**Fallback konxju tal-kwota (#8297):** meta la `provider` u lanqas `model` ma jingħataw, il-pool
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) jiġi
-eżaminat f’ordni ta’ prijorità fissa (fill-first) — fornitur ikkonfigurat iżda limitat mir-rata jinqabeż
-minflok ma t-talba tieqaf hemm, u falliment upstream li jista’ jerġa’ jintuża/relatat mal-kwota (HTTP 429 dejjem; 402/403 għal livelli b’kwota b’xejn ta’ Firecrawl/Tavily/TinyFish —
-mhux għal Jina Reader, u qatt għal talba sempliċi 400 mhux valida) jgħaddi għall-fornitur kredenzjali li jmiss u li għadu ma ġiex ippruvat fil-ħin tat-talba. Meta kull fornitur fil-pool ikun eżawrit, l-endpoint jirritorna `429` wieħed (b’header `Retry-After`) minflok il-`400` ġeneriku preċedenti. Meta jintalab `provider` espliċitu, m’hemm **l-ebda fall-back sieket** — fornitur espliċitu limitat mir-rata jew li jfalli jesponi l-iżball tiegħu stess (`429` jekk ikun limitat mir-rata, inkella l-istatus upstream).
+`parallel-search` → `keenable-search`) jiġi
+eżaminat f'ordni ta' prijorità fissa (timla l-ewwel) — provider li jkun ikkonfigurat iżda limitat mir-rata jinqabeż
+minflok ma t-talba tieqaf, u falliment upstream li jista' jerġa' jiġi ppruvat/relatat mal-kwota
+(HTTP 429 dejjem; 402/403 għal-livelli b'xejn ta' Firecrawl/Tavily/TinyFish bi stil ta' kwota —
+mhux għal Jina Reader, u qatt għal talba sempliċi 400 invalida) jgħaddi għand il-provider li jmiss
+b'kredenzjali li għadu ma ġiex ippruvat fil-ħin tat-talba. Meta kull provider fil-pool ikun eżawrit,
+l-endpoint jirritorna `429` wieħed (b'header `Retry-After`) minflok il-`400` ġeneriku ta' qabel. Meta
+jintalab `provider` b'mod esplicitu, ma jkun hemm **ebda fallback sieket** — provider esplicitu limitat
+mir-rata jew li jfalli juri l-iżball tiegħu stess (`429` jekk ikun limitat mir-rata, inkella l-istatus upstream).
 
 ---
 
@@ -919,28 +1103,31 @@ Il-CLI jaġġorna `base_url + /responses` għal WebSocket u OmniRoute jibgħatha
 
 ---
 
-## Rappurtar tal-Kwoti u l-Kwistjonijiet
+## Rappurtar tal-Kwoti u l-Problemi
 
 | Metodu | Mogħdija            | Deskrizzjoni                                                                                      |
 | ------ | ------------------- | ------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/quotas/check`  | Ivvalida minn qabel il-kwota għal `provider` + `accountId` qabel tinħareġ ċavetta rreġistrata     |
+| GET    | `/v1/quotas/check`  | Ivvalida minn qabel il-kwota għal `provider` + `accountId` qabel toħroġ ċavetta rreġistrata       |
 | POST   | `/v1/issues/report` | Irrapporta falliment fil-ħruġ ta’ kwota/ċavetta lil GitHub (jeħtieġ `GITHUB_ISSUES_REPO` + token) |
 
-**Awtentikazzjoni:** Ċavetta API Bearer (`isAuthenticated`).
+**Awtentikazzjoni:** `/v1/quotas/check` jaċċetta ċavetta API Bearer (`isAuthenticated`). `/v1/issues/report` huwa
+disponibbli biss għall-immaniġġjar (`requireManagementAuth`), bħal `/api/v1/registered-keys`: sessjoni tad-dashboard,
+it-token lokali tas-CLI, jew ċavetta API bl-ambitu `manage`/`admin`; iċ-ċwievet API għall-inferenza biss jiksbu `403`.
 
-### Irkupru tas-sessjoni tal-kwota (opt-in)
+### Irkupru tas-sessjoni tal-kwota (attivazzjoni fakultattiva)
 
-`POST /v1/chat/completions` jew `POST /v1/responses` mingħajr streaming li jfalli bi żball terminali tal-kwota (`402`/`429`/`503` li l-kontenut tiegħu jgħid li l-kwota jew il-krediti huma eżawriti) jista’ jitqiegħed fil-kju u jerġa’ jiġi eżegwit aktar tard minflok ma jirritorna l-iżball. Min jagħmel is-sejħa jagħżel din l-għażla għal kull talba bi tliet headers:
+Talba `POST /v1/chat/completions` jew `POST /v1/responses` mhux streaming li tfalli bi
+żball terminali tal-kwota (`402`/`429`/`503` li l-korp tiegħu jgħid li l-kwota jew il-krediti huma eżawriti)
+tista’ titpoġġa fil-kju u terġa’ tintbagħat aktar tard minflok ma jiġi rritornat l-iżball. Min jagħmel it-talba jattiva din l-għażla għal kull talba bi tliet headers:
 
-| Header                       | Valur                                            |
-| ---------------------------- | ------------------------------------------------ |
-| `x-omniroute-quota-recovery` | `auto`                                           |
-| `x-omniroute-session`        | id tas-sessjoni, `[A-Za-z0-9._:-]{1,128}`        |
-| `x-omniroute-recovery-turn`  | id tat-turn uniku fis-sessjoni (l-istess regola) |
+| Header                       | Valur                                             |
+| ---------------------------- | ------------------------------------------------- |
+| `x-omniroute-quota-recovery` | `auto`                                            |
+| `x-omniroute-session`        | ID tas-sessjoni, `[A-Za-z0-9._:-]{1,128}`         |
+| `x-omniroute-recovery-turn`  | ID tad-dawra uniku fis-sessjoni (l-istess regola) |
 
-Huma eliġibbli biss it-turns bi `stream: false` mingħajr għodod, storja tal-għodod jew `previous_response_id`, u mingħajr pin ta’ `x-omniroute-connection`, u `STORAGE_ENCRYPTION_KEY` irid ikun issettjat (it-talba tinħażen kriptata sa 24 siegħa). Ir-rispons imbagħad ikun `202` b’`recovery.poll`; staqsi l-istatus b’`GET /v1/quota-recoveries/{id}` (`202` waqt li jkun pendenti, `200` bil-kontenut irkuprat meta jitlesta) jew ikkanċella b’`DELETE`. It-tickets huma viżibbli biss għaċ-ċavetta API li ħolqothom. Replay li r-riżultat tiegħu mhuwiex ċert jispiċċa fi `needs_confirmation` minflok ma jintbagħat darbtejn. Sors: `src/lib/quota/quotaSessionRecovery.ts`.
-
----
+Dawriet biss b’`stream: false` mingħajr għodod, storja tal-għodod jew `previous_response_id`, u mingħajr
+pin ta’ `x-omniroute-connection`, huma eliġibbli, u `STORAGE_ENCRYPTION_KEY` irid ikun issettjat (it-talba tinħażen kriptata sa 24 siegħa). Ir-rispons ikun imbagħad `202` b’`recovery.poll`; interroga `GET /v1/quota-recoveries/{id}` (`202` waqt li jkun pendenti, `200` bil-korp irkuprat meta jitlesta) jew ikkanċella bi `DELETE`. It-tickets jidhru biss għaċ-ċavetta API li ħolqithom. Replay li r-riżultat tiegħu jkun inċert jispiċċa fi `needs_confirmation` minflok ma jintbagħat darbtejn. Sors: `src/lib/quota/quotaSessionRecovery.ts`.
 
 ## Użu self-service (`/api/usage/om-usage`)
 
@@ -1129,38 +1316,51 @@ https://api.anthropic.com/api/oauth/usage` u Codex `GET https://chatgpt.com/back
 
 ## Dashboard u Ġestjoni
 
-Ir-rotot ta’ ġestjoni (`/api/*` ħlief auth/login pubbliku ) huma** le** awtorizzati minn ċwievet API ta' inferenza ordinarji. Familji ta' kredenzjali, ambiti, u eżempji ta' curl: [Awtentikazzjoni ta' Ġestjoni](../guides/MANAGEMENT-AUTH.md).
+Ir-rotot tal-ġestjoni (`/api/*` ħlief għall-awtentikazzjoni/aċċess pubbliku) **mhumiex awtorizzati** minn ċwievet ordinarji tal-API tal-inferenza. Familji ta’ kredenzjali, ambiti, u eżempji ta’ curl:
+[Aw tentikazzjoni tal-Ġestjoni](../guides/MANAGEMENT-AUTH.md).
 
 ### Awtentikazzjoni
 
-| Endpoint                      | Metodu   | Deskrizzjoni                                                                                                                                                                                                                                                                                         |
-| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Login                                                                                                                                                                                                                                                                                                |
-| `/api/auth/logout`            | POST     | Logout                                                                                                                                                                                                                                                                                               |
-| `/api/settings/require-login` | GET/POST | L-istatus tal-login (GET, public). POST jistabbilixxi l-password / toggles login: operatur biss ladarba teżisti password (sessjoni dashboard, CLI lokali, jew login diżattivat — API keys u `oma_` tokens jiksbu `403`); sessjoni dashboard tibgħat `currentPassword` biex tissostitwixxi l-password |
+| Endpoint                      | Metodu   | Deskrizzjoni                                                                                                                                                                                                                                                                                                                            |
+| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Aċċess                                                                                                                                                                                                                                                                                                                                  |
+| `/api/auth/logout`            | POST     | Ħruġ                                                                                                                                                                                                                                                                                                                                    |
+| `/api/settings/require-login` | GET/POST | L-istatus tal-aċċess (GET, pubbliku). POST jistabbilixxi l-password / jaqleb l-aċċess: operatur biss ladarba teżisti password (sessjoni tad-dashboard, CLI lokali, jew l-aċċess ikun diżattivat — iċ-ċwievet tal-API u t-tokens `oma_` jirċievu `403`); sessjoni tad-dashboard tibgħat `currentPassword` biex tissostitwixxi l-password |
 
-### Ġestjoni tal-Fornitur
+### Ġestjoni tal-Fornituri
 
-| Endpoint                                | Metodu                    | Deskrizzjoni                                                                                                                                                                           |
-| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Lista / toħloq fornituri                                                                                                                                                               |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Immaniġġja fornitur                                                                                                                                                                    |
-| `/api/providers/[id]/test`              | POST                      | Konnessjoni tal-fornitur tat-test                                                                                                                                                      |
-| `/api/providers/[id]/models`            | GET                       | Lista mudelli tal-fornituri                                                                                                                                                            |
-| `/api/providers/validate`               | POST                      | Ivvalida l-konfigurazzjoni tal-fornitur                                                                                                                                                |
-| `/api/providers/bulk`                   | POST                      | Bulk-żid ċwievet API għall-fornitur ONE                                                                                                                                                |
-| `/api/providers/import`                 | POST                      | Importa fornitur eteroġenju LIST minn fajl CSV/JSON parsed (#6836); riżultati ta' falliment parzjali għal kull ringiela                                                                |
-| `/api/provider-nodes*`                  | Diversi                   | Ġestjoni tan-nodi tal-fornitur                                                                                                                                                         |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Mudelli personalizzati u overrides għal kull mudell (żid, aġġorna, hide/show, ħassar)                                                                                                  |
-| `/api/provider-models/validate-and-add` | POST                      | Validazzjoni ta' konnessjoni stretta awtentikata mill-ġestjoni, opt-in u reġistrazzjoni atomika ta' mudell personalizzat; ara [Validazzjoni tal-Mudell](../guides/MODEL-VALIDATION.md) |
+| Endpoint                                | Metodu                    | Deskrizzjoni                                                                                                                                                                                   |
+| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Elenka / oħloq fornituri                                                                                                                                                                       |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Immaniġġja fornitur                                                                                                                                                                            |
+| `/api/providers/[id]/test`              | POST                      | Ittestja l-konnessjoni tal-fornitur                                                                                                                                                            |
+| `/api/providers/[id]/models`            | GET                       | Elenka l-mudelli tal-fornitur                                                                                                                                                                  |
+| `/api/providers/validate`               | POST                      | Ivvalida l-konfigurazzjoni tal-fornitur                                                                                                                                                        |
+| `/api/providers/bulk`                   | POST                      | Żid ċwievet tal-API f’daqqa għal fornitur WIEĦED                                                                                                                                               |
+| `/api/providers/import`                 | POST                      | Importa LISTA eteroġenja ta’ fornituri minn fajl CSV/JSON analizzat (#6836); riżultati ta’ falliment parzjali għal kull ringiela                                                               |
+| `/api/provider-nodes*`                  | Various                   | Ġestjoni tan-nodi tal-fornituri                                                                                                                                                                |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Mudelli personalizzati u sostituzzjonijiet għal kull mudell (żid, aġġorna, aħbi/uri, ħassar)                                                                                                   |
+| `/api/provider-models/validate-and-add` | POST                      | Validazzjoni awtentikata mill-ġestjoni, volontarja u stretta tal-konnessjoni, u reġistrazzjoni atomika ta’ mudell personalizzat; ara [Validazzjoni tal-mudelli](../guides/MODEL-VALIDATION.md) |
 
-Għall-mudelli synced/imported, `PUT /api/provider-models` jaċċetta `provider`, `modelId`, u `maxOutputTokenOverride`: numru sħiħ pożittiv jistabbilixxi l-limitu tal-output-token manwali, u `null` ikklerjah biex jirrestawra l-inadempjenza. `GET /api/provider-models?provider=<provider>` jirritorna dawn il-valuri `modelOutputOverrides`, inklużi mudelli mingħajr ringiela ta' mudell apposta. L-override juża l-kapaċità runtime `max_output_tokens` u jibqa' ħaj minn mudell ta' sinkronizzazzjoni mill-ġdid. Il-paġna tal-fornitur kompatibbli ma 'OpenAI toffri l-istess kontrolli edit/clear u mudelli ta' marki b'appoġġ espliċitu għall-viżjoni.
+Għal Google AI Studio (`gemini`), isem manwali ta’ mudell personalizzat jibdel it-tikketta murija fuq il-mudell li jaqbel fi
+`GET /v1/models` biss meta l-katalgu attiv tal-iskoperta jkun diġà jirreklamah.
+Iż-żieda ta’ tikketta ma tippubblikax mudell nieqes u lanqas ma tbiddel l-endpoints disponibbli tiegħu jew il-limiti tat-tokens.
 
-Fuq node tal-fornitur kompatibbli, il-mogħdijiet tal-kitba (`POST`, `PUT`, `PATCH`, `DELETE` u `/api/provider-models/validate-and-add`) jaħżnu l-id tal-mudell bħala l-id upstream vojta: id pasted minn lista prefissata għandha kwalunkwe munzell ewlieni tal-prefiss tan-node stess ikkollassat, u t-tweġibiet jirrepetu l-id maħżuna. Ids imqaxxra tal-fornituri kanoniċi (eż. `nvidia/nemotron-…`) huma maħżuna verbatim. `/v1/models` qatt ma joħroġ `<prefix>/<prefix>/<model>` id f'munzelli.
+Għal mudelli sinkronizzati/importati, `PUT /api/provider-models` jaċċetta `provider`, `modelId`, u `maxOutputTokenOverride`: numru sħiħ pożittiv jistabbilixxi l-limitu manwali tat-tokens tal-output, u `null` ineħħih biex jirrestawra d-default. `GET /api/provider-models?provider=<provider>` jirritorna dawn il-valuri f’`modelOutputOverrides`, inklużi mudelli mingħajr ringiela ta’ mudell personalizzat. Is-sostituzzjoni tuża l-kapaċità runtime `max_output_tokens` u tibqa’ valida wara sinkronizzazzjoni mill-ġdid tal-mudell. Il-paġna tal-fornitur kompatibbli ma’ OpenAI toffri l-istess kontrolli ta’ editjar/tneħħija u timmarka l-mudelli b’appoġġ espliċitu għall-viżjoni.
 
-In-nodi Custom Chat Completions jadattaw l-opt-outs ta' raġunament espliċitu għall-backend upstream. Test ta' konnessjoni b'suċċess jagħżel awtomatikament kontrolli tal-mudell taċ-chat għal kull mudell eżatt ID d-dħul `/models` tiegħu juri valur `owned_by` rikonoxxut: `vllm`, `sglang`, jew `llamacpp`. It-tgeżwir trasparenti kompatibbli ma' OpenAI jistgħu jippreservaw id-dħul tal-mudell oriġinali ġewwa oġġett `openai` ibbed; l-iskoperta ssegwi sa tliet pakketti bħal dawn. Mudelli bi sjieda nieqsa, mhux magħrufa jew konfliġġenti jżommu imġieba OpenAI ordinarja. Is-sejbien jerġa' juża t-talba tal-katalgu eżistenti, ma jiġġenera l-ebda tokens ta' tlestija, u jiġi invalidat meta jinbidel l-endpoint tal-konnessjoni.
+F’nodu ta’ fornitur kompatibbli, il-mogħdijiet tal-kitba (`POST`, `PUT`, `PATCH`, `DELETE` u
+`/api/provider-models/validate-and-add`) jaħżnu l-ID tal-mudell bħala l-ID upstream mhux prefissat: ID imwaħħal minn lista b’prefiss ikollu kwalunkwe munzell inizjali tal-prefiss proprju tan-node kkollassat, u t-tweġibiet jirriflettu l-ID maħżun. L-IDs b’slash tal-fornituri kanoniċi (pereżempju `nvidia/nemotron-…`) jinħażnu verbatim. `/v1/models` qatt ma joħroġ ID f’format ta’ `<prefix>/<prefix>/<model>` b’prefissi ripetuti.
 
-Biex tpinġi l-imġieba għal backend li ma jesponix dik il-metadejta, uża l-aġġornament tal-fornitur parzjali eżistenti API:
+Nodi Custom Chat Completions jadattaw ir-rifjuti espliċiti tar-raġunament għall-backend upstream. Test ta’
+konnessjoni b’suċċess jagħżel awtomatikament il-kontrolli tat-template taċ-chat għal kull ID eżatt tal-mudell
+li d-dħul tiegħu f’`/models` jipprova valur rikonoxxut ta’ `owned_by`: `vllm`, `sglang`, jew `llamacpp`.
+Wrappers trasparenti kompatibbli ma’ OpenAI jistgħu jippreservaw id-dħul oriġinali tal-mudell ġewwa oġġett
+imbeżża’ `openai`; is-sejbien isegwi sa tliet envelops bħal dawn. Mudelli b’sjieda nieqsa, mhux magħrufa,
+jew konfliġġenti jżommu l-imġiba ordinarja ta’ OpenAI. Is-sejbien juża mill-ġdid it-talba eżistenti tal-katalgu,
+ma jiġġenerax tokens ta’ tlestija, u jiġi invalidat meta jinbidel l-endpoint tal-konnessjoni.
+
+Biex tiffissa l-imġiba għal backend li ma jesponix dik il-metadejta, uża l-API eżistenti tal-aġġornament parzjali
+tal-provider:
 
 ```json
 {
@@ -1170,91 +1370,109 @@ Biex tpinġi l-imġieba għal backend li ma jesponix dik il-metadejta, uża l-a�
 }
 ```
 
-Ibghat dak il-korp ma `PUT /api/providers/<connection-id>`. F'dik il-konnessjoni, jintbagħat sforz ta' raġunament espliċitu ta' `none` bħala `chat_template_kwargs.thinking=false` u `chat_template_kwargs.enable_thinking=false`. Valuri tal-mudell indiġeni espliċiti jibqgħu awtorevoli sakemm regola ta' raġunament min-naħa tas-server ma tiġġiegħelx sforz. L-issettjar japplika biss meta konnessjoni tad-dwana kompatibbli ma 'OpenAI tibgħat korp ta' Komplezzjonijiet ta' Chat; It-talbiet għal tweġibiet u l-fornituri ordinarji jżommu l-forma ta’ rikjesta nattiva tagħhom. Issettja `reasoningControl` għal `openai` biex iġiegħel OpenAI `reasoning_effort` passthrough ordinarju, jew tħalli barra it/set għal `null` biex tuża skoperta awtomatika.
+Ibgħat dak il-body b’`PUT /api/providers/<connection-id>`. Fuq dik il-konnessjoni, sforz ta’ raġunament espliċitu
+ta’ `none` jintbagħat bħala `chat_template_kwargs.thinking=false` u
+`chat_template_kwargs.enable_thinking=false`. Il-valuri espliċiti tat-template nattiv jibqgħu awtorevoli
+sakemm regola ta’ raġunament min-naħa tas-server ma tisforzax sforz. Is-setting japplika biss meta konnessjoni
+Custom kompatibbli ma’ OpenAI tibgħat body ta’ Chat Completions; it-talbiet ta’ Responses u l-providers ordinarji
+jżommu l-forma nattiva tat-talba tagħhom. Issettja `reasoningControl` għal `openai` biex tisforza t-trasferiment
+ordinarju ta’ `reasoning_effort` ta’ OpenAI, jew ħallih barra/issettjah għal `null` biex tuża s-sejbien awtomatiku.
 
-Il-klassifikatur tal-modalità awtomatika tal-kodiċi Claude jitlob li l-ħsieb nattiv predefinit ikun diżattivat meta ma jkun fihom l-ebda kontrolli ta' raġunament espliċitu. Is-sejbien juża l-markatur tas-sistema tal-klassifikatur fit-talbiet tal-format Claude, mhux l-ismijiet tal-mudelli jew il-limiti tat-tlestija. Kontrolli espliċiti tal-ġisem, headers effort/thinking appoġġjati, regoli tar-routing, u sforz mudell solvut iżommu l-prijorità eżistenti tagħhom. Iż-żewġ stadji ta 'klassifikazzjoni jżommu l-prompts tagħhom, il-limiti ta' tlestija, is-sekwenzi ta 'waqfien, u l-verdetti reali ta' permess upstream; it-tieni stadju xorta jista' jipproduċi r-raġunament viżibbli mitlub tiegħu bħala test ordinarju.
+It-talbiet tal-classifier tal-modalità awtomatika ta’ Claude Code jiddiżattivaw il-ħsieb nattiv b’mod awtomatiku
+meta ma jkun fihom l-ebda kontroll espliċitu tar-raġunament. Is-sejbien juża l-markatur tas-sistema tal-classifier
+f’talbiet fil-format ta’ Claude, mhux l-ismijiet tal-mudelli jew il-limiti tat-tlestija. Il-kontrolli espliċiti
+tal-body, l-headers appoġġjati tal-isforz/ħsieb, ir-regoli tar-routing, u l-isforz riżolt tal-mudell iżommu
+l-prijorità eżistenti tagħhom. Iż-żewġ stadji tal-classifier iżommu l-prompts, il-limiti tat-tlestija,
+is-sekwenzi ta’ waqfien, u l-verdetti reali tal-permess upstream tagħhom; it-tieni stadju xorta jista’ jipproduċi
+r-raġunament viżibbli mitlub tiegħu bħala test ordinarju.
 
-### OAuth Flussi
+### Flussi OAuth
 
-| Endpoint                         | Metodu  | Deskrizzjoni                   |
+| Endpoint                         | Method  | Deskrizzjoni                   |
 | -------------------------------- | ------- | ------------------------------ |
-| `/api/oauth/[provider]/[action]` | Diversi | OAuth speċifika għall-fornitur |
+| `/api/oauth/[provider]/[action]` | Various | OAuth speċifiku għall-provider |
 
-### Rotot & Konfigurazzjoni
+### Routing u Konfigurazzjoni
 
-| Endpoint              | Metodu   | Deskrizzjoni                              |
-| --------------------- | -------- | ----------------------------------------- |
-| `/api/models`         | GET/PUT  | Aġġornament tal-lista tal-mudelli / alias |
-| `/api/models/alias`   | GET/POST | Psewdonimi tal-mudell                     |
-| `/api/models/catalog` | GET      | Il-mudelli kollha mill-fornitur + tip     |
-| `/api/combos*`        | Diversi  | Ġestjoni Combo                            |
-| `/api/keys*`          | Diversi  | API key management                        |
-| `/api/pricing`        | GET      | Mudell tal-prezzijiet                     |
+| Endpoint              | Method   | Deskrizzjoni                                 |
+| --------------------- | -------- | -------------------------------------------- |
+| `/api/models`         | GET/PUT  | Lista tal-mudelli / aġġornament tal-alias    |
+| `/api/models/alias`   | GET/POST | Aliases tal-mudelli                          |
+| `/api/models/catalog` | GET      | Il-mudelli kollha skont il-provider + it-tip |
+| `/api/combos*`        | Various  | Ġestjoni tal-combos                          |
+| `/api/keys*`          | Various  | Ġestjoni taċ-ċwievet API                     |
+| `/api/pricing`        | GET      | Ipprezzar tal-mudelli                        |
 
-#### Mudell ta' limitu ta' provenjenza
+#### Provenjenza tal-limiti tal-mudell
 
-`GET /api/models?withLimits=1` (ukoll `true`; `0`/`false` jew jekk tħalli barra żżomm it-tagħbija default mhux mibdula) iżid `contextWindow`, `maxInputTokens`, `maxOutputTokens` u oġġett `capsSource` għal kull ringiela tal-mudell. `capsSource` issemmi r-regola li pprovdiet kull limitu, għalhekk limitu sorprendenti (per eżempju 128k fuq mudell 1M) jista 'jiġi rintraċċat għall-oriġini tiegħu. Il-valuri solvuti huma l-istess dawk li juża r-rotot; il-bandiera żżid biss oqsma u qatt ma tbiddel valur. Kwalunkwe valur `withLimits` ieħor huwa miċħud `400`.
+`GET /api/models?withLimits=1` (ukoll `true`; `0`/`false` jew jekk titħalla barra jżomm il-payload
+awtomatiku mhux mibdul) iżid `contextWindow`, `maxInputTokens`, `maxOutputTokens` u oġġett `capsSource`
+ma’ kull ringiela tal-mudell. `capsSource` isemmi r-regola li pprovdiet kull limitu, sabiex limitu sorprendenti
+(pereżempju 128k fuq mudell ta’ 1M) ikun jista’ jiġi rintraċċat sal-oriġini tiegħu. Il-valuri riżolti huma
+l-istess dawk li juża r-routing; il-flag iżid biss fields u qatt ma jbiddel valur. Kwalunkwe valur ieħor ta’
+`withLimits` jiġi rrifjutat b’`400`.
 
-| `capsSource` valur                           | Oriġini                                                             |
-| -------------------------------------------- | ------------------------------------------------------------------- |
-| `override:context`                           | Ippersisti tat-tieqa tal-kuntest (`model_context_overrides`)        |
-| `override:max_input` / `override:max_output` | Persisti `max_input_tokens` / `max_output_tokens` kapaċità override |
-| `static-authoritative:<provider>/<model>`    | Tabella tat-tieqa tal-kuntest awtorevoli statika                    |
-| `synced:<provider>/<model>`                  | ringiela tal-kapaċità issinkronizzata models.dev                    |
-| `registry:<provider>/<model>`                | Dħul fir-reġistru tal-fornitur                                      |
-| `spec:<model>`                               | Speċifikazzjoni tal-mudell statiku                                  |
-| `effort-base:` prefiss                       | Ringiela mislufa mill-mudell bażi ta 'varjant isforz suffissi       |
-| `none`                                       | L-ebda sors ma jiddikjara l-limitu (il-valur huwa `null`)           |
+| Valur ta’ `capsSource`                       | Oriġini                                                                    |
+| -------------------------------------------- | -------------------------------------------------------------------------- |
+| `override:context`                           | Override persistenti tat-tieqa tal-kuntest (`model_context_overrides`)     |
+| `override:max_input` / `override:max_output` | Override persistenti tal-kapaċità `max_input_tokens` / `max_output_tokens` |
+| `static-authoritative:<provider>/<model>`    | Tabella statika awtorevoli tat-tieqa tal-kuntest                           |
+| `synced:<provider>/<model>`                  | Ringiela sinkronizzata tal-kapaċità minn models.dev                        |
+| `registry:<provider>/<model>`                | Dħul fir-reġistru tal-provider                                             |
+| `spec:<model>`                               | Speċifikazzjoni statika tal-mudell                                         |
+| Prefiss `effort-base:`                       | Ringiela mislufa mill-mudell bażi ta’ varjant b’suffiss tal-isforz         |
+| `none`                                       | L-ebda sors ma jiddikjara l-limitu (il-valur huwa `null`)                  |
 
-Implimentazzjoni: `getResolvedModelCapabilitiesWithLimitSources()` `src/lib/modelCapabilities.ts` u l-ktajjen ta' preċedenza `src/lib/modelCapabilityLimits.ts`.
+Implimentazzjoni: `getResolvedModelCapabilitiesWithLimitSources()` f’`src/lib/modelCapabilities.ts`
+u l-katini ta’ preċedenza f’`src/lib/modelCapabilityLimits.ts`.
 
-### Użu & Analytics
+### Użu u Analitika
 
-| Endpoint                         | Metodu          | Deskrizzjoni                                                                                                                                                                                                                                                                                                                            |
-| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Storja tal-użu                                                                                                                                                                                                                                                                                                                          |
-| `/api/usage/logs`                | GET             | Zkuk tal-użu                                                                                                                                                                                                                                                                                                                            |
-| `/api/usage/request-logs`        | GET             | zkuk fil-livell tat-talba                                                                                                                                                                                                                                                                                                               |
-| `/api/usage/[connectionId]`      | GET             | Użu għal kull konnessjoni                                                                                                                                                                                                                                                                                                               |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Baġits tal-limitu tat-tokens għal kull API-key                                                                                                                                                                                                                                                                                          |
-| `/api/usage/model-latency-stats` | GET             | Rolling per-provider/model latency aggregate (avg/p50/p95/p99, rata ta 'suċċess); filtri: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                               |
-| `/api/usage/cache-health`        | GET             | Sommarju tas-saħħa fil-pront-cache fuq proporzjon `call_logs` — write/read, distribuzzjoni tad-daqs tal-kitba p50/p90/p99, konċentrazzjoni tal-kitba tqila, qasma għal kull mudell, u verdett `healthy`/`degraded`/`thrash`/`no-data` ; query params `range` (`1h`\| `24h`\| `7d`\| `30d`, default `24h`) u fakultattiv `model` (#8827) |
+| Endpoint                         | Method          | Deskrizzjoni                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Storja tal-użu                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/usage/logs`                | GET             | Reġistri tal-użu                                                                                                                                                                                                                                                                                                                                               |
+| `/api/usage/request-logs`        | GET             | Reġistri fil-livell tat-talba                                                                                                                                                                                                                                                                                                                                  |
+| `/api/usage/[connectionId]`      | GET             | Użu għal kull konnessjoni                                                                                                                                                                                                                                                                                                                                      |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Baġits tal-limiti tat-tokens għal kull ċavetta API                                                                                                                                                                                                                                                                                                             |
+| `/api/usage/model-latency-stats` | GET             | Aggregat kontinwu tal-latency għal kull fornitur/mudell (medja/p50/p95/p99, rata ta’ suċċess); filtri: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                         |
+| `/api/usage/cache-health`        | GET             | Sommarju tas-saħħa tal-cache tal-prompts fuq `call_logs` — proporzjon tal-kitba/qari, distribuzzjoni tad-daqs tal-kitbiet p50/p90/p99, konċentrazzjoni tal-kitbiet kbar, tqassim għal kull mudell, u verdett `healthy`/`degraded`/`thrash`/`no-data`; parametri tal-mistoqsija `range` (`1h`\|`24h`\|`7d`\|`30d`, default `24h`) u `model` fakultattiv (#8827) |
 
-### API permessi ewlenin
+### Permessi taċ-ċavetta API
 
-`PATCH /api/keys/{id}` jaġġorna l-permessi ta' ċavetta eżistenti. Bħal kull rotta `/api/keys*` teħtieġ awtorizzazzjoni ta 'ġestjoni (ara [Awtentikazzjoni ta' Ġestjoni](../guides/MANAGEMENT-AUTH.md) ), mhux ċavetta ta 'inferenza. Ibgħat biss l-oqsma li trid tibdel; talba b'ebda wieħed minnhom ma tiġi miċħuda bi `No valid fields to update`. L-oqsma aċċettati huma definiti minn `updateKeyPermissionsSchema` `src/shared/validation/schemas/keys.ts`.
+`PATCH /api/keys/{id}` jaġġorna l-permessi ta’ ċavetta eżistenti. Bħal kull rotta `/api/keys*`, teħtieġ awtorizzazzjoni għall-ġestjoni (ara [Awtentikazzjoni tal-Ġestjoni](../guides/MANAGEMENT-AUTH.md)), mhux ċavetta għall-inferenza. Ibgħat biss l-oqsma li tixtieq tibdel; talba mingħajr ebda wieħed minnhom tiġi miċħuda b’`No valid fields to update`. L-oqsma aċċettati huma definiti minn `updateKeyPermissionsSchema` f’`src/shared/validation/schemas/keys.ts`.
 
-| Qasam                                       | Tip                                                                      | Noti                                                                                                                                                                                                                                                                      |
-| ------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | spag, 1-200 chars                                                        |                                                                                                                                                                                                                                                                           |
-| `isActive`                                  | boolean                                                                  |                                                                                                                                                                                                                                                                           |
-| `isBanned`                                  | boolean                                                                  |                                                                                                                                                                                                                                                                           |
-| `expiresAt`                                 | ISO 8601 datetime jew `null`                                             | `null` tikklerja l-iskadenza                                                                                                                                                                                                                                              |
-| `modelAccessMode`                           | `all` \| `restricted`                                                    | `allowedModels` għandu jkun vojt meta l-modalità tkun `all`                                                                                                                                                                                                               |
-| `allowedModels`, `blockedModels`            | firxa ta 'kordi, sa 1000                                                 |                                                                                                                                                                                                                                                                           |
-| `allowedCombos`                             | firxa ta' kordi, sa 500                                                  | Gates li combos iċ-ċavetta tista 'sejħa; mudelli diretti huma rregolati minn `modelAccessMode` / `allowedModels`                                                                                                                                                          |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                    | `allowedConnections` trid tkun mhux vojta meta `restricted` u vojta meta `all`                                                                                                                                                                                            |
-| `allowedConnections`                        | firxa ta' UUIDs, sa 100                                                  |                                                                                                                                                                                                                                                                           |
-| `allowAutoCombos`                           | boolean                                                                  | `false` tirrifjuta talbiet għal mudelli `auto/*` b’din iċ-ċavetta; ċwievet li qatt ma jistabbilixxuh huma permessi                                                                                                                                                        |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                            | Liema `GET /v1/models` jelenka għal din iċ-ċavetta (combos biss, mudelli biss, jew it-tnejn); ma tbiddilx dak li ċ-ċavetta tista’ ssejjaħ                                                                                                                                 |
-| `forcedModel`                               | string sa 300 chars, jew `null`                                          | Irrotot talbiet chat lejn din model/combo, fuq `X-Route-Model` u `body.model`; il-limiti taċ-ċavetta għadhom japplikaw                                                                                                                                                    |
-| `noLog`, `autoResolve`                      | boolean                                                                  |                                                                                                                                                                                                                                                                           |
-| `throttleDelayMs`                           | numru sħiħ, 0-300000                                                     |                                                                                                                                                                                                                                                                           |
-| `maxSessions`                               | numru sħiħ, 0-10000                                                      |                                                                                                                                                                                                                                                                           |
-| `rateLimits`                                | firxa ta' `{ limit, window }` (numri interi pożittivi, sa 50) jew `null` | `null` tnaddaf il-limiti                                                                                                                                                                                                                                                  |
-| `accessSchedule`                            | skeda oġġett jew `null`                                                  | `null` tnaddaf l-iskeda                                                                                                                                                                                                                                                   |
-| `scopes`                                    | firxa ta' kordi, sa 32                                                   |                                                                                                                                                                                                                                                                           |
-| `allowedEndpoints`                          | firxa ta' kordi, sa 20                                                   |                                                                                                                                                                                                                                                                           |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                       |                                                                                                                                                                                                                                                                           |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                     | Ara [per-key cache bypass](#per-key-cache-bypass)                                                                                                                                                                                                                         |
-| `compressionEnabled`                        | boolean                                                                  |                                                                                                                                                                                                                                                                           |
-| `codexServiceMode`                          | wiehed mill-modi tas-servizz Codex                                       |                                                                                                                                                                                                                                                                           |
-| `disableNonPublicModels`                    | boolean                                                                  |                                                                                                                                                                                                                                                                           |
-| `allowUsageCommand`                         | boolean                                                                  |                                                                                                                                                                                                                                                                           |
-| `usageLimitEnabled`                         | boolean                                                                  |                                                                                                                                                                                                                                                                           |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | numru >= 0 jew `null`                                                    |                                                                                                                                                                                                                                                                           |
-| `fiveHourUsageLimitUsd`                     | numru >= 0 jew `null`                                                    | Baġit ta USD ta' 5 sigħat, infurzat bħal-limiti ta' kuljum u ta' kull ġimgħa (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` huwa meta l-eqdem jonfoq fit-tieqa tixjieħ, li jista 'jħalli ċavetta 'l fuq ħafna mill-limitu tagħha għadha imblukkata. |
-| `chaosModeEnabled`                          | boolean                                                                  |                                                                                                                                                                                                                                                                           |
+| Qasam                                       | Tip                                                                    | Noti                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                                      | string, 1-200 karattru                                                 |                                                                                                                                                                                                                                                                                            |
+| `isActive`                                  | boolean                                                                |                                                                                                                                                                                                                                                                                            |
+| `isBanned`                                  | boolean                                                                |                                                                                                                                                                                                                                                                                            |
+| `expiresAt`                                 | Datetime ISO 8601 jew `null`                                           | `null` ineħħi d-data ta' skadenza                                                                                                                                                                                                                                                          |
+| `modelAccessMode`                           | `all` \| `restricted`                                                  | `allowedModels` għandu jkun vojt meta l-modalità tkun `all`                                                                                                                                                                                                                                |
+| `allowedModels`, `blockedModels`            | firxa ta' strings, sa 1000                                             |                                                                                                                                                                                                                                                                                            |
+| `allowedCombos`                             | firxa ta' strings, sa 500                                              | Jiddetermina liema combos tista' ssejjaħ iċ-ċavetta; il-mudelli diretti huma rregolati minn `modelAccessMode` / `allowedModels`                                                                                                                                                            |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                  | `allowedConnections` għandu jkun mhux vojt meta tkun `restricted` u vojt meta tkun `all`                                                                                                                                                                                                   |
+| `allowedConnections`                        | firxa ta' UUIDs, sa 100                                                |                                                                                                                                                                                                                                                                                            |
+| `allowAutoCombos`                           | boolean                                                                | `false` jirrifjuta t-talbiet għal mudelli `auto/*` b'din iċ-ċavetta; iċ-ċwievet li qatt ma stabbilixxewh huma permessi                                                                                                                                                                     |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                          | Dak li jelenka `GET /v1/models` għal din iċ-ċavetta (combos biss, mudelli biss, jew it-tnejn); dan ma jbiddilx dak li tista' ssejjaħ iċ-ċavetta                                                                                                                                            |
+| `forcedModel`                               | string sa 300 karattru, jew `null`                                     | Jirrototja t-talbiet taċ-chat lejn dan il-mudell/combo, qabel `X-Route-Model` u `body.model`; il-limiti taċ-ċavetta jibqgħu japplikaw                                                                                                                                                      |
+| `noLog`, `autoResolve`                      | boolean                                                                |                                                                                                                                                                                                                                                                                            |
+| `throttleDelayMs`                           | integer, 0-300000                                                      |                                                                                                                                                                                                                                                                                            |
+| `maxSessions`                               | numru sħiħ, 0-10000                                                    |                                                                                                                                                                                                                                                                                            |
+| `rateLimits`                                | firxa ta' `{ limit, window }` (numri sħaħ pożittivi, sa 50) jew `null` | `null` ineħħi l-limiti                                                                                                                                                                                                                                                                     |
+| `accessSchedule`                            | oġġett ta' skeda jew `null`                                            | `null` ineħħi l-iskeda                                                                                                                                                                                                                                                                     |
+| `scopes`                                    | firxa ta' strings, sa 32                                               |                                                                                                                                                                                                                                                                                            |
+| `allowedEndpoints`                          | firxa ta' strings, sa 20                                               |                                                                                                                                                                                                                                                                                            |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                     |                                                                                                                                                                                                                                                                                            |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                   | Ara [Bypass tal-cache għal kull ċavetta](#per-key-cache-bypass)                                                                                                                                                                                                                            |
+| `compressionEnabled`                        | boolean                                                                |                                                                                                                                                                                                                                                                                            |
+| `codexServiceMode`                          | wieħed mill-modi tas-servizz ta' Codex                                 |                                                                                                                                                                                                                                                                                            |
+| `disableNonPublicModels`                    | boolean                                                                |                                                                                                                                                                                                                                                                                            |
+| `allowUsageCommand`                         | boolean                                                                |                                                                                                                                                                                                                                                                                            |
+| `usageLimitEnabled`                         | boolean                                                                |                                                                                                                                                                                                                                                                                            |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | numru >= 0 jew `null`                                                  |                                                                                                                                                                                                                                                                                            |
+| `fiveHourUsageLimitUsd`                     | numru >= 0 jew `null`                                                  | Baġit rolling ta' 5 sigħat f'USD, infurzat bħall-limiti ta' kuljum u ta' kull ġimgħa (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` jindika meta l-eqdem nefqa fit-tieqa tiskadi, u dan jista' jħalli ċavetta ferm lil hinn mil-limitu tagħha xorta waħda mblukkata. |
+| `chaosModeEnabled`                          | boolean                                                                |                                                                                                                                                                                                                                                                                            |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1263,165 +1481,201 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
   -d '{ "allowAutoCombos": false, "catalogScope": "combos" }'
 ```
 
-### Settings
+### Settings tal-konfigurazzjoni
 
-| Endpoint                              | Metodu        | Deskrizzjoni                                                                                                                                                                                                                                                                                   |
-| ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Settings ġenerali. Iċ-ċwievet tal-politika tas-sigurtà (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) jeħtieġu `currentPassword` u kredenzjali tal-operatur — ċwievet API u tokens `oma_` jiksbu `403`; kull mutazzjoni teħtieġ l-ambitu `admin` access-token |
-| `/api/settings/proxy`                 | GET/PUT       | Konfigurazzjoni tal-prokura tan-netwerk                                                                                                                                                                                                                                                        |
-| `/api/settings/proxy/test`            | POST          | Ittestja l-konnessjoni tal-prokura                                                                                                                                                                                                                                                             |
-| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                         |
-| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** talba** mod ta' kitba mill-ġdid (passthrough / auto-strip / custom / adattivi). Indipendenti mill-kompressjoni. Ara [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                   |
-| `/api/settings/system-prompt`         | GET/PUT       | Sistema globali fil-pront                                                                                                                                                                                                                                                                      |
-| `/api/settings/compression`           | GET/PUT       | Konfigurazzjoni tal-kompressjoni globali                                                                                                                                                                                                                                                       |
-| `/api/settings/purge-request-history` | POST          | Ringieli ċari tar-reġistru tat-talbiet u artifacts lokali tar-reġistru tas-sejħiet                                                                                                                                                                                                             |
+| Endpoint                              | Method        | Deskrizzjoni                                                                                                                                                                                                                                                                                                |
+| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Settings ġenerali. Iċ-ċwievet tal-politika tas-sigurtà (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) jeħtieġu `currentPassword` u kredenzjali ta’ operatur — iċ-ċwievet tal-API u t-tokens `oma_` jiksbu `403`; kull tibdil jeħtieġ l-ambitu ta’ aċċess `admin` tat-token |
+| `/api/settings/proxy`                 | GET/PUT       | Konfigurazzjoni tal-proxy tan-netwerk                                                                                                                                                                                                                                                                       |
+| `/api/settings/proxy/test`            | POST          | Ittestja l-konnessjoni tal-proxy                                                                                                                                                                                                                                                                            |
+| `/api/settings/ip-filter`             | GET/PUT       | Lista ta’ permessi/imblukkar tal-indirizzi IP                                                                                                                                                                                                                                                               |
+| `/api/settings/thinking-budget`       | GET/PUT       | Mod ta’ kitba mill-ġdid tat-**talba** għall-ħsieb/irraġunar (passthrough / auto-strip / custom / adaptive). Indipendenti mill-kompressjoni. Ara [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                         |
+| `/api/settings/system-prompt`         | GET/PUT       | Prompt tas-sistema globali                                                                                                                                                                                                                                                                                  |
+| `/api/settings/compression`           | GET/PUT       | Konfigurazzjoni tal-kompressjoni globali                                                                                                                                                                                                                                                                    |
+| `/api/settings/purge-request-history` | POST          | Neħħi r-ringieli tal-log tat-talbiet u l-artifatti lokali tal-log tas-sejħiet                                                                                                                                                                                                                               |
 
 ### Kuntest u Kompressjoni
 
-| Endpoint                               | Metodu         | Deskrizzjoni                                                                          |
-| -------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Preview off/lite/standard/aggressive/ultra/RTK/stacked compression                    |
-| `/api/compression/language-packs`      | GET            | Elenka l-pakketti tal-lingwa Caveman disponibbli                                      |
-| `/api/compression/rules`               | GET            | Elenka l-metadejta tar-regola Caveman                                                 |
-| `/api/context/caveman/config`          | GET/PUT        | Psewdonimu ta' settings speċifiċi għal Caveman                                        |
-| `/api/context/rtk/config`              | GET/PUT        | Settings speċifiċi għall-RTK, inklużi filtri tad-dwana u żamma tal-output mhux maħdum |
-| `/api/context/rtk/filters`             | GET            | katalgu tal-filtri RTK u dijanjostiċi tal-filtri apposta                              |
-| `/api/context/rtk/test`                | POST           | Mexxi RTK preview/test kontra tagħbija ta' test                                       |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Aqra l-output mhux ipproċessat miżmum bil-pointer id                                  |
-| `/api/context/combos`                  | GET/POST       | Compression combo list/create                                                         |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Compression combo detail/update/delete                                                |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Assenja combos tal-kompressjoni għal combos tar-routing                               |
-| `/api/context/analytics`               | GET            | Psewdonimi tal-analiżi tal-kompressjoni                                               |
+| Endpoint                               | Method         | Deskrizzjoni                                                                                      |
+| -------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | Ara preview tal-kompressjoni off/lite/standard/aggressive/ultra/RTK/stacked                       |
+| `/api/compression/language-packs`      | GET            | Elenka l-pakketti tal-lingwi Caveman disponibbli                                                  |
+| `/api/compression/rules`               | GET            | Elenka l-metadejta tar-regoli Caveman                                                             |
+| `/api/context/caveman/config`          | GET/PUT        | Alias tas-settings speċifiċi għal Caveman                                                         |
+| `/api/context/rtk/config`              | GET/PUT        | Settings speċifiċi għal RTK, inklużi filtri personalizzati u ż-żamma tal-output mhux ipproċessat  |
+| `/api/context/rtk/filters`             | GET            | Katalgu tal-filtri RTK u dijanjostika tal-filtri personalizzati                                   |
+| `/api/context/rtk/test`                | POST           | Mexxi preview/test ta’ RTK fuq payload ta’ test                                                   |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Aqra output mhux ipproċessat, imneħħi minnu d-dejta sensittiva, miżmum permezz tal-ID tal-pointer |
+| `/api/context/combos`                  | GET/POST       | Lista/ħolqien ta’ kombinazzjonijiet ta’ kompressjoni                                              |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Dettalji/aġġornament/tħassir tal-kombinazzjoni ta’ kompressjoni                                   |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Assenja kombinazzjonijiet ta’ kompressjoni lil kombinazzjonijiet tar-routing                      |
+| `/api/context/analytics`               | GET            | Alias tal-analitika tal-kompressjoni                                                              |
 
 ### Monitoraġġ
 
-| Endpoint                             | Metodu     | Deskrizzjoni                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Traċċar attiv tas-sessjoni                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/rate-limits`                   | GET        | Limiti tar-rata għal kull kont                                                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/monitoring/health`             | GET        | Sommarju tal-fornitur tal-kontroll tas-saħħa + (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Il-fehma tal-ġestjoni tinkludi `credentialHealth`: sonda-cache scalars, `failedConnections` meta `failed>0`, u `staleDbNonOkCount` (SQLite sticky `test_status`, mhux il-gauge). Ara [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Cache stats / ċara                                                                                                                                                                                                                                                                                                                                                                                              |
-| `/api/modality-bridge/stats`         | GET        | `attempts` fil-memorja , suċċessi/`bridged`, fallimenti, hits tal-cache, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` denominat mill-kampjun , u l-ħin tal-aħħar użu (reset mal-bidu mill-ġdid; awth tal-ġestjoni)                                                                                                                                                                                    |
-| `/api/modality-bridge/video/runtime` | GET        | Strict trusted-loopback check qabel ġestjoni auth/probe; disponibbiltà u verżjonijiet sanitizzati FFmpeg/ffprobe (no-store)                                                                                                                                                                                                                                                                                     |
-| `/api/modality-bridge/video/extract` | POST       | Broker tal-byte loopback awtentikat intern; 50 MiB input, bounded queue/32 MiB output, `503` kapaċità, `499` disconnect, `504` skadenza; mhux public upload API                                                                                                                                                                                                                                                 |
+| Endpoint                             | Metodu     | Deskrizzjoni                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Traċċar tas-sessjonijiet attivi                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/rate-limits`                   | GET        | Limiti tar-rata għal kull kont                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/monitoring/health`             | GET        | Kontroll tal-istat + sommarju tal-fornituri (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Il-veduta tal-ġestjoni tinkludi `credentialHealth`: skalari tal-cache tal-probes, `failedConnections` meta `failed>0`, u `staleDbNonOkCount` (il-`test_status` persistenti ta' SQLite, mhux il-gauge). Ara [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Statistika tal-cache / ikklerja l-cache                                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/modality-bridge/stats`         | GET        | `attempts`, suċċessi/`bridged`, fallimenti, hits tal-cache, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` denominat bil-kampjuni, u l-ħin tal-aħħar użu fil-memorja (jiġi rrisettjat wara restart; awtentikazzjoni tal-ġestjoni)                                                                                                                                                                                          |
+| `/api/modality-bridge/video/runtime` | GET        | Kontroll strett ta' loopback fdat qabel l-awtentikazzjoni/probe tal-ġestjoni; disponibbiltà u verżjonijiet sanitizzati ta' FFmpeg/ffprobe (no-store)                                                                                                                                                                                                                                                                               |
+| `/api/modality-bridge/video/extract` | POST       | Broker intern awtentikat tal-bytes għal loopback fdat; input ta' 50 MiB, kju limitat/output ta' 32 MiB, kapaċità `503`, skonnessjoni `499`, skadenza `504`; mhuwiex API pubbliku għall-upload                                                                                                                                                                                                                                      |
 
-### drill-down tal-qafas tal-vidjo
+### Analiżi dettaljata tal-frejms tal-vidjo
 
-`GET /api/v1/video-bridge/drilldown` jaqra manku opak marbut mal-kerrej ritornat `x-omniroute-video-drilldown` wara talba ta' Video Bridge mogħtija b'mod espliċitu. Kemm il-qari kif ukoll `DELETE` dejjem jeħtieġu ċavetta API valida u l-permess `modalityBridgeVideoDrilldownRemoteEnabled` indipendenti tal-operatur. Iż-żamma tal-produzzjoni teħtieġ addizzjonalment `modalityBridgeVideoDrilldownEnabled` u `drilldown: true` strett għal kull parti. Jekk iċ-ċavetta għandha lista ta' permessi ta' endpoint mhux vojta, għandha tinkludi `video` kemm għal GET kif ukoll DELETE, kemm jekk min iċempel juża `/v1` jew `/api/v1`.
+`GET /api/v1/video-bridge/drilldown` jaqra handle opak marbut mat-tenant li jiġi rritornat f'
+`x-omniroute-video-drilldown` wara talba tal-Video Bridge li għaliha jkun ingħata kunsens espliċitu.
+Kemm il-qari kif ukoll `DELETE` dejjem jeħtieġu API key valida u l-permess indipendenti tal-operatur
+`modalityBridgeVideoDrilldownRemoteEnabled`. Iż-żamma fil-produzzjoni teħtieġ ukoll
+`modalityBridgeVideoDrilldownEnabled` u `drilldown: true` strett għal kull parti.
+Jekk iċ-ċavetta jkollha allowlist ta' endpoints mhux vojta, din trid tinkludi `video` kemm għal
+GET kif ukoll għal DELETE, irrispettivament minn jekk min iċempel jużax `/v1` jew `/api/v1`.
 
-GET query: required `handle`; `variant` fakultattiv (`preview`, `standard`, `detail`), `limit` (1–8; `frames` tal-wirt huwa aċċettat iżda ma jistax jiġi kkombinat ma `limit`), `page` ibbażat fuq żero, u `start`/`end` sekondi. Meta jiġu forniti ż-żewġ limiti ta' fokus, `end` għandu jkun akbar minn `start`. Duplicate/unknown query keys huma miċħuda. Risposti b'suċċess fihom `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant`, u `focusWindow` fakultattiv ; JSON no-store huwa limitat għal 32 MiB inkluż Base64. L-output ta 'daqs eċċessiv jirritorna 413; titlob inqas frejms.
+Mistoqsija GET: `handle` meħtieġ; `variant` fakultattiv (`preview`, `standard`, `detail`),
+`limit` (1–8; `frames` legat huwa aċċettat iżda ma jistax jintuża flimkien ma' `limit`),
+`page` ibbażat fuq żero, u sekondi `start`/`end`. Meta jiġu pprovduti ż-żewġ limiti tal-fokus,
+`end` irid ikun akbar minn `start`. Ċwievet tal-mistoqsija duplikati/mhux magħrufa jiġu rrifjutati.
+Tweġibiet ta' suċċess fihom `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant`, u `focusWindow` fakultattiv; JSON no-store huwa limitat għal
+32 MiB inkluż Base64. Output kbir wisq jirritorna 413; itlob inqas frejms.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` jirritorna `{ "removed": 0|1 }`. Mhux magħruf, skadut u cross-key GETs huma indistingwibbli 404 tweġibiet; cross-key DELETE ma jistax ineħħi d-dħul tas-sid. Aċċess b'diżabilità jirritorna 403, awtentikazzjoni missing/invalid 401, mistoqsijiet invalidi 400, kanċellazzjoni 499 u żbalji temporanji 503. Il-mankijiet huma proċess lokali, jiskadu wara għaxar minuti, u ma jkampawx mill-ġdid. Mankijiet ġodda jużaw `v1.` flimkien ma 'token Base64URL każwali ta' 32 byte; jinżammu biss token hashes. Legacy 64-hex tokens jibqgħu sintattikament jinqraw għall-kompatibilità. Ara [l-guardrails tal-Pont tal-Vidjo](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) għall-kunsens, il-kwoti u d-dettalji tad-derivazzjoni tal-varjanti.
+`DELETE /api/v1/video-bridge/drilldown?handle=...` jirritorna `{ "removed": 0|1 }`.
+GETs mhux magħrufa, skaduti u bejn ċwievet jirritornaw risposti 404 li ma jistgħux jiġu distinti minn xulxin;
+DELETE bejn ċwievet ma jistax ineħħi l-entrata tas-sid. Aċċess diżattivat jirritorna 403,
+awtentikazzjoni nieqsa/invalidata 401, mistoqsijiet invalidi 400, kanċellazzjoni 499 u żbalji temporanji 503.
+Il-handles huma lokali għall-proċess, jiskadu wara għaxar minuti, u ma jibqgħux jeżistu wara restart.
+Handles ġodda jużaw `v1.` flimkien ma' token Base64URL każwali ta' 32 byte; jinżammu biss il-hashes tat-tokens.
+Tokens legati b'64 karattru eżadeċimali jibqgħu jinqraw sintattikament għall-kompatibbiltà.
+Ara [Il-miżuri ta' sigurtà tal-Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
+għad-dettalji dwar il-kunsens, il-kwoti u d-derivazzjoni tal-varjanti.
 
-### Backup & Export/Import
+### Backup u Esportazzjoni/Importazzjoni
 
-| Endpoint                    | Metodu | Deskrizzjoni                                                                        |
-| --------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Lista backups disponibbli                                                           |
-| `/api/db-backups`           | PUT    | Oħloq backup manwali                                                                |
-| `/api/db-backups`           | POST   | Irrestawra minn backup speċifiku                                                    |
-| `/api/db-backups`           | PATCH  | Issejvja s-settings taż-żamma tal-backup (l-operatur biss)                          |
-| `/api/db-backups`           | DELETE | Aqla 'backups maħżuna għas-settings ta' żamma (tal-operatur biss)                   |
-| `/api/db-backups/export`    | GET    | Niżżel id-database bħala fajl .sqlite                                               |
-| `/api/db-backups/import`    | POST   | Ittella fajl .sqlite biex tissostitwixxi d-database (`?dryRun=true` jivvalida biss) |
-| `/api/db-backups/exportAll` | GET    | Niżżel backup sħiħ bħala arkivju .tar.gz                                            |
+| Endpoint                    | Metodu | Deskrizzjoni                                                                         |
+| --------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `/api/db-backups`           | GET    | Elenka l-kopji ta' riżerva disponibbli                                               |
+| `/api/db-backups`           | PUT    | Oħloq kopja ta' riżerva manwali                                                      |
+| `/api/db-backups`           | POST   | Irrestawra minn kopja ta' riżerva speċifika                                          |
+| `/api/db-backups`           | PATCH  | Issejvja s-settings taż-żamma tal-kopji ta' riżerva (operatur biss)                  |
+| `/api/db-backups`           | DELETE | Neħħi l-kopji ta' riżerva maħżuna skont is-settings taż-żamma (operatur biss)        |
+| `/api/db-backups/export`    | GET    | Niżżel id-database bħala fajl .sqlite                                                |
+| `/api/db-backups/import`    | POST   | Ittella' fajl .sqlite biex tissostitwixxi d-database (`?dryRun=true` jivvalida biss) |
+| `/api/db-backups/exportAll` | GET    | Niżżel kopja ta' riżerva sħiħa bħala arkivju .tar.gz                                 |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` u `/api/settings/export-json` jagħtu kull kredenzjali maħżuna, għalhekk jeħtieġu s-sessjoni tad-dashboard jew CLI lokali (jew il-login diżattivat). ċwievet API ta 'kwalunkwe ambitu u tokens ta' aċċess `oma_` jiksbu `403`. Ir-restawr iżommu l-istess limitu: `POST /api/db-backups/import` (`dryRun=true` inkluż), `POST /api/db-backups` (restore by id) u `POST /api/settings/import-json` jissostitwixxu d-database jew is-settings ħajjin, għalhekk kredenzjali tal-magna tikseb `403` hemm ukoll; `omniroute sync import` jibgħat il-kredenzjali CLI lokali. Hekk ukoll `DELETE /api/db-backups` (backups maħżuna prune) u `PATCH /api/db-backups` (settings ta 'żamma: il-valuri persistenti jmexxu ż-żbir awtomatiku wara kull backup). L-elenkar (`GET`) u l-ħolqien ta 'backup manwali (`PUT`) iżommu l-awtifikazzjoni tal-ġestjoni ordinarja.
+`/api/db-backups/export`, `/api/db-backups/exportAll` u `/api/settings/export-json` jipprovdu
+kull kredenzjal maħżun, għalhekk jeħtieġu s-sessjoni tad-dashboard jew is-CLI lokali (jew li
+l-login ikun diżattivat). Iċ-ċwievet API ta' kwalunkwe skop u t-tokens ta' aċċess `oma_` jirċievu
+`403`. Ir-restawr għandu l-istess konfini: `POST /api/db-backups/import` (inkluż `dryRun=true`),
+`POST /api/db-backups` (restawr bl-id) u `POST /api/settings/import-json` jissostitwixxu d-database
+attiva jew is-settings, għalhekk kredenzjal tal-magna jirċievi `403` hemm ukoll; `omniroute sync import`
+jibgħat il-kredenzjal tas-CLI lokali. L-istess japplika għal `DELETE /api/db-backups` (it-tneħħija
+tal-kopji ta' riżerva maħżuna) u `PATCH /api/db-backups` (is-settings taż-żamma:
+l-valuri persistenti jmexxu t-tneħħija awtomatika wara kull kopja ta' riżerva). L-elenkar (`GET`) u
+l-ħolqien ta' kopja ta' riżerva manwali (`PUT`) iżommu l-awtentikazzjoni ordinarja tal-ġestjoni.
 
-### Sinkronizzazzjoni tas-Cloud
+L-unika eċċezzjoni għal "kull kredenzjal maħżun" hija s-sigriet ta' ċavetta API proprjetà
+tas-sistema (`source = "system"`): iż-żewġ downloads tad-database jissostitwuh b'marka mhux sigrieta,
+u l-esportazzjoni tal-JSON tas-settings tħalli ċ-ċavetta barra. Għalhekk, ir-restawr ta' fajl imniżżel
+iħalli ċ-ċwievet tas-sistema mhux użabbli; ir-restawr ta' kopja ta' riżerva tas-server bl-id
+(`POST /api/db-backups`) iżommhom.
 
-| Endpoint               | Metodu  | Deskrizzjoni                                   |
-| ---------------------- | ------- | ---------------------------------------------- |
-| `/api/sync/cloud`      | Diversi | Operazzjonijiet ta' sinkronizzazzjoni tas-sħab |
-| `/api/sync/initialize` | POST    | Inizjalizza sinkronizzazzjoni                  |
-| `/api/cloud/*`         | Diversi | Ġestjoni tal-cloud                             |
+### Sinkronizzazzjoni mal-Cloud
 
-### Mini
+| Endpoint               | Metodu  | Deskrizzjoni                                    |
+| ---------------------- | ------- | ----------------------------------------------- |
+| `/api/sync/cloud`      | Various | Operazzjonijiet ta' sinkronizzazzjoni mal-Cloud |
+| `/api/sync/initialize` | POST    | Inizjalizza s-sinkronizzazzjoni                 |
+| `/api/cloud/*`         | Various | Ġestjoni tal-Cloud                              |
 
-| Endpoint                   | Metodu | Deskrizzjoni                                                          |
-| -------------------------- | ------ | --------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | Aqra Cloudflare Quick Tunnel install/runtime status għad-dashboard    |
-| `/api/tunnels/cloudflared` | POST   | Ippermetti jew itfi Cloudflare Quick Tunnel (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET    | Aqra ngrok Tunnel runtime status għad-dashboard                       |
-| `/api/tunnels/ngrok`       | POST   | Ippermetti jew iddiżattiva l-Mina ngrok (`action=enable/disable`)     |
+### Mini ta' Konnessjoni
 
-### CLI Għodda
+| Endpoint                   | Metodu | Deskrizzjoni                                                                         |
+| -------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `/api/tunnels/cloudflared` | GET    | Aqra l-istatus tal-installazzjoni/runtime tal-Cloudflare Quick Tunnel għad-dashboard |
+| `/api/tunnels/cloudflared` | POST   | Attiva jew iddiżattiva l-Cloudflare Quick Tunnel (`action=enable/disable`)           |
+| `/api/tunnels/ngrok`       | GET    | Aqra l-istatus tar-runtime tal-ngrok Tunnel għad-dashboard                           |
+| `/api/tunnels/ngrok`       | POST   | Attiva jew iddiżattiva n-ngrok Tunnel (`action=enable/disable`)                      |
 
-| Endpoint                           | Metodu | Deskrizzjoni        |
-| ---------------------------------- | ------ | ------------------- |
-| `/api/cli-tools/claude-settings`   | GET    | Claude CLI status   |
-| `/api/cli-tools/codex-settings`    | GET    | Codex CLI status    |
-| `/api/cli-tools/droid-settings`    | GET    | Droid CLI status    |
-| `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI status |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Generic CLI runtime |
+### Għodod tas-CLI
 
-tweġibiet CLI jinkludu: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+| Endpoint                           | Metodu | Deskrizzjoni                   |
+| ---------------------------------- | ------ | ------------------------------ |
+| `/api/cli-tools/claude-settings`   | GET    | L-istatus tas-CLI ta' Claude   |
+| `/api/cli-tools/codex-settings`    | GET    | L-istatus tas-CLI ta' Codex    |
+| `/api/cli-tools/droid-settings`    | GET    | L-istatus tas-CLI ta' Droid    |
+| `/api/cli-tools/openclaw-settings` | GET    | L-istatus tas-CLI ta' OpenClaw |
+| `/api/cli-tools/runtime/[toolId]`  | GET    | Runtime ġeneriku tas-CLI       |
 
-### ACP Aġenti
+It-tweġibiet tas-CLI jinkludu: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-| Endpoint          | Metodu | Deskrizzjoni                                                  |
-| ----------------- | ------ | ------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Elenka l-aġenti kollha misjuba (built-in + custom) bl-istatus |
-| `/api/acp/agents` | POST   | Żid aġent tad-dwana jew aġġorna l-cache ta 'skoperta          |
-| `/api/acp/agents` | DELETE | Neħħi aġent tad-dwana permezz tal-param tal-mistoqsija `id`   |
+### Aġenti ACP
 
-Ir-rispons GET jinkludi `agents[]` (id, isem, binarju, verżjoni, installat, protokoll, isCustom) u `summary` (total, installat, notFound, builtIn, custom).
+| Endpoint          | Metodu | Deskrizzjoni                                                             |
+| ----------------- | ------ | ------------------------------------------------------------------------ |
+| `/api/acp/agents` | GET    | Elenka l-aġenti kollha misjuba (inkorporati + personalizzati) bl-istatus |
+| `/api/acp/agents` | POST   | Żid aġent personalizzat jew aġġorna l-cache tas-sejbien                  |
+| `/api/acp/agents` | DELETE | Neħħi aġent personalizzat bil-parametru tal-mistoqsija `id`              |
+
+It-tweġiba ta' GET tinkludi `agents[]` (id, name, binary, version, installed, protocol, isCustom) u
+`summary` (total, installed, notFound, builtIn, custom).
 
 ### Reżiljenza u Limiti tar-Rata
 
-| Endpoint                          | Metodu    | Deskrizzjoni                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | kju talba Get/update, cooldown tal-konnessjoni, breaker tal-fornitur, u settings ta' stennija                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/resilience/reset`           | POST      | Reset circuit breakers tal-fornitur                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/resilience/model-cooldowns` | GET       | Elenka lockouts attivi għal kull (fornitur, konnessjoni, mudell), magħżula skont il-ħin li jifdal                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/resilience/model-cooldowns` | DELETE    | Ċara mudell lockout — body `{provider, model}` jew `{all: true}` biex timsaħ kollox                                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/rate-limits`                | GET/POST  | Stat tal-limitu tar-rata għal kull kont (GET) jew toggle protezzjoni tal-limitu tar-rata għal konnessjoni (POST `{connectionId, enabled}`). Mogħdija tal-kitba appoġġjata għal `rateLimitProtection` (qatt modifikat permezz ta' `PUT /api/providers/[id]`). Nota: `enabled: false` jiddiżattiva protezzjoni espliċita iżda ma jagħżilx konnessjoni attiva API-key barra mix-xibka ta' sikurezza globali awto-enable (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Konfigurazzjoni tal-limitu tar-rata globali (deprecated; alias għal `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                             |
+| Endpoint                          | Metodu    | Deskrizzjoni                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | Ikseb/aġġorna l-kju tat-talbiet, il-perjodu ta’ tkessiħ tal-konnessjoni, il-circuit breaker tal-fornitur, u s-settings ta’ stennija                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/resilience/reset`           | POST      | Irrisettja l-circuit breakers tal-fornituri                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `/api/resilience/model-cooldowns` | GET       | Elenka l-lockouts attivi għal kull (fornitur, konnessjoni, mudell), magħżulin skont il-ħin li fadal                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/resilience/model-cooldowns` | DELETE    | Ħassar lockout ta’ mudell — body `{provider, model}` jew `{all: true}` biex tħassar kollox                                                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/rate-limits`                | GET/POST  | L-istatus tal-limitu tar-rata għal kull kont (GET) jew aqleb il-protezzjoni tal-limitu tar-rata għal konnessjoni (POST `{connectionId, enabled}`). Mogħdija ta’ kitba appoġġjata għal `rateLimitProtection` (qatt ma jiġi modifikat permezz ta’ `PUT /api/providers/[id]`). Nota: `enabled: false` tiddiżattiva l-protezzjoni espliċita iżda ma teskludix konnessjoni attiva b’ċavetta API min-netwerk globali ta’ sikurezza għall-attivazzjoni awtomatika (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Konfigurazzjoni globali tal-limitu tar-rata (skaduta; alias għal `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                                                      |
 
-> L-erba’ rotot `/api/resilience/*` jehtieg** awtorizzazzjoni tal-ġestjoni** (`requireManagementAuth`). Ara [Reżiljenza (estiż)](#resilience-extended) għal tqassim sħiħ tal-interruttur tal-fornitur vs cooldown tal-konnessjoni vs lockout tal-mudell.
+> L-erba’ rotot kollha ta’ `/api/resilience/*` jeħtieġu **awtentikazzjoni tal-ġestjoni** (`requireManagementAuth`). Ara [Reżiljenza (estiża)](#resilience-extended) għal spjegazzjoni sħiħa tad-differenza bejn il-circuit breaker tal-fornitur, il-perjodu ta’ tkessiħ tal-konnessjoni, u l-lockout tal-mudell.
 
 ### Evalwazzjonijiet
 
-| Endpoint     | Metodu   | Deskrizzjoni                         |
-| ------------ | -------- | ------------------------------------ |
-| `/api/evals` | GET/POST | Lista eval suites / run evalwazzjoni |
+| Endpoint     | Metodu   | Deskrizzjoni                                         |
+| ------------ | -------- | ---------------------------------------------------- |
+| `/api/evals` | GET/POST | Elenka suites ta’ evalwazzjoni / agħmel evalwazzjoni |
 
 ### Politiki
 
-| Endpoint        | Metodu          | Deskrizzjoni                    |
-| --------------- | --------------- | ------------------------------- |
-| `/api/policies` | GET/POST/DELETE | Immaniġġja l-politiki tar-rotot |
+| Endpoint        | Metodu          | Deskrizzjoni                      |
+| --------------- | --------------- | --------------------------------- |
+| `/api/policies` | GET/POST/DELETE | Immaniġġja l-politiki tar-routing |
 
 ### Konformità
 
-| Endpoint                    | Metodu | Deskrizzjoni                                   |
-| --------------------------- | ------ | ---------------------------------------------- |
-| `/api/compliance/audit-log` | GET    | Ġurnal tal-verifika tal-konformità (l-aħħar N) |
+| Endpoint                    | Metodu | Deskrizzjoni                                     |
+| --------------------------- | ------ | ------------------------------------------------ |
+| `/api/compliance/audit-log` | GET    | Reġistru tal-awditjar tal-konformità (l-aħħar N) |
 
-### v1beta (Kompatibbli ma' Gemini)
+### v1beta (Kompatibbli ma’ Gemini)
 
-| Endpoint                   | Metodu | Deskrizzjoni                      |
-| -------------------------- | ------ | --------------------------------- |
-| `/v1beta/models`           | GET    | Lista mudelli fil-format Gemini   |
-| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` endpoint |
+| Endpoint                   | Metodu | Deskrizzjoni                           |
+| -------------------------- | ------ | -------------------------------------- |
+| `/v1beta/models`           | GET    | Elenka l-mudelli fil-format ta’ Gemini |
+| `/v1beta/models/{...path}` | POST   | Endpoint ta’ Gemini `generateContent`  |
 
-Dawn l-endpoints jirriflettu l-format API ta' Gemini għal klijenti li jistennew kompatibilità nattiva Gemini SDK.
+Dawn l-endpoints jirriflettu l-format tal-API ta’ Gemini għal klijenti li jistennew kompatibbiltà nattiva mal-SDK ta’ Gemini.
 
-### Internal / System APIs
+### APIs Interni / tas-Sistema
 
-| Endpoint                 | Metodu | Deskrizzjoni                                                                |
-| ------------------------ | ------ | --------------------------------------------------------------------------- |
-| `/api/init`              | GET    | Ibda servizzi ta' sinkronizzazzjoni fl-isfond (awtifikazzjoni tal-ġestjoni) |
-| `/api/tags`              | GET    | Tikketti tal-mudell kompatibbli ma' Ollama (għall-klijenti Ollama )         |
-| `/api/restart`           | POST   | Trigger graceful server restart                                             |
-| `/api/shutdown`          | POST   | Trigger għeluq graceful tas-server                                          |
-| `/api/system/env/repair` | POST   | Tiswija OAuth provider ambjentali varjabbli                                 |
-| `/api/system/version`    | GET    | verżjoni Current/latest, status ta 'aġġornament, kanal ta' rilaxx           |
-| `/api/system/version`    | POST   | Ibda aġġornament konxju tal-iskjerament għall-aħħar verżjoni                |
+| Endpoint                 | Metodu | Deskrizzjoni                                                                        |
+| ------------------------ | ------ | ----------------------------------------------------------------------------------- |
+| `/api/init`              | GET    | Ibda s-servizzi ta’ sinkronizzazzjoni fl-isfond (awtentikazzjoni tal-ġestjoni)      |
+| `/api/tags`              | GET    | Tags tal-mudelli kompatibbli ma’ Ollama (għall-klijenti ta’ Ollama)                 |
+| `/api/restart`           | POST   | Ibda mill-ġdid is-server b’mod ordinat                                              |
+| `/api/shutdown`          | POST   | Itfi s-server b’mod ordinat                                                         |
+| `/api/system/env/repair` | POST   | Issewwi l-varjabbli tal-ambjent tal-fornitur OAuth                                  |
+| `/api/system/version`    | GET    | Il-verżjoni kurrenti/aktar reċenti, l-istatus tal-aġġornament, u l-kanal tar-rilaxx |
+| `/api/system/version`    | POST   | Ibda aġġornament konxju tal-iskjerament għall-verżjoni l-aktar reċenti              |
 
-> **Nota:** Dawn l-endpoints jintużaw internament mis-sistema jew għall-kompatibilità tal-klijent Ollama. Normalment ma jissejħux mill-utenti finali.
+> **Nota:** Dawn l-endpoints jintużaw internament mis-sistema jew għall-kompatibbiltà mal-klijenti ta’ Ollama. Normalment ma jissejħux mill-utenti finali.
 
-### OAuth Tiswija tal-Ambjent _(v3.6.1 +)_
+### Tiswija tal-Ambjent OAuth _(v3.6.1+)_
 
 ```bash
 POST /api/system/env/repair
@@ -1432,7 +1686,7 @@ Content-Type: application/json
 }
 ```
 
-Tiswijiet varjabbli ambjentali OAuth nieqsa jew korrotta għal fornitur speċifiku. Ritorni:
+Isewwi varjabbli tal-ambjent OAuth nieqsa jew korrotta għal fornitur speċifiku. Jirritorna:
 
 ```json
 {
@@ -1442,13 +1696,13 @@ Tiswijiet varjabbli ambjentali OAuth nieqsa jew korrotta għal fornitur speċifi
 }
 ```
 
-### Verżjoni u Kanal Rilaxx
+### Verżjoni u Kanal tar-Rilaxx
 
 ```bash
 GET /api/system/version
 ```
 
-Rotta ta' ġestjoni tal-loopback biss (awtifikazzjoni tal-amministratur). Jirritorna l-verżjoni li qed taħdem, l-aħħar verżjoni ppubblikata u l-istatus ta’ aġġornament awtomatiku. `releaseChannel` u `channels` huma oqsma addittivi (rail 3.8.54); `channel` iżomm it-tifsira tiegħu — il-mod ta' skjerament li juża l-aġġornament tad-dashboard (`npm`, `source` jew `docker-compose`).
+Rotta ta’ ġestjoni aċċessibbli biss permezz ta’ loopback (awtentikazzjoni tal-amministratur). Tirripporta l-verżjoni li qed taħdem, l-aħħar verżjoni ppubblikata u l-istatus tal-aġġornament awtomatiku. `releaseChannel` u `channels` huma oqsma addittivi (rilaxx 3.8.54); `channel` iżomm it-tifsira tiegħu — il-mod ta’ skjerament li juża l-aġġornatur tad-dashboard (`npm`, `source` jew `docker-compose`).
 
 ```json
 {
@@ -1464,10 +1718,12 @@ Rotta ta' ġestjoni tal-loopback biss (awtifikazzjoni tal-amministratur). Jirrit
 }
 ```
 
-- `releaseChannel` — npm kanal tal-build running: `nightly` għal verżjonijiet `-nightly.*`, `next` għal pre-rilaxxi oħra (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` għal verżjoni stabbli ta 'maġġur anzjani minn `channels.latest`, inkella `latest`. L-istess regoli bħal `scripts/release/dist-tag.mjs`, li jagħżel il-dist-tag npm fil-ħin tal-pubblikazzjoni.
-- `channels` — ppubblikati kap ta 'kull dist-tag, minn `npm view omniroute dist-tags` (reġistru HTTP fallback), cached bl-istess 10-minuti TTL bħala `latest`. `latest` huwa dejjem preżenti (jaqa' lura għall-qasam `latest`, imbagħad `"unavailable"`); `next`, `nightly` u `lts` jidhru biss meta dik id-dist-tag teżisti. Talba `Cache-Control: no-cache` iġedded iż-żewġ lookups.
+- `releaseChannel` — il-kanal npm tal-build li qed taħdem: `nightly` għall-verżjonijiet `-nightly.*`, `next` għal pre-rilaxxi oħra (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` għal verżjoni stabbli ta’ maġġur anzjan minn `channels.latest`, inkella `latest`. L-istess regoli bħal f’`scripts/release/dist-tag.mjs`, li jagħżel in-npm dist-tag fil-ħin tal-pubblikazzjoni.
+- `channels` — l-aħħar verżjoni ppubblikata ta’ kull dist-tag, minn `npm view omniroute dist-tags` (b’fallback HTTP għar-reġistru), miżmuma fil-cache bl-istess TTL ta’ 10 minuti bħal `latest`. `latest` ikun dejjem preżenti (jaqa’ lura għall-qasam `latest`, u mbagħad għal `"unavailable"`); `next`, `nightly` u `lts` jidhru biss meta dak id-dist-tag jeżisti. Talba b’`Cache-Control: no-cache` iġġedded iż-żewġ tfittxijiet.
 
-Il-mudell tal-kanal (`latest` = v3 sal-4.0 GA, `next` = rc, `nightly` = `develop` builds, `lts` = v3 patches wara l-4.0 GA) huwa deskritt `docs/ops/RELEASE_STRATEGY.md`.
+Meta `MANAGED_UPDATE_ROLLBACK_ENABLED` ikun attivat, `GET /api/system/version?operationId=<uuid>` minflok jirritorna l-verdet rażan ta’ aġġornament immaniġġjat (awtentikazzjoni tal-ġestjoni, `Cache-Control: no-store`; 400 għal identifikatur ifformattjat ħażin, 404 għal wieħed mhux magħruf). `status` huwa `running`, `updated`, `rolled-back`, `manual-recovery` jew `unsupported`, flimkien ma’ `phase`, iż-żewġ verżjonijiet, `runningVersion`, u, għal `manual-recovery`, `snapshotPath` u `recovery.steps`. Il-`POST` korrispondenti jwieġeb `202` b’dak l-`operationId` meta l-host ikun fl-ambitu (installazzjoni npm globali fuq Linux taħt is-servizz immaniġġjat mis-CLI); inkella jġib ruħu bħal qabel. Ara `docs/guides/CLI-INTEGRATIONS.md` għall-fluss u l-limiti tiegħu.
+
+Il-mudell tal-kanali (`latest` = v3 sal-GA ta’ 4.0, `next` = rc, `nightly` = builds ta’ `develop`, `lts` = patches ta’ v3 wara l-GA ta’ 4.0) huwa deskritt f’`docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
@@ -1479,8 +1735,20 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Ittraskrivi fajls tal-awdjo billi tuża kwalunkwe fornitur STT ikkonfigurat. L-ewwel segment tal-mogħdija jagħżel il-fornitur nattiv (`openai/…`, `deepgram/…`). Gateways li jerġgħu jesportaw mudell ta’ bejjiegħ ieħor jużaw identifikatur kwalifikat
+Ittraskrivi fajls tal-awdjo billi tuża kwalunkwe fornitur STT ikkonfigurat. L-ewwel segment tal-mogħdija jagħżel il-fornitur nattiv (`openai/…`, `deepgram/…`). Gateways li jerġgħu jesponu l-mudell ta’ bejjiegħ ieħor jużaw identifikatur kwalifikat
 (`openrouter/deepgram/nova-3`).
+
+Agħżel **Codex Transcribe (OAuth)** fit-tab **Speech to Text**, jew ibgħat
+`model=cx/transcribe` (`codex/transcribe` jaħdem ukoll). OmniRoute juża mill-ġdid konnessjoni OAuth eżistenti ta’ Codex u jibgħat ir-reġistrazzjoni lill-endpoint intern tat-traskrizzjoni ta’ ChatGPT.
+
+> **Endpoint mhux uffiċjali.** Dan mhuwiex API dokumentat ta’ OpenAI. L-awdjo jintbagħat lil
+> OpenAI taħt il-kont Codex OAuth (permezz tal-proxy kkonfigurat tal-konnessjoni), u
+> l-endpoint jista’ jinbidel jew jieqaf jaħdem mingħajr avviż. Dan huwa opt-in skont il-mudell biss:
+> `cx/transcribe` qatt ma jintgħażel awtomatikament. Użah biss għal awdjo li għandek l-awtorizzazzjoni
+> li tibgħat lil OpenAI.
+
+Dan il-mudell jaċċetta `file` multipart sa 25 MiB u 120 sekonda. L-`response_format` fakultattiv huwa `json` (default, b’qasam `text`) jew `text`. Il-lingwa, il-prompts, it-timestamps u l-formati tas-sottotitli mhumiex appoġġjati. FFmpeg jikkonverti l-awdjo lokalment għal fajl WAV mono PCM16 ta’ 16 kHz. FFmpeg għandu jkun fuq `PATH`: l-immaġni Docker default ma tinkludihx, għalhekk ibni b’`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+Mingħajr FFmpeg, it-talba tfalli b’503.
 
 **Talba:**
 
@@ -1491,7 +1759,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -F "model=openai/whisper-1"
 ```
 
-**Rispons:**
+**Tweġiba:**
 
 ```json
 {
@@ -1502,20 +1770,22 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Eżempji ta’ identifikaturi tal-mudelli:** `openai/whisper-1` (jeħtieġ ċavetta OpenAI),
+**Eżempji ta’ IDs tal-mudelli:** `openai/whisper-1` (jeħtieġ ċavetta OpenAI),
 `openrouter/deepgram/nova-3` (jeħtieġ ċavetta OpenRouter),
 `deepgram/nova-3` (jeħtieġ ċavetta nattiva ta’ Deepgram). Talba sempliċi għal
-`deepgram/nova-3` **ma** tużax OpenRouter.
+`deepgram/nova-3` ma tużax OpenRouter.
 
 **Formati appoġġjati:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** traskrizzjoni fil-modalità tal-fajl permezz tal-
-WebSocket Gemini Live (jeħtieġ ċavetta API ta’ Gemini). It-tlugħ jiġi kkonvertit għal PCM mono ta’ 16 kHz permezz ta’ `ffmpeg`
-(irid ikun fuq `PATH`, sakemm il-fajl ma jkunx diġà WAV PCM mono ta’ 16 kHz), jiġi trażmess lis-sessjoni u
-t-test finalizzat jiġi rritornat bħala `{ "text": "..." }`. Il-fields tal-formola `language` u `prompt` fakultattivi
-jintbagħtu. Limiti: uploads ta’ aktar minn 25 MiB jew awdjo dekodifikat itwal minn 10 minuti jirrispondu
-b’`413`; konverżjoni li ddum aktar minn 60 s tinqatel u tirrispondi b’`504`. Iċ-ċavetta API tintbagħat
-biss fil-header `x-goog-api-key`, qatt fil-URL tal-WebSocket.
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** traskrizzjoni fil-modalità tal-fajl permezz tal-WebSocket Gemini Live
+(jeħtieġ ċavetta API ta’ Gemini). It-tlugħ jiġi kkonvertit għal PCM mono ta’ 16 kHz b’`ffmpeg`
+(għandu jkun fuq `PATH`, sakemm il-fajl ma jkunx diġà WAV PCM mono ta’ 16 kHz), jiġi streamed lejn is-sessjoni u
+it-test finalizzat jintbagħat lura bħala `{ "text": "..." }`. Il-kampijiet tal-formola fakultattivi `language` u `prompt`
+jintbagħtu ’l quddiem. Limiti: uploads ta’ aktar minn 25 MiB jew awdjo dekodifikat itwal minn 10 minuti jwieġbu
+b’`413`; konverżjoni li ddum aktar minn 60 sekonda tinqatel u twieġeb `504`. Iċ-ċavetta API tintbagħat
+fil-header `x-goog-api-key` biss, qatt fil-URL tal-WebSocket.
+
+---
 
 ## Kompatibbiltà ma’ Ollama
 
@@ -1686,19 +1956,23 @@ Abbonamenti għal webhooks ħerġin għall-avvenimenti ta' OmniRoute (tlestija t
 
 ---
 
-## Ċwievet Reġistrati (Ġestjoni Awtomatika)
+## Ċwievet Irreġistrati (Ġestjoni Awtomatika)
 
-Użati mis-sottosistema tal-ġestjoni awtomatika taċ-ċwievet biex toħroġ u ddawwar iċ-ċwievet API kontra fornitur/kont ta' appoġġ, bi kwoti ta' kuljum/kull siegħa.
+Użati mis-sottosistema tal-ġestjoni awtomatika taċ-ċwievet biex toħroġ u ddawwar iċ-ċwievet tal-API kontra fornitur/kont ta' appoġġ, bi kwoti ta' kuljum/kull siegħa.
 
-| Metodu | Mogħdija                              | Deskrizzjoni                                                                                                                                                                                                                             |
-| ------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | Elenka ċ-ċwievet reġistrati (il-prefiss mgħotti biss)                                                                                                                                                                                    |
-| POST   | `/api/v1/registered-keys`             | Oħroġ ċavetta reġistrata ġdida — korp: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Tirritorna ċ-ċavetta mhux ipproċessata **darba waħda**. Tirritorna `429` meta l-kwota tiġi rrifjutata. |
-| GET    | `/api/v1/registered-keys/[id]`        | Irkupra l-metadejta taċ-ċavetta reġistrata (l-ebda materjal mhux ipproċessat)                                                                                                                                                            |
-| DELETE | `/api/v1/registered-keys/[id]`        | Irrivoka ċavetta reġistrata                                                                                                                                                                                                              |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | Punt tat-tmiem tar-revoka espliċitu (l-istess effett bħal DELETE)                                                                                                                                                                        |
+| Method | Path                                  | Description                                                                                                                                                                                                                                         |
+| ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | Elenka ċ-ċwievet irreġistrati (il-prefiss moħbi biss)                                                                                                                                                                                               |
+| POST   | `/api/v1/registered-keys`             | Oħroġ ċavetta irreġistrata ġdida — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Tirritorna ċ-ċavetta mhux ipproċessata **darba waħda**. Tirritorna `429` meta tiġi rrifjutata minħabba l-kwota. |
+| GET    | `/api/v1/registered-keys/[id]`        | Irkupra l-metadata ta' ċavetta irreġistrata (l-ebda materjal mhux ipproċessat)                                                                                                                                                                      |
+| DELETE | `/api/v1/registered-keys/[id]`        | Irrivoka ċavetta irreġistrata                                                                                                                                                                                                                       |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | Endpoint espliċitu għall-irtirar (l-istess effett bħal DELETE)                                                                                                                                                                                      |
+| GET    | `/api/v1/providers/[provider]/limits` | Aqra l-limiti tal-ħruġ tal-fornitur                                                                                                                                                                                                                 |
+| PUT    | `/api/v1/providers/[provider]/limits` | Issettja l-limiti tal-ħruġ tal-fornitur — body: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                                                             |
+| GET    | `/api/v1/accounts/[id]/limits`        | Aqra l-limiti tal-ħruġ tal-kont                                                                                                                                                                                                                     |
+| PUT    | `/api/v1/accounts/[id]/limits`        | Issettja l-limiti tal-ħruġ tal-kont — l-istess body bħar-rotta tal-fornitur                                                                                                                                                                         |
 
-**Awtentikazzjoni:** sessjoni ta' ġestjoni/ċavetta API (`requireManagementAuth`) — l-istess kontroll bħal `/api/keys`: sessjoni tad-dashboard, token CLI lokali, jew ċavetta API bl-ambitu `manage`/`admin`; iċ-ċwievet API għall-inferenza biss jirċievu `403`. Ara wkoll `/v1/quotas/check` u `/v1/issues/report`.
+**Awtentikazzjoni:** sessjoni/ċavetta tal-API tal-ġestjoni (`requireManagementAuth`) — l-istess kontroll bħal `/api/keys`: sessjoni tad-dashboard, it-token lokali tas-CLI, jew ċavetta tal-API bl-iskop `manage`/`admin`; iċ-ċwievet tal-API għall-inferenza biss jiksbu `403`. Ara wkoll `/v1/quotas/check` u `/v1/issues/report`.
 
 ---
 
@@ -1822,21 +2096,21 @@ Qafas tal-ħiliet biex testendi OmniRoute b’handlers eżegwibbli personalizzat
 
 ## Server MCP
 
-OmniRoute jiġi ma’ server inkorporat tal-Model Context Protocol bi 3 trasporti (stdio, SSE, streamable-http) u għodod skopati. L-endpoints tad-dashboard hawn taħt jaqraw id-dejta tal-istatus/awditjar u jagħmlu proxy għat-trasporti HTTP.
+OmniRoute jiġi ma’ server inkorporat tal-Model Context Protocol bi 3 trasporti (stdio, SSE, streamable-http) u għodod b’ambiti. L-endpoints tad-dashboard hawn taħt jaqraw id-dejta tal-istatus u tal-awditjar u jgħaddu t-trasporti HTTP.
 
-| Metodu | Mogħdija | Deskrizzjoni | | -------------------- |
+| Metodu | Mogħdija | Deskrizzjoni |
 | ------ | ---------------------- | ------------------------------------------------------------------------------------------------ | -------------------- |
-| GET | `/api/mcp/status` | Taħbit tal-qalb, trasport, stat online, l-aħħar sejħa, l-aqwa għodod, rata ta’ suċċess ta’ 24 siegħa |
-| GET | `/api/mcp/tools` | Lista ta’ għodod MCP b’`name`, `description`, `scopes`, `phase`, `auditLevel`, `sourceEndpoints` |
+| GET | `/api/mcp/status` | Sinjal ta’ ħajja, trasport, stat online, l-aħħar sejħa, l-aqwa għodod, rata ta’ suċċess ta’ 24 siegħa |
+| GET | `/api/mcp/tools` | Lista tal-għodod MCP b’`name`, `description`, `scopes`, `phase`, `auditLevel`, `sourceEndpoints` |
 | GET | `/api/mcp/sse` | Iftaħ fluss SSE għat-trasport SSE (jirritorna `503` jekk MCP ikun diżattivat jew ikun hemm nuqqas ta’ qbil fit-trasport) |
 | POST | `/api/mcp/sse` | Ibgħat frame JSON-RPC fuq it-trasport SSE |
 | GET | `/api/mcp/stream` | Iftaħ in-naħa SSE tat-trasport Streamable HTTP (messaġġi mibdija mis-server) |
 | POST | `/api/mcp/stream` | Ibgħat frame JSON-RPC fuq it-trasport Streamable HTTP |
 | DELETE | `/api/mcp/stream` | Temm sessjoni Streamable HTTP |
-| GET | `/api/mcp/audit` | Agħmel mistoqsija fir-reġistru tal-awditjar — `?limit=`, `?offset=`, `?tool=`, `?success=true                                | false`, `?apiKeyId=` |
+| GET | `/api/mcp/audit` | Fittex fil-log tal-awditjar — `?limit=`, `?offset=`, `?tool=`, `?success=true                                | false`, `?apiKeyId=` |
 | GET | `/api/mcp/audit/stats` | Statistika aggregata tal-awditjar (totali, rata ta’ suċċess, tul medju, l-aqwa għodod) |
 
-**Awtentikazzjoni:** it-trasporti `sse`/`stream` jirrispettaw il-wiċċ tal-awtentikazzjoni speċifiku għall-MCP (ċavetta API Bearer bl-iskop `mcp`); ir-rotot `status`/`tools`/`audit*` jistgħu jinqraw mid-dashboard (l-ebda awtentikazzjoni addizzjonali mhija meħtieġa lil hinn mill-aċċess għall-host tad-dashboard).
+**Awtentikazzjoni:** it-trasporti `sse`/`stream` jirrispettaw il-wiċċ tal-awtentikazzjoni speċifiku għal MCP (ċavetta API Bearer bl-ambitu `mcp`); ir-rotot `status`/`tools`/`audit*` jistgħu jinqraw mid-dashboard (mhi meħtieġa ebda awtentikazzjoni addizzjonali lil hinn milli jintlaħaq il-host tad-dashboard).
 
 > Iż-żewġ trasporti HTTP huma kkontrollati minn `settings.mcpEnabled` u `settings.mcpTransport` — nuqqas ta’ qbil fit-trasport jirritorna `400`, filwaqt li stat fejn MCP ikun diżattivat jirritorna `503`.
 

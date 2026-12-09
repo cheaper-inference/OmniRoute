@@ -4,7 +4,7 @@
 
 ---
 
-> **Zdroj pravdy:** pracovní prostor `electron/`** Poslední aktualizace:** 2026-06-28 — v3.8.40
+> **Zdroj pravdy:** pracovní prostor `electron/`
 
 OmniRoute dodává desktopovou aplikaci pro různé platformy (Windows / macOS / Linux) postavenou na**Electron 41** +** elektron-builder 26.10** . Desktopová aplikace vytvoří samostatný server Next.js jako podřízený proces, ukáže na něj `BrowserWindow` a přidá systémovou lištu, automatickou aktualizaci, most IPC a tajný bootstrap s nulovou konfigurací.
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-`main.js` i `preload.js` jsou**CommonJS `.js` soubory** , ne TypeScript. Typy na straně vykreslovače žijí v `electron/types.d.ts`.
+`main.js` i `preload.js` jsou**CommonJS `.js` soubory** , ne TypeScript. Psaní na straně rendereru žije v `electron/types.d.ts`.
 
 ## IPC most (`preload.js`)
 
@@ -149,6 +149,16 @@ Nejdůležitější:
 - `before-quit` čeká až 5 s na elegantní SIGTERM (kontrolní bod WAL ), poté odešle SIGKILL.
 - Přepínač portů v zásobníku (`20128`, `3000`, `8080`) zastaví a restartuje server a poté znovu načte BrowserWindow.
 
+### Další bezplatný port (přihlášení)
+
+Ve výchozím nastavení se vestavěný server zeptá na port `20128` a tam se zastaví. Se `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (příznak funkce vyžadující restart, ve výchozím nastavení vypnuto) zaneprázdněný `20128` nutí aplikaci zkusit `20129` na `20133`, jeden po druhém, a použít ten první, který dokáže navázat.
+
+- **Kde se čte vlajka.** Hlavním procesem Electron je CommonJS a spouští server dříve, než existuje jakákoli databáze nebo řídicí panel, takže čte příznak ze svého prostředí: prostředí procesu, `<DATA_DIR>/.env` nebo `<DATA_DIR>/server.env`. Přepsání příznaku na řídicím panelu není přečteno hlavním procesem; nastavte proměnnou prostředí a restartujte aplikaci. Zabalená aplikace nemá žádnou závislost na zod, takže hodnota příznaku a události IPC jsou ověřeny ručně v `electron/lib/localServerStartup.js` (přísný typ, rozsah portů, ohraničený kód, odpovídající token).
+- **Počítá se pouze potvrzená vazba.** Server wrapper (`server-ws.mjs`) hlásí `listening` nebo chybu naslouchání do shellu přes soukromý kanál IPC, označený tokenem pro každý pokus, že shell prochází prostředím (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Shell se přesune na další port pouze po `EADDRINUSE` hlášeném aktivním potomkem a ukončením tohoto potomka. Jiný program, který odpovídá `200` na `20128` nikdy nic neautorizuje: okno URL, tray, `port-changed`, `server-status`, `get-app-info` a serverové `PORT`/`OMNIROUTE_PORT` sledují port, který aktivní dítě potvrdil (a prošel kontrolou stavu).
+- **Rozsah.** Místní grafický režim pouze s výchozím portem. Jednoportové spouštění udržují explicitní `PORT` nebo `OMNIROUTE_PORT`, rozdělené `API_PORT`/`DASHBOARD_PORT`, vzdálený server, dev režim a headless režim. Restartuje se a přepínač portů zásobníku nadále používá potvrzený port a nikdy znovu nevyhledává. Neexistuje žádná nouzová možnost náhodného portu.
+- **Když je každý přístav zaneprázdněn** (nebo vazba selže z jiného důvodu, jako je `EACCES`) aplikace zobrazí chybové pole a místo otevření okna se ukončí.
+- **Starší balíčky.** Bundle, jehož `server-ws.mjs` nehlásí svou vazbu (starší sestavení nebo holé `server.js`), nemůže potvrdit port, takže vyhledávání zůstane vypnuté a spuštění je starší.
+
 ## Tajný bootstrap s nulovou konfigurací
 
 Při prvním spuštění hlavní proces automaticky generuje a přetrvává chybějící tajemství:
@@ -198,10 +208,10 @@ Nastavit přes `session.defaultSession.webRequest.onHeadersReceived`. Pozoruhodn
 
 ## Automatická aktualizace
 
-Používá `electron-updater` s poskytovatelem GitHub (`diegosouzapw/OmniRoute`).
+Používá `electron-updater` s poskytovatelem GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- Události předávané do vykreslovače prostřednictvím `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (se `percent`), `downloaded`, `error`
+- Události předávané vykreslovacímu modulu prostřednictvím `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (se `percent`), `downloaded`, `error`
 - `installUpdate()` zabije server a poté zavolá `autoUpdater.quitAndInstall()`
 - Přeskočeno v režimu pro vývojáře (`!app.isPackaged`)
 
@@ -210,6 +220,12 @@ Používá `electron-updater` s poskytovatelem GitHub (`diegosouzapw/OmniRoute`)
 1. `npm run build` → Next.js samostatně v `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → se přestaví do `.next/electron-standalone` a přepíše absolutní cesty uvnitř `server.js` + `required-server-files.json` takže svazek je přemístitelný.
 3. `electron-builder` balíčky `main.js`, `preload.js`, `node_modules` a `extraResources: { ../.next/electron-standalone → app }`.
+
+### Instalujte s vypnutými skripty životního cyklu
+
+Spusťte `npm ci --ignore-scripts` v `electron/`. Soubor zámku plochy nemá žádné schválené instalační háčky. Pracovní postup vydání používá stejnou kořenovou instalaci bez skriptů pro sdílenou samostatnou a záložní verzi pro každého běžce, poté před zabalením hydratuje volitelné platformy.
+
+`prepare:bundle` vyžaduje připravený balíček `better-sqlite3` a prebuild Node-API pro hostitele. Pro křížové balení nastavte `ELECTRON_TARGET_PLATFORM` a `ELECTRON_TARGET_ARCHS`, aby odpovídaly cílům instalačního programu. Vydání Linux používá `linux` a `x64,arm64` ke kontrole obou prebuild glibc.
 
 ### Stavte cíle
 
@@ -273,7 +289,7 @@ Artefakty přistávají v `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Vydání jsou publikována do GitHub Releases (`diegosouzapw/OmniRoute`), kde také `electron-updater` kontroluje nové verze.
+Vydání jsou publikována do GitHub Releases (`cheaper-inference/OmniRoute`), kde také `electron-updater` kontroluje nové verze.
 
 ## Odstraňování problémů
 

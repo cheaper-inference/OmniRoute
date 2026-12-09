@@ -4,11 +4,9 @@
 
 ---
 
-> **Sandhedskilde:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Senest opdateret:** 2026-09-02 — v3.8.51
-> **Målgruppe:** Ingeniører, der vedligeholder udbyderspecifikke stealth-integrationer.
+> **Sandhedens kilde:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Målgruppe:** Ingeniører, der vedligeholder udbyderspecifikke stealth-integrationer.
 
-OmniRoute integrerer med udbydere, hvis edge-systemer aktivt identificerer uofficielle klienter via fingerprinting (TLS JA3/JA4, headerrækkefølge, JSON-bodystruktur og integritetstokens). Denne side dokumenterer de stealth-grænseflader, OmniRoute stiller til rådighed, og hvor de er implementeret.
+OmniRoute integreres med udbydere, hvis kanter aktivt fingeraftrykker ikke-officielle klienter (TLS JA3/JA4, header-bestilling, JSON kropsform, integritetstokens). Denne side dokumenterer stealth-overflader OmniRoute afslører, og hvor de er implementeret.
 
 ## Juridisk og etisk meddelelse
 
@@ -81,103 +79,128 @@ før der hævdes paritet med en upstream-browser.
 
 ---
 
-## Claude Code Stealth-pakke
+## Claude Code Stealth Bundle
 
-Når `cliCompatMode` er slået til, omformer OmniRoute udgående Claude-anmodninger, så de ikke kan skelnes fra `claude-cli`-trafik. Tre moduler samarbejder:
+Når `cliCompatMode` er slået til, omformer OmniRoute udgående Claude anmodninger, så de ikke kan skelnes fra `claude-cli` -trafik. Tre moduler samarbejder:
 
 ### `claudeCodeFingerprint.ts`
 
-Beregner det 3 tegn lange `cc_version`-fingeraftryk, der er indlejret i faktureringsheaderen:
+Beregner det 3-char `cc_version` fingeraftryk, der er indlejret i faktureringshovedet:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (hardkodet; matcher den officielle klient)
-- Input: tegn ved indeks 4, 7 og 20 i teksten i den første brugermeddelelse + versionsstreng
-- Output: 3 tegn langt hex-præfiks
+- `FINGERPRINT_SALT = "59cf53e54c78"` (hardcoded; matcher officiel klient)
+- Input: tegn ved indeks 4, 7, 20 i den første brugermeddelelsestekst + version streng
+- Udgang: 3-char hex-præfiks
 
-### `claudeCodeCCH.ts` (hash af klientindhold)
+### `claudeCodeCCH.ts` (Client Content Hash)
 
-Integritetskontrol på serversiden, som den officielle Claude Code CLI beregner via Bun/Zig. OmniRoute genimplementerer den med `xxhash-wasm`:
+Tjek integritet på serversiden den officielle Claude kode CLI -beregninger via Bun/Zig. OmniRoute genimplementeringer med `xxhash-wasm`:
 
-1. Serialiser body med pladsholderen `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. 5 tegn langt hex med små bogstaver, udfyldt med foranstillede nuller
-4. Erstat `cch=00000;` med det beregnede token
+1. Serialiser brødteksten med `cch=00000;` pladsholder
+2. Byg hash-visningen med to almindelig tekst-erstatninger i denne rækkefølge (`hashView()`):
+   - hver match af `/"model":"[^"]*"/g` bliver `"model":""` — kampen stopper ved den første `"`, så en værdi med et undladt citat (`"model":"a\"b"`) tømmes kun op til det citat, som klienten gør
+   - hver match af `/"max_tokens":\d+,|,?"max_tokens":\d+/g` fjernes — kun numeriske værdier, på enhver dybde
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nulpolstret 5-char små hex
+5. Erstat `cch=00000;` med det beregnede token
 
 Konstanter:
 
-- Seed: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (matcher loopback-optagelser af Claude -kode 2.1.252 og 2.1.322)
 - Mønster: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Indsætter en Unicode-**zero-width joiner** (`U+200D`) efter det første tegn i "følsomme" klientnavne, så upstream-filtre ikke kan finde dem med grep. Standardordliste:
+Indsætter en Unicode** snedker i nul bredde** (`U+200D`) efter det første tegn i "følsomme" klientnavne, så upstream-filtre ikke kan gribe dem. Standard ordliste:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Anvendes på: `system`-blokke, alt `messages[].content` og `tools[].description` / `tools[].function.description`. Kan tilsidesættes af operatøren via `setSensitiveWords()`.
+Anvendt på: `system` blokke, alle `messages[].content`, og `tools[].description` / `tools[].function.description`. Operatør-overstyrelig via `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`-udbydere
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` udbydere
 
-Til tredjeparts-Anthropic-relæer, der kun accepterer trafik fra "rigtig Claude Code":
+For tredjeparts Anthropic -relæer, der kun accepterer "rigtig Claude kode"-trafik:
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` som standard
-- Indstillingen "Enable redact-thinking beta" for hver forbindelse tilføjer `redact-thinking-2026-02-12`, når en CC Compatible-upstream specifikt kræver redigerede ræsonneringsstreams
-- Indstillingen "Enable summarized thinking display" for hver forbindelse gemmer `providerSpecificData.requestDefaults.summarizeThinking` og føjer `display: "summarized"` til CC Compatible-ræsonneringsanmodninger, der ikke allerede har angivet en visningstilstand
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x-familien)
+- Per-forbindelsen "Aktiver redact-thinking beta" tilføjer `redact-thinking-2026-02-12`, når en CC -kompatibel upstream specifikt kræver redigerede tankestrømme
+- Per-forbindelsen "Aktiver opsummeret visning af visning" gemmer `providerSpecificData.requestDefaults.summarizeThinking` og tilføjer `display: "summarized"` til CC Kompatible tankeanmodninger, der ikke allerede har indstillet en visningstilstand
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x-familie)
 - Standardsti: `/v1/messages?beta=true`
 
-Relaterede moduler i samme pakke:
+Søstermoduler i samme bundt:
 
-- `claudeCodeConstraints.ts` — regler for temperatur + cachekontrol
-- `claudeCodeToolRemapper.ts` — omdannelse af værktøjsnavne
-- `claudeCodeExtraRemap.ts` — yderligere normalisering af payload
+- `claudeCodeConstraints.ts` — temperatur + cache-kontrol regler
+- `claudeCodeToolRemapper.ts` — værktøj-navn omlægning
+- `claudeCodeExtraRemap.ts` — normalisering af ekstra nyttelast
 
 ---
 
 ## Antigravity Stealth
 
-Antigravity-anmodninger bevarer kalderens tekst byte for byte. OmniRoute indsætter ikke tegn med nul bredde i prompts og omdøber eller injicerer ikke værktøjer for at efterligne en IDE-klient.
+Antigravity -anmodninger bevarer opkaldstekst byte-for-byte. OmniRoute indsætter ikke nul-bredde tegn i prompter eller rename/inject værktøjer for at efterligne en IDE klient.
 
 ### `antigravityHeaderScrub.ts`
 
-Fjerner Stainless SDK-markører (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) før videresendelse.
+Striper rustfri SDK -markører (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) før videresendelse.
 
-### ⚠️ Risiko: `ANTIGRAVITY_CREDITS=always` (høj risiko for kontoblokering)
+### ⚠️ Risiko: `ANTIGRAVITY_CREDITS=always` (konto-forbud hot spot)
 
-`ANTIGRAVITY_CREDITS=always` (anvendes af `open-sse/executors/antigravity.ts`) dirigerer **alle** anmodninger gennem Antigravity AI Credit Overages (betalte Google-kreditter) i stedet for at lade Googles gratis kvote begrænse forbruget. Dette er dokumenteret som en funktion, men det er **den absolut mest almindelige rapport om overtrædelse af servicevilkår, vi ser** — flere Google Ultra-konti er blevet blokeret med `403 / "service disabled for ToS violation" / insufficient_quota` efter at have kørt i nogle få timer med `=always`.
+`ANTIGRAVITY_CREDITS=always` (forbruges af `open-sse/executors/antigravity.ts`) ruter** hver** anmod via Antigravity AI Credit Overages (betalte Google kreditter) i stedet for at lade Google's free-tier kvote gate ting. Dette er dokumenteret som en funktion, men det er det** den mest almindelige ToS-overtrædelsesrapport, vi ser** — flere Google Ultra-konti er blevet forbudt med `403 / "service disabled for ToS violation" / insufficient_quota` efter at have kørt i et par timer med `=always`.
 
-Upstream-håndhævelsen sker på **Googles side** og er ikke noget, OmniRoute kan forhindre. Miljøvariablens navn og den eksisterende dokumentation får det til at lyde som en sikker indstilling at aktivere; det er den ikke.
+Opstrøms håndhævelse er aktiveret**Google side** , ikke noget OmniRoute kan forhindre. Env var-navnet og de eksisterende dokumenter får det til at lyde som en sikker knap at vende; det er det ikke.
 
-**Derfor udløser dette mere aggressiv registrering af misbrug end brug, der udelukkende benytter gratisniveauet:**
+**Hvorfor dette trækker misbrugsdetektion mere aggressivt end free-tier-kun-brug:**
 
-- Vedvarende automatiseret forbrug på en enkelt Google-konto markeres anderledes end brug af gratisniveauet, der rammer kvoten og stopper.
-- Kreditoverskridelser har intet loft over anmodningsfrekvensen, så en forkert konfigureret klient kan bruge flere hundrede USD på få minutter og ligne videresalg af API-nøgler eller bottrafik.
-- Flere OmniRoute-brugere, der parallelt anvender ekstra kreditter fra den samme eksterne IP-adresse, forstærker signalet.
+- Vedvarende automatiseret forbrug på en enkelt Google konto markerer anderledes end free-tier hits-quota-and-stops.
+- Kreditoverskridelser har ingen takstloft, så en forkert konfigureret klient kan brænde igennem flere hundrede USD på få minutter og ligne API-nøgle-gensalg eller bottrafik.
+- Flere OmniRoute brugere, der rammer overskudskreditter parallelt fra den samme eksterne IP forstærker signalet.
 
-**Anbefalet fremgangsmåde:**
+**Anbefalet holdning:**
 
-1. Behold standardindstillingen `ANTIGRAVITY_CREDITS=off`, medmindre operatøren udtrykkeligt accepterer risikoen for betalte kreditter og håndhævelse mod kontoen. `retry` sender først den normale anmodning og injicerer højst kreditter én gang efter en kvalificerende kvote-429; `always` injicerer kreditter ved den første anmodning.
-2. **Fordel belastningen på tværs af udbydere via Auto-Combo** (`model: "auto"` eller `kr/glm/etc`-combo) i stedet for at overbelaste en enkelt Antigravity-konto.
-3. **Angiv RPM-grænser for hver forbindelse** på Antigravity-udbyderens redigeringsside (Dashboard → Providers → Antigravity → forbindelse → frekvensgrænse). 30–60 RPM er en forsvarlig øvre grænse for vedvarende brug.
-4. **Brug stabil upstream-netværksinfrastruktur under operatørens kontrol**, og undgå at dele én konto mellem brugere eller arbejdsbelastninger, der ikke er relaterede.
-5. **Ved blokering**: indsend en appel via `support.google.com` → "Restore Workspace/Account access" med den nøjagtige `quota_exceeded`- / `service disabled`-responsbody, som Google sendte. Gendannelse kan ikke garanteres.
+1. Behold standard `ANTIGRAVITY_CREDITS=off` medmindre operatøren udtrykkeligt accepterer betalt kredit- og kontohåndhævelsesrisiko. `retry` sender den normale anmodning først og tilfører kreditter højst én gang efter en berettiget kvote 429; `always` indsætter kreditter på den første anmodning.
+2. **Fordel belastningen på tværs af udbydere via Auto-Combo** (`model: "auto"` eller `kr/glm/etc` -combo) i stedet for at mætte en enkelt Antigravity konto.
+3. **Indstil RPM -grænser pr. forbindelse** i Antigravity udbyderens redigeringsside (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM er en forsvarlig øvre grænse for vedvarende brug.
+4. **Brug stabilt, operatørstyret upstream-netværk** og undgå at dele én konto på tværs af ikke-relaterede brugere eller arbejdsbelastninger.
+5. **Hvis forbudt** : appel via `support.google.com` → "Gendan Workspace/Account adgang" med den nøjagtige `quota_exceeded` / `service disabled` -svartekst Google sendt. Restaurering er ikke garanteret.
 
-Miljøreferencen dokumenterer konsekvenserne for konto og forbrug for hver kredittilstand.
+Miljøreferencen dokumenterer konto- og forbrugskonsekvenserne for hver kredittilstand.
+
+#### Ikke kun `=always`: Antigravity OAuth routing generelt
+
+Suspensionerne er ikke begrænset til kreditoverskridelser. Rapporter i november 2026 (#19223, #19266) beskriver adskillige Google -konti suspenderet under routing gennem `antigravity` og `agy` (Antigravity CLI)-udbyderne med:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Begge udbydere autentificerer med Antigravity produktets OAuth session, hvilket er tilfældet, som dashboardets risikomeddelelse ("Denne udbyder bruger dit officielle produkt session/OAuth, som ikke er autoriseret til proxy/router brug") advarer om, før en forbindelse tilføjes. Ingen af anbefalingerne ovenfor gør denne brug autoriseret; de reducerer kun, hvor meget trafik en konto bærer.
+
+**Autoriserede API grænseflader til Gemini modeller.** Google tilbyder programmatisk adgang til Gemini gennem sin APIs, som OmniRoute understøtter som almindelige API-nøgleudbydere:
+
+| Udbyder-id | Dashboard navn            | Legitimationsoplysninger                                                       |
+| ---------- | ------------------------- | ------------------------------------------------------------------------------ |
+| `gemini`   | Gemini (Google AI Studio) | Gemini API nøgle fra Google AI Studio (gratis lag tilgængelig)                 |
+| `vertex`   | Vertex AI                 | Tjenestekonto JSON, OAuth adgangstoken eller Vertex Express API nøgle (Gemini) |
+
+Disse udbydere bruger legitimationsoplysninger Google problemer til API adgang, i modsætning til Antigravity produktsessionen. De gør ikke enhver brug i overensstemmelse med eller fjerner risikoen for håndhævelse: hver er underlagt sine egne vilkår, som operatøren skal kontrollere for deres implementering. For eksempel tillader [Gemini API Yderligere servicevilkår](https://ai.google.dev/gemini-api/terms) kun betalte tjenester, når API klienter gøres tilgængelige for brugere i Det Europæiske Økonomiske Samarbejdsområde, Schweiz eller Storbritannien, og indhold sendt til ubetalte tjenester kan bruges til at forbedre Google produkter. Vertex AI falder i stedet ind under Google Cloud-vilkårene ( [Service Specific Terms](https://cloud.google.com/terms/service-terms) ). Priser og kvoter følger disse API vilkår i stedet for et Antigravity abonnement.
+
+Operatører, der ønsker at undgå Antigravity suspenderingerne beskrevet ovenfor, bør dirigere Gemini trafik gennem en af disse udbydere i stedet for `antigravity` / `agy`, efter at have kontrolleret, at deres brug passer til udbyderens vilkår.
 
 Berøringspunkter:
 
 - `open-sse/executors/antigravity.ts` — læser `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — håndtering af legitimationsoplysninger
-- Oprindelig hændelsesrapport: Diskussion [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `src/lib/oauth/providers/antigravity.ts` — legitimation VVS
+- Original hændelsesrapport: Diskussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

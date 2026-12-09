@@ -8,124 +8,114 @@
 
 > Ktajjen ta’ mudelli li jimmaniġġjaw lilhom infushom b’punteġġ adattiv + routing awtomatiku mingħajr konfigurazzjoni
 
-## Rotot Awtomatiċi Mingħajr Konfigurazzjoni (prefiss `auto/`)
+## Zero-Config Auto-Routing (prefiss `auto/` )
 
-> **ĠDID:** M’hemmx għalfejn jinħoloq combo. Uża l-prefiss `auto/` direttament fi kwalunkwe klijent.
+Mhi meħtieġa l-ebda ħolqien ta 'combo. Uża `auto` jew varjant `auto/` direttament fil-klijent tiegħek.
 
-### Eżempji Mgħaġġla
+### Eżempji Quick
 
-| ID tal-Mudell  | Varjant | Imġiba                                                                                      |
-| -------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `auto`         | default | Il-fornituri konnessi kollha, strateġija LKGP, piżijiet ibbilanċjati                        |
-| `auto/coding`  | coding  | Piżijiet li jagħtu prijorità lill-kwalità, adattati għall-ġenerazzjoni tal-kodiċi           |
-| `auto/fast`    | fast    | Għażla ponderata b’latenza baxxa                                                            |
-| `auto/cheap`   | cheap   | Rotot ottimizzati għall-ispiża (l-inqas spiża l-ewwel)                                      |
-| `auto/offline` | offline | Jiffavorixxi lill-fornituri bl-ogħla disponibbiltà ta’ kwota                                |
-| `auto/smart`   | smart   | Prijorità lill-kwalità + rata ogħla ta’ esplorazzjoni (10%) għal skoperta aħjar tal-mudelli |
-| `auto/lkgp`    | lkgp    | LKGP espliċitu (l-istess bħall-`auto` default)                                              |
-| `auto/chaos`   | chaos   | Tqassim parallel, mudell wieħed għal kull fornitur (mhux injezzjoni ta’ ħsarat)             |
+| Mudell ID           | Imġieba                                                                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Mudelli ta’ fornituri eliġibbli, strateġija LKGP u piżijiet bilanċjati                                                                                          |
+| `auto/coding`       | Piżijiet ta' kwalità l-ewwel għal ħidmiet ta' kodifikazzjoni                                                                                                    |
+| `auto/fast`         | Jiffavorixxi latenza aktar baxxa u fornituri b'saħħithom                                                                                                        |
+| `auto/cheap`        | Piżijiet li jiffrankaw l-ispejjeż: jiffavorixxi prezzijiet tal-katalgu aktar baxxi; iżomm LKGP twaħħal, mhux strett irħas-ewwel sort                            |
+| `auto/subscription` | Kwota inkluża fil-pjan biss, verifikata live; pool vojt jirritorna HTTP 503, qatt fallback billed                                                               |
+| `auto/thrifty`      | abbonament → keyless → free → cheap → premium, skaluna waħda kull darba; jista 'kont                                                                            |
+| `auto/offline`      | Jipfavorixxi d-disponibbiltà tal-kwoti u s-saħħa tal-fornitur (pakkett `offline-friendly` ); mhux offline inferenza — talbiet xorta jmorru lil fornituri remoti |
+| `auto/smart`        | Piżijiet ta 'kwalità l-ewwel b'rata ta' esplorazzjoni ta '10%.                                                                                                  |
+| `auto/lkgp`         | LKGP espliċita , bl-istess piżijiet bħal default `auto`                                                                                                         |
+| `auto/chaos`        | Panel parallel b'mudell wieħed għal kull fornitur, sa ħamsa awtomatikament, li jirritorna tweġiba waħda                                                         |
 
-### Kompożizzjoni Kategorija × Livell (`auto/<category>:<tier>`)
+Il-varjanti tal-piż iżommu LKGP twaħħal, għalhekk `fast` u `cheap` jesprimu preferenzi aktar milli jiggarantixxu l-inqas latency jew prezz fuq kull talba. `auto/chaos` jagħmel sejħiet upstream multipli. `auto/thrifty` jista' juża kapaċità mħallsa; ir-ritorn għall-kwota tal-pjan jiddependi fuq l-eliġibilità mġedda u t-tkessiħ tal-konnessjoni, mhux biss il-ħin tar-reset. Ara [r-rotta bl-ewwel abbonament](./SUBSCRIPTION_LADDER.md).
 
-Is-suffissi fl-istil ta’ OpenRouter jisseparaw **x’tip ta’ rotta** (kategorija) minn **kif għandha tiġi ottimizzata** (livell), sabiex tkun tista’ tikkombinahom liberament (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+### Kategorija × Tier Composition (`auto/<category>:<tier>`)
 
-- **Kategoriji** (jiffiltraw il-ġabra ta’ kandidati skont il-kapaċità): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` iżommu mudelli b’kapaċitajiet viżivi; `reasoning` iżomm mudelli ta’ raġunament/ħsieb.
-- **Livelli** (jagħżlu l-piżijiet tal-punteġġ / il-filtru tal-ġabra): `fast` (kunsinna rapida) · `cheap` (alias `floor`, jiffranka l-ispejjeż) · `reliable` (saħħa tas-circuit breaker + stabbiltà tal-latenza) · `free` / `pro` (jiffiltraw il-ġabra skont il-livell tal-mudell permezz ta’ `classifyTier` — livell bla ħlas kontra premium).
+Suffissi stil OpenRouter separati** x'tip ta' rotta** (kategorija) minn** kif tottimizzaha** (saff), sabiex tkun tista' tikkomponihom liberament (#4235 Fażi B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-| Eżempju                | Jiġi riżolt għal                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `auto/coding:fast`     | ġabra għall-kodifikazzjoni, piżijiet b’latenza baxxa                             |
-| `auto/coding:cheap`    | ġabra għall-kodifikazzjoni, ottimizzata għall-ispiża (alias `auto/coding:floor`) |
-| `auto/reasoning:pro`   | mudelli ta’ raġunament/ħsieb biss, livell premium                                |
-| `auto/vision`          | mudelli b’kapaċitajiet viżivi (mingħajr livell → piżijiet ibbilanċjati)          |
-| `auto/multimodal:free` | mudelli b’kapaċitajiet multimodali, il-livell bla ħlas biss                      |
+- **Kategoriji** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` iżommu mudelli kapaċi viżjoni; `reasoning` iżomm mudelli reasoning/thinking. `coding` u `chat` ma jżidux filtru tal-kapaċità. Kategoriji mhux taċ-chat jagħżlu piżijiet ta' kwalità l-ewwel qabel kwalunkwe override tal-livell.
+- **Saffi** (pick the scoring weights / pool filter): `fast` (vapur-veloċi) · `cheap` (alias `floor`, cost-saver) · `reliable` (circuit-breaker health + latency stabbiltà) · `free` / `pro` (iffiltra l-pool minn saff mudell permezz ta `classifyTier` — free-tier vs premium). `subscription` u `thrifty` japplikaw is- [sellum tal-abbonament](./SUBSCRIPTION_LADDER.md) ibbażat fuq il-konnessjoni .
 
-Kwalunkwe `auto/<category>[:<tier>]` validu jiġi riżolt meta jintalab; sottogrupp magħżul jiġi reklamat f’`/v1/models` u fid-dashboard (`AUTO_SUFFIX_VARIANTS` f’`open-sse/services/autoCombo/builtinCatalog.ts`). L-iffiltrar huwa **fail-open** — jekk restrizzjoni ma taqbel ma’ ebda mudell konness, tintuża l-ġabra sħiħa sabiex ir-rotot qatt ma jieqfu jaħdmu. Il-mekkaniżmu ewlieni tal-punteġġ (`combo.ts`) ma nbidilx; il-filtru tal-kategorija/livell jiġi applikat f’`buildAutoCandidates`.
+| Eżempju                | Jirrisolvi li                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `auto/coding:fast`     | pool eliġibbli, piżijiet ta' latenza baxxa                                                   |
+| `auto/coding:cheap`    | ġabra eliġibbli, piżijiet li jiffrankaw l-ispejjeż (magħruf ukoll bħala `auto/coding:floor`) |
+| `auto/reasoning:pro`   | mudelli reasoning/thinking biss, saff premium                                                |
+| `auto/vision`          | mudelli kapaċi viżjoni b'piżijiet ta 'kwalità l-ewwel                                        |
+| `auto/multimodal:free` | mudelli multimodali kapaċi, saff b'xejn biss                                                 |
 
-> **Intelliġenza diretta dwar il-mudelli:** l-idoneità tar-rotot awtomatiċi hija infurmata minn klassifiki diretti ta’ **Arena ELO** + dejta dwar il-livelli minn **models.dev** meta l-flag `ARENA_ELO_SYNC_ENABLED` ikun attiv (inkella terġa’ tintuża l-mappa statika tal-idoneità).
+Kwalunkwe `auto/<category>[:<tier>]` valida tisolvi fuq talba; subsett ikkurat jiġi reklamat `/v1/models` u d-dashboard (`AUTO_SUFFIX_VARIANTS` `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier filtrazzjoni hija** fail-closed awtomatikament** : jekk l-ebda mudelli eliġibbli ma jaqblu, il-combo virtwali għandha ġabra vojta u r-resolver taċ-chat jirritorna HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Il-filtru huwa `narrowPoolByCategoryTier` `open-sse/services/autoCombo/virtualFactory.ts`.
 
-**Kif tużah:**
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` jirrestawra l-wirt category/tier fallback għall-pool sħiħ meta l-filtru ma jaqbel xejn; dan jista' jarmi r-restrizzjoni tal-livell jew tal-kapaċità mitluba. Il-filtri tal-familja tal-mudelli qatt ma jużaw dik ir-riżerva, u r-rotot b'abbonament biss għadu jeħtieġ kapaċità vverifikata inkluża fil-pjan.
+
+> **Intelliġenza mudell ħaj:** awto-routing fitness huwa infurmat minn live** Arena ELO** klassifiki +** mudelli.dev** data tal-livell meta l-bandiera `ARENA_ELO_SYNC_ENABLED` tkun mixgħula (taqa' lura għall-mappa tal-kundizzjoni statika mod ieħor).
+
+**Kif tuża:**
 
 ```bash
-# Kwalunkwe għodda IDE jew CLI li tappoġġja l-format OpenAI
-URL Bażi: http://localhost:20128/v1
-Ċavetta API:  <your-endpoint-key>
+# Any IDE or CLI tool that supports OpenAI format
+Base URL: http://localhost:20128/v1
+API Key:  <your-endpoint-key>
 
-# Fil-kodiċi/konfigurazzjoni tiegħek, issettja l-mudell għal:
-model: "auto"                 # default ibbilanċjat
-model: "auto/coding"          # l-aħjar għal kompiti ta’ kodifikazzjoni
-model: "auto/fast"            # l-aktar wieħed veloċi disponibbli
-model: "auto/cheap"           # l-irħas għal kull token
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
-**X’jiġri:**
+**X'jiġri:**
 
-1. OmniRoute jidentifika l-prefiss `auto/` f’`src/sse/handlers/chat.ts`
-2. Jinterroga l-**konnessjonijiet attivi kollha tal-fornituri** mid-database
-3. Jiffiltra għal dawk bi kredenzjali validi (ċavetta API jew token OAuth)
-4. Jiddetermina l-mudell għal kull konnessjoni (`connection.defaultModel` jew l-ewwel mudell tal-fornitur)
-5. Jibni **combo virtwali** fil-memorja (ma jinħażinx fid-DB)
-6. Jirrotta bl-użu tal-profil tal-piżijiet tal-varjant magħżul + l-istrateġija LKGP
+1. OmniRoute jiskopri `auto/` prefiss `src/sse/handlers/chat.ts`
+2. Mistoqsijiet kollha** konnessjonijiet attivi tal-fornitur** mid-database
+3. Japplika filtri tal-kredenzjali, tal-viżibilità tal-mudell u tal-eliġibilità
+4. Tibni kandidati provider/model loġika minn mudelli disponibbli, iżżomm listi ta’ permessi ta’ kont eliġibbli għad-dispaċċ
+5. Tibni a** combo virtwali** fil-memorja (mhux maħżuna DB)
+6. Rotot li jużaw l-istrateġija tal-profil tal-piż tal-varjant magħżul + LKGP
 
-**Karatteristiċi ewlenin:**
+**Proprjetajiet ewlenin:**
 
-- ✅ **Dejjem attiv:** Ebda swiċċ, ebda ħolqien ta’ combo, ebda konfigurazzjoni meħtieġa
-- ✅ **Dinamiku:** Jirrifletti awtomatikament il-fornituri konnessi attwali
-- ✅ **Persistenza tas-sessjoni:** LKGP jiżgura li l-aħħar fornitur li rnexxa jingħata prijorità
-- ✅ **Konxju minn kontijiet multipli:** Kull konnessjoni ta’ fornitur issir kandidat separat
-- ✅ **Ebda kitba fid-DB:** Il-combo virtwali jeżisti biss għat-talba, mingħajr ebda spiża addizzjonali ta’ persistenza
+- ✅** Dejjem mixgħul:** L-ebda toggle, l-ebda ħolqien ta 'combo, l-ebda konfigurazzjoni meħtieġa
+- ✅** Dinamika:** Jirrifletti l-fornituri konnessi kurrenti awtomatikament
+- ✅** Twaħħal is-sessjoni:** LKGP jiżgura li l-aħħar fornitur ta' suċċess jingħata prijorità
+- ✅** Konxju minn bosta kontijiet:** Il-kandidati loġiċi provider/model iżommu allowlists eliġibbli tal-kontijiet
+- ✅** M'hemmx bżonn ta' kombinazzjoni salvata:** Il-konfigurazzjoni virtwali tibqa' fil-memorja; il-metriċi tar-routing normali u l-istat tar-runtime xorta jistgħu jippersistu
 
-### Kontroll tal-kandidati għal kull ċavetta (#7819, Livell 1+2)
+### Kontroll tal-kandidat għal kull ċavetta (#7819, Livell 1 + 2)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = is-suffiss wara `auto/`, jew
-il-valur litterali `auto` għall-kanal bażi) huwa endpoint **għall-qari biss** li jelenka
-l-ġabra attwali ta’ kandidati ta’ kanal `auto/*`, flimkien mal-aċċessibbiltà diretta,
-billi jerġa’ juża l-qari eżistenti tar-reżiljenza (qatt l-`state` mhux ipproċessat tal-breaker):
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = is-suffiss wara `auto/`, jew il- `auto` letterali għall-kanal bażi) huwa a** jinqara biss** endpoint li jelenka grupp ta' kandidati attwali ta' kanal `auto/*` imżejjen b'aċċessibilità diretta, billi juża mill-ġdid ir-reżiljenza eżistenti jaqra (qatt breaker mhux maħdum `state`):
 
-- circuit breaker tal-fornitur — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- cooldown tal-konnessjoni — `rateLimitedUntil` / `testStatus` fir-ringiela
-  `provider_connections` riżolta
-- imblukkar tal-mudell — `isModelLocked(provider, connectionId, model)`
+- fornitur circuit breaker — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- konnessjoni cooldown — `rateLimitedUntil` / `testStatus` fuq ir-ringiela `provider_connections` solvuta
+- model lockout — `isModelLocked(provider, connectionId, model)`
 
-Kull kandidat ikollu wkoll il-flag `excluded` ta’ din iċ-ċavetta API. L-esklużjonijiet jinħażnu
-għal kull ċavetta API (it-tabella `auto_candidate_overrides`, migrazzjoni `128`) — OmniRoute
-huwa għal tenant wieħed u m’għandux tabella `users`, għalhekk `apiKeyId` huwa l-eqreb
-identità reali għal kull min jagħmel sejħa — u jiġu infurzati fil-punt ta’ kontroll tal-ġabra
-ta’ kandidati f’`open-sse/services/autoCombo/virtualFactory.ts` permezz tal-funzjoni pura
-u ttestjata b’testijiet unitarji `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Il-filtru huwa **fail-open**: apiKeyId/kanal mhux issettjat jew falliment fit-tiftix fid-DB it-tnejn
-iħallu l-ġabra mhux iffiltrata, sabiex operatur mingħajr overrides ikkonfigurati jara rotot
-identiċi bit b’bit għal dawk ta’ qabel din il-karatteristika.
+Kull kandidat iġorr ukoll il-bandiera `excluded` ta' din iċ-ċavetta API. L-esklużjonijiet huma maħżuna għal kull API-key ( tabella `auto_candidate_overrides`, migrazzjoni `128`) — OmniRoute huwa inkwilin wieħed bl-ebda tabella `users`, għalhekk `apiKeyId` hija l-eqreb identità reali għal kull min iċempel — u infurzata fil-chokepoint tal-kandidat-pool `open-sse/services/autoCombo/virtualFactory.ts` permezz tal- `filterExcludedCandidates()` pur, ittestjat bl-unità (`open-sse/services/autoCombo/candidateOverrides.ts`). Il-filtru huwa** fail-miftuħ** : apiKeyId/channel mhux issettjat jew falliment ta' tfittxija DB it-tnejn iħallu l-pool mhux iffiltrat, għalhekk operatur mingħajr overrides ikkonfigurat jara r-roting byte identiku għal qabel din il-karatteristika.
 
-**Differit għal kwistjoni ta’ segwitu:** piżijiet għal kull kandidat + ordni espliċitu (Livell 3
-— jidħol fil-mogħdijiet eżistenti tal-istrateġija ppeżata/tal-prijorità) u l-iffissar ta’ strateġija
-speċifika ta’ `combo.ts` għal kull kanal `auto/*` (Livell 4). Ara l-pjan #7819 għall-mistoqsija
-miftuħa dwar jekk l-override għandhomx jibqgħu għal kull ċavetta tal-API jew isirux globali
-fid-dawl tal-mudell b’tenant wieħed.
+**Differita għal kwistjoni ta' segwitu:** piżijiet għal kull kandidat + ordni espliċita (Livell 3 — feeds fil-mogħdijiet ta 'strateġija weighted/priority eżistenti) u pinning strateġija `combo.ts` speċifika għal kull kanal `auto/*` (Livell 4). Ara l-pjan #7819 għall-mistoqsija miftuħa dwar jekk l-overrides għandhomx jibqgħu għal kull API-key jew isiru globali minħabba l-mudell ta 'kerrej wieħed.
 
 **Wara l-kwinti:**
 
 ```txt
-Talba: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts jidentifika l-prefiss
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool mill-konnessjonijiet attivi
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (l-istess magna bħall-combos ippersistiti)
+handleComboChat (same engine as persisted combos)
    ↓
-Il-punteġġ awtomatiku jagħżel l-aħjar fornitur/mudell għal kull talba
+Auto-scoring selects best provider/model per request
 ```
 
-**Fajls tal-implimentazzjoni:**
+**Fajls ta' implimentazzjoni:**
 
-| Fajl                                                      | Għan                                                                            |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Analizzatur tal-prefiss (`parseAutoPrefix`)                                     |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Joħloq oġġetti virtwali `AutoComboConfig`                                       |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Punt ta’ konnessjoni għat-testijiet biex jiġi simulat ir-reġistru tal-fornituri |
-| `src/sse/handlers/chat.ts`                                | Integrazzjoni: terminazzjoni bikrija għall-prefiss auto                         |
-| `src/shared/constants/providers.ts`                       | Entrata tas-sistema `SYSTEM_PROVIDERS.auto`                                     |
+| Fajl                                                      | Għan                                             |
+| --------------------------------------------------------- | ------------------------------------------------ |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefiss parser (`parseAutoPrefix`)               |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Joħloq oġġetti `AutoComboConfig` virtwali        |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Ganċ tat-test għar-reġistru tal-fornitur mocking |
+| `src/sse/handlers/chat.ts`                                | Integrazzjoni: prefiss awtomatiku short-circuit  |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` system entry             |
 
 ## Preferenzi tal-kont għall-combos Auto salvati
 
@@ -148,42 +138,25 @@ Mappa li titħalla barra jew vojta żżomm ir-rotot eżistenti. Il-preferenzi ma
 
 Il-preferenzi kkonfigurati jużaw il-passaġġ Auto konxju tal-kont: context-cache mhux marbut, smart-pipeline, chaos u shadow shortcuts ma jintbagħtux. Il-hedging spekulattiv huwa diżattivat għal dawn it-talbiet sabiex il-kontijiet ta' riżerva ma jkunux jistgħu jiġbru ma' dawk preferuti. Strateġiji oħra combo ma jinterpretawx dan is-setting. Il-bidla ta' combo 'l bogħod minn Auto żżomm il-preferenzi ssejvjati għal bidla aktar tard lura.
 
-## Ismijiet ta’ Kombinazzjonijiet li Jaqblu ma’ Id ta’ Mudell Reali
+## Ismijiet Combo Li jaqblu ma' Id Mudell Reali
 
-Kombinazzjoni li l-`name` tagħha huwa identiku għal id ta’ mudell mhux ikkwalifikat (eż. kombinazzjoni bl-isem
-`gpt-5.5`) hija **mudell intenzjonat u appoġġjat**, mhux bug: dan huwa l-mekkaniżmu għall-użu ta’ fornitur alternattiv għal kull id ta’ mudell, kif iddokumentat f’
-[#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940). Minħabba li r-riżoluzzjoni tal-kombinazzjonijiet tiġi ċċekkjata qabel ir-riżoluzzjoni tal-id ta’ mudell mhux ikkwalifikat
-(`getComboForModel()` f’`src/sse/services/model.ts`), talba għall-id mhux ikkwalifikat
-`gpt-5.5` tiġi diretta permezz tal-miri tal-kombinazzjoni (eż.
-`acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) minflok direttament lejn fornitur wieħed — dan jerġa’ juża l-preċedenza tal-kombinazzjoni qabel il-kitba mill-ġdid, mibnija għal
-[#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227), u hija ttestjata kontra rigressjonijiet minn `tests/unit/responses-combo-resolution-3227.test.ts` u
-`tests/unit/combo-name-codex-responses-rewrite.test.ts`.
+Combo li `name` tagħha huwa identiku għal id mudell vojt (eż. combo jismu `gpt-5.5`) huwa** mudell intenzjonat, appoġġjat** , mhux bug: huwa l-mekkaniżmu għall-backup tal-fornitur għal kull mudell-id dokumentat [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940). Minħabba li r-riżoluzzjoni tal-combo tiġi ċċekkjata qabel ir-riżoluzzjoni tal-id tal-mudell vojt (`getComboForModel()` `src/sse/services/model.ts`), talba għall-id vojta `gpt-5.5` tiġi mgħoddija mill-miri tal-combo (eż. `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) minflok direttament lejn fornitur wieħed — dan jerġa' juża l-preċedenza tal-combo-before-rewrite mibni għal [/ rigressjoni #3227-#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227) `tests/unit/responses-combo-resolution-3227.test.ts` `tests/unit/combo-name-codex-responses-rewrite.test.ts`
 
-Il-ħolqien jew il-bdil tal-isem ta’ kombinazzjoni għal isem li jgħatti id ta’ mudell reali
-**qatt ma jiġi miċħud** — jekk isir hekk, dan il-fluss tax-xogħol iddokumentat ma jibqax jaħdem. Minflok
-(#8530), `POST /api/combos` u `PUT /api/combos/[id]` iżidu kamp `warning` li ma jimblokkax mar-risposta meta l-isem (il-ġdid) jaħbat ma’ id ta’ mudell reali:
+Ħolqien jew isem ġdid ta 'combo għal isem li shadows id mudell reali huwa** qatt miċħuda** — li tagħmel hekk tkisser dan il-fluss tax-xogħol dokumentat. Minflok (#8530), `POST /api/combos` u `PUT /api/combos/[id]` jehmeż qasam `warning` li ma jimblokkax mar-rispons meta l-isem (ġdid) jaħbat ma’ id mudell reali:
 
 ```json
-{
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
-  }
-}
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
 ```
 
-Waqt it-tħaddim inizjali, `scanComboModelNameCollisionsAtBoot()`
-(`src/instrumentation-node.ts`) jirreġistra wkoll twissija `[STARTUP]` ta’ linja waħda li telenka kull kombinazzjoni eżistenti li tgħatti id ta’ mudell, sabiex l-operaturi li jiltaqgħu ma’ dan aċċidentalment (minflok intenzjonalment, skont #6940) ikollhom indikazzjoni.
-L-għodda awżiljarja tad-detezzjoni tinsab f’`src/lib/combos/modelNameCollision.ts`.
+Fil-boot, `scanComboModelNameCollisionsAtBoot()` (`src/instrumentation-node.ts`) jirreġistra wkoll twissija `[STARTUP]` b'linja waħda li enumera kull combo eżistenti li tispara id mudell, sabiex l-operaturi li laqtu dan b'inċident (aktar milli intenzjonalment, għal kull #6940) ikollhom sinjal. Il-helper ta' sejbien jgħix `src/lib/combos/modelNameCollision.ts`.
 
-## Kif Issejjaħ Kombinazzjoni Personalizzata Minn Klijent
+## Sejħa Custom Combo Minn Klijent
 
-Il-kombinazzjonijiet persistenti (Settings → Combos) jintużaw biss meta l-klijent jibgħat l-**isem eżatt** tal-kombinazzjoni fil-kamp `model` — ma jsir ebda tqabbil approssimattiv jew parzjali tal-isem tal-kombinazzjoni, u ma jintuża ebda prefiss `auto/`. L-ordni tar-riżoluzzjoni (`getComboForModel()` f’`src/sse/services/model.ts`):
+Combos persistenti (Settings → Combos) jintużaw biss meta l-klijent jibgħat il-combo's** isem eżatt** fil-qasam `model` — m'hemm l-ebda tqabbil fuzzy jew parzjali tal-isem combo, u l-ebda prefiss `auto/` involut. Ordni ta' riżoluzzjoni (`getComboForModel()` `src/sse/services/model.ts`):
 
-1. tqabbil eżatt mal-isem tal-kombinazzjoni (`model: "my-combo"`),
-2. il-prefiss `combo/<name>` (`model: "combo/my-combo"`),
-3. immappjar glob minn mudell għal kombinazzjoni (`/api/model-combo-mappings`).
+1. taqbila eżatta tal-isem kombinat (`model: "my-combo"`),
+2. prefiss `combo/<name>` (`model: "combo/my-combo"`),
+3. model → combo glob mappings (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -192,43 +165,45 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Żewġ żbalji komuni:
+Żewġ żvantaġġi komuni:
 
-- **`auto` ma jużax il-kombinazzjonijiet tiegħek.** `auto`/`auto/*` jibni l-ġabra tiegħu stess ta’ kandidati mingħajr konfigurazzjoni u jikkonsulta l-kombinazzjonijiet persistenti biss jekk kombinazzjoni tkun litteralment jisimha `auto` (mhux rakkomandat). Biex tidderieġi t-talbiet permezz ta’ kombinazzjoni, ibgħat l-isem eżatt tagħha — mhux `auto`.
-- **`openrouter/auto` huwa prodott reali bi ħlas ta’ OpenRouter** ("Auto Best Available"), mhux alias ta’ OmniRoute. Huwa l-unika entrata statika ta’ mudell fir-reġistru ta’ OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) u jiġi ċċarġjat separatament. Uża Settings → Routing → Hide paid models biex teskludih mill-ġabriet `auto`.
+- **`auto` ma jużax il-combos tiegħek.** `auto`/`auto/*` jibni l-grupp ta' kandidati zero-config tiegħu stess u jikkonsulta biss combos persistenti jekk combo jisimha litteralment `auto` (mhux rakkomandat). Biex tgħaddi minn combo, ibgħat l-isem eżatt tagħha — mhux `auto`.
+- **`openrouter/auto` huwa prodott OpenRouter reali mħallas** ("Awto Aħjar Disponibbli"), mhux alias OmniRoute. Hija l-entrata waħda tal-mudell statiku tar-reġistru OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) u hija ffatturata separatament. Uża Settings → Routing → Aħbi mudelli mħallsa biex teskludiha minn `auto` pools.
 
-Ara [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) u [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111) għall-konfużjoni oriġinali li dan jiddokumenta.
+Ara [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) u [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) ghat-tahwida oriğinali dan id-dokumenti.
 
-## Kif Jaħdem (Auto-Combos Persistiti)
+## Kif Taħdem (Auto-Combos persistenti)
 
-L-Auto-Combo Engine jagħżel dinamikament l-aħjar fornitur/mudell għal kull talba permezz ta’ **funzjoni ta’ punteġġ bi 16-il fattur** (definita f’`open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Il-piżijiet predefiniti jammontaw għal `1.0`; il-piżijiet personalizzati jiġu normalizzati mill-ġdid minn `normalizeScoringWeights()`. Tnejn mis-sittax — `cacheAffinity` u `resetWindowAffinity` — għandhom piż predefinit ta’ `0`; `reliability` għandu `0` f’`DEFAULT_WEIGHTS` iżda `0.03` f’pakketti ġeneriċi u `0.04` f’`reliability-first`, filwaqt li `quality` għandu `0.02` fil-pakketti (`0.03` f’`quality-first`): xorta waħda jiġu kkalkolati għal kull kandidat, u `cacheAffinity` jikkontrolla d-deduplikazzjoni tal-cache tal-prompt barra mill-punteġġ, għalhekk il-fatturi bi żero bħala valur predefinit sempliċement ma jivvutawx b’mod predefinit, filwaqt li l-pakketti jagħmlu dan.
+L-Auto-Combo Engine dinamikament punteġġi kandidati provider/model -użu** 16-il fattur iddikjarat** (definit fi `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Il-piżijiet default jammontaw għal `1.0`; piżijiet tad-dwana huma renormalizzati minn `normalizeScoringWeights()`. Tliet fatturi għandhom piż żero awtomatikament: `cacheAffinity`, `resetWindowAffinity` u `reliability`. Il-pakketti tal-modi jagħtu `reliability` piż ta' `0.03`, jew `0.04` `reliability-first`; `quality` iġorr `0.03` b'mod awtomatiku u `quality-first`, u `0.02` fil-pakketti l-oħra. `cacheAffinity` wkoll gates deduplication fil-pront-cache barra l-punteġġ peżat.
 
-![Punteġġ tal-Auto-Combo b’16-il fattur](../diagrams/exported/auto-combo-scoring.svg)
+![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
-> Sors: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (iġġenera mill-ġdid permezz ta’ `npm run docs:render-diagrams`). L-isem tal-fajl huwa storiku; is-sors u d-dijagramma rrendjata juru s-16-il fattur kollha ddikjarati f’`DEFAULT_WEIGHTS`.
+> Sors: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (riġenera permezz ta `npm run docs:render-diagrams`). L-isem tal-fajl huwa storiku; is-sors u d-dijagramma mogħtija juru s-16-il fattur iddikjarat `DEFAULT_WEIGHTS`.
 
-| Fattur                | Piż Predefinit | Deskrizzjoni                                                                                                                                                                                                                                |
-| :-------------------- | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `quota`               | 0.1429         | Kwota li fadal / marġni tal-limitu tar-rata [0..1]                                                                                                                                                                                          |
-| `health`              | 0.1605         | Punteġġ tas-saħħa mis-circuit breaker (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                                 |
-| `costInv`             | 0.1429         | Invers tal-ispiża **mħallta** (60% tal-prezz tat-tokens tal-input + 40% tal-output, normalizzat) — orħos = punteġġ ogħla                                                                                                                    |
-| `latencyInv`          | 0.1143         | Latenza p95 inversa normalizzata skont il-pool — aktar veloċi = punteġġ ogħla                                                                                                                                                               |
-| `taskFit`             | 0.0762         | Adeguatezza għat-tip ta’ kompitu (kodifikazzjoni, rieżami, ippjanar, analiżi, debugging, dokumentazzjoni)                                                                                                                                   |
-| `stability`           | 0.0476         | Stabbiltà bbażata fuq il-varjanza mid-devjazzjoni standard tal-latenza — kandidat li l-ħin tar-rispons tiegħu jvarja ħafna jikseb punteġġ aktar baxx                                                                                        |
-| `tierPriority`        | 0.0476         | Prijorità tal-livell tal-kont — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                |
-| `tierAffinity`        | 0.0476         | Affinità bejn il-livell tal-kandidat u l-livell irrakkomandat mill-manifest                                                                                                                                                                 |
-| `specificityMatch`    | 0.0476         | Tqabbil bejn l-ispeċifiċità tat-talba (indikazzjoni mill-manifest) u l-livell tal-mudell                                                                                                                                                    |
-| `contextAffinity`     | 0.0476         | Affinità bejn il-ħtieġa tat-talba għat-tieqa tal-kuntest u t-tieqa tal-kuntest tal-mudell                                                                                                                                                   |
-| `sessionAvailability` | 0.0476         | Disponibbiltà tas-sessjoni OAuth tal-konnessjoni kandidata għal din is-sessjoni (`getOAuthSessionAvailability()`; konnessjonijiet mhux OAuth jiksbu punteġġ ta’ 1.0)                                                                        |
-| `connectionDensity`   | 0.0476         | Iqassam it-tagħbija bejn konnessjonijiet tal-istess fornitur (kontra l-konċentrazzjoni)                                                                                                                                                     |
-| `cacheAffinity`       | 0.00           | Affinità tal-hash rendezvous lejn il-konnessjoni li aktarx diġà għandha l-prefiss tal-cache tal-prompt ta’ din it-talba (`open-sse/services/combo/promptCacheAffinity.ts`); diżattivata b’mod predefinit (#8008)                            |
-| `resetWindowAffinity` | 0.00           | Preġudizzju favur konnessjonijiet li t-tieqa tar-risettjar tal-kwota tagħhom hija favorevoli (diżattivat b’mod predefinit)                                                                                                                  |
-| `quality`             | 0.03           | Sinjal tal-kwalità tal-output ibbażat fuq il-feedback mit-tracker tal-kwalità tal-avvenimenti tar-routing; kandidati mingħajr osservazzjonijiet jirċievu valur newtrali ta’ 0.5                                                             |
-| `reliability`         | 0.00           | Sehem osservat ta’ suċċess, `1 - failureRate`, minn 24 siegħa ta’ storja tal-użu wara limitu minimu ta’ għaxar kampjuni (inkella metriċi f’ħin reali); kandidati mingħajr osservazzjonijiet jitqiesu bħala 1.0. Diżattivat b’mod predefinit |
+| Fattur                | Piż Default | Deskrizzjoni                                                                                                                                                                                                             |
+| :-------------------- | :---------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quota`               | 0.1429      | Kwota li fadal/limitu tar-rata [0..1]                                                                                                                                                                                    |
+| `health`              | 0.1605      | Punteġġ tas-saħħa minn circuit breaker (CLOSED= 1.0, HALF_OPEN= 0.5, OPEN= 0.0)                                                                                                                                          |
+| `costInv`             | 0.1429      | Inversa** imħallat** spiża (60% input + 40% output token price, normalizzat) — orħos = punteġġ ogħla                                                                                                                     |
+| `latencyInv`          | 0.1143      | Latenza inversa p95 normalizzata biex tgħaqqad — aktar malajr = punteġġ ogħla                                                                                                                                            |
+| `taskFit`             | 0.0762      | Idoneità tat-tip tal-kompitu (kodifikazzjoni, reviżjoni, ippjanar, analiżi, debugging, doks)                                                                                                                             |
+| `stability`           | 0.0476      | Stabbiltà bbażata fuq il-varjanza minn devjazzjoni standard tal-latenza — kandidat li l-ħin tar-rispons tiegħu jbiddel punteġġi aktar baxxi                                                                              |
+| `tierPriority`        | 0.0476      | Prijorità fil-livell tal-kont — Ultra = 1.0, Pro = 0.67, Standard = 0.33, Free = 0.0                                                                                                                                     |
+| `tierAffinity`        | 0.0476      | Affinità bejn il-livell tal-kandidat u l-livell rakkomandat mill-manifest                                                                                                                                                |
+| `specificityMatch`    | 0.0476      | Taqbila bejn l-ispeċifiċità tat-talba (ħjiel manifest) u l-livell tal-mudell                                                                                                                                             |
+| `contextAffinity`     | 0.0476      | Affinità bejn il-ħtieġa tat-tieqa tal-kuntest tat-talba u t-tieqa tal-kuntest tal-mudell                                                                                                                                 |
+| `sessionAvailability` | 0.0476      | Disponibbiltà tas-sessjoni OAuth tal-konnessjoni kandidata għal din is-sessjoni (`getOAuthSessionAvailability()`; konnessjonijiet mhux OAuth punteġġ 1.0)                                                                |
+| `connectionDensity`   | 0.0476      | Ixerred it-tagħbija fuq konnessjonijiet tal-istess fornitur (anti-konċentrazzjoni)                                                                                                                                       |
+| `cacheAffinity`       | 0.00        | Rendezvous-hash affinity lejn il-konnessjoni li x'aktarx diġà żżomm il-prefiss prompt-cache ta' din it-talba (`open-sse/services/combo/promptCacheAffinity.ts`); diżattivat awtomatikament (#8008)                       |
+| `resetWindowAffinity` | 0.00        | Preġudizzju lejn konnessjonijiet li t-tieqa tar-reset tal-kwota tagħhom hija favorevoli (diżattivata b'mod awtomatiku)                                                                                                   |
+| `quality`             | 0.03        | Sinjal ta' kwalità tal-output immexxi mir-reazzjonijiet mit-tracker tal-kwalità tal-avveniment tar-rotta; kandidati mingħajr osservazzjonijiet jirċievu 0.5 newtrali                                                     |
+| `reliability`         | 0.00        | Sehem ta' suċċess osservat, `1 - failureRate`, minn 24h ta' storja ta' użu wara art ta' għaxar kampjuni (metriċi f'ħin reali inkella); kandidati mingħajr osservazzjonijiet jinqraw bħala 1.0. Diżattivat awtomatikament |
 
-`quality` (`open-sse/services/routing/quality.ts`): `cold restart → ∅`; `observations = 0 → score 0.5`.
+It-tracker `quality` fil-memorja (`open-sse/services/routing/quality.ts`) huwa vojt wara restart kiesaħ, għalhekk kull kandidat jikseb `0.5` newtrali sakemm l-ewwel osservazzjonijiet jinżlu.
 
-**Total:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` kif iddikjarat f’`DEFAULT_WEIGHTS`; il-piżijiet ikkonfigurati mill-utent jiġu normalizzati mill-ġdid f’distribuzzjoni minn `normalizeScoringWeights()` qabel ma jiġi kkalkolat il-punteġġ.
+> **Kwota li ma tinqarax (#15347).** Meta fornitur ikollu kwota fetcher iżda ma jirritorna xejn li jista' jinqara (fetch fallut, kredenzjali nieqsa, użu ta' messaġġi biss, jew stampa ħażina mingħajr `windows` parseable u mingħajr `percentUsed` finit, inkluż `percentUsed: null`), il-kandidat jikseb `0` fuq l-assi `quota` u l-punteġġ finali tiegħu huwa mmultiplikat `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR`, `autoStrategy.ts`. mudell ta 'penali artab bħala l-penali tal-istatus ta' konnessjoni. Qari ta 'użu fallut huwa evidenza dwar it-telemetrija, mhux il-fornitur, għalhekk jikklassifika strettament taħt kwalunkwe qari reali, inkluż 100%-used wieħed ikkonfermat, iżda qatt ma jiġi mblukkat iebes jew żgumbrat. Fornitur mingħajr limitu jirrapporta `unlimited: true` u punteġġi bħala kwota sħiħa; fornitur bl-ebda fetcher ta' kwota rreġistrata m'għandu l-ebda sors ta' telemetrija u jżomm il-default ta' `100`.
+
+**Somma:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` kif iddikjarat fiz- `DEFAULT_WEIGHTS`; piżijiet ikkonfigurati mill-utent huma normalizzati mill-ġdid fi distribuzzjoni minn `normalizeScoringWeights()` qabel il-punteġġ.
 
 ## Pakketti tal-Modalità
 
@@ -295,47 +270,65 @@ valuri riżolti jiddaħħlu fl-inputs eżistenti `config.modePack` / `config.bud
 
 ## L-Istrateġiji kollha tar-Rotot
 
-OmniRoute's jappoġġja magna combo** 20 strateġija ta' rotta** (iddikjarat fi `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Il-magna Auto Combo nnifisha hija esposta taħt l-istrateġija `auto` ; l-oħrajn huma disponibbli għal combos persistenti.
+OmniRoute's jappoġġja magna combo** 22 strateġiji ta' rotta** (iddikjarat fi `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Il-magna Auto Combo nnifisha hija esposta taħt l-istrateġija `auto` ; l-oħrajn huma disponibbli għal combos persistenti.
 
-| Strateġija          | Deskrizzjoni                                                                                                                                                                                                   |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Lista ordnata tal-ewwel mira bi prijorità espliċita                                                                                                                                                            |
-| `weighted`          | Peżat bl-addoċċ b'piż għal kull mira                                                                                                                                                                           |
-| `round-robin`       | Iddeċiedi tul il-miri fl-ordni (magħqud; ara hawn taħt)                                                                                                                                                        |
-| `context-relay`     | Ittrasferixxi l-kuntest bejn il-miri (konversazzjonijiet twal)                                                                                                                                                 |
-| `fill-first`        | Imla l-kwota ta 'kull mira qabel ma timxi għal li jmiss                                                                                                                                                        |
-| `p2c`               | Power-of-2-choices random load balancing                                                                                                                                                                       |
-| `random`            | Għażla każwali uniformi                                                                                                                                                                                        |
-| `least-used`        | Agħżel mira bl-inqas tagħbija kurrenti                                                                                                                                                                         |
-| `cost-optimized`    | Imminimizza $ għal kull talba mogħtija prezzijiet katalogu                                                                                                                                                     |
-| `reset-aware` ⭐    | Prijoritizza bil-kwota reset time — short reset windows kklassifikati ogħla                                                                                                                                    |
-| `reset-window`      | Ippreferi miri li t-tieqa tal-kwota tagħhom tirrisettja mill-aktar fis                                                                                                                                         |
-| `headroom`          | Agħżel il-mira bl-iktar spazju ta' kwota li fadal                                                                                                                                                              |
-| `quota-weighted`    | Aqbeż il-kontijiet eżawriti, imbagħad agħżel fost il-bqija fi proporzjon mal-kwota li jibqa' diviża bit-tagħbija waqt it-titjira; konversazzjonijiet eżistenti jibqgħu ippinjat                                |
-| `strict-random`     | Bl-addoċċ mingħajr deduplikazzjoni tar-repetizzjonijiet                                                                                                                                                        |
-| `auto`              | Uża Auto Combo punteġġ (16-fattur) —** rakkomandat**                                                                                                                                                           |
-| `lkgp`              | L-Aħħar Magħruf-Tajjeb (labar għall-aħħar fornitur ta' suċċess, imbagħad taqa' lura għar-regoli)                                                                                                               |
-| `context-optimized` | Agħżel mira bl-aħjar mod għad-daqs tal-kuntest attwali                                                                                                                                                         |
-| `cache-optimized`   | Ordna mill-ġdid il-miri b'affinità fil-pront-cache — l-ewwel li l-konnessjoni li x'aktarx iżżomm il-prefiss fil-cache ta' din it-talba tiġi ppruvata (`open-sse/services/combo/promptCacheAffinity.ts`, #8008) |
-| `fusion` 🧬         | Tiftaħ fuq bord ta' mudelli b'mod parallel, imbagħad sintetizza tweġiba waħda permezz ta' imħallef (ara hawn taħt)                                                                                             |
-| `pipeline`          | Mexxi l-miri b'mod sekwenzjali, billi tpoġġi l-output ta 'kull pass fl-input tal-pass li jmiss; tingħata lura biss it-tweġiba finali (#6396)                                                                   |
+| Strateġija          | Deskrizzjoni                                                                                                                                                                                                                                                                                                                                                                                    |
+| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Lista ordnata tal-ewwel mira bi prijorità espliċita                                                                                                                                                                                                                                                                                                                                             |
+| `weighted`          | Tlugħ każwali proporzjonali għal kull talba skont il-piż fil-mira; il-miri l-oħra jsiru fallbacks (ara hawn taħt)                                                                                                                                                                                                                                                                               |
+| `round-robin`       | Iċċekkja l-miri fl-ordni, f'lottijiet li jwaħħlu (3 suċċessi għal kull mira awtomatikament; ara hawn taħt)                                                                                                                                                                                                                                                                                      |
+| `context-relay`     | Ordni ta' prijorità flimkien ma' sommarju ta' handoff meta l-konversazzjoni tiċċaqlaq għal kont ieħor                                                                                                                                                                                                                                                                                           |
+| `fill-first`        | Imla l-kwota ta 'kull mira qabel ma timxi għal li jmiss                                                                                                                                                                                                                                                                                                                                         |
+| `p2c`               | Ippreferi żewġ miri u tippreferi dik aktar b'saħħitha u mgħaġġla                                                                                                                                                                                                                                                                                                                                |
+| `random`            | Frisk Fisher-Yates shuffle għal kull talba; talbiet konsekuttivi jistgħu jibdew fuq l-istess mira                                                                                                                                                                                                                                                                                               |
+| `least-used`        | Agħżel il-mira bl-inqas talbiet irreġistrati f'din il-kombinazzjoni (għal kull kont tal-mudell + )                                                                                                                                                                                                                                                                                              |
+| `cost-optimized`    | Ipprova l-aktar prezz baxx tal-input-token tal-katalgu l-ewwel; prezzijiet mhux magħrufa jmorru l-aħħar (mhux l-ispiża finali tat-talba)                                                                                                                                                                                                                                                        |
+| `reset-aware` ⭐    | Score sessjoni li jibqa' u kwota ta' kull ġimgħa flimkien ma' reset urġenza; kważi l-irbit jduru                                                                                                                                                                                                                                                                                                |
+| `reset-window`      | Ippreferi miri li t-tieqa tal-kwota tagħhom tirrisettja mill-aktar fis                                                                                                                                                                                                                                                                                                                          |
+| `expiry-first`      | Onfoq il-kont li l-kwota tiegħu inkella tiskadi mhux użat l-ewwel — l-ogħla fadal bl-eqreb skadenza reset tmur l-ewwel                                                                                                                                                                                                                                                                          |
+| `headroom`          | Agħżel il-mira bl-iktar spazju ta' kwota li fadal                                                                                                                                                                                                                                                                                                                                               |
+| `quota-weighted`    | Qassam it-talbiet skont id-disponibbiltà tal-kwota u t-tagħbija waqt it-titjira; jippreserva l-affinità tas-sessjoni                                                                                                                                                                                                                                                                            |
+| `strict-random`     | Gverta mqassma għal kull combo: kull mira tintuża darba qabel it-tibdil mill-ġdid; l-aħħar ta 'ċiklu wieħed qatt ma jibda l-ieħor                                                                                                                                                                                                                                                               |
+| `auto`              | Uża Auto Combo punteġġ (16-fattur) —** rakkomandat**                                                                                                                                                                                                                                                                                                                                            |
+| `lkgp`              | L-aħħar Mogħdija Tajba Magħrufa (pinnijiet għall-aħħar fornitur ta' suċċess, imbagħad taqa' lura għar-regoli)                                                                                                                                                                                                                                                                                   |
+| `context-optimized` | Ipprova l-akbar tieqa tal-kuntest magħrufa l-ewwel (limiti tal-kapaċità tal-mudell solvuti)                                                                                                                                                                                                                                                                                                     |
+| `cache-optimized`   | Ippreferi l-konnessjoni eliġibbli li x'aktarx iżżomm il-prefiss fil-pront fil-cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                   |
+| `fusion` 🧬         | Tiftaħ fuq bord ta' mudelli b'mod parallel, imbagħad sintetizza tweġiba waħda permezz ta' imħallef (ara hawn taħt)                                                                                                                                                                                                                                                                              |
+| `pipeline`          | Mexxi l-miri b'mod sekwenzjali, billi tgħaddi l-output ta 'kull pass fl-input tal-pass li jmiss; tingħata lura biss it-tweġiba finali (#6396)                                                                                                                                                                                                                                                   |
+| `jev`               | Lista ta' preferenzi kklassifikati mill-utent; TypeSafe Jev jammetti liema entrati jitressqu ghal din it-talba. L-ewwel rebbieħ, miri oħra ammessi jżommu l-ordni tiegħek. Opt-in u mħallsa: imsejħa biss meta `COMBO_JEV_STRATEGY_ENABLED` ikun mixgħul (default off); kull sejħa tibgħat silta bounded lil api.typesafe.ai. Jaqa' lura għall-ordni tiegħek meta ma jkunx disponibbli (#15276) |
 
 ⭐ = Ġdid fi v3.8.0 · 🧬 = Ġdid fi v3.8.36
+
+L-istrateġija `jev` tagħmel sejħiet TypeSafe imħallsa biss meta `COMBO_JEV_STRATEGY_ENABLED` ikun attivat. Ċavetta TypeSafe maħżuna waħedha ma tippermettilhiex. Bil-bandiera mitfija, il-combo iżomm l-ordni tal-operatur mingħajr ma jagħmel dik is-sejħa (`open-sse/services/combo/jevAsk.ts`).
 
 ### `weighted` semantika
 
 `weighted` hija a** tlugħ każwali proporzjonali għal kull talba** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), mhux equalizer:
 
-- Kull talba tiġbed** wieħed** pass bi probabbiltà `weight / totalWeight`; il-passi li jifdal huma ordnati skont il-piż dixxendenti bħala l-katina ta' riżerva għal dik it-talba.
+- Kull talba tiġbed** wieħed** pass bi probabbiltà `weight / totalWeight`; il-passi li jifdal huma ordnati skond il-piż dixxendenti bħala l-katina ta' riżerva għal dik it-talba.
 - Tarġa li l-piż tiegħu huwa `0` (jew nieqes) huwa** qatt mfassal** filwaqt li kwalunkwe pass ieħor għandu piż > 0 — jista’ jservi biss bħala riżerva wara li l-pass imfassal ifalli. Meta biss** kollha** il-piżijiet huma 0 l-għażla ssir uniformi.
 - Passi li l-miri tagħhom huma kollha mhux disponibbli — provider circuit breaker `OPEN`, cooldown tal-konnessjoni, lockout mudell — jitneħħew mit-tlugħ qabel ma jiġri (`open-sse/services/combo/targetResolution.ts`), sabiex pass b'saħħtu wieħed jista 'temporanjament jirbaħ kull talba.
-- `stickyWeightedLimit` (konfigurazzjoni kombinata, default `1` = off) ipinn il-pass imfassal għal dak il-ħafna suċċessi konsekuttivi qabel ma jerġa 'jiġbed.
+- `stickyWeightedLimit` (konfigurazzjoni combo, default `1` = off) pins il-pass miġbud għal dak il-ħafna suċċessi konsekuttivi qabel ma jerġa 'jiġbed.
 
 Għal rotazzjoni stretta uża `round-robin`; piżijiet ugwali fuq `weighted` jagħtu statistika — mhux strett — bilanċ.
 
-### Modalità pipeline aġent
+### Modalità pipeline aġenti
 
 A `pipeline` combo b'mill-inqas żewġ mudelli jistgħu jagħżlu planner/executor routing ma `config.agenticOrchestration.enabled`. L-ewwel mira għandha l-ippjanar u t-tweġibiet finali; it-tieni mira temetti sejħiet għodda indiġeni tal-klijent. OmniRoute jiskopri l-kontinwazzjonijiet tar-riżultat tal-għodda mill-protokoll tat-talba, jistaqsi lill-pjanifikatur jekk hemmx bżonn ta 'rawnd ta' għodda oħra, u dinamikament jagħmel jew lill-eżekutur jew lill-pjanifikatur il-pass finali li jiffaċċja l-klijent.
+
+`config.agenticOrchestration.contextCompaction` mhux obbligatorja tapplika baġit ta' payload separat qabel kull dispaċċ ta' pjanifikatur jew eżekutur. Ippermettiha b'mod espliċitu:
+
+```json
+{
+  "enabled": true,
+  "defaultMaxChars": 400000,
+  "targetRatio": 0.72,
+  "toolResultMaxChars": 24000,
+  "modelMaxChars": { "provider/planner": 175000, "provider/executor": 300000 }
+}
+```
+
+Dawn huma baġits ta 'karattri JSON serialized magħżula mill-operatur, mhux twieqi ta' kuntest token jew limiti upstream garantiti. Il-mudell eżatt IDs jegħleb il-default. Fuq il-limitu, il-kompattazzjoni tneħħi definizzjonijiet identiċi tal-għodda, ittrimmja l-evidenza tal-għodda ta 'daqs kbir b'diġest, u tneħħi gruppi qodma tal-istorja kompluta lejn il-proporzjon fil-mira. Hija żżomm l-istruzzjonijiet system/developer, l-aħħar talba tal-utent, l-aħħar rawnd tal-għodda inkluż calls/results parallel , u l-istruzzjoni ewlenija tar-rotot ta' Gemini. L-istruzzjonijiet tal-ogħla livell u s-settings tal-għodda huma ppreservati. Marker ta' ommissjoni jirreġistra l-istorja mneħħija; dan huwa tirqim deterministiku, mhux sommarju semantiku. Jekk il-kuntest ippinjat xorta jaqbeż il-baġit, it-talba tagħti lura 413 qabel ma tikkuntattja lill-mudell. Bil-kompattazzjoni diżattivata jew taħt il-limitu, it-talba tgħaddi mingħajr tibdil.
 
 Fuq il-kontinwazzjonijiet tar-riżultat tal-għodda, OmniRoute twaqqaf ukoll l-eżekuzzjoni meta żewġ rawnds konsekuttivi kompluti jirrepetu l-istess sejħiet tal-għodda b'riżultati mhux mibdula, jew meta kull riżultat immarkat b'mod espliċitu f'żewġ rawnds konsekuttivi fallew. Ir-riżultati mibdula jippermettu sejħiet ripetuti (per eżempju, polling). Il-gwardja reset fuq talba ġdida ta' utent, tiġbor sejħiet paralleli f'rawnd wieħed, u tappoġġja Anthropic, Tlestija ta' Chat, Risposti u storja Gemini. Il-pjanifikatur jirċievi r-raġuni u jippossjedi t-tweġiba finali anki jekk jitlob rawnd ta 'għodda oħra.
 
@@ -358,58 +351,81 @@ L-eżekutur jista' jarmi sejħiet indipendenti multipli f'rispons wieħed. Is-se
 Round-robin huwa lott, mhux talba waħda għal kull pass:
 
 - `stickyRoundRobinLimit` (konfigurazzjoni kombinata, imbagħad `comboStickyRoundRobinLimit`, imbagħad `settings.stickyRoundRobinLimit`, default** 3** ) iżomm l-istess mira għal dak ħafna suċċessi konsekuttivi qabel ma jdur. Issettja l-combo override għal `1` għal rotazzjoni ta 'talba waħda. L-editur combo juri l-valur effettiv u minn liema saff ġie.
-- `connectionAwareExpansion` (konfigurazzjoni kombo, imbagħad settings, default** falza** ) tespandi kull pass fil-livell tal-fornitur f'miri għal kull kont qabel ir-rotazzjoni. L-istrateġiji tal-Grupp B (prijoritarji, peżati, round-robin, każwali, p2c, l-inqas użati, kost-ottimizzati, lkgp, fill-first, strict-random, context-optimized, cache-optimized, context-relay, fużjoni, pipeline) iżommu viżjoni fil-livell tal-fornitur sakemm din tkun mixgħula. L-editur combo jesponi wiret / mixgħul / mitfi; wiret juża l-inadempjenza globali (off).
+- `connectionAwareExpansion` (konfigurazzjoni kombo, imbagħad settings, default** falza** ) jespandi kull pass fil-livell tal-fornitur f'miri għal kull kont qabel ir-rotazzjoni. L-istrateġiji tal-Grupp B (prijoritarji, peżati, round-robin, każwali, p2c, inqas użati, kost-ottimizzati, lkgp, fill-first, strict-random, context-optimized, cache-optimized, context-relay, fusion, pipeline, jev) iżommu veduta fil-livell tal-fornitur sakemm din tkun mixgħula. L-editur combo jesponi wiret / mixgħul / mitfi; wiret juża l-inadempjenza globali (off).
 - Rotot tal-lokalità fil-pront-cache (`promptCacheAffinityEnabled`, default** veru** ) jordna mill-ġdid konnessjonijiet ippinjati sabiex iċ-ċwievet tal-cache li jaqblu jibqgħu fuq kont wieħed. Tieħu preċedenza fuq ir-round-robin u r-rotazzjoni peżata fuq passi ippinjati għal kull kont. Itfih taħt Settings → Combo defaults jekk għandek bżonn rotazzjoni stretta. M'hemm l-ebda override per-combo.
 
 Għal rotazzjoni b'ħafna kontijiet fuq mudell wieħed, ippreferi** pass wieħed ta' kont dinamiku** ( `connectionId` vojta , pool kollu) b limitu li jwaħħal `1`, mhux tliet pinned `connectionId` s. Passi ippinjat flimkien ma' affinità kollass fuq l-istess kont anke waqt li l-counter RR javvanza.
 
-## Strateġija ta’ Fużjoni
+### Żamma tar-raġunament (opt-in)
 
-`fusion` hija l-unika strateġija li **ma** tagħżilx mira waħda. Hija tqassam il-prompt
-lil **kull mudell fil-panel b’mod parallel**, imbagħad **mudell ġudikatur** konfigurabbli jissintetizza
-tweġiba finali waħda mit-tweġibiet kollha tal-panel. Adattata mill-proġett upstream `decolua/9router`
-(id-disinn Fusion ta’ OpenRouter); l-implimentazzjoni tinsab f’`open-sse/services/fusion.ts`.
+B'mod awtomatiku, combo timpenja mira ta' streaming fil-mument li l-ewwel avveniment tagħha jġorr ir-raġunament. Mira li tirraġuna għal xi żmien u mbagħad tinqata 'diġà kkommettiet il-fluss, u għalhekk il-combo ma jistax jonqos b'mod nadif. Il-holdback jagħlaq dak il-vojt għal combos li jitolbuha:
+
+- Jeħtieġ il-bandiera tal-karatteristika `COMBO_REASONING_HOLDBACK_ENABLED` (default** mitfi** ) u `retainReasoningBeforeAnswer: true` fil-combo's** stess** konfig. Settings → Combo defaults qatt ma jagħtuh.
+- Skop: talba ta' Tlestimenti ta' Chat b'għażla waħda ta' streaming, bi storja b'test sempliċi (l-ebda għodda, riżultati ta' għodda jew midja), l-ebda sessjoni marbuta jew mudell ippinjat, u dispaċċ sekwenzjali (l-ebda hedging, l-ebda mira ta' prijorità protetta). Xi ħaġa oħra żżomm l-imġieba tal-lum. Jiġri ġewwa l-bieb ta 'l-ewwel output għal kull mira, għalhekk jeħtieġ ukoll timeout għal kull mira 'l fuq minn `0`: bil-timeout diżattivat il-holdback ma jiġix applikat (ir-raġunament jixxandar bħas-soltu) u r-runner jirreġistra twissija li ssemmi l-mira.
+- Filwaqt li l-mira tibgħat biss raġunament, avvenimenti ta 'rwol jew kummenti, il-fluss jinżamm. L-ewwel token tat-tweġiba, is-sejħa tal-għodda, ir-rifjut, ir-raġuni tal-finitura jew il-qafas mhux rikonoxxut jimpenjaha u kull byte miżmum jasal għand il-klijent darba, fl-ordni. L-iktar** 64 KiB** jinżamm, u l-baġit tal-ewwel riżultat li fadal tal-mira għadu japplika.
+- Jekk il-mira tinqata ', tispiċċa jew taqbeż il-limitu waqt li tirraġuna, il-combo jimxi lejn il-mira li jmiss. Cut jew timeout biss iħalli abbozz; overflow qatt ma jgħaddi wieħed. L-abbozz jintbagħat biss lil mira li l-fornitur tagħha huwa elenkat fiż- `reasoningCheckpointProviders` tal-combo , ikkwotat bħala dejta JSON mhux ta' fiduċja f'messaġġ ewlieni tas-sistema b'kordi f'forma ta' kredenzjali miktuba. Mira li mhix elenkata, jew talba li tista 'ssejjaħ għodda, tikseb il-korp oriġinali. Ir-raġunament iffirmat, encrypted jew moħbi qatt mhu parti minn abbozz.
+- L-abbozz jgħix fil-memorja għat-talba biss. Qatt ma jiġi illoggjat, u d-dispaċċ li jgħaddih jiġi mmaniġġjat bħal talba bla log: l-ebda reġistru tas-sejħiet, qbid tal-pipeline jew payload ta’ talba miżmuma jżomm il-korp li jġorrha (il-counters tal-użu u r-riżultati għadhom irreġistrati).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### It-tkomplija ta' nixxiegħa maqtugħa (opt-in)
+
+Il-holdback hawn fuq mankijiet qatgħa waqt ir-raġunament. Qatgħa wara li parti mit-tweġiba laħqet il-klijent huwa każ differenti: il-combo jista 'jerġa' jibda fil-mira li jmiss.
+
+- Jeħtieġ il-bandiera tal-karatteristika `COMBO_STREAM_CHECKPOINT_ENABLED` (default** mitfi** ), `resumeStreamFromCheckpoint: true` fil-combo's** stess** config u `reasoningCheckpointProviders` mhux vojt; mira aktar tard biss ta' fornitur elenkat tista' tieħu f'idejha. M'għandux bżonn `retainReasoningBeforeAnswer`.
+- L-ambitu huwa l-istess bħall-holdback (streaming, Tlestija ta' Chat b'għażla waħda, storja b'test sempliċi, l-ebda sessjoni marbuta jew mudell ippinjat, dispaċċ sekwenzjali).
+- Sostitut wieħed għal kull qatgħa, ammess mill-gradi normali, bl-użu ta 'slot wieħed ta' `maxGlobalAttempts`. Għandha tirrepeti ankra eżatta mit-test imwassal; il-klijent imbagħad jirċievi biss dak li ġej. Mingħajr ankra li tqabbel, jew fuq kwalunkwe falliment, il-klijent iżomm il-prefiss tiegħu u jieħu l-falliment oriġinali.
+
+Dettalji, limiti u preċedenza fuq il-kontinwazzjoni tal-istess mira: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+## Strateġija ta' Fużjoni
+
+`fusion` hija l-istrateija wahda li jaghmel** le** pick mira waħda. Hija fannijiet il-pront biex** kull mudell ta 'pannelli b'mod parallel** , imbagħad konfigurabbli** mudell imħallef** jissintetizza tweġiba finali waħda mit-tweġibiet kollha tal-panel. Ported minn upstream `decolua/9router` (OpenRouter's Fusion disinn); implimentazzjoni `open-sse/services/fusion.ts`.
 
 Kif taħdem:
 
-0. **Qbiż għal talbiet b’għodod** — talba li ġġorr array `tools` mhux vojt b’
-   `tool_choice` mhux issettjat espliċitament għal `"none"` taqbeż il-panel kompletament: tiġi diretta
-   lejn mudell wieħed (il-ġudikatur konfigurat, jew `panel[0]`) b’`tools`/`tool_choice`
-   mgħoddija mingħajr tibdil. Il-membri tal-panel ma għandhomx aċċess għall-għodod u d-direttiva
-   ta’ sinteżi tal-ġudikatur tiskoraġġixxi l-ħruġ ta’ sejħiet tal-għodod, sabiex il-klijenti
-   aġentiċi/li jsejħu l-għodod jirċievu deċiżjoni reali ta’ sejħa tal-għodda minflok proża sintetizzata (#6771).
-1. **Tqassim mifrux** (għal talbiet mingħajr għodod biss) — il-prompt jintbagħat lil kull mudell
-   tal-panel f’daqqa, b’non-streaming sfurzat u bl-għodod imneħħija (il-ġudikatur jeħtieġ
-   proża kompluta biex jissintetizza).
-2. **Ġbir b’kworum u perjodu ta’ grazzja** — malli jaslu `minPanel` tweġibiet, jibda timer
-   qasir ta’ grazzja għal dawk li għadhom lura, imbagħad il-fużjoni tipproċedi b’dak kollu li jkun inġabar.
-   Dan jillimita l-penali tal-aktar mudell kajman fuq il-ħin totali, soġġett għal timeout riġidu.
-3. **Sinteżi mill-ġudikatur** — it-tweġibiet tal-panel jiġu anonimizzati (`Sors 1`, `Sors 2`, … — sabiex
-   il-ġudikatur jiżen is-sustanza, mhux il-marka tal-mudell) u jingħataw lill-ġudikatur, li janalizza
-   l-kunsens / il-kontradizzjonijiet / il-kopertura parzjali / l-għarfien uniku / il-punti mhux meqjusa, imbagħad
-   jikteb tweġiba awtorevoli **waħda**. Is-sejħa lill-ġudikatur iżżomm il-flag `stream` oriġinali
-   tal-klijent flimkien mal-għodod, sabiex l-istreaming u l-użu sussegwenti tal-għodod jibqgħu jaħdmu.
-4. **Degradazzjoni gradwali** — 0 tweġibiet mill-panel → `503`; superstiti wieħed eżatt → dik it-tweġiba
-   tintbagħat direttament (ma hemm xejn x’jiġi fuż); panel b’mudell wieħed iwieġeb direttament.
+0. **Bypass li jġorr l-għodda** — talba li ġġorr firxa `tools` mhux vojta `tool_choice` mhux espliċitament `"none"` taqbeż il-panel għal kollox: tinbidel direttament lejn mudell wieħed (l-imħallef konfigurat, jew `panel[0]`) `tools`/`tool_choice` mgħoddi mhux modifikat. Il-membri tal-panel m'għandhom l-ebda aċċess għall-għodda u d-direttiva tas-sinteżi tal-imħallef tiskoraġġixxi l-emissjoni tas-sejħa tal-għodda, għalhekk il-klijenti agentic/tool-calling jiksbu deċiżjoni reali tas-sejħa tal-għodda minflok proża sintetizzata (#6771).
+1. **Fan-out** (talbiet li ma jġorrux għodda biss) — il-pront jintbagħat lil kull mudell tal-panel f'daqqa, sfurzat non-streaming b'għodda mqaxxra (l-imħallef jeħtieġ proża kompleta biex jissintetizza).
+2. **Ġbir tal-kworum-grazzja** — malli jaslu twegibiet `minPanel`, jibda grace timer qasir ghaz-zghar li jaghtu lura, imbaghad il-fużjoni tipproćedi b'dak kollu li nğabar. Dan jillimita l-penali tal-mudell l-aktar bil-mod fuq il-ħin tal-ħajt, delimitat minn timeout iebes.
+3. **Sintesi tal-Imħallef** It-tweġibiet tal-panel — huma anonimizzati (`Source 1`, `Source 2`, … — sabiex l-imħallef jiżen is-sustanza, mhux il-marka tal-mudell) u mgħoddija lill-imħallef, li janalizza kunsens / kontradizzjonijiet / kopertura parzjali / għarfien uniku / blind spots, imbagħad jikteb** wieħed** tweġiba awtorevoli. Is-sejħa tal-imħallef iżżomm l-għodda oriġinali `stream` flag + tal-klijent, għalhekk l-użu ta 'l-istriming u l-għodda downstream għadhom jaħdmu.
+4. **Degradazzjoni grazzjuża** — 0 panel twegibiet → `503`; eżattament 1 superstiti → dik it-tweġiba hija rritornata direttament (xejn li fjus); panel b'mudell wieħed iwieġeb direttament.
 
-Membru tal-panel jista’ jkun ukoll pass `combo-ref` (`{kind: "combo-ref", comboName: "..."}`) li jirreferi
-għal combo ieħor — jiġi riżolt bħala **vuċi waħda tal-panel bħala black box** (dispatch rikursiv sħiħ lejn
-il-combo referenzjat, mhux tqassim mifrux lejn il-miri tal-istess combo), bl-istess protezzjoni tal-fond/ċiklu
-li diġà tuża kull strateġija oħra li tikkonsma combo-ref (#6764).
+Membru tal-panel jista' jkun ukoll pass `combo-ref` (`{kind: "combo-ref", comboName: "..."}`) li jirreferi — combo ieħor li jirrisolvi bħala** vuċi waħda tal-pannell tal-kaxxa sewda** (dispaċċ rikorsiv sħiħ fil-combo referenzjat, mhux fan-out tal-miri stess ta 'dik il-combo), bl-istess protezzjoni depth/cycle kull strateġija oħra li tikkonsma combo-ref diġà tuża (#6764).
 
 ### Konfigurazzjoni
 
-Tiġi kkonfigurata fil-blob `config` tal-combo (mingħajr migrazzjoni tal-iskema — terġa’ tuża t-tabella
-`combos` eżistenti):
+Konfigurat fuq il-blob `config` tal-combo (l-ebda migrazzjoni ta' skema — jerġa' juża t-tabella `combos` eżistenti):
 
-| Qasam                                    | Tip      | Valur predefinit         | Għan                                                                                             |
-| :--------------------------------------- | :------- | :----------------------- | :----------------------------------------------------------------------------------------------- |
-| `config.judgeModel`                      | `string` | l-ewwel mudell tal-panel | Il-mudell li jissintetizza t-tweġiba finali                                                      |
-| `config.fusionTuning.minPanel`           | `number` | `2`                      | It-tweġibiet b’suċċess meħtieġa qabel jibda t-timer ta’ grazzja (ristrett għal `[2, panelSize]`) |
-| `config.fusionTuning.stragglerGraceMs`   | `number` | `8000`                   | Kemm għandu jistenna lil dawk li għadhom lura ladarba jintlaħaq il-kworum                        |
-| `config.fusionTuning.panelHardTimeoutMs` | `number` | `90000`                  | Limitu assolut sabiex mudell wieħed imwaħħal ma jkunx jista’ jwaqqaf it-talba                    |
+| Qasam                                    | Tip      | Default                    | Għan                                                                                             |
+| :--------------------------------------- | :------- | :------------------------- | :----------------------------------------------------------------------------------------------- |
+| `config.judgeModel`                      | `string` | l-ewwel mudell tal-pannell | Mudell li jissintetizza t-tweġiba finali                                                         |
+| `config.fusionTuning.minPanel`           | `number` | `2`                        | Tweġibiet b'suċċess meħtieġa qabel ma jibda t-tajmer tal-grazzja (imqabbad ma' `[2, panelSize]`) |
+| `config.fusionTuning.stragglerGraceMs`   | `number` | `8000`                     | Kemm għandek tistenna għal dawk li għadhom lura ladarba jintlaħaq il-kworum                      |
+| `config.fusionTuning.panelHardTimeoutMs` | `number` | `90000`                    | Kap assolut sabiex mudell wieħed mdendel ma jistax iwaqqaf it-talba                              |
 
-Il-valuri predefiniti jinsabu f’`FUSION_DEFAULTS` (`open-sse/services/fusion.ts`).
+Defaults jgħixu fi `FUSION_DEFAULTS` (`open-sse/services/fusion.ts`).
 
 ### Eżempju
 
@@ -432,7 +448,7 @@ curl -X POST http://localhost:20128/api/combos \
   }'
 ```
 
-Imbagħad sejjaħlu bħal kull combo ieħor: `{"model":"fusion-panel","messages":[...]}`.
+Imbagħad sejjaħlu bħal kull combo: `{"model":"fusion-panel","messages":[...]}`.
 
 ## Fabbrika Virtwali tal-Auto-Combo
 
@@ -461,22 +477,22 @@ Dan ifisser li **ż-żieda ta’ fornitur ġdid b’`auto/*` attivat tespandi aw
 
 ## API
 
-Ma hemm **l-ebda endpoint dedikat `POST /api/combos/auto`** — Auto-Combo jintuża b’żewġ modi:
+Hemm** ebda endpoint dedikat `POST /api/combos/auto`** — Auto-Combo jiġi kkunsmat f'żewġ modi:
 
-1. **Mingħajr konfigurazzjoni (rakkomandat):** Ibgħat kwalunkwe talba ta’ chat completion b’`model: "auto"` jew `model: "auto/<variant>"`. Il-fabbrika virtwali tibni l-combo għal kull talba — mingħajr persistenza u mingħajr il-ħtieġa ta’ sejħiet tal-API.
+1. **Zero-config (rakkomandat):** Ibgħat kwalunkwe talba għat-tlestija taċ-chat ma' `model: "auto"` jew `model: "auto/<variant>"`. Il-fabbrika virtwali tibni l-combo għal kull talba — l-ebda persistenza, l-ebda sejħiet API meħtieġa.
 
-2. **Combo persistenti bi `strategy: "auto"`:** Oħloq combo regolari permezz ta’ `POST /api/combos` u ssettja `strategy: "auto"` flimkien ma’ `config.auto.weights` / `config.auto.candidatePool`. Jintuża l-istess mekkaniżmu ta’ valutazzjoni; il-combo jinħażen f’`combos` u jista’ jerġa’ jintuża permezz tal-ID.
+2. **Combo persistenti ma `strategy: "auto"`:** Oħloq combo regolari permezz ta `POST /api/combos` u ssettja `strategy: "auto"` flimkien ma' `config.auto.weights` / `config.auto.candidatePool`. L-istess magna tal-punteġġ tintuża; il-combo hija maħżuna `combos` u tista 'terġa' tintuża minn ID.
 
-Għall-iskoperta, `GET /api/combos/auto` jelenka kull varjant bil-pool ta’ kandidati riżolt tiegħu flimkien ma’ `context_length` / `max_output_tokens` — il-MASSIMU fost it-twieqi tal-pool ta’ kandidati. Il-klijenti (eż. il-plugin opencode) iridu jirreklamaw dawn il-valuri minflok `0`: kuntest żero jiddiżattiva kompletament l-awtokompattazzjoni ta’ opencode, u jippermetti lis-sessjonijiet jikbru sakemm it-tindif tal-istorja mill-gateway jeqred il-kuntest. Huwa sikur li jiġi rreklamat il-MASSIMU għax il-prefiltru tal-kuntest tal-auto-combo jidderieġi talbiet kbar wisq lejn kandidati bi twieqi kbar.
+Għall-iskoperta, `GET /api/combos/auto` telenka kull varjant bil-grupp ta' kandidati solvuti tiegħu flimkien ma' `context_length` / `max_output_tokens` — iż- MAX fit-twieqi tal-grupp ta' kandidati. Il-klijenti (eż. il-plugin opencode) iridu jirreklamaw dawn il-valuri minflok `0`: kuntest żero jiddiżattiva kompletament l-awtokompattazzjoni tal-opencode, u jħalli s-sessjonijiet jikbru sakemm it-tindif tal-istorja tal-gateway jeqred il-kuntest. MAX huwa sikur biex tirreklama minħabba li l-kuntest auto-combo pre-filtru jindirizza talbiet kbar lil kandidati ta 'tieqa kbira.
 
 ```bash
-# Użu mingħajr konfigurazzjoni (mingħajr ħolqien ta’ combo)
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Combo awtomatiku persistenti permezz tal-endpoint regolari tal-combos
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
@@ -484,33 +500,24 @@ curl -X POST http://localhost:20128/api/combos \
 
 ### Strateġiji tar-router awtomatiku
 
-Combos persistenti bi `strategy: "auto"` jistgħu jissettjaw `config.routerStrategy` (jew il-forma legata
-`config.auto.routerStrategy`) għal waħda minn dawn:
+Combos `strategy: "auto"` persistenti jistgħu jissettjaw `config.routerStrategy` (jew `config.auto.routerStrategy` legacy ) għal waħda minn:
 
-- `rules` — valutazzjoni ponderata awtomatika
-- `score` — jagħżel l-ogħla punteġġ ponderat ikkonfigurat. F’każ ta’ parità eżatta tinżamm l-ordni
-  kkonfigurata tal-kandidati; l-`explorationRate` eżistenti jieħu kampjun mill-pool ikklassifikat kollu.
-- `cost` / `eco` — l-orħos fornitur li jkun f’saħħtu
-- `latency` / `fast` — l-inqas latenza p95 b’penali għall-affidabbiltà
-- `sla-aware` / `sla` — jippreferi kandidati li jissodisfaw il-latenza p95, ir-rata ta’ żbalji, u SLOs
-  tal-ispejjeż mhux obbligatorji
-- `lkgp` — l-aħħar fornitur magħruf li kien tajjeb l-ewwel
-- `nadir` — jistaqsi lill-API tad-deċiżjonijiet ta’ [Nadir](https://getnadir.com) liema mudell fil-pool
-  jeħtieġ il-prompt; jeħtieġ attivazzjoni espliċita, u f’każ ta’ ħsara jmur lura għal `rules`
+- `rules` — default peżat punteġġ
+- `score` — jagħżel l-ogħla punteġġ peżat konfigurat. Ir-rabtiet eżatti jippreservaw l-ordni kandidat konfigurat; il-kampjuni `explorationRate` eżistenti mill-ġabra kklassifikata sħiħa.
+- `cost` / `eco` — irħas fornitur b'saħħtu
+- `latency` / `fast` — l-inqas latenza p95 b'penali ta 'affidabbiltà
+- `sla-aware` / `sla` — jippreferu kandidati li jissodisfaw il-latency p95, ir-rata ta' żball, u l-ispiża fakultattiva SLOs
+- `lkgp` — l-aħħar fornitur tajjeb magħruf l-ewwel
+- `nadir` — staqsi d-decizjoni ta [Nadir](https://getnadir.com) API liema mudell fil-pool il-pront bzonn; opt-in, fail-open għal `rules`
+- `decision` — staqsi decider konfigurat (TypeSafe System One, id-deċiżjoni tiegħek stess URL, jew wieħed mill-mudelli tal-combo stess) liema mudell fil-pool jaqbel mat-talba; wara l-bandiera default-off `COMBO_DECISION_ROUTER_ENABLED`, fail-open għal `rules`
 
-### L-istrateġiji tar-router fid-dettall
+### Strateġiji tar-router fid-dettall
 
-Il-mekkaniżmu tal-auto-combo jesponi 7 implimentazzjonijiet **RouterStrategy** li jistgħu jiġu pplaggjati u li
-tista’ taqleb bejniethom permezz ta’ `config.routerStrategy` (jew il-forma legata `config.auto.routerStrategy`).
-Kull strateġija tagħżel fornitur wieħed mill-pool ta’ kandidati, skont `RoutingContext`
-(it-tip tal-kompitu, indikazzjonijiet dwar għodod/viżjoni, stima tat-tokens, politika SLA mhux obbligatorja, u
-l-aħħar fornitur magħruf li kien tajjeb, jekk ikun hemm).
+Il-magna auto-combo tesponi 7 pluggable**RouterStrategy** implimentazzjonijiet li tista' tpartit permezz ta' `config.routerStrategy` (jew il-legacy `config.auto.routerStrategy`). Kull strateġija tagħżel fornitur wieħed mill-grupp ta' kandidati, mogħtija `RoutingContext` (tip ta' ħidma, ħjiel tool/vision, stima tat-token, politika SLA fakultattiva, fornitur mhux obbligatorju tal-aħħar magħruf tajjeb).
 
-#### 1. `rules` (awtomatiku) — valutazzjoni ponderata b’16-il fattur
+#### 1. `rules` (default) — 16-fattur peżat punteġġ
 
-Jinkapsula l-mekkaniżmu ta’ valutazzjoni eżistenti. Jiffiltra l-kandidati tas-circuit-breaker
-li jkunu `OPEN`, imbagħad iħaddem `scorePool()` bit-tip attwali tal-kompitu u `getTaskFitness()`,
-u jagħżel il-fornitur bl-ogħla punteġġ.
+Tiġbor il-magna tal-punteġġ eżistenti. Jiffiltra l-kandidati `OPEN` circuit-breaker, imbagħad imexxi `scorePool()` bit-tip tal-kompitu attwali u `getTaskFitness()`, billi jagħżel il-fornitur bl-ogħla punteġġ.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -530,16 +537,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Meta għandek tużaha**: Awtomatika. Użaha meta tkun trid kompromess ibbilanċjat bejn is-sinjali kollha.
+**Meta tuża** : Default. Uża meta trid kompromess ibbilanċjat bejn is-sinjali kollha.
 
-**Alias**: `rules` (l-ebda alias)
+**Alias** : `rules` (l-ebda alias)
 
 ---
 
-#### 2. `cost` / `eco` — l-orħos fornitur li jkun f’saħħtu
+#### 2. `cost` / `eco` — irħas fornitur b'saħħtu
 
-Jissortja l-pool ta’ kandidati skont `costPer1MTokens` (f’ordni axxendenti) u jagħżel l-orħos wieħed.
-L-ewwel jiffiltra l-kandidati li jkunu `OPEN`.
+Issortja l-grupp tal-kandidati bi `costPer1MTokens` (li jogħla) u jagħżel l-irħas. Iffiltra l-kandidati `OPEN` l-ewwel.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -554,17 +560,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Meta għandek tużaha**: Workloads sensittivi għall-ispejjeż, ipproċessar f’lottijiet, jew
-kompiti fl-isfond.
+**Meta tuża** : Tagħbijiet ta' xogħol sensittivi għall-ispejjeż, ipproċessar tal-lott, jew impjiegi fl-isfond.
 
-**Aliases**: `cost`, `eco`
+**Psewdonimi** : `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — l-inqas latenza p95 b’penali għall-affidabbiltà
+#### 3. `latency` / `fast` — l-inqas latenza p95 b'penali ta 'affidabilità
 
-Jissortja skont `p95LatencyMs + (errorRate * 1000)`. Il-penali għar-rata ta’ żbalji tiżgura li
-fornituri mhux affidabbli jiġu kklassifikati aktar ’l isfel anki jekk il-latenza nominali tagħhom tkun baxxa.
+Sorts by `p95LatencyMs + (errorRate * 1000)`. Il-penali tar-rata tal-iżbalji tiżgura li fornituri mhux affidabbli jiġu kklassifikati aktar baxxi anki jekk il-latenza nominali tagħhom tkun baxxa.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -581,28 +585,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Meta għandek tużaha**: Workloads sensittivi għal-latenza bħal chat f’ħin reali, awtokompletar, jew
-assistenti interattivi għall-ipprogrammar.
+**Meta tuża** : Tagħbijiet ta' xogħol sensittivi għal latency bħal chat f'ħin reali, autocomplete, jew assistenti ta' kodifikazzjoni interattivi.
 
-**Aliases**: `latency`, `fast`
+**Psewdonimi** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — konformità mal-SLOs tal-latenza/żbalji/spejjeż
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO konformità
 
-Jagħti punteġġ lil kull kandidat skont kemm jissodisfa tajjeb il-politika SLO kkonfigurata:
+Punteġġi kull kandidat skond kemm jissodisfa tajjeb il-politika SLO konfigurata:
 
-| Fattur                 | Piż | Formula                                                    |
-| ---------------------- | --- | ---------------------------------------------------------- |
-| Punteġġ tal-latenza    | 35% | `threshold / max(value, ε)`                                |
-| Punteġġ tal-iżbalji    | 35% | `threshold / max(value, ε)`                                |
-| Punteġġ tas-saħħa      | 15% | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)          |
-| Punteġġ tal-ispiża     | 10% | `threshold / max(value, ε)` jew normalizzat b’mod invers   |
-| Punteġġ tal-istabbiltà | 5%  | devjazzjoni standard tal-latenza normalizzata b’mod invers |
+| Fattur                | Piż | Formula                                            |
+| --------------------- | --- | -------------------------------------------------- |
+| Punteġġ ta' latenza   | 35% | `threshold / max(value, ε)`                        |
+| Punteġġ ta' żball     | 35% | `threshold / max(value, ε)`                        |
+| Punteġġ tas-saħħa     | 15% | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)  |
+| Punteġġ tal-ispiża    | 10% | `threshold / max(value, ε)` jew invers normalizzat |
+| Punteġġ ta' stabbiltà | 5%  | latenza normalizzata inversa stddev                |
 
-Meta `hardConstraints: true`, il-kandidati jiġu magħżula primarjament skont il-**punteġġ tal-ksur**
-(kemm jaqbżu xi SLO), u mbagħad skont il-punteġġ kompost. Inkella jintuża biss
-il-punteġġ kompost.
+Meta `hardConstraints: true`, kandidati huma magħżula primarjament minn** punteġġ ta' ksur** (kemm jaqbżu kwalunkwe SLO), imbagħad b'punteġġ kompost. Inkella huwa biss il-punteġġ kompost.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -611,12 +612,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... jagħti punteġġ lil kull kandidat skont il-politika: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**Oqsma tal-SLA** (issettjati fil-konfigurazzjoni combo):
+**SLA għelieqi** (issettjat fuq il-konfigurazzjoni kombo):
 
 ```json
 {
@@ -631,17 +632,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Meta għandek tużah**: Workloads tal-produzzjoni b’baġits stretti għal-latenza, ir-rata tal-iżbalji jew l-ispiża.
+**Meta tuża** : Il-piżijiet tax-xogħol tal-produzzjoni b'latency stretti, rata ta 'żbalji, jew baġits tal-ispejjeż.
 
-**Aliases**: `sla-aware`, `sla`
+**Psewdonimi** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — l-aħħar fornitur magħruf bħala tajjeb l-ewwel
+#### 5. `lkgp` — l-aħħar fornitur tajjeb magħruf l-ewwel
 
-L-ewwel jipprova l-**aħħar fornitur magħruf bħala tajjeb** (jekk ikun issettjat), u mbagħad jaqleb
-għall-istrateġija `rules`. Utli għall-persistenza tas-sessjoni — l-istess fornitur jieħu ħsieb
-it-talbiet ta’ segwitu f’konverżazzjoni.
+Jipprova l-** l-aħħar fornitur tajjeb magħruf** (jekk issettjat) l-ewwel, imbaghad jaqa lura ghall-strategija `rules`. Utli għal sessjoni li twaħħal — l-istess fornitur jimmaniġġa t-talbiet ta 'segwitu f'konversazzjoni.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -662,27 +661,21 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // Aqleb għall-istrateġija rules
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**Meta għandek tużah**: Konverżazzjonijiet b’diversi skambji fejn trid li l-istess fornitur jieħu ħsieb
-it-talbiet ta’ segwitu (eż., għall-caching, għall-kontinwità tal-kuntest jew għall-konsistenza fil-prezzijiet).
+**Meta tuża** : Konversazzjonijiet b'ħafna dawriet fejn trid li l-istess fornitur jieħu ħsieb it-talbiet ta' segwitu (eż., għal caching, kontinwità tal-kuntest, jew konsistenza tal-prezzijiet).
 
-**Alias**: `lkgp` (mingħajr alias)
+**Alias** : `lkgp` (l-ebda alias)
 
 ---
 
-#### 6. `nadir` — għażla ta’ mudell konxja tal-prompt permezz ta’ Nadir
+#### 6. `nadir` — għażla ta 'mudell konxju fil-pront permezz ta' Nadir
 
-Kull strateġija ta’ hawn fuq tikklassifika l-kandidati skont it-telemetrija tagħha stess; l-ebda waħda minnhom ma taqra
-t-talba. `nadir` jibgħat l-aħħar skambju tal-utent flimkien mal-IDs tal-mudelli fil-pool lill-API
-tad-deċiżjonijiet ta’ [Nadir](https://getnadir.com) (`POST /v1/bucket`) u jidderieġi lejn il-mudell
-li Nadir jagħżel minn dak il-menu (`simple` → l-orħos mudell kapaċi, `complex` → il-mudell
-tal-ogħla livell). Il-konnessjoni li sservi dak il-mudell xorta tintgħażel minn `rules`, għalhekk il-kwota,
-is-saħħa u l-ispiża jibqgħu jiddeċiedu liema kont jintuża.
+Kull strateġija hawn fuq tikklassifika l-kandidati bit-telemetrija tagħhom stess; ħadd minnhom ma jaqra t-talba. `nadir` jibgħat l-aħħar dawran tal-utent flimkien mal-ids tal-mudell tal-pool lid-deċiżjoni ta’ [Nadir](https://getnadir.com) API (`POST /v1/bucket`) u r-rotot għall-mudell li Nadir jagħżel minn dak il-menu (`simple` → l-orħos mudell kapaċi, `complex` → dak tal-fruntiera). Il-konnessjoni li sservi dak il-mudell għadha tinġabar minn `rules`, għalhekk il-kwota, is-saħħa u l-ispiża jibqgħu jiddeċiedu liema kont.
 
 ```json
 {
@@ -698,34 +691,75 @@ is-saħħa u l-ispiża jibqgħu jiddeċiedu liema kont jintuża.
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` u `OMNIROUTE_NADIR_BASE_URL` huma alternattivi mill-ambjent għaż-żewġ
-strings. `baseUrl` huwa meħtieġ biss għal Nadir ospitat minnek stess (`/v1` fl-aħħar huwa aċċettat).
-Talbiet mingħajr ċavetta jidħlu fil-livell anonimu ta’ Nadir, li għandu limitu ta’ rata għal kull IP. B’ċavetta
-([oħloq waħda](https://app.getnadir.com/dashboard/api-keys)), kull deċiżjoni tiġi
-rreġistrata fid-dashboard ta’ Nadir tiegħek. Għall-konfigurazzjoni u l-verifika sħaħ:
-[getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` u `OMNIROUTE_NADIR_BASE_URL` huma env fallbacks għaż-żewġ kordi. `baseUrl` huwa meħtieġ biss għal Nadir self-hosted ( `/v1` ta' wara huwa tollerat). Is-sejħiet mingħajr ċavetta jinżlu fuq il-livell anonimu ta' Nadir, li huwa limitat bir-rata għal IP. B'ċavetta ( [oħloq waħda](https://app.getnadir.com/dashboard/api-keys) ), kull deċiżjoni tiġi illoggjata fid-dashboard ta' Nadir tiegħek. Setup sħiħ u verifika: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-Dak li joħroġ mis-sistema: it-test tal-aħħar messaġġ tal-utent (l-ewwel 16k karattru), l-IDs
-tal-mudelli kandidati u tag tal-kanal `source: "omniroute"`. Ma jintbagħtu ebda prompt tas-sistema, storja, għodod jew
-headers.
+Dak li jħalli l-kaxxa: it-test tal-aħħar messaġġ tal-utent (l-ewwel 16k karattru), l-ids tal-mudell kandidat u tikketta tal-kanal `source: "omniroute"`. Ebda sistema fil-pront, storja, għodda jew headers.
 
-L-imġiba f’każ ta’ falliment hija fail-open: timeout (default ta’ 2000 ms), status mhux 2xx, host
-li ma jistax jintlaħaq, rispons ifformattjat ħażin jew għażla barra mill-pool iwasslu għad-deċiżjoni ta’ `rules`
-u r-raġuni tingħata l-prefiss `NadirStrategy: fallback (…)`. Wara sejħa falluta, l-istrateġija
-taqbeż in-network għal 30 s, biex qtugħ jiswa timeout wieħed kull 30 s minflok
-wieħed għal kull talba. L-avvenimenti tar-routing jirrapportaw `strategy: "nadir"` biss meta Nadir ikun effettivament għamel
-l-għażla.
+L-imġieba ta' falliment hija fail-open: timeout (default 2000 ms), non-2xx, host li ma jintlaħaqx, rispons ħażin jew għażla barra l-grupp jirriżolvi għad-deċiżjoni `rules` u r-raġuni hija prefissata `NadirStrategy: fallback (…)`. Wara sejħa falluta l-istrateġija taqbeż in-netwerk għal 30 s, għalhekk qtugħ jiswa timeout wieħed għal kull 30 s aktar milli wieħed għal kull talba. L-avvenimenti tar-rotot jirrappurtaw `strategy: "nadir"` biss meta Nadir fil-fatt għamel l-għażla.
 
-**Meta għandek tużah**: traffiku b’livelli ta’ diffikultà mħallta fuq pool li jkopri diversi livelli ta’ mudelli (mudell żgħir, wieħed intermedju
-u mudell tal-ogħla livell), fejn trid tnaqqas l-ispiża li tiġi mill-użu kostanti tal-mudell tal-ogħla livell.
+**Meta tuża** : traffiku b'diffikultà mħallta fuq pool li jifrex fuq saffi tal-mudell (mudell żgħir, medju u ta' fruntiera), fejn dejjem-fruntiera hija l-ispiża li trid tnaqqas.
 
-**Alias**: `nadir` (mingħajr alias)
+**Alias** : `nadir` (l-ebda alias)
 
 ---
 
-### Strateġiji personalizzati tar-router
+#### 7. `decision` — pluggable decider jiġbor il-mudell
 
-Tista’ tirreġistra l-implimentazzjoni tiegħek ta’ `RouterStrategy` permezz tal-API pubblika:
+`decision` jistaqsi a** deċiżjoni** liema mudell fil-pool jaqbel mat-talba, imbagħad iddejjaq il-pool għal dak il-mudell u ħalli `rules` jagħżel il-konnessjoni (kwota, saħħa u spiża xorta jagħżlu l-kont). Id-deċiżur huwa ssettjat fil-blokk tad-deċiżjoni tal-combo — `config.decision` meta l-pumi tar-router joqogħdu fin-naħa ta’ fuq ta’ `config` (dak li jikteb id-dashboard), jew `config.auto.decision` ħdejn `config.auto.routerStrategy`:
+
+| `decider`     | Min iwieġeb                                                                                                                             | Bżonnijiet                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), mudell default `jev-latest`                                          | konnessjoni `typesafe` jew iċ-ċavetta env     |
+| `http`        | id-decider tiegħek stess fi `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) jew `"openai-chat"` (kompletazzjonijiet taċ-chat) | `baseUrl` + `model`; ċavetta fakultattiva     |
+| `combo-model` | wieħed mill-mudelli tal-fornitur tiegħek, imsejjaħ fil-proċess bħall-imħallef tal-fużjoni                                               | `model` bħala `provider/model` (l-ebda kombo) |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+Oqsma (validati minn skema stretta meta tissejvja u għal darb'oħra fil-ħin tat-talba):
+
+- `decider` — `systemone`, `http` jew `combo-model`.
+- `model` — TypeSafe model, il-mudell tad-deċiżjoni URL tiegħek, jew iż- `provider/model` ta' sejħa ta' mudell combo (sa 200 karattru).
+- `baseUrl` — `http` biss: `http(s)` URL sa 500 karattru, mingħajr kredenzjali, mistoqsija jew framment. A URL li tipponta lejn dan OmniRoute (loopback + `PORT`) hija rrifjutata.
+- `wire` — `http` biss: `systemone` (default) jew `openai-chat`.
+- `connectionId` — il-konnessjoni maħżuna li ċ-ċavetta tagħha tintuża (biss ġewwa l-konnessjonijiet permessi taċ-ċavetta API li ssejjaħ). Mingħajrha, `systemone` jaqra konnessjoni `typesafe` u kull decider tan-netwerk jaqa' lura għal `OMNIROUTE_DECISION_API_KEY`. M'hemm l-ebda qasam `apiKey` : ċavetta qatt ma tinħażen f'combo.
+- `timeoutMs` — integer, 100–5000, default 2000.
+- `minConfidence` — 0–1; tweġiba b'kunfidenza aktar baxxa taqa' lura għal `rules` (deċiżur li jirrapporta l-ebda kunfidenza jgħodd bħala 0).
+- `descriptions` — sa 50 daħla (ċavetta sa 300, test sa 1000 karattru), imdaħħla b'id tal-mudell jew `provider/model`; entrati mhux stabbiliti jiksbu deskrizzjoni ġenerata tal-grad tal-ispiża.
+
+**Bandiera.** `COMBO_DECISION_ROUTER_ENABLED` (default `false`) gates every decider. Waqt li tkun mitfija, `decision` combo ma taqra l-ebda kredenzjali, ma tagħmel l-ebda sejħa u rotta `rules`; il-log jghid `fallback (disabled)`. Ċavetta maħżuna waħedha qatt ma tixgħelha. Combos mingħajr blokk ta 'deċiżjoni ma huma affettwati xejn.
+
+**Dak li jħalli l-kaxxa.** It-test tal-aħħar messaġġ tal-utent biss (sa 8000 karattru; chat/Claude `messages` jew Responses `input`) u l-menu tal-mudell ids bid-deskrizzjonijiet tagħhom. Qatt is-sistema fil-pront, Rispons `instructions`, għodod, storja, headers jew data tal-kont. Is-sejħiet tan-netwerk jgħaddu mill-gwardja 'l barra tal-fornitur mingħajr ebda prova mill-ġdid, l-ebda direzzjoni mill-ġdid u limitu ta' rispons ta '64 KB. Is-sejħa `combo-model` mhix streaming, mingħajr għodda, `temperature: 0`, b'baġit ta' 256 token; deċiżjoni mibdija fi ħdan sejħa għal deċiżjoni tiġi rrifjutata.
+
+**Failure behavior** is fail-open: any failure resolves to the `rules` decision, and the reason reads `decision(<decider>): fallback (<reason>)`, with `<reason>` one of `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` or `no_user_text`. After a timeout, HTTP error or network error the endpoint is skipped for 30 s. A successful pick reads `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. No URL, key, prompt or upstream body reaches the log.
+
+Il-combo builder juri dawn l-oqsma meta l-istrateġija tar-router hija `decision`, bid-deskrizzjonijiet iġġenerati bħala placeholders u** Deċiżjoni tat-test** buttuna li ssejjaħ `POST /api/combos/decision-preview` darba bis-settings mhux salvati (l-istess bandiera).
+
+**Meta tuża** : traffiku b'diffikultà mħallta fejn trid li l-livell jintgħażel għal kull talba minn klassifikatur li tagħżel, mhux minn Nadir speċifikament.
+
+**Alias** : `decision` (l-ebda alias)
+
+---
+
+### Strateġiji custom router
+
+Tista' tirreġistra l-implimentazzjoni tiegħek ta' `RouterStrategy` permezz ta' API pubbliku:
 
 ```ts
 import {
@@ -738,7 +772,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Il-loġika tar-routing tiegħek hawnhekk
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -753,7 +787,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Imbagħad użaha:
+Imbagħad użah:
 
 ```json
 {
@@ -766,18 +800,19 @@ Imbagħad użaha:
 
 ---
 
-### Gwida għall-għażla tal-istrateġija tar-router
+### Gwida tal-għażla tal-istrateġija tar-router
 
-| Każ ta’ użu                | Strateġija  | Raġuni                                           |
-| -------------------------- | ----------- | ------------------------------------------------ |
-| Piż tax-xogħol ibbilanċjat | `rules`     | Predefinita — tqis il-fatturi kollha             |
-| Imminimizza l-ispiża       | `cost`      | Dejjem tagħżel l-orħos għażla                    |
-| Imminimizza l-latenza      | `latency`   | Tagħżel l-aktar fornitur veloċi u affidabbli     |
-| SLOs stretti               | `sla-aware` | Tiffiltra skont il-limiti ta’ p95/żbalji/spejjeż |
-| Taħdita b’diversi skambji  | `lkgp`      | Żżomm l-istess fornitur matul is-sessjoni        |
-| Diffikultà mħallta         | `nadir`     | Tagħżel il-livell tal-mudell għal kull prompt    |
+| Każ ta' użu           | Strateġija  | Raġuni                                       |
+| --------------------- | ----------- | -------------------------------------------- |
+| Xogħol bilanċjat      | `rules`     | Default — jikkunsidra l-fatturi kollha       |
+| Jimminimizza l-ispiża | `cost`      | Dejjem jagħżel l-irħas                       |
+| Minimizza latency     | `latency`   | Jagħżel l-iktar fornitur affidabbli          |
+| Strict SLOs           | `sla-aware` | Filtri skond p95/error/cost thresholds       |
+| Chat b'ħafna dawriet  | `lkgp`      | Twaħħal is-sessjoni                          |
+| Diffikultà mħallta    | `nadir`     | Jagħżel il-livell tal-mudell għal kull pront |
+| Klassifikatur stess   | `decision`  | Id-deċiżjoni tiegħek jagħżel il-mudell       |
 
-Oqsma konxji tal-SLA:
+Oqsma konxji mill-SLA:
 
 ```json
 {
@@ -796,13 +831,13 @@ Oqsma konxji tal-SLA:
 
 Aktar minn 30 mudell ġew ivvalutati fuq 6 tipi ta’ kompiti (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`). Jappoġġja mudelli wildcard (eż., `*-coder` → punteġġ għoli għall-kodifikazzjoni).
 
-## Taqsira tal-Varjanti Awtomatiċi
+## Varjanti Auto Recap
 
-Meta tinkludi `auto` waħdu (il-valur predefinit) flimkien mas-6 valuri `AutoVariant` iddikjarati f’`autoPrefix.ts`, hemm **7 IDs ta’ mudelli li jistgħu jissejħu**:
+`AutoVariant` in `autoPrefix.ts` jiddikjara** 7 valuri** (`coding`, `fast`, `cheap`, `offline`, `smart`, `lkgp`, `chaos`). Together bi `auto` vojt (immaniġġjat minn `parseAutoPrefix()` bħala `variant: undefined`) u ż-żewġ saffi ċatti `auto/subscription` u `auto/thrifty` (`FLAT_TIER_OVERLAY_IDS` `builtinCatalog.ts`), hemm** 10 mudell ċatt IDs** :
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` innifsu jelenka 6 valuri; is-7 għażla hija “mingħajr varjant” — `auto` waħdu — li tiġi ttrattata minn `parseAutoPrefix()` bħala `variant: undefined`.)
+Lil hinn minn dawn, il-kompożizzjonijiet `auto/<category>[:<tier>]`, il-mudell-familja IDs (per eżempju `auto/claude-opus`) u l-psewdonomi `auto/best-*` / `auto/pro-*` `builtinCatalog.ts` jirrisolvu wkoll.
 
 ## Kif il-livelli jidħlu f’Auto-Combo
 
@@ -829,45 +864,39 @@ Ara [`docs/guides/TIERS.md`](../guides/TIERS.md) għad-definizzjonijiet tal-live
 
 ## Ittestjar u Kopertura
 
-### Matriċi deterministika tad-deċiżjonijiet tar-routing (`npm run test:combo:matrix`)
+### Matriċi deterministika tar-routing-deċiżjoni (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` juri d-**deċiżjoni** tar-routing tad-19-il
-strateġija pubblika kollha minn tarf sa tarf permezz tal-pipeline reali tal-combo b’upstream simulat.
-Il-kopertura tinkludi:
+`tests/integration/combo-matrix/*.test.ts` jipprova r-routing** deċiżjoni** tal-istrateġiji pubbliċi li tkopri tarf sa tarf permezz tal-pipeline combo reali b'mocked upstream. Il-kopertura tinkludi:
 
-- Id-19-il strateġija kollha ta’ `ROUTING_STRATEGY_VALUES` (ordered, weighted, cost, context, fusion, …).
-- `quota-share` (interna) minn tarf sa tarf: ġustizzja DRR + tnaqqis fil-prijorità minħabba saturazzjoni permezz tal-
-  punt ta’ integrazzjoni reali `selectQuotaShareTarget` (`registerQuotaFetcher` / `setLKGP` /
-  `__setHeadroomSaturationFetcherForTests`).
-- Kopertura ta’ trasferiment universali ta’ `context-relay` għal kull għadd ta’ destinazzjonijiet.
+- 18 mit-22 strateġija pubblika `ROUTING_STRATEGY_VALUES` (ordnati, peżati, spiża, kuntest, fużjoni, …); `quota-weighted`, `cache-optimized`, `pipeline` u `jev` mhumiex eżerċitati mill-matriċi u jiddependu fuq it-testijiet tal-unità tagħhom stess.
+- `quota-share` (intern) tarf sa tarf: DRR ekwità + saturazzjoni deprioritizzazzjoni permezz tal-ħjata `selectQuotaShareTarget` reali (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
+- `context-relay` universal-handoff coverage f'kull għadd fil-mira.
 
-Din is-suite titħaddem fis-CI (il-job `test:integration`) b’`--test-concurrency=1` u
-`--test-force-exit` sabiex tkun deterministika u ma teħtieġx kredenzjali attivi.
+Din is-suite taħdem CI (xogħol `test:integration` ) `--test-concurrency=1` u `--test-force-exit` għalhekk hija deterministika u ma teħtieġx kredenzjali ħajjin.
 
-### Smoke tests live ikkontrollati (MHUX fis-CI — fornituri reali)
+### Duħħan ħaj magħluq (NOT fi CI — fornituri reali)
 
-| Kmand                                  | X’jagħmel                                                                                      |
-| :------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | Routing reali fl-istess proċess b’`RUN_COMBO_LIVE=1`; jieħu snapshot ta’ DB live ta’ OmniRoute |
-| `npm run test:combo:live:vps`          | Sejħiet HTTP lejn server OmniRoute live (issettja `COMBO_LIVE_BASE_URL`)                       |
-| `npm run test:combo:live:vps:failover` | L-istess, b’xenarji intenzjonati ta’ failover                                                  |
+| Kmand                                  | X'tagħmel                                                                     |
+| :------------------------------------- | :---------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | In-process reali routing ma `RUN_COMBO_LIVE=1`; snapshots a OmniRoute DB live |
+| `npm run test:combo:live:vps`          | HTTP sejħiet kontra server OmniRoute ħaj (sett `COMBO_LIVE_BASE_URL`)         |
+| `npm run test:combo:live:vps:failover` | L-istess, b'xenarji ta' failover intenzjonat                                  |
 
-Dawn l-smoke tests jeżerċitaw il-mogħdija reali fuq il-wire (combo → fornitur → completion). Huma
-esklużi intenzjonalment mis-CI għax jeħtieġu kredenzjali attivi u aċċess għal VPS.
+Dawn it-testijiet tad-duħħan jeżerċitaw il-mogħdija tal-wajer reali (combo → provider → completement). Huma intenzjonalment esklużi minn CI minħabba li jeħtieġu kredenzjali ħajjin u aċċess VPS.
 
 ---
 
 ## Fajls
 
-| Fajl                                                      | Għan                                                                                                           |
-| :-------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
-| `open-sse/services/autoCombo/scoring.ts`                  | Funzjoni ta' punteġġ bi 16-il fattur, `DEFAULT_WEIGHTS`, norma tal-pool                                        |
-| `open-sse/services/autoCombo/taskFitness.ts`              | Tabella ta' tfittxija għall-idoneità tal-mudell × kompitu                                                      |
-| `open-sse/services/autoCombo/engine.ts`                   | Loġika tal-għażla, bandit, limitu tal-baġit                                                                    |
-| `open-sse/services/autoCombo/selfHealing.ts`              | Esklużjoni, sondi, modalità tal-inċidenti                                                                      |
-| `open-sse/services/autoCombo/modePacks.ts`                | 6 profili tal-piżijiet (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode) |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Parser tal-prefiss `auto/` + 6 varjanti                                                                        |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Jibni `AutoComboConfig` fil-memorja minn konnessjonijiet attivi                                                |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Punt ta' aċċess għat-testijiet biex jiġi ssimulat ir-reġistru tal-fornituri                                    |
-| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (20 strateġija)                                                                      |
-| `src/sse/handlers/chat.ts`                                | Integrazzjoni: short-circuit tal-prefiss auto                                                                  |
+| Fajl                                                      | Għan                                                                                                                          |
+| :-------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| `open-sse/services/autoCombo/scoring.ts`                  | Funzjoni ta 'punteġġ ta' 16-il fattur, `DEFAULT_WEIGHTS`, norma tal-pool                                                      |
+| `open-sse/services/autoCombo/taskFitness.ts`              | Mudell × kompitu fitness lookup                                                                                               |
+| `open-sse/services/autoCombo/engine.ts`                   | Loġika tal-għażla, bandit, limitu tal-baġit                                                                                   |
+| `open-sse/services/autoCombo/selfHealing.ts`              | Esklużjoni, sondi, modalità inċident                                                                                          |
+| `open-sse/services/autoCombo/modePacks.ts`                | 6 profili ta' piż (mgħaġġel bil-vapur, iffrankar ta' spejjeż, l-ewwel kwalità, faċli offline, l-ewwel affidabbiltà, mod kaos) |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | `auto/` prefiss parser + 6 varjanti                                                                                           |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Tibni `AutoComboConfig` fil-memorja minn konnessjonijiet ħajjin                                                               |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Ganċ tat-test għar-reġistru tal-fornitur mocking                                                                              |
+| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (22 strateğija)                                                                                     |
+| `src/sse/handlers/chat.ts`                                | Integrazzjoni: auto-prefiss short-circuit                                                                                     |
