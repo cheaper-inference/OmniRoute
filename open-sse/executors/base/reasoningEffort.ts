@@ -428,15 +428,8 @@ function rejectsCloudflareNoneEffort(provider: string, modelStr: string, effortS
 }
 
 /**
- * Normalizes, caps, or strips `reasoning_effort` across carriers (`reasoning_effort`,
- * `reasoningEffort`, `reasoning.effort`, `output_config.effort`) according to the
- * resolved upstream provider and model capabilities.
- *
- * @param body - The request payload to sanitize.
- * @param provider - The upstream provider ID (e.g. "mistral", "openai").
- * @param model - The resolved model ID string.
- * @param log - Optional logger for sanitize events.
- * @returns The sanitized request body with unsupported effort values clamped or stripped.
+ * Coerces MiniMax-M3.1-Flash thinking to `adaptive`: an explicit `enabled` or
+ * `disabled` type becomes `adaptive`, and the manual budget fields are dropped.
  */
 function coerceMinimaxM31AdaptiveThinking(body: Record<string, unknown>): Record<string, unknown> {
   const thinkingObj = body.thinking;
@@ -455,6 +448,17 @@ function coerceMinimaxM31AdaptiveThinking(body: Record<string, unknown>): Record
   return { ...body, thinking: nextThinking };
 }
 
+/**
+ * Normalizes, caps, or strips `reasoning_effort` across carriers (`reasoning_effort`,
+ * `reasoningEffort`, `reasoning.effort`, `output_config.effort`) according to the
+ * resolved upstream provider and model capabilities.
+ *
+ * @param body - The request payload to sanitize.
+ * @param provider - The upstream provider ID (e.g. "mistral", "openai").
+ * @param model - The resolved model ID string.
+ * @param log - Optional logger for sanitize events.
+ * @returns The sanitized request body with unsupported effort values clamped or stripped.
+ */
 export function sanitizeReasoningEffortForProvider(
   body: unknown,
   provider: string,
