@@ -3854,11 +3854,13 @@ export function createSSEStream(options: StreamOptions = {}) {
                     }))
                     .sort((a, b) => a.index - b.index)
                 : [];
-              // Translators keep tool state in different shapes (a Claude client's entries carry
-              // argBuffer, a Gemini upstream keeps none), so a Claude client reads its calls from
-              // the client summary: the exact calls it received.
+              // A Claude client's state entries carry their arguments in a separate buffer, so
+              // where the translator kept calls, the client summary supplies the exact calls it
+              // received. Where it kept none (a Gemini upstream), the body gains no calls: the
+              // tool names reach the session turn through the side channel instead
+              // (agent-session-messages-translated-streams.test.ts).
               const claudeClientCalls =
-                sourceFormat === FORMATS.CLAUDE
+                sourceFormat === FORMATS.CLAUDE && stateToolCalls.length > 0
                   ? toolCallsFromClaudeSummary(clientPayloadCollector.getSummary())
                   : [];
               const normalizedToolCalls = claudeClientCalls.length
