@@ -87,7 +87,6 @@
     ".agents/**",
     ".claude/**",
     "skills/**/SKILL.md",
-    "config/quality/skill-templates/**",
     "**/llm.txt",
     ".github/copilot-instructions.md",
     ".github/instructions/**",

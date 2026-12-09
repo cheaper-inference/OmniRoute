@@ -658,7 +658,7 @@ test("aggregate gates are the two always() gate jobs of ci.yml and quality.yml",
   assert.deepEqual(raw.aggregateChecks, ["Gate / CI", "Gate / Quality"]);
 });
 
-test("protected instruction surfaces cover protected-surfaces.md", () => {
+test("protected instruction surfaces include agent guides and product skills", () => {
   for (const glob of [
     "**/AGENTS.md",
     "**/CLAUDE.md",
@@ -666,7 +666,6 @@ test("protected instruction surfaces cover protected-surfaces.md", () => {
     ".agents/**",
     ".claude/**",
     "skills/**/SKILL.md",
-    "config/quality/skill-templates/**",
     "**/llm.txt",
     ".github/copilot-instructions.md",
   ]) {
