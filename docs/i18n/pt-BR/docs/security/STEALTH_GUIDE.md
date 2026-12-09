@@ -4,11 +4,9 @@
 
 ---
 
-> **Fonte da verdade:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Última atualização:** 2026-09-02 — v3.8.51
-> **Público-alvo:** Engenheiros responsáveis pela manutenção de integrações furtivas específicas de provedores.
+> **Fonte da verdade:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Público:** Engenheiros que mantêm integrações furtivas específicas do fornecedor.
 
-O OmniRoute integra-se a provedores cujas infraestruturas de borda identificam ativamente clientes não oficiais por impressão digital (TLS JA3/JA4, ordenação de cabeçalhos, formato do corpo JSON, tokens de integridade). Esta página documenta as superfícies de discrição expostas pelo OmniRoute e onde elas são implementadas.
+OmniRoute se integra a provedores cujas bordas identificam ativamente clientes não oficiais (TLS JA3/JA4, ordenação de cabeçalho, formato do corpo JSON, tokens de integridade). Esta página documenta as superfícies furtivas OmniRoute expõe e onde elas são implementadas.
 
 ## Aviso Legal e Ético
 
@@ -74,103 +72,128 @@ antes de alegar paridade com um navegador upstream.
 
 ---
 
-## Pacote de Furtividade do Claude Code
+## Pacote furtivo de código Claude
 
-Quando `cliCompatMode` está ativado, o OmniRoute reformata as solicitações de saída do Claude para que sejam indistinguíveis do tráfego do `claude-cli`. Três módulos trabalham em conjunto:
+Quando `cliCompatMode` está ativado, OmniRoute remodela as solicitações Claude de saída para que sejam indistinguíveis do tráfego `claude-cli`. Três módulos colaboram:
 
 ### `claudeCodeFingerprint.ts`
 
-Calcula a impressão digital de 3 caracteres `cc_version` incorporada no cabeçalho de cobrança:
+Calcula a impressão digital `cc_version` de 3 caracteres incorporada no cabeçalho de cobrança:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (fixo no código; corresponde ao cliente oficial)
-- Entradas: caracteres nos índices 4, 7 e 20 do texto da primeira mensagem do usuário + string da versão
+- `FINGERPRINT_SALT = "59cf53e54c78"` (codificado; corresponde ao cliente oficial)
+- Entradas: caracteres no índice 4, 7, 20 do texto da primeira mensagem do usuário + versão string
 - Saída: prefixo hexadecimal de 3 caracteres
 
-### `claudeCodeCCH.ts` (Hash do Conteúdo do Cliente)
+### `claudeCodeCCH.ts` (hash de conteúdo do cliente)
 
-Verificação de integridade no lado do servidor que a CLI oficial do Claude Code calcula por meio de Bun/Zig. O OmniRoute a reimplementa com `xxhash-wasm`:
+A integridade do lado do servidor verifica o código Claude oficial CLI calcula por meio de Bun/Zig. OmniRoute reimplementações com `xxhash-wasm`:
 
-1. Serializar o corpo com o marcador de posição `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Valor hexadecimal em letras minúsculas, com 5 caracteres e preenchimento com zeros
-4. Substituir `cch=00000;` pelo token calculado
+1. Serialize o corpo com espaço reservado `cch=00000;`
+2. Crie a visualização hash com duas substituições de texto simples, nesta ordem (`hashView()`):
+   - cada correspondência de `/"model":"[^"]*"/g` se torna `"model":""` — a correspondência para no primeiro `"`, portanto, um valor com uma aspa de escape (`"model":"a\"b"`) é esvaziado apenas até essa cotação, como o cliente faz
+   - cada correspondência de `/"max_tokens":\d+,|,?"max_tokens":\d+/g` é removida — apenas valores numéricos, em qualquer profundidade
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Hexadecimal minúsculo de 5 caracteres com preenchimento de zero
+5. Substitua `cch=00000;` pelo token computado
 
 Constantes:
 
-- Semente: `0x6e52736ac806831e`
+- Semente: `0x4d659218e32a3268` (corresponde às capturas de loopback do código Claude 2.1.252 e 2.1.322)
 - Padrão: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Insere um **zero-width joiner** Unicode (`U+200D`) após o primeiro caractere de nomes de clientes "sensíveis", para que os filtros upstream não possam localizá-los com grep. Lista de palavras padrão:
+Insere um Unicode** marceneiro de largura zero** (`U+200D`) após o primeiro caractere dos nomes de clientes "confidenciais", para que os filtros upstream não possam recebê-los. Lista de palavras padrão:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Aplicado a: blocos `system`, todo o conteúdo de `messages[].content` e `tools[].description` / `tools[].function.description`. Pode ser substituído pelo operador por meio de `setSensitiveWords()`.
+Aplicado a: blocos `system`, todos `messages[].content` e `tools[].description` / `tools[].function.description`. Substituível pelo operador via `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — provedores `anthropic-compatible-cc-*`
+### provedores `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`
 
-Para relays Anthropic de terceiros que aceitam somente tráfego do "Claude Code real":
+Para relés Anthropic de terceiros que aceitam apenas tráfego de "código Claude real":
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` por padrão
-- A opção "Enable redact-thinking beta" por conexão adiciona `redact-thinking-2026-02-12` quando um upstream CC Compatible exige especificamente fluxos de raciocínio ocultado
-- A opção "Enable summarized thinking display" por conexão armazena `providerSpecificData.requestDefaults.summarizeThinking` e adiciona `display: "summarized"` às solicitações de raciocínio CC Compatible que ainda não definiram um modo de exibição
+- A alternância "Ativar beta de pensamento redigido" por conexão adiciona `redact-thinking-2026-02-12` quando um upstream compatível CC requer especificamente fluxos de pensamento redigidos
+- A alternância "Ativar exibição de pensamento resumido" por conexão armazena `providerSpecificData.requestDefaults.summarizeThinking` e adiciona `display: "summarized"` a CC Solicitações de pensamento compatíveis que ainda não definiram um modo de exibição
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (família Opus/Sonnet 4.x)
 - Caminho padrão: `/v1/messages?beta=true`
 
-Módulos relacionados no mesmo pacote:
+Módulos irmãos no mesmo pacote:
 
-- `claudeCodeConstraints.ts` — regras de temperatura + controle de cache
-- `claudeCodeToolRemapper.ts` — remapeamento de nomes de ferramentas
-- `claudeCodeExtraRemap.ts` — normalização adicional do payload
+- regras de controle de cache `claudeCodeConstraints.ts` — temperatura +
+- remapeamento do nome da ferramenta `claudeCodeToolRemapper.ts` —
+- normalização de carga extra `claudeCodeExtraRemap.ts` —
 
 ---
 
-## Furtividade do Antigravity
+## Antigravity furtivo
 
-As solicitações do Antigravity preservam o texto do chamador byte por byte. O OmniRoute não insere caracteres de largura zero nos prompts nem renomeia/injeta ferramentas para imitar um cliente de IDE.
+As solicitações Antigravity preservam o texto do chamador byte por byte. OmniRoute não insere caracteres de largura zero em prompts ou ferramentas rename/inject para imitar um cliente IDE.
 
 ### `antigravityHeaderScrub.ts`
 
-Remove os marcadores do SDK Stainless (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) antes do encaminhamento.
+Tira marcadores SDK inoxidáveis (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) antes de encaminhar.
 
-### ⚠️ Risco: `ANTIGRAVITY_CREDITS=always` (alto risco de banimento da conta)
+### Risco ⚠️ : `ANTIGRAVITY_CREDITS=always` (hot spot de banimento de conta)
 
-`ANTIGRAVITY_CREDITS=always` (consumido por `open-sse/executors/antigravity.ts`) encaminha **todas** as solicitações pelos créditos pagos de excedente do Antigravity AI, em vez de permitir que a cota do nível gratuito do Google limite o uso. Isso está documentado como um recurso, mas é **o relato mais comum de violação dos Termos de Serviço que recebemos** — várias contas Google Ultra foram banidas com `403 / "service disabled for ToS violation" / insufficient_quota` após executarem por algumas horas com `=always`.
+rotas `ANTIGRAVITY_CREDITS=always` (consumidas por `open-sse/executors/antigravity.ts`)** todo** solicite por meio de Antigravity AI Credit Overages (créditos Google pagos) em vez de permitir que a cota de nível gratuito de Google bloqueie as coisas. Isso está documentado como um recurso, mas é** o relatório de violação de ToS mais comum que vemos** — múltiplas contas Google Ultra foram banidas do `403 / "service disabled for ToS violation" / insufficient_quota` depois de funcionar por algumas horas com `=always`.
 
-A aplicação das regras pelo upstream ocorre **do lado do Google** e não é algo que o OmniRoute possa impedir. O nome da variável de ambiente e a documentação existente fazem com que pareça uma opção segura de ativar; não é.
+A aplicação upstream está ativada** lado de Google** , nada que OmniRoute possa impedir. O nome da variável env e os documentos existentes fazem com que pareça um botão seguro para girar; não é.
 
-**Por que isso aciona a detecção de abuso de forma mais agressiva do que o uso exclusivo do nível gratuito:**
+**Por que isso atrai a detecção de abuso de forma mais agressiva do que o uso somente no nível gratuito:**
 
-- Gastos automatizados contínuos em uma única conta do Google são sinalizados de forma diferente de usos do nível gratuito que atingem a cota e param.
-- Os créditos de excedente não têm limite de taxa, portanto um cliente configurado incorretamente pode consumir várias centenas de dólares em minutos e parecer revenda de chave de API ou tráfego de bots.
-- Vários usuários do OmniRoute consumindo créditos de excedente em paralelo a partir do mesmo IP externo intensificam o sinal.
+- Os gastos automatizados sustentados em uma única conta Google são sinalizados de maneira diferente dos hits-cota-e-stops de nível gratuito.
+- Os excedentes de crédito não têm limite de taxa, portanto, um cliente mal configurado pode queimar várias centenas USD em minutos e parecer revenda de chave de API ou tráfego de bot.
+- Vários usuários OmniRoute atingindo créditos excedentes em paralelo do mesmo IP externo compõem o sinal.
 
 **Postura recomendada:**
 
-1. Mantenha o padrão `ANTIGRAVITY_CREDITS=off`, a menos que o operador aceite explicitamente o risco de créditos pagos e de medidas contra a conta. `retry` envia primeiro a solicitação normal e injeta créditos no máximo uma vez após um erro 429 de cota elegível; `always` injeta créditos na primeira solicitação.
-2. **Distribua a carga entre os provedores por meio do Auto-Combo** (`model: "auto"` ou combo `kr/glm/etc`) em vez de saturar uma única conta do Antigravity.
-3. **Defina limites de RPM por conexão** na página de edição do provedor Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). De 30 a 60 RPM é um limite superior justificável para uso contínuo.
-4. **Use uma rede upstream estável e controlada pelo operador** e evite compartilhar uma conta entre usuários ou cargas de trabalho não relacionados.
-5. **Em caso de banimento**: envie uma contestação por `support.google.com` → "Restore Workspace/Account access", incluindo o corpo exato da resposta `quota_exceeded` / `service disabled` enviada pelo Google. A restauração não é garantida.
+1. Mantenha o `ANTIGRAVITY_CREDITS=off` padrão, a menos que a operadora aceite explicitamente o risco de crédito pago e de execução de conta. `retry` envia a solicitação normal primeiro e injeta créditos no máximo uma vez após uma cota elegível 429; `always` injeta créditos na primeira solicitação.
+2. **Distribua a carga entre provedores via Auto-Combo** (`model: "auto"` ou `kr/glm/etc` -combo) em vez de saturar uma única conta Antigravity.
+3. **Definir limites RPM por conexão** na página de edição do provedor Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM é um limite superior defensável para uso sustentado.
+4. **Use rede upstream estável e controlada pelo operador** e evite compartilhar uma conta com usuários ou cargas de trabalho não relacionados.
+5. **Se banido** : recurso via `support.google.com` → "Restaurar acesso Workspace/Account " com o corpo de resposta `quota_exceeded` / `service disabled` exato Google enviado. A restauração não é garantida.
 
-A referência de ambiente documenta as implicações de cada modo de créditos para a conta e os gastos.
+A referência ambiental documenta as implicações da conta e dos gastos de cada modo de créditos.
 
-Pontos de contato:
+#### Não apenas `=always`: roteamento Antigravity OAuth em geral
+
+As suspensões não se limitam aos excedentes de crédito. Os relatórios de novembro de 2026 (#19223, #19266) descrevem várias contas Google suspensas durante o roteamento pelos provedores `antigravity` e `agy` (Antigravity CLI), com:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Ambos os provedores se autenticam com a sessão OAuth do produto Antigravity, que é o caso que o aviso de risco do painel ("Este provedor usa seu produto oficial session/OAuth, que não está autorizado para uso proxy/router ") avisa antes de uma conexão ser adicionada. Nenhuma das recomendações acima autoriza esse uso; eles apenas reduzem a quantidade de tráfego que uma conta carrega.
+
+**Interfaces API autorizadas para modelos Gemini.** Google oferece acesso programático ao Gemini por meio de seu APIs, que OmniRoute suporta como provedores de chaves de API comuns:
+
+| ID do provedor | Nome do painel             | Credencial                                                                        |
+| -------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| `gemini`       | Gemini (Google AI Estúdio) | Gemini API do Google AI Studio (nível gratuito disponível)                        |
+| `vertex`       | Vértice AI                 | Conta de serviço JSON, token de acesso OAuth ou chave API Vertex Express (Gemini) |
+
+Esses provedores usam credenciais Google Issues para acesso API, diferentemente da sessão do produto Antigravity. Não tornam todas as utilizações conformes nem eliminam o risco de aplicação: cada uma é regida pelos seus próprios termos, que o operador deve verificar para a sua implantação. Por exemplo, os [Termos de Serviço Adicionais Gemini API](https://ai.google.dev/gemini-api/terms) permitem apenas Serviços Pagos quando os clientes API são disponibilizados para usuários no Espaço Econômico Europeu, na Suíça ou no Reino Unido, e o conteúdo enviado para Serviços Não Pagos pode ser usado para melhorar os produtos do Google. Em vez disso, o Vertex AI se enquadra nos termos do Google Cloud ( [Termos Específicos do Serviço](https://cloud.google.com/terms/service-terms) ). Os preços e as cotas seguem os termos API, em vez de uma assinatura Antigravity.
+
+As operadoras que desejam evitar as suspensões Antigravity descritas acima devem rotear o tráfego Gemini através de um desses provedores em vez de `antigravity` / `agy`, após verificar se seu uso se enquadra nos termos do provedor.
+
+Pontos de toque:
 
 - `open-sse/executors/antigravity.ts` — lê `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — infraestrutura de credenciais
-- Relato original do incidente: Discussão [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- encanamento de credenciais `src/lib/oauth/providers/antigravity.ts` —
+- Relatório original do incidente: Discussão [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

@@ -4,7 +4,7 @@
 
 ---
 
-> **真実の情報源:** `src/lib/db/reasoningCache.ts`、 `open-sse/services/reasoningCache.ts`**最終更新日:** 2026-06-28 — v3.8.40
+> **真実の情報源:** `src/lib/db/reasoningCache.ts`、 `open-sse/services/reasoningCache.ts`
 
 OmniRoute 、思考モード モデルによって生成されたアシスタント`reasoning_content`をキャプチャし、上流のプロバイダーが要求したときにマルチターン リクエストで透過的に再生します。これにより、クライアントの会話履歴に前のターンの推論が欠けている場合に厳密なプロバイダーが発生させるHTTP 400 エラーが排除されます。
 
@@ -18,27 +18,29 @@ Param Incorrect: The reasoning_content in the thinking mode must be passed back 
 
 ただし、一般的なクライアント (Cursor、 Cline、 Roo Code、 OpenAI SDK) は、再生する履歴から`reasoning_content`を削除します。 OmniRouteサーバー側のキャッシュからリクエストを復元するため、アップストリームで認識されるリクエストは一貫しています。問題 #1628 では、プロセスの再起動後もキャッシュが存続するように、ハイブリッドmemory/SQLite永続性が導入されました。
 
-## 建築
+## アーキテクチャ
 
 ```
-Turn N (assistant generates):
-  → response contains reasoning_content + tool_calls
-  → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
-  → forward response to client (which may or may not retain reasoning)
+ターン N（assistant が生成）:
+  → レスポンスに reasoning_content + tool_calls が含まれる
+  → requiresReasoningReplay(provider, model) の場合: cacheReasoningFromAssistantMessage()
+      （メモリ + DB）に書き込み、リクエストスコープ内で tool_call.id ごとに 1 エントリを保存
+  → クライアントにレスポンスを転送（クライアントが reasoning を保持する場合としない場合がある）
 
-Turn N+1 (client sends follow-up):
-  → translator detects: requiresReasoningReplay(provider, model) === true
-  → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
-      hit  → msg.reasoning_content = cached; recordReplay()
-      miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
-  → upstream sees consistent history → no 400
+ターン N+1（クライアントがフォローアップを送信）:
+  → translator が検出: requiresReasoningReplay(provider, model) === true
+  → tool_calls があり reasoning_content がない各 assistant メッセージについて:
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → メモリ → DB
+      ヒット  → msg.reasoning_content = キャッシュ値; recordReplay()
+      ミス  → msg.reasoning_content = ""（古い DeepSeek 向けのレガシーフォールバック）
+  → 上流側から一貫した履歴が見える → 400 にならない
 ```
 
-キャプチャは`open-sse/handlers/chatCore.ts` (2 つのサイト、2 つの`cacheReasoningFromAssistantMessage`呼び出しサイト) で行われます。再生は、スキーマ強制の後、ディスパッチ前に`open-sse/translator/index.ts`で行われます。
+キャプチャは `open-sse/handlers/chatCore.ts`（`cacheReasoningFromAssistantMessage` の呼び出し箇所 2 か所）で行われます。リプレイは、スキーマの強制変換後、ディスパッチ前に `open-sse/translator/index.ts` で行われます。
 
-Plain (non-tool-call) assistant turns are keyed differently: `buildAssistantMessageCacheKey()` digests the session scope plus the normalized OpenAI-format transcript up to that turn, because DeepSeek requires the reasoning of _every_ prior turn once `tools` is present. For Responses-API targets (for example `opencode-go/deepseek-v4-flash`, routed to `/responses`) the upstream body carries `input`, not `messages`, so `translateRequest()` (`open-sse/translator/index.ts`) reports the pivot transcript it digested through a callback option and the capture sites digest that same transcript. The Responses replay pass runs on the OpenAI pivot for every source format, so Anthropic Messages clients (Claude → OpenAI → Responses) are replayed too.
+ツール呼び出しのエントリは、リクエストスコープとツール呼び出し ID のダイジェストである `buildToolCallCacheKey()` の配下に保存されます。そのため、別の API キーまたはセッションで使用された同じ ID によってエントリが選択されることはありません。スコープは `buildReasoningCacheScope()` から取得されます。API キー ID に、リクエストにセッションがある場合はセッションキーが加わります。そのため、これらのエントリでは `tool_call_id` 列とダッシュボードにこのダイジェストが表示されます。
+
+プレーンな（ツール呼び出しではない）assistant ターンは、別の方法でキー付けされます。`buildAssistantMessageCacheKey()` が、セッションスコープと、そのターンまでの正規化された OpenAI 形式のトランスクリプトを結合したものをダイジェストします。これは、`tools` が存在すると DeepSeek が _それ以前のすべてのターン_ の reasoning を必要とするためです。Responses API の対象（たとえば `opencode-go/deepseek-v4-flash` は `/responses` にルーティングされます）では、上流側のボディに `messages` ではなく `input` が含まれます。そのため、`translateRequest()`（`open-sse/translator/index.ts`）は、コールバックオプションを通じてダイジェストしたピボットトランスクリプトを報告し、キャプチャ箇所でも同じトランスクリプトをダイジェストします。Responses のリプレイパスは、すべてのソース形式について OpenAI ピボット上で実行されるため、Anthropic Messages クライアント（Claude → OpenAI → Responses）もリプレイされます。
 
 ## ストレージ—ハイブリッド メモリ+ SQLite
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) は、呼び出し元に束縛された不透明な推論 (`e
 - すべての`muse-code`リクエストは、ストリーミング書き込みを含むセマンティック キャッシュの読み取りと書き込みをバイパスするため、キャッシュされた不透明な出力は別のセッション所有者を取得できません。
 
 回帰ガード: `tests/unit/muse-session-ownership.test.ts`、 `tests/unit/muse-session-ownership-retention.test.ts`、 `tests/unit/muse-empty-response-retry.test.ts`、および`tests/unit/chatcore-semantic-cache.test.ts`。
+
+## 次のターゲットでのカット ストリームの再開 (オプトイン)
+
+コンボは出力を生成するとすぐにストリーミング ターゲットをコミットするため、後で行われるカットは失敗としてクライアントに到達するために使用されます。オプトインしたコンボの場合、コンボ自体は次のターゲットで回答を再開できます。これは、上記の推論キャッシュ (キャッシュに書き込まれることはありません) および`open-sse/services/streamRecovery.ts`の同一ターゲット リカバリとは別のものです。
+
+- **有効にする：**機能フラグ`COMBO_STREAM_CHECKPOINT_ENABLED` (デフォルト**オフ**）そして、コンボでは**自分の**config、 `resumeStreamFromCheckpoint: true`と空ではない`reasoningCheckpointProviders`。設定→ Combo のデフォルトでは、どちらも許可されません。
+- **範囲：**プレーンテキストの履歴 (ツール、ツールの結果、メディアなし)、バインドされたセッションや固定モデルなし、順次ディスパッチ (ヘッジなし、保護された優先ターゲットなし)、およびプロバイダーがリストされている後のターゲットを含む、ストリーミングの単一選択のチャット完了リクエスト。それ以外は今日の動作を維持します。応答、メッセージ、およびGeminiネイティブ ストリームは再開されません。
+- **チェックポイント:**ストリームが流れる間、すべての完全なイベントは変更されずに転送され、そのテキストと単純な推論はメモリに保持されます（最大でも**64 KiB** 、ログには記録されません）。署名、暗号化、または非表示の推論はチェックポイントを不完全としてマークし、不完全なチェックポイントは転送されません。
+- **カット:**ゲートウェイの`stream_error`フレーム、転送エラー、または端末なしで終了する本体。その失敗は、コンボが再開が成功したかどうかを知るまで保留されます。ツールの呼び出し、拒否、いくつかの選択肢、正当な端末、クライアントの切断、またはコンボが認識しないフレームによってクレームは終了します。ストリームはそのまま継続されます。
+- **代替品:** 1 回のディスパッチで、コンボの通常のゲートが許可する次にリストされているターゲットに送信されます。共有試行バジェットの 1 スロットを使用し、コンボ、ファミリー、またはトランスポートの再試行は行いません。配信されたテキストと推論は、先頭のシステム メッセージ (編集された資格情報形式の文字列) 内で引用された信頼できないデータとして受信されます。**アンカー**: 配信されたテキストの最後の 64 コード ポイント。テキストが配信されていない場合、交換者は単純に推論から回答します。
+- **縫い目:**置換全体が最初に読み取られます (最大でも**64 KiB**そして**30秒**カットから)、既知の端子 (`stop`または`length`) が必要で、ツール呼び出しはなく、選択肢は 1 つだけです。テキストが配信された場合、その最初の文字はアンカーと正確に一致する必要があります (Unicode または空白の正規化はありません)。エコーは一度除去されます。その後、クライアントは、すでに読み取っていたストリームの ID (`id`、 `model`、 `created`) 内のアンカーの後の単語、1 つのターミナル チャンク、置換の使用法トレーラー (送信した場合)、および 1 つの`[DONE]`のみを受信します。後任者自身の推論は転送されません。
+- **動作しない場合:**ターゲットがリストされていない、アンカーが欠落している、置換の失敗またはサイズが大きすぎる、またはチェックポイントが不完全です。クライアントは、すでに持っているプレフィックスを保持し、元のすでにサニタイズされた失敗を受け取ります。
+- **優先順位:**同じターゲットの回復がすでにカットを解決している場合、コンボはカットを認識せず、何も行いません。コンボが再開されるカットの場合、コンボの再開は同じターゲットのミッドストリーム継続 (`STREAM_RECOVERY_MIDSTREAM_ENABLED`) よりも優先されます。コンボは、上流リクエストの前に取り除かれる内部ボディ フィールドでディスパッチをマークし、上流ハンドラーはその継続をスキップします (出力が影響されない前の再試行)。
+- **会計:**実際の各試行は、クライアントに何ももたらさない置換を含め、通常の単一モデル パスを通じてディスパッチされ、コンボ リクエストとして記録されます。
+
+リグレッションガード: `tests/unit/combo-stream-checkpoint.test.ts`。
 
 ## 関連項目
 

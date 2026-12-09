@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **மொழிகள்:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-OmniRoute கட்டுப்பாட்டுப் பலகையின் ஒவ்வொரு பகுதிக்குமான காட்சி வழிகாட்டி.
-
-> 📅 **கடைசியாகப் புதுப்பிக்கப்பட்டது:** 2026-06-28 — **v3.8.40**
+OmniRoute டாஷ்போர்டின் ஒவ்வொரு பிரிவிற்குமான காட்சிப்படுத்தப்பட்ட வழிகாட்டி.
 
 ---
 
@@ -57,29 +55,19 @@ OpenRouter இணைப்புகள், Advanced Settings என்பதி�
 
 ---
 
-## 🎨 காம்போக்கள்
+## 🎨 காம்போஸ்
 
-19 பொது உத்திகளுடன் மாதிரி வழிச்செலுத்தல் காம்போக்களை உருவாக்கவும்: priority, weighted, round-robin, context-relay, fill-first, p2c (இரண்டு தேர்வுகளின் சக்தி), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (கடைசியாகச் சரியாக இயங்கிய வழங்குநர்), context-optimized, cache-optimized, **fusion** (பல மாதிரிகளைக் கொண்ட குழுவிற்கு இணையாகக் கோரிக்கைகளை அனுப்பி, பின்னர் ஒரு மதிப்பீட்டாளர் மூலம் ஒரே பதிலைத் தொகுத்தல்), மற்றும் **pipeline**. ஒவ்வொரு காம்போவும் தானியங்கு மாற்றுவழியுடன் பல மாதிரிகளைத் தொடராக இணைக்கிறது; மேலும் விரைவு வார்ப்புருக்கள் மற்றும் தயார்நிலைச் சோதனைகளையும் கொண்டுள்ளது.
+22 பொது உத்திகளுடன் மாதிரி ரூட்டிங் காம்போக்களை உருவாக்கவும்: முன்னுரிமை, எடையிடப்பட்ட, ரவுண்ட்-ராபின், சூழல்-ரிலே, நிரப்பு-முதலில், p2c (இரண்டு தேர்வுகளின் சக்தி), சீரற்ற, குறைவாகப் பயன்படுத்தப்பட்ட, செலவு-உகந்த, மீட்டமை-அறிவு, மீட்டமை-சாளரம், காலாவதி-முதல், தானாக-வெறும், ஹெட்ரூம், (கடைசியாக அறியப்பட்ட-நல்ல-வழங்குநர்), சூழல்-உகந்ததாக, கேச்-உகந்ததாக,** இணைவு** (இணையாக மாதிரிகளின் குழுவிற்கு விசிறி, பின்னர் ஒரு நீதிபதி வழியாக ஒரு பதிலை ஒருங்கிணைக்கவும்)** குழாய்** , மற்றும்** jev** (உங்கள் தரவரிசை பட்டியலில் TypeSafe Jev சேர்க்கைக்கான தேர்வு). ஒவ்வொரு காம்போவும் தன்னியக்க ஃபால்பேக் மூலம் பல மாடல்களை இணைக்கிறது மற்றும் விரைவான டெம்ப்ளேட்கள் மற்றும் தயார்நிலை சரிபார்ப்புகளை உள்ளடக்கியது.
 
-சமீபத்திய காம்போ மேம்பாடுகள்:
+சமீபத்திய சேர்க்கை மேம்பாடுகள்:
 
-- **கட்டமைக்கப்பட்ட காம்போ உருவாக்கி** — வழங்குநர், மாதிரி மற்றும் துல்லியமான கணக்கு/இணைப்பைத் தேர்ந்தெடுத்து ஒவ்வொரு படியையும் உருவாக்கலாம்
-- **ஒரே வழங்குநரை மீண்டும் பயன்படுத்துவதற்கான ஆதரவு** — `(provider, model, connection)` தொகுதி தனித்துவமாக இருக்கும் வரை, ஒரே காம்போவில் அதே வழங்குநரைப் பல முறை மீண்டும் பயன்படுத்தலாம்
-- **காம்போ இலக்கின் ஆரோக்கிய நிலை** — அனைத்தையும் மாதிரி சரங்களாக ஒன்றிணைப்பதற்குப் பதிலாக, பகுப்பாய்வு மற்றும் ஆரோக்கிய நிலைக் காட்சிகள் இப்போது தனித்தனி காம்போ இலக்குகள்/படிகளை வேறுபடுத்திக் காட்டுகின்றன
-- **கூட்டு அடுக்கு வரிசைப்படுத்தல்** — மேல்-நிலை காம்போ படிகளுக்கான இயக்கநேரச் செயலாக்கம்/மாற்றுவழி வரிசையில் `defaultTier -> fallbackTier` இப்போது தாக்கம் செலுத்துகிறது
-- **கணினி அறிவுறுத்தல் வார்ப்புருக்கள்** — காம்போ `system_message`, சேவையகப் பக்க
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` மற்றும் `{{FINGERPRINT}}`
-  இடநிரப்பிகளை ஆதரிக்கிறது; அனுப்புவதற்குச் சற்று முன்பு, உண்மையில் வழிச்செலுத்தப்பட்ட இலக்கிலிருந்து இவை விரிவாக்கப்படுகின்றன.
-  அனுமதிப் பட்டியலுக்குட்பட்டவை மற்றும் சுழல்நிலையற்றவை; அறியப்படாத இடநிரப்பிகள் அப்படியே இருக்கும்; வெற்று மதிப்புகள்
-  வெறுமையாக விரிவாக்கப்படும்; கிளையன்ட் கணினி அறிவுறுத்தல்கள் ஒருபோதும் மீண்டும் எழுதப்படாது. `{{FINGERPRINT}}`
-  என்பது நிலைநிறுத்தப்பட்ட அல்லது தானாகச் சுழற்றப்படும் fingerprint கொண்ட, fingerprint அடிப்படையிலான இலவச வழங்குநர்களுக்கு
-  மட்டுமே தீர்மானிக்கப்படும் — மற்ற இடங்களில் (எ.கா.
-  ஒற்றை-fingerprint இணைப்புகள், fp அல்லாத வழங்குநர்கள்) இது வெறுமையாக விரிவாக்கப்படும். இந்த விரிவாக்கம்
-  நிலையான அனுப்பல் சுழற்சி, round-robin மற்றும் நிலைநிறுத்தப்பட்ட context-cache அமர்வுகளை உள்ளடக்கும்;
-  fusion, chaos, pipeline மற்றும் nested-execute உத்திகள் இன்னும்
-  இடநிரப்பிகளை விரிவாக்குவதில்லை.
+- **கட்டமைக்கப்பட்ட காம்போ பில்டர்** வழங்குநர், மாதிரி மற்றும் சரியான account/connection தேர்ந்தெடுப்பதன் மூலம் — ஒவ்வொரு அடியையும் உருவாக்குகிறது
+- **மீண்டும் மீண்டும் வழங்குநர் ஆதரவு** `(provider, model, connection)` tuple தனித்துவமாக இருக்கும் வரை, — ஒரே வழங்குநரை ஒரே இணைப்பில் பல முறை மீண்டும் பயன்படுத்தவும்
+- **காம்போ இலக்கு ஆரோக்கியம்** — பகுப்பாய்வு மற்றும் சுகாதார மேற்பரப்புகள் இப்போது எல்லாவற்றையும் மாதிரி சரங்களாக சரிவதற்கு பதிலாக தனிப்பட்ட சேர்க்கை targets/steps வேறுபடுத்துகின்றன
+- **கூட்டு அடுக்கு வரிசைப்படுத்துதல்** — `defaultTier -> fallbackTier` இப்போது உயர்நிலை சேர்க்கை படிகளுக்கான இயக்க நேர execution/fallback வரிசையை பாதிக்கிறது
+- **சிஸ்டம் ப்ராம்ட் டெம்ப்ளேட்கள்** — காம்போ `system_message` சேவையக பக்க `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` மற்றும் `{{FINGERPRINT}}` ப்ளாஸ்ஹோல்டர்களை ஆதரிக்கிறது, அனுப்புவதற்கு முன்பே உண்மையில்-வழிப்படுத்தப்பட்ட இலக்கிலிருந்து விரிவாக்கப்பட்டது. அனுமதிக்கப்பட்ட மற்றும் மறுநிகழ்வு அல்ல; அறியப்படாத ப்ளாஸ்ஹோல்டர்கள் உண்மையில் இருக்கும்; வெற்று மதிப்புகள் காலியாக விரிவடைகின்றன; கிளையன்ட் சிஸ்டம் ப்ராம்ட்கள் மீண்டும் எழுதப்படுவதில்லை. `{{FINGERPRINT}}` ஆனது கைரேகை அடிப்படையிலான இலவச வழங்குநர்களுக்கு மட்டுமே, பின் செய்யப்பட்ட அல்லது தானாகச் சுழற்றப்பட்ட கைரேகை — ஐக் கொண்டு வேறு இடங்களில் காலியாக விரிவடைகிறது (எ.கா. ஒற்றை கைரேகை இணைப்புகள், fp அல்லாத வழங்குநர்கள்). விரிவாக்கமானது நிலையான டிஸ்பாட்ச் லூப், ரவுண்ட்-ராபின் மற்றும் பின் செய்யப்பட்ட சூழல்-கேச் அமர்வுகளை உள்ளடக்கியது; இணைவு, குழப்பம், பைப்லைன் மற்றும் உள்ளமை-செயல்படுத்தும் உத்திகள் இன்னும் ஒதுக்கிடங்களை விரிவாக்கவில்லை.
 
-![காம்போக்கள் கட்டுப்பாட்டுப் பலகம்](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -316,14 +304,14 @@ OmniRoute இப்போது `/v1/ws` மேம்படுத்தல் �
 
 ---
 
-## 🛡️ பாதுகாப்பான வெளிச்செல்லும் பெறுதல் & SSRF பாதுகாப்பு _(v3.6.6+)_
+## 🛡️ பாதுகாப்பான வெளிச்செல்லும் பெறுதல் & SSRF காவலர் _(v3.6.6 +)_
 
-அனைத்து வழங்குநர் சரிபார்ப்பு மற்றும் மாதிரி கண்டறிதல் அழைப்புகளும் இப்போது இரண்டு அடுக்கு வெளிச்செல்லும் பாதுகாப்பு வழியாகச் செல்கின்றன:
+அனைத்து வழங்குநரின் சரிபார்ப்பு மற்றும் மாதிரி கண்டுபிடிப்பு அழைப்புகள் இப்போது இரண்டு அடுக்கு வெளிச்செல்லும் பாதுகாப்பு மூலம் செல்கின்றன:
 
-1. **URL பாதுகாப்பு** (`src/shared/network/outboundUrlGuard.ts`) — சாக்கெட் திறக்கப்படுவதற்கு முன் தனிப்பட்ட/லூப்பேக்/இணைப்பு-உள்ளக IP வரம்புகளைத் தடுக்கிறது.
-2. **பாதுகாப்பான பெறுதல் உறை** (`src/shared/network/safeOutboundFetch.ts`) — URL பாதுகாப்பைப் பயன்படுத்தி, நேர முடிவுகளைச் சீராக்கி, நிலையற்ற பிழைகளுக்கு அதிவேகமாக அதிகரிக்கும் பின்னடைவுடன் மீண்டும் முயல்கிறது.
+1. **URL காவலர்** (`src/shared/network/outboundUrlGuard.ts`) — இலக்கின் புரவலன் பெயரை அல்லது முதலில் எழுதப்பட்ட IP ஐ சரிபார்க்கிறது; பொது-மட்டும் பயன்முறையில், பாதுகாப்பான-பெறும் ரேப்பர் பெயரைத் தீர்த்து, தனிப்பட்ட பதில்களை மறுக்கிறது. இயல்பாக இது கிளவுட்-மெட்டாடேட்டா இறுதிப்புள்ளிகளை — அனைத்து 169.254.0.0/16 மற்றும் அறியப்பட்ட மெட்டாடேட்டா ஹோஸ்ட்பெயர்களையும் தடுக்கிறது; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` தனிப்பட்ட மற்றும் லூப்பேக் ஹோஸ்ட்களையும் தடுக்கிறது; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (அல்லது மரபு `OUTBOUND_SSRF_GUARD_ENABLED=false`) காசோலைகளை முடக்குகிறது. ஒரு கொடியின் டாஷ்போர்டின் நிலைமாற்றத்திலிருந்து சேமிக்கப்பட்ட மதிப்பு அதன் மாறியை விட முன்னுரிமை பெறுகிறது, மேலும் உள்ளமைக்கப்பட்ட உள்ளூர் வழங்குநர்கள் முக்கிய சரிபார்ப்பின் போது பாதுகாப்பைத் தவிர்க்கின்றனர். `docs/reference/ENVIRONMENT.md` பார்க்கவும்.
+2. **பாதுகாப்பான ஃபிட்ச் ரேப்பர்** (`src/shared/network/safeOutboundFetch.ts`) — URL காவலரைப் பயன்படுத்துகிறது, காலக்கெடுவை இயல்பாக்குகிறது மற்றும் அதிவேக பேக்ஆஃப் மூலம் தற்காலிக பிழைகளை மீண்டும் முயற்சிக்கிறது.
 
-பாதுகாப்பு மீறல்கள் HTTP 422 (`URL_GUARD_BLOCKED`) ஆக வெளிப்படுத்தப்பட்டு, `providerAudit.ts` மூலம் இணக்கத் தணிக்கைப் பதிவில் எழுதப்படுகின்றன.
+`getSafeOutboundFetchErrorStatus` (மாடல்-கண்டுபிடிப்பு பாதையில் 400) — வழியாக `URL_GUARD_BLOCKED` — HTTP 503 ஆக பாதுகாப்பு மீறல்கள் வெளிப்படும் மற்றும் சரிபார்ப்பின் போது உண்மையான SSRF தொகுதிகள் `provider.validation.ssrf_blocked` நிகழ்வுகளாக தணிக்கை பதிவில் எழுதப்படுகின்றன.
 
 ---
 

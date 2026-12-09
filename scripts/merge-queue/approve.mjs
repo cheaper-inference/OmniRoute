@@ -8,16 +8,28 @@
 // label (whose run re-reads the labels), never by an unrelated label or the other approval
 // label. Reads only the event payload (GITHUB_EVENT_PATH) and the API — never PR code.
 //
-// SECURITY: only `pull_request_target` is accepted. That event runs this script from the BASE
-// branch; a `pull_request` event runs the PR's own copy, so a PR could rewrite this file and
+// SECURITY: only `pull_request_target` is accepted. The workflow checks out the repository's
+// default branch for this job. A `pull_request` workflow can be changed by the PR and could
 // forge an approval status with the App token. Never wire the approval job to `pull_request`
 // (the sandbox repository uses pull_request_target too). Any other event name is ignored.
 //
 //   labeled config.label / config.protectedApprovalLabel by an approver → commit status
 //     `success` on pull_request.head.sha, context APPROVAL_CONTEXTS[kind],
 //     description "approved by <login>" (App token, so the creator is `<appSlug>[bot]`);
+//   with approvalClasses enabled, the current PR labels can carry a class token
+//     `omni-queue-class-<number>-<head12>`. One token naming this pull request and the event
+//     head adds "(class)" to the description. Any other token, or more than one, gets an App
+//     warning and no status. The job then removes config.label. Only after that removal
+//     succeeds, or GitHub reports the label already absent (404), does it delete the token
+//     labels. A failed removal keeps the tokens and still returns rejected-class-head, so the
+//     next delivery of the same event rejects again. Removing the label starts an `unlabeled`
+//     run of this same job: in live mode that writes `failure` "approval withdrawn by <login>"
+//     on the event head and never a `success` (see the unlabeled branch below). A recorded
+//     approval also consumes the token labels;
 //   labeled by a non-approver → comment once (key "not-approver"), no status
-//     (in shadow mode no comment either: shadow writes nothing on a pull request);
+//     (in shadow mode no comment either: shadow writes nothing on a pull request). Always the
+//     App's, whatever config.voice says: this job never receives the owner's token (the tick's
+//     own "not-approver" comment then finds this one by its marker and posts nothing);
 //   unlabeled → status `failure` "approval withdrawn by <login>" on the same head/context;
 //     in shadow mode (config.mode) nothing at all is written for a removal.
 //
@@ -41,7 +53,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { DEFAULT_CONFIG_PATH, isManagedBase, loadConfig } from "./config.mjs";
-import { APPROVAL_CONTEXTS, isSha } from "./contracts.mjs";
+import { APPROVAL_CONTEXTS, CLASS_TOKEN_LABEL, classTokenLabel, isSha } from "./contracts.mjs";
 import { createGitHubClient } from "./github.mjs";
 
 const EVENT_NAMES = ["pull_request_target"];
@@ -67,7 +79,7 @@ export function notApproverComment(config, label, actor) {
  * @param {{gh: object, config: object, event: object, eventName: string,
  *          log?: (msg: string) => void, runUrl?: string|null}} input   event = parsed
  *   GITHUB_EVENT_PATH; runUrl (optional) becomes the status target_url
- * @returns {Promise<{action: "approved"|"withdrawn"|"rejected-actor"|"ignored",
+ * @returns {Promise<{action: "approved"|"withdrawn"|"rejected-actor"|"rejected-class-head"|"ignored",
  *                    kind?: "queue"|"protected", sha?: string, actor?: string}>}
  */
 export async function handleLabelEvent(input) {
@@ -101,10 +113,7 @@ export async function handleLabelEvent(input) {
   if (!LOGIN_RE.test(actor)) return ignored("missing sender");
   const context = APPROVAL_CONTEXTS[kind];
   /** Current label set of the PR: the event may already be stale when this job runs. */
-  const labelPresent = async () => {
-    const current = await gh.getPull(pr.number);
-    return (current.labels ?? []).includes(labelName);
-  };
+  const currentLabels = async () => (await gh.getPull(pr.number)).labels ?? [];
   const targetUrl =
     typeof runUrl === "string" && runUrl.startsWith("https://") ? runUrl : undefined;
 
@@ -112,7 +121,7 @@ export async function handleLabelEvent(input) {
     if (config.mode !== "live") {
       return ignored(`shadow mode: no status written for ${labelName} removed from #${pr.number}`);
     }
-    if (await labelPresent()) {
+    if ((await currentLabels()).includes(labelName)) {
       return ignored(`#${pr.number} ${labelName} was applied again after this removal`);
     }
     await gh.createCommitStatus(sha, {
@@ -134,17 +143,61 @@ export async function handleLabelEvent(input) {
     return { action: "rejected-actor", kind, sha, actor };
   }
 
-  if (!(await labelPresent())) {
+  const labels = await currentLabels();
+  if (!labels.includes(labelName)) {
     return ignored(`#${pr.number} ${labelName} was removed again after this label`);
   }
+  const tokens =
+    kind === "queue" && config.approvalClasses?.enabled === true
+      ? labels.filter((label) => CLASS_TOKEN_LABEL.test(label))
+      : [];
+  const rejected =
+    tokens.length > 0 && (tokens.length !== 1 || tokens[0] !== classTokenLabel(pr.number, sha));
+  if (rejected) {
+    const eventHead = sha.slice(0, 12);
+    const names = tokens.join(", ");
+    await gh.commentOnce(
+      pr.number,
+      `class-head-moved:${eventHead}`,
+      `The \`${labelName}\` label came with a class approval computed for ${names}, ` +
+        `and the head of this pull request is ${eventHead}. No approval was recorded for this head. ` +
+        `The \`${labelName}\` label was removed. Approve the pull request again.`
+    );
+    log(
+      `#${pr.number} ${labelName} class approval by ${actor} carried ${names}: no status written for ${sha}`
+    );
+    let labelGone = false;
+    try {
+      await gh.removeLabel(pr.number, labelName);
+      labelGone = true;
+    } catch (error) {
+      log(`#${pr.number} could not remove ${labelName}: ${error.message}`);
+    }
+    if (labelGone) await consumeClassTokens(gh, pr.number, tokens, log);
+    return { action: "rejected-class-head", kind, sha, actor };
+  }
+
+  const suffix = tokens.length ? " (class)" : "";
   await gh.createCommitStatus(sha, {
     state: "success",
     context,
-    description: truncateDescription(`approved by ${actor}`),
+    description: truncateDescription(`approved by ${actor}${suffix}`),
     ...(targetUrl ? { targetUrl } : {}),
   });
   log(`#${pr.number} ${context} approved by ${actor} on ${sha}`);
+  await consumeClassTokens(gh, pr.number, tokens, log);
   return { action: "approved", kind, sha, actor };
+}
+
+/** Delete each class token from the repository. A failure is logged and does not change the result. */
+async function consumeClassTokens(gh, number, tokens, log) {
+  for (const token of tokens) {
+    try {
+      await gh.deleteRepositoryLabel(token);
+    } catch (error) {
+      log(`#${number} could not delete class token ${token}: ${error.message}`);
+    }
+  }
 }
 
 /**

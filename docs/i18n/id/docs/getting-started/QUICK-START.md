@@ -10,9 +10,9 @@
 
 ## Langkah 1: Instal OmniRoute
 
-Pilih metode yang Anda inginkan:
+Pilih metode pilihan Anda:
 
-### Opsi A: npm (Direkomendasikan)
+### Opsi A: npm (Disarankan)
 
 ```bash
 npm install -g omniroute
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Opsi B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` adalah versi SemVer stabil **yang telah dipublikasikan** dengan nomor tertinggi. Tag ini **tidak** mengikuti `main` di git. Sematkan `diegosouzapw/omniroute:X.Y.Z` untuk GitOps. Lihat [Tag Image / Kanal Rilis](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` adalah yang tertinggi** diterbitkan** SemVer stabil. Memang benar** bukan** lacak git `main`. Sematkan `cheaperinference/omniroute:X.Y.Z` untuk GitOps. Lihat [Tag Gambar / Saluran Rilis](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Opsi C: Dari Kode Sumber
+### Opsi C: Dari Sumber
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -69,20 +69,20 @@ Anda seharusnya melihat daftar model yang telah terhubung.
 
 ## Langkah 5: Arahkan IDE atau CLI Anda ke OmniRoute
 
-Di IDE atau alat CLI Anda, atur:
+Di alat IDE atau CLI Anda, atur:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Selesai! IDE Anda kini menggunakan OmniRoute dengan pemilihan penyedia otomatis.
+Itu saja! IDE Anda sekarang menggunakan OmniRoute dengan pemilihan penyedia otomatis.
 
-### Contoh IDE: VSCode/Continue.dev
+### IDE Contoh: VSCode/Continue.dev
 
 1. Di VSCode, instal ekstensi [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Perbarui `~/.continue/config.yaml` Anda dengan menambahkan baris-baris berikut:
+2. Perbarui `~/.continue/config.yaml` Anda untuk menambahkan baris berikut:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ Selesai! IDE Anda kini menggunakan OmniRoute dengan pemilihan penyedia otomatis.
     apiKey: <YOUR_KEY>
 ```
 
-3. Di panel obrolan Continue.dev, pilih `OmniRoute - Auto`, lalu permintaan Anda akan dikirim ke OmniRoute.
-4. (Opsional) Latihan untuk pembaca—mintalah IDE Anda memperbarui `config.yaml` dengan semua konfigurasi bawaan lainnya 😊
+3. Di panel obrolan Continue.dev, pilih `OmniRoute - Auto` dan Anda akan membuat permintaan ke OmniRoute.
+4. (Opsional) Latihan untuk pembaca - minta IDE Anda memperbarui `config.yaml` dengan semua konfigurasi bawaan lainnya 😊
 
-### Contoh CLI: Codex CLI
+### CLI Contoh: Codex CLI
 
-1. Di sistem operasi Anda, atur variabel lingkungan secara permanen.
-   Untuk macOS/Linux (tambahkan ke `~/.bashrc` atau `~/.zshrc` Anda):
+1. Di sistem operasi Anda, tetapkan variabel lingkungan secara terus-menerus. Untuk macOS/Linux (tambahkan ke `~/.bashrc` atau `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Untuk Windows (Command Prompt):
+Untuk Windows (Prompt Perintah):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Sekarang mari jalankan Codex, tetapi dengan konfigurasi untuk OmniRoute. Jalankan:
+2. Sekarang mari kita luncurkan Codex, tetapi dikonfigurasi untuk OmniRoute. Berlari:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Anda dapat melakukannya secara manual melalui `codex` dan parameter baris perintah untuk menentukan endpoint serta kunci API, tetapi dengan perintah di atas, OmniRoute akan menangani semuanya untuk Anda.
+Anda dapat melakukan ini secara manual melalui `codex` dan parameter baris perintah untuk menentukan titik akhir dan kunci api, tetapi dengan perintah di atas, OmniRoute akan mengurus semuanya untuk Anda.
 
-Peluncuran dengan satu perintah yang sama juga berfungsi untuk CLI lain melalui peluncur generik—`omniroute run <target>` mendukung `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, dan `gemini` (lihat [Integrasi CLI](../guides/CLI-INTEGRATIONS.md)).
+Peluncuran satu perintah yang sama berfungsi untuk CLIs lain melalui peluncur generik — `omniroute run <target>` mendukung `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, dan `gemini` (lihat [CLI Integrations](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Sekarang CLI seharusnya mengirimkan permintaan ke OmniRoute.
+3. CLI seharusnya mengirimkan permintaan ke OmniRoute sekarang.
 
-### Pastikan alat Anda merutekan permintaan ke OmniRoute
+### Konfirmasikan alat Anda dirutekan ke OmniRoute
 
-Anda dapat melihat detail permintaan dengan mengeklik [Pemantauan/Log](http://localhost:20128/dashboard/logs) dari bilah sisi kiri. Dengan mengeklik lebih lanjut, Anda dapat melihat detail tambahan. Sebagai catatan tambahan, Anda dapat melihat informasi apa saja yang dikirimkan oleh harness favorit Anda. Hal ini berguna untuk pembelajaran dan proses debugging.
+Anda dapat melihat detail permintaan dengan mengklik [Monitoring/Logs](http://localhost:20128/dashboard/logs) dari sidebar kiri. Mengklik akan menunjukkan lebih banyak detail kepada Anda. Sebagai catatan tambahan, Anda dapat melihat info apa yang dikirim dari harness favorit Anda. Ini berguna dari sudut pandang pendidikan dan debugging.
 
 ---
 
@@ -163,6 +162,6 @@ OmniRoute secara otomatis melewati penyedia yang gagal dan mencoba penyedia beri
 
 ## Butuh Bantuan?
 
-- **[Pemecahan Masalah](../guides/TROUBLESHOOTING.md)** — Masalah umum dan solusinya
+- **[Pemecahan masalah](../guides/TROUBLESHOOTING.md)** — Masalah umum dan perbaikan
 - **[Discord](https://discord.gg/U47eFqAXCn)** — Dukungan komunitas
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Laporkan bug
+- **[Masalah GitHub](https://github.com/cheaper-inference/OmniRoute/issues)** — Laporkan bug

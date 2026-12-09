@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **ቋንቋዎች:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-የOmniRoute ዳሽቦርድ እያንዳንዱን ክፍል የሚያሳይ ምስላዊ መመሪያ።
-
-> 📅 **መጨረሻ የተዘመነው:** 2026-06-28 — **v3.8.40**
+የOmniRoute ዳሽቦርድ እያንዳንዱን ክፍል በምስል የሚያሳይ መመሪያ።
 
 ---
 
@@ -57,29 +55,19 @@
 
 ---
 
-## 🎨 ጥምረቶች
+## 🎨 Combos
 
-በ19 ይፋዊ ስልቶች የሞዴል ማዘዋወሪያ ጥምረቶችን ይፍጠሩ፦ priority፣ weighted፣ round-robin፣ context-relay፣ fill-first፣ p2c (power-of-two choices)፣ random፣ least-used፣ cost-optimized፣ reset-aware፣ reset-window፣ headroom፣ strict-random፣ auto፣ lkgp (last-known-good-provider)፣ context-optimized፣ cache-optimized፣ **fusion** (ጥያቄውን በትይዩ ወደ ብዙ ሞዴሎች በማሰራጨት፣ ከዚያም በዳኛ አማካኝነት አንድ መልስ ማዋሃድ) እና **pipeline**። እያንዳንዱ ጥምረት በርካታ ሞዴሎችን ከራስ-ሰር fallback ጋር በሰንሰለት ያገናኛል፣ እንዲሁም ፈጣን አብነቶችንና የዝግጁነት ፍተሻዎችን ያካትታል።
+የሞዴል ማዞሪያ ጥንብሮችን በ22 ህዝባዊ ስልቶች ይፍጠሩ፡ ቅድሚያ፣ ክብደት ያለው፣ ክብ-ሮቢን፣ አውድ-ማስተላለፊያ፣ ሙላ - አንደኛ፣ p2c (የሁለት ምርጫዎች ኃይል)፣ በዘፈቀደ፣ ብዙም ጥቅም ላይ ያልዋለ፣ ወጪ-የተመቻቸ፣ ዳግም ማስጀመር-አወቀ፣ ዳግም ማስጀመር-መስኮት፣ ጊዜው የሚያበቃበት-መጀመሪያ፣ ዋና ክፍል፣ ኮታ-ክብደት ያለው፣ ጥብቅ-ልክ-የመጀመሪያ፣ አውቶ-ፕሮቪደር አውድ-የተመቻቸ፣ መሸጎጫ-የተመቻቸ፣** ውህደት** (ትይዩ ለሆኑ የሞዴሎች ፓነል ደጋፊ ፣ ከዚያ አንድ መልስ በዳኛ ያዋህዱ)** የቧንቧ መስመር** , እና** ጄቭ** (ከተመረጠው ዝርዝርዎ በላይ መርጦ መግባት TypeSafe Jev መግባት)። እያንዳንዱ ጥምር ሰንሰለቶች ብዙ ሞዴሎችን በራስ-ሰር መልሶ መመለስ እና ፈጣን አብነቶችን እና ዝግጁነት ማረጋገጫዎችን ያካትታል።
 
-የቅርብ ጊዜ የጥምረት ማሻሻያዎች፦
+የቅርብ ጊዜ ጥምር ማሻሻያዎች፡-
 
-- **የተዋቀረ የጥምረት መገንቢያ** — አቅራቢውን፣ ሞዴሉን እና ትክክለኛውን መለያ/ግንኙነት በመምረጥ እያንዳንዱን ደረጃ ይፍጠሩ
-- **ተደጋጋሚ የአቅራቢ ድጋፍ** — የ`(provider, model, connection)` ቱፕል ልዩ እስከሆነ ድረስ፣ ተመሳሳዩን አቅራቢ በአንድ ጥምረት ውስጥ ብዙ ጊዜ እንደገና ይጠቀሙ
-- **የጥምረት ዒላማ ጤና** — የትንታኔ እና የጤና ገጽታዎች አሁን ሁሉንም ወደ ሞዴል ሕብረቁምፊዎች ከማጠቃለል ይልቅ እያንዳንዱን የጥምረት ዒላማ/ደረጃ ለይተው ያሳያሉ
-- **የተቀናጀ የደረጃ ቅደም ተከተል** — `defaultTier -> fallbackTier` አሁን ለከፍተኛ-ደረጃ የጥምረት ደረጃዎች በአፈጻጸም ጊዜ የማስኬጃ/fallback ቅደም ተከተል ላይ ተጽዕኖ ያሳድራል
-- **የስርዓት ጥያቄ አብነቶች** — የጥምረት `system_message` በአገልጋይ በኩል
-  `{{MODEL_ID}}`፣ `{{PROVIDER_ID}}`፣ `{{ACCOUNT}}` እና `{{FINGERPRINT}}`
-  ቦታ ያዢዎችን ይደግፋል፤ እነዚህም ከመላካቸው በፊት በትክክል ከተዘዋወረው ዒላማ ይዘረጋሉ።
-  በተፈቀደ ዝርዝር የተገደቡ እና ተደጋጋሚ ያልሆኑ ናቸው፤ ያልታወቁ ቦታ ያዢዎች ቃል በቃል ይቀራሉ፤ ባዶ እሴቶች
-  ወደ ባዶ ይዘረጋሉ፤ የደንበኛ ስርዓት ጥያቄዎች በፍጹም እንደገና አይጻፉም። `{{FINGERPRINT}}`
-  የሚፈታው የተለጠፈ ወይም በራስ-ሰር የሚቀያየር fingerprint ላላቸው fingerprint-ተኮር ነፃ አቅራቢዎች ብቻ ነው —
-  በሌሎች ቦታዎች ወደ ባዶ ይዘረጋል (ለምሳሌ፦
-  single-fingerprint ግንኙነቶች፣ non-fp አቅራቢዎች)። ማስፋፊያው
-  መደበኛውን የመላኪያ ዙር፣ round-robin እና የተለጠፉ context-cache ክፍለ-ጊዜዎችን ይሸፍናል፤
-  fusion፣ chaos፣ pipeline እና nested-execute ስልቶች ግን እስካሁን ቦታ ያዢዎችን
-  አያስፋፉም።
+- **የተዋቀረ ጥምር ገንቢ** — አቅራቢ፣ ሞዴል እና ትክክለኛ account/connection በመምረጥ እያንዳንዱን እርምጃ ይፍጠሩ
+- **ተደጋጋሚ የአቅራቢዎች ድጋፍ** — ተመሳሳዩን አቅራቢ በአንድ ጥምር ውስጥ ብዙ ጊዜ እንደገና ጥቅም ላይ ማዋል `(provider, model, connection)` tuple ልዩ እስከሆነ ድረስ
+- **ጥምር ዒላማ ጤና** — ትንታኔዎች እና የጤና ገጽታዎች አሁን ሁሉንም ነገር ወደ ሞዴል ሕብረቁምፊዎች ከመሰብሰብ ይልቅ የግለሰብ ጥምር targets/steps ይለያሉ
+- **የተቀናጀ ደረጃ ማዘዝ** — `defaultTier -> fallbackTier` አሁን ለከፍተኛ-ደረጃ ጥምር ደረጃዎች የሩጫ ጊዜ execution/fallback ትዕዛዝ ላይ ተጽዕኖ ያሳድራል።
+- **የስርዓት መጠየቂያ አብነቶች** — combo `system_message` የአገልጋይ ወገን `{{MODEL_ID}}`፣ `{{PROVIDER_ID}}`፣ `{{ACCOUNT}}` እና `{{FINGERPRINT}}` ቦታ ያዥዎችን ይደግፋል፣ ከመላኩ በፊት በትክክል ከተዘረጋው ኢላማ ተዘርግቷል። የተፈቀደ እና የማይደጋገም; ያልታወቁ ቦታ ያዢዎች ቃል በቃል ይቆያሉ; ባዶ እሴቶች ወደ ባዶነት ይሰፋሉ; የደንበኛ ስርዓት ጥያቄዎች በጭራሽ አይጻፉም። `{{FINGERPRINT}}` የሚፈታው በጣት አሻራ ላይ ለተመሰረቱ ነፃ አቅራቢዎች በተሰካ ወይም በራስ-የተሽከረከረ የጣት አሻራ — በሌላ ቦታ ወደ ባዶነት ይሰፋል (ለምሳሌ ነጠላ-ጣት አሻራ ግንኙነቶች፣ fp ያልሆኑ አቅራቢዎች)። ማስፋፊያ መደበኛውን የመላኪያ ሉፕ፣ ክብ-ሮቢን እና የተሰኩ አውድ-መሸጎጫ ክፍለ ጊዜዎችን ይሸፍናል፤ ውህደት፣ ትርምስ፣ የቧንቧ መስመር እና የጎጆ ማስፈጸሚያ ስልቶች ቦታ ያዥዎችን እስካሁን አላስፋፉም።
 
-![የጥምረቶች Dashboard](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -316,14 +304,14 @@ OmniRoute አሁን በ`/v1/ws` የማሻሻያ መጨረሻ ነጥብ በኩል
 
 ---
 
-## 🛡️ ደህንነቱ የተጠበቀ የውጪ መረጃ ማምጣት እና የSSRF ጥበቃ _(v3.6.6+)_
+## 🛡️ ደህንነቱ የተጠበቀ ወደ ውጭ የሚወጣ ማምጣት እና SSRF ጠባቂ _(v3.6.6 +)_
 
-ሁሉም የአቅራቢ ማረጋገጫ እና የሞዴል ፍለጋ ጥሪዎች አሁን ባለሁለት ንብርብር የውጪ ጥበቃ በኩል ያልፋሉ፦
+ሁሉም የአቅራቢዎች ማረጋገጫ እና የሞዴል ግኝት ጥሪዎች አሁን ባለ ሁለት ሽፋን ወደ ውጪ ጠባቂ በኩል ያልፋሉ፡
 
-1. **የURL ጥበቃ** (`src/shared/network/outboundUrlGuard.ts`) — ሶኬቱ ከመከፈቱ በፊት የግል/loopback/link-local IP ክልሎችን ያግዳል።
-2. **ደህንነቱ የተጠበቀ የfetch መጠቅለያ** (`src/shared/network/safeOutboundFetch.ts`) — የURL ጥበቃውን ይተገብራል፣ የጊዜ ገደቦችን ደረጃውን ያስተካክላል፣ እንዲሁም ጊዜያዊ ስህተቶችን በኤክስፖነንሻል የመጠበቂያ ጊዜ ጭማሪ እንደገና ይሞክራል።
+1. **URL ጠባቂ** (`src/shared/network/outboundUrlGuard.ts`) — በመጀመሪያ እንደተፃፈው የዒላማውን አስተናጋጅ ስም ወይም IP በትክክል ይፈትሻል። በአደባባይ-ብቻ ሁነታ የአስተማማኝ-አምጭ መጠቅለያው ስሙን ይፈታል እና የግል መልሶችን አይቀበልም። በነባሪ የደመና-ሜታዳታ የመጨረሻ ነጥቦችን — ሁሉንም 169.254.0.0/16 እና የታወቁ የሜታዳታ አስተናጋጅ ስሞችን ያግዳል። `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` የግል እና loopback አስተናጋጆችንም ያግዳል። `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (ወይም ውርስ `OUTBOUND_SSRF_GUARD_ENABLED=false`) ቼኮችን ያጠፋል. ከባንዲራ ዳሽቦርድ መቀየሪያ የተቀመጠ እሴት ከተለዋዋጭው ይቀድማል፣ እና አብሮገነብ የሀገር ውስጥ አቅራቢዎች በቁልፍ ማረጋገጫ ጊዜ ጠባቂውን ይዘለላሉ። `docs/reference/ENVIRONMENT.md` ይመልከቱ።
+2. **ደህንነቱ የተጠበቀ መጠቅለያ** (`src/shared/network/safeOutboundFetch.ts`) — የ URL ጠባቂን ይተገብራል፣ የጊዜ ማብቂያዎችን መደበኛ ያደርጋል፣ እና ጊዜያዊ ስህተቶችን ከአርቢ አግድም ጋር ይደግማል።
 
-የጥበቃ ጥሰቶች እንደ HTTP 422 (`URL_GUARD_BLOCKED`) ይታያሉ፣ እንዲሁም በ`providerAudit.ts` በኩል በማክበር ኦዲት ምዝግብ ውስጥ ይጻፋሉ።
+የጥበቃ ጥሰቶች እንደ `URL_GUARD_BLOCKED` — HTTP 503 በ `getSafeOutboundFetchErrorStatus` በኩል (400 በሞዴል-ግኝት መንገድ) — እና ትክክለኛ SSRF ብሎኮች በማረጋገጫ ጊዜ ለኦዲት መዝገብ እንደ `provider.validation.ssrf_blocked` ክስተቶች ተጽፈዋል።
 
 ---
 

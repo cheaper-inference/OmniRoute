@@ -244,31 +244,39 @@ Model: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ## 🎨 Kombo
 
-Anda boleh menyusun semula kad kombo secara langsung dalam **Papan Pemuka → Kombo** dengan menyeret pemegang pada setiap kad. Susunan tersebut disimpan dalam SQLite dan dipulihkan apabila dimuatkan semula.
+Anda boleh menyusun semula kad kombo terus masuk** Kombo → papan pemuka** dengan menyeret pemegang pada setiap kad. Pesanan disimpan dalam SQLite dan dipulihkan semasa muat semula.
+
+### Cari pembekal, model atau akaun
+
+Dalam Cipta atau Edit Kombo, Pembekal langkah demi langkah, Model, Akaun dan pemilih rujukan kombo termasuk medan carian setempat. Cari mengikut nama yang dipaparkan, pengecam, alias pembekal atau sumber model, kemudian klik hasil carian atau gunakan kekunci anak panah dan Enter. Berbilang istilah carian mesti semua sepadan. Mengosongkan carian atau menekan Escape meninggalkan nilai yang dipilih tidak berubah.
+
+Pilihan akaun automatik kekal kelihatan semasa mencari. Senarai sekatan akaun pilihannya mempunyai penapis yang berasingan: akaun yang dipilih di luar hasil yang boleh dilihat kekal dipilih, dan kiraan termasuk mereka. Serpihan e-mel tersembunyi tidak boleh dicari semasa privasi e-mel dihidupkan. Tambah langkah dan simpan kombo seperti biasa; menaip pertanyaan tidak menyimpan atau menguji apa-apa.
+
+Carian setempat yang sama tersedia untuk model ujian sambungan, model lalai CLI tersuai dan model alias dan pilihan proksi yang disimpan. Tindakan simpan, gunakan dan ujian sedia ada kekal berasingan.
 
 ### Contoh 1: Maksimumkan Langganan → Sandaran Murah
 
 ```
-Papan Pemuka → Kombo → Cipta Baharu
+Dashboard → Combos → Create New
 
-Nama: premium-coding
-Model:
-  1. cc/claude-opus-4-7 (Langganan utama)
-  2. glm/glm-4.7 (Sandaran murah, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Pilihan terakhir termurah, $0.3/1M)
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
 
-Gunakan dalam CLI: premium-coding
+Use in CLI: premium-coding
 ```
 
-### Contoh 2: Percuma Sahaja (Kos Sifar)
+### Contoh 2: Percuma-Sahaja (Kos Sifar)
 
 ```
-Nama: free-combo
-Model:
-  1. if/kimi-k2.7-code (disenaraikan dengan akses percuma; had penyedia mungkin dikenakan)
-  2. kr/qwen3-coder-next (Pilihan sandaran percuma Kiro)
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
 
-Kos: kini disenaraikan sebagai $0; terma dan ketersediaan mungkin berubah
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -369,7 +377,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI secara automatik memuatkan `.env` dari `~/.omniroute/.env` atau `./.env`. `./.env` dalam direktori kerja hanya boleh menetapkan senarai kekunci yang dibenarkan (port, `REQUIRE_API_KEY`, tempat dan tetapan warna); letak semua yang lain dalam `~/.omniroute/.env`. Lihat [kontrak pelancaran CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
+CLI secara automatik memuatkan `.env` dari `~/.omniroute/.env` atau `./.env`. `./.env` dalam direktori kerja boleh menetapkan hanya senarai pendek kekunci yang dibenarkan (`REQUIRE_API_KEY`, tempat, zon masa dan tetapan warna, bukan port); letak semua yang lain dalam `~/.omniroute/.env`. Lihat [kontrak pelancaran CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
 ### Mod dulang
 
@@ -428,7 +436,7 @@ Apabila anda tidak lagi memerlukan OmniRoute, kami menyediakan dua skrip pantas 
 ### VPS Deployment
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -510,8 +518,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -627,55 +635,72 @@ Untuk rujukan pembolehubah persekitaran penuh, lihat [README](../README.md).
 <details>
 <summary><b>Lihat semua model yang tersedia</b></summary>
 
-> Senarai di bawah dipilih daripada `open-sse/config/providerRegistry.ts` untuk v3.8.0. Katalog awan (Gemini, OpenRouter, dll.) disegerakkan secara dinamik — untuk katalog langsung penuh, buka **Papan Pemuka → Penyedia → [penyedia] → Model Tersedia** atau panggil `GET /api/models/catalog`.
+> Senarai di bawah dipilih susun daripada `open-sse/config/providerRegistry.ts` untuk v3.8.0. Katalog awan (Gemini, OpenRouter, dsb.) disegerakkan secara dinamik — untuk katalog langsung penuh terbuka** Papan pemuka → Pembekal → [penyedia] → Model Tersedia** atau hubungi `GET /api/models/catalog`.
 >
-> Jika senarai terbina dalam penyedia telah berbeza, gunakan **Import from /models** pada halaman tersebut (atau dayakan **Auto-Sync**) untuk mendapatkan katalog huluan langsung. Ini telah disahkan dalam v3.8.50 untuk LLM7.io (`gemini-3.1-flash-lite`) dan UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); akses tanpa nama Pollinations kekal terhad oleh huluan sepanjang ujian yang sama.
+> Jika senarai terbina dalam pembekal telah hanyut, gunakan** Import daripada /models** pada halaman itu (atau dayakan** Auto-Segerak** ) untuk menarik katalog huluan langsung. Ini telah disahkan dalam v3.8.50 untuk LLM7.io (`gemini-3.1-flash-lite`) dan UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Akses tanpa nama pendebungaan kekal terhad di hulu semasa lulus ujian yang sama.
 
-**Claude Code (`cc/`)** — OAuth Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Kod Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth Plus/Pro: `cx/gpt-5.5` (+ peringkat usaha: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` ( peringkat usaha + : `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth PERCUMA: gunakan katalog langsung yang dipaparkan di bawah **Papan Pemuka → Penyedia → Kiro → Model Tersedia**. Ketersediaan bergantung pada akaun dan pelan.
+**Kiro (`kr/`)** — FREE OAuth: gunakan katalog langsung yang ditunjukkan di bawah** Papan pemuka → Pembekal → Kiro → Model Tersedia** . Ketersediaan bergantung pada akaun dan pelan.
 
-**Qoder (`if/`)** — OAuth PERCUMA: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/bulan kadar rata atau mengikut penggunaan: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo rata atau setiap guna: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — Kunci API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** kunci — API `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
 **Groq (`groq/`)** — Sangat pantas: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok natif: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok asli: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Dihoskan di EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral memberhentikan Codestral pada 2026-12-31; OmniRoute menolaknya dengan 410 dari tarikh itu)
 
-**Perplexity (`pplx/`)** — Dipertingkat dengan carian: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Kebingungan (`pplx/`)** — Carian-ditambah: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — Sumber terbuka: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (percuma), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — Inferens pantas: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Berskala wafer: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Skala wafer: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Berfokus pada RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG-fokus: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Perusahaan: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Awan (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Disegerakkan secara langsung mengikut kunci API daripada Google — tiada senarai statik. Sambungkan kunci di **Papan Pemuka → Penyedia**, kemudian gunakan **Model Tersedia** untuk mengimport katalog semasa (contohnya `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Awan `gemini/`)** : Disegerakkan secara langsung setiap kunci API daripada Google — tiada senarai statik. Sambungkan kunci masuk** Pembekal → papan pemuka** kemudian gunakan** Model Tersedia** untuk mengimport katalog semasa (cth `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Penyedia lain yang serasi** (terpilih): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (melalui `aws-bedrock`), `azure-ai`, `openrouter` (katalog passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Setiap satunya mengekalkan senarai model sendiri dalam `providerRegistry.ts` dan boleh disegerakkan secara automatik apabila penyedia mendedahkan titik akhir `/models`.
+#### Vertex AI dengan Bukti Kelayakan Lalai Aplikasi
 
-**Nota tentang ID model:** OmniRoute menggunakan ID natif penyedia (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Sesetengah ID mengandungi versi bertitik kerana itulah format yang dijangkakan oleh API huluan. Jika model tidak disenaraikan di atas, jalankan `omniroute models --search <term>` atau akses `GET /api/models/catalog` untuk mengesahkan ketersediaan.
+ADC dimatikan secara lalai. Tetapkan `OMNIROUTE_VERTEX_ADC=true` pada pelayan dahulu: ia membenarkan sambungan Vertex tanpa kunci menggunakan identiti Awan Google hos OmniRoute sendiri.
+
+Untuk pelayan OmniRoute setempat, jalankan arahan ini sebagai pengguna yang menjalankan pelayan:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Mulakan OmniRoute dengan persekitaran itu. Dalam** Pembekal → papan pemuka** , tambah a** Puncak AI** atau** Rakan Kongsi Vertex AI** sambungan. Biarkan medan kelayakan kosong, masukkan projek Awan Google ID jika anda ingin mengatasi projek pelayan dan pilih rantau. Rantau lalai ialah `us-central1`. guna** Semak** untuk mengesahkan pelayan boleh mendapatkan token sebelum menyimpan.
+
+Kunci API yang dibekalkan atau bukti kelayakan akaun perkhidmatan diutamakan. Apabila medan kosong, OmniRoute menyemak `GOOGLE_APPLICATION_CREDENTIALS` untuk akaun perkhidmatan atau fail JSON pengguna yang dibenarkan, kemudian fail ADC setempat dibuat oleh gcloud, kemudian akaun perkhidmatan yang dilampirkan pada Google Cloud. Jalankan gcloud di mana proses OmniRoute boleh membaca fail ADC. Untuk pelayan atau bekas jauh, berikan bukti kelayakan dalam persekitaran itu.
+
+Projek sambungan lebih diutamakan daripada `GOOGLE_CLOUD_PROJECT` dan `GCLOUD_PROJECT`. Jika tiada yang ditetapkan, fail akaun perkhidmatan atau masa jalan Awan Google boleh membekalkan projeknya. Fail ADC pengguna gcloud boleh menetapkan projek kuota secara berasingan daripada projek sumber Vertex. Lihat [panduan persediaan ADC Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) dan [keperluan projek kuota REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Pembekal lain yang serasi** (dipilih): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (melalui `aws-bedrock`), `azure-ai`, `openrouter` (katalog laluan), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research` `reka`, `volcengine`, `ai21`, `gigachat`. Setiap satu mengekalkan senarai modelnya sendiri dalam `providerRegistry.ts` dan boleh disegerakkan secara automatik apabila pembekal mendedahkan titik akhir `/models`.
+
+**Nota pada model IDs:** OmniRoute menggunakan IDs asal pembekal (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Sesetengah IDs menyertakan versi bertitik kerana itulah yang diharapkan oleh API huluan. Jika model tidak disenaraikan di atas, jalankan `omniroute models --search <term>` atau tekan `GET /api/models/catalog` untuk mengesahkan ketersediaan.
 
 </details>
 
@@ -702,11 +727,11 @@ Atau gunakan Papan Pemuka:** Pembekal → [Penyedia] → Model Tersuai** .
 Nota:
 
 - pembekal OpenRouter dan OpenAI/Anthropic-compatible diuruskan daripada** Model Tersedia** sahaja. Tambah, import dan autosegerakkan secara manual semua mendarat dalam senarai model tersedia yang sama, jadi tiada bahagian Model Tersuai yang berasingan untuk pembekal tersebut.
-- The** Model Tersuai** seksyen bertujuan untuk pembekal yang tidak mendedahkan import model tersedia terurus.
+- The** Model Tersuai** bahagian bertujuan untuk pembekal yang tidak mendedahkan import model tersedia terurus.
 
 ### Penyedia Serasi OpenAI Tersuai
 
-Mana-mana gerbang yang menyebut OpenAI API (proksi yang dihoskan sendiri, vLLM, pengagregat pihak ketiga) boleh ditambah sebagai nod pembekalnya sendiri:
+Mana-mana get laluan yang menyebut OpenAI API (proksi yang dihoskan sendiri, vLLM, agregator pihak ketiga) boleh ditambah sebagai nod pembekalnya sendiri:
 
 1. **Pembekal → Tambah OpenAI Serasi** .
 2. **Nama** : label paparan untuk nod.
@@ -731,7 +756,7 @@ Pilih awalan yang berbeza (`mygw`, `acme-proxy`). Jika permintaan kepada nod ter
 
 Kekunci ini dimasukkan ke dalam `providerSpecificData` sambungan (contohnya melalui `PUT /api/providers/{id}`):
 
-- `toolNameMaxLength` (integer, 1–1024) — untuk sambungan serasi format sembang OpenAI yang get laluannya menolak nama alat yang panjang. Nama yang lebih panjang dihantar sebagai alias pendek dan dipulihkan dalam respons.
+- `toolNameMaxLength` (integer, 1–1024) — untuk sambungan serasi format sembang OpenAI yang get laluannya menolak nama alat yang panjang. Nama yang lebih panjang dihantar sebagai alias pendek dan dipulihkan dalam respons. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code sudah pun menamakan alias lebih daripada 64 aksara tanpa tetapan. Nilai sambungan menggantikan lalai Azure OpenAI / Azure AI Foundry (sambungan Azure di belakang get laluan yang lebih ketat) dan menetapkan had untuk nod serasi tersuai; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code mengekalkan had pendaftaran mereka dan mengabaikannya.
 - `quotaEndpoint` — titik akhir quota/credits laluan, baca untuk jalur kuota papan pemuka dan penghalaan sedar kuota. Berfungsi pada kedua-dua sambungan serasi OpenAI dan Anthropic; bentuk penuh didokumenkan dalam `open-sse/services/usage/openaiCompatible.ts`.
 
 ```json
@@ -767,7 +792,7 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Hanya permintaan yang dihantar kepada URL rakan setara yang dibenarkan secara eksplisit menerima pengepala `X-OmniRoute-Peer-Trace`. Gerbang menolak ID instance berulang atau belanjawan hop yang habis dengan HTTP `508 Loop Detected`; pembekal huluan biasa tidak menerima metadata rakan sebaya.
+Hanya permintaan yang dihantar kepada URL rakan setara yang dibenarkan secara eksplisit menerima pengepala `X-OmniRoute-Peer-Trace`. Gerbang menolak ID contoh berulang atau belanjawan hop yang habis dengan HTTP `508 Loop Detected`; pembekal huluan biasa tidak menerima metadata rakan sebaya.
 
 Peer chaining bukanlah replikasi pangkalan data atau failover hos. Setiap gerbang menyimpan keadaan SQLite bebas, cache, kaunter kadar dan sesi. Gunakan proksi terbalik yang disemak kesihatan atau failover klien untuk ketersediaan active/passive atau active/active, dan jangan sekali-kali memasang satu pangkalan data SQLite ke dalam berbilang tika OmniRoute yang sedang berjalan.
 
@@ -862,29 +887,29 @@ Konfigurasikan melalui** Papan pemuka → Tetapan → Penghalaan** . Papan pemuk
 
 | Strategi                    | Penerangan                                                                                                     |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Isi dahulu**              | Menggunakan akaun dalam susunan keutamaan — akaun utama mengendalikan semua permintaan sehingga tidak tersedia |
+| **Isi dahulu**              | Menggunakan akaun dalam susunan keutamaan akaun utama — mengendalikan semua permintaan sehingga tidak tersedia |
 | **Round Robin**             | Kitaran melalui semua akaun dengan had melekat boleh dikonfigurasikan (lalai: 3 panggilan setiap akaun)        |
-| **P2C (Kuasa Dua Pilihan)** | Pilih 2 akaun rawak dan laluan ke yang lebih sihat — mengimbangi beban dengan kesedaran tentang kesihatan      |
+| **P2C (Kuasa Dua Pilihan)** | Pilih 2 akaun rawak dan laluan ke yang lebih sihat — balances memuatkan dengan kesedaran tentang kesihatan     |
 | **rawak**                   | Memilih akaun secara rawak untuk setiap permintaan menggunakan Fisher-Yates shuffle                            |
 | **Paling Kurang Digunakan** | Laluan ke akaun dengan cap waktu `lastUsedAt` tertua, mengagihkan trafik secara sama rata                      |
 | **Kos Dioptimumkan**        | Laluan ke akaun dengan nilai keutamaan terendah, mengoptimumkan untuk penyedia kos terendah                    |
 
 **Strategi kombo dan auto lanjutan** (boleh dikonfigurasikan setiap kombo atau melalui awalan `auto/*` — lihat [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
-- `priority` - perintah yang ketat, tidak pernah round-robin
-- `weighted` — pembahagian trafik berkadar mengikut berat setiap model
-- `fill-first` — longkang model pertama sehingga had mencecah
+- `priority` — perintah yang ketat, tidak pernah round-robin
+- `weighted` — trafik berkadar dibahagikan mengikut berat setiap model
+- `fill-first` — mengalirkan model pertama sehingga had mencecah
 - `round-robin` / `strict-random` / `random`
 - `p2c` (Kuasa Dua Pilihan)
 - `least-used` dan `cost-optimized`
 - `auto` — dipacu markah merentasi semua calon
-- `lkgp` (Pembekal Baik Terakhir Diketahui) — pin kepada penyedia terakhir yang berjaya, kemudian kembali kepada peraturan
-- `context-optimized` — memilih model dengan tetingkap konteks percuma terbesar
-- `context-relay` — rantai model konteks panjang untuk giliran susulan
+- `lkgp` (Penyedia Baik Terakhir Diketahui) — pin kepada penyedia terakhir yang berjaya, kemudian kembali kepada peraturan
+- `context-optimized` — mencuba model dengan tetingkap konteks terbesar yang diketahui terlebih dahulu
+- perintah keutamaan `context-relay` — ditambah ringkasan lepas tangan apabila perbualan beralih ke akaun lain
 
 #### Pengepala Sesi Melekit Luaran
 
-Untuk perkaitan sesi luaran (contohnya, ejen Claude Code/Codex di sebalik proksi terbalik), hantarkan:
+Untuk perkaitan sesi luaran (contohnya, ejen Claude Code/Codex di belakang proksi terbalik), hantar:
 
 ```http
 X-Session-Id: your-session-key
@@ -973,7 +998,7 @@ omniroute combo create free-stack \
 
 Memadankan model penglihatan khusus dengan penjanaan teks berkelajuan tinggi untuk aliran kerja yang melibatkan pemahaman imej dan penjanaan kod.
 
-- **Corak** : Kombo `Priority` yang menyenaraikan model berkeupayaan penglihatan dahulu dan model text/code berkeupayaan tinggi terakhir.
+- **Corak** : Kombo `Priority` yang menyenaraikan model berkeupayaan penglihatan dahulu dan model text/code berkemampuan tinggi terakhir.
 - **model** :
   1. `gemini/gemini-2.5-pro` (Kefahaman image/multimodal yang kuat)
   2. `openai/gpt-4o` (Penglihatan seimbang dan penggunaan alat)
@@ -992,25 +1017,25 @@ OmniRoute melaksanakan daya tahan peringkat pembekal dengan lima komponen:
    - **Masa Minimum Antara Permintaan** — Jurang minimum dalam milisaat antara permintaan
    - **Permintaan Serentak Maks** — Permintaan serentak maksimum bagi setiap akaun
 
-2. **Cooldown Sambungan** — Konfigurasi per-auth-type untuk sambungan tunggal selepas kegagalan yang boleh dicuba semula:
+2. **Cooldown Sambungan** — Konfigurasi jenis Per-auth untuk sambungan tunggal selepas kegagalan yang boleh dicuba semula:
    - **Cooldown Pangkalan** — Tetingkap cooldown lalai untuk kegagalan huluan yang boleh dicuba semula
    - **Gunakan Petua Cuba Semula Hulu** — Menghormati `Retry-After` berwibawa atau menetapkan semula petunjuk apabila disediakan
    - **Langkah Backoff Maks** — Tahap mundur eksponen maksimum untuk kegagalan berulang
 
-3. **Pemutus Litar Pembekal** — Menjejaki kegagalan pembekal hujung ke hujung, menandakan pembekal menurun pada ambang amaran yang dikonfigurasikan, dan membuka pemutus apabila ambang kegagalan yang dikonfigurasikan dicapai:
+3. **Pemutus Litar Pembekal** — Menjejaki kegagalan pembekal hujung ke hujung, menandakan pembekal menurun pada ambang amaran yang dikonfigurasikan dan membuka pemutus apabila ambang kegagalan yang dikonfigurasikan dicapai:
    - **Ambang Degradasi** — Kegagalan pembekal berturut-turut sebelum memasuki `DEGRADED`
    - **Ambang Kegagalan** — Kegagalan pembekal berturut-turut sebelum memasuki `OPEN`
-   - **Tetapkan Semula Tamat Masa** — Tetingkap masa sebelum pembekal diuji semula
+   - **Tetapkan Semula Tamat Masa** — Tetingkap masa sebelum pembekal diuji lagi
    - **CLOSED** (Sihat) — Permintaan mengalir seperti biasa
-   - **DEGRADED** — Permintaan masih mengalir semasa kegagalan tinggi dijejaki
-   - **OPEN** — Pembekal disekat buat sementara waktu selepas kegagalan berulang
+   - **DEGRADED** Permintaan — masih mengalir semasa kegagalan tinggi dijejaki
+   - **OPEN** Pembekal — disekat buat sementara waktu selepas kegagalan berulang
    - **HALF_OPEN** — Menguji jika pembekal telah pulih
 
    Had kadar `429` skop sambungan kekal** Cooldown Sambungan** dan jangan kira ke arah pemutus pembekal.
 
    Keadaan masa jalan pemutus pembekal ditunjukkan pada** Papan pemuka → Kesihatan** sahaja.
 
-4. **Tunggu Cooldown** — Jika setiap sambungan calon sudah reda, OmniRoute boleh menunggu tempoh bertenang yang paling awal dan mencuba semula permintaan pelanggan yang sama secara automatik.
+4. **Tunggu Cooldown** — Jika setiap sambungan calon sudah reda, OmniRoute boleh menunggu cooldown terawal dan mencuba semula permintaan pelanggan yang sama secara automatik.
 
 5. **Pengesanan Auto Had Kadar** — Apabila penyedia huluan mengembalikan tetingkap tunggu eksplisit, pembayang tersebut mengatasi tempoh akhir sambungan tempatan apabila tetapan didayakan.
 
@@ -1025,7 +1050,7 @@ Uruskan sandaran pangkalan data dalam** Papan pemuka → Tetapan → Sistem & St
 | Tindakan                    | Penerangan                                                                                                                                                 |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Eksport Pangkalan Data**  | Memuat turun pangkalan data SQLite semasa sebagai fail `.sqlite`                                                                                           |
-| **Eksport Semua (.tar.gz)** | Memuat turun arkib sandaran penuh termasuk: pangkalan data, tetapan, gabungan, sambungan pembekal (tiada bukti kelayakan), metadata kunci API              |
+| **Eksport Semua (.tar.gz)** | Memuat turun arkib sandaran penuh termasuk: pangkalan data, tetapan, kombo, sambungan pembekal (tiada bukti kelayakan), metadata kunci API                 |
 | **Import Pangkalan Data**   | Muat naik fail `.sqlite` untuk menggantikan pangkalan data semasa. Sandaran pra-import dibuat secara automatik melainkan `DISABLE_SQLITE_AUTO_BACKUP=true` |
 
 ```bash
@@ -1042,6 +1067,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Pengesahan Import:** Fail yang diimport disahkan untuk integriti ( pemeriksaan SQLite pragma), jadual yang diperlukan (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), dan saiz (maks 100MB).
 
+**Kekunci API sistem:** kedua-dua muat turun meninggalkan rahsia kekunci API milik sistem (kunci yang dicipta dan digunakan oleh ciri pelayan hanya di dalam pelayan). Fail `.sqlite` dan arkib memegang penanda bukan rahsia, jadi selepas mengimport fail yang dimuat turun, kunci tersebut tidak boleh digunakan lagi (`required_api_key_unavailable`) dan ciri yang memilikinya perlu mengikat kunci baharu. Memulihkan sandaran pelayan oleh id (`POST /api/db-backups`) menyimpannya. Kunci API biasa dieksport seperti sebelum ini.
+
 **Kes Penggunaan:**
 
 - Pindahkan OmniRoute antara mesin
@@ -1054,14 +1081,14 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 Halaman tetapan disusun ke dalam** 7 tab** untuk navigasi mudah:
 
-| Tab             | kandungan                                                                                                                                                             |
+| Tab             | Kandungan                                                                                                                                                             |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Umum**        | Alat storan sistem, tingkah laku lalai, keterlihatan terowong Endpoint                                                                                                |
 | **Penampilan**  | Kawalan tema (light/dark/system), keterlihatan bar sisi, togol panel untuk kad terowong Cloudflare/Tailscale/ngrok                                                    |
-| **AI**          | Belanjawan pemikiran (laluan / jalur automatik / tersuai / adaptif — lihat [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), gesaan sistem global, statistik cache segera |
+| **AI**          | Belanjawan pemikiran (laluan / jalur automatik / — tersuai / adaptif lihat [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), gesaan sistem global, statistik cache segera |
 | **Keselamatan** | tetapan Login/Password, Kawalan Akses IP, pengesahan API untuk `/models`, Penyekatan Penyedia, pengawal suntikan segera                                               |
 | **Penghalaan**  | Strategi penghalaan global (Isi Dahulu / Round Robin / P2C / Rawak / Paling Kurang Digunakan / Kos Dioptimumkan), alias model kad bebas, rantai sandaran, lalai kombo |
-| **Ketahanan**   | Permintaan baris gilir, penyejukan sambungan, konfigurasi pemutus penyedia dan gelagat tunggu untuk penyejukan                                                        |
+| **Ketahanan**   | Minta baris gilir, penyejukan sambungan, konfigurasi pemutus penyedia dan gelagat tunggu untuk penyejukan                                                             |
 | **Maju**        | Konfigurasi proksi global (HTTP/SOCKS5), penggantian proksi setiap pembekal                                                                                           |
 
 Umum tidak lagi menduplikasi pengelogan baca sahaja dan nota cache. Pengekalan pangkalan data dan tetapan pengoptimuman diteruskan melalui `/api/settings/database`; pembersihan cache manual menggunakan `DELETE /api/cache`. Had baris log permintaan dan proksi dikawal oleh `CALL_LOGS_TABLE_MAX_ROWS` dan `PROXY_LOGS_TABLE_MAX_ROWS`.
@@ -1072,10 +1099,10 @@ Umum tidak lagi menduplikasi pengelogan baca sahaja dan nota cache. Pengekalan p
 
 Akses melalui** Kos → papan pemuka** .
 
-| Tab                 | Tujuan                                                                                                      |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Bajet**           | Tetapkan had perbelanjaan setiap kunci API dengan belanjawan daily/weekly/monthly dan penjejakan masa nyata |
-| **penetapan harga** | Lihat dan edit entri harga model — kos setiap 1K input/output token bagi setiap pembekal                    |
+| Tab                 | Tujuan                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Bajet**           | Tetapkan had perbelanjaan bagi setiap kunci API dengan belanjawan daily/weekly/monthly dan penjejakan masa nyata |
+| **penetapan harga** | Lihat dan edit masukan harga model kos — setiap token input/output 1K setiap pembekal                            |
 
 ```bash
 # API: Set a budget
@@ -1327,34 +1354,36 @@ Lihat [API_REFERENCE.md](../reference/API_REFERENCE.md) untuk katalog titik akhi
 
 ---
 
-## 💻 CLI Dalaman
+## 💻 Dalaman CLI
 
-OmniRoute menyediakan CLI dalaman (`omniroute …`) untuk persediaan, diagnostik dan kawalan masa jalan. Ini **berasingan daripada halaman "Alat CLI" dalam papan pemuka**, yang mengkonfigurasi CLI pihak ketiga (Claude Code, Cursor, Codex, Cline, …) supaya alat tersebut boleh berkomunikasi dengan OmniRoute.
+OmniRoute menghantar CLI dalaman (`omniroute …`) untuk persediaan, diagnostik dan kawalan masa jalan. Ini adalah** berasingan daripada halaman "CLI Tools" dalam papan pemuka** , yang mengkonfigurasi CLIs pihak ketiga (Claude Code, Cursor, Codex, Cline, …) supaya mereka boleh bercakap dengan OmniRoute.
 
 ```bash
-omniroute setup                    # Bestari interaktif (kata laluan, penyedia, gabungan)
-omniroute setup --non-interactive  # Sesuai untuk CI
-omniroute doctor                   # Diagnostik kesihatan (direktori data, DB, penyedia, port)
-omniroute providers available      # Senaraikan penyedia yang disokong
-omniroute providers list           # Senaraikan sambungan yang dikonfigurasi
-omniroute providers test <id>      # Uji sambungan penyedia secara langsung
-omniroute combos list              # Senaraikan gabungan
-omniroute combos switch <name>     # Tetapkan gabungan lalai
-omniroute models                   # Senaraikan model yang tersedia (--json, --search)
-omniroute keys add | list | remove # Urus kekunci API daripada terminal
-omniroute backup                   # Ambil petikan konfigurasi + DB
-omniroute restore [<timestamp>]    # Pulihkan daripada petikan
-omniroute health                   # Kesihatan terperinci (pemutus, cache, memori)
-omniroute quota                    # Penggunaan kuota penyedia
-omniroute mcp status               # Status pelayan MCP
-omniroute a2a status               # Status pelayan A2A
-omniroute tunnel list|create|stop  # Terowong Cloudflare/Tailscale/ngrok
-omniroute reset-password           # Tetapkan semula kata laluan pentadbir
-omniroute --mcp                    # Mulakan pelayan MCP melalui stdio
-omniroute --port 3000              # Mulakan pelayan pada port tersuai
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Petua: gandingkan `omniroute doctor --json` dengan alat pemantauan anda untuk memberikan amaran tentang sambungan penyedia yang tidak sihat.
+Petua: gandingkan `omniroute doctor --json` dengan alat pemantauan anda untuk memaklumkan pemasangan setempat yang rosak. `doctor` tidak menguji sambungan pembekal; gunakan `omniroute providers test <id>` untuk itu.
 
 ---
 

@@ -140,89 +140,50 @@ Fərdi filtrlər, etibar, yoxlama və xam çıxışın bərpası ilə bağlı ə
 RTK-nin yuxarı axın layihəsi əmr çıxışının sıxlaşdırılması üçün `60-90%` qənaət bildirir. Onun README nümunəsində
 30 dəqiqəlik Claude Code sessiyasının `~118,000` tokendən `~23,900` tokenə endiyi, yəni `79.7%` qənaət edildiyi göstərilir.
 
-## LLMLingua-2 (Semantik budama)
+## LLMLingua-2 (Semantik Budama)
 
-LLMLingua-2 rejimi kiçik ONNX token təsnifatçısından istifadə edərək mətn üzərində
-**semantik token budaması** həyata keçirir və qaydalara əsaslanan Caveman və RTK mühərriklərini tamamlayır:
+LLMLingua-2 rejimi həyata keçirir** semantik işarə budaması** Qayda əsaslı Caveman və RTK mühərriklərini tamamlayan kiçik ONNX token klassifikatorundan istifadə edərək nəsrdə:
 
-- yalnız sistemə aid olmayan mesajlardakı mətni sıxlaşdırır; çəpərlənmiş kod blokları və digər qorunan
-  konstruksiyalar heç vaxt dəyişdirilmir
-- `@atjsh/llmlingua-2` arxa sistemini (`@huggingface/transformers` vasitəsilə ONNX) ayrıca
-  işçi axında işlədir, beləliklə model nəticə çıxarışı sorğunun hadisə dövrəsini heç vaxt bloklamır
-- **zəncirlənə bilir** (`stackPriority` 35): zəncirlənmiş emal xəttində struktur mühərriklərdən
-  (CCR, session-dedup, headroom, Caveman) sonra, lakin `ultra`-dan əvvəl işləyir, çünki
-  semantik budama əvvəlcədən struktur baxımından sıxlaşdırılmış mətn üzərində daha effektivdir — məsələn,
-  `rtk -> caveman -> llmlingua`
-- **istənilən xəta zamanı açıq rejimə keçir** (çatışmayan istəyə bağlı asılılıqlar, işçi axının başladılması, modelin yüklənməsi, nəticə çıxarışı
-  və ya vaxt aşımı) → xəta əvəzinə orijinal mətn dəyişdirilmədən qaytarılır
+- yalnız sistem olmayan mesajlarda nəsri sıxışdırır; hasarlanmış kod blokları və digər qorunan konstruksiyalar heç vaxt dəyişdirilmir
+- `@atjsh/llmlingua-2` backendini (ONNX via `@huggingface/transformers`) işçi ipdə işlədir, buna görə də model nəticəsi sorğu hadisəsi dövrəsini heç vaxt bloklamır.
+- edir** yığıla bilən** (`stackPriority` 35): yığılmış boru kəmərində o, struktur mühərriklərdən (CCR, session-dedup, headroom, Caveman) sonra, lakin `ultra` əvvəl işləyir, çünki semantik budama artıq struktur olaraq sıxılmış mətn — məsələn, `rtk -> caveman -> llmlingua` üzərində ən effektivdir.
+- **hər hansı bir səhvdə uğursuz açılır** (isteğe bağlı deps, işçi kürü, model yükü, nəticə və ya vaxt aşımı yoxdur) → orijinal mətn dəyişdirilmədən qaytarılır, heç vaxt xəta yoxdur
 
-Mühərrikin yerləşdiyi yer: `open-sse/services/compression/engines/llmlingua/`. İdarəetmə panelindəki bölmə
-`Dashboard -> Context & Cache -> LLMLingua` yolundadır.
+Mühərrik yeri: `open-sse/services/compression/engines/llmlingua/`. Tablosunun səthi `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modellər
 
-Standart model **TinyBERT**-dir (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-sürətli). Daha yüksək dəqiqliyə malik **BERT-base** modeli (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) mühərrik konfiqurasiyasındakı `model` sahəsi vasitəsilə əlçatandır. `@huggingface/transformers`
-seçilmiş modeli ilk çağırış zamanı HuggingFace Hub-dan
-`${DATA_DIR}/models/llmlingua` daxilinə tənbəl şəkildə endirir (`modelStore.ts`); `modelPath` konfiqurasiya
-əvəzləməsi isə onu yerli nüsxəyə yönəldir (oflayn / şəbəkədən təcrid olunmuş quraşdırmalar).
+Standart modeldir**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, sürətli). Daha yüksək dəqiqlik** BERT bazası** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) mühərrik konfiqurasiyası `model` sahəsi vasitəsilə mövcuddur. `@huggingface/transformers` seçilmiş modeli tənbəlliklə HuggingFace Hub-dan ilk zəngdə `${DATA_DIR}/models/llmlingua` -a endirir (`modelStore.ts`); `modelPath` konfiqurasiyasının ləğvi onu yerli nüsxədə göstərir (oflayn / hava boşluqlu quraşdırmalar).
 
-### İstəyə bağlı asılılıqlar və tələb əsasında quraşdırma
+### Könüllü asılılıqlar və tələb üzrə quraşdırma
 
-Budana bilən LLMLingua icra mühitinin bərabərsəviyyəli asılılıqlar dəsti **istəyə bağlıdır**. İki paket
-`package.json` daxilində `optionalDependencies` kimi elan edilib və istehsal yığımı tərəfindən **xarici**
-saxlanılır (`scripts/build/prepublish.ts` onları paketə daxil etmir):
+Prunable LLMLingua runtime peer stack edir** isteğe bağlıdır** . İki paket `package.json` -də `optionalDependencies` olaraq elan edilir və saxlanılır** xarici** istehsal quruluşuna görə (`scripts/build/prepublish.ts` onları birləşdirmir):
 
-| Paket                | Versiya (sabitlənmiş) | Qeydlər                                                            |
-| -------------------- | --------------------- | ------------------------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`               | Giriş paketi; digərlərini bərabərsəviyyəli asılılıq kimi elan edir |
-| `js-tiktoken`        | `^1.0.20`             | Tokenləşdirici                                                     |
+| Paket                | Versiya (pin) | Qeydlər                                          |
+| -------------------- | ------------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Giriş paketi; digərlərini həmyaşıdları elan edir |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                        |
 
-`@huggingface/transformers` `^4.2.0` versiyasına sabitlənib (yerli daxiletmələr yolu ilə paylaşılır və
-həmçinin müstəqil paketdə izlənilir); `@atjsh/llmlingua-2@2.0.5` onun üçün
-`"^3.5.2 || ^4.0.0"` bərabərsəviyyəli asılılığını tələb edir, buna görə həm Transformers.js v3, həm də v4 dəstəklənir. 2.0.4-dən etibarən
-`@atjsh/llmlingua-2` artıq `@tensorflow/tfjs` tələb etmir; bununla SLM dəstinə ən böyük töhfə verən
-komponent (TensorFlow.js) çıxarılıb. Yalnız yuxarıdakı iki paket budana bilən SLM
-bərabərsəviyyəli asılılıqlarıdır. Standart `npm install` (inkişaf mühiti), istəyə bağlı
-asılılıqlar buraxılmadığı halda, bu dəsti avtomatik quraşdırır.
+`@huggingface/transformers` `^4.2.0` -də bərkidilir (yerli daxiletmə yolu ilə paylaşılır və həmçinin müstəqil paketdə izlənilir); `@atjsh/llmlingua-2@2.0.5` `"^3.5.2 || ^4.0.0"` ilə həmyaşıddır, ona görə də həm Transformers.js v3, həm də v4 dəstəklənir. 2.0.4-dən bəri, `@atjsh/llmlingua-2` artıq `@tensorflow/tfjs` tələb etmir, bu da ən böyük tək iştirakçını (TensorFlow.js) SLM yığınından çıxardı. Yalnız yuxarıdakı iki paket prunable SLM həmyaşıdlarıdır. Standart `npm install` (dev) isteğe bağlı asılılıqlar buraxılmadığı təqdirdə isteğe bağlı yığını avtomatik quraşdırır.
 
-**Niyə tələb əsasında:** npm-də dərc olunan paket, müstəqil paket və Docker obrazı
-kiçik qalmaq üçün bu asılılıqlar **olmadan** təqdim olunur. Onlar olmadıqda işçi axının asılılıq
-yoxlaması (`worker.ts` daxilində `@atjsh/llmlingua-2` həll etmə sınağı) uğursuz olur və mühərrik
-**səssizcə açıq rejimə keçir** — LLMLingua-nın seçilməsi heç bir əməliyyat icra etmir (mətn dəyişdirilmədən qaytarılır,
-heç bir xəta jurnala yazılmır). Onu budanmış mühitdə aktivləşdirmək üçün istəyə bağlı dəsti quraşdırın:
+**Niyə tələb üzrə:** npm tərəfindən nəşr olunan paket, müstəqil paket və Docker təsvir gəmisi** olmadan** bu deps incə qalmaq üçün. Onlar olmadıqda, işçinin asılılıq qapısı ( `worker.ts`-də `@atjsh/llmlingua-2` həll zondu) uğursuz olur və mühərrik** uğursuz-səssiz açılır** — seçilməsi LLMLingua qeyri-op olur (mətn dəyişdirilmədən qaytarılır, xəta qeydə alınmır). Onu budanmış mühitdə aktivləşdirmək üçün əlavə yığını quraşdırın:
 
 ```bash
-# package.json optionalDependencies daxilində elan edilmiş versiyalara sabitləyin
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` paketinin çıxarılması (2.0.4+) əvvəllər üstünlük təşkil edən ~800 MB-lıq
-komponenti aradan qaldırır — qalan həcm transformers.js + onnxruntime-node icra mühitlərindən,
-həmçinin ilk istifadə zamanı endirilən (npm vasitəsilə deyil) TinyBERT modelindən (~57 MB) ibarətdir.
+`@tensorflow/tfjs` silinməsi (2.0.4 +) əvvəllər dominant olan ~ 800 MB töhfəçini — aradan qaldırır, qalan iz transformers.js + onnxruntime-node işləmə müddətləri, üstəgəl TinyBERT modeli (~ 57 MB) atpm vasitəsilə endirilməmişdir.
 
-Hər mühit üzrə:
+Ətraf mühitə görə:
 
-- **Dev / `npm install`** — `--omit=optional` (və ya `--no-optional`) parametrini ötürmədiyiniz halda avtomatik quraşdırılır.
-  Heç bir əməliyyat tələb olunmur.
-- **Qlobal npm (`npm i -g omniroute`) / müstəqil paket** — yuxarıdakı quraşdırma əmrini
-  quraşdırılmış paket qovluğunda icra edin və ya optional asılılıqları kənarda saxlamadan yenidən quraşdırın.
-- **Docker** — quraşdırma əmrini törəmə image qatına əlavə edin; yayımlanmış image
-  məqsədli şəkildə minimaldır.
-- **VPS (PM2)** — tətbiqin `node_modules` qovluğuna quraşdırın, sonra worker-in yoxlama mexanizmini
-  yenidən sınaqdan keçirməsi üçün prosesi yenidən başladın.
-- **Xam Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — standalone
-  trace NƏ worker-i, NƏ DƏ optional asılılıqları ehtiva edir, buna görə də mühərrik səssizcə
-  fail-open rejiminə keçir. `scripts/build/colocate-standalone.mjs` hər ikisini yenidən tətbiq edir (worker üçün esbuild +
-  optional asılılıqların tam zəncirini standalone ağacına əlavə edir); o, hər build-dən sonra
-  `postbuild` npm hook-u vasitəsilə avtomatik işləyir. İdempotentdir, asılılıqlar olmadıqda xətanı yumşaq şəkildə idarə edir.
+- **Dev / `npm install`** `--omit=optional` (və ya `--no-optional`) keçmədiyiniz halda — avtomatik olaraq quraşdırılır. Fəaliyyətə ehtiyac yoxdur.
+- **Qlobal npm (`npm i -g omniroute`) / müstəqil** — quraşdırılmış paket qovluğunda yuxarıdakı quraşdırma əmrini işlədin və ya isteğe bağlı depsləri buraxmadan yenidən quraşdırın.
+- **Docker** — əldə edilmiş şəkil qatına quraşdırma əmrini əlavə edin; nəşr olunan təsvir dizayn baxımından incədir.
+- **VPS (PM2)** — tətbiqin `node_modules` ə quraşdırın, sonra prosesi yenidən başladın ki, işçi qapını yenidən yoxlasın.
+- **Next.js müstəqil (`npm run build` → `.build/next/standalone/server.js`)** . Komanda yerli asılılıqları yoxlayır, Next.js qurur, sonra qurma müvəffəqiyyətli olduqdan sonra `scripts/build/colocate-standalone.mjs` işə salır. Kolokasiya skripti işçini esbuild ilə birləşdirir və Next.js izi onları buraxdığı üçün onun isteğe bağlı asılılıqlarını müstəqil ağaca köçürür. Yerləşdirmə idempotentdir və asılılıqlar olmadıqda mühərrik açılmır.
 
-**Aktiv olduğunu yoxlayın:** LLMLingua seçildikdə real mətn həqiqətən qısalır (mühərrik
-fail-open rejiminə keçməyi dayandırır) və ilk sorğu modelin
-`${DATA_DIR}/models/llmlingua` qovluğuna endirilməsini başladır. Yoxlama mexanizmi qəsdən yalnız `@atjsh/llmlingua-2` paketini yoxlayır —
-digər peer-lər yalnız ESM üçündür və mövcud olsalar belə `require.resolve` onlar üçün xəta atır — buna görə də
-`import()` zamanı hər hansı peer həqiqətən çatışmırsa, worker yenə fail-open rejiminə keçir.
+**Aktiv olduğunu yoxlayın:** LLMLingua seçildikdə, real nəsr əslində kiçilir (mühərrik uğursuz açılışı dayandırır) və ilk sorğu modelin `${DATA_DIR}/models/llmlingua`-ə endirilməsini tetikler. Qapı qəsdən yalnız `@atjsh/llmlingua-2` — yoxlayır, digər həmyaşıdlar yalnız ESM-dir və `require.resolve` mövcud — olduqda belə onlara atır, beləliklə, `import()` vaxtında hər hansı həmyaşıd həqiqətən itkin olarsa, işçi hələ də uğursuz açılır.
 
 ## Ard-arda düzülmüş konveyerlər
 
@@ -296,16 +257,16 @@ Səhifənin mürəkkəbliyindən asılı olaraq brauzer anlıq görüntüsü al�
 
 ---
 
-## Sıxılma kombinasiyaları
+## Sıxılma kombinləri
 
-Sıxılma kombinasiyaları marşrutlaşdırma kombinasiyalarına təyin edilə bilən adlandırılmış sıxılma profilləridir:
+Sıxılma kombinləri marşrutlaşdırıcı kombinələrə təyin edilə bilən sıxılma profilləri adlanır:
 
-- `compression_combos`: rejimi, emal konveyerini, RTK konfiqurasiyasını, dil konfiqurasiyasını və standart göstəricini saxlayır
+- `compression_combos`: rejimi, boru xəttini, RTK konfiqurasiyasını, dil konfiqurasiyasını və defolt markeri saxlayır
 - `compression_combo_assignments`: sıxılma kombinasiyasını marşrutlaşdırma kombinasiyası ilə əlaqələndirir
-- icra mühiti inteqrasiyası ümumi kombinasiya əvəzləmələrindən əvvəl təyin edilmiş sıxılma kombinasiyasını müəyyən edir
+- iş vaxtı inteqrasiyası təyin edilmiş sıxılma kombinasiyasını ümumi kombin ləğv etməzdən əvvəl həll edir
 - analitikaya `compression_combo_id` və `engine` daxildir
 
-İdarə panelindəki yeri: `İdarə paneli -> Kontekst və keş -> Sıxılma kombinasiyaları`.
+İdarə panelinin səthi: `Dashboard -> Context & Cache -> Compression Combos`.
 
 ## İlkin şərtlər / operator təlimatı (CCR & session-dedup)
 
@@ -334,7 +295,7 @@ CCR a** iki qatlı** mağaza, yalnız yaddaşda deyil:
 2. iş vaxtı bulud işləmə vaxtıdır (yerli disk yoxdur);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Beləliklə, "blok itdi" ümumi yenidən başladın hekayəsi deyil: yerli, buludsuz işləmə müddətindəki sub-512 KB bloku TTL bitənə qədər dayanıqlı səviyyə vasitəsilə yenidən başlamağa davam edir. Dəyişən üçün [Ətraf Mühit arayışına](../reference/ENVIRONMENT.md) baxın.
+Beləliklə, "blok itdi" ümumi yenidən başladın hekayəsi deyil: yerli, buludsuz işləmə müddətindəki sub-512 KB bloku TTL bitənə qədər dayanıqlı səviyyə vasitəsilə yenidən başlamağa davam edir. Bu yazmaq ən yaxşı səydir və sorğu yolundan kənara çıxır: 1000 davamlı yazma artıq gözlənilən halda atılır, SQLite yazma xətası qeyd olunur (`[ccr] durable persist failed`) və təkrar cəhd edilmir və təxirə salınmış yazmadan əvvəl qəza da onu itirir. Belə blok yalnız yaddaşda qalır və yenidən başladıqdan sonra yox olur. Dəyişən üçün [Ətraf Mühit arayışına](../reference/ENVIRONMENT.md) baxın.
 
 ### İki marker
 
@@ -349,7 +310,7 @@ Bu `[dedup:ref]` geri baxış qəsdən protokol qərar — heç bir əvvəlcəd�
 
 - **Açar (stdio):** stdio zəng edən şəxs hər sorğu üçün şəxsiyyət daşımır, ona görə də o, `OMNIROUTE_API_KEY` ilə autentifikasiya edir ( MCP serverinin `env` də təyin olunur). Onsuz zəng edən şəxs anonimdir və direktor tələb edən alətlər pisləşə bilər.
 - **`tools[]` inyeksiya üçün ilkin şərtdir.** CCR retrieve-protocol təlimatı (#8033) yeridilir** yalnız** sorğunun elan edilmiş `tools[]` müştərinin həqiqətən `omniroute_ccr_retrieve` çata biləcəyini sübut etdikdə. Uyğunluq ayırıcı (`__`, `.`, `/`, `:`) ilə məhdudlaşan arxa seqment uyğunluğudur — heç vaxt çılpaq alt sətir — buna görə də `mcp__gateway__omniroute_ccr_retrieve` kimi ad boşluqlu ad hələ də sayılır. Qeyri-uyğun və ya uyğun olmayan `tools[]` o deməkdir ki, təlimat dizayna görə yeridilməyib.
-- **`codemode:false` (OpenCode müştəriləri).** OpenCode defolt olaraq Kod Rejiminə uyğun olaraq modelə yalnız yerli alətlərini reklam edir və** etmir** MCP alətlərini yerli `tools[]` siyahısına qoyun. MCP server girişində `codemode: false` təyin edin ki, `omniroute_ccr_*` alətləri reklam olunsun. Bu a** müştəri** qəbulu, bir OmniRoute bir deyil. O, hələ CCR təlimatını daxil etmir: OpenCode aləti `<server>_<tool>` adlandırır, ona görə də `omniroute` adlı server `omniroute_omniroute_ccr_retrieve` ifşa edir və `_` uyğun separatorlardan biri deyil.
+- **`codemode:false` (OpenCode müştəriləri).** OpenCode defolt olaraq Kod Rejiminə uyğun olaraq modelə yalnız yerli alətlərini reklam edir və** etmir** MCP alətlərini yerli `tools[]` siyahısına qoyun. MCP server girişində `codemode: false` təyin edin ki, `omniroute_ccr_*` alətləri reklam olunsun. Bu a** müştəri** qəbulu, bir OmniRoute bir deyil. OpenCode aləti `<server>_<tool>` adlandırır, ona görə də `omniroute` adlı server `omniroute_omniroute_ccr_retrieve` ifşa edir; `_` uyğunlaşdırılmış separatorlardan biridir, ona görə də sorğu CCR markerini daşıdıqda CCR təlimatı həmin ad altında yeridilir.
 - **Direktorlar.** Saxlama və axtarış autentifikasiya edilmiş əsas üzrə ( API açarına görə) təcrid olunur. Açar yalnız öz bloklarını görür.
 
 ### Alət üçün əhatə dairəsi
@@ -369,12 +330,12 @@ Dar əhatəli HTTP/SSE zəng edənlər üçün əhatə dairəsinin tətbiqi həm
 
 ### Müştəri matrisi
 
-| Müştəri           | Nəqliyyat                              | İstifadə etmək üçün konfiqurasiya                                                                                                                                                                                                                        | `tools[]` reklam olunur? (→ CCR təlimatı yeridildi)                                                                                                                                             |
-| ----------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude kodu       | axın edilə bilən-http                  | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                        | Bəli — MCP qabiliyyəti; enjekte edilir.                                                                                                                                                         |
-| Cursor / Cline    | `stdio`** və ya** `streamable-http`    | stdio: `env` ilə `OMNIROUTE_API_KEY` ilə `omniroute --mcp` ; və ya `http://localhost:20128/api/mcp/stream` yə işarə edən uzaq MCP girişi (bax. [Quraşdırma Bələdçisi → MCP Müştəri Konfiqurasiyası](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Bəli — `omniroute_ccr_*` alətlərini reklam edin.                                                                                                                                                |
-| OpenCode          | axın edilə bilən-http                  | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                                         | Yalnız `codemode: false` ilə reklam edilən alətlər; təlimat hələ də yeridilməyib, çünki `omniroute_omniroute_ccr_retrieve` uyğun gəlmir (bax [Müştəri ilkin şərtləri](#client-prerequisites) ). |
-| OpenAI-a uyğundur | OpenAI uyğun HTTP (chat tamamlamaları) | OpenAI uyğun son nöqtəyə qarşı standart söhbət tamamlama müştərisi                                                                                                                                                                                       | **Heç vaxt** — adi OpenAI-a uyğun gələn zəng edənə heç vaxt alətə zəng etmək deyilmir və təlimat vurulmur.                                                                                      |
+| Müştəri           | Nəqliyyat                              | İstifadə etmək üçün konfiqurasiya                                                                                                                                                                                                                        | `tools[]` reklam olunur? (→ CCR təlimatı yeridildi)                                                                                                                         |
+| ----------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude kodu       | axın edilə bilən-http                  | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                        | Bəli — MCP qabiliyyəti; enjekte edilir.                                                                                                                                     |
+| Cursor / Cline    | `stdio`** və ya** `streamable-http`    | stdio: `env` ilə `OMNIROUTE_API_KEY` ilə `omniroute --mcp` ; və ya `http://localhost:20128/api/mcp/stream` yə işarə edən uzaq MCP girişi (bax. [Quraşdırma Bələdçisi → MCP Müştəri Konfiqurasiyası](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Bəli — `omniroute_ccr_*` alətlərini reklam edin.                                                                                                                            |
+| OpenCode          | axın edilə bilən-http                  | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                                         | Yalnız `codemode: false` ilə reklam edilən alətlər; sonra `omniroute_omniroute_ccr_retrieve` adlandırılaraq yeridilir ( [Müştəri şərtlərinə](#client-prerequisites) baxın). |
+| OpenAI-a uyğundur | OpenAI uyğun HTTP (chat tamamlamaları) | OpenAI uyğun son nöqtəyə qarşı standart söhbət tamamlama müştərisi                                                                                                                                                                                       | **Heç vaxt** — adi OpenAI-a uyğun gələn zəng edənə heç vaxt alətə zəng etmək deyilmir və təlimat vurulmur.                                                                  |
 
 ### Axtarış limitləri və səhifələşdirmə
 
@@ -394,7 +355,7 @@ Axtarış aləti hazırda `omniroute_ccr_retrieve` adlanır ( `omniroute_` prefi
 
 ### Sessiyanın həyat dövrü
 
-Streamable-HTTP seansları boş qalır və server onları yığır; boş pəncərə `OMNIROUTE_MCP_SESSION_IDLE_MS` tərəfindən təyin edilir (defolt 5 dəqiqə; adla istinad edilir, sabit kodlaşdırılmış dəyər deyil, ona görə də bu səhifə dəyişdikdə sürüşmür). Boş qalan sessiyanın simptomu `Unknown Mcp-Session-Id` — ilə HTTP 404-dür, çarə sessiyanı yenidən qoşmaq və ya yenidən başlatmaqdır,** yox** düyməni fırlatmaq, əhatə dairəsini dəyişdirmək və ya alətin adını dəyişmək üçün.
+Streamable-HTTP seansları boş qalır və server onları yığır; boş pəncərə `OMNIROUTE_MCP_SESSION_IDLE_MS` tərəfindən təyin edilir (standart 5 dəqiqə; adla istinad edilir, sərt kodlaşdırılmış dəyər deyil, ona görə də bu səhifə dəyişdikdə sürüşmür). Boş qalan sessiyanın simptomu `Unknown Mcp-Session-Id` — ilə HTTP 404-dür, çarə sessiyanı yenidən qoşmaq və ya yenidən başlatmaqdır,** yox** düyməni fırlatmaq, əhatə dairəsini dəyişdirmək və ya alətin adını dəyişmək üçün.
 
 ## API interfeysi
 

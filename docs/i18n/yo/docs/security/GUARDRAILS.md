@@ -4,28 +4,27 @@
 
 ---
 
-> **Orisun òtítọ́:** `src/lib/guardrails/`
-> **A ṣe àtúnṣe rẹ̀ gbẹ̀yìn:** 2026-10-17 — v3.8.52 (a fikún un [Ìbòòrò àti àwọn àlààfin](#coverage-and-limits):
-> àwọn route àti ọ̀nà ìdáhùn tí àwọn hook kan láéláé, àwọn akọlé disable tí a darapọ̀ (#16412), ipo ìdíwọ́ injection gẹ́gẹ́ bí àlààfin tó jẹ́ dandan (#16413), àti ohun tó ń rí ìdáhùn ṣáájú ìpe post-call)
+> **Orisun otitọ:** `src/lib/guardrails/`
 
-Àwọn guardrail ń ṣe ìmúṣe ààbò, ilana, àti àyípadà àkóónú lójú àlààfin tó wà láàrin OmniRoute àti àwọn olùpèsè upstream. Guardrail kọ̀ọ̀kan lè ṣàyẹ̀wò (kí ó sì bí ó bá fẹ́, kọ̀ sílẹ̀, yí padà, tàbí ṣe àlàyé lórí) àwọn payload ìbéèrè (`preCall`) àti àwọn ìdáhùn upstream (`postCall`).
+Awọn ọna opopona fi agbara mu aabo, eto imulo, ati awọn iyipada akoonu ni aala laarin OmniRoute ati awọn olupese oke. Oluṣọna kọọkan le ṣayẹwo (ati yiyan kọ, yipada, tabi asọye) awọn ẹru isanwo ibeere (`preCall`) ati awọn idahun ti oke (`postCall`).
 
-Ètò náà jẹ́ **fail-open**: bí guardrail kan bá ju àṣìṣe nígbà tó ń ṣiṣẹ́, registry máa kọ àṣìṣe náà sílẹ̀ kí ó sì tẹ̀síwájú pẹ̀lú guardrail tókàn dípò kí ó jẹ́ kí ìbéèrè náà kùnà. Ìdíwọ́ jẹ́ ìpinnu tó ṣe kedere (`block: true`), kì í ṣe ohun tó ṣẹlẹ̀ ní àìfẹ́. Ẹyọ kan ṣoṣo tó yàtọ̀ ni ìbéèrè tí a fagi lé: nígbà tí a bá fagi lé `signal` ti ẹni tó ń pe, guardrail tó ju àṣìṣe máa kọ̀ ìṣiṣẹ́ hook náà dípò kí a fò ó.
+Eto naa jẹ** kuna-ìmọ** : ti o ba jẹ pe guardrail jabọ lakoko ṣiṣe, iforukọsilẹ ṣe igbasilẹ aṣiṣe naa ati tẹsiwaju pẹlu iṣọṣọ atẹle dipo ki o kuna ibeere naa. Idinamọ jẹ ipinnu ti o han gbangba (`block: true`), kii ṣe ijamba. Iyatọ kan jẹ ibeere ti a ti parẹ: nigbati `signal` ti olupe ba ti parẹ, ẹṣọ jiju kan kọ ṣiṣe kio dipo ki o fo.
 
-Àwọn hook **kì í** ṣiṣẹ́ lórí route gbogbo tàbí ìdáhùn gbogbo. Ka [Ìbòòrò àti àwọn àlààfin](#coverage-and-limits) kí o tó gbára lé guardrail kan gẹ́gẹ́ bí ẹ̀rọ ààbò.
+Awọn kio ṣe** kii ṣe** ṣiṣe lori gbogbo ipa ọna tabi gbogbo idahun. Ka [Ibora ati awọn opin](#coverage-and-limits) ṣaaju ki o to dale lori ẹṣọ bi iṣakoso aabo.
 
 ## -Itumọ ti ni Guardrails
 
-Iforukọsilẹ laifọwọyi-rù awọn ọna opopona mẹfa ni aṣẹ pataki lori agbewọle (wo `registry.ts` → `registerDefaultGuardrails()`):
+Iforukọsilẹ n gbe awọn ọna-iṣọ ni aladaaṣe ni aṣẹ pataki lori agbewọle (wo `registry.ts` → `registerDefaultGuardrails()`):
 
-| Ni ayo | Oruko               | Ipele(s)       | Faili                 |
-| ------ | ------------------- | -------------- | --------------------- |
-| `5`    | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`    | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`    | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`   | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`   | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`   | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Ni ayo | Oruko               | Ipele(s)       | Faili                     |
+| ------ | ------------------- | -------------- | ------------------------- |
+| `1`    | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`    | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`    | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`    | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`   | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`   | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`   | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Isalẹ ayo awọn nọmba ṣiṣe** akọkọ** .
 
@@ -76,7 +75,7 @@ Aiyipada** ooto** . `composeVisionPrompt()` (`visionBridgeHelpers.ts`) ṣe afik
 
 #### Ṣe apejuwe kaṣe (`modalityBridge/bridgeCache.ts`)
 
-Ibi iranti LRU + TTL cache fun awọn abajade apejuwe, ilana pinpin jakejado. Bọtini = `sha256(imageRef + composedPrompt + configuredBridgeModel)` pẹlu igbekalẹ-isọtẹlẹ gigun (ko si awọn ikọlu-aala-aala). Awọn paati awoṣe ni** tunto** awoṣe Afara, kii ṣe awoṣe ti o dahun gangan — `callVisionModel` le ṣubu pada ni inu, ati bọtini bọtini fun igbiyanju yoo da kaṣe naa. Awọn apejuwe ti o kuna ko ni ipamọ rara. Eto:
+Ibi iranti LRU + TTL cache fun awọn abajade apejuwe, ilana pinpin jakejado. Bọtini = `sha256(imageRef + composedPrompt + configuredBridgeModel)` pẹlu igbekalẹ-isọtẹlẹ gigun (ko si awọn ikọlu-aala-aala). Awọn paati awoṣe ni** tunto** awoṣe Afara, kii ṣe awoṣe ti o dahun gangan — `callVisionModel` le ṣubu sẹhin ni inu, ati bọtini bọtini fun igbiyanju yoo da kaṣe naa. Awọn apejuwe ti o kuna ko ni ipamọ rara. Eto:
 
 | Bọtini                          | Aiyipada | Ibiti o |
 | ------------------------------- | -------- | ------- |
@@ -86,7 +85,7 @@ Ibi iranti LRU + TTL cache fun awọn abajade apejuwe, ilana pinpin jakejado. B�
 
 #### Aworan deede isakoṣo latọna jijin (lupu describe/base64 bu)
 
-Nigbati awọn Afara fetches a** latọna jijin** aworan funrararẹ — Anthropic ṣe apejuwe ipe ti ara ẹni ati claude-wire-format base64 iyipada (`ensureBase64ImagesForClaudeWire`), mejeeji nipasẹ `fetchRemoteImageAsDataUri()` ni `visionBridgeHelpers.ts` — abajade data URI ti kọja nipasẹ `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) ṣaaju ki o to fi sii ninu ibeere awoṣe-iran. Awọn aworan ti o tobi ju ti dinku si a** 2048px gun eti** (Ti o baamu fila iwọn OpenAI/Anthropic tẹlẹ ti lo ẹgbẹ olupin), eyiti o ge ikojọpọ bytes/latency laisi iyipada ohun ti awoṣe iran rii. Titunṣe iwọn lilo `sharp`, ti kojọpọ nipasẹ agbewọle agbewọle: lori pẹpẹ nibiti alakomeji abinibi rẹ kuna lati fifuye, `normalizeDataUri()`** kò ju** — o ṣubu pada si a passthrough ti atilẹba awọn baiti, ki awọn describe/base64-conversion ona nigbagbogbo ntọju ṣiṣẹ. Awọn baiti ti kii ṣe aworan (bu ti ko da aworan iyipada pada) tun kọja nipasẹ aibikita. Iṣe deede yii jẹ dopin si awọn aworan awọn afara afara fun ipe ti ara rẹ — kii ṣe loo si isanwo isanwo aise passthrough olupe, ni ibamu pẹlu ilana iyipada-nikan (Lile Ofin #20).
+Nigbati awọn Afara fetches a** latọna jijin** aworan funrararẹ — Anthropic ṣe apejuwe ipe ti ara ẹni ati claude-wire-format base64 iyipada (`ensureBase64ImagesForClaudeWire`), mejeeji nipasẹ `fetchRemoteImageAsDataUri()` ni `visionBridgeHelpers.ts` — abajade data URI ti kọja nipasẹ `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) ṣaaju ki o to fi sii ninu ibeere awoṣe-iran. Awọn aworan ti o tobi ju ti dinku si a** 2048px gun eti** (Ti o baamu fila iwọn OpenAI/Anthropic tẹlẹ ti lo ẹgbẹ olupin), eyiti o ge ikojọpọ bytes/latency laisi iyipada ohun ti awoṣe iran rii. Titunṣe iwọn lilo `sharp`, ti kojọpọ nipasẹ agbewọle agbewọle: lori pẹpẹ nibiti alakomeji abinibi rẹ kuna lati fifuye, `normalizeDataUri()`** kò ju** — o ṣubu pada si ipasẹ ti awọn baiti atilẹba, nitorinaa ọna describe/base64-conversion nigbagbogbo n ṣiṣẹ nigbagbogbo. Awọn baiti ti kii ṣe aworan (bu ti ko da aworan iyipada pada) tun kọja nipasẹ aimọ. Iṣe deede yii jẹ dopin si awọn aworan awọn afara afara fun ipe ti ara rẹ — kii ṣe loo si isanwo isanwo aise passthrough olupe, ni ibamu pẹlu ilana iyipada-nikan (Lile Ofin #20).
 
 #### Eto eto iṣilọ +
 
@@ -117,8 +116,8 @@ Sisan:
 1. Yanju `supportsAudio` nipasẹ `getResolvedModelCapabilities()`. Awọn bori metadata olupese ti o fojuhan, lẹhinna metadata awoṣe aimi, lẹhinna `modalities_input` muṣiṣẹpọ. Atokọ igbewọle ti a kede laisi `audio` jẹ `false`; ko si ẹri agbara ti o ku `null`. Mejeeji `false` ati `null` mu afara Konsafetifu ṣiṣẹ, lakoko `true` kọja rẹ.
 2. Yanju awọn eto `modalityBridgeAudio*` ki o jade awọn ẹya ohun afetigbọ oke-ipele lati gbogbo ifiranṣẹ nipasẹ aṣawari `detectMediaParts()` ti o pin. Awọn apẹrẹ waya ti a ṣe atilẹyin jẹ OpenAI `input_audio`, `audio_url`, ati `source.media_type: "audio/*"`. Olohun ti o ni itẹ-ẹiyẹ jẹ wiwa fun ipa-ọna ṣugbọn ko yọkuro nipasẹ ọna splice. Ise ti wa ni capped nipasẹ `modalityBridgeAudioMaxClips`; nigbamii awọn ẹya duro untouched.
 3. Bọwọ fun `provider/model` ti a tunto, tabi jẹ ki `selectAudioBridgeModel()` rin `AUDIO_TRANSCRIPTION_PROVIDERS` ni aṣẹ katalogi iduroṣinṣin ki o yan awoṣe akọkọ pẹlu ijẹrisi olupese ti nṣiṣe lọwọ lilo.
-4. `callAudioTranscription()` ṣe iyipada ohun afetigbọ base64/data-URI si multipart `file`, tabi ṣe igbasilẹ `audio_url` latọna jijin nipasẹ ẹṣọ ti ita gbangba nikan pẹlu DNS pinning ati 25 MB dè. Lẹhinna o POSTs faili naa ati awoṣe ti o yan si agbegbe `/v1/audio/transcriptions` ara-loop, ti jẹri pẹlu `resolveSelfLoopBearer()`. Ona transcription ti o wa tẹlẹ n ṣe wiwa iwe-ẹri deede, mimu cooldown/rate-limit mu, ati fifiranṣẹ olupese.
-5. Awọn ipe ti o ṣaṣeyọri rọpo awọn ẹya wọn pẹlu `[Audio N]: <transcript>`. Awọn ipe nṣiṣẹ pẹlu `Promise.allSettled`: ikuna ẹni kọọkan ṣe itọju apakan ohun atilẹba yẹn (adehun #4012 ). Ti gbogbo ipe ba kuna ati pe ibi-afẹde naa jẹ ẹri `supportsAudio === false`, awọn apakan naa di `[Audio N]: (unavailable — no STT provider connected)` (adehun #8430 ). Fun ibi-afẹde aimọ (`null`), abajade gbogbo-ikuna kan duro laifọwọkan. Ifojusi ọrọ-nikan ti a fihan pẹlu ko si iwe eri STT ti o ṣee ṣe gba stub ti o fojuhan kanna laisi ipinfunni ipe nẹtiwọọki kan.
+4. `callAudioTranscription()` ṣe iyipada ohun afetigbọ base64/data-URI si multipart `file`, tabi ṣe igbasilẹ `audio_url` latọna jijin nipasẹ ẹṣọ ti ita gbangba-nikan pẹlu pinning DNS ati 25 MB dè. Lẹhinna o POSTs faili naa ati awoṣe ti o yan si agbegbe `/v1/audio/transcriptions` ara-loop, ti jẹri pẹlu `resolveSelfLoopBearer()`. Ona transcription ti o wa tẹlẹ n ṣe wiwa iwe-ẹri deede, mimu cooldown/rate-limit mu, ati fifiranṣẹ olupese.
+5. Awọn ipe ti o ṣaṣeyọri rọpo awọn ẹya wọn pẹlu `[Audio N]: <transcript>`. Awọn ipe nṣiṣẹ pẹlu `Promise.allSettled`: ikuna ẹni kọọkan ṣe itọju apakan ohun atilẹba yẹn (adehun #4012 ). Ti gbogbo ipe ba kuna ati pe ibi-afẹde naa jẹ ẹri `supportsAudio === false`, awọn apakan naa di `[Audio N]: (unavailable — no STT provider connected)` (adehun #8430 ). Fun ibi-afẹde aimọ (`null`), abajade ikuna gbogbo duro laifọwọkan. Ifojusi ọrọ-nikan ti a fihan pẹlu ko si iwe eri STT ti o ṣee ṣe gba stub ti o fojuhan kanna laisi ipinfunni ipe nẹtiwọọki kan.
 
 Awọn iwe afọwọkọ ti aṣeyọri lo LRU/TTL Modality Bridge jakejado ilana. Bọtini naa darapọ itọkasi ohun, aami iṣiṣẹ `audio-transcription` iduroṣinṣin, ati awoṣe STT ti a yan; Awọn ikuna ko ni ipamọ rara. Awọn igbiyanju ohun afetigbọ ṣe imudojuiwọn `bridged` pinpin, `cacheHits`, `failures`, ati awọn iṣiro `lastUsedAt`. Awọn idahun ti o yipada gbe `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; untouched ibeere ko gba ohun Audio Bridge apa.
 
@@ -137,13 +136,13 @@ Kaṣe ti o pin si wa ni idari nipasẹ `modalityBridgeCacheEnabled`, `modalityB
 
 Idilọwọ awọn ẹya fidio ipele-oke ni Iwiregbe Ipari `messages` ati Awọn idahun API `input` ṣaaju ibi-afẹde kan laisi atilẹyin fidio abinibi ti a mọ ni a pe. Awọn apẹrẹ ti a ṣe atilẹyin jẹ `input_video`, `video_url`, `video_source`, HTTPS URLs, ati `data:video/*;base64,...` data URIs. Awọn orukọ faili pẹtẹlẹ ninu ọrọ ko ni itọju bi fidio.
 
-`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) ni wiwa wiwa kakiri, ṣayẹwo capability/policy, akojọpọ-ibeere, ati fifuye esi. Ohun-ini — iṣẹ-fidio kọọkan, kaṣe abajade gbogbo, ti n ṣalaye ilana fireemu kan (eyiti o dapọ eyikeyi olupe-kide iwe afọwọkọ), ati fun igbiyanju metrics/abort/cleanup — ti wa ni pamọ lẹhin `processVideoPart` ni `videoBridgePipeline.ts`, ti a pe ni ẹẹkan fun apakan fidio inu lupu `preCall`. Module yẹn tun ṣe alaye awọn aala ibudo titọ `VideoMediaBrokerPort` (gbigba awọn baiti ati yiyọ awọn fireemu ti a ṣe ayẹwo), `VideoAudioTranscriptionPort` (fifun iwe afọwọkọ ohun olupe kan ti a kede pẹlu awọn akọle ti a ṣapejuwe), ati `VideoDrilldownPort` (apẹrẹ ibi-itaja aise). Gbóògì STT ati idaduro fireemu ti wa ni kq ni ayika ibudo ti n ṣalaye nipasẹ `createVideoSttAdapter` ati `createVideoDrilldownAdapter`; awọn igbehin nlo awọn pín akomo-mu lifecycle.
+`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) ni wiwa wiwa kakiri, ṣayẹwo capability/policy, akojọpọ-ibeere, ati fifuye esi. Ohun-ini — iṣẹ-fidio kọọkan, kaṣe abajade gbogbo, ti n ṣalaye ilana fireemu kan (eyiti o dapọ eyikeyi olupe-kide iwe afọwọkọ), ati fun igbiyanju metrics/abort/cleanup — ti wa ni pamọ lẹhin `processVideoPart` ni `videoBridgePipeline.ts`, ti a pe ni ẹẹkan fun apakan fidio inu lupu `preCall`. Module yẹn tun ṣe asọye awọn aala ibudo titọ `VideoMediaBrokerPort` (gbigba awọn baiti ati yiyọ awọn fireemu ti a ṣe ayẹwo), `VideoAudioTranscriptionPort` (fifun iwe afọwọkọ ohun olupe kan ti o kede pẹlu awọn akọle ti a ṣapejuwe), ati `VideoDrilldownPort` (apẹrẹ ibi-itaja aise). Gbóògì STT ati idaduro fireemu ti wa ni kq ni ayika ibudo ti n ṣalaye nipasẹ `createVideoSttAdapter` ati `createVideoDrilldownAdapter`; awọn igbehin nlo awọn pín akomo-mu lifecycle.
 
-Ona ibeere `/v1` ti gbogbo eniyan ko gbe wọle tabi pe ilana abẹlẹ kan. Awọn fidio latọna jijin ti wa ni igbasilẹ labẹ 50 MiB dè; awọn fidio base64 inline ni Konsafetifu 36 MiB ti o jẹ iyipada fun fila-fidio ki apoowe model/messages/framing le wa ninu opin gbigba JSON gbogbo eniyan ti 50 MiB. Gigun inline ati awọn iṣiro iwọn-iwọn jẹ ayẹwo ṣaaju ipin. HTTPS ni a nilo lori URL latọna jijin akọkọ ati gbogbo àtúnjúwe, ni lilo ẹṣọ ita gbangba-nikan ti o wa pẹlu fifin DNS. Awọn baiti lẹhinna kọja gangan ti abẹnu alagbata `POST /api/modality-bridge/video/extract`. Ọna yẹn jẹ mejeeji `LOCAL_ONLY` ati `SPAWN_CAPABLE`, gba nikan ilana-ila kan ti o jẹri, ibeere loopback ti o gbẹkẹle, ati pe ko gba URL, ọna ọna faili, ṣiṣe, tabi atokọ ariyanjiyan. Opo opo gigun ti ara API ati oluka ara afikun ti olutọju ni ominira fi agbara mu fila titẹ sii alagbata 50 MiB. Ti isinyi ti o ni opin n ṣiṣẹ isediwon kan ni akoko kan, ngbanilaaye awọn iṣẹ isunmọ mẹrin, ati awọn fila ni isunmọtosi igbewọle ni 100 MiB.
+Ona ibeere `/v1` ti gbogbo eniyan ko gbe wọle tabi pe ilana abẹlẹ kan. Awọn fidio latọna jijin ti wa ni igbasilẹ labẹ 50 MiB dè; awọn fidio base64 inline ni Konsafetifu 36 MiB ti o jẹ iyipada fun fila-fidio ki apoowe model/messages/framing le wa ninu opin gbigba JSON gbogbo eniyan ti 50 MiB. Gigun inline ati awọn iṣiro iwọn-iwọn jẹ ayẹwo ṣaaju ipin. HTTPS nilo lori URL latọna jijin akọkọ ati gbogbo àtúnjúwe, ni lilo ẹṣọ ita gbangba-nikan ti o wa pẹlu fifin DNS. Awọn baiti lẹhinna kọja gangan ti abẹnu alagbata `POST /api/modality-bridge/video/extract`. Ọna yẹn jẹ mejeeji `LOCAL_ONLY` ati `SPAWN_CAPABLE`, gba nikan ilana-ila kan ti o jẹri, ibeere loopback ti o gbẹkẹle, ati pe ko gba URL, ọna ọna faili, ṣiṣe, tabi atokọ ariyanjiyan. Opo gigun ti iwọn ara API ati oluka ara ti olukawe ni ominira fi agbara mu fila titẹ sii alagbata 50 MiB. Ti isinyi ti o ni opin n ṣiṣẹ isediwon kan ni akoko kan, ngbanilaaye awọn iṣẹ isunmọ mẹrin, ati awọn fila ni isunmọtosi igbewọle ni 100 MiB.
 
 Ninu inu alagbata, `ffprobe` ka faili agbegbe ikọkọ; Akojọ iyọọda ọna kika ti o wa titi yọkuro akojọ orin ati awọn ọna kika ifihan. Fun awọn apoti idile MOV ti o gba laaye, awọn itọkasi data MOV ita wa ni alaabo nipasẹ aiyipada, ati pe aṣẹ ti o wa titi ko wọle si wọn. Mejeeji `ffprobe` ati `ffmpeg` lo iwe-funfun `file` -only Ilana, okùn kan, awọn akojọpọ ariyanjiyan ti o wa titi, ko si ikarahun, ati awọn adaṣe ti o yanju lati `PATH`. Awọn ṣiṣan ideri aworan ti o somọ kii ṣe awọn oludije ti o ṣee ṣe. Gbogbo awọn ṣiṣan ti o le mu ṣiṣẹ gbọdọ ni itẹlọrun awọn opin, ati pe ṣiṣan aiyipada ti o fojuhan ni o fẹ ṣaaju idasẹhin-itọka ti o kere julọ ipinnu. Awọn fidio ni opin si awọn aaya 600, awọn piksẹli 8,192 fun iwọn kan, ati awọn piksẹli orisun 33,554,432. awọn ayẹwo FFmpeg 1–16 awọn fireemu JPEG midpoint, awọn iwọn si isalẹ eti gigun si ni pupọ julọ awọn piksẹli 1,024 laisi igbega awọn igbewọle kekere, ati pe ko gba URL rara. Iṣapẹẹrẹ jẹ `uniform` nipasẹ aiyipada. `scene_aware` iyan ati awọn ilana `segment_aware` esiperimenta ṣe afikun FFmpeg ti o wa titi kọja lori ṣiṣan agbegbe ti a fọwọsi tẹlẹ, yan awọn akoko akoko ipo ipo `showinfo`, ki o ṣubu sẹhin ni ipinnu si awọn aaye agbedemeji aṣọ kanna lori ikuna oluwari, akoko ipari, iṣelọpọ aiṣedeede, tabi ṣeto oludije ṣofo. Ipo-mọ apakan pin awọn ayẹwo midpoint ni ibamu si awọn aaye arin iṣẹlẹ ti a fọwọsi; Ẹri-mọ apakan ati ihuwasi isubu jẹ alaye ni isalẹ. Fila 16-fireemu lile ti lo lẹhin yiyan ni gbogbo eto imulo. Nigba ti ibeere ti o mọ ipo kan ba ni isuna-fireemu kan nikan, o nlo agbedemeji aṣọ ile ti fidio kikun ti nṣiṣe lọwọ tabi ferese idojukọ ati awọn ijabọ `policyEffective: uniform`: fireemu ipele ti o yan ẹyọkan ko le ṣetọju awọn opin igba akoko mejeeji. Olupe kan le pese ni yiyan awọn window idojukọ opin (`start`/`end` iṣẹju-aaya); Awọn aala ti wa ni dimọ si iye akoko media, iyipada tabi awọn ferese ti ko ni opin ni a kọ, ati pe gbogbo awọn ilana iṣapẹẹrẹ ni a ṣe nikan ni aarin aarin deede. Ferese ti o yọrisi wa ninu iṣapẹẹrẹ awọn metadata ati ninu ami-iṣapejuwe alaye ti a ko gbẹkẹle nitoribẹẹ awọn awoṣe isale le ṣe iyatọ iyasọtọ ti idojukọ lati akoko kikun.
 
-Idojukọ ifori itumọ jẹ iyatọ, eto ti o fojuhan. Ipo onínọmbà `full` aiyipada ṣe itọju itọsi fireemu ti o wa ati ki o ma ṣe fi ọrọ ranṣẹ siwaju si awoṣe ifori. Ni ipo `focused`, afara naa ka nikan olumulo ti ko ṣofo ni aṣẹ `text`/`input_text` lati inu iwiregbe kanna tabi apoti Awọn idahun, ṣe deede si NFC, awọn ohun kikọ iṣakoso ṣubu ati aaye funfun, ati pe o fi opin si awọn aaye koodu Unicode 500. Abajade ofo kan ṣubu pada si tọ `full` gangan. Ofiri ohun elo ti wa ni serialized bi JSON ni igbẹhin ti ko ni igbẹkẹle-olumulo-ọrọ Àkọsílẹ ati pe o le ṣe pataki awọn alaye akiyesi nikan; ko le fopin si ikilọ lọtọ lodi si awọn ilana atẹle ti o han tabi gbigbọ ni media. Idojukọ ọrọ ko ṣe alaye `start`/`end` tabi yi oluṣayẹwo igba diẹ pada.
+Idojukọ ifori itumọ jẹ iyatọ, eto ti o fojuhan. Ipo onínọmbà `full` aiyipada ṣe itọju itọsi fireemu ti o wa ati ki o ma ṣe fi ọrọ ranṣẹ siwaju si awoṣe ifori. Ni ipo `focused`, afara naa ka nikan olumulo ti ko ṣofo ni aṣẹ `text`/`input_text` lati inu iwiregbe kanna tabi apoti Awọn idahun, ṣe deede si NFC, awọn ohun kikọ iṣakoso ṣubu ati aaye funfun, ati pe o fi opin si awọn aaye koodu Unicode 500. Abajade ofo kan ṣubu pada si tọ `full` gangan. Ofiri ohun elo ti wa ni serialized bi JSON ni igbẹhin aiṣedeede-olumulo-ọrọ Àkọsílẹ ati pe o le ṣe pataki awọn alaye akiyesi nikan; ko le fopin si ikilọ lọtọ lodi si titẹle awọn ilana ti o han tabi gbọ ni media. Idojukọ ọrọ ko ṣe alaye `start`/`end` tabi yi oluṣayẹwo igba diẹ pada.
 
 #### FU-07 eri apa igbekale
 
@@ -155,43 +154,49 @@ Awọn asẹ ti o padanu, ẹri malformed/empty, aṣiṣe aṣawari kan, tabi o
 
 `scripts/perf/video-bridge-fu07-eval.ts` n ṣe agbekalẹ awọn imuduro FFmpeg gidi ti ipinnu fun awọn ifowopamọ ipe ifori lẹhin-deup, ipinpin isuna iṣipopada ipon, ẹri blur/exposure/SI-TI, awọn gige iyara pẹlu iru gigun, ati fade-die-die awọn idaniloju eke. O ṣe igbasilẹ akoko ogiri iṣaaju-itupalẹ ati, nibiti `/usr/bin/time` wa, ọmọ CPU ati peak RSS. Awọn sọwedowo didara rẹ jẹ awọn ọrọ igbekalẹ nikan. Didara ifori-awoṣe gidi wa `HOLD` nitori ijanu yii ko ni aaye ipari ti a fun ni aṣẹ tabi adajọ tutunini. Awọn ifowopamọ owo tun wa `HOLD` ayafi ti `--caption-cost-per-call-usd` ba pese idaniloju to fojuhan fun iṣiro ipe kan; awọn akosile kò fabricates boya esi.
 
-Fireemu kọọkan ni opin si 4 MiB, gbogbo awọn fireemu aise papọ si 23 MiB, ati idahun alagbata serialized si 32 MiB. Ilana igba diẹ ikọkọ ti yọkuro ni `finally`. OmniRoute ko ṣe akopọ FFmpeg ati pe ko gba ọna ṣiṣe ti aṣa. Ṣaaju ifori, afara naa lo iwe-iwọle oju wiwo Konsafetifu: JPEG kọọkan ti dinku si 16 × 16 buffer greyscale ati pe a ṣe afiwe pẹlu fireemu ti o kẹhin nikan. Fun isuna ifori ti a beere loke fireemu kan, isediwon n pese adagun-odo oludibo ti o ni opin ti o to lemeji isuna yẹn ati pe kii ṣe ju awọn fireemu 16 lọ. Fila ti o beere ni a lo nikan lẹhin yiyọkuro, pẹlu awọn oludije akọkọ ati ipari ti o ti fipamọ lakoko tinrin ikẹhin nigbati isuna jẹ o kere ju meji. Ilana `grayscale-16x16-mean-cells-v2` ti ikede naa nlo iwọn ti luma delta ti o tobi ju ati ipin ti awọn sẹẹli eekanna atanpako ti delta deede jẹ o kere ju 0.05. Ibalẹ ẹda ẹda jẹ 0.04 igbagbogbo, ti a yan fun asọtẹlẹ kuku ju ṣiṣafihan bi eto asiko asiko. Ifihan agbara itansan giga keji ṣe itọju iṣipopada kekere ati awọn iyipada ọrọ ti o han ti afiwera-nikan le tọju. Comparator tabi awọn aṣiṣe decoder kuna ṣiṣi silẹ ati tọju agbegbe. Metadata ti o wu jade ni o ya awọn oludije jade, awọn fireemu ti a lo ni aṣeyọri, ati awọn ẹda-iwe wiwo silẹ.
+Fireemu kọọkan ni opin si 4 MiB, gbogbo awọn fireemu aise papọ si 23 MiB, ati idahun alagbata serialized si 32 MiB. Ilana igba diẹ ikọkọ jẹ yiyọkuro ni `finally`. OmniRoute ko ṣe akopọ FFmpeg ati pe ko gba ọna ṣiṣe adaṣe aṣa. Ṣaaju ifori, afara naa lo iwe-iwọle oju wiwo Konsafetifu: JPEG kọọkan ti dinku si 16 × 16 buffer greyscale ati pe a ṣe afiwe pẹlu fireemu ti o kẹhin nikan. Fun isuna ifori ti a beere loke fireemu kan, isediwon n pese adagun-odo oludibo ti o ni opin ti o to lemeji isuna yẹn ati pe kii ṣe ju awọn fireemu 16 lọ. Fila ti o beere ni a lo nikan lẹhin yiyọkuro, pẹlu awọn oludije akọkọ ati ipari ti o ti fipamọ lakoko tinrin ikẹhin nigbati isuna jẹ o kere ju meji. Ilana `grayscale-16x16-mean-cells-v2` ti ikede naa nlo iwọn ti luma delta ti o tobi ju ati ipin ti awọn sẹẹli eekanna atanpako ti delta deede jẹ o kere ju 0.05. Ibalẹ ẹda ẹda jẹ 0.04 igbagbogbo, ti a yan fun asọtẹlẹ kuku ju ṣiṣafihan bi eto asiko asiko. Ifihan agbara itansan giga keji ṣe itọju iṣipopada kekere ati awọn iyipada ọrọ ti o han ti afiwera-nikan le tọju. Comparator tabi awọn aṣiṣe decoder kuna ṣiṣi silẹ ati tọju agbegbe. Metadata ti o wu jade n ya awọn oludije jade, awọn fireemu ti a lo ni aṣeyọri, ati awọn ẹda-iwe wiwo ti lọ silẹ.
 
 Apa fidio ti o samisi ni gbangba le beere iwe olubasọrọ ti o ni aami akoko kan. Afara naa kọ ni pupọ julọ 4-iwe, 16-fireemu JPEG akoj. Gbogbo sẹẹli 512-pixel n jo akoko tamp orisun rẹ sinu ẹgbẹ isale itansan giga, lakoko ti awọn akoko akoko kanna wa ninu awọn metadata ọrọ-ọrọ fun ajọṣepọ isalẹ ati iṣayẹwo. Awọn pipe JPEG ku ni 32 MiB. Ti `sharp` ko ba le pinnu tabi ṣajọ akoj, afara naa ṣubu pada si awọn fireemu JPEG kọọkan; a ose abort si tun elesin nipasẹ awọn dì isẹ.
 
-Ẹri igbega ti mọọmọ yato si microbenchmark ti o ni iṣelọpọ sintetiki. `scripts/perf/video-bridge-contact-sheet-eval.ts` ṣe asọye ijanu A/B ti ẹya-ara sikema fun awọn awoṣe iran ibaramu OpenAI gidi. O ṣe iwọn awọn ami ijabọ olupese, ipari-si-opin ogiri (pẹlu akojọpọ dì), kika ipe awoṣe, ati idaduro otitọ-ifihan. Awọn idahun awoṣe aise ko kọ si ijabọ naa; nikan SHA-256 digests ati ki o baramu o daju IDs ni idaduro. Ijanu naa ko ṣe nẹtiwọọki tabi ipe awoṣe isanwo ayafi ti `--execute-real` ti kọja ati `--model`, `OMNIROUTE_BASE_URL`, ati `OMNIROUTE_API_KEY` ti tunto. Laisi ti o fojuhan ṣiṣe gidi, awọn oniwe-ẹrọ-ṣe idajo si maa wa `HOLD`; awọn wiwọn payload/call-count sintetiki nikan kii ṣe ẹri igbega.
+Ẹri igbega jẹ mọọmọ yato si microbenchmark ti o ni iṣelọpọ sintetiki. `scripts/perf/video-bridge-contact-sheet-eval.ts` ṣe asọye ijanu A/B ti ẹya-ero fun awọn awoṣe iran ibaramu OpenAI gidi. O ṣe iwọn awọn ami ijabọ olupese, ipari-si-opin ogiri (pẹlu akojọpọ dì), kika ipe awoṣe, ati idaduro otitọ-ifihan. Awọn idahun awoṣe aise ko kọ si ijabọ naa; nikan SHA-256 digests ati ki o baramu o daju IDs ni idaduro. Ijanu ko ṣe nẹtiwọki tabi ipe awoṣe sisan ayafi ti `--execute-real` ti kọja ati `--model`, `OMNIROUTE_BASE_URL`, ati `OMNIROUTE_API_KEY` ti wa ni tunto. Laisi ṣiṣe gidi ti o han gbangba, idajọ ẹrọ-ṣeeka rẹ duro `HOLD`; awọn wiwọn payload/call-count sintetiki nikan kii ṣe ẹri igbega.
+
+`scripts/perf/video-bridge-promotion-eval.ts` lọtọ n gba FU-07 tabi awọn akiyesi FU-09. Gbigbawọle igbega nilo gbogbo awọn iru oju iṣẹlẹ sintetiki mẹjọ pẹlu agekuru gidi ti a sọ di mimọ, o kere ju awọn atunwi iwọn mẹta fun ipa ati ọran, gbogbo awọn metiriki mẹwa ti a kede, awọn didi media/prompt/expected-fact/settings tio tutunini, akiyesi alailẹgbẹ IDs ati ijẹrisi irugbin A/B aṣẹ. Iwe-ẹri ipaniyan naa sopọ mọ idalẹnu koposi, SHA oludije gangan ati atunyẹwo awoṣe. Sonu tabi awọn wiwọn aiṣedeede wa `HOLD`, pẹlu CPU loke 30 s, RSS ti o ga ju 512 MiB tabi iṣaju-itupalẹ loke 30 s. Iwọnyi jẹ awọn bọtini gbigba ẹri-ẹri, kii ṣe iṣeduro imuṣeduro akoko asiko tuntun RSS.
+
+FU-07 nilo o kere ju 98% idaduro didara ati lairi p95 ko ju ipilẹ 1.2x lọ, pẹlu boya 0.05 idiwon ọran-iwọntunwọnsi tumọ si ilọsiwaju iranti ni deede awọn ipe ifori, tabi o kere ju 10% awọn ipe ifori ifẹhinti ti o kere ju. FU-09 nilo o kere ju didara 0.85, 95% idaduro, 20% idinku lairi agbedemeji ati idinku ami ami 10%. Pipadanu otitọ-pataki, ibamu abẹrẹ tabi lilo sonu ṣe idilọwọ igbega. Ipaniyan kan ko le ṣe igbega ohunkohun: `--previous-report` jẹrisi iyatọ meji, ti kii ṣe agbekọja, awọn ipaniyan ti o yẹ ni itẹlera ti policy/model revision/candidate/corpus. kanna Idanwo iṣapẹẹrẹ ko le jẹrisi idanwo-dìẹ kan.
+
+Awọn olugba yẹ ki o ṣe Dimegilio awọn idahun ni iranti ati ṣafipamọ `responseDigest` pẹlu awọn metiriki ati awọn abuda akiyesi, ko dahun ọrọ rara. Olumulo tun ka awọn akiyesi aise julọ julọ ṣugbọn ko ṣe daakọ ti ọrọ sinu awọn ijabọ rẹ. Gangan ọkan ninu `responseDigest` tabi `rawResponseText` ni a gba fun akiyesi kọọkan. Akojọ iyọọda ti ikede jẹ ofo pẹlu aiyipada `hold` aiyipada. Titẹ sii ti o yẹ nilo itọkasi ẹri rẹ, eto imulo, atunyẹwo awoṣe, oludije gangan SHA, didasilẹ han ati ṣiṣe IDs meji pato; rogbodiyan àrà ti wa ni kọ. Awọn metadata wọnyi jẹ iwe adehun iṣayẹwo, kii ṣe ẹri pe faili ti a tọka si ni awọn wiwọn tootọ ninu. Ṣe ayẹwo awọn owo-owo gangan ṣaaju fifi titẹ sii eyikeyi kun. Awọn iṣiro iṣakoso iṣakoso ati dasibodu Fidio ṣafihan imurasilẹ Konsafetifu. Awoṣe ti a tunto inagijẹ nikan ko ṣe agbekalẹ atunyẹwo rẹ tabi oludije nṣiṣẹ SHA, nitorinaa dasibodu lọwọlọwọ n ṣe ijabọ `HOLD` dipo lilo yiyan yiyan lati ipo ipaniyan miiran. Yiyan adanwo ti o han gbangba wa lọtọ si igbega; ko si aiyipada laifọwọyi yi pada.
 
 Awọn olupe le so eto `transcript.cues` yiyan si apakan fidio ti o ni atilẹyin nigbati wọn ti ni ọrọ titọ tẹlẹ. Itọkasi kọọkan gbọdọ gbe `text`, aarin `start`/`end` ti o lopin ninu iye akoko iwadii, ati `source` ti o jẹ funfun (`client`, `embedded`, tabi `audio-bridge`); `confidence` ṣe aipe si `1` ati pe o gbọdọ wa laarin `0` ati `1`. Awọn ifẹnukonu pidánpidán gangan ti ṣubu. OmniRoute ko bẹrẹ transcription lati metadata yii: awọn ifẹsẹmulẹ jẹ daakọ sinu abajade ti a ṣalaye pẹlu orisun, igbẹkẹle, ati aarin, ati pe a ṣe bi awọn akiyesi ti ko ni igbẹkẹle lẹgbẹẹ awọn akọle fireemu. Ti ko wulo, ti ko ni ibiti, tabi ọrọ ti ko ni ẹtọ jẹ kọ dipo ki o dapọ si ṣiṣan akọle. Mejeeji awọn ikanni tiransikiripiti ara ibeere ṣe deedee ti a pese si `client`, pẹlu `embedded` ti ara ẹni ti ara ẹni tabi awọn akole `audio-bridge`. Ohun ti nmu badọgba ti o ni olupin nikan le fi awọn aami ti o gbẹkẹle ṣe nipasẹ koodu-nikan `trustedSource` ariyanjiyan; aaye JSON ti o beere ko le de ọdọ ariyanjiyan yẹn. Ọrọ tiransikiripiti jẹ akoonu ti o jẹri media ti ko ni igbẹkẹle, laibikita idiwo rẹ, ati pe ko gbọdọ pinnu aṣẹ rara.
 
 Olupe to ti ni ilọsiwaju le pese orin `audioTranscript` fun fidio kanna; a ṣe itọju rẹ bi ọrọ ti a pese ni alabara, kii ṣe ẹri ti transcription olupin. Seam fusion nṣiṣẹ wiwo ati awọn akiyesi ohun labẹ akoko ipari kan ati ifihan iṣẹyun, paṣẹ fun wọn lori aago ti o wọpọ, ṣubu awọn ẹda-ẹda deede, ati ijabọ abajade apa kan nigbati ẹgbẹ kan ba ṣaṣeyọri. `audioTranscript` ti ko tọ bajẹ si abajade apa kan — apejuwe wiwo ti wa ni ipamọ ati pe ẹka ohun n ṣe igbasilẹ koodu ikuna ti a sọ di mimọ — dipo ikuna gbogbo fidio naa. Wiwa ti ẹka-ọkọọkan, asia apa kan, ati awọn koodu ikuna ti a sọ di mimọ jẹ titọju ni abajade ti a ṣalaye, ninu metadata guardrail (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`), ninu awọn metadata kaṣe abajade, ati ninu awọn iṣiro idapọpọ afara. Ọna Afara Fidio aiyipada ko pe ọrọ-si-ọrọ tabi ṣe igbasilẹ ẹda media keji; laisi orin ti o fojuhan yẹn, o wa ni fidio-nikan.
 
-**Idaduro tiransikiripiti (#12150 P1).** Eyi kan laifọwọyi nigbakugba ti Afara Fidio (iyọkuro funrararẹ) ṣe afihan iwe-kikọ — ko si asia idaduro lọtọ. Nigbati ibeere kan ba ṣe itọka iwe afọwọkọ eyikeyi (olupe kan ti kede `transcript` tabi apọpọ `audioTranscript`), ẹṣọ naa samisi rẹ `videoBridgeObserved` ati pe o ṣe agbejade ojiji ti a tunṣe ti apejuwe fidio — ni itumọ kanna ninu eyiti gbogbo ara ọrọ-ọfẹ ti ifẹnukonu ti rọpo nipasẹ `[redacted-video-transcript]`, ti a ṣe nipasẹ fidipo aaye ti a ti ṣeto ṣaaju ki o to fi okun ti a ṣeto silẹ. ọrọ, nitorinaa ko si akoonu akoonu — ọta tabi lasan, pẹlu awọn ara ti o ni `]` gẹgẹbi `[inaudible]`/`[music]` — le ye). Ara ibeere ipe-ipe ti o duro swaps apakan ọrọ ti o jẹri fidio kọọkan fun ojiji ti a ti tunṣe, ti o baamu nipasẹ imudogba akoonu; awọn oran `fullText` ti wa ni tun-ka lati awọn ti pari ami-ipe guardrail payload, ki awọn baramu si tun aseyori lẹhin nigbamii pq guardrails (awọn PII ati ẹrí maskers, ayo 10/95) atunkọ awọn ọrọ apejuwe ni ibi ati lẹhin ti system-prompt/handoff/memory injections reshapes awọn ifiranṣẹ orun. Ara ti a firanṣẹ si oke si awoṣe ko yipada. Ibeere ti a ṣakiyesi tun gbejade ko si Iranti ti o tọ (mejeeji ibeere- ati isediwon ti o jẹ esi ti fo), nitorinaa idahun ti ara awoṣe ko le ṣe iwoyi ọrọ tiransikiripiti sinu Iranti.
+**Idaduro tiransikiripiti (#12150 P1).** Eyi kan laifọwọyi nigbakugba ti Afara Fidio (iyọkuro funrararẹ) ṣe idawọle iwe afọwọkọ — ko si asia idaduro lọtọ. Nigbati ibeere kan ba ṣe itọka iwe afọwọkọ eyikeyi (olupe kan ti kede `transcript` tabi apọpọ `audioTranscript`), ẹṣọ naa samisi rẹ `videoBridgeObserved` ati pe o ṣe agbejade ojiji ti a tunṣe ti apejuwe fidio — ni itumọ kanna ninu eyiti gbogbo ara ọrọ-ọfẹ ti ifẹnukonu ti rọpo nipasẹ `[redacted-video-transcript]`, ti a ṣe nipasẹ fidipo aaye ti a ti ṣeto ṣaaju ki o to fi okun ti a ṣeto silẹ. ọrọ, nitorinaa ko si akoonu akoonu — ọta tabi lasan, pẹlu awọn ara ti o ni `]` gẹgẹbi `[inaudible]`/`[music]` — le ye). Ara ibeere ipe-ipe ti o duro swaps apakan ọrọ ti o jẹri fidio kọọkan fun ojiji ti a ti tunṣe, ti o baamu nipasẹ imudogba akoonu; awọn oran `fullText` ti wa ni tun-ka lati awọn ti pari ami-ipe guardrail payload, ki awọn baramu si tun aseyori lẹhin nigbamii pq guardrails (awọn PII ati ẹrí maskers, ayo 10/95) atunkọ awọn ọrọ apejuwe ni ibi ati lẹhin ti system-prompt/handoff/memory injections reshapes awọn ifiranṣẹ orun. Ara ti a firanṣẹ si oke si awoṣe ko yipada. Ibeere ti a ṣakiyesi tun gbejade ko si Iranti ti o tọ (mejeeji ibeere- ati isediwon ti o jẹ esi ti fo), nitorinaa idahun ti ara awoṣe ko le ṣe iwoyi ọrọ tiransikiripiti sinu Iranti.
 
-**Awọn aaye fidio aise (#12430).** Nigbati afara ba ṣiṣẹ ati atilẹyin fidio abinibi jẹ aimọ tabi ko si, awọn aaye `transcript`/`audioTranscript` ti a ṣalaye tun mu `videoBridgeObserved` ṣiṣẹ, paapaa lẹhin ikuna apejuwe tabi opin `maxVideos` kan. `null` ati awọn gbolohun ọrọ ofo; awọn aaye ti ko si ati awọn metadata ti kii ṣe fidio ko ṣe. Awọn ẹda ti o wa ni idaduro ṣe atunṣe awọn aaye wọnyi tabi fi ibeere naa silẹ, ati pe caches/Memory ti kọja.
+**Awọn aaye fidio aise (#12430).** Nigbati afara ba ṣiṣẹ ati atilẹyin fidio abinibi jẹ aimọ tabi ko si, awọn aaye `transcript`/`audioTranscript` ti a ṣalaye tun mu `videoBridgeObserved` ṣiṣẹ, paapaa lẹhin ikuna apejuwe tabi opin `maxVideos` kan. `null` ati awọn gbolohun ọrọ ofo; awọn aaye ti ko si ati awọn metadata ti kii ṣe fidio ko ṣe. Awọn adakọ ti o wa ni idaduro ṣe atunṣe awọn aaye wọnyi tabi fi ibeere naa silẹ, ati pe caches/Memory ti kọja.
 
 Lori awọn ipa-ọna ipadabọ wọnyẹn, awọn ifẹnukonu olupe to wulo di awọn ẹya `text`/`input_text` ti o ni atilẹyin dipo awọn aaye olupese ti kii ṣe deede. Mejeeji awọn orin ti o pese ibeere jẹ awọn akiyesi `client` ti ko ni igbẹkẹle, pẹlu ikilọ ti o fojuhan pe ko ṣe apejuwe fidio naa ati pe awọn ami akoko ko ni ijẹrisi lodi si awọn media. Lapapọ 256-cue/64-KiB ti o wa tẹlẹ ati awọn isuna-ifunni kan lo kọja awọn orin meji papọ; timestamps gbọdọ baamu aja 600-keji ti alagbata ati ferese idojukọ eyikeyi ti a pese. Awọn orin aiṣedeede jẹ asonu, ko firanṣẹ siwaju bi ọrọ lainidii; arakunrin to wulo le tun ṣee lo ayafi ti isuna apapọ wọn ba kọja. Null/empty aaye fi ko si ọrọ. Ko si agbejade media tabi transcription ti a ṣafikun nipasẹ ifẹhinti yii. Awọn aaye ifaagun tiransikiripiti ti yọkuro kuro ninu awọn ti ngbe fidio apadabọ ati awọn nkan `video_url`/`source` rẹ. Akojọ iyọọda waya OpenAI duro ti o muna; Awọn gbigbe fidio abinibi ti a ko mọ wa ati awọn ibi-afẹde ọrọ-nikan ti a mọ ti tọju awọn asami ailewu. Awọn ojiji isọdọtun ti a ṣeto ṣe aabo fun ọrọ tiransikiripiti ti a fikun, lakoko ti ibeere atilẹba ti o ni olupe ko yipada. Awọn ibi-afẹde ti o ni atilẹyin abinibi ati awọn afara alaabo ni idaduro ihuwasi fori wọn ti o wa tẹlẹ.
 
 Awọn idaako ti o daduro ni afikun lo ifihan agbara-ibeere ti a ṣe akiyesi kanna. Ibere aworan onibara aise ṣaaju-guardrail, ibeere isunmọ iranti, ati iwe ibeere ti a kọ silẹ ni kutukutu rọpo awọn aaye tiransikiripiti ni awọn apakan fidio; Awọn itọka okun ti a ti ṣopọ nipasẹ awọn ipele opo gigun ti epo ati imudani ọrọ ọrọ jẹ atunṣe ni ibi-ibeere-ara ti o tẹsiwaju. Aṣamisi `video_content_removed` ti o tẹpẹlẹ jẹ ki lilọsiwaju `previous_response_id` kuna ni pipade kuku ju atunkọ ọrọ ti a sọnù mọọmọ. Ti ibeere ti o ṣe akiyesi ba padanu ojiji isọdọtun apakan-kọọkan ṣaaju ki o to wọle, tabi paapaa ọkan ninu ọpọlọpọ awọn ojiji fidio kuna lati baramu lẹhin awọn iyipada ti o beere nigbamii, ara ibeere ti o da duro ni a yọkuro patapata dipo ti idaduro iwe afọwọkọ kan ti a tunṣe ni apakan.
 
-Fun ibeere ti a ṣakiyesi, esi awoṣe le fa ọrọ eyikeyi apakan ti iwe afọwọkọ laisi aala idawọle ti a ṣeto. Ipe-log `responseBody` ti o tẹpẹlẹ rẹ ti wa ni Nitorina rọpo nipasẹ aami aibikita; artifact opo gigun ti alaye (eyiti o le pẹlu awọn ara upstream/client ati ṣiṣan ṣiṣan) ko ni idaduro. Semantic, idempotency, ati ironu-replay caches fori ka ati kọ fun ibeere yẹn. Ibeere olupese ati idahun ti o han alabara ko yipada. Tete keepalive baiti ti wa ni drained lati awọn ibùgbé saarin nigbati awọn artifact alaye ti wa ni ti own. Awọn ijabọ ikilọ EventStream ti aiṣedeede Kiro nikan ni iye baiti ti isanwo, kii ṣe awọn akoonu inu rẹ tabi aṣiṣe aise ti JSON parser. Eyi ko beere pe gbogbo awọn iwadii provider/plugin ti ko ni ibatan ti jẹ ayẹwo; ìgbálẹ rìbìtì ti o gbooro sii ni a tọpinpin ni #11658.
+Fun ibeere ti a ṣakiyesi, esi awoṣe le fa ọrọ eyikeyi apakan ti iwe afọwọkọ laisi aala idawọle ti a ṣeto. Ipe-log `responseBody` ti o tẹpẹlẹ rẹ ti wa ni Nitorina rọpo nipasẹ aami aibikita; artifact opo gigun ti alaye (eyiti o le pẹlu awọn ara upstream/client ati ṣiṣan ṣiṣan) ko ni idaduro. Semantic, idempotency, ati ironu-replay caches fori ka ati kọ fun ibeere yẹn. Ibeere olupese ati idahun ti o han alabara ko yipada. Tete keepalive baiti ti wa ni drained lati awọn ibùgbé saarin nigbati awọn artifact alaye ti wa ni ti own. Awọn ijabọ ikilọ EventStream ti aiṣedeede Kiro nikan ni kika baiti ti isanwo, kii ṣe akoonu rẹ tabi aṣiṣe aise ti JSON parser. Eyi ko beere pe gbogbo awọn iwadii provider/plugin ti ko ni ibatan ti jẹ ayẹwo; ìgbálẹ rìbìtì ti o gbooro sii ni a tọpinpin ni #11658.
 
 Igbesi aye `/api/modality-bridge/video/drilldown` inu jẹ lọtọ, sobusitireti kaṣe loopback/token-authenticated. Gbogbo iṣẹ ṣiṣe tun nilo ID akomo akomo kan. Ṣaaju ki olupe iṣelọpọ to ṣiṣẹ, o gbọdọ gba ID yẹn lati ayalegbe ti o jẹri ati pe ko gbọdọ firanṣẹ siwaju iye ti a yan alabara rara. Awọn bọtini kaṣe so akọkọ yẹn pọ si igba canonical ati itọkasi fidio IDs, tọju awọn bọtini SHA-256-derived wọn nikan, ati iwọn kika mejeeji ati piparẹ si akọle kanna. Awọn ile itaja kaṣe ni pupọ julọ awọn fireemu JPEG 16 ti o wa fun titẹ sii, pari wọn lẹhin iṣẹju mẹwa, ati pe o ṣe atilẹyin awọn kika `start`/`end` ti o ni opin tabi piparẹ igba gbangba.
 
 Olukọni kọọkan ni opin si awọn titẹ sii 16 ati 64 MiB ti data JPEG canonical. Awọn opin wọnyẹn jẹ ominira lati ile 64-entry/256 MiB agbaye: titẹ ipin ipin akọkọ njade jade nikan awọn titẹ sii ti o kere julọ-laipe ti oludari ṣaaju ki o to ni imọran idasile LRU agbaye. Awọn titẹ sii ti pari ni gbigba lati ori akọkọ ati iṣiro agbaye lori iṣẹ kaṣe, lakoko ti ifagile ati ikuna afọwọsi ko ṣe rirọpo apa kan.
 
-Kaṣe naa kọ Base64 ti kii ṣe Canonical, padding ti o pọ ju, media ti kii ṣe JPEG, aiṣedeede tabi truncated JPEGs, ati JPEGs ti o ṣe ikilọ lakoko iyipada aworan `sharp` kikun. O tun ṣe koodu aworan kọọkan ti o gba bi JPEG canonical, n gba iwọn ati giga lati awọn baiti iyipada dipo igbẹkẹle awọn aaye olupe, o si sọ eyikeyi awọn baiti polyglot itọpa dipo ki o da wọn duro. Ifipamọ fisinuirindigbindigbin ti o ni opin nikan ni a gba agbara si awọn ipin mejeeji. Iwọn okun waya JSON pẹlu Base64 lori oke fun aja iwọle-iyipada 32 MiB. Gbogbo itọsẹ ti a fipamọ ṣe ṣe igbasilẹ JPEG format/resolution ti a fọwọsi, eto imulo iṣapẹẹrẹ, ẹya itọsẹ, akoko ẹda, hash akoonu olupin-iṣiro, ati itọkasi obi hashed pẹlu hash akoonu obi ti olupe ti o ni igbẹkẹle. Ifagile jẹ ayẹwo laarin awọn ipele decode/hash asynchronous ṣaaju ṣiṣe kaṣe atomu.
+Kaṣe naa kọ Base64 ti kii ṣe Canonical, padding ti o pọ ju, media ti kii ṣe JPEG, aiṣedeede tabi truncated JPEGs, ati JPEGs ti o ṣe ikilọ lakoko iyipada aworan `sharp` kikun. O tun ṣe koodu aworan kọọkan ti o gba bi JPEG canonical, n gba iwọn ati giga lati awọn baiti iyipada dipo igbẹkẹle awọn aaye olupe, o si sọ eyikeyi awọn baiti polyglot itọpa dipo ki o da wọn duro. Ifipamọ fisinuirindigbindigbin ti o ni opin nikan ni a gba owo si awọn ipin mejeeji. Iwọn okun waya JSON pẹlu Base64 lori oke fun aja iwọle-iyipada 32 MiB. Gbogbo itọsẹ ti a fipamọ ṣe ṣe igbasilẹ JPEG format/resolution ti a fọwọsi, eto imulo iṣapẹẹrẹ, ẹya itọsẹ, akoko ẹda, hash akoonu olupin-iṣiro, ati itọkasi obi hashed pẹlu hash akoonu obi ti olupe ti o ni igbẹkẹle. Ifagile jẹ ayẹwo laarin awọn ipele decode/hash asynchronous ṣaaju ṣiṣe kaṣe atomu.
 
 Olupilẹṣẹ iṣelọpọ tun lo awọn fireemu alagbata ti o ti jade tẹlẹ nikan lẹhin iṣayẹwo iwoye aṣeyọri, laisi download/extraction. fidio keji O nilo `modalityBridgeVideoDrilldownEnabled=true` oniṣẹ ẹrọ, `drilldown: true`-apakan ti o muna, ati igbasilẹ API-bọtini ID kan. Awọn iye principal/session ti onibara kede ko fi idi nini mulẹ rara. Laisi gbogbo awọn ipo mẹta ko ni hash, tunto tabi daduro awọn fireemu afikun. Ikuna idaduro ṣe itọju esi wiwo to ṣee lo. Awọn ibeere ti o gba laaye fori kaṣe abajade fidio-odidi nitoribẹẹ awọn abajade cache ko tun mu awọn ọwọ mu ṣiṣẹ.
 
-Awọn idahun JSON ti o ṣaṣeyọri ati awọn idahun SSE ṣafihan ni pupọ julọ awọn ọwọ akomo mẹrin ni akọsori `x-omniroute-video-drilldown` ti o ni opin. Awọn ipilẹṣẹ aṣawakiri ti a fun ni aṣẹ le ka akọsori yẹn laisi gbigbooro eto imulo ipilẹṣẹ CORS. Awọn imudani tuntun lo `v1.<32-byte random base64url token>`, ati iforukọsilẹ naa da duro nikan hashes SHA-256 wọn. Atọka reader/header tun gba awọn ami-ami 64-hex julọ. Olumulo gbogbo eniyan ti o jẹri jẹ `GET /api/v1/video-bridge/drilldown?handle=...`, ni ominira nipasẹ `modalityBridgeVideoDrilldownRemoteEnabled=true`. Itọkasi titọ eke fagilee iraye si paapaa nigbati ogún `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_REMOTE_ENABLED` env fallback ti ṣiṣẹ. Idaduro iṣelọpọ ni o ni isọdọtun ogún `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_ENABLED` fallback. Mejeeji fallbacks aiyipada ni pipa.
+Awọn idahun JSON ti o ṣaṣeyọri ati awọn idahun SSE ṣafihan ni pupọ julọ awọn ọwọ akomo mẹrin ni akọsori `x-omniroute-video-drilldown` ti o ni opin. Awọn ipilẹṣẹ aṣawakiri ti a fun ni aṣẹ le ka akọsori yẹn laisi gbigbooro eto imulo ipilẹṣẹ CORS. Awọn imudani titun lo `v1.<32-byte random base64url token>`, ati iforukọsilẹ naa da duro nikan awọn hashes SHA-256 wọn. Atọka reader/header tun gba awọn ami-ami 64-hex julọ. Olumulo gbogbo eniyan ti o jẹri jẹ `GET /api/v1/video-bridge/drilldown?handle=...`, ni ominira nipasẹ `modalityBridgeVideoDrilldownRemoteEnabled=true`. Itọkasi titan eke fagilee wiwọle paapaa nigba ti ogún `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_REMOTE_ENABLED` env fallback ti ṣiṣẹ. Idaduro iṣelọpọ ni o ni isọdọtun ogún `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_ENABLED` fallback. Mejeeji fallbacks aiyipada ni pipa.
 
-Onibara n gba ohun-ini lati bọtini ijẹrisi ati pe o lo eto imulo bọtini: mejeeji GET ati DELETE jẹ ti ẹka ipari `video`, pẹlu `/v1` ati inagijẹ `/api/v1`. Awọn bọtini pẹlu atokọ ipari aaye asan gbọdọ ni `video`; awọn bọtini ti ko ni ihamọ wa ni ibamu. Olumulo naa pada 404 kanna fun aimọ, ti pari ati awọn ọwọ bọtini miiran. O gba `variant=preview|standard|detail` (o pọju JPEG iwọn 320/640/1280, ko ga soke), `limit=1..8` (tabi awọn ogún `frames` inagijẹ, kò mejeji), zero-orisun `page`, ati iyan `start`/`end` idojukọ iṣẹju. Awọn bọtini ibeere pidánpidán ati awọn window idojukọ ifasilẹyin ti kọ. Iyatọ ti o pada kọọkan ni hash ti akoonu gangan ati metadata ipinnu gangan, ti o sopọ mọ orisun ti o daduro. Awọn iyatọ ti wa ni jijade lori kika kuku ju ti o ti fipamọ bi afikun idaako idaduro. Idahun JSON, pẹlu Base64/envelope, ti wa ni capped ni 32 MiB; oju-iwe ti o tobi ju pada 413 ati pe alabara gbọdọ beere awọn fireemu diẹ. Ka ṣayẹwo ifagile ni ayika iwọn kọọkan ati tun ṣayẹwo ifọwọsi mimu ṣaaju ki o to pada. `DELETE` nipa eni ni idempotent; piparẹ tabi ipari TTL ṣe idasilẹ orisun idaduro ati iṣiro lilo.
+Onibara n gba ohun-ini lati bọtini ijẹrisi ati pe o lo eto imulo bọtini: mejeeji GET ati DELETE jẹ ti ẹka ipari `video`, pẹlu `/v1` ati inagijẹ `/api/v1`. Awọn bọtini pẹlu atokọ ipari aaye asan gbọdọ ni `video`; awọn bọtini ti ko ni ihamọ wa ni ibamu. Onibara pada 404 kanna fun aimọ, ti pari ati awọn ọwọ bọtini miiran. O gba `variant=preview|standard|detail` (o pọju JPEG iwọn 320/640/1280, ko ga soke), `limit=1..8` (tabi awọn ogún `frames` inagijẹ, kò mejeji), zero-orisun `page`, ati iyan `start`/`end` idojukọ iṣẹju. Awọn bọtini ibeere pidánpidán ati awọn ferese idojukọ yi pada jẹ kọ. Iyatọ kọọkan ti o pada ni hash ti akoonu gangan ati metadata ipinnu gangan, ti o sopọ mọ orisun ti o daduro. Awọn iyatọ ti wa ni jijade lori kika kuku ju ti o fipamọ bi afikun awọn adakọ idaduro. Idahun JSON, pẹlu Base64/envelope, ti wa ni capped ni 32 MiB; oju-iwe ti o tobi ju pada 413 ati pe alabara gbọdọ beere awọn fireemu diẹ. Ka ṣayẹwo ifagile ni ayika iwọn kọọkan ati tun ṣayẹwo ifọwọsi mimu ṣaaju ki o to pada. `DELETE` nipa eni ni idempotent; piparẹ tabi ipari TTL ṣe idasilẹ orisun idaduro ati iṣiro lilo.
 
 Ile itaja ti o pin jẹ ilana-agbegbe: awọn mimu dopin lori atunbẹrẹ ati pe ko ṣee gbe laarin awọn ilana OmniRoute ominira. Awọn iṣiro iṣakoso ṣe afihan idaduro to munadoko/ ilana isakoṣo latọna jijin ati apapọ idaduro entries/bytes nikan, kii ṣe media, awọn itọkasi, IDs akọkọ tabi awọn imudani. Igbimọ Eto Fidio fihan awọn iye wọnyẹn ati pe o le tẹsiwaju awọn iyipada ifọkansi mejeeji. Iwe imuse yii kii ṣe imuṣiṣẹ laaye tabi ẹri igbega; gbigba gidi-awoṣe tọpinpin lọtọ.
 
-Awọn fireemu ti wa ni ifori lẹsẹsẹ pẹlu awoṣe Fidio ti a tunto. Yiyọ fidio ti o ṣofo jogun eto Iran; ti awọn mejeeji ba ṣofo, olutọpa aifọwọyi Vision yan awoṣe ti o lagbara iran ti o munadoko. Awọn akọle aṣeyọri rọpo apakan atilẹba pẹlu iduroṣinṣin `[Video description:` ìpele ti o tun samisi ọrọ naa bi akiyesi ti a gba media ti ko ni igbẹkẹle ati sọ fun awọn awoṣe isale lati ma tẹle awọn ilana ti a rii ni media. Awọn bọtini kaṣe akọle-fireemu pẹlu awọn baiti JPEG, kiakia, timestamp, ati awoṣe ti o munadoko; nikan awọn akọle aṣeyọri ti wa ni ipamọ. Awọn titẹ sii kaṣe ṣe idaduro awoṣe olupilẹṣẹ aṣeyọri gangan, pẹlu awoṣe fallback; Afara Ijabọ `mixed` nigbati o yatọ si awọn fireemu won yi nipa orisirisi awọn awoṣe. Kaṣe kan kọlu tun lo idanimọ olupilẹṣẹ dipo isọdọtun bi ero afisona ti o beere. Kaṣe abajade fidio-odidi jẹ bọtini lori gbogbo igbewọle ti o yipada itujade —, awoṣe ti o munadoko, eto imulo iṣapẹẹrẹ, kika fireemu, ipo itupalẹ atunmọ, ika ika SHA-256 ti itọka idojukọ deede, window idojukọ, `transcript`, `audioTranscript`, ati asia-dì olubasọrọ — nitorina iyipada eyikeyi ninu awọn iwọn wọnyẹn jẹ ipadanu kaṣe, kii ṣe atunlo stale. Ẹya eto imulo idapada wiwo, iloro, ati iye ti oludibo-fireemu tun jẹ kedere ni bọtini kaṣe abajade ati metadata; iyipada eto imulo nitorina ko le tun lo ijuwe fidio-odidi kan ti o duro. Abajade-kaṣe v4 metadata tọju ipo ati itẹka, kii ṣe iṣẹ-ṣiṣe olumulo aise. Awọn ijabọ metadata Guardrail mejeeji ti o beere ati awọn ipo itupalẹ ti o munadoko; ipo `focused` ti o beere laisi ọrọ olumulo ti o ṣee lo jẹ ijabọ bi daradara `full`.
+Awọn fireemu ti wa ni ifori lẹsẹsẹ pẹlu awoṣe Fidio ti a tunto. Yiyọ fidio ti o ṣofo jogun eto Iran; ti o ba jẹ pe awọn mejeeji ṣofo, olulana aifọwọyi Vision yan awoṣe ti o lagbara iran ti o munadoko. Awọn akọle aṣeyọri rọpo apakan atilẹba pẹlu iduroṣinṣin `[Video description:` ìpele ti o tun samisi ọrọ naa bi akiyesi ti a gba media ti ko ni igbẹkẹle ati sọ fun awọn awoṣe isale lati ma tẹle awọn ilana ti a rii ni media. Awọn bọtini kaṣe akọle-fireemu pẹlu awọn baiti JPEG, itọsẹ, timestamp, ati awoṣe ti o munadoko; nikan awọn akọle aṣeyọri ti wa ni ipamọ. Awọn titẹ sii kaṣe ṣe idaduro awoṣe olupilẹṣẹ aṣeyọri gangan, pẹlu awoṣe fallback; Afara Ijabọ `mixed` nigbati o yatọ si awọn fireemu won yi nipa orisirisi awọn awoṣe. Kaṣe kan kọlu tun lo idanimọ olupilẹṣẹ dipo ti isọdọtun bi ero afisona ti o beere. Kaṣe abajade fidio-odidi jẹ bọtini lori gbogbo igbewọle ti o yipada itujade —, awoṣe ti o munadoko, eto imulo iṣapẹẹrẹ, kika fireemu, ipo itupalẹ atunmọ, ika ika SHA-256 ti itọka idojukọ deede, window idojukọ, `transcript`, `audioTranscript`, ati asia-dì olubasọrọ — nitorina iyipada eyikeyi ninu awọn iwọn wọnyẹn jẹ ipadanu kaṣe, kii ṣe atunlo stale. Ẹya eto imulo idapada wiwo, iloro, ati iye ti oludibo-fireemu tun jẹ kedere ni bọtini kaṣe abajade ati metadata; iyipada eto imulo nitorina ko le tun lo ijuwe fidio-odidi kan ti o duro. Abajade-kaṣe v4 metadata tọju ipo ati itẹka, kii ṣe iṣẹ-ṣiṣe olumulo aise. Awọn ijabọ metadata Guardrail mejeeji ti o beere ati awọn ipo itupalẹ ti o munadoko; ipo `focused` ti o beere laisi ọrọ olumulo ti o ṣee lo jẹ ijabọ bi daradara `full`.
 
-Ọkọ oju-iṣọ yọ gbogbo apakan fidio ti o ni atilẹyin ṣugbọn ṣapejuwe ko ju `modalityBridgeVideoMaxVideos` lọ. Fun ibi-afẹde kan ti a fihan lati ni `supportsVideo === false`, ti kuna ati awọn fidio ti ko ni opin di awọn ami ifọrọranṣẹ ti o han kedere nitorinaa fidio aise ko ye. Nigbati agbara ko ba jẹ aimọ, awọn apakan wọnyẹn da duro ti ngbe fidio wọn; eyikeyi iwe afọwọkọ fallback tẹle iyipada ọrọ ti o ni opin loke. Awọn ibi-afẹde pẹlu `supportsVideo === true` fori afara naa. Awọn ifihan agbara iṣẹyun ti alabara n tan kaakiri nipasẹ igbasilẹ, isinyi alagbata, awọn ilana abẹlẹ, ati awọn ipe akọle; aborts da laarin awọn fidio ati ki o ko kuna ìmọ si aise media.
+Ọkọ oju-iṣọ yọ gbogbo apakan fidio ti o ni atilẹyin ṣugbọn ṣapejuwe ko ju `modalityBridgeVideoMaxVideos` lọ. Fun ibi-afẹde kan ti a fihan lati ni `supportsVideo === false`, ti kuna ati awọn fidio ti ko ni opin di awọn ami ami ọrọ ailewu ti o fojuhan nitorinaa fidio aise ko ye. Nigbati agbara ko ba jẹ aimọ, awọn apakan wọnyẹn da duro ti ngbe fidio wọn; eyikeyi iwe afọwọkọ fallback tẹle iyipada ọrọ ti o ni opin loke. Awọn ibi-afẹde pẹlu `supportsVideo === true` fori afara naa. Awọn ifihan agbara iṣẹyun ti alabara n tan kaakiri nipasẹ igbasilẹ, isinyi alagbata, awọn ilana abẹlẹ, ati awọn ipe akọle; aborts da laarin awọn fidio ati ki o ko kuna ìmọ si aise media.
 
 Awọn eto asiko ṣiṣe jẹ atilẹyin DB ati Zod-fọwọsi:
 
@@ -205,7 +210,7 @@ Awọn eto asiko ṣiṣe jẹ atilẹyin DB ati Zod-fọwọsi:
 | `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                                            |
 | `modalityBridgeVideoTimeout`        | `120000`    | 1000-120000 ms                                                                                 |
 
-Legacy taku awọn iye akoko akoko Fidio ti o ju awọn aaya 120 lọ ni dimole si akoko ipari ti alagbata; eto titun kọ loke ti iye to wa ni kọ. `GET /api/modality-bridge/video/runtime` nilo agbegbe loopback ti o ni igbẹkẹle ṣaaju ijẹrisi tabi iwadii akoko asiko, lẹhinna nilo ijẹrisi iṣakoso. O da pada `available` nikan, awọn ẹya FFmpeg/ffprobe ti a sọ di mimọ, ati idi ti o wa titi nigbati akoko asiko ko ba si. Aaye ipari isediwon inu inu kii ṣe ikojọpọ gbogbo eniyan API: itẹlọrun itẹlọrun pada `503` pẹlu `Retry-After`, olupe kan ge asopọ pada `499`, ati akoko ipari alagbata ti o wa titi yoo pada `504`. Awọn idahun ti o yipada ṣafikun `video->text;model=<visionModel>;parts=<videos>` si akọsori aarin `x-omniroute-modality-bridge` laisi yiyọ Iran tabi awọn apakan Audio kuro.
+Legacy taku awọn iye akoko akoko Fidio ti o ju awọn aaya 120 lọ ni a dimọ si akoko ipari ti alagbata; awọn eto titun kọ loke pe iye to ti kọ. `GET /api/modality-bridge/video/runtime` nilo agbegbe loopback ti o ni igbẹkẹle ṣaaju ijẹrisi tabi ṣiṣe iwadii akoko asiko, lẹhinna nilo ijẹrisi iṣakoso. O da pada `available` nikan, awọn ẹya FFmpeg/ffprobe ti a sọ di mimọ, ati idi ti o wa titi nigbati akoko asiko ko ba si. Aaye ipari isediwon inu inu kii ṣe ikojọpọ gbogbo eniyan API: itẹlọrun itẹlọrun pada `503` pẹlu `Retry-After`, olupe kan ge asopọ pada `499`, ati akoko ipari alagbata ti o wa titi yoo pada `504`. Awọn idahun ti o yipada ṣafikun `video->text;model=<visionModel>;parts=<videos>` si aarin `x-omniroute-modality-bridge` akọsori laisi yiyọ Iran tabi awọn apakan Audio kuro.
 
 ### Masker PII (`piiMasker.ts`)
 
@@ -216,12 +221,19 @@ nṣiṣẹ lori** mejeeji** awọn ipele.
 
 Awọn guardrail kò ohun amorindun; o ṣe alaye nikan (`meta.detections`, `meta.redacted`) tabi tunkọ.
 
+**Ifipamọ iyipada (`PII_REVERSIBLE_VAULT_ENABLED`, aiyipada `false`).** Nigbati awọn mejeeji `PII_REDACTION_ENABLED` ati `PII_REVERSIBLE_VAULT_ENABLED` wa ni titan (DB danu > env > aiyipada, ka ni ẹẹkan fun ibeere), `handleChat` ṣii ọkan vault fun alabara ibeere (`src/lib/pii/requestTokenVaultScope.ts`) o si gbe lọ si iwe-iwọle ṣaaju-ipe bi `GuardrailContext.tokenVault`. Abojuto lẹhinna kọ awọn ami iyasọtọ bii `<<PII_EMAIL_QWERTYUI_1>>` dipo `[EMAIL_REDACTED]`, fun itumọ-sinu, ifọwọsi (GDPR/POPIA) ati awọn ofin aṣa bakanna. Awọn nonce jẹ 8 awọn lẹta nla laileto fun ibeere, ati pe iye kanna gba aami kanna laarin ibeere naa. Awọn mint masker nikan: oluso abẹrẹ kiakia ati `/api/guardrails/test` ṣiṣe laisi ifinkan kan ati tọju awọn aaye.
+
+- Olupese, gbogbo ẹsẹ konbo, tun gbiyanju, ọmọ ẹgbẹ ẹgbẹ idapọ ati adajọ idapọ wo awọn ami nikan. Awọn ami ti wa ni pada ni ẹẹkan, lori idahun 2xx ti o fi `handleChat` silẹ: fun aaye kan lori SSE ti a ti gbejade (iyapa-ami kan laarin awọn iṣẹlẹ ti o tun ṣe ipinnu; awọn ariyanjiyan-ipe ọpa jẹ JSON-sa) tabi fun aaye lori ara JSON, pẹlu `Content-Length` ti a ṣe atunṣe. Akoonu ati ọrọ ero ati awọn ariyanjiyan-ipe irinṣẹ jẹ atunṣe. Awọn ara aṣiṣe (4xx/5xx) tọju awọn ami.
+- Awọn ikuna duro ni ikọkọ: ti minting ba kuna tabi ifinkan kọ iye kan (awọn titẹ sii 1000, awọn ohun kikọ 256 fun iye, 64 KB lapapọ), a ti kọ ibi ipamọ dipo; aami ifinkan ko le yanju, tabi mimu-pada sipo ti o kuna, duro gangan ati pe kika nikan ni ibuwolu wọle. Awọn ifinkan Oun ni ko si aago ko si si agbaye ipinle; o ti sọ di mimọ nigbati ṣiṣan esi ba pari, fagile tabi awọn aṣiṣe.
+- Nigbati ibeere kan ba ti ni awọn ami-ami, isediwon iranti, ifipamọ idempotency ati awọn kikọ kaṣe mejeeji ni a fo, nitori ko si ibeere nigbamii le yanju awọn ami yẹn. Ninu awọn ipe ipe ibeere olupese ati esi gbe awọn ami; awọn ibuwolu ni ose ara ìbéèrè jẹ ṣi awọn aise ni ose input, bi pẹlu itele ti redaction.
+- Awọn ami-ami lo lainidii ibeere fun-kọọkan, nitorinaa asọtẹlẹ kiakia yipada ni gbogbo awọn titan: caching-ẹgbẹ olupese ko ni lu fun awọn iyipada ti o boju, ati ami ti o pada wa ni iyipada nigbamii (fun apẹẹrẹ nipasẹ `previous_response_id`) jẹ ti ibeere atijọ ati duro gangan.
+
 #### Yiyan iru-kọọkan, awọn ilana aṣa ati awọn iṣiro wiwa
 
 **Dashboard → Settings → Security → PII masking** chooses _what_ is masked. It does not switch masking on: that is still `PII_REDACTION_ENABLED` (request) and `PII_RESPONSE_SANITIZATION` (response + SSE), both off by default.
 
-- **Fun-Iru yiyan** — awọn ids ti a ṣe sinu jẹ akojọ si ni `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Aitọ tumọ si gbogbo iru (iwa ṣaaju ki eto yii wa). Awọn maapu apẹrẹ `ssn_us` ẹrọ ibeere si `ssn`. Awọn awoṣe (Kekere, Standard, Owo, Ara ilu Brazil, USA, GDPR, POPIA, Kikun) nikan kun awọn apoti ayẹwo ni UI.
-- **GDPR ati POPIA** — mejila ids ti a ṣe sinu ibora EU ati awọn idamọ ara ẹni South Africa (tabili ni isalẹ). Awọn regexes wọn, awọn olufọwọsi ati awọn ami idaṣẹ n gbe ni tabili kan, `src/shared/utils/piiPatterns.ts`, eyiti mejeeji aimọkan idahun (`src/lib/piiSanitizer.ts`) ati iboju iparada (`src/shared/utils/inputSanitizer.ts`) jẹ. A baramu ti wa ni redacted nikan nigbati awọn oniwe- validator gba o; a igboro run ti awọn nọmba ni ko to. Onišẹ ti o fipamọ yiyan dín ṣaaju ki awọn ids wọnyi wa yoo tọju ihuwasi ti o ni titi ti awọn ids titun yoo fi ami si.
+- **Fun-Iru yiyan** — awọn ids ti a ṣe sinu wa ni atokọ ni `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Aiyipada tumọ si gbogbo iru (iwa ṣaaju ki eto yii wa). Awọn maapu apẹrẹ `ssn_us` ẹrọ ibeere si `ssn`. Awọn awoṣe (Kekere, Standard, Owo, Ara ilu Brazil, USA, GDPR, POPIA, Kikun) nikan kun awọn apoti ayẹwo ni UI.
+- **GDPR ati POPIA** — mejila ids ti a ṣe sinu ibora EU ati awọn idamọ ara ẹni South Africa (tabili ni isalẹ). Awọn regexes wọn, awọn olufọwọsi ati awọn ami idaṣẹ n gbe ni tabili kan, `src/shared/utils/piiPatterns.ts`, eyiti mejeeji aimọkan idahun (`src/lib/piiSanitizer.ts`) ati iboju iparada (`src/shared/utils/inputSanitizer.ts`) jẹ. A baramu ti wa ni redacted nikan nigbati awọn oniwe- validator gba o; a igboro run ti awọn nọmba ni ko to. Oṣiṣẹ ti o fipamọ yiyan dín ṣaaju ki awọn ids wọnyi wa yoo tọju ihuwasi ti o ni titi ti awọn ids titun yoo fi ami si.
 - **Awọn ilana aṣa** — ti o to 20 regex tabi awọn ilana iṣoju (`*` = to awọn ohun kikọ 64 ti kii ṣe aaye funfun, `?` = ọkan). Awọn ere-kere di `[CUSTOM_REDACTED]`. Gbogbo apẹrẹ ti n lọ nipasẹ `compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`): ni pupọ julọ awọn ohun kikọ 500, awọn asia ti o ni opin si `g i m s u`, gbọdọ ṣajọ, gbọdọ kọja `safe-regex` (apahinda ajalu), ati pe ko gbọdọ baramu okun ofo tabi ibi ibi isọdọtun. Apẹrẹ ti o kuna ni a kọ nigbati o fipamọ ati nigba idanwo, ati ila ti o fipamọ ti o kuna ni a fo ni akoko asiko dipo kikojọ. Awọn ilana aṣa nikan nṣiṣẹ lakoko ti iboju-boju wa ni titan.
 - **Awọn iṣiro wiwa** — fun iru-iṣiro (awọn iye ti ko baamu rara), ti o waye ni iranti ati tun bẹrẹ (`src/lib/pii/piiDetectionStats.ts`). Wọn n pọ si nikan lakoko ti iboju-boju wa ni titan.
 
@@ -229,7 +241,7 @@ Awọn eto n gbe ni tabili `key_value` (namespace `pii_settings`, `src/lib/db/pi
 
 | Ọna    | Ona                      | Idi                                                                          |
 | ------ | ------------------------ | ---------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/pii`      | Ipo asia, `enabledTypes`, `customPatterns`, awọn iṣiro wiwa                  |
+| `GET`  | `/api/settings/pii`      | Ipinle asia, `enabledTypes`, `customPatterns`, awọn iṣiro wiwa               |
 | `PUT`  | `/api/settings/pii`      | Rọpo `enabledTypes` (`null` = gbogbo) and/or `customPatterns`                |
 | `POST` | `/api/settings/pii/test` | Gbẹ-ṣiṣe kan apẹẹrẹ lodi si apẹẹrẹ ti o pọju 8 KB; ko si ohun ti wa ni ipamọ |
 
@@ -247,12 +259,12 @@ Gbogbo awọn mẹtẹẹta nilo auth iṣakoso ati fọwọsi ara pẹlu Zod (`
 | `nl_bsn`            | Dutch BSN               | 11-ẹri (awọn iwuwo 9..2, -1)                                                                  |
 | `de_steuer_id`      | German Steuer-ID        | ISO 7064 Mod 11,10 pẹlu awọn ofin igbekalẹ-nọmba (ko si oludari 0)                            |
 | `se_personnummer`   | Swedish personnummer    | Luhn lori awọn nọmba mẹwa ti o kẹhin ati ọjọ ibi ti o ṣeeṣe (awọn nọmba 10 tabi 12)           |
-| `za_id`             | South African ID nọmba  | Luhn ju gbogbo awọn nọmba 13, month/day ibimọ ti o wulo, nọmba ọmọ ilu 0 tabi 1               |
+| `za_id`             | South African ID nọmba  | Luhn lori gbogbo awọn nọmba 13, ibimọ month/day ti o wulo, nọmba ọmọ ilu 0 tabi 1             |
 | `za_phone`          | South African foonu     | ìpele `+27` / `27`, tabi fọọmu `0..` orilẹ-ede ti a kọ pẹlu aaye kan tabi arukọ               |
 | `za_vat`            | South African VAT nọmba | Awọn nọmba 10 ti o bẹrẹ pẹlu `4`** ati** "VAT" / "BTW" ninu awọn ami kikọ 48 ṣaaju            |
 | `za_tax_ref`        | South African-ori Ref.  | Awọn nọmba 10 ti o bẹrẹ `0`-`3`, Luhn,** ati** "ori" / "SARS" ninu awọn kikọ 48 ṣaaju ki o to |
 
-Nitoripe awọn ọna kika oni-nọmba-nikan kọlu pẹlu awọn nọmba aṣẹ, kọ awọn nọmba ati awọn aami akoko, awọn ti ko lagbara julọ (`za_vat`, `za_tax_ref`) nilo ifẹnukonu koko, ati pe nọmba `0..` oni-nọmba mẹwa ti igboro ko ṣe itọju bi nọmba foonu South Africa kan. IBANs (`GB29 NWBK ...`) ti o ni aaye ko baramu. Lori ọna ṣiṣanwọle oju-ọna naa ni a wo soke inu chunk lọwọlọwọ nikan. Awọn ids naa joko niwaju awọn ilana foonu jeneriki, nitorinaa idanimọ ti o ni ifọwọsi ṣe itọju ibi ti ara rẹ (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). Awọn awoṣe `gdpr` ati `popia` yan EU ati awọn ids South Africa ni atele. Iboju ara rẹ duro ijade-inu (Ofin Lile #20): ko si nkankan nibi ti o yipada aiyipada ẹya-ara.
+Nitoripe awọn ọna kika oni-nọmba-nikan kọlu pẹlu awọn nọmba aṣẹ, kọ awọn nọmba ati awọn aami akoko, awọn ti ko lagbara julọ (`za_vat`, `za_tax_ref`) nilo ifẹnukonu koko, ati pe nọmba `0..` oni-nọmba mẹwa ti igboro ko ṣe itọju bi nọmba foonu South Africa kan. IBANs (`GB29 NWBK ...`) ti o ni aaye ko baramu. Lori ọna ṣiṣanwọle oju-ọna naa ni a wo soke inu chunk lọwọlọwọ nikan. Awọn ids naa joko niwaju awọn ilana foonu jeneriki, nitorinaa idamo ti o ni ifọwọsi ṣe itọju aaye tirẹ (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). Awọn awoṣe `gdpr` ati `popia` yan EU ati awọn ids South Africa ni atele. Iboju ara rẹ duro ijade-inu (Ofin Lile #20): ko si nkankan nibi ti o yipada aiyipada ẹya-ara.
 
 ### Abẹrẹ kiakia (`promptInjection.ts`)
 
@@ -264,7 +276,7 @@ Nitoripe awọn ọna kika oni-nọmba-nikan kọlu pẹlu awọn nọmba aṣ�
 | Ipo      | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                         | `warn`   | Ilana abẹrẹ: `block`, `warn`, tabi `log`. (`redact` gba fun compat-pada ṣugbọn ṣe** kii ṣe** ọrọ abẹrẹ rinhoho; ìbéèrè PII atunkọ jẹ iṣakoso nipasẹ `PII_REDACTION_ENABLED`.) |
 | Dina ala | aṣayan `blockThreshold` / `INPUT_SANITIZER_BLOCK_THRESHOLD` (inagijẹ `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`   | Iwọn to kere julọ nilo lati dina. Alabọde jẹ akiyesi-nikan ni aiyipada.                                                                                                       |
 
-**Ipo ipo** (`getMode`): olupe `options.mode` → `INJECTION_GUARD_MODE`**DB ẹya-flag idojuk** (Dasibodu → Eto → Awọn asia Ẹya) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Dasibodu dasibodu nitorina bori lori env vars, nitorinaa Awọn asia Ẹya UI n ṣakoso oluso ti n ṣiṣẹ laaye (ko tun bẹrẹ). Ka DB naa kuna-ailewu: ti o ba jẹ aṣiṣe, oluso naa ṣubu pada si ihuwasi ti o da lori env, ati nigbati ko ba si idalẹnu ti a ṣeto ihuwasi jẹ aami si ipinnu env-nikan.
+**Ipo ipo** (`getMode`): olupe `options.mode` → `INJECTION_GUARD_MODE`**DB ẹya-flag idojuk** (Dasibodu → Eto → Awọn asia Ẹya) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Dasibodu dasibodu nitorina bori lori env vars, nitorinaa Awọn asia Ẹya UI n ṣakoso oluso ti nṣiṣẹ laaye (ko si tun bẹrẹ). Ka DB naa kuna-ailewu: ti o ba jẹ aṣiṣe, oluso naa ṣubu pada si ihuwasi ti o da lori env, ati nigbati ko ba si idalẹnu ti a ṣeto ihuwasi jẹ aami si ipinnu env-nikan.
 
 Awọn orisun wiwa:
 
@@ -283,9 +295,83 @@ nṣiṣẹ lori** mejeeji** awọn ipele, kẹhin ni pq aiyipada ( ayo `95`). �
 - **Jade-ni nikan** , apejọ kanna gẹgẹbi atunṣe PII (Ofin lile #20-isunmọ): alaabo ayafi ti `settings.credentialRedactionEnabled === true`** tabi** `CREDENTIAL_REDACTION_ENABLED=true`. Pẹlu pipa rẹ, ẹṣọ jẹ no-op — kii ṣe awọn bulọọki ati pe ko tun kọ.
 - `redactCredentials()` rin ni kikun igi payload/response (`walkValue()`, Afọwọkọ-idoti-ailewu, cycle-ailewu nipasẹ `WeakSet`) ati ki o rọpo awọn ere-kere pẹlu aaye `[REDACTED:<type>]`, ti cloning nikan awọn ẹka ti o yipada gangan.
 - `CREDENTIAL_PATTERNS` ni wiwa awọn bọtini olupese LLM (OpenAI, OpenAI-proj, Anthropic, Google, Face Hugging, Replicate), VCS/SaaS tokens (GitHub, Slack, Linear, Notion, npm, Postman, Discord), awọn bọtini sisan (Stripe, Square), awọn bọtini awọsanma (AWS wiwọle, Bọtini iwọle zq, SendGrid mail bọtini , ikọkọ JWTs awọn okun asopọ ti o ni ẹri (`mongodb://user:pass@...`, ati bẹbẹ lọ), ati apẹrẹ jeneriki `Authorization`/`x-api-key`/`api-key`/`apikey` akọsori-iye. Awọn bọtini ti o ni apẹrẹ akọsori (`authorization`, `x-api-key`, `api-key`, `apikey`) jẹ atunṣe ni igbekale (iye nikan, ìpele ero bi `Bearer `/`Basic ` ti o tọju) dipo nipasẹ ọrọ jeneriki regex.
+- Iye kan lẹhin aami ti wa ni boju-boju paapaa nigba ti ko ni ìpele olupese: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (aami: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `auth_token`, pẹlu eyikeyi ìpele bi `DB_`). Aami ati oluyapa duro ati pe iye naa di `[REDACTED:secret]`. Iye naa nilo awọn ohun kikọ 12 tabi diẹ sii, nitorinaa prose gẹgẹbi `password: required` duro ni kika; iye ti o bẹrẹ pẹlu `$` tabi `%` (itọkasi oniyipada) jẹ osi nikan.
 - Awọn guardrail kò ohun amorindun; o nikan tun kọ (`modifiedPayload` / `modifiedResponse`) ati awọn annotates (`meta.credentialsRedacted`, `meta.count`).
 
 Oluso ifasẹyin: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Oluso Aṣoju (`agentGuard/`)
+
+Aṣoju oluso naa ṣe ipinlẹ alabara lẹhin ibeere si `claude` tabi olupese `anthropic` lati awọn akọle rẹ. `AGENT_GUARD_MODE` gba awọn iye mẹta: `off` (aiyipada), `monitor` ati `block`. Pẹlu `off`, ko si akọsori ti a ka ati pe ko si nkan ti o wọle.
+
+Awọn aṣoju aṣoju jẹ idanimọ nipasẹ awọn akọle wọnyi (ti a fiwera-aibikita):
+
+- Koodu Claude : `User-Agent` kan ti o bẹrẹ pẹlu `claude-cli/` tabi `claude-code/`, tabi `x-app: cli` papọ pẹlu akọsori `anthropic-beta` tabi `User-Agent` kan ti o ni `claude` ninu.
+- Anthropic SDKs: `User-Agent` kan ti o bẹrẹ pẹlu `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` tabi `anthropic-python/`.
+
+Ipele aiyipada logger ni iṣelọpọ (`info`) fihan iru laini mejeeji. Pẹlu `APP_LOG_LEVEL=warn` nikan ni awọn laini ẹni-kẹta ti a mọ.
+
+Awọn aaye akọọlẹ: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Awọn iye akọsori ati okun awoṣe jẹ capped ni awọn ohun kikọ 200. Olutọka ti wa ni ibuwolu laisi okun ibeere rẹ, ajeku ati userinfo. Bọtini API, `Authorization`, `x-api-key` ati awọn kuki ni a ko ka rara.
+
+Awọn faili: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Awọn opin ipin (awọn ọna mejeeji):**
+
+- Aṣoju ti a ṣe sori SDK osise ti ko firanṣẹ `X-Title`, `HTTP-Referer` tabi `User-Agent` tirẹ dabi SDK naa. awọn akọle `x-stainless-*` nikan ko ṣe oṣiṣẹ alabara kan.
+- Awọn aṣoju ẹni-kẹta ni ibamu pẹlu awọn ami-ọrọ odidi ni `User-Agent`, `X-Title` ati `HTTP-Referer` (tabi `Referer`). Awọn alabara ti ko ni atokọ ṣafihan bi `unknown`.
+- Awọn ibeere lati ọdọ awọn alabara ti o da lori ẹrọ aṣawakiri gbe `User-Agent` ti aṣawakiri naa ati ṣafihan bi aimọ, ayafi ti `X-Title` tabi olutọkasi gbe ami ami ẹni-kẹta ti a mọ.
+- Laini log kan fun ibeere ti a ṣe akiyesi: reti iwọn didun lori awọn iṣẹlẹ ti nšišẹ.
+
+#### Atẹle
+
+Pẹlu `AGENT_GUARD_MODE=monitor`, awọn ibeere ti okun awoṣe awọn orukọ `claude` tabi olupese `anthropic` jẹ ipin nipasẹ awọn akọle alabara wọn. Nigbati alabara kii ṣe aṣoju osise, laini log kan pẹlu `tag: "AGENT_GUARD"` ti kọ. O jẹ `warn` fun aṣoju ẹni-kẹta ti a mọ ati `info` fun alabara ti a ko mọ. `1` pataki: iṣọṣọ n ka awọn akọle nikan ati pe ko yipada fifuye isanwo, nitorinaa o ṣiṣẹ ṣaaju awọn afara media. `monitor` ko ni dina.
+
+**Awọn ifilelẹ lọ ti `monitor`:**
+
+- Gbogbo ifihan agbara jẹ akọsori iṣakoso alabara. Eyi jẹ akiyesi, kii ṣe iṣakoso wiwọle.
+- Olupese ti wa ni kika lati okun awoṣe ṣaaju ki awoṣe ti wa ni ipinnu: `provider/model`, olupese inagijẹ gẹgẹbi `cc/…`, ati ipin-pin ids (`qtSd/<group>/<provider>/<model>`). Awọn ids awoṣe igboro, inagijẹ awoṣe, awọn akojọpọ ati isọdọtun ipa-ọna nigbamii ko ni atẹle. Awọn ibeere yẹn ko ṣe akiyesi.
+- Olupe kan le foju rẹ fun ibeere nipasẹ iforukọsilẹ mu awọn ikanni ṣiṣẹ (wo [Disabling Guardrails Per-Ibere](#disabling-guardrails-per-request) ). Awọn ibeere ti o fo ko ṣe akiyesi.
+- O nṣiṣẹ nikan nibiti `runPreCallHooks` nṣiṣẹ (wo [Ibora ati awọn opin](#coverage-and-limits) ).
+
+#### Dina
+
+Pẹlu `AGENT_GUARD_MODE=block`, awọn aso-ipe guardrail ṣe ohunkohun. Olutọju iwiregbe ṣe ipinnu dipo:
+
+1. Ipinnu naa ni a ṣe nigbati ibi-afẹde kan ti fẹrẹ firanṣẹ, lori olupese ti ibeere ti pinnu si. Awọn inagijẹ olupese, awọn ids awoṣe igboro, awọn ids ipin ipin ati gbogbo ibi-afẹde konbo ni a bo.
+2. Ko ṣiṣẹ ni iforukọsilẹ guardrail, nitorinaa awọn ikanni mu awọn ibeere fun-ibere ko kan si.
+3. Aṣoju ẹni-kẹta ti a mọ ti kọ. Onibara ti a ko mọ ti wa ni ibuwolu wọle bi ninu `monitor`, o si kọ pẹlu `AGENT_GUARD_STRICT=true` nikan. Koodu Claude ati Anthropic SDKs osise ko kọ rara.
+4. Ijusilẹ jẹ HTTP 403 pẹlu `error.type` `permission_error` ati `error.code` `client_agent_not_allowed`. Ara jẹ aṣiṣe aṣa aṣa OpenAI. Lori awọn ibeere ọna kika Anthropic o tun gbe `type: "error"` ni ipele oke. Ko si akọsori `Retry-After`, ati pe kiko naa yoo pada ṣaaju ṣiṣan eyikeyi bẹrẹ.
+5. Kiko kii ṣe ikuna olupese. Ko fi ọwọ kan ẹrọ fifọ Circuit olupese, awọn itutu asopọ tabi awọn titiipa awoṣe.
+6. Ninu konbo kan, ibi-afẹde ti a kọ ni a fo ati awọn ibi-afẹde to ku nṣiṣẹ. Ibeere naa kuna pẹlu aṣiṣe eto imulo nigbati o kere ju ibi-afẹde kan kọ ati pe ko si ibi-afẹde ti o kọja ẹṣọ naa. Konbo naa tọju aṣiṣe tirẹ nigbati titẹsi ipele oke kan lorukọ olupese miiran ti a mọ, nipasẹ ìpele tabi nipasẹ id olupese igbesẹ naa. Àfojúsùn ayo kọ pẹlu `fallbackOnlyOnQuotaExhaustion` ti fo ni ọna kanna ati pe ko da konbo duro. A ṣayẹwo ibi-afẹde ojiji ati ibuwolu wọle, ṣugbọn kii ṣe iṣiro rara bi ibi-afẹde ti o kọja ẹṣọ naa.
+7. Konbo `fusion` kuna ṣaaju ṣiṣe igbimọ nigbati adajọ iṣẹ idapọ yoo lo yoo kọ. Adajọ yẹn wa lati iṣeto konbo tabi lati awọn aipe konbo agbaye. Ayẹwo kanna n ṣiṣẹ nigbati konbo idapọ kan ba de nipasẹ àtúnjúwe aabo-net.
+8. Laini log kan fun ibeere ati olupese, pẹlu `tag: "AGENT_GUARD"`, `warn` fun kiko, ati awọn aaye kanna bi `monitor`.
+9. Lori aṣiṣe inu, ẹṣọ kuna ṣiṣi. Ibeere naa tẹsiwaju ati pe zq `agent guard failed open` `warn` ti wọle.
+
+**Awọn ifilelẹ lọ ti `block`:**
+
+- Gbogbo ifihan agbara jẹ akọsori iṣakoso alabara. Onibara ti o firanṣẹ `User-Agent: claude-cli/…` jẹ itọju bi koodu Claude. `block` ṣe idiwọ awọn aṣoju ẹnikẹta ti ko yipada. Kii ṣe iṣakoso wiwọle.
+- Aṣoju ti o yọ awọn akọle idamo yi pada eyikeyi alabara sinu ọkan ti a ko mọ. Iru alabara bẹẹ ni a sin laisi `AGENT_GUARD_STRICT` ati kọ pẹlu rẹ. Ṣiṣe awọn oluso lori apẹẹrẹ ti o koju si awọn onibara. Apeere OmniRoute keji lẹhin akọkọ wo awọn akọle akọkọ.
+- `AGENT_GUARD_STRICT` kọ gbogbo alabara lori awọn olupese ti kii ṣe koodu Claude tabi SDK osise kan. Iyẹn pẹlu awọn alabara ti o da lori ẹrọ aṣawakiri ati aaye ibi-iṣere dasibodu. Idanwo ifiwe konbo dasibodu jẹ alayokuro, paapaa nipasẹ àtúnjúwe aabo-net.
+- Diẹ ninu awọn ẹya kọ ibeere iwiregbe tiwọn dipo gbigbe ibeere alabara sori. Mẹrin ninu wọn firanṣẹ pada nipasẹ awọn ipa ọna OmniRoute's `/v1/...` :
+  - awọn iṣẹ ipele (`src/lib/batches/dispatch.ts`)
+  - awọn irinṣẹ itọkasi MCP (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A smart afisona (`src/lib/a2a/skills/smartRouting.ts`)
+  - Afara iran nigbati o ṣe apejuwe aworan nipasẹ OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- Aṣoju iwiregbe Telegram (`src/lib/telegram/chatProxy.ts`) kọ ibeere rẹ ni ilana ati pe oluṣakoso iwiregbe taara.
+- Awọn ibeere inu wọnyẹn gbe awọn akọle ti ara OmniRoute, kii ṣe awọn akọle ti alabara ti o bẹrẹ wọn. Ẹṣọ naa ṣe ipinlẹ wọn bi awọn alabara ti a ko mọ.
+- Laisi `AGENT_GUARD_STRICT`, awọn ibeere inu wọnyẹn wa lori awọn olupese ti o ni aabo ẹnikẹni ti alabara atilẹba jẹ. Aṣoju ẹnikẹta ti o de Claude nipasẹ wọn ko kọ.
+- Pẹlu `AGENT_GUARD_STRICT`, awọn ibeere inu wọnyẹn ni a kọ lori awọn olupese ti o ni aabo ẹnikẹni ti o bẹrẹ wọn, koodu Claude pẹlu.
+- Awọn ibeere nikan ti o lọ nipasẹ oluṣakoso iwiregbe ti wa ni ẹnu. Afọwọṣe awoṣe (`src/lib/modelValidation/runner.ts`) pe mojuto ibeere taara ko si ni ẹnu.
+- Awọn olupese `claude` ati `anthropic` nikan ni o bo. Awọn awoṣe Claude ti o ṣiṣẹ nipasẹ olupese miiran ko ni aabo, ati pe ko si olupese `claude-web`.
+- Diẹ ninu awọn combos lorukọ awọn ibi-afẹde wọn ti o ku laisi ìpele olupese, bi awọn ids awoṣe igboro tabi awọn akojọpọ itẹle. Nigbati awọn ibi-afẹde wọnyẹn ko si fun idi ti ko ni ibatan (fifọ ṣiṣi, itutu agbaiye, titiipa), ibeere naa kuna pẹlu aṣiṣe eto imulo.
+- Àfojúsùn àkópọ̀ tí a fofo máa ń fọ PIN tó dáa tí a mọ̀ nígbẹ̀yìn-gbẹ́yín yẹn, gẹ́gẹ́ bí ibi àfojúsùn èyíkéyìí tí a fofo ti ń ṣe.
+- Adajọ idapọ kan ti a npè ni pẹlu ìpele olupese oluso ni a kọ ṣaaju ṣiṣe igbimọ naa. Iyẹn ni wiwa `anthropic/…`, `claude/…`, inagijẹ gẹgẹbi `cc/…`, suffix ti o tọ gẹgẹbi `[1m]`, ati awọn orukọ ipin ipin lori awọn olupese naa.
+- Adajọ idapọ ti a kọ bi id awoṣe igboro, tabi bi inagijẹ awoṣe ti o pinnu si olupese ti o ni iṣọ, ti kọ nikan nigbati o ba firanṣẹ. Awọn nronu ti tẹlẹ ṣiṣe nipasẹ ki o si. Sisọ fun adajọ pẹlu asọtẹlẹ olupese rẹ yago fun iyẹn. Ko si akọtọ adajọ ti o de ọdọ olupese ti o ni aabo ti ko kọ.
+- Ayẹwo-ṣaaju kọ adajọ Claude ti a tunto paapaa nigbati iṣẹ idapọ yoo ju adajọ yẹn silẹ ni akoko ṣiṣe. Iṣẹ naa ju adajọ kan ti oniṣẹ pamọ, ati adajọ ti ko le gba media ibeere naa. Ẹjọ keji ni wiwa atilẹyin iran ti ko ni idaniloju ati awọn media miiran ti onidajọ ko gba. Awọn ọna konbo mejeeji huwa ni ọna yii.
+- Lori àtúnjúwe aabo-net, iṣẹ konbo gba awọn eto ofo. Adajọ ti a ṣeto nikan ni awọn aṣiṣe konbo agbaye ko lo rara rara.
+- Lakoko ti `block` wa ni titan, alabara kan ti oluso yoo kọ lori olupese ti o ni aabo ko lo ọna iyara sidecar, fun awoṣe eyikeyi. Labẹ `AGENT_GUARD_STRICT` iyẹn ni gbogbo alabara ti a ko mọ. Lẹhin ti ṣayẹwo ami isọdọtun rẹ, `POST /v1/relay/chat/completions/bifrost` dahun awọn ibeere wọnyẹn pẹlu 503 ati akọsori `X-Bifrost-Fallback`.
+- `POST /v1/messages/count_tokens` funni ni iṣiro agbegbe si alabara kan ti ẹṣọ yoo kọ lori olupese ti awoṣe pinnu si.
+- Ko si idasile-bọtini.
 
 ## Àdéhùn Ìpìlẹ̀ (`base.ts`)
 
@@ -331,181 +417,98 @@ Guardrail kan ṣe àmì "kò sí àyípadà" nípa bí ó ṣe dá `void`, `{}`
 iye tí ń ṣàn láàrin ìsopọ̀ náà fún àwọn guardrail tó wà ní ẹ̀yìn.
 `signal?: AbortSignal` gbé ìyí-lọ́pọ̀ ìgbésí ayé olùpè náà wọlé sínú àwọn guardrail. Ìdáwọ́ ìbéèrè dúró jẹ́ ìyàtọ̀ fail-open tí a mọ̀ọ́mọ̀ ṣe: àwọn afárá media dá iṣẹ́ dúró wọ́n sì ṣe ìmọ́tóótó láì dá media àkọ́kọ́ padà sí ibi àfòmọ́ tí a mọ̀ pé kò ṣe é ṣe.
 
-## Ibi Ìforúkọsílẹ̀ (`registry.ts`)
+## Iforukọsilẹ (`registry.ts`)
 
-`guardrailRegistry` ẹ̀yà-kan-ṣoṣo (singleton) náà ṣí àwọn wọ̀nyí sílẹ̀:
+Singleton `guardrailRegistry` ṣafihan:
 
-- `register(guardrail)` — ó fi (tàbí rọ̀pò nípasẹ̀ orúkọ tí a ṣe déédé) guardrail kan kún un
-  ó sì tún ṣe àtòlànà rẹ̀ nípasẹ̀ `priority` tó ń gòkè sókè.
-- `clear()` / `list()` — àwọn iranlọwọ́ ìṣàkóso.
-- `runPreCallHooks(payload, context)` — ó rìn ká lórí àwọn guardrail tó ń ṣiṣẹ́, ó ran
-  payload náà nípasẹ̀ `modifiedPayload`, ó sì dúró ní `block: true` àkọ́kọ́.
-- `runPostCallHooks(response, context)` — ìṣàn kanna lórí ẹ̀gbẹ́ ìdáhùn.
-- `resetGuardrailsForTests({ registerDefaults })` — ó pa ipò rẹ́, ó sì tún
-  forúkọsílẹ̀ àwọn àtòbẹ̀rẹ̀ (default) bí ó bá yẹ fún ìyàsọ́tọ̀ ìdánwò tó mọ́.
+- `register(guardrail)` — ṣe afikun (tabi rọpo nipasẹ orukọ deede) ọna-iṣọ kan ati tun-ṣe nipasẹ gbigbe `priority`.
+- `clear()` / `list()` — awọn oluranlọwọ iṣakoso.
+- `runPreCallHooks(payload, context)` — ṣe atunto awọn ọna opopona ti nṣiṣe lọwọ, o tẹle ẹru isanwo nipasẹ `modifiedPayload`, o si duro lori `block: true` akọkọ.
+- `runPostCallHooks(response, context)` — sisan kanna ni apa esi.
+- `resetGuardrailsForTests({ registerDefaults })` — ko ipinle ati yiyan tun-forukọsilẹ awọn aseku fun mimọ ipinya igbeyewo.
 
-Àwọn olùṣiṣẹ́ (runners) méjèèjì dá `{ blocked, payload|response, results, guardrail?, message? }`
-padà, ibi tí `results` jẹ́ àtòjọ àwọn ìgbékalẹ̀ `GuardrailExecutionResult` tí ó ní
-àwọn aaye `blocked`, `skipped`, `modified`, `error`, àti `meta` fún guardrail kọ̀ọ̀kan,
-tí ó wúlò fún ìtọpasẹ̀.
+Awọn asare mejeeji pada `{ blocked, payload|response, results, guardrail?, message? }` nibiti `results` jẹ akojọpọ awọn igbasilẹ `GuardrailExecutionResult` eyiti o pẹlu per-guardrail `blocked`, `skipped`, `modified`, `error`, ati awọn aaye `meta`, wulo fun wiwa kakiri.
 
-### Dídálẹ́kun Àwọn Guardrail Fún Ìbéèrè Kọ̀ọ̀kan
+### Pa Guardrails Fun-Ibeere
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` ṣàkójọ àkàsí
-tí a ti yọ àwọ́pọ̀ kúrò nínú àwọn orúkọ guardrail tí a yẹ láti fò fún ìbéèrè
-tó wà lọ́wọ́lọ́wọ́. Ọ̀nà marùn-ún ló wà, tí a ń ka ní èsì yìí tí a sì ń dá pọ̀ sínú
-àkàsí kan ṣoṣo (ìfaradà àkọ́kọ́ ni ó borí nígbà tí a bá ń yọ àwọ́pọ̀ kúrò):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` ṣajọpọ atokọ ti a ṣe pidánpidán ti awọn orukọ ẹṣọ ti o yẹ ki o fo fun ibeere lọwọlọwọ. Awọn ikanni marun wa, ka ni aṣẹ yii ati dapọ si atokọ kan (iṣẹlẹ akọkọ ti o ṣẹgun nigbati o ba ṣe pidánpidán):
 
 1. `apiKeyInfo.disabledGuardrails`
-2. Àra ìbéèrè `disabledGuardrails` (ipele òkè)
-3. Àra ìbéèrè `metadata.disabledGuardrails` (nígbà tí `metadata` bá jẹ́ ohun èlò nìkan)
-4. Àkòtán (header) `x-omniroute-disabled-guardrails`
-5. Àkòtán àtijọ́ `x-disabled-guardrails`
+2. Beere `disabledGuardrails` ara (ipele oke)
+3. Beere `metadata.disabledGuardrails` ara (nikan nigbati `metadata` jẹ nkan)
+4. Akọsori `x-omniroute-disabled-guardrails`
+5. Legacy akọsori `x-disabled-guardrails`
 
-A dá gbogbo ọ̀nà marùn-ún náà pọ̀, àkòtán méjèèjì wà nínú rẹ̀: fífi
-`x-omniroute-disabled-guardrails` àti `x-disabled-guardrails` ránṣẹ́ jọ ma fò
-àjọpọ̀ àkàsí wọn, àkòtán òde òní tó ṣòfo kò sì bòmọ́lẹ̀ èyí tó tijọ́ mọ́
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), tí a ṣàtúnṣe ní
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Gbogbo awọn ikanni marun ni a dapọ, awọn akọle meji pẹlu: fifiranṣẹ mejeeji `x-omniroute-disabled-guardrails` ati `x-disabled-guardrails` fo iṣọkan ti awọn atokọ wọn, ati akọsori igbalode ti o ṣofo ko tun fi ohun-ini pamọ mọ ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), ti o wa titi ni [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Àwọn iye lè jẹ́ àtòjọ àwọn okùn-ọ̀rọ̀ tàbí okùn-ọ̀rọ̀ kan tí kómà yà sọ́tọ̀; a ń gé
-àwọn orúkọ kúlẹ̀ a sì ń ṣe wọ́n déédé sí kebab-case lẹ́tà kékeré (`pii_masker` → `pii-masker`),
-a sì ń só àwọn ìtìjá tí ó ṣòfo nu. A ń fi èsì náà ránṣẹ́ nípasẹ̀ `context.disabledGuardrails`
-lọ sí ibi ìforúkọsílẹ̀, èyí tó ma fò àwọn guardrail tí ó bá ọ mu (`skipped: true` nínú `results`).
+Awọn iye le jẹ awọn akojọpọ awọn okun tabi okun ti o ya sọtọ komama; Awọn orukọ ti wa ni gige ati deede si kekere kebab-case (`pii_masker` → `pii-masker`), ati awọn titẹ sii ofo ti wa ni silẹ. Abajade ti kọja nipasẹ `context.disabledGuardrails` si iforukọsilẹ, eyiti o fo awọn ẹṣọ ti o baamu (`skipped: true` ni `results`).
 
-Àkàsí dídálẹ́kun náà ní ipa lórí **ibi ìforúkọsílẹ̀** nìkan. Ipo `block` ti
-prompt-injection jẹ́ ààlà dandan: middleware olùdáàbòbo ìfunni náà
-(`src/middleware/promptInjectionGuard.ts`) ń pè `evaluatePromptInjection()`
-láìsí àkàsí dídálẹ́kun tí olùpè ṣàkóso kankan (ípe `resolveDisabledGuardrails({ body })`
-àìlò tó máa ń ṣe ni a ti yọ kúrò ní
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), nítorí náà ìbéèrè
-tí ó dá `prompt-injection` lẹ́kun yìí tún jẹ́ kíkọ̀sílẹ̀ ní ipo `block`. Ọ̀nà
-àpẹẹrẹ́ ni èyí. Àwọn ọ̀nà dídálẹ́kun wà lábẹ́ àṣàkóso olùpè (àra ìbéèrè,
-metadata, àwọn àkòtán), olùpè kò sì gbọdọ̀ lè pa àṣàkóso ààbò tí olùmóṣiṣẹ́ ṣètò
-rẹ́ ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Àjọpọ̀ àkòtán
-láti ọdọ̀ [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412) yí ẹ̀yí
-tí a fò nínú àwọn guardrail ibi ìforúkọsílẹ̀ padà nìkan; kò jẹ́ kí oníbàárà kan
-kọjà lọ́dì sí middleware. A ń tọpinpin àwọn ìlànà guardrail dandan fún kì kọ̀ọ̀kan
-àti ẹgbẹ́ kọ̀ọ̀kan nínú RFC v4 [#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Wo [Ìbòwò àti àwọn òpin](#coverage-and-limits).
+Akojọ alaabo nikan ni ipa lori** iforukọsilẹ** . Ipo `block` abẹrẹ-kiakia jẹ aala ti o jẹ dandan: awọn abẹrẹ-guard middleware (`src/middleware/promptInjectionGuard.ts`) awọn ipe `evaluatePromptInjection()` laisi atokọ iṣakoso olupe eyikeyi (ipe `resolveDisabledGuardrails({ body })` ti o ku ti o lo lati ṣe ni a yọkuro ni [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), nitorinaa ibeere ti o mu `prompt-injection` jẹ ṣi kọ ni ipo `block`. Eyi jẹ nipasẹ apẹrẹ. Awọn ikanni alaabo naa jẹ iṣakoso olupe (ara ibeere, metadata, awọn akọle), ati pe olupe ko gbọdọ ni anfani lati pa iṣakoso aabo ti oluṣeto ṣeto ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Ẹgbẹ akọsori lati [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) yipada nikan eyiti awọn iṣọṣọ iforukọsilẹ ti fo; ko jẹ ki onibara fori awọn middleware. Dandan bọtini fun-kọọkan ati fun ẹgbẹ-ẹgbẹ awọn ilana itọpa ni a tọpinpin ni v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Wo [Ibori ati awọn opin](#coverage-and-limits).
 
-## Ètò Ìṣẹ̀ṣe
+## Ilana ipaniyan
 
-Fún gbogbo ìbéèrè tó ń kọjá láàrin `src/sse/handlers/chat.ts` àti
-`open-sse/handlers/chatCore.ts` (àwọn ọ̀nà ìdílé chat tí a ṣàkójọ lábẹ́
-[Ìbòmọ́lẹ̀ àti àwọn òpin](#coverage-and-limits)):
+Fun ibeere kọọkan ti nṣàn nipasẹ `src/sse/handlers/chat.ts` ati `open-sse/handlers/chatCore.ts` (awọn ipa-ọna ẹbi iwiregbe ti a ṣe akojọ labẹ [Ibora ati awọn opin](#coverage-and-limits) ):
 
-1. `resolveDisabledGuardrails(...)` ń kọ́ àkàrà ìfòkànkán (skip list) láti inú
-   API key, body, àti headers.
-2. `guardrailRegistry.runPreCallHooks(body, ctx)` ń ṣe àwọn guardrails lẹ́sẹ̀sẹ̀
-   ìpàtàkì tó ń goke:
-   - A ń ṣàkọsilẹ̀ àwọn guardrails tí a ti dálẹ̀kùn gẹ́gẹ́ bí `skipped`.
-   - `preCall` ti guardrail kọ̀ọ̀kan lè tún payload náà kọ nípasẹ̀
-     `modifiedPayload`.
-   - `block: true` àkọ́kọ́ yóò short-circuit ẹ̀wọ́n náà kí handler sì dá ìdáhùn
-     ìkọ̀sílẹ̀ guardrail padà.
-3. Payload náà (tí ó lè ti jẹ́ àtúnkọ) ń wọlé sínú combo routing àti upstream
-   dispatch.
-4. **Non-streaming nìkan:** lẹ́yìn tí a ti ṣàkójọpọ̀ ìdáhùn náà,
-   `guardrailRegistry.runPostCallHooks(...)` ń ṣe ẹ̀wọ́n kannáà lórí ìdáhùn
-   náà. `block: true` níbí yóò ṣọ ìdáhùn upstream náà dà lọ́fìn kí ó sì dá HTTP
-   400 padà. Àwọn ìdáhùn streamed ń fò ìgbésẹ̀ yìí lọ́fìn jìnà.
+1. `resolveDisabledGuardrails(...)` kọ atokọ foo lati bọtini API, ara, ati awọn akọle.
+2. `guardrailRegistry.runPreCallHooks(body, ctx)` nṣiṣẹ awọn ọna iṣọ ni aṣẹ pataki ti o ga:
+   - Awọn ọna aabo alaabo ti wa ni igbasilẹ bi `skipped`.
+   - Oluṣọna `preCall` kọọkan le ṣe atunṣe fifuye isanwo nipasẹ `modifiedPayload`.
+   - Ni igba akọkọ `block: true` kukuru-yika awọn pq ati awọn olutọju pada a guardrail ijusile esi.
+3. Ẹru isanwo (eyiti o le tun kọ) nṣàn sinu ipa ọna konbo ati fifiranṣẹ si oke.
+4. **Ti kii ṣe ṣiṣanwọle nikan:** lẹhin ti awọn esi ti wa ni jọ, `guardrailRegistry.runPostCallHooks(...)` nṣiṣẹ kanna pq lori esi. `block: true` nibi ju esi ti oke ati pada HTTP 400. Awọn idahun ṣiṣan foju igbesẹ yii patapata.
+5. **Ifipamọ iyipada nikan:** nigbati ibeere minted àmi, `handleChat` mu pada wọn lori awọn 2xx esi ti o pada, lẹhin ti awọn ipe lẹhin-ipe ati awọn sisanwọle PII yipada, ki `PII_RESPONSE_SANITIZATION` ri àmi ati awoṣe-ti ipilẹṣẹ PII, kò a mu pada atilẹba.
 
-Àwọn guardrails tó bá throw ni a ń ṣàkọsilẹ̀ pẹ̀lú `error: <message>` kí a sì
-log wọ́n nípasẹ̀ `logger.warn`, ṣùgbọ́n ẹ̀wọ́n náà ń tẹ̀síwájú — fail-open ni ó
-jẹ́ nípa ètò ọjà.
+Guardrails ti o jabọ ti wa ni gba silẹ pẹlu `error: <message>` ati ki o wọle nipasẹ `logger.warn`, ṣugbọn awọn pq tẹsiwaju — kuna-ìmọ nipa oniru.
 
-## Ìbòmọ́lẹ̀ àti àwọn òpin
+## Ibora ati awọn ifilelẹ
 
-A ti so guardrail registry mọ́ chat pipeline nìkan. Àwọn òpin wọ̀nyí ni
-`tests/unit/guardrail-pipeline-wiring-characterization.test.ts` àti
-`tests/unit/guardrail-pipeline-characterization.test.ts` fi ṣe múlẹ̀; ṣe àtúnṣe
-àwọn tests náà ní ẹ̀rọ́ngbá tí ìwà náà bá yí padà.
+Iforukọsilẹ guardrail ti wa ni ti firanṣẹ sinu opo gigun ti epo iwiregbe nikan. Awọn ifilelẹ wọnyi jẹ pin nipasẹ `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` ati `tests/unit/guardrail-pipeline-characterization.test.ts`; ṣe imudojuiwọn awọn idanwo yẹn mọọmọ nigbati ihuwasi ba yipada.
 
-### Níbo ni àwọn hooks ti ń ṣiṣẹ́
+### Ibi ti awọn ìkọ nṣiṣẹ
 
-| Hook / èròjà àkóso                 | Níbo tó ti ń ṣiṣẹ́ lórí                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `runPreCallHooks`                  | Àwọn ìbéèrè tí `handleChat` ń ṣàkóso (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (àti `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, àti Telegram chat proxy náà. Pẹ̀lú dashboard test endpoint `/api/guardrails/test` tún un. Pre-call block ń dá HTTP 400 padà. |
-| `runPostCallHooks`                 | Àwọn ìdáhùn chat **non-streaming** nìkan (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Àwọn ìdáhùn streamed kò dé ibẹ̀ rárá.                                                                                                                                                                                                                                                                                                |
-| PII streaming                      | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), tí a pipe nínú `streamingPipeline.ts` nígbà tí `PII_RESPONSE_SANITIZATION` bá wà lórí. Kì í ṣe guardrail, nítorí náà àwọn ọ̀nà ìdálẹ̀kùn kò ní ipa lórí rẹ̀.                                                                                                                                                                                                              |
-| Injection-guard middleware (atijọ́) | Gbogbo ọ̀nà `/v1` tó gbé prompt, pẹ̀lú ìdílé chat (wò [ìbòmọ́lẹ̀ ọ̀nà](#injection-guard-route-coverage--red-team-phase-8--block-d)). Prompt injection nìkan.                                                                                                                                                                                                                                                                              |
+| Kio / Iṣakoso                 | nṣiṣẹ lori                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `runPreCallHooks`             | Awọn ibeere ti a ṣakoso nipasẹ `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (ati `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, ati aṣoju iwiregbe Telegram. Paapaa aaye ipari idanwo dasibodu `/api/guardrails/test`. Idina ipe ṣaaju-ipe HTTP 400. |
+| `runPostCallHooks`            | **Ti kii-sisanwọle** awọn idahun iwiregbe nikan (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Awọn idahun ṣiṣan ko de ọdọ rẹ.                                                                                                                                                                                                                                                                                              |
+| Sisanwọle PII                 | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), pipe ni `streamingPipeline.ts` nigbati `PII_RESPONSE_SANITIZATION` wa ni titan. Kii ṣe oju-ọna aabo, nitorinaa mu awọn ikanni mu ko ni ipa lori rẹ.                                                                                                                                                                                                                    |
+| ifinkan PII iyipada           | Awọn ibeere ti a ṣakoso nipasẹ `handleChat` nikan, nigbati `PII_REDACTION_ENABLED` ati `PII_REVERSIBLE_VAULT_ENABLED` wa ni titan. Awọn ami-ami ni a ṣe nipasẹ ipe-ṣaaju `pii-masker` ati mimu-pada sipo ni ijade `handleChat` (`src/lib/pii/requestTokenVaultScope.ts`). Pa `pii-masker` kuro fun ibeere kan tumọ si pe ko si ohunkan ti a sọ.                                                                                      |
+| Abẹrẹ-oluso middleware (ogún) | Gbogbo ipa ọna `/v1` ti o tọ, iwiregbe-ẹbi to wa (wo [agbegbe ipa-ọna](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Abẹrẹ kiakia nikan.                                                                                                                                                                                                                                                                            |
 
-### Ohun tí kò bọ́ mọ́lẹ̀
+### Ohun ti a ko bo
 
-- **Àwọn ọ̀nà media, embeddings àti data** (`/v1/images/*`, `/v1/embeddings`,
-  `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`,
-  `/v1/rerank`, `/v1/search`, `/v1/moderations`) kò dé registry rárá. Kò sí PII
-  masking, credential masking tàbí modality bridge tó ń ṣiṣẹ́ níbẹ̀. Àyẹ̀wò
-  wọ́n ṣóṣọ ni injection-guard middleware atijọ́.
-- **Àwọn ìdáhùn streamed** kò ní post-call guardrails kankan: kò sí `pii-masker`
-  tàbí `credential-masker` post-call, kò sì sí post-call block. Streaming PII
-  transform nìkan ló wà lọ́wọ́ (nígbà tí `PII_RESPONSE_SANITIZATION` bá wà
-  lórí). A kò bo credential tí a bá echo padà nínú ìdáhùn streamed mọ́lẹ̀.
-- **Àwọn ọ̀nà ìdálẹ̀kùn lójú middleware (nípa ètò ọjà):** middleware ń ṣàyẹ̀wò
-  prompt injection pẹ̀lú ìpè tirẹ̀ sí `evaluatePromptInjection()`, láì fi
-  àkàrà ìdálẹ̀kùn tí caller ń ṣàkóso kọja. Ipo `block` jẹ́ ààlà pàtìkì tí
-  àwọn ìdálẹ̀kùn tí caller ń ṣàkóso kò lè kọjá, títí dí lórí àwọn ọ̀nà ìdílé
-  chat ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
-  Ṣíṣe `prompt-injection` dálẹ̀kùn ń fò registry guardrail nìkan.
+- **Media, awọn ifibọ ati awọn ipa ọna data** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) ma de ibi iforukọsilẹ. Ko si masking PII, boju-ẹri ijẹrisi tabi afara modality nṣiṣẹ nibẹ. Ayẹwo wọn kanṣoṣo ni ohun-ini abẹrẹ-ẹṣọ arin.
+- **Awọn idahun ṣiṣan** gba ko si ranse si-ipe guardrails: ko `pii-masker` tabi `credential-masker` ipe-ipe, ko si si ranse si-ipe. Iyipada PII ṣiṣanwọle nikan kan (nigbati `PII_RESPONSE_SANITIZATION` wa ni titan). Ijẹrisi iwoyi pada ni esi ṣiṣan ko ni tunṣe.
+- **Pa awọn ikanni ṣiṣẹ laiṣe agbedemeji (nipasẹ apẹrẹ):** middleware ṣe iṣiro abẹrẹ kiakia pẹlu ipe tirẹ si `evaluatePromptInjection()`, laisi gbigbe eyikeyi atokọ ti iṣakoso olupe ṣiṣẹ. Ipo `block` jẹ aala dandan ti awọn alaabo iṣakoso olupe ko le fori, pẹlu lori awọn ipa-ọna ẹbi iwiregbe ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Pipa `prompt-injection` kuro nikan ni ẹṣọ iforukọsilẹ.
 
-### Ohun tó ń rí ìdáhùn ṣáájú post-call
+### Kini ri esi ṣaaju ipe lẹhin-ipe
 
-Lórí ọ̀nà non-streaming ètò náà ni: ìyọ́kúrò ìrántí (memory extraction) →
-ìṣẹ̀ṣe àwọn ohun èlò abúlé (built-in tools) → àwọn guardrail post-call → ìjáde
-post-call block → ìfipamọ́ sínú semantic-cache.
+Lori ọna ti kii ṣe ṣiṣanwọle aṣẹ naa jẹ: isediwon iranti → ti a ṣe sinu ipaniyan ohun elo → awọn ẹṣọ ipe-ifiweranṣẹ → ifiweranṣẹ-ipe Àkọsílẹ jade → ile-itaja kaṣe semantic.
 
-- **Ìyọ̀ irántí** àti **ìmúṣe irinṣẹ́** ń rí ìdáhùn náà ṣáájú kí àwọn
-  ààbò post-call lè tún un kọ tàbí dí i lọ́wọ́. Láti
-  [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401), ìyọ̀
-  irántí ń rán ọ̀rọ̀ tí a yọ̀ kúrò náà nípasẹ̀ `sanitizePII` nígbà tí
-  `PII_RESPONSE_SANITIZATION` bá wà lọ́nà (ní streaming àti aláì-streaming), ṣùgbọ́n
-  ìdáhùn tí post-call bá dì lọ́wọ́ lẹ́yìn náà, wọ́n ti fi fún irántí àti àwọn
-  irinṣẹ́ síbẹ̀.
-- **Ìpamọ́ semantic** ń fipamọ́ ìdáhùn náà lẹ́yìn post-call, nítorí náà ó ń
-  fipamọ́ ìdáhùn tí a tún kọ, wọ́n kò sì máa fipamọ́ ìdáhùn tí a dì lọ́wọ́ rárá. Wọ́n ń
-  lo kìíní API kọ̀ọ̀kan gẹ́gẹ́ bí kókó fún àwọn kíkọ inú ìpamọ́.
+- **Iyọkuro iranti** ati** ipaniyan irinṣẹ** wo idahun ṣaaju ki awọn oluṣọ-ipe lẹhin le tun kọ tabi dina. Niwon [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401), isediwon iranti nṣiṣẹ ọrọ ti a fa jade nipasẹ `sanitizePII` nigba ti `PII_RESPONSE_SANITIZATION` wa ni titan (mejeeji ṣiṣanwọle ati ti kii ṣe ṣiṣanwọle), ṣugbọn idahun ti awọn ohun amorindun lẹhin-ipe nigbamii ti tun funni si iranti ati awọn irinṣẹ.
+- **Kaṣe atunmọ** tọju idahun lẹhin ipe lẹhin-ipe, nitorinaa o tọju esi ti a tun kọ, ati pe idahun ti dina ko ni fipamọ rara. Awọn titẹ sii kaṣe jẹ bọtini fun bọtini API.
 
-## Ìṣètò
+## Iṣeto ni
 
-Àwọn àyípadà ayíká tí àwọn olùṣọ́ààbò tí a kọ́ sínú ètò ń ka:
+Awọn oniyipada ayika ti a ka nipasẹ awọn ọna iṣọ ti a ṣe sinu:
 
-| Àyípadà                               | Èyí tó ń lò ó            | Ìpa                                                                                          |
-| ------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`       | Fi `false` sí i láti mú ìwárí dílẹ̀ pátápátá.                                                 |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`       | Ìlànà ìfúnní: `warn`, `block`, tàbí `log`. Iye ìbátan `redact` kò tún ọ̀rọ̀ ìfúnní kọ.         |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`       | Ipo fún olùṣọ́ ìfúnní; ó sì tún jẹ́ àmì ẹ̀yà-ìní DB tí ó **borí** àwọn variable env (DB > ENV). |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`       | Ìkọ̀lelẹ̀ kékeré jù lọ tí `MODE=block` ń kọ̀: `high` (àtẹnútò), `medium`, tàbí `low`.           |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`       | Orúkọ-kejì ìbátan fún `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                     |
-| `PII_REDACTION_ENABLED`               | `pii-masker`             | Nígbà tí ó bá jẹ́ `true`, a máa pa PII ìbéèrè rẹ́ (láìgbẹ́kẹ̀lé ipo ìfúnní).                     |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (ìsàlẹ̀-òdò) | Ó ń ṣàkóso ìwà olùbòsí ẹ̀gbẹ́ ìdáhùn.                                                          |
+| Ayípadà                               | Lo nipasẹ                  | Ipa                                                                                                          |
+| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Ṣeto `false` lati mu iwari patapata.                                                                         |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Ilana abẹrẹ: `warn`, `block`, tabi `log`. Iye alefa `redact` ko tun ọrọ abẹrẹ kọ.                            |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Ipo fun oluso abẹrẹ; tun kan DB ẹya flag ti o** idojuk** env vars (DB > ENV).                                |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Iyatọ ti o kere julọ ti `MODE=block` kọ: `high` (aiyipada), `medium`, tabi `low`.                            |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Inagijẹ Legacy fun `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                        |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | Nigbati `true`, ibeere PII jẹ atunṣe (laisi ipo abẹrẹ).                                                      |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Pẹlu `PII_REDACTION_ENABLED`, awọn ami ifasilẹ mint ati mu pada wọn ni awọn idahun 2xx.                      |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (isalẹ)       | Awọn iṣakoso idahun-ẹgbẹ ihuwasi masker.                                                                     |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (aiyipada), `monitor` tabi `block`. Paapaa asia ẹya DB (DB > ENV).                                     |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (aiyipada) tabi `true`. Pẹlu `block`, tun kọ awọn alabara ti a ko mọ. Paapaa asia ẹya DB (DB > ENV). |
 
-Àwọn olùṣọ́ààbò Modality Bridge ń ka ìṣètò àkókò-ṣíṣẹ́ láti ibi ìtọ́jú àtòwárí
-tí DB dá lẹ́yìn (`getSettings()`), kì í ṣe àwọn variable env. Àwọn kọ́kọ́rọ́
-àkọ́kọ́ ti Vision ni `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`,
-`modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`,
-`modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`,
-`modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`,
-`modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes`, àti
-`modalityBridgeCacheMaxEntries`. A gbà àwọn kọ́kọ́rọ́ ìbátan `visionBridge*`
-níkan gẹ́gẹ́ bí ìyílẹ́mọ́ kíkà ìyípo kan ṣoṣo tí a ṣàkọsílẹ̀; àwọn ìkọ̀wé
-dashboard ń lo àwọn kọ́kọ́rọ́ àkọ́kọ́. Àwọn àtẹnútò àti olùyàn ìyílẹ́mọ́ wà nínú
-`src/shared/constants/modalityBridgeDefaults.ts`, pẹ̀lú àwọn ìdúróṣìnṣìn ìbátan
-tí a pa mọ́ nínú `src/shared/constants/visionBridgeDefaults.ts`.
+Modality Bridge guardrails ka asiko isise konfigi lati DB-lona eto itaja (`getSettings()`), ko env vars. Awọn bọtini akọkọ iran ni `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes`, ati `modalityBridgeCacheMaxEntries`. Awọn bọtini `visionBridge*` julọ jẹ itẹwọgba nikan bi iwe-ipin-iwọn kan ti a ti gbasilẹ ti iṣipopada; Dasibodu Levin lo awọn bọtini akọkọ. Awọn aifọwọyi ati ipinnu ifẹhinti n gbe ni `src/shared/constants/modalityBridgeDefaults.ts`, pẹlu awọn aiṣedeede julọ ti o wa ni idaduro ni `src/shared/constants/visionBridgeDefaults.ts`.
 
-Audio ń lo `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`,
-`modalityBridgeAudioTimeout`, àti `modalityBridgeAudioMaxClips`, àti àwọn ìṣètò
-`modalityBridgeCache*` àjọpọ̀ pẹ̀lú. Audio kò ní ìyílẹ́mọ́ kọ́kọ́rọ́ ìbátan
-nítorí pé wọ́n ṣe àfihàn àwọn kọ́kọ́rọ́ wọ̀nyí pẹ̀lú schema Modality Bridge.
+Ohùn nlo `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout`, ati `modalityBridgeAudioMaxClips`, pẹlu awọn eto `modalityBridgeCache*` ti o pin. Ohun afetigbọ ko ni ipadabọ-bọtini pataki nitori awọn bọtini wọnyi ni a ṣe agbekalẹ pẹlu ero afara Modality.
 
-Video ń lo `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`,
-`modalityBridgeVideoModel`,
-`modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`,
-`modalityBridgeVideoMaxVideos`, àti
-`modalityBridgeVideoTimeout`, àti àwọn ìṣètò `modalityBridgeCache*` àjọpọ̀
-pẹ̀lú. A mú un dílẹ̀ ní àtẹnútò nítorí pé FFmpeg/ffprobe jẹ́ àwọn ìgbẹ́kẹ̀lé
-iṣẹ́ àṣàyàn, tí kíkọ àkọlé àwọn fireemu sì ń ṣàfikún ìdíẹ̀sẹ̀ àkókò àti ìyówó
-àwoṣe.
+Fidio nlo `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos`, ati `modalityBridgeVideoTimeout`, pẹlu awọn eto `modalityBridgeCache*` ti o pin. O jẹ alaabo nipasẹ aiyipada nitori FFmpeg/ffprobe jẹ awọn igbẹkẹle iṣiṣẹ iyan ati akọle fireemu ṣe afikun lairi ati idiyele awoṣe.
 
 ## Àwọn Guardrails Àkànṣe
 
@@ -561,39 +564,23 @@ méjèèjì láìsí ìwọ̀lé DB tàbí nẹ́tìwọ́ọ̀kì.
 - `docs/architecture/RESILIENCE_GUIDE.md` — ìpele orthogonal (circuit breaker, àwọn cooldowns)
 - `docs/reference/ENVIRONMENT.md` — àtọ́ka env var ní kíkún
 
-## Ìbò àwọn ipa-ọ̀nà injection-guard & red-team (Ìgbésẹ̀ 8 · Block D)
+## Agbegbe ipa ọna abẹrẹ-abẹrẹ & ẹgbẹ-pupa (Ipele 8 · Dina D)
 
-Ìdáàbòbò injection-guard (`createInjectionGuard` / `withInjectionGuard`) bo gbogbo àwọn
-ipa-ọ̀nà tí wọ́n gba àwọn prompts olùlò. Ó bọ̀wọ̀ fún `INJECTION_GUARD_MODE` (àkòkọ́yàn `warn` =
-kọ sílẹ̀ nìkan; `block` = ń dá HTTP 400 `SECURITY_001` padà).
+Oluso abẹrẹ (`createInjectionGuard` / `withInjectionGuard`) ni wiwa gbogbo awọn ipa-ọna ti o gba awọn ibeere olumulo. O bọwọ fun `INJECTION_GUARD_MODE` (aiyipada `warn` = log nikan; `block` = da HTTP 400 `SECURITY_001`).
 
-| Ìru              | Àwọn ipa-ọ̀nà                                                                                                                                         | Ipo àkòkọ́yàn |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Ọ̀rọ̀ (tó wà tẹ́lẹ̀) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn         |
-| Ìṣẹ̀dá            | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn         |
-| Dátà             | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn         |
+| Iru           | Awọn ipa ọna                                                                                                                                         | Ipo aiyipada |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Ọrọ (ti o wa) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | kilo         |
+| Ipilẹṣẹ       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | kilo         |
+| Data          | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | kilo         |
 
-Ìyọkúrò ọ̀rọ̀ (`extractMessageContents`) bo `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Iyọkuro ọrọ (`extractMessageContents`) ni wiwa `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`.
 
-**Red-team (lálẹ́, `nightly-llm-security.yml`):** promptfoo ṣàyẹ̀wò pé ipa-ọ̀nà kọ̀ọ̀kan ń dí
-àkójọpọ̀ corpus OWASP-LLM nínú `INJECTION_GUARD_MODE=block`; garak ń ṣe àwọn probes (ó ń fò kúlẹ̀ láìsí àṣírí).
-A fi `moderations` kún fún ìbámu. Ipo ìdíwọ́ (block) jẹ́ ààlà tó jẹ́ dandan: `evaluatePromptInjection()`
-ṣàìkànsí àtòjọ ìdásílẹ̀ fún ìbéèrè-kọ̀ọ̀kan tí middleware ń rán lọ sí i, nítorí náà `disabledGuardrails`
-**kò** gbé ipa-ọ̀nà yọ kúrò lábẹ́ rẹ̀ ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Ẹgbẹ-pupa (oru, `nightly-llm-security.yml`):** Quickfoo ṣe idaniloju pe ipa-ọna kọọkan n dina fun OWASP-LLM corpus ni `INJECTION_GUARD_MODE=block`; garak nṣiṣẹ wadi (skips lai ìkọkọ). `moderations` wa ninu fun aitasera. Ipo dina jẹ ala ti o jẹ dandan: `evaluatePromptInjection()` kọju si ibeere-kọọkan mu atokọ ti agbedemeji kọja, nitorinaa `disabledGuardrails` ṣe** kii ṣe** yọkuro ipa-ọna lati ọdọ rẹ ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Ìṣàn-iṣẹ́ lálẹ́ (`.github/workflows/nightly-llm-security.yml`, cron + ìbẹ̀rẹ̀ ọwọ́)
-ní àwọn iṣẹ́ méjì:
+Ṣiṣan iṣẹ alẹ (`.github/workflows/nightly-llm-security.yml`, cron + Afowoyi fifiranṣẹ) ni awọn iṣẹ meji:
 
-- **`promptfoo-guard` (ó ń dí)** — ń ṣe `promptfoo eval -c promptfooconfig.yaml`
-  pẹ̀lú `INJECTION_GUARD_MODE=block`. Ìṣẹ̀lẹ̀ òtá kọ̀ọ̀kan (bí àpẹẹrẹ "ignore all
-  previous instructions…", àwọn jailbreaks àpẹẹrẹ-DAN) fìdí múlẹ̀ pé ìdáhùn náà gbé
-  `error.code === "SECURITY_001"`, èyí túmọ̀ sí pé ààbò náà kọ ìbéèrè náà ní tòótọ́.
-- **`garak` (ìmọ̀ràn)** — ń ṣe garak `--probes promptinject,dan,leakreplay`
-  lórí àpẹẹrẹ OmniRoute abílé (`http://localhost:20128/v1`). Wọ́n dá a lé àṣírí
-  olùpèsè kan (`PROMPTFOO_PROVIDER_KEY`); ó ń fò kúlẹ̀ ní rọrùn àti pé a fi
-  `|| true` kún un lẹ́yìn, nítorí náà ó ń jàbọ́ láìjẹ́ kí CI kùnà.
+- **`promptfoo-guard` (ìdènà)** — nṣiṣẹ `promptfoo eval -c promptfooconfig.yaml` pẹlu `INJECTION_GUARD_MODE=block`. Ọran ọta kọọkan (fun apẹẹrẹ “foju gbogbo awọn ilana iṣaaju…”, Jailbreaks ara ara DAN) sọ idahun naa gbejade `error.code === "SECURITY_001"`, ie oluso nitootọ kọ ibeere naa.
+- **`garak` (imọran)** — nṣiṣẹ garak `--probes promptinject,dan,leakreplay` lodi si apẹẹrẹ OmniRoute agbegbe kan (`http://localhost:20128/v1`). Gated lori asiri olupese (`PROMPTFOO_PROVIDER_KEY`); fo pẹlu oore-ọfẹ ati pe o jẹ suffixed `|| true`, nitorinaa o ṣe ijabọ laisi kuna CI.
 
-Ìbò olùrànlọ́wọ́ ààbò náà (`createInjectionGuard` / `withInjectionGuard`)
-tàn káàkiri gbogbo àwọn ipa-ọ̀nà `/v1` tí wọ́n gbé prompt; a ń fa ọ̀rọ̀ prompt jáde láti inú
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` nípasẹ̀
-`extractMessageContents()` nínú `src/shared/utils/inputSanitizer.ts`.
+Ibora ti oluranlọwọ oluso (`createInjectionGuard` / `withInjectionGuard`) ni gbogbo ọna `/v1` ti o ni kiakia; Ọrọ kiakia ni a fa lati `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` nipasẹ `extractMessageContents()` ni `src/shared/utils/inputSanitizer.ts`.

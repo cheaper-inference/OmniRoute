@@ -4,53 +4,44 @@
 
 ---
 
-> **신뢰할 수 있는 원본:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **마지막 업데이트:** 2026-06-28 — v3.8.40
+> **진실의 출처:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute는 플랫폼 이벤트 발생 시 HTTP 웹훅을 전송할 수 있습니다. 이를 사용하여
-Slack, PagerDuty, Datadog, 내부 알림 서비스 또는 모든 HTTP 수신기와 통합할 수 있습니다.
+OmniRoute 플랫폼 이벤트에서 HTTP webhooks를 실행할 수 있습니다. 이를 사용하여 Slack, PagerDuty, Datadog, 내부 경고 서비스 또는 모든 HTTP 수신기와 통합하세요.
 
-디스패처는 각 전송을 HMAC-SHA256으로 서명하고, 일시적인 장애가 발생하면
-재시도하며, 웹훅별 전송 상태를 추적하고, 계속 실패하는 엔드포인트를
-자동으로 비활성화합니다.
+디스패처는 HMAC-SHA256 사용하여 각 전달에 서명하고, 일시적인 실패에 대해 재시도하고, 웹훅당 전달 상태를 추적하고, 계속 실패하는 엔드포인트를 자동으로 비활성화합니다.
 
 ## 지원되는 이벤트
 
-`WebhookEvent` 타입(`src/lib/webhooks/eventDescriptions.ts`, `src/lib/webhookDispatcher.ts`에서 사용)은 현재 정확히 네 가지 이벤트를 모델링합니다.
+`WebhookEvent` 유형(`src/lib/webhooks/eventDescriptions.ts`)은 지원되는 이벤트를 정의합니다.
 
-| 이벤트              | 발생 조건                                     |
-| ------------------- | --------------------------------------------- |
-| `request.completed` | 프록시된 요청이 성공적으로 완료될 때          |
-| `request.failed`    | 모든 재시도/폴백 후 프록시된 요청이 실패할 때 |
-| `quota.exceeded`    | API 키가 예산/할당량 임계값을 초과할 때       |
-| `test.ping`         | 테스트 엔드포인트에서 사용하는 합성 이벤트    |
+| 이벤트                    | 다음과 같은 경우에 발생합니다.                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------- |
+| `request.completed`       | 프록시 요청이 성공적으로 완료되었습니다.                                           |
+| `request.failed`          | 모든 retries/fallback 이후 프록시 요청이 실패합니다.                               |
+| `quota.exceeded`          | API 키가 budget/quota 임계값을 초과합니다.                                         |
+| `proxy.set_aside`         | 반복된 거부 후 프록시 풀 구성원이 따로 설정됩니다(전환만 해당).                    |
+| `proxy.pool.exhausted`    | 프록시 풀 범위의 모든 구성원은 별도로 설정됩니다.                                  |
+| `provider.reset_redeemed` | 자동 적용 은행 재설정은 재설정 크레딧 또는 Claude 주간 세션 재설정을 사용했습니다. |
+| `provider.exhausted`      | 공급자의 모든 계정이 냉각 중입니다(공급자당 최대 10분마다 한 번).                  |
+| `token.refresh_failed`    | 공급자 연결에 대한 OAuth 토큰 새로 고침이 실패합니다(명시적 구독 필요).            |
+| `test.ping`               | 테스트 엔드포인트에서 사용되는 합성 이벤트                                         |
 
-구독 시 리터럴 `"*"`를 지정하면 모든 이벤트를 수신할 수 있습니다. `events`에 있는
-알 수 없는 이벤트 이름은 디스패치 시 무시됩니다.
+구독은 표준 이벤트에 대해 `"*"` 허용합니다. `"*"` 로 구독할 때를 포함하여 OAuth 새로 고침 알림을 받으려면 `"token.refresh_failed"` 명시적으로 추가하세요. 새로 고침 경고에는 공급자, 연결 ID 및 고정 `refresh_failed` 분류가 포함됩니다. 자격 증명 및 업스트림 오류 세부 정보는 제외됩니다.
 
-> 참고: 디스패처 API는 연결되어 있지만, 일부 `test.ping` 이외 이벤트의 프로덕션
-> 호출 지점은 아직 추가 중입니다. 현재 릴리스에서 어떤 경로가 디스패처를 호출하는지
-> 확인하려면 `grep dispatchEvent`를 실행하세요.
+> 참고: 디스패처 API 연결되어 있지만 `test.ping` 아닌 일부 이벤트에 대한 프로덕션 호출 사이트는 여전히 시작 중입니다. 현재 릴리스에서 디스패처를 호출하는 경로를 확인하려면 `grep dispatchEvent` 확인하세요.
 
-## 아키텍처
+## 건축학
 
 ```
-호출자(핸들러, 서비스, 모니터)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> webhook.events를 기준으로 필터링
-    -> 일치하는 각 항목에 대해(병렬 실행):
-       deliverWebhook(url, payload, secret)
-         페이로드 { event, timestamp, data } 구성
-         HMAC-SHA256으로 본문 서명(secret이 있는 경우)
-         10초 타임아웃으로 POST
-         5xx / 네트워크 오류 발생 시 최대 3회 재시도
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-호출자 입장에서 디스패치는 실행 후 잊어버리는 방식입니다. `Promise.allSettled`가
-웹훅별 오류를 삼키므로, 하나의 잘못된 수신기가 다른 수신기를 차단할 수 없습니다.
+작업자는 Node.js 서버로 시작하고 다시 시작한 후 보류 중인 배달을 재개합니다. 대기 중인 각 전달은 모든 시도에서 동일한 `X-Webhook-Id` 전달합니다. 수신자가 요청을 수락한 후 SQLite 기록하기 전에 다시 시작하면 결과가 중복될 수 있습니다. 수신기는 ID 사용하여 중복을 제거할 수 있습니다.
 
 ## HMAC 서명
 
@@ -87,41 +78,34 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 ## 재시도 및 실패 정책
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+대기 중인 배달에는 다음 정책이 사용됩니다.
 
-- 각 시도에는 10초의 시간 제한이 적용됩니다(`AbortController`).
+- 시도당 10초의 시간 초과(`AbortController`).
 - HTTP 2xx는 성공으로 간주됩니다.
-- HTTP 3xx/4xx는 재시도할 수 없는 최종 상태로 간주되며, 전송 완료로 기록됩니다.
-  이때 `success = res.ok`로 설정됩니다.
-- HTTP 5xx 및 네트워크 오류는 다음과 같은 지수 백오프로 재시도됩니다.
-  `2^attempt * 1000 ms`(1초, 2초, 4초).
-- `maxRetries` 이후에는 전송 실패로 기록됩니다.
-- 각 전송 시 `last_triggered_at`, `last_status`가 업데이트되며,
-  `failure_count`는 초기화되거나 증가합니다.
-- 디스패처는 각 팬아웃 후 `disableWebhooksWithHighFailures(10)`을 호출하므로,
-  `failure_count >= 10`인 모든 웹훅은 자동으로 비활성화됩니다.
+- HTTP 4xx 및 차단된 대상은 재시도 없이 실패합니다. 리디렉션은 각 홉에서 아웃바운드 URL 가드에 의해 확인됩니다.
+- HTTP 5xx 및 네트워크 오류는 지수 백오프: `2^attempt * 1000 ms` (1s, 2s, 4s)로 재시도됩니다.
+- 4번의 시도 후에는 배달 실패로 기록됩니다.
+- 각 전달은 `last_triggered_at`, `last_status` 업데이트하고 `failure_count` 재설정하거나 증가시킵니다.
+- `failure_count >= 10` 포함된 웹훅은 자동으로 비활성화됩니다.
 
-## 데이터베이스
+## 데이터 베이스
 
-`webhooks` 테이블(마이그레이션 `011_webhooks.sql`):
+테이블 `webhooks` (마이그레이션 `011_webhooks.sql`):
 
-| 열                  | 타입    | 참고 사항                              |
-| ------------------- | ------- | -------------------------------------- |
-| `id`                | TEXT PK | UUID                                   |
-| `url`               | TEXT    | 대상 URL                               |
-| `events`            | TEXT    | JSON 배열. 기본값은 `["*"]`            |
-| `secret`            | TEXT    | HMAC 시크릿(지정하지 않으면 자동 생성) |
-| `enabled`           | INT     | 0/1. 기본값은 1                        |
-| `description`       | TEXT    | 선택 사항인 사람이 읽을 수 있는 레이블 |
-| `created_at`        | TEXT    | `datetime('now')`                      |
-| `last_triggered_at` | TEXT    | 모든 전송 시도 시 업데이트             |
-| `last_status`       | INT     | 마지막 시도의 HTTP 상태(0 = 네트워크)  |
-| `failure_count`     | INT     | 성공 시 0으로 초기화, 실패 시 +1       |
+| 열                  | 유형    | 메모                                                    |
+| ------------------- | ------- | ------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                    |
+| `url`               | TEXT    | 목적지 URL                                              |
+| `events`            | TEXT    | JSON 배열; 기본 `["*"]`                                 |
+| `secret`            | TEXT    | HMAC 비밀(제공되지 않으면 자동 생성됨)                  |
+| `enabled`           | INT     | 0/1; 기본값은 1입니다.                                  |
+| `description`       | TEXT    | 선택적 인간 라벨                                        |
+| `created_at`        | TEXT    | `datetime('now')`                                       |
+| `last_triggered_at` | TEXT    | 배송을 시도할 때마다 업데이트됨                         |
+| `last_status`       | INT     | 마지막 시도의 HTTP 상태(0 = 네트워크)                   |
+| `failure_count`     | INT     | 성공하면 0으로 재설정되고, 실패하면 + 1로 재설정됩니다. |
 
-전송 기록은 `webhooks` 행의 집계 카운터와 별도로 전용 `webhook_deliveries` 테이블에
-영구 저장됩니다(마이그레이션 `069_webhook_deliveries.sql`, 각 시도마다
-`src/lib/db/webhookDeliveries.ts::insertDelivery`를 통해 기록). 종류 메타데이터(Slack / Discord /
-Telegram / 사용자 정의 페이로드 변환기)는 `070_webhooks_kind_metadata.sql`에서 추가되었습니다.
+배달 내역은 `webhooks` 행의 집계 카운터 외에도 배달이 최종 결과에 도달할 때 전용 `webhook_deliveries` 테이블(migration `069_webhook_deliveries.sql`)에 유지됩니다. `webhook_delivery_queue` 테이블은 완료될 때까지 보류 중인 페이로드, 시도 횟수 및 재시도 일정을 저장합니다. 종류 메타데이터(Slack / Discord / Telegram / 사용자 정의 페이로드 변환기)가 `070_webhooks_kind_metadata.sql` 에 의해 추가되었습니다.
 
 ## REST API
 

@@ -16,128 +16,63 @@ spracovateľský reťazec používa register, takže ďalšie ciele možno prieb
 ## 1. Ako to funguje
 
 ```
-server (dešifrovanie + overenie konfigurácie, zosúladenie kurzora)
-  → start IPC → izolovaný proces OS exportChild
-    → storage.sqlite iba na čítanie → zdieľané dotazovanie/mapovanie záznamov volaní
-      → asynchrónne načítanie artefaktov → prepare()/send() cieľa
-        → batch IPC → server uloží kurzor → ack IPC
-          → ďalšia dávka; done IPC → server zaznamená úspech
+server (decrypt + validate config, reconcile cursor)
+  → start IPC → isolated exportChild OS process
+    → read-only storage.sqlite → shared call-log query/mapping
+      → async artifact hydration → destination prepare()/send()
+        → batch IPC → server persists cursor → ack IPC
+          → next batch; done IPC → server records success
 ```
 
-- **Harmonogram** — jedna úloha cron v `JobRegistry`, `log_export`, s predvolenou hodnotou `0 * * * *` (každú hodinu,
-  UTC). Je zaregistrovaná v `src/lib/initCloudSync.ts`; možno ju prepísať pomocou `OMNIROUTE_LOG_EXPORT_CRON`.
-  Každé spustenie postupne vyexportuje čakajúce záznamy pre všetky **povolené** ciele.
-- **Kurzor** — implicitné `call_logs.rowid` v SQLite, ukladané pre každý cieľ v
-  `log_export_destinations.cursor_row_id`. `timestamp` zámerne nie je kurzorom: volajúci
-  môžu zadať vlastnú hodnotu, takže pomalá požiadavka sa môže zapísať až po rýchlejšej, ktorá začala
-  neskôr, a kurzor založený na časovej pečiatke by ju preskočil.
-- **Dávkovanie** — `batch_size` riadkov na požiadavku (predvolene 500), `max_rows_per_run` riadkov na spustenie
-  (predvolene 10000), aby sa veľké množstvo nahromadených záznamov spracovalo počas viacerých spustení namiesto blokovania jediného.
-- **Doručenie** — kurzor sa posunie až po úspešnom dokončení `send()`. Pri zlyhaní dávky zostane
-  kurzor na pôvodnom mieste, takže pri ďalšom spustení sa zopakuje odoslanie rovnakých riadkov. Zárukou je
-  doručenie aspoň raz spolu s odstraňovaním duplicít na strane cieľa, nie skutočné doručenie presne raz: BigQuery používa ako kľúč každého
-  riadka identifikátor záznamu volania, ktorý rešpektuje v rámci svojho deduplikačného okna bez úplnej záruky.
-- **Ochrana pred súbehom** — spustenie cronu a `POST .../run` môžu nastať súčasne. Cieľ,
-  ktorého export už prebieha, sa preskočí namiesto dvojitého exportu (`skipped: true` vo výsledku spustenia),
-  takže súbežné spustenie nemôže opätovne odoslať dávku ani posunúť kurzor dozadu.
-- **Obnova po vymazaní** — ak sa `cursor_row_id` ocitne nad `MAX(rowid)` (celá tabuľka bola
-  vymazaná a hodnoty rowid sa začali prideľovať odznova), vykonávací proces vráti kurzor na 0 namiesto toho, aby natrvalo prestal vidieť nové záznamy.
+- **Rozvrh** — jedna úloha cron `JobRegistry`, `log_export`, predvolená hodnota `0 * * * *` (hodinu, UTC). Registrované v `src/lib/initCloudSync.ts`; prepísať pomocou `OMNIROUTE_LOG_EXPORT_CRON`. Každý kliešť vyčerpá každý** povolené** cieľ, postupne.
+- **Cursor** — SQLite implicitné `call_logs.rowid`, pretrvávajúce na miesto určenia v `log_export_destinations.cursor_row_id`. `timestamp` schválne nie je kurzor: volajúci môžu zadať svoju vlastnú hodnotu, takže pomalú požiadavku možno zapísať za rýchlejšiu požiadavku, ktorá sa začala neskôr, a kurzor časovej pečiatky ju preskočí.
+- **Dávkovanie** — `batch_size` riadkov na požiadavku (predvolená hodnota 500), `max_rows_per_run` riadkov na spustenie (predvolená hodnota 10 000), takže veľké nevybavené položky sa vyčerpajú cez niekoľko kusov namiesto blokovania jedného.
+- **Doručenie** — kurzor sa posunie dopredu až po vyhodnotení `send()`. Neúspešná dávka ponechá kurzor tam, kde bola, takže rovnaké riadky sa zopakujú pri ďalšom spustení. Zárukou je aspoň raz plus deduplikácia na strane cieľa, nie presne raz: BigQuery označí každý riadok pomocou ID protokolu hovorov, ktoré rešpektuje na základe maximálneho úsilia v rámci vlastného okna na odstránenie duplicitných údajov.
+- **Ochrana proti prekrytiu** — cron tick a `POST .../run` môžu strieľať spolu. Cieľ, ktorý sa už vypúšťa, sa radšej preskočí ako vypustí dvakrát (`skipped: true` vo výsledku spustenia), takže súbežné spustenie nemôže znova odoslať dávku alebo zapísať kurzor dozadu.
+- **Obnova čistenia** — ak `cursor_row_id` skončí nad `MAX(rowid)` (celá tabuľka bola vyčistená a rowids reštartované), bežec sa pretočí späť na 0 namiesto toho, aby bol permanentne slepý.
 
-### Izolovaný vykonávací proces a limity
+### Izolovaný bežec a limity
 
-Každé spustenie exportu do cieľa v Node vytvorí samostatný, krátko žijúci podriadený proces OS (`child_process`
-s IPC, nie `worker_threads`). Čítanie tiel, parsovanie/serializácia dát JSON, `prepare()`
-cieľa a sieťové I/O cieľa prebiehajú v ňom, nie v slučke udalostí servera.
-Cez IPC sa prenáša iba konfigurácia a malé správy o priebehu; exportované záznamy sa nikdy nevracajú
-na server. Úloha cron aj trasa Spustiť teraz zachovávajú rovnaký verejný výsledok a ochranu pred súbehom.
+Každý cieľ spustený na Node spúšťa samostatný, krátkodobý OS podradený proces (`child_process` so IPC, nie `worker_threads`). Čítania tela, užitočné zaťaženie JSON parsing/serialization, cieľové `prepare()` a cieľová sieť I/O všetky bežia tam, nie v slučke udalostí servera. Iba konfigurácia a malé správy o priebehu prechádzajú cez IPC; exportované záznamy sa nikdy nevrátia na server. Úloha cron a trasa Spustiť teraz zachovávajú rovnaký verejný výsledok a ochranu proti prekrývaniu.
 
-Podriadený proces otvorí serverom určený súbor `DATA_DIR/storage.sqlite` iba na čítanie pomocou `node:sqlite`,
-s nastaveniami `busy_timeout=5000` a `query_only=ON`. Neimportuje žiadny databázový singleton a nevykonáva
-migrácie, zálohy ani aktualizácie SQLite. Evidencia chýbajúcich/poškodených artefaktov (vrátane
-príkazu UPDATE pre poškodený artefakt) zostáva výhradne v spracovaní detailu na riadiacom paneli. Obe vetvy zdieľajú čistý
-resolver detailov; export používa asynchrónne čítanie súborového systému a rovnaké poradie vyhľadávania artefakt → staršie
-vložené údaje → staršie údaje na disku → nič. Spustenie zachytí maximálne rowid vložených záznamov
-v okamihu, keď podriadený proces otvorí čítač; neskoršie vloženia počkajú na ďalšie spustenie. Ide o hranicu
-vkladania, nie o dlhotrvajúcu transakciu SQLite: zápisy do WAL a kontrolné body môžu počas
-čakania na sieť voľne pokračovať. Táto hranica nezmrazuje aktualizácie/odstránenia existujúcich riadkov.
+Dieťa otvorí vyriešené `DATA_DIR/storage.sqlite` servera len na čítanie pomocou `node:sqlite`, s `busy_timeout=5000` a `query_only=ON`. Neimportuje žiadne DB singleton a nevykonáva žiadne migrácie, zálohy ani aktualizácie SQLite. Účtovníctvo artefaktov Missing/corrupt (vrátane poškodeného artefaktu UPDATE) zostáva iba v ceste podrobností dashboardu. Obe cesty zdieľajú čistý rozkladač detailov; export používa asynchrónne čítanie súborového systému a rovnaký artefakt → legacy inline → legacy disk → žiadne poradie rozlíšenia. Spustenie zosníma maximálny riadok vloženia, keď dieťa otvorí svoju čítačku; neskoršie vložky čakajú na ďalší chod. Toto je hranica vloženia, nie dlhotrvajúca transakcia SQLite : zapisovače a kontrolné body WAL zostávajú počas čakania siete voľné. Updates/deletions existujúcich riadkov nie je zmrazené touto hranicou.
 
-Po každej prijatej dávke podriadený proces čaká na potvrdenie. Server najprv uloží
-kurzor pomocou `advanceLogExportCursor` a potom odošle `ack`; dovtedy sa ďalšia dávka nezačne.
-Zlyhanie odosielania, pád alebo prekročenie časového limitu zaznamená neúspech bez posunutia kurzora pre danú dávku. Predtým
-potvrdené dávky zostávajú uložené; opätovne sa môže odoslať najviac jedna nepotvrdená dávka.
-Úspech sa zaznamená až po `done` a riadnom ukončení podriadeného procesu. Pri zlyhaní sa podriadený proces ukončí
-signálom SIGTERM, po 500 ms sa prípadne použije SIGKILL a vykonávací proces počká na úplné ukončenie procesu.
+Po každej prijatej dávke dieťa čaká na potvrdenie. Server najprv udrží kurzor pomocou `advanceLogExportCursor`, potom odošle `ack`; žiadna ďalšia dávka nezačne pred ňou. Zlyhanie odosielania, zlyhanie alebo časový limit zaznamenáva zlyhanie bez presunutia tejto dávky. Predtým potvrdené dávky zostávajú záväzné; najviac jednu nepotvrdenú dávku možno znova odoslať. Úspech je zaznamenaný až po `done` a čistom detskom odchode. Zlyhania ukončia dieťa s SIGTERM, eskaláciou na SIGKILL po 500 ms a bežec čaká na ukončenie procesu.
 
-| Premenná prostredia                           | Predvolená hodnota | Účel                                                   |
-| --------------------------------------------- | ------------------ | ------------------------------------------------------ |
-| `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000             | Limit reálneho času pre každý cieľ                     |
-| `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024               | Limit priestoru old-space V8 podriadeného procesu v MB |
+| Premenná prostredia                           | Predvolené | Účel                                     |
+| --------------------------------------------- | ---------- | ---------------------------------------- |
+| `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000     | Limit nástenných hodín na miesto určenia |
+| `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024       | Detský limit V8 pre starý priestor v MB  |
 
-Neplatné, nekladné alebo neceločíselné hodnoty sa nahradia predvolenými hodnotami. Nastavenie haldy nepredstavuje celkový
-limit RSS; veľmi veľké dávky môžu aj tak vyčerpať pamäť podriadeného procesu a bezpečne ukončiť spustenie neúspechom.
-Predvolená hodnota 1024 MB ponecháva rezervu pre predvolenú dávku 500 riadkov s artefaktmi s veľkosťou 512 KiB
-a povolenými telami vrátane serializácie JSON pre BigQuery rozdelenej do blokov podľa počtu bajtov. Neznamená to, že
-dávka 10000 riadkov s telami je bezpečná. Pri vyčerpaní haldy V8 sa zaznamená zlyhanie s odporúčaním nápravy: znížte veľkosť
-dávky alebo zvýšte `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`; kurzor zostane na poslednej
-potvrdenej dávke. Historické telá uložené priamo v záznamoch alebo na disku nepodliehajú modernému limitu veľkosti artefaktov.
-Prevádzkovatelia musia RSS plánovať samostatne, najmä v kontajneroch s obmedzenou pamäťou.
+hodnoty Invalid/non-positive/non-integer používajú predvolené hodnoty. Nastavenie haldy nie je celkovým limitom RSS ; veľmi veľké dávky môžu stále vyčerpať detskú pamäť a bezpečne zlyhať spustenie. Predvolená hodnota 1024 MB ponecháva priestor pre predvolenú 500-riadkovú dávku 512 KiB artefaktov s povolenými telami, vrátane BigQuery serializácie JSON po bajtoch. Nerobí to bezpečnú dávku 10 000-radových karosérií. Vyčerpanie haldy V8 zaznamenáva žalovateľné zlyhanie: znížte veľkosť dávky alebo zvýšte `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`; kurzor zostane na poslednej potvrdenej dávke. Historické telá inline/disk nie sú zakryté krytom moderného artefaktu. Operátori musia rozpočtovať RSS oddelene, najmä v kontajneroch s obmedzenou pamäťou.
 
-Podriadený proces dedí iba vyhodnotené `DATA_DIR`, `NODE_ENV`, explicitné `TZ` (starší spôsob
-vyhodnocovania miestneho času v názvoch súborov), `ELECTRON_RUN_AS_NODE`, ak je prítomné, a nasledujúce vstupy pre odchádzajúce spojenia:
-`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (a ich varianty s malými písmenami),
-`OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`.
-Globálny dispečer Undici zdieľa so serverom vyhodnocovanie proxy výhradne z prostredia a pravidlá
-obchádzania proxy pre lokálnych hostiteľov vrátane `NO_PROXY`; neimportuje `proxyFetch.ts` ani jeho príznaky databázy či funkcií.
-Prihlasovacie údaje proxy sa odstraňujú z preposielaného výstupu a zaznamenaných chýb. Prihlasovacie údaje cieľa
-sa prenášajú iba v jednej úvodnej správe IPC, nikdy nie cez argv ani prostredie; preposielaný výstup a chyby
-dostávajú predponu a očisťujú sa. V argumentoch spustenia podriadeného procesu sa vypína iba `ExperimentalWarning`, aby sa
-upozornenie Node na SQLite neopakovalo pri každom spustení cron; ostatné typy upozornení zostávajú viditeľné.
+Dieťa zdedí iba vyriešené `DATA_DIR`, `NODE_ENV`, explicitné `TZ` (staré rozlíšenie súboru v lokálnom čase), `ELECTRON_RUN_AS_NODE` ak je prítomné, a nasledujúce výstupné vstupy: `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (a ich malé písmená), `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`. Globálny dispečer Undici zdieľa čisté rozlíšenie servera s proxy serverom a pravidlá obchádzania lokálneho hostiteľa, vrátane `NO_PROXY`; neimportuje `proxyFetch.ts` ani jeho príznaky DB/feature. Proxy poverenia sú redigované z preposlaného výstupu a zaznamenaných chýb. Cieľové poverenia putujú iba v jednej počiatočnej správe IPC, nikdy nie argv alebo prostredie; Preposielanie output/error je prednastavené a dezinfikované. V argumentoch potomka exec je zakázané iba `ExperimentalWarning`, aby sa predišlo opakovaniu varovania SQLite uzla pri každom spustení cronu; ostatné typy výstrah zostanú viditeľné.
 
-Moduly cieľov musia byť importovateľné bez závislostí od Next.js alebo závislostí určených iba pre server. Existujúca
-implementácia BigQuery už túto požiadavku spĺňa. Vyrovnávacie pamäte prístupových tokenov existujú iba počas behu podriadeného
-procesu, nie medzi jednotlivými behmi. Podporovaným behovým prostredím je Node (engines v `package.json`), ale sekcia inštalácie Bun
-v README a `Dockerfile.bun` tiež uvádzajú cestu ku kompatibilite v produkcii pomocou
-`bun:sqlite` (`src/lib/db/core.ts` / adaptéry). V prostredí Bun preto exporty zachovávajú predchádzajúci
-spôsob vykonávania v rámci procesu a jednorazovo vypíšu upozornenie: izolácia haldy a časového limitu podriadeného procesu nie je dostupná. Použite
-Node na izoláciu slučky udalostí a ochranu pred vyčerpaním pamäte; Bun sa tu nepovažuje za prostredie určené iba na vývoj.
+Cieľové moduly musia byť importovateľné bez závislostí Next.js/server-only. Existujúca implementácia BigQuery už túto zmluvu spĺňa. Vyrovnávacie pamäte prístupových tokenov trvajú iba pre podriadený beh, nie pre beh. Node je podporovaný runtime (`package.json` engine). Existuje nepodporovaná cesta kompatibility Bun s najlepším úsilím (`bun:sqlite` v `src/lib/db/core.ts` / adaptéroch a `Dockerfile.bun`), takže exporty sa pod ňou nesmú prerušiť. V rámci Bun si exporty zachovávajú predchádzajúcu procesnú cestu a vydávajú jednorazové upozornenie: izolácia podriadeného heap/timeout nie je k dispozícii. Použite Node na izoláciu slučky udalostí a OOM.
 
-Keď je zapnuté `includeBodies`, uprednostnite interval v ráde minút, napríklad
-`OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"`, namiesto hromadenia dát čakajúcich na hodinový export.
-Limity dávok a riadkov naďalej obmedzujú každý beh. Náklady na spustenie procesu vznikajú pre každý cieľ pri každom behu;
-ide o výmenu malých nákladov na spustenie za izoláciu slučky udalostí servera, nie o zníženie celkového využitia CPU.
+Keď je povolená funkcia `includeBodies`, uprednostňujte kadenciu na úrovni minút, ako napríklad `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` pred hromadením hodinového nevybaveného zaťaženia. Limity dávok a riadkov sú stále viazané na každý cyklus. Spustenie procesu sa platí za miesto určenia a spustenie; toto vymieňa malé počiatočné náklady za izoláciu slučky udalostí servera, neznižuje celkové využitie CPU.
 
-### Prenášané dáta (prompty a dokončenia)
+### Užitočné zaťaženie (výzvy a dokončenia)
 
-Export predvolene obsahuje iba súhrnné polia, ktoré zobrazuje **zoznam** protokolov. Zapnutím možnosti
-**Exportovať prompty a odpovede** (`includeBodies`) sa navyše prenáša to, čo panel **detailov**
-protokolov zobrazuje pre každé volanie:
+V predvolenom nastavení export obsahuje iba súhrnné polia Protokoly** zoznam** ukazuje. Zapína sa** Exportujte výzvy a odpovede** (`includeBodies`) dodatočne odošle to, čo denníky** detail** panel zobrazuje pre každý hovor:
 
-| Pole                             | Čo obsahuje                                                                  |
-| -------------------------------- | ---------------------------------------------------------------------------- |
-| `request_body` / `response_body` | Dáta volania tak, ako ich vykresľuje informačný panel                        |
-| `pipeline_route_decision`        | Ktorý cieľ a model smerovač vybral                                           |
-| `pipeline_client_request`        | Nespracovaná požiadavka presne tak, ako ju odoslal klient                    |
-| `pipeline_openai_request`        | Po prevode do interného formátu OpenAI                                       |
-| `pipeline_provider_request`      | V podobe skutočne odoslanej poskytovateľovi, v jeho formáte                  |
-| `pipeline_provider_response`     | Nespracovaná odpoveď poskytovateľa                                           |
-| `pipeline_client_response`       | Čo bolo vrátené volajúcemu                                                   |
-| `pipeline_error`                 | Podrobnosti o chybe na úrovni spracovateľského reťazca pri neúspešnom volaní |
-| `bodies_truncated`               | Pravda, ak niektoré z uvedených polí dosiahlo `maxBodyBytes`                 |
+| Pole                             | Čo to drží                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| `request_body` / `response_body` | Užitočné zaťaženie hovoru sa zobrazuje tak, ako ho zobrazuje prístrojová doska |
+| `pipeline_route_decision`        | Ktorý cieľ a model smerovač vybral                                             |
+| `pipeline_client_request`        | Surová požiadavka presne tak, ako ju klient poslal                             |
+| `pipeline_openai_request`        | Po preložení do vnútorného tvaru OpenAI                                        |
+| `pipeline_provider_request`      | Ako sa skutočne odoslalo proti prúdu, v dialekte poskytovateľa                 |
+| `pipeline_provider_response`     | Surová odozva proti prúdu                                                      |
+| `pipeline_client_response`       | Čo bolo vrátené volajúcemu                                                     |
+| `pipeline_error`                 | Podrobnosti o chybe na úrovni kanála pre neúspešné volanie                     |
+| `bodies_truncated`               | Pravda, keď ktorékoľvek pole vyššie zasiahne `maxBodyBytes`                    |
 
-Ide o obsah promptov, preto je táto možnosť **predvolene vypnutá** a zámerne sa volí pre každý cieľ osobitne.
-Odosiela sa to, čo zobrazuje informačný panel, pretože export a `getCallLogById` zdieľajú vyhodnocovanie
-detailov: z prenášaných dát
-sa už pri zápise odstraňujú osobné údaje a tajné informácie a volanie vykonané pomocou
-kľúča API s `noLog` neukladá žiadne dáta volania, takže nie je čo exportovať.
+Toto je rýchly obsah, tak to je** predvolene vypnuté** a zámerne výber podľa destinácie. To, čo sa dodáva, je to, čo ukazuje tabuľka, pretože export a `getCallLogById` zdieľajú rozlíšenie detailov: užitočné zaťaženia sú už pri písaní dezinfikované PII a upravené tajne a volanie uskutočnené pomocou kľúča `noLog` API neuchováva žiadne užitočné zaťaženie, takže nie je čo exportovať.
 
-Dáta volania sa načítavajú pre každý riadok z artefaktu v súborovom systéme, takže dopĺňanie dát prebieha iba pre ciele,
-ktoré o ne požiadali. Pri chýbajúcom alebo poškodenom artefakte sa exportuje jeho súhrn s hodnotami null namiesto dát volania,
-namiesto toho, aby zlyhala celá dávka a kurzor sa nemohol posunúť ďalej.
+Užitočné zaťaženia sa čítajú po riadkoch z artefaktu súborového systému, takže hydratácia prebieha len pre ciele, ktoré si to vyžiadali. Chýbajúci alebo poškodený artefakt exportuje svoj súhrn s nulovým užitočným zaťažením namiesto toho, aby zlyhal v dávke a uviaznul kurzor.
 
-`maxBodyBytes` (predvolene 262144) obmedzuje každé pole. Dlhšie dáta sa **skrátia namiesto
-zahodenia** — aj skrátený prompt stále odpovedá na otázku „čo sa požadovalo“ — a riadok sa označí príznakom
-`bodies_truncated`. Priebežné zmeny streamované po jednotlivých blokoch sa neexportujú; zostavená odpoveď je
-už v `pipeline_provider_response` a `pipeline_client_response`.
+`maxBodyBytes` (predvolená hodnota 262144) uzatvára každé pole. Dlhšie užitočné zaťaženia sú** skôr skrátené ako vypustené** — orezaná výzva stále odpovedá na otázku „čo bolo požiadané“ — a riadok je označený príznakom `bodies_truncated`. Streamované delty po kúskoch sa neexportujú; zostavená odpoveď je už v `pipeline_provider_response` a `pipeline_client_response`.
 
 ---
 
@@ -199,140 +134,155 @@ na základe vrátených deskriptorov polí, takže nový cieľ nevyžaduje žiad
 
 Konfiguračné kľúče (`type: "bigquery"`):
 
-| Kľúč                 | Poznámky                                                                   |
-| -------------------- | -------------------------------------------------------------------------- |
-| `projectId`          | Projekt GCP obsahujúci množinu údajov                                      |
-| `datasetId`          | `[A-Za-z0-9_]+`                                                            |
-| `tableId`            | `[A-Za-z0-9_]+`                                                            |
-| `location`           | Používa sa iba pri vytváraní množiny údajov (predvolene `EU`)              |
-| `serviceAccountJson` | Kľúč servisného účtu. Tajný údaj: šifrovaný pri uložení, nikdy sa nevracia |
-| `autoCreate`         | Vytvoriť množinu údajov a tabuľku pri prvom exporte (predvolene `true`)    |
+| Kľúč                 | Poznámky                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| `projectId`          | GCP projekt obsahujúci dataset                                                                          |
+| `datasetId`          | `[A-Za-z0-9_]+`                                                                                         |
+| `tableId`            | `[A-Za-z0-9_]+`                                                                                         |
+| `location`           | Používa sa iba vtedy, keď je potrebné vytvoriť dataset (predvolene `EU`)                                |
+| `serviceAccountJson` | Kľúč účtu služby. Tajné: šifrované v pokoji, nikdy sa nevracia                                          |
+| `autoCreate`         | Vytvorí chýbajúci dataset/tabuľku; podmienečne pridá nullable stĺpce usage-evidence (predvolene `true`) |
 
-Servisný účet potrebuje oprávnenie `bigquery.tables.updateData` pre cieľovú tabuľku a tiež
+Účet služby potrebuje oprávnenie `bigquery.tables.updateData` v cieľovej tabuľke a tiež
 `bigquery.datasets.create` / `bigquery.tables.create`, keď je zapnuté `autoCreate`.
+Aktualizácia existujúcej tabuľky s cieľom pridať dve nullable polia usage-evidence tiež vyžaduje
+`bigquery.tables.update`. Chýbajúce oprávnenie zlyhá export bez posunutia kurzora.
 
-Nakonfigurovaná dávka je jednotkou **kurzora**, nie požiadavky HTTP: `send()` ju rozdelí na volania insertAll
-s najviac 500 riadkami, takže ani veľká hodnota `batch_size` neprekročí limit požiadavky BigQuery 10 MB.
-Pri dočasných stavoch (408/429/500/502/503/504) sa pokus opakuje najviac trikrát s exponenciálne
-rastúcim oneskorením a s rovnakými insertIds; chyby autentifikácie a schémy vyvolajú výnimku už pri prvom pokuse,
-aby sa zbytočne nemrhal časom behu.
+Konfigurovaná dávka je jednotka **kurzora**, nie HTTP: `send()` ju rozdelí na volania insertAll
+s najviac 500 riadkami, takže veľká hodnota `batch_size` nemôže prekročiť limit požiadavky
+BigQuery 10 MB. Dočasné stavy (408/429/500/502/503/504) sa opakujú najviac trikrát s exponenciálnym
+spätným odskokom a s opätovným použitím rovnakých insertIds; zlyhania autentifikácie a schémy
+vyvolajú chybu pri prvom pokuse namiesto toho, aby spotrebovali celé spustenie.
 
-Práve vytvorená tabuľka ešte nie je viditeľná pre koncový bod streamovania, ktorý niekoľko sekúnd
-odpovedá kódom 404. Pri tomto kóde 404 sa pokus opakuje, ale **iba ak bola tabuľka vytvorená počas tohto behu** —
-ak tabuľka skutočne chýba, operácia naďalej okamžite zlyhá. Upozorňujeme, že opätovné vytvorenie tabuľky s názvom,
-ktorý bol nedávno odstránený, spôsobí, že BigQuery bude niekoľko minút odmietať streamované vkladanie; ide o
-vlastnosť postupu odstránenia a následného opätovného vytvorenia, preto radšej použite nový názov tabuľky namiesto jej odstránenia a opätovného pridania.
+Tabuľka vytvorená pred chvíľou ešte nie je viditeľná pre streamingový endpoint, ktorý niekoľko
+sekúnd odpovedá stavom 404. Tento stav sa opakuje, ale **iba vtedy, keď táto dávka vytvorila tabuľku** —
+skutočne chýbajúca tabuľka zlyhá okamžite. Upozorňujeme, že opätovné vytvorenie tabuľky pod názvom,
+ktorý bol nedávno odstránený, spôsobí, že BigQuery niekoľko minút odmieta streamingové vloženia;
+ide o vlastnosť operácie odstránenia a opätovného vytvorenia, preto namiesto odstránenia a opätovného
+pridania uprednostnite nový názov tabuľky.
 
-**Čiastočné zlyhanie sa vracia ako HTTP 200 s neprázdnym `insertErrors[]`.** Považuje sa za
-zlyhanie a vyvolá výnimku, čím sa zabráni posunu kurzora za riadky, ktoré BigQuery nikdy
-neprijalo; `tests/unit/log-export-bigquery.test.ts` toto správanie overuje.
+**Čiastočné zlyhanie prichádza ako HTTP 200 s neprázdnym `insertErrors[]`.** Považuje sa to za
+zlyhanie a vyvolá chybu, čím sa zabráni posunutiu kurzora za riadky, ktoré BigQuery nikdy neprijal;
+správanie je overené v `tests/unit/log-export-bigquery.test.ts`.
 
-Prenos používa priamo REST — vlastnoručne podpísané tvrdenie RS256 sa vymení za prístupový token na adrese
-`https://oauth2.googleapis.com/token` a riadky sa potom odosielajú do `tabledata.insertAll`. Žiadne Google SDK sa
-nepridáva. Prístupové tokeny sa ukladajú do vyrovnávacej pamäte v rámci procesu pre každú dvojicu (servisný účet, rozsah oprávnení).
+Prenos používa obyčajný REST — self-signed tvrdenie RS256 sa vymení za prístupový token na adrese
+`https://oauth2.googleapis.com/token`, potom sa riadky odošlú do `tabledata.insertAll`. Žiadny Google SDK
+sa nepridáva. Prístupové tokeny sa ukladajú do vyrovnávacej pamäte v rámci procesu podľa dvojice
+(účet služby, rozsah).
 
-Vytvorená tabuľka obsahuje jeden stĺpec pre každé pole na karte Logs a navyše `exported_at` a jej usporiadanie
-zodpovedá tomu, ako sa záznamy volaní skutočne vyhľadávajú:
+Vytvorená tabuľka obsahuje jeden stĺpec pre každé pole z karty Logs a tiež `exported_at` a je
+navrhnutá podľa toho, ako sa protokoly volaní v skutočnosti dotazujú:
 
-- **Rozdelenie na denné partície podľa `timestamp`**, takže dopyt ohraničený dátumom prehľadáva iba príslušné dni.
-- **Zoskupenie podľa `api_key_name`, `provider`, `model`, `status`** (v tomto poradí), takže filtrovanie podľa
-  toho, kto volanie spustil, kam smerovalo alebo či zlyhalo, vynecháva bloky v rámci každej partície. BigQuery
-  povoľuje najviac štyri stĺpce zoskupenia a na poradí záleží: filter iba podľa `api_key_name`
-  umožňuje vynechávanie blokov, filter iba podľa `status` nie.
-- **Voliteľná doba uchovávania partícií** prostredníctvom `partitionExpirationDays` (0 zachová všetko), ktorá sa uplatní
-  pri vytvorení tabuľky.
+- **Rozdelená podľa dní na základe `timestamp`**, takže dotaz obmedzený dátumom prehľadáva iba tieto dni.
+- **Klastrovaná podľa `api_key_name`, `provider`, `model`, `status`** (v tomto poradí), takže filtrovanie podľa
+  toho, kto ju spustil, kam smerovala alebo či zlyhala, orezáva bloky v rámci každého oddielu. BigQuery
+  povoľuje najviac štyri klastrovacie stĺpce a na poradí záleží: filter iba na `api_key_name`
+  orezáva bloky, filter iba na `status` nie.
+- **Voliteľné uchovávanie oddielov** prostredníctvom `partitionExpirationDays` (hodnota 0 uchováva všetko),
+  použité pri vytvorení tabuľky.
 
-Obe nastavenia sa uplatňujú pri vytvorení. Existujúca tabuľka si zachová svoje pôvodné usporiadanie, takže
-ak ich chcete využiť, nastavte v cieli nový identifikátor tabuľky.
+Obe nastavenia sa uplatnia pri vytvorení. Existujúca tabuľka si zachová svoje aktuálne usporiadanie,
+preto ak ich chcete prijať, nasmerujte cieľ na nové ID tabuľky.
 
-`tests/unit/log-export-bigquery.test.ts` overuje, že mapovanie a schéma tabuľky zostávajú
-zosúladené, takže nový stĺpec záznamu volania sa pri exporte nemôže potichu vynechať.
+`tests/unit/log-export-bigquery.test.ts` overuje, že mapovač a schéma tabuľky zostávajú zosúladené,
+takže nový stĺpec protokolu volania nemožno pri exporte ticho vynechať.
 
-Dávky sa delia podľa **oboch** kritérií: počtu riadkov aj počtu serializovaných bajtov. Samotný počet riadkov nestačí,
-keď sa exportujú aj dátové obsahy: 500 riadkov obsahujúcich prompty môže mať desiatky megabajtov a insertAll
-odmietne požiadavku väčšiu než 10 MB. Časť dávky sa uzavrie pri dosiahnutí 500 riadkov alebo 9 MB, podľa toho, čo nastane skôr.
+Dávky sa rozdeľujú podľa **počtu riadkov aj serializovaných bajtov**. Samotný počet riadkov nestačí,
+keď sa exportujú payloady: 500 riadkov obsahujúcich prompty môže mať desiatky megabajtov a insertAll
+odmieta požiadavku väčšiu než 10 MB. Časti sa uzatvárajú pri 500 riadkoch alebo 9 MB, podľa toho,
+čo nastane skôr.
 
 ---
 
-## 5. Cieľ pre stopy OTLP/HTTP
+## 5. Cieľové umiestnenie trás OTLP/HTTP
 
-Konfigurácia používa `type: "otlp-http"`. Ide o plánovaný export uložených
-záznamov volaní s kurzorom, nie o priebežný výstup udalostí smerovania bez záruky doručenia v
-`open-sse/services/routing/otel.ts`. Nečíta ani nemení premenné prostredia,
-časovače ani vyrovnávacie pamäte tohto výstupu. Zapnutie oboch môže vytvárať dva nezávislé druhy spanov;
-na odlíšenie týchto spanov zo záznamov volaní použite rozsah inštrumentácie `omniroute.log-export`.
+Konfigurácia používa `type: "otlp-http"`. Ide o plánovaný export trvalých protokolov
+volaní podporovaný kurzorom, nie o best-effort sink živých smerovacích udalostí v
+`open-sse/services/routing/otel.ts`. Nečíta ani nemení premenné prostredia, časovače
+ani buffery tohto sinku. Povolenie oboch môže vytvoriť dva nezávislé druhy spanov;
+na ich rozlíšenie použite inštrumentačný scope `omniroute.log-export` pre tieto spany
+protokolov volaní.
 
-| Kľúč                     | Predvolená hodnota / účel                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------ |
-| `endpoint`               | Povinná úplná HTTP(S) URL pre stopy; prípona `/v1/traces` sa nepridáva               |
-| `headers`                | Voliteľné riadky `Name: value` alebo objekt JSON s reťazcami; šifrované              |
-| `requestHeaderAllowlist` | Prázdne (vypnuté); názvy/prefixy hlavičiek klienta zaznamenávané ako atribúty spanov |
-| `serviceName`            | `omniroute`; atribút zdroja `service.name`                                           |
-| `langfuseMapping`        | `false`; pridáva atribúty generovania/relácie/používateľa pre Langfuse               |
-| `identity`               | `pseudonymous`, `keyName` alebo `none`                                               |
-| `paths`                  | `/v1/chat/completions`, `/v1/responses`, `/v1/messages`                              |
-| `timeoutMs`              | `30000` na jeden pokus HTTP                                                          |
-| `environment`            | Nenastavené; voliteľný atribút `langfuse.environment`                                |
+| Kľúč                     | Predvolené nastavenie / účel                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| `endpoint`               | Vyžaduje úplnú URL trás HTTP(S); prípona `/v1/traces` sa nepridáva                        |
+| `headers`                | Voliteľné riadky `Name: value` alebo objekt JSON s reťazcami; šifrované                   |
+| `requestHeaderAllowlist` | Prázdne (vypnuté); názvy/prefixy hlavičiek klienta, ktoré sa zachytia ako atribúty spanov |
+| `serviceName`            | `omniroute`; zdroj `service.name`                                                         |
+| `langfuseMapping`        | `false`; pridáva atribúty generovania relácie/používateľa Langfuse                        |
+| `identity`               | `pseudonymous`, `keyName` alebo `none`                                                    |
+| `paths`                  | `/v1/chat/completions`, `/v1/responses`, `/v1/messages`                                   |
+| `timeoutMs`              | `30000` na každý pokus HTTP                                                               |
+| `environment`            | Nenastavené; voliteľné `langfuse.environment`                                             |
 
-Všeobecný prehľad zobrazuje tieto polia. `paths` prijíma pole cez API alebo textové pole
-s presnými cestami oddelenými novými riadkami/čiarkami. Cesty pre embeddingy, preusporiadanie a ďalšie operácie sa
-preskakujú, pokiaľ nie sú výslovne povolené. Aj preskočené riadky posúvajú kurzor; počítadlá
-`exported`/`exportedTotal` existujúceho vykonávacieho procesu počítajú spracované zdrojové riadky vrátane filtrovaných
-riadkov, nie prijaté spany. Filtrovanie prebieha v podriadenom procese bez zmeny jeho
-kontraktu IPC/kurzora.
+Generický dashboard zobrazuje tieto polia. `paths` prijíma pole API alebo textové pole
+s presnými cestami oddelenými novými riadkami/čiarkami. Embeddings, rerank a ďalšie
+cesty sa preskočia, ak nie sú explicitne povolené. Preskočené riadky stále posúvajú
+kurzor; počítadlá `exported`/`exportedTotal` existujúceho runnera počítajú spracované
+zdrojové riadky vrátane filtrovaných riadkov, nie prijaté spany. Filtrovanie sa vykonáva
+v child procese bez zmeny jeho kontraktu IPC/kurzora.
 
-Overovanie URL používa pomocnú funkciu `parseAndValidateNonMetadataUrl`, ktorá nevyžaduje databázu, zo súboru
+Overovanie URL používa pomocnú funkciu bez závislosti od DB
+`parseAndValidateNonMetadataUrl` zo súboru
 `src/shared/network/outboundUrlGuard.ts`: politiku `block-metadata`. Má rovnaké
-bezpodmienečné kontroly metadát/protokolu/vložených prihlasovacích údajov ako validátor webhookov
-s povolenými súkromnými URL, ale zámerne povoľuje ciele localhost/LAN bez globálneho
-prepísania príznaku funkcie. To umožňuje používať koncové body Langfuse, Phoenix, Tempo a Collector
-na vlastnej infraštruktúre vrátane súkromných koncových bodov HTTP. Hostitelia cloudových metadát sú vždy blokovaní.
-Presmerovania sa nenasledujú, takže kolektor nemôže presmerovať prihlasovacie údaje na iného hostiteľa.
-Rovnako ako existujúca lexikálna ochrana URL ani táto nefixuje výsledok prekladu DNS; konfigurujte iba
-hostiteľov pod kontrolou prevádzkovateľa. Ak koncový bod nie je v dôveryhodnej sieti, uprednostnite HTTPS.
+bezpodmienečné kontroly metadát/protokolu/vložených prihlasovacích údajov ako validátor
+webhookov, pričom privátne URL sú povolené, ale zámerne povoľuje ciele localhost/LAN
+bez globálneho prepísania príznaku funkcie. To umožňuje koncové body self-hosted
+Langfuse, Phoenix, Tempo a Collector vrátane privátnych koncových bodov HTTP. Hostitelia
+cloudových metadát sú vždy blokovaní. Presmerovania sa nesledujú, takže collector
+nemôže presmerovať prihlasovacie údaje na iného hostiteľa. Rovnako ako existujúca
+lexikálna ochrana URL, ani táto ochrana nepripína rozlíšenie DNS; konfigurujte iba
+hostiteľov kontrolovaných operátorom. Ak koncový bod nie je v dôveryhodnej sieti,
+uprednostnite HTTPS.
 
-### Prenášané dáta a doručovanie
+### Užitočné dáta a doručovanie
 
-OTLP/HTTP JSON (`ExportTraceServiceRequest`, `Content-Type: application/json`) prenáša jeden
-span typu CLIENT na každý povolený riadok, pomenovaný podľa presnej cesty požiadavky. Pomenovanie podľa cesty odlišuje
-Chat Completions, Responses a Messages bez vkladania údajov o modeli alebo identite do
-názvu spanu. Atribúty zdroja zahŕňajú `service.name` a `service.version` balíka.
+OTLP/HTTP JSON (`ExportTraceServiceRequest`, `Content-Type: application/json`) prenáša
+jeden span CLIENT pre každý povolený riadok, pomenovaný podľa jeho presnej cesty
+požiadavky. Pomenovanie podľa cesty rozlišuje Chat Completions, Responses a Messages
+bez vloženia údajov o modeli alebo identite do názvu spanu. Atribúty zdroja zahŕňajú
+`service.name` a `service.version` balíka.
 
-Bežný mechanizmus zaznamenávania pokusov o chat (`open-sse/handlers/chatCore/attemptLogging.ts`) zapisuje
+Bežný logger pokusov chatu (`open-sse/handlers/chatCore/attemptLogging.ts`) zapisuje
 `duration = Date.now() - startTime` pri dokončení a neposkytuje časovú pečiatku;
-`saveCallLogOperation` v `src/lib/usage/callLogs.ts` predvolene nastavuje časovú pečiatku na čas zápisu
-(dokončenia). Export preto nastavuje koniec = časová pečiatka riadka a začiatok = koniec − trvanie
-(milisekundy prevedené na nanosekundy v desiatkovom zápise). Aj historické časové pečiatky dodané volajúcim
-sa zachovávajú ako čas ukončenia; neexistuje rozlíšenie začiatku/dokončenia pre jednotlivé riadky.
-Trvanie s hodnotou null sa zmení na nulu. Neplatné/chýbajúce časové pečiatky spôsobia zlyhanie dávky namiesto vytvorenia
-nedeterministických spanov. `ttftMs` môže mať hodnotu null a mapuje sa na `omniroute.ttft_ms`.
+`saveCallLogOperation` v `src/lib/usage/callLogs.ts` predvolene nastavuje časovú pečiatku
+na čas zápisu (dokončenia). Export preto nastavuje koniec na časovú pečiatku riadku
+a začiatok na koniec − trvanie (v milisekundách prevedené na desiatkové nanosekundy).
+Historické časové pečiatky zadané volajúcim sa tiež zachovajú ako čas konca; neexistuje
+rozlíšenie začiatku/dokončenia na úrovni jednotlivých riadkov. Hodnota null pre trvanie
+sa zmení na nulu. Neplatné/chýbajúce časové pečiatky spôsobia zlyhanie dávky namiesto
+vytvorenia nedeterministických spanov. `ttftMs` môže mať hodnotu null a mapuje sa na
+`omniroute.ttft_ms`.
 
-Atribúty zahŕňajú `gen_ai.operation.name="chat"`, poskytovateľa, požadovaný model/model odpovede,
-vstupné/výstupné tokeny, voliteľné tokeny čítania z vyrovnávacej pamäte/vytvárania vyrovnávacej pamäte/uvažovania, stav HTTP,
-kombináciu, zdroj vyrovnávacej pamäte, značku relácie a korelačný identifikátor. Celočíselné hodnoty OTLP a časové pečiatky
-sú reťazce v desiatkovom zápise; reťazce, booleovské hodnoty a desatinné čísla používajú svoje natívne varianty hodnôt
-OTLP. Chybové spany majú stav ERROR a sanitizovanú stavovú správu. Kanonický
-záznam neobsahuje URL nadradeného hostiteľa, preto sa `server.address` vynecháva, aby sa kolektor nesprávne
-neoznačil ako server modelu. Náklady sa neexportujú.
+Atribúty zahŕňajú `gen_ai.operation.name="chat"`, poskytovateľa, požadovaný/vrátený
+model, vstupné/výstupné tokeny, voliteľné tokeny načítania/vytvorenia cache a tokeny
+reasoningu, stav HTTP, kombináciu, zdroj cache, značku relácie a ID korelácie. Celočíselné
+hodnoty a časové pečiatky OTLP sú desiatkové reťazce; reťazce, booleany a zlomkové čísla
+používajú natívne varianty hodnôt OTLP. Chybové spany majú stav ERROR a vyčistenú správu
+stavu. Kanonický záznam neobsahuje URL hostiteľa upstreamu, preto sa `server.address`
+vynecháva namiesto nesprávnej identifikácie collectora ako servera modelu. Cena sa
+neexportuje.
 
-Obsah sa načítava iba pri `includeBodies=true`. Pri `langfuseMapping=false`
-obsahujú `gen_ai.input.messages` / `gen_ai.output.messages` sanitizovaný JSON tela požiadavky/odpovede
-tak, ako ho ukladá OmniRoute (v kanonickom tvare, ak sa dá analyzovať), nie pole správ
-upravené podľa sémantických konvencií. Skrátené telá/telá mimo formátu JSON zostávajú obyčajným textom. Pri `langfuseMapping=true`
-sa telá odosielajú iba ako `langfuse.observation.input` / `langfuse.observation.output`;
-atribúty `gen_ai.*.messages` sa vynechávajú, takže každé telo sa odošle raz. Oba režimy
-preberajú `maxBodyBytes` z existujúceho postupu načítavania obsahu;
+Obsah sa načíta iba v prípade `includeBodies=true`. Pri
+`langfuseMapping=false` obsahujú `gen_ai.input.messages` / `gen_ai.output.messages`
+vyčistené JSON tela požiadavky/odpovede tak, ako ich uložil OmniRoute (kanonizované,
+ak sa dajú analyzovať), nie preformátované pole správ semconv. Skrátené/ne-JSON telá
+zostávajú nespracovaným textom. Pri `langfuseMapping=true` sa telá emitujú iba ako
+`langfuse.observation.input` / `langfuse.observation.output`; atribúty
+`gen_ai.*.messages` sa vynechávajú, aby sa každé telo odoslalo iba raz. Oba režimy
+dedia `maxBodyBytes` z existujúcej cesty načítania;
 `omniroute.bodies_truncated=true` označuje skrátenie.
-Tento cieľ nepridáva žiadne ďalšie snímky spracovateľského reťazca ani čítanie nesanitizovaných artefaktov;
-voliteľné zaznamenávanie hlavičiek požiadaviek používa existujúcu načítanú snímku klienta opísanú nižšie.
-Pri exporte tiel použite interval v minútach, napríklad `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"`,
-namiesto hromadenia hodinového objemu nespracovaných záznamov.
+Tento cieľ nepridáva žiadne ďalšie snímky pipeline ani načítania nevyčistených artefaktov;
+voliteľné zachytávanie hlavičiek požiadavky používa existujúcu načítanú snímku klienta
+opísanú nižšie. Pri exporte tiel používajte minútovú frekvenciu, napríklad
+`OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"`, namiesto hromadenia hodinového backlogu.
 
-### Voliteľné hlavičky požiadaviek klienta
+### Voliteľné hlavičky požiadavky klienta
 
-Zaznamenávanie hlavičiek je **predvolene vypnuté**. Nastavte `requestHeaderAllowlist` v konfigurácii cieľa
-a zapnite **Exportovať prompty a odpovede** (`includeBodies: true` v cieli).
-Zoznam povolených položiek prijíma pole cez API alebo textové pole s názvami oddelenými novými riadkami/čiarkami:
+Zachytávanie hlavičiek je **predvolene vypnuté**. Nastavte `requestHeaderAllowlist`
+v konfigurácii cieľa a povoľte **Export prompts and responses**
+(`includeBodies: true` v cieli).
+Allowlist prijíma pole API alebo textové pole s názvami oddelenými novými riadkami/čiarkami:
 
 ```json
 {
@@ -340,77 +290,78 @@ Zoznam povolených položiek prijíma pole cez API alebo textové pole s názvam
 }
 ```
 
-Názvy sa porovnávajú presne bez rozlišovania veľkých a malých písmen, pokiaľ jediný koncový znak `*` nevyberá neprázdny
-prefix názvu hlavičky. Samostatný znak `*`, vnorené zástupné znaky a neplatné názvy hlavičiek HTTP sa odmietajú.
-Povolených je najviac 64 selektorov, každý s názvom/prefixom s dĺžkou najviac 256 bajtov ASCII.
-Toto nastavenie je oddelené od `headers`, ktoré slúži na autentifikáciu exportéra voči kolektoru.
+Názvy sa porovnávajú bez rozlíšenia veľkosti písmen a presne, s výnimkou jediného koncového znaku `*`, ktorý vyberá neprázdnu
+predponu názvu hlavičky. Samostatný znak `*`, vložené zástupné znaky a neplatné názvy hlavičiek HTTP sa odmietajú.
+Existuje najviac 64 selektorov, pričom každý z nich má názov alebo predponu s dĺžkou najviac 256 bajtov ASCII.
+Toto nastavenie je oddelené od `headers`, ktoré overuje exportér voči kolektoru.
 
-Zachytávanie číta iba `pipeline_client_request`, naplnené z `clientRawRequest` (alebo staršieho `clientRequest`)
-uloženého podrobného záznamu pipeline. Nikdy nepoužíva hlavičky požiadavky poskytovateľa ako náhradný zdroj.
-Pri zaznamenaní požiadavky muselo byť zapnuté podrobné protokolovanie pipeline. Ak je
-`includeBodies` vypnuté alebo ak JSON snímky klienta chýba, je poškodený či orezaný, nevytvoria sa žiadne
-atribúty hlavičiek. Zvýšenie `maxBodyBytes` môže zabrániť orezaniu snímky pri exporte;
-nedokáže však obnoviť podrobnosti, ktoré sa nikdy neuložili. Snímka väčšia než 1 MiB alebo obsahujúca viac než
-256 položiek hlavičiek sa ignoruje. Existujúci export promptov/odpovedí zostáva zapnutý súbežne
-so zachytávaním hlavičiek; zoznam povolených položiek neposkytuje režim hydratácie iba pre hlavičky.
+Zachytávanie číta iba z `pipeline_client_request`, naplneného z uloženého podrobného pipeline pomocou
+`clientRawRequest` (alebo staršieho `clientRequest`). Nikdy sa nepoužijú hlavičky požiadavky poskytovateľa ako
+záložný zdroj. Podrobné zaznamenávanie pipeline muselo byť povolené v čase zaznamenania požiadavky. Ak je
+`includeBodies` zakázané alebo chýba, je poškodený či skrátený JSON snímky klienta, žiadne atribúty hlavičiek sa
+nevygenerujú. Zvýšenie `maxBodyBytes` môže zabrániť skráteniu snímky v čase exportu; nedokáže obnoviť podrobnosti,
+ktoré sa nikdy neuložili. Snímka väčšia než 1 MiB alebo obsahujúca viac než 256 položiek hlavičiek sa ignoruje.
+Existujúci export požiadaviek a odpovedí zostáva povolený spolu so zachytávaním hlavičiek; zoznam povolených
+hlavičiek neposkytuje režim hydratácie iba hlavičiek.
 
-Vybrané hodnoty sa stanú poľami reťazcov OTLP `http.request.header.<full lowercase header name>`,
-a to aj v prípade jediného reťazca. Napríklad `X-OmniRoute-Meta-Team: example-team` sa zmení na
+Vybrané hodnoty sa stanú poľami reťazcov OTLP
+`http.request.header.<full lowercase header name>`, a to aj v prípade jedného reťazca. Napríklad
+`X-OmniRoute-Meta-Team: example-team` sa stane poľom
 `http.request.header.x-omniroute-meta-team` s hodnotou
 `{"arrayValue":{"values":[{"stringValue":"example-team"}]}}`.
-Zachová sa celý prefix: ide o bežné hlavičky bez analýzy obchodných polí alebo
-konverzie na `omniroute.metadata.*` / metadáta Langfuse. `langfuseMapping` nemení sémantiku
-hlavičiek. Vybraná hlavička `User-Agent` s jedinou hodnotou nastaví aj štandardný skalárny atribút
-`user_agent.original`. Čiarky v rámci jednej hodnoty sa nepoužívajú na rozdelenie. Varianty líšiace sa veľkosťou písmen sa zlúčia v poradí uložených
-položiek; akýkoľvek neplatný variant spôsobí vynechanie celej hlavičky. Atribúty sú zoradené podľa názvu prepísaného na malé písmená.
+Celá predpona sa zachová: ide o bežné hlavičky bez analýzy obchodných polí a bez konverzie na
+`omniroute.metadata.*` alebo metadáta Langfuse. `langfuseMapping` nemení sémantiku hlavičiek. Vybraná hlavička
+`User-Agent` s jedinou hodnotou zároveň nastaví štandardné skalárne pole `user_agent.original`. Čiarky v rámci
+jednej hodnoty sa nerozdeľujú. Varianty s rôznou veľkosťou písmen sa zlúčia v poradí uložených položiek; akýkoľvek
+neplatný variant spôsobí vynechanie celej danej hlavičky. Atribúty sú usporiadané podľa názvu prevedeného na malé
+písmená.
 
-Hlavičky Authorization, Proxy-Authorization, Cookie, Set-Cookie, hlavičky s kľúčmi API, názvy obsahujúce
-značky auth/token/secret/password/credential a interné prihlasovacie údaje brány sú vždy
-vylúčené, aj keď sú vybrané alebo čiastočne maskované v úložisku. Známe vzory prihlasovacích údajov využívajú
-zdieľaný detektor prihlasovacích údajov; značky redakcie sa vynechávajú, neexportujú sa ako bezpečné hodnoty.
-Prijímajú sa iba reťazce a neprázdne polia reťazcov; čísla ani objekty sa automaticky nekonvertujú.
-Neplatné názvy, kľúče prototypu, riadiace znaky (okrem vodorovného tabulátora) a nesprávne vytvorený Unicode
-sa ignorujú bez zlyhania dávky alebo uvedenia ich obsahu v chybách.
+Hlavičky Authorization, Proxy-Authorization, Cookie, Set-Cookie, hlavičky s API kľúčmi, názvy obsahujúce
+značky auth/token/secret/password/credential a interné poverenia brány sa vždy vylúčia, aj keď sú vybrané alebo
+v úložisku čiastočne zamaskované. Známe vzory poverení opätovne používajú zdieľaný detektor poverení; značky
+redakcie sa vynechajú a neexportujú sa ako bezpečné hodnoty. Akceptujú sa iba reťazce a neprázdne polia reťazcov;
+čísla ani objekty sa nekonvertujú. Neplatné názvy, kľúče prototypu, riadiace znaky (okrem horizontálneho tabulátora)
+a chybne vytvorený Unicode sa ignorujú bez zlyhania dávky alebo odrazenia ich obsahu v chybách.
 
-Každý span zachytí najviac 32 hlavičiek, 16 hodnôt na hlavičku, 4096 bajtov UTF-8 na hodnotu
-a celkovo 16384 bajtov UTF-8 v názvoch a hodnotách zachytených hlavičiek. Príliš veľké alebo neplatné hlavičky
-sa vynechajú celé, neorezávajú sa. Výber je rozhodnutím prevádzkovateľa v oblasti ochrany súkromia: aj zdanlivo bezpečné názvy
-môžu obsahovať osobné údaje a tieto obmedzenia/detektory nie sú univerzálnym nástrojom na odstraňovanie osobných údajov.
+Každé rozpätie zachytí najviac 32 hlavičiek, 16 hodnôt na hlavičku, 4096 bajtov UTF-8 na hodnotu
+a celkovo 16384 bajtov UTF-8 naprieč zachytenými názvami hlavičiek a hodnotami. Príliš veľké alebo neplatné
+hlavičky sa vynechajú celé, neskracujú sa. Výber je rozhodnutím prevádzkovateľa týkajúcim sa ochrany súkromia:
+aj názvy, ktoré vyzerajú bezpečne, môžu obsahovať osobné údaje a tieto limity ani detektory nie sú všeobecným
+nástrojom na odstránenie PII.
 
 ### Limity doručovania
 
-Požiadavky sú obmedzené na 500 spanov a 4 MiB JSON v UTF-8 vrátane obálky.
-Veľkosť každého povoleného spanu sa skontroluje pred prvou požiadavkou dávky kurzora. Ak jednotlivý
-span prekračuje limit, neodošle sa žiadna časť danej dávky a operácia zlyhá s odporúčaním znížiť
-`maxBodyBytes`; span sa nevynechá bez upozornenia. Predbežná kontrola uchováva iba odkazy na záznamy a
-počty bajtov, pričom každý dočasný span/JSON zahodí; spany sa znovu zostavujú pre časti s obmedzenou veľkosťou
-namiesto uchovávania druhej serializovanej kópie dávky. Pri HTTP 408/429/5xx, zlyhaniach siete a prekročení časového limitu sa vykonajú najviac
-tri pokusy s exponenciálnym oneskorením 250/500 ms. Sekundy alebo dátumy HTTP v `Retry-After`
-môžu predĺžiť oneskorenie až na 5 sekúnd. Ostatné stavy spôsobia okamžité zlyhanie. Aj čiastočné odmietnutie OTLP 2xx vyvolá výnimku namiesto
-potvrdenia strateného spanu; prijímajú sa prázdne potvrdenia alebo potvrdenia s platným JSON, pričom
-limit čítania odpovede je 64 KiB.
+Požiadavky sú obmedzené na 500 rozpätí a 4 MiB JSON v kódovaní UTF-8 vrátane obálky.
+Každé povolené rozpätie sa skontroluje z hľadiska veľkosti pred prvou požiadavkou dávky kurzora. Ak je jednotlivé
+rozpätie väčšie než limit, neodošle sa žiadna časť danej dávky a operácia zlyhá s pokynom na zníženie
+`maxBodyBytes`; rozpätie sa neodstráni potichu. Predbežná kontrola uchováva iba odkazy na záznamy
+a počty bajtov, pričom zahodí každé dočasné rozpätie/JSON; rozpätia sa vytvárajú znova pre obmedzené časti,
+aby sa neuchovávala druhá serializovaná kópia dávky. HTTP 408/429/5xx, zlyhania siete a časové limity dostanú najviac
+tri pokusy s exponenciálnym oneskorením 250/500 ms. Hodnoty `Retry-After` v sekundách alebo dátumy HTTP
+môžu predĺžiť oneskorenie až na 5 sekúnd. Ostatné stavy spôsobia okamžité zlyhanie. Čiastočné odmietnutie OTLP
+pri stave 2xx tiež vyvolá chybu namiesto potvrdenia strateného rozpätia; prázdne alebo platné potvrdenia JSON sa
+akceptujú s limitom 64 KiB na načítanie odpovede.
 
-Chyby obsahujú iba informácie pochádzajúce z exportéra: stav HTTP, triedu opakovania, počet pokusov a počet odoslaných
-spanov alebo pevne stanovené znenie chyby potvrdenia/siete. Telá odpovedí kolektora,
-počty čiastočne úspešných položiek a hlavičky odpovedí sa nikdy nekopírujú do chýb, protokolov ani na
-panel. Neúspešná alebo čiastočne prijatá dávka sa nepotvrdí: cieľ zobrazuje
-stav Zlyháva s príslušným stavom, kurzor zostáva na poslednej potvrdenej dávke a ďalšie spustenie
-odošle tie isté riadky znova. Trvalé stavy naďalej spôsobujú zlyhanie, kým sa kolektor alebo konfigurácia
-neopraví. Podrobnosti odpovedí nájdete vo vlastných protokoloch kolektora. Súhrny chýb v protokole volaní si zachovávajú
-samostatnú redakciu.
-`prepare()` nič nezriaďuje; test odošle presne `{"resourceSpans":[]}` a oznámi
-stav HTTP bez zápisu spanov protokolu volaní.
+Chyby obsahujú iba skutočnosti vlastné exportéru: stav HTTP, triedu opakovania, počet pokusov a počty odoslaných
+rozpätí alebo pevne stanovené znenie o zlyhaní potvrdenia/siete. Telesá odpovedí kolektora, počty čiastočných
+úspechov a hlavičky odpovedí sa nikdy nekopírujú do chýb, protokolov ani dashboardu. Neúspešná alebo čiastočne
+prijatá dávka sa nepotvrdí: cieľ zobrazí stav Failing s daným stavom, kurzor zostane pri poslednej potvrdenej
+dávke a pri ďalšom spustení sa odošlú tie isté riadky. Trvalé stavy zostávajú v stave zlyhania, kým sa neopraví
+kolektor alebo konfigurácia. Podrobnosti o odpovedi nájdete vo vlastných protokoloch kolektora. Samostatná
+redakcia súhrnov chýb v protokole volaní zostáva zachovaná.
+`prepare()` nič nezriaďuje; Test odošle presne `{"resourceSpans":[]}` a nahlási
+stav HTTP bez zápisu rozpätí do protokolu volaní.
 
-Identifikátory trace a span sú prvých 32/16 hexadecimálnych číslic SHA-256 z
-`"omniroute.trace\\0" + callLogId` a `"omniroute.span\\0" + callLogId`. Opätovné odoslania nesú
-rovnaké identifikátory. Nejde o záruku deduplikácie: niektoré backendy vrátane príjmu dát Langfuse
-v4 nededuplikujú spany s rovnakým identifikátorom. Pád alebo čiastočné zlyhanie časti môže
-spôsobiť opätovné odoslanie najviac jednej nepotvrdenej dávky kurzora; duplikovaná môže byť celá táto dávka,
-nielen jej posledná časť HTTP. Pri výbere veľkosti dávky kurzora zohľadnite tento kompromis.
+ID trás a ID rozpätí sú prvých 32/16 hexadecimálnych číslic SHA-256 nad
+`"omniroute.trace\\0" + callLogId` a `"omniroute.span\\0" + callLogId`. Opakované odoslania
+používajú rovnaké ID. Nejde o záruku deduplikácie: niektoré backendy vrátane príjmu Langfuse v4
+nededuplikujú rozpätia s rovnakým ID. Zlyhanie po páde alebo čiastočnom spracovaní časti môže znova odoslať
+najviac jednu nepotvrdenú dávku kurzora; celá táto dávka môže byť duplikovaná, nielen jej posledná časť HTTP.
+Pri výbere veľkosti dávky kurzora zohľadnite tento kompromis.
 
-### Príklad pre Langfuse
+### Príklad Langfuse
 
-Pre vlastnú hostovanú inštanciu Langfuse nakonfigurujte tieto polia:
+Pre inštanciu Langfuse hostovanú vo vlastnej infraštruktúre nakonfigurujte tieto polia:
 
 ```json
 {
@@ -423,44 +374,43 @@ Pre vlastnú hostovanú inštanciu Langfuse nakonfigurujte tieto polia:
 }
 ```
 
-Hodnotu Authorization zostavte lokálne ako Base64 doslovného reťazca `public-key:secret-key`
+Hodnotu Authorization vytvorte lokálne ako Base64 doslovného reťazca `public-key:secret-key`
 (napríklad pomocou `Buffer.from(publicKey + ":" + secretKey).toString("base64")`).
-Nevkladajte skutočné prihlasovacie údaje do protokolov, snímok obrazovky ani hlásení problémov. Mapovanie automaticky
-nastaví `x-langfuse-ingestion-version: 4`; Authorization sa naďalej zadáva v `headers`.
-Hlavičky aj vygenerovaná soľ identity používajú existujúci mechanizmus šifrovaných tajných polí
-a zástupné hodnoty API; vyžaduje sa `STORAGE_ENCRYPTION_KEY`.
+Skutočné poverenia nevkladajte do protokolov, snímok obrazovky ani hlásení problémov. Mapovanie automaticky
+nastaví `x-langfuse-ingestion-version: 4`; Authorization sa stále zadáva v `headers`.
+Hlavičky aj vygenerovaný soľovací reťazec identity používajú existujúci mechanizmus šifrovaných polí s
+zástupnými symbolmi API; vyžaduje sa `STORAGE_ENCRYPTION_KEY`.
 
-Mapovanie pridáva typ/model generovania, podrobnosti o využití vo formáte JSON (vstup/výstup/celkový počet a dostupné
-kľúče vyrovnávacej pamäte), snímky vstupu/výstupu vo formáte JSON, úroveň ERROR/DEFAULT, sanitizovanú stavovú správu,
-názov stopy, identifikátor relácie, voliteľné prostredie a filtrovateľné
-`langfuse.observation.metadata.<key>` pre poskytovateľa, požadovaný model, cestu, kombináciu, zdroj
-vyrovnávacej pamäte a stav. `langfuse.observation.completion_start_time` je čas vo formáte ISO 8601
-zodpovedajúci začiatku + TTFT, iba ak je TTFT známy a nepresahuje trvanie. Žiadne atribúty nákladov sa neodosielajú.
+Mapovanie pridáva typ/model generovania, podrobnosti o použití JSON (vstup/výstup/celkom a dostupné
+kľúče vyrovnávacej pamäte), snímky vstupu/výstupu JSON, úroveň ERROR/DEFAULT, sanitizovanú stavovú
+správu, názov trasovania, ID relácie, voliteľné prostredie a filtrovateľné
+`langfuse.observation.metadata.<key>` pre poskytovateľa, požadovaný model, cestu, kombináciu, zdroj vyrovnávacej pamäte
+a stav. `langfuse.observation.completion_start_time` je vo formáte ISO 8601 na
+začiatku + TTFT iba vtedy, keď je TTFT známe a nachádza sa v rámci trvania. Atribúty nákladov sa neposielajú.
 
 Režimy identity sa vzťahujú na `langfuse.user.id`:
 
-- `pseudonymous` (predvolené): HMAC-SHA256 interného identifikátora kľúča API s náhodnou
-  32-bajtovou soľou pre každý cieľ. Ak soľ chýba, vygeneruje sa pri vytvorení, zašifruje sa
-  ako `identitySalt`, nikdy sa nevracia a pri úpravách sa zachováva. Nespracované identifikátory kľúčov sa nikdy
-  nevkladajú do atribútov spanov. Opätovné vytvorenie alebo rotácia soli cieľa mení identity.
-- `keyName`: nakonfigurovaný názov kľúča API, ktorý zámerne odhaľuje toto označenie zadané operátorom.
-- `none`: bez identifikátora používateľa. Značky relácie sa naďalej exportujú, ak sú prítomné; tieto režimy
-  neanonymizujú ľubovoľný obsah promptov ani označenia relácií/korelácií zadané operátorom.
+- `pseudonymous` (predvolené): HMAC-SHA256 interného ID kľúča API s náhodným
+  32-bajtovým saltom pre každý cieľ. Salt sa pri vytvorení vygeneruje, ak chýba, zašifruje
+  ako `identitySalt`, nikdy sa nevracia a pri úpravách sa zachováva. Nespracované ID kľúčov sa nikdy
+  nevkladajú do atribútov spanov. Opätovné vytvorenie alebo rotácia saltu cieľa zmení identity.
+- `keyName`: nakonfigurovaný názov kľúča API, ktorý zámerne odhaľuje tento štítok operátora.
+- `none`: bez ID používateľa. Značky relácie sa naďalej exportujú, ak sú k dispozícii; tieto režimy
+  neanonymizujú ľubovoľný obsah promptov ani štítky relácií/korelácie zadané operátorom.
 
-### Spustenie bez spätného doplnenia
+### Začatie bez spätného doplnenia
 
-Iba pri vytváraní zapnite **Začať od aktuálnej pozície (preskočiť existujúce záznamy)** alebo odovzdajte
-`startFromCurrentPosition: true` na najvyššej úrovni tela požiadavky API na vytvorenie. Tým sa inicializuje
-`cursor_row_id` na aktuálnu maximálnu hodnotu rowid uchovávaných záznamov volaní pomocou existujúcich pomocných funkcií
-kurzora, bez migrácie. Predvolená hodnota je false (kurzor 0 a spätné doplnenie uchovávanej histórie).
-Nejde o nastavenie na resetovanie kurzora pri aktualizácii.
+Iba pri vytváraní povoľte **Začať od aktuálnej pozície (preskočiť existujúce protokoly)** alebo odošlite
+`startFromCurrentPosition: true` na najvyššej úrovni dátovej časti požiadavky create API. Inicializuje
+`cursor_row_id` na aktuálne maximálne zachované rowid protokolu volaní pomocou existujúcich pomocných
+funkcií kurzora bez migrácie. Predvolená hodnota je false (kurzor 0 a spätné doplnenie zachovanej histórie).
+Nejde o nastavenie na reset kurzora pri aktualizácii.
 
-Spoločné rozšírenie o `ttftMs` pridáva aj stĺpec `ttft_ms` povoľujúci hodnotu null do mapovača BigQuery
-a schémy nových tabuliek: test schémy vyžaduje, aby každé pole kanonického záznamu malo
-stĺpec. Export do existujúcich tabuliek pokračuje bez zmien: `prepare()` načíta schému tabuľky a
-vynechá iba `ttft_ms`, ak tento stĺpec chýba. Pridajte stĺpec typu INT64 povoľujúci hodnotu null, aby ste pri ďalšom spustení získali TTFT,
-alebo použite novú tabuľku. Nevyžaduje sa PATCH, automatická zmena schémy ani dodatočné
-oprávnenia; pre všetky ostatné polia riadkov sa zachováva prísna kontrola schémy.
+Zdieľané pridanie `ttftMs` tiež pridáva stĺpec s hodnotou null `ttft_ms` do mapovača BigQuery
+a schémy novej tabuľky: test schémy vyžaduje, aby každé kanonické pole záznamu malo stĺpec. Existujúce tabuľky
+naďalej exportujú údaje bez zmien: `prepare()` načíta schému tabuľky a vynechá iba `ttft_ms`, keď tento stĺpec
+chýba. Pridajte stĺpec INT64 s hodnotou null, aby ste získali TTFT pri ďalšom spustení, alebo použite novú tabuľku. Voliteľný stĺpec TTFT nespúšťa aktualizáciu schémy. Stĺpce s dôkazmi o použití
+sa riadia nižšie uvedeným podmieneným tokom kompatibility s explicitným povolením; ostatné polia riadkov si zachovávajú prísnu kontrolu schémy.
 
 ---
 
@@ -485,15 +435,29 @@ Dve pravidlá pre nový cieľ:
 
 ---
 
-## 7. Prevádzka
+## 7. Používanie
 
-- **Ovládací panel**: Integrácie → Export protokolov. Pridajte cieľ, spustite **Test** na overenie prihlasovacích údajov
+- **Ovládací panel**: Integrácie → Export protokolov. Pridajte cieľ, spustite **Test** na overenie poverení
   bez zápisu riadkov a potom ho povoľte.
-- **Čakajúce záznamy**: každá karta cieľa zobrazuje čakajúce riadky a kurzor; `GET
-/api/log-export/status` vracia rovnaké údaje spolu s poslednými 20 spusteniami úlohy.
-- **Zlyhanie jedného cieľa nespôsobí zlyhanie ostatných** — súhrn spustenia zaznamenáva stav jednotlivých cieľov
-  v `last_status` / `last_error` a história spustení úlohy uchováva súhrnné údaje.
-- **Odstránením cieľa sa odstráni aj jeho kurzor.** Po opätovnom pridaní sa začne od najstaršieho uchovaného
-  protokolu volania, čím sa znova odošlú riadky, ktoré už cieľ môže obsahovať. V BigQuery hodnota
-  `insertId` pre každý riadok zabráni duplicite iba v rámci vlastného deduplikačného okna BigQuery, preto cieľ radšej zakážte,
-  než by ste ho odstránili.
+- **Nevybavené položky**: karta každého cieľa zobrazuje čakajúce riadky a kurzor; `GET
+/api/log-export/status` vracia rovnaké údaje a posledných 20 spustení úloh.
+- **Zlyhanie cieľa nespôsobí zlyhanie ostatných** — súhrn spustenia zaznamenáva stav jednotlivých cieľov
+  v `last_status` / `last_error` a história spustení úloh uchováva súhrnný stav.
+- **Odstránením cieľa sa odstráni jeho kurzor.** Opätovné pridanie začne od najstaršieho uchovaného
+  záznamu volania, takže odošle riadky, ktoré už cieľ môže obsahovať. V BigQuery `insertId` potláča
+  duplikáty iba v rámci vlastného okna deduplikácie BigQuery, preto namiesto odstránenia cieľ radšej
+  deaktivujte.
+
+### Kompatibilita schémy dôkazov o používaní
+
+Nové tabuľky BigQuery obsahujú nullable `usage_evidence` (STRING obsahujúci JSON) a
+`usage_estimated` (BOOL). Ak je povolené `autoCreate`, existujúca tabuľka môže dostať
+iba tieto chýbajúce nullable stĺpce. Exportér zachová celú existujúcu schému vrátane metadát polí
+a odošle podmienený PATCH s použitím vráteného etagu `etag`. Súbežná zmena schémy spôsobí zlyhanie
+exportu namiesto jej prepísania; pri ďalšom spustení sa tabuľka načíta znova.
+
+Ak je `autoCreate` zakázané, pred exportom záznamov s dôkazmi o používaní pridajte tieto stĺpce
+sami. Chýbajúce metadáta schémy alebo etagu, prípadne neúspešná aktualizácia, tiež zabránia
+vkladaniu záznamov obsahujúcich dôkazy. Kurzor exportu sa pri takomto zlyhaní neposunie
+a dôkazy sa nikdy potichu nevynechajú. Počas zablokovaného exportu sa naďalej uplatňuje lokálne
+uchovávanie protokolov, preto zlyhanie vyriešte skôr, než uplynie doba uchovávania zdrojových riadkov.

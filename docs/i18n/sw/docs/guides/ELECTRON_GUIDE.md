@@ -4,7 +4,7 @@
 
 ---
 
-> **Chanzo cha ukweli:** `electron/` nafasi ya kazi** Mara ya mwisho kusasishwa:** 2026-06-28 — v3.8.40
+> **Chanzo cha ukweli:** `electron/` nafasi ya kazi
 
 OmniRoute husafirisha programu ya kompyuta ya mezani (Windows / macOS / Linux) iliyojengwa juu yake**Electron 41** +** wajenzi wa elektroni 26.10** . Programu ya eneo-kazi hutoa seva ya Next.js inayojitegemea kama mchakato wa mtoto, inaelekeza `BrowserWindow` kwake, na kuongeza trei ya mfumo, kiboreshaji kiotomatiki, daraja la IPC, na mkanda wa siri wa kusanidi sifuri.
 
@@ -132,7 +132,7 @@ Wasaidizi wanaopokea wanarudi a** kazi ya kutupa** badala ya kutegemea `removeAl
 
 ## Mzunguko wa Maisha ya Seva
 
-`main.js` huzalisha kifurushi cha Next.js kilichojitegemea moja kwa moja na wakati wa utekelezaji wa Njia Electron ili kuzuia kutolingana kwa moduli ya ABI na Njia ya mfumo:
+`main.js` huzalisha kifurushi cha Next.js kinachojitegemea moja kwa moja na wakati wa utekelezaji wa Njia Electron ili kuzuia kutolingana kwa moduli ya ABI na Njia ya mfumo:
 
 ```js
 spawn(process.execPath, [serverScript], {
@@ -148,6 +148,16 @@ Vivutio:
 - `stdio: "pipe"` inakamata stdout/stderr; vishazi tayari (`Ready` / `listening`) hutoa `server-status: running` juu ya IPC.
 - `before-quit` inasubiri hadi sekunde 5 kwa SIGTERM nzuri (WAL checkpoint) kisha kutuma SIGKILL.
 - Kibadilishaji cha mlango kwenye trei (`20128`, `3000`, `8080`) husimamisha na kuwasha tena seva, kisha hupakia upya BrowserWindow.
+
+### Mlango unaofuata wa bila malipo (chagua kuingia)
+
+Kwa chaguo-msingi seva iliyopachikwa huuliza port `20128` na ikome hapo. Na `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (alama ya kipengele kinachohitajika kuanzishwa upya, kuzima chaguo-msingi), `20128` yenye shughuli nyingi hufanya programu kujaribu `20129` hadi `20133`, moja kwa wakati, na kutumia ya kwanza inayoweza kuifunga.
+
+- **Ambapo bendera inasomwa.** Mchakato mkuu wa Electron ni CommonJS na huanzisha seva kabla ya hifadhidata au dashibodi yoyote kuwepo, kwa hivyo inasoma bendera kutoka kwa mazingira yake: mazingira ya mchakato, `<DATA_DIR>/.env`, au `<DATA_DIR>/server.env`. Ubatilishaji wa dashibodi wa bendera hausomwi na mchakato mkuu; weka utofauti wa mazingira na uanze upya programu. Programu iliyofungashwa haina utegemezi wa zod, kwa hivyo thamani ya bendera na matukio ya IPC huthibitishwa kwa mkono katika `electron/lib/localServerStartup.js` (aina kali, safu ya mlango, msimbo ulio na mipaka, tokeni inayolingana).
+- **Uunganisho uliothibitishwa pekee ndio unaohesabika.** Karatasi ya seva (`server-ws.mjs`) inaripoti `listening` au hitilafu ya usikilizaji kwa ganda juu ya chaneli ya kibinafsi IPC, iliyotambulishwa kwa ishara ya kila jaribio kwamba ganda hupitia mazingira (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Ganda husogezwa kwenye mlango unaofuata baada tu ya `EADDRINUSE` iliyoripotiwa na mtoto amilifu na kutoka kwa mtoto huyo. Programu nyingine inayojibu `200` kwenye `20128` kamwe haiidhinishi chochote: dirisha URL, tray, `port-changed`, `server-status`, `get-app-info` na `PORT`/`OMNIROUTE_PORT` ya seva zote hufuata bandari ambayo mtoto anayefanya kazi alithibitisha (na kupitisha ukaguzi wake wa afya).
+- **Upeo.** Hali ya mchoro ya ndani yenye mlango chaguomsingi pekee. `PORT` au `OMNIROUTE_PORT` wazi , mgawanyiko `API_PORT`/`DASHBOARD_PORT`, seva ya mbali, hali ya dev na hali isiyo na kichwa huweka uwashaji wa mlango mmoja. Huwasha tena na kibadilishaji mlango wa trei huendelea kutumia mlango uliothibitishwa na usitafute tena. Hakuna njia mbadala ya bandari bila mpangilio.
+- **Wakati kila bandari iko busy** (au bind inashindwa kwa sababu nyingine kama vile `EACCES`) programu inaonyesha kisanduku cha makosa na kuacha badala ya kufungua dirisha.
+- **Vifurushi vya urithi.** Kifurushi ambacho `server-ws.mjs` hairipoti kuunganishwa kwake (zaidi ya zamani, au `server.js` bare ) haiwezi kuthibitisha bandari, kwa hivyo utafutaji unakaa mbali na kuanzisha ni moja ya urithi.
 
 ## Siri ya Bootstrap ya Siri ya kusanidi sifuri
 
@@ -198,7 +208,7 @@ Weka kupitia `session.defaultSession.webRequest.onHeadersReceived`. Maagizo mash
 
 ## Sasisha kiotomatiki
 
-Hutumia `electron-updater` na mtoaji GitHub (`diegosouzapw/OmniRoute`).
+Hutumia `electron-updater` na mtoaji GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Matukio yanayotumwa kwa mtoaji kupitia `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (na `percent`), `downloaded`, `error`
@@ -211,12 +221,18 @@ Hutumia `electron-updater` na mtoaji GitHub (`diegosouzapw/OmniRoute`).
 2. `prepare-electron-standalone.mjs` → inaweka hatua tena kuwa `.next/electron-standalone` na kuandika upya njia kamili ndani ya `server.js` + `required-server-files.json` ili kifungu kiweze kuhamishwa.
 3. `electron-builder` vifurushi `main.js`, `preload.js`, `node_modules`, na `extraResources: { ../.next/electron-standalone → app }`.
 
+### Sakinisha na hati za mzunguko wa maisha zimezimwa
+
+Endesha `npm ci --ignore-scripts` kwa `electron/`. Faili ya kufuli ya eneo-kazi haina ndoano za kusakinisha zilizoidhinishwa. Mtiririko wa kazi wa toleo hutumia usakinishaji wa msingi usio na hati sawa na usakinishaji wa kujitegemea ulioshirikiwa na mfumo mbadala wa kila kiendeshaji, kisha hutia maji hiari za jukwaa kabla ya kufungasha.
+
+`prepare:bundle` inahitaji kifurushi cha `better-sqlite3` kwa hatua na muundo wa awali wa Node-API kwa mwenyeji. Kwa ufungaji mtambuka, weka `ELECTRON_TARGET_PLATFORM` na `ELECTRON_TARGET_ARCHS` ili kufanana na malengo ya kisakinishi. Toleo la Linux hutumia `linux` na `x64,arm64` kuangalia miundo ya awali ya glibc.
+
 ### Jenga malengo
 
 | OS      | Malengo                                    |
 | ------- | ------------------------------------------ |
 | Windows | kisakinishi cha NSIS + kinachobebeka (x64) |
-| macOS   | DMG (Intel + arm64, buruta-hadi-Maombi)    |
+| macOS   | DMG (Intel + arm64, buruta hadi-Maombi)    |
 | Linux   | AppImage + DEB (x64 + arm64)               |
 
 NSIS mipangilio: `oneClick: false`, huruhusu mtumiaji kuchagua saraka ya kusakinisha, huunda Desktop na njia za mkato za Menyu ya Anza.
@@ -273,7 +289,7 @@ Vitu vya sanaa hutua `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Matoleo huchapishwa kwa Matoleo ya GitHub (`diegosouzapw/OmniRoute`), ambapo pia `electron-updater` hukagua matoleo mapya.
+Matoleo huchapishwa kwa Matoleo ya GitHub (`cheaper-inference/OmniRoute`), ambapo pia `electron-updater` hukagua matoleo mapya.
 
 ## Kutatua matatizo
 

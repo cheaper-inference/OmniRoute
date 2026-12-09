@@ -8,122 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## Configurarea mediului de dezvoltare
+## Configurare dezvoltare
 
 ### Cerințe preliminare
 
 - **Node.js** `>=22.22.2 <23` sau `>=24.0.0 <27` (recomandat: 24 LTS)
-- **npm** 10+
+- **npm** 10 +
 
-> **Windows cu Node 24:** utilizați versiunea curentă de patch 24 LTS (cel puțin 24.20.0).
-> Versiunile anterioare se pot închide după teste reușite atunci când `--test-force-exit` închide
-> procesul. [Remedierea Windows libuv](https://github.com/nodejs/node/pull/61999) din Node
-> soluționează această eroare de execuție; păstrați activate aserțiunile testelor și verificările
-> de ieșire ale runnerului.
-
-> **Utilizatorii npm v11+ (Node 24+):** după `npm install`, verificați dacă modulele native au fost instalate:
-> `node -e "require('better-sqlite3')"`. Dacă eșuează cu `MODULE_NOT_FOUND`,
-> rulați `npm approve-scripts better-sqlite3 && npm install`. Consultați
-> [Depanarea](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows cu Nodul 24:** utilizați versiunea curentă de corecție 24 LTS (cel puțin 24.20.0). Versiunile anterioare se pot anula după teste de succes atunci când `--test-force-exit` închide procesul. [Remedierea Windows libuv](https://github.com/nodejs/node/pull/61999) de la Node abordează această prăbușire de rulare; păstrați aserțiunile de testare și verificările de ieșire ale alergătorului activate.
 
 - **Git**
 
-### Clonare și instalare
+### Clonează și instalează
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Utilizați o casă cu propriul arbore de dependență pentru instalare. Pentru a potrivi versiunea npm a lui CI, utilizați pinul din [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` pregătește executabilul Bun blocat, verifică runtimele native instalate, sincronizează `.env` și instalează cârlige Husky. Pregătiți executabilul OpenCode înainte de a rula suita de integrare local.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Variabile de mediu
 
-```bash
-# Creați fișierul .env din șablon
-cp .env.example .env
+Rulați `npm run env:sync` pentru a crea `.env` din șablon sau adăugați intrările lipsă. Acesta generează mașina ID sare pentru un mediu nou și păstrează valorile existente. Serverul furnizează secretele cheilor JWT și API la prima pornire.
 
-# Generați secretele necesare
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Variabile cheie pentru dezvoltare:
 
-Variabile importante pentru dezvoltare:
+| Variabilă              | Implicit de dezvoltare   | Descriere                        |
+| ---------------------- | ------------------------ | -------------------------------- |
+| `PORT`                 | `20128`                  | Port server                      |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Baza URL pentru frontend         |
+| `JWT_SECRET`           | (generat la pornire)     | secret de semnare JWT            |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | Prima parolă de conectare        |
+| `APP_LOG_LEVEL`        | `info`                   | Nivelul de verbozitate în jurnal |
 
-| Variabilă              | Valoare implicită pentru dezvoltare | Descriere                          |
-| ---------------------- | ----------------------------------- | ---------------------------------- |
-| `PORT`                 | `20128`                             | Portul serverului                  |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`            | URL de bază pentru interfața web   |
-| `JWT_SECRET`           | (generați mai sus)                  | Secretul de semnare JWT            |
-| `INITIAL_PASSWORD`     | `CHANGEME`                          | Parola pentru prima autentificare  |
-| `APP_LOG_LEVEL`        | `info`                              | Nivelul de detaliere al jurnalelor |
+### Setări tablou de bord
 
-### Setările tabloului de bord
+Tabloul de bord oferă comutări UI pentru funcții care pot fi configurate și prin variabile de mediu:
 
-Tabloul de bord oferă comutatoare în interfața utilizatorului pentru funcții care pot fi configurate și prin variabile de mediu:
+| Setarea locației  | Comutați                     | Descriere                                         |
+| ----------------- | ---------------------------- | ------------------------------------------------- |
+| Setări → Advanced | Modul de depanare            | Activați jurnalele de solicitări de depanare (UI) |
+| Setări → General  | Vizibilitatea barei laterale | secțiunile barei laterale Show/hide               |
 
-| Locația setării     | Comutator          | Descriere                                                                |
-| ------------------- | ------------------ | ------------------------------------------------------------------------ |
-| Settings → Advanced | Debug Mode         | Activează jurnalele de depanare ale cererilor (interfața utilizatorului) |
-| Settings → General  | Sidebar Visibility | Afișează/ascunde secțiunile barei laterale                               |
+Aceste setări sunt stocate în baza de date și persistă la reporniri, suprascriind valorile implicite env var atunci când sunt setate.
 
-Aceste setări sunt stocate în baza de date și persistă după reporniri, înlocuind valorile implicite ale variabilelor de mediu atunci când sunt definite.
-
-### Rularea locală
+### Rulează local
 
 ```bash
-# Modul de dezvoltare (reîncărcare automată)
+# Development mode (hot reload)
 npm run dev
 
-# Compilare pentru producție
+# Production build
 npm run build    # next build → .build/next/ then assembleStandalone → dist/
+npm run start
 
-# Compilare rapidă doar pentru backend/API pentru modificările contribuitorilor
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Compilare pentru lansare (recompilare curată + sentinelă HEAD — necesară pentru implementare)
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
 npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Configurarea uzuală a portului
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Compilarea pentru contribuitori efectuează validarea exclusivă a compilării: nu asamblează
-distribuția autonomă și nu compilează activele opționale pentru împachetarea nativă. Utilizați
-compilarea obișnuită pentru producție atunci când trebuie să validați pachetul pregătit pentru livrare.
+Compilarea contribuitorului efectuează validare numai prin compilare: nu asamblează distribuția autonomă și nu construiește active de ambalare native opționale. Utilizați versiunea obișnuită de producție atunci când trebuie să validați pachetul care poate fi expediat.
 
-### Structura rezultatului compilării
+### Creați aspectul de ieșire
 
-| Director  | Conținut                                                                           | Urmărit |
-| --------- | ---------------------------------------------------------------------------------- | ------- |
-| `src/`    | Codul sursă al aplicației (TypeScript / TSX)                                       | Da      |
-| `.build/` | Intermediare — rezultatul `next build` (ignorat de git, `distDir = .build/next`)   | Nu      |
-| `dist/`   | Pachet pregătit pentru livrare — asamblat de `assembleStandalone` (ignorat de git) | Nu      |
+| Director  | Cuprins                                                                  | Urmărit |
+| --------- | ------------------------------------------------------------------------ | ------- |
+| `src/`    | Sursa aplicației (TypeScript / TSX)                                      | Da      |
+| `.build/` | Ieșire intermediară — `next build` (gitignored, `distDir = .build/next`) | Nu      |
+| `dist/`   | Pachet expediabil — asamblat de `assembleStandalone` (gitignored)        | Nu      |
 
-Conducta de compilare are o singură trecere:
+Conducta de construcție este o singură trecere:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (rezultatul Next.js)
-  └─ assembleStandalone()                 (copiază standalone + static + public + active native)
-       └─ rezultat: dist/                 (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` curăță suplimentar ambele directoare mai întâi și scrie
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ca sentinelă pentru integritatea implementării.
+În plus,`npm run build:release` curăță mai întâi ambele directoare și scrie `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ca sentinelă de integritate a implementării.
 
-`npm run build:contributor` utilizează profilul de compilare exclusiv pentru backend. Înlocuiește temporar
-fișierele interfeței tabloului de bord în timpul compilării, păstrează gestionarele rutelor API și restaurează
-fișierele originale după compilare. Utilizați `npm run build` pentru modificări care afectează interfața
-tabloului de bord sau pentru validarea completă a lansării; profilul pentru contribuitori nu înlocuiește
-compilarea pentru lansare.
+`npm run build:contributor` utilizează profilul de compilare numai pentru backend. Acesta blochează temporar fișierele UI din tabloul de bord în timpul construirii, păstrează gestionatorii de rute API și restaurează fișierele originale după compilare. Utilizați `npm run build` pentru modificări care afectează tabloul de bord UI sau pentru validarea completă a versiunii; profilul de colaborator nu este un înlocuitor pentru versiunea de versiune.
 
-> **Notă privind implementarea pe VPS:** directorul imaginii la distanță `/usr/lib/node_modules/omniroute/app/`
-> rămâne neschimbat. Abilitățile de implementare sincronizează prin rsync conținutul `dist/` în acesta.
-> S-a mutat doar calea rezultatului compilării din depozit (`app/` → `dist/`).
+> **VPS deploy notă:** directorul de imagini la distanță `/usr/lib/node_modules/omniroute/app/` este neschimbat. Abilitățile de implementare rsync conținutul `dist/` în el. Doar calea de ieșire a compilației din repo a fost mutată (`app/` → `dist/`).
 
-URL-uri implicite:
+URLs implicit:
 
-- **Tablou de bord**: `http://localhost:20128/dashboard`
+- **Bord** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -173,89 +159,85 @@ Domenii (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`,
 
 ---
 
-## Rularea testelor
+## Teste de rulare
 
 ```bash
-# Toate testele (unitare + vitest + ecosistem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Un singur fișier de testare (executorul de teste nativ Node.js — majoritatea testelor îl folosesc)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Doar testele unitare afectate de modificarea dvs. (același selector TIA ca pragul CI, #8084)
-npm run test:scoped            # modificările din ultimul commit (sau din arborele de lucru)
-npm run test:scoped:staged     # doar modificările pregătite — se potrivește bine cu o rulare pre-commit
-npm run test:scoped:full       # reconstruiește mai întâi harta grafului de importuri (după adăugarea/mutarea fișierelor)
-# Exit 1 + „rulați întreaga suită” înseamnă că un fișier central (tsconfig, package.json, …) sau o
-# sursă necartografiată s-a modificat — selectorul eșuează în siguranță, nu omite niciodată ceva în mod silențios.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (server MCP, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Teste E2E (necesită Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E pentru clienții de protocol (transporturi MCP, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Teste de compatibilitate cu ecosistemul
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Prag de acoperire: 60% pentru instrucțiuni/linii/funcții/ramuri
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Verificare lint + formatare
+# Lint + format check
 npm run lint
 npm run check
 
-# Test smoke combinat condiționat, cu servicii upstream reale (necesită acces VPS + credite reale la furnizori)
-# Accesează furnizori REALI — costă puțin. Nu rulează NICIODATĂ în CI. Este omis fără erori în absența condiției.
-# Necesită: acces ssh root@192.168.0.15 (încarcă un instantaneu DB doar în citire de pe VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Test smoke live VPS de faza 3 — scripturi Node ESM simple, accesează direct serverul live .15.
-# Necesită: acces ssh root@192.168.0.15 (combinațiile sunt create/eliminate prin SSH sqlite).
-# Accesează furnizori REALI (cost redus). Creează/șterge doar combinații __live_test__*. Nu rulează NICIODATĂ în CI.
-# REQUIRE_API_KEY=false pe .15, deci nu este necesară nicio cheie API, dar respectă COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY dacă sunt setate.
-npm run test:combo:live:vps              # 7 scenarii HTTP (prioritate/round-robin/ponderat/cost/fuziune/automat + stare)
-npm run test:combo:live:vps:failover     # adaugă un scenariu real de failover între furnizori (8 în total)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Note privind acoperirea:
+Note de acoperire:
 
-- `npm run test:coverage` măsoară acoperirea codului sursă pentru suita principală de teste unitare, exclude `tests/**` și include `open-sse/**`
-- Solicitările de integrare trebuie să mențină pragul de acoperire la **60%+** pentru instrucțiuni/linii/funcții/ramuri
-- Dacă un PR modifică codul de producție din `src/`, `open-sse/`, `electron/` sau `bin/`, acesta trebuie să adauge sau să actualizeze teste automate în același PR
-- `npm run coverage:report` afișează raportul detaliat, fișier cu fișier, de la cea mai recentă rulare a acoperirii
-- `npm run test:coverage:legacy` păstrează metrica mai veche pentru comparații istorice
-- Consultați `docs/ops/COVERAGE_PLAN.md` pentru foaia de parcurs etapizată privind îmbunătățirea acoperirii
+- `npm run test:coverage` șterge `coverage/` înainte de a rula `c8`. Măsoară acoperirea sursei pentru suita principală de teste unitare, exclude `tests/**` și include `open-sse/**`.
+- Solicitările de tragere trebuie să mențină poarta de acoperire la** 60%+** statements/lines/functions/branches
+- Dacă un PR modifică codul de producție în `src/`, `open-sse/`, `electron/` sau `bin/`, trebuie să adauge sau să actualizeze teste automate în același PR
+- `npm run coverage:report` tipărește raportul detaliat fișier cu fișier de la cea mai recentă rulare de acoperire
+- `npm run test:coverage:legacy` păstrează valoarea mai veche pentru comparație istorică
+- Consultați `docs/ops/COVERAGE_PLAN.md` pentru foaia de parcurs de îmbunătățire a acoperirii în faze
 
-### Cerințe pentru solicitările de integrare
+### Cerințe pentru cererea de tragere
 
-Înainte de a deschide un PR, utilizați
-[Fluxul recomandat pentru contribuții](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) pentru a rula ciclul focalizat pentru
-ceea ce ați modificat. Suita completă de teste unitare (4 partiții CI), Vitest, pragul de acoperire de **60%+** și
-buildul de producție sunt responsabilitatea CI — rularea lor locală nu oferă informații suplimentare față de cele
-pe care vi le vor furniza deja verificările PR-ului, iar pe sistemele mai mici poate satura gazda (#8084):
+Înainte de a deschide un PR, utilizați [Calea de Aur Contribuție](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) pentru a rula bucla concentrată pentru ceea ce ați schimbat. Suita completă de unități (4 CI shards), Vitest, the** 60%+** poarta de acoperire și construcția de producție sunt responsabilitatea lui CI rularea lor local — nu adaugă niciun semnal pe care verificările PR nu vi le vor da deja, iar pe mașinile mai mici poate satura gazda (#8084):
 
 - Rulați fișierele de testare care acoperă modificarea dvs.: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Rulați `npm run lint`
-- Includeți sau actualizați teste automate în același PR ori de câte ori se modifică codul de producție
-- În fișierele `node:test`, plasați fiecare `await` de nivel superior (precum `await import(...)`) înaintea primului `test()` / `describe()`: cu `--test-force-exit`, testele înregistrate după acesta pot să nu ruleze niciodată, fără nicio avertizare (#18045; regulă verificată prin `npm run check:test-tla-order`)
-- Includeți în descrierea PR-ului fișierele de testare modificate sau adăugate atunci când s-a modificat codul de producție
-- Verificați rezultatul SonarQube pentru PR atunci când secretele proiectului sunt configurate în CI
+- Includeți sau actualizați testele automate în același PR ori de câte ori se modifică codul de producție
+- În fișierele `node:test`, puneți fiecare `await` de nivel superior (cum ar fi `await import(...)`) înaintea primului `test()` / `describe()`: sub `--test-force-exit`, testele înregistrate după el nu pot rula niciodată (#18045; impus de `npm run check:test-tla-order`)
+- Includeți fișierele de testare modificate sau adăugate în descrierea PR atunci când codul de producție a fost modificat
+- Verificați rezultatul SonarQube pe PR când secretele proiectului sunt configurate în CI
 
-Starea actuală a testelor: **122 de fișiere de teste unitare** care acoperă:
+Starea actuală a testului:** 122 de fișiere de test unitar** acoperire:
 
-- Translatoare pentru furnizori și conversia formatelor
-- Limitarea ratei, întrerupătorul de circuit și reziliența
-- Cache-ul semantic, idempotenta și urmărirea progresului
-- Operațiunile bazei de date și schema (21 de module DB)
-- Fluxurile OAuth și autentificarea
-- Validarea endpointurilor API (Zod v4)
-- Instrumentele serverului MCP și aplicarea domeniilor de acces
-- Sistemele Memory și Skills
+- Furnizor de traducători și conversie de format
+- Limitarea ratei, întrerupătorul de circuit și rezistența
+- Cache semantic, idempotenta, urmarirea progresului
+- Operații și schemă cu baze de date (21 module DB )
+- OAuth fluxuri și autentificare
+- validarea punctului final API (Zod v4)
+- instrumentele serverului MCP și aplicarea domeniului de aplicare
+- Sisteme de memorie și abilități
 
 ---
 
@@ -300,67 +282,67 @@ Consultați `open-sse/utils/stream.ts` și `open-sse/utils/streamHandler.ts` pen
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Pagini ale tabloului de bord (23 de secțiuni)
-│   ├── api/                # Rute API (51 de directoare)
-│   └── login/              # Pagini de autentificare (.tsx)
-├── domain/                 # Motor de politici (policyEngine, comboResolver, costRules etc.)
-├── lib/                    # Logica principală de business (.ts)
-│   ├── a2a/                # Server pentru protocolul Agent-to-Agent v0.3
-│   ├── acp/                # Registru pentru Agent Communication Protocol
-│   ├── compliance/         # Motor de politici de conformitate
-│   ├── db/                 # Module de domeniu SQLite + 130 de migrări
-│   ├── memory/             # Memorie conversațională persistentă
-│   ├── oauth/              # Furnizori, servicii și utilitare OAuth
-│   ├── skills/             # Cadru extensibil pentru abilități
-│   ├── usage/              # Urmărirea utilizării și calcularea costurilor
-│   └── localDb.ts          # Doar strat de reexportare — nu adăugați niciodată logică aici
-├── middleware/              # Middleware pentru cereri (promptInjectionGuard)
-├── mitm/                   # Proxy MITM (certificate, DNS, rutarea destinației)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # Componente React (.tsx)
-│   ├── constants/          # Definiții ale furnizorilor (329), domenii MCP, 20 de strategii de rutare
-│   ├── utils/              # Întrerupător de circuit, instrument de igienizare, funcții auxiliare pentru autentificare
-│   └── validation/         # Scheme Zod v4
-└── sse/                    # Flux de procesare proxy SSE
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # Spațiu de lucru @omniroute/open-sse
-├── executors/              # 150 de module de execuție (clase de execuție + funcții auxiliare pentru fiecare furnizor)
-├── handlers/               # 11 gestionare de cereri (chat, răspunsuri, încorporări, imagini etc.)
-├── mcp-server/             # Server MCP (110 instrumente unice, 3 transporturi, 33 de domenii)
-├── services/               # 178 de servicii de nivel superior (combo, autoCombo, rateLimitManager etc.)
-├── translator/             # Traductoare de formate (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Transformator pentru Responses API
-└── utils/                  # 22 de module utilitare (flux, TLS, proxy, jurnalizare)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Aplicație desktop Electron (multiplatformă)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Executor de teste Node.js (1.574 de fișiere de testare)
-├── integration/            # Teste de integrare
-├── e2e/                    # Teste Playwright
-├── security/               # Teste de securitate
-├── translator/             # Teste specifice traductorului
-└── load/                   # Teste de încărcare
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Înregistrări ale deciziilor de arhitectură
-├── architecture/            # Arhitectura și reziliența sistemului
-├── comparison/              # OmniRoute comparativ cu alternativele
-├── compression/             # Ghiduri și reguli de compresie
-├── dev/                     # Ghiduri de dezvoltare
-├── diagrams/                # Diagrame de arhitectură
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # Ghid de utilizare, Docker, configurare, depanare
-├── i18n/                    # Traduceri internaționalizate ale README
-├── marketing/               # Materiale de marketing
-├── ops/                     # Implementare, proxy, acoperire, versiuni
-├── providers/               # Documentație specifică furnizorilor
-├── reference/               # Referință API, variabile de mediu, instrumente CLI, niveluri gratuite
-├── releases/                # Note de versiune
-├── routing/                 # Motor auto-combo, redarea raționamentului
-├── screenshots/             # Capturi de ecran ale tabloului de bord
-├── security/                # Măsuri de protecție, conformitate, mod invizibil, tokenuri
-└── specs/                   # Specificații de proiectare
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -401,22 +383,48 @@ Scrieți teste unitare în `tests/unit/` care să acopere cel puțin:
 
 ---
 
-## Listă de verificare pentru Pull Request
+## Remediați un plan gratuit în 10 minute
+
+1. Deschideți pagina oficială a furnizorului. Copiați propoziția sau câmpul JSON care arată modificarea.
+2. Găsiți rândul în `open-sse/config/freeModelCatalog.data.ts`. Actualizați `monthlyTokens`, `freeType` sau IDs după cum este necesar. Actualizați comentariul `// evidence:` cu URL, data și citatul. Setați `FREE_CATALOG_CURATED_AT` la data la care ați verificat sursa.
+3. Pentru un rând care încă oferă acces gratuit, rulați ajutorul cu furnizorul actualizat și modelul IDs și sursa oficială URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Adăugați JSON la matricea `evidence` din `config/quality/free-catalog-evidence.json`, înlocuind orice intrare pentru acel rând. Completați fiecare `TODO` cu fragmentul sursei, dacă este solicitat, un rezumat, limitări și numele dvs. sau mânerul GitHub. Îndepărtați cheia veche a rândului din `debt` dacă este prezentă. Eliminați înregistrările învechite pentru modelul IDs care au fost eliminate, redenumite sau marcate `discontinued`.
+
+4. În același PR, actualizați sonda furnizorului în `scripts/quality/catalog-drift/manifest.json`. Actualizați expresia așteptată sau afirmația JSON, `excerpt.sha256_16` și `backs`, după caz. Adăugați o sondă dacă furnizorul nu are niciuna. Utilizați un GET public pentru o pagină sau API pe domeniul propriu al furnizorului. Dacă sursa de astăzi contrazice catalogul și remedierea trebuie să aștepte, nu schimbați `backs` pentru a o ascunde. Spuneți așa în problemă și în descrierea PR. Dacă sonda detectează în continuare aceeași modificare după ce o problemă este închisă, detectorul comentează că sonda încă vede linia de bază veche.
+5. Efectuați ambele verificări.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Deschideți PR și adăugați `Closes #<issue>` la descrierea acestuia.
+
+[Raportați o modificare a unui plan gratuit](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Când scrierea problemelor este activată, detectorul zilnic deschide probleme `catalog-drift` pe care oricine le poate detecta.
+
+---
+
+## Lista de verificare a cererii de tragere
 
 - [ ] Testele trec (`npm test`)
-- [ ] Verificarea lint trece (`npm run lint`)
-- [ ] Build-ul reușește (`npm run build`)
-- [ ] Au fost adăugate tipuri TypeScript pentru noile funcții și interfețe publice
-- [ ] Nu există secrete sau valori de rezervă codificate direct
-- [ ] Credențialele publice upstream sunt încorporate prin `resolvePublicCred()` (consultați [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md)), niciodată ca literali
-- [ ] Răspunsurile de eroare sunt procesate prin `buildErrorBody()` / `sanitizeErrorMessage()` — fără urme de stivă neprelucrate în corpurile răspunsurilor (consultați [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
-- [ ] Comenzile shell (`exec` / `spawn`) transmit valorile din timpul execuției prin `env`, nu prin interpolarea șirurilor
-- [ ] Toate datele de intrare sunt validate cu scheme Zod
-- [ ] A fost adăugat un **fragment** de jurnal de modificări în `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` pentru modificările vizibile utilizatorilor (consultați [`changelog.d/README.md`](./changelog.d/README.md)) — **nu** editați direct `CHANGELOG.md`; fragmentele sunt agregate la momentul lansării și nu intră niciodată în conflict între PR-uri
-- [ ] Documentația a fost actualizată (dacă este cazul)
-- [ ] Nu au fost deschise alerte CodeQL / Secret-Scanning noi sau fiecare dintre acestea a fost respinsă cu o justificare tehnică ce face referire la documentul relevant din `docs/security/`
-- [ ] Rutele care generează procese copil (`/api/mcp/`, `/api/cli-tools/runtime/`) sunt clasificate drept `isLocalOnlyPath()` în `src/server/authz/routeGuard.ts` — consultați [Regula strictă nr. 15](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] Mesajele de commit nu conțin trailere AI/bot `Co-authored-by` (Regula strictă nr. 16) — colaboratorii umani a căror muncă este reutilizată sunt creditați prin trailere standard `Co-authored-by: Name <email>`
+- [ ] Treci de scame (`npm run lint`)
+- [ ] Construirea reușește (`npm run build`)
+- [ ] Tipuri TypeScript adăugate pentru noi funcții publice și interfețe
+- [ ] Fără secrete hardcoded sau valori alternative
+- [ ] Acreditări publice în amonte încorporate prin `resolvePublicCred()` (vezi [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ), niciodată ca literale
+- [ ] Răspunsurile de eroare sunt direcționate prin `buildErrorBody()` / `sanitizeErrorMessage()` — fără urme brute de stivă în corpurile de răspuns (a se vedea [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
+- [ ] Comenzile Shell (`exec` / `spawn`) trec valorile de rulare prin `env`, nu prin interpolare de șiruri
+- [ ] Toate intrările validate cu scheme Zod
+- [ ] Jurnalul modificărilor** fragment** adăugat sub `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` pentru modificări adresate utilizatorului (vezi [`changelog.d/README.md`](./changelog.d/README.md) ) — do** nu** editați `CHANGELOG.md` direct; fragmentele sunt agregate la momentul lansării și nu intră niciodată în conflict între PRs
+- [ ] Documentația actualizată (dacă este cazul)
+- [ ] Nu s-au deschis alerte noi CodeQL /Scanare secretă sau fiecare a fost respinsă cu o justificare tehnică care face referire la documentul `docs/security/` relevant
+- [ ] Rute care generează procese secundare (`/api/mcp/`, `/api/cli-tools/runtime/`) clasificate ca `isLocalOnlyPath()` în `src/server/authz/routeGuard.ts` — vezi [Hard Rule #15](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] Fără trailere AI/bot `Co-authored-by` în mesajele de confirmare (Hard Rule #16) Colaboratorii umani — a căror muncă este reutilizată sunt creditați cu trailere `Co-authored-by: Name <email>` standard
 
 ---
 
@@ -430,10 +438,10 @@ Apoi utilizați abilitățile `/deploy-vps-*-cc`, care sincronizează prin rsync
 
 ---
 
-## Obținerea ajutorului
+## Obține ajutor
 
-- **Arhitectură**: Consultați [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Referință API**: Consultați [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Documentație de securitate**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Documentație operațională**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Probleme**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Arhitectură** : Vezi [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Referință** : Vezi [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Documente de securitate** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Documente operaționale** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Probleme** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

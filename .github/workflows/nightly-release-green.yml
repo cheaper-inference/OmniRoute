@@ -114,19 +114,28 @@ jobs:
     needs: resolve-target
     if: ${{ github.event_name != 'push' && (github.event_name != 'schedule' || github.repository == 'cheaper-inference/OmniRoute') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Match native CI for unit shards and use 30 minutes for integration and Vitest.
+    timeout-minutes: ${{ matrix.script == 'test:unit:ci:shard' && 35 || 30 }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: unit-1, script: "test:unit:ci:shard", shard: "1/8" }
-          - { name: unit-2, script: "test:unit:ci:shard", shard: "2/8" }
-          - { name: unit-3, script: "test:unit:ci:shard", shard: "3/8" }
-          - { name: unit-4, script: "test:unit:ci:shard", shard: "4/8" }
-          - { name: unit-5, script: "test:unit:ci:shard", shard: "5/8" }
-          - { name: unit-6, script: "test:unit:ci:shard", shard: "6/8" }
-          - { name: unit-7, script: "test:unit:ci:shard", shard: "7/8" }
-          - { name: unit-8, script: "test:unit:ci:shard", shard: "8/8" }
+          - { name: unit-1, script: "test:unit:ci:shard", shard: "1/16" }
+          - { name: unit-2, script: "test:unit:ci:shard", shard: "2/16" }
+          - { name: unit-3, script: "test:unit:ci:shard", shard: "3/16" }
+          - { name: unit-4, script: "test:unit:ci:shard", shard: "4/16" }
+          - { name: unit-5, script: "test:unit:ci:shard", shard: "5/16" }
+          - { name: unit-6, script: "test:unit:ci:shard", shard: "6/16" }
+          - { name: unit-7, script: "test:unit:ci:shard", shard: "7/16" }
+          - { name: unit-8, script: "test:unit:ci:shard", shard: "8/16" }
+          - { name: unit-9, script: "test:unit:ci:shard", shard: "9/16" }
+          - { name: unit-10, script: "test:unit:ci:shard", shard: "10/16" }
+          - { name: unit-11, script: "test:unit:ci:shard", shard: "11/16" }
+          - { name: unit-12, script: "test:unit:ci:shard", shard: "12/16" }
+          - { name: unit-13, script: "test:unit:ci:shard", shard: "13/16" }
+          - { name: unit-14, script: "test:unit:ci:shard", shard: "14/16" }
+          - { name: unit-15, script: "test:unit:ci:shard", shard: "15/16" }
+          - { name: unit-16, script: "test:unit:ci:shard", shard: "16/16" }
           - { name: integration-1, script: "test:integration:ci", shard: "1/2" }
           - { name: integration-2, script: "test:integration:ci", shard: "2/2" }
           - { name: vitest, script: "test:vitest", shard: "" }
@@ -134,6 +143,10 @@ jobs:
       JWT_SECRET: ci-nightly-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-nightly-api-key-secret-long
       DISABLE_SQLITE_AUTO_BACKUP: "true"
+      # Same gate mode as the observer's own HARD gates (withHardGateMode in
+      # validate-release-green.mjs): these results feed its verdict through --suites-from.
+      # Release-mode assertions (e.g. locale key parity) belong to the release cut.
+      OMNIROUTE_GATE_MODE: "pr"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -144,6 +157,12 @@ jobs:
           node-version: ${{ needs.resolve-target.outputs.node-version }}
           cache: npm
       - uses: ./.github/actions/npm-ci-retry
+        with:
+          # Unit shards spawn the lockfile-pinned Bun (repo-checks-isolate-datadir runs the
+          # Bun-hosted check scripts). Without ci-bun-gates, `npm ci --ignore-scripts` leaves
+          # the placeholder binary that exits 1, and both data-dir tests fail on a clean
+          # runner — the hard failure that opened #21833. Integration keeps its own profile.
+          install-scripts-profile: ${{ matrix.script == 'test:integration:ci' && 'opencode-integration' || (matrix.script == 'test:unit:ci:shard' && 'ci-bun-gates' || '') }}
       - name: Run the suite and record its result
         env:
           NAME: ${{ matrix.name }}
@@ -267,6 +286,8 @@ jobs:
           cache: npm
 
       - uses: ./.github/actions/npm-ci-retry
+        with:
+          install-scripts-profile: ci-bun-gates
 
       - name: Collect the hosted suite results
         if: github.event_name != 'push'
@@ -280,17 +301,24 @@ jobs:
           merge-multiple: true
 
       # Use the immutable workflow revision, not the target checkout (which may
-      # predate this installer). Both scanners are required even for --quick.
-      - name: Prepare pinned workflow scanners
+      # predate these installers). Quick requires the workflow pair; full also
+      # requires security scanners.
+      - name: Prepare pinned quality scanners
         id: workflow_scanners
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
+          EVENT_NAME: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          installer=$(mktemp "${RUNNER_TEMP:?}/workflow-scanners-installer.XXXXXX")
-          git show "${WORKFLOW_SHA}:scripts/ci/install-workflow-scanners.sh" > "$installer"
-          bash "$installer"
+          installers=$(mktemp -d "${RUNNER_TEMP:?}/quality-scanners-installers.XXXXXX")
+          git show "${WORKFLOW_SHA}:scripts/ci/install-workflow-scanners.sh" > "$installers/install-workflow-scanners.sh"
+          if [ "$EVENT_NAME" = "push" ]; then
+            bash "$installers/install-workflow-scanners.sh"
+          else
+            git show "${WORKFLOW_SHA}:scripts/ci/install-quality-scanners.sh" > "$installers/install-quality-scanners.sh"
+            bash "$installers/install-quality-scanners.sh"
+          fi
 
       - name: Release-green validation (full)
         id: validate
@@ -329,6 +357,7 @@ jobs:
         if: steps.validate.outputs.exit != '0'
         env:
           GH_TOKEN: ${{ github.token }}
+          VALIDATED_SHA: ${{ steps.revision.outputs.sha }}
           TARGET: ${{ steps.branch.outputs.target }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           EVENT_NAME: ${{ github.event_name }}
@@ -336,6 +365,10 @@ jobs:
           AFTER_SHA: ${{ github.event.after }}
         run: |
           set -euo pipefail
+          if [[ ! "${VALIDATED_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::warning::No validated revision for the tracking issue; skipping the update."
+            exit 0
+          fi
           TITLE="🔴 Release branch not green: ${TARGET}"
           {
             echo "The **release-green** validation found HARD failures on \`${TARGET}\`."
@@ -343,6 +376,7 @@ jobs:
             echo "signature on the exact base before attributing a defect to a contributor."
             echo ""
             echo "**Run:** ${RUN_URL} (mode: ${EVENT_NAME})"
+            echo "Validated revision \`${VALIDATED_SHA}\`."
             # This is an observed range, not proof of causality. Compare with the base.
             if [ "$EVENT_NAME" = "push" ] && [ -n "${BEFORE_SHA:-}" ] && \
                git cat-file -e "$BEFORE_SHA" 2>/dev/null; then
@@ -366,6 +400,19 @@ jobs:
 
           EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
             --search "in:title $TITLE" --json number --jq '.[0].number' 2>/dev/null || echo "")
+          # The observer can finish after another commit reaches the branch.
+          # Keep its verdict and artifact tied to the tested SHA.
+          REF="refs/heads/$TARGET"
+          REMOTE_ENTRY=$(git ls-remote --exit-code --refs origin "$REF") || REMOTE_ENTRY=""
+          CURRENT_SHA=${REMOTE_ENTRY%%$'\t'*}
+          if [[ ! "$CURRENT_SHA" =~ ^[0-9a-f]{40}$ || "$REMOTE_ENTRY" != "$CURRENT_SHA"$'\t'"$REF" ]]; then
+            echo "::warning::Could not verify the current revision of $REF; skipping the tracking issue update."
+            exit 0
+          fi
+          if [ "$CURRENT_SHA" != "$VALIDATED_SHA" ]; then
+            echo "::notice::Skipping the tracking issue update for $REF at $VALIDATED_SHA (current $CURRENT_SHA)."
+            exit 0
+          fi
           if [ -n "$EXISTING" ]; then
             gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body-file issue-body.md
             echo "Updated existing issue #$EXISTING"
@@ -432,9 +479,10 @@ jobs:
     name: Resolve main sweep target
     if: ${{ github.event_name != 'push' && (github.event_name != 'schedule' || (github.repository == 'cheaper-inference/OmniRoute' && github.event.schedule == '23 5 * * *')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
+      suites: ${{ steps.suites.outputs.suites }}
     steps:
       - name: Resolve the main tip
         id: resolve
@@ -445,34 +493,54 @@ jobs:
           SHA=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
           if ! printf '%s' "$SHA" | grep -qE '^[0-9a-f]{40}$'; then echo "No tip for main"; exit 1; fi
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      # main-green validates main with main's own ci.yml, so main-suites runs main's shard
+      # counts, read here from main's ci.yml at the resolved commit by this workflow's reader
+      # (the same shardCountFromCi the validator uses). Main and the release branch may differ:
+      # 8 vs 16 unit shards from 2026-11-29 until the release squash brings 16 to main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: ./.github/actions/npm-ci-retry
+      - name: Read main's hosted suite matrix
+        id: suites
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN_SHA: ${{ steps.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$GITHUB_REPOSITORY/contents/.github/workflows/ci.yml?ref=$MAIN_SHA" > "$RUNNER_TEMP/main-ci.yml"
+          SUITES=$(node scripts/ci/release-green-suite-matrix.mjs < "$RUNNER_TEMP/main-ci.yml")
+          echo "Main hosted suites: $SUITES"
+          echo "suites=$SUITES" >> "$GITHUB_OUTPUT"
 
   # Same reasons as `suites`: the 8-core root slot cannot run these lanes meaningfully.
-  # The matrix must match main's ci.yml shard counts; a mismatch fails closed as missing receipts.
+  # The matrix is main's ci.yml shard counts (resolve-main reads them); a mismatch would fail
+  # closed as missing receipts.
   main-suites:
     name: Hosted main suite (${{ matrix.name }})
     needs: [resolve-target, resolve-main]
     if: ${{ github.event_name != 'push' && (github.event_name != 'schedule' || (github.repository == 'cheaper-inference/OmniRoute' && github.event.schedule == '23 5 * * *')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Match native CI for unit shards and use 30 minutes for integration and Vitest.
+    timeout-minutes: ${{ matrix.script == 'test:unit:ci:shard' && 35 || 30 }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: unit-1, script: "test:unit:ci:shard", shard: "1/8" }
-          - { name: unit-2, script: "test:unit:ci:shard", shard: "2/8" }
-          - { name: unit-3, script: "test:unit:ci:shard", shard: "3/8" }
-          - { name: unit-4, script: "test:unit:ci:shard", shard: "4/8" }
-          - { name: unit-5, script: "test:unit:ci:shard", shard: "5/8" }
-          - { name: unit-6, script: "test:unit:ci:shard", shard: "6/8" }
-          - { name: unit-7, script: "test:unit:ci:shard", shard: "7/8" }
-          - { name: unit-8, script: "test:unit:ci:shard", shard: "8/8" }
-          - { name: integration-1, script: "test:integration:ci", shard: "1/2" }
-          - { name: integration-2, script: "test:integration:ci", shard: "2/2" }
-          - { name: vitest, script: "test:vitest", shard: "" }
+        include: ${{ fromJSON(needs.resolve-main.outputs.suites) }}
     env:
       JWT_SECRET: ci-nightly-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-nightly-api-key-secret-long
       DISABLE_SQLITE_AUTO_BACKUP: "true"
+      # Same gate mode as the observer's own HARD gates (withHardGateMode in
+      # validate-release-green.mjs): these results feed its verdict through --suites-from.
+      # Release-mode assertions (e.g. locale key parity) belong to the release cut.
+      OMNIROUTE_GATE_MODE: "pr"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -483,6 +551,12 @@ jobs:
           node-version: ${{ needs.resolve-target.outputs.node-version }}
           cache: npm
       - uses: ./.github/actions/npm-ci-retry
+        with:
+          # Unit shards spawn the lockfile-pinned Bun (repo-checks-isolate-datadir runs the
+          # Bun-hosted check scripts). Without ci-bun-gates, `npm ci --ignore-scripts` leaves
+          # the placeholder binary that exits 1, and both data-dir tests fail on a clean
+          # runner — the hard failure that opened #21833. Integration keeps its own profile.
+          install-scripts-profile: ${{ matrix.script == 'test:integration:ci' && 'opencode-integration' || (matrix.script == 'test:unit:ci:shard' && 'ci-bun-gates' || '') }}
       - name: Run the suite and record its result
         env:
           NAME: ${{ matrix.name }}
@@ -563,6 +637,8 @@ jobs:
           cache: npm
 
       - uses: ./.github/actions/npm-ci-retry
+        with:
+          install-scripts-profile: ci-bun-gates
 
       - name: Collect the hosted suite results
         if: github.event_name != 'push'
@@ -575,17 +651,23 @@ jobs:
           path: suite-results
           merge-multiple: true
 
-      # main can predate the installer: obtain tooling from the workflow SHA.
-      - name: Prepare pinned workflow scanners
+      # main can predate the installers: materialize both from the workflow SHA.
+      - name: Prepare pinned quality scanners
         id: workflow_scanners
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
+          EVENT_NAME: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          installer=$(mktemp "${RUNNER_TEMP:?}/workflow-scanners-installer.XXXXXX")
-          git show "${WORKFLOW_SHA}:scripts/ci/install-workflow-scanners.sh" > "$installer"
-          bash "$installer"
+          installers=$(mktemp -d "${RUNNER_TEMP:?}/quality-scanners-installers.XXXXXX")
+          git show "${WORKFLOW_SHA}:scripts/ci/install-workflow-scanners.sh" > "$installers/install-workflow-scanners.sh"
+          if [ "$EVENT_NAME" = "push" ]; then
+            bash "$installers/install-workflow-scanners.sh"
+          else
+            git show "${WORKFLOW_SHA}:scripts/ci/install-quality-scanners.sh" > "$installers/install-quality-scanners.sh"
+            bash "$installers/install-quality-scanners.sh"
+          fi
 
       - name: Main-green validation
         id: validate
@@ -617,10 +699,15 @@ jobs:
         if: steps.validate.outputs.exit != '0'
         env:
           GH_TOKEN: ${{ github.token }}
+          VALIDATED_SHA: ${{ steps.revision.outputs.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
+          if [[ ! "${VALIDATED_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::warning::No validated revision for the tracking issue; skipping the update."
+            exit 0
+          fi
           TITLE="🔴 main branch not green"
           {
             echo "The **main-green** validation found HARD failures on \`main\`."
@@ -633,6 +720,7 @@ jobs:
             echo "\`_shared/merge-gates.md\` §8), NOT chasing each contributor PR."
             echo ""
             echo "**Run:** ${RUN_URL} (mode: ${EVENT_NAME})"
+            echo "Validated revision \`${VALIDATED_SHA}\`."
             echo ""
             echo '```'
             if grep -q '──────── verdict ────────' main-green.log; then
@@ -647,6 +735,19 @@ jobs:
 
           EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
             --search "in:title $TITLE" --json number --jq '.[0].number' 2>/dev/null || echo "")
+          # The observer can finish after another commit reaches the branch.
+          # Keep its verdict and artifact tied to the tested SHA.
+          REF=refs/heads/main
+          REMOTE_ENTRY=$(git ls-remote --exit-code --refs origin "$REF") || REMOTE_ENTRY=""
+          CURRENT_SHA=${REMOTE_ENTRY%%$'\t'*}
+          if [[ ! "$CURRENT_SHA" =~ ^[0-9a-f]{40}$ || "$REMOTE_ENTRY" != "$CURRENT_SHA"$'\t'"$REF" ]]; then
+            echo "::warning::Could not verify the current revision of $REF; skipping the tracking issue update."
+            exit 0
+          fi
+          if [ "$CURRENT_SHA" != "$VALIDATED_SHA" ]; then
+            echo "::notice::Skipping the tracking issue update for $REF at $VALIDATED_SHA (current $CURRENT_SHA)."
+            exit 0
+          fi
           if [ -n "$EXISTING" ]; then
             gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body-file issue-body.md
             echo "Updated existing issue #$EXISTING"
