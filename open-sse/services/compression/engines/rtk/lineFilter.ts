@@ -185,14 +185,14 @@ export function applyLineFilter(text: string, filter: RtkFilterDefinition): Line
     //
     // A filter with an EMPTY includePatterns keeps skipping this stage entirely (the guard
     // above), so no non-severity line starts being dropped where it previously survived.
-    const kept = lines.filter(
-      (line) =>
-        keepPatterns.some((pattern) => pattern.test(line)) ||
-        SEVERITY_PATTERN.test(line) ||
-        isOutcomeLine(line)
-    );
-    if (kept.length > 0) {
-      lines = kept;
+    //
+    // Outcome lines ride along only once a keep/severity line matched: when nothing matched, the
+    // stage leaves the text alone, and an outcome line on its own (a summary's `(+9 omitted)`)
+    // must not turn that no-op into "keep only the outcome lines".
+    const matched = (line: string) =>
+      keepPatterns.some((pattern) => pattern.test(line)) || SEVERITY_PATTERN.test(line);
+    if (lines.some(matched)) {
+      lines = lines.filter((line) => matched(line) || isOutcomeLine(line));
       appliedRules.push(`${filter.id}:keep`);
     }
   }

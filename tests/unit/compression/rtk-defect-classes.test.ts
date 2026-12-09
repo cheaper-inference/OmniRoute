@@ -50,6 +50,13 @@ test("include-only keep stage keeps outcome markers next to an incidental match"
   assert.match(result.text, /warning/);
 });
 
+test("keep stage with no include match leaves the text alone, outcome lines included", () => {
+  const input = "summary header\n  3:  value\n  (+9 omitted)\n  5:  other\n  (+4 omitted)";
+  const result = applyLineFilter(input, filter({ keepPatterns: ["^[^:]+:\\d+:"] }));
+  assert.equal(result.text, input);
+  assert.equal(result.appliedRules.includes("test:keep"), false);
+});
+
 test("drop stage never removes an outcome line", () => {
   const result = applyLineFilter(
     "SUCCESS\nTEST_EXIT=0\nnoise\n",
