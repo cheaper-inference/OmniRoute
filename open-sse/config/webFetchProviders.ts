@@ -9,6 +9,7 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "nimble-search",
   "parallel-search",
   "keenable-search",
+  "aimlapi",
   "ollama-search",
 ] as const);
 

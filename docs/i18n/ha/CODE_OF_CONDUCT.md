@@ -43,15 +43,13 @@ Shugabannin al'umma suna da hakki da alhakin cirewa, gyarawa, ko ƙin karɓar ts
 
 Wannan Ƙa'idar Ɗabi'a tana aiki a duk wuraren al'umma, kuma tana aiki yayin da mutum yake wakiltar al'umma a hukumance a wuraren jama'a. Misalan wakiltar al'ummarmu sun haɗa da amfani da adireshin imel na hukuma, wallafawa ta asusun kafofin sada zumunta na hukuma, ko yin aiki a matsayin wakilin da aka naɗa a wani taro na kan layi ko na zahiri.
 
-## Aiwatar da Doka
+## tilastawa
 
-Ana iya kai rahoton aukuwar cin zarafi, musgunawa, ko wasu halayen da ba za a amince da su ba ga shugabannin al'umma masu alhakin aiwatar da doka ta hanyar buɗe shawarar tsaro ta sirri a
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-ko ta aika wa mai kula imel a diegosouza.pw@outlook.com.
-Don abubuwan da suka shafi tsaro kai tsaye, duba [`SECURITY.md`](SECURITY.md).
-Za a duba kuma a binciki duk koke-koke cikin gaggawa da adalci.
+Ana iya ba da rahoton abubuwan cin zarafi, cin zarafi, ko kuma halayen da ba za a yarda da su ba ga shugabannin al'umma da ke da alhakin aiwatarwa ta hanyar buɗe shawarwarin tsaro na sirri a
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+ko ta hanyar aika imel ɗin mai kula a diegosouza.pw@outlook.com. Don abubuwan da ke da nasaba da tsaro, duba [`SECURITY.md`](SECURITY.md). Za a sake duba duk korafe-korafen kuma a bincika cikin gaggawa da adalci.
 
-Dukkan shugabannin al'umma suna da wajibcin mutunta sirri da tsaron mai kai rahoton duk wani lamari.
+Wajibi ne duk shugabannin al'umma su mutunta keɓantawa da tsaro na mai ba da rahoton duk wani abin da ya faru.
 
 ## Jagororin Aiwatar da Doka
 

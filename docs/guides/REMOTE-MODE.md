@@ -72,6 +72,11 @@ Security), the password alone is refused: the CLI then asks for the code from th
 authenticator app (or a recovery code). Pass it up front with `--totp <code>` for
 non-interactive use.
 
+The password flow follows the dashboard's sign-in policy. When OIDC is the only sign-in
+path, or passkey-only login is on, `omniroute connect` is refused with `403` the same
+way a dashboard password login is; in passkey-only mode it still works from the host
+itself. Use a pre-generated token instead (next section).
+
 ### With a pre-generated token
 
 Generate a scoped token in the dashboard (or with `omniroute tokens create`) and
@@ -242,7 +247,14 @@ active.
 > **No SSH access?** Codex and Grok CLI also accept a pasted token — the **Paste API
 > Key** / **Import auth.json** tab on the connect dialog. That path has no loopback
 > callback, so it works from any origin. Codex additionally accepts a bare access
-> token or a `~/.codex/auth.json` session blob.
+> token or a `~/.codex/auth.json` session blob. An opaque Codex personal access token
+> (`at-...`) goes in the **Access token** tab. The account is checked before the token
+> is saved. The token has a finite lifetime and should be rotated, even when the issuer
+> offers no expiration. Deleting the local connection does not revoke the upstream token.
+> Revoke it at https://chatgpt.com/admin/access-tokens. This is compatibility with an
+> official credential for a trusted private deployment, not an endorsement. The dedicated
+> access-token page currently describes Business and Enterprise workspaces; the generic
+> Codex authentication docs still describe Enterprise.
 
 ---
 

@@ -1,24 +1,46 @@
-import { BaseExecutor, ExecuteInput } from "./base.ts";
+import {
+  isGeminiTrailingModelTurnRejectingModel,
+  stripTrailingGeminiModelTurns,
+} from "../translator/helpers/geminiTrailingModelTurn.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import {
   getVertexHost,
   getVertexModelTransport,
   normalizeVertexModelId,
 } from "../config/vertexModels.ts";
+import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
+import {
+  parseSAFromApiKey,
+  getAccessToken,
+  isExpressApiKey,
+  resolveVertexAdcCredentials,
+} from "./vertexAuth.ts";
 
 export {
+  parseSAFromApiKey,
+  getAccessToken,
+  looksLikeServiceAccountJson,
+  isExpressApiKey,
   VERTEX_OAUTH_SCOPES,
-  getAccessToken,
-  isExpressApiKey,
-  looksLikeServiceAccountJson,
-  parseSAFromApiKey,
 } from "./vertexAuth.ts";
-import {
-  getAccessToken,
-  isExpressApiKey,
-  looksLikeServiceAccountJson,
-  parseSAFromApiKey,
-} from "./vertexAuth.ts";
+
+async function prepareVertexCredentials(
+  credentials: ProviderCredentials
+): Promise<ProviderCredentials & { vertexQuotaProjectId?: string }> {
+  const apiKey = credentials.apiKey?.trim();
+  if (credentials.accessToken || isExpressApiKey(apiKey)) return { ...credentials, apiKey };
+  if (apiKey) {
+    return { ...credentials, apiKey, accessToken: await getAccessToken(parseSAFromApiKey(apiKey)) };
+  }
+  const adc = await resolveVertexAdcCredentials(credentials);
+  return {
+    ...credentials,
+    accessToken: adc.accessToken,
+    projectId: adc.projectId,
+    vertexQuotaProjectId: adc.quotaProjectId,
+    providerSpecificData: { ...credentials.providerSpecificData, region: adc.region },
+  };
+}
 
 function isPartnerModel(model: string) {
   return getVertexModelTransport(model) === "openai";
@@ -38,6 +60,7 @@ function isMistralModel(model: string) {
 interface VertexUrlCredentials {
   apiKey?: string | null;
   accessToken?: string | null;
+  vertexQuotaProjectId?: string;
   projectId?: string;
   providerSpecificData?: {
     projectId?: string;
@@ -305,6 +328,15 @@ function synthesizeClaudeSse(response: Record<string, unknown>): string {
   return events.map((e) => `event: ${e.event}\ndata: ${JSON.stringify(e.data)}\n\n`).join("");
 }
 
+function stripVertexTrailingModelTurns(model: string, body: unknown): void {
+  if (!isGeminiTrailingModelTurnRejectingModel(model, "vertex")) return;
+  if (!body || typeof body !== "object") return;
+  const { contents } = body as Record<string, unknown>;
+  if (Array.isArray(contents)) {
+    stripTrailingGeminiModelTurns(contents);
+  }
+}
+
 export class VertexExecutor extends BaseExecutor {
   constructor() {
     super("vertex", PROVIDERS.vertex);
@@ -326,27 +358,8 @@ export class VertexExecutor extends BaseExecutor {
       input = { ...input, model: canonicalModel, body: canonicalBody };
     }
 
-    const { credentials, log, model, stream } = input;
-    // Defensive: trim stray surrounding whitespace from a pasted credential.
-    if (typeof credentials.apiKey === "string") {
-      credentials.apiKey = credentials.apiKey.trim();
-    }
-    // Service Account JSON → mint a short-lived OAuth token (Bearer). An Express-mode API key is
-    // sent as-is via x-goog-api-key (see buildHeaders), so no token exchange is needed for it.
-    if (
-      credentials.apiKey &&
-      !credentials.accessToken &&
-      looksLikeServiceAccountJson(credentials.apiKey)
-    ) {
-      try {
-        const sa = parseSAFromApiKey(credentials.apiKey);
-        credentials.accessToken = await getAccessToken(sa);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        log?.error?.("VERTEX", `Failed to generate JWT token: ${message}`);
-        throw err;
-      }
-    }
+    const { log, model, stream } = input;
+    input = { ...input, credentials: await prepareVertexCredentials(input.credentials) };
     if (isClaudeModel(model) && input.body && typeof input.body === "object") {
       let body = input.body as Record<string, unknown>;
       if (!Array.isArray(body.messages)) {
@@ -363,6 +376,7 @@ export class VertexExecutor extends BaseExecutor {
       delete body.model;
       downgradeUnsupportedVertexClaudeTtl(body, model);
     }
+    stripVertexTrailingModelTurns(model, input.body);
 
     const result = await super.execute(input);
 
@@ -425,6 +439,9 @@ export class VertexExecutor extends BaseExecutor {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (credentials.accessToken) {
       headers["Authorization"] = `Bearer ${credentials.accessToken}`;
+      if (credentials.vertexQuotaProjectId) {
+        headers["x-goog-user-project"] = credentials.vertexQuotaProjectId;
+      }
     }
     // Express-mode keys are carried in the ?key= query parameter (see buildUrl), not a header.
     if (stream) {

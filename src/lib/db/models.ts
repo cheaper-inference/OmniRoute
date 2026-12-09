@@ -4,13 +4,20 @@
  * models/; this file re-exports their public APIs for backward compatibility.
  */
 
+import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
+import {
+  isCheaperInferenceBatchVariant,
+  isUnverifiedCheaperInferenceBatchVariant,
+} from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 
 import { getDbInstance } from "./core";
 import { withCodexConnectionWrite, StaleCodexOperationError } from "./codexConnectionFences";
 import { isSyncedAtFresh } from "./models/syncedCatalogFreshness";
 import { getProviderConnectionsCount, touchConnectionSyncedModelsAt } from "./providers";
+import { getModelAliases } from "./models/aliases";
 import { type JsonRecord, getKeyValue } from "./models/shared";
+import { createCatalogRowMemo } from "./models/catalogRowMemo";
 import {
   normalizeSyncedAvailableModels,
   type SyncedAvailableModel,
@@ -99,25 +106,28 @@ function notifyQuotaCombosForProvider(providerId: string): void {
   })();
 }
 
+function parseCustomModels(providerId: string, value: string) {
+  const models = JSON.parse(value);
+  if ((providerId !== "cheaperinference" && providerId !== "cinf") || !Array.isArray(models)) {
+    return models;
+  }
+  return models.filter(
+    (model) =>
+      typeof model?.id !== "string" || !isUnverifiedCheaperInferenceBatchVariant(providerId, model)
+  );
+}
+
+function readCustomModelValue(db: ReturnType<typeof getDbInstance>, providerId: string) {
+  const row = db
+    .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
+    .get(providerId);
+  return getKeyValue(row).value;
+}
+
 export async function getCustomModels(providerId?: string) {
-  const db = getDbInstance();
-  if (providerId) {
-    const row = db
-      .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
-      .get(providerId);
-    const value = getKeyValue(row).value;
-    return value ? JSON.parse(value) : [];
-  }
-  const rows = db
-    .prepare("SELECT key, value FROM key_value WHERE namespace = 'customModels'")
-    .all();
-  const result: Record<string, unknown> = {};
-  for (const row of rows) {
-    const { key, value } = getKeyValue(row);
-    if (!key || value === null) continue;
-    result[key] = JSON.parse(value);
-  }
-  return result;
+  if (!providerId) return getAllCustomModels();
+  const value = readCustomModelValue(getDbInstance(), providerId);
+  return value ? parseCustomModels(providerId, value) : [];
 }
 
 export async function getAllCustomModels() {
@@ -129,9 +139,37 @@ export async function getAllCustomModels() {
   for (const row of rows) {
     const { key, value } = getKeyValue(row);
     if (!key || value === null) continue;
-    result[key] = JSON.parse(value);
+    result[key] = parseCustomModels(key, value);
   }
   return result;
+}
+
+/** Aliases offered as model choices must obey the same discovery policy as the catalog. */
+export async function getSelectableModelAliases() {
+  const aliases = await getModelAliases();
+  const batchAliases = new Map<string, string>();
+  for (const [alias, value] of Object.entries(aliases)) {
+    if (typeof value !== "string") continue;
+    const target = value.trim();
+    const slash = target.indexOf("/");
+    if (slash < 0) continue;
+    const modelId = target.slice(slash + 1);
+    if (isCheaperInferenceBatchVariant(target.slice(0, slash), modelId)) {
+      batchAliases.set(alias, modelId);
+    }
+  }
+  if (batchAliases.size === 0) return aliases;
+
+  const byConnection = await getSyncedAvailableModelsByConnection("cheaperinference");
+  const supportedIds = new Set(
+    Object.values(byConnection)
+      .flat()
+      .map((model) => model.id)
+  );
+  for (const [alias, modelId] of batchAliases) {
+    if (!supportedIds.has(modelId)) delete aliases[alias];
+  }
+  return aliases;
 }
 
 export async function addCustomModel(
@@ -512,20 +550,48 @@ export type SyncedAvailableModelsByConnection = Record<string, SyncedAvailableMo
 export async function getSyncedAvailableModelsByConnection(
   providerId: string
 ): Promise<SyncedAvailableModelsByConnection> {
+  return readSyncedModelsByConnection(getDbInstance(), providerId);
+}
+
+const memoSyncedAutoRow = createCatalogRowMemo<SyncedAvailableModel[]>();
+const memoCustomAutoRow = createCatalogRowMemo<unknown>();
+
+/** Catalog input for the virtual auto-combo factory. Consumers must not mutate the rows. */
+export function readAutoComboModelCatalog(providerId: string) {
   const db = getDbInstance();
+  const storedByConnection = readSyncedModelsByConnection(db, providerId, true);
+  const customValue = readCustomModelValue(db, providerId);
+  const rawCustomModels = customValue
+    ? memoCustomAutoRow(db, providerId, customValue, () =>
+        parseCustomModels(providerId, customValue)
+      )
+    : [];
+  return { storedByConnection, rawCustomModels };
+}
+
+function readSyncedModelsByConnection(
+  db: ReturnType<typeof getDbInstance>,
+  providerId: string,
+  reuseDecodedRows = false
+): SyncedAvailableModelsByConnection {
   const prefix = `${providerId}:`;
+  // The default BINARY collation orders ':' immediately before ';'. A bound key
+  // range uses both columns of the primary key without LIKE's wildcard planning.
   const rows = db
     .prepare(
-      "SELECT key, value FROM key_value WHERE namespace = 'syncedAvailableModels' AND key LIKE ?"
+      "SELECT key, value FROM key_value WHERE namespace = 'syncedAvailableModels' AND key >= ? AND key < ? ORDER BY key"
     )
-    .all(`${prefix}%`);
+    .all(prefix, `${providerId};`);
   const result: SyncedAvailableModelsByConnection = {};
   for (const row of rows) {
     const { key, value } = getKeyValue(row);
     if (!key || value === null || !key.startsWith(prefix)) continue;
     try {
       const connectionId = key.slice(prefix.length);
-      result[connectionId] = normalizeSyncedAvailableModels(JSON.parse(value), providerId);
+      const decode = () => normalizeSyncedAvailableModels(JSON.parse(value), providerId);
+      result[connectionId] = reuseDecodedRows
+        ? memoSyncedAutoRow(db, key, value, decode)
+        : decode();
     } catch {
       Object.defineProperty(result, SYNCED_AVAILABLE_MODELS_MALFORMED, {
         value: true,
@@ -607,7 +673,11 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
   return rows
     .map((row) => row.provider)
     .filter((provider): provider is string => typeof provider === "string" && provider.length > 0)
-    .filter((provider) => !isRetiredGitHubCopilotModelId(provider, modelId));
+    .filter(
+      (provider) =>
+        !isRetiredGitHubCopilotModelId(provider, modelId) &&
+        !isAntigravityClientOnlyModelId(provider, modelId)
+    );
 }
 
 /**

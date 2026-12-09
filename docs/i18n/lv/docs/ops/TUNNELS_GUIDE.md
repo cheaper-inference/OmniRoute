@@ -5,19 +5,14 @@
 ---
 
 > **Patiesības avots:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Pēdējoreiz atjaunināts:** 2026-06-28 — v3.8.40
 
-OmniRoute var padarīt savu lokālo serveri (`http://localhost:20128`) pieejamu publiskajā
-internetā, izmantojot trīs tuneļu aizmugursistēmas. Tas ir noderīgi:
+OmniRoute var pakļaut savu vietējo serveri (`http://localhost:20128`) publiskajam internetam, izmantojot trīs tuneļa aizmugursistēmas. Tas ir noderīgi:
 
-- OAuth atzvaniem no mākoņpakalpojumu sniedzējiem (Antigravity, Gemini, Cursor), kuriem nepieciešams
-  publiski sasniedzams novirzīšanas URL.
-- Lokālās instances kopīgošanai ar komandas biedriem bez VM izvietošanas.
-- Testēšanai mobilajās ierīcēs, attālināti vai starp dažādiem tīkliem.
+- OAuth atzvani no mākoņa pakalpojumu sniedzējiem (Antigravity, Gemini, Cursor), kuriem nepieciešama publiski pieejama novirzīšana URL.
+- Vietējās instances kopīgošana ar komandas biedriem, neizvietojot VM.
+- Mobilā, attālā vai vairāku tīklu testēšana.
 
-Visas trīs aizmugursistēmas tiek pārvaldītas procesa ietvaros — OmniRoute palaiž/aptur pamatā esošo
-bināro failu vai SDK no informācijas paneļa vai REST API. Reversā starpniekservera vai systemd konfigurēšana
-nav nepieciešama.
+Visas trīs aizmugursistēmas tiek pārvaldītas procesa laikā — OmniRoute starts/stops pamatā esošais binārs jeb SDK no informācijas paneļa vai REST API. Nav nepieciešama apgrieztā starpniekservera vai sistēmas iestatīšana.
 
 ## Aizmugursistēmu pārskats
 
