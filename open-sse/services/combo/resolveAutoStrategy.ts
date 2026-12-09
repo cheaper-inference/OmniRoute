@@ -21,6 +21,7 @@ import { parseAutoConfig } from "./autoConfig.ts";
 import { isComboEmptyPoolNoEligibleTargetsEnabled } from "./protectedPriorityStopStatus.ts";
 import { dedupeTargetsByExecutionKey } from "./comboData.ts";
 import { costKey } from "./candidateCost.ts";
+import { createComboFamilyBudget, type ComboFamilyBudget } from "./familyRecoveryBudget.ts";
 import {
   estimateCandidateCost,
   estimateCandidateInputTokens,
@@ -103,7 +104,11 @@ export interface ResolveAutoStrategyDeps {
 
 export type ResolveAutoStrategyResult =
   | { earlyResponse: Response }
-  | { orderedTargets: ResolvedComboTarget[]; autoUsedExplicitRouter: boolean };
+  | {
+      orderedTargets: ResolvedComboTarget[];
+      autoUsedExplicitRouter: boolean;
+      familyRecoveryBudget?: ComboFamilyBudget;
+    };
 
 export interface EvaluateAutoCandidatesOptions {
   targets: ResolvedComboTarget[];
@@ -714,5 +719,13 @@ export async function resolveAutoStrategyOrder(
     log.warn("COMBO", "Auto strategy has no candidates, keeping default ordering");
   }
 
-  return { orderedTargets, autoUsedExplicitRouter };
+  return {
+    orderedTargets,
+    autoUsedExplicitRouter,
+    familyRecoveryBudget: createComboFamilyBudget(
+      strictBudgetCap || (softBudget ? budgetCap : undefined),
+      estimatedInputTokens,
+      routableCandidates
+    ),
+  };
 }

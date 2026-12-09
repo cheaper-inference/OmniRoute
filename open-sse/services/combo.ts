@@ -167,6 +167,7 @@ import {
   normalizeAutoConnectionScope,
   permittedActiveConnections,
 } from "./combo/autoConnectionScope.ts";
+import { withComboFamilyBudget } from "./combo/familyRecoveryBudget.ts";
 import { resolveComboTargetPipeline } from "./combo/targetResolution.ts";
 import { dispatchWithCooldownRetry } from "./combo/comboAttemptLoop.ts";
 import {
@@ -1448,7 +1449,9 @@ async function handleComboChatInner({
   try {
     return resolveHeldTruncatedResponse(
       state,
-      await dispatchWithCooldownRetry({ state, deps, extra })
+      await withComboFamilyBudget(targetResolution.familyRecoveryBudget, () =>
+        dispatchWithCooldownRetry({ state, deps, extra })
+      )
     );
   } finally {
     quotaShareConcurrencyRelease?.();

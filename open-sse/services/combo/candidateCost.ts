@@ -34,7 +34,7 @@ function blend(pricing: { input?: unknown; output?: unknown } | null | undefined
   return input * (1 - OUTPUT_TOKEN_RATIO) + output * OUTPUT_TOKEN_RATIO;
 }
 
-async function lookupBlended(
+export async function lookupBlendedCandidateCost(
   provider: string,
   model: string,
   getPricing: PricingLookup
@@ -66,7 +66,7 @@ export async function resolvePoolCosts(
   const entries = await Promise.all(
     [...unique.entries()].map(
       async ([key, item]) =>
-        [key, await lookupBlended(item.provider, item.model, getPricing)] as const
+        [key, await lookupBlendedCandidateCost(item.provider, item.model, getPricing)] as const
     )
   );
   const priced = entries.filter((e): e is readonly [string, number] => e[1] !== null);

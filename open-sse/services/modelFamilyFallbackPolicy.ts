@@ -6,6 +6,10 @@ import {
 import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { getHeader, normalizeHeaders } from "../utils/headers.ts";
 import { getRegisteredProviderEffortBaseModelId } from "../utils/registeredEffortVariants.ts";
+import {
+  getComboFamilyBudget,
+  isFamilyRecoveryWithinBudget,
+} from "./combo/familyRecoveryBudget.ts";
 import { parseModel, splitSyncedEffortSuffix } from "./model.ts";
 import {
   getContextFamilyFallback,
@@ -55,6 +59,14 @@ export function isSameModelVersion(current: string, candidate: string, provider:
   return version(current) === version(candidate);
 }
 
+async function loadFamilyFallbackAuthorization(policy: RequestFamilyPolicy) {
+  if (!policy.hasApiKeyMetadata && !policy.headers) return null;
+  const request = new Request("http://localhost/api/v1/chat/completions", {
+    headers: normalizeHeaders(policy.headers),
+  });
+  return resolveModelFallbackAuthorization(request, !!policy.hasApiKeyMetadata);
+}
+
 export async function getRequestModelFamily(
   current: string,
   provider: string,
@@ -68,15 +80,15 @@ export async function getRequestModelFamily(
   const candidates = getEligibleModelFamily(current, provider, connectionId)
     .slice(1)
     .filter((candidate) => allowCrossVersion || isSameModelVersion(current, candidate, provider));
-  if (!policy.hasApiKeyMetadata && !policy.headers) return [current, ...candidates];
-  const request = new Request("http://localhost/api/v1/chat/completions", {
-    headers: normalizeHeaders(policy.headers),
-  });
-  const isAllowed = await resolveModelFallbackAuthorization(request, !!policy.hasApiKeyMetadata);
+  const budget = getComboFamilyBudget();
+  const isAllowed = await loadFamilyFallbackAuthorization(policy);
+  if (!isAllowed && !budget) return [current, ...candidates];
   const permitted: string[] = [];
   for (const candidate of candidates) {
     const qualified = candidate.includes("/") ? candidate : `${provider}/${candidate}`;
-    if (await isAllowed(qualified)) permitted.push(candidate);
+    if (isAllowed && !(await isAllowed(qualified))) continue;
+    if (budget && !(await isFamilyRecoveryWithinBudget(provider, candidate, budget))) continue;
+    permitted.push(candidate);
   }
   return [current, ...permitted];
 }
