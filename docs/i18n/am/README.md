@@ -2272,7 +2272,7 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
 
 **[⬆ ወደ ላይ ተመለስ](#omniroute--the-free-ai-gateway)** · ለክፍት-ምንጭ AI ማህበረሰብ በ❤️ የተሰራ።
 
-<sub>የተፈጠረው በ<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · የMIT ፈቃድ · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>የተፈጠረው በ<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · የMIT ፈቃድ · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- የGitHub ውይይቶች ለማህበረሰቡ ጥያቄና መልስ ነቅተዋል -->

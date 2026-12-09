@@ -2277,7 +2277,7 @@ OmniRoute стоїть на плечах гігантів. Проєкт розп
 
 **[⬆ На початок](#omniroute--the-free-ai-gateway)** · Створено ❤️ для спільноти відкритого коду та ШІ.
 
-<sub>Створив <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · Ліцензія MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Створив <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Ліцензія MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions увімкнено для запитань і відповідей спільноти -->

@@ -2277,7 +2277,7 @@ MIT-Lizenz – siehe [LIZENZ](LICENSE) für Details.
 
 **[⬆ Zurück zum Anfang](#omniroute--the-free-ai-gateway)** · Mit ❤️ für die Open-Source-KI-Community entwickelt.
 
-<sub>Erstellt von <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT-Lizenz · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Erstellt von <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-Lizenz · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions für Fragen und Antworten der Community aktiviert -->

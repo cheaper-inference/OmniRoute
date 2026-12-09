@@ -12814,6 +12814,7 @@
     "gheDescription": "Nhập URL cơ sở của phiên bản GitHub Enterprise của bạn (ví dụ: <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "tên máy chủ doanh nghiệp QwenWork",
     "gheUrlRequired": "Bắt buộc phải có URL GitHub Enterprise",
     "gitlabDuoSetupTitle": "Thiết lập GitLab Duo OAuth",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth chưa được cấu hình. Hãy đăng ký ứng dụng OAuth tại {applicationsUrl} với redirect URI {redirectUri} và các scope \"{scopes}\", sau đó đặt {clientIdEnv} (và tùy chọn {clientSecretEnv}) rồi khởi động lại.",

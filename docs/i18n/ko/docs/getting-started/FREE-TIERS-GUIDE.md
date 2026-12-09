@@ -107,28 +107,6 @@ OmniRoute의 핵심은 **무료 티어 중첩**입니다. 하나의 제공업체
 
 ---
 
-## dsh "우리의 무료 모델"에서 따옴
-
-dsh 에이전트 호스트용 [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) 플러그인은 두 개의 업스트림에 도달합니다. OmniRoute 에는 이미 각각에 대한 공급자가 있지만 그 중 하나만 OmniRoute 의 무료 경로입니다.
-
-| 플러그인 레인 | 업스트림                                      | OmniRoute 공급자           | OmniRoute 에서는 무료인가요? | 연결 방법                                                            |
-| ------------- | --------------------------------------------- | -------------------------- | ---------------------------- | -------------------------------------------------------------------- |
-| 킬로 채널     | 킬로 AI 게이트웨이(`api.kilo.ai/api/gateway`) | `kilo-gateway` (별칭 `kg`) | 예                           | API 키 선택 사항: 게이트웨이의 무료 풀을 사용하려면 비워 두세요.     |
-| 무료 차선     | OpenCode 젠(`opencode.ai`)                    | `opencode-zen`             | 아니요                       | [opencode.ai/zen](https://opencode.ai/zen) 의 나만의 OpenCode API 키 |
-
-**킬로.** 무료 풀을 `kilo-gateway/<model>` 또는 `kg/<model>` 로 호출합니다(예: `kg/kilo-auto/free` (Kilo의 무료 자동 라우터) 또는 게이트웨이의 `:free` 모델 중 하나). 무료 세트는 회전합니다. `kilo-gateway` OmniRoute 의 내장 목록에 없는 모델 ID를 통과하므로 현재 게이트웨이 목록에 있는 모델은 카탈로그에 포함되기 전에 호출될 수 있습니다. Kilo의 무료 모델 카드에는 업스트림 공급자가 프롬프트를 기록하고 서비스 개선을 위해 사용될 수 있으므로 민감한 데이터를 보내지 말라고 나와 있습니다.
-
-**OpenCode.** 플러그인의 무료 차선은 OpenCode 의 키 프리 제공입니다. OmniRoute 해당 제안을 무료 액세스로 제공하지 않습니다.
-
-- OmniRoute 의 키 없는 OpenCode 공급자는 OpenCode 운영자의 요청으로 제거되었습니다( [제거된 공급자](../reference/REMOVED_PROVIDERS.md) 참조).
-- OpenCode 의 [엔드포인트 문서는](https://opencode.ai/v2/docs/console/models/#endpoints) 무료 채팅 제안을 OpenCode 의 자체 클라이언트와 연결하므로 OmniRoute 이를 무료로 계산하거나 배지를 지정하지 않습니다.
-
-`deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` 및 `nemotron-3.5-lightning-free` 와 같이 플러그인이 표시하는 모델 ID는 `opencode-zen` 카탈로그에 있습니다. `opencode-zen` 자신의 OpenCode 키와 연결하여 OpenCode 계정 조건에 따라 사용하세요.
-
-**플러그인의 로컬 포트입니다.** 플러그인은 로컬 OpenAI 호환 포트(기본값 `18899`)에 해당 모델을 노출할 수 있습니다. 이러한 엔드포인트는 [사용자 정의 OpenAI 호환 공급자](../guides/USER_GUIDE.md#custom-openai-compatible-providers) 로 추가될 수 있지만 OmniRoute 플러그인을 설치, 시작 또는 업데이트하지 않으며 플러그인은 각 요청을 처리할 업스트림을 결정합니다. 위의 OpenCode 제한 사항은 클라이언트가 요청을 보내는 OpenCode 의 제안에 적용됩니다.
-
----
-
 ## 카탈로그를 올바르게 읽는 방법
 
 - `NOAUTH`는 OmniRoute가 제공업체 자격 증명을 요구하지 않는다는 의미이며, 가동 시간, 개인정보 보호 또는 무제한 용량을 보장하지는 않습니다.

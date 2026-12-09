@@ -59,7 +59,7 @@ import {
 import {
   extractAntigravityProjectIdFromPayload,
   getStoredAntigravityProjectId,
-} from "@omniroute/open-sse/services/antigravityProjectPersistence.ts";
+} from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { onUsageRecorded } from "./usageEvents";
 import { getProviderLimitsDisplayMap } from "./quotaDisplay";
@@ -114,6 +114,8 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   // Qoder connections are PAT-based (authType "apikey"); the usage fetcher
   // exchanges the PAT for a job token and reads openapi.qoder.sh/user/status.
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "promptql", // PromptQL playground JWT → getCreditSummary USD credits
   "pql",
   // Adobe Firefly: web-cookie / JWT stored as apikey → credits/balance

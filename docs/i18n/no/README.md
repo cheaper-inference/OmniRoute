@@ -2277,7 +2277,7 @@ MIT-lisens – se [LISENS](LICENSE) for mer informasjon.
 
 **[⬆ Tilbake til toppen](#omniroute--the-free-ai-gateway)** · Bygget med ❤️ for det åpne kildekodebaserte AI-fellesskapet.
 
-<sub>Opprettet av <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT-lisens · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Opprettet av <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-lisens · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions er aktivert for spørsmål og svar i fellesskapet -->

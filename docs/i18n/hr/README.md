@@ -2277,7 +2277,7 @@ MIT licenca – pojedinosti potražite u [LICENCA](LICENSE).
 
 **[⬆ Natrag na vrh](#omniroute--the-free-ai-gateway)** · Izrađeno s ❤️ za zajednicu otvorenog koda umjetne inteligencije.
 
-<sub>Izradio <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT licenca · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Izradio <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT licenca · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions omogućen je za pitanja i odgovore zajednice -->

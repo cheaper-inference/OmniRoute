@@ -382,7 +382,8 @@ jobs:
       # Generated artifacts (plan 2026-11-13, owner decision 2026-11-14): release mode compares
       # every README SVG and e2e-timings.json with its generator; pr mode only the ones the PR
       # edited, and every one when the diff base does not resolve. Here because this job has
-      # the full history (fetch-depth: 0) the shallow test-unit checkout lacks. ~70 s.
+      # the full history (fetch-depth: 0) the shallow test-unit checkout lacks. About 2 s: judging
+      # all 17 artifacts took 1.4 s on main (2026-12-06).
       - run: npm run check:generated-artifacts
         if: ${{ !cancelled() }}
       # One file per feature flag (src/shared/constants/featureFlags/<KEY>.ts): the committed
@@ -1138,9 +1139,19 @@ jobs:
   # annotation as infrastructure. Each failed gate writes an error annotation that names the gate
   # and, when its output names one, the first file of this checkout it points at.
   # Every gate here also runs in Lint, so a pull request gains nothing from it: full matrix only,
-  # like Package Artifact (admission condition full-code). Only gates that read the working tree
-  # belong here: check:agent-skills-sync finds its diff base by merge-base, which a depth-1
-  # checkout cannot resolve, so here it would always SKIP (base-unresolved); it stays in Lint.
+  # like Package Artifact (admission condition full-code). A gate here may read the working tree
+  # and the pinned candidate base commit, nothing else: check:agent-skills-sync finds its diff
+  # base by merge-base, which a depth-1 checkout cannot resolve, so here it would always SKIP
+  # (base-unresolved); it stays in Lint.
+  #
+  # The whole-tree gates (G1.5 of the pre-admission design, 2026-12-05): check:boundary:ratchet,
+  # check:cycles:ratchet and check:feature-flags-index judge files a pull request did not touch,
+  # so a batch can break one while each of its pull requests passes alone. The boundary ratchet
+  # is base-relative, as in Lint: it runs against the candidate base commit, and only when that
+  # commit is in the checkout.
+  # check:generated-artifacts also uses that commit. In PR mode it compares the two trees to
+  # judge only the artifacts the candidate edits. If it cannot judge against the base, Lint
+  # handles the check.
   candidate-preflight:
     name: Candidate Pre-flight (static)
     runs-on: ubuntu-latest
@@ -1157,6 +1168,31 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+      # The base-relative gates compare with the candidate base (the commit the changes job
+      # resolved), and the checkout holds only the tested commit: this fetches that one commit
+      # (--depth=1), as Quality Gates (Extended) does, with up to 3 attempts of 60 s each
+      # (waits of 2 s, then 5 s). The name keeps it a setup step for isSetupStep in
+      # scripts/merge-queue/classify.mjs. After 3 failed attempts, the step warns and succeeds.
+      # Without a valid candidate base SHA, nothing is fetched. The gates step skips both
+      # base-relative gates unless the candidate base commit is in the checkout.
+      - name: Prepare the candidate base commit
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "No candidate base commit on this ref: nothing to fetch."
+          elif git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "Base commit $BASE_SHA is already in the checkout."
+          else
+            for attempt in 1 2 3; do
+              if timeout 60 git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::warning title=Pre-flight: candidate base not fetched::Git fetch of base commit $BASE_SHA failed after 3 attempts. The step succeeds. The gates step will skip the base-relative gates unless the base commit is in the checkout."
+                exit 0
+              fi
+              sleep "$((attempt * 3 - 1))" || true
+            done
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           package-manager-cache: false
@@ -1169,26 +1205,58 @@ jobs:
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - name: Pre-flight gates (static, non-fail-fast)
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
         run: |
           set -uo pipefail
-          gates=(typecheck:core check:migration-numbering check:known-symbols)
+          gates=(typecheck:core check:migration-numbering check:known-symbols check:boundary:ratchet check:cycles:ratchet check:feature-flags-index check:generated-artifacts)
           failed=()
+          skipped=()
           for g in "${gates[@]}"; do
+            args=()
+            if [[ "$g" = "check:boundary:ratchet" || "$g" = "check:generated-artifacts" ]]; then
+              # A base-relative verdict requires the candidate base commit in this checkout.
+              if [[ "${BASE_SHA:-}" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+                if [ "$g" = "check:boundary:ratchet" ]; then
+                  args=(-- --base-ref "$BASE_SHA")
+                else
+                  args=(-- --mode=pr "--pinned-base=$BASE_SHA")
+                fi
+              else
+                if [ -z "${BASE_SHA:-}" ]; then
+                  echo "::notice title=Pre-flight: $g skipped::$g did not run in this job because no candidate base was supplied."
+                else
+                  echo "::warning title=Pre-flight: $g skipped::$g did not run in this job because the candidate base is invalid or its commit is not in the checkout."
+                fi
+                skipped+=("$g")
+                continue
+              fi
+            fi
             echo "::group::$g"
             log="$(mktemp)"
             rc=0
             # --silent: no "> pkg@x script" banner, whose config path would otherwise be the
             # first file the annotation finds (tsconfig.typecheck-core.json for typecheck:core).
-            npm run --silent "$g" > "$log" 2>&1 || rc=$?
+            npm run --silent "$g" ${args[@]+"${args[@]}"} > "$log" 2>&1 || rc=$?
             cat "$log"
             echo "::endgroup::"
-            if [ "$rc" -ne 0 ]; then
+            # An unreadable base can trigger the absolute ceiling on a clean batch. The generated-artifact
+            # gate fails a batch only with its verdict: exit 1 and the FAIL line (exit 2 is an error).
+            if [ "$rc" -ne 0 ] && [ "$g" = "check:boundary:ratchet" ] && grep -Fq 'falling back to the absolute ceiling' "$log"; then
+              echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because the base could not be measured."
+              skipped+=("$g")
+            elif [ "$rc" -ne 0 ] && [ "$g" = "check:generated-artifacts" ] && { [ "$rc" -ne 1 ] || ! grep -q '^\[generated-artifacts\] FAIL ' "$log"; }; then
+              echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because it exited without a verdict (see the step log)."
+              skipped+=("$g")
+            elif [ "$rc" -ne 0 ]; then
               failed+=("$g")
-              # The first path in the gate's output that is a file of this checkout.
               file=""
-              while IFS= read -r candidate; do
-                if [ -f "$candidate" ]; then file="$candidate"; break; fi
-              done < <(grep -oE '[A-Za-z0-9_./@-]+[.](ts|tsx|mts|mjs|cjs|js|json|md|sql|yml|yaml)' "$log" | head -n 50)
+              # Generated artifacts already get per-file annotations from their gate.
+              if [ "$g" != "check:generated-artifacts" ]; then
+                while IFS= read -r candidate; do
+                  if [ -f "$candidate" ]; then file="$candidate"; break; fi
+                done < <(grep -oE '[A-Za-z0-9_./@-]+[.](ts|tsx|mts|mjs|cjs|js|json|md|sql|yml|yaml)' "$log" | head -n 50)
+              fi
               # A gate's output need not carry any of these words (check:migration-numbering prints
               # "✗ prefixo de versão duplicado 241"): the assignments must not end the step under
               # GitHub's `bash -e -o pipefail`, hence `|| true`, and the last line stands in.
@@ -1204,11 +1272,13 @@ jobs:
             fi
             rm -f "$log"
           done
+          note=""
+          if (( ${#skipped[@]} )); then note=" (skipped: ${skipped[*]})"; fi
           if (( ${#failed[@]} )); then
-            printf 'Pre-flight: %d gate(s) failed: %s\n' "${#failed[@]}" "${failed[*]}" >> "$GITHUB_STEP_SUMMARY"
+            printf 'Pre-flight: %d gate(s) failed: %s%s\n' "${#failed[@]}" "${failed[*]}" "$note" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo "Pre-flight: ${#gates[@]} gate(s) green" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pre-flight: $(( ${#gates[@]} - ${#skipped[@]} )) gate(s) green$note" >> "$GITHUB_STEP_SUMMARY"
 
   package-artifact:
     name: Package Artifact
@@ -1386,6 +1456,36 @@ jobs:
           ELECTRON_SMOKE_TIMEOUT_MS: 60000
         run: xvfb-run -a npm run electron:smoke:packaged
 
+  # The install-scripts policy, once, before the 16 unit shards (2026-12-06). Every shard runs
+  # prepare-unit-storage, whose npm-ci-retry ends in scripts/ci/prepare-install-scripts.mjs, and that
+  # script first checks package-lock.json against config/quality/npm-install-scripts.json
+  # (checkLockfile). A lockfile whose install-script packages differ from the reviewed list (a
+  # dependabot bump of better-sqlite3, @parcel/watcher or opencode-ai, or the project version
+  # bump) failed all 16 shards the same way after their npm ci: 192 shard jobs in 12 PR runs from
+  # 2026-11-29 to 2026-12-06, about 493 runner minutes. The same checkLockfile runs here from
+  # scripts/check/check-install-scripts.mjs, which reads only the tracked lockfiles and the policy:
+  # no npm ci, so a rejection costs one short job that names the cause, and the shards never start.
+  # It checks every tracked lockfile, not only the root one, as check:install-scripts does.
+  # Same `if` as test-unit: on a pull request without code it is skipped, and so is test-unit;
+  # Gate / CI accepts the skip (config/quality/admission-policy.json, when: code).
+  install-scripts-policy:
+    name: Install-scripts policy
+    needs: changes
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          package-manager-cache: false
+          node-version: ${{ env.CI_NODE_VERSION }}
+      - name: Check the lockfiles against the reviewed install-scripts list
+        run: node scripts/check/check-install-scripts.mjs
+
   test-unit:
     name: Unit Tests (${{ matrix.shard }}/16)
     # Same dynamic-runner rule as Build (own-origin only; fallback ubuntu-latest).
@@ -1414,8 +1514,9 @@ jobs:
     # gating it on Build only serialized ~20min of wall-clock for nothing. Jobs that
     # DO consume the artifact (e2e, package-artifact, electron-package-smoke) keep
     # needs: build. The `if` mirrors Build's own skip condition so docs-only PRs
-    # still skip the suite.
-    needs: changes
+    # still skip the suite. install-scripts-policy: a lockfile the reviewed install-scripts list
+    # rejects would fail every shard in prepare-unit-storage, so the shards wait for that one check.
+    needs: [changes, install-scripts-policy]
     if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
     strategy:
       fail-fast: false
@@ -2315,6 +2416,7 @@ jobs:
       - build
       - package-artifact
       - electron-package-smoke
+      - install-scripts-policy
       - test-unit
       - test-bun-sqlite
       - test-vitest

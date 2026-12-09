@@ -2277,7 +2277,7 @@ Liċenzja MIT - ara [LICENSE](LICENSE) għal aktar dettalji.
 
 **[⬆ Lura għall-bidu](#omniroute--the-free-ai-gateway)** · Mibni b’❤️ għall-komunità AI open-source.
 
-<sub>Maħluq minn <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · Liċenzja MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Maħluq minn <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Liċenzja MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions attivat għall-mistoqsijiet u t-tweġibiet tal-komunità -->

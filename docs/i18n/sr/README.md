@@ -2276,7 +2276,7 @@ MIT лиценца — детаље потражите у датотеци [LICE
 
 **[⬆ Назад на врх](#omniroute--the-free-ai-gateway)** · Направљено са ❤️ за AI заједницу отвореног кода.
 
-<sub>Креирао <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT лиценца · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Креирао <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT лиценца · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions је омогућен за питања и одговоре заједнице -->

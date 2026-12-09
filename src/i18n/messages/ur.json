@@ -12814,6 +12814,7 @@
     "gheDescription": "اپنے GitHub Enterprise انسٹنس کا بنیادی URL درج کریں (جیسے <code>https://ghe.yourcompany.com</code>)۔",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise یو آر ایل",
+    "qwenworkEnterpriseDomain": "QwenWork انٹرپرائز کا میزبان نام",
     "gheUrlRequired": "GitHub Enterprise URL درکار ہے",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth سیٹ اپ",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth ترتیب نہیں دیا گیا ہے۔ {applicationsUrl} پر ایک OAuth ایپلیکیشن رجسٹر کریں جس میں ری ڈائریکٹ URI {redirectUri} اور اسکوپس \"{scopes}\" ہوں، پھر {clientIdEnv} (اور اختیاری طور پر {clientSecretEnv}) سیٹ کریں اور دوبارہ شروع کریں۔",

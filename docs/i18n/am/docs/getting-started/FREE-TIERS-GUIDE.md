@@ -110,28 +110,6 @@ OmniRoute የተዋቀሩ ግንኙነቶችን ወደ አንድ የመገናኛ
 
 ---
 
-## የመጣው ከ dsh "የእኛ ነፃ ሞዴል"
-
-[dsh-የእኛ-ነጻ-ሞዴል](https://github.com/Ebony-Vinyl/dsh-our-free-model) ተሰኪ ለdsh ወኪል አስተናጋጅ ሁለት የላይ ዥረቶች ይደርሳል። OmniRoute አስቀድሞ ለእያንዳንዱ አቅራቢ አለው ነገር ግን ከመካከላቸው አንዱ ብቻ በ OmniRoute ውስጥ ነፃ መንገድ ነው
-
-| ተሰኪ መስመር | ወደላይ                                   | OmniRoute አቅራቢ            | በ OmniRoute ውስጥ ነፃ? | እንዴት እንደሚገናኙ                                                       |
-| -------- | -------------------------------------- | ------------------------- | ------------------- | ------------------------------------------------------------------ |
-| ኪሎ ቻናል   | ኪሎ AI መግቢያ (`api.kilo.ai/api/gateway`) | `kilo-gateway` (ቅጽል `kg`) | አዎ                  | API ቁልፍ አማራጭ፡ የመግቢያ መንገዱን ነፃ ገንዳ ለመጠቀም ባዶውን ይተዉት።                  |
-| ነፃ መስመር  | OpenCode Zen (`opencode.ai`)           | `opencode-zen`            | አይ                  | የራስህ OpenCode API ቁልፍ ከ [opencode.ai/zen](https://opencode.ai/zen) |
-
-**ኪሎ.** ነፃ ገንዳውን እንደ `kilo-gateway/<model>` ወይም `kg/<model>` ይደውሉ፣ ለምሳሌ `kg/kilo-auto/free` (የኪሎ ነፃ አውቶ ራውተር) ወይም ከጌትዌይ `:free` ሞዴሎች አንዱን። ነፃው ስብስብ ይሽከረከራል; `kilo-gateway` በ OmniRoute አብሮ በተሰራው ዝርዝር ውስጥ በሌሉ የሞዴል መታወቂያዎች ውስጥ ያልፋል፣ ስለዚህ ዛሬ የጌትዌይ ዝርዝሮች ሞዴል ካታሎግ ከማካተቱ በፊት ሊጠራ ይችላል። የኪሎ ነፃ የሞዴል ካርዶች ጥያቄዎቹ በላይኞቹ አቅራቢዎች ሊመዘገቡ እና አገልግሎቶቹን ለማሻሻል ጥቅም ላይ ሊውሉ እንደሚችሉ ይናገራሉ፣ ስለዚህ ሚስጥራዊ መረጃዎችን አይላኩ።
-
-**OpenCode.** የፕለጊኑ ነፃ መስመር የ OpenCode ቁልፍ-ነጻ ቅናሽ ነው። OmniRoute ያንን አቅርቦት እንደ ነጻ መዳረሻ አያቀርብም:
-
-- የ OmniRoute ቁልፍ የሌለው OpenCode አቅራቢ በ OpenCode ኦፕሬተር ጥያቄ ተወግዷል ( [የተወገዱ አቅራቢዎችን](../reference/REMOVED_PROVIDERS.md) ይመልከቱ)።
-- የ OpenCode[የመጨረሻ ነጥብ ዶክመንተሪ](https://opencode.ai/v2/docs/console/models/#endpoints) ነፃ የውይይት ቅናሾችን ከ OpenCode የራሱ ደንበኛ ጋር ያገናኛል፣ ስለዚህ OmniRoute በነጻ አይቆጥራቸውም ወይም አያይዛቸውም።
-
-የሞዴሉ መታወቂያው ተሰኪው እንደ `deepseek-v4.1-flash-free`፣ `mimo-v2.6-flash-free` እና `nemotron-3.5-lightning-free` ያሉ በ `opencode-zen` ካታሎግ ውስጥ አሉ። በ OpenCode መለያዎ ውሎች ስር ለመጠቀም `opencode-zen` ከራስዎ OpenCode ቁልፍ ጋር ያገናኙት።
-
-**ተሰኪው የአካባቢ ወደብ።** ተሰኪው ሞዴሎቹን በአካባቢያዊ የOpenAI-ተኳሃኝ ወደብ (ነባሪ `18899`) ላይ ሊያጋልጥ ይችላል። ማንኛውም እንደዚህ ያለ የመጨረሻ ነጥብ እንደ [ብጁ ከOpenAI ጋር ተኳሃኝ አቅራቢ](../guides/USER_GUIDE.md#custom-openai-compatible-providers) ሊታከል ይችላል፣ ነገር ግን OmniRoute ተሰኪውን አይጭንም፣ አይጀምርም ወይም አያዘምንም፣ እና ተሰኪው የትኛው ዥረት ለእያንዳንዱ ጥያቄ እንደሚያገለግል ይወስናል። ከዚህ በላይ ያሉት የ OpenCode ገደቦች በ OpenCode አቅርቦት ላይ የትኛውም ደንበኛ ጥያቄውን ከላከ።
-
----
-
 ## ካታሎጉን በትክክል ማንበብ
 
 - `NOAUTH` ማለት OmniRoute የአቅራቢ ማረጋገጫ መረጃ አይጠይቅዎትም ማለት ነው፤ የአገልግሎት ቀጣይነትን፣ ግላዊነትን ወይም ያልተገደበ አቅምን ዋስትና አይሰጥም።

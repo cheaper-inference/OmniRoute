@@ -12814,6 +12814,7 @@
     "gheDescription": "Ievadiet savas GitHub Enterprise instances bāzes URL (piem., <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise URL",
+    "qwenworkEnterpriseDomain": "QwenWork uzņēmuma resursdatora nosaukums",
     "gheUrlRequired": "GitHub Enterprise URL ir obligāts",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth iestatīšana",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth nav konfigurēts. Reģistrējiet OAuth lietotni {applicationsUrl} ar atsaukuma URI {redirectUri} un tvērumiem \"{scopes}\", tad iestatiet {clientIdEnv} (un pēc izvēles {clientSecretEnv}) un pārstartējiet.",

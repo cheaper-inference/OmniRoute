@@ -2276,7 +2276,7 @@ MIT इजाजतपत्र - विवरणका लागि [LICENSE](L
 
 **[⬆ माथि फर्कनुहोस्](#omniroute--the-free-ai-gateway)** · खुला स्रोत AI समुदायका लागि ❤️ सहित निर्माण गरिएको।
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> द्वारा सिर्जित · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT इजाजतपत्र · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> द्वारा सिर्जित · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT इजाजतपत्र · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- समुदायका लागि GitHub Discussions सक्षम गरिएको छ -->

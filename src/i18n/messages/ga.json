@@ -12814,6 +12814,7 @@
     "gheDescription": "Cuir isteach bun-URL d'ásc GitHub Enterprise (m.sh. <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "QwenWork óstainm Enterprise",
     "gheUrlRequired": "Tá URL GitHub Enterprise ag teastáil",
     "gitlabDuoSetupTitle": "Socrú OAuth GitLab Duo",
     "gitlabDuoSetupMessage": "Níl OAuth GitLab Duo cumraithe. Cláraigh feidhmchlár OAuth ag {applicationsUrl} leis an URI atreoraithe {redirectUri} agus na scóip \"{scopes}\", ansin socraigh {clientIdEnv} (agus {clientSecretEnv} go roghnach) agus atosaigh.",

@@ -2277,7 +2277,7 @@ MIT licence — plašāku informāciju skatiet [LICENSE](LICENSE).
 
 **[⬆ Atpakaļ uz sākumu](#omniroute--the-free-ai-gateway)** · Izveidots ar ❤️ atvērtā pirmkoda MI kopienai.
 
-<sub>Izveidoja <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT licence · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Izveidoja <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT licence · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions ir iespējots kopienas jautājumiem un atbildēm -->

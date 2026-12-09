@@ -1,6 +1,6 @@
 {
   "name": "omniroute",
-  "version": "3.8.55",
+  "version": "3.8.56",
   "description": "OmniRoute by Cheaper Inference. Created by Diego Souza. Unified AI router, MIT, self-hosted, free.",
   "type": "module",
   "bin": {
@@ -50,6 +50,8 @@
     "config/release/wreq-js-rust-license-inventory.json",
     "config/release/wreq-js-rust-notices.md",
     "scripts/build/build-next-isolated.mjs",
+    "scripts/build/colocate-standalone.mjs",
+    "scripts/build/buildToolRunner.mjs",
     "scripts/i18n/generate-global-error-messages.mjs",
     "scripts/build/runtime-env.mjs",
     "scripts/packs/optionalPackManifest.mjs",
@@ -282,7 +284,6 @@
     "quality:launch": "node scripts/quality/launch-quality.mjs",
     "quality:gate": "npm run quality:collect && npm run quality:ratchet -- --allow-missing",
     "check:gate-manifest": "node scripts/quality/gate-manifest.mjs",
-    "check:quality-skill-contract": "node scripts/quality/check-skill-contract.mjs",
     "quality:scan": "node scripts/quality/run-all-gates.mjs",
     "quality:scan:fast": "node scripts/quality/run-all-gates.mjs --fast",
     "audit:deps": "node scripts/quality/audit-dependencies.mjs",
@@ -382,7 +383,6 @@
     "ajv-formats": "^3.0.1",
     "axios": "^1.20.0",
     "katex": "^0.18.2",
-    "simple-git": "^4.0.1",
     "shell-quote": "^1.11.0",
     "proxy-addr": "^2.0.8",
     "compression": "^1.8.2",
@@ -605,9 +605,7 @@
     "adm-zip": "^0.6.1",
     "promptfoo": {
       "js-yaml": "^5.2.2",
-      "undici@7": "^7.30.2",
-      "simple-git": "^4.0.1",
-      "@simple-git/argv-parser": "^2.0.1"
+      "undici@7": "^7.30.2"
     },
     "mermaid": {
       "katex": "^0.18.2"

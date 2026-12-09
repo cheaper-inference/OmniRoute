@@ -12814,6 +12814,7 @@
     "gheDescription": "የGitHub Enterprise አገልጋይዎን መሠረታዊ URL ያስገቡ (ለምሳሌ <code>https://ghe.yourcompany.com</code>)።",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "የGitHub Enterprise URL",
+    "qwenworkEnterpriseDomain": "QwenWork የድርጅት አስተናጋጅ ስም",
     "gheUrlRequired": "የGitHub Enterprise URL ያስፈልጋል",
     "gitlabDuoSetupTitle": "የGitLab Duo OAuth ማዋቀር",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth አልተዋቀረም። በ{applicationsUrl} ላይ OAuth መተግበሪያን፣ የመመለሻ URI {redirectUri} እና \"{scopes}\" ወሰኖችን በመጠቀም ይመዝግቡ፤ ከዚያ {clientIdEnv}ን (እና ከፈለጉ {clientSecretEnv}ን) ያዘጋጁና እንደገና ያስጀምሩ።",

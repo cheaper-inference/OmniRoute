@@ -12814,6 +12814,7 @@
     "gheDescription": "Anna GitHub Enterprise -instanssisi perus-URL-osoite (esim. <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise -osoite",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise-isäntänimi",
     "gheUrlRequired": "GitHub Enterprise -URL on pakollinen",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth -asetuksen määrittäminen",
     "gitlabDuoSetupMessage": "GitLab Duo OAuthia ei ole määritetty. Rekisteröi OAuth-sovellus osoitteessa {applicationsUrl} uudelleenohjaus-URI:lla {redirectUri} ja käyttöoikeusalueilla \"{scopes}\", sitten aseta {clientIdEnv} (ja valinnaisesti {clientSecretEnv}) ja käynnistä uudelleen.",
