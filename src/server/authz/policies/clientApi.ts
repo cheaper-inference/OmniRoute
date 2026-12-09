@@ -8,7 +8,7 @@ import { isEntraSsoEnabled } from "../entra/config";
 import { evaluateSsoAuth, looksLikeEntraJwt } from "../entra/evaluate";
 import type { AuthOutcome, PolicyContext, RoutePolicy } from "../context";
 import { allow, reject } from "../context";
-import { isViaProxyRequest, requestPeerAddress } from "../peerContext";
+import { isLoopbackRequest, isViaProxyRequest, requestPeerAddress } from "../peerContext";
 
 const HANDSHAKE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -23,7 +23,8 @@ const AUTH_REQUIRED_MUTATION_PATTERNS = [/^\/api\/v1\/providers\/[^/]+\/voices(?
 /**
  * State-mutating `/v1/*` resource paths that require authentication (valid API
  * key, SSO user, or authenticated dashboard session) even while
- * `REQUIRE_API_KEY=false` (#21012). Local-first keyless inference routes
+ * `REQUIRE_API_KEY=false` (#21012), unless the caller is a direct loopback peer
+ * (#22363, see `canFallbackToAnonymous`). Local-first keyless inference routes
  * (`/v1/chat/completions`, `/v1/messages`, `/v1/responses`, `/v1/embeddings`,
  * etc.) remain unaffected.
  */
@@ -37,9 +38,12 @@ export function isAuthRequiredClientMutation(normalizedPath: string, method: str
 }
 
 function canFallbackToAnonymous(ctx: PolicyContext): boolean {
+  if (isRequireApiKeyEnabled()) return false;
+  // #22363: a direct loopback caller (no reverse-proxy hop) keeps keyless resource mutations;
+  // LAN, tunnel and proxied callers need a key or a dashboard session.
   return (
-    !isRequireApiKeyEnabled() &&
-    !isAuthRequiredClientMutation(ctx.classification.normalizedPath, ctx.request.method)
+    !isAuthRequiredClientMutation(ctx.classification.normalizedPath, ctx.request.method) ||
+    isLoopbackRequest(ctx)
   );
 }
 

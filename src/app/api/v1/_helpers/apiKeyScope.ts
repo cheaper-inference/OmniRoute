@@ -6,6 +6,7 @@ import { CORS_HEADERS, credentialRejectionHeaders } from "@/shared/utils/cors";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 import { ANONYMOUS_OWNER_ID } from "@/shared/constants/anonymousOwner";
 import { hasManageScope } from "@/shared/constants/managementScopes";
+import { isKeylessLoopbackCaller } from "@/shared/utils/keylessLoopback";
 
 /**
  * Why `apiKeyId` is null — the lifecycle outcome `getApiKeyRequestScope` already
@@ -259,6 +260,10 @@ export function resolveAuthenticatedMutationScope(
       isSessionAuth: true,
     };
   }
+  // #22363: a keyless direct-loopback caller keeps the shared anonymous owner it had before.
+  if (isKeylessLoopbackCaller(request)) {
+    return { ok: true, apiKeyId: ANONYMOUS_OWNER_ID, apiKeyMetadata: null, isSessionAuth: false };
+  }
   return { ok: false, response: unauthorized("Authentication required") };
 }
 
@@ -292,9 +297,11 @@ export function resolveAuthenticatedItemScope(
   if (apiKey && !apiKeyId) {
     return { ok: false, response: unauthorized("Invalid API key", request) };
   }
+  // #22363: a keyless direct-loopback caller still reads the records it created anonymously.
+  const anonymousLoopback = !apiKeyId && !scope.isSessionAuth && isKeylessLoopbackCaller(request);
   return {
     ok: true,
-    apiKeyId,
+    apiKeyId: anonymousLoopback ? ANONYMOUS_OWNER_ID : apiKeyId,
     apiKeyMetadata,
     isSessionAuth: scope.isSessionAuth,
   };

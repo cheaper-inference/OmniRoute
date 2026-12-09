@@ -26,6 +26,7 @@ import { getPresentedApiKeyStatus } from "@/lib/db/apiKeys";
 import { extractApiKeyCandidates, resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
 import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { isKeylessLoopbackCaller } from "@/shared/utils/keylessLoopback";
 import { resolveSsoApiKeySecret } from "@/shared/utils/apiKeyPolicy";
 import { CORS_HEADERS, credentialRejectionHeaders } from "@/shared/utils/cors";
 import {
@@ -90,6 +91,7 @@ export async function enforceClientApiRouteAuth(request: Request): Promise<Respo
  *   - an invalid/unresolvable presented key → 401 "Invalid API key" (even
  *     alongside a dashboard session cookie), preserving the #5242 Origin echo;
  *   - an authenticated dashboard session without a key → allowed;
+ *   - a keyless direct-loopback caller under `REQUIRE_API_KEY=false` → allowed (#22363);
  *   - anything else → 401 "Authentication required".
  */
 export async function enforceClientApiMutationAuth(request: Request): Promise<Response | null> {
@@ -105,6 +107,8 @@ export async function enforceClientApiMutationAuth(request: Request): Promise<Re
   }
 
   if (await isDashboardSessionAuthenticated(request)) return null;
+  // #22363: a keyless direct-loopback caller keeps resource mutations under REQUIRE_API_KEY=false.
+  if (isKeylessLoopbackCaller(request)) return null;
 
   return NextResponse.json(buildErrorBody(HTTP_STATUS.UNAUTHORIZED, "Authentication required"), {
     status: HTTP_STATUS.UNAUTHORIZED,

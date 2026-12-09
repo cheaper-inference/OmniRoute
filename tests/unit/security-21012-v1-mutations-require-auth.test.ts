@@ -41,8 +41,12 @@ const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { createFile, getFile, countFiles } = await import("../../src/lib/db/files.ts");
 const { createBatch, getBatch, countBatches } = await import("../../src/lib/db/batches.ts");
 const { ANONYMOUS_OWNER_ID } = await import("../../src/shared/constants/anonymousOwner.ts");
-const { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } =
-  await import("../../src/server/authz/headers.ts");
+const {
+  AUTHZ_HEADER_AUTH_ID,
+  AUTHZ_HEADER_AUTH_KIND,
+  AUTHZ_HEADER_PEER_LOCALITY,
+  VIA_PROXY_HEADER,
+} = await import("../../src/server/authz/headers.ts");
 const { clientApiPolicy, isAuthRequiredClientMutation } =
   await import("../../src/server/authz/policies/clientApi.ts");
 const { enforceClientApiMutationAuth, enforceClientApiRouteAuth } =
@@ -909,5 +913,128 @@ describe("#21012 — verified Entra SSO identities (sso_user) work through enfor
       "Invalid API key",
       "revoked sso shadow key"
     );
+  });
+});
+
+describe("#22363 — a direct loopback caller keeps keyless resource mutations under REQUIRE_API_KEY=false", () => {
+  function peerPolicyCtx(headers: Headers, method: string, normalizedPath: string, ip: string) {
+    const ctx = makePolicyCtx(headers, method, normalizedPath);
+    return { ...ctx, request: { ...ctx.request, ip } };
+  }
+
+  it("clientApiPolicy admits a keyless loopback mutation and keeps rejecting LAN, proxied and REQUIRE_API_KEY=true callers", async () => {
+    const mutations: Array<[string, string]> = [
+      ["POST", "/api/v1/files"],
+      ["DELETE", "/api/v1/batches/batch_123"],
+      ["POST", "/api/v1/fal/run"],
+      ["POST", "/api/v1/providers/fishaudio/voices"],
+    ];
+    for (const [method, routePath] of mutations) {
+      const loopbackOut = await clientApiPolicy.evaluate(
+        peerPolicyCtx(new Headers(), method, routePath, "127.0.0.1")
+      );
+      assert.equal(loopbackOut.allow, true, `loopback ${method} ${routePath} must be admitted`);
+      if (loopbackOut.allow) assert.equal(loopbackOut.subject.kind, "anonymous");
+
+      const lanOut = await clientApiPolicy.evaluate(
+        peerPolicyCtx(new Headers(), method, routePath, "192.168.1.20")
+      );
+      assert.equal(lanOut.allow, false, `LAN ${method} ${routePath} must be rejected`);
+    }
+
+    const previousToken = process.env.OMNIROUTE_PEER_STAMP_TOKEN;
+    process.env.OMNIROUTE_PEER_STAMP_TOKEN = "sec-22363-stamp";
+    try {
+      const proxiedOut = await clientApiPolicy.evaluate(
+        peerPolicyCtx(
+          new Headers({ [VIA_PROXY_HEADER]: "sec-22363-stamp|1" }),
+          "POST",
+          "/api/v1/files",
+          "127.0.0.1"
+        )
+      );
+      assert.equal(proxiedOut.allow, false, "a loopback socket behind a reverse proxy is remote");
+    } finally {
+      if (previousToken === undefined) delete process.env.OMNIROUTE_PEER_STAMP_TOKEN;
+      else process.env.OMNIROUTE_PEER_STAMP_TOKEN = previousToken;
+    }
+
+    process.env.REQUIRE_API_KEY = "true";
+    try {
+      const strictOut = await clientApiPolicy.evaluate(
+        peerPolicyCtx(new Headers(), "POST", "/api/v1/files", "127.0.0.1")
+      );
+      assert.equal(strictOut.allow, false, "REQUIRE_API_KEY=true still needs a key on loopback");
+    } finally {
+      process.env.REQUIRE_API_KEY = "false";
+    }
+  });
+
+  it("routes keep the anonymous owner for a stamped loopback caller and fail closed otherwise", async () => {
+    const loopback = { [AUTHZ_HEADER_PEER_LOCALITY]: "loopback" };
+    const postRes = await filesRoute.POST(
+      new Request("http://localhost/api/v1/files", {
+        method: "POST",
+        headers: loopback,
+        body: makeUploadForm("loopback-upload.jsonl"),
+      })
+    );
+    assert.equal(postRes.status, 200, "loopback upload succeeds");
+    const uploaded = (await postRes.json()) as { id: string };
+    assert.equal(getFile(uploaded.id)?.apiKeyId, ANONYMOUS_OWNER_ID);
+
+    const readRes = await fileByIdRoute.GET(
+      new Request(`http://localhost/api/v1/files/${uploaded.id}`, { headers: loopback }),
+      idParams(uploaded.id)
+    );
+    assert.equal(readRes.status, 200, "the loopback caller reads its own upload");
+
+    const unstampedRead = await fileByIdRoute.GET(
+      new Request(`http://localhost/api/v1/files/${uploaded.id}`),
+      idParams(uploaded.id)
+    );
+    assert.equal(unstampedRead.status, 404, "an unstamped anonymous read stays denied");
+
+    const remoteRes = await filesRoute.POST(
+      new Request("http://localhost/api/v1/files", {
+        method: "POST",
+        headers: { [AUTHZ_HEADER_PEER_LOCALITY]: "remote" },
+        body: makeUploadForm("remote-upload.jsonl"),
+      })
+    );
+    assertUnauthorized(
+      remoteRes,
+      (await remoteRes.json()) as ErrorEnvelope,
+      "Authentication required",
+      "remote anonymous POST /v1/files"
+    );
+
+    assert.equal(
+      await enforceClientApiMutationAuth(
+        new Request("http://localhost/api/v1/fal/run", { method: "POST", headers: loopback })
+      ),
+      null
+    );
+    const remoteFal = await enforceClientApiMutationAuth(
+      new Request("http://localhost/api/v1/fal/run", {
+        method: "POST",
+        headers: { [AUTHZ_HEADER_PEER_LOCALITY]: "remote" },
+      })
+    );
+    assert.equal(remoteFal?.status, 401);
+
+    process.env.REQUIRE_API_KEY = "true";
+    try {
+      const strictRes = await filesRoute.POST(
+        new Request("http://localhost/api/v1/files", {
+          method: "POST",
+          headers: loopback,
+          body: makeUploadForm("strict-upload.jsonl"),
+        })
+      );
+      assert.equal(strictRes.status, 401, "REQUIRE_API_KEY=true needs a key on loopback too");
+    } finally {
+      process.env.REQUIRE_API_KEY = "false";
+    }
   });
 });

@@ -3,10 +3,10 @@
  * under `REQUIRE_API_KEY=false` (`src/app/api/v1/_helpers/mediaSink.ts` and
  * `GET /api/v1/media/[id]`).
  *
- * State-mutating `/v1/files` and `/v1/batches` routes no longer permit
- * anonymous writes or stamp new records with this sentinel (#21012): they
- * require a valid API key or an authenticated dashboard session even when
- * `REQUIRE_API_KEY=false`.
+ * State-mutating `/v1/files` and `/v1/batches` routes stamp new records with
+ * this sentinel only for a keyless direct-loopback caller (#22363); every other
+ * caller needs a valid API key or an authenticated dashboard session even when
+ * `REQUIRE_API_KEY=false` (#21012).
  *
  * ⚠️ This is NOT per-caller isolation. Every anonymous media-generation caller
  * on an open local instance resolves to the SAME sentinel — an anonymous caller
