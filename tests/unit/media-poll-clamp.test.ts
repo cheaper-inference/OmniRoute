@@ -18,6 +18,9 @@ import {
   clampPollTimeoutMs,
 } from "../../open-sse/utils/pollBounds.ts";
 
+// The MegaBrain cases need its opt-in media flag (#20700, off by default).
+process.env.MEGABRAIN_MEDIA_ENABLED = "true";
+
 const HUGE_MS = 1e12; // ~31 years
 const INTERVAL_CEILING = 30_000;
 const TIMEOUT_CEILING = 600_000;

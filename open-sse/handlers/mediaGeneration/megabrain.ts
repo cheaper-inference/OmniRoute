@@ -18,6 +18,7 @@
 
 import { MEGABRAIN_MEDIA_BASE_URL } from "../../config/providers/registry/megabrain/mediaModels.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { waitForRetry } from "../../utils/sleep.ts";
 import { stripTrailingSlashes } from "../../utils/urlSanitize.ts";
 import {
@@ -533,6 +534,11 @@ async function pollMegabrainJob(job: MegabrainJob, ctx: PollContext): Promise<Me
   return collectResult(id, ctx);
 }
 
+/** Paid media is opt-in (#20700): off by default, no request reaches MegaBrain's queue. */
+export const MEGABRAIN_MEDIA_FLAG = "MEGABRAIN_MEDIA_ENABLED";
+export const MEGABRAIN_MEDIA_DISABLED =
+  "MegaBrain media generation is disabled. Set MEGABRAIN_MEDIA_ENABLED to true to use it; each job is paid from the account's MegaBrain credits.";
+
 /**
  * Looks the model up in the catalog, maps the request onto its parameters, queues the job and
  * waits for its files. The catalog decides the mapping, so a model MegaBrain added after this
@@ -557,6 +563,10 @@ export async function runMegabrainJob({
   log?: MegabrainLog | null;
   signal?: AbortSignal | null;
 }): Promise<MegabrainResult & { input?: Body }> {
+  // The image, video and speech dispatchers all reach MegaBrain through here.
+  if (!isRegisteredFeatureFlagEnabled(MEGABRAIN_MEDIA_FLAG)) {
+    return { ok: false, status: 403, error: MEGABRAIN_MEDIA_DISABLED };
+  }
   const deadline = Date.now() + timeoutMs;
   const token = megabrainToken(credentials);
   if (!token) return { ok: false, status: 401, error: MEGABRAIN_NO_TOKEN };

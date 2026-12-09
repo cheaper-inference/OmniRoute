@@ -28,6 +28,8 @@ const BASE = "https://api.getmegabrain.com/api/gateway/v1";
 const FILES = "https://api.getmegabrain.com/api/gateway/v1/media/files";
 const PNG_B64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString("base64");
 const originalFetch = globalThis.fetch;
+// MegaBrain media is opt-in (#20700, off by default); these tests run with it on, except where noted.
+process.env.MEGABRAIN_MEDIA_ENABLED = "true";
 
 // Parameters as GET /media/models lists them (trimmed to what the mapping reads).
 const RATIOS = ["auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16"];
@@ -487,4 +489,41 @@ test("speech: the input becomes the model's text and the file is streamed back",
   assert.deepEqual(new Uint8Array(await response.arrayBuffer()), new Uint8Array([1, 2, 3]));
   assert.deepEqual(seen.submits[0].body, { text: "Hello there" });
   assert.equal(seen.catalogReads, 1);
+});
+
+test("with MEGABRAIN_MEDIA_ENABLED off (the default), image, video and speech never reach MegaBrain", async () => {
+  delete process.env.MEGABRAIN_MEDIA_ENABLED;
+  try {
+    const seen = fakeMegabrain();
+    const image = await handleImageGeneration({
+      body: { model: "megabrain/nano-banana/edit", prompt: "a fox", poll_interval_ms: 1 },
+      credentials: { accessToken: "device-code-token" },
+      log: null,
+    });
+    assert.equal(image.success, false);
+    assert.equal(image.status, 403);
+
+    const video = await handleVideoGeneration({
+      body: {
+        model: "megabrain/bytedance/seedance-2.5/image-to-video",
+        prompt: "the fox runs",
+        poll_interval_ms: 1,
+      },
+      credentials: { apiKey: "mb-v1-key" },
+      log: null,
+    });
+    assert.equal(video.success, false);
+    assert.equal(video.status, 403);
+
+    const speech = await handleAudioSpeech({
+      body: { model: "megabrain/elevenlabs/tts/v4", input: "Hello there", poll_interval_ms: 1 },
+      credentials: { accessToken: "device-code-token" },
+    });
+    assert.equal(speech.status, 403);
+
+    // No catalog read, no paid job queued.
+    assert.deepEqual(seen, { submits: [], polls: 0, catalogReads: 0 });
+  } finally {
+    process.env.MEGABRAIN_MEDIA_ENABLED = "true";
+  }
 });

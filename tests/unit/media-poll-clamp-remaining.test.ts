@@ -23,6 +23,9 @@ import {
 import { UC_PERSONA_IMAGE_URL } from "../../open-sse/handlers/imageGeneration/providers/ucImage.ts";
 import { isUcClerkMintUrl } from "./helpers/ucClerkUrl.ts";
 
+// The MegaBrain cases need its opt-in media flag (#20700, off by default).
+process.env.MEGABRAIN_MEDIA_ENABLED = "true";
+
 const HUGE_MS = 1e12; // ~31 years
 const INTERVAL_CEILING = 30_000;
 // Video jobs render for minutes; their caller interval ceiling is longer (pollBounds.ts).
