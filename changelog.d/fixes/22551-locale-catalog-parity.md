@@ -1,0 +1,1 @@
+- **fix(i18n):** complete the `pt-BR`, Vietnamese and CLI `zh-CN`/`zh-TW` catalogs for the newest UI and `agy` keys, so the release-mode locale-parity assertions pass again ([#22551](https://github.com/cheaper-inference/OmniRoute/pull/22551))
