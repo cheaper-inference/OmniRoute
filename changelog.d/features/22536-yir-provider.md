@@ -1,0 +1,1 @@
+- **feat(providers):** add Yir as an API-key image and video provider through its OpenAI-compatible gateway: `openai` image format plus a `yir-video-job` submit → poll → `/content` preset. (thanks @GargantuaX)
