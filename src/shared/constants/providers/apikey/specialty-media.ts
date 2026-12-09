@@ -141,6 +141,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#FC6D26",
     textIcon: "GL",
     website: "https://docs.gitlab.com/user/duo_agent_platform/code_suggestions/",
+    freeNote:
+      "The 30-day GitLab Ultimate trial includes 16 GitLab Credits per user for GitLab Duo Agent Platform.",
     authHint:
       "GitLab personal access token for the public Code Suggestions API. Configure a self-hosted base URL when not using gitlab.com.",
   },
@@ -369,6 +371,7 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#18181B",
     textIcon: "DE",
     website: "https://deapi.ai",
+    freeNote: "New accounts receive $5 in API credits at sign-up with no credit card required.",
     authHint:
       "Use your deAPI API key (sk-dp-<id>-<secret>) from deapi.ai. OmniRoute sends it as Authorization: Bearer <key>.",
     apiHint:

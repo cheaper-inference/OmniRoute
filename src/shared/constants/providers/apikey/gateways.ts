@@ -74,6 +74,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#31f889",
     textIcon: "CI",
     website: "https://cheaperinference.com/?utm_source=omniroute",
+    freeNote: "Wallet funding starts at $25. Selected models are listed at zero cost.",
     apiHint:
       "Create an API key at https://cheaperinference.com/?utm_source=omniroute (needs the `inference` scope), then paste the ir_live_… token here.",
     passthroughModels: true,
@@ -147,6 +148,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#111827",
     textIcon: "CC",
     website: "https://commandcode.ai/",
+    freeNote:
+      "Selected API models are free during promotions, with daily limits on some models. The API supports pay-as-you-go credits.",
     authHint:
       "Use a Command Code API key. Requests are sent to Command Code's /provider/v1/chat/completions endpoint.",
     apiHint: "Create or copy an API key from Command Code, then paste it here as a Bearer token.",
@@ -1734,6 +1737,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "DR",
     passthroughModels: true,
     website: "https://demonroute.com",
+    freeNote:
+      "The API uses a prepaid crypto balance. No card or identity verification is required.",
     apiHint:
       "Create an API key at https://demonroute.com, then paste it here as a Bearer token. OpenAI-compatible base URL: https://api.demonroute.com/v1.",
   },
@@ -1764,6 +1769,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "GS",
     passthroughModels: true,
     website: "https://gisoo.pro",
+    freeNote:
+      "Free chat is available in the Gisoo app with mobile sign-in. API requests use prepaid credit.",
     apiHint:
       "Create an API key in your Gisoo account, then paste it here as a Bearer token. OpenAI-compatible base URL: https://gisoo.pro/api/v1. Prepaid credit; no free tier.",
   },

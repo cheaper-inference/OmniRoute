@@ -66,7 +66,7 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     icon: "psychology",
     color: "#1D4ED8",
     textIcon: "GT",
-    website: "https://open.bigmodel.cn",
+    website: "https://z.ai/subscribe",
     apiHint: "Preset GLM profile with higher token budget, thinking enabled, and longer timeout.",
   },
   "bailian-coding-plan": {
@@ -253,6 +253,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#DC2626",
     textIcon: "VE",
     website: "https://www.volcengine.com",
+    freeNote:
+      "New Volcengine Ark accounts receive a one-time inference token allowance per model. Continuing after it runs out requires identity verification.",
   },
   "volcengine-agent-plan": {
     id: "volcengine-agent-plan",
@@ -574,6 +576,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#03C75A",
     textIcon: "CS",
     website: "https://api.ncloud-docs.com/docs/en/ai-naver-clovastudio-summary",
+    freeNote:
+      "New Naver Cloud customers can apply for KRW 100,000 in cloud credits valid for three months after registering a payment method.",
     apiHint:
       "OmniRoute routes chat traffic to the native Chat Completions v3 API (/v3/chat-completions/{model}), not the OpenAI-compatibility shim. All three v3 models are served: HCX-007 (reasoning, text only), HCX-005 (vision — accepts both public image URLs and inline base64 images), and HCX-DASH-002 (lightweight, text only). Requests stream upstream and are accumulated into a JSON body when the client asks for a non-streaming response.",
   },

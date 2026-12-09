@@ -113,6 +113,28 @@ export async function runLogsCommand(opts = {}) {
   const decoder = new TextDecoder();
   let buffer = "";
 
+  const printEntry = (entry) => {
+    if (entry === null) return;
+    if (!matchesLog(entry)) return;
+
+    if (exportPath) {
+      appendFileSync(exportPath, JSON.stringify(entry) + "\n", "utf8");
+      return;
+    }
+
+    if (isJson) {
+      console.log(JSON.stringify(entry));
+      return;
+    }
+
+    const level = entry.level || "info";
+    const ts = entry.timestamp || new Date().toISOString();
+    const msg = entry.message || JSON.stringify(entry);
+    const prefix =
+      { error: "\x1b[31m[ERR]", warn: "\x1b[33m[WRN]", info: "\x1b[36m[INF]" }[level] || "[INF]";
+    console.log(`${prefix}\x1b[0m ${ts} ${msg}`);
+  };
+
   const processLine = (line) => {
     if (!line.trim()) return;
     let parsed = null;
@@ -134,24 +156,15 @@ export async function runLogsCommand(opts = {}) {
       return;
     }
 
-    if (!matchesLog(parsed)) return;
-
-    if (exportPath) {
-      appendFileSync(exportPath, JSON.stringify(parsed) + "\n", "utf8");
+    // The current endpoint returns a compact JSON snapshot; older streams can
+    // still supply one object per line. Both paths apply the same per-entry filters.
+    if (Array.isArray(parsed)) {
+      for (const entry of parsed) {
+        if (entry !== null && typeof entry === "object" && !Array.isArray(entry)) printEntry(entry);
+      }
       return;
     }
-
-    if (isJson) {
-      console.log(JSON.stringify(parsed));
-      return;
-    }
-
-    const level = parsed.level || "info";
-    const ts = parsed.timestamp || new Date().toISOString();
-    const msg = parsed.message || JSON.stringify(parsed);
-    const prefix =
-      { error: "\x1b[31m[ERR]", warn: "\x1b[33m[WRN]", info: "\x1b[36m[INF]" }[level] || "[INF]";
-    console.log(`${prefix}\x1b[0m ${ts} ${msg}`);
+    printEntry(parsed);
   };
 
   try {
@@ -164,7 +177,11 @@ export async function runLogsCommand(opts = {}) {
       for (const line of parts) processLine(line);
     }
     if (buffer) processLine(buffer);
-    if (exportPath) console.log(t("logs.exported", { path: exportPath }));
+    if (exportPath) {
+      // A successful export with no matching entries still produces an empty file.
+      appendFileSync(exportPath, "", "utf8");
+      console.log(t("logs.exported", { path: exportPath }));
+    }
   } catch (err) {
     if (err.name === "AbortError") {
       console.log(t("logs.stopped"));

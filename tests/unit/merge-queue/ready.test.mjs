@@ -4,13 +4,14 @@
 // request), with the chain checker and the SonarCloud fetch replaced by fakes; and the git chain
 // check itself against real throwaway repositories.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
 import { runCli } from "../../../scripts/merge-queue/cli.mjs";
+import { commentMarker } from "../../../scripts/merge-queue/contracts.mjs";
 import { createGit } from "../../../scripts/merge-queue/gitexec.mjs";
 import { createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
 import {
@@ -69,6 +70,14 @@ function graphqlFrom(fake, tipOf = () => TIP) {
       const files = fake.files.get(p.number) ?? [];
       const paths = { nodes: files.slice(0, 100).map((f) => ({ path: f.filename })) };
       if (labeledOnly) return { number: p.number, headRefOid: p.head.sha, files: paths };
+      const fileNodes = query.includes("additions deletions changeType")
+        ? files.slice(0, 100).map((f) => ({
+            path: f.filename,
+            additions: f.additions,
+            deletions: f.deletions,
+            changeType: f.status?.toUpperCase(),
+          }))
+        : paths.nodes;
       const contexts = (fake.checkRuns.get(p.head.sha) ?? []).map((r) => ({
         __typename: "CheckRun",
         name: r.name,
@@ -89,7 +98,7 @@ function graphqlFrom(fake, tipOf = () => TIP) {
           ? { __typename: "Bot", login: p.user.login.slice(0, -5) }
           : { __typename: "User", login: p.user.login },
         labels: { nodes: p.labels.slice(0, 20).map((l) => ({ name: l.name })) },
-        files: paths,
+        files: { nodes: fileNodes },
         commits: {
           nodes: [
             {
@@ -160,9 +169,18 @@ function fakeChain(fake, verdict = () => ({ clean: true, skipped: [] })) {
 }
 
 async function setup(t, { sonar = {}, config: cliConfig = config, maxRetries, client = {} } = {}) {
-  const fake = await startFakeGitHub({ token: "ready-token" });
+  const fake = await startFakeGitHub({ token: "ready-token", now: () => NOW });
   t.after(() => fake.close());
+  // A real --class run reads this file from the default branch. Seed it only when the local
+  // policy is on, so those tests exercise the matching case unless they publish another file.
+  if (cliConfig.approvalClasses?.enabled === true) {
+    fake.commitFiles({
+      branch: fake.repoInfo.default_branch,
+      files: { "config/merge-queue/config.json": JSON.stringify(cliConfig) },
+    });
+  }
   let tip = TIP;
+  fake.refs.set(`heads/${BASE}`, tip);
   const resolver = graphqlFrom(fake, () => tip);
   // Answers of GET /rate_limit, in order (the last one repeats).
   const rates = [{ core: 5000, graphql: 5000 }];
@@ -246,6 +264,7 @@ async function setup(t, { sonar = {}, config: cliConfig = config, maxRetries, cl
     /** The base tip the next GraphQL pages report. */
     setTip: (next) => {
       tip = next;
+      fake.refs.set(`heads/${BASE}`, tip);
     },
     rateCalls: () => rateCalls,
     graphqlFailures,
@@ -270,7 +289,7 @@ function readyPull(
   });
   fake.files.set(
     number,
-    files.map((filename) => ({ filename, status: "modified" }))
+    files.map((filename) => ({ filename, status: "modified", additions: 1, deletions: 0 }))
   );
   for (const name of GATES) fake.addCheckRun(pull.head.sha, { name, conclusion: gates });
   return pull;
@@ -296,10 +315,10 @@ const landingPath = (n, tip = TIP) => `/compare/${tip}...${sha(`head-${n}`)}`;
  * Answer the next read of PR `n`'s landing diff with `files` instead of the PR's own file list
  * (what the fake answers by default), compared against `baseSha`.
  */
-function landingDiff(fake, n, files, { baseSha = TIP } = {}) {
+function landingDiff(fake, n, files, { baseSha = TIP, tip = TIP } = {}) {
   fake.inject({
     method: "GET",
-    path: landingPath(n),
+    path: landingPath(n, tip),
     status: 200,
     body: {
       base_commit: { sha: baseSha },
@@ -348,8 +367,12 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
     [10, 11, 12, 14].map((n, i) => [i + 1, n, sha(`head-${n}`)])
   );
   const by = Object.fromEntries(list.items.map((i) => [i.number, i]));
+  assert.equal(by[10].class, "L1");
+  assert.deepEqual(by[10].classReasons, ["low-risk"]);
   assert.equal(by[10].protected, false);
   assert.equal(by[11].protected, true);
+  assert.equal(by[11].class, "L3");
+  assert.deepEqual(by[11].classReasons, ["protected-path"]);
   assert.equal(by[12].agentSurface, true);
   assert.equal(by[15], undefined, "a bot is never ours, even on a branch of this repository");
   assert.deepEqual(by[14].sonar, { open: 3 });
@@ -389,7 +412,7 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
   const md = readMd(outDir);
   assert.match(
     md,
-    /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own; crosses ready #14$/m
+    /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): L1; own; crosses ready #14$/m
   );
   assert.match(md, /^2\. #11 .*needs protected-approved/m);
   assert.match(md, /^3\. #12 .*AGENT SURFACE/m);
@@ -408,6 +431,42 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
     lines.out.some((l) => /^API spent: \d+ REST requests, 3 GraphQL requests \(5 points\)$/.test(l))
   );
   assert.equal(labelPosts(fake).length, 0, "ready writes nothing on GitHub");
+});
+
+test("ready classifies from REST file metadata without rereading the manifest from cache", async (t) => {
+  const { fake, run, outDir, graphqlRequests } = await setup(t);
+  readyPull(fake, 10, { files: ["README.md"] });
+  readyPull(fake, 11);
+  readyPull(fake, 12, { files: ["tests/unit/brand-new.test.ts"] });
+  readyPull(fake, 13, { files: ["docs/renamed.md"] });
+  Object.assign(fake.files.get(11)[0], { additions: 800, deletions: 201 });
+  fake.files.get(12)[0].status = "added";
+  Object.assign(fake.files.get(13)[0], {
+    status: "renamed",
+    previous_filename: "scripts/merge-queue/ready.mjs",
+  });
+  const classes = [
+    ["L0", ["mechanical:docs"]],
+    ["L2", ["over-1000-lines"]],
+    ["L1", ["low-risk"]],
+    ["L3", ["protected-path"]],
+  ];
+  for (let i = 0; i < 2; i += 1) {
+    assert.equal(await run(["ready", "--base", BASE]), 0);
+    const list = readList(outDir);
+    assert.deepEqual(
+      list.items.map((item) => [item.class, item.classReasons]),
+      classes
+    );
+    assert.equal(fileReads(fake).length, 4, "one file read per head across both runs");
+    for (const [index, [tier]] of classes.entries()) {
+      assert.ok(readMd(outDir).includes(`(diegosouzapw): ${tier};`), `item ${index + 1}`);
+    }
+  }
+  assert.match(
+    graphqlRequests[0].query,
+    /files\(first: 100\) \{ nodes \{ path additions deletions changeType \} \}/
+  );
 });
 
 test("ready stays under 300 requests for 193 open PRs, and a second run reuses the file lists", async (t) => {
@@ -846,7 +905,10 @@ test("ready --external lists only external PRs that have a review plan, and coun
   });
   const md = readMd(outDir);
   assert.match(md, /#11 .*external; review merge-ready, 4 stars$/m);
-  assert.match(md, /^Without a review \(no plan, or a plan not analyzed yet; left out\): 1$/m);
+  assert.match(
+    md,
+    /^Without a review \(no plan, a plan not analyzed yet, or an unreadable plan; left out\): 1$/m
+  );
 });
 
 /** A review plan of PR `n` in `dir` with these front matter lines. */
@@ -934,7 +996,33 @@ test("ready --external counts a plan that is unanalyzed, or has no verdict, as n
   for (const n of [14, 15, 16]) assert.deepEqual(restReadsOf(fake, n), []);
   const md = readMd(outDir);
   assert.match(md, /^1\. #11 .*external; review merge-ready$/m);
-  assert.match(md, /^Without a review \(no plan, or a plan not analyzed yet; left out\): 3$/m);
+  assert.match(
+    md,
+    /^Without a review \(no plan, a plan not analyzed yet, or an unreadable plan; left out\): 3$/m
+  );
+});
+
+test("ready --external reports an unreadable plan and continues with the other PRs", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  for (const n of [11, 12]) {
+    readyPull(fake, n, { fork: true });
+    writePlan(plans, n, ["verdict: merge-ready"]);
+  }
+  mkdirSync(join(plans, "11-x.plan.md"));
+
+  assert.equal(await run(["ready", "--base", BASE, "--external", "--plans", plans]), 0);
+  const list = readList(outDir);
+  assert.deepEqual(blockOf(list), [12]);
+  assert.equal(list.withoutReview, 1);
+  assert.deepEqual(list.notReady, []);
+  assert.deepEqual(restReadsOf(fake, 11), []);
+  assert.equal(lines.err.length, 1);
+  assert.match(lines.err[0], /^warning: #11: .*11-x\.plan\.md.*EISDIR/);
+  assert.match(
+    readMd(outDir),
+    /^Without a review \(no plan, a plan not analyzed yet, or an unreadable plan; left out\): 1$/m
+  );
 });
 
 /**
@@ -986,6 +1074,57 @@ test("ready --external leaves out a PR whose review plan names another head in f
   );
   // Turned away in the triage, as a verdict is: no REST request names the PR or its head.
   assert.deepEqual(restReadsOf(fake, 11), []);
+});
+
+test("ready --external shows both whole SHAs when they share the 12 shown characters", async (t) => {
+  const head = sha("head-11");
+  const flip = head[12] === "0" ? "1" : "0";
+  const reviewed = `${head.slice(0, 12)}${flip}${head.slice(13)}`;
+  const { fake, list } = await externalReady(t, { 11: [`head: ${reviewed}`] });
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [
+    [11, [{ code: "review-older-head", detail: `review at ${reviewed}, head is ${head}` }]],
+  ]);
+  assert.notEqual(reviewed, head);
+  assert.deepEqual(restReadsOf(fake, 11), []);
+});
+
+test("ready --external shows both whole SHAs when the PR head is uppercase", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = "abcdef0123456789abcdef0123456789abcdef01";
+  const reviewed = "abcdef0123450789abcdef0123456789abcdef01";
+  readyPull(fake, 11, {
+    fork: true,
+    head: { sha: head.toUpperCase(), repo: { full_name: "kiaro/widget" } },
+  });
+  writePlan(plans, 11, ["verdict: merge-ready", `head: ${reviewed}`]);
+
+  assert.equal(
+    await run(["ready", "--base", BASE, "--external", "--plans", plans]),
+    0,
+    lines.err.join("\n")
+  );
+  const list = readList(outDir);
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [
+    [11, [{ code: "review-older-head", detail: `review at ${reviewed}, head is ${head}` }]],
+  ]);
+});
+
+test("ready --external reports the SHA that failed the tied plan head check", async (t) => {
+  const { fake, run, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-11");
+  const reviewed = sha("reviewed-11");
+  readyPull(fake, 11, { fork: true });
+  writeNamedPlan(plans, "11-a.plan.md", ["verdict: merge-ready", `head: ${head}`]);
+  writeNamedPlan(plans, "11-b.plan.md", ["verdict: merge-ready", `head: ${reviewed}`]);
+
+  assert.equal(await run(["ready", "--base", BASE, "--external", "--plans", plans]), 0);
+  const list = readList(outDir);
+  assert.deepEqual(blockOf(list), []);
+  assert.deepEqual(notReadyOf(list), [[11, [olderHead(11, reviewed)]]]);
 });
 
 test("ready --external lists a PR whose review plan names the current head in fixed_head", async (t) => {
@@ -1078,7 +1217,10 @@ test("the head a review plan names is read for external PRs only, and only with 
     [[10, false]]
   );
   assert.deepEqual(own.notReady, []);
-  assert.match(readMd(outDir), /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own$/m);
+  assert.match(
+    readMd(outDir),
+    /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): L1; own$/m
+  );
 
   // With --external our own PR is out of scope: neither listed nor turned away for its plan.
   const externalDir = tempDir(t, "omni-queue-ready-external-");
@@ -1111,7 +1253,10 @@ test("ready without --external does not read the review plans of our own PRs", a
   );
   assert.equal(list.withoutReview, 0);
   assert.deepEqual(list.notReady, []);
-  assert.match(readMd(outDir), /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own$/m);
+  assert.match(
+    readMd(outDir),
+    /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): L1; own$/m
+  );
 });
 
 test("ready holds the PRs of the holds file, with the reason, out of the block", async (t) => {
@@ -1992,6 +2137,881 @@ test("approve labels each listed head, protected-approved first, and skips agent
   ]);
   assert.ok(ctx.lines.out.some((l) => l.startsWith("#12: agent surface, left out")));
   assert.ok(ctx.lines.out.some((l) => l.startsWith("API spent: ")));
+});
+
+const classConfig = (maxPerRun = 10, classes = ["L0", "L1"]) => ({
+  ...landingConfig,
+  approvalClasses: { enabled: true, classes, maxPerRun },
+});
+const auditPath = (ctx) => join(ctx.outDir, "class-approvals.jsonl");
+const tokenFor = (number, head) => `omni-queue-class-${number}-${String(head).slice(0, 12)}`;
+const legacyToken = (head) => `omni-queue-class-${String(head).slice(0, 12)}`;
+const classPost = (n) => `${n}:omni-queue,${tokenFor(n, sha(`head-${n}`))}`;
+const classWrites = (fake) =>
+  fake.requests.filter(
+    (r) =>
+      r.method === "POST" &&
+      (r.path === "/labels" || /^\/issues\/\d+\/(comments|labels)$/.test(r.path))
+  );
+const approveClass = (list, ...args) => ["approve", "--list", list, "--class", ...args];
+const classAudit = (ctx) => readFileSync(auditPath(ctx), "utf8").trim().split("\n").map(JSON.parse);
+const POLICY_PATH = "/contents/config/merge-queue/config.json";
+const policyReads = (fake, from = 0) =>
+  fake.requests.slice(from).filter((r) => r.method === "GET" && r.path === POLICY_PATH);
+const publishDefaultPolicy = (fake, cfg) =>
+  fake.commitFiles({
+    branch: fake.repoInfo.default_branch,
+    files: { "config/merge-queue/config.json": JSON.stringify(cfg) },
+  });
+const differsLine = (classes, maxPerRun) =>
+  `approval by class: using the default branch policy (classes ${classes.join(", ")}; maxPerRun ${maxPerRun}); the local file differs`;
+
+test("approve --class: disabled and absent policy refuse writes, and dry-run previews without writes", async (t) => {
+  const { approvalClasses, ...oldConfig } = config;
+  const offConfig = { ...oldConfig, approvalClasses: { ...approvalClasses, enabled: false } };
+  for (const [cfg, expectedL1] of [
+    [offConfig, /#11: left for the owner.*L1 \(low-risk\)/],
+    [oldConfig, /#11 .*would apply omni-queue.*L1/],
+  ]) {
+    const ctx = await setup(t, { config: cfg });
+    readyPull(ctx.fake, 10, { files: ["README.md"] });
+    readyPull(ctx.fake, 11);
+    const list = await readyList(ctx);
+    assert.equal(await ctx.run(approveClass(list)), 1);
+    assert.match(ctx.lines.err.join("\n"), /approval by class is off.*nothing labeled/);
+    assert.equal(await ctx.run(approveClass(list, "--dry-run")), 0);
+    const out = ctx.lines.out.join("\n");
+    assert.match(out, /if class approval were on/);
+    assert.match(out, /#10 .*would apply omni-queue.*L0/);
+    assert.match(out, expectedL1);
+    assert.deepEqual(classWrites(ctx.fake), []);
+    assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+  }
+});
+
+test("approve --class rejects the agent-surface and CodeQL overrides", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  for (const flag of ["--include-agent-surface", "--allow-codeql-red"]) {
+    assert.equal(await ctx.run(approveClass(list, "--only", "1", flag)), 2);
+    assert.ok(ctx.lines.err[0].includes(`--class cannot be combined with ${flag}`));
+  }
+  assert.deepEqual(classWrites(ctx.fake), []);
+});
+
+test("approve --class refuses a full read when a later page repeats a PR", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const before = ctx.graphqlRequests.length;
+  let repeated;
+  ctx.graphqlFailures.push(
+    (response) => {
+      const page = response.data.repository.pullRequests;
+      [repeated] = page.nodes;
+      page.pageInfo.hasNextPage = true;
+      return response;
+    },
+    (response) => {
+      response.data.repository.pullRequests.nodes = [repeated];
+      return response;
+    }
+  );
+
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.deepEqual(ctx.lines.err, [
+    `could not read every open PR of ${BASE} (GraphQL page 2 repeated #10): nothing labeled`,
+  ]);
+  const reads = ctx.graphqlRequests.slice(before);
+  assert.deepEqual(
+    reads.map(({ variables }) => variables.after),
+    [null, "25"]
+  );
+  for (const { query } of reads) assert.match(query, /query OmniQueueReady\b/);
+  assert.deepEqual(classWrites(ctx.fake), []);
+});
+
+test("approve --class refuses an item when a crossing labeled PR has an unfetched head", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const files = ["src/shared.ts"];
+  readyPull(ctx.fake, 10, { files });
+  const list = await readyList(ctx);
+  readyPull(ctx.fake, 50, { files, labels: [config.label] });
+  const prepare = ctx.chain.prepare;
+  ctx.chain.prepare = (input) => {
+    const result = prepare(input);
+    result.heads[50] = null;
+    return result;
+  };
+
+  assert.equal(await ctx.run(approveClass(list)), 0);
+  assert.ok(
+    ctx.lines.out.includes(
+      "#10: left for the owner — chain-error: the head of labeled #50 could not be fetched"
+    ),
+    ctx.lines.out.join("\n")
+  );
+  assert.deepEqual(classWrites(ctx.fake), []);
+});
+
+test("approve --class reports a usage error for a non-array items field", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  writeFileSync(list, JSON.stringify({ ...readList(ctx.outDir), items: {} }));
+
+  assert.equal(await ctx.run(approveClass(list)), 2);
+  assert.equal(ctx.lines.err[0], `error: items in ${list} must be an array`);
+  assert.deepEqual(
+    ctx.fake.requests.filter(({ method }) => method !== "GET"),
+    []
+  );
+});
+
+test("approve --class: fresh readiness, class and ownership decide, with a per-run cap", async (t) => {
+  const ctx = await setup(t, {
+    config: classConfig(2),
+    sonar: { 21: 2, 27: "down" },
+  });
+  const { fake } = ctx;
+  const paths = {
+    10: "README.md",
+    12: "tests/unit/existing.test.ts",
+    13: "src/lib/auth/login.ts",
+    16: "README.md",
+    17: "src/llm.txt",
+  };
+  for (let n = 10; n <= 28; n += 1) {
+    readyPull(fake, n, paths[n] ? { files: [paths[n]] } : {});
+  }
+  const list = await readyList(ctx);
+  // Exercise current reads: a listed head moved, the base-side diff and files changed, and
+  // current GitHub/Sonar state can disagree with the ready snapshot.
+  fake.pulls.get(14).head.repo.full_name = "fork/widget";
+  fake.pulls.get(14).user.login = "contributor";
+  fake.pulls.get(15).head.repo.full_name = "owner/widget";
+  landingDiff(fake, 16, ["README.md", "scripts/merge-queue/tick.mjs"]);
+  fake.pulls.get(18).head.sha = sha("new-head");
+  fake.files.get(19)[0].filename = "docs/changed.md";
+  fake.files.get(20)[0].additions = 1001;
+  fake.pulls.get(22).labels.push({ name: "hold" });
+  fake.pulls.get(23).draft = true;
+  fake.addCheckRun(sha("head-24"), { name: "CodeQL", conclusion: "failure" });
+  fake.checkRuns.get(sha("head-25"))[0].conclusion = "failure";
+  readyPull(fake, 99);
+  const holds = join(ctx.outDir, "holds.txt");
+  writeFileSync(holds, "#26 final review pending\n");
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelPosts(fake), [classPost(10), classPost(11)]);
+  assert.deepEqual(
+    classWrites(fake).map((r) => r.path),
+    [
+      "/issues/10/comments",
+      "/labels",
+      "/issues/10/labels",
+      "/issues/11/comments",
+      "/labels",
+      "/issues/11/labels",
+    ]
+  );
+  for (const [n, reason] of [
+    [12, "L2 (existing-test-changed)"],
+    [13, "L3 (auth)"],
+    [14, "fork"],
+    [15, "fork"],
+    [16, "protected landing surface"],
+    [17, "agent surface"],
+    [18, "the list approved"],
+    [19, "class changed from L1 to L0 (mechanical:docs)"],
+    [20, "class changed from L1 to L2 (over-1000-lines)"],
+    [21, "Sonar has 2 open"],
+    [22, "label hold"],
+    [23, "draft"],
+    [24, "CodeQL"],
+    [25, "pr-checks-not-green"],
+    [26, "final review pending"],
+    [27, "Sonar could not be verified"],
+    [28, "maxPerRun (2)"],
+  ]) {
+    assert.ok(
+      ctx.lines.out.some(
+        (line) => line.startsWith(`#${n}: left for the owner`) && line.includes(reason)
+      ),
+      `#${n}: ${reason}\n${ctx.lines.out.join("\n")}`
+    );
+  }
+});
+
+test("approve --class honors shipped classes and --only on a list without class metadata", async (t) => {
+  const ctx = await setup(t, {
+    config: { ...landingConfig, approvalClasses: config.approvalClasses },
+  });
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11, { files: ["README.md"] });
+  readyPull(ctx.fake, 12, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  const saved = readList(ctx.outDir);
+  for (const item of saved.items) {
+    delete item.class;
+    delete item.classReasons;
+  }
+  writeFileSync(list, JSON.stringify(saved));
+  assert.equal(await ctx.run(approveClass(list, "--only", "1,2")), 0);
+  assert.deepEqual(labelPosts(ctx.fake), [classPost(11)]);
+  assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*L1 \(low-risk\)/);
+});
+
+test("approve --class writes the exact fresh comment before each label and audits both events", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  const head = pull.head.sha;
+  const short = head.slice(0, 12);
+  const body =
+    "Queued under approval class L0 (mechanical:docs): a pull request of this repository with green gates, " +
+    "no CodeQL hold, no open Sonar issue, no protected path and no agent surface, " +
+    `at head ${short}. Rule: docs/ops/OMNI_QUEUE.md, "Approval by class". ` +
+    "To take it out of the queue, remove the `omni-queue` label.";
+  const key = (time) => `class-approved:${short}:${time}`;
+  const comment = (time) => `${body}\n\n${commentMarker(key(time))}`;
+  const createToken = [
+    "/labels",
+    {
+      name: tokenFor(10, head),
+      color: "ededed",
+      description: "omni-queue class approval token",
+    },
+  ];
+  const attach = ["/issues/10/labels", { labels: ["omni-queue", tokenFor(10, head)] }];
+  ctx.fake.comments.set(10, [
+    { id: 1, user: { login: "contributor" }, body: comment("20261129T175959Z") },
+  ]);
+  const beforeApproval = ctx.graphqlRequests.length;
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  const approvalReads = ctx.graphqlRequests.slice(beforeApproval);
+  assert.equal(approvalReads.length, 2, "the initial batch and the reassessment");
+  for (const { query, variables } of approvalReads) {
+    assert.match(query, /query OmniQueueReady\b/);
+    assert.match(query, /files\(first: 100\) \{ nodes \{ path \} \}/);
+    assert.equal(variables.labels, undefined);
+    assert.equal(variables.first, 25);
+  }
+  assert.deepEqual(
+    classWrites(ctx.fake).map((r) => [r.path, r.body]),
+    [["/issues/10/comments", { body: comment("20261129T180000Z") }], createToken, attach]
+  );
+  const startCreate = ctx.fake.requests.findIndex(
+    (r) => r.method === "POST" && r.path === "/labels"
+  );
+  assert.deepEqual(
+    ctx.fake.requests.slice(startCreate - 2, startCreate).map(({ method, path }) => [method, path]),
+    [
+      ["GET", `/git/ref/heads/${BASE}`],
+      ["GET", landingPath(10)],
+    ]
+  );
+  const record = {
+    time: NOW,
+    pr: 10,
+    head,
+    class: "L0",
+    reasons: ["mechanical:docs"],
+    listFile: list,
+    actor: "diegosouzapw",
+  };
+  const records = (time, stamp) => {
+    const entry = { ...record, time, commentKey: key(stamp) };
+    return [
+      { ...entry, event: "attempt" },
+      { ...entry, event: "outcome", outcome: "labeled" },
+    ];
+  };
+  assert.deepEqual(classAudit(ctx), records(NOW, "20261129T180000Z"));
+  assert.equal(await ctx.run(approveClass(list)), 0);
+  assert.equal(classWrites(ctx.fake).length, 3, "an already labeled PR is left alone");
+  pull.labels.length = 0;
+  assert.ok(
+    ctx.fake.repoLabels.has(tokenFor(10, head)),
+    "the second creation receives 422 already_exists"
+  );
+  const later = "2026-11-29T18:00:01.000Z";
+  ctx.fake.now = () => later;
+  assert.equal(await ctx.run(approveClass(list), { now: () => later }), 0);
+  assert.deepEqual(
+    classWrites(ctx.fake).map((r) => [r.path, r.body]),
+    [
+      ["/issues/10/comments", { body: comment("20261129T180000Z") }],
+      createToken,
+      attach,
+      ["/issues/10/comments", { body: comment("20261129T180001Z") }],
+      createToken,
+      attach,
+    ]
+  );
+  assert.deepEqual(classAudit(ctx), [
+    ...records(NOW, "20261129T180000Z"),
+    ...records(later, "20261129T180001Z"),
+  ]);
+});
+
+test("approve --class stops when commentOnce finds the same marker", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const existing = {
+    id: 1,
+    user: { login: "contributor" },
+    body: `unrelated text\n\n${commentMarker(`class-approved:${pull.head.sha.slice(0, 12)}:20261129T180000Z`)}`,
+  };
+  ctx.fake.comments.set(10, [existing]);
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /left for the owner.*comment marker already exists/);
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.deepEqual(ctx.fake.comments.get(10), [existing]);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+test("approve --class refuses a PR when its comment or local audit cannot be written", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  ctx.fake.inject({ method: "POST", path: "/issues/10/comments", status: 403 });
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*comment failed/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+
+  mkdirSync(auditPath(ctx));
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*audit failed/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(ctx.fake.comments.get(10), []);
+});
+
+test("approve --class pins the head again after recording the comment", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const comment = ctx.gh.commentOnce;
+  ctx.gh.commentOnce = async (...args) => {
+    const posted = await comment(...args);
+    pull.head.sha = sha("pushed-during-comment");
+    return posted;
+  };
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*head moved/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(ctx.fake.comments.get(10), []);
+  assert.deepEqual(
+    classAudit(ctx).map((record) => [record.event, record.outcome]),
+    [
+      ["attempt", undefined],
+      ["outcome", "not-labeled"],
+    ]
+  );
+});
+
+for (const [name, change, reason] of [
+  [
+    "a gate turns red",
+    ({ fake }) => {
+      fake.checkRuns.get(sha("head-10"))[0].conclusion = "failure";
+    },
+    /pr-checks-not-green/,
+  ],
+  [
+    "CodeQL fails",
+    ({ fake }) => {
+      fake.addCheckRun(sha("head-10"), { name: "CodeQL", conclusion: "failure" });
+    },
+    /CodeQL/,
+  ],
+  [
+    "base-red opens",
+    ({ fake }) => {
+      fake.addIssue({ title: `🔴 Release branch not green: ${BASE}`, labels: ["base-red"] });
+    },
+    /base-red/,
+  ],
+  [
+    "a freeze opens",
+    ({ fake }) => {
+      fake.addIssue({
+        title: "🔒 release-freeze: v3.8.55 in progress",
+        labels: ["release-freeze"],
+      });
+    },
+    /base-frozen/,
+  ],
+  [
+    "a hold is added",
+    ({ outDir }) => {
+      writeFileSync(join(outDir, "holds.txt"), "#10 hold added during comment\n");
+    },
+    /held: hold added during comment/,
+  ],
+  [
+    "Sonar gains an open issue",
+    (_ctx, sonar) => {
+      sonar[10] = 1;
+    },
+    /Sonar has 1 open/,
+  ],
+  [
+    "the class changes",
+    ({ fake }) => {
+      fake.files.get(10)[0].filename = "README.md";
+    },
+    /class changed from L1 to L0/,
+  ],
+  [
+    "the PR becomes a draft",
+    ({ fake }) => {
+      fake.pulls.get(10).draft = true;
+    },
+    /draft/,
+  ],
+  [
+    "mergeability changes",
+    ({ fake }) => {
+      fake.pulls.get(10).mergeable = false;
+    },
+    /mergeable|conflict/,
+  ],
+  [
+    "a blocking label is added",
+    ({ fake }) => {
+      fake.pulls.get(10).labels.push({ name: "hold" });
+    },
+    /label hold/,
+  ],
+  ...[
+    ["scripts/merge-queue/tick.mjs", /protected landing surface/],
+    ["src/llm.txt", /agent surface/],
+  ].map(([path, reason]) => [
+    `the base advances and adds ${path} to the landing diff`,
+    ({ fake, setTip }) => {
+      const tip = sha("advanced-base-tip");
+      setTip(tip);
+      landingDiff(fake, 10, [path], { baseSha: tip, tip });
+    },
+    reason,
+  ]),
+]) {
+  test(`approve --class deletes its comment and refuses to label when ${name} during the comment`, async (t) => {
+    const sonar = {};
+    const ctx = await setup(t, { config: classConfig(), sonar });
+    readyPull(ctx.fake, 10);
+    const list = await readyList(ctx);
+    const comment = ctx.gh.commentOnce;
+    ctx.gh.commentOnce = async (...args) => {
+      const result = await comment(...args);
+      change(ctx, sonar);
+      return result;
+    };
+    assert.equal(await ctx.run(approveClass(list)), 1, ctx.lines.out.join("\n"));
+    assert.match(ctx.lines.out.join("\n"), reason);
+    assert.deepEqual(labelPosts(ctx.fake), []);
+    assert.deepEqual(ctx.fake.comments.get(10), []);
+    const [attempt, outcome] = classAudit(ctx);
+    assert.equal(attempt.event, "attempt");
+    assert.equal(outcome.event, "outcome");
+    assert.equal(outcome.outcome, "not-labeled");
+    assert.match(outcome.reason, reason);
+  });
+}
+
+for (const [name, change, reason] of [
+  [
+    "a hold is added",
+    ({ outDir }) => writeFileSync(join(outDir, "holds.txt"), "#10 hold during Sonar\n"),
+    /held: hold during Sonar/,
+  ],
+  [
+    "the base advances",
+    ({ fake, setTip }) => {
+      const tip = sha("advanced-during-sonar");
+      setTip(tip);
+      landingDiff(fake, 10, ["scripts/merge-queue/tick.mjs"], { baseSha: tip, tip });
+    },
+    /protected landing surface/,
+  ],
+  [
+    "the PR becomes a draft",
+    ({ fake }) => {
+      fake.pulls.get(10).draft = true;
+    },
+    /draft/,
+  ],
+]) {
+  test(`approve --class stops when ${name} during the second Sonar read`, async (t) => {
+    const ctx = await setup(t, { config: classConfig() });
+    readyPull(ctx.fake, 10);
+    const list = await readyList(ctx);
+    let reads = 0;
+    const fetch = async () => {
+      if (++reads === 2) {
+        assert.equal(classAudit(ctx).at(-1).event, "attempt");
+        change(ctx);
+      }
+      return { ok: true, json: async () => ({ paging: { total: 0 } }) };
+    };
+    assert.equal(await ctx.run(approveClass(list), { fetch }), 1);
+    assert.match(ctx.lines.out.join("\n"), reason);
+    assert.deepEqual(labelPosts(ctx.fake), []);
+    assert.deepEqual(ctx.fake.comments.get(10), []);
+    assert.equal(classAudit(ctx).at(-1).outcome, "not-labeled");
+  });
+}
+
+test("approve --class leaves a stale token for the owner before writing a comment", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const stale = tokenFor(10, sha("old-head"));
+  pull.labels.push({ name: stale });
+  assert.equal(await ctx.run(approveClass(list)), 0);
+  assert.ok(ctx.lines.out.some((line) => line.includes(`stale class token ${stale}: remove it`)));
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+test("approve --class leaves an old-shape class token for the owner", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const stale = legacyToken(pull.head.sha);
+  pull.labels.push({ name: stale });
+  assert.equal(await ctx.run(approveClass(list)), 0);
+  assert.ok(ctx.lines.out.some((line) => line.includes(`stale class token ${stale}: remove it`)));
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+test("approve --class gives two pull requests with the same head different tokens", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const head = sha("shared-class-head");
+  readyPull(ctx.fake, 10, { head: { sha: head } });
+  readyPull(ctx.fake, 11, { head: { sha: head } });
+  const list = await readyList(ctx);
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  const first = tokenFor(10, head);
+  const second = tokenFor(11, head);
+  assert.notEqual(first, second);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:omni-queue,${first}`, `11:omni-queue,${second}`]);
+});
+
+test("approve --class refuses when the default branch has approval by class off", async (t) => {
+  const local = classConfig();
+  const ctx = await setup(t, { config: local });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  publishDefaultPolicy(ctx.fake, {
+    ...local,
+    approvalClasses: { ...local.approvalClasses, enabled: false },
+  });
+  const before = ctx.fake.requests.length;
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(
+    ctx.lines.err.join("\n"),
+    /approval by class is off on the default branch: nothing labeled/
+  );
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(
+    ctx.fake.requests.slice(before).filter((r) => r.method !== "GET"),
+    []
+  );
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+test("approve --class refuses when the default branch policy cannot be read", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  ctx.fake.inject({ method: "GET", path: POLICY_PATH, status: 403, times: 2 });
+  const before = ctx.fake.requests.length;
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(
+    ctx.lines.err.join("\n"),
+    /approval by class could not read the default branch policy:.*nothing labeled/
+  );
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(
+    ctx.fake.requests.slice(before).filter((r) => r.method !== "GET"),
+    []
+  );
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.err.join("\n"), /could not read the default branch policy/);
+});
+
+test("approve --class uses the default branch classes and maxPerRun when the local file differs", async (t) => {
+  const ctx = await setup(t, { config: classConfig(10, ["L0"]) });
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  publishDefaultPolicy(ctx.fake, classConfig(10, ["L0", "L1"]));
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelPosts(ctx.fake), [classPost(10), classPost(11)]);
+  assert.deepEqual(
+    ctx.lines.out.filter((line) => line.includes("using the default branch policy")),
+    [differsLine(["L0", "L1"], 10)]
+  );
+  assert.equal(policyReads(ctx.fake).length, 1);
+  assert.equal(policyReads(ctx.fake)[0].query.ref, undefined);
+
+  const capped = await setup(t, { config: classConfig(10) });
+  readyPull(capped.fake, 10);
+  readyPull(capped.fake, 11, { files: ["README.md"] });
+  const cappedList = await readyList(capped);
+  publishDefaultPolicy(capped.fake, classConfig(1));
+  assert.equal(await capped.run(approveClass(cappedList)), 0, capped.lines.err.join("\n"));
+  assert.deepEqual(labelPosts(capped.fake), [classPost(10)]);
+  assert.ok(capped.lines.out.some((line) => line.includes("maxPerRun (1)")));
+  assert.deepEqual(
+    capped.lines.out.filter((line) => line.includes("using the default branch policy")),
+    [differsLine(["L0", "L1"], 1)]
+  );
+  assert.equal(policyReads(capped.fake).length, 1);
+});
+
+test("approve --class reads the matching default branch policy once and does not say it differs", async (t) => {
+  const local = classConfig();
+  const ctx = await setup(t, { config: local });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  publishDefaultPolicy(ctx.fake, local);
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelPosts(ctx.fake), [classPost(10)]);
+  assert.equal(policyReads(ctx.fake).length, 1);
+  assert.equal(policyReads(ctx.fake)[0].query.ref, undefined);
+  assert.equal(
+    ctx.lines.out.some((line) => line.includes("using the default branch policy")),
+    false
+  );
+});
+
+test("approve --class preview stays on the local policy and does not read the default branch", async (t) => {
+  const ctx = await setup(t, { config: classConfig(10, ["L0"]) });
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  publishDefaultPolicy(ctx.fake, classConfig(1, ["L1"]));
+  const before = ctx.fake.requests.length;
+  assert.equal(await ctx.run(approveClass(list, "--dry-run")), 0);
+  const during = ctx.fake.requests.slice(before);
+  assert.deepEqual(
+    during.filter((r) => r.method !== "GET"),
+    []
+  );
+  assert.deepEqual(policyReads(ctx.fake, before), []);
+  const out = ctx.lines.out.join("\n");
+  assert.match(out, /#11 .*would apply omni-queue.*L0/);
+  assert.match(out, /#10: left for the owner.*L1 \(low-risk\)/);
+  assert.equal(out.includes("using the default branch policy"), false);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+test("approve --class leaves the item for the owner when repository label creation fails", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  ctx.fake.inject({
+    method: "POST",
+    path: "/labels",
+    status: 422,
+    body: { errors: [{ field: "color", code: "invalid" }] },
+  });
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /left for the owner.*token.*422/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(pull.labels, []);
+  assert.deepEqual(ctx.fake.comments.get(10), []);
+  assert.equal(classAudit(ctx).at(-1).outcome, "not-labeled");
+});
+
+test("approve --class cleans up its comment when commentOnce cannot confirm the POST", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  ctx.fake.inject({ method: "GET", path: "/issues/10/comments", status: 200, body: [] });
+  ctx.fake.inject({ method: "GET", path: "/issues/10/comments", status: 403 });
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /comment failed/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(ctx.fake.comments.get(10), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+for (const timeout of [false, true]) {
+  test(`approve --class retains the record and reports an unknown label state after ${timeout ? "a timeout and 404" : "failed removal"}`, async (t) => {
+    const ctx = await setup(t, { config: classConfig() });
+    const pull = readyPull(ctx.fake, 10);
+    const list = await readyList(ctx);
+    const evaluated = pull.head.sha;
+    const request = ctx.gh.request;
+    let deliverPost;
+    ctx.gh.request = async (method, path, opts) => {
+      if (method !== "POST" || !path.endsWith("/issues/10/labels")) {
+        return request(method, path, opts);
+      }
+      assert.equal(opts.retry, false);
+      pull.head.sha = sha("head-at-label-post");
+      if (!timeout) return request(method, path, opts);
+      deliverPost = () => request(method, path, opts);
+      throw new Error("network: timed out");
+    };
+    if (!timeout) {
+      ctx.fake.inject({ method: "DELETE", path: "/issues/10/labels/omni-queue", status: 403 });
+    }
+    assert.equal(await ctx.run(approveClass(list)), 1);
+    assert.equal(classAudit(ctx).at(-1).outcome, "label-state-unknown");
+    assert.match(
+      ctx.lines.out.join("\n"),
+      /label-state-unknown.*approval job decides by the token/
+    );
+    assert.equal(ctx.fake.comments.get(10).length, 1);
+    assert.ok(
+      ctx.fake.requests.some(
+        (r) => r.method === "DELETE" && r.path === "/issues/10/labels/omni-queue"
+      )
+    );
+    if (timeout) {
+      assert.deepEqual(pull.labels, []);
+      await deliverPost();
+    }
+    assert.deepEqual(
+      pull.labels.map(({ name }) => name),
+      ["omni-queue", tokenFor(10, evaluated)]
+    );
+  });
+}
+
+for (const failReads of [false, true]) {
+  test(`approve --class removes the label when ${failReads ? "all three verification reads fail" : "the POST is processed on a different head"}`, async (t) => {
+    const ctx = await setup(t, { config: classConfig(1) });
+    const pull = readyPull(ctx.fake, 10);
+    readyPull(ctx.fake, 11);
+    const list = await readyList(ctx);
+    const request = ctx.gh.request;
+    const addLabels = ctx.gh.addLabels;
+    const beforePost = () => {
+      if (failReads) {
+        for (let read = 0; read < 3; read += 1) {
+          ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 403 });
+        }
+      } else {
+        pull.head.sha = sha("head-at-label-post");
+      }
+    };
+    ctx.gh.request = async (method, path, opts) => {
+      if (method === "POST" && path.endsWith("/issues/10/labels")) beforePost();
+      return request(method, path, opts);
+    };
+    ctx.gh.addLabels = async (n, labels) => {
+      if (n === 10) beforePost();
+      return addLabels(n, labels);
+    };
+    assert.equal(await ctx.run(approveClass(list)), 1);
+    const requests = ctx.fake.requests;
+    const post = requests.findIndex((r) => r.method === "POST" && r.path === "/issues/10/labels");
+    assert.ok(post >= 0, "the fake received the label POST");
+    assert.equal(
+      requests.slice(post + 1).filter((r) => r.path === "/pulls/10").length,
+      failReads ? 3 : 1
+    );
+    assert.ok(
+      requests
+        .slice(post + 1)
+        .some((r) => r.method === "DELETE" && r.path === "/issues/10/labels/omni-queue")
+    );
+    assert.ok(
+      requests
+        .slice(post + 1)
+        .some(
+          (r) =>
+            r.method === "DELETE" && r.path === `/issues/10/labels/${tokenFor(10, sha("head-10"))}`
+        )
+    );
+    assert.deepEqual(pull.labels, []);
+    assert.equal(ctx.fake.comments.get(10).length, 1);
+    assert.deepEqual(labelPosts(ctx.fake), [classPost(10)], "a rolled-back POST consumes the cap");
+    const [attempt, outcome] = classAudit(ctx);
+    assert.equal(attempt.event, "attempt");
+    assert.equal(outcome.outcome, "not-labeled");
+    const reason = failReads ? /could not verify the head after 3 attempts/ : /head moved/;
+    assert.match(outcome.reason, reason);
+    assert.match(ctx.lines.out.join("\n"), reason);
+  });
+}
+
+test("approve --class still labels after an attempt takes more than 60 seconds", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const comment = ctx.gh.commentOnce;
+  let now = NOW;
+  ctx.gh.commentOnce = async (...args) => {
+    const result = await comment(...args);
+    ctx.fake.comments.get(10)[0].created_at = "2026-11-29T18:00:50.000Z";
+    now = "2026-11-29T18:01:05.000Z";
+    return result;
+  };
+  assert.equal(await ctx.run(approveClass(list), { now: () => now }), 0);
+  assert.match(ctx.lines.out.join("\n"), /applied omni-queue/);
+  assert.deepEqual(labelPosts(ctx.fake), [classPost(10)]);
+  assert.equal(ctx.fake.comments.get(10).length, 1);
+  assert.equal(classAudit(ctx).at(-1).outcome, "labeled");
+});
+
+for (const [name, override, reason] of [
+  [
+    "protectedSurfaceFromBase is false",
+    { protectedSurfaceFromBase: false },
+    /protectedSurfaceFromBase/,
+  ],
+  ["landingProtectedCheck is false", { landingProtectedCheck: false }, /landingProtectedCheck/],
+  ["the login is not an approver", { approvers: ["another-login"] }, /diegosouzapw.*not.*approver/],
+]) {
+  test(`approve --class refuses to run when ${name}`, async (t) => {
+    const ctx = await setup(t, { config: classConfig() });
+    readyPull(ctx.fake, 10);
+    const list = await readyList(ctx);
+    assert.equal(
+      await ctx.run(approveClass(list), { config: { ...classConfig(), ...override } }),
+      1
+    );
+    assert.match(ctx.lines.err.join("\n"), reason);
+    assert.deepEqual(classWrites(ctx.fake), []);
+    assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+  });
+}
+
+test("approve --class writes nothing during freeze, base-red or shadow mode", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  for (const [label, title, reason] of [
+    ["release-freeze", "🔒 release-freeze: v3.8.55 in progress", /base-frozen/],
+    ["base-red", `🔴 Release branch not green: ${BASE}`, /base-red/],
+  ]) {
+    const issue = ctx.fake.addIssue({ title, labels: [label] });
+    assert.equal(await ctx.run(approveClass(list)), 1);
+    assert.match(ctx.lines.err.join("\n"), reason);
+    issue.state = "closed";
+  }
+  assert.equal(
+    await ctx.run(approveClass(list), { config: { ...classConfig(), mode: "shadow" } }),
+    1
+  );
+  assert.match(ctx.lines.err.join("\n"), /mode.*live.*nothing labeled/);
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
 });
 
 test("approve refuses an agent-surface item named without --include-agent-surface", async (t) => {
@@ -3610,8 +4630,8 @@ test("ready: a PR whose landing diff touches scripts/merge-queue is protected", 
   );
   assert.deepEqual(landingReads(fake), [landingPath(10), landingPath(11)]);
   const md = readMd(outDir);
-  assert.match(md, /^1\. #10 .*: own; needs protected-approved$/m);
-  assert.match(md, /^2\. #11 .*: own; needs protected-approved$/m);
+  assert.match(md, /^1\. #10 .*: L3; own; needs protected-approved$/m);
+  assert.match(md, /^2\. #11 .*: L3; own; needs protected-approved$/m);
 });
 
 test("ready: a stacked PR is judged on what landing changes, not on its own file list", async (t) => {
@@ -3663,7 +4683,7 @@ test("ready: an unreadable landing diff keeps the PR protected (fail closed)", a
     /^2\. #32 .*needs protected-approved \(landing diff not read: GitHub listed 300 files, its cap\)/m
   );
   assert.match(md, /^3\. #33 .*needs protected-approved \(landing diff not read: /m);
-  assert.match(md, /^4\. #34 @ [0-9a-f]{12} feat: change 34 \(diegosouzapw\): own$/m);
+  assert.match(md, /^4\. #34 @ [0-9a-f]{12} feat: change 34 \(diegosouzapw\): L0; own$/m);
   // A diff that was not read is not kept: the next run asks again.
   const cache = JSON.parse(readFileSync(join(outDir, "cache.json"), "utf8"));
   assert.deepEqual(Object.keys(cache.landing), ["34"]);
@@ -3777,6 +4797,7 @@ test("ready: a cache.json written before the landing diff was read is reused and
     [[10, false]]
   );
   assert.equal(Object.hasOwn(list.items[0], "landingUnread"), false);
+  assert.equal(list.items[0].class, "L0");
   assert.deepEqual(fileReads(fake), [], "the file list of the old cache is still used");
   assert.deepEqual(landingReads(fake), [landingPath(10)], "the landing diff is read");
   assert.deepEqual(JSON.parse(readFileSync(cachePath, "utf8")), {
@@ -3834,6 +4855,238 @@ test("reviewHeadState and the head reviewOf reads from a plan", (t) => {
   writePlan(plans, 5, ["fixed_head: abc123", `head: ${head}0`, `head_sha: "fork:fix/x @ ${head}"`]);
   assert.equal(reviewOf(plans, 5).reviewedHead, null);
   assert.equal(reviewHeadState(reviewOf(plans, 5), head), "unrecorded");
+});
+
+/** A review plan file named `name` with these front matter lines (several plans of one PR). */
+function writeNamedPlan(dir, name, front) {
+  writeFileSync(join(dir, name), ["---", ...front, "---", "# body"].join("\n"));
+}
+
+test("reviewOf picks a newer defer plan over an older merge-ready plan", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  writeNamedPlan(plans, "1-a.plan.md", [
+    "verdict: merge-ready",
+    "stars: 5",
+    "analyzed_at: 2026-11-01",
+  ]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: defer", "stars: 2", "analyzed_at: 2026-12-01"]);
+  assert.deepEqual(reviewOf(plans, 1), {
+    verdict: "defer",
+    stars: 2,
+    reviewedHead: null,
+    file: "1-b.plan.md",
+  });
+});
+
+test("reviewHeadState uses the current head recorded by a newer plan", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+  writeNamedPlan(plans, "1-a.plan.md", [
+    "verdict: merge-ready",
+    "analyzed_at: 2026-11-01",
+    `head: ${sha("head-before")}`,
+  ]);
+  writeNamedPlan(plans, "1-b.plan.md", [
+    "verdict: merge-ready",
+    "analyzed_at: 2026-12-01",
+    `head: ${head}`,
+  ]);
+  const review = reviewOf(plans, 1);
+  assert.equal(review.reviewedHead, head);
+  assert.equal(reviewHeadState(review, head), "current");
+});
+
+for (const [label, fields] of [
+  ["a missing date", []],
+  ["an unreadable date", ["analyzed_at: soon"]],
+  ["an impossible date", ["analyzed_at: 2026-02-30"]],
+  ["a date in a different format", ["analyzed_at: 2026/02/28"]],
+]) {
+  test(`reviewOf prefers a dated plan to one with ${label}`, (t) => {
+    const plans = tempDir(t, "omni-queue-plans-");
+    writeNamedPlan(plans, "1-a.plan.md", ["verdict: defer", ...fields]);
+    writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", "analyzed_at: 2026-01-01"]);
+    assert.equal(reviewOf(plans, 1).verdict, "merge-ready");
+    assert.equal(reviewOf(plans, 1).file, "1-b.plan.md");
+  });
+}
+
+for (const [label, fields] of [
+  ["the same date", ["analyzed_at: 2026-12-01"]],
+  ["no dates", []],
+]) {
+  for (const deferFile of ["a", "b"]) {
+    test(`reviewOf picks defer from ${deferFile} among plans with ${label}`, (t) => {
+      const plans = tempDir(t, "omni-queue-plans-");
+      for (const name of ["a", "b"]) {
+        const verdict = name === deferFile ? "defer" : "merge-ready";
+        writeNamedPlan(plans, `1-${name}.plan.md`, [`verdict: ${verdict}`, ...fields]);
+      }
+      assert.equal(reviewOf(plans, 1).verdict, "defer");
+      assert.equal(reviewOf(plans, 1).file, `1-${deferFile}.plan.md`);
+    });
+  }
+}
+
+for (const closeFile of ["a", "b"]) {
+  test(`reviewOf picks a 1-star close-recommended from ${closeFile} over a tied 5-star merge-ready`, (t) => {
+    const plans = tempDir(t, "omni-queue-plans-");
+    for (const name of ["a", "b"]) {
+      const front =
+        name === closeFile
+          ? ["verdict: close-recommended", "stars: 1"]
+          : ["verdict: merge-ready", "stars: 5"];
+      writeNamedPlan(plans, `1-${name}.plan.md`, [...front, "analyzed_at: 2026-12-01"]);
+    }
+    const review = reviewOf(plans, 1);
+    assert.equal(review.file, `1-${closeFile}.plan.md`);
+    assert.equal(review.verdict, "close-recommended");
+    assert.equal(review.stars, 1);
+  });
+}
+
+for (const olderFile of ["a", "b"]) {
+  test(`reviewHeadState detects an older SHA from tied plan ${olderFile}`, (t) => {
+    const plans = tempDir(t, "omni-queue-plans-");
+    const head = sha("head-now");
+    for (const name of ["a", "b"]) {
+      const reviewed = name === olderFile ? sha("head-before") : head;
+      writeNamedPlan(plans, `1-${name}.plan.md`, [
+        "verdict: merge-ready",
+        "analyzed_at: 2026-12-01",
+        `head: ${reviewed}`,
+      ]);
+    }
+    assert.equal(reviewHeadState(reviewOf(plans, 1), head), "older");
+  });
+}
+
+test("reviewHeadState detects a tied older SHA with the same prefix as the chosen plan", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = "abcdef01".padEnd(40, "0");
+  const older = "abcdef02".padEnd(40, "0");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: merge-ready", `head: ${head.slice(0, 7)}`]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", `head: ${older}`]);
+  const review = reviewOf(plans, 1);
+  assert.equal(review.reviewedHead, head.slice(0, 7));
+  assert.equal(reviewHeadState(review, head), "older");
+});
+
+test("reviewHeadState accepts tied whole and abbreviated SHAs of the current head", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: merge-ready", `head: ${head}`]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", `head: ${head.slice(0, 9)}`]);
+  assert.equal(reviewHeadState(reviewOf(plans, 1), head), "current");
+});
+
+test("reviewHeadState detects a tied older SHA when the chosen plan has no SHA", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: merge-ready"]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", `head: ${sha("head-before")}`]);
+  assert.equal(reviewHeadState(reviewOf(plans, 1), sha("head-now")), "older");
+});
+
+test("reviewHeadState leaves the chosen head unrecorded when a tied plan has the current SHA", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: merge-ready"]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", `head: ${head}`]);
+  const review = reviewOf(plans, 1);
+  assert.equal(review.reviewedHead, null);
+  assert.equal(reviewHeadState(review, head), "unrecorded");
+});
+
+for (const timezone of ["UTC", "America/Sao_Paulo"]) {
+  test(`reviewOf uses only the analyzed_at date in ${timezone}`, (t) => {
+    const plans = tempDir(t, "omni-queue-plans-");
+    const day = "2026-12-01";
+    const utc = "2026-12-01T23:30:00Z";
+    const local = "2026-12-01T23:30";
+    const nextDay = "2026-12-02T00:30:00-03:00";
+    for (const [n, left, right] of [
+      [1, day, local],
+      [2, day, utc],
+      [3, utc, nextDay],
+      [4, local, nextDay],
+    ]) {
+      writeNamedPlan(plans, `${n}-a.plan.md`, ["verdict: defer", `analyzed_at: "${left}"`]);
+      writeNamedPlan(plans, `${n}-b.plan.md`, ["verdict: merge-ready", `analyzed_at: "${right}"`]);
+    }
+
+    const moduleUrl = new URL("../../../scripts/merge-queue/ready.mjs", import.meta.url);
+    const script = `
+      const [url, plans] = process.argv.slice(1);
+      const { reviewOf } = await import(url);
+      const verdicts = [1, 2, 3, 4].map((n) => reviewOf(plans, n).verdict);
+      console.log(JSON.stringify(verdicts));
+    `;
+    const child = spawnSync(
+      process.execPath,
+      ["--input-type=module", "--eval", script, moduleUrl.href, plans],
+      { encoding: "utf8", env: { ...process.env, TZ: timezone }, timeout: 10_000 }
+    );
+    assert.ifError(child.error);
+    assert.equal(child.status, 0, child.stderr);
+    assert.deepEqual(JSON.parse(child.stdout), ["defer", "defer", "merge-ready", "merge-ready"]);
+  });
+}
+
+test("reviewOf keeps conflict data out of the review object and its JSON", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: merge-ready", "stars: 4", `head: ${head}`]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: merge-ready", `head: ${sha("head-before")}`]);
+  const review = reviewOf(plans, 1);
+  assert.equal(reviewHeadState(review, head), "older");
+  assert.deepEqual(Object.keys(review).sort(), ["file", "reviewedHead", "stars", "verdict"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(review)), {
+    verdict: "merge-ready",
+    stars: 4,
+    reviewedHead: head,
+    file: "1-a.plan.md",
+  });
+});
+
+for (const [marker, fields] of [
+  ["unanalyzed", ["verdict: unanalyzed"]],
+  ["missing verdict", []],
+]) {
+  for (const deferFile of ["a", "b"]) {
+    test(`reviewOf picks defer from ${deferFile} over a tied plan with ${marker}`, (t) => {
+      const plans = tempDir(t, "omni-queue-plans-");
+      for (const name of ["a", "b"]) {
+        const front = name === deferFile ? ["verdict: defer"] : fields;
+        writeNamedPlan(plans, `1-${name}.plan.md`, ["analyzed_at: 2026-12-01", ...front]);
+      }
+      assert.equal(reviewOf(plans, 1).verdict, "defer");
+      assert.equal(reviewOf(plans, 1).file, `1-${deferFile}.plan.md`);
+    });
+  }
+}
+
+test("reviewOf picks a newer unanalyzed plan over an older defer plan", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  writeNamedPlan(plans, "1-a.plan.md", ["verdict: defer", "analyzed_at: 2026-11-01"]);
+  writeNamedPlan(plans, "1-b.plan.md", ["verdict: unanalyzed", "analyzed_at: 2026-12-01"]);
+  assert.equal(reviewOf(plans, 1).verdict, "unanalyzed");
+  assert.equal(reviewOf(plans, 1).file, "1-b.plan.md");
+});
+
+test("reviewOf keeps the four review fields when there is only one plan", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+  writeNamedPlan(plans, "1-only.plan.md", [
+    "verdict: merge-ready",
+    "stars: 4",
+    `fixed_head: ${head}`,
+  ]);
+  assert.deepEqual(reviewOf(plans, 1), {
+    verdict: "merge-ready",
+    stars: 4,
+    reviewedHead: head,
+    file: "1-only.plan.md",
+  });
 });
 
 // ───────────────────────────── git chain ─────────────────────────────
