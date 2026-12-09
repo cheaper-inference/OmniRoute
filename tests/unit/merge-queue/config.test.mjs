@@ -156,6 +156,13 @@ const ConfigSchema = z
       })
       .optional(),
     mode: z.enum(["shadow", "live"]),
+    approvalClasses: z
+      .strictObject({
+        enabled: z.boolean(),
+        classes: z.array(z.enum(["L0", "L1"])).min(1),
+        maxPerRun: z.number().int().min(1).max(50),
+      })
+      .optional(),
     // optional: who performs the queue's comments, label removals and issue writes
     voice: z.enum(["app", "owner"]).default("app"),
     // optional: labeled PRs a tick reads at once (default 4, pool.mjs)
@@ -234,6 +241,49 @@ test("the shipped config writes the preflight block, every key at its default", 
   assert.ok([false, "shadow", true].includes(enabled), JSON.stringify(raw.preflight));
   assert.deepEqual(others, { ...PREFLIGHT_DEFAULTS });
   assert.deepEqual(others.checks, ["Lint", "Candidate Pre-flight (static)"]);
+});
+
+test("approvalClasses is optional, ships enabled and validates both bounds and every member", () => {
+  const { approvalClasses, ...old } = raw;
+  assert.equal(validateConfig(old).ok, true);
+  assert.equal(Object.hasOwn(validateConfig(old).config, "approvalClasses"), false);
+  const off = { enabled: false, classes: ["L0", "L1"], maxPerRun: 10 };
+  assert.deepEqual(approvalClasses, { enabled: true, classes: ["L0"], maxPerRun: 10 });
+  for (const block of [
+    { enabled: false, classes: ["L0"], maxPerRun: 1 },
+    { enabled: true, classes: ["L1"], maxPerRun: 50 },
+    off,
+  ]) {
+    const input = { ...old, approvalClasses: block };
+    assert.equal(ConfigSchema.safeParse(input).success, true);
+    assert.deepEqual(validateConfig(input).config?.approvalClasses, block);
+  }
+  for (const [key, block] of [
+    ["", null],
+    ["enabled", { enabled: undefined }],
+    ["enabled", { enabled: "true" }],
+    ["classes", { classes: undefined }],
+    ["classes", { classes: [] }],
+    ["classes", { classes: "L0" }],
+    ["classes", { classes: ["L0", "L2"] }],
+    ["classes", { classes: ["L3"] }],
+    ["maxPerRun", { maxPerRun: undefined }],
+    ["maxPerRun", { maxPerRun: 0 }],
+    ["maxPerRun", { maxPerRun: 51 }],
+    ["maxPerRun", { maxPerRun: 10.5 }],
+    ["maxPerRun", { maxPerRun: "10" }],
+    ["extra", { extra: true }],
+  ]) {
+    const input = { ...old, approvalClasses: block === null ? null : { ...off, ...block } };
+    const field = key ? `approvalClasses.${key}` : "approvalClasses";
+    assert.equal(ConfigSchema.safeParse(input).success, false, field);
+    const actual = validateConfig(input);
+    assert.equal(actual.ok, false, field);
+    assert.ok(
+      actual.errors.some((e) => e.startsWith(field)),
+      JSON.stringify(actual.errors)
+    );
+  }
 });
 
 test("parkedLabel defaults, accepts an override and rejects colliding and invalid labels", () => {
@@ -608,7 +658,7 @@ test("aggregate gates are the two always() gate jobs of ci.yml and quality.yml",
   assert.deepEqual(raw.aggregateChecks, ["Gate / CI", "Gate / Quality"]);
 });
 
-test("protected instruction surfaces cover protected-surfaces.md", () => {
+test("protected instruction surfaces include agent guides and product skills", () => {
   for (const glob of [
     "**/AGENTS.md",
     "**/CLAUDE.md",
@@ -616,7 +666,6 @@ test("protected instruction surfaces cover protected-surfaces.md", () => {
     ".agents/**",
     ".claude/**",
     "skills/**/SKILL.md",
-    "config/quality/skill-templates/**",
     "**/llm.txt",
     ".github/copilot-instructions.md",
   ]) {

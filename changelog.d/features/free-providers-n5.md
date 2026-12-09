@@ -1,0 +1,1 @@
+- **feat(providers):** add five OpenAI-compatible providers. Bilibili Index-Translate is the first keyless provider served over plain HTTP by the default executor, Hanzo documents 50 free requests a day on enso-auto, Unisound offers weekly U Plan Free points, and Infini AI and Router9 join the registry without a free offer.
