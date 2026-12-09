@@ -514,7 +514,18 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("chat path: an internal model test's 200 keeps a verified upstream-reset lockout armed", async () => {
+const LOCKOUT_GUARD_FLAG = "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED";
+
+// The success-path rule is opt-in (off by default); the chat-path tests below turn it on.
+function enableLockoutGuard(t: { after: (fn: () => void) => void }) {
+  process.env[LOCKOUT_GUARD_FLAG] = "true";
+  t.after(() => {
+    delete process.env[LOCKOUT_GUARD_FLAG];
+  });
+}
+
+test("chat path: an internal model test's 200 keeps a verified upstream-reset lockout armed", async (t) => {
+  enableLockoutGuard(t);
   const connId = await seedOpenAiConnection("openai-reset-survives");
   recordModelLockoutFailure("openai", connId, "gpt-4.1", REASON, 429, 30_000, null, {
     ...VERIFIED_RESET,
@@ -533,7 +544,8 @@ test("chat path: an internal model test's 200 keeps a verified upstream-reset lo
   );
 });
 
-test("chat path: an internal live-test probe clears no lockout and never marks quota healthy", async () => {
+test("chat path: an internal live-test probe clears no lockout and never marks quota healthy", async (t) => {
+  enableLockoutGuard(t);
   const connId = await seedOpenAiConnection("openai-probe-clears-nothing");
   // Unstamped backoff lock: a normal client success would clear it; a probe may not.
   recordModelLockoutFailure("openai", connId, "gpt-4.1", REASON, 429, 30_000, null, {
@@ -588,7 +600,8 @@ function mockUpstreamOkArming(connId: string, hint: Record<string, unknown>): st
   return calls;
 }
 
-test("chat path (client race): a 200 for a request selected before the wall keeps a verified upstream-reset lockout", async () => {
+test("chat path (client race): a 200 for a request selected before the wall keeps a verified upstream-reset lockout", async (t) => {
+  enableLockoutGuard(t);
   const connId = await seedOpenAiConnection("openai-race-stamped");
   const calls = mockUpstreamOkArming(connId, { ...VERIFIED_RESET });
 
@@ -603,7 +616,8 @@ test("chat path (client race): a 200 for a request selected before the wall keep
   );
 });
 
-test("chat path (client race): the same 200 still clears an unstamped lockout armed mid-flight", async () => {
+test("chat path (client race): the same 200 still clears an unstamped lockout armed mid-flight", async (t) => {
+  enableLockoutGuard(t);
   const connId = await seedOpenAiConnection("openai-race-plain");
   const calls = mockUpstreamOkArming(connId, { ...CLAMPED_HINT });
 
@@ -617,4 +631,34 @@ test("chat path (client race): the same 200 still clears an unstamped lockout ar
     "a backoff lock keeps clearing on an ordinary client success exactly as before"
   );
   assert.equal(isQuotaHealthy(connId), true, "and the success still marks quota healthy");
+});
+
+test("chat path with UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED off (the default): a 200 clears even a verified upstream-reset lockout, as before", async () => {
+  delete process.env[LOCKOUT_GUARD_FLAG];
+  const connId = await seedOpenAiConnection("openai-race-flag-off");
+  const calls = mockUpstreamOkArming(connId, { ...VERIFIED_RESET });
+
+  const response = await clientChatRequest();
+
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1, "the client request reached the upstream");
+  assert.equal(isModelLocked("openai", connId, "gpt-4.1"), false);
+  assert.equal(isQuotaHealthy(connId), true);
+});
+
+test("chat path with the flag off: an internal live-test probe still clears the lockout and marks quota healthy", async () => {
+  delete process.env[LOCKOUT_GUARD_FLAG];
+  const connId = await seedOpenAiConnection("openai-probe-flag-off");
+  recordModelLockoutFailure("openai", connId, "gpt-4.1", REASON, 429, 30_000, null, {
+    ...CLAMPED_HINT,
+  });
+  unmarkQuotaHealthy(connId);
+  const calls = mockUpstreamOk();
+
+  const response = await inProcessModelTest(connId);
+
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1, "the probe reached the upstream");
+  assert.equal(isModelLocked("openai", connId, "gpt-4.1"), false);
+  assert.equal(isQuotaHealthy(connId), true);
 });
