@@ -135,7 +135,7 @@ export function buildOmniRouteResponseMetaHeaders({
   strategy = null,
   usage = null,
   ttftMs = null,
-  contextWindow = null,
+  resolvedContextWindow = null,
 }: {
   cacheHit?: boolean;
   /** Context window in tokens for the model that served the response, when known. */
@@ -167,11 +167,11 @@ export function buildOmniRouteResponseMetaHeaders({
    */
   ttftMs?: number | null;
   /**
-   * Resolved context window (tokens). When positive, emits
-   * `X-OmniRoute-Context-Window` and `X-OmniRoute-Context-Remaining`
-   * (window minus input tokens, floored at 0). Omitted when unknown.
+   * Opt-in (OMNIROUTE_CONTEXT_HEADERS): the window resolved before dispatch. When positive, emits
+   * `X-OmniRoute-Context-Window` (replacing the sourced-limit value above) and
+   * `X-OmniRoute-Context-Remaining` (window minus input tokens, floored at 0).
    */
-  contextWindow?: number | null;
+  resolvedContextWindow?: number | null;
 }): Record<string, string> {
   const tokens = getOmniRouteTokenCounts(usage);
   const headers: Record<string, string> = {
@@ -205,7 +205,7 @@ export function buildOmniRouteResponseMetaHeaders({
     );
   }
 
-  const windowTokens = toNonNegativeInteger(contextWindow);
+  const windowTokens = toNonNegativeInteger(resolvedContextWindow);
   if (windowTokens > 0) {
     headers[OMNIROUTE_RESPONSE_HEADERS.contextWindow] = String(windowTokens);
     headers[OMNIROUTE_RESPONSE_HEADERS.contextRemaining] = String(

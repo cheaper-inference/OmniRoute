@@ -37,7 +37,7 @@ export function buildNonStreamingResponseHeaders(
     comboStrategy?: string | null | undefined;
     fallbackAttempts?: number;
     /** Resolved context window; emitted as response headers only when OMNIROUTE_CONTEXT_HEADERS is on. */
-    contextWindow?: number | null;
+    resolvedContextWindow?: number | null;
   },
   deps: { attachOmniRouteMetaHeaders: typeof defaultAttachMeta; now: () => number } = {
     attachOmniRouteMetaHeaders: defaultAttachMeta,
@@ -60,7 +60,7 @@ export function buildNonStreamingResponseHeaders(
     strategy: args.comboStrategy ?? "single",
     ...(args.fallbackAttempts !== undefined ? { fallbackAttempts: args.fallbackAttempts } : {}),
     ...(/^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_CONTEXT_HEADERS?.trim() ?? "")
-      ? { contextWindow: args.contextWindow }
+      ? { resolvedContextWindow: args.resolvedContextWindow }
       : {}),
   });
   if (args.compressionResponseMeta) {

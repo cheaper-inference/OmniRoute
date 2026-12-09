@@ -4,7 +4,6 @@ export const OMNIROUTE_RESPONSE_HEADERS = {
   cacheLatency: "X-OmniRoute-Cache-Latency",
   cacheSimilarity: "X-OmniRoute-Cache-Similarity",
   contextRemaining: "X-OmniRoute-Context-Remaining",
-  contextWindow: "X-OmniRoute-Context-Window",
   savingsTokens: "X-OmniRoute-Savings-Tokens",
   compression: "X-OmniRoute-Compression",
   contextWindow: "X-OmniRoute-Context-Window",

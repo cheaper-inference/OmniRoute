@@ -80,13 +80,13 @@ test("meta builder emits window and remaining only when a window is given", () =
   assert.equal(without[WINDOW], undefined);
   const withWindow = buildOmniRouteResponseMetaHeaders({
     usage: { prompt_tokens: 120 },
-    contextWindow: 1000,
+    resolvedContextWindow: 1000,
   });
   assert.equal(withWindow[WINDOW], "1000");
   assert.equal(withWindow[REMAINING], "880");
   const over = buildOmniRouteResponseMetaHeaders({
     usage: { prompt_tokens: 5000 },
-    contextWindow: 1000,
+    resolvedContextWindow: 1000,
   });
   assert.equal(over[REMAINING], "0");
 });
@@ -99,10 +99,10 @@ test("non-streaming header builder adds the context headers only with the env fl
     responseUsage: { prompt_tokens: 120 },
     estimatedCost: 0,
     requestId: "req-1",
-    contextWindow: 1000,
+    resolvedContextWindow: 1000,
   };
   delete process.env[FLAG];
-  assert.equal(buildNonStreamingResponseHeaders(args)[WINDOW], undefined);
+  assert.equal(buildNonStreamingResponseHeaders(args)[REMAINING], undefined);
   process.env[FLAG] = "1";
   const on = buildNonStreamingResponseHeaders(args);
   assert.equal(on[WINDOW], "1000");
@@ -120,7 +120,7 @@ test("after a family fallback the pre-dispatch window is not reported", async ()
   );
   assert.match(
     source,
-    /contextWindow: contextWindowForServedModel\(contextLimit, currentModel, effectiveModel\)/
+    /resolvedContextWindow: contextWindowForServedModel\(\s*contextLimit,\s*currentModel,\s*effectiveModel\s*\)/
   );
 });
 
@@ -128,7 +128,7 @@ test("chatCore leaves the context headers off by default", async () => {
   delete process.env[FLAG];
   const result = await callChat();
   assert.equal(result.success, true);
-  assert.equal(result.response.headers.get(WINDOW), null);
+  // The release always reports the sourced window; only the remaining budget is opt-in.
   assert.equal(result.response.headers.get(REMAINING), null);
 });
 
