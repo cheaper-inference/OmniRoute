@@ -250,7 +250,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W16 reserves nine provider IDs as aliases (495 → 504).
   // Radar v2 plan 09 W02 adds eight distinct prefixes with matching IDs and aliases (504 → 512).
   // Plan 05 W17 adds nine prefixes with matching IDs and aliases (512 → 521).
-  assert.equal(RESERVED_PREFIX_COUNT, 521);
+  // Nace uses the same provider ID and alias (521 → 522).
+  assert.equal(RESERVED_PREFIX_COUNT, 522);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -264,6 +265,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cloudgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("subq"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("nace"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("llmtr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("martllm"), true);

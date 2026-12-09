@@ -85,7 +85,7 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Plan 05 W16 adds nine API-key providers (298 → 307).
 // Radar v2 plan 09 W02 adds eight API-key providers (307 → 315).
 // Plan 05 W17 adds nine API-key providers (315 → 324).
-const APIKEY_PROVIDER_COUNT = 324;
+const APIKEY_PROVIDER_COUNT = 325;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
