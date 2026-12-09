@@ -3,42 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b113",
+    "batchId": "b114",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b113-f9a265394c73",
-    "candidateSha": "f9a265394c73aa440268966b12605b76b7587284",
-    "baseSha": "b9fcb8958fce5a29f30626061106a5755af7927e",
-    "treeSha": "70942c653a3defd79b917aec532dd27143a7493d",
+    "candidateRef": "omni-queue/release-v3.8.56/b114-2a825b2ef1f5",
+    "candidateSha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
+    "baseSha": "f9a265394c73aa440268966b12605b76b7587284",
+    "treeSha": "f1d118f1a46c6fe75ec804a835dd0ac97ea51048",
     "prs": [
       {
-        "n": 22521,
-        "head": "0bd4ddcd5ae41a4d915e2b2aa42ca5c603a2e966",
-        "title": "fix(ci): ready --external reads review plans from _tasks origin/main",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-09T04:38:33Z"
-      },
-      {
-        "n": 22150,
-        "head": "71fe9ded4011515353e3a77c8e13077631fc23d0",
-        "title": "fix(executors): keep muse-spark-web turns alive while streaming and map handshake 401 and 1006 drops",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-09T04:45:45Z"
-      },
-      {
-        "n": 22167,
-        "head": "0a78c28ec931bc761e1e57102a946917c62d0723",
-        "title": "fix(translator): skip the web tool contract when tool_choice is none",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-09T04:45:51Z"
+        "n": 21226,
+        "head": "1c1d9de836cc3db32593b56af7aaafec91279a0a",
+        "title": "fix(codex): park a connection whose refresh token was revoked instead of re-picking it",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-09T04:54:00Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-09T04:46:23.323Z",
+    "stage": "testing",
+    "startedAt": "2026-12-09T05:09:40.091Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "f9a265394c73aa440268966b12605b76b7587284",
+      "ref": "omni-queue/release-v3.8.56/b113-f9a265394c73",
+      "status": "green",
+      "startedAt": "2026-12-09T04:46:23.323Z",
+      "signatures": []
+    },
     {
       "baseSha": "b9fcb8958fce5a29f30626061106a5755af7927e",
       "ref": "omni-queue/release-v3.8.56/b112-b9fcb8958fce",
@@ -101,79 +93,21 @@
       "status": "green",
       "startedAt": "2026-12-08T19:15:25.451Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5bfc476994d392ba57b951a814db0f2c50479921",
-      "ref": "omni-queue/release-v3.8.56/b103-5bfc476994d3",
-      "status": "green",
-      "startedAt": "2026-12-08T19:09:18.396Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 113,
-    "ciRuns": 114,
-    "landedPrs": 203,
-    "landedBatches": 108,
+    "batchSeq": 114,
+    "ciRuns": 115,
+    "landedPrs": 206,
+    "landedBatches": 109,
     "redBatches": 11,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T13:48:39.657Z",
-      "type": "checks-red",
-      "batchId": "b66",
-      "prs": [
-        22408
-      ],
-      "sha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
-      "detail": "Gate / CI, Unit Tests (4/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47834562779"
-    },
-    {
-      "at": "2026-12-07T13:48:39.657Z",
-      "type": "flaky-rerun",
-      "batchId": "b66",
-      "prs": [
-        22408
-      ],
-      "sha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
-      "detail": "re-running the failed jobs of b66 once (Gate / CI, Unit Tests (4/16)) before dequeuing #22408",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47834562779"
-    },
-    {
-      "at": "2026-12-07T13:55:40.077Z",
-      "type": "batch-started",
-      "batchId": "b67",
-      "prs": [
-        20854,
-        22126
-      ],
-      "sha": "44c083c24abcfd890611db6ea0174d3f519c303f",
-      "detail": "2 PR(s) on 6c5900d67c51; window 8; stacked on b66, compared with ec4b15a4b5e1",
-      "labeledAt": {
-        "20854": "2026-12-07T13:49:02Z",
-        "22126": "2026-12-07T13:49:07Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47835732120"
-    },
     {
       "at": "2026-12-07T14:04:31.865Z",
       "type": "checks-green",
@@ -2799,13 +2733,49 @@
       ],
       "sha": "f9a265394c73aa440268966b12605b76b7587284",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48233706503"
+    },
+    {
+      "at": "2026-12-09T05:09:07.940Z",
+      "type": "land-blessed",
+      "batchId": "b113",
+      "prs": [
+        22521,
+        22150,
+        22167
+      ],
+      "sha": "f9a265394c73aa440268966b12605b76b7587284",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48233706503"
+    },
+    {
+      "at": "2026-12-09T05:09:11.789Z",
+      "type": "landed",
+      "batchId": "b113",
+      "prs": [
+        22521,
+        22150,
+        22167
+      ],
+      "sha": "f9a265394c73aa440268966b12605b76b7587284",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48233706503"
+    },
+    {
+      "at": "2026-12-09T05:09:43.859Z",
+      "type": "batch-started",
+      "batchId": "b114",
+      "prs": [
+        21226
+      ],
+      "sha": "2a825b2ef1f5a823ee585b05ea3d7657ee6f152e",
+      "detail": "1 PR(s) on f9a265394c73; window 9",
+      "labeledAt": {
+        "21226": "2026-12-09T04:54:00Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48233706503"
     }
   ],
-  "updatedAt": "2026-12-09T05:09:05.549Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-09T04:52:39.779Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-09T05:09:05.549Z"
-  }
+  "updatedAt": "2026-12-09T05:09:45.220Z",
+  "batchWindow": 9
 }
