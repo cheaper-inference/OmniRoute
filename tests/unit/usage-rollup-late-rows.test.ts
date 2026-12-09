@@ -198,7 +198,11 @@ test("a summary whose cache-read total is unknown stays unknown after a late row
   await rollupAndPurge();
   db().exec("UPDATE daily_usage_summary SET total_cache_read_tokens = NULL");
 
-  seed(DAY_1, 1);
+  db()
+    .prepare(
+      "INSERT INTO usage_history (provider, model, timestamp, tokens_cache_read) VALUES ('p', 'm', ?, NULL)"
+    )
+    .run(`${DAY_1}T08:00:00.000Z`);
   await rollupAndPurge();
 
   const row = db()
