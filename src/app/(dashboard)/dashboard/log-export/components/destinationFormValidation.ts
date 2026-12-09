@@ -54,6 +54,34 @@ function validateBigQueryForm(payload: DestinationSubmitPayload, editing: boolea
   return errors;
 }
 
+interface DestinationSubmitStateInput {
+  typeId: string;
+  name: string;
+  /** undefined when the type has no client-side validator. */
+  errors: ReadonlyMap<string, string> | undefined;
+  attemptedSubmit: boolean;
+  edited: boolean;
+}
+
+/**
+ * Field errors show from the first edit (or a submit attempt), and Create destination stays
+ * disabled while any error remains, so the disabled button never hides why (KEA-9787).
+ */
+export function destinationSubmitState({
+  typeId,
+  name,
+  errors,
+  attemptedSubmit,
+  edited,
+}: DestinationSubmitStateInput) {
+  const showErrors = attemptedSubmit || edited;
+  const needsName = errors === undefined && !name.trim();
+  return {
+    fieldError: (key: string) => (showErrors ? errors?.get(key) : undefined),
+    submitDisabled: !typeId || Boolean(errors?.size) || needsName,
+  };
+}
+
 export function getDestinationFormValidator(typeId: string | undefined) {
   return typeId === "bigquery" ? validateBigQueryForm : undefined;
 }

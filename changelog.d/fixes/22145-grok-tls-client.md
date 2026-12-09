@@ -1,0 +1,1 @@
+- **fix(providers):** Grok Web streams no longer fall back to a buffered reply when the first token takes more than 5 s (thinking models). The Grok TLS client now has no first-byte limit, like the Claude one; the request deadline still applies. ([#22145](https://github.com/cheaper-inference/OmniRoute/pull/22145))

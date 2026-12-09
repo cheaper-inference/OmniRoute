@@ -76,6 +76,22 @@ function retireUnmetered(
 }
 
 export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
+  ...retireUnmetered(
+    "baichuan",
+    "baichuan",
+    ["Baichuan4"],
+    "paid-only",
+    "public-page https://platform.baichuan-ai.com/prices (2026-12-07) — Baichuan4: 0.1元/千tokens",
+    "2026-12-07"
+  ),
+  ...retireUnmetered(
+    "glm",
+    "zhipu-flash-free",
+    ["glm-4.7-flash", "glm-4.5-flash"],
+    "unverifiable",
+    "public-page https://docs.z.ai/devpack/overview (2026-12-07) — the Coding Plan is a subscription separate from the standard API prices at https://docs.z.ai/guides/overview/pricing.md",
+    "2026-12-07"
+  ),
   ...block(
     "mistral",
     "mistral",

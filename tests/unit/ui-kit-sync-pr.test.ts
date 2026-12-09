@@ -70,6 +70,19 @@ function setup(t: { after: (fn: () => void) => void }): Fixture {
   fs.mkdirSync(kit);
   git(kit, "init", "-q", "-b", "main");
   const pinned = kitRelease(kit, "0.0.1");
+  write(
+    kit,
+    "src/ci-fonts.css",
+    '@font-face { font-family: "Switzer"; src: url("./fonts/Switzer-Variable.woff2"); }\n'
+  );
+  write(
+    kit,
+    "src/ci-tokens.css",
+    '@import "./ci-fonts.css";\n\n:root { --ci-font-ui: "Switzer", sans-serif; }\n'
+  );
+  write(kit, "src/fonts/Switzer-Variable.woff2", "font fixture");
+  write(kit, "src/fonts/Switzer-VariableItalic.woff2", "italic font fixture");
+  write(kit, "src/fonts/FFL.txt", "license fixture");
   const latest = kitRelease(kit, "0.0.2");
 
   const origin = path.join(root, "origin.git");
@@ -81,6 +94,7 @@ function setup(t: { after: (fn: () => void) => void }): Fixture {
   for (const file of [
     "scripts/ci/ui-kit-sync-pr.sh",
     "scripts/dev/sync-ui-kit.sh",
+    "scripts/dev/prepare-ui-kit-snapshot.mjs",
     "scripts/check/check-ui-kit-snapshot.mjs",
     "scripts/lib/is-main-module.mjs",
   ]) {
@@ -190,6 +204,11 @@ test("no PR token: pushes the branch as the bot and opens no PR", (t) => {
 
   assert.match(showRemote(f, "packages/ui-kit/UPSTREAM.md"), /- version: 0\.0\.2/);
   assert.match(showRemote(f, "packages/ui-kit/src/button.ts"), /0\.0\.2/);
+  const tokens = showRemote(f, "packages/ui-kit/src/ci-tokens.css");
+  assert.match(tokens, /--ci-font-ui: "Inter", sans-serif/);
+  assert.doesNotMatch(tokens, /ci-fonts\.css/);
+  const snapshot = git(f.work, "ls-tree", "-r", "--name-only", "FETCH_HEAD", "packages/ui-kit/src");
+  assert.doesNotMatch(snapshot, /(?:Switzer|FFL\.txt|ci-fonts\.css)/i);
   assert.match(showRemote(f, "packages/ui-kit/package.json"), /"version": "0\.0\.2"/);
   assert.match(showRemote(f, "package-lock.json"), /"version": "0\.0\.2"/);
   assert.match(showRemote(f, "changelog.d/maintenance/0000-ui-kit-0-0-2.md"), /0\.0\.2/);
@@ -199,6 +218,23 @@ test("no PR token: pushes the branch as the bot and opens no PR", (t) => {
   assert.equal(log.split("\n")[0], BOT_EMAIL);
   assert.match(log, /sync the vendored CI UI Kit to 0\.0\.2/);
   assert.doesNotMatch(log, /Co-Authored-By|Generated with/i);
+});
+
+test("the public snapshot check rejects Switzer without the private upstream clone", (t) => {
+  const f = setup(t);
+  const check = () =>
+    spawnSync(process.execPath, ["scripts/check/check-ui-kit-snapshot.mjs"], {
+      cwd: f.work,
+      encoding: "utf8",
+      env: cleanEnv({ UI_KIT_CLONE: path.join(f.root, "missing-upstream") }),
+    });
+  const clean = check();
+  assert.equal(clean.status, 0, clean.stderr);
+
+  write(f.work, "packages/ui-kit/src/fonts/Switzer-Variable.woff2", "font fixture");
+  const withFont = check();
+  assert.equal(withFont.status, 1);
+  assert.match(withFont.stderr, /Switzer-Variable\.woff2/);
 });
 
 test("with a PR token: opens one PR against the base, with the compare link and checklist", (t) => {

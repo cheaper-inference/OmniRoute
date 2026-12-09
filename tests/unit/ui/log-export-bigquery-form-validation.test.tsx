@@ -101,6 +101,30 @@ describe("BigQuery log export destination validation (KEA-9787)", () => {
     expectFieldError(/^Batch size/, /1.*10,?000/);
   });
 
+  it("keeps Create destination disabled and lists every problem inline before any click", async () => {
+    await mount();
+    const button = () =>
+      screen.getByRole<HTMLButtonElement>("button", { name: "Create destination" });
+    expect(button().disabled).toBe(true);
+
+    change(/^Name/, "QA-test-export");
+    change(/^Partition retention/, "-5");
+    change(/^Batch size/, "99999999");
+
+    expect(button().disabled).toBe(true);
+    for (const label of [/^GCP project id/, /^Dataset id/, /^Table id/, /^Service account key/]) {
+      expectFieldError(label, /required/i);
+    }
+    expectFieldError(/^Partition retention/, /0.*3,?650/);
+    expectFieldError(/^Batch size/, /1.*10,?000/);
+
+    fillRequiredFields();
+    change(/^Partition retention/, "30");
+    change(/^Batch size/, "500");
+    expect(button().disabled).toBe(false);
+    expect(field(/^GCP project id/).getAttribute("aria-invalid")).toBeNull();
+  });
+
   it("shows EU by default and posts retention 0 and batch size 10000", async () => {
     await mount();
     const initialLocation = field(/^Dataset location/).value;

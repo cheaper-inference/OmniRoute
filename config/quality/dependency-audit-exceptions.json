@@ -6,8 +6,10 @@
       "package": "tar",
       "below": "8.0.0",
       "advisories": [
+        "GHSA-343g-5v7x-x325",
         "GHSA-3wwj-8j6r-q339",
         "GHSA-4pf9-5fpx-xmr6",
+        "GHSA-5qxq-cgm8-6j7r",
         "GHSA-7c32-79xj-j3jp",
         "GHSA-9239-v992-p74f",
         "GHSA-9hmx-4f52-v64x",

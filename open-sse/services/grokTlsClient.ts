@@ -30,6 +30,9 @@ export const tlsClientModule = createTlsClientModule({
   exportCloudflareCheck: true,
   defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
   hardTimeoutGraceMs: HARD_TIMEOUT_GRACE_MS,
+  // Grok can stay silent for several seconds before its first token (thinking models); the
+  // default 5 s first-byte limit would buffer the whole reply and drop the stream.
+  firstByteTimeoutMs: Number.POSITIVE_INFINITY,
 });
 
 export const tlsFetchGrok = (url: string, options: TlsFetchOptions = {}): Promise<TlsFetchResult> =>

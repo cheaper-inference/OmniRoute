@@ -431,6 +431,15 @@ function normalizeAnthropicRequest(
   return next;
 }
 
+function normalizeKimiCodingTemperature(body: JsonRecord, policy: KimiThinkingPolicy): void {
+  if (body.temperature === undefined) return;
+  if (policy.supportsThinking === false) return;
+  if (asRecord(body.thinking)?.type === "disabled") return;
+  if (body.temperature !== 1) {
+    body.temperature = 1;
+  }
+}
+
 function deleteHeaders(headers: Record<string, string>, names: string[]): void {
   const blocked = new Set(names.map((name) => name.toLowerCase()));
   for (const name of Object.keys(headers)) {
@@ -504,6 +513,7 @@ export class KimiExecutor extends DefaultExecutor {
         ? normalizeAnthropicRequest(withNames, policy, model)
         : normalizeOpenAIRequest(withNames, stream, policy, model);
     if (isKimiK31Model(model)) delete normalized.enable_thinking;
+    normalizeKimiCodingTemperature(normalized, policy);
     return stream ? { ...normalized, stream: true } : normalized;
   }
 }

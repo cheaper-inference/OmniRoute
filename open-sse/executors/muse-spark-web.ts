@@ -790,6 +790,14 @@ export function __setMuseSparkWebSocketForTesting(ctor: typeof WebSocket): () =>
   };
 }
 
+function wsFrameToString(data: unknown): string {
+  if (typeof data === "string") return data;
+  if (Buffer.isBuffer(data)) return data.toString("utf-8");
+  if (data instanceof ArrayBuffer || data instanceof Uint8Array)
+    return new TextDecoder().decode(data);
+  return "";
+}
+
 async function wsChat(
   prompt: string,
   conversationId: string,
@@ -830,7 +838,13 @@ async function wsChat(
 
     const fail = (error: string) => finish({ content: "", deltas: [], error });
 
-    timeout = setTimeout(() => fail(`Meta AI WS timed out (readyState=${ws.readyState})`), 30000);
+    // Idle timeout: every frame from Meta re-arms it, so a long thinking turn that keeps streaming is not cut at 30 s.
+    const armTimeout = () => {
+      if (settled) return;
+      if (timeout) clearTimeout(timeout);
+      timeout = setTimeout(() => fail(`Meta AI WS timed out (readyState=${ws.readyState})`), 30000);
+    };
+    armTimeout();
     abortHandler = () => fail("Request aborted");
     signal?.addEventListener("abort", abortHandler, { once: true });
 
@@ -840,14 +854,8 @@ async function wsChat(
     };
 
     ws.onmessage = (event) => {
-      let raw = "";
-      if (typeof event.data === "string") {
-        raw = event.data;
-      } else if (Buffer.isBuffer(event.data)) {
-        raw = event.data.toString("utf-8");
-      } else if (event.data instanceof ArrayBuffer || event.data instanceof Uint8Array) {
-        raw = new TextDecoder().decode(event.data);
-      }
+      armTimeout();
+      const raw = wsFrameToString(event.data);
       if (!raw) return;
       const events = parseWsResponseEvents(raw);
       for (const evt of events) {
@@ -877,6 +885,11 @@ async function wsChat(
       }
     };
 
+    // A non-101 handshake answer (stale token -> 401) would otherwise surface as a generic 'error' event.
+    // Test doubles have no .on(), hence the optional call.
+    ws.on?.("unexpected-response", (_req, res) =>
+      fail(`Meta AI WebSocket handshake rejected (HTTP ${res.statusCode})`)
+    );
     ws.onerror = () => fail("Meta AI WebSocket connection error");
     ws.onclose = () => {
       if (settled) return;

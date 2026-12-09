@@ -74,6 +74,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#31f889",
     textIcon: "CI",
     website: "https://cheaperinference.com/?utm_source=omniroute",
+    freeNote: "Wallet funding starts at $25. Selected models are listed at zero cost.",
     apiHint:
       "Create an API key at https://cheaperinference.com/?utm_source=omniroute (needs the `inference` scope), then paste the ir_live_… token here.",
     passthroughModels: true,
@@ -119,9 +120,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     hasFree: true,
     freeNote:
-      "Models with the :free suffix do not debit balance; limit is 1 request/minute per free model per user.",
-    website: "https://unorouter.ai",
-    apiHint: "Create an API key at https://unorouter.ai, then paste it here as a Bearer token.",
+      "Models with the :free suffix cost nothing, at about 1 request/minute per model per user; no card required (https://unorouter.com/en, checked 2026-12-07).",
+    website: "https://unorouter.com",
+    apiHint: "Create an API key at https://unorouter.com, then paste it here as a Bearer token.",
   },
   ttoken: {
     id: "ttoken",
@@ -147,6 +148,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#111827",
     textIcon: "CC",
     website: "https://commandcode.ai/",
+    freeNote:
+      "Selected API models are free during promotions, with daily limits on some models. The API supports pay-as-you-go credits.",
     authHint:
       "Use a Command Code API key. Requests are sent to Command Code's /provider/v1/chat/completions endpoint.",
     apiHint: "Create or copy an API key from Command Code, then paste it here as a Bearer token.",
@@ -301,7 +304,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://lyceum.technology",
     hasFree: true,
-    freeNote: "Includes monthly free credits toward serverless inference usage.",
+    freeNote:
+      "New accounts get a one-time $20 credit after a card check; credits never expire (checked 2026-12-07).",
     apiHint:
       "Create a Lyceum API key (lk_…), then use https://api.lyceum.technology/openai/v1 as the OpenAI-compatible base URL.",
   },
@@ -467,7 +471,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://speka.me",
     hasFree: true,
     freeNote:
-      "Free plan: $1 monthly usage, 10 RPM, one API key and access to open models and the playground; no card required.",
+      "New accounts get a 3-day trial with $1 of usage; a card is required (https://speka.me/, checked 2026-12-07).",
     apiHint:
       "Create a Speka API key, then use https://speka.me/v1 as the OpenAI-compatible base URL. Confirm current model availability and overage settings before use.",
   },
@@ -497,9 +501,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "YA",
     passthroughModels: true,
     website: "https://yolo-auto.com",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free API access is request-limited and intended for testing; no numeric daily quota is published and free access is not promised indefinitely.",
+      "Free-tier requests are temporarily disabled (https://yolo-auto.com, checked 2026-12-07); API inference needs a paid plan.",
     apiHint:
       "Create a yolo_ API key, then use https://yolo-auto.com/v1 as the OpenAI-compatible base URL.",
   },
@@ -562,7 +566,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://www.zerolimitai.com",
     hasFree: true,
     freeNote:
-      "Temporary free trial is advertised, but official pages conflict between 3 and 7 days; a 100-calls/day claim is not treated as permanent.",
+      "Free trial API key: 25 calls/day for 7 days, no card required (https://www.zerolimitai.com/free-trial, checked 2026-12-07).",
     apiHint:
       "Create a ZeroLimitAI Bearer token, then use https://www.zerolimitai.com/api/v1 as the OpenAI-compatible base URL.",
   },
@@ -578,7 +582,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://chatanywhere.tech",
     hasFree: true,
     freeNote:
-      "Personal, educational or research use only: public documentation cites 10,000 points/day and 200 requests/day per IP/key; do not use for commercial traffic.",
+      "Personal, educational or research use only, never commercial traffic: the free key gets 50,000 points per week and 100 requests per day (https://github.com/chatanywhere/GPT_API_free, checked 2026-12-07).",
     apiHint:
       "Create a ChatAnywhere key linked to GitHub, then use https://api.chatanywhere.org/v1 outside China. Review the non-commercial terms before enabling it.",
   },
@@ -722,6 +726,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "QN",
     passthroughModels: true,
     website: "https://www.qiniu.com",
+    freeNote:
+      "Qiniu advertises a launch offer of 3 million shared tokens for new inference customers. The package is issued after the first billable usage and expires on the date shown in the console.",
     apiHint:
       "Create a Qiniu AI inference API key at https://portal.qiniu.com/ai-inference/api-key, " +
       "then paste it here as a Bearer token. OpenAI-compatible endpoint " +
@@ -737,6 +743,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "ORC",
     passthroughModels: true,
     website: "https://www.orcarouter.ai",
+    freeNote:
+      "OrcaRouter advertises a rotating selection of zero-priced models and vouchers. Open offers need an account. Partner offers can require a card, an eligible email or an invitation.",
     apiHint:
       "Create an API key (starts with sk-orca-) at https://www.orcarouter.ai, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.orcarouter.ai/v1.",
   },
@@ -764,6 +772,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#0EA5E9",
     textIcon: "CR",
     website: "https://crof.ai",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "The operator (Nahcrof) announced it is shutting down and refunding customers; crof.ai redirects to the notice (checked 2026-12-07).",
   },
   bazaarlink: {
     id: "bazaarlink",
@@ -878,12 +892,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#22C55E",
     textIcon: "FTA",
     website: "https://freetheai.org",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free OpenAI-compatible gateway — sign up at freetheai.org for a free API key; a daily check-in unlocks the free models.",
+      "No free tier for most accounts since 2026-11-10 (https://docs.freetheai.org/faq, checked 2026-12-07): the gateway is now a paid marketplace funded in crypto; a few older accounts keep free access.",
     passthroughModels: true,
     authHint:
-      "Sign up at https://freetheai.org/signup for a free API key. A daily check-in unlocks the free models; linking Discord is optional and only raises the daily limit.",
+      "Sign up at https://freetheai.org/signup and create an API key. Since 2026-11-10 most accounts need a crypto top-up before requests work; only a few older accounts keep free access.",
   },
   "g4f-groq": {
     id: "g4f-groq",
@@ -1047,6 +1061,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "GMI",
     website: "https://opengateway.gitlawb.com",
     hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "Duplicate of the gitlawb provider, which already points to the current OpenGateway; the legacy GMI Cloud route is kept only for saved connections (checked 2026-12-07).",
     freeNote:
       "Free Nemotron promo ended 2026-06 — the GMI Cloud route is now pay-as-you-go credit only.",
     apiHint: "Get your API key from Gitlawb Opengateway dashboard.",
@@ -1113,6 +1132,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#7C4DFF",
     textIcon: "PI",
     website: "https://piapi.ai",
+    hasFree: true,
+    freeNote:
+      "New accounts start with $0.50 in free credits, once (https://piapi.ai, checked 2026-12-07).",
     passthroughModels: true,
   },
   getgoapi: {
@@ -1399,6 +1421,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "CZ",
     passthroughModels: true,
     website: "https://chenzk.top",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "The chenzk.top domain expired (it now points to the registrar's expired-domain page) after the operator announced its retirement for 2026-10-31 (checked 2026-12-07).",
     apiHint:
       "Create an API key at https://chenzk.top/token, then paste it here as a Bearer token. " +
       "OpenAI-compatible endpoint at https://chenzk.top/v1, with a live /v1/models catalog.",
@@ -1643,12 +1671,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create a helix- key and use https://helixmind.online/v1. OpenAI requests use Bearer authentication; the Anthropic-compatible messages endpoint accepts x-api-key.",
   },
-  // Logfare (https://logfare.ai) — free OpenAI-compatible inference, live-verified
-  // 2026-08-21 (real /v1/models catalog; 11 chat-capable models incl. kimi-k3,
-  // deepseek-v4-pro, glm-5.2, gpt-5.6-luna). Key issued instantly at /register
-  // (username/password, no email). ⚠️ Logfare logs every request in exchange for
-  // free inference (opt out at /consent) — surfaced in freeNote per the catalog
-  // convention for data-collecting free providers.
+  // Logfare models are discovered at /v1/models and access depends on the account tier.
   logfare: {
     id: "logfare",
     serviceKinds: ["llm"],
@@ -1660,11 +1683,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://logfare.ai",
     hasFree: true,
     freeNote:
-      "Free OpenAI-compatible inference — no rate limits, no card. Logfare logs every request (prompts, completions, metadata) for internal research; opt out at /consent. Read https://logfare.ai/tos and https://logfare.ai/privacy before use.",
+      "Discord verification and server membership required, no card. Standard accounts share 2,500 requests/day, 500/hour and 20/minute across models. New accounts start with lower limits. Requests are logged. Premium requires training opt-in, and Pro also requires data sale or licensing opt-in. Manage or withdraw these choices at https://logfare.ai/consent; read https://logfare.ai/tos and https://logfare.ai/privacy before use.",
     authHint:
-      "Create a free account at https://logfare.ai/register (username/password, no email verification) to get an instant API key, then paste it here as a Bearer token.",
+      "Join Logfare's Discord server and verify your Discord account at https://logfare.ai/register, then paste the issued API key here as a Bearer token.",
     apiHint:
-      "Create a free API key at https://logfare.ai/register, then use https://logfare.ai/v1 as the OpenAI-compatible base URL. Note the request-logging policy: prompts, completions and metadata are logged for research (opt out at https://logfare.ai/consent).",
+      "Verify your Discord account at https://logfare.ai/register to get an API key. Use https://logfare.ai/v1 as the OpenAI-compatible base URL and stay in the Discord server to keep API access.",
     passthroughModels: true,
   },
   // TabiToken (https://tabitoken.com) — NewAPI-based Claude gateway. Its public pricing
@@ -1714,6 +1737,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "DR",
     passthroughModels: true,
     website: "https://demonroute.com",
+    freeNote:
+      "The API uses a prepaid crypto balance. No card or identity verification is required.",
     apiHint:
       "Create an API key at https://demonroute.com, then paste it here as a Bearer token. OpenAI-compatible base URL: https://api.demonroute.com/v1.",
   },
@@ -1744,6 +1769,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "GS",
     passthroughModels: true,
     website: "https://gisoo.pro",
+    freeNote:
+      "Free chat is available in the Gisoo app with mobile sign-in. API requests use prepaid credit.",
     apiHint:
       "Create an API key in your Gisoo account, then paste it here as a Bearer token. OpenAI-compatible base URL: https://gisoo.pro/api/v1. Prepaid credit; no free tier.",
   },

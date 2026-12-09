@@ -30,6 +30,7 @@ export type PassthroughTailProcessorContext = {
   updateClaudeEmptyResponseLifecycle: (payload: unknown) => void;
   passthroughEventPrefix: EventPrefixBuffer;
   emitConvertedOutput: (output: string) => void;
+  emitClientPayloadOutput?: (payload: JsonRecord, output: string) => void;
   pushProviderPayload: (payload: unknown) => void;
   pushClientPayload: (payload: unknown) => void;
   sanitizeUsagePayload: (payload: unknown) => boolean;
@@ -347,7 +348,11 @@ export function processBufferedPassthroughLine(
     context.pushClientPayload(parsed);
 
     output = context.passthroughEventPrefix.prefixData(output, line);
-    context.emitConvertedOutput(output);
+    if (context.emitClientPayloadOutput) {
+      context.emitClientPayloadOutput(parsed, output);
+    } else {
+      context.emitConvertedOutput(output);
+    }
     if (projectedFailure) {
       context.abortFailure(projectedFailure.internalFailure, projectedFailure.publicMessage);
       return true;

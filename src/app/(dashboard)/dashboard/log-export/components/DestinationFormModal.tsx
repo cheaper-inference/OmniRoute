@@ -19,7 +19,7 @@ import {
   type LogExportFieldDescriptor,
   type LogExportTypeDescriptor,
 } from "../types";
-import { getDestinationFormValidator } from "./destinationFormValidation";
+import { destinationSubmitState, getDestinationFormValidator } from "./destinationFormValidation";
 
 interface DestinationFormModalProps {
   open: boolean;
@@ -257,6 +257,8 @@ function DestinationForm({
   const [name, setName] = useState(editing?.name ?? "");
   const [typeId, setTypeId] = useState(editing?.type ?? types[0]?.id ?? "");
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+  // Errors show from the first edit, so a disabled button never hides why (KEA-9787).
+  const [edited, setEdited] = useState(false);
   const [enabled, setEnabled] = useState(editing?.enabled ?? true);
   const [batchSize, setBatchSize] = useState<number | null>(
     editing?.batchSize ?? batchLimits.defaultValue
@@ -282,6 +284,7 @@ function DestinationForm({
   const handleTypeChange = (nextTypeId: string) => {
     setTypeId(nextTypeId);
     setAttemptedSubmit(false);
+    setEdited(false);
     setValues(
       initialValues(
         types.find((type) => type.id === nextTypeId),
@@ -290,7 +293,16 @@ function DestinationForm({
     );
   };
 
+  // Every edit marks the form as edited, which turns the inline errors on.
+  const edit =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setEdited(true);
+      set(value);
+    };
+
   const setValue = (key: string, value: string | boolean) => {
+    setEdited(true);
     setValues((current) => ({ ...current, [key]: value }));
   };
 
@@ -306,7 +318,13 @@ function DestinationForm({
     maxRowsPerRun: numberWithDefault(maxRowsPerRun, rowLimits.defaultValue, hasClientValidation),
   };
   const validationErrors = validate?.(payload, Boolean(editing), t);
-  const fieldError = (key: string) => (attemptedSubmit ? validationErrors?.get(key) : undefined);
+  const { fieldError, submitDisabled } = destinationSubmitState({
+    typeId,
+    name,
+    errors: validationErrors,
+    attemptedSubmit,
+    edited,
+  });
   const numericMin = hasClientValidation ? undefined : 0;
   const bodyError = fieldError("maxBodyBytes");
   const handleSubmit = () => {
@@ -325,7 +343,7 @@ function DestinationForm({
         error={fieldError("name")}
         placeholder="Production warehouse"
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => edit(setName)(event.target.value)}
       />
 
       <Select
@@ -357,7 +375,7 @@ function DestinationForm({
           error={fieldError("batchSize")}
           hint="Rows per cursor batch"
           value={batchSize}
-          onValueChange={setBatchSize}
+          onValueChange={edit(setBatchSize)}
         />
         <NumberInput
           label="Max rows per run"
@@ -365,7 +383,7 @@ function DestinationForm({
           error={fieldError("maxRowsPerRun")}
           hint="Caps a single hourly run"
           value={maxRowsPerRun}
-          onValueChange={setMaxRowsPerRun}
+          onValueChange={edit(setMaxRowsPerRun)}
         />
       </div>
 
@@ -395,7 +413,7 @@ function DestinationForm({
             error={bodyError}
             hint="Longer payloads are truncated, not dropped"
             value={maxBodyBytes}
-            onValueChange={setMaxBodyBytes}
+            onValueChange={edit(setMaxBodyBytes)}
           />
         </div>
       ) : null}
@@ -416,11 +434,7 @@ function DestinationForm({
         <Button variant="ghost" onClick={onClose} disabled={saving}>
           Cancel
         </Button>
-        <Button
-          loading={saving}
-          disabled={!typeId || (!hasClientValidation && !name.trim())}
-          onClick={handleSubmit}
-        >
+        <Button loading={saving} disabled={submitDisabled} onClick={handleSubmit}>
           {editing ? "Save changes" : "Create destination"}
         </Button>
       </div>

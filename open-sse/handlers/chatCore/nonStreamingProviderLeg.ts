@@ -37,6 +37,7 @@ import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
 import { createErrorResult, formatProviderError, readErrorBodyText } from "../../utils/error.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
+import { getSafeErrorMetadata } from "./streamErrorResult.ts";
 import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
   REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE,
@@ -606,11 +607,16 @@ export async function runNonStreamingProviderLeg(
     // isLocalStreamLifecycleError before this leg took over the first send; mirror it.
     const isRequestAborted = isLocalStreamLifecycleError(error);
     upstreamHttpSelection = isRequestAborted ? null : rejection.selection;
+    // Same order as the streaming leg: an executor error keeps its own HTTP error status
+    // (a revoked login stays 401, not a retryable 502).
+    const errorStatus = getSafeErrorMetadata(error).status;
     const failureStatus = isRequestAborted
       ? 499
       : error instanceof Error && error.name === "TimeoutError"
         ? 504
-        : 502;
+        : errorStatus && errorStatus >= 400 && errorStatus <= 599
+          ? errorStatus
+          : 502;
     // A client abort is not a provider failure: formatProviderError would stamp the raw
     // upstream text as `[499]: <reason>`, leaking it to the client. chatCore has always
     // normalized this to the fixed "Request aborted".

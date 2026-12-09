@@ -148,6 +148,7 @@ import {
 } from "@/lib/combos/stepAccountState";
 import { DEAD_COMBO_CONFIG_KEYS } from "@/lib/combos/deadConfigKeys";
 import { modelFamily } from "@/lib/combos/invariants";
+import { hasComboModelPricing } from "@/lib/combos/pricingCoverage";
 import { resolveProviderAlias } from "@omniroute/open-sse/services/providerAlias.ts";
 import { resolveServerErrorMessage } from "@/lib/api/serverErrorMessage";
 import { useTranslations } from "next-intl";
@@ -2784,12 +2785,7 @@ function ComboFormModal({
 
       const { providerId: providerIdentifier, modelId } = parsed;
       const matchedNode = findProviderNodeByIdentifier(providerNodes, providerIdentifier);
-
-      const providerCandidates = [providerIdentifier];
-      if (matchedNode?.apiType) providerCandidates.push(matchedNode.apiType);
-      if (matchedNode?.name) providerCandidates.push(String(matchedNode.name).toLowerCase());
-
-      return providerCandidates.some((candidate) => !!pricingByProvider?.[candidate]?.[modelId]);
+      return hasComboModelPricing(pricingByProvider, providerIdentifier, modelId, matchedNode);
     },
     [pricingByProvider, providerNodes]
   );

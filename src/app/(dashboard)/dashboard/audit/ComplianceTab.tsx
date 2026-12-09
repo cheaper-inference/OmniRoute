@@ -28,10 +28,10 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
-import { TableLoadingState } from "@omniroute/ui-kit/table-loading";
 import { Badge, Button, EmptyState, Input, Select } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { usePagerLabels } from "@/shared/components/Pager";
+import AuditTableSkeletonRows from "./AuditTableSkeletonRows";
 
 type AuditEntry = {
   id: number;
@@ -227,7 +227,7 @@ export default function ComplianceTab() {
             <Button
               variant="outline"
               icon="refresh"
-              loading={loading}
+              disabled={loading}
               onClick={() => void fetchEntries()}
             >
               {t("refresh")}
@@ -337,12 +337,15 @@ export default function ComplianceTab() {
         }
         pagination={<DataTableFooter pagination={pageButtons} />}
       >
-        {loading ? (
-          <TableLoadingState label={t("loading")} />
-        ) : visibleEntries.length === 0 ? (
+        {!loading && visibleEntries.length === 0 ? (
           <EmptyState icon="policy" title={t("noEvents")} />
         ) : (
-          <Table scrollbarLabel={t("title")} scrollLabel={t("title")} className="min-w-[1040px]">
+          <Table
+            aria-busy={loading}
+            scrollbarLabel={t("title")}
+            scrollLabel={t("title")}
+            className="min-w-[1040px]"
+          >
             <TableHeader>
               <TableRow>
                 <TableHead>{t("timestamp")}</TableHead>
@@ -356,43 +359,47 @@ export default function ComplianceTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {visibleEntries.map((entry) => {
-                const entrySeverity = getSeverity(entry);
-                return (
-                  <TableRow key={entry.id}>
-                    <TableCell className="font-mono text-text-muted">
-                      {formatLocalDate(entry.timestamp)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge size="sm" className="font-mono">
-                        {t.has(`eventTypes.${entry.action}`)
-                          ? t(`eventTypes.${entry.action}`)
-                          : entry.action}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge size="sm" variant={severityTone(entrySeverity)}>
-                        {t(entrySeverity)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-text-muted">
-                      {entry.ip_address || entry.ip || t("notAvailable")}
-                    </TableCell>
-                    <TableCell className="text-text-main">{entry.actor || t("system")}</TableCell>
-                    <TableCell className="max-w-[220px] truncate text-text-muted">
-                      {entry.target || entry.resourceType || t("notAvailable")}
-                    </TableCell>
-                    <TableCell className="text-text-muted">
-                      {entry.status || t("notAvailable")}
-                    </TableCell>
-                    <TableCell align="end">
-                      <Button variant="outline" size="sm" onClick={() => setSelectedEntry(entry)}>
-                        {t("viewDetails")}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+              {loading ? (
+                <AuditTableSkeletonRows columns={8} />
+              ) : (
+                visibleEntries.map((entry) => {
+                  const entrySeverity = getSeverity(entry);
+                  return (
+                    <TableRow key={entry.id}>
+                      <TableCell className="font-mono text-text-muted">
+                        {formatLocalDate(entry.timestamp)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge size="sm" className="font-mono">
+                          {t.has(`eventTypes.${entry.action}`)
+                            ? t(`eventTypes.${entry.action}`)
+                            : entry.action}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge size="sm" variant={severityTone(entrySeverity)}>
+                          {t(entrySeverity)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono text-text-muted">
+                        {entry.ip_address || entry.ip || t("notAvailable")}
+                      </TableCell>
+                      <TableCell className="text-text-main">{entry.actor || t("system")}</TableCell>
+                      <TableCell className="max-w-[220px] truncate text-text-muted">
+                        {entry.target || entry.resourceType || t("notAvailable")}
+                      </TableCell>
+                      <TableCell className="text-text-muted">
+                        {entry.status || t("notAvailable")}
+                      </TableCell>
+                      <TableCell align="end">
+                        <Button variant="outline" size="sm" onClick={() => setSelectedEntry(entry)}>
+                          {t("viewDetails")}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
             </TableBody>
           </Table>
         )}

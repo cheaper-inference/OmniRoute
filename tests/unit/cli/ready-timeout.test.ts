@@ -1,5 +1,7 @@
 import { test, describe, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { Command } from "commander";
+import { registerServe, reportReadinessTimeout } from "../../../bin/cli/commands/serve.mjs";
 import { resolveReadyTimeoutMs } from "../../../bin/cli/utils/pid.mjs";
 
 describe("resolveReadyTimeoutMs", () => {
@@ -27,6 +29,36 @@ describe("resolveReadyTimeoutMs", () => {
   test("explicit override wins over env var", () => {
     process.env.OMNIROUTE_READY_TIMEOUT_MS = "300000";
     assert.equal(resolveReadyTimeoutMs({ timeoutMs: 90_000 }), 90_000);
+  });
+
+  test("honours the CLI option value ahead of the environment", () => {
+    process.env.OMNIROUTE_READY_TIMEOUT_MS = "90000";
+    const program = new Command();
+    registerServe(program);
+    const serve = program.commands[0];
+    serve.parseOptions(["--ready-timeout", "2500"]);
+
+    assert.equal(resolveReadyTimeoutMs({ timeoutMs: serve.opts().readyTimeout }), 2500);
+  });
+
+  test("invalid CLI values leave the environment fallback intact", () => {
+    process.env.OMNIROUTE_READY_TIMEOUT_MS = "90000";
+    for (const timeoutMs of ["", "junk", "5000ms", "Infinity", "0", "-100", "0x100", "1e3"]) {
+      assert.equal(resolveReadyTimeoutMs({ timeoutMs }), 90_000, timeoutMs);
+    }
+  });
+
+  test("reports the timeout actually used for the probe and doubles that value in the tip", (t) => {
+    process.env.OMNIROUTE_READY_TIMEOUT_MS = "90000";
+    const lines: string[] = [];
+    t.mock.method(console, "error", (...args: unknown[]) => lines.push(args.join(" ")));
+
+    reportReadinessTimeout(20128, null, "not-listening", 2500);
+
+    const output = lines.join("\n");
+    assert.match(output, /did not respond within 2\.5s/);
+    assert.match(output, /--ready-timeout 5000/);
+    assert.doesNotMatch(output, /within 90s/);
   });
 
   test("reads OMNIROUTE_READY_TIMEOUT_MS env var", () => {

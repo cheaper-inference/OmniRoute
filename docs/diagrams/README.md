@@ -56,10 +56,9 @@ line per file with its size. These shared modules do the common work:
 
 - `scripts/docs/readme-outline.mjs` — the last step of every generator. GitHub Markdown carries
   no CSS and no fonts, and the camo proxy blocks every external fetch, so type has to travel
-  inside the file. Every text role except code is the kit's Switzer, shaped with HarfBuzz and
-  drawn as vector outlines, because its licence (`packages/ui-kit/src/fonts/FFL.txt`) forbids
-  subsetting: never embed Switzer in any form. Arrows and geometric symbols it lacks are drawn on
-  its own metrics; any other missing glyph throws.
+  inside the file. HarfBuzz shapes Inter for the display text, then the generator draws it as
+  vector outlines. The generator draws arrows and geometric symbols to match Inter's metrics
+  and fails if a character cannot be drawn.
 - `scripts/docs/readme-fonts.mjs` — subsets the OFL IBM Plex Mono `@fontsource` woff2 to the
   characters that stay real code text and returns the one `@font-face` rule as a `data:` URI; a
   character outside the latin subset throws.

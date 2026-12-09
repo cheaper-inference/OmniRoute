@@ -1,37 +1,33 @@
 @import "tailwindcss" source(none);
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
-/* Keak type ramp: the vendored kit self-hosts Switzer (packages/ui-kit/src/ci-fonts.css, imported by
-   ci-tokens.css) for UI, display and code text. No CDN (Google Fonts is unreachable in some regions,
-   #3695). */
 /* CI UI Kit — vendored snapshot (packages/ui-kit, see UPSTREAM.md). Declares the same
    `@layer theme, base, components, utilities` order as Tailwind v4, so Tailwind utilities on
    legacy screens keep winning over kit components, and the kit's `@layer base` (.ci-theme)
    wins over the preflight because of selector specificity. */
 @import "../../packages/ui-kit/src/ci-styles.css";
-/* Script fallback for Switzer, which ships Latin only (no Cyrillic, Greek or Vietnamese glyphs,
-   no "ə"): fontsource declares one Inter @font-face per subset with a unicode-range, so a browser
-   fetches an Inter subset only for a glyph Switzer lacks and Latin text keeps Switzer. */
+/* Self-hosted Inter for UI and display text. The browser loads only the subsets it needs. */
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
 @import "@fontsource/inter/700.css";
-/* Vazirmatn: Arabic-script typeface for the RTL locales (fa, ar, ur), which neither Switzer nor
-   Inter cover. Declared globally but only NAMED by the `html[dir="rtl"]` rule below, and its arabic
-   face carries a unicode-range, so an LTR page never fetches it (tests/unit/rtl-font-stack.test.ts). */
+@import "@fontsource/inter/900.css";
+@import "@fontsource/inter/400-italic.css";
+@import "@fontsource/inter/500-italic.css";
+@import "@fontsource/inter/600-italic.css";
+@import "@fontsource/inter/700-italic.css";
+/* Arabic-script Vazirmatn is named only under html[dir="rtl"] so LTR pages never fetch it. */
 @import "@fontsource/vazirmatn/400.css";
 @import "@fontsource/vazirmatn/500.css";
 @import "@fontsource/vazirmatn/600.css";
 @import "@fontsource/vazirmatn/700.css";
 
+/* Inter covers localized text even where the kit sets a system stack on explicit lang attributes. */
 :root,
-.ci-theme {
-  /* Switzer first; Inter only for the scripts Switzer lacks (see the @import above) */
-  --ci-font-ui:
-    "Switzer", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  /* Code, keys, IDs, JSON and logs need a real monospace face: kit 0.0.66 points --ci-font-mono at
-     Switzer, and upstream 0.0.76 adds --ci-font-code for exactly this, so the name is reused and
-     the next kit sync makes this line redundant instead of conflicting. */
+.ci-theme,
+[lang] {
+  --ci-font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  /* Use a monospace face for code, keys, IDs, JSON and logs. */
   --ci-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   /* the kit also exposes --font-mono at runtime (ci-tokens.css): keep raw var() users monospace */
   --font-mono: var(--ci-font-code);
@@ -293,7 +289,7 @@ html:root[data-ci-appearance="editions"] {
   --shadow-warm: var(--shadow-warm);
   --shadow-elevated: var(--shadow-elevated);
 
-  /* Keak type ramp (kit tokens): Switzer for sans and display; a monospace stack for code */
+  /* Keak type ramp (kit tokens): Inter for sans and display; a monospace stack for code */
   --font-sans: var(--ci-font-ui);
   --font-mono: var(--ci-font-code);
   --font-display: var(--ci-font-display);
@@ -465,19 +461,18 @@ select option {
 /* ═══════════════════════════════════════════════════════════════
    RTL (Right-to-Left) Compatibility — fixes #7680
    ═══════════════════════════════════════════════════════════════ */
-/* Arabic-script typography: neither Switzer (Latin only) nor Inter has Arabic glyphs, so fa/ar/ur
-   used to fall back to whatever the OS had. Order is the same as on LTR pages with Vazirmatn added:
-   Switzer keeps Latin model ids and labels, Inter still catches the scripts Switzer lacks, and
-   Arabic script falls through to Vazirmatn. Redefined on `.ci-theme` too because the kit sets
-   `--ci-font-ui` there. Keep every Vazirmatn reference under `html[dir="rtl"]` — never `:lang()`,
-   which also matches the language switcher's native names on LTR pages.
-   Zero tracking: letter-spacing breaks Arabic-script joining, and kit controls and Tailwind
-   `tracking-*` set their own value instead of inheriting, so their tokens are reset here too. */
+/* In RTL locales, Inter continues to render Latin text while Vazirmatn supplies Arabic glyphs.
+   Restore the fallback on explicitly marked RTL text too. Scope the fallback by direction
+   so native names in the language switcher on LTR pages keep their existing behavior.
+   Reset tracking on kit controls and Tailwind utilities to preserve Arabic-script joining. */
 html[dir="rtl"],
-html[dir="rtl"] .ci-theme {
+html[dir="rtl"] .ci-theme,
+html[dir="rtl"] [lang]:lang(ar),
+html[dir="rtl"] [lang]:lang(fa),
+html[dir="rtl"] [lang]:lang(he),
+html[dir="rtl"] [lang]:lang(ur) {
   --ci-font-ui:
-    "Switzer", "Inter", "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial,
-    sans-serif;
+    "Inter", "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
   --font-sans: var(--ci-font-ui);
   --ci-letter-spacing-display: 0;
   --ci-letter-spacing-ui: 0;

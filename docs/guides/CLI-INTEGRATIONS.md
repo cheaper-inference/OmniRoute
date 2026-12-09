@@ -430,6 +430,23 @@ agent-protocol integration for `/dashboard/acp-agents`.
 
 ---
 
+## Update an installed Antigravity CLI
+
+On the machine where you run Antigravity CLI, use:
+
+```bash
+omniroute runtime update-agy
+agy --version
+```
+
+The command finds `agy` on your terminal's PATH (`agy.exe` on Windows) and runs
+Google's [native updater](https://antigravity.google/docs/cli/reference#command-line-subcommands).
+The updater selects the newest release and reports the result in your terminal.
+It needs network access to Google and write permission for the installation.
+Set `HTTPS_PROXY` in your terminal before running the command if your network
+requires a proxy.
+Restart any running Antigravity sessions after an update has completed.
+
 ## Real smoke sweep (opt-in)
 
 Deterministic launch-plan regression runs in CI (`tests/unit/cli/run-command.test.ts`,

@@ -27,7 +27,7 @@ const providers = [
 // dxnt.com/free (2026-11-23): the signup bonus exists, but "No bonus-eligible
 // models are currently configured", so DXNT offers no usable free access today.
 // LiteRouter's updated terms exclude scripted pipelines and sharing free access.
-const NO_FREE_OFFER_TODAY = new Set<string>(["dxnt", "literouter"]);
+const NO_FREE_OFFER_TODAY = new Set<string>(["dxnt", "literouter", "yolo-auto"]);
 
 for (const [id, endpoint, modelIds] of providers) {
   test(`${id} is wired through registry, metadata, endpoint and default executor`, async () => {
@@ -60,6 +60,9 @@ test("risk-sensitive metadata preserves the audited quota qualifications", () =>
   assert.match(APIKEY_PROVIDERS["meganova-ai"].freeNote ?? "", /per-model quotas/i);
   assert.match(APIKEY_PROVIDERS["meganova-ai"].freeNote ?? "", /paid overage/i);
   assert.match(APIKEY_PROVIDERS.tokenreply.freeNote ?? "", /no fixed global free quota/i);
-  assert.match(APIKEY_PROVIDERS["yolo-auto"].freeNote ?? "", /no numeric daily quota/i);
+  assert.match(
+    APIKEY_PROVIDERS["yolo-auto"].freeNote ?? "",
+    /free-tier requests are temporarily disabled.*API inference needs a paid plan/i
+  );
   assert.match(APIKEY_PROVIDERS["cloudcode-one"].freeNote ?? "", /credit or a coupon/i);
 });
