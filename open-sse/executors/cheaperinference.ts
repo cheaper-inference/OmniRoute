@@ -7,6 +7,7 @@ import { normalizeCIMixedMedia } from "../utils/ciMixedMedia.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { getModelTargetFormat, PROVIDER_ID_TO_ALIAS } from "../config/providerModels.ts";
 import { stripClaudeSystemBillingLine } from "../utils/claudeBillingLine.ts";
+import { applyClientAnthropicBeta } from "../config/anthropicHeaders.ts";
 
 /**
  * CheaperInferenceExecutor — api.cheaperinference.com.
@@ -117,6 +118,11 @@ export class CheaperInferenceExecutor extends BaseExecutor {
       this.buildUrlForBody(model ?? "", body, stream, 0, credentials) === this.config.messagesUrl
     ) {
       headers["anthropic-version"] = "2023-06-01";
+      // KEA-10306: the Messages body keeps client fields such as `safeguards`, which the
+      // upstream acts on only next to their beta. Forward the client's allowlisted betas
+      // (dangerous-tool-use, afk-mode, ...) the same way the anthropic-compatible lane does.
+      const clientBeta = clientHeaders?.["anthropic-beta"] ?? clientHeaders?.["Anthropic-Beta"];
+      applyClientAnthropicBeta(headers, clientBeta, { seedWhenAbsent: true, model, body });
     }
     return headers;
   }
