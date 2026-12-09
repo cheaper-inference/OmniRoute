@@ -2,7 +2,7 @@
  * #22483 -- PR-mode guard for the catalogs completed by this PR.
  *
  * The locale-parity assertions (`i18n-pt-br.test.ts`, `i18n-vi-completeness.test.ts`,
- * `cli-i18n-catalog.test.ts`) are release-mode only (`tests/_helpers/localeParityMode.ts`):
+ * `cli-i18n-catalog.test.ts`) are release-mode only (see the locale-parity helper):
  * in a feature PR they are skipped, so nothing in PR CI notices a catalog that lost one of
  * the keys the nightly run asserts. This test pins the exact keys this PR adds, cheaply,
  * in every mode, and keeps the ICU placeholders of the `agy` CLI strings in sync with the
