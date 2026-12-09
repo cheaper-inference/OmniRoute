@@ -16,7 +16,12 @@ import {
   normalizeClaudeCodeCompatibleBaseUrl,
 } from "./urlHelpers";
 import { applyCustomUserAgent, mergeConnectionCustomHeaders } from "./headers";
-import { toValidationErrorResult, validationRead, validationWrite } from "./transport";
+import {
+  toValidationErrorResult,
+  validatingStoredKimiAccount,
+  validationRead,
+  validationWrite,
+} from "./transport";
 
 export async function validateAnthropicLikeProvider({
   apiKey,
@@ -118,6 +123,13 @@ export async function validateAnthropicLikeProvider({
       isLocal
     );
 
+    if (chatResponse.status === 402 && validatingStoredKimiAccount()) {
+      return {
+        valid: false,
+        error: "Kimi declined this request for billing or quota reasons",
+        statusCode: 402,
+      };
+    }
     if (chatResponse.status === 401 || chatResponse.status === 403) {
       return { valid: false, error: "Invalid API key" };
     }

@@ -250,6 +250,7 @@ export async function POST(request: Request) {
       providerSpecificData: incomingPsd,
       allowNoCredential,
       proxyEnabled,
+      maxConcurrent,
     } = validation.data;
     const provider = resolveProviderId(requestedProvider);
     if (provider === "cloudflare-ai" && Object.hasOwn(body, "accountId")) {
@@ -421,6 +422,7 @@ export async function POST(request: Request) {
 
     const newConnection = await createProviderConnection({
       provider,
+      ...(maxConcurrent !== undefined && { maxConcurrent }),
       ...(proxyEnabled !== undefined ? { proxyEnabled } : {}),
       authType: "apikey",
       name,
