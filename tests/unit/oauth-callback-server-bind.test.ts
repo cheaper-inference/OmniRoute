@@ -71,3 +71,45 @@ test("a malformed request target is answered with 400", async () => {
     close();
   }
 });
+
+test("/auth/callback is accepted like /callback and any other path gets 404", async () => {
+  const received: Array<Record<string, string>> = [];
+  const { port, close } = await startLocalServer((params) => {
+    received.push(params);
+  });
+  try {
+    assert.match(
+      await statusLineFor(port, "/auth/callback?code=def&state=uvw"),
+      /^HTTP\/1\.1 200 /
+    );
+    assert.match(await statusLineFor(port, "/auth/other?code=ghi"), /^HTTP\/1\.1 404 /);
+    assert.match(await statusLineFor(port, "/"), /^HTTP\/1\.1 404 /);
+    assert.deepEqual(received, [{ code: "def", state: "uvw" }]);
+  } finally {
+    close();
+  }
+});
+
+test("OAUTH_CALLBACK_BIND_HOST=::1 keeps the server on the IPv6 loopback", async (t) => {
+  const previous = process.env.OAUTH_CALLBACK_BIND_HOST;
+  t.after(() => {
+    if (previous === undefined) delete process.env.OAUTH_CALLBACK_BIND_HOST;
+    else process.env.OAUTH_CALLBACK_BIND_HOST = previous;
+  });
+  assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "::1" }), "::1");
+
+  process.env.OAUTH_CALLBACK_BIND_HOST = "::1";
+  let server: Awaited<ReturnType<typeof startLocalServer>>;
+  try {
+    server = await startLocalServer(() => {});
+  } catch (error) {
+    // A host without IPv6 cannot bind ::1; the resolver assertion above still ran.
+    t.skip(`IPv6 loopback unavailable: ${(error as Error).message}`);
+    return;
+  }
+  try {
+    assert.equal(boundAddress(server.server), "::1");
+  } finally {
+    server.close();
+  }
+});
