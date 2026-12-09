@@ -245,7 +245,16 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // W09 reserves seven provider IDs (477 -> 484) and W10 adds Inferbase (484 -> 485),
   // measured by the prefix probe.
   // MartLLM adds its canonical id and the mll alias (+2: 485 -> 487).
-  assert.equal(RESERVED_PREFIX_COUNT, 487);
+  // W11 reserves the JamAI Base ID as its alias (487 -> 488).
+  // Radar v2 plan 09 W01 adds seven distinct prefixes with matching IDs and aliases.
+  // Plan 05 W16 reserves nine provider IDs as aliases (495 → 504).
+  // Radar v2 plan 09 W02 adds eight distinct prefixes with matching IDs and aliases (504 → 512).
+  // Plan 05 W17 adds nine prefixes with matching IDs and aliases (512 → 521).
+  // Plan 05 W18 reserves five provider IDs as aliases (521 → 526).
+  assert.equal(RESERVED_PREFIX_COUNT, 526);
+  for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

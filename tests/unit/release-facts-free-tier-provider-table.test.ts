@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 74 provider rows, 27 public pools and matching signup credits", async () => {
+test("the live catalog publishes the expected provider rows, public pools and signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -257,9 +257,14 @@ test("the live catalog publishes 74 provider rows, 27 public pools and matching 
   // W08z: 66 → 67 provider rows. Z.AI adds no public pool.
   // W09 adds six rows, including three public pools.
   // W10 adds one row with the Inferbase public pool.
-  assert.equal(rows.length, 74);
-  assert.equal(budget.pools.length, 27);
-  assert.equal(tildeRows.length, 27);
+  // W11 adds one row with the JamAI Base public pool.
+  // Radar v2 plan 09 W01 adds four provider rows and two public pools.
+  // W12 adds five gated providers and retires the glm and Baichuan offers: 79 → 82.
+  // W16 adds the GonkaRouter signup credit.
+  // W18 adds one row and one public pool for Hanzo: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(rows.length, 84);
+  assert.equal(budget.pools.length, 31);
+  assert.equal(tildeRows.length, 31);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -268,6 +273,7 @@ test("the live catalog publishes 74 provider rows, 27 public pools and matching 
   assert.equal(byId.get("aion")?.realTokensPerMonth, "behind a card check");
   assert.equal(byId.get("dahl")?.firstMonthCredit, "100M");
   assert.equal(byId.get("regolo")?.firstMonthCredit, "30M");
+  assert.equal(byId.get("gonkarouter")?.firstMonthCredit, "1M");
   assert.ok(rows.length > budget.pools.length);
   assert.deepEqual(new Set(tildeRows.map(({ provider }) => provider)), poolIds);
   for (const row of rows) {
@@ -304,9 +310,9 @@ test("the live table differs from the hand-maintained table only in the recorded
     );
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
-  // The derived refresh (#22285) wrote the generated table with the W07, W08 and W08z rows (67 rows).
-  // W09 adds six more and W10 adds Inferbase.
-  assert.equal(oldRows.size, 67);
+  // The derived refresh (#22367) wrote the generated table with every row through MartLLM and the
+  // Antigravity roster (74 rows). W11 adds JamAI Base.
+  assert.equal(oldRows.size, 74);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
@@ -315,22 +321,35 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
-  // W09 and W10 add their rows. The agy row changes with the Antigravity roster: Gemini 4
-  // Hydrogen is free on the Free & Plus plans and metered by time windows, with no published
-  // token cap.
-  // Every other row already matches the refreshed table.
+  // W11, Radar v2 plan 09 W01, W12, W16 and W18 account for the differences from the refreshed table.
   assert.deepEqual(differences, {
-    "bee-heossi": { before: undefined, after: ["recurring", "~2M", "—", "caution", "1"] },
-    synap: { before: undefined, after: ["recurring", "~1.5M", "—", "caution", "1"] },
-    inferbase: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "1"] },
-    miapi: { before: undefined, after: ["recurring", "~80K", "—", "caution", "1"] },
-    aihubmix: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
-    infron: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
-    zro: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "1"] },
-    agy: {
-      before: ["keyless", "—", "—", "avoid", "3"],
-      after: ["uncapped", "uncapped\\*", "—", "avoid", "4"],
+    // W18: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+    hanzo: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "1"] },
+    jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
+    crazyrouter: { before: undefined, after: ["signup credit", "—", "—", "caution", "1"] },
+    dreamprompting: { before: undefined, after: ["recurring", "~15M", "—", "caution", "1"] },
+    rewind: { before: undefined, after: ["recurring", "~150K", "—", "caution", "1"] },
+    "siliconflow-cn": {
+      before: undefined,
+      after: ["uncapped", "behind a KYC check", "—", "caution", "2"],
     },
+    glm: { before: ["uncapped", "uncapped\\*", "—", "ok", "2"], after: undefined },
+    baichuan: { before: ["signup credit", "—", "—", "ambiguous", "1"], after: undefined },
+    bigmodel: {
+      before: undefined,
+      after: ["uncapped", "behind a phone check", "—", "caution", "6"],
+    },
+    gigachat: {
+      before: undefined,
+      after: ["recurring", "behind a phone check", "—", "caution", "2"],
+    },
+    logfare: {
+      before: undefined,
+      after: ["recurring", "behind a Discord check", "—", "caution", "4"],
+    },
+    alibaba: { before: undefined, after: ["signup credit", "—", "—", "caution", "2"] },
+    "alibaba-cn": { before: undefined, after: ["signup credit", "—", "—", "caution", "3"] },
+    gonkarouter: { before: undefined, after: ["signup credit", "—", "1M", "caution", "3"] },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(

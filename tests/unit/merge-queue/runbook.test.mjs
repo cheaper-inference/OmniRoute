@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { validateConfig } from "../../../scripts/merge-queue/config.mjs";
+import { loadConfig, validateConfig } from "../../../scripts/merge-queue/config.mjs";
 import { EVENT_TYPES, INELIGIBLE_REASONS } from "../../../scripts/merge-queue/contracts.mjs";
 import { NOT_COMPOSABLE_CAUSES, noVerdictReason } from "../../../scripts/merge-queue/preflight.mjs";
 
@@ -213,4 +213,56 @@ test("the Preflight section quotes the reasons and the why values as the code wr
   const health = RUNBOOK.slice(RUNBOOK.indexOf("**Waiting on a preflight.**")).replace(/\s+/g, " ");
   assert.ok(health.startsWith("**Waiting on a preflight.**"));
   assert.ok(health.slice(0, 400).includes("no pause and no eligible PR"), health.slice(0, 400));
+});
+
+test("the root hint ships in shadow and its runbook covers state, event and rollback compatibility", () => {
+  assert.equal(loadConfig().parallel.rootHint, "shadow");
+  const sections = RUNBOOK.split(/^## /m);
+  const suspect = sections.findIndex((section) => section.startsWith("Suspect-first order"));
+  assert.ok(suspect !== -1 && sections[suspect + 1].startsWith("Root hint (`parallel.rootHint`)"));
+  const state = sections.find((section) => section.startsWith("State\n"));
+  assert.match(state, /^\| `inFlight\.bisect\.rootHint` +\|/m);
+  assert.match(state, /^\| `rootHintStats` +\|/m);
+  const rows = RUNBOOK.split("\n").filter((line) => line.startsWith("|"));
+  const [event] = rows.filter(
+    (line) => line.includes("`root-hint` events") && line.includes("refuses the document")
+  );
+  assert.ok(event, "older engines refuse the event in stored history");
+  assert.ok(
+    rows.some(
+      (line) =>
+        line.includes("`inFlight.bisect.rootHint`, `rootHintStats`") && line.includes("unread")
+    )
+  );
+  const rollback = sections.find((section) => section.startsWith("Cut-over and rollback"));
+  assert.match(
+    rollback.replace(/\s+/g, " "),
+    /remove `parallel\.rootHint` from the config in the same revert/
+  );
+});
+
+test("the root hint runbook documents parked overflow, idle off and actual merges", () => {
+  const [, section] = RUNBOOK.split("## Root hint (`parallel.rootHint`)");
+  const rootHint = section.split("\n## ", 1)[0].replace(/\s+/g, " ");
+  assert.match(rootHint, /50 check\/path pairs.*1,024 characters.*only an overflow marker/);
+  assert.match(rootHint, /overflow.*counts the root red in `reds`/);
+  assert.match(rootHint, /only.*joined.*`mergedAfter`.*`merged leftover`/);
+  assert.match(rootHint, /Turning it off does not itself write the state/);
+  assert.match(rootHint, /`rootHintStats`.*next state save for another reason/);
+  assert.match(rootHint, /The queue uses its stored state to decide the metrics period/);
+  assert.match(rootHint, /Changing between .* resets the counters/);
+  assert.match(
+    rootHint,
+    /Re-enabling the same mode starts a new period only if the queue saved state while the hint was off/
+  );
+  assert.match(rootHint, /An idle queue saves at the hourly heartbeat/);
+  assert.match(rootHint, /An idle off interval without a save keeps the period and its counters/);
+  assert.match(
+    rootHint,
+    /Shadow uses the annotations the queue already reads to classify the failure/
+  );
+  assert.match(
+    RUNBOOK.replace(/\s+/g, " "),
+    /keeps the named PRs in separate segments after a withdrawal when `parallel\.rootHint` is `true` on that tick\. With the hint off or in shadow, the ordinary merge of the leftover segments applies/
+  );
 });
