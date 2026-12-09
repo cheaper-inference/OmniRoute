@@ -102,13 +102,14 @@ test("SenseNova image requests forward watermark, prompt_extend and output_forma
     });
     assert.deepEqual(Object.keys(bodies[1]).sort(), ["model", "prompt"]);
 
-    // Another OpenAI-compatible provider with the same fields must not gain them.
+    // Another OpenAI-compatible provider must not gain the vendor fields. Its own validated
+    // `output_format` option (an explicit format is forwarded for every provider) still passes.
     await handleImageGeneration({
       body: { model: "openai/gpt-image-1", prompt: "an otter", ...extras },
       credentials: { apiKey: "openai-key" },
       log: null,
     });
-    assert.deepEqual(Object.keys(bodies[2]).sort(), ["model", "prompt"]);
+    assert.deepEqual(Object.keys(bodies[2]).sort(), ["model", "output_format", "prompt"]);
   } finally {
     globalThis.fetch = originalFetch;
   }
