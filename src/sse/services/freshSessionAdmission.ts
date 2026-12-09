@@ -14,6 +14,30 @@ type AdmissionOptions = {
   lease?: unknown;
 };
 
+type ComboConnectionTarget = { connectionId?: string | null; expandedConnection?: boolean };
+
+/**
+ * Selection option for a combo target: marks a connectionId the combo's per-account
+ * expansion chose (not one configured on the step) so fresh-session admission applies.
+ */
+export function comboExpandedConnectionOption(target: ComboConnectionTarget | null | undefined): {
+  comboExpandedConnection?: true;
+} {
+  return target?.connectionId && target.expandedConnection === true
+    ? { comboExpandedConnection: true }
+    : {};
+}
+
+/** The combo target's account as credential-selection options (none for a provider-level target). */
+export function comboTargetConnectionOptions(target: ComboConnectionTarget | null | undefined): {
+  forcedConnectionId?: string;
+  comboExpandedConnection?: true;
+} {
+  return target?.connectionId
+    ? { forcedConnectionId: target.connectionId, ...comboExpandedConnectionOption(target) }
+    : {};
+}
+
 export function needsFreshSessionAdmission(
   connections: ProviderConnectionView[],
   options: AdmissionOptions

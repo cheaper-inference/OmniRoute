@@ -3,6 +3,10 @@ import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCa
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
 import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
+import {
+  comboExpandedConnectionOption,
+  comboTargetConnectionOptions,
+} from "../services/freshSessionAdmission";
 import * as chatAdmission from "./chatAdmission.ts";
 import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
 import type { ComboStalledConnections } from "./chat/comboStalledConnections.ts";
@@ -1218,10 +1222,7 @@ async function handleAdmittedChat(
           sessionKey: sessionAffinityKey,
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
-          ...(target?.connectionId ? { forcedConnectionId: target.connectionId } : {}),
-          ...(target?.connectionId && target.expandedConnection
-            ? { comboExpandedConnection: true }
-            : {}),
+          ...comboTargetConnectionOptions(target),
           ...(bypassProviderQuotaPolicy ? { bypassQuotaPolicy: true } : {}),
           ...(managedLease ? { lease: credentialLease(managedLease) } : {}),
         }
@@ -1313,7 +1314,7 @@ async function handleAdmittedChat(
             ),
             isVirtualAutoCombo,
             forcedConnectionId: target?.connectionId ?? null,
-            comboExpandedConnection: target?.expandedConnection === true,
+            ...comboExpandedConnectionOption(target),
             allowedConnectionIds: target?.allowedConnectionIds ?? null,
             emptyTurnConnectionId: target?.emptyTurnConnectionId ?? null,
             comboStepId: target?.stepId || null,
@@ -2036,9 +2037,10 @@ async function handleSingleModelChat(
             preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
             reserveOAuthSession: true,
             ...(hasForcedConnection && !isCombo ? { explicitConnectionPin: true } : {}),
-            ...(hasForcedConnection && runtimeOptions.comboExpandedConnection === true
-              ? { comboExpandedConnection: true }
-              : {}),
+            ...comboExpandedConnectionOption({
+              connectionId: forcedConnectionId,
+              expandedConnection: runtimeOptions.comboExpandedConnection,
+            }),
             ...(agy.on ? { reserveAntigravityLease: true, routingRequestId: agy.requestId } : {}),
             ...(runtimeOptions.allowRateLimitedConnection
               ? { allowRateLimitedConnections: true }
