@@ -7,7 +7,7 @@ export const uncloseaiProvider: RegistryEntry = {
   executor: "default",
   baseUrl: "https://hermes.ai.unturf.com/v1/chat/completions",
   modelsUrl: "https://hermes.ai.unturf.com/v1/models",
-  authType: "optional",
+  authType: "apikey",
   authHeader: "bearer",
   toolCalling: "emulated",
   // The roster rotates every few weeks (see the models[] comment below), so the
@@ -19,6 +19,9 @@ export const uncloseaiProvider: RegistryEntry = {
   // resolves to 65536 even with no discovery/import run. Per-model discovery
   // (max_model_len → auto:discovery override) still wins when a sync has run.
   defaultContextLength: 65536,
+  // Every uncloseai model shares the one 65536 vLLM backend, so the default is a real window,
+  // not a placeholder for models the registry has not listed.
+  defaultContextLengthAuthoritative: true,
   models: [
     // 2026-10-16 refresh — upstream rotated its roster again (it does this every
     // few weeks): /v1/models now serves exactly one model, and the previously
@@ -28,7 +31,7 @@ export const uncloseaiProvider: RegistryEntry = {
     // max_model_len 65536).
     {
       id: "turboderp/Qwen3.8-27B-exl3",
-      name: "Qwen3.8 27B exl3 (🆓 Free)",
+      name: "Qwen3.8 27B exl3",
       contextLength: 65536,
     },
   ],

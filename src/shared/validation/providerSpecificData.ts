@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
+import { AZURE_DEPLOYMENT_NAME_PATTERN } from "@/domain/azureDeployments";
+import { CONNECTION_SCOPED_MEDIA_KINDS } from "@/shared/constants/serviceKinds";
 import {
   OPENROUTER_PRESET_MAX_LENGTH,
   isOpenRouterPresetValue,
@@ -28,7 +31,23 @@ const CACHE_PASSTHROUGH_VALUES = new Set(["strip", "openai-format", "claude-form
 const REASONING_CONTROL_VALUES = new Set(["chat-template", "openai"]);
 const PEAK_HOUR_PROTECTION_MODES = new Set(["block", "avoid"]);
 const PEAK_HOUR_PROTECTION_DAYS = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+const endpointModeSchema = z.enum(BYTEPLUS_ENDPOINT_MODES).optional();
 export const MAX_PROVIDER_SPECIFIC_TIMEOUT_MS = 86_400_000; // 24h — operator cap, anti-DoS
+
+export const connectionMediaKindSchema = z.enum(CONNECTION_SCOPED_MEDIA_KINDS);
+const disabledMediaKindsSchema = z
+  .array(connectionMediaKindSchema)
+  .max(CONNECTION_SCOPED_MEDIA_KINDS.length)
+  .optional();
+
+function validateDisabledMediaKinds(value: unknown, ctx: z.RefinementCtx): void {
+  if (disabledMediaKindsSchema.safeParse(value).success) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "disabledKinds must be an array of supported media service kinds",
+    path: ["disabledKinds"],
+  });
+}
 
 /** Shared guard for optional positive-number providerSpecificData knobs. */
 function validatePositiveNumberField(value: unknown, key: string, ctx: z.RefinementCtx): void {
@@ -40,6 +59,16 @@ function validatePositiveNumberField(value: unknown, key: string, ctx: z.Refinem
       path: [key],
     });
   }
+}
+
+/** Optional boolean providerSpecificData flag; any other type is refused at save. */
+function validateBooleanField(value: unknown, key: string, ctx: z.RefinementCtx): void {
+  if (value === undefined || typeof value === "boolean") return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: `providerSpecificData.${key} must be a boolean`,
+    path: [key],
+  });
 }
 
 // #6880 — per-connection prompt-cache capability override, extracted so
@@ -214,13 +243,37 @@ export function isValidGheUrl(raw: string): boolean {
   }
 }
 
+const azureDeploymentListSchema = z
+  .array(z.string().trim().min(1).max(200).regex(AZURE_DEPLOYMENT_NAME_PATTERN))
+  .max(100)
+  .optional();
+
+function validateAzureDeployments(value: unknown, ctx: z.RefinementCtx): void {
+  if (azureDeploymentListSchema.safeParse(value).success) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message:
+      "Use up to 100 Azure deployment names containing letters, numbers, dots, underscores or hyphens",
+    path: ["azureDeployments"],
+  });
+}
+
 export function validateProviderSpecificData(
   data: Record<string, unknown> | undefined,
   ctx: z.RefinementCtx
 ): void {
   if (!data) return;
 
+  validateAzureDeployments(data.azureDeployments, ctx);
   validateQuotaEndpointField(data.quotaEndpoint, ctx);
+  validateDisabledMediaKinds(data.disabledKinds, ctx);
+  if (!endpointModeSchema.safeParse(data.endpointMode).success) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.endpointMode must be standard or coding",
+      path: ["endpointMode"],
+    });
+  }
 
   const gheUrl = data.gheUrl;
   if (gheUrl !== undefined) {
@@ -317,6 +370,8 @@ export function validateProviderSpecificData(
       path: ["region"],
     });
   }
+
+  validateBooleanField(data.blockClientTierFields, "blockClientTierFields", ctx);
 
   const openaiStoreEnabled = data.openaiStoreEnabled;
   if (openaiStoreEnabled !== undefined && typeof openaiStoreEnabled !== "boolean") {
@@ -744,6 +799,19 @@ export function validateProviderSpecificData(
         path: ["clientProfile"],
       });
     }
+  }
+
+  const hasArgonOverride = data.hasArgonOverride;
+  if (
+    hasArgonOverride !== undefined &&
+    hasArgonOverride !== null &&
+    typeof hasArgonOverride !== "boolean"
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.hasArgonOverride must be a boolean",
+      path: ["hasArgonOverride"],
+    });
   }
 
   const newApiAggregatorBalance = data.newApiAggregatorBalance;

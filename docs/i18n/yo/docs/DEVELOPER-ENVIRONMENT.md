@@ -6,15 +6,24 @@
 
 Ojú-ìwé yìí ṣàlàyé ìhùwàsí `.env` abẹ́lé ti iṣẹ́ náà àti bí a ṣe lè bójú tó àwọn fáìlì àyíká àti àwọn àṣírí nígbà tí a bá ń ṣe àgbékalẹ̀ OmniRoute.
 
-## Ìhùwàsí `.env` lẹ́yìn ìfìmọ́lẹ̀
+## Ṣayẹwo iṣeto
 
-Iṣẹ́ náà lè ṣẹ̀dá fáìlì `.env` abẹ́lé nígbà `npm install` / `postinstall` láti mú kí iṣẹ́ rọrùn fún olùgbéejáde. Fáìlì yìí jẹ́ fún àgbékalẹ̀ àti àyẹ̀wò abẹ́lé nìkan, kò sì gbọdọ̀ jẹ́ fífi sínú ìṣàkóso ẹ̀yà láéláé.
+Ṣiṣe awọn aṣẹ wọnyi ni ibi isanwo pẹlu igi igbẹkẹle tirẹ.
 
-Àwọn kókó pàtàkì:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- `.gitignore` ibi ìpamọ́ náà ti ń kọbi ara sí àwọn fáìlì `.env*` tẹ́lẹ̀ (wo àkọsílẹ̀ `.gitignore`). Má ṣe yọ tàbí yí òfin yẹn padà àyàfi tí o bá mọ̀ọ́mọ̀ fẹ́ fi fáìlì àpẹẹrẹ kan pàtó sínú ìṣàkóso ẹ̀yà, tí o sì ní ìlànà tí a kọ sílẹ̀ fún un.
-- Bí a bá ṣàṣìṣe fi àṣírí gidi sínú ibi ìpamọ́ náà, yí/fagilé ẹ̀rí ìdánimọ̀ náà lẹ́sẹ̀kẹsẹ̀, kí o sì yọ ọ́ kúrò nínú ìtàn ibi ìpamọ́ náà (fún àpẹẹrẹ, nípa lílo `git filter-repo` tàbí ìlànà àtúnṣe tó jọra). Kàn sí ẹni tó ń bójú tó ààbò/ìbánisọ̀rọ̀ bí o bá nílò ìrànlọ́wọ́.
-- Fún CI àti iṣelọpọ, lo àwọn àṣírí CI tàbí olùṣàkóso àṣírí (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ) dípò fífi àwọn àṣírí sínú àwọn fáìlì.
+Iwe afọwọkọ iṣeto n pese profaili `root-dev`, ṣe idaniloju awọn igbẹkẹle ti a fi sori ẹrọ, muṣiṣẹpọ `.env` lati `.env.example`, ati fi Husky sori ẹrọ. Ṣiṣe `npm run env:sync` lẹẹkansi lẹhin fifaa awọn ayipada si awoṣe. Awọn iye to wa tẹlẹ wa ni ipamọ.
+
+CI fi sori ẹrọ pẹlu `npm ci --ignore-scripts` o si nlo [eto imulo atunyẹwo](../config/quality/npm-install-scripts.json) fun awọn iṣẹ ti o nilo Bun tabi OpenCode. O nṣiṣẹ awọn sọwedowo asiko asiko abinibi ati ṣiṣiṣẹpọ `.env` fun awọn fifi sori tuntun mejeeji ati awọn kaṣe igbẹkẹle ti a mu pada. Lati wo iru kio profaili kan yan, ṣiṣe `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Awọn ojuami pataki:
+
+- `.gitignore` ti ibi ipamọ ti kọjusi awọn faili `.env*` tẹlẹ (wo titẹ sii `.gitignore` ). Maṣe yọkuro tabi paarọ ofin yẹn ayafi ti o ba pinnu lati ṣe apẹẹrẹ kan pato faili kan ati ki o ni ilana ti a gbasilẹ fun rẹ.
+- Ti aṣiri gidi kan ba jẹ lairotẹlẹ si repo, rotate/revoke iwe-ẹri naa lẹsẹkẹsẹ ki o yọkuro kuro ninu itan-akọọlẹ ibi-ipamọ (fun apẹẹrẹ, lilo `git filter-repo` tabi iṣan-iṣẹ atunṣe deede). Kan si oniwun security/contact ti o ba nilo iranlọwọ.
+- Fun CI ati iṣelọpọ, lo awọn aṣiri CI tabi oluṣakoso awọn aṣiri (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, ati bẹbẹ lọ) dipo ṣiṣe awọn aṣiri si awọn faili.
 
 ## Ìṣàn-iṣẹ́ abẹ́lé tí a dámọ̀ràn
 

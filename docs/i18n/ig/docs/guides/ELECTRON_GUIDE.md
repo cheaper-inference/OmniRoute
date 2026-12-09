@@ -4,7 +4,7 @@
 
 ---
 
-> **Isi mmalite nke eziokwu:** `electron/` ọrụ** Emelitere ikpeazụ:** 2026-06-28 — v3.8.40
+> **Isi mmalite nke eziokwu:** `electron/` ọrụ
 
 OmniRoute na-ebunye ngwa desktọpụ cross-platform (Windows / macOS / Linux) arụnyere na ya**Electron 41** +** Onye nrụpụta elektrọn 26.10** . Ngwa desktọpụ ahụ na-eme ka ihe nkesa Next.js kwụ ọtọ dị ka usoro nwata, tụọ aka `BrowserWindow` na ya, wee gbakwunye tray sistemu, ihe na-emelite akpaaka, akwa IPC, yana bootstrap nzuzo efu.
 
@@ -149,6 +149,16 @@ Isi ihe:
 - `before-quit` chere ruo 5 s maka amara SIGTERM ( ebe nlele WAL ) wee zipu SIGKILL.
 - Ọdụ ụgbọ mmiri na tray (`20128`, `3000`, `8080`) kwụsịrị wee malitegharịa ihe nkesa, wee bugharịa BrowserWindow.
 
+### Ọdụ ụgbọ mmiri efu na-esote (nbanye)
+
+Site na ndabara ihe nkesa agbakwunyere na-arịọ maka ọdụ ụgbọ mmiri `20128` wee kwụsị ebe ahụ. N'iji `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (ọkọlọtọ njirimara malitegharia achọrọ, gbanyụọ ndabara), `20128` na-arụsi ọrụ ike na-eme ka ngwa ahụ nwaa `20129` ka ọ `20133`, otu n'otu oge, wee jiri nke mbụ ọ nwere ike kechie.
+
+- **Ebe a na-agụ ọkọlọtọ.** Usoro isi Electron bụ CommonJS wee malite ihe nkesa tupu nchekwa data ọ bụla ma ọ bụ dashboard dị, ya mere ọ na-agụ ọkọlọtọ site na gburugburu ya: usoro nhazi, `<DATA_DIR>/.env`, ma ọ bụ `<DATA_DIR>/server.env`. Agaghị agụ dashboard nke gafere ọkọlọtọ site na usoro bụ isi; tọọ mgbanwe gburugburu ebe obibi wee malitegharịa ngwa ahụ. Ngwa ekpokọtara enweghị ndabere zod, yabụ uru ọkọlọtọ na mmemme IPC ka ejiri aka kwado ya na `electron/lib/localServerStartup.js` (ụdị siri ike, oke ọdụ ụgbọ mmiri, bounded code, token dakọtara).
+- **Naanị njide enwetara ọnụ.** Ihe nkesa nkesa (`server-ws.mjs`) na-akọ `listening` ma ọ bụ njehie ege ntị na shei ahụ n'elu ọwa IPC nkeonwe, nke ejiri akara mbọ ọ bụla nke shei na-agafe gburugburu (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Shei ahụ na-aga n'ọdụ ụgbọ mmiri na-esote naanị mgbe `EADDRINUSE` kọrọ site na nwata nọ n'ọrụ yana ọpụpụ nwata ahụ. Ihe omume ọzọ na-aza `200` na `20128` anaghị enye ikike ihe ọ bụla: windo URL, tray, `port-changed`, `server-status`, `get-app-info` na `PORT`/`OMNIROUTE_PORT` nkesa ihe niile na-eso ọdụ ụgbọ mmiri nwa na-arụsi ọrụ ike kwadoro (ma gafere nyocha ahụike ya).
+- **Oke.** Ụdị eserese mpaghara nwere naanị ọdụ ụgbọ mmiri ndabara. `PORT` ma ọ bụ `OMNIROUTE_PORT` pụtara ìhè, `API_PORT`/`DASHBOARD_PORT` kewara ekewa, sava dịpụrụ adịpụ, ọnọdụ dev na ọnọdụ enweghị isi na-edobe mmalite otu ọdụ ụgbọ mmiri. Malitegharịa ekwentị na tray ọdụ ụgbọ mmiri switcher na-eji ọdụ ụgbọ mmiri enwetara ma ghara ịchọkwa ọzọ. Enweghị ndaghachi azụ ọdụ ụgbọ mmiri enweghị usoro.
+- **Mgbe ọdụ ụgbọ mmiri ọ bụla na-arụ ọrụ** (ma ọ bụ njikọ ahụ ada ada n'ihi ihe ọzọ dị ka `EACCES`) ngwa ahụ gosipụtara igbe njehie wee kwụsị kama imepe windo.
+- **Ngwungwu ndị nketa.** Otu ngwugwu nke `server-ws.mjs` na-akọwaghị njikọ ya (ewu ụlọ ochie, ma ọ bụ `server.js` efu) enweghị ike ịkwado ọdụ ụgbọ mmiri, ya mere ọchụchọ ahụ na-akwụsị ma mmalite bụ ihe nketa.
+
 ## Bootstrap nzuzo efu-config
 
 Na mbido mbụ, usoro bụ isi na-ewepụta onwe ma na-aga n'ihu na-efu ihe nzuzo:
@@ -198,7 +208,7 @@ Tọọ site na `session.defaultSession.webRequest.onHeadersReceived`. Ntuziaka 
 
 ## Melite onwe ya
 
-Na-eji `electron-updater` na onye na-eweta GitHub (`diegosouzapw/OmniRoute`).
+Na-eji `electron-updater` na onye na-eweta GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Ihe omume ezigara onye nrụpụta site na `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (ya na `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ Na-eji `electron-updater` na onye na-eweta GitHub (`diegosouzapw/OmniRoute`).
 1. `npm run build` → Next.js guzoro na `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → ga-abanyekwa n'ime `.next/electron-standalone` wee degharịa ụzọ zuru oke n'ime `server.js` + `required-server-files.json` ya mere enwere ike ibugharị ngwugwu ahụ.
 3. `electron-builder` packages `main.js`, `preload.js`, `node_modules`, and `extraResources: { ../.next/electron-standalone → app }`.
+
+### Wụnye na scripts okirikiri ndụ
+
+Gbaa `npm ci --ignore-scripts` na `electron/`. Mkpọchi desktọpụ enweghị nko nrụnye akwadoro. Ntọhapụ na-arụ ọrụ na-eji otu nrụnye mgbọrọgwụ na-enweghị script maka nkekọrịta standalone na onye ọ bụla na-agba ọsọ, wee hydrates n'elu ikpo okwu nhọrọ tupu nkwakọ.
+
+`prepare:bundle` chọrọ ngwungwu `better-sqlite3` a haziri ahazi yana ihe nrụpụta Node-API maka onye ọbịa. Maka nkwakọ obe, tọọ `ELECTRON_TARGET_PLATFORM` na `ELECTRON_TARGET_ARCHS` ka ọ dabara na ebumnuche installer. Ntọhapụ Linux na-eji `linux` na `x64,arm64` ịlele ma glibc prebuild.
 
 ### Wulite ebumnuche
 
@@ -273,7 +289,7 @@ Ihe eji eme ihe na `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-A na-ebipụta mwepụta na GitHub Releases (`diegosouzapw/OmniRoute`), nke bụkwa ebe `electron-updater` na-enyocha nsụgharị ọhụrụ.
+A na-ebipụta mwepụta na GitHub Releases (`cheaper-inference/OmniRoute`), nke bụkwa ebe `electron-updater` na-enyocha nsụgharị ọhụrụ.
 
 ## Nchọpụta nsogbu
 

@@ -18,117 +18,103 @@ UI/UX, i18n, CLI, βάση δεδομένων και build/deploy στα συμ�
 ### Προαπαιτούμενα
 
 - **Node.js** `>=22.22.2 <23`, ή `>=24.0.0 <27` (συνιστάται: 24 LTS)
-- **npm** 10+
+- **npm** 10 +
 
-> **Windows με Node 24:** χρησιμοποιήστε την τρέχουσα έκδοση ενημέρωσης του 24 LTS (τουλάχιστον 24.20.0).
-> Οι παλαιότερες εκδόσεις μπορούν να τερματίσουν μετά την επιτυχή ολοκλήρωση των δοκιμών, όταν το `--test-force-exit` κλείνει τη
-> διεργασία. Η [διόρθωση του Windows libuv](https://github.com/nodejs/node/pull/61999) αντιμετωπίζει
-> αυτήν την κατάρρευση κατά την εκτέλεση· διατηρήστε ενεργοποιημένους τους ελέγχους assertions των δοκιμών και εξόδου του runner.
-
-> **Χρήστες npm v11+ (Node 24+):** Μετά την εκτέλεση του `npm install`, επαληθεύστε ότι εγκαταστάθηκαν οι εγγενείς λειτουργικές μονάδες:
-> `node -e "require('better-sqlite3')"`. Αν αποτύχει με `MODULE_NOT_FOUND`,
-> εκτελέστε `npm approve-scripts better-sqlite3 && npm install`. Δείτε την ενότητα
-> [Αντιμετώπιση προβλημάτων](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows με τον κόμβο 24:** χρησιμοποιήστε την τρέχουσα έκδοση ενημέρωσης κώδικα 24 LTS (τουλάχιστον 24.20.0). Οι προηγούμενες εκδόσεις μπορούν να ματαιωθούν μετά από επιτυχείς δοκιμές όταν `--test-force-exit` κλείσει τη διαδικασία. [Η επιδιόρθωση Windows libuv](https://github.com/nodejs/node/pull/61999) του Node αντιμετωπίζει αυτό το σφάλμα χρόνου εκτέλεσης. κρατήστε ενεργοποιημένους τους ισχυρισμούς δοκιμής και τους ελέγχους εξόδου δρομέων.
 
 - **Git**
 
-### Κλωνοποίηση και εγκατάσταση
+### Κλωνοποίηση & Εγκατάσταση
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### Μεταβλητές περιβάλλοντος
+Χρησιμοποιήστε ένα ταμείο με το δικό του δέντρο εξάρτησης για εγκατάσταση. Για να αντιστοιχίσετε την έκδοση npm του CI, χρησιμοποιήστε την καρφίτσα στο [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` προετοιμάζει το κλειδωμένο εκτελέσιμο Bun, επαληθεύει τους εγκατεστημένους εγγενείς χρόνους εκτέλεσης, συγχρονίζει `.env` και εγκαθιστά τα Husky hook. Προετοιμάστε το εκτελέσιμο OpenCode πριν εκτελέσετε τοπικά τη σουίτα ενσωμάτωσης.
 
 ```bash
-# Δημιουργήστε το .env από το πρότυπο
-cp .env.example .env
-
-# Δημιουργήστε τα απαιτούμενα μυστικά
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-Βασικές μεταβλητές για την ανάπτυξη:
+### Μεταβλητές Περιβάλλοντος
 
-| Μεταβλητή              | Προεπιλογή ανάπτυξης     | Περιγραφή                               |
-| ---------------------- | ------------------------ | --------------------------------------- |
-| `PORT`                 | `20128`                  | Θύρα διακομιστή                         |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Βασικό URL για το frontend              |
-| `JWT_SECRET`           | (δημιουργήστε παραπάνω)  | Μυστικό υπογραφής JWT                   |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Κωδικός πρόσβασης πρώτης σύνδεσης       |
-| `APP_LOG_LEVEL`        | `info`                   | Επίπεδο λεπτομέρειας αρχείων καταγραφής |
+Εκτελέστε `npm run env:sync` για να δημιουργήσετε `.env` από το πρότυπο ή να προσθέσετε καταχωρήσεις που λείπουν. Παράγει το αλάτι ID του μηχανήματος για ένα νέο περιβάλλον και διατηρεί τις υπάρχουσες τιμές. Ο διακομιστής παρέχει τα μυστικά κλειδιών JWT και API κατά την πρώτη εκκίνηση.
 
-### Ρυθμίσεις πίνακα ελέγχου
+Βασικές μεταβλητές για ανάπτυξη:
 
-Ο πίνακας ελέγχου παρέχει διακόπτες UI για λειτουργίες που μπορούν επίσης να ρυθμιστούν μέσω μεταβλητών περιβάλλοντος:
+| Μεταβλητός             | Προεπιλογή ανάπτυξης              | Περιγραφή                       |
+| ---------------------- | --------------------------------- | ------------------------------- |
+| `PORT`                 | `20128`                           | Θύρα διακομιστή                 |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`          | Βάση URL για frontend           |
+| `JWT_SECRET`           | (δημιουργήθηκε κατά την εκκίνηση) | μυστικό υπογραφής JWT           |
+| `INITIAL_PASSWORD`     | `CHANGEME`                        | Πρώτος κωδικός σύνδεσης         |
+| `APP_LOG_LEVEL`        | `info`                            | Επίπεδο πολυγλωσσίας καταγραφής |
 
-| Τοποθεσία ρύθμισης  | Διακόπτης          | Περιγραφή                                                     |
-| ------------------- | ------------------ | ------------------------------------------------------------- |
-| Settings → Advanced | Debug Mode         | Ενεργοποίηση αρχείων καταγραφής αιτημάτων αποσφαλμάτωσης (UI) |
-| Settings → General  | Sidebar Visibility | Εμφάνιση/απόκρυψη ενοτήτων πλευρικής γραμμής                  |
+### Ρυθμίσεις ταμπλό
 
-Αυτές οι ρυθμίσεις αποθηκεύονται στη βάση δεδομένων και διατηρούνται μετά από επανεκκινήσεις, παρακάμπτοντας τις προεπιλογές των μεταβλητών περιβάλλοντος όταν ορίζονται.
+Ο πίνακας εργαλείων παρέχει εναλλαγές UI για λειτουργίες που μπορούν επίσης να διαμορφωθούν μέσω μεταβλητών περιβάλλοντος:
 
-### Τοπική εκτέλεση
+| Ρύθμιση τοποθεσίας   | Μπαρέτα                         | Περιγραφή                                                           |
+| -------------------- | ------------------------------- | ------------------------------------------------------------------- |
+| Ρυθμίσεις → Advanced | Λειτουργία εντοπισμού σφαλμάτων | Ενεργοποίηση αρχείων καταγραφής αιτημάτων εντοπισμού σφαλμάτων (UI) |
+| Ρυθμίσεις → Γενικές  | Ορατότητα πλευρικής γραμμής     | τμήματα πλευρικής γραμμής Show/hide                                 |
+
+Αυτές οι ρυθμίσεις αποθηκεύονται στη βάση δεδομένων και παραμένουν κατά τις επανεκκινήσεις, παρακάμπτοντας τις προεπιλογές env var όταν ορίζονται.
+
+### Τρέξιμο τοπικά
 
 ```bash
-# Λειτουργία ανάπτυξης (hot reload)
+# Development mode (hot reload)
 npm run dev
 
-# Build παραγωγής
-npm run build    # next build → .build/next/ και στη συνέχεια assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Γρήγορη μεταγλώττιση μόνο backend/API για αλλαγές συνεισφερόντων
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Build έκδοσης (καθαρή ανακατασκευή + sentinel HEAD — απαιτείται για ανάπτυξη)
-npm run build:release   # rm -rf .build dist και στη συνέχεια build + εγγραφή dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Συνήθης ρύθμιση θύρας
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Το build συνεισφέροντα εκτελεί επικύρωση μόνο μεταγλώττισης: δεν συναρμολογεί την αυτόνομη
-διανομή ούτε δημιουργεί προαιρετικά εγγενή στοιχεία συσκευασίας. Χρησιμοποιήστε το κανονικό build
-παραγωγής όταν χρειάζεται να επικυρώσετε το πακέτο που είναι έτοιμο για αποστολή.
+Η έκδοση συνεισφέροντος εκτελεί επικύρωση μόνο μεταγλώττισης: δεν συγκεντρώνει την αυτόνομη διανομή ούτε δημιουργεί προαιρετικά στοιχεία εγγενούς συσκευασίας. Χρησιμοποιήστε την κανονική έκδοση παραγωγής όταν πρέπει να επικυρώσετε το πακέτο με δυνατότητα αποστολής.
 
-### Διάταξη εξόδου build
+### Δημιουργία διάταξης εξόδου
 
-| Κατάλογος | Περιεχόμενα                                                                           | Παρακολουθείται |
-| --------- | ------------------------------------------------------------------------------------- | --------------- |
-| `src/`    | Πηγαίος κώδικας εφαρμογής (TypeScript / TSX)                                          | Ναι             |
-| `.build/` | Ενδιάμεσα αρχεία — έξοδος `next build` (gitignored, `distDir = .build/next`)          | Όχι             |
-| `dist/`   | Πακέτο έτοιμο για αποστολή — συναρμολογείται από το `assembleStandalone` (gitignored) | Όχι             |
+| Τηλεφωνικός κατάλογος | Περιεχόμενα                                                                           | Παρακολούθησαν |
+| --------------------- | ------------------------------------------------------------------------------------- | -------------- |
+| `src/`                | Πηγή εφαρμογής (TypeScript / TSX)                                                     | Ναί            |
+| `.build/`             | Ενδιάμεσα έξοδο — `next build` (gitignored, `distDir = .build/next`)                  | Οχι            |
+| `dist/`               | Πακέτο με δυνατότητα αποστολής — συναρμολογημένο από `assembleStandalone` (αγνοείται) | Οχι            |
 
-Η διαδικασία build εκτελείται σε ένα μόνο πέρασμα:
+Ο αγωγός κατασκευής είναι ένα μόνο πέρασμα:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (έξοδος Next.js)
-  └─ assembleStandalone()                 (αντιγράφει standalone + static + public + native assets)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-Το `npm run build:release` καθαρίζει επιπλέον πρώτα και τους δύο καταλόγους και γράφει
-το `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ως sentinel ακεραιότητας ανάπτυξης.
+`npm run build:release` καθαρίζει επιπλέον πρώτα και τους δύο καταλόγους και γράφει `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ως φρουρό ακεραιότητας ανάπτυξης.
 
-Το `npm run build:contributor` χρησιμοποιεί το προφίλ build μόνο backend. Αντικαθιστά προσωρινά
-τα αρχεία UI του πίνακα ελέγχου κατά τη δημιουργία, διατηρεί τους handlers διαδρομών API
-και επαναφέρει τα αρχικά αρχεία μετά το build. Χρησιμοποιήστε το `npm run build` για αλλαγές
-που επηρεάζουν το UI του πίνακα ελέγχου ή για πλήρη επικύρωση έκδοσης· το προφίλ συνεισφέροντα
-δεν αντικαθιστά το build έκδοσης.
+`npm run build:contributor` χρησιμοποιεί το προφίλ κατασκευής μόνο για backend. Αποκλείει προσωρινά τα αρχεία UI του πίνακα ελέγχου κατά την κατασκευή, διατηρεί τους χειριστές διαδρομών API και επαναφέρει τα αρχικά αρχεία μετά την κατασκευή. Χρησιμοποιήστε `npm run build` για αλλαγές που επηρεάζουν τον πίνακα εργαλείων UI ή για πλήρη επικύρωση κυκλοφορίας. το προφίλ συντελεστή δεν αντικαθιστά την έκδοση έκδοσης.
 
-> **Σημείωση για ανάπτυξη VPS:** ο απομακρυσμένος κατάλογος εικόνας `/usr/lib/node_modules/omniroute/app/`
-> παραμένει αμετάβλητος. Τα skills ανάπτυξης συγχρονίζουν μέσω rsync τα περιεχόμενα του `dist/` σε αυτόν.
-> Μετακινήθηκε μόνο η διαδρομή εξόδου build μέσα στο αποθετήριο (`app/` → `dist/`).
+> **Σημείωση ανάπτυξης VPS :** ο απομακρυσμένος κατάλογος εικόνων `/usr/lib/node_modules/omniroute/app/` δεν έχει αλλάξει. Οι δεξιότητες ανάπτυξης συγχρονίζουν τα περιεχόμενα του `dist/` σε αυτό. Μόνο η διαδρομή εξόδου δημιουργίας σε repo μετακινήθηκε (`app/` → `dist/`).
 
-Προεπιλεγμένα URL:
+Προεπιλεγμένο URLs:
 
-- **Πίνακας ελέγχου**: `http://localhost:20128/dashboard`
+- **Ταμπλό** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -177,89 +163,85 @@ refactor(db): consolidate rate limit tables
 
 ---
 
-## Εκτέλεση δοκιμών
+## Τρέξιμο τεστ
 
 ```bash
-# Όλες οι δοκιμές (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Μεμονωμένο αρχείο δοκιμών (εγγενής εκτελεστής δοκιμών του Node.js — οι περισσότερες δοκιμές τον χρησιμοποιούν)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Μόνο οι δοκιμές μονάδας που επηρεάζονται από την αλλαγή σας (ίδιος επιλογέας TIA με την πύλη του CI, #8084)
-npm run test:scoped            # αλλαγές στο τελευταίο commit (ή στο δέντρο εργασίας)
-npm run test:scoped:staged     # μόνο αλλαγές στο staging — συνδυάζεται καλά με εκτέλεση pre-commit
-npm run test:scoped:full       # πρώτα αναδημιουργεί τον χάρτη του γραφήματος εισαγωγών (μετά από προσθήκη/μετακίνηση αρχείων)
-# Έξοδος 1 + "εκτελέστε ολόκληρη τη σουίτα" σημαίνει ότι άλλαξε ένα κεντρικό αρχείο (tsconfig, package.json, …) ή
-# μια μη αντιστοιχισμένη πηγή — ο επιλογέας αποτυγχάνει με ασφάλεια και δεν παραλείπει ποτέ δοκιμές χωρίς ειδοποίηση.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (διακομιστής MCP, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Δοκιμές E2E (απαιτεί Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E για πελάτες πρωτοκόλλων (μεταφορές MCP, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Δοκιμές συμβατότητας οικοσυστήματος
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Πύλη κάλυψης: 60% εντολών/γραμμών/συναρτήσεων/κλάδων
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Έλεγχος lint + μορφοποίησης
+# Lint + format check
 npm run lint
 npm run check
 
-# Ελεγχόμενη δοκιμή smoke πραγματικών upstream συνδυασμών (απαιτεί πρόσβαση VPS + πραγματικές πιστώσεις παρόχων)
-# Καλεί ΠΡΑΓΜΑΤΙΚΟΥΣ παρόχους — έχει μικρό κόστος. Δεν εκτελείται ΠΟΤΕ στο CI. Παραλείπεται καθαρά χωρίς την πύλη.
-# Απαιτεί: πρόσβαση ssh root@192.168.0.15 (φορτώνει ένα στιγμιότυπο DB μόνο για ανάγνωση από το VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Ζωντανή δοκιμή smoke VPS φάσης 3 — απλά script Node ESM, καλούν απευθείας τον ζωντανό διακομιστή .15.
-# Απαιτεί: πρόσβαση ssh root@192.168.0.15 (οι συνδυασμοί δημιουργούνται/καταργούνται μέσω SSH sqlite).
-# Καλεί ΠΡΑΓΜΑΤΙΚΟΥΣ παρόχους (μικρό κόστος). Δημιουργεί/διαγράφει μόνο συνδυασμούς __live_test__*. Δεν εκτελείται ΠΟΤΕ στο CI.
-# REQUIRE_API_KEY=false στο .15, οπότε δεν απαιτείται κλειδί API, αλλά λαμβάνει υπόψη τα COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY αν έχουν οριστεί.
-npm run test:combo:live:vps              # 7 σενάρια HTTP (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # προσθέτει ένα πραγματικό σενάριο failover μεταξύ παρόχων (8 συνολικά)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
 Σημειώσεις κάλυψης:
 
-- Το `npm run test:coverage` μετρά την κάλυψη του πηγαίου κώδικα για την κύρια σουίτα δοκιμών μονάδας, εξαιρεί το `tests/**` και περιλαμβάνει το `open-sse/**`
-- Τα αιτήματα ενσωμάτωσης πρέπει να διατηρούν την πύλη κάλυψης σε **60%+** για εντολές/γραμμές/συναρτήσεις/κλάδους
-- Αν ένα PR αλλάζει κώδικα παραγωγής στα `src/`, `open-sse/`, `electron/` ή `bin/`, πρέπει να προσθέτει ή να ενημερώνει αυτοματοποιημένες δοκιμές στο ίδιο PR
-- Το `npm run coverage:report` εμφανίζει τη λεπτομερή αναφορά ανά αρχείο από την πιο πρόσφατη εκτέλεση κάλυψης
-- Το `npm run test:coverage:legacy` διατηρεί την παλαιότερη μέτρηση για ιστορική σύγκριση
-- Ανατρέξτε στο `docs/ops/COVERAGE_PLAN.md` για τον σταδιακό οδικό χάρτη βελτίωσης της κάλυψης
+- `npm run test:coverage` διαγράφει `coverage/` πριν εκτελέσει `c8`. Μετρά την κάλυψη πηγής για τη δοκιμαστική σουίτα κύριας μονάδας, εξαιρεί `tests/**` και περιλαμβάνει `open-sse/**`.
+- Τα αιτήματα έλξης πρέπει να διατηρούν την πύλη κάλυψης ανοιχτή** 60%+** statements/lines/functions/branches
+- Εάν ένα PR αλλάξει τον κωδικό παραγωγής σε `src/`, `open-sse/`, `electron/` ή `bin/`, πρέπει να προσθέσει ή να ενημερώσει αυτοματοποιημένες δοκιμές στο ίδιο PR
+- `npm run coverage:report` εκτυπώνει τη λεπτομερή αναφορά αρχείο προς αρχείο από την τελευταία εκτέλεση κάλυψης
+- `npm run test:coverage:legacy` διατηρεί την παλαιότερη μέτρηση για ιστορική σύγκριση
+- Δείτε `docs/ops/COVERAGE_PLAN.md` για τον οδικό χάρτη βελτίωσης σταδιακής κάλυψης
 
-### Απαιτήσεις αιτήματος ενσωμάτωσης
+### Απαιτήσεις αιτήματος έλξης
 
-Πριν ανοίξετε ένα PR, χρησιμοποιήστε τη
-[Χρυσή Διαδρομή Συνεισφοράς](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) για να εκτελέσετε τον εστιασμένο κύκλο για
-ό,τι αλλάξατε. Η πλήρης σουίτα δοκιμών μονάδας (4 τμήματα CI), το Vitest, η πύλη κάλυψης **60%+** και
-το build παραγωγής είναι ευθύνη του CI — η τοπική εκτέλεσή τους δεν προσθέτει πληροφορίες που δεν θα
-σας δώσουν ήδη οι έλεγχοι του PR και, σε μικρότερα μηχανήματα, μπορεί να εξαντλήσει τους πόρους του συστήματος (#8084):
+Πριν ανοίξετε ένα PR, χρησιμοποιήστε το [Χρυσό Μονοπάτι Συνεισφοράς](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) για να εκτελέσετε τον εστιασμένο βρόχο για αυτό που αλλάξατε. Η πλήρης σουίτα μονάδας (4 CI shards), Vitest, το** 60%+** πύλη κάλυψης και η κατασκευή παραγωγής είναι ευθύνη του CI— Η λειτουργία τους τοπικά δεν προσθέτει κανένα σήμα που δεν θα σας δώσουν ήδη οι έλεγχοι PR και σε μικρότερα μηχανήματα μπορεί να κορεστεί ο κεντρικός υπολογιστής (#8084):
 
-- Εκτελέστε τα αρχεία δοκιμών που καλύπτουν την αλλαγή σας: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Εκτελέστε το `npm run lint`
-- Συμπεριλάβετε ή ενημερώστε αυτοματοποιημένες δοκιμές στο ίδιο PR κάθε φορά που αλλάζει κώδικας παραγωγής
-- Σε αρχεία `node:test`, τοποθετήστε κάθε `await` ανώτατου επιπέδου (όπως `await import(...)`) πριν από το πρώτο `test()` / `describe()`: με το `--test-force-exit`, οι δοκιμές που καταχωρίζονται μετά από αυτό μπορεί σιωπηρά να μην εκτελεστούν ποτέ (#18045· επιβάλλεται από το `npm run check:test-tla-order`)
-- Συμπεριλάβετε στην περιγραφή του PR τα αρχεία δοκιμών που άλλαξαν ή προστέθηκαν, όταν έχει αλλάξει κώδικας παραγωγής
-- Ελέγξτε το αποτέλεσμα του SonarQube στο PR όταν τα μυστικά του έργου έχουν ρυθμιστεί στο CI
+- Εκτελέστε τα δοκιμαστικά αρχεία που καλύπτουν την αλλαγή σας: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Εκτελέστε `npm run lint`
+- Συμπεριλάβετε ή ενημερώστε αυτοματοποιημένες δοκιμές στο ίδιο PR κάθε φορά που αλλάζει ο κώδικας παραγωγής
+- Σε αρχεία `node:test`, βάλτε κάθε `await` ανώτατου επιπέδου (όπως `await import(...)`) πριν από το πρώτο `test()` / `describe()`: κάτω από `--test-force-exit`, οι δοκιμές που έχουν καταχωρηθεί αφού δεν μπορούν ποτέ να εκτελεστούν αθόρυβα (#18045; επιβάλλεται από `npm run check:test-tla-order`)
+- Συμπεριλάβετε τα τροποποιημένα ή προστιθέμενα αρχεία δοκιμής στην περιγραφή PR όταν άλλαξε ο κώδικας παραγωγής
+- Ελέγξτε το αποτέλεσμα SonarQube στο PR όταν τα μυστικά του έργου έχουν ρυθμιστεί στο CI
 
-Τρέχουσα κατάσταση δοκιμών: **122 αρχεία δοκιμών μονάδας** που καλύπτουν:
+Τρέχουσα κατάσταση δοκιμής:** 122 αρχεία δοκιμής μονάδων** κάλυμμα:
 
-- Μεταφραστές παρόχων και μετατροπή μορφών
-- Περιορισμό ρυθμού, circuit breaker και ανθεκτικότητα
-- Σημασιολογική cache, idempotency και παρακολούθηση προόδου
-- Λειτουργίες βάσης δεδομένων και σχήμα (21 μονάδες DB)
-- Ροές OAuth και έλεγχο ταυτότητας
-- Επικύρωση endpoint API (Zod v4)
-- Εργαλεία διακομιστή MCP και επιβολή scope
-- Συστήματα Memory και Skills
+- Μεταφραστές παρόχου και μετατροπή μορφής
+- Περιορισμός ρυθμού, διακόπτης κυκλώματος και ελαστικότητα
+- Σημασιολογική κρυφή μνήμη, ανικανότητα, παρακολούθηση προόδου
+- Λειτουργίες και σχήμα βάσης δεδομένων (21 ενότητες DB )
+- ροές OAuth και έλεγχος ταυτότητας
+- επικύρωση τελικού σημείου API (Zod v4)
+- Εργαλεία διακομιστή MCP και επιβολή εύρους
+- Συστήματα μνήμης και δεξιοτήτων
 
 ---
 
@@ -400,6 +382,32 @@ docs/
 
 ---
 
+## Διορθώστε ένα δωρεάν πρόγραμμα σε 10 λεπτά
+
+1. Ανοίξτε την επίσημη σελίδα του παρόχου. Αντιγράψτε την πρόταση ή το πεδίο JSON που δείχνει την αλλαγή.
+2. Βρείτε τη σειρά στο `open-sse/config/freeModelCatalog.data.ts`. Ενημερώστε `monthlyTokens`, `freeType` ή IDs όπως απαιτείται. Ενημερώστε το σχόλιο `// evidence:` με το URL, την ημερομηνία και την προσφορά. Ορίστε `FREE_CATALOG_CURATED_AT` στην ημερομηνία που ελέγξατε την πηγή.
+3. Για μια σειρά που εξακολουθεί να παρέχει δωρεάν πρόσβαση, εκτελέστε το βοηθητικό πρόγραμμα με τον ενημερωμένο πάροχο και το μοντέλο IDs και την επίσημη πηγή URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Προσθέστε το JSON στον πίνακα `evidence` στο `config/quality/free-catalog-evidence.json`, αντικαθιστώντας οποιαδήποτε καταχώρηση για αυτήν τη σειρά. Συμπληρώστε κάθε `TODO` με το απόσπασμα πηγής, εάν ζητηθεί, μια περίληψη, τους περιορισμούς και το όνομά σας ή τη λαβή GitHub. Αφαιρέστε το παλιό κλειδί της σειράς από `debt` εάν υπάρχει. Καταργήστε παλιές εγγραφές για το μοντέλο IDs που καταργήθηκαν, μετονομάστηκαν ή επισημάνθηκαν `discontinued`.
+
+4. Στο ίδιο PR, ενημερώστε το probe του παρόχου στο `scripts/quality/catalog-drift/manifest.json`. Ενημερώστε την αναμενόμενη φράση ή τον ισχυρισμό JSON, `excerpt.sha256_16` και `backs` ανάλογα με την περίπτωση. Προσθέστε έναν ανιχνευτή εάν ο πάροχος δεν έχει κανένα. Χρησιμοποιήστε ένα δημόσιο GET σε μια σελίδα ή API στον τομέα του ίδιου του παρόχου. Εάν η σημερινή πηγή έρχεται σε αντίθεση με τον κατάλογο και η επιδιόρθωση πρέπει να περιμένει, μην αλλάξετε `backs` για να το κρύψετε. Πες το στο τεύχος και στην περιγραφή PR. Εάν ο ανιχνευτής εξακολουθεί να ανιχνεύει την ίδια αλλαγή μετά το κλείσιμο ενός ζητήματος όπως έχει ολοκληρωθεί, ο ανιχνευτής σχολιάζει ότι ο ανιχνευτής εξακολουθεί να βλέπει την παλιά γραμμή βάσης.
+5. Εκτελέστε και τους δύο ελέγχους.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Ανοίξτε το PR και προσθέστε `Closes #<issue>` στην περιγραφή του.
+
+[Αναφέρετε μια αλλαγή σε ένα δωρεάν πρόγραμμα](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Όταν είναι ενεργοποιημένη η εγγραφή προβλημάτων, ο ημερήσιος ανιχνευτής ανοίγει ζητήματα `catalog-drift` που μπορεί να βρει ο καθένας.
+
+---
+
 ## Λίστα ελέγχου Pull Request
 
 - [ ] Οι δοκιμές ολοκληρώνονται επιτυχώς (`npm test`)
@@ -431,8 +439,8 @@ docs/
 
 ## Λήψη βοήθειας
 
-- **Αρχιτεκτονική**: Δείτε το [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Αναφορά API**: Δείτε το [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Τεκμηρίωση ασφαλείας**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Τεκμηρίωση λειτουργίας**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Ζητήματα**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Αρχιτεκτονική** : Βλέπε [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Αναφορά** : Βλέπε [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Έγγραφα ασφαλείας** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Έγγραφα λειτουργιών** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Θέματα** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

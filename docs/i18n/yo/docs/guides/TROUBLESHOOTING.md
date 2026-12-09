@@ -96,52 +96,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## Ìkìlọ̀ pé a ti Dí npm install-scripts (fífìsórí ẹ̀rọ lápapọ̀)
+## Awọn iwe afọwọkọ npm Ikilọ Idilọwọ (fifi sori ẹrọ agbaye)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Nígbà tí o bá ń ṣiṣẹ́ `npm install -g omniroute`, àwọn ẹ̀yà npm tuntun (v11+ àti v12+) máa ń dí àwọn script àyíká-ìgbésí-ayé package láìyípadà, wọ́n sì máa ń ṣàfihàn ìkìlọ̀ install-scripts:
-
-```
-npm warn install-scripts Àwọn package 7 ní àwọn install script tí a dí nítorí pé allowScripts kò bo wọ́n:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Ṣé a lè kọ etí dídi sí ìkìlọ̀ yìí?
-
-**Ní apá kan, ṣùgbọ́n a kò gbani nímọ̀ràn láti ṣiṣẹ́ láìsí àwọn script.** OmniRoute ní àwọn ọ̀nà àfidípò tí kò ní fa ìdálẹ́kun: bí a kò bá lè gbé àwọn binding `better-sqlite3` abinibi láti inú bundle adádúró, application náà yóò lo àwọn driver àfidípò bíi `node:sqlite` tàbí `sql.js` (wo [Ìyanjú SQLite Nígbà Ìṣiṣẹ́](../ops/SQLITE_RUNTIME.md)). Server náà yóò ṣì bẹ̀rẹ̀, ṣùgbọ́n lílo àwọn àfidípò WASM bíi `sql.js` máa ń pa ipò SQLite WAL (Write-Ahead Logging) kí ó sì mú kí ìlò memory àti iṣẹ́ ìmúdọ́gba disk pọ̀ sí i.
-
-### Àwọn script wo ni a nílò gan-an?
-
-Kì í ṣe gbogbo àwọn script tí a dí ni ó ṣe pàtàkì fún ṣiṣiṣẹ́ OmniRoute:
-
-- **Pàtàkì (`omniroute`, `better-sqlite3`):** OmniRoute ń ṣiṣẹ́ láti inú bundle application Next.js adádúró (`dist/`). Nígbà fífìsórí ẹ̀rọ, npm máa ń gba driver SQLite abinibi tó bá host náà mu kalẹ̀ tàbí kó ṣàkójọ rẹ̀ sínú `node_modules/better-sqlite3/` ti ìpele òkè. Lẹ́yìn náà, script `postinstall` ti OmniRoute (`scripts/build/postinstall.mjs`) máa ń ṣàyẹ̀wò àwọn binary tó bá host náà mu, ó sì máa ń da wọ́n kọ sínú `dist/node_modules/` kí server adádúró náà lè wọlé sí wọn. Bí a bá dí script postinstall ti `omniroute`, a ó fo ìgbésẹ̀ dídàkọ yìí.
-- **Àṣàyàn/alágbélégbè (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Ìwọ̀nyí jẹ́ àwọn olùrànlọ́wọ́ ìkọ́lé, irinṣẹ́ àkíyèsí ìyípadà, tàbí irinṣẹ́ ibi ìpamọ́ kọ́kọ́rọ́ system. Gígbaniláyè wọn máa ń dènà àwọn ìkìlọ̀ ìkọ́lé, ṣùgbọ́n a kò nílò wọn fún iṣẹ́ ìdarí ipa-ọ̀nà pàtàkì.
-- **Tí a yọ kúrò (`onnxruntime-node`):** Èyí jẹ́ dependency àṣàyàn fún àwọn embedding AI abẹ́lẹ̀, a kò sì **nílò** rẹ̀ kí OmniRoute lè ṣiṣẹ́. Script postinstall rẹ̀ máa ń gba nǹkan bí 300MB àwọn asset CUDA láti NuGet; má ṣe fi í sínú àtòjọ ìgbaniláyè àyàfi bí o bá pinnu ní pàtó láti lo ìmúṣẹ́kánkán ONNX abẹ́lẹ̀ lórí hardware tó ṣe àtìlẹ́yìn.
-
-### Àtúnṣe tí a dábàá
-
-Láti gba àwọn install script tí a nílò láàyè nígbà fífìsórí ẹ̀rọ lápapọ̀ àti láti mú àwọn ìkìlọ̀ dákẹ́, fi `--allow-scripts` ránṣẹ́ fún OmniRoute àti àwọn dependency abinibi rẹ̀:
+Awọn ẹya npm tuntun le kilọ nipa awọn ìkọ igbẹkẹle dina. Fi sori ẹrọ pẹlu awọn aṣayan Syeed ṣiṣẹ ati awọn idinamọ igbesi aye.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Ní ọ̀nà míì, láti ṣètò èyí lọ́nà tó dúró ṣinṣin fún gbogbo fífìsórí ẹ̀rọ lápapọ̀ lórí account aṣàmúlò rẹ:
+`better-sqlite3.serverReady` ninu awọn ijabọ abajade iwadii boya olupin le gbe `better-sqlite3` lati fifi sori ẹrọ npm, ṣii `:memory:`, ati pari ibeere kan. Package ti a tẹjade ṣe ipinnu awọn igbẹkẹle lati `node_modules` ti olumulo. Isopọ wreq ti o baamu de bi yiyan pẹpẹ.
+
+### Awọn iwe-ẹri ti o wa ninu keychain eto
+
+Ti o ba ti lo keychain tẹlẹ fun awọn iwe-ẹri CLI, mura asopọ `keytar@7.9.0` ti a fi sori ẹrọ ṣaaju lilo awọn aaye wọnyẹn:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Ṣàyẹ̀wò fífìsórí ẹ̀rọ rẹ
-
-Lẹ́yìn fífìsórí ẹ̀rọ, ṣiṣẹ́ irinṣẹ́ àyẹ̀wò àìlera tí ó wà nínú rẹ̀ láti rí i dájú pé àwọn binding abinibi àti àyíká ìṣiṣẹ́ wà ní ipò tó dára:
+Iṣiṣẹ ibaramu ti ko boju mu le mu iṣaju keytar lati GitHub ni ita ayẹwo-iduroṣinṣin package npm. Ti iṣaju ko ba si, kio keytar le lo ẹwọn irinṣẹ agbegbe kan. Ni npm 12, o le dipo jade sinu ẹya ti a ṣe atunyẹwo lakoko fifi sori ẹrọ agbaye.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Iyan ONNX CPU asiko isise
+
+Apo ONNX pẹlu awọn alakomeji CPU rẹ. Lori awọn idasilẹ npm agbalagba pẹlu ṣiṣe awọn igbesi aye, kio Linux x64 ONNX le gbiyanju igbasilẹ CUDA lati NuGet. npm le ju ẹwọn igbẹkẹle iyan silẹ ti kio ba kuna. Tun fi sori ẹrọ pẹlu `--ignore-scripts --include=optional` lati lo akoko asiko-ṣiṣe CPU ti kojọpọ. Ti o ba nilo lati ṣe idanwo pẹlu awọn igbesi aye julọ ti nṣiṣe lọwọ, ṣeto oniyipada ayika `ONNXRUNTIME_NODE_INSTALL=skip` ṣaaju ṣiṣe npm.
+
+ONNX asiko isise 1.30.0 ni awọn asopọ CPU fun Linux glibc ati Windows lori x64 ati arm64, ati macOS lori apa64. Intel macOS, Linux musl, ati Android/Termux wa ni ita ti ṣeto alakomeji CPU. funmorawon LLMLingua kuna ṣiṣi ti akoko asiko ayanmọ ko si. Olupin mojuto ati wreq le ṣiṣẹ ni ominira.
+
+### Lati ibi isanwo orisun
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Ibi isanwo ṣe idinamọ awọn kio igbesi aye nipasẹ aiyipada. `setup:dev` mura awọn irinṣẹ dev ti a ṣe atunyẹwo, ṣe ifọwọsi awọn igbẹkẹle abinibi, muṣiṣẹpọ `.env` lati `.env.example`, ati fi awọn iwọ Git sori ẹrọ.
 
 ---
 
@@ -184,83 +179,49 @@ Tun OmniRoute bẹ̀rẹ̀ lẹ́yìn fífi í sórí ẹrọ, lẹ́yìn náà 
 
 ---
 
-## Àwọn Ìkìlọ̀ Èké Láti Ọ̀dọ̀ Antivirus
+## Antivirus Eke Rere
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG ya `README.md` sọ́tọ̀ pẹ̀lú `MD:HttpRequest-inf[Susp]`
+### Avast/AVG quarantine `README.md` pẹlu `MD:HttpRequest-inf[Susp]`
 
-**Èyí jẹ́ ìkìlọ̀ èké. Kò sí ohun tí ó ní àkóràn, kò sì sí ìgbésẹ̀ kankan tí a nílò.**
+**Eleyi jẹ a eke rere. Ko si ohun ti o ni akoran, ko si si igbese ti a beere.**
 
-Avast àti AVG ń lo ìlànà heuristic kan tí ń ṣàmì sí àwọn fáìlì plain-text/Markdown tí ó ní ọ̀pọ̀
-ìjápọ̀ tí ó dà bí ìbéèrè HTTP. `README.md` ti OmniRoute wà nínú package npm (a
-ṣe àkójọ rẹ̀ nínú `package.json` → `files`), nítorí náà ó máa ń dé sí `node_modules/omniroute/README.md` nígbà
-ìfiṣọ́pọ̀ àgbáyé — ó sì ní àpẹẹrẹ `http://localhost:20128/...` bíi ~15 (àwọn endpoint MCP
-HTTP/SSE, URL A2A `.well-known`, àti àwọn àpẹẹrẹ `curl`). Ìpọ̀n-ọn àwọn ìjápọ̀ yẹn
-ti tó láti mú heuristic náà ṣiṣẹ́.
+Avast ati AVG nṣiṣẹ heuristic ti o ṣe asia awọn faili plain-text/Markdown ti o ni ọpọlọpọ awọn ọna asopọ wiwa-ibeere HTTP ninu. OmniRoute's `README.md` awọn ọkọ inu apo npm (o wa ni akojọ si `package.json` → `files`), nitorina o gbe ni `node_modules/omniroute/README.md` lori fifi sori — agbaye ati pe o ni awọn apẹẹrẹ ~ 15 `http://localhost:20128/...` (awọn aaye ipari MCP HTTP/SSE, A2A `.well-known` URL, ati awọn snippets `curl` ). Iwọn ọna asopọ yẹn ti to lati rin irin ajo heuristic naa.
 
-Bí èyí bá ṣẹ̀ṣẹ̀ bẹ̀rẹ̀ láìpẹ́ yìí: irú fáìlì náà kò yí padà. Tábìlì àwọn
-endpoint inú README ti pọ̀ sí i (a fi MCP HTTP + SSE + A2A kún un), bẹ́ẹ̀ sì ni àwọn àpẹẹrẹ `curl` tún pọ̀ sí i, èyí tí ó
-mú un kọjá ààlà náà.
+Ti eyi ba bẹrẹ laipẹ: faili ko yipada ni iru. README naa dagba tabili awọn aaye ipari rẹ (MCP HTTP + SSE + A2A ni a ṣafikun) ati awọn apẹẹrẹ `curl` diẹ sii, eyiti o ti i kọja iloro.
 
-Fáìlì náà jẹ́ àkọsílẹ̀ aláìṣiṣẹ́ tí kò ní àkóónú tí a lè ṣiṣẹ́ rárá. O lè dá a padà láìléwu
-láti quarantine.
+Faili naa jẹ iwe inert pẹlu akoonu ṣiṣiṣẹ ti odo. O le mu pada lailewu lati quarantine.
 
-**Ohun tí o yẹ kí o ṣe:**
+**Kin ki nse:**
 
-1. **Dá àwọn ìfitónilétí dúró** — yọ directory ìfiṣọ́pọ̀ náà kúrò nínú ìṣàyẹ̀wò antivirus rẹ
-   (Avast: Settings → Exceptions), nípa fífi path `node_modules` àgbáyé rẹ àti/tàbí
-   directory data OmniRoute (`~/.omniroute/`) kún un.
-2. **Jábọ̀ ìkìlọ̀ èké náà** — <https://www.avast.com/false-positive-file-form.php>,
-   kí o sì so `README.md` tí a yà sọ́tọ̀ mọ́ ọn. Èyí ni àtúnṣe tí ó ń ran gbogbo ènìyàn lọ́wọ́, nítorí
-   heuristic olùpèsè náà ló ń fèsì ju bó ṣe yẹ lọ sí fáìlì ọ̀rọ̀ kan.
+1. **Duro awọn iwifunni** — yọkuro ilana ilana fifi sori ẹrọ ninu ọlọjẹ rẹ (Avast: Awọn imukuro → Eto), ṣafikun ọna `node_modules` agbaye rẹ and/or awọn OmniRoute data dir (`~/.omniroute/`).
+2. **Jabo awọn eke rere** — <https://www.avast.com/false-positive-file-form.php>, somọ `README.md` ti a ya sọtọ. Eyi ni atunṣe ti o ṣe iranlọwọ fun gbogbo eniyan, niwọn bi o ti jẹ aibikita heuristic ti olutaja si faili ọrọ kan.
 
-**Ìdí tí a kò fi “ṣe àtúnṣe” èyí ní ẹ̀gbẹ́ tiwa:** gbogbo àwọn àpẹẹrẹ náà jẹ́ `http://localhost`, àti pé
-localhost kò lè jẹ́ `https` láìsí ìṣòro ìwé-ẹ̀rí tí ẹni fúnra rẹ̀ fọwọ́ sí. Yíyí àwọn àkọsílẹ̀ náà bàjẹ́ láti
-yẹra fún heuristic olùpèsè kan yóò ṣe gbogbo òǹkàwé níṣe láti lè tẹ́ àṣìṣe scanner kan lọ́rùn.
+**Kini idi ti a ko “tunṣe” eyi ni ẹgbẹ wa:** awọn apẹẹrẹ jẹ gbogbo `http://localhost`, ati pe localhost ko le jẹ `https` laisi ikọlu iwe-ẹri ti ara ẹni. Ṣiṣakoṣo awọn iwe aṣẹ lati yago fun heuristic olutaja kan yoo ṣe ipalara fun gbogbo oluka lati ni itẹlọrun kokoro ọlọjẹ kan.
 
-### Kaspersky ṣàmì sí app Desktop gẹ́gẹ́ bí `PDM:Trojan.Win32.Generic`
+### Kaspersky ṣe asia ohun elo Desktop bi `PDM:Trojan.Win32.Generic`
 
-**Èyí jẹ́ ìkìlọ̀ èké láti ọ̀dọ̀ heuristic ìhùwàsí. Kò sí ohun tí ó ní àkóràn.** Àkọ́kọ́ ọ̀rọ̀ `PDM:`
-ti Kaspersky túmọ̀ sí pé ìpinnu náà wá láti inú Proactive Defense Module (System Watcher) rẹ,
-èyí tí ń ṣe ìdájọ́ ohun tí installer náà _ṣe_ dípò fífi í wé malware tí a ti mọ̀. Nígbà
-tí ó bá ṣiṣẹ́, Kaspersky máa ń “yí gbogbo ìfiṣọ́pọ̀ náà padà sẹ́yìn” — yóò pa àwọn fáìlì tí ó ti
-kọ sílẹ̀ rẹ́ — nítorí náà app náà yóò bàjẹ́ tàbí kò ní sí mọ́.
+**Eyi jẹ idaniloju eke lati inu heuristic ihuwasi. Ko si ohun ti o ni akoran.** Kaspersky's `PDM:` ìpele tumọ si idajo naa wa lati Module Aabo Proactive (System Watcher), eyiti o ṣe idajọ kini insitola _does_ dipo ki o baamu si malware ti a mọ. Nigbati o ba tan, Kaspersky "yipo pada" gbogbo fifi sori — piparẹ awọn faili ti o ti kọ — tẹlẹ ki ohun elo naa dopin bajẹ tabi sonu.
 
-Àwọn fáìlì tí ó ṣàmì sí jẹ́ àwọn apá déédéé ti àwọn dependency open-source tí a ti kéde, tí a sì kó pọ̀ mọ́
-app desktop náà, fún àpẹẹrẹ:
+Awọn faili ti o ṣe asia jẹ awọn apakan iṣura ti ikede, awọn igbẹkẹle orisun-ìmọ ti a ṣajọpọ pẹlu ohun elo tabili tabili, fun apẹẹrẹ:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` àti
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), library ìṣiṣẹ́ browser
-  láìfọwọ́ṣe tí a ń lò fún wíwọlé provider láti inú app àti chat tí browser ń ṣe àtìlẹ́yìn fún.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — native binding `wreq-js` tí a ti so mọ́ ẹ̀dà kan pàtó, tí a ń lò fún HTTP tí ó ní ìdánimọ̀ browser lórí àwọn provider
-  web-cookie (`<arch>` jẹ́ `x64` tàbí `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ati `workerProcessEntry.js` — [Playwright](https://playwright.dev), ile-ikawe ẹrọ aṣawakiri-adaaṣe ti a lo fun iwọle olupese iṣẹ inu ohun elo ati iwiregbe ti o ni atilẹyin aṣawakiri.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — ṣonṣo `wreq-js` abinibi abuda ti a lo fun HTTP titẹ ikawe aṣawakiri lori awọn olupese kuki wẹẹbu (`<arch>` jẹ `x64` tabi `arm64`).
 
-**Ìdí tí ó fi ń ṣiṣẹ́:** installer Windows náà **kò tíì ní ìfọwọ́sí kóòdù**, nítorí náà installer NSIS
-tí kò ní ìfọwọ́sí kò ní òkìkí kankan, àwọn heuristic ìhùwàsí sì máa ń ṣiṣẹ́ pẹ̀lú ìmúná tó ga jù lọ. Nígbà tí èyí
-bá darapọ̀ mọ́ native DLL tí a kó sínú rẹ̀ àti ọgọ́rọ̀ọ̀rún fáìlì `.js` tí a kọ sí abẹ́
-`%LOCALAPPDATA%\Programs\OmniRoute` (tí ó fi mọ́ àwọn directory package tí hash wà lẹ́yìn orúkọ wọn láti inú
-build standalone Next.js), ó ti tó láti mú heuristic náà ṣiṣẹ́. A ti gbero ìfọwọ́sí kóòdù;
-títí tí a ó fi ṣe é, àwọn release tuntun lè tún fa èyí.
+**Kini idi ti ina:** insitola Windows ni** ko sibẹsibẹ koodu-wole** , nitorina insitola NSIS ti a ko fowo si ni orukọ odo ati awọn heuristics ihuwasi nṣiṣẹ ni ibinu ti o pọju. Ni idapọ pẹlu DLL abinibi ti a ṣajọpọ ati awọn ọgọọgọrun ti awọn faili `.js` ti a kọ labẹ `%LOCALAPPDATA%\Programs\OmniRoute` (pẹlu awọn ilana idii-suffixed hash lati kọ iduro Next.js ), iyẹn ti to lati rin irin ajo heuristic. Iforukọsilẹ koodu ti gbero; titi o fi de, awọn idasilẹ tuntun le tun ṣe eyi.
 
-**Ohun tí o yẹ kí o ṣe:**
+**Kin ki nse:**
 
-1. **Kọ́kọ́ ṣàyẹ̀wò download rẹ** (èyí yóò fi dájú pé a kò yí fáìlì náà padà lọ́nà àìtọ́). Release kọ̀ọ̀kan máa ń tẹ̀jáde
-   `latest.yml`, tí field `sha512` rẹ̀ (base64) ń bo installer `OmniRoute.Setup.<version>.exe`.
-   Nínú PowerShell, láti inú folder tí installer náà wà:
+1. **Jẹrisi igbasilẹ rẹ ni akọkọ** (ofin jade a tampered faili). Gbogbo itusilẹ ṣe atẹjade `latest.yml`, eyiti aaye `sha512` (base64) ni wiwa insitola `OmniRoute.Setup.<version>.exe`. Ni PowerShell, lati folda ti o ni insitola ninu:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Output náà gbọ́dọ̀ bá `latest.yml` → `sha512` mu. Bí kò bá bá a mu, pa fáìlì náà rẹ́, kí o sì
-   tún ṣe download láti [ojú-ìwé àwọn release GitHub](https://github.com/diegosouzapw/OmniRoute/releases) nìkan.
-2. **Dá a padà + yọ ọ́ kúrò nínú ìṣàyẹ̀wò** — dá àwọn ohun tí a yí padà sẹ́yìn padà láti quarantine, kí o sì fi exclusion kan
-   fún `%LOCALAPPDATA%\Programs\OmniRoute` kún un (Kaspersky → Settings → Threats and Exclusions),
-   lẹ́yìn náà tún fi í sọ́pọ̀.
-3. **Jábọ̀ ìkìlọ̀ èké náà** — <https://opentip.kaspersky.com/>. Àwọn ìròyìn FP
-   tí àwọn olumulo fi ránṣẹ́ máa ń mú kí fífi sí allowlist yára sí i ní tòótọ́.
+   Iṣẹjade gbọdọ baramu `latest.yml` → `sha512`. Ti ko ba ṣe bẹ, paarẹ faili naa ki o tun ṣe igbasilẹ nikan lati [oju-iwe awọn idasilẹ GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Mu pada + ifesi** — mu pada awọn nkan ti a ti yiyi pada lati ipinya ati ṣafikun iyasoto fun `%LOCALAPPDATA%\Programs\OmniRoute` (Awọn Eto Kaspersky → → Awọn Irokeke ati Awọn imukuro), lẹhinna tun fi sii.
+3. **Jabo awọn eke rere** — <https://opentip.kaspersky.com/>. Awọn ijabọ FP ti olumulo ti fi silẹ ni tootọ mu kikojọ gbigba laaye.
 
 ---
 
@@ -295,55 +256,30 @@ títí tí a ó fi ṣe é, àwọn release tuntun lè tún fa èyí.
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Nitori:** npm v11 (firanṣẹ pẹlu Node.js 24 +) awọn bulọọki fi awọn iwe afọwọkọ sori ẹrọ fun awọn igbẹkẹle iyan nipasẹ aiyipada. Niwọn igba ti `better-sqlite3` ti wa ni atokọ ni `optionalDependencies` ati pe o nilo akojọpọ abinibi (`node-gyp rebuild`), npm fi ipalọlọ fo rẹ.
+Apo iyan le sonu ti fifi sori ẹrọ ti yọkuro awọn igbẹkẹle iyan. Iṣatunṣe iṣatunṣe nkan elo wa ninu package `better-sqlite3` fun pẹpẹ ti o ni atilẹyin ati faaji.
 
-**Awọn aami aisan:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Olupin ipadanu lori ibẹrẹ pẹlu `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` fihan "Ko si iru faili tabi ilana"
-- `npm ls better-sqlite3` fihan `(empty)`
+Ti package ti o nireti ba ti fi sori ẹrọ ati ibeere abinibi rẹ kuna, da olupin duro ki o si ṣiṣẹ `omniroute runtime repair`. Eyi n ṣiṣẹ itumọ orisun atunwo inu package SQLite ti a fi sori ẹrọ ati ṣayẹwo abuda abajade. Itumọ orisun nilo kikọ iraye si package yẹn, ohun elo irinṣẹ C ++ kan, ati awọn akọle Node.js. Lori Termux, fi sori ẹrọ awọn irinṣẹ ikọle agbegbe (`pkg install python clang make`) ṣaaju ki o to beere atunṣe.
 
-**Ṣe atunṣe:**
-
-1. Fọwọsi awọn iwe afọwọkọ fifi sori ẹrọ ki o tun fi sii:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Tabi fi sori ẹrọ ti a ti kọ tẹlẹ pẹlu ọwọ:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Jẹrisi pe o ṣiṣẹ: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
+OmniRoute le ṣubu si awọn awakọ SQLite miiran ti o wa. Wo [ipinnu akoko ṣiṣe SQLite](../ops/SQLITE_RUNTIME.md) fun aṣẹ-pada sẹhin.
 
 ### macOS: `dlopen` / "bibẹ ko wulo faili mach-o"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Nitori:** Lẹhin `npm install -g omniroute` agbaye kan, alakomeji `better-sqlite3` inu package le ti ṣe akojọpọ fun faaji ti o yatọ tabi Node.js ABI ju ohun ti n ṣiṣẹ ni agbegbe. Eyi jẹ wọpọ lori macOS (mejeeji Apple Silicon ati Intel) nigbati alakomeji ti a ti kọ tẹlẹ ko baamu agbegbe rẹ.
-
-**Awọn aami aisan:**
-
-- Olupin kuna lẹsẹkẹsẹ ni ibẹrẹ pẹlu aṣiṣe `dlopen`
-- Aṣiṣe ni `slice is not valid mach-o file` ninu
-- Apẹẹrẹ ni kikun:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Ṣe atunṣe — fun agbegbe agbegbe rẹ (ko si idinku Node.js ti o nilo):**
+Asopọmọra lati ọna faaji CPU ti o yatọ le kuna pẹlu `slice is not valid mach-o file`. Lo faaji Node.js kanna fun fifi sori ẹrọ ati sin. Lori Apple Silicon, ṣayẹwo `process.arch` ṣaaju fifi sori ẹrọ.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Akiyesi:** Eyi ṣe atunpo abuda abinibi lodi si ẹya Node.js agbegbe rẹ ati faaji CPU, ipinnu aiṣedeede alakomeji. Iwọn akoko asiko ti o ni atilẹyin ni ifowosi jẹ**`>=22.22.2 <23` tabi `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` ni `src/shared/utils/nodeRuntimeSupport.ts`, ni ibamu pẹlu aaye `package.json` `engines` ). Node.js 24.x LTS (Krypton) ati Node.js 26 ni atilẹyin ni kikun pẹlu `better-sqlite3` v12.x.
+Ti package SQLite ti o ti ṣe yẹ ba wa ati abuda ṣi kuna ibeere rẹ, fi sori ẹrọ Awọn irinṣẹ Laini Aṣẹ Xcode ati ṣiṣe `omniroute runtime repair`.
 
 ---
 
@@ -871,10 +807,10 @@ Awọn aami aisan diẹ sii:
 
 ---
 
-## Ṣé O Ṣì Dìmọ́lẹ̀?
+## Tun Di?
 
-- **Àwọn Ọ̀ràn GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Ìṣètò Ẹ̀rọ**: Wo [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) fún àlàyé inú
-- **Ìtọ́kasí API**: Wo [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) fún gbogbo àwọn endpoint
-- **Pánẹ́ẹ̀lì Ìlera**: Ṣàyẹ̀wò **Dashboard → Health** fún ipò ètò ní àkókò gidi
-- **Atúmọ̀ Èdè**: Lo **Dashboard → Translator** láti ṣàwárí àti ṣàtúnṣe àwọn ìṣòro ìgúnrégé
+- **GitHub awon oran** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Faaji** Wo [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) fun awọn alaye inu
+- **API Reference** : Wo [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) fun gbogbo awọn aaye ipari
+- **Dasibodu ilera** : Ṣayẹwo** Dasibodu → Health** fun gidi-akoko eto ipo
+- **Onitumọ** : Lo** Dasibodu → Onitumọ** lati ṣatunṣe awọn oran kika
