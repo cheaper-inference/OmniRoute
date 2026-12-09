@@ -4,10 +4,10 @@
 
 ---
 
-मालिकद्वारा गरिनुपर्ने कार्य। Settings → Branches → Add rule मार्फत लागू गर्नुहोस्, वा:
+मालिकको कारबाही। सेटिङहरू → शाखाहरू → थप्नुहोस् नियम मार्फत आवेदन दिनुहोस्, वा:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-यसले Scorecard Branch-Protection को स्कोर 0 बाट बढाउँछ। `enforce_admins:false` ले विद्यमान
-फर्वार्ड-मर्ज प्रवाहलाई प्रयोगयोग्य राख्छ; स्थिर भएपछि यसलाई `true` मा कडा बनाउनुहोस्।
+लिफ्ट स्कोरकार्ड शाखा-० बाट संरक्षण। `enforce_admins:false` अवस्थित फर्वार्ड-मर्ज प्रवाहलाई कार्ययोग्य राख्छ; एक पटक स्थिर `true` मा कस्नुहोस्।

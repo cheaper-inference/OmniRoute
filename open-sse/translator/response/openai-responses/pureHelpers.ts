@@ -215,12 +215,10 @@ export interface ResponsesWebSearchCall {
 export interface ResponsesWebSearchChunkEvidence {
   call?: ResponsesWebSearchCall;
   citations: ResponsesWebSearchHit[];
-  /**
-   * Id of a call that must be DROPPED: `output_item.added` announced it, but the
-   * matching `output_item.done` reported a non-completed status, so the search
-   * produced no evidence.
-   */
+  /** Id of a placeholder resolved by `output_item.done` as unfinished or a non-search action. */
   revokeCallId?: string;
+  /** Ids of placeholders resolved by the terminal snapshot as non-search actions. */
+  revokeCallIds?: string[];
 }
 
 function toRecord(value: unknown): Record<string, unknown> {
@@ -238,12 +236,11 @@ function toHit(value: unknown): ResponsesWebSearchHit | null {
   return title ? { url, title } : { url };
 }
 
-/** Normalize one `web_search_call` output item (or null when it has no usable id). */
-function toCall(callItem: unknown): ResponsesWebSearchCall | null {
-  const record = toRecord(callItem);
-  const id = typeof record.id === "string" ? record.id : "";
-  if (!id) return null;
-  const action = toRecord(record.action);
+/** Normalize a search action with a usable id. */
+function toCall(id: string, action: Record<string, unknown>): ResponsesWebSearchCall | null {
+  // Only a search is a search call: open_page / find_in_page read a page and carry no query. An
+  // action with no type is the older search shape.
+  if (action.type !== undefined && action.type !== "search") return null;
   const items: ResponsesWebSearchHit[] = [];
   if (Array.isArray(action.sources)) {
     for (const source of action.sources) {
@@ -251,7 +248,12 @@ function toCall(callItem: unknown): ResponsesWebSearchCall | null {
       if (hit) items.push(hit);
     }
   }
-  return { id, query: typeof action.query === "string" ? action.query : "", items };
+  // A batched search sends `queries[]`; `query` (the first or only one) wins when both exist.
+  const queries = Array.isArray(action.queries)
+    ? action.queries.filter((value): value is string => typeof value === "string")
+    : [];
+  const query = typeof action.query === "string" ? action.query : queries.join("; ");
+  return { id, query, items };
 }
 
 /** Normalize one `url_citation` annotation (or null for any other annotation type). */
@@ -271,17 +273,12 @@ function extractWebSearchCallItemEvidence(
   eventType: unknown,
   item: Record<string, unknown>
 ): ResponsesWebSearchChunkEvidence {
-  const empty: ResponsesWebSearchChunkEvidence = { citations: [] };
-  // Only a finished call is evidence of a search that actually ran. A call that
-  // failed/incomplete is not evidence — and it must REVOKE the call the
-  // `output_item.added` event already recorded, so no empty result pair is
-  // emitted for a search that never produced anything.
-  if (eventType === "response.output_item.done" && !isCompletedStatus(item.status)) {
-    const id = typeof item.id === "string" ? item.id : "";
-    return id ? { citations: [], revokeCallId: id } : empty;
-  }
-  const call = toCall(item);
-  return call ? { call, citations: [] } : empty;
+  const id = item.id;
+  if (typeof id !== "string" || !id) return { citations: [] };
+  const done = eventType === "response.output_item.done";
+  const call = !done || isCompletedStatus(item.status) ? toCall(id, toRecord(item.action)) : null;
+  if (call) return { call, citations: [] };
+  return done ? { citations: [], revokeCallId: id } : { citations: [] };
 }
 
 /** Every `url_citation` among the annotations of one message content part. */
@@ -302,20 +299,19 @@ function extractFinalResponseEvidence(
 ): ResponsesWebSearchChunkEvidence {
   const response = toRecord(payload.response);
   const output = Array.isArray(response.output) ? response.output : [];
-  const citations: ResponsesWebSearchHit[] = [];
-  let call: ResponsesWebSearchCall | null = null;
+  const evidence: ResponsesWebSearchChunkEvidence = { citations: [] };
   for (const value of output) {
     const outputItem = toRecord(value);
-    if (outputItem.type === "web_search_call") {
-      // Same rule as the incremental events: a call that never completed is
-      // not evidence of a search that ran.
-      if (!isCompletedStatus(outputItem.status)) continue;
-      call = toCall(outputItem) ?? call;
-    } else if (outputItem.type === "message" && Array.isArray(outputItem.content)) {
-      for (const part of outputItem.content) citations.push(...collectPartCitations(part));
+    if (outputItem.type === "message" && Array.isArray(outputItem.content)) {
+      for (const part of outputItem.content) evidence.citations.push(...collectPartCitations(part));
     }
+    const { id, type } = outputItem;
+    if (type !== "web_search_call" || typeof id !== "string" || !id) continue;
+    const call = toCall(id, toRecord(outputItem.action));
+    if (!call) (evidence.revokeCallIds ??= []).push(id);
+    else if (isCompletedStatus(outputItem.status)) evidence.call = call;
   }
-  return { ...(call ? { call } : {}), citations };
+  return evidence;
 }
 
 /**

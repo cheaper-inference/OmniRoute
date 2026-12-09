@@ -26,7 +26,7 @@ type SSEChoicePayload = {
   [key: string]: unknown;
 };
 
-type SSEJsonPayload = Record<string, unknown> & {
+export type SSEJsonPayload = Record<string, unknown> & {
   done?: boolean;
   choices?: SSEChoicePayload[];
 };
@@ -39,7 +39,7 @@ type GeminiStreamPart = Record<string, unknown> & {
 
 type SSEDataLineNormalizer = {
   hasPending: () => boolean;
-  normalize: (lines: string[]) => string[];
+  normalize: (lines: string[], final?: boolean) => string[];
 };
 
 type SSEEventPrefixBuffer = {
@@ -137,8 +137,12 @@ function extractSseDataLine(line: string): string | null {
   return trimmed.slice(5).trimStart();
 }
 
-export function createSSEDataLineNormalizer(): SSEDataLineNormalizer {
+export function createSSEDataLineNormalizer(
+  normalizePayload?: (payload: SSEJsonPayload | null) => SSEJsonPayload[]
+): SSEDataLineNormalizer {
   let pendingEventLines: string[] = [];
+  const encode = (payload: SSEJsonPayload) =>
+    payload.done === true ? "data: [DONE]" : `data: ${JSON.stringify(payload)}`;
 
   const getPendingDataLines = () =>
     pendingEventLines
@@ -184,7 +188,8 @@ export function createSSEDataLineNormalizer(): SSEDataLineNormalizer {
     } else if (dataLines.length > 0) {
       const parsed = parseSSEDataLines(dataLines, { logWarning: false });
       if (parsed) {
-        output.push(parsed.done === true ? "data: [DONE]" : `data: ${JSON.stringify(parsed)}`);
+        if (normalizePayload) output.push(...normalizePayload(parsed).map(encode));
+        else output.push(encode(parsed));
       } else {
         output.push(...eventLines.filter((line) => extractSseDataLine(line) !== null));
       }
@@ -200,7 +205,7 @@ export function createSSEDataLineNormalizer(): SSEDataLineNormalizer {
     hasPending() {
       return pendingEventLines.length > 0;
     },
-    normalize(lines: string[]) {
+    normalize(lines: string[], final = false) {
       const output: string[] = [];
       for (const line of lines) {
         const normalizedLine = line.replace(CR_STRIP_RE, "");
@@ -215,6 +220,7 @@ export function createSSEDataLineNormalizer(): SSEDataLineNormalizer {
           flush(output);
         }
       }
+      if (final && normalizePayload) output.push(...normalizePayload(null).map(encode), "");
       return output;
     },
   };

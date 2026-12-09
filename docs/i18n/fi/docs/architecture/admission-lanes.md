@@ -123,21 +123,10 @@ Tavutason kaistat rajoittavat paljon muistia käyttävää jäsennys-/pakkauspol
 rajoittavat välityskustannuksia vuokralaista kohden. Ongelman #9654 kriteeri 1 (”yhden istunnon purske ei aiheuta
 503-virhettä toiselle”) toteutetaan ehdoitta järjestelmällä 1 ja erikseen käyttöön otettuna järjestelmällä 2.
 
-## 4. Yksi prosessi, pitkät `/v1/responses`-pyynnöt (healthy-headroom)
+## 4. Yhden prosessin pitkä `/v1/responses` (terveellinen pääntila)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) lisäsi
-`tryAcquireHealthyHeadroom`-toiminnon, jotta toinen rakenteellisesti raskas pyyntö hyväksytään,
-kun keon käyttöaste alittaa `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`-arvon. `admitChatRequest`-toiminnon
-käyttämä BYTE-polku (rungot ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-oletusarvo 256 KiB, mukaan lukien `POST /v1/responses`) käyttää **samaa** poikkeusta.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) lisäsi `tryAcquireHealthyHeadroom`, joten toinen rakenteellisesti raskas pyyntö hyväksytään, kun kasa on `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` alapuolella. `admitChatRequest` :n käyttämä BYTE polku (kappaleet ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, oletusarvo 256 KiB, mukaan lukien `POST /v1/responses`) käyttää** sama** paeta.
 
-Tämä on tuettu **yhden prosessin** ratkaisu useammalle kuin kahdelle samanaikaiselle pitkälle
-SSE `/v1/responses`-pyynnölle: nosta ensisijaista rajaa ja healthy-headroom-rajaa vain sen verran kuin keko
-ja prosessinlaajuinen käsiteltävien tavujen budjetti (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) sallivat. Kymmenet pitkät SSE-asiakkaat (40–50) ovat tähän muistibudjettiin
-liittyvä kysymys, eivät tuotteen kiinteä ”enintään 2” -raja. Paineistettu keko hylkää pyyntöjä edelleen
-uudelleenyrityksen sallivalla `503`-virheellä, jotta #7849 ei palaa.
+Tämä on tuettu** yksi prosessi** resepti useammalle kuin kahdelle samanaikaiselle pitkälle SSE `/v1/responses`: nosta ensisijaista + tervettä päävaraa vain niin pitkälle kuin pino ja koko prosessin lennon tavubudjetti (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) sallivat. Kymmenet pitkät SSE asiakkaat (40–50) on se muistibudjettikysymys, ei kova "max 2" -tuoteraja. Painettu kasa irtoaa edelleen uudelleenyritettävästä `503`, joten #7849 ei palaa.
 
-Jos haluat **moninkertaistaa kekojen määrän**, suorita N itsenäistä `DATA_DIR`-hakemistoa (#11024). Älä koskaan käytä
-asetusta `replicas > 1` yhdelle SQLite-tiedostolle (#10350). Tässä osiossa ei käsitellä
-DATA_DIR-skaalausratkaisua uudelleen.
+Vastaanottaja** moninkertaistaa kasoja** , suorita N itsenäistä `DATA_DIR` s (#11024). Älä koskaan `replicas > 1` yhdessä SQLite -tiedostossa (#10350). Tämä osio ei ole DATA_DIR -skaalausreseptin uudelleenavaus.
