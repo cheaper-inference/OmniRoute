@@ -1,0 +1,1 @@
+- **feat(providers):** add Inferbase with its own executor: only the `auto` routing model, sanitized 402 billing-limit errors, and its free plan (50 managed requests a day, no payment method) listed in the free-tier catalog.

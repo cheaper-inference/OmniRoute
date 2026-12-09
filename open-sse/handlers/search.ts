@@ -42,6 +42,11 @@ import * as kimiSearch from "./search/kimiSearch.ts";
 import * as parallelSearch from "./search/parallelSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
 import * as tinyfishSearch from "./search/tinyfishSearch.ts";
+import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
+import {
+  buildAimlapiSearchRequest,
+  normalizeAimlapiSearchResponse,
+} from "./search/aimlapiSearch.ts";
 import { executeCodexSearch } from "./search/codexSearch.ts";
 import { freeWebSearch } from "../services/freeWebSearch.ts";
 import { saveCallLog } from "@/lib/usageDb";
@@ -158,10 +163,11 @@ function clampSearchTimeoutMs(
 
 function resolveGlobalTimeoutMs(override?: number, provider?: string, alternate?: string): number {
   // An explicit operator budget still wins, including values below Codex's 60s.
+  const extendedProvider = [provider, alternate].find(
+    (id) => id === "codex-search" || id === AIMLAPI_SEARCH_PROVIDER_ID
+  );
   const fallback =
-    provider === "codex-search" || alternate === "codex-search"
-      ? getSearchProvider("codex-search")!.timeoutMs
-      : DEFAULT_GLOBAL_TIMEOUT_MS;
+    getSearchProvider(extendedProvider ?? "")?.timeoutMs ?? DEFAULT_GLOBAL_TIMEOUT_MS;
   return clampSearchTimeoutMs(override, fallback, MIN_SEARCH_TIMEOUT_MS);
 }
 
@@ -799,6 +805,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "parallel-search": parallelSearch.buildParallelSearchRequest,
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
   tinyfish: tinyfishSearch.buildTinyFishSearchRequest,
+  [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
 };
 
 function buildRequest(
@@ -1438,6 +1445,7 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   "keenable-search": (data, _query, _searchType, domainFilter) =>
     keenableSearch.normalizeKeenableSearchResponse(data, makeResult, domainFilter),
   tinyfish: (data) => tinyfishSearch.normalizeTinyFishSearchResponse(data, makeResult),
+  [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
 };
 
 function normalizeResponse(

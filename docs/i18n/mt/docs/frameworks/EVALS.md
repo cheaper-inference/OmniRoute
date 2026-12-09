@@ -4,26 +4,17 @@
 
 ---
 
-> **Sors awtorevoli:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Aġġornat l-aħħar:** 2026-06-28 — v3.8.40
+> **Sors tal-verità:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute jinkludi qafas ġeneriku ta’ evalwazzjoni li tista’ tuża biex tkejjel il-prestazzjoni ta’
-konfigurazzjonijiet tar-routing, fornituri/mudelli individwali, jew is-settijiet ta’ testijiet “golden set”
-inklużi. Użah biex tivverifika bidliet fir-routing, tivvalida fornituri ġodda, u tikkontrolla r-rilaxxi
-qabel ma tippromwovihom għat-traffiku tal-produzzjoni.
+OmniRoute jibgħat qafas ta' evalwazzjoni ġeneriku li tista' tuża biex tagħmel benchmark tal-konfigurazzjonijiet tar-rotot, providers/models wieħed, jew il-pakketti "golden set" miġbura. Użaha biex tivverifika l-bidliet tar-rotot, tivvalida fornituri ġodda, u rilaxxi tal-bieb qabel ma tippromwovihom għat-traffiku tal-produzzjoni.
 
 Il-qafas huwa implimentat bħala:
 
-- Runner pur (`src/lib/evals/evalRunner.ts`) li jirreġistra fil-memorja
-  s-settijiet ta’ testijiet integrati, jevalwa l-outputs skont il-kriterji mistennija, u jaggrega
-  l-iskedi tal-punteġġi.
-- Saff ta’ persistenza (`src/lib/db/evals.ts`) għal settijiet ta’ testijiet personalizzati (definiti mill-utent)
-  u eżekuzzjonijiet storiċi f’SQLite.
-- Saff ta’ orkestrazzjoni (`src/lib/evals/runtime.ts`) li jeżegwixxi kull każ
-  billi jibgħat sejħiet reali lil `POST /v1/chat/completions`, jirreġistra l-latenza
-  u l-outputs, u jippersisti l-eżekuzzjoni.
-- Endpoints REST taħt `/api/evals/*` (għall-awtentikazzjoni tal-ġestjoni biss).
-- Interfaċċa fid-dashboard f’`Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- A runner pur (`src/lib/evals/evalRunner.ts`) li jirreġistra suites integrati fil-memorja, jevalwa l-outputs kontra kriterji mistennija, u jiġbor scorecards.
+- Saff ta' persistenza (`src/lib/db/evals.ts`) għal suites personalizzati (definiti mill-utent) u runs storiċi SQLite.
+- Saff ta' orkestrazzjoni (`src/lib/evals/runtime.ts`) li jesegwixxi kull każ billi jibgħat sejħiet reali lil `POST /v1/chat/completions`, jaqbad latency u outputs, u jippersisti l-ġirja.
+- endpoints REST taħt `/api/evals/*` (management-auth biss).
+- A dashboard surface at `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Kunċetti
 
