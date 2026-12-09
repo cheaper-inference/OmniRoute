@@ -96,6 +96,64 @@ inside your feature branch (a base-red fix is its own freeze-gated `fix/release-
 PR); and if you must open a PR anyway, add `⚠️ base-red inherited: #<issue>` to the PR body so
 reviewers and CI babysitters do not chase ghosts.
 
+## Runner-queue check before a mass operation on pull requests
+
+Run the check before each batch of a mass retarget, mass branch update, or mass reopen that starts
+CI on many pull requests at once. On 2026-12-06, a mass retarget started about 1,300 CI runs in a
+burst. A merge-queue candidate waited 24.5 minutes for a runner, and its CI took 78 minutes.
+
+```bash
+node scripts/ops/actions-queue-guard.mjs --repo cheaper-inference/OmniRoute
+```
+
+- `--max-queued-runs N` sets the limit to a positive safe integer (default `10`).
+- `--json` prints the result as JSON.
+
+The read-only check requests up to 100 runs per status from the Actions REST API, starting with
+`requested` and continuing through `pending`, `waiting`, `queued`, and `in_progress`. For each
+candidate ID it reports the `omni-queue/` branch it saw and the status of the last list that showed
+the run, and it reads one jobs page for each of up to six candidates, oldest first. Candidates
+are runs seen on a branch starting with `omni-queue/`. The budget is 12 requests, or 11 with
+`--repo` to skip the lookup.
+
+- `go` (exit `0`) requires that all five lists and every candidate's jobs page pass the checks
+  behind the `could not read` reasons below (counts that match the page, statuses that match the
+  list, no repeated ID), the sum of the first four list totals (`queuedRuns` in JSON) below the
+  limit, and every candidate in `in_progress` with no job in `requested`, `pending`, `waiting`,
+  or `queued`.
+- `wait` (exit `3`) applies if any of those conditions fails.
+- Exit `2` indicates a usage error.
+
+The reason appears after `wait:` in plain text or in the `reason` field with `--json`.
+
+- `at least <N> candidate runs seen, only 6 read`
+- `<N> queued runs (limit <N>)`
+- `candidate run <N> on <branch> is <status>`
+- `<N> candidate jobs queued in <branch>` (branches are comma-separated)
+- `could not read all <status> workflow runs: only the first 100 requested`
+- `could not read <what>: <error>`, where `<what>` is `repository`, `<status> workflow runs`,
+  `candidate workflow runs`, or `jobs for candidate run <N>`.
+  The `<error>` text can be `gh executable unavailable`, `gh exited with status <N>`,
+  `gh command failed`, `invalid JSON`, `missing or invalid nameWithOwner`,
+  `missing or invalid total_count`, `missing or invalid workflow_runs array`,
+  `expected <N> workflow runs, received <N>`, `run <N> reports another status`,
+  `run <N> listed twice`, `run <N> has no readable head_branch` (the ID may be `<unknown>` in
+  all three `run <N>` messages),
+  `invalid candidate id or created_at`,
+  `invalid candidate workflow name or status`, `missing or invalid jobs array`,
+  `jobs page is incomplete`, `total_count is smaller than jobs array length`,
+  `jobs page is larger than the page size`, `missing or invalid job id`, `job <N> listed twice`,
+  `missing or invalid job status`, or `unknown job status`.
+
+Work in batches of at most 30 pull requests and run the check before each batch. On `wait`, hold
+the batch and run the check again after waiting. Never cancel a run to make room. The five lists
+are read one after another at different times, so the check can miss a run created during the read
+or a run whose status changes against the reading order. Each candidate's jobs page is read
+after the lists, at yet another time, so the check misses a job queued after its page was read.
+The result reflects what the check observed at the time and provides no guarantee.
+If the reason includes `expected <N> workflow runs, received <N>`, the API's count and its page
+disagreed. This can happen briefly while a run changes status, so run the check again.
+
 ## Sync-back landings are merge commits, never squash
 
 A `main → release/vX+1` sync-back (Phase 5 of `/generate-release`, or any later "bring main's

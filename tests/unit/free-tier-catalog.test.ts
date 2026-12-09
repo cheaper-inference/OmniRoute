@@ -20,7 +20,9 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   // W09 adds Synap, Bee and MIAPI: 24 → 27.
   // W10 adds Inferbase: 27 → 28.
   // W11 adds JamAI Base: 28 → 29.
-  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 29);
+  // Radar v2 plan 09 W01 adds DreamPrompting and Rewind: 29 → 31.
+  // W18 adds Hanzo's daily request quota: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 32);
   for (const [id, tokens] of Object.entries(FREE_TIER_BUDGETS)) {
     assert.ok(Number.isInteger(tokens) && tokens > 0, `${id} must be a positive integer`);
   }
@@ -46,9 +48,19 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
     "zai",
     "dahl",
     "regolo",
+    "gonkarouter",
+    "alibaba",
+    "alibaba-cn",
+    "bigmodel",
+    "gigachat",
+    "logfare",
   ]) {
-    assert.equal(FREE_TIER_BUDGETS[id], undefined, `${id} has no recurring token budget`);
+    assert.equal(FREE_TIER_BUDGETS[id], undefined, `${id} has no ungated recurring token budget`);
   }
+  assert.equal(FREE_TIER_BUDGETS.dreamprompting, 15_000_000);
+  assert.equal(FREE_TIER_BUDGETS.rewind, 150_000);
+  assert.equal(FREE_TIER_BUDGETS.crazyrouter, undefined);
+  assert.equal(FREE_TIER_BUDGETS["siliconflow-cn"], undefined);
 });
 
 test("FREE_TIER_TOS marks proxy-prohibited providers as avoid", () => {
@@ -69,17 +81,20 @@ test("computeFreeTierTotals sums the documented budgets", () => {
   // W09 adds 3.58M across three provider budgets.
   // W10 adds Inferbase's estimated 1.2M.
   // W11 adds the 3M JamAI Base pool.
-  assert.equal(t.providerCount, 29);
-  assert.equal(t.documentedMonthlyTokens, 119_061_000);
+  // Radar v2 plan 09 W01 adds 15.15M across two provider budgets.
+  // W18 adds Hanzo's estimated 1.2M: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(t.providerCount, 32);
+  assert.equal(t.documentedMonthlyTokens, 135_411_000);
   assert.equal(typeof t.headline, "string");
-  assert.match(t.headline, /over 119M /);
+  assert.match(t.headline, /over 135M /);
 });
 
 test("computeFreeTierTotals can exclude ToS-avoid providers", () => {
   const all = computeFreeTierTotals();
   const clean = computeFreeTierTotals({ excludeTosAvoid: true });
   assert.equal(all.documentedMonthlyTokens - clean.documentedMonthlyTokens, 25_000);
-  assert.equal(clean.documentedMonthlyTokens, 119_036_000);
-  // W11: 29 legacy provider budgets, minus one ToS-avoid provider.
-  assert.equal(clean.providerCount, 28);
+  // W18 adds one caution-rated Hanzo budget: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(clean.documentedMonthlyTokens, 135_386_000);
+  // 32 legacy provider budgets, minus one ToS-avoid provider.
+  assert.equal(clean.providerCount, 31);
 });

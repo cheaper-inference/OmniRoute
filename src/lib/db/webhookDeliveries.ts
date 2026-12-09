@@ -1,25 +1,38 @@
+import type {
+  NewWebhookDelivery,
+  QueuedWebhookDelivery,
+  WebhookDeliveryQueueRepository,
+  WebhookDeliveryRepository,
+} from "@/domain/persistence/webhookRepositories";
 import { randomUUID } from "node:crypto";
 
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
-import { getDbInstance } from "./core";
-import { disableWebhooksWithHighFailures, recordWebhookDelivery } from "./webhooks";
+import { webhookRepositories } from "./repositories/webhookRepositories";
+import { WEBHOOK_FAILURE_THRESHOLD } from "./webhooks";
 
-export interface WebhookDelivery {
-  id: number;
-  webhook_id: string;
-  event_type: string;
-  status: string;
-  http_status: number | null;
-  latency_ms: number | null;
-  error: string | null;
-  payload_snapshot: string | null;
-  created_at: string;
+export type {
+  WebhookDelivery,
+  WebhookDeliverySafe,
+} from "@/domain/persistence/webhookRepositories";
+import type { WebhookDeliverySafe } from "@/domain/persistence/webhookRepositories";
+
+/**
+ * Rows live behind WebhookDeliveryRepository; this facade owns error sanitizing and the
+ * per-webhook retention cap, and keeps every export synchronous (SQLite-only legacy access).
+ */
+const legacy = webhookRepositories.legacySync.deliveries;
+const legacyQueue = webhookRepositories.legacySync.deliveryQueue;
+
+/** Async persistence contract; it never sanitizes errors on its own. */
+export function getWebhookDeliveryRepository(): WebhookDeliveryRepository {
+  return webhookRepositories.deliveries;
 }
 
-/** Safe projection for the deliveries list API — excludes `payload_snapshot`
- *  by default so audit-list responses never leak the captured request body. */
-export type WebhookDeliverySafe = Omit<WebhookDelivery, "payload_snapshot">;
+/** Async queue contract; lease length, attempt cap and ids stay with this facade. */
+export function getWebhookDeliveryQueueRepository(): WebhookDeliveryQueueRepository {
+  return webhookRepositories.deliveryQueue;
+}
 
 const MAX_DELIVERIES_PER_WEBHOOK = 100;
 
@@ -33,72 +46,33 @@ interface DeliveryRecord {
   payloadSnapshot?: string | null;
 }
 
-export function insertDelivery(opts: DeliveryRecord): void {
-  const db = getDbInstance();
-  const insertStmt = db.prepare(
-    `INSERT INTO webhook_deliveries
-       (webhook_id, event_type, status, http_status, latency_ms, error, payload_snapshot)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  );
-  const rotateStmt = db.prepare(
-    `DELETE FROM webhook_deliveries
-     WHERE webhook_id = ?
-       AND id NOT IN (
-         SELECT id FROM webhook_deliveries
-         WHERE webhook_id = ?
-         ORDER BY created_at DESC, id DESC
-         LIMIT ?
-       )`
-  );
+function toStoredDelivery(opts: DeliveryRecord): NewWebhookDelivery {
   // Sanitize the error before persistence so raw stack traces, hostnames or
   // upstream-internal messages never enter the audit log. The audit log is
   // read back via the deliveries API and rendered in the dashboard.
   const sanitizedError = opts.error != null ? sanitizeErrorMessage(opts.error) || null : null;
-  db.transaction(() => {
-    insertStmt.run(
-      opts.webhookId,
-      opts.eventType,
-      opts.status,
-      opts.httpStatus ?? null,
-      opts.latencyMs ?? null,
-      sanitizedError,
-      opts.payloadSnapshot ?? null
-    );
-    rotateStmt.run(opts.webhookId, opts.webhookId, MAX_DELIVERIES_PER_WEBHOOK);
-  })();
+  return {
+    webhookId: opts.webhookId,
+    eventType: opts.eventType,
+    status: opts.status,
+    httpStatus: opts.httpStatus ?? null,
+    latencyMs: opts.latencyMs ?? null,
+    error: sanitizedError,
+    payloadSnapshot: opts.payloadSnapshot ?? null,
+  };
+}
+
+export function insertDelivery(opts: DeliveryRecord): void {
+  legacy.append(toStoredDelivery(opts), MAX_DELIVERIES_PER_WEBHOOK);
 }
 
 /** List recent deliveries excluding `payload_snapshot` (default — used by UI). */
 export function getDeliveries(webhookId: string, limit: number): WebhookDeliverySafe[] {
-  const db = getDbInstance();
-  return db
-    .prepare(
-      `SELECT id, webhook_id, event_type, status, http_status, latency_ms, error, created_at
-       FROM webhook_deliveries
-       WHERE webhook_id = ?
-       ORDER BY created_at DESC, id DESC
-       LIMIT ?`
-    )
-    .all(webhookId, limit) as WebhookDeliverySafe[];
+  return legacy.listRecent(webhookId, limit);
 }
 
 export const MAX_WEBHOOK_ATTEMPTS = 4;
 const LEASE_MS = 60_000;
-
-interface QueuedWebhookDelivery {
-  id: string;
-  webhookId: string;
-  destinationFingerprint: string;
-  payload: string;
-  attempts: number;
-  availableAt: number;
-}
-
-function flushSqlJsQueue(db: ReturnType<typeof getDbInstance>): void {
-  // The single-process WASM fallback normally saves on a debounce. Flush before
-  // sending so a process exit cannot erase the attempt or reuse its budget.
-  if (db.driver === "sql.js") db.checkpoint();
-}
 
 export function enqueueWebhookDeliveries(
   recipients: { webhookId: string; destinationFingerprint: string }[],
@@ -107,83 +81,42 @@ export function enqueueWebhookDeliveries(
 ): string[] {
   if (recipients.length === 0) return [];
 
-  const db = getDbInstance();
-  const insert = db.prepare(
-    `INSERT INTO webhook_delivery_queue (id, webhook_id, destination_fingerprint, payload, available_at)
-     SELECT ?, id, ?, ?, ? FROM webhooks WHERE id = ? AND enabled = 1`
-  );
-  const ids = db.transaction(() => {
-    const queued: string[] = [];
-    for (const { webhookId, destinationFingerprint } of recipients) {
-      const id = randomUUID();
-      const { changes } = insert.run(id, destinationFingerprint, payload, now, webhookId);
-      if (changes) queued.push(id);
-    }
-    return queued;
-  })();
-  flushSqlJsQueue(db);
-  return ids;
+  const entries = recipients.map(({ webhookId, destinationFingerprint }) => ({
+    id: randomUUID(),
+    webhookId,
+    destinationFingerprint,
+  }));
+  return legacyQueue.enqueue(entries, payload, now);
 }
 
 export function getWebhookDeliveryAvailableAt(id: string): number | undefined {
-  return getDbInstance()
-    .prepare<{ available_at: number }>(
-      "SELECT available_at FROM webhook_delivery_queue WHERE id = ?"
-    )
-    .get(id)?.available_at;
+  return legacyQueue.findAvailableAt(id);
 }
 
 export function getDueWebhookDeliveryIds(now: number, limit: number): string[] {
-  return getDbInstance()
-    .prepare<{ id: string }>(
-      `SELECT id FROM webhook_delivery_queue
-       WHERE available_at <= ? ORDER BY available_at, id LIMIT ?`
-    )
-    .all(now, limit)
-    .map(({ id }) => id);
+  return legacyQueue.listDueIds(now, limit);
 }
 
 export function claimWebhookDelivery(id: string, now: number): QueuedWebhookDelivery | undefined {
-  const db = getDbInstance();
-  // Moving availability and reserving an attempt are one SQLite write. A
-  // crashed claim becomes visible again, even when it used the final attempt.
-  const claim = db.prepare<QueuedWebhookDelivery>(
-    `UPDATE webhook_delivery_queue
-     SET attempts = MIN(attempts + 1, ?), available_at = ?
-     WHERE id = ? AND available_at <= ?
-     RETURNING id, webhook_id AS webhookId, destination_fingerprint AS destinationFingerprint,
-       payload, attempts, available_at AS availableAt`
-  );
-  const params = [MAX_WEBHOOK_ATTEMPTS + 1, now + LEASE_MS, id, now];
-  if (db.driver !== "sql.js") return claim.get(...params);
-
-  const delivery = db.transaction(() => claim.get(...params))();
-  if (delivery) flushSqlJsQueue(db);
-  return delivery;
+  return legacyQueue.claim(id, now, now + LEASE_MS, MAX_WEBHOOK_ATTEMPTS + 1);
 }
 
 export function retryWebhookDelivery(delivery: QueuedWebhookDelivery, nextAttemptAt: number): void {
-  const db = getDbInstance();
-  db.prepare(
-    "UPDATE webhook_delivery_queue SET available_at = ? WHERE id = ? AND available_at = ?"
-  ).run(nextAttemptAt, delivery.id, delivery.availableAt);
-  flushSqlJsQueue(db);
+  legacyQueue.reschedule(delivery, nextAttemptAt);
 }
 
 export function completeWebhookDelivery(
   delivery: QueuedWebhookDelivery,
   result?: Omit<DeliveryRecord, "webhookId">
 ): void {
-  const db = getDbInstance();
-  db.transaction(() => {
-    const { changes } = db
-      .prepare("DELETE FROM webhook_delivery_queue WHERE id = ? AND available_at = ?")
-      .run(delivery.id, delivery.availableAt);
-    if (!changes || !result) return;
-
-    insertDelivery({ ...result, webhookId: delivery.webhookId });
-    recordWebhookDelivery(delivery.webhookId, result.httpStatus ?? 0, result.status === "success");
-    disableWebhooksWithHighFailures();
-  })();
-  flushSqlJsQueue(db);
+  legacyQueue.complete(
+    delivery,
+    result && {
+      delivery: toStoredDelivery({ ...result, webhookId: delivery.webhookId }),
+      retainPerWebhook: MAX_DELIVERIES_PER_WEBHOOK,
+      httpStatus: result.httpStatus ?? 0,
+      success: result.status === "success",
+      failureThreshold: WEBHOOK_FAILURE_THRESHOLD,
+    }
+  );
 }

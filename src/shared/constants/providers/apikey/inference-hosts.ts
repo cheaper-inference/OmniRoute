@@ -13,8 +13,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "TG",
     website: "https://www.together.ai",
     hasFree: false,
+    freeNote:
+      "Prepaid API access requires a $15 first credit purchase and $5 minimum top-ups thereafter.",
     notice: {
-      text: "No free tier — Together AI is fully prepaid and requires a minimum $5 credit purchase (valid payment method) before API calls work. The former $25 signup credit was retired.",
+      text: "No free tier — Together AI is fully prepaid and requires a $15 first credit purchase (valid payment method) before API calls work, with $5 minimum top-ups thereafter. The former $25 signup credit was retired.",
       apiKeyUrl: "https://api.together.ai/settings/api-keys",
     },
   },
@@ -148,7 +150,7 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     website: "https://cloud.siliconflow.com",
     hasFree: true,
     freeNote:
-      "$1 free credits plus currently listed $0 models after identity verification; availability and limits may change",
+      "$1 one-time starting credit on the international site; the ¥0 models are on siliconflow.cn and need Chinese identity verification (https://www.siliconflow.com/pricing, checked 2026-12-07).",
   },
   hyperbolic: {
     id: "hyperbolic",
@@ -176,6 +178,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "PC",
     passthroughModels: true,
     website: "https://paraloncloud.com",
+    hasFree: true,
+    freeNote:
+      "One-time trial of 250,000 tokens per account, plus 5 images per day, no card required.",
     authHint: "Create an API key (prlc_…) in the ParalonCloud console, then paste it here.",
     apiHint:
       "OpenAI-compatible base URL: https://paraloncloud.com/v1. Prepaid credits, priced per token. The catalog follows the GPUs online on the network; check the live model list before selecting one.",
@@ -231,6 +236,12 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#7C3AED",
     textIcon: "LA",
     website: "https://lambda.ai",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "Lambda sunset its Inference API on 2025-09-25 (deeptalk.lambda.ai forum notice); api.lambda.ai no longer resolves (checked 2026-12-07).",
   },
   runcrate: {
     id: "runcrate",
@@ -279,7 +290,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "BT",
     website: "https://baseten.co",
     hasFree: true,
-    freeNote: "$30 free trial credits for GPU inference",
+    freeNote:
+      "New accounts get trial credits to test deployments; the amount is not published (https://www.baseten.co/pricing/, checked 2026-12-07).",
   },
   publicai: {
     id: "publicai",
@@ -308,7 +320,7 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     subscriptionRisk: true,
     riskNoticeVariant: "unofficial-service",
     hasFree: false,
-    freeNote: "Free tier available — no credit card required",
+    freeNote: "API usage is prepaid, with top-ups starting at $5.",
   },
   friendliai: {
     id: "friendliai",
@@ -369,8 +381,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#EB3A6F",
     textIcon: "CB",
     website: "https://www.cerebrium.ai",
-    hasFree: true,
-    freeNote: "$30 one-time credit; set Base URL to your deployment's /run endpoint",
+    hasFree: false,
+    freeNote:
+      "Cerebrium stopped new signups and new projects on 2026-11-30 (https://cerebrium.ai/blog/cerebrium-is-joining-akamai, checked 2026-12-07).",
+    apiHint: "Set Base URL to your deployment's /run endpoint.",
   },
   hetzner: {
     id: "hetzner",
@@ -394,8 +408,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#111827",
     textIcon: "GK",
     website: "https://grokified.com",
-    hasFree: true,
-    freeNote: "$5 one-time credit on signup",
+    hasFree: false,
+    freeNote:
+      "No free API access (https://grokified.com/pricing, checked 2026-12-07): signup credit only spends in the web playground; the API opens after a first top-up ($5 minimum) or a plan.",
   },
   predibase: {
     id: "predibase",
@@ -471,7 +486,7 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     website: "https://console.byteplus.com/ark",
     hasFree: true,
     freeNote:
-      "New accounts get 500,000 tokens per model after identity verification. Enable Free Tokens Only mode to stop inference before any usage charges.",
+      "Eligible new accounts get 500,000 tokens per model after identity verification. Activate Free Tokens Only before or during model activation to stop online inference at the quota. Plugins can still incur charges.",
     apiHint:
       "Create a ModelArk API key after verifying your account. Enable Free Tokens Only mode before calling a supported model.",
     notice: {
