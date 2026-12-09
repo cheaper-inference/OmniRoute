@@ -4,16 +4,13 @@
 
 ---
 
-> **신뢰할 수 있는 원본:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, 및
-> `src/app/(dashboard)/dashboard/plugins/`
-> **마지막 업데이트:** 2026-06-28 — v3.8.40
+> **진실의 출처:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/` 및 `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute는 WordPress 스타일의 플러그인 시스템을 제공합니다. 플러그인은 각각 `plugin.json` 매니페스트와 엔트리 파일을 포함하는 독립적인 디렉터리이며, 요청 파이프라인(`onRequest` / `onResponse` / `onError`)과 수명 주기 이벤트(`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`)에 후킹됩니다.
+OmniRoute WordPress 스타일의 플러그인 시스템을 제공합니다. 플러그인은 각각 `plugin.json` 매니페스트와 요청 파이프라인(`onRequest` / `onResponse` / `onError`) 및 수명 주기 이벤트(`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`)에 연결되는 항목 파일 — 가 있는 자체 포함된 디렉토리 — 입니다.
 
-**플러그인 마켓플레이스**는 이 시스템 위에 구축된 검색 계층입니다. 설치 가능한 플러그인을 탐색할 수 있는 카탈로그를 제공합니다. 기본적으로 카탈로그는 소규모 내장 시드 레지스트리를 사용합니다. 운영자는 사용자 지정 원격 레지스트리 URL을 지정할 수 있으며, 이 경우 DNS 확인 방식의 SSRF 보호 장치로 가져오기 작업을 강화합니다([보안](#security) 참조).
+그만큼** 플러그인 마켓플레이스** 해당 시스템 위에 있는 검색 계층입니다. 설치 가능한 플러그인의 탐색 가능한 카탈로그를 표시합니다. 기본적으로 카탈로그는 작은 내장형 시드 레지스트리입니다. 운영자는 사용자 정의 원격 레지스트리 URL 에서 이를 가리킬 수 있으며, 이 경우 가져오기는 DNS 확인 SSRF 가드에 의해 강화됩니다( [보안](#security) 참조).
 
-모든 플러그인 라우트는 **루프백 전용**(Tier 1 — `LOCAL_ONLY`)입니다. 플러그인은 자식 프로세스에서 코드를 로드하고 실행하므로, 인증 여부와 관계없이 루프백이 아닌 출처에서는 해당 라우트에 접근할 수 없습니다. [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md)를 참조하세요.
+모든 플러그인 경로는** 루프백 전용** (Tier 1 — `LOCAL_ONLY`): 플러그인은 하위 프로세스에서 코드를 로드하고 실행하므로 인증에 관계없이 루프백이 아닌 원본에서 경로에 연결할 수 없습니다. [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) 참조하세요.
 
 ## 그것이 Together 어떻게 맞는지
 
@@ -63,18 +60,19 @@ Dashboard (/dashboard/plugins)
 
 모든 엔드포인트에는 관리 인증(`requireManagementAuth`)이 필요합니다.** 그리고** 루프백 전용입니다. — `/api/plugins` 및 `/api/plugins/` `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`)에 나열되어 있습니다.
 
-| 엔드포인트                       | 방법   | 설명                                                   |
-| -------------------------------- | ------ | ------------------------------------------------------ |
-| `/api/plugins`                   | GET    | 설치된 플러그인 나열(선택적 `?status=` 필터)           |
-| `/api/plugins`                   | POST   | 플러그인 소스 디렉토리에서 플러그인 설치               |
-| `/api/plugins/scan`              | POST   | 플러그인 디렉토리를 스캔하고 새 플러그인을 등록하세요. |
-| `/api/plugins/marketplace`       | GET    | 마켓플레이스 카탈로그 항목 나열                        |
-| `/api/plugins/[name]`            | GET    | 설치된 플러그인 세부정보 가져오기                      |
-| `/api/plugins/[name]`            | DELETE | 플러그인 제거                                          |
-| `/api/plugins/[name]/activate`   | POST   | 활성화( + 레지스터 후크 로드)                          |
-| `/api/plugins/[name]/deactivate` | POST   | 비활성화( `onDeactivate` 실행, 후크 등록 취소)         |
-| `/api/plugins/[name]/config`     | GET    | 플러그인 구성 + 구성 스키마 가져오기                   |
-| `/api/plugins/[name]/config`     | PUT    | 플러그인 구성 업데이트(스키마에 대해 검증됨)           |
+| 엔드포인트                         | 방법   | 설명                                                   |
+| ---------------------------------- | ------ | ------------------------------------------------------ |
+| `/api/plugins`                     | GET    | 설치된 플러그인 나열(선택적 `?status=` 필터)           |
+| `/api/plugins`                     | POST   | 플러그인 소스 디렉토리에서 플러그인 설치               |
+| `/api/plugins/scan`                | POST   | 플러그인 디렉토리를 스캔하고 새 플러그인을 등록하세요. |
+| `/api/plugins/marketplace`         | GET    | 마켓플레이스 카탈로그 항목 나열                        |
+| `/api/plugins/marketplace/install` | POST   | 이름으로 마켓플레이스 플러그인 설치(+ 버전)            |
+| `/api/plugins/[name]`              | GET    | 설치된 플러그인 세부정보 가져오기                      |
+| `/api/plugins/[name]`              | DELETE | 플러그인 제거                                          |
+| `/api/plugins/[name]/activate`     | POST   | 활성화( + 레지스터 후크 로드)                          |
+| `/api/plugins/[name]/deactivate`   | POST   | 비활성화( `onDeactivate` 실행, 후크 등록 취소)         |
+| `/api/plugins/[name]/config`       | GET    | 플러그인 구성 + 구성 스키마 가져오기                   |
+| `/api/plugins/[name]/config`       | PUT    | 플러그인 구성 업데이트(스키마에 대해 검증됨)           |
 
 `GET /api/plugins` `status` 필터는 `installed` / `active` / `inactive` / `error` 중 하나를 허용합니다. 잘못된 값은 `400` 반환합니다.
 
@@ -94,9 +92,9 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-`path` 다음과 같아야 합니다.** 순수한** 디렉토리 경로** 플러그인 소스 디렉토리 내부** : 플러그인 루트 옆에 `plugin-sources` 있으므로 기본적으로 `~/.omniroute/plugin-sources/` 이거나 해당 변수가 설정된 경우 `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` ( `src/lib/plugins/installSource.ts` 의 `getPluginSourcesDir()` ). 먼저 플러그인을 복사하거나 복제하세요. 경로에 `..` 또는 널 바이트가 포함되어 있거나, 해당 디렉토리 외부에 있거나, 심볼릭 링크를 통해 외부에서 확인되거나, 대상이 외부에 있는 심볼릭 링크가 포함되어 있거나, 디렉토리가 존재하지 않는 경우 `400` 로 설치가 거부됩니다. 소스 디렉토리에는 유효한 `plugin.json` 포함되어 있어야 합니다(또는 그 상위 디렉토리여야 합니다). 성공하면 응답은 플러그인 행이 설치된 `201` 입니다.
+`path` 다음과 같아야 합니다.** 순수한** 디렉토리 경로** 플러그인 소스 디렉토리 내부** : 플러그인 루트 옆에 `plugin-sources` 있으므로 기본적으로 `~/.omniroute/plugin-sources/` 이거나 해당 변수가 설정된 경우 `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` ( `src/lib/plugins/installSource.ts` 의 `getPluginSourcesDir()` ). 먼저 플러그인을 복사하거나 복제하세요. 경로에 `..` 또는 널 바이트가 포함되어 있거나, 해당 디렉토리 외부에 있거나, 심볼릭 링크를 통해 외부에서 확인되거나, 대상이 외부에 있는 심볼릭 링크가 포함되어 있거나, 디렉토리가 존재하지 않는 경우 `400` 로 설치가 거부됩니다. 소스 디렉토리에는 유효한 `plugin.json` 포함되어 있어야 합니다(또는 그 상위 디렉토리여야 합니다). 성공 시 응답은 플러그인 행이 설치된 `201` 입니다.
 
-다른 플러그인 경로와 달리 이 경로에는 로그인이 비활성화된 경우에도(`requireLogin=false`) 관리 자격 증명(대시보드 세션 또는 관리 범위 API 키)이 필요합니다. 코드 설치는 결코 익명 작업이 아닙니다.
+다른 플러그인 경로와 달리 이 경로에는 로그인이 비활성화된 경우(`requireLogin=false`)에도 관리 자격 증명(대시보드 세션 또는 관리 범위 API 키)이 필요합니다. 코드 설치는 결코 익명 작업이 아닙니다. `POST /api/plugins/marketplace/install` (본체 `{ "name": "<plugin>" }`)에도 동일하게 적용됩니다.
 
 ### 마켓플레이스 탐색
 
@@ -104,6 +102,41 @@ curl -X POST http://localhost:20128/api/plugins \
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### 서명된 설치(선택)
+
+`PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` 기능 플래그(기본적으로 꺼져 있음) 뒤에서 `POST /api/plugins/marketplace/install` 다음 위치에서만 설치됩니다.** 공식 서명 색인** . 플래그를 끄면 아래의 내용이 적용되지 않으며 원래 계약(사용자 정의 레지스트리 URL 포함)은 변경되지 않습니다.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+이 모드에서는 `version` 필요합니다. `src/lib/plugins/` 의 모든 단계:
+
+1. 인덱스와 해당 분리된 서명(`marketplace.ts`, `public-only` 가드, 시간 초과 및 크기 제한을 사용하여 `safeOutboundFetch` 통해)을 가져옵니다.
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`)는 Ed25519 서명을 확인합니다.** 정확한 바이트** 현재 신뢰할 수 있는 키를 사용하여 수신한 다음 닫힌 Zod 스키마( HTTPS 다운로드 URL, 패키지당 필수 SHA-256, 고유 이름 + 버전 및 현재 시간을 포함해야 하는 `issuedAt` / `expiresAt` 창)를 사용하여 구문 분석합니다.
+3. 검증된 인덱스에서 정확한 `name` + `version` 찾아보세요.
+4. 패키지를 다운로드하면 `verifyMarketplaceArchive()` 해당 SHA-256 서명된 인덱스 목록의 다이제스트와 비교합니다.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`)는 동일한 바이트를 개인 준비 디렉터리에 압축을 풉니다. 일반 파일과 디렉토리만 쓰고 링크, 절대 또는 `..` 경로, 백슬래시, NUL 바이트, 중복 경로, 2000개 이상의 항목 및 압축 해제된 50개 이상의 MiB 거부합니다. 아카이브는 루트 또는 아래의 한 디렉터리에 정확히 하나의 `plugin.json` 보유해야 하며, `name` 및 `version` 는 서명된 항목과 동일합니다.
+6. 그런 다음에야 추출된 디렉토리를 사용하여 `pluginManager.install()` 호출됩니다. 여기에는 이미 설치된 플러그인의 업그레이드 경로가 포함됩니다.
+
+확인 단계에서 실패하면 관리자에 도달하기 전에 `MarketplaceIntegrityError` 발생하므로 설치된 플러그인과 등록된 버전은 그대로 유지됩니다. `pluginManager.install()` 에 의해 발생한 오류는 관리자의 기존 동작을 따르며 플러그인을 등록된 상태로 둘 수 있습니다. 확인 실패에 대한 응답은 `error.reason` 의 실패 단계와 함께 고정된 메시지(`400` 확인 실패, `404` 알 수 없는 이름 + 버전, `502` 인덱스 또는 패키지에 연결할 수 없음, `503` 구성되지 않음)입니다. 업스트림 호스트, 경로 및 스택 추적은 반환되지 않습니다.** 서명 모드가 실패하면 서명되지 않은 설치가 활성화되지 않습니다.** : 이 모드는 `pluginMarketplaceUrl` 설정을 전혀 읽지 않습니다.
+
+#### 깃발을 켜기 전에 주인이 제공하는 것
+
+트러스트 앵커는 `src/lib/plugins/marketplaceIntegrity.ts` 의 `OFFICIAL_MARKETPLACE_TRUST` 입니다. 배송됩니다** 비어 있는** :
+
+- `keys`: 공식 Ed25519 공개 키, base64 SPKI-DER 또는 PEM. 회전의 경우 새 키를 추가하고 이전 키에 오버랩 창에 대한 `notAfter` 제공합니다. 폐기되고 형식이 잘못된 키는 건너뜁니다. 공개 키만 저장소에 속합니다.
+- `indexUrl` 및 `signatureUrl`: 인덱스 JSON 및 분리된 서명의 HTTPS URLs (정확한 인덱스 바이트에 대한 base64 Ed25519).
+
+이들 중 하나라도 비어 있으면 플래그를 활성화하면 `503` ("구성되지 않음")로 인해 모든 설치가 실패하게 됩니다. 이 플래그는 아무 것도 우회하는 데 사용할 수 없습니다.
+
+#### 사용자 정의 레지스트리(향후 단계)
+
+서명된 확인은 공식 색인에만 적용됩니다. 운영자가 선택한 키로 서명된 사용자 정의 레지스트리는 별도의 이후 단계입니다. 즉, 설치 요청의 명시적 필드에 의해 선택된 두 번째 `MarketplaceTrustSource` (인덱스 URL, 서명 URL, 키)를 추가합니다. 확장 지점은 `marketplaceIntegrity.ts` 에 문서화되어 있습니다. 이는 구현되지 않으며 `pluginMarketplaceUrl` 설정은 신뢰 소스로 처리되지 않습니다.
 
 ### 플러그인 구성 업데이트
 
@@ -114,7 +147,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` 플러그인의 `configSchema` (매니페스트에 선언됨)에 대해 제공된 각 값을 검증합니다. `number` 필드는 `min`/`max` 따르고, `select` 필드는 선언된 `enum` 와 일치해야 합니다. 스키마에 없는 키는 통과가 허용됩니다.
+`PUT .../config` `src/lib/plugins/manifest.ts` 의 `validatePluginConfig()` 사용하여 플러그인의 `configSchema` (매니페스트에 선언됨)에 대해 본문의 유효성을 검사합니다. 모든 키는 스키마에서 선언되어야 하고 값은 선언된 유형과 일치해야 하며, `number` 필드는 `min`/`max` 따르고, `select` 필드는 선언된 `enum` 와 일치해야 합니다. 모든 위반은 `400` 반환하고 아무것도 저장되지 않습니다. `configSchema` 없다고 선언하는 플러그인에는 구성 가능한 키가 없으므로 `400` 에 대한 요청이 거부됩니다("플러그인은 구성 가능한 키를 선언하지 않습니다").
 
 ## 구성
 
@@ -194,7 +227,7 @@ JSON 항목 배열 또는 `plugins` 배열이 있는 객체를 허용합니다. 
 
 ### 플러그인 실행 격리
 
-> **플러그인은 샌드박스 처리되지 않습니다.** 하위 항목은 VM 컨텍스트나 Node.js 권한 플래그가 없는 OmniRoute 사용자로 실행되는 일반 Node.js 프로세스이므로 플러그인 코드는 사용자가 할 수 있는 모든 파일을 읽고 쓸 수 있고, 프로그램을 실행하고 네트워크에 연결할 수 있습니다. `requires.permissions` 자식이 어떤 환경 변수를 받을지 결정합니다. 다른 권한은 적용되지 않습니다. 신뢰할 수 있는 플러그인만 설치하세요. 아래 프로세스 경계에는 충돌 및 정지가 포함되어 있습니다. 이는 보안 경계가 아닙니다.
+> **플러그인은 기본적으로 샌드박스 처리되지 않습니다.** 하위 항목은 VM 컨텍스트나 Node.js 권한 플래그가 없는 OmniRoute 사용자로 실행되는 일반 Node.js 프로세스이므로 플러그인 코드는 사용자가 할 수 있는 모든 파일을 읽고 쓸 수 있고, 프로그램을 실행하고 네트워크에 연결할 수 있습니다. `requires.permissions` 자식이 어떤 환경 변수를 받을지 결정합니다. 다른 권한은 적용되지 않습니다. 옵트인 `PLUGIN_PERMISSION_MODEL_ENABLED` 기능 플래그(기본적으로 꺼져 있음)는 Node.js 제한할 수 없는 `network` 제외하고 해당 권한으로 구축된 Node.js 권한 모델에서 각 플러그인을 실행합니다( [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) 참조). 신뢰할 수 있는 플러그인만 설치하세요. 아래 프로세스 경계에는 충돌 및 정지가 포함되어 있습니다. 이는 보안 경계가 아닙니다.
 
 - **프로세스 격리** — `loadPlugin()` (`src/lib/plugins/loader.ts`)는 별도의 Node.js 하위 프로세스에서 각 플러그인을 생성하고 IPC 통해 통신합니다. 후크 호출은 `SIGTERM` → `SIGKILL` 에스컬레이션으로 인해 시간 초과됩니다.
 - **환경 허용 목록** — 자식은 허용 목록에 있는 환경 변수 세트만 받습니다. 더 넓은 세트는 매니페스트가 `env` 권한을 요청할 때만 부여됩니다.

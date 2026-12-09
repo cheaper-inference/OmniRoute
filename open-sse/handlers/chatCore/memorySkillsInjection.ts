@@ -4,7 +4,7 @@ import {
   DEFAULT_MEMORY_SETTINGS,
   toMemoryRetrievalConfig,
 } from "@/lib/memory/settings";
-import { injectMemory, shouldInjectMemory } from "@/lib/memory/injection";
+import { formatMemoryContext, injectMemory, shouldInjectMemory } from "@/lib/memory/injection";
 import { injectSkillsWithMetadata } from "@/lib/skills/injection";
 import { buildMemoryToolsForProvider } from "@/lib/skills/memoryBuiltins";
 import { skillRegistry } from "@/lib/skills/registry";
@@ -19,6 +19,7 @@ export interface MemorySkillsInjectionResult {
   memorySettings: { enabled: boolean; skillsEnabled: boolean; maxTokens: number } | null;
   builtinToolNames: string[];
   injectedCustomSkillNames: string[];
+  memoryText?: string;
 }
 
 function getToolName(tool: unknown): string {
@@ -124,6 +125,7 @@ export async function injectMemoryAndSkills({
   );
   const builtinOwnerSet: string[] = [];
   const injectedCustomSkillNames: string[] = [];
+  let memoryText: string | undefined;
 
   if (
     memoryOwnerId &&
@@ -214,6 +216,7 @@ export async function injectMemoryAndSkills({
           provider,
           { cacheSafe }
         );
+        if (injected !== body) memoryText = formatMemoryContext(memories);
         body = injected as typeof body;
         log?.debug?.("MEMORY", `Injected ${memories.length} memories for key=${memoryOwnerId}`);
       }
@@ -333,7 +336,13 @@ export async function injectMemoryAndSkills({
     };
   }
 
-  return { body, memorySettings, builtinToolNames: builtinOwnerSet, injectedCustomSkillNames };
+  return {
+    body,
+    memorySettings,
+    builtinToolNames: builtinOwnerSet,
+    injectedCustomSkillNames,
+    memoryText,
+  };
 }
 
 interface FallbackPlan {
