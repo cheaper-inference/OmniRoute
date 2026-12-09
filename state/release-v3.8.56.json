@@ -89,32 +89,6 @@
   },
   "history": [
     {
-      "at": "2026-12-07T18:07:25.939Z",
-      "type": "landed",
-      "batchId": "b75",
-      "prs": [
-        22432
-      ],
-      "sha": "8021bda28d2ed5e09a1c9a5a5a14e5798fe0b072",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47886739216"
-    },
-    {
-      "at": "2026-12-07T18:29:13.976Z",
-      "type": "batch-started",
-      "batchId": "b76",
-      "prs": [
-        22438
-      ],
-      "sha": "74e31086d0adcf6e6b23c84909409e926b2faa8e",
-      "detail": "1 PR(s) on 8021bda28d2e; window 8",
-      "labeledAt": {
-        "22438": "2026-12-07T18:17:07Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47891066822"
-    },
-    {
       "at": "2026-12-07T18:37:44.908Z",
       "type": "batch-started",
       "batchId": "b77",
@@ -2862,9 +2836,36 @@
       "sha": "b090769d42d516559636a7ec6df10e9fd984f4d1",
       "detail": "round of 3 prefixes of 9 PRs (2, 5, 7), all on b090769d42d5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48322934424"
+    },
+    {
+      "at": "2026-12-09T14:45:22.801Z",
+      "type": "checks-green",
+      "batchId": "b124",
+      "prs": [
+        19721,
+        20210
+      ],
+      "sha": "26e2b1d9e42b5da5413f5f08eda35f6710e1061a",
+      "detail": "prefix 2 of 9 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48327661040"
+    },
+    {
+      "at": "2026-12-09T14:45:26.372Z",
+      "type": "checks-green",
+      "batchId": "b125",
+      "prs": [
+        19721,
+        20210,
+        20413,
+        20416,
+        20472
+      ],
+      "sha": "a49629c78035c5333ab7f2c3c7628e724c34e2fe",
+      "detail": "prefix 5 of 9 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48327661040"
     }
   ],
-  "updatedAt": "2026-12-09T14:27:07.972Z",
+  "updatedAt": "2026-12-09T14:46:00.697Z",
   "batchWindow": 8,
   "round": {
     "rootBatchId": "b122",
@@ -3048,7 +3049,7 @@
         ],
         "size": 2,
         "startedAt": "2026-12-09T14:22:56.830Z",
-        "status": "testing"
+        "status": "green"
       },
       {
         "batchId": "b125",
@@ -3095,7 +3096,7 @@
         ],
         "size": 5,
         "startedAt": "2026-12-09T14:23:18.678Z",
-        "status": "testing"
+        "status": "green"
       },
       {
         "batchId": "b126",
