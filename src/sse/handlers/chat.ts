@@ -228,6 +228,7 @@ import { generateRequestId } from "../../shared/utils/requestId";
 import { logAuditEvent } from "../../lib/compliance/index";
 import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "../../shared/utils/apiKeyPolicy";
+import { bindKeyQuotaReservation } from "../../domain/keyQuota";
 import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
 import { cloneBoundedForLog } from "@omniroute/open-sse/utils/requestLogger.ts";
@@ -763,7 +764,14 @@ async function handleAdmittedChat(
   telemetry.startPhase("policy");
   const tierModifier = parseModelServiceTier(modelStr);
   const policyModel = tierModifier && !(await getCombo(modelStr)) ? tierModifier.model : modelStr;
-  const policy = await enforceApiKeyPolicy(request, policyModel, DEFER_METERED_BUDGET);
+  const policy = await enforceApiKeyPolicy(request, policyModel, {
+    ...DEFER_METERED_BUDGET,
+    reserveKeyQuota: true,
+  });
+  if (policy.keyQuotaReservation) {
+    admissionContext.holdKeyQuota(policy.keyQuotaReservation);
+    if (policy.apiKeyInfo) bindKeyQuotaReservation(policy.apiKeyInfo, policy.keyQuotaReservation);
+  }
   if (policy.rejection) {
     log.warn(
       "POLICY",
