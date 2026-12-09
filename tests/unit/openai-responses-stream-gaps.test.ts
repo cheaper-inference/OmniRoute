@@ -98,9 +98,27 @@ async function geminiToResponses(finishReason: string): Promise<string[]> {
   );
 }
 
-test("Gemini FINISH_REASON_UNSPECIFIED does not end a Responses stream as completed", async () => {
+// Failing an aborted turn is opt-in (#22154): the flag is read from the environment here.
+function failOnAbort(t: { after: (fn: () => void) => void }, on: boolean) {
+  const previous = process.env.RESPONSES_FAIL_ON_ABORT_FINISH;
+  if (on) process.env.RESPONSES_FAIL_ON_ABORT_FINISH = "true";
+  else delete process.env.RESPONSES_FAIL_ON_ABORT_FINISH;
+  t.after(() => {
+    if (previous === undefined) delete process.env.RESPONSES_FAIL_ON_ABORT_FINISH;
+    else process.env.RESPONSES_FAIL_ON_ABORT_FINISH = previous;
+  });
+}
+
+test("Gemini FINISH_REASON_UNSPECIFIED does not end a Responses stream as completed", async (t) => {
+  failOnAbort(t, true);
   const terminals = await geminiToResponses("FINISH_REASON_UNSPECIFIED");
   assert.deepEqual(terminals, ["response.failed"]);
+});
+
+test("flag off: Gemini FINISH_REASON_UNSPECIFIED still ends as completed, as before", async (t) => {
+  failOnAbort(t, false);
+  const terminals = await geminiToResponses("FINISH_REASON_UNSPECIFIED");
+  assert.deepEqual(terminals, ["response.completed"]);
 });
 
 test("Gemini STOP still ends a Responses stream as completed", async () => {

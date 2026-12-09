@@ -16,6 +16,7 @@ import { projectCompletedStreamError } from "../../utils/streamErrorFormat.ts";
 import { fallbackToolCallId } from "../helpers/toolCallHelper.ts";
 import { finalizeResponsesTerminalStatus } from "../helpers/responsesTerminalStatus.ts";
 import { isAbortFinishReason } from "../../utils/finishReason.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { shouldParseTextualReasoningTags } from "../../handlers/responseSanitizer.ts";
 import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
 import { resolveResponsesCacheUsageDetails } from "../../utils/resolveResponsesCacheUsageDetails.ts";
@@ -611,8 +612,10 @@ function emitRefusalDelta(state, emit, idx, refusal: string) {
 
 // An aborted turn (Gemini FINISH_REASON_UNSPECIFIED, OTHER, ...) is not a completed one (9router#2462):
 // fail the response, the way an early EOF does, instead of ending it as `response.completed`.
+// Off by default (#22154): RESPONSES_FAIL_ON_ABORT_FINISH turns it on.
 function failAbortedTurn(state, finishReason: unknown) {
   if (state.upstreamError || !isAbortFinishReason(finishReason)) return;
+  if (!isRegisteredFeatureFlagEnabled("RESPONSES_FAIL_ON_ABORT_FINISH")) return;
   state.upstreamError = {
     status: 502,
     type: "server_error",
