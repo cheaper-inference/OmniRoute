@@ -1,9 +1,9 @@
 /**
  * usage_history retention that keeps every row a running usage limit still sums.
  *
- * Per-key USD limits (apiKeyUsageLimits.ts, weekly window) and input/output token
- * limits (db/tokenLimits.ts, daily/weekly/monthly window) add up raw usage_history
- * rows from their window start; neither reads the daily rollup. A retention shorter
+ * Per-key weekly USD limits (apiKeyUsageLimits.ts) and the daily, weekly or monthly
+ * input/output token limits (db/tokenLimits.ts) add up raw usage_history rows from
+ * their window start; neither reads the daily rollup. A retention shorter
  * than such a window purged rows the window still counted, so the limit reopened
  * before its reset. cleanupDomainCostHistory keeps budget windows the same way.
  *
