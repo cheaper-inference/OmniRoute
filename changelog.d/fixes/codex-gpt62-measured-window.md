@@ -1,1 +1,1 @@
-- **fix(codex):** GPT-6.2 Sol and Astra use the Codex input window measured on the backend, so local gates no longer reject requests below 872K tokens.
+- **fix(codex):** GPT-6.2 Sol and Astra keep the documented Codex windows (500K and 272K). An account that serves more (one connection measured 880K input tokens) raises the cap with a per-model context override.

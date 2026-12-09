@@ -1,32 +1,60 @@
 /**
- * GPT-6.2 Sol and Astra on a ChatGPT-backed Codex connection accept far more than the 500K and 272K
- * the catalog first pinned. Measured on 2026-12-04 against the Codex backend: 450,018 and
- * 880,018 input tokens completed on Astra, 880,018 completed on Sol, and 1.06M was rejected with
- * context_length_exceeded. The local gate must not reject a request the upstream serves.
+ * GPT-6.2 Sol and Astra on a ChatGPT-backed Codex connection keep the documented windows (500K and
+ * 272K). One connection measured more on 2026-12-04: 450,018 and 880,018 input tokens completed on
+ * Astra, 880,018 completed on Sol, and 1.06M was rejected with context_length_exceeded. An operator
+ * whose account serves the larger window raises the cap with a per-model context override.
  */
-import { enforceFinalOutputTokenBudget } from "../../open-sse/handlers/chatCore/finalOutputBudget.ts";
-import { FORMATS } from "../../open-sse/translator/formats.ts";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
-import {
-  getResolvedModelCapabilities,
-  resolveInputTokenCapForGate,
-} from "../../src/lib/modelCapabilities.ts";
+const dataDir = mkdtempSync(join(tmpdir(), "omni-gpt62-codex-window-"));
+process.env.DATA_DIR = dataDir;
 
-const CODEX_WINDOW = 872_000;
+const core = await import("../../src/lib/db/core.ts");
+const contexts = await import("../../src/lib/db/modelContextOverrides.ts");
+const { enforceFinalOutputTokenBudget } =
+  await import("../../open-sse/handlers/chatCore/finalOutputBudget.ts");
+const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+const { getResolvedModelCapabilities, resolveInputTokenCapForGate } =
+  await import("../../src/lib/modelCapabilities.ts");
 
-for (const provider of ["codex", "cx"]) {
-  for (const model of ["gpt-6.2-sol", "gpt-6.2-astra"]) {
-    test(`${provider}/${model} admits the measured Codex input window`, () => {
-      assert.equal(getResolvedModelCapabilities({ provider, model }).contextWindow, CODEX_WINDOW);
-      assert.equal(resolveInputTokenCapForGate({ provider, model }), CODEX_WINDOW);
-    });
-  }
+const MEASURED_WINDOW = 872_000;
+const DEFAULT_WINDOWS = { "gpt-6.2-sol": 500_000, "gpt-6.2-astra": 272_000 } as const;
+
+test.after(() => {
+  core.resetDbInstance();
+  rmSync(dataDir, { recursive: true, force: true });
+});
+
+function admitsAstra(input: number) {
+  const target = { provider: "codex", model: "gpt-6.2-astra" };
+  const capabilities = getResolvedModelCapabilities(target);
+  return enforceFinalOutputTokenBudget({
+    body: { max_output_tokens: 64 },
+    finalEstimatedInputTokens: input,
+    finalContextLimit: capabilities.contextWindow,
+    modelOutputCap: capabilities.maxOutputTokens,
+    effectiveInputCap: resolveInputTokenCapForGate(target),
+    contextWindowChecksDisabled: false,
+    provider: target.provider,
+    effectiveModel: target.model,
+    sourceFormat: FORMATS.OPENAI_RESPONSES,
+    targetFormat: FORMATS.OPENAI_RESPONSES,
+  }).ok;
+}
+
+for (const [model, window] of Object.entries(DEFAULT_WINDOWS)) {
+  test(`codex/${model} keeps the documented Codex window by default`, () => {
+    assert.equal(getResolvedModelCapabilities({ provider: "codex", model }).contextWindow, window);
+    assert.equal(resolveInputTokenCapForGate({ provider: "codex", model }), window);
+  });
 }
 
 test("the OpenAI API window for GPT-6.2 stays separate from the Codex window", () => {
-  for (const model of ["gpt-6.2-sol", "gpt-6.2-astra"]) {
+  for (const model of Object.keys(DEFAULT_WINDOWS)) {
     assert.equal(
       getResolvedModelCapabilities({ provider: "openai", model }).contextWindow,
       1_050_000
@@ -34,24 +62,26 @@ test("the OpenAI API window for GPT-6.2 stays separate from the Codex window", (
   }
 });
 
-// Replay the estimate at the direct-route rejection boundary, not a customer payload.
-test("direct Astra accepts the previously rejected estimate and still enforces the cap", () => {
-  const target = { provider: "codex", model: "gpt-6.2-astra" };
-  const capabilities = getResolvedModelCapabilities(target);
-  function admits(input: number) {
-    return enforceFinalOutputTokenBudget({
-      body: { max_output_tokens: 64 },
-      finalEstimatedInputTokens: input,
-      finalContextLimit: capabilities.contextWindow,
-      modelOutputCap: capabilities.maxOutputTokens,
-      effectiveInputCap: resolveInputTokenCapForGate(target),
-      contextWindowChecksDisabled: false,
-      provider: target.provider,
-      effectiveModel: target.model,
-      sourceFormat: FORMATS.OPENAI_RESPONSES,
-      targetFormat: FORMATS.OPENAI_RESPONSES,
-    }).ok;
+test("direct Astra rejects the measured estimate until the operator raises the window", () => {
+  assert.equal(admitsAstra(272_460), false);
+});
+
+test("a per-model context override admits the measured Codex window and still enforces it", (t) => {
+  for (const model of Object.keys(DEFAULT_WINDOWS)) {
+    contexts.setModelContextOverride("codex", model, MEASURED_WINDOW, "manual");
   }
-  assert.equal(admits(272_460), true);
-  assert.equal(admits(872_001), false);
+  t.after(() => {
+    for (const model of Object.keys(DEFAULT_WINDOWS)) {
+      contexts.removeModelContextOverride("codex", model);
+    }
+  });
+  for (const model of Object.keys(DEFAULT_WINDOWS)) {
+    assert.equal(
+      getResolvedModelCapabilities({ provider: "codex", model }).contextWindow,
+      MEASURED_WINDOW
+    );
+    assert.equal(resolveInputTokenCapForGate({ provider: "codex", model }), MEASURED_WINDOW);
+  }
+  assert.equal(admitsAstra(272_460), true);
+  assert.equal(admitsAstra(872_001), false);
 });
