@@ -245,6 +245,8 @@ test("the console request carries the documented shape", async () => {
   assert.equal(form.get("grant_type"), "refresh_token");
   assert.equal(form.get("refresh_token"), "stored-refresh");
   assert.equal(form.get("client_id"), SENSENOVA_CLIENT_ID);
+  // The constant now comes from publicCreds; the wire value must stay the console's id.
+  assert.equal(form.get("client_id"), "nova");
 
   assert.equal(poolCall.url, SENSENOVA_POOL_USAGE_URL);
   assert.equal(poolCall.method, "GET");
@@ -1093,7 +1095,10 @@ test("a refresh rejected outright is cached as an auth failure, not as transient
   Date.now = () => base + 6_000;
   try {
     assert.equal(await fetchSensenovaQuota(connectionId, connection), null);
-    assert.ok(poolCalls > callsAfterFirst, "a rejected credential must be re-read after the auth window");
+    assert.ok(
+      poolCalls > callsAfterFirst,
+      "a rejected credential must be re-read after the auth window"
+    );
   } finally {
     Date.now = realNow;
   }

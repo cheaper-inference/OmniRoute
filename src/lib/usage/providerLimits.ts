@@ -28,7 +28,7 @@ import { setQuotaCache } from "@/domain/quotaCache";
 import { trackCapAndBuildClaudeExtraUsageUpdate } from "@/domain/claudeExtraUsageCap";
 import { clearRecoveredProviderState } from "@/sse/services/auth";
 import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
-import { isSensenovaQuotaConnection } from "../../../open-sse/services/usage/sensenovaTokenPlan.ts";
+import { isSensenovaQuotaConnection } from "@omniroute/open-sse/services/usage/sensenovaTokenPlan.ts";
 import {
   clearModelLock,
   getAllModelLockouts,

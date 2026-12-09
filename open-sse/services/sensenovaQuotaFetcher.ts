@@ -45,12 +45,14 @@ import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
 import { toNumber } from "../utils/numeric.ts";
+import { resolvePublicCred } from "../utils/publicCreds.ts";
 import { parseSensenovaOrigin } from "./usage/sensenovaTokenPlan.ts";
 
 export const SENSENOVA_POOL_USAGE_URL =
   "https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage";
 export const SENSENOVA_TOKEN_URL = "https://signin.sensecore.cn/oauth2/token";
-export const SENSENOVA_CLIENT_ID = "nova";
+// Public client id of the console login, kept out of source per Hard Rule #11.
+export const SENSENOVA_CLIENT_ID = resolvePublicCred("sensenova_id");
 
 export const SENSENOVA_PSD_REFRESH_TOKEN = "sensenovaRefreshToken";
 export const SENSENOVA_PSD_ACCESS_TOKEN = "sensenovaAccessToken";
@@ -578,7 +580,8 @@ async function readPoolUsagePayload(
   if (!latestRefresh) return { payload: null, reason: "auth" };
 
   const retried = await startRefresh(connectionId, psd, latestRefresh);
-  if (!retried) return { payload: null, reason: lastRefreshFailure.get(connectionId) ?? "transient" };
+  if (!retried)
+    return { payload: null, reason: lastRefreshFailure.get(connectionId) ?? "transient" };
 
   const second = await requestPoolUsage(connectionId, retried.accessToken);
   if (second.status === "ok") return { payload: second.payload, reason: "transient" };
