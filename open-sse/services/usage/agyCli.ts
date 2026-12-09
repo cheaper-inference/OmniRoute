@@ -465,7 +465,15 @@ export async function getAgyCliUsage(
   const home = agyHomeOf(connection, options.env ?? process.env);
   const binary = options.binary ?? findAgyBinary(options.env ?? process.env, home ?? os.homedir());
   if (!binary) return cliUsageUnavailable(plan, missingAgyUsageMessage(home));
+  return readCoalescedAgyUsage(binary, home, plan, options);
+}
 
+async function readCoalescedAgyUsage(
+  binary: string,
+  home: string | null,
+  plan: string | undefined,
+  options: ReadAgyUsageOptions
+): Promise<AgyCliUsage> {
   const now = options.now?.() ?? Date.now();
   const key = backoffKey(binary, home);
   if (isBackedOff(key, now)) {

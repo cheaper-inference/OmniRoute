@@ -71,17 +71,26 @@ test("token refresh refuses to mint a credential for an ACP connection", () => {
 
 test("model discovery reads the CLI catalog on ACP instead of the HTTP catalog", () => {
   const source = read("src/app/api/providers/[id]/models/route.ts");
-  const antigravityBlock = blockAfter(
-    source,
-    'if (provider === "antigravity" || provider === "agy"',
-    2500
-  );
-  const cliAt = antigravityBlock.indexOf("readAgyCliModels");
-  const httpAt = antigravityBlock.indexOf("fetchAntigravityDiscoveryModelsCached(");
+  const providerAt = source.indexOf('if (provider === "antigravity" || provider === "agy"');
+  assert.ok(providerAt >= 0, "the models route must dispatch Antigravity");
 
-  assert.ok(cliAt >= 0, "the antigravity block must have an ACP branch");
-  assert.ok(cliAt < httpAt, "the CLI branch must come before the HTTP discovery");
-  assert.ok(antigravityBlock.includes("isAgyAcpConnection"));
+  const acpAt = source.indexOf("if (isAgyAcpConnection(connection))", providerAt);
+  const cliAt = source.indexOf("await readAgyCliModels(", providerAt);
+  const httpAt = source.indexOf("await fetchAntigravityDiscoveryModelsCached(", providerAt);
+  assert.ok(acpAt > providerAt && cliAt > acpAt, "the provider must read models in its ACP branch");
+  assert.ok(httpAt > cliAt, "the CLI branch must come before the HTTP discovery");
+
+  const beforeSpawn = source.slice(acpAt, cliAt);
+  assert.match(
+    beforeSpawn,
+    /request\.headers\.get\(AUTHZ_HEADER_PEER_LOCALITY\)\s*!==\s*"loopback"\s*\|\|\s*isModelSyncLocalSpawnDenied\(request\)/,
+    "the CLI must be gated on trusted loopback locality and model-sync policy"
+  );
+  assert.match(beforeSpawn, /return fallback \?\? errorResponse\(403,/);
+  assert.match(
+    source.slice(cliAt, httpAt),
+    /return buildApiDiscoveryResponse\(toDiscoveryModels\(cliModels\.models\)\)/
+  );
 });
 
 test("every surface that asks imports the one resolver", () => {

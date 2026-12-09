@@ -26,6 +26,7 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_BYTES = 500_000;
 
 export type AgyModelEntry = { id: string; name: string };
+type AgyModelCatalog = { models: AgyModelEntry[]; failure?: string };
 
 const cache = new Map<string, { models: AgyModelEntry[]; readAt: number; home: string | null }>();
 
@@ -71,9 +72,7 @@ export type ReadAgyModelsOptions = {
  * An empty list is not a failure to swallow: the route turns it into the
  * cached catalog plus `AGY_ACP_CLI_UNAVAILABLE`, never into an HTTP fetch.
  */
-export async function readAgyCliModels(
-  options: ReadAgyModelsOptions
-): Promise<{ models: AgyModelEntry[]; failure?: string }> {
+export async function readAgyCliModels(options: ReadAgyModelsOptions): Promise<AgyModelCatalog> {
   if (!hasUsableAgyAccountHome(options)) {
     return { models: [], failure: "agy: this connection has no valid account home." };
   }
@@ -83,7 +82,14 @@ export async function readAgyCliModels(
   if (!options.forceRefresh && cached?.home === home && now - cached.readAt < CACHE_TTL_MS) {
     return { models: cached.models };
   }
+  return refreshAgyCliModels(options, home, now);
+}
 
+async function refreshAgyCliModels(
+  options: ReadAgyModelsOptions,
+  home: string | null,
+  now: number
+): Promise<AgyModelCatalog> {
   const binary = options.binary ?? findAgyBinary(process.env, home ?? os.homedir());
   if (!binary) {
     return {
