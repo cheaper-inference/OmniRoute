@@ -202,25 +202,15 @@ test("#18787: a cold request sends the original history, then only new tool outp
   assert.deepEqual((third.body.messages as unknown[]).at(-1), thirdBody.messages.at(-1));
 });
 
-test("automatic prompt caches keep submitted history after a live-zone miss or a tool list change", async () => {
-  const markerlessConnection = {
-    supportsPromptCaching: true,
-    cacheControlPassthrough: "strip",
-  } as const;
-  const scenarios = [
-    ...["gemini", "vertex", "vertex-partner", "antigravity", "agy"].map((provider) => ({
+test("implicit Gemini caches keep submitted history after a live-zone miss or a tool list change", async () => {
+  const scenarios = ["gemini", "vertex", "vertex-partner", "antigravity", "agy"].map(
+    (provider) => ({
       provider,
       model: "models/gemini-4-neon",
       targetFormat: "gemini",
       geminiPromptCacheMode: "implicit" as const,
-    })),
-    ...["openai", "codex", "azure", "mistral"].map((provider) => ({
-      provider,
-      model: "test-model",
-      targetFormat: "openai",
-    })),
-    { provider: "custom-node", model: "test-model", connectionCacheOverride: markerlessConnection },
-  ];
+    })
+  );
   const messages = [...baseMessages, { role: "assistant", content: "Keep the previous answer." }];
   for (const context of scenarios) {
     for (const tools of [[], [{ type: "function", function: { name: "new_tool" } }]]) {
@@ -244,6 +234,40 @@ test("automatic prompt caches keep submitted history after a live-zone miss or a
       assert.strictEqual(result.body, body, `${context.provider}: ${tools.length} tools`);
       assert.equal(result.compressed, false);
     }
+  }
+});
+
+test("#22254: other automatic-prefix providers keep the generic live-zone rules", () => {
+  const markerlessConnection = {
+    supportsPromptCaching: true,
+    cacheControlPassthrough: "strip",
+  } as const;
+  const body = { messages: [...baseMessages], tools: [] };
+  const generic = [
+    ...["openai", "codex", "azure", "mistral"].map((provider) => ({
+      provider,
+      model: "test-model",
+      targetFormat: "openai",
+    })),
+    { provider: "custom-node", model: "test-model", connectionCacheOverride: markerlessConnection },
+  ];
+  for (const context of generic) {
+    assert.equal(
+      detectCachingContext(body, context).usesAutomaticPrefixCaching,
+      true,
+      `${context.provider} still caches a prefix automatically`
+    );
+    assert.equal(mustKeepOpenCodeHistoryVerbatim(body, context), false, context.provider);
+  }
+  // With the operator's implicit Gemini caching off, a Gemini lane keeps the generic rules too.
+  for (const provider of ["gemini", "vertex", "vertex-partner"]) {
+    const context = { provider, model: "gemini-4-neon", targetFormat: "gemini" };
+    assert.equal(mustKeepOpenCodeHistoryVerbatim(body, context), false, provider);
+    assert.equal(
+      mustKeepOpenCodeHistoryVerbatim(body, { ...context, geminiPromptCacheMode: "implicit" }),
+      true,
+      provider
+    );
   }
 });
 

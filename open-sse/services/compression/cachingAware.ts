@@ -8,6 +8,8 @@
 
 import {
   isAntigravityGeminiCacheTarget,
+  isImplicitGeminiCacheTarget,
+  isOpenCodeLane,
   normalizeGeminiPromptCacheMode,
   providerSupportsCaching,
   providerUsesAutomaticPrefixCaching,
@@ -133,12 +135,21 @@ export function detectCachingContext(
 /**
  * Automatic-prefix caches rely on earlier turns staying intact. On a live-zone miss,
  * preserve the submitted history so later turns can reuse it and compress new tool outputs.
+ * Scope (#22254): the OpenCode lane, plus the Gemini lanes while the operator opted into
+ * implicit Gemini caching. Other automatic-prefix providers keep the generic live-zone rules.
  */
 export function mustKeepAutomaticPrefixHistoryVerbatim(
   body: unknown,
   context: CachingDetectionContext = {}
 ): boolean {
-  return detectCachingContext(body, context).usesAutomaticPrefixCaching;
+  const caching = detectCachingContext(body, context);
+  if (!caching.usesAutomaticPrefixCaching) return false;
+  if (isOpenCodeLane(caching.provider)) return true;
+  const model = context.model ?? normalizeString(isRecord(body) ? body.model : null);
+  return (
+    normalizeGeminiPromptCacheMode(context.geminiPromptCacheMode) === "implicit" &&
+    isImplicitGeminiCacheTarget(caching.provider, model, caching.targetFormat)
+  );
 }
 
 export { mustKeepAutomaticPrefixHistoryVerbatim as mustKeepOpenCodeHistoryVerbatim };
