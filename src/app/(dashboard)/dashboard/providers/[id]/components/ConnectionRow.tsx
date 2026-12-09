@@ -15,15 +15,24 @@ import ConnectionTestButton from "@/shared/components/ConnectionTestButton";
 // getStatusPresentation) moved out of ProviderDetailPageClient.tsx.
 
 import { readCookieExpiresAt } from "@/shared/utils/webCookieExpiry";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Badge, Button, Checkbox, ReorderControl, Select, Toggle } from "@/shared/components";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
+import {
+  Badge,
+  Button,
+  Checkbox,
+  InlineCode,
+  ReorderControl,
+  Select,
+  Toggle,
+} from "@/shared/components";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { isClaudeExtraUsageBlockEnabled } from "@/lib/providers/claudeExtraUsage";
 import { getCodexServiceTierBadge } from "./codexServiceTierBadge";
 import { shouldShowConnectionLastError, formatRelativeAge } from "./connectionRowHelpers";
-import { readStoredVerificationUrl } from "@omniroute/open-sse/services/antigravityVerification.ts";
+import { getGoogleVerificationAction } from "@omniroute/open-sse/services/antigravityVerification.ts";
 import type { ConnectionRowProps } from "./connectionRowTypes";
 import { getStatusPresentation } from "./connectionRowStatus";
 import { getCodexEffectiveServiceTier } from "@/lib/providers/codexFastTier";
@@ -91,6 +100,43 @@ function CooldownTimer({ until }: CooldownTimerProps) {
   return <span className="text-xs text-warning font-mono">⏱ {remaining}</span>;
 }
 
+function nativeShiftKey(event: { nativeEvent: Event }): boolean {
+  return (event.nativeEvent as { shiftKey?: boolean }).shiftKey === true;
+}
+
+function ConnectionSelectBox({
+  checked,
+  onToggleSelect,
+}: {
+  checked?: boolean;
+  onToggleSelect: (action: { checked: boolean; shiftKey: boolean }) => void;
+}) {
+  const shiftKeyRef = useRef(false);
+  // The kit draws a bare Checkbox as a <label>, so the mouse lands on the label, not the
+  // input. A shift-click there would first extend the text selection across the rows,
+  // and Chromium then skips activating the label: the box would not toggle. Read the
+  // shift key here and keep the selection where it is.
+  return (
+    <span
+      className="inline-flex shrink-0"
+      onMouseDown={(event) => {
+        shiftKeyRef.current = event.shiftKey;
+        if (event.shiftKey) event.preventDefault();
+      }}
+    >
+      <Checkbox
+        checked={checked}
+        onChange={(event) =>
+          onToggleSelect({
+            checked: event.target.checked,
+            shiftKey: nativeShiftKey(event) || shiftKeyRef.current,
+          })
+        }
+      />
+    </span>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // ConnectionRow
 // ---------------------------------------------------------------------------
@@ -102,7 +148,6 @@ export default function ConnectionRow({
   isCodex,
   codexGlobalServiceMode,
   isCcCompatible,
-  cliproxyapiEnabled,
   upstreamProxyMode,
   upstreamProxyFallbackBackend,
   onSetUpstreamProxyMode,
@@ -118,9 +163,9 @@ export default function ConnectionRow({
   onToggleClaudeExtraUsage,
   onToggleCodexPaidCredits,
   onToggleAutoSync,
+  onToggleHealthCheck,
   onToggleCodex5h,
   onToggleCodexWeekly,
-  onToggleCliproxyapiMode,
   onRetest,
   isRetesting,
   onEdit,
@@ -154,6 +199,7 @@ export default function ConnectionRow({
   const isChatGpt = connection.provider === "chatgpt";
   const chatGptRenewsAutomatically = isChatGpt && connection.testStatus === "active";
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
   const displayName = isOAuth
     ? pickDisplayValue(
@@ -175,8 +221,10 @@ export default function ConnectionRow({
   // #11497: cookie rows with a decodable JWT credential carry a persisted
   // cookieExpiresAt — feed it into the same countdown badge OAuth rows use.
   const cookieExpiresAt = readCookieExpiresAt(connection.providerSpecificData);
-  // Antigravity 403 VALIDATION_REQUIRED: Google link that unlocks the account (validated host).
-  const verificationUrl = readStoredVerificationUrl(connection.providerSpecificData);
+  const verification = getGoogleVerificationAction(
+    connection.providerSpecificData,
+    connection.email
+  );
   const effectiveExpiresAt = connection.tokenExpiresAt || connection.expiresAt || cookieExpiresAt;
   const hasExpirySource = isOAuth || Boolean(cookieExpiresAt);
   const getTokenMinsLeft = () => {
@@ -275,6 +323,9 @@ export default function ConnectionRow({
   const effectiveUpstreamProxyMode = upstreamProxyMode ?? "native";
   const autoSyncEnabled = !!(connection.providerSpecificData as Record<string, unknown> | undefined)
     ?.autoSync;
+  const healthCheckEnabled =
+    (connection.providerSpecificData as Record<string, unknown> | undefined)?.autoHealthCheck ===
+    true;
   // One clock for the whole row: the age of the last catalog sync and the age
   // of the last discovery outcome both read from it, so the two never
   // disagree — and the row never calls Date.now() while rendering.
@@ -299,7 +350,9 @@ export default function ConnectionRow({
   const discoveryCause = discoveryFailed && discoveryState?.cause ? discoveryState.cause : null;
   const discoveryTitle = discoveryFailed
     ? [
-        discoveryState?.at ? new Date(discoveryState.at).toLocaleString(locale) : null,
+        discoveryState?.at
+          ? new Date(discoveryState.at).toLocaleString(locale, { timeZone })
+          : null,
         discoveryCause,
       ]
         .filter(Boolean)
@@ -317,7 +370,7 @@ export default function ConnectionRow({
         className={`flex items-center gap-2 sm:gap-3 flex-1 min-w-0 ${isCodex ? "" : "basis-64"}`}
       >
         {onToggleSelect && (
-          <Checkbox checked={isSelected} onChange={onToggleSelect} className="shrink-0" />
+          <ConnectionSelectBox checked={isSelected} onToggleSelect={onToggleSelect} />
         )}
         <ReorderControl
           onMoveUp={onMoveUp}
@@ -334,12 +387,12 @@ export default function ConnectionRow({
           <p className="text-sm font-medium break-words sm:truncate flex items-center gap-2 flex-wrap">
             <span>{displayName}</span>
             {maskedApiKey && (
-              <span
-                className="font-mono text-xs font-normal text-text-muted bg-bg-subtle px-1.5 py-0.5 rounded border border-border shrink-0 select-all"
+              <InlineCode
+                className="text-xs font-normal text-text-muted shrink-0 select-all"
                 title={maskedApiKey}
               >
                 {maskedApiKey}
-              </span>
+              </InlineCode>
             )}
             {codexAccount && (
               <span
@@ -438,6 +491,11 @@ export default function ConnectionRow({
                 {t("autoPriority", { priority: connection.globalPriority })}
               </span>
             )}
+            {connection.maxConcurrent === -1 && (
+              <Badge variant="default" size="sm" icon={<Icon name="dynamic_feed" size={11} />}>
+                -1 (429 ↓ / 2xx ↑)
+              </Badge>
+            )}
             {connection.maxConcurrent != null && connection.maxConcurrent > 0 && (
               <Badge
                 variant="default"
@@ -452,14 +510,14 @@ export default function ConnectionRow({
             <span className="hidden text-text-muted/30 select-none sm:inline">|</span>
             <Button
               variant="ghost"
-              size="sm"
+              size="2xs"
               icon="shield"
               onClick={() => onToggleRateLimit(!rateLimitEnabled)}
-              className={`h-auto min-h-0 gap-1 rounded px-1.5 py-0.5 text-xs ${
+              className={
                 rateLimitShielded
                   ? "bg-success/15 text-success hover:bg-success/25"
                   : "bg-bg-subtle text-text-muted/50 hover:text-text-muted hover:bg-bg-subtle"
-              }`}
+              }
               title={
                 rateLimitEnabled ? t("disableRateLimitProtection") : t("enableRateLimitProtection")
               }
@@ -484,11 +542,11 @@ export default function ConnectionRow({
                 <span className="hidden text-text-muted/30 select-none sm:inline">|</span>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="2xs"
                   icon="sync"
                   onClick={() => onToggleAutoSync?.(!autoSyncEnabled)}
                   disabled={connection.isActive === false}
-                  className={`h-auto min-h-0 gap-1 rounded px-1.5 py-0.5 text-xs disabled:opacity-40 disabled:cursor-not-allowed ${
+                  className={`aria-disabled:opacity-40 ${
                     autoSyncEnabled
                       ? "bg-success/15 text-success hover:bg-success/25"
                       : "bg-bg-subtle text-text-muted/50 hover:text-text-muted hover:bg-bg-subtle"
@@ -500,7 +558,9 @@ export default function ConnectionRow({
                 <span
                   className="text-xs text-text-muted"
                   title={
-                    validSync ? new Date(lastSync).toLocaleString(locale) : t("autoSyncNeverSynced")
+                    validSync
+                      ? new Date(lastSync).toLocaleString(locale, { timeZone })
+                      : t("autoSyncNeverSynced")
                   }
                   data-testid="connection-last-model-sync"
                 >
@@ -510,34 +570,54 @@ export default function ConnectionRow({
                 </span>
               </>
             )}
+            {onToggleHealthCheck && (
+              <Button
+                variant="ghost"
+                size="2xs"
+                icon="health_and_safety"
+                onClick={() => onToggleHealthCheck?.(!healthCheckEnabled)}
+                disabled={connection.isActive === false}
+                aria-pressed={healthCheckEnabled}
+                data-testid="connection-health-check-toggle"
+                className={`aria-disabled:opacity-40 ${
+                  healthCheckEnabled
+                    ? "bg-success/15 text-success hover:bg-success/25"
+                    : "bg-bg-subtle text-text-muted/50 hover:text-text-muted hover:bg-bg-subtle"
+                }`}
+                title={t("healthCheckTooltip")}
+              >
+                {t("healthCheckShort")}
+              </Button>
+            )}
             {discoveryFailed && discoveryAgeLabel && (
-              <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-warning/15 text-warning"
+              <Badge
+                variant="warning"
+                size="sm"
+                icon={<Icon name="warning" size={11} />}
                 title={discoveryTitle}
                 data-testid="connection-discovery-state"
               >
-                <Icon name="warning" size={11} />
                 {t("discoveryDegradedStatus", { time: discoveryAgeLabel })}
                 {discoveryCause && (
                   <span className="font-mono opacity-80" data-testid="connection-discovery-cause">
                     {discoveryCause}
                   </span>
                 )}
-              </span>
+              </Badge>
             )}
             {isClaude && (
               <>
                 <span className="hidden text-text-muted/30 select-none sm:inline">|</span>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="2xs"
                   icon="payments"
                   onClick={() => onToggleClaudeExtraUsage?.(!claudeBlockExtraUsageEnabled)}
-                  className={`h-auto min-h-0 gap-1 rounded px-1.5 py-0.5 text-xs ${
+                  className={
                     !claudeBlockExtraUsageEnabled
                       ? "bg-warning/15 text-warning hover:bg-warning/25"
                       : "bg-bg-subtle text-text-muted/50 hover:text-text-muted hover:bg-bg-subtle"
-                  }`}
+                  }
                   title={t("claudeExtraUsageToggleTitle")}
                 >
                   {t("claudeExtraUsageShort")}{" "}
@@ -550,14 +630,14 @@ export default function ConnectionRow({
                 <span className="hidden text-text-muted/30 select-none sm:inline">|</span>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="2xs"
                   icon="payments"
                   onClick={() => onToggleCodexPaidCredits(!codexPaidCreditsEnabled)}
-                  className={`h-auto min-h-0 gap-1 rounded px-1.5 py-0.5 text-xs ${
+                  className={
                     codexPaidCreditsEnabled
                       ? "bg-warning/15 text-warning hover:bg-warning/25"
                       : "bg-bg-subtle text-text-muted/50 hover:text-text-muted hover:bg-bg-subtle"
-                  }`}
+                  }
                   title={t("codexPaidCreditsToggleTitle")}
                   aria-pressed={codexPaidCreditsEnabled}
                 >
@@ -617,38 +697,40 @@ export default function ConnectionRow({
               <>
                 <span className="hidden text-text-muted/30 select-none sm:inline">|</span>
                 {codexServiceTierBadge && (
-                  <span
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${codexServiceTierBadge.className}`}
+                  <Badge
+                    variant="info"
+                    tone={codexServiceTierBadge.tone}
+                    size="sm"
+                    icon={<Icon name={codexServiceTierBadge.icon} size={12} />}
                     title={codexServiceTierBadge.title}
                   >
-                    <Icon name={codexServiceTierBadge.icon} size={13} />
                     {codexServiceTierBadge.label}
-                  </span>
+                  </Badge>
                 )}
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="2xs"
                   icon="timer"
                   onClick={() => onToggleCodex5h?.(!codex5hEnabled)}
-                  className={`h-auto min-h-0 gap-1 rounded px-1.5 py-0.5 text-xs ${
+                  className={
                     codex5hEnabled
                       ? "bg-info/15 text-info hover:bg-info/25"
                       : "bg-bg-subtle text-text-muted/50 hover:text-text-muted hover:bg-bg-subtle"
-                  }`}
+                  }
                   title={t("codex5hToggleTitle")}
                 >
                   5h {codex5hEnabled ? t("toggleOnShort") : t("toggleOffShort")}
                 </Button>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="2xs"
                   icon="date_range"
                   onClick={() => onToggleCodexWeekly?.(!codexWeeklyEnabled)}
-                  className={`h-auto min-h-0 gap-1 rounded px-1.5 py-0.5 text-xs ${
+                  className={
                     codexWeeklyEnabled
                       ? "bg-chart-3/15 text-chart-3-ink hover:bg-chart-3/25"
                       : "bg-bg-subtle text-text-muted/50 hover:text-text-muted hover:bg-bg-subtle"
-                  }`}
+                  }
                   title={t("codexWeeklyToggleTitle")}
                 >
                   {t("weeklyShort")} {codexWeeklyEnabled ? t("toggleOnShort") : t("toggleOffShort")}
@@ -660,15 +742,15 @@ export default function ConnectionRow({
                 <span className="hidden text-text-muted/30 select-none sm:inline">|</span>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="2xs"
                   icon="vpn_lock"
                   onClick={() => onToggleProxyEnabled(!proxyEnabled)}
                   aria-label={proxyEnabled ? t("proxyEnabledTitle") : t("proxyDisabledTitle")}
-                  className={`h-auto min-h-0 gap-1 rounded px-1.5 py-0.5 text-xs ${
+                  className={
                     proxyEnabled
                       ? "bg-success/15 text-success hover:bg-success/25"
                       : "bg-bg-subtle text-text-muted/50 hover:text-text-muted hover:bg-bg-subtle"
-                  }`}
+                  }
                   title={proxyEnabled ? t("proxyEnabledTitle") : t("proxyDisabledTitle")}
                 >
                   {proxyEnabled ? <span className="sr-only">{t("proxyOn")}</span> : t("proxyOff")}
@@ -680,7 +762,7 @@ export default function ConnectionRow({
                 <span className="hidden text-text-muted/30 select-none sm:inline">|</span>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="2xs"
                   icon="key"
                   onClick={() => onTogglePerKeyProxyEnabled(!perKeyProxyEnabled)}
                   aria-label={
@@ -688,11 +770,11 @@ export default function ConnectionRow({
                       ? t("perKeyProxyEnabledTitle")
                       : t("perKeyProxyDisabledTitle")
                   }
-                  className={`h-auto min-h-0 gap-1 rounded px-1.5 py-0.5 text-xs ${
+                  className={
                     perKeyProxyEnabled
                       ? "bg-chart-3/15 text-chart-3-ink hover:bg-chart-3/25"
                       : "bg-bg-subtle text-text-muted/50 hover:text-text-muted hover:bg-bg-subtle"
-                  }`}
+                  }
                   title={
                     perKeyProxyEnabled
                       ? t("perKeyProxyEnabledTitle")
@@ -726,11 +808,11 @@ export default function ConnectionRow({
                     <span className="hidden text-text-muted/30 select-none sm:inline">|</span>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="2xs"
                       icon="vpn_lock"
                       onClick={onProxy}
                       disabled={!onProxy}
-                      className={`h-auto min-h-0 gap-0.5 rounded px-1.5 py-0.5 text-xs ${colorClass}`}
+                      className={colorClass}
                       title={t("proxyConfiguredBySource", {
                         source: label,
                         host: proxyHost || t("configured"),
@@ -869,9 +951,9 @@ export default function ConnectionRow({
                 aria-label={t("reauthenticateConnection")}
               />
             )}
-            {verificationUrl && (
+            {verification && (
               <a
-                href={verificationUrl}
+                href={verification.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={buttonVariants({
@@ -880,7 +962,7 @@ export default function ConnectionRow({
                   className: "size-7 min-h-7 rounded hover:bg-warning/10 text-warning",
                 })}
                 title={t("verifyAccountHint")}
-                aria-label={t("verifyAccount")}
+                aria-label={t(verification.isAgeVerification ? "verifyGoogleAge" : "verifyAccount")}
                 data-testid="connection-verify-account"
               >
                 <Icon name="verified_user" size={18} />
@@ -889,18 +971,20 @@ export default function ConnectionRow({
             <Button
               variant="ghost"
               size="icon-sm"
+              tone="muted"
               icon="edit"
               onClick={onEdit}
-              className="size-7 min-h-7 rounded hover:bg-bg-subtle text-text-muted hover:text-primary"
+              className="size-7 min-h-7 rounded hover:bg-bg-subtle hover:text-primary"
               title={t("edit")}
               aria-label={t("edit")}
             />
             <Button
               variant="ghost"
               size="icon-sm"
+              tone="muted"
               icon="vpn_lock"
               onClick={onProxy}
-              className="size-7 min-h-7 rounded hover:bg-bg-subtle text-text-muted hover:text-primary"
+              className="size-7 min-h-7 rounded hover:bg-bg-subtle hover:text-primary"
               title={t("proxyConfig")}
               aria-label={t("proxyConfig")}
             />

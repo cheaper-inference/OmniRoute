@@ -30,8 +30,12 @@ function readPin(file: string): string {
   return m[1];
 }
 
-test("bin/cli/runtime/nativeDeps.mjs pins better-sqlite3 >= 12.10.1 (Node 26 prebuilt)", () => {
-  const pin = readPin("bin/cli/runtime/nativeDeps.mjs");
+test("native SQLite repair uses the same Node 26-compatible pin as runtime resolution", () => {
+  const src = readFileSync(join(process.cwd(), "bin/cli/runtime/nativeDeps.mjs"), "utf8");
+  assert.match(src, /import\s*\{\s*BETTER_SQLITE3_VERSION\s*\} from "\.\/sqliteRuntime\.mjs"/);
+  assert.match(src, /const SQLITE_VERSION = BETTER_SQLITE3_VERSION\.split/);
+  assert.match(src, /resolveInstalledManifest\(root, "better-sqlite3", SQLITE_VERSION\)/);
+  const pin = readPin("bin/cli/runtime/sqliteRuntime.mjs");
   assert.ok(gte(parseSemver(pin), MIN), `pin "${pin}" must be >= 12.10.1`);
 });
 

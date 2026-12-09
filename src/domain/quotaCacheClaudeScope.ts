@@ -13,41 +13,8 @@ import {
   parseClaudeHeaderNumber,
 } from "@omniroute/open-sse/services/claudeLowPriority.ts";
 import { SUBSCRIPTION_QUOTA_COOLDOWN_MS } from "@omniroute/open-sse/services/quotaTextCooldowns.ts";
-import { parseDate, type QuotaInfo } from "./quotaCacheState";
-
-function reportedClaudeQuotaRemaining(quota: QuotaInfo): boolean {
-  return quota.fractionReported !== false && quota.remainingPercentage > 0;
-}
-
-export function isBlockingClaudeQuota(quota: QuotaInfo): boolean {
-  const metadata = quota.claudeQuota;
-  if (!metadata?.active) return false;
-  const severity = metadata.severity?.trim().toLowerCase() || null;
-  return severity === null || severity === "critical";
-}
-
-function isPreflightBlockingClaudeQuota(quota: QuotaInfo): boolean {
-  // An active critical window with reported remaining quota is a predictive
-  // warning. It must not skip the upstream request, but a later real 429
-  // still classifies from the same active/critical metadata.
-  return isBlockingClaudeQuota(quota) && !reportedClaudeQuotaRemaining(quota);
-}
-
-function activeClaudeResetMs(
-  quota: QuotaInfo,
-  now: number,
-  blocking: (quota: QuotaInfo) => boolean = isBlockingClaudeQuota
-): number | null {
-  if (!blocking(quota) || !quota.resetAt) return null;
-  const resetMs = parseDate(quota.resetAt);
-  return resetMs !== null && resetMs > now ? resetMs : null;
-}
-
-export function isActiveClaudeExhaustion(quota: QuotaInfo, now: number): boolean {
-  // Active critical limits can be predictive warnings while quota remains.
-  // Explicit upstream 429s still use activeClaudeResetMs without this preflight guard.
-  return activeClaudeResetMs(quota, now, isPreflightBlockingClaudeQuota) !== null;
-}
+import { activeClaudeResetMs } from "@omniroute/open-sse/services/usage/claudeQuota.ts";
+import type { QuotaInfo } from "./quotaCacheState";
 
 export type ClaudeResponseHeaders = Headers | Record<string, string | undefined>;
 

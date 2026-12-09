@@ -45,12 +45,14 @@ import {
   type CodexPersistedQuotaState,
 } from "@omniroute/open-sse/services/codexAccount/index.ts";
 import { selectAntigravityQuotaWindowNames } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
-import { isClaudeExtraUsageAllowed } from "@/lib/providers/claudeExtraUsage";
+import { isClaudeExtraUsageBypassingQuota } from "./claudeExtraUsageCap";
 import { filterCodexQuotaWindows } from "@omniroute/open-sse/services/codexQuotaWindowPolicy.ts";
 import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFiltering";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
   claudeQuotaMatchesModel,
+  isActiveClaudeExhaustion,
+  isBlockingClaudeQuota,
   isExplicitClaudeQuota429Text,
   isClaudeQuotaMetadata,
 } from "@omniroute/open-sse/services/usage/claudeQuota.ts";
@@ -65,8 +67,6 @@ import {
   MODEL_SCOPED_CLAUDE_CREDIT_ENTITLEMENT,
   decisionForLatestClaudeReset,
   hasProvenClaudeAccountHeadroom,
-  isActiveClaudeExhaustion,
-  isBlockingClaudeQuota,
   isOverageOnlyClaudeRejection,
   type ClaudeQuotaScopeDecision,
   type ClaudeResponseHeaders,
@@ -663,7 +663,7 @@ function isQuotaFilterBypassed(
   if (provider === "codex") getQuotaCache(connectionId); // expire a replaced owner's override
   if (isQuotaHealthy(connectionId)) return true;
   if (isCodexQuotaFilteringDisabled(provider, providerSpecificData)) return true;
-  if (isClaudeExtraUsageAllowed(provider, providerSpecificData)) return true;
+  if (isClaudeExtraUsageBypassingQuota(connectionId, provider, providerSpecificData)) return true;
   // Subscription snapshots cannot decide paid-credit eligibility. The mandatory
   // Codex preflight checks the credit balance before dispatch; cooldowns remain separate.
   return isCodexPaidCreditsEnabled(provider, providerSpecificData, requestedModel);

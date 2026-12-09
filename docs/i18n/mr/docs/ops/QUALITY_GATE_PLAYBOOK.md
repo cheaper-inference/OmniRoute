@@ -92,71 +92,69 @@
 
 ---
 
-## भाग 3 — गुणवत्ता तपासणी-बिंदूंची संपूर्ण सूची (पोर्टेबल)
+## भाग 3 — गुणवत्ता चेकपॉईंट्सचा संपूर्ण कॅटलॉग (पोर्टेबल)
 
-खालील 12 श्रेणी म्हणजे पुनर्वापर करता येण्याजोग्या स्वरूपातील "गुणवत्ता प्रणाली" आहे. प्रत्येक श्रेणीत
-**उद्दिष्ट** (कशाचे संरक्षण करायचे), **आम्ही वापरत असलेली साधने** आणि कोणत्याही स्टॅकवर त्याची पुनरावृत्ती करण्यासाठी **साधन-स्वतंत्र समतुल्य पर्याय**
-दिले आहेत.
+खालील 12 श्रेणी पुन्हा वापरता येण्याजोग्या स्वरूपात "गुणवत्ता प्रणाली" आहेत. प्रत्येक यादी** उद्देश** (काय संरक्षण करावे), द** साधने आम्ही वापरतो** आणि** टूल-अज्ञेयवादी समतुल्य** कोणत्याही स्टॅकवर प्रतिकृती तयार करण्यासाठी.
 
 ### 1. शैली आणि स्वरूपन (निर्धारित, जलद)
 
-- **OmniRoute:** lint-staged द्वारे Prettier + ESLint (pre-commit), 2-स्पेस/दुहेरी अवतरणचिन्हे/100col.
-- **सर्वसाधारण:** आपोआप दुरुस्त करता येणारा एक formatter + एक linter, staged फाइल्सवर pre-commit मध्ये चालणारे.
+- **OmniRoute:** Prettier + ESLint द्वारे लिंट-स्टेज्ड (प्री-कमिट), 2-spaces/double-quotes/100col.
+- **सामान्य:** एक ऑटो-फिक्स करण्यायोग्य फॉरमॅटर + एक लिंटर, स्टेज केलेल्या फायलींवर प्री-कमिटमध्ये चालू आहे.
 
 ### 2. प्रकार
 
-- **OmniRoute:** `typecheck:core` (अवरोधक) + `typecheck:noimplicit:core` (सल्लात्मक) + `type-coverage` रॅचेट 92.17% + प्रत्येक फाइलसाठी any-बजेट.
-- **सर्वसाधारण:** CI मध्ये कठोर typecheck + रॅचेट केलेले type-coverage मेट्रिक + प्रत्येक फाइलसाठी `any`/escape-hatch बजेट.
+- **OmniRoute:** `typecheck:core` (ब्लॉकिंग) + `typecheck:noimplicit:core` (सल्लागार) + `type-coverage` रॅचेट 92.17% + प्रति-फाइल कोणतेही-बजेट.
+- **सामान्य:** CI + रॅचेटेड टाइप-कव्हरेज मेट्रिक + प्रति-फाइल `any`/escape-hatch बजेटमध्ये कठोर टाइपचेक.
 
 ### 3. चाचण्या (तीव्रता)
 
-- **OmniRoute:** एकमेकांशी न ओव्हरलॅप होणारे 2 runners (Node native + vitest), 8 shards, जागतिक coverage 60/60/60/60 + रॅचेट ~76% + **महत्त्वपूर्ण modules साठी 8 प्रति-module किमान मर्यादा** + दररात्री property tests + दररात्री **mutation testing**.
-- **सर्वसाधारण:** test runner(s) + **निरपेक्ष** coverage किमान मर्यादा (शून्य-विरोधी) + coverage **रॅचेट** (प्रतिगमन-विरोधी) + **उच्च-जोखीम कोडसाठी प्रति-module किमान मर्यादा** (Goodhart-विरोधी) + शुद्ध logic साठी property-based चाचण्या + चाचणी-गुणवत्तेचे खरे मोजमाप म्हणून दररात्री **mutation testing**.
+- **OmniRoute:** 2 नॉन-ओव्हरलॅपिंग रनर्स (नोड नेटिव्ह + vitest), 16 युनिट शार्ड्स, ग्लोबल कव्हरेज 60/60/60/60 + रॅचेट ~ 76% +** गंभीर मॉड्यूलसाठी 8 प्रति-मॉड्यूल मजले** + रात्रीच्या मालमत्ता चाचण्या +** उत्परिवर्तन चाचणी** रात्री
+- **सामान्य:** चाचणी धावपटू +** निरपेक्ष** कव्हरेज फ्लोअर (शून्य विरोधी) + कव्हरेज** रॅचेट** (प्रतिगमन विरोधी) +** उच्च-जोखीम कोडसाठी प्रति-मॉड्यूल मजले** (अँटी-गुडहार्ट) शुद्ध तर्कासाठी + मालमत्ता- +** उत्परिवर्तन चाचणी** चाचणी गुणवत्तेचे वास्तविक माप म्हणून रात्री.
 
-### 4. चाचणी धोरण (फसवणूक-विरोधी)
+### 4. चाचणी धोरण (अँटी-गेमिंग)
 
-- **OmniRoute:** `pr-test-policy` (उत्पादन कोडसाठी चाचणी आवश्यक), `check-test-masking` (कमकुवत केलेले asserts अवरोधित करते), `pr-evidence` (यशाच्या दाव्यासाठी पुरावा block आवश्यक), `test-discovery` (प्रत्येक चाचणी runner द्वारे संकलित केली जाते).
-- **सर्वसाधारण:** "नवीन कोड ⇒ नवीन चाचणी" gate + काढलेले assert/tautology शोधक + पुराव्याची आवश्यकता (TDD किंवा सक्रिय चाचणी) + कोणतीही चाचणी globs च्या बाहेर अनाथ राहणार नाही याची हमी.
+- **OmniRoute:** `pr-test-policy` (प्रॉड कोडसाठी चाचणी आवश्यक आहे), `check-test-masking` (ब्लॉक्स कमकुवत दावा), `pr-evidence` (यशाच्या दाव्यासाठी पुरावा ब्लॉक आवश्यक आहे), `test-discovery` (धावकाद्वारे गोळा केलेली प्रत्येक चाचणी).
+- **सामान्य:** "नवीन कोड ⇒ नवीन चाचणी" गेट + assert-removed/tautology डिटेक्टर + पुरावा आवश्यकता (TDD किंवा जिवंत चाचणी) + हमी देते की ग्लोबच्या बाहेर कोणतीही चाचणी अनाथ नाही.
 
-### 5. गुंतागुंत आणि कोडचे आरोग्य (रॅचेट्स)
+### 5. जटिलता आणि कोड आरोग्य (रॅचेट्स)
 
-- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), प्रति-फाइल file-size (गोठवलेले, केवळ कमी करता येणारे), circular-deps (सानुकूल Tarjan, अवरोधक).
-- **सर्वसाधारण:** प्रत्येक आरोग्य मेट्रिक रॅचेट करा (warnings, duplication, cyclomatic **आणि** cognitive complexity, dead code, file size, import cycles). दिशा नेहमी "प्रतिगमन होऊ देऊ नका".
+- **OmniRoute:** ESLint-चेतावण्या (3769 ↓), jscpd डुप्लिकेशन (5.72%↓), सायक्लोमॅटिक + कमाल-लाइन जटिलता (1800 ↓), संज्ञानात्मक जटिलता सोनर्ज (753 ↓), dead-code/unused-exports knip (339 ,↓-fize फाइल), shrink-only), गोलाकार-deps (सानुकूल टार्जन, अवरोधित करणे).
+- **सामान्य:** रॅचेट प्रत्येक आरोग्य मेट्रिक (इशारे, डुप्लिकेशन, सायक्लोमॅटिक** आणि** संज्ञानात्मक जटिलता, मृत कोड, फाइल आकार, आयात चक्र). दिशा नेहमी "मागे जाऊ नका".
 
-### 6. स्थिर सुरक्षा (SAST + secrets)
+### 6. स्थिर सुरक्षा (SAST + रहस्ये)
 
-- **OmniRoute:** CodeQL (alerts रॅचेट = 0), gitleaks (`[extend] useDefault=true` — अत्यंत महत्त्वाचे!), SonarQube, सानुकूल सुरक्षा नियम (public-creds, error-helper, route-guard-membership, route-validation).
-- **सर्वसाधारण:** alert रॅचेटसह SAST (CodeQL/Sonar/semgrep) + **वारशाने मिळालेल्या default ruleset** सह secrets scanner (default ला override करणारे custom config = अदृश्य त्रुटी) + प्रकल्प-विशिष्ट Hard Rule सुरक्षा gates.
+- **OmniRoute:** CodeQL (रॅचेट अलर्ट = 0), gitleaks (`[extend] useDefault=true` — गंभीर!), SonarQube, सानुकूल सुरक्षा नियम (सार्वजनिक क्रेडिट, त्रुटी-मदतनीस, मार्ग-रक्षक-सदस्यत्व, मार्ग-प्रमाणीकरण).
+- **सामान्य:** SAST (CodeQL/Sonar/semgrep) अलर्ट रॅचेट + सिक्रेट्स स्कॅनरसह** वारसा मिळालेला डीफॉल्ट नियम सेट** (कस्टम कॉन्फिगरेशन जे डीफॉल्ट = ब्लाइंड ओव्हरराइड करते) + प्रोजेक्ट-विशिष्ट हार्ड नियम सुरक्षा गेट्स.
 
-### 7. पुरवठा-साखळी (dependencies)
+### 7. पुरवठा साखळी (अवलंबन)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (allowlist + वय ≥72h).
-- **सर्वसाधारण:** बहु-स्रोत SCA + license allowlist + lockfile अखंडता तपासणी + वय/typosquatting तपासणीसह dependency allowlist + गटबद्ध update bot.
+- **OmniRoute:** osv-स्कॅनर + npm-audit + Trivy + Dependabot (SCA), परवाना-तपासक (SPDX अनुमत सूची), lockfile-lint (HTTPS+ sha512 + रेजिस्ट्री), `check-deps` अँटी-स्लॉप्सक्वॅटिंग (अनुमत + ≥).
+- **सामान्य:** बहु-स्रोत SCA + परवाना अनुमत सूची + लॉकफाइल अखंडता तपासा age/typosquatting तपासा + गटबद्ध अद्यतन बॉटसह + अवलंबित्व अनुमत सूची.
 
-### 8. पुरवठा-साखळी (बिल्ड आणि रिलीझ)
+### 8. पुरवठा साखळी (बांधणे आणि सोडणे)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (साप्ताहिक), workflow hardening (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **सर्वसाधारण:** publish करताना SBOM तयार करा + स्वाक्षरी केलेले provenance (SLSA L2+) + नियोजित Scorecard + सर्व workflows मजबूत करा (किमान-विशेषाधिकार tokens, non-pusher checkout वर persisted credentials नाहीत, actions SHA द्वारे pin केलेले).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA प्रोव्हेंन्स (`--provenance`), OpenSSF स्कोअरकार्ड (साप्ताहिक), वर्कफ्लो हार्डनिंग (झिझमोर: आर्टिपॅक्ड → `persist-credentials:false`, कॅशे-पोयझनिंग, टोकन-परवानग्या).
+- **सामान्य:** प्रकाशित करण्यासाठी SBOM व्युत्पन्न करा + स्वाक्षरी केलेले उद्गम (SLSA L2 +) + शेड्यूल केलेले स्कोअरकार्ड + सर्व वर्कफ्लोस कठोर करते (किमान-विशेषाधिकार टोकन, नॉन-पुशर चेकआउटवर कोणतेही कायम क्रेडेन्शियल नाहीत, SHA द्वारे पिन केलेल्या क्रिया).
 
 ### 9. करार आणि API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (दररात्री contract fuzz), openapi-coverage (% दस्तऐवजीकरण केलेले routes, रॅचेट 38.3%), openapi-security-tiers (spec विरुद्ध route-guard).
-- **सर्वसाधारण:** breaking-change contract diff (oasdiff/buf) + spec विरुद्ध property-based fuzz (schemathesis) + रॅचेट केलेले documentation coverage + spec↔code सुसंगतता.
+- **OmniRoute:** oasdiff (ब्रेकिंग-चेंज OpenAPI), स्कीमॅथेसिस (कॉन्ट्रॅक्ट फझ नाईटली), ओपनॅपी-कव्हरेज (% दस्तऐवजीकरण केलेले मार्ग, रॅचेट 38.3%), ओपनॅपी-सुरक्षा-टियर (स्पेक वि रूट-गार्ड).
+- **सामान्य:** ब्रेकिंग-चेंज कॉन्ट्रॅक्ट डिफ (oasdiff/buf) + प्रॉपर्टी-आधारित फझ विरुद्ध स्पेक (स्कीमॅथेसिस) + रॅचेटेड डॉक्युमेंटेशन कव्हरेज + spec ↔ कोड सुसंगतता.
 
-### 10. दस्तऐवज आणि i18n (कालबाह्यता-विरोधी)
+### 10. डॉक्स आणि i18n (अँटी-रॉट)
 
-- **OmniRoute:** docs-sync (प्रतिबिंबित आवृत्त्या), docs-counts-sync (दस्तऐवजांतील विरुद्ध कोडमधील संख्या), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + रॅचेट 80.1%).
-- **सर्वसाधारण:** दस्तऐवज आणि कोड यांदरम्यान versions/counts/env-vars समक्रमित करा (gate, विश्वास नाही) + अंतर्गत links सत्यापित करा + रॅचेट केलेले i18n coverage.
+- **OmniRoute:** docs-sync (मिरर केलेले आवृत्त्या), docs-counts-sync (docs vs code मधील संख्या), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **सामान्य:** डॉक्स आणि कोड दरम्यान versions/counts/env-vars समक्रमित करा (गेट, विश्वास नाही) + अंतर्गत दुवे प्रमाणित करा + ratcheted i18n कव्हरेज.
 
-### 11. भ्रमनिर्मिती-विरोधी / सुसंगतता (दुर्मीळ श्रेणी)
+### 11. अँटी-हलुसिनेशन / सातत्य (दुर्मिळ श्रेणी)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ सक्रिय symbol), provider-consistency, fetch-targets (client fetch ⇒ वास्तविक route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **सर्वसाधारण:** प्रत्येक "डुप्लिकेट केलेल्या सत्य-स्रोतासाठी" (registry, string dispatch, cross-layer references), दोन्ही बाजू जुळतात हे सिद्ध करणारे gate. typecheck/test ला न सापडणारा ऱ्हास हे पकडते.
+- **OmniRoute:** ज्ञात-प्रतीक (स्ट्रिंग डिस्पॅच ⇒ जिवंत चिन्ह), प्रदाता-सुसंगतता, आणणे-लक्ष्य (क्लायंट ⇒ वास्तविक मार्ग आणणे), डॉक्स-प्रतीक, db-नियम (कठीण नियम #2/#5), स्थलांतर-क्रमांक.
+- **सामान्य:** प्रत्येक "सत्याचा डुप्लिकेट स्त्रोत" (रजिस्ट्री, स्ट्रिंग डिस्पॅच, क्रॉस-लेयर संदर्भ) साठी, दोन्ही बाजू जुळत असल्याचे सिद्ध करणारे गेट. typecheck/test करू नका की रॉट पकडू.
 
 ### 12. लवचिकता आणि डोमेन (उत्पादन-विशिष्ट)
 
-- **OmniRoute:** chaos (fault-injection), heap-growth (leak), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), लवचिकतेचे 3 नियम (circuit-breaker/cooldown/lockout).
-- **सर्वसाधारण:** **तुमच्या** डोमेनमधील अपयशाचे प्रकार ओळखा आणि प्रत्येकासाठी एक gate ठेवा (जरी ते दररात्री चालणारे असले तरीही). AI apps साठी: injection red-team. distributed systems साठी: chaos + leak + soak.
+- **OmniRoute:** गोंधळ (फॉल्ट-इंजेक्शन), ढीग-वाढ (गळती), k6 (सोक), प्रॉम्प्टफू+ गारक (LLM रेड-टीम OWASP LLM टॉप 10), 3 लवचिकता कायदे (circuit-breaker/cooldown/lockout).
+- **सामान्य:** च्या अपयश पद्धती ओळखा** आपले** डोमेन आणि प्रत्येकासाठी एक गेट (रात्री जरी असले तरी) आहे. AI ॲप्ससाठी: इंजेक्शन रेड-टीम. वितरित प्रणालींसाठी: अराजक + लीक + भिजवा.
 
 ---
 

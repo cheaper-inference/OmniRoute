@@ -11,6 +11,7 @@ import {
 import type { SqliteAdapter } from "./types";
 
 type DriverLoader = (moduleName: string) => unknown;
+type DriverOpenErrorHandler = (driver: SqliteAdapter["driver"], error: unknown) => void;
 
 type SpawnSyncLike = (
   command: string,
@@ -234,7 +235,8 @@ export function createSyncDriverFactory(load: DriverLoader, betterSqliteProbe?: 
   const mayLoadBetterSqlite = betterSqliteProbe ?? (() => true);
   return function tryOpenSync(
     filePath: string,
-    options?: Record<string, unknown>
+    options?: Record<string, unknown>,
+    onOpenError: DriverOpenErrorHandler = logSwallowedDriverError
   ): SqliteAdapter | null {
     // 1. Bun native sqlite driver: preferred built-in driver when running under Bun
     if (process.versions.bun) {
@@ -254,7 +256,7 @@ export function createSyncDriverFactory(load: DriverLoader, betterSqliteProbe?: 
             : new Database(filePath);
         return createBunSqliteAdapter(db, filePath);
       } catch (err) {
-        logSwallowedDriverError("bun:sqlite", err);
+        onOpenError("bun:sqlite", err);
       }
     }
 
@@ -276,7 +278,7 @@ export function createSyncDriverFactory(load: DriverLoader, betterSqliteProbe?: 
         const db = withReportNetworkExcluded(() => new BetterSqlite(filePath, options));
         return createBetterSqliteAdapter(db);
       } catch (err) {
-        logSwallowedDriverError("better-sqlite3", err);
+        onOpenError("better-sqlite3", err);
       }
     }
 
@@ -298,7 +300,7 @@ export function createSyncDriverFactory(load: DriverLoader, betterSqliteProbe?: 
           return createNodeSqliteAdapterFromDatabase(db, filePath);
         } catch (err) {
           // continua
-          logSwallowedDriverError("node:sqlite", err);
+          onOpenError("node:sqlite", err);
         }
       }
     }
@@ -321,13 +323,14 @@ export function isPackBootForcedSqlJsSmoke(env: NodeJS.ProcessEnv): boolean {
   return env.OMNIROUTE_PACK_BOOT_SMOKE === "1" && env.OMNIROUTE_PACK_BOOT_FORCE_SQLJS === "1";
 }
 
-/** Tenta abrir com better-sqlite3 e node:sqlite sincronamente. Retorna null se ambos falharem. */
+/** Open using the synchronous driver cascade. Supply onOpenError to control diagnostics. */
 export function tryOpenSync(
   filePath: string,
-  options?: Record<string, unknown>
+  options?: Record<string, unknown>,
+  onOpenError?: DriverOpenErrorHandler
 ): SqliteAdapter | null {
   if (isPackBootForcedSqlJsSmoke(process.env)) return null;
-  return openSyncDriver(filePath, options);
+  return openSyncDriver(filePath, options, onOpenError);
 }
 
 /**
