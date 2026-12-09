@@ -503,6 +503,49 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "C1",
   },
+  // https://github.com/bilibili/Index-Translate#option-1-free-online-api-zero-gpu-setup (2026-12-07)
+  "bilibili-index-translate": {
+    ...e2({ live: [], hasFree: true, freeNote: /no API key.*no usage cap/i }),
+    lastWave: "N5",
+  },
+  // https://docs.hanzo.ai/docs/agents/ (2026-12-07)
+  hanzo: {
+    ...daily(
+      1_200_000,
+      "requests",
+      "hanzo-free",
+      ["enso-auto"],
+      "caution",
+      /50 chat requests a day through enso-auto.*one account per person/i,
+      { lastWave: "N5" }
+    ),
+    absent: ["zen-free", "enso-free"],
+  },
+  unisound: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /2,500 points a week.*manual claim.*SMS and real-name verification/i,
+    }),
+    lastWave: "N5",
+  },
+  "infini-ai": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /charges for chat API usage.*embedding and reranking APIs are temporarily free/i,
+    }),
+    lastWave: "N5",
+  },
+  router9: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote:
+        /10,000 credits a month.*five requests per four hours.*approve new accounts.*unconfirmed/i,
+    }),
+    lastWave: "N5",
+  },
   shengsuanyun: {
     ...e2({ live: [], hasFree: false, freeNote: /available account balance/i }),
     lastWave: "C1",
