@@ -4,9 +4,7 @@
 
 ---
 
-Tài liệu này ghi lại quyết định triển khai cho
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Các sản phẩm công khai được
-biểu diễn dưới dạng bốn nhóm nhà cung cấp. Khu vực là dữ liệu kết nối, không phải một sản phẩm riêng biệt.
+Văn bản này ghi lại quyết định thực hiện đối với [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Các sản phẩm công cộng được đại diện dưới dạng bốn nhóm nhà cung cấp. Vùng là dữ liệu kết nối, không phải là một sản phẩm riêng biệt.
 
 ## Quyết định
 
@@ -28,15 +26,14 @@ Token Plan sử dụng các nhóm điểm cuối khác nhau, vì vậy cả bố
 
 ## Ma trận điểm cuối
 
-| Nhóm nhà cung cấp       | `global-sg`                                                              | `china-beijing`                                                      | Định dạng truyền tải |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI               |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic            |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI               |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI               |
+| Gia đình nhà cung cấp   | `global-sg`                                                              | `china-beijing`                                                      | Định dạng dây |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic     |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI        |
 
-Khóa API và điểm cuối phải thuộc cùng một sản phẩm và khu vực. Việc chọn một khu vực sẽ thay đổi
-điểm cuối đặt sẵn được sử dụng cho quá trình xác thực và các yêu cầu thông thường.
+Khóa API và điểm cuối phải thuộc cùng một sản phẩm và khu vực. Việc chọn một khu vực sẽ thay đổi điểm cuối đặt trước được sử dụng bởi các yêu cầu xác thực và thông thường.
 
 ## Quy ước kết nối
 

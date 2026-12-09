@@ -5,9 +5,16 @@ ARG DEVIN_CLI_VERSION=3000.2.17
 ARG TARGETARCH
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl git bash python3 make g++ tini \
-  && rm -rf /var/lib/apt/lists/* \
-  && npm install --global "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+  && apt-get install -y --no-install-recommends ca-certificates curl git bash python3 tini \
+  && rm -rf /var/lib/apt/lists/*
+
+RUN npm install -g --ignore-scripts --no-audit --no-fund npm@11.15.0 \
+  && test "$(npm --version)" = 11.15.0 \
+  && npm --version
+
+RUN npm install -g --ignore-scripts --include=optional --no-audit --no-fund \
+    "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+RUN --network=none node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
 
 RUN set -eu; \
   case "${TARGETARCH}" in \
@@ -29,9 +36,14 @@ RUN groupadd --gid 10001 bridge \
 WORKDIR /opt/omniroute
 USER bridge
 COPY --chown=bridge:bridge package.json package-lock.json .npmrc ./
-RUN npm ci --ignore-scripts --no-audit --fund=false
+COPY --chown=bridge:bridge open-sse/package.json ./open-sse/package.json
+COPY --chown=bridge:bridge packages/browser-pool/package.json ./packages/browser-pool/package.json
+COPY --chown=bridge:bridge packages/ui-kit/package.json ./packages/ui-kit/package.json
+RUN npm ci --include=optional --no-audit --no-fund --ignore-scripts
 COPY --chown=bridge:bridge . .
-RUN npm rebuild better-sqlite3 || true
+
+# The locked better-sqlite3 tarball supplies the platform's Node-API binding.
+RUN --network=none node scripts/ci/verify-ci-install.mjs
 
 ENV HOME=/home/bridge \
   CLAUDE_CONFIG_DIR=/home/bridge/.claude-devin-isolated \
@@ -47,6 +59,8 @@ ENV HOME=/home/bridge \
 
 RUN mkdir -p /home/bridge/.claude-devin-isolated /home/bridge/.local/share/devin \
   /home/bridge/.omniroute-isolated
+
+RUN --network=none claude --version && devin --version
 
 RUN DATA_DIR=/tmp/omniroute-build-data \
   SQLITE_FILE=/tmp/omniroute-build-data/storage.sqlite \
