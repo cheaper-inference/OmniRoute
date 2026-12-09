@@ -394,6 +394,21 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     apiHint:
       "deAPI serves images, video, text-to-speech, transcription and embeddings through its OpenAI-compatible gateway at https://oai.deapi.ai/v1 (no chat/completions). Model ids are deAPI's native ids (Flux1schnell, Ltx2_3_22B_Dist_INT8, Kokoro, WhisperLargeV3, Bge_M3_FP16, ...) — there are no dall-e-3 / tts-1 / whisper-1 aliases.",
   },
+  yir: {
+    id: "yir",
+    serviceKinds: [],
+    alias: "yir",
+    name: "Yir",
+    icon: "movie",
+    color: "#111827",
+    textIcon: "YI",
+    website: "https://yir.ai",
+    apiKeyUrl: "https://yir.ai/console/api-keys",
+    authHint:
+      "Use a Yir API key (yir_sk_...) from the Yir Console. OmniRoute sends it as Authorization: Bearer <key>.",
+    apiHint:
+      "Yir is an image and video API router: one key covers models from several upstream channels, each job is billed at the chosen channel's public price, and a failed attempt moves to the next channel. OmniRoute uses Yir's OpenAI-compatible endpoints at https://gateway.yir.ai/openai/v1 (images/generations and the Sora-style /videos jobs; no chat/completions). Model ids are Yir catalog ids such as openai/gpt-image-2 or google/veo-3.1-fast-generate-001.",
+  },
   "cursor-api": {
     id: "cursor-api",
     serviceKinds: ["llm"],

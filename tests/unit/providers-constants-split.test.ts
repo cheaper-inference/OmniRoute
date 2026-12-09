@@ -96,7 +96,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Plan 05 W20 adds five registry-only API-key providers in apikey/coverage-c5.ts (360 → 365).
 // Plan 05 W22 adds six registry-only API-key providers in apikey/coverage-c6.ts (365 → 371).
 // Plan 05 W23 adds five API-key providers in apikey/coverage-n4.ts (371 → 376).
-const APIKEY_PROVIDER_COUNT = 376;
+// Yir adds one apikey/specialty-media entry (376 → 377).
+const APIKEY_PROVIDER_COUNT = 377;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
