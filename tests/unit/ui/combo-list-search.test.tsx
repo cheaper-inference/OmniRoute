@@ -87,6 +87,13 @@ describe("ComboListToolbar search input", () => {
           reordering={false}
           savingOrder={false}
           onToggleReorder={() => {}}
+          bulk={{
+            count: 0,
+            busy: null,
+            onToggleAll: () => {},
+            onApply: () => {},
+            onDelete: () => {},
+          }}
           {...props}
         />
       );
