@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Kemas kini terakhir: 2026-06-28_
+🌐 **Bahasa:** 🇺🇸 [Bahasa Inggeris](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Ringkasan Eksekutif
 
-OmniRoute ialah pintu masuk dan papan pemuka penghalaan AI tempatan yang dibina pada Next.js. Ia menyediakan satu titik akhir serasi OpenAI (`/v1/*`) dan laluan trafik merentas berbilang penyedia huluan dengan terjemahan, sandaran, penyegaran token dan penjejakan penggunaan.
+OmniRoute ialah get laluan penghalaan AI tempatan dan papan pemuka yang dibina berasaskan Next.js.
+Ia menyediakan satu titik akhir serasi OpenAI (`/v1/*`) dan menghala trafik merentasi berbilang penyedia hulu dengan terjemahan, sandaran, penyegaran token dan penjejakan penggunaan.
 
 Keupayaan teras:
 
-- Permukaan API yang serasi OpenAI untuk CLI/tools (395 pembekal, 159 modul pelaksana)
-- terjemahan Request/response merentas format pembekal
-- Sandaran kombo model (jujukan berbilang model)
-- Langkah kombo berstruktur (`provider + model + connection`) dengan pesanan masa jalan oleh `compositeTiers`
-- Saling balik peringkat akaun (berbilang akaun bagi setiap pembekal)
-- Pemilihan akaun P2C prapenerbangan dan kuota sedar kuota dalam laluan sembang utama
-- pengurusan sambungan pembekal kunci API OAuth + (27 modul pembekal OAuth )
-- Membenamkan penjanaan melalui `/v1/embeddings` (18 pembekal)
-- Penjanaan imej melalui `/v1/images/generations` (10 pembekal +, 20 model + )
-- Transkripsi audio melalui `/v1/audio/transcriptions` (18 pembekal)
-- Teks-ke-ucapan melalui `/v1/audio/speech` (24 pembekal terbina dalam)
+- Permukaan API serasi OpenAI untuk CLI/alat (423 penyedia, 159 modul pelaksana)
+- Terjemahan permintaan/tindak balas merentasi format penyedia
+- Sandaran gabungan model (jujukan berbilang model)
+- Langkah gabungan berstruktur (`provider + model + connection`) dengan susunan masa jalan menggunakan `compositeTiers`
+- Sandaran peringkat akaun (berbilang akaun bagi setiap penyedia)
+- Prasemakan kuota dan pemilihan akaun P2C berdasarkan kuota dalam laluan sembang utama
+- Pengurusan sambungan penyedia OAuth + kunci API (27 modul penyedia OAuth)
+- Penjanaan embedding melalui `/v1/embeddings` (18 penyedia)
+- Penjanaan imej melalui `/v1/images/generations` (10+ penyedia, 20+ model)
+- Transkripsi audio melalui `/v1/audio/transcriptions` (18 penyedia)
+- Teks-ke-pertuturan melalui `/v1/audio/speech` (24 penyedia terbina dalam)
 - Penjanaan video melalui `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Penjanaan muzik melalui `/v1/music/generations` (ComfyUI)
-- Carian web melalui `/v1/search` (20 pembekal)
-- Kesederhanaan melalui `/v1/moderations`
-- Kedudukan semula melalui `/v1/rerank`
-- Fikirkan penghuraian tag (`<think>...</think>`) untuk model penaakulan
-- Pembersihan tindak balas untuk keserasian OpenAI SDK yang ketat
-- Normalisasi peranan (pembangun sistem →, pengguna sistem →) untuk keserasian silang penyedia
+- Carian web melalui `/v1/search` (20 penyedia)
+- Penyederhanaan melalui `/v1/moderations`
+- Penarafan semula melalui `/v1/rerank`
+- Penghuraian tag pemikiran (`<think>...</think>`) untuk model penaakulan
+- Pembersihan tindak balas untuk keserasian SDK OpenAI yang ketat
+- Penormalan peranan (developer→system, system→user) untuk keserasian merentas penyedia
 - Penukaran output berstruktur (json_schema → Gemini responseSchema)
-- Kegigihan setempat untuk pembekal, kunci, alias, kombo, tetapan, harga (modul 122 DB )
-- penjejakan Usage/cost dan pengelogan permintaan
-- Penyegerakan awan pilihan untuk penyegerakan multi-device/state
-- IP allowlist/blocklist untuk kawalan akses API
-- Pengurusan belanjawan berfikir (passthrough/auto/custom/adaptive)
-- Suntikan segera sistem global
+- Kegigihan tempatan untuk penyedia, kunci, alias, gabungan, tetapan dan harga (122 modul DB)
+- Penjejakan penggunaan/kos dan pengelogan permintaan
+- Penyegerakan awan pilihan untuk penyegerakan berbilang peranti/keadaan
+- Senarai benarkan/sekatan IP untuk kawalan akses API
+- Pengurusan belanjawan pemikiran (passthrough/auto/custom/adaptive)
+- Suntikan gesaan sistem global
 - Penjejakan sesi dan cap jari
-- Pengehadan kadar dipertingkatkan setiap akaun dengan profil khusus pembekal
-- Corak pemutus litar untuk daya tahan pembekal
-- Perlindungan kumpulan anti-gemuruh dengan penguncian mutex
-- Cache penyahduplikasi permintaan berasaskan tandatangan
-- Lapisan domain: peraturan kos, dasar sandaran, dasar sekat keluar
-- Geganti Konteks: ringkasan serahan sesi untuk kesinambungan putaran akaun
-- Kegigihan keadaan domain ( cache tulis-melalui SQLite untuk sandaran, belanjawan, sekatan, pemutus litar)
-- Enjin dasar untuk penilaian permintaan berpusat (kunci keluar bajet → → sandaran)
-- Minta telemetri dengan pengagregatan kependaman p50/p95/p99
-- Telemetri sasaran kombo dan kesihatan sasaran kombo sejarah melalui `combo_execution_key` / `combo_step_id`
-- ID korelasi (Id-Permintaan-X) untuk pengesanan hujung ke hujung
-- Pengelogan audit pematuhan dengan memilih keluar setiap kunci API
-- Rangka kerja Eval untuk jaminan kualiti LLM
-- Papan pemuka kesihatan dengan status pemutus litar pembekal masa nyata
-- MCP Server (110 alatan) dengan 3 pengangkutan (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) dengan kemahiran dan kitaran hayat tugas
-- Sistem ingatan (pengeluaran, suntikan, perolehan semula, ringkasan)
+- Pengehadan kadar dipertingkatkan bagi setiap akaun dengan profil khusus penyedia
+- Corak pemutus litar untuk daya tahan penyedia
+- Perlindungan kumpulan permintaan membanjiri dengan penguncian mutex
+- Cache deduplikasi permintaan berasaskan tandatangan
+- Lapisan domain: peraturan kos, dasar sandaran, dasar sekatan
+- Context Relay: ringkasan penyerahan sesi untuk kesinambungan putaran akaun
+- Kegigihan keadaan domain (cache tulis-terus SQLite untuk sandaran, belanjawan, sekatan dan pemutus litar)
+- Enjin dasar untuk penilaian permintaan berpusat (sekatan → belanjawan → sandaran)
+- Telemetri permintaan dengan pengagregatan kependaman p50/p95/p99
+- Telemetri sasaran gabungan dan kesihatan sasaran gabungan bersejarah melalui `combo_execution_key` / `combo_step_id`
+- ID korelasi (X-Request-Id) untuk pengesanan hujung ke hujung
+- Pengelogan audit pematuhan dengan pilihan keluar bagi setiap kunci API
+- Rangka kerja penilaian untuk jaminan kualiti LLM
+- Papan pemuka kesihatan dengan status pemutus litar penyedia masa nyata
+- MCP Server (110 alat) dengan 3 pengangkutan (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) dengan kemahiran dan kitar hayat tugasan
+- Sistem memori (pengekstrakan, suntikan, pengambilan semula, peringkasan)
 - Sistem kemahiran (pendaftaran, pelaksana, kotak pasir, kemahiran terbina dalam)
-- proksi MITM dengan pengurusan sijil dan pengendalian DNS
-- Perisian tengah pengawal suntikan segera
-- Talian paip mampatan segera dengan Caveman, RTK, saluran paip bertindan, gabungan mampatan, pek bahasa dan analitis
-- ACP (Protokol Komunikasi Agen) pendaftaran
+- Proksi MITM dengan pengurusan sijil dan pengendalian DNS
+- Middleware perlindungan suntikan gesaan
+- Saluran paip pemampatan gesaan dengan Caveman, RTK, saluran paip bertindan, gabungan pemampatan, pek bahasa dan analitik
+- Pendaftaran ACP (Agent Communication Protocol)
 - Penyedia OAuth modular (22 modul individu di bawah `src/lib/oauth/providers/`)
-- skrip Uninstall/full-uninstall
-- tindakan pembaikan persekitaran OAuth
-- WebSocket bridge untuk klien WS yang serasi dengan OpenAI (`/v1/ws`)
-- Segerakkan pengurusan token (issue/revoke, muat turun berkas konfigurasi versi ETag)
-- GLM Thinking (`glmt`) pratetap pembekal kelas pertama
-- Pengiraan token hibrid ( `/messages/count_tokens` sebelah pembekal dengan anggaran sandaran)
-- Model alias pembenihan automatik (30 + penormalan dialek rentas proksi semasa permulaan)
-- Pengambilan keluar selamat dengan SSRF guard, penyekatan URL peribadi dan cuba semula boleh dikonfigurasikan
-- Sembang yang sedar sejuk mencuba semula dengan `requestRetry` dan `maxRetryIntervalSec` yang boleh dikonfigurasikan
-- Pengesahan persekitaran masa jalan dengan Zod pada permulaan
-- Audit pematuhan v2 dengan penomboran, acara CRUD penyedia dan pengelogan pengesahan disekat SSRF
+- Skrip nyahpasang/nyahpasang penuh
+- Tindakan pembaikan persekitaran OAuth
+- Jambatan WebSocket untuk klien WS serasi OpenAI (`/v1/ws`)
+- Pengurusan token penyegerakan (pengeluaran/pembatalan, muat turun himpunan konfigurasi berversi ETag)
+- Praset penyedia kelas pertama GLM Thinking (`glmt`)
+- Pengiraan token hibrid (`/messages/count_tokens` sebelah penyedia dengan sandaran anggaran)
+- Pengisian awal automatik alias model (30+ penormalan dialek merentas proksi semasa permulaan)
+- Pengambilan keluar selamat dengan perlindungan SSRF, penyekatan URL peribadi dan percubaan semula boleh dikonfigurasi
+- Percubaan semula sembang yang mengambil kira tempoh bertenang dengan `requestRetry` dan `maxRetryIntervalSec` yang boleh dikonfigurasi
+- Pengesahan persekitaran masa jalan dengan Zod semasa permulaan
+- Audit pematuhan v2 dengan penomboran halaman, peristiwa CRUD penyedia dan pengelogan pengesahan yang disekat SSRF
 
 Model masa jalan utama:
 
-- Laluan apl Next.js di bawah `src/app/api/*` melaksanakan kedua-dua papan pemuka APIs dan APIs keserasian
-- Teras SSE/routing dikongsi dalam `src/sse/*` + `open-sse/*` mengendalikan pelaksanaan penyedia, terjemahan, penstriman, sandaran dan penggunaan
+- Laluan aplikasi Next.js di bawah `src/app/api/*` melaksanakan kedua-dua API papan pemuka dan API keserasian
+- Teras SSE/penghalaan dikongsi dalam `src/sse/*` + `open-sse/*` mengendalikan pelaksanaan penyedia, terjemahan, penstriman, sandaran dan penggunaan
 
 ## Rajah Rujukan
 
@@ -514,9 +513,10 @@ DB Keadaan Domain (SQLite):
 
 ## 5) Penyegerakan Awan
 
-- Pemulaan penjadual: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Inisialisasi penjadual: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Tugas berkala: `src/shared/services/cloudSyncScheduler.ts`
 - Tugas berkala: `src/shared/services/modelSyncScheduler.ts`
+- Tugas berkala (pilihan ikut serta bagi setiap sambungan): `src/shared/services/modelHealthCheckScheduler.ts` — menguji model sambungan, menyembunyikan kegagalan secara automatik dan hanya memulihkan perkara yang disembunyikannya sendiri (`src/lib/db/modelHealthAutoHidden.ts`)
 - Laluan kawalan: `src/app/api/sync/cloud/route.ts`
 
 ## Kitaran Hayat Permintaan (`/v1/chat/completions`)

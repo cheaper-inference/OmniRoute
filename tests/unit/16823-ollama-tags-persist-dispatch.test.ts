@@ -73,10 +73,19 @@ async function dispatch(
 ): Promise<{ response: Response; bodies: Record<string, unknown>[] }> {
   const bodies: Record<string, unknown>[] = [];
   globalThis.fetch = async (url, init) => {
-    assert.equal(String(url), "https://ollama.com/v1/chat/completions");
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
     bodies.push(body);
-    return buildOpenAIResponse("pong", String(body.model));
+    // The discovered ID must survive dispatch through either Ollama Cloud transport.
+    if (String(url) === "https://ollama.com/v1/chat/completions") {
+      return buildOpenAIResponse("pong", String(body.model));
+    }
+    assert.equal(String(url), "https://ollama.com/api/chat");
+    return Response.json({
+      model: body.model,
+      message: { role: "assistant", content: "pong" },
+      done: true,
+      done_reason: "stop",
+    });
   };
   const response = await handleChat(
     buildRequest({

@@ -4,9 +4,9 @@
 
 ---
 
-> **Qué vive y dónde: cada directorio de nivel superior y archivo raíz rastreados, con un propósito de una sola línea.** Última actualización: 2026-11-13 (OmniRoute v3.8.54)
+> **Qué vive y dónde: cada directorio de nivel superior y archivo raíz rastreados, con un propósito de una sola línea.**
 >
-> Utilice este mapa para orientarse en el código base y luego siga los enlaces a los documentos dedicados. El recuento de archivos se midió con `git ls-files` en la fecha anterior. Cambian con casi cada lanzamiento, así que trátelos como órdenes de magnitud.
+> Utilice este mapa para orientarse en el código base y luego siga los enlaces a los documentos dedicados. Los recuentos de archivos provienen de `git ls-files` y cambian con casi cada versión. Trátelos como órdenes de magnitud.
 
 ## Árbol de nivel superior
 
@@ -225,6 +225,8 @@ src/
 
 las rutas API siguen `Route → CORS → Zod validation → optional auth → policy → handler`; consulte [ARCHITECTURE.md](ARCHITECTURE.md) y [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Las pantallas de radar son visibles de forma predeterminada. La sincronización del feed comienza después del consentimiento desde la pantalla Radar o Niveles gratuitos. Ver [Activación de radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### bibliotecas del servidor `src/lib/` —
 
 Aproximadamente 90 subcarpetas más unos 90 módulos de nivel superior. Grupos principales:
@@ -253,7 +255,7 @@ Módulos de alto nivel que vale la pena conocer:
 | `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Almacenamiento en caché de respuestas e idempotencia                                  |
 | `webhookDispatcher.ts`                                         | Entrega de webhook firmado por HMAC                                                   |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Gestores de túneles                                                                   |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Comprobaciones de estado de credenciales en segundo plano y circuito de actualización |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Verificaciones de estado de credenciales en segundo plano y circuito de actualización |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Desinfectantes de respuesta de transmisión                                            |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Ciclo de vida del proceso                                                             |
 | `*.stub.ts`                                                    | Talones de perfil de compilación intercambiados por alias en `next.config.mjs`        |
@@ -413,7 +415,7 @@ Véase [CLI-TOOLS.md](../reference/CLI-TOOLS.md) y [CLI-COMPANION.md](../guides/
 
 ## `scripts/` — construcción, puertas y herramientas
 
-About 435 tracked files. Los nuevos scripts van en una de las subcarpetas permitidas por `AGENTS.md`; El código único va en `scripts/ad-hoc/`.
+Alrededor de 435 archivos rastreados. Los nuevos scripts van en una de las subcarpetas permitidas por `AGENTS.md`; El código único va en `scripts/ad-hoc/`.
 
 ```
 scripts/
@@ -451,25 +453,26 @@ scripts/
 
 Puntos de entrada utilizados frecuentemente:
 
-| Guion                                                               | Objetivo                                                                                                   |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `dev/run-next.mjs`                                                  | corredor `npm run dev` / `npm start`                                                                       |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (compilación independiente Next.js )                                                       |
-| `build/prepublish.ts`                                               | `npm run build:cli`: ensambla el npm `dist/`                                                               |
-| `build/postinstall.mjs`                                             | gancho npm `postinstall`                                                                                   |
-| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                               |
-| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenera PROVIDER_REFERENCE.md)                                          |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (genera `src/app/docs/lib/openapi.generated.ts`)                                           |
-| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (espejos de documentos)                                                                 |
-| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                  |
-| `release/aggregate-changelog.mjs`                                   | Pliega fragmentos `changelog.d/` en `CHANGELOG.md`                                                         |
-| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (puerta de precisión de documentos)                                        |
-| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (bloquea las rutas `_*` raíz rastreadas)                                 |
-| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (trinquete métrico contra `config/quality/`)                                     |
-| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                         |
-| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                     |
-| `dev/new-worktree.sh`                                               | Crea un árbol de trabajo de desarrollo aislado — ver [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | Sincroniza `packages/ui-kit/src` con una confirmación ascendente fijada                                    |
+| Guion                                                               | Objetivo                                                                                                     |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `dev/run-next.mjs`                                                  | corredor `npm run dev` / `npm start`                                                                         |
+| `build/build-next-isolated.mjs`                                     | Construye Next.js después de la verificación de dependencia nativa en `npm run build` y `npm run build:fast` |
+| `build/colocate-standalone.mjs`                                     | Agrupa a los trabajadores independientes después de que Next.js tuviera éxito en `npm run build`             |
+| `build/prepublish.ts`                                               | `npm run build:cli`: ensambla el npm `dist/`                                                                 |
+| `build/postinstall.mjs`                                             | gancho npm `postinstall`                                                                                     |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                 |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenera PROVIDER_REFERENCE.md)                                            |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (genera `src/app/docs/lib/openapi.generated.ts`)                                        |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (espejos de documentos)                                                                   |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                    |
+| `release/aggregate-changelog.mjs`                                   | Pliega fragmentos `changelog.d/` en `CHANGELOG.md`                                                           |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (puerta de precisión de documentos)                                          |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (bloquea las rutas `_*` raíz rastreadas)                                   |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (trinquete métrico contra `config/quality/`)                                       |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                           |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                       |
+| `dev/new-worktree.sh`                                               | Crea un árbol de trabajo de desarrollo aislado — ver [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md)   |
+| `dev/sync-ui-kit.sh`                                                | Sincroniza `packages/ui-kit/src` con una confirmación ascendente fijada                                      |
 
 Inventario y políticas de puertas: [QUALITY_GATES.md](QUALITY_GATES.md).
 

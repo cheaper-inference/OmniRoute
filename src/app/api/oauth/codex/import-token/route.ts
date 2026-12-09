@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { extractCodexAccountInfo } from "@/lib/oauth/services/codexImport";
+import {
+  codexPatConnectionFields,
+  safePatError,
+  validateCodexPersonalAccessToken,
+} from "@/lib/oauth/services/codexPersonalAccessToken";
 import { parseCodexSessionJson } from "@/lib/oauth/utils/codexSessionImport";
 import { createProviderConnection } from "@/models";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { isCodexPersonalAccessToken } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 
 /**
@@ -47,7 +53,7 @@ function resolveAccessToken(
     return { ok: true, resolved: { accessToken: parsed.accessToken, name: parsed.name } };
   }
   const result = parseCodexSessionJson(parsed.session);
-  if (!result.ok) return { ok: false, error: result.error };
+  if (result.ok === false) return { ok: false, error: result.error };
   return { ok: true, resolved: { accessToken: result.session.accessToken, name: parsed.name } };
 }
 
@@ -84,13 +90,42 @@ async function parseRequestBody(
   }
 
   const resolved = resolveAccessToken(parsed.data);
-  if (!resolved.ok) {
+  if (resolved.ok === false) {
     return {
       ok: false,
       response: NextResponse.json(buildErrorBody(400, resolved.error), { status: 400 }),
     };
   }
   return { ok: true, resolved: resolved.resolved };
+}
+
+async function importOpaqueCodexAccessToken(accessToken: string, name?: string) {
+  const validated = await validateCodexPersonalAccessToken(accessToken);
+  if (validated.ok === false) {
+    return NextResponse.json(buildErrorBody(validated.status, validated.message), {
+      status: validated.status,
+    });
+  }
+
+  try {
+    const connection = await createProviderConnection(
+      codexPatConnectionFields(accessToken, validated.metadata, name)
+    );
+    return NextResponse.json({
+      success: true,
+      connection: {
+        id: connection.id,
+        provider: connection.provider,
+        email: connection.email,
+        name: connection.name,
+      },
+    });
+  } catch (error) {
+    return NextResponse.json(
+      buildErrorBody(500, sanitizeErrorMessage(safePatError(error, accessToken))),
+      { status: 500 }
+    );
+  }
 }
 
 async function requireAuth(request: Request): Promise<Response | null> {
@@ -105,9 +140,12 @@ export async function POST(request: Request) {
   if (authResponse) return authResponse;
 
   const body = await parseRequestBody(request);
-  if (!body.ok) return body.response;
+  if (body.ok === false) return body.response;
 
   const { accessToken, name } = body.resolved;
+  if (isCodexPersonalAccessToken(accessToken)) {
+    return importOpaqueCodexAccessToken(accessToken, name);
+  }
   const info = extractCodexAccountInfo(accessToken);
 
   if (!info.email && !info.chatgptAccountId && !name) {

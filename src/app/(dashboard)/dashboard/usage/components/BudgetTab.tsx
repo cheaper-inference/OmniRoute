@@ -13,6 +13,7 @@ import { Button, GuardedAction, Input, EmptyState, Select, Checkbox } from "@/sh
 import Card from "@/shared/components/Card";
 import { useNotificationStore } from "@/store/notificationStore";
 import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
+import KeyTokenLimits from "./KeyTokenLimits";
 // ────────────────────────────────────────────────────────────────────────────
 // Types
 // ────────────────────────────────────────────────────────────────────────────
@@ -37,7 +38,7 @@ type BudgetSummary = {
   budgetResetAt?: number | null;
   nextResetAt?: number | null;
   periodStartAt?: number | null;
-  budgetCheck?: { allowed: boolean; remaining?: number };
+  budgetCheck?: { allowed: boolean; reason?: string; blockedUntil?: number };
 };
 
 type KeyRow = ApiKey & { budget: BudgetSummary | null };
@@ -99,12 +100,12 @@ const DEFAULT_TEMPLATES: Template[] = [
 function statusOf(row: KeyRow): StatusKey {
   const b = row.budget;
   if (!b) return "no-limit";
+  if (b.budgetCheck?.allowed === false) return "blocked";
   const limit = b.activeLimitUsd || b.dailyLimitUsd || b.monthlyLimitUsd || 0;
   if (limit <= 0) return "no-limit";
-  const used = b.totalCostPeriod ?? b.totalCostToday ?? 0;
-  const pct = limit > 0 ? (used / limit) * 100 : 0;
+  const pct = pctUsed(row);
   const warnPct = (b.warningThreshold ?? 0.8) * 100;
-  if (pct >= 100) return "blocked";
+  if (!b.budgetCheck && pct >= 100) return "blocked";
   if (pct >= warnPct) return "alerting";
   if (pct >= 50) return "warning";
   return "safe";
@@ -840,6 +841,30 @@ function budgetSnapshotKey(b: BudgetSummary | null | undefined): string {
   ].join("|");
 }
 
+function BudgetNextReset({
+  budget,
+  formatDateTime,
+}: {
+  budget: BudgetSummary | null;
+  formatDateTime: (value: number | null | undefined) => string;
+}) {
+  const t = useTranslations("usage");
+  const budgetCheck = budget?.budgetCheck;
+  const refusal = budgetCheck?.allowed === false ? budgetCheck : undefined;
+
+  return (
+    <>
+      <div className="text-3xs text-text-muted">
+        {t("budgetNextReset")}:{" "}
+        <span className="font-mono">
+          {formatDateTime(refusal?.blockedUntil ?? budget?.budgetResetAt)}
+        </span>
+      </div>
+      {refusal?.reason && <p className="col-span-full text-xs text-error">{refusal.reason}</p>}
+    </>
+  );
+}
+
 function BudgetRowExpanded({
   row,
   month,
@@ -1009,10 +1034,7 @@ function BudgetRowExpanded({
             value={form.resetTime}
             onChange={(e) => setForm({ ...form, resetTime: e.target.value })}
           />
-          <div className="text-3xs text-text-muted">
-            {t("budgetNextReset")}:{" "}
-            <span className="font-mono">{formatDateTime(row.budget?.budgetResetAt)}</span>
-          </div>
+          <BudgetNextReset budget={row.budget} formatDateTime={formatDateTime} />
         </div>
         <div className="flex items-center gap-2 mt-3">
           <Button
@@ -1035,6 +1057,7 @@ function BudgetRowExpanded({
           <span className="text-xs text-text-muted">💡 {t("budgetHardCapComingSoon")}</span>
         </div>
       </Card.Section>
+      <KeyTokenLimits apiKeyId={row.id} />
     </div>
   );
 }

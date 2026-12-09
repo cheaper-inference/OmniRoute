@@ -4,20 +4,15 @@
 
 ---
 
-> **Əsas mənbə:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Son yenilənmə:** 2026-06-28 — v3.8.40
+> **Həqiqətin mənbəyi:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute öz lokal serverini (`http://localhost:20128`) üç tunel backend-i vasitəsilə açıq
-internetə çıxara bilər. Bu, aşağıdakı hallarda faydalıdır:
+OmniRoute yerli serverini (`http://localhost:20128`) üç tunel arxa ucu vasitəsilə ictimai internetə çıxara bilər. Bu faydalıdır:
 
-- İctimai şəkildə əlçatan yönləndirmə URL-si tələb edən bulud provayderlərindən (Antigravity, Gemini, Cursor)
-  OAuth geri çağırışları.
-- VM yerləşdirmədən lokal instansiyanızı komanda yoldaşlarınızla paylaşmaq.
-- Mobil, uzaqdan və ya müxtəlif şəbəkələr arasında sınaq.
+- bulud provayderlərindən (Antigravity, Gemini, Cursor)OAuth geri zəngləri URL
+- VM tətbiq etmədən yerli nümunənizi komanda yoldaşlarınızla paylaşın.
+- Mobil, uzaqdan və ya şəbəkələrarası test.
 
-Hər üç backend proses daxilində idarə olunur — OmniRoute əsas binar faylı və ya SDK-nı
-idarəetmə panelindən və ya REST API-dən başladır/dayandırır. Reverse-proxy və ya systemd
-quraşdırması tələb olunmur.
+Hər üç arxa hissə idarəetmə panelindən və ya REST API dən əsas ikili və ya SDK — OmniRoute starts/stops idarə olunur. Əks-proksi və ya sistemli quraşdırma tələb olunmur.
 
 ## Backend-lərə ümumi baxış
 

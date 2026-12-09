@@ -4,21 +4,20 @@
 
 ---
 
-> **အမှန်တကယ် ကိုးကားရမည့် ရင်းမြစ်:** `src/lib/agentSkills/` (ကတ်တလောက်၊ ဂျင်နရေတာ၊ ပါဆာများ) + `skills/` လမ်းညွှန် (`SKILL.md` ဖိုင်များ)
-> **နောက်ဆုံး အပ်ဒိတ်လုပ်ထားသည့်ရက်:** 2026-08-02 — v3.8.50
+> **အမှန်တရားအရင်းအမြစ်-** `src/lib/agentSkills/` (ကတ်တလောက်၊ မီးစက်၊ ခွဲခြမ်းစိပ်ဖြာ) + `skills/` လမ်းညွှန် (SKILL.md ဖိုင်များ)
 
-Agent Skills များသည် ပြင်ပ agent များ၊ MCP client များနှင့် A2A orchestrator များအား OmniRoute ၏ REST API နှင့် CLI ကို မည်သို့အသုံးပြုရမည်ကို သင်ကြားပေးသည့် ဖွဲ့စည်းပုံကျသော SKILL.md ဖိုင်များဖြစ်သည်။ [Omni Skills](./SKILLS.md) (OmniRoute အတွင်း လုပ်ဆောင်သည့် LLM ကိရိယာ သတ်မှတ်ချက်များ) နှင့်မတူဘဲ Agent Skills သည် _စာရွက်စာတမ်း ကတ်တလောက်_ တစ်ခုဖြစ်ပြီး agent context ထဲသို့ တိုက်ရိုက်ထည့်သွင်းအသုံးပြုနိုင်သည့် တည်ငြိမ်သော markdown ဖြစ်သည်။
+Agent Skills များသည် ပြင်ပ အေးဂျင့်များ၊ MCP client များနှင့် A2A orchestrators များကို OmniRoute၏ REST API နှင့် CLI အသုံးပြုနည်းကို သင်ကြားပေးသည့် ဖွဲ့စည်းပုံ SKILL.md ဖိုင်များဖြစ်သည်။ [Omni Skills](./SKILLS.md) နှင့်မတူဘဲ ( LLM အတွင်းရှိ တူးလ်အဓိပ္ပါယ်ဖွင့်ဆိုချက်များဖြစ်သည့်) Agent Skills များသည် အေးဂျင့်အကြောင်းအရာတွင် တိုက်ရိုက်ထည့်သွင်းနိုင်သော _documentation catalog_ — static markdown တစ်ခုဖြစ်သည် OmniRoute
 
 ---
 
 ## ခြုံငုံသုံးသပ်ချက်
 
-ကတ်တလောက်တွင် **Agent Skills 45 ခု** (REST API 23 ခု + CLI 21 ခု + configuration workflow 1 ခု) ပါဝင်သည်။ Skill တစ်ခုစီတွင် အောက်ပါတို့ပါဝင်သည်-
+ကတ်တလောက်တွင် ပါရှိသည်။** 45 အေးဂျင့်ကျွမ်းကျင်မှု** (23 REST API + 21 CLI + 1 configuration workflow)။ ကျွမ်းကျင်မှုတစ်ခုစီတွင်-
 
-- **တရားဝင် ID** တစ်ခု (`omni-auth`, `cli-serve` စသည်)
-- YAML frontmatter (`name`, `description`) နှင့် အကြောင်းအရာပြည့်စုံသော markdown body ပါဝင်သည့် `skills/{id}/SKILL.md` ရှိ **SKILL.md** ဖိုင်တစ်ခု
-- OpenAPI spec နှင့် CLI registry တို့မှ ရယူထားသော **REST endpoint များ** (API skill များ) သို့မဟုတ် **CLI subcommand များ** (CLI skill များ)
-- တိုက်ရိုက်ရယူနိုင်ရန် **GitHub raw URL** တစ်ခု- `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- တစ်** canonical ID** (`omni-auth`၊ `cli-serve` စသည်ဖြင့်)
+- တစ်**SKILL.md** `skills/{id}/SKILL.md` တွင် YAML frontmatter (`name`, `description`) + ကြွယ်ဝသော markdown body
+- **REST အဆုံးမှတ်များ** (API ကျွမ်းကျင်မှု) သို့မဟုတ်**CLI ညွှန်ကြားချက်များ** OpenAPI spec နှင့် CLI registry မှဆင်းသက်လာသော (CLI ကျွမ်းကျင်မှုများ)
+- တစ်**GitHub အကြမ်း URL** တိုက်ရိုက်ထုတ်ယူမှုအတွက်: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ Protocol အသေးစိတ်အချက်အလက်များအတ�
 
 ---
 
-## ပြင်ပ Agent များက Skill များကို အသုံးပြုပုံ
+## ပြင်ပအေးဂျင့်တွေက ကျွမ်းကျင်မှုကို ဘယ်လိုအသုံးချလဲ။
 
-### 1. REST မှတစ်ဆင့် ရှာဖွေခြင်း
+### 1. REST မှတဆင့်ရှာဖွေမှု
 
 ```bash
-# ကတ်တလောက်အပြည့်အစုံကို ရယူရန်
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# context ထည့်သွင်းရန် SKILL.md ကို ရယူရန်
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. MCP မှတစ်ဆင့် ရှာဖွေခြင်း
+### 2. MCP မှတဆင့်ရှာဖွေမှု
 
 ```typescript
-// Claude Desktop / Cursor MCP client တစ်ခုအတွင်းတွင်:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → တစ်ခုစီတွင် rawUrl ပါဝင်သည့် AgentSkill array
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. A2A မှတစ်ဆင့် ရှာဖွေခြင်း
+### 3. A2A မှတဆင့်ရှာဖွေတွေ့ရှိခြင်း။
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table သည် skill ID 45 ခုလုံးနှင့် rawUrl ကော်လံများပါဝင်သည့် markdown table တစ်ခုဖြစ်သည်
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. GitHub raw မှ တိုက်ရိုက်ရယူခြင်း (server မလိုအပ်ပါ)
+### 4. တိုက်ရိုက် GitHub ကုန်ကြမ်းထုတ်ယူခြင်း (ဆာဗာမလိုအပ်ပါ)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Generator ၏ response သည် `GeneratorReport` တစ်ခုဖြစ်�
 
 ---
 
-## Coverage API
+## လွှမ်းခြုံ API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

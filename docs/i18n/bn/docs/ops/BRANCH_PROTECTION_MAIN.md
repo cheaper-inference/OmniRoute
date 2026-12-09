@@ -4,10 +4,10 @@
 
 ---
 
-মালিকের করণীয়। সেটিংস → ব্রাঞ্চসমূহ → নিয়ম যোগ করুন-এর মাধ্যমে প্রয়োগ করুন, অথবা:
+মালিকের কর্ম। সেটিংসের মাধ্যমে আবেদন করুন → শাখা → যোগ করুন নিয়ম, অথবা:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-এটি Scorecard Branch-Protection-এর স্কোর 0 থেকে বাড়ায়। `enforce_admins:false` বিদ্যমান
-ফরোয়ার্ড-মার্জ প্রবাহকে কার্যকর রাখে; স্থিতিশীল হয়ে গেলে এটিকে `true` করুন।
+0 থেকে স্কোরকার্ড শাখা-সুরক্ষা উত্তোলন করে। `enforce_admins:false` বিদ্যমান ফরওয়ার্ড-মার্জ ফ্লোকে কার্যকর রাখে; একবার স্থিতিশীল হলে `true` এ শক্ত করুন।

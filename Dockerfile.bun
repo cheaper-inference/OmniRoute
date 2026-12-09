@@ -70,6 +70,10 @@ ENV OMNIROUTE_BASE_PATH=$OMNIROUTE_BASE_PATH
 ARG DASHBOARD_ALLOW_EMBED=""
 ENV DASHBOARD_ALLOW_EMBED=$DASHBOARD_ALLOW_EMBED
 
+# Quota-tracker iframe (/embed/quota only). Empty keeps that path unframable.
+ARG QUOTA_WIDGET_EMBED_ORIGINS=""
+ENV QUOTA_WIDGET_EMBED_ORIGINS=$QUOTA_WIDGET_EMBED_ORIGINS
+
 # Webpack builds skip the persistent cache unless this is 1 (see next.config.mjs).
 ARG OMNIROUTE_WEBPACK_BUILD_CACHE=""
 ENV OMNIROUTE_WEBPACK_BUILD_CACHE=$OMNIROUTE_WEBPACK_BUILD_CACHE
@@ -77,16 +81,22 @@ ENV OMNIROUTE_WEBPACK_BUILD_CACHE=$OMNIROUTE_WEBPACK_BUILD_CACHE
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
-# Bun native Next.js build execution
-RUN bun run --quiet build
+# Bun native Next.js build execution. The wrapper retries once only for Next's
+# "Could not parse output from TypeScript's --showConfig." error, which Bun on arm64 hits now and
+# then; every other failure stops the build as before.
+RUN sh scripts/docker/bun-build-retry.sh bun run --quiet build
 
 # ── Runtime OS (Wolfi) ─────────────────────────────────────────────────────
 # Debian trixie accumulates CVEs awaiting fixes. Wolfi republishes patched packages.
 # Copy Bun from base to keep the builder's pinned version on Wolfi's newer glibc.
 # Keep oven/bun's bun UID/GID 1000 so existing data volumes remain writable.
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:7974283557d272e72834dfae1a9a5b98b6bdfc90ecf88b352cf2778f15c5481d AS runtime-os
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime-os
 WORKDIR /app
-RUN apk add --no-cache libsecret libstdc++ ca-certificates-bundle tzdata \
+# Same as Dockerfile's runtime-os: drop the exact-version pins apko writes into /etc/apk/world and
+# bring the pinned base's own packages to the build-time index.
+RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
+  && apk upgrade --no-cache \
+  && apk add --no-cache libsecret libstdc++ ca-certificates-bundle tzdata \
   && addgroup -g 1000 bun \
   && adduser -u 1000 -G bun -h /home/bun -s /bin/sh -D bun
 COPY --from=base /usr/local/bin/bun /usr/local/bin/bun
@@ -122,13 +132,17 @@ ENV OMNIROUTE_MEMORY_MB=1024
 # published Bun tag (`-bun` / `-web-bun`) passes no `--env-file .env`, so without
 # this default the anonymous /v1 LLM proxy would be both keyless AND
 # world-reachable. This does NOT change the npm/CLI local-dev default
-# (`REQUIRE_API_KEY` stays `"false"` in featureFlagDefinitions.ts) — only the
+# (`REQUIRE_API_KEY` stays `"false"` in featureFlags/REQUIRE_API_KEY.ts) — only the
 # shipped deployment artifact's posture. Compose paths are unaffected: they load
 # the operator's own `.env` (env_file:), which overrides this ENV, and already
 # bind loopback-only by default (#12568). runner-web inherits this stage, so both
 # Bun tags are covered. Override with `-e REQUIRE_API_KEY=false` for an
 # intentionally keyless deployment.
 ENV REQUIRE_API_KEY=true
+
+# Same allowlist the builder compiled into /embed/quota's CSP.
+ARG QUOTA_WIDGET_EMBED_ORIGINS=""
+ENV QUOTA_WIDGET_EMBED_ORIGINS=$QUOTA_WIDGET_EMBED_ORIGINS
 
 ENV DATA_DIR=/app/data
 RUN mkdir -p /app/data
@@ -154,7 +168,11 @@ USER bun
 
 EXPOSE 20128
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+# The first boot runs every database migration before the app answers: measured
+# 64 s (Node) and 103 s (Bun) on a busy host. Probe failures inside the start
+# period are not counted, and the first passing probe marks the container healthy
+# at once, so a long period only delays the unhealthy verdict of a failed boot.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
   CMD bun healthcheck.mjs || exit 1
 
 ENTRYPOINT ["bun", "dev/run-standalone.mjs"]

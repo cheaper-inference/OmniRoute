@@ -13,7 +13,8 @@
     "cancelled": "අවලංගු කරන ලදී.",
     "jsonOpt": "JSON ලෙස ප්රතිදානය කරන්න",
     "yesOpt": "තහවුරු කිරීමේ විමසුම මඟ හරින්න",
-    "positiveIntegerRequired": "සීමාව ධන නිඛිලයක් විය යුතුය."
+    "positiveIntegerRequired": "සීමාව ධන නිඛිලයක් විය යුතුය.",
+    "starHint": "★ OmniRoute නොමිලේ. එය උදව් කළේ නම්, තරුවක් අන් අයට එය සොයා ගැනීමට උපකාර කරයි: {url}"
   },
   "setup": {
     "title": "OmniRoute පිහිටුවීම",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "දේශීය Radar නාමාවලි සංග්රහ පරීක්ෂා කර සමමුහුර්ත කරන්න",
     "status": "දේශීය Radar සැකසුම් සහ සංග්රහ හැඹිලියේ තත්ත්වය පෙන්වන්න",
-    "sync": "දේශීය සේවාදායකය හරහා නාමාවලිය, යොමු කිරීම්, දීමනා සහ Intel සමමුහුර්ත කරන්න"
+    "sync": "දේශීය සේවාදායකය හරහා නාමාවලිය, යොමු කිරීම්, දීමනා සහ Intel සමමුහුර්ත කරන්න",
+    "star": {
+      "description": "GitHub සමඟ අගුළු හරින්න",
+      "statusOption": "දේශීය රේඩාර් තරු තත්ත්වය පෙන්වන්න",
+      "forgetOption": "සුරකින ලද රේඩාර් තරු අවසරය ඉවත් කරන්න",
+      "recheckOption": "සුරකින ලද GitHub පිවිසුම භාවිතයෙන් තරුව සඳහා පරීක්ෂා කරන්න",
+      "jsonOption": "ප්රතිඵලය JSON ලෙස මුද්රණය කරන්න",
+      "prompt": "GitHub සමඟ අගුළු හරින්න. {verificationUri} හිදී {userCode} ඇතුලත් කරන්න.",
+      "unlocked": "@{login} ලෙස අගුලු හරින ලදී. තරුවට ස්තූතියි.",
+      "unlockedStatus": "රේඩාර් අගුලු හැර ඇත.",
+      "locked": "රේඩාර් අගුලු දමා ඇත. එය අගුලු හැරීමට omniroute රේඩාර් තරුව ධාවනය කරන්න.",
+      "announced": "රේඩාර් සඳහා {enforceAfter} වෙතින් GitHub තරුවක් අවශ්‍ය වේ.",
+      "notRequired": "රේඩාර් සඳහා දැනට GitHub තරුවක් අවශ්‍ය නොවේ.",
+      "forgotten": "රේඩාර් තරු අවසරය ඉවත් කර ඇත.",
+      "not_starred": "අපට තවමත් ඔබේ තරුව සොයා ගැනීමට නොහැකි විය. ගබඩාව තරු කරන්න, ඉන්පසු නැවත පරීක්ෂා කරන්න.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, වෙත පිවිස පසුව omniroute radar star --recheck ධාවනය කරන්න.",
+      "expired": "GitHub අවසරය කල් ඉකුත් විය. විධානය නැවත ක්‍රියාත්මක කරන්න.",
+      "denied": "GitHub අවසරය ප්‍රතික්ෂේප කරන ලදී.",
+      "tryLater": "රේඩාර් තරු සත්‍යාපනය තාවකාලිකව නොමැත. පසුව නැවත උත්සාහ කරන්න.",
+      "tokenInvalid": "omniroute රේඩාර් තරුව සමඟින් GitHub නැවත අවසර දෙන්න.",
+      "notConfigured": "GitHub පිවිසුම දේශීය සේවාදායකයේ වින්‍යාස කර නොමැත.",
+      "loginRequired": "GitHub අනුමත කිරීමට omniroute රේඩාර් තරුව ධාවනය කරන්න.",
+      "conflictingOptions": "--status, --forget, හෝ --recheck වලින් එකක් පමණක් තෝරන්න.",
+      "error": "රේඩාර් තරු අගුළු හැරීම සම්පූර්ණ කළ නොහැකි විය."
+    }
   },
   "resilience": {
     "description": "ඔරොත්තු දීමේ යාන්ත්රණ පරීක්ෂා කර කළමනාකරණය කරන්න",
@@ -1282,7 +1307,7 @@
     "scaffold": "නව ප්ලගිනයක් සඳහා මූලික සැකිල්ලක් සාදන්න"
   },
   "launch": {
-    "description": "OmniRoute වෙත යොමු කළ Claude Code දියත් කරන්න (දේශීය හෝ දුරස්ථ, --profile සමඟ)",
+    "description": "OmniRoute වෙත යොමු කළ AI කේතකරණ මෙවලමක් දියත් කරන්න: omniroute launch <tool> (මෙවලමක් නම් කර නොමැති විට Claude Code)",
     "token": "Claude සේවාලාභියා යැවිය යුතු ටෝකනය (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port} හි OmniRoute වෙත ළඟා විය නොහැක. එය 'omniroute serve' සමඟ ආරම්භ කරන්න.",
     "notFound": "PATH තුළ 'claude' CLI හමු නොවීය.",
