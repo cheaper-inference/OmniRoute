@@ -211,6 +211,15 @@ function e5(
 }
 
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  scaledown: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote:
+        /^Free starter tokens with no credit card\. Summarization and extraction task models\.$/,
+    }),
+    lastWave: "W20c",
+  },
   "ant-ling": e5({ live: [], hasFree: true, freeNote: /¥10.*month.*Alipay/i }),
   alibaba: e5({
     live: signup("alibaba", ["qwen3.8-max", "qwen3.7-plus"], "caution", 1_000_000, [
