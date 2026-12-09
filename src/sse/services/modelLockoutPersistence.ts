@@ -31,6 +31,7 @@ import {
   parsePersistedModelLockoutState,
   serializeModelLockoutState,
 } from "@omniroute/open-sse/services/accountFallback/lockoutPersistence.ts";
+import { warn } from "../utils/logger";
 
 const SNAPSHOT_INTERVAL_MS = 60_000;
 
@@ -50,6 +51,7 @@ export function saveModelLockoutSnapshotToDb(): boolean {
     saveModelLockoutStateSnapshot(JSON.stringify(state));
     return true;
   } catch {
+    warn("MODEL_LOCKOUT_PERSISTENCE", "Could not write the model lockout snapshot");
     return false;
   }
 }

@@ -35,6 +35,8 @@ const {
   startModelLockoutSnapshotInterval,
 } = await import("../../src/sse/services/modelLockoutPersistence.ts");
 const { getDbInstance, resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { POST: resetResilience } = await import("../../src/app/api/resilience/reset/route.ts");
 import type {
   ModelFailureState,
   ModelLockoutEntry,
@@ -341,6 +343,26 @@ test("DB snapshot roundtrip survives a simulated restart and drops expired entri
     "a lockout restored from the DB keeps its reason"
   );
   assert.equal(isModelLocked("openai", "conn-db-old", "gpt-db"), false);
+});
+
+test("manual reset clears persisted lockouts and failures before a restart", async () => {
+  clearAllModelLockouts();
+  await updateSettings({ requireLogin: false });
+
+  recordModelLockoutFailure("openai", "conn-reset", "gpt-reset", REASON, 429, ACTIVE_COOLDOWN_MS);
+  assert.equal(isModelLocked("openai", "conn-reset", "gpt-reset"), true);
+  assert.equal(saveModelLockoutSnapshotToDb(), true);
+
+  const response = await resetResilience(
+    new Request("http://localhost/api/resilience/reset", { method: "POST" })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(isModelLocked("openai", "conn-reset", "gpt-reset"), false);
+
+  clearAllModelLockouts(); // simulated restart: empty memory and a fresh DB handle
+  resetDbInstance();
+  assert.equal(restoreModelLockoutsFromDb(), 0, "the reset must replace the stale DB snapshot");
+  assert.deepEqual(exportModelLockoutStateForPersistence(), { lockouts: [], failures: [] });
 });
 
 test("restore with no persisted snapshot is a no-op returning 0", () => {
