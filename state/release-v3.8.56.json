@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b133",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b133-223f0f50384c",
+    "candidateSha": "223f0f50384c08b62274271e84737772d3d4e846",
+    "baseSha": "9eaaf067b1a4df53f20e7deabf730b7b300306bb",
+    "treeSha": "46279aa9b795d3fdb5b747262009980d7adf6da2",
+    "prs": [
+      {
+        "n": 22570,
+        "head": "c80e332b277aedd9ba61bfe1efb1b286b5c5d368",
+        "title": "fix(combo): pick runtime units with the secure random helpers",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-09T22:32:13Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-09T22:38:27.075Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "9eaaf067b1a4df53f20e7deabf730b7b300306bb",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 132,
-    "ciRuns": 133,
+    "batchSeq": 133,
+    "ciRuns": 134,
     "landedPrs": 240,
     "landedBatches": 124,
     "redBatches": 13,
@@ -88,33 +108,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T00:05:01.149Z",
-      "type": "checks-red",
-      "batchId": "b83",
-      "prs": [
-        22452
-      ],
-      "sha": "aa01599c5948ae1b71042473402d5befabcae394",
-      "detail": "Gate / CI, Unit Tests (6/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "none",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47950362113"
-    },
     {
       "at": "2026-12-08T00:05:04.251Z",
       "type": "culprit-found",
@@ -2926,8 +2919,24 @@
       ],
       "sha": "9eaaf067b1a4df53f20e7deabf730b7b300306bb",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48410776780"
+    },
+    {
+      "at": "2026-12-09T22:38:32.884Z",
+      "type": "batch-started",
+      "batchId": "b133",
+      "prs": [
+        22570
+      ],
+      "sha": "223f0f50384c08b62274271e84737772d3d4e846",
+      "detail": "1 PR(s) on 9eaaf067b1a4; window 9",
+      "labeledAt": {
+        "22570": "2026-12-09T22:32:13Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48422248563"
     }
   ],
-  "updatedAt": "2026-12-09T21:35:57.231Z",
+  "updatedAt": "2026-12-09T22:38:34.419Z",
   "batchWindow": 9
 }
