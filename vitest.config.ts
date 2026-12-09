@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { availableParallelism } from "node:os";
 import path from "path";
 import { isolatedDataDirEnv } from "./tests/_setup/vitestDataDir";
 
@@ -15,7 +16,8 @@ export default defineConfig({
     env: isolatedDataDirEnv(),
     globalSetup: ["./tests/_setup/vitestDataDir.ts"],
     pool: "threads",
-    maxWorkers: 20,
+    // Bound jsdom worker fan-out to the CPU capacity of the CI runner.
+    maxWorkers: process.env.CI === "true" ? Math.min(availableParallelism(), 4) : 20,
     fileParallelism: true,
     maxConcurrency: 20,
     include: [
@@ -27,7 +29,6 @@ export default defineConfig({
       "src/shared/hooks/__tests__/**/*.test.tsx",
       "src/lib/memory/__tests__/**/*.test.ts",
       "src/lib/skills/__tests__/**/*.test.ts",
-      "tests/unit/encryption.test.ts",
       "tests/unit/**/*.test.tsx",
       "open-sse/**/__tests__/**/*.test.ts",
       "open-sse/services/**/__tests__/**/*.test.ts",

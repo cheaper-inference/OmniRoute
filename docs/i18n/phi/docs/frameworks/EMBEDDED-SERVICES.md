@@ -4,7 +4,7 @@
 
 ---
 
-> **Bersyon:** v3.8.44** Huling na-update:** 2026-10-28** Madla:** Mga inhinyero na nagdaragdag, nagpapanatili, o nagde-debug ng mga naka-embed na serbisyo (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
+> **Bersyon:** v3.8.44** Madla:** Mga inhinyero na nagdaragdag, nagpapanatili, o nagde-debug ng mga naka-embed na serbisyo (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
 
 Ang mga naka-embed na serbisyo ay lokal na naka-install na mga tool sa proseso ng sidecar na ini-install, pinangangasiwaan, at inilalantad ng OmniRoute bilang mga target sa pagruruta sa unang klase. Hindi tulad ng mga external na provider (na naaabot sa internet sa pamamagitan ng mga API key), ang mga naka-embed na serbisyo ay tumatakbo sa parehong machine bilang OmniRoute at nakikipag-usap sa loopback.
 
@@ -556,6 +556,8 @@ Ang proxy na ito:
 - Isinulat muli ang mga tugon HTML upang mag-inject `<base href>` at gawing normal ang mga ganap na landas (`/foo` → `/dashboard/.../embed/foo`)
 
 Ang mga pag-upgrade WebSocket para sa naka-embed na dashboard ay pinangangasiwaan ng isang kasamang server sa isang nakalaang port (tingnan `src/lib/services/embedWsProxy.ts`).
+
+Ang bawat pag-upgrade ay pinapahintulutan bago magbukas ang tunnel, na may parehong mga panuntunan tulad ng HTTP embed na ruta: ang peer ay dapat na loopback na walang reverse-proxy forwarding header, ang isang browser `Origin` ay dapat na isang dashboard na pinanggalingan (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` extend ang loopback defaults), at ang tumatawag ay nangangailangan ng isang dashboard session o isang management-scope API key maliban kung ang dashboard login ay hindi pinagana.
 
 **Seguridad:** Ang mga naka-embed na proxy na ruta ay inuri sa ilalim ng `LOCAL_ONLY_API_PREFIXES` at maaari lamang maabot mula sa loopback. Ang isang attacker na nakakakuha ng JWT sa pamamagitan ng Cloudflare/Ngrok tunnel ay hindi maaaring mag-proxy sa mga naka-embed na serbisyo.
 

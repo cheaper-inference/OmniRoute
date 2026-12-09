@@ -44,42 +44,37 @@ din bärbara dator                       OmniRoute på fjärrservern (VPS)
 
 ---
 
-## Ansluta
+## Ansluter
 
-### Med administrationslösenordet (bootstrap)
+### Med hanteringslösenordet (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Administrationslösenord för http://192.168.0.15:20128: ********
-# ✔ Ansluten till http://192.168.0.15:20128 — kontext '192.168.0.15' (omfattning: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Lösenordsflödet utfärdar som standard en **admin**-token (du har lösenordet, så
-du har redan full kontroll). Begränsa omfattningen med `--scope`:
+Lösenordsflödet ger en** administration** token som standard (du håller lösenordet, så du har redan full kontroll). Downscope med `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Alternativ: `--port <p>` (när värden saknar port), `--name <ctx>` (kontextnamn),
-`--scope read|write|admin`. En fullständig URL används som den är:
-`omniroute connect https://omni.example.com`.
+Alternativ: `--port <p>` (när värden inte har någon), `--name <ctx>` (kontextnamn), `--scope read|write|admin`. En full URL är hedrad som den är: `omniroute connect https://omni.example.com`.
 
-När servern har aktiverat tvåfaktorsautentisering för instrumentpanelen (Settings →
-Security) avvisas lösenordet ensamt: CLI:t frågar då efter koden från
-autentiseringsappen (eller en återställningskod). Ange den i förväg med `--totp <code>` för
-icke-interaktiv användning.
+När servern har tvåfaktorsautentisering på instrumentpanelen aktiverad (Settings → Security), nekas bara lösenordet: CLI ber sedan om koden från autentiseringsappen (eller en återställningskod). Skicka den i förväg med `--totp <code>` för icke-interaktiv användning.
+
+Lösenordsflödet följer instrumentpanelens inloggningspolicy. När OIDC är den enda inloggningssökvägen, eller inloggning med endast lösenordsnyckel är aktiverad, nekas `omniroute connect` med `403` på samma sätt som en inloggning för instrumentpanelens lösenord är; i endast lösenordsläge fungerar det fortfarande från själva värden. Använd en förgenererad token istället (nästa avsnitt).
 
 ### Med en förgenererad token
 
-Generera en token med begränsad omfattning i instrumentpanelen (eller med `omniroute tokens create`) och
-klistra in den — inget lösenord behövs:
+Generera en scoped token i instrumentpanelen (eller med `omniroute tokens create`) och klistra in den — inget lösenord behövs:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI:t validerar den via `GET /api/cli/whoami` och sparar den som den aktiva kontexten.
+CLI validerar det via `GET /api/cli/whoami` och sparar det som det aktiva sammanhanget.
 
 ---
 
@@ -199,54 +194,36 @@ så det finns ingen andra leverantörsspecifik port som behöver tunnlas.
 
 ---
 
-## Ansluta Codex / Grok till en fjärrinstallation (leverantörer med fast loopback)
+## Ansluta Codex / Grok på en fjärrinstallation (leverantörer med fast loopback)
 
-Codex, xAI (`xai-oauth`) och Grok CLI (`grok-cli`) registrerar en **fast**
-loopback-`redirect_uri` hos sin externa OAuth-app. OmniRoute kan inte ändra den —
-leverantören skickar alltid tillbaka webbläsaren till samma hårdkodade adress:
+Codex, xAI (`xai-oauth`) och Grok CLI (`grok-cli`) registrerar en** fast** loopback `redirect_uri` med deras uppströms OAuth app. OmniRoute kan inte ändra det — leverantören skickar alltid webbläsaren tillbaka till samma hårdkodade adress:
 
-| Leverantör  | Fast callback som leverantören omdirigerar till |
-| ----------- | ----------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`           |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`               |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`               |
+| Leverantör  | Fast återuppringning som leverantören omdirigerar till |
+| ----------- | ------------------------------------------------------ |
+| `codex`     | `http://localhost:1455/auth/callback`                  |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                      |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                      |
 
-`localhost` betyder här **datorn där webbläsaren körs**, medan OmniRoutes
-PKCE-callbackserver lyssnar på **serverns** loopback. Om du öppnar kontrollpanelen
-på en LAN-adress som `http://192.168.0.15:20128` möts de aldrig: auktoriseringskoden
-levereras till din egen bärbara dators `localhost:1455`, där ingenting lyssnar,
-och leverantören misslyckas med inloggningen utan att visa något fel.
+`localhost` där betyder** maskinen som kör webbläsaren** , medan OmniRoutePKCE callback-server lyssnar på** serverns** loopback. Öppna instrumentpanelen på en LAN adress som `http://192.168.0.15:20128` och de två möts aldrig: auktoriseringskoden levereras till din egen bärbara dators `localhost:1455`, där ingenting lyssnar, och leverantören misslyckas med inloggningen utan att upptäcka ett fel.
 
-Kontrollpanelen upptäcker detta innan popup-fönstret öppnas och visar
-tunnelkommandot i stället för att låta inloggningen misslyckas utan meddelande
-(#8046).
+Instrumentpanelen upptäcker detta innan popup-fönstret öppnas och visar tunnelkommandot istället för att låta inloggningen misslyckas tyst (#8046).
 
-### Lösning — vidarebefordra **båda** portarna
+### Fixa — framåt** både** hamnar
 
 ```bash
-# På datorn där WEBBLÄSAREN körs:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# öppna sedan http://localhost:20128 och anslut Codex därifrån
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Två vidarebefordringar krävs, och att endast vidarebefordra en av dem misslyckas
-fortfarande:
+Två vidarebefordran krävs, och vidarebefordran misslyckas fortfarande:
 
-- **`20128`** (kontrollpanelens port) gör ursprunget till äkta localhost, vilket
-  är vad som över huvud taget får OmniRoute att starta PKCE-callbackservern — ett
-  LAN-ursprung når aldrig den grenen.
-- **`1455`** (leverantörens fasta callback-port) är dit webbläsaren skickas
-  tillbaka; den måste tunnlas vidare till serverns loopback.
+- **`20128`** (dashboard-porten) gör ursprunget till true-localhost, vilket är det som gör att OmniRoute överhuvudtaget startar PKCE återuppringningsservern — ett LAN origin når aldrig den grenen.
+- **`1455`** (leverantörens fasta återuppringningsport) är dit webbläsaren skickas tillbaka till; den måste gå igenom till serverns loopback.
 
-Byt ut `1455` mot `56121`/`56122` när du ansluter xAI eller Grok CLI, och `20128`
-mot kontrollpanelens faktiska port. Håll tunneln öppen tills anslutningen visas
-som aktiv.
+Byt ut `1455` mot `56121`/`56122` när du ansluter xAI eller Grok CLI, och `20128` mot din faktiska instrumentpanelport. Håll tunneln öppen tills anslutningen visas som aktiv.
 
-> **Ingen SSH-åtkomst?** Codex och Grok CLI accepterar även en inklistrad token —
-> fliken **Klistra in API-nyckel** / **Importera auth.json** i anslutningsdialogrutan.
-> Den metoden saknar loopback-callback och fungerar därför från alla ursprung.
-> Codex accepterar dessutom en fristående åtkomsttoken eller en sessionsblob från
-> `~/.codex/auth.json`.
+> **Ingen SSH åtkomst?** Codex och Grok CLI accepterar också en inklistrad token — the** Klistra in API Key** /** Importera auth.json** fliken i anslutningsdialogrutan. Den sökvägen har ingen återuppringning, så den fungerar från vilket ursprung som helst. Codex accepterar dessutom en blottad access-token eller en `~/.codex/auth.json` session blob. En ogenomskinlig Codex personlig åtkomsttoken (`at-...`) går i** Tillgångstoken** flik. Kontot kontrolleras innan token sparas. Token har en begränsad livslängd och bör roteras, även när emittenten inte erbjuder något utgångsdatum. Att ta bort den lokala anslutningen återkallar inte uppströmstoken. Återkalla det på https://chatgpt.com/admin/access-tokens. Detta är kompatibilitet med en officiell referens för en pålitlig privat distribution, inte en rekommendation. Den dedikerade sidan med åtkomsttoken beskriver för närvarande Business- och Enterprise-arbetsytor; de generiska Codex autentiseringsdokumenten beskriver fortfarande Enterprise.
 
 ---
 

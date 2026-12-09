@@ -139,89 +139,50 @@ Os detalhes operacionais relativos a filtros personalizados, confiança, verific
 O projeto RTK a montante indica poupanças de `60-90%` na compressão da saída de comandos. O exemplo do respetivo README apresenta uma
 sessão de 30 minutos do Claude Code que passa de `~118,000` tokens para `~23,900`, ou seja, uma poupança de `79.7%`.
 
-## LLMLingua-2 (Poda semântica)
+## LLMLingua-2 (poda semântica)
 
-O modo LLMLingua-2 efetua **poda semântica de tokens** em prosa, utilizando um pequeno classificador
-de tokens ONNX, complementando os motores Caveman e RTK baseados em regras:
+O modo LLMLingua-2 executa** poda de token semântico** em prosa utilizando um pequeno classificador de tokens ONNX, complementando os mecanismos de Caveman e RTK baseados em regras:
 
-- comprime prosa apenas em mensagens que não sejam do sistema; blocos de código delimitados e outras
-  construções preservadas nunca são alterados
-- executa o backend `@atjsh/llmlingua-2` (ONNX através de `@huggingface/transformers`) numa
-  thread de trabalho, para que a inferência do modelo nunca bloqueie o ciclo de eventos do pedido
-- é **combinável** (`stackPriority` 35): num pipeline combinado, é executado depois dos
-  motores estruturais (CCR, session-dedup, headroom, Caveman), mas antes de `ultra`, uma vez que
-  a poda semântica é mais eficaz em texto que já tenha sido comprimido estruturalmente — por exemplo,
-  `rtk -> caveman -> llmlingua`
-- **prossegue sem falhar perante qualquer erro** (dependências opcionais em falta, criação do worker, carregamento do modelo, inferência
-  ou limite de tempo excedido) → o texto original é devolvido sem alterações, nunca um erro
+- compacta a prosa apenas em mensagens que não sejam do sistema; blocos de código protegidos e outras construções preservadas nunca são alteradas
+- executa o back-end `@atjsh/llmlingua-2` (ONNX via `@huggingface/transformers`) num thread de trabalho, para que a inferência do modelo nunca bloqueie o ciclo de eventos de pedido
+- é** empilhável** (`stackPriority` 35): num pipeline empilhado, é executado após os mecanismos estruturais (CCR, session-dedup, headroom, Caveman), mas antes de `ultra`, uma vez que a poda semântica é mais eficaz em texto já compactado estruturalmente — por exemplo `rtk -> caveman -> llmlingua`
+- **fail-opens em qualquer erro** (faltam dependências opcionais, geração de trabalhadores, carregamento de modelos, inferência ou tempo limite) → o texto original é devolvido inalterado, nunca um erro
 
-Localização do motor: `open-sse/services/compression/engines/llmlingua/`. A secção correspondente no painel
-é `Dashboard -> Context & Cache -> LLMLingua`.
+Localização do motor: `open-sse/services/compression/engines/llmlingua/`. A superfície do painel é `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modelos
 
-O modelo predefinido é o **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-rápido). Está disponível um modelo **BERT-base** de maior precisão (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) através do campo `model` da configuração do motor. `@huggingface/transformers`
-transfere o modelo selecionado de forma diferida a partir do HuggingFace Hub para
-`${DATA_DIR}/models/llmlingua` na primeira chamada (`modelStore.ts`); uma substituição através da configuração
-`modelPath` direciona-o para uma cópia local (instalações offline / isoladas da rede).
+O modelo padrão é**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, rápido). Uma maior precisão** Base BERT** modelo (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) está disponível através do campo `model` de configuração do mecanismo. `@huggingface/transformers` descarrega lentamente o modelo seleccionado do HuggingFace Hub para `${DATA_DIR}/models/llmlingua` na primeira chamada (`modelStore.ts`); uma substituição de configuração `modelPath` aponta para uma cópia local (instalações offline/air-gapped).
 
 ### Dependências opcionais e instalação a pedido
 
-O conjunto de dependências peer do runtime LLMLingua passível de remoção é **opcional**. Dois pacotes são declarados como
-`optionalDependencies` em `package.json` e mantidos como **externos** pela compilação de produção
-(`scripts/build/prepublish.ts` não os inclui no bundle):
+A pilha de pares de tempo de execução LLMLingua prundível é** opcional** . Dois pacotes são declarados como `optionalDependencies` em `package.json` e mantidos** externo** pela compilação de produção (`scripts/build/prepublish.ts` não os agrupa):
 
-| Pacote               | Versão (fixada) | Notas                                              |
-| -------------------- | --------------- | -------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`         | Pacote de entrada; declara os restantes como peers |
-| `js-tiktoken`        | `^1.0.20`       | Tokenizador                                        |
+| Pacote               | Versão (pino) | Notas                                           |
+| -------------------- | ------------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Pacote de entrada; declara os outros como pares |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizador                                     |
 
-`@huggingface/transformers` está fixado em `^4.2.0` (partilhado com o caminho de embeddings locais e
-também incluído no rastreio para o bundle autónomo); `@atjsh/llmlingua-2@2.0.5` utiliza-o como peer com
-`"^3.5.2 || ^4.0.0"`, pelo que são suportadas as versões v3 e v4 do Transformers.js. Desde a versão 2.0.4,
-`@atjsh/llmlingua-2` já não requer `@tensorflow/tfjs`, o que removeu o maior
-contribuinte individual (TensorFlow.js) do conjunto SLM. Apenas os dois pacotes acima são peers SLM
-passíveis de remoção. Um `npm install` padrão (desenvolvimento) instala automaticamente o conjunto opcional, salvo se as dependências
-opcionais forem omitidas.
+`@huggingface/transformers` é fixado em `^4.2.0` (partilhado com o caminho de embeddings local e também rastreado no pacote independente); `@atjsh/llmlingua-2@2.0.5` peers nele com `"^3.5.2 || ^4.0.0"`, portanto, tanto Transformers.js v3 como v4 são suportados. Desde a versão 2.0.4, `@atjsh/llmlingua-2` já não requer `@tensorflow/tfjs`, o que removeu o maior contribuidor único (TensorFlow.js) da pilha SLM. Apenas os dois pacotes acima são pares SLM prudáveis. Um `npm install` (dev) padrão instala a pilha opcional automaticamente, a menos que as dependências opcionais sejam omitidas.
 
-**Porquê a pedido:** o pacote publicado no npm, o bundle autónomo e a imagem Docker
-são distribuídos **sem** estas dependências para se manterem compactos. Quando não estão presentes, a verificação
-de dependências do worker (uma tentativa de resolução de `@atjsh/llmlingua-2` em `worker.ts`) falha e o motor
-**prossegue silenciosamente sem falhar** — selecionar LLMLingua não produz qualquer efeito (o texto é devolvido sem alterações, sem
-qualquer erro registado). Para o ativar num ambiente reduzido, instale o conjunto opcional:
+**Porquê sob demanda:** o pacote publicado pelo npm, o pacote independente e o envio da imagem Docker** sem** estas dependências para se manterem magras. Quando estão ausentes, o portão de dependência do trabalhador (um teste `@atjsh/llmlingua-2` resolve em `worker.ts`) falha e o mecanismo** falha abre silenciosamente** — selecionando LLMLingua torna-se autónomo (texto devolvido inalterado, sem erro registado). Para o ativar num ambiente limpo, instale a pilha opcional:
 
 ```bash
-# fixe nas versões declaradas em optionalDependencies de package.json
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-A remoção de `@tensorflow/tfjs` (2.0.4+) elimina o anterior contribuinte dominante de ~800 MB
-— a dimensão restante corresponde aos runtimes transformers.js + onnxruntime-node,
-mais o modelo TinyBERT (~57 MB), transferido na primeira utilização (não através do npm).
+A remoção `@tensorflow/tfjs` (2.0.4 +) elimina o contribuidor ~ 800 MB anteriormente dominante — o espaço restante são os tempos de execução transformers.js + onnxruntime-node, mais o modelo TinyBERT (~ 57 MB) descarregado na primeira utilização (não via npm).
 
 Por ambiente:
 
-- **Desenvolvimento / `npm install`** — instalado automaticamente, a menos que tenha usado `--omit=optional`
-  (ou `--no-optional`). Não é necessária qualquer ação.
-- **npm global (`npm i -g omniroute`) / autónomo** — execute o comando de instalação acima dentro do
-  diretório do pacote instalado ou reinstale sem omitir as dependências opcionais.
-- **Docker** — adicione o comando de instalação numa camada de uma imagem derivada; a imagem publicada
-  é fornecida numa versão reduzida por conceção.
-- **VPS (PM2)** — instale no `node_modules` da aplicação e, em seguida, reinicie o processo para que o
-  worker volte a sondar o mecanismo de controlo.
-- **Next autónomo em bruto (`npm run build` → `.build/next/standalone/server.js`)** — o
-  rastreio autónomo NÃO inclui o worker nem as dependências opcionais, pelo que o motor
-  permite silenciosamente a execução em caso de falha. `scripts/build/colocate-standalone.mjs` volta a aplicar ambos (esbuild do worker +
-  fecho das dependências opcionais na árvore autónoma); é executado automaticamente através do
-  hook npm `postbuild` após cada compilação. Idempotente e tolerante a falhas quando as dependências estão ausentes.
+- **Dev/ `npm install`** — instalado automaticamente, a menos que passe `--omit=optional` (ou `--no-optional`). Nenhuma ação necessária.
+- **Npm global (`npm i -g omniroute`)/autónomo** — execute o comando de instalação acima dentro do diretório do pacote instalado ou reinstale sem omitir os deps opcionais.
+- **Docker** — adicione o comando de instalação numa camada de imagem derivada; a imagem publicada é elegante por design.
+- **VPS (PM2)** — instale no `node_modules` da aplicação e reinicie o processo para que o trabalhador teste novamente o portão.
+- **Next.js autónomo (`npm run build` → `.build/next/standalone/server.js`)** . O comando verifica as dependências nativas, compila Next.js e executa `scripts/build/colocate-standalone.mjs` após a compilação ser bem-sucedida. O script de colocation agrupa o trabalhador com esbuild e copia as suas dependências opcionais na árvore autónoma porque o rastreio Next.js as omite. A colocation é idempotente e o mecanismo falha a abertura quando as suas dependências estão ausentes.
 
-**Verifique se está ativo:** com o LLMLingua selecionado, o texto real é efetivamente reduzido (o motor
-deixa de permitir a execução em caso de falha) e o primeiro pedido aciona a transferência do modelo para
-`${DATA_DIR}/models/llmlingua`. O mecanismo de controlo sonda intencionalmente apenas `@atjsh/llmlingua-2` —
-os restantes pares são exclusivos de ESM e `require.resolve` gera uma exceção para estes mesmo quando estão presentes — pelo que
-o worker continua a permitir a execução em caso de falha se algum par estiver efetivamente em falta aquando de `import()`.
+**Verifique se está ativo:** com LLMLingua seleccionado, a prosa real diminui realmente (o mecanismo pára a falha na abertura) e o primeiro pedido desencadeia o download do modelo em `${DATA_DIR}/models/llmlingua`. O portão testa intencionalmente apenas `@atjsh/llmlingua-2` — os outros pares são apenas ESM e `require.resolve` lança sobre eles mesmo quando — está presente, de modo que o trabalhador ainda falha a abertura se algum par estiver realmente em falta no momento `import()`.
 
 ## Pipelines empilhados
 
@@ -378,95 +339,6 @@ Um âmbito em falta retorna um** resultado de erro da ferramenta MCP** (`isError
 ### Limites de recuperação e paginação
 
 Os resultados do texto da ferramenta MCP são recortados em torno de `mcpAccessibility.maxTextChars` (padrão `50000`). Uma recuperação `full` de um bloco está limitada a 256 KiB —** não há recuperação completa ilimitada** . Quando `chars=N` de um bloco for grande, page-o em vez de puxar tudo:
-
-- Regra prática:**`chars > 40000` → utilize um `mode`** , nunca totalmente cheio.
-- `mode:"grep"` — regex `pattern` combinado linha a linha, até 1.000 linhas correspondentes (`unique: true` elimina repetições), mais barato para "encontrar a linha que preciso".
-- `mode:"lines"` — um intervalo de linhas indexadas em 1; precisa de `start` e `end`.
-- linhas `mode:"head"` / `mode:"tail"` — first/last `n`.
-- `mode:"stats"` — contagens de linhas, caracteres e bytes sem o corpo.
-
-Utilize `mode:"lines"` com `start`/`end` para percorrer um bloco longo nas páginas, em vez de solicitar tudo de uma só vez.
-
-### Nomenclatura de ferramentas
-
-A ferramenta de recuperação é atualmente chamada `omniroute_ccr_retrieve` (o prefixo `omniroute_` é uma solução alternativa desatualizada para colisões de nomes entre servidores). Um nome de ferramenta de sufixo limitado mais limpo e uma correção para resultados MCP JSON truncados no meio da string são rastreados como acompanhamentos upstream; esta página documenta apenas o comportamento atual enviado.
-
-### Ciclo de vida da sessão
-
-As sessões Streamable-HTTP ficam inativas e o servidor recolhe-as; a janela inativa é definida por `OMNIROUTE_MCP_SESSION_IDLE_MS` (padrão 5 minutos; referenciada pelo nome, e não por um valor codificado, pelo que esta página não oscila quando muda). O sintoma de uma sessão em idle é um HTTP 404 com `Unknown Mcp-Session-Id` — a solução é voltar a ligar ou reiniciar a sessão,** não** para rodar uma chave, alterar um âmbito ou renomear uma ferramenta.
-
-## Pré-requisitos/guia do operador (CCR e session-dedup)
-
-CCR (`ccr`) e `session-dedup` substituem ou eliminam o texto e deixam um** marcador** atrás. Esta secção é a referência do operador para ligar um cliente, ler ambos os marcadores e recuperar ou diagnosticar o conteúdo elidido. A mecânica de cada motor é abordada acima; esta é a camada "como faço para a executar".
-
-### Transportes e terminais
-
-O servidor MCP que expõe as ferramentas CCR pode ser acedido de três formas. A base URL por defeito é `http://localhost:20128` (`OMNIROUTE_BASE_URL`):
-
-| Transporte                             | URL / comando                           | Notas                                                                                                                                      |
-| -------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| HTTP streamável (cliente, recomendado) | `http://localhost:20128/api/mcp/stream` | O endpoint com o qual os clientes MCP atuais conversam.                                                                                    |
-| Singleton SSE legado                   | `http://localhost:20128/api/mcp/sse`    | Transporte singleton mais antigo. Isto** fecha** sessões transmitíveis; use clientes `streamable-http` contra `/api/mcp/stream`, não este. |
-| estúdio                                | `omniroute --mcp`                       | Para IDE MCP config que gera o processo. Não existe sinalizador `--dev` ; `omniroute --mcp` é o ponto de entrada do stdio.                 |
-
-### Camadas de armazenamento (o que sobrevive a um reinício)
-
-CCR é um** dois níveis** armazenar, e não apenas na memória:
-
-- **Camada quente na memória** — por bloco cap 2 MiB, por principal 16 MiB, global 64 MiB. As inscrições têm como padrão um TTL de 24 horas (máximo 7 dias). A recuperação completa MCP da memória está limitada a 256 KiB; qualquer coisa maior ainda pode ser alcançada através dos modos ranged/grep.
-- **Camada SQLite durável** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, on por defeito) — faz o backup da camada de memória para que um bloco sobreviva à remoção LRU, a um reinício ou a uma recuperação noutra instância. A linha mantém o bloco TTL, pelo que um bloco após o seu TTL desaparece de ambas as camadas.
-
-Três guardas mantêm a camada durável limitada — um bloco permanece apenas na memória quando:
-
-1. o bloco acabou** 512 KB** (`MAX_DURABLE_BLOCK_BYTES`);
-2. o tempo de execução é um tempo de execução na nuvem (sem disco local);
-3. `COMPRESSION_CCR_DURABLE_STORE=false`.
-
-Portanto, "o bloco desapareceu" não é uma história de reinicialização geral: um bloco sub-512 KB num tempo de execução local, fora da nuvem, sobrevive a uma reinicialização através da camada durável até que o seu TTL se esgote. Consulte [Referência de ambiente](../reference/ENVIRONMENT.md) para a variável.
-
-### Os dois marcadores
-
-| Marcador                              | Significado                                                                                                                                        | O que deve o modelo fazer                                                                                                                                                                             |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[CCR retrieve hash=<24hex> chars=N]` | Um bloco grande foi armazenado com conteúdo endereçado.                                                                                            | Ligue para a `omniroute_ccr_retrieve` com o** Hash de 24 hexadecimais copiado literalmente** para recuperar o texto original.                                                                         |
-| `[dedup:ref sha=…]`                   | `session-dedup` texto elidido já enviado num turno anterior da mesma sessão. Este é um** retrospectiva intencional** , e não uma perda ou um erro. | Fazer** não** chame qualquer ferramenta e faça** não** tente "reconstruí-lo". A primeira ocorrência do texto é a cópia canónica; o turno atual nunca é reescrito, é desduplicado num turno posterior. |
-
-A retrospetiva `[dedup:ref]` é uma decisão deliberada do protocolo — não há reconstrução pré-envio. Trate-o como "este texto exato já estava a ser transmitido no início desta sessão".
-
-### Pré-requisitos do cliente
-
-- **Chave (estdio):** um chamador stdio não transporta qualquer identidade por pedido, pelo que é autenticado com `OMNIROUTE_API_KEY` (definido no `env` do servidor MCP ). Sem ele, o chamador é anónimo e as ferramentas que requerem um principal podem ser degradadas.
-- **`tools[]` é a pré-condição da injecção.** A instrução do protocolo de recuperação CCR (#8033) é injectada** apenas** quando o `tools[]` anunciado do pedido prova que o cliente pode realmente alcançar `omniroute_ccr_retrieve`. A correspondência é uma correspondência de segmento final delimitada por um separador (`__`, `.`, `/`, `:`) — nunca uma substring nua — portanto, um nome com namespace como `mcp__gateway__omniroute_ccr_retrieve` ainda conta. Um `tools[]` em falta ou não correspondente significa que a instrução _não_ foi injetada, por design.
-- **`codemode:false` (clientes OpenCode ).** O padrão do OpenCode é o Modo Código, que anuncia apenas as suas ferramentas nativas para o modelo e** não** coloque as ferramentas MCP na lista nativa `tools[]`. Defina `codemode: false` na entrada do servidor MCP para que as ferramentas `omniroute_ccr_*` sejam anunciadas. Este é um** cliente** configuração, e não OmniRoute. A instrução CCR ainda não foi injectada: OpenCode nomeia uma ferramenta `<server>_<tool>`, pelo que um servidor chamado `omniroute` expõe `omniroute_omniroute_ccr_retrieve` e `_` não é um dos separadores correspondentes.
-- **Diretores.** O armazenamento e a recuperação são isolados por entidade autenticada (por chave API ). Uma chave vê apenas os seus próprios blocos.
-
-### Escopos por ferramenta
-
-A aplicação do âmbito está sempre ativada para os chamadores HTTP/SSE com âmbito restrito. As ferramentas `omniroute_` CCR requerem:
-
-| Ferramenta               | Âmbito              |
-| ------------------------ | ------------------- |
-| `omniroute_ccr_store`    | `write:compression` |
-| `omniroute_ccr_delete`   | `write:compression` |
-| `omniroute_ccr_retrieve` | `read:compression`  |
-| `omniroute_ccr_inspect`  | `read:compression`  |
-| `omniroute_ccr_list`     | `read:compression`  |
-| `omniroute_ccr_stats`    | `read:compression`  |
-
-Um âmbito em falta retorna um** resultado de erro da ferramenta MCP** (`isError: true`, não um HTTP 403 — o `403 LOCAL_ONLY` é a autenticação de proteção de rota de loopback separada): `Error: Insufficient MCP scopes for <tool>. Missing: <scope>.` Uma chave remota mínima pode conter `mcp:connect` (autoriza a divisão `/api/mcp/` apenas local) mais o âmbito read/write específico necessário.
-
-### Matriz de clientes
-
-| Cliente               | Transporte                                      | Configuração para utilizar                                                                                                                                                                                                                                       | `tools[]` anunciado? (instrução → CCR injetada)                                                                                                                                                                   |
-| --------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Código Claude         | streaming-http                                  | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                                | Sim — compatível com MCP; injetado.                                                                                                                                                                               |
-| Cursor / Cline        | `stdio`** ou** `streamable-http`                | stdio: `omniroute --mcp` com `OMNIROUTE_API_KEY` em `env`; ou uma entrada MCP remota que aponta para `http://localhost:20128/api/mcp/stream` (consulte [Guia de configuração → MCP Configuração do cliente](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Sim — anuncia as ferramentas `omniroute_ccr_*`.                                                                                                                                                                   |
-| OpenCode              | streaming-http                                  | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, mais `codemode: false`                                                                                                                                                                 | Ferramentas anunciadas apenas com `codemode: false`; a instrução ainda não foi injetada porque `omniroute_omniroute_ccr_retrieve` não corresponde (consulte [Pré-requisitos do cliente](#client-prerequisites) ). |
-| Compatível com OpenAI | HTTP compatível com OpenAI (conclusões de chat) | cliente padrão de conclusão de chat em relação ao endpoint compatível com OpenAI                                                                                                                                                                                 | **Nunca** — um chamador simples compatível com OpenAI nunca é instruído para chamar a ferramenta e a instrução não é injectada.                                                                                   |
-
-### Limites de recuperação e paginação
-
-Os resultados do texto da ferramenta MCP são recortados em torno de `mcpAccessibility.maxTextChars` (padrão `50000`). Uma recuperação `full` de um bloco está limitada a 256 KiB —** não há recuperação completa ilimitada** . Quando o `chars=N` de um bloco é grande, faça-o page-o em vez de extrair tudo:
 
 - Regra prática:**`chars > 40000` → utilize um `mode`** , nunca totalmente cheio.
 - `mode:"grep"` — regex `pattern` combinado linha a linha, até 1.000 linhas correspondentes (`unique: true` elimina repetições), mais barato para "encontrar a linha que preciso".
