@@ -17,11 +17,7 @@ import crypto from "crypto";
 import { canonicalJson } from "./skills/stableJson";
 import { LRUCache } from "./cacheLayer";
 import { getDbInstance } from "./db/core";
-import {
-  incrementSemanticCacheEntryHitCount,
-  readSemanticCacheResponse,
-  writeSemanticCacheResponse,
-} from "./db/semanticCache";
+import { readSemanticCacheResponse, writeSemanticCacheResponse } from "./db/semanticCache";
 import { toNumber } from "@/shared/utils/numeric";
 import { conversationSignatureFields } from "../../open-sse/utils/conversationSignatureFields";
 import { startSemanticCachePruneJob } from "./jobs/semanticCachePruneJob";
@@ -430,12 +426,13 @@ export function getCachedResponseEntry(signature: string) {
 }
 
 /**
- * Record a semantic cache hit: increments hit count for the entry in SQLite
- * and increments global hit metrics (hits and tokens_saved).
+ * Record a semantic cache hit: buffers the entry's hit count and the global hit metrics
+ * (hits and tokens_saved). Like getCachedResponse, nothing is written to SQLite per hit;
+ * the deltas reach it when semanticCacheMetrics.ts flushes.
  */
 export function recordSemanticCacheHit(signature: string, tokensSaved = 0): void {
   try {
-    if (signature) incrementSemanticCacheEntryHitCount(signature);
+    if (signature) bufferCacheHitCount(signature);
     incrementMetric("hits");
     if (tokensSaved > 0) {
       incrementMetric("tokens_saved", tokensSaved);
