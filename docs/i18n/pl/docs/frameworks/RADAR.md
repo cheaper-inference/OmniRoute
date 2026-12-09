@@ -5,762 +5,758 @@
 ---
 
 > **Źródło prawdy:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Ostatnia aktualizacja:** 2026-09-01 — v3.8.51
-> **Granica materiału dowodowego dotyczącego usługi hostowanej:** opisane tutaj reguły po stronie serwera zweryfikowano
+> **Granica dowodów dotyczących usługi hostowanej:** opisane tutaj reguły po stronie serwera zostały zweryfikowane
 > 2026-09-01 względem celowo prywatnego serwera Radar w dokładnej rewizji
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Ta implementacja nie jest rozpowszechniana w
+> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Ta implementacja nie jest dystrybuowana w
 > tym repozytorium OSS; dostępność usługi hostowanej pozostaje odrębnym stanem operacyjnym.
 
-Radar to **opcjonalny dodatek**, który nakłada podpisany, na bieżąco aktualizowany katalog
-bezpłatnych modeli na bazowy katalog wydania (`FREE_MODEL_BUDGETS` w
-`open-sse/config/freeModelCatalog.data.ts`). Powstał, ponieważ krajobraz bezpłatnych planów zmienia się
-szybciej niż cykl wydań — dostawcy dodają, zmniejszają lub wycofują bezpłatne limity pomiędzy
-wydaniami, a bazowy katalog można odświeżyć dopiero wraz z publikacją nowej wersji.
+Radar jest **opcjonalnym dodatkiem**, który nakłada podpisany, świeżo opracowany katalog bezpłatnych modeli
+na bazową wersję wydania (`FREE_MODEL_BUDGETS` w
+`open-sse/config/freeModelCatalog.data.ts`). Istnieje, ponieważ sytuacja w warstwie bezpłatnej zmienia się
+szybciej niż cykl wydań — dostawcy dodają, zmniejszają lub wycofują bezpłatne limity między
+wydaniami, a bazowy katalog można odświeżać tylko wtedy, gdy zostaje wydana nowa wersja.
 
-**Nic, co jest dziś bezpłatne, nie przestaje takie być z powodu zdalnego źródła danych.** Radar nigdy
-nie obejmuje płatnym dostępem pozycji z katalogu bazowego; jedynie odświeża pola limitów/statusu w czasie odczytu i może
-dodawać warstwowo nowo odkryte bezpłatne modele pomiędzy wydaniami. Operator nadal może lokalnie ukryć
-model, a następnie przywrócić go z tego samego panelu. Sam katalog bazowy
-nigdy nie jest modyfikowany na dysku — zobacz
-[Reguły scalania nakładki w czasie odczytu](#read-time-overlay-merge-rules) poniżej.
+Katalog wydania jest dostępny bez dodawania gwiazdki w GitHubie. Radar odświeża limity i
+status podczas odczytu oraz może dodawać nowo odkryte modele między wydaniami. Operatorzy
+mogą lokalnie ukrywać i przywracać modele. Zobacz [Reguły scalania nakładki podczas odczytu](#read-time-overlay-merge-rules).
 
 ---
 
-## Stan dostarczania w v3.8.51
+## Stan dostarczania
 
-Poniższe zestawienie rozróżnia funkcje zaimplementowane w tym wydaniu OSS od późniejszych
-strumieni prac nad Radar. Jest to stan na poziomie kodu, a nie obietnica, że konkretne wdrożenie hostowane
-lub integracja zewnętrzna są obecnie dostępne.
-
-| Obszar                                 | Stan w tym wydaniu                                                                                                                                                                                                                                                                                                             |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Klient podpisanego katalogu            | Zaimplementowany za `RADAR_ENABLED`, z oddzielną zgodą na włączenie, weryfikacją Ed25519, lokalnymi zaszyfrowanymi ustawieniami/pamięcią podręczną, trwałymi nadpisaniami widoczności/włączenia, odwracalnymi nagrobkami, harmonogramem i panelem.                                                                             |
-| Aktywacja dla współtwórców             | Panel zawiera odsyłacz do hostowanego na serwerze procesu zgłaszania uprawnień przez GitHub i akceptuje istniejący klucz `omr_…`. Uprawnienia współtwórcy ustala prywatna usługa; klient OSS nie zawiera tokena GitHub ani logiki wydawania kluczy.                                                                            |
-| Aktywacja kluczem wspierającego        | Zaimplementowana. Nieprzetworzony klucz jest sprawdzany, szyfrowany w spoczynku, maskowany podczas odczytu i wysyłany wyłącznie przez synchronizację po stronie serwera. Zmiana lub usunięcie klucza unieważnia wszystkie cztery pamięci podręczne źródeł zależne od uprawnień.                                                |
-| Łącza polecające                       | Zaimplementowane jako oddzielne, podpisane źródło danych odświeżane co godzinę. Stałe łącza są natychmiast dostępne dla poziomu społecznościowego; ograniczone kampanie pozostają danymi aktywnego poziomu.                                                                                                                    |
-| Oferty dla wspierających               | Zaimplementowane jako oddzielne, podpisane źródło danych dostępne wyłącznie dla aktywnego poziomu oraz osobna strona panelu. Klient ponownie sprawdza zamknięty schemat korzyści, zachowuje ostatnią poprawną pamięć podręczną, odfiltrowuje wygasłe pozycje i wyraźnie oznacza oferty partnerów.                              |
-| Informacje i wyróżnianie wspierających | Zaimplementowane jako rygorystyczne, podpisane źródło danych dostępne wyłącznie dla aktywnego poziomu, z należącym do Radar systemem ELO, faktycznymi danymi o aktualności/trendach katalogu, zweryfikowaną lokalną odznaką wspierającego, stroną panelu oraz lokalnymi poleceniami CLI do sprawdzania stanu i synchronizacji. |
-| Płatności i e-maile transakcyjne       | Niezimplementowane w kliencie OSS. Zakupy, darowizny, przegląd potwierdzeń, odzyskiwanie dostępu i dostarczanie poczty należą do prywatnej usługi; dostępność hostowana nadal zależy od jej nadzorowanego wdrożenia i konfiguracji dostawcy.                                                                                   |
-| Strumień prac nad agentem badawczym    | Nie jest częścią tego wydania klienta. Zawartość kuratorowanych źródeł danych pozostaje po stronie serwera; żadna autonomiczna instancja agenta badawczego nie działa w instalacji OmniRoute.                                                                                                                                  |
+| Obszar            | Zachowanie klienta                                                                                                                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Podpisany katalog | `RADAR_ENABLED` udostępnia Radar. Włączenie funkcji rozpoczyna pobieranie po stronie serwera z weryfikacją Ed25519, lokalnym buforowaniem i nadpisaniami modeli w czasie odczytu. |
+| Linki polecające  | Oddzielny podpisany kanał dostarcza stałe linki i kampanie według własnego harmonogramu odświeżania.                                                                              |
+| Promocje          | Podpisany kanał dostarcza stronę Promocje. Karty wyświetlają kwotę, warunki, daty i stan weryfikacji.                                                                             |
+| Intel             | Oddzielny podpisany kanał dostarcza rankingi, aktualność katalogu i zmiany w katalogu. Strona Radar zawiera link do Intel, gdy pamięć podręczna jest dostępna.                    |
+| CLI               | Polecenia `omniroute radar status` i `omniroute radar sync` korzystają z lokalnego interfejsu API.                                                                                |
 
 ---
 
 ## Czytnik publicznych ogłoszeń
 
-Ogólny czytnik ogłoszeń jest niezależny od flagi funkcji Radar. Strona główna panelu oraz
-przeglądarka dziennika zmian pobierają publiczny plik `news.json` repozytorium za pomocą zwykłego żądania `GET` do
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Nie wysyłają żadnych ustawień Radar, promptów, konfiguracji
-dostawców, rekordów użycia ani lokalnego stanu odrzucenia.
+Ogólny czytnik ogłoszeń jest niezależny od flagi funkcji Radar. Pulpit Strona główna i przeglądarka
+Changelog pobierają publiczny plik `news.json` repozytorium za pomocą zwykłego żądania `GET` do
+`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Nie wysyłają ustawienia Radar, monitu,
+konfiguracji dostawcy, rekordu użycia ani lokalnego stanu odrzucenia.
 
-Plik `news.json` używa zamkniętego schematu v2 zaimplementowanego przez `parseNewsPayload()`:
+Plik `news.json` korzysta z zamkniętego schematu v2 zaimplementowanego przez `parseNewsPayload()`:
 
-- `schemaVersion: 2` i kolekcja `items[]` o ograniczonym rozmiarze;
+- `schemaVersion: 2` i ograniczona kolekcja `items[]`;
 - stabilne, unikalne wartości `id` ogłoszeń;
 - jawne pola `active` i `publishedAt` w formacie ISO;
-- wymagana treść w języku angielskim z opcjonalnymi wersjami zlokalizowanymi;
-- opcjonalne łącza HTTPS niewymagające danych uwierzytelniających oraz ikona z listy dozwolonych;
-- wybór najnowszego aktywnego ogłoszenia w pierwszej kolejności, użycie języka angielskiego jako zapasowego oraz lokalne odrzucanie według identyfikatora.
+- wymagana treść w języku angielskim z opcjonalną treścią zlokalizowaną;
+- opcjonalne łącza HTTPS niewymagające poświadczeń oraz ikona z listy dozwolonych;
+- wybór najnowszego aktywnego ogłoszenia, awaryjne użycie języka angielskiego oraz lokalne odrzucenie
+  według identyfikatora.
 
-Parser tymczasowo akceptuje wcześniejszą, pojedynczą strukturę `{ active, title, message, ... }`, aby
-starsze forki mogły przeprowadzić migrację bez uszkodzenia widoku dziennika zmian. Nieprawidłowe kanały pozostają nieaktywne. Wpis dotyczący uruchomienia
-Radar jest dostarczany z `active: false`; zmiana tej wartości na `true` jest osobnym działaniem wydaniowym wykonywanym po scaleniu i wdrożeniu
-i nie zmienia `RADAR_ENABLED` ani niezależnej zgody na synchronizację kanału.
+Parser tymczasowo akceptuje dawny pojedynczy kształt `{ active, title, message, ... }`, aby
+starsze forki mogły przeprowadzić migrację bez uszkodzonego widoku Changelog. Nieprawidłowe kanały
+są nieaktywne. Wpis dotyczący uruchomienia Radar jest dostarczany z wartością `active: false`;
+zmiana jej na `true` jest oddzielnym działaniem wydawniczym po scaleniu i wdrożeniu i nie zmienia
+`RADAR_ENABLED` ani niezależnej zgody na synchronizację kanału.
+
+### Ważność i wygaśnięcie (v3, opcjonalne)
+
+Przy włączonej fladze funkcji `ANNOUNCEMENT_SEVERITY_ENABLED` (domyślnie wyłączonej) czytnik
+rozumie również reprezentację v3 tego samego kanału, publikowaną w pliku
+`public/announcements/v3.json` (`NEWS_V3_JSON_URL` w `src/shared/utils/releaseNotes.ts`). Przy
+wyłączonej fladze pulpit odczytuje wyłącznie `news.json`, dokładnie jak opisano powyżej, i nigdy
+nie żąda pliku v3.
+
+`parseSeverityNewsPayload()` sprawdza zamknięty schemat v3:
+
+- `schemaVersion: 3`, te same pola elementów co w v2, a ponadto wymagana wartość `severity` równa
+  `info`, `warning` lub `critical` oraz opcjonalne `expiresAt` (data i czas w formacie ISO, późniejsze
+  niż `publishedAt`);
+- wpis `critical` musi zawierać `expiresAt`; nie ma modalnego okna blokującego, wpis krytyczny jest
+  wyróżnionym banerem, który można odrzucić;
+- te same ograniczenia co w v2: unikalne identyfikatory, łącza HTTPS niewymagające poświadczeń,
+  ikona z listy dozwolonych oraz wymagana treść w języku angielskim.
+
+Zasady odczytu (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- żądanie v3 jest żądaniem `GET` niewymagającym poświadczeń, z limitem rozmiaru w bajtach (64 KiB)
+  i limitem czasu (5 s);
+- prawidłowy kanał v3 jest nadrzędny, także gdy jest pusty, więc wycofanie opublikowane w v3 nie
+  powoduje ponownego wyświetlenia wpisu v2; niedostępny, zbyt duży lub nieprawidłowy plik v3
+  powoduje powrót do `news.json`;
+- v2 i dawny pojedynczy kształt zachowują swoje działanie i są odczytywane jako `info`;
+- wpis jest widoczny, gdy `publishedAt <= now < expiresAt`; pulpit ponownie ocenia stan w chwili
+  następnej publikacji lub wygaśnięcia (`nextNewsTransitionMs()`), dzięki czemu ogłoszenie
+  ograniczone czasowo opuszcza otwartą stronę bez ponownego ładowania ani nowego żądania;
+- Strona główna wyświetla jedno ogłoszenie, uporządkowane według ważności, a następnie daty, pomijając
+  odrzucone identyfikatory (odrzucenie pozostaje przypisane do identyfikatora); karta wiadomości
+  Changelog zachowuje kolejność chronologiczną i podaje ważność każdego wpisu.
+
+Plik v3 musi zachowywać te same identyfikatory i stan aktywacji co `news.json` (wpisy Radar pozostają
+`active: false`); wymusza to `tests/unit/news-feed-contract.test.ts`.
 
 ---
 
-## Flaga: `RADAR_ENABLED` (domyślnie wyłączona)
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar jest kompleksowo kontrolowany przez flagę funkcji `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, kategoria `policies`,
-`defaultValue: "false"`).
+## Flaga: `RADAR_ENABLED` (ekrany włączone domyślnie; synchronizacja wymaga wyrażenia zgody)
 
-**Gdy flaga jest wyłączona, ta funkcjonalność nie istnieje:**
+Flaga funkcji `RADAR_ENABLED` domyślnie wyświetla ekrany Radar
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, kategoria `policies`,
+`defaultValue: "true"`). Pobieranie danych wymaga odrębnej zgody.
 
-- Wszystkie punkty końcowe `/api/radar/*`, w tym lokalne odczyty i zapisy stanu modelu,
-  zwracają `404` przed odwołaniem się do jakiegokolwiek modułu Radar.
-- Ekrany panelu (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) renderują
-  `notFound()`.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) zwraca niezmieniony stan bazowy —
-  tę samą liczbę wpisów, te same wartości, każdy wpis oznaczony jako `origin: "baseline"` — i nigdy
-  nie odczytuje pamięci podręcznej kanału.
-- Nigdy nie jest wykonywane żadne wywołanie sieciowe Radar; każdy moduł synchronizacji zwraca `{ status: "disabled" }`
-  przed wywołaniem `fetch`.
+**Gdy flaga jest jawnie wyłączona:**
 
-Jest to ścisła nadrzędna blokada: włączenie flagi odblokowuje wyłącznie _ekrany_,
-nic więcej. Nie powoduje przesyłania danych, nie uruchamia synchronizacji w tle ani nie zmienia
-trasowania lub wyboru modelu — zobacz osobną zgodę poniżej.
+- Odczyty i zapisy interfejsu API Radar zwracają `404` przed uwierzytelnieniem, w tym lokalne punkty końcowe stanu modelu.
+- Strony katalogu Radar, kombinacji, ofert i Intel renderują `notFound()`.
+  Przeprowadzana konfiguracja wyświetla komunikat o wyłączeniu flagi, gdy próbuje załadować dostawcę.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) zwraca niezmodyfikowaną bazę początkową —
+  tę samą liczbę wpisów, te same wartości, a każdy wpis ma oznaczenie `origin: "baseline"` —
+  i nigdy nie odczytuje pamięci podręcznej kanału danych.
+- Każdy moduł synchronizacji zwraca `{ status: "disabled" }` przed nawiązaniem połączenia z usługą kanału danych.
 
 ---
 
-## Synchronizacja danych wymaga OSOBNEJ zgody — gwarancja prywatności
+## Synchronizacja danych to osobna opcja — zobowiązanie dotyczące prywatności
 
-Włączenie `RADAR_ENABLED` odblokowuje tylko interfejs użytkownika. Synchronizacja kanału wymaga drugiej,
-niezależnej zgody przechowywanej w `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migracja `136_radar_cache_settings.sql`). `syncRadar()` sprawdza flagę _oraz_ zgodę
-przed wykonaniem jakiegokolwiek wywołania sieciowego:
+Zgoda na synchronizację jest przechowywana w `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+migracja `136_radar_cache_settings.sql`). `syncRadar()` sprawdza flagę i zgodę przed nawiązaniem kontaktu z usługą feedów:
 
 ```
-Flaga wyłączona  → { status: "disabled" }   — brak wywołania sieciowego
-Brak zgody       → { status: "opt_out" }    — brak wywołania sieciowego
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-Gdy obie są włączone, ścieżka synchronizacji wygląda następująco:
+Przed wyrażeniem zgody harmonogram pozostaje nieaktywny, katalog udostępnia bazową wersję wydania, a czytniki feedów nie udostępniają danych ani metadanych z pamięci podręcznej.
 
-1. `GET <bazowy adres URL kanału>/v1/catalog/latest` z nagłówkiem `x-omniroute-radar-schema: 2` i opcjonalnym
-   nagłówkiem `Authorization: Bearer <klucz wspierającego>` (zobacz poniżej). W przypadku braku nagłówka schematu serwery domyślnie
-   używają osobno podpisanego artefaktu przejściowego v1, dzięki czemu starsze zainstalowane klienty nadal
-   otrzymują aktualizacje.
-2. Jest to przepływ aplikacji służący wyłącznie do pobierania danych, ale nadal stanowi żądanie HTTPS. Hostowana
-   infrastruktura otrzymuje zwykłe metadane połączenia, takie jak źródłowy adres IP. Gdy skonfigurowany jest klucz wspierającego,
-   synchronizacja wysyła również ten klucz w nagłówku Bearer, aby usługa mogła określić
-   uprawnienie. W dokładnej rewizji prywatnego serwera wskazanej powyżej w granicy materiału dowodowego
-   rozliczanie żądań kanału wykorzystuje skróty kluczy, zagregowane użycie oraz zmieniany codziennie, skrócony HMAC
-   adresu IP do ręcznego przeglądu nadużyć; tabele te nie przechowują ani klucza, ani adresu IP w postaci nieprzetworzonej.
-   Dzienniki dostępu infrastruktury i zaszyfrowana skrzynka nadawcza są odrębnymi
-   granicami operacyjnymi.
-3. OmniRoute nigdy nie wysyła do usługi Radar promptów, odpowiedzi, konwersacji, danych uwierzytelniających dostawców, ruchu modeli,
-   czasu dostępności, opóźnień ani lokalnej konfiguracji dostawców.
-4. Odpowiedź jest weryfikowana, walidowana i zapisywana w lokalnej pamięci podręcznej (zobacz
-   [Model zabezpieczeń](#security-model)). Radar ma dokładnie cztery ścieżki sieciowe po stronie serwera:
-   `syncRadar()` dla katalogu, `syncRadarReferrals()` dla poleceń oraz
-   `syncRadarOffers()` / `syncRadarIntel()` dla ofert i danych Intel dostępnych wyłącznie dla wspierających.
+Gdy flaga i zgoda są włączone, synchronizacja po stronie serwera pobiera opublikowane feedy Radar przez HTTPS. Żądanie katalogu używa `x-omniroute-radar-schema: 2`. Operatorzy samodzielnie hostujący usługę mogą publikować osobno podpisany artefakt v1 dla klientów, które pomijają nagłówek schematu.
 
-**Klucz wspierającego** jest opcjonalnym tokenem Bearer (`radar_settings.supporter_key`),
-który pozwala usłudze kanału zdecydować, który poziom udostępnić (zobacz
-[Poziomy](#tiers-community-and-live)). Klucz ten jest:
+Usługa feedów widzi źródłowy adres IP. Jeśli autoryzujesz [odblokowanie gwiazdki](#star-unlock), OmniRoute wysyła token GitHub do Radar wyłącznie w celu zweryfikowania gwiazdki. Przy każdej synchronizacji katalogu, promocji, ofert lub Intel wysyła przechowywane poświadczenie, które zawiera identyfikator użytkownika GitHub i login. Żądania dotyczące stanu oraz poleceń polecających nie zawierają tego poświadczenia.
 
-- Przechowywany **w spoczynku w formie zaszyfrowanej** przy użyciu tych samych funkcji pomocniczych AES-256-GCM `encrypt()`/`decrypt()`
-  (`src/lib/db/encryption.ts`), które są używane dla danych uwierzytelniających dostawców.
-- Ustawiany przez `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) i
-  **nigdy nie jest zwracany w całości** — odpowiedź zawiera zamaskowaną postać (`omr_****abcd`).
-- Jego zmiana lub usunięcie atomowo unieważnia pamięci podręczne katalogu, poleceń, ofert i danych Intel. Następna
-  synchronizacja lub odczyt ustala nowe uprawnienie po stronie serwera; zapisanie klucza samo w sobie nie powoduje
-  żądania sieciowego ani nie zużywa jednorazowego klucza aktywacyjnego.
-- Wysyłany do usługi kanału jako token Bearer podczas żądania synchronizacji GET — żadne inne informacje o
-  kluczu nigdy nie opuszczają klienta.
+Synchronizacja Radar nigdy nie wysyła promptów, odpowiedzi, konwersacji, danych uwierzytelniających dostawców, ruchu modeli, czasu działania, opóźnień ani lokalnej konfiguracji dostawców. OmniRoute weryfikuje każdą odpowiedź feedu przed zapisaniem jej zawartości w pamięci podręcznej. Zobacz [model bezpieczeństwa](#security-model).
+
+Harmonogram sprawdza katalog, starsze oferty i Intel mniej więcej raz dziennie. W przypadku tych feedów zgodna wersja może odnowić `fetchedAt` bez zastępowania zawartości pamięci podręcznej. Okna ważności poleceń polecających i promocji trwają sześć godzin. Polecenia polecające mogą być również odświeżane podczas odczytu. Wyłączenie synchronizacji usuwa podpisane pamięci podręczne feedów, poświadczenie gwiazdki i token GitHub. Lokalne zastąpienia modeli zostają zachowane.
 
 ---
 
 ## Zasady dostępu i bezpieczeństwa wyświetlane przed wyrażeniem zgody
 
-Nieaktywny pulpit wyświetla te zasady z pliku
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **przed** wykonaniem którejkolwiek z czynności aktywacyjnych.
-Kanoniczna skala dostępu wygląda następująco:
-
-| Poziom                      | Kryteria kwalifikacji                                                                                           | Dostęp                                                          | Zasada ponownego przyznawania/wygasania                                    |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Społeczność                 | Każdy; bez klucza                                                                                               | Pełny katalog opóźniony o około 30 dni                          | Zawsze dostępny; bez wydawania klucza                                      |
-| Gwiazdka + obserwowanie     | GitHub OAuth weryfikuje zarówno oznaczenie repozytorium gwiazdką, jak i obserwowanie właściciela                | Jeden odczyt katalogu na żywo, następnie dostęp Społeczności    | Jedno przyznanie na logowanie; nigdy nie jest przyznawane ponownie         |
-| Współtwórca Top 10          | Pozycje 1–10 w najnowszym kompletnym rankingu tygodniowym                                                       | 365 dni dostępu na żywo                                         | Odbierane na żądanie; wypadnięcie z rankingu nie skraca przyznanego okresu |
-| Współtwórca Top 100         | Pozycje 11–100 w tym rankingu                                                                                   | 90 dni dostępu na żywo                                          | Ta sama zasada odbioru na żądanie/idempotentnego                           |
-| Zakup przez wspierającego   | Jednorazowy zakup na 6 miesięcy, 1 rok lub bezterminowo                                                         | Katalog na żywo, podpisane oferty na żywo oraz Intel            | Bez automatycznego odnawiania                                              |
-| Darowizna/ręczne przyznanie | Darowizna zweryfikowana przez właściciela lub przyznanie przez właściciela na określoną liczbę dni/bezterminowo | Takie samo uprawnienie do dostępu na żywo przez przyznany okres | Audytowane, idempotentne przyznanie                                        |
-
-Scalone PR-y, commity i zmienione wiersze są **wyłącznie danymi wejściowymi rankingu**. Logowanie poza Top 100
-nie zapewnia żadnego uprawnienia współtwórcy, niezależnie od liczby PR-ów. Okresy dostępu z zakupów terminowych, darowizn, statusu współtwórcy i
-ręcznych przyznań kumulują się od bieżącej daty wygaśnięcia; dostęp bezterminowy ma pierwszeństwo. Zmiana pozycji w rankingu nigdy
-nie cofa ani nie skraca już przyznanego czasu.
-
-Hostowana licencja jest osobista, a zasada przedstawiana użytkownikowi zezwala na jedną aktywną instalację w danym momencie. To
-wydanie **nie** deklaruje blokady sprzętowej: synchronizacja OSS nie identyfikuje sprzętu odciskiem ani nie utrzymuje
-kryptograficznej dzierżawy urządzenia. W zweryfikowanej powyżej rewizji serwera prywatnego zaimplementowane egzekwowanie
-obejmuje walidację uprawnień oraz sygnał do ręcznej weryfikacji, gdy ten sam aktywny klucz zostanie wykryty z czwartego
-unikalnego adresu IP w ciągu 24 godzin. Ten sygnał nigdy nie blokuje ani automatycznie nie unieważnia klucza. Procedura odzyskiwania
-unieważnia i zastępuje utracony klucz, zachowując dotychczasową datę wygaśnięcia; nie rozpoczyna ponownie
-zakupionego ani przyznanego okresu.
-
-Oferty na żywo są wybierane ręcznie i mogą się zmieniać lub wygasać. Ekran wyrażenia zgody wskazuje również dokładną
-granicę prywatności: podpisane metadane katalogu/poleceń są pobierane; prawidłowy klucz dodatkowo odblokowuje
-podpisane oferty oraz Intel; klucz Bearer i standardowe metadane połączenia trafiają do hostowanej usługi;
-prompty, odpowiedzi, rozmowy, dane uwierzytelniające dostawców, ruch modeli, czas dostępności, opóźnienia oraz lokalna
-konfiguracja dostawców — nie.
+Nieaktywna tablica wyświetla zasady dostępu do synchronizacji i prywatności przed
+przyciskiem wyrażenia zgody. Zobacz [Odblokowanie gwiazdą](#star-unlock), aby poznać
+zasady dostępu serwera kanału. Promocje z datą zakończenia wygasają w czasie
+przekazanym w kanale.
 
 ---
 
-## Uzyskiwanie klucza wspierającego
+## Aktywacja kompleksowa i konfiguracja z przewodnikiem
 
-Ekran aktywacji (`/dashboard/radar`) zawiera odnośniki do dwóch ścieżek **uzyskania**
-klucza wspierającego. Samo repozytorium OSS nigdy go nie wydaje, nie uruchamia kodu płatności i
-**nigdy nie podaje ceny** — ceny są ustalane i wyświetlane wyłącznie na
-stronach docelowych, a nie w tym repozytorium (decyzja specyfikacji D14).
+1. Otwórz `/dashboard/radar` i wybierz **Keep the catalog updated** albo zaakceptuj
+   aktualizacje na żywo na stronie `/dashboard/free-tiers`. Obie czynności zapisują zgodę za pomocą
+   `POST /api/radar/settings` i `{ optIn: true }`.
+2. Poczekaj, aż strona zsynchronizuje katalog, albo wybierz **Sync now**, a następnie potwierdź wyświetlaną
+   wersję i czas pobrania. Uwierzytelnione żądanie `GET /api/radar/status` pokazuje zgodę oraz stan pamięci podręcznej
+   każdego źródła. `POST /api/radar/sync-all` może odświeżyć wszystkie źródła.
+3. Otwórz `/dashboard/radar/setup?provider=<provider>` i postępuj zgodnie z przewodnikiem konfiguracji dostawcy. Zapisz połączenie za pomocą panelu dostawców, wróć do Radaru i wybierz **Test connection**.
+4. Otwórz `/dashboard/radar/combos`, gdy aktywne będą połączenia ze zgodnymi dostawcami.
+   Przejrzyj sugerowaną rodzinę i utwórz zestaw.
+5. Odśwież Radar i stronę konfiguracji, aby potwierdzić, że zgoda, katalog w pamięci podręcznej oraz
+   połączenie z dostawcą zostały zachowane.
 
-- **„Jestem współtwórcą”** — otwiera `RADAR_CONTRIBUTOR_CLAIM_URL` (domyślnie
-  `https://radar.omniroute.online/auth/github`), proces odbioru przez GitHub OAuth hostowany na
-  prywatnym serwerze Radar. Sprawdza najnowszy kompletny cotygodniowy ranking: pierwsze 10 osób otrzymuje 365 dni,
-  a osoby na pozycjach 11–100 otrzymują 90 dni. Poza pierwszą setką liczba PR-ów nigdy nie zapewnia dostępu; proces
-  sprawdza w zamian oddzielny, jednorazowy poziom oparty na gwiazdce i obserwowaniu.
-- **„Wesprzyj projekt”** — otwiera `RADAR_SUPPORTER_PLANS_URL` (domyślnie
-  `https://radar.omniroute.online/planos`), hostowaną stronę z jednorazowymi opcjami na 6 miesięcy, 1 rok oraz
-  bezterminową. Strona OSS nadal nie wyświetla żadnej wartości pieniężnej.
+## Prywatny link do panelu administracyjnego
 
-Oba adresy URL są rozpoznawane po stronie serwera (`src/lib/radar/links.ts`, ten sam wzorzec
-nadpisywania przez zmienne środowiskowe co w przypadku `RADAR_FEED_URL`) i przekazywane do panelu przez istniejącą
-odpowiedź `GET /api/radar/settings` (`contributorClaimUrl`, `supporterPlansUrl`) — komponent
-kliencki nigdy samodzielnie nie odczytuje `process.env`.
+`RADAR_ADMIN_URL` opcjonalnie dodaje **Radar Admin ↗** bezpośrednio po elemencie Radar widocznym
+dla użytkownika w sekcji Koszty paska bocznego. Celowo nie ma wartości domyślnej: gdy zmienna jest
+nieustawiona lub nieprawidłowa, statyczny pasek boczny, paleta poleceń oraz ekran dostosowywania paska
+bocznego nie zawierają elementu administracyjnego ani prywatnego adresu URL.
 
-| Zmienna                       | Przeznaczenie                                                                                          |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Nadpisuje adres URL odbioru dla współtwórców (domyślnie `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Nadpisuje adres URL planów dla wspierających (domyślnie `https://radar.omniroute.online/planos`).      |
+Wartość jest rozwiązywana po stronie serwera i przekazywana za pośrednictwem odpowiedzi
+`GET /api/settings` uwierzytelnionej przez system zarządzania wyłącznie do uwierzytelnionej sesji panelu
+lub do zaufanego właściciela loopback podczas lokalnego uruchamiania bez logowania. Uwierzytelnianie
+CLI, usług wewnętrznych oraz za pomocą klucza API z zakresem manage nie otrzymuje tej wartości. Przeglądarka
+ponownie weryfikuje odpowiedź przed utworzeniem zewnętrznego linku, który otwiera się z `noopener noreferrer`.
 
-### Odzyskiwanie utraconego klucza wspierającego
-
-Punktem wejścia do odzyskiwania w hostowanej usłudze jest `https://radar.omniroute.online/recover`; odnośnik do niego
-znajduje się również na stronie planów. Odzyskiwanie pozostaje całkowicie poza klientem OSS, ponieważ lokalna
-instalacja nigdy nie otrzymuje adresu e-mail kupującego/współtwórcy i nie może odtworzyć nieprzetworzonego klucza na podstawie
-zaszyfrowanych ustawień.
-
-1. Prześlij adres e-mail powiązany z kluczem. Usługa zwraca tę samą stronę potwierdzenia niezależnie od tego, czy
-   istnieje licencja możliwa do odzyskania, dzięki czemu formularz nie ujawnia istnienia kont.
-2. Jeśli użytkownik się kwalifikuje, proces dostarczania wysyła krótkotrwały, jednorazowy odnośnik. Jego otwarcie natychmiast przenosi
-   token do tymczasowego, zaszyfrowanego pliku cookie `HttpOnly`/`Secure` i przekierowuje do czystego
-   adresu URL `/recover`; strona nie zawiera tokenu, adresu e-mail, starego klucza ani klucza zastępczego.
-3. Potwierdź unieważnienie. Prywatna usługa unieważnia poprzedni klucz, tworzy klucz zastępczy z
-   tym samym planem/terminem wygaśnięcia i kolejkuje go do wysłania pocztą e-mail w ramach jednej transakcji. Klucz zastępczy nigdy
-   nie jest zwracany do przeglądarki.
-4. Wklej klucz zastępczy w `/dashboard/radar`. Stary klucz musi teraz obniżyć poziom do `community`;
-   klucz zastępczy musi skutkować zweryfikowaną synchronizacją `live`. Ponowne otwarcie tego samego odnośnika odzyskiwania musi zakończyć się
-   niepowodzeniem z ogólnym komunikatem o nieprawidłowym lub wygasłym odnośniku.
-
-Hostowana trasa odzyskiwania i proces pocztowy mogą znajdować się w kodzie, a mimo to być niedostępne w danym
-wdrożeniu. Nie uznawaj procesu za gotowy do środowiska produkcyjnego, dopóki serwer nie zostanie wdrożony, dostawca
-usługi dostarczania nie zostanie skonfigurowany z kontrolowanym odbiorcą, a pełny jednorazowy odnośnik nie zostanie przetestowany.
-
-Gdy odwiedzający ma już klucz (`omr_` + 40 znaków szesnastkowych), ekran aktywacji
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) udostępnia pole wklejania klucza jako główną
-ścieżkę: wklejenie klucza i wysłanie formularza powoduje przesłanie `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) w jednym wywołaniu — wklejenie klucza jednocześnie go ustawia i wyraża zgodę,
-odblokowując ekran. Format (`omr_` + 40 znaków szesnastkowych) jest najpierw sprawdzany po stronie klienta
-za pomocą współdzielonej funkcji pomocniczej `isValidSupporterKeyFormat()` (`src/lib/radar/supporterKey.ts`)
-dla wygody użytkownika; niezależnie od tego schemat Zod po stronie serwera stanowi rozstrzygającą walidację. Po
-ustawieniu klucza ekran aktywacji wyświetla jego zamaskowaną postać (`supporterKeyMasked` z
-`GET /api/radar/settings`) zamiast pustego pola, wraz z kontrolką „zmień klucz” umożliwiającą
-wklejenie nowego — nieprzetworzony klucz nigdy nie jest ponownie wyświetlany. Dwa powyższe przyciski odbioru/planów
-pozostają sposobem na _uzyskanie_ klucza; to pole służy operatorowi, który
-już go ma, do jego aktywacji.
-
-### Kompleksowa aktywacja i konfiguracja z przewodnikiem
-
-Prywatna usługa kanału i ten klient OSS mają celowo wąsko zdefiniowaną granicę: usługa
-wydaje i weryfikuje klucz wspierającego, natomiast lokalna instalacja OmniRoute szyfruje klucz,
-synchronizuje podpisane artefakty po stronie serwera i prowadzi przez konfigurację dostawcy. Kolejność wspomaganej walidacji jest następująca:
-
-1. Uzyskaj nowo wydany lub odzyskany klucz w procesie zgłoszenia kontrybutora, zakupu planu, odzyskiwania
-   albo od autoryzowanego operatora prywatnego serwera. Nie wklejaj surowego klucza do logów,
-   zrzutów ekranu, komentarzy w zgłoszeniach ani argumentów wiersza poleceń.
-2. Włącz flagę funkcji `RADAR_ENABLED` w lokalnej instalacji OmniRoute. Udostępnia to interfejs użytkownika,
-   ale nie powoduje żadnej aktywności sieciowej, dopóki nie zostanie zapisane osobne wyrażenie zgody.
-3. Otwórz `/dashboard/radar`, wklej klucz i aktywuj usługę. Przeglądarka wysyła jedno lokalne żądanie
-   `POST /api/radar/settings` z `{ optIn: true, supporterKey }`; klucz jest szyfrowany lokalnie,
-   a odpowiedź zawiera tylko `omr_****<last4>`.
-4. Poczekaj, aż ekran aktywacji zsynchronizuje katalog, lub wybierz **Synchronizuj teraz**. Upewnij się, że strona
-   zgłasza stan `live`, wersję źródła i czas pobrania. W ramach uwierzytelnionej diagnostyki lokalnej
-   `GET /api/radar/status` zgłasza stan wyrażenia zgody/obecności klucza oraz cztery stany pamięci podręcznej bez zwracania
-   klucza. `POST /api/radar/sync-all` może jawnie odświeżyć katalog, polecenia, oferty i dane Intel.
-5. Otwórz `/dashboard/radar/setup?provider=<provider>`. Przejdź pod należący do dostawcy adres URL poświadczeń,
-   wybierz **Dodaj klucz API**, zapisz go za pomocą właściwego formularza dostawcy, wróć do przewodnika i uruchom
-   **Testuj połączenie**. Przewodnik korzysta ze standardowych tras `/api/providers` oraz
-   `/api/providers/<connection-id>/test`; nie tworzy równoległego poświadczenia Radar.
-6. Otwórz `/dashboard/radar/combos`, gdy aktywne są co najmniej dwa zgodne połączenia z dostawcami.
-   Przejrzyj sugerowaną rodzinę i utwórz kombinację za pomocą istniejącego API kombinacji. Oferty i
-   dane Intel pozostają oddzielnymi, podpisanymi pamięciami podręcznymi dostępnymi tylko w trybie `live` i można je sprawdzić na poświęconych im stronach Radar.
-7. Ponownie załaduj `/dashboard/radar` oraz stronę konfiguracji. Wyrażenie zgody, stan zamaskowanego klucza, zweryfikowana pamięć podręczna, zapisane
-   połączenie z dostawcą oraz akcja testowa muszą przetrwać ponowne załadowanie. Zarejestruj dowody dopiero wtedy, gdy
-   surowy klucz i poświadczenie dostawcy nie będą już widoczne.
-
-Samo zapisanie klucza nie stanowi dowodu aktywnego uprawnienia. Dowodem jest połączenie wyniku
-`GET /v1/license/check` prywatnej usługi, warstwy `live` udostępnianej przez katalog OSS, zweryfikowanej podpisanej
-pamięci podręcznej oraz rzeczywistego przepływu połączenia z dostawcą i jego testowania. Nieprawidłowy, wygasły lub unieważniony klucz bezpiecznie
-przełącza katalog na `community`; nie wolno tego zgłaszać jako pomyślnej walidacji aktywnego klucza.
-
-### Łącze do prywatnego panelu administracyjnego
-
-`RADAR_ADMIN_URL` opcjonalnie dodaje pozycję **Administracja Radar ↗** bezpośrednio po przeznaczonej dla użytkownika
-pozycji Radar w sekcji Koszty paska bocznego. Celowo nie ma ona wartości domyślnej: gdy zmienna jest
-nieustawiona lub nieprawidłowa, statyczny pasek boczny, paleta poleceń oraz ekran dostosowywania paska bocznego nie zawierają
-pozycji administracyjnej ani prywatnego adresu URL.
-
-Wartość jest rozpoznawana po stronie serwera i przekazywana za pośrednictwem wymagającej uwierzytelnienia zarządzania
-odpowiedzi `GET /api/settings` wyłącznie do uwierzytelnionej sesji panelu albo do zaufanego
-właściciela interfejsu loopback podczas lokalnego uruchamiania bez logowania. Uwierzytelnianie za pomocą CLI, usług wewnętrznych i kluczy API
-z zakresem zarządzania nie zapewnia do niej dostępu. Przeglądarka ponownie weryfikuje odpowiedź przed utworzeniem
-zewnętrznego łącza, które otwiera się z atrybutami `noopener noreferrer`.
-
-Użyj pozbawionego poświadczeń adresu URL tunelu HTTPS lub sieci tailnet. Zwykły protokół HTTP jest akceptowany wyłącznie dla przekierowania SSH
-na interfejsie loopback, takiego jak `http://127.0.0.1:9351`; inne schematy, osadzone poświadczenia, nieprawidłowe adresy URL oraz
-zdalne lokalizacje docelowe HTTP są bezpiecznie odrzucane, a nawigacja pozostaje nieaktywna.
+Używaj adresu URL tunelu HTTPS/tailnetu niewymagającego poświadczeń. Zwykły HTTP jest akceptowany
+wyłącznie dla przekierowania SSH na loopback, takiego jak `http://127.0.0.1:9351`; inne schematy,
+osadzone poświadczenia, nieprawidłowe adresy URL oraz zdalne miejsca docelowe HTTP są odrzucane,
+a nawigacja pozostaje nieaktywna.
 
 ---
 
 ## Model bezpieczeństwa
 
-### Podpis Ed25519 obejmujący dokładne bajty
+### Podpis Ed25519 na podstawie dokładnych bajtów
 
-Payload kanału jest podpisany za pomocą Ed25519. Funkcja `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) weryfikuje podpis obejmujący **dokładne bajty odpowiedzi**
-odebrane przez sieć — przed weryfikacją payload nigdy nie jest ponownie serializowany,
-więc ponowne zakodowanie bajt po bajcie nie może niepostrzeżenie unieważnić ani ominąć
-weryfikacji podpisu. Niepowodzenie weryfikacji (`invalid_signature`) przerywa
-synchronizację, zanim payload zostanie przeanalizowany lub zapisany w pamięci
-podręcznej.
+Ładunek danych feedu jest podpisany za pomocą Ed25519. `verifyFeedBytes()`
+(`src/lib/radar/verify.ts`) weryfikuje podpis na podstawie **dokładnych bajtów odpowiedzi**
+odebranych przez sieć — ładunek nigdy nie jest ponownie serializowany przed weryfikacją, więc
+ponowne kodowanie bajt po bajcie nie może po cichu unieważnić ani obejść sprawdzania podpisu.
+Niepowodzenie weryfikacji (`invalid_signature`) przerywa synchronizację, zanim ładunek zostanie
+w ogóle przeanalizowany lub zapisany w pamięci podręcznej.
 
-### Przypięty klucz publiczny i jego rotacja
+### Przypięty klucz publiczny + rotacja
 
-Klucz publiczny używany do weryfikacji jest przypięty w pliku
-`src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Jest to tablica, dzięki
-czemu przed rotacją można dodać nowy klucz na początku, a stare kanały zapisane
-w pamięci podręcznej i podpisane poprzednim kluczem pozostają prawidłowe do czasu
-ponownej synchronizacji.
+Weryfikujące klucze publiczne są przypięte w `src/lib/radar/pinnedKeys.ts`
+(`PINNED_FEED_PUBLIC_KEYS`). Klucz, którym podpisywane są dane obecnie, znajduje się na
+pierwszym miejscu, a zapasowy klucz offline jest już przypięty za nim, więc rotacja nie wymaga
+czekania na wydanie nowej wersji klienta. Feed przechodzi weryfikację, gdy dowolny przypięty
+klucz zaakceptuje jego podpis. Podczas rotacji nowy klucz podpisujący jest przenoszony na
+początek, a stary pozostaje na liście do czasu ponownego podpisania wszystkich zapisanych
+feedów. `RADAR_FEED_PUBKEY` zastępuje całą tablicę, więc fork nie dziedziczy klucza zapasowego.
 
-### Przyjazne dla forków nadpisywanie przez zmienne środowiskowe
+### Nadpisywanie zmiennych środowiskowych przyjazne forkom
 
-Dwie zmienne środowiskowe pozwalają forkom i osobom korzystającym z samodzielnego
-hostingu skierować klienta do własnego kanału zamiast domyślnej usługi OmniRoute —
-patrz [Jak samodzielnie hostować kanał](#how-to-self-host-a-feed) poniżej:
+Dwie zmienne środowiskowe pozwalają forkom i użytkownikom samodzielnie utrzymującym usługę
+wskazać własny feed zamiast domyślnej usługi OmniRoute — zobacz
+[Jak samodzielnie hostować feed](#how-to-self-host-a-feed) poniżej:
 
-| Zmienna             | Przeznaczenie                                                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `RADAR_FEED_URL`    | Nadpisuje bazowy adres URL kanału (domyślnie `https://radar.omniroute.online`).                                                                  |
-| `RADAR_FEED_PUBKEY` | Nadpisuje przypięty klucz publiczny (SPKI w formacie DER zakodowanym jako base64 lub PEM), zastępując wbudowaną tablicę tym pojedynczym kluczem. |
+| Zmienna             | Przeznaczenie                                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Zastępuje bazowy URL feedu (domyślnie `https://radar.omniroute.online`).                                         |
+| `RADAR_FEED_PUBKEY` | Zastępuje przypięty klucz publiczny (base64-DER SPKI lub PEM), zastępując wbudowaną tablicę pojedynczym kluczem. |
 
 ### Minimalna wersja
 
-Funkcja `syncRadar()` odrzuca pobrany kanał, którego `version` nie jest ściśle nowsza
-od wersji znajdującej się obecnie w pamięci podręcznej (`compareVersions()`,
-porównanie formatu kropkowego `YYYY.MM.DD.n`) — `{ status: "stale" }`. Zapobiega to
-cofnięciu klienta do starszego payloadu podpisanego innym kluczem przez przejęty lub
-błędnie skonfigurowany punkt końcowy kanału.
+`syncRadar()` odrzuca pobrany feed, którego `version` nie jest ściśle nowsza niż aktualnie
+zapisana w pamięci podręcznej wersja (`compareVersions()`, porównanie kropkowanych wartości
+`YYYY.MM.DD.n`) — `{ status: "stale" }`. Zapobiega to cofaniu klienta przez przejęty lub
+błędnie skonfigurowany endpoint feedu do starszego, inaczej podpisanego ładunku.
 
 ### Dwie daty i powód przechowywania obu
 
-Kanał zapisany w pamięci podręcznej zawiera dwie odrębne daty, a możliwość ich
-pomylenia jest właśnie powodem przechowywania obu:
+Zapisany w pamięci podręcznej feed zawiera dwie odrębne daty, a pomylenie ich jest właśnie
+powodem przechowywania obu:
 
-| Pole          | Źródło                 | Odpowiada na pytanie               |
-| ------------- | ---------------------- | ---------------------------------- |
-| `generatedAt` | podpisana treść kanału | jak stare są **dane**              |
-| `fetchedAt`   | zegar tej instalacji   | kiedy ta instalacja je **pobrała** |
+| Pole          | Pochodzi z              | Odpowiada na pytanie                            |
+| ------------- | ----------------------- | ----------------------------------------------- |
+| `generatedAt` | podpisanego ciała feedu | jak stare są **dane**                           |
+| `fetchedAt`   | zegara tej instalacji   | kiedy ta instalacja ostatnio potwierdziła cache |
 
-Kanał pobrany kilka minut temu może zawierać dane sprzed kilku tygodni, dlatego samo
-`fetchedAt` nie pozwala operatorowi ustalić, czy nakładka jest nowsza od danych
-bazowych, na których się opiera. Obie wartości są przechowywane w
-`radar_feed_cache`, zwracane przez `getRadarCatalog().meta` i raportowane oddzielnie
-przez `GET /api/radar/status`. Wiersz zapisany w pamięci podręcznej przed utworzeniem
-kolumny `generated_at` (migracja 163) jest odczytywany jako `null` — wartość nieznana
-pozostaje nieznana zamiast przyjmować czas pobrania. Tabela `radar_referrals_cache`
-przechowuje własne `generated_at` od migracji 142.
+Feed pobrany kilka minut temu może zawierać dane sprzed kilku tygodni, więc samo `fetchedAt`
+nie pozwala operatorowi stwierdzić, czy nakładka jest świeższa niż warstwa bazowa, na której
+się opiera. Obie wartości są przechowywane w `radar_feed_cache`, zwracane przez
+`getRadarCatalog().meta` i raportowane osobno przez `GET /api/radar/status`. Wiersz zapisany
+przed utworzeniem kolumny `generated_at` (migracja 163) jest odczytywany jako `null` —
+nieznana wartość pozostaje nieznana, zamiast przejmować czas pobrania. `radar_referrals_cache`
+przechowuje własną wartość `generated_at` od migracji 142.
 
-Opisana powyżej minimalna wersja porównuje `version`, a nie żadną z tych dat.
+Opisana powyżej minimalna wersja porównuje `version`, a nie żadną z dat.
 
-Pozostają dwie luki, obie zamierzone: panel nadal wyświetla tylko `Last fetched`, więc
-pokazanie w nim daty kompilacji wymaga nowej etykiety (oraz jej 41 wersji językowych);
-ponadto pamięci podręczne ofert i informacji nie przechowują daty kompilacji, mimo że
-ich schematy kanałów ją zawierają — dlatego `GET /api/radar/status` pomija to pole dla
-tych dwóch przypadków, zamiast raportować `null`, które zostałoby odczytane jako
-„nieznane”.
+Panel pokazuje `Last fetched`. Pamięci podręczne ofert i Intel przechowują wyłącznie
+`fetchedAt`, dlatego ich wpisy w `GET /api/radar/status` pomijają `generatedAt`.
 
 ### Walidacja schematu
 
 Pobrane bajty są analizowane i walidowane względem `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, schemat Zod) **po** weryfikacji podpisu. Niezgodność
-ze schematem zwraca `{ status: "invalid_schema" }`, a pamięć podręczna pozostaje
-nienaruszona. Payload zapisany w pamięci podręcznej jest zapobiegawczo ponownie
-walidowany przy każdym odczycie (`getRadarCatalog()`) — uszkodzony lub ręcznie
-zmodyfikowany wiersz pamięci podręcznej powoduje użycie danych bazowych zamiast jego
-udostępnienia.
+(`src/lib/radar/feedSchema.ts`, schemat Zod) **po** weryfikacji podpisu. Niezgodność ze
+schematem zwraca `{ status: "invalid_schema" }`, a pamięć podręczna pozostaje
+niezmieniona. Zapisany w pamięci podręcznej ładunek jest dodatkowo ponownie walidowany przy
+każdym odczycie (`getRadarCatalog()`) — uszkodzony lub ręcznie zmodyfikowany wiersz pamięci
+podręcznej powoduje powrót do warstwy bazowej zamiast jego udostępnienia.
 
 ### Limit rozmiaru odpowiedzi (10 MB)
 
-Funkcja `syncRadar()` wymusza **sztywny limit 10 MB** dla treści odpowiedzi kanału —
-podpisany kanał jest dokumentem JSON o rozmiarze rzędu kilobajtów, więc przekroczenie
-tego limitu wskazuje na błędnie skonfigurowany lub złośliwy `RADAR_FEED_URL` (albo
-serwer pośredniczący zwracający nieprawidłowe dane), a nie na prawidłowy katalog.
-Mechanizm egzekwowania ma dwie warstwy:
+`syncRadar()` wymusza **twardy limit 10 MB** na treść odpowiedzi feedu — podpisany
+feed jest dokumentem JSON o rozmiarze rzędu KB, więc wszystko powyżej tego limitu wskazuje na
+błędnie skonfigurowany lub wrogi `RADAR_FEED_URL` (albo serwer nadrzędny wysyłający
+śmieci), a nie na prawidłowy katalog. Egzekwowanie limitu odbywa się na dwóch poziomach:
 
-1. Wstępne sprawdzenie `Content-Length` całkowicie pomija odczytywanie treści, gdy
-   nagłówek już deklaruje wartość przekraczającą limit.
-2. Sprawdzanie bieżącej sumy podczas odczytu treści wymusza limit nawet wtedy, gdy
-   `Content-Length` jest nieobecny lub zaniża rzeczywisty rozmiar — sam nagłówek nigdy
-   nie jest uznawany za wiarygodny. Połączenie zgromadzonych fragmentów zachowuje
-   dokładne bajty potrzebne do późniejszej weryfikacji podpisu Ed25519.
+1. Wstępne sprawdzenie `Content-Length` pomija całkowite odczytywanie treści, gdy nagłówek
+   już deklaruje wartość przekraczającą limit.
+2. Sprawdzanie bieżącej sumy podczas odczytu treści egzekwuje limit nawet wtedy, gdy
+   `Content-Length` nie występuje lub zaniża rzeczywisty rozmiar — sam nagłówek nigdy nie jest
+   traktowany jako wiarygodny. Połączenie zgromadzonych fragmentów zachowuje dokładne
+   bajty potrzebne później do sprawdzenia podpisu Ed25519.
 
 Przekroczenie limitu zwraca `{ status: "too_large" }` i pozostawia pamięć podręczną
-nienaruszoną, zgodnie z tym samym niedestrukcyjnym wzorcem co wszystkie pozostałe
-błędy synchronizacji (`invalid_signature`, `invalid_schema`, `stale`).
+niezmienioną, zgodnie z tym samym niedestrukcyjnym wzorcem co każda inna awaria synchronizacji
+(`invalid_signature`, `invalid_schema`, `stale`).
+
+## Warstwy: `community` i `live`
+
+Schemat katalogu akceptuje wartości `community` i `live`. Starsze źródła danych nadal mogą udostępniać migawkę `community`. Gdy egzekwowanie gwiazdek jest aktywne, żądanie do źródła live wymaga prawidłowego przepustki. Jeśli usługa odrzuci żądanie z powodu braku prawidłowej przepustki, synchronizacja może zwrócić `star_required` i zachować istniejącą pamięć podręczną.
+
+### Jak OmniRoute odczytuje udostępnianą warstwę
+
+`syncRadar()` akceptuje `community` lub `live` z nagłówka odpowiedzi
+`x-omniroute-feed-tier`. Jeśli nagłówka brakuje lub jest nieprawidłowy, używa pola
+`tier` w podpisanym ciele. OmniRoute buforuje ustaloną wartość i wyświetla ją w panelu.
+
+## Odblokowanie gwiazdki
+
+`GET /health` kanału informacyjnego zgłasza `starGate` z polami `mode` (`off` lub `enforce`) oraz `enforceAfter` (znacznik czasu lub `null`). Bramka jest obecnie wyłączona (`off`). Dostęp zmienia się dopiero, gdy serwer kanału ustawi `mode` na `enforce` i nadejdzie określony znacznik czasu `enforceAfter`. Gdy `enforceAfter` ma wartość `null`, egzekwowanie rozpoczyna się natychmiast.
+
+Po rozpoczęciu egzekwowania aktualizacje katalogu na żywo, promocje, oferty i Intel wymagają oznaczenia gwiazdką [repozytorium OmniRoute w GitHubie](https://github.com/cheaper-inference/OmniRoute). Publiczne strony, sumy katalogu i metodologia, polecenia polecające oraz stan kanału są dostępne bez gwiazdki. Katalog wydań również pozostaje dostępny. Routing, `/v1/models` i `auto` korzystają z katalogu wydań.
+
+### Autoryzacja i weryfikacja
+
+1. Wybierz **Unlock with GitHub** na pulpicie Radar lub Free Tiers, gdy pojawi się karta odblokowania. W terminalu uruchom `omniroute radar star`.
+2. Wprowadź wyświetlony kod na stronie [github.com/login/device](https://github.com/login/device) i autoryzuj urządzenie. Przepływ urządzenia GitHub nie żąda żadnych zakresów OAuth.
+3. OmniRoute wysyła token do serwera kanału Radar. Radar sprawdza, czy repozytorium jest oznaczone gwiazdką, i zwraca podpisaną przepustkę. Pulpit ponawia próbę synchronizacji, gdy weryfikacja zakończy się powodzeniem, a synchronizacja jest włączona. Jeśli Radar nie może znaleźć gwiazdki, oznacz repozytorium gwiazdką i wybierz **Check again** albo użyj `--recheck`, aby ponownie wykorzystać zapisany token.
+
+OmniRoute wywołuje `POST https://github.com/login/device/code`, aby zażądać kodu, oraz `POST https://github.com/login/oauth/access_token`, aby odpytywać o token. Radar wykonuje sprawdzenie gwiazdki repozytorium na swoim serwerze kanału. Podczas synchronizacji OmniRoute próbuje odnowić przepustkę, gdy zbliża się jej wygaśnięcie lub gdy kanał zgłosi, że wygasła.
+
+### Przechowywanie i usuwanie
+
+OmniRoute przechowuje przepustkę, token GitHub, login i termin wygaśnięcia przepustki w lokalnej tabeli SQLite `radar_settings`. Szyfruje przepustkę i token w spoczynku, gdy skonfigurowano `STORAGE_ENCRYPTION_KEY`. Bez tego klucza przechowuje je w postaci jawnego tekstu. Serwer kanału nie utrwala tokenu ani przepustki.
+
+Aby usunąć autoryzację, uruchom `omniroute radar star --forget` albo wyślij uwierzytelnione żądanie `DELETE /api/radar/star` do pulpitu. Obie metody usuwają zapisaną przepustkę i token, a także login i termin wygaśnięcia przepustki. Wyłączenie synchronizacji Radar również je usuwa.
+
+### Opcje CLI
+
+| Opcja       | Działanie                                                    |
+| ----------- | ------------------------------------------------------------ |
+| `--status`  | Wyświetla bieżący stan odblokowania.                         |
+| `--forget`  | Usuwa lokalną autoryzację.                                   |
+| `--recheck` | Ponownie weryfikuje gwiazdkę przy użyciu zapisanego tokenu.  |
+| `--json`    | Zapisuje wynik jako JSON. Monit urządzenia wysyła na stderr. |
+
+W jednym wywołaniu użyj jednej z opcji `--status`, `--forget` lub `--recheck`. `--json` można łączyć z dowolną z nich.
+
+### Lokalne trasy pulpitu
+
+Te trasy wymagają uwierzytelnienia i włączonej flagi `RADAR_ENABLED`.
+
+| Metoda   | Trasa                     | Działanie                                                   |
+| -------- | ------------------------- | ----------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Rozpoczyna autoryzację urządzenia i zwraca kod użytkownika. |
+| `POST`   | `/api/radar/star/poll`    | Odpytuje o autoryzację i weryfikuje gwiazdkę.               |
+| `POST`   | `/api/radar/star/recheck` | Weryfikuje gwiazdkę przy użyciu zapisanego tokenu.          |
+| `DELETE` | `/api/radar/star`         | Usuwa zapisaną autoryzację.                                 |
 
 ---
 
-## Poziomy: `community` i `live`
+## Reguły scalania nakładki w czasie odczytu
 
-Schemat kanału zawiera pole `tier: "community" | "live"`, określane **po stronie serwera**
-przez usługę kanału na podstawie żądania (obecności i poprawności klucza wspierającego)
-— klient nigdy nie określa własnego poziomu.
+`applyFeed()` (`src/lib/radar/applyFeed.ts`) scala zapisany w pamięci podręcznej feed **na**
+statyczną bazę w **czasie odczytu**, wewnątrz `getRadarCatalog()`. Tablica bazowa
+(`FREE_MODEL_BUDGETS`) nigdy nie jest modyfikowana — przy każdym wywołaniu obliczana jest
+od nowa tablica `MergedEntry[]`.
 
-- **`community`** — bezpłatny katalog opóźniony o około 30 dni względem najnowszych
-  danych. Otrzymują go żądania nieuwierzytelnione lub zawierające nieprawidłowy klucz.
-- **`live`** — najnowszy katalog, udostępniany żądaniom zawierającym prawidłowy klucz
-  wspierającego.
+Cztery reguły, w kolejności pierwszeństwa:
 
-**Nieprawidłowy lub wygasły klucz wspierającego powoduje przejście do poziomu `community` — nigdy nie jest
-to błąd.** Ścieżka synchronizacji rozróżnia jedynie błędy podpisu/schematu/wersji (wszystkie
-możliwe do obsłużenia, żaden nie wpływa krytycznie na stan pamięci podręcznej) od pomyślnego wyniku `{ status:
-"updated", version, tier }`. Nie istnieje ścieżka błędu specyficzna dla poziomu, którą klient musiałby
-obsługiwać.
-
-### Udostępniany poziom pochodzi z nagłówka odpowiedzi, a nie z podpisanej treści
-
-Pole `tier` w **treści** podpisanego kanału ma zawsze wartość `"live"` — usługa kanału publikuje
-**dwa podpisane artefakty dla każdej wersji**: wariant live obejmuje bieżące kampanie, a wariant community
-je pomija. Każdy artefakt jest podpisywany na podstawie własnej dokładnej sekwencji bajtów. Treść nadal nie
-stanowi podstawy decyzji o uprawnieniach; poziom faktycznie wybrany dla żądania jest przekazywany
-w **nagłówku odpowiedzi `x-omniroute-feed-tier`**, ustalanym po stronie serwera na podstawie klucza
-`Authorization` zawartego w żądaniu.
-
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) jest jedynym miejscem,
-które ustala poziom, jaki klient powinien uznać za wiarygodny:
-
-1. Parsuje `x-omniroute-feed-tier` za pomocą `RadarTierSchema` (Zod) — brak nagłówka lub
-   wartość inna niż dokładnie `"community"` albo `"live"` są traktowane jako **nie
-   podane** (nigdy nie trafiają w niezmienionej postaci do pamięci podręcznej/interfejsu jako zaufane; obejmuje to również starsze serwery
-   kanału, które powstały przed wprowadzeniem tego nagłówka).
-2. Tylko gdy krok 1 nie zwróci wyniku, używa pola `tier` z podpisanej treści (zawsze `"live"`)
-   jako wartości zastępczej.
-3. Ustalony poziom jest zapisywany w pamięci podręcznej i zwracany jako `{ status: "updated",
-version, tier }` — panel wyświetla właśnie tę wartość, nigdy nieprzetworzone pole
-   z treści.
-
----
-
-## Reguły scalania nakładki podczas odczytu
-
-`applyFeed()` (`src/lib/radar/applyFeed.ts`) scala kanał z pamięci podręcznej **nad**
-statyczną bazą **podczas odczytu**, wewnątrz `getRadarCatalog()`. Tablica bazowa
-(`FREE_MODEL_BUDGETS`) nigdy nie jest modyfikowana — przy każdym wywołaniu od nowa obliczana
-jest tablica `MergedEntry[]`.
-
-Cztery reguły w kolejności pierwszeństwa:
-
-1. **Kanał nigdy nie nadpisuje lokalnego ustawienia.** Dla każdego pola: jeśli operator
-   dostosował pole wpisu (mapa `localOverrides`, indeksowana przez `provider:modelId`),
-   wartość tego konkretnego pola z kanału jest pomijana — wartość operatora ma pierwszeństwo.
-2. **`enabled: false` wyłącza wpis z podaniem pochodzenia.** Wpis kanału, który wyłącza
-   dany wpis, ustawia `enabled: false` i `disabledBy: "radar"` w scalonym wyniku,
-   dzięki czemu interfejs może wyjaśnić, _dlaczego_ wpis zmienił stan z dostępnego na wyłączony.
-3. **Wpis dodany przez użytkownika, którego nie ma w kanale, pozostaje niezmieniony.** Wpisy,
-   które istnieją tylko w bazie (lub zostały dodane lokalnie) i nie mają odpowiadającego im wpisu
-   w kanale, przechodzą bez zmian.
-4. **Wpis oznaczony nagrobkiem nigdy nie jest przywracany.** Jeśli operator jawnie usunął
-   wpis (zbiór `tombstones`), ponowne dodanie tego `provider:modelId` przez kanał w późniejszej
+1. **Feed nigdy nie nadpisuje lokalnego nadpisania.** Dla każdego pola: jeśli operator
+   dostosował pole wpisu (mapa `localOverrides`, której kluczem jest `provider:modelId`),
+   wartość tego konkretnego pola z feedu jest pomijana — wygrywa wartość operatora.
+2. **`enabled: false` wyłącza wpis wraz z informacją o pochodzeniu.** Wpis feedu, który
+   wyłącza wpis, ustawia w scalonym wyniku `enabled: false` oraz `disabledBy: "radar"`,
+   aby interfejs użytkownika mógł wyjaśnić, _dlaczego_ wpis zmienił stan z dostępnego
+   na wyłączony.
+3. **Wpis dodany przez użytkownika, którego nie ma w feedzie, pozostaje bez zmian.** Wpisy,
+   które istnieją wyłącznie w bazie (lub zostały dodane lokalnie) i nie mają odpowiadającego
+   im wpisu w feedzie, są przekazywane bez zmian.
+4. **Wpis oznaczony do usunięcia nigdy nie jest przywracany.** Jeśli operator jawnie usunął
+   wpis (zbiór `tombstones`), ponowne dodanie przez feed tego `provider:modelId` w późniejszej
    wersji nie przywraca go.
 
-Edytowalne pola i nagrobki są utrwalane w
-`radar_local_model_state` (migracja `153_radar_local_model_state.sql`). Publiczny adapter bazy danych
-(`src/lib/db/radar.ts`) konwertuje te wiersze na mapę `localOverrides` i zbiór
-`tombstones` używane przez `applyFeed()`; produkcyjna funkcja `getRadarCatalog()` wczytuje ten stan
-po pomyślnym przejściu kontroli flagi, pamięci podręcznej i schematu. Operator może edytować tylko pola `displayName` i `enabled`.
-Tożsamości dostawcy/modelu, pochodzenia danych z kanału, limitu, możliwości, warunków świadczenia usług
-oraz danych konfiguracyjnych nie można zapisywać za pośrednictwem tego interfejsu.
+Edytowalne pola i znaczniki usunięcia są przechowywane w
+`radar_local_model_state` (migracja `153_radar_local_model_state.sql`). Publiczny adapter DB
+(`src/lib/db/radar.ts`) konwertuje te wiersze na mapę `localOverrides` i zbiór `tombstones`
+używane przez `applyFeed()`; produkcyjne `getRadarCatalog()` ładuje ten stan po pomyślnym
+przejściu przez bramki flagi, pamięci podręcznej i schematu. Operator może edytować wyłącznie
+`displayName` i `enabled`. Tożsamość dostawcy/modelu, pochodzenie feedu, limit, możliwości,
+warunki korzystania i dane konfiguracji nie mogą być zapisywane za pośrednictwem tego
+interfejsu.
 
-Panel udostępnia cztery działania lokalne:
+Panel udostępnia cztery lokalne działania:
 
-- **Edytuj** zmienia lokalną nazwę wyświetlaną i stan włączenia.
-- **Resetuj zmiany lokalne** czyści oba edytowalne pola bez zmiany nagrobka.
-- **Ukryj** tworzy nagrobek, dzięki czemu późniejsze aktualizacje kanału nie mogą odtworzyć wiersza.
-- **Przywróć** usuwa nagrobek; każde zapisane oddzielnie ustawienie nadal obowiązuje.
+- **Edycja** zmienia lokalną nazwę wyświetlaną i stan włączenia.
+- **Resetuj lokalne zmiany** usuwa oba edytowalne pola bez zmiany znacznika usunięcia.
+- **Ukryj** tworzy znacznik usunięcia, więc późniejsze aktualizacje feedu nie mogą ponownie
+  utworzyć tego wiersza.
+- **Przywróć** usuwa znacznik usunięcia; niezależnie zapisane nadpisanie nadal obowiązuje.
 
-Wartość `enabled: false` z kanału pozostaje wyjątkiem bezpieczeństwa: ma pierwszeństwo przed nieaktualnym lokalnym
-`enabled: true`, utrzymuje scalony wpis w stanie wyłączonym i zapisuje `disabledBy: "radar"`.
+Wpis feedu z `enabled: false` pozostaje wyjątkiem bezpieczeństwa: ma pierwszeństwo przed
+nieaktualnym lokalnym `enabled: true`, utrzymuje wyłączenie scalonego wpisu i zapisuje
+`disabledBy: "radar"`.
 
-Publikacje katalogu używają `schemaVersion: 2`. `contextWindow` oraz każde z pól `tools`, `vision` i
-`thinking` są niezależnie typu `number | null` / `boolean | null`: `null` oznacza brak wiedzy, natomiast
-`false` oznacza, że oficjalne źródło dostawcy, potwierdzone zgodnie z D16, jawnie stwierdza brak danej możliwości.
-Wewnętrzne flagi rejestru/specyfikacji modeli OmniRoute nigdy nie są bezpośrednio przekształcane w fakty kanału. Klient
-nadal akceptuje migawki v1; ponieważ stary konstruktor używał `false` jako symbolu zastępczego braku danych, wartość `false` w v1 jest
-normalizowana do braku wiedzy, natomiast `true` w v1 pozostaje faktem. Nieznane wersje schematu są bezpiecznie odrzucane, a
-ostatnia prawidłowa pamięć podręczna pozostaje dostępna. Każdy model v2 z niepustą wartością kontekstu/możliwości musi zawierać
-niewymagający poświadczeń adres HTTPS w `metadataEvidenceUrls[]`; w przeciwnym razie walidacja schematu kończy się niepowodzeniem, a pamięć podręczna
-nie jest zastępowana. Tabela katalogu przedstawia wszystkie trzy stany jako `✓`, `✕` i `?`.
+Publikacje katalogu używają `schemaVersion: 2`. `contextWindow` oraz każde z pól `tools`,
+`vision` i `thinking` są niezależnie typu `number | null` / `boolean | null`: `null` oznacza
+nieznaną wartość, natomiast `false` oznacza, że oficjalne źródło dostawcy potwierdzone przez
+D16 jawnie wskazuje brak danej możliwości. Wewnętrzne flagi rejestru/model-spec OmniRoute
+nigdy nie są bezpośrednio promowane do faktów feedu. Klient nadal akceptuje migawki v1;
+ponieważ stary konstruktor używał `false` jako symbolu braku, wartość `false` w v1 jest
+normalizowana do wartości nieznanej, natomiast `true` w v1 pozostaje faktem. Nieznane wersje
+schematu kończą działanie bezpiecznie, a ostatnia prawidłowa pamięć podręczna pozostaje
+dostępna. Każdy model v2 z niepustym `context`/możliwością musi zawierać pozbawione danych
+uwierzytelniających adresy `metadataEvidenceUrls[]` HTTPS; w przeciwnym razie walidacja
+schematu kończy się niepowodzeniem, a pamięć podręczna nie zostaje zastąpiona. Tabela
+katalogu wyświetla wszystkie trzy stany jako `✓`, `✕` i `?`.
 
-### Prowadzone kombinacje i dostęp MCP
+### Sugerowane zestawy i dostęp MCP
 
-Potwierdzone wartości `familyId` pozostają zachowane po nałożeniu warstwy podczas odczytu i są używane przez czysty
-moduł `buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Rodzina jest sugerowana
-tylko wtedy, gdy co najmniej dwóch różnych dostawców ma aktywne połączenia i udostępnia dokładnie określony, wyselekcjonowany identyfikator
-modelu. Wyłączone modele, nieaktywni dostawcy, brakujące identyfikatory modeli, rodziny jednoelementowe i niejednoznaczne
-dopasowania aliasów/prefiksów są bezpiecznie odrzucane. Sugestie korzystają z istniejącej strategii `priority`, porządkując je
-najpierw według największego cyklicznego budżetu miesięcznego; interfejs tworzy je wyłącznie za pośrednictwem `POST /api/combos`.
+Potwierdzone wartości `familyId` zachowują się podczas nakładania w czasie odczytu i sterują
+czystym modułem `buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Rodzina
+jest sugerowana tylko wtedy, gdy co najmniej dwóch różnych dostawców ma aktywne połączenia
+i udostępnia dokładny wyselekcjonowany identyfikator modelu. Wyłączone modele, nieaktywni
+dostawcy, brakujące identyfikatory modeli, rodziny jednoelementowe oraz niejednoznaczne
+dopasowania aliasów/prefiksów kończą działanie bezpiecznie. Sugestie używają istniejącej
+strategii `priority`, szeregując je od największego powtarzalnego miesięcznego limitu;
+interfejs tworzy je wyłącznie za pośrednictwem `POST /api/combos`.
 
-Interfejs z przewodnikiem znajduje się pod adresem `/dashboard/radar/combos`. Odczytuje wyłącznie lokalne
-endpointy `GET /api/radar/catalog` oraz `GET /api/combos/builder/options`. Nigdy nie uruchamia synchronizacji Radar,
-nie odczytuje danych uwierzytelniających dostawcy ani nie zapisuje bezpośrednio do bazy danych kombinacji.
+Interfejs z przewodnikiem znajduje się pod adresem `/dashboard/radar/combos`. Odczytuje
+wyłącznie lokalne endpointy `GET /api/radar/catalog` i `GET /api/combos/builder/options`.
+Nigdy nie uruchamia synchronizacji Radar, nie odczytuje poświadczeń dostawców ani nie zapisuje
+danych bezpośrednio w bazie zestawów.
 
-Klienci MCP mogą odczytywać tę samą lokalną projekcję za pomocą `omniroute_radar_catalog` (`read:radar`). Opcjonalne
-filtry `provider`, `familyId` i `enabledOnly` są stosowane po jednym lokalnym odczycie
-`GET /api/radar/catalog`. Jego zamknięty wynik zawiera metadane katalogu oraz dostawcę/model,
-nazwę wyświetlaną, `familyId`, limit, możliwości, stan włączenia, pochodzenie i `disabledBy`; adresy URL konfiguracji,
-kroki, połączenia, adresy e-mail, klucze i dane polecające nigdy nie są zwracane. To narzędzie jest
+Klienci MCP mogą odczytywać tę samą lokalną projekcję za pomocą
+`omniroute_radar_catalog` (`read:radar`). Opcjonalne filtry `provider`, `familyId` i
+`enabledOnly` są oceniane po jednym lokalnym odczycie `GET /api/radar/catalog`. Jego zamknięte
+wyjście obejmuje metadane katalogu oraz dostawcę/model, nazwę wyświetlaną, `familyId`, limit,
+możliwości, stan włączenia, pochodzenie i `disabledBy`; adresy URL konfiguracji, kroki,
+połączenia, adresy e-mail, klucze i dane polecające nigdy nie są zwracane. To narzędzie jest
 tylko do odczytu i nigdy nie wywołuje `/api/radar/sync`.
+Gdy zapisany w pamięci podręcznej feed jest starszy niż zainstalowany katalog, `meta.olderThanRelease`
+ma wartość `true`, a narzędzie zwraca modele z zainstalowanego katalogu z zastosowanymi
+lokalnymi nadpisaniami i znacznikami usunięcia.
 
 ### Znaczniki pochodzenia
 
-Każdy scalony wpis zawiera pole `origin`, które interfejs wyświetla jako odznakę:
+Każdy scalony wpis zawiera pole `origin`, które interfejs wyświetla jako plakietkę:
 
-- `"baseline"` — niezmieniony wpis ze statycznego katalogu wydania.
-- `"radar"` — co najmniej jedno pole zostało odświeżone przez źródło danych.
-- `"local"` — operator ma co najmniej jedno lokalne nadpisanie dla tego wpisu (lokalne
-  nadpisania zawsze mają pierwszeństwo przed źródłem danych zgodnie z regułą 1, niezależnie od informacji przekazywanych przez źródło).
+- `"baseline"` — bez zmian ze statycznego katalogu wydania.
+- `"radar"` — co najmniej jedno pole zostało odświeżone przez feed.
+- `"local"` — operator ma co najmniej jedno lokalne nadpisanie tego wpisu (lokalne
+  nadpisania zawsze mają pierwszeństwo przed feedem zgodnie z regułą 1, niezależnie od
+  tego, co zawiera feed).
 
 ---
 
-## Lokalne interfejsy — nigdy jako proxy kanału danych
+## Lokalne powierzchnie — nigdy proxy kanału
 
 Poniższe rodziny lokalnych tras Radar obsługują interfejs użytkownika w `src/app/api/radar/`:
 
-| Trasa                          | Metoda | Przeznaczenie                                                                                                                            |
-| ------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Zwraca scalony katalog (`getRadarCatalog()`) z lokalnej pamięci podręcznej.                                                              |
-| `/api/radar/sync`              | POST   | Uruchamia `syncRadar()` po stronie serwera i zwraca wynikowy stan.                                                                       |
-| `/api/radar/settings`          | GET    | Zwraca `{ optIn, hasSupporterKey, supporterKeyMasked }` — nigdy nie zwraca nieprzetworzonego klucza.                                     |
-| `/api/radar/settings`          | POST   | Ustawia zgodę i/lub (zaszyfrowany) klucz wspierającego.                                                                                  |
-| `/api/radar/referrals`         | GET    | Zwraca `{ fixed, campaigns, tier }` z lokalnej pamięci podręcznej — zobacz [Linki polecające](#referral-links-free-credits) poniżej.     |
-| `/api/radar/offers`            | GET    | Zwraca aktywne oferty ze zweryfikowanej lokalnej pamięci podręcznej danych bieżących; nigdy nie zwraca klucza wspierającego.             |
-| `/api/radar/offers/sync`       | POST   | Uruchamia po stronie serwera potok `syncRadarOffers()`, korzystający wyłącznie z aktywnego klucza.                                       |
-| `/api/radar/intel`             | GET    | Zwraca zweryfikowane lokalne bieżące dane Intel oraz wartość logiczną rozpoznania wspierającego; nigdy nie zwraca tożsamości ani klucza. |
-| `/api/radar/intel/sync`        | POST   | Uruchamia po stronie serwera potok `syncRadarIntel()`, korzystający wyłącznie z aktywnego klucza.                                        |
-| `/api/radar/status`            | GET    | Zwraca lokalny stan ustawień/pamięci podręcznej tylko do odczytu dla katalogu, poleceń, ofert i Intel, bez danych poufnych.              |
-| `/api/radar/sync-all`          | POST   | Uruchamia wszystkie cztery moduły synchronizacji po stronie serwera i zwraca osobny stan dla każdego kanału danych.                      |
-| `/api/radar/local-model-state` | GET    | Wyświetla utrwalone nadpisania i znaczniki usunięcia na potrzeby kontrolek edycji/przywracania.                                          |
-| `/api/radar/local-model-state` | PATCH  | Ustawia lub usuwa zweryfikowane pola nadpisania `displayName`/`enabled`.                                                                 |
-| `/api/radar/local-model-state` | PUT    | Tworzy lub usuwa znacznik usunięcia za pomocą `{ provider, modelId, tombstoned }`.                                                       |
-| `/api/radar/local-model-state` | DELETE | Usuwa edytowalne pola nadpisania, zachowując ewentualny znacznik usunięcia.                                                              |
+| Route                                 | Method | Purpose                                                                                                                                         |
+| ------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Zwraca scalony katalog (`getRadarCatalog()`) z lokalnej pamięci podręcznej.                                                                     |
+| `/api/radar/sync`                     | POST   | Wyzwala po stronie serwera `syncRadar()`; zwraca wynikowy status.                                                                               |
+| `/api/radar/settings`                 | GET    | Zwraca `{ optIn }`.                                                                                                                             |
+| `/api/radar/settings`                 | POST   | Ustawia zgodę na podstawie `{ optIn: boolean }`.                                                                                                |
+| `/api/radar/referrals`                | GET    | Zwraca `{ fixed, campaigns, tier }` z lokalnej pamięci podręcznej — zobacz poniżej [Linki polecające](#referral-links-free-credits).            |
+| `/api/radar/promotions`               | GET    | Zwraca `{ promotions, meta }` z lokalnej pamięci podręcznej promocji.                                                                           |
+| `/api/radar/promotions/sync`          | POST   | Uruchamia po stronie serwera `syncRadarPromotions()`, gdy użytkownik wyraził zgodę.                                                             |
+| `/api/radar/promotions/{id}/feedback` | POST   | Przesyła anonimowy głos `works` lub `ended`, gdy użytkownik wyraził zgodę na synchronizację Radar.                                              |
+| `/api/radar/offers`                   | GET    | Zwraca aktywne wpisy ze starszej pamięci podręcznej ofert.                                                                                      |
+| `/api/radar/offers/sync`              | POST   | Uruchamia po stronie serwera `syncRadarOffers()`, gdy użytkownik wyraził zgodę.                                                                 |
+| `/api/radar/intel`                    | GET    | Zwraca zweryfikowane lokalne dane Intel oraz metadane pamięci podręcznej.                                                                       |
+| `/api/radar/intel/sync`               | POST   | Wyzwala po stronie serwera `syncRadarIntel()`, gdy użytkownik wyraził zgodę.                                                                    |
+| `/api/radar/status`                   | GET    | Zwraca tylko do odczytu lokalny stan ustawień/pamięci podręcznej katalogu, linków polecających, ofert i Intel, bez sekretów.                    |
+| `/api/radar/sync-all`                 | POST   | Uruchamia po stronie serwera synchronizację katalogu, linków polecających, starszych ofert, promocji i Intel. Zwraca status dla każdego kanału. |
+| `/api/radar/local-model-state`        | GET    | Wyświetla zapisane zastąpienia i znaczniki usunięcia dla elementów sterujących edycją/przywracaniem.                                            |
+| `/api/radar/local-model-state`        | PATCH  | Ustawia lub usuwa zweryfikowane pola zastąpienia `displayName`/`enabled`.                                                                       |
+| `/api/radar/local-model-state`        | PUT    | Tworzy lub usuwa znacznik usunięcia za pomocą `{ provider, modelId, tombstoned }`.                                                              |
+| `/api/radar/local-model-state`        | DELETE | Usuwa edytowalne pola zastąpienia, zachowując ewentualny znacznik usunięcia.                                                                    |
 
-**Twarda zasada: te trasy nigdy nie działają jako proxy usługi kanału danych.** Przeglądarka komunikuje się wyłącznie
-z lokalnym serwerem OmniRoute. Cztery moduły, które komunikują się z usługą Radar, to
-`src/lib/radar/sync.ts` (katalog), `src/lib/radar/referralsSync.ts` (polecenia) oraz
-`src/lib/radar/offersSync.ts` (oferty), a także `src/lib/radar/intelSync.ts` (Intel); wszystkie działają
-po stronie serwera, nigdy po stronie klienta. Dzięki temu
-adres URL kanału danych i każdy klucz wspierającego są całkowicie niewidoczne w ruchu sieciowym po stronie klienta.
+Przeglądarka komunikuje się z lokalnym serwerem OmniRoute. Pobieranie kanałów odbywa się po stronie serwera w plikach
+`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` i
+`intelSync.ts`.
 
 Wszystkie punkty końcowe Radar zwracają `404`, gdy `RADAR_ENABLED` jest wyłączone (zobacz
-[Flagę](#flag-radar_enabled-default-off) powyżej), a odpowiedzi z błędami tras są przetwarzane przez
-`buildErrorBody()`/`sanitizeErrorMessage()` zgodnie z obowiązującą w całym repozytorium zasadą oczyszczania błędów
+[Flagę](#flag-radar_enabled-default-off) powyżej), a odpowiedzi błędów tras przechodzą przez
+`buildErrorBody()`/`sanitizeErrorMessage()` zgodnie z obowiązującą w całym repozytorium zasadą
+sanityzacji błędów
 (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Uwierzytelnianie
 
 Wszystkie punkty końcowe Radar wymagają uwierzytelnienia za pomocą `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — pliku cookie sesji panelu lub klucza API z zakresem zarządzania,
-czyli tej samej bramy, która chroni pozostałą część `/api/settings/*`. Sprawdzenie `404`
-dla wyłączonej flagi zawsze odbywa się **przed** sprawdzeniem uwierzytelnienia, dzięki czemu instalacja z wyłączonym
-`RADAR_ENABLED` pozostaje identyczna na poziomie bajtów (bez monitu o uwierzytelnienie tylko po to, aby dowiedzieć się, że dany interfejs nie istnieje);
-po włączeniu flagi nieuwierzytelnione żądanie otrzymuje `401` przed jakimkolwiek odczytem z bazy danych lub
-zapisem do niej. `GET /api/radar/settings` nigdy nie zwraca nieprzetworzonego klucza wspierającego, niezależnie od
-stanu uwierzytelnienia — wyłącznie jego zamaskowaną postać i wartość logiczną `hasSupporterKey`.
+(`src/shared/utils/apiAuth.ts`) — pliku cookie sesji pulpitu lub klucza API z zakresem zarządzania; jest to ta sama bramka, która chroni pozostałą część `/api/settings/*`. Sprawdzenie flagi wyłączającej
+`404` zawsze odbywa się **przed** sprawdzeniem uwierzytelnienia, dlatego instalacja z wyłączoną flagą `RADAR_ENABLED`
+pozostaje identyczna bajtowo (bez monitu o uwierzytelnienie tylko po to, aby dowiedzieć się, że ta powierzchnia nie istnieje);
+po włączeniu flagi nieuwierzytelnione żądanie otrzymuje `401` przed wykonaniem jakiegokolwiek odczytu lub zapisu w bazie danych.
 
----
+`GET /api/free-tier/summary` udostępnia katalog bezpłatnego poziomu używany przez pulpit.
+Bieżąca nakładka Radar jest dostępna dla każdego wywołującego. Katalog wydań służy jako
+rezerwowe źródło, gdy bieżąca nakładka jest niedostępna.
+Istniejące wartości sumaryczne i `perModel` uwzględniają `?excludeTosAvoid=1`. Wykorzystanie instancji
+i pozostałe tokeny są dostępne wyłącznie po uwierzytelnieniu.
 
-## Oferty dla wspierających
+- `source` zawiera `kind` katalogu (`release` lub `radar`), `version`,
+  `generatedAt` i `servedAt` w strefie UTC. W przypadku wydania `version` ma wartość
+  `null`, a `generatedAt` to data opracowania katalogu wydania.
+- `realTokens` zlicza kwalifikujące się cykliczne tokeny, przy czym każdy współdzielony limit
+  jest liczony raz, z wyłączeniem wpisów ToS-`avoid`. `socialGatedTokens` podaje oddzielną
+  sumę tokenów objętych bramkami społecznościowymi. Obie wartości korzystają z udostępnionego
+  katalogu i stosują publiczne zasady nagłówka niezależnie od filtra zapytania.
+- `rowSum` zawiera metodę `row-sum-v1`, `liveTokens`, `retiredTokens`,
+  `totalTokens` i `retiredShare`. Dodaje cykliczne limity wiersz po wierszu, w tym
+  kwalifikujące się wygasłe oferty. `rowSumSource` identyfikuje źródło danych lub obliczenie
+  wydania. Brakująca lub nieobsługiwana metoda źródła danych powoduje użycie obliczenia
+  wydania. Klienci powinni wyświetlać sumę wierszy obok `realTokens` tylko wtedy, gdy
+  `rowSumSource` odpowiada `source.kind`.
+- `priceReference` ma postać `{ yearlyUsd, lifetimeUsd, checkedAt }`, gdy udostępniany kanał
+  danych Radar zawiera prawidłowe dane referencyjne. W przeciwnym razie ma wartość `null`.
+  `checkedAt` używa formatu `YYYY-MM-DD`.
+- Każdy wiersz `perModel` zawiera `inRelease`, wskazujące przynależność do dostarczonego katalogu
+  bezpłatnych modeli, oraz `routable`, wskazujące przynależność dostawcy do lokalnego rejestru.
+- `activePromotions` podaje `{ tokens, count, nextExpiry, asOf }` z lokalnej pamięci podręcznej
+  promocji. Ma wartość `null`, gdy Radar jest wyłączony lub pamięć podręczna jest niedostępna.
+  Zasady kwalifikacji wymieniono w sekcji [Promocje](#promotions).
 
-Oferty korzystają z własnego podpisanego artefaktu, `GET /v1/offers/latest`, i nigdy nie współdzielą pamięci podręcznej katalogu ani poleceń. Punkt końcowy serwera wymaga prawidłowego, aktywnego klucza Bearer wspierającego; nie ma trybu awaryjnego dla społeczności. Dlatego `syncRadarOffers()` zatrzymuje się przed wykonaniem żądania sieciowego, gdy flaga funkcji jest wyłączona, operator nie wyraził zgody lub nie skonfigurowano klucza wspierającego.
+### Jak przesłać informację o promocji
 
-Po pomyślnym żądaniu GET klient weryfikuje podpis Ed25519 względem dokładnych bajtów odpowiedzi, sprawdza zgodność z `RadarOffersFeedSchema`, wymaga, aby zarówno podpisana treść, jak i nagłówek `x-omniroute-feed-tier` wskazywały wartość `live`, wymusza ściśle nowszą wersję w notacji kropkowej i dopiero wtedy atomowo zastępuje `radar_offers_cache` (migracja `144_radar_offers_cache.sql`). Obowiązuje ten sam limit 10 MB dla nagłówka i strumienia, którego używają pozostałe kanały. Błędy podpisu, schematu, poziomu, powtórzenia, rozmiaru, HTTP i sieci zawsze zachowują ostatnią zweryfikowaną pamięć podręczną.
+Skorzystaj z [formularza informacji o promocji Radar na GitHubie](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml),
+aby poinformować nas o ofercie dostawcy. Podaj nazwę dostawcy, link do oferty w jego własnej
+witrynie oraz informacje o tym, co obejmuje oferta. Jeśli dostawca nie ma strony oferty, podaj
+link do jego strony głównej i wyjaśnij w szczegółach, gdzie zauważono tę ofertę.
 
-Zamknięty format oferty obsługuje trzy porównywalne rodzaje korzyści: wartość procentową w punktach bazowych, środki w najmniejszych jednostkach waluty lub dni okresu próbnego. Oferta partnera musi zawierać publiczną wartość bazową tego samego rodzaju, a jej korzyść musi być ściśle większa; oferty oficjalne nie mają wartości bazowej partnera. Adresy URL muszą używać HTTPS i nie mogą zawierać danych uwierzytelniających. `getRadarOffers()` na potrzeby ochrony ponownie sprawdza poprawność danych zapisanych w pamięci podręcznej i filtruje wygasłe wpisy przy każdym lokalnym odczycie; `/dashboard/radar/offers` ponownie filtruje wpisy według daty wygaśnięcia przed ich renderowaniem, używa tekstu portugalskiego, jeśli jest dostępny, z angielskim jako wariantem zapasowym, oraz wyraźnie oznacza oferty partnerów.
+Jeśli znasz datę zakończenia, dodaj ją, a także informację, gdzie zauważono ofertę, oraz osobny
+link do źródła, jeśli go masz. Uzupełnij oba potwierdzenia. Pole wyboru dotyczące nagrody jest
+opcjonalne. Pola linku polecającego i warunków programu poleceń są również opcjonalne i publiczne.
 
-Przeglądarka wywołuje wyłącznie trasy lokalne: odczytuje zamaskowany obraz ustawień, wysyła żądanie do `POST /api/radar/offers/sync`, aby odświeżyć dane po stronie serwera, a następnie odczytuje `GET /api/radar/offers`. W przypadku braku klucza zamiast próby wysłania żądania do kanału wyświetla istniejące łącza dla współtwórców i wspierających. Zewnętrzne łącza do ofert otwierają się w nowej karcie z `noopener noreferrer`. W tym wydaniu nie jest udostępniane żadne narzędzie MCP `radar_offers`.
+Każda informacja jest sprawdzana przez człowieka, zanim jakakolwiek oferta zostanie opublikowana.
 
----
+### Zasady klubu ofert
+
+1. Wpis jest informacją, a nie dowodem. Sprawdzamy każdą ofertę, zanim trafi na listę. Jeśli znajdziemy ją na własnej stronie dostawcy, otrzymuje plakietkę „Zweryfikowano” oraz datę sprawdzenia. Jeśli nie możemy jej tam znaleźć, nadal może trafić na listę z oznaczeniem, że nie została zweryfikowana.
+2. Co się kwalifikuje: kredyty za rejestrację, cykliczne kredyty, promocje ograniczone czasowo, modele bezpłatne przez ograniczony czas, bonusy z oficjalnego programu poleceń dostawcy oraz oferty wynegocjowane przez nas samodzielnie.
+3. Co nigdy się nie kwalifikuje: kody stron trzecich, współdzielone klucze, skrócone linki, linki spoza domeny dostawcy, sztuczki z używaniem wielu kont, luki w rozliczeniach, oferty typu „połącz swój portfel” oraz wszystko, co wymaga oprogramowania stron trzecich. Tylko prawdziwe oferty. Żadnych sztuczek.
+4. Niektóre linki są linkami polecającymi. Większość należy do nas. Jeśli zasugerujesz ofertę, którą zaakceptujemy, i prześlesz wraz z nią własny link polecający, będziemy wyświetlać Twój link przy tej ofercie przez 7 dni, o ile warunki programu zezwalają na publiczne publikowanie. Następnie oferta wróci do naszego linku lub do oficjalnej strony. Każdy link polecający ma obok przycisku oznaczenie „Link polecający”, a obok niego znajduje się oficjalny link. Umieszczamy na liście tylko programy poleceń, których warunki zezwalają na publiczne publikowanie.
+5. Promocje nie zmieniają naszych liczb bezpłatnych tokenów. Gdy promocja jest aktywna, pojawia się jako oznaczony dodatek do oficjalnej liczby i znika po zakończeniu promocji. Do tego dodatku wliczają się tylko promocje, które dostawca określa w tokenach. Kredyty wyrażone w dolarach pozostają wyrażone w dolarach.
+6. Boty tylko wyszukują oferty. Każdą z nich zatwierdza człowiek, pojedynczo. Bot usuwa ofertę tylko wtedy, gdy wygasa lub gdy sprawdzona przez nas strona jest niedostępna dwa razy z rzędu.
+7. Domyślnie nie przechowujemy imienia i nazwiska, pseudonimu ani treści osoby, która przesłała informację. Chcesz otrzymać nagrodę? Zaznacz pole w formularzu, dodaj swój link polecający albo zrób jedno i drugie. Pierwsza osoba, która prześle ofertę, która okaże się prawidłowa, otrzymuje nagrodę po opublikowaniu oferty. Przesłany przez Ciebie link polecający pozostaje przy ofercie przez 7 dni (zob. punkt 4), a wszystko, co program wypłaca za rejestracje dokonane za jego pośrednictwem, trafia do Ciebie. Oba pola dotyczące poleceń są publiczne, podobnie jak pozostała część zgłoszenia.
+8. Każdy może oznaczyć ofertę jako „Działa” lub „Zakończona”. Liczniki pojawiają się na karcie i są zerowane za każdym razem, gdy ponownie sprawdzamy ofertę. Trzy lub więcej głosów „Zakończona”, przewyższających liczbę głosów „Działa”, przenosi ofertę na początek naszych kontroli i dodaje notatkę „Sprawdzamy”. Głosy nigdy nie usuwają oferty. Nie przechowujemy informacji o tym, kto głosował. Głos przechowuje wyłącznie nieczytelny identyfikator, a limit zapobiegający nadużyciom przechowuje nieczytelną postać adresu IP przez 10 minut.
+
+## Promocje
+
+Otwórz **Promocje** w Radarze, aby wyświetlić oferty z podpisanego feedu
+`GET /v1/promotions/latest`. Strona pulpitu znajduje się pod adresem
+`/dashboard/radar/offers`. Ukrywa wpisy po upływie ich czasu zakończenia
+i wyświetla daty rozpoczęcia oraz zakończenia, jeśli feed je zawiera.
+
+Każda karta zawiera warunki, w tym wymagania takie jak określona karta lub numer telefonu.
+Oferty dostępne wyłącznie w narzędziu dostawcy mają oznaczenie **Tylko w narzędziu**.
+Na kartach wyświetlany jest komunikat **Zweryfikowano na stronie dostawcy** lub
+**Nie zweryfikowano**, zależnie od wartości `verified`.
+Data weryfikacji pojawia się osobno po komunikacie **Sprawdzono na stronie dostawcy dnia** lub
+**Sprawdzono ręcznie dnia**, zależnie od metody sprawdzenia.
+Kwoty kredytów podane w dolarach są wyświetlane w dolarach.
+Gdy karta zawiera link polecający, obok opcji **Zarejestruj się** pojawia się
+**Link polecający**.
+Obok znajduje się link **Oficjalna strona (bez polecenia)**.
+
+Przeglądarka odczytuje `GET /api/radar/promotions`, aby załadować lokalną pamięć podręczną. Może zażądać
+odświeżenia za pośrednictwem `POST /api/radar/promotions/sync`. `syncRadarPromotions()` pobiera feed
+po wyrażeniu zgody i weryfikuje podpis przed przeanalizowaniem oraz zapisaniem danych w pamięci podręcznej.
+Harmonogram godzinowy odświeża pamięć podręczną promocji, gdy ma ona co najmniej sześć godzin.
+Identyczna wersja feedu aktualizuje czas pobrania. Nieudane odświeżenie pozostawia pamięć podręczną dostępną.
+
+`GET /api/free-tier/summary` zlicza aktywne promocje osobno w `activePromotions`.
+Oferta kwalifikuje się, jeśli już się rozpoczęła, ma przyszłą datę zakończenia, zapewnia tokeny API i nie ma
+żadnych wymagań. Suma uwzględnia dzienne, miesięczne i jednorazowe ilości tokenów.
+Dzienne ilości są przeliczane dla 30 dni. Dla każdego dostawcy suma uwzględnia największą kwalifikującą się ilość.
+Oba statusy weryfikacji mogą spełniać warunki. Wartość cykliczna, `rowSum` i `socialGatedTokens` są obliczane
+na podstawie katalogu bezpłatnych poziomów.
 
 ## Radar Intel, odznaka wspierającego i CLI
 
-Intel jest podpisanym artefaktem dostępnym pod adresem `GET /v1/intel/latest`. Zamknięty schemat `RadarIntelFeedSchema` akceptuje wyłącznie rankingi ELO należące do Radar, wyprowadzone przez prywatnego kuratora z potwierdzonych porównań, oraz faktyczne różnice wieku i liczebności katalogu wyprowadzone z podpisanych obrazów katalogu. Metodologia jest ustalona na ocenę początkową 1000 i K=32. Pusty ranking jest prawidłowy, jeśli nie potwierdzono żadnego porównania; klient nigdy nie generuje go samodzielnie.
+Intel jest podpisanym artefaktem dostępnym pod adresem `GET /v1/intel/latest`. Zamknięty schemat `RadarIntelFeedSchema` akceptuje
+wyłącznie rankingi ELO należące do Radar, opracowane przez prywatnego kuratora na podstawie potwierdzonych porównań, oraz faktyczne
+różnice wieku/liczby katalogów wynikające z podpisanych migawek katalogu. Metodologia jest ustalona na początkową
+ocenę 1000 i K=32. Pusty ranking jest prawidłowy, gdy nie potwierdzono żadnego porównania; klient nigdy nie tworzy go samodzielnie.
 
-`syncRadarIntel()` stosuje takie same mechanizmy jak oferty: Bearer po stronie serwera, 30-sekundowy limit czasu, limit strumienia wynoszący 10 MiB, weryfikację Ed25519 względem dokładnych bajtów, ścisłą walidację schematu, wymóg wartości `live` w treści i nagłówku, minimalną wersję oraz zachowanie ostatniej prawidłowej pamięci podręcznej. Po zapisaniu zweryfikowanego aktywnego obrazu klient wyprowadza `radar:<sha256(supporter key)>`, przechowuje wyłącznie tę jednokierunkową tożsamość i emituje dedykowane zdarzenie uznania `radar_supporter`. Odznaka `radar-supporter` jest idempotentna i przyznaje zero XP; nigdy nie aktualizuje tabel wyników ani nie wykorzystuje ponownie `token_share`. `/dashboard/radar/intel` renderuje odznakę wyłącznie na podstawie zweryfikowanych metadanych lokalnej pamięci podręcznej.
+`syncRadarIntel()` pobiera publiczny kanał po wyrażeniu zgody i weryfikuje dokładne bajty
+odpowiedzi za pomocą Ed25519 przed walidacją schematu. Nowsza wersja zastępuje
+lokalną migawkę, a wersja o tej samej wartości aktualizuje wyłącznie czas pobrania. Błąd nadrzędnego serwera
+`404` zwraca `{ status: "unpublished" }` i czyści pamięć podręczną Intel. Inne błędy HTTP
+zachowują pamięć podręczną. Główna strona Radar wyświetla link Intel, gdy lokalny status
+wskazuje dostępną pamięć podręczną. Bezpośrednie otwarcie `/dashboard/radar/intel` wyświetla
+pusty stan, gdy żadna migawka nie jest dostępna.
 
-CLI udostępnia polecenia `omniroute radar status` i `omniroute radar sync`. Oba komunikują się wyłącznie z lokalnym API OmniRoute. `status` wykonuje tylko do odczytu żądanie `GET /api/radar/status`; `sync` wysyła jedno żądanie `POST /api/radar/sync-all` i wyświetla wynik dla każdego kanału. Żadne z tych poleceń nie odczytuje, nie przyjmuje ani nie wyświetla klucza wspierającego oraz żadne nie kontaktuje się bezpośrednio z usługą Radar.
+Odznaka `radar-supporter` wyróżnia wczesnych wspierających Radar. Istniejące przyznania
+pozostają zapisane. Synchronizacja Radar nie przyznaje już tej odznaki.
+
+CLI udostępnia `omniroute radar status` i `omniroute radar sync`. Oba polecenia komunikują się
+z lokalnym API OmniRoute. `status` odczytuje `GET /api/radar/status`. `sync` wysyła jedno
+`POST /api/radar/sync-all` i wyświetla wynik dla każdego kanału.
 
 ---
 
-## Linki polecające (darmowe środki)
+## Linki polecające (darmowe kredyty)
 
-Linki polecające są udostępniane z **samodzielnego, zawsze aktualnego** źródła —
-`GET /v1/referrals/latest` — niezależnego od źródła katalogu. Jest to celowe: źródło
-katalogu w warstwie community stanowi migawkę, która może mieć do 30 dni, więc link
-polecający pobrany z tego źródła był wcześniej opóźniony względem rzeczywistej listy
-linków na serwerze o taki sam okres (nowo dodany link polecający mógł nie dotrzeć do
-użytkownika bezpłatnego/community nawet przez miesiąc). Źródło linków polecających
-usuwa to opóźnienie, synchronizując się niezależnie i znacznie częściej.
+Radar synchronizuje linki polecające z niezależnego kanału `GET /v1/referrals/latest`
+według własnego harmonogramu. Kanał jest otwarty bez oznaczenia gwiazdką GitHub.
 
 ```ts
-// Treść odpowiedzi GET /v1/referrals/latest (podpisana za pomocą Ed25519, ten sam przypięty klucz co
-// w źródle katalogu):
+// Treść odpowiedzi GET /v1/referrals/latest (podpisana Ed25519, ten sam przypięty klucz co
+// kanał katalogu):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministyczne: max(updatedAt) dla wszystkich linków
-                                  // polecających, dzięki czemu dwa identyczne żądania generują dokładnie
-                                  // te same podpisane bajty/podpis
+  generatedAt: string,           // ISO — deterministyczne: max(updatedAt) wśród linków polecających
+                                  // więc dwa identyczne żądania generują dokładnie te same
+                                  // podpisane bajty/podpis
   referrals: {
-    fixed: RadarReferral[],      // obecne w KAŻDEJ warstwie, w tym bez uwierzytelnienia/community
-    campaigns: RadarReferral[],  // wypełniane tylko dla prawidłowego, aktywnego klucza Bearer (supporter);
-                                  // żądania bez uwierzytelnienia/z wygasłym kluczem otrzymują []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure rozszerza RadarReferral o opcjonalne pola ujawniania informacji.
 ```
 
-W przeciwieństwie do źródła katalogu ta treść w ogóle nie zawiera pola `tier` — serwer
-decyduje, co uwzględnić dla każdego żądania na podstawie klucza `Authorization`, dlatego
-nagłówek odpowiedzi `x-omniroute-feed-tier` jest JEDYNYM źródłem informacji o
-udostępnionej warstwie (`referralsSync.ts::syncRadarReferrals`); brakujący lub
-nierozpoznany nagłówek powoduje przejście do `"community"`, czyli założenia o najmniejszych
-uprawnieniach. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) waliduje całą treść, ponownie wykorzystując ten
-sam schemat `RadarReferralSchema` dla poszczególnych linków polecających, eksportowany
-z `feedSchema.ts`, dzięki czemu oba źródła walidują poszczególne linki polecające
-identycznie. Każdy `RadarReferral.url` musi używać `https://` — adres URL z `http://`
-nie przejdzie walidacji schematu.
+Treść nie zawiera pola `tier`. Nagłówek odpowiedzi `x-omniroute-feed-tier` jest
+źródłem informacji o obsługiwanym poziomie
+(`referralsSync.ts::syncRadarReferrals`); brak nagłówka lub nierozpoznany nagłówek powoduje
+zastosowanie wartości `"community"`, czyli założenia o najmniejszych uprawnieniach.
+`RadarReferralsFeedSchema`
+(`src/lib/radar/referralsFeedSchema.ts`) weryfikuje całą treść. Obie listy używają
+`RadarReferralWithDisclosureSchema`, które rozszerza `RadarReferralSchema` o opcjonalne
+pola `officialUrl`, `userBenefit`, `projectBenefit` i `termsUrl`. Parser ignoruje
+nieprawidłowe opcjonalne pole i zachowuje resztę wpisu. Każdy link polecający musi używać
+protokołu HTTPS.
 
-STARE pole `referrals` osadzone w katalogu w `RadarFeedSchema` (`feedSchema.ts`) jest
-zachowane ze względu na zgodność wsteczną z już zapisanymi w pamięci podręcznej źródłami
-katalogu, ale `getRadarReferrals()` już go nie odczytuje — zobacz
+Stare pole `referrals` osadzone w katalogu w `RadarFeedSchema` (`feedSchema.ts`) jest
+zachowywane w celu zapewnienia wstecznej zgodności z już zapisanymi w pamięci podręcznej
+kanałami katalogu, ale `getRadarReferrals()` już go nie odczytuje — zobacz sekcję
 [Akcesor](#accessor) poniżej.
 
 ### Synchronizacja
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) jest JEDYNYM modułem, który
-korzysta z sieci na potrzeby linków polecających, dokładnie odwzorowując kontrakt
-`syncRadar()`: wyłączona flaga → `disabled`; brak zgody → `opt_out`; pobiera
-`${RADAR_FEED_URL}/v1/referrals/latest` (z tymi samymi nadpisaniami
-`RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` dla forków co katalog), weryfikuje podpis Ed25519
-dla dokładnych bajtów odpowiedzi (`verifyFeedBytes`), waliduje względem
-`RadarReferralsFeedSchema` i zapisuje w pamięci podręcznej w tabeli
-`radar_referrals_cache` (migracja `142_radar_referrals_cache.sql`) — całkowicie
-oddzielnej od tabeli `radar_feed_cache` katalogu. Limit odpowiedzi wynoszący 10 MB oraz
-dolna granica `generatedAt` powodują odrzucenie przychodzącego źródła starszego niż
-źródło zapisane w pamięci podręcznej, chroniąc przed ponownym odtworzeniem starszego
-podpisanego artefaktu. Taki sam znacznik czasu jest akceptowany: serwer celowo nadaje
-wariantom linków polecających community i live tę samą deterministyczną wartość
-`generatedAt`, dzięki czemu podpisany ładunek i udostępniona warstwa mogą się zmienić po
-zmianie klucza supporter bez zmiany bazowego zestawu linków. Funkcja nigdy nie zgłasza
-wyjątków — zawsze zwraca obiekt statusu; błędy nigdy nie zawierają śladu stosu w
-`reason`.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) to JEDYNY moduł, który
+łączy się z siecią w celu obsługi linków polecających, dokładnie odwzorowując kontrakt
+`syncRadar()`: flaga wyłączona → `disabled`; brak zgody na opt-in → `opt_out`; pobiera
+`${RADAR_FEED_URL}/v1/referrals/latest`
+(te same nadpisania forków `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` co w przypadku katalogu),
+weryfikuje podpis Ed25519 dla dokładnych bajtów odpowiedzi (`verifyFeedBytes`), sprawdza
+zgodność z `RadarReferralsFeedSchema` i zapisuje dane w tabeli
+`radar_referrals_cache` (migracja `142_radar_referrals_cache.sql`) — tabeli całkowicie
+oddzielnej od `radar_feed_cache` katalogu. Limit odpowiedzi wynoszący 10 MB oraz ograniczenie
+`generatedAt` odrzucają przychodzący kanał starszy od zapisanego w pamięci podręcznej,
+chroniąc przed ponownym odtworzeniem starszego podpisanego artefaktu. Identyczny znacznik
+czasu jest akceptowany: serwer celowo nadaje wariantom społecznościowym i aktywnym linków
+polecających ten sam deterministyczny `generatedAt`, dzięki czemu podpisany ładunek i
+obsługiwany poziom mogą się zmienić bez zmiany bazowego zestawu linków. Funkcja nigdy nie
+zgłasza wyjątku — zawsze zwraca obiekt statusu; błędy nigdy nie zawierają śladu stosu
+w `reason`.
 
-Pamięć podręczna linków polecających jest utrzymywana w stanie aktualnym przez dwa
-mechanizmy wyzwalające, oba niezależne od własnego 24-godzinnego cyklu katalogu:
+Dwa wyzwalacze utrzymują pamięć podręczną linków polecających w stanie aktualności,
+niezależnie od własnego 24-godzinnego cyklu katalogu:
 
-- **Synchronizacja przy odczycie** — samo `GET /api/radar/referrals` wywołuje
-  `syncRadarReferrals()` bezpośrednio, gdy brakuje pamięci podręcznej lub gdy jest ona
-  starsza niż `REFERRALS_STALE_MS` (1 godz., `shouldSyncReferralsOnRead()`), przed
-  udostępnieniem odpowiedzi. Dzięki temu stałe linki są „zawsze aktualne” już przy
-  kolejnym załadowaniu panelu, bez oczekiwania na jakikolwiek licznik czasu działający
-  w tle.
-- **Dodatkowa synchronizacja harmonogramu** — `radarSchedulerTick()` (`scheduler.ts`)
-  niezależnie ocenia aktualność linków polecających podczas tego samego cogodzinnego
-  cyklu używanego dla katalogu, wywołując `syncRadarReferrals()`, gdy jest to wymagane.
-  Działa to niezależnie od tego, czy w danym cyklu przypadała synchronizacja samego
-  katalogu, i nigdy nie wpływa na strukturę `RadarTickResult` (jedynie dodatkowy efekt
-  typu best effort, a błędy są ignorowane).
+- **Synchronizacja przy odczycie** — po wyrażeniu zgody na opt-in `GET /api/radar/referrals` wywołuje `syncRadarReferrals()`
+  bezpośrednio, gdy pamięć podręczna nie istnieje lub ma co najmniej `REFERRALS_STALE_MS`
+  (6 godzin, `shouldSyncReferralsOnRead()`), przed obsłużeniem odpowiedzi. Dzięki temu stałe
+  linki są „zawsze aktualne” już przy następnym załadowaniu panelu, bez oczekiwania na
+  działanie licznika czasu w tle.
+- **Synchronizacja poboczna harmonogramu** — `radarSchedulerTick()` (`scheduler.ts`)
+  niezależnie ocenia nieaktualność linków polecających w ramach tego samego godzinowego
+  wywołania, które jest używane dla katalogu, i wywołuje `syncRadarReferrals()`, gdy jest to
+  wymagane. Działa to niezależnie od tego, czy katalog miał być synchronizowany w danym
+  wywołaniu, i nigdy nie wpływa na kształt `RadarTickResult` (jest to wyłącznie efekt uboczny
+  wykonywany w trybie best-effort, którego błędy są ignorowane).
 
 ### Akcesor
 
-`src/lib/radar/index.ts` eksportuje dwa akcesory tylko do odczytu, z których żaden nigdy
-nie zgłasza wyjątków (ten sam defensywny kontrakt co `getRadarCatalog()` — wyłączona
-flaga, brak pamięci podręcznej lub uszkodzony ładunek w pamięci podręcznej skutkują
-zwróceniem pustej struktury zamiast błędu):
+`src/lib/radar/index.ts` eksportuje dwa akcesory tylko do odczytu. Zwracają puste wyniki,
+gdy flaga jest wyłączona, synchronizacja nie ma zgody lub pamięć podręczna nie istnieje
+albo jest nieprawidłowa.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  odczytuje dane z `radar_referrals_cache` (za pośrednictwem
-  `getRadarReferralsCache()`) i waliduje je przez `RadarReferralsFeedSchema` — **nie**
-  przez pamięć podręczną katalogu.
+- `getRadarReferrals()` odczytuje stałe linki i kampanie z `radar_referrals_cache`
+  i weryfikuje je za pomocą `RadarReferralsFeedSchema`. `filterLiveCampaigns()` zachowuje
+  kampanie bez daty zakończenia oraz te, których `validUntil` przypada w przyszłości.
+  Kampania znika z odpowiedzi w chwili zakończenia.
 - `getDefaultReferralFor(provider)` → link polecający `fixed` z `isDefault: true` dla
-  danego dostawcy albo `null`. Uwzględnia tylko `fixed` — kampania nigdy nie jest
+  danego dostawcy albo `null`. Funkcja sprawdza wyłącznie `fixed` — kampania nigdy nie jest
   używana jako „domyślny” link dostawcy.
 
-Właściwa reguła określająca, „który link polecający jest domyślny dla dostawcy”, znajduje
-się w `findDefaultReferral()` (`src/lib/radar/referrals.ts`), małej czystej funkcji
-**bez importu DB** — można ją bezpiecznie importować do komponentu `"use client"`.
-`getRadarReferrals`/`getDefaultReferralFor` (w `index.ts`) importują `@/lib/db/radar`,
-dlatego pozostają dostępne wyłącznie po stronie serwera; panel dostawców importuje
-bezpośrednio `referrals.ts` zamiast `index.ts` (zobacz poniżej), aby uniknąć dołączania
-`better-sqlite3` do pakietu przeglądarki.
+Rzeczywista reguła określająca, „który link polecający jest domyślny dla dostawcy”,
+znajduje się w `findDefaultReferral()` (`src/lib/radar/referrals.ts`), czyli w małej,
+czystej funkcji **bez importu DB** — można ją bezpiecznie importować do komponentu
+`"use client"`. `getRadarReferrals`/
+`getDefaultReferralFor` (w `index.ts`) importują `@/lib/db/radar` i dlatego pozostają
+dostępne wyłącznie po stronie serwera; panel dostawców importuje bezpośrednio
+`referrals.ts`, a nie `index.ts` (zobacz poniżej), aby uniknąć dołączania
+`better-sqlite3` do przeglądarki.
 
 ### `GET /api/radar/referrals`
 
-Zachowuje dokładnie tę samą kolejność bramek co każda inna trasa Radar: wyłączone `RADAR_ENABLED` →
-`404` (sprawdzane jako pierwsze, zachowując identyczność bajtową); brak uwierzytelnienia → `401`; w przeciwnym razie
-uruchamia synchronizację przy odczycie (zobacz wyżej), gdy dane są nieaktualne, a następnie zwraca `200` z
-`{ fixed, campaigns, tier }` — `tier` pochodzi bezpośrednio z (być może właśnie odświeżonego)
-wiersza pamięci podręcznej i ma charakter wyłącznie informacyjny (steruje tekstem subtelnej zachęty do przejścia
-na wyższy plan w interfejsie poniżej). Nigdy nie pośredniczy bezpośrednio w dostępie do serwera kanału danych —
-kod źródłowy samej trasy nie zawiera wywołania `fetch(`; komunikacja sieciowa odbywa się wyłącznie wewnątrz
-`syncRadarReferrals()`, zgodnie z tą samą zasadą korzystania wyłącznie z lokalnej pamięci podręcznej
-co `/api/radar/catalog`.
+Zachowuje dokładnie tę samą kolejność kontroli dostępu co każda inna trasa Radar:
+`RADAR_ENABLED` wyłączone → `404` (sprawdzane jako pierwsze, identyczna
+bajtowo bezwładność); brak uwierzytelnienia → `401`; w przeciwnym razie
+uruchamia synchronizację przy odczycie (zobacz powyżej), gdy dane są nieaktualne,
+a następnie zwraca `200` z `{ fixed, campaigns, tier }` — `tier` pochodzi bezpośrednio
+z (ewentualnie właśnie odświeżonego) wiersza pamięci podręcznej i ma wyłącznie charakter
+informacyjny. Nigdy nie przekazuje danych bezpośrednio z serwera kanału — własne źródło
+trasy nie zawiera wywołania `fetch(`; połączenie sieciowe ma miejsce wyłącznie wewnątrz
+`syncRadarReferrals()`, zgodnie z tą samą zasadą korzystania wyłącznie z lokalnej pamięci
+podręcznej co w przypadku `/api/radar/catalog`.
 
-### Interfejs panelu — karta „Darmowe środki” na `/dashboard/radar`
+### Interfejs panelu — karta „Darmowe kredyty” na `/dashboard/radar`
 
 Wykorzystuje istniejącą stronę Radar (`src/app/(dashboard)/dashboard/radar/page.tsx`) jako
-drugą kartę zamiast nowej trasy — oznacza to mniejszy zakres routingu/i18n dla funkcji będącej
-wariantem danych, które ta strona już pobiera. Po włączeniu funkcji pasek kart oferuje
-**Katalog** (istniejąca tabela) oraz **Darmowe środki**:
+drugą kartę zamiast nowej trasy — oznacza to mniejszy zakres routingu/i18n dla funkcji,
+która jest wariantem danych już pobieranych przez tę stronę. Po wyrażeniu zgody na opt-in
+pasek kart oferuje **Katalog** (istniejąca tabela) i **Darmowe kredyty**:
 
-- Stałe linki są pogrupowane według dostawcy; każdy z nich wyświetla `requiredAction` (jeśli jest
-  dostępne) oraz przycisk z `target="_blank" rel="noopener noreferrer"` prowadzący do adresu polecającego.
-- Kampanie wyświetlają te same informacje, a dodatkowo `validUntil`, jeśli jest dostępne.
-- Gdy `campaigns` jest puste, **a** obsługiwany poziom to `community`, interfejs wyświetla
-  krótką zachętę do przejścia na wyższy plan („kampanie ograniczone czasowo są dodatkiem dla wspierających”) —
-  **nigdy** nie ukrywa ona ani nie blokuje listy stałych linków, która pozostaje w pełni dostępna
-  na każdym poziomie. Zachęta ma wyłącznie charakter informacyjny i nigdy niczego nie blokuje.
+- Karty, których `requiredAction` zaczyna się od `Referral link · Prefer no referral?`, pokazują
+  **Link polecający** obok **Zarejestruj się**, a obok nich **Oficjalna strona (bez polecenia)**.
+  Oficjalny link jest główną opcją, gdy `userBenefit` nie występuje lub ma wartość `null`. Regulamin
+  programu ma własny link, jeśli jest dostępny.
+- Karty, których akcja zaczyna się od `No referral ·`, pokazują tylko oficjalny link. Starsze
+  karty pokazują dotychczasowe instrukcje oraz link **Odbierz środki**.
+- Kampanie pokazują datę zakończenia, jeśli jest dostępna. Linki otwierają się w nowej karcie
+  z użyciem `noopener noreferrer`.
 
-### Link polecający w nazwie dostawcy (panel dostawców)
+### Nagłówek dostawcy
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-już wcześniej zmieniał nazwę dostawcy w link do `providerInfo.website`, gdy ta wartość była dostępna, a także
-miał jeden przykład linku monetyzowanego: notę dotyczącą linku partnerskiego Kimi (Moonshot AI)
-(klucz i18n `providers.kimiPartnerLinkNote`). D28 ponownie wykorzystuje dokładnie ten sam wzorzec
-dyskretnej noty dla domyślnych poleceń Radar, zamiast wprowadzać nowy klucz.
+Nazwa dostawcy prowadzi do oficjalnej witryny. Gdy dostępny jest link polecający,
+`ReferralDisclosure` pokazuje **Link polecający** obok **Zarejestruj się**. Oficjalna strona
+jest główną opcją. Regulamin programu ma własny link, jeśli jest dostępny.
 
-Luźne powiązanie, zgodnie z założeniem:
+`ProviderDetailPageClient` odczytuje ustaloną listę z `GET /api/radar/referrals`.
+Wpis Radar dostarcza linki nagłówka, gdy jego rodzaj to `fixo`, `isDefault` ma wartość true,
+`referralDisclosureOf(requiredAction)` zwraca `"referral"`, a `officialUrl` jest dostępny.
+Jego oficjalny URL i link polecający mają pierwszeństwo przed linkami z katalogu.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  jest funkcją **czystą** — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — bez zależności od `@/lib/radar` ani `@/lib/db/*`. Cały plik `providerPageUtils.ts`
-  również pozostaje wolny od tych importów (co jest weryfikowane przez
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (komponent `"use client"`) jest jedynym miejscem, w którym
-  dozwolone jest pobieranie danych Radar — za pośrednictwem `fetch("/api/radar/referrals")`, zgodnie z tym samym
-  wzorcem lokalnej trasy, którego używa sama strona panelu Radar — i oblicza domyślne polecenie
-  po stronie klienta za pomocą `findDefaultReferral()` z niezależnego od bazy danych pliku
-  `src/lib/radar/referrals.ts`.
-- Gdy `RADAR_ENABLED` jest wyłączone, żądanie zwraca 404, `referralUrl` pozostaje `null`, a
-  `resolveProviderHeaderLink()` zwraca niezmienioną statyczną wartość `website` z katalogu —
-  strona dostawcy jest identyczna bajt w bajt z wersją sprzed wprowadzenia tej funkcji. Taki sam rezultat
-  występuje, gdy pamięć podręczna jeszcze nie istnieje lub nie ma domyślnego polecenia dla danego dostawcy.
-- Gdy domyślne polecenie ma zastosowanie, `ProviderPageHeader` otrzymuje `isReferralLink`
-  i wyświetla tę samą dyskretną notę/podpowiedź co link partnerski Kimi (ponownie wykorzystując
-  klucz `providers.kimiPartnerLinkNote`) — nigdy nie wprowadza nowego, osobnego sposobu prezentacji.
+Jeśli żaden wpis Radar nie spełnia tych warunków, `resolveProviderHeaderLinks()` używa
+katalogowych wartości `website` i opcjonalnego `referral`. Obejmuje to wyłączony Radar,
+synchronizację bez zgody, pustą pamięć podręczną oraz dostawcę bez domyślnego linku polecającego.
+Starsze linki sponsora używają URL-a z katalogu.
+
+`ProviderSchema` sprawdza poprawność opcjonalnego pola `referral` w stałych dostawców:
+
+- `url` to adres URL HTTPS linku polecającego.
+- `userBenefitKey` to klucz w angielskich komunikatach interfejsu lub `null`.
+- `termsUrl` to wymagany adres URL HTTPS regulaminu programu.
 
 ---
 
 ## Jak samodzielnie hostować kanał
 
-Fork lub osoba samodzielnie hostująca usługę, która chce mieć pełną kontrolę nad katalogiem, może uruchomić własną usługę kanału bez modyfikowania kodu klienta:
+Fork lub operator własnego hostingu, który chce mieć pełną kontrolę nad katalogiem, może uruchomić własną usługę kanału bez modyfikowania kodu klienta:
 
-1. Udostępnij punkt końcowy `GET /v1/catalog/latest`, zwracający treść JSON zgodną z `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — z polami najwyższego poziomu `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`, `quirks` oraz `totals`. Obsługuj `x-omniroute-radar-schema: 2`; serwer zgodny z okresem przejściowym powinien domyślnie zwracać dla żądań bez tego nagłówka osobno podpisany artefakt v1.
-2. Podpisz dokładne bajty odpowiedzi parą kluczy Ed25519 i zwróć podpis w formacie base64 w nagłówku odpowiedzi `x-omniroute-feed-signature`.
-3. Ustaw `RADAR_FEED_URL` na nowy bazowy adres URL, a `RADAR_FEED_PUBKEY` na odpowiadający mu klucz publiczny (SPKI w formacie base64-DER lub PEM) — zobacz [dokumentację zmiennych środowiskowych](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Włącz `RADAR_ENABLED` i wyraź zgodę za pomocą `POST /api/radar/settings` (`{ optIn: true }`).
+1. Udostępnij endpoint `GET /v1/catalog/latest` zwracający treść JSON zgodną z
+   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — najwyższy poziom musi zawierać `feed:
+"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
+   `quirks` i `totals`. Obsługuj `x-omniroute-radar-schema: 2`; serwer zgodny przejściowo
+   powinien domyślnie zwracać dla żądań bez tego nagłówka osobny, podpisany artefakt v1.
+2. Podpisz dokładne bajty odpowiedzi za pomocą pary kluczy Ed25519 i zwróć podpis
+   zakodowany w base64 w nagłówku odpowiedzi `x-omniroute-feed-signature`.
+3. Ustaw `RADAR_FEED_URL` na nowy bazowy adres URL, a `RADAR_FEED_PUBKEY` na odpowiadający
+   mu klucz publiczny (base64-DER SPKI lub PEM) — zobacz
+   [dokumentację zmiennych środowiskowych](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Po włączeniu ekranów Radar wyraź zgodę za pomocą `POST /api/radar/settings` (`{ optIn: true }`).
 
-Nie są wymagane żadne inne zmiany w kodzie — `verifyFeedBytes()` automatycznie korzysta z nadpisanej konfiguracji (`getFeedPublicKeys()` w `src/lib/radar/pinnedKeys.ts`), a porównywanie wersji, walidacja schematu i reguły scalania działają identycznie dla samodzielnie hostowanego kanału.
+Nie są wymagane żadne inne zmiany w kodzie — `verifyFeedBytes()` automatycznie wykrywa
+nadpisanie (`getFeedPublicKeys()` w `src/lib/radar/pinnedKeys.ts`), a porównywanie wersji,
+walidacja schematu i reguły scalania działają identycznie w przypadku samodzielnie hostowanego
+kanału.
 
-Linki polecające (zobacz [Linki polecające (bezpłatne środki)](#referral-links-free-credits) powyżej) stanowią osobny, opcjonalny artefakt: fork, który udostępnia tylko `/v1/catalog/latest`, nadal działa w pełni — `syncRadarReferrals()` przechodzi do `{ status: "error" }` po otrzymaniu odpowiedzi `404` z `/v1/referrals/latest`, a pamięć podręczna pozostaje po prostu pusta, dzięki czemu `GET /api/radar/referrals` nadal zwraca `{ fixed: [], campaigns: [], tier: null }`, zamiast powodować awarię pozostałej części strony. Aby udostępnić także linki polecające, wystaw `GET /v1/referrals/latest` zgodny z `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) i podpisz go tą samą parą kluczy Ed25519 co kanał katalogu.
+Linki polecające (zobacz [Linki polecające (darmowe kredyty)](#referral-links-free-credits)
+powyżej) są osobnym, opcjonalnym artefaktem: fork, który udostępnia wyłącznie
+`/v1/catalog/latest`, nadal działa w pełni — `syncRadarReferrals()` przechodzi do stanu
+`{ status: "error" }` po otrzymaniu `404` z `/v1/referrals/latest`, a pamięć podręczna
+pozostaje po prostu pusta, więc `GET /api/radar/referrals` nadal zwraca
+`{ fixed: [], campaigns: [], tier: null }` zamiast powodować błąd pozostałej części strony. Aby
+również oferować linki polecające, udostępnij `GET /v1/referrals/latest` zgodny ze schematem
+`RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) i podpisz go tą samą parą
+kluczy Ed25519 co kanał katalogu.
 
-Oferty dla wspierających są kolejnym opcjonalnym artefaktem. Aby je udostępnić, zaimplementuj `GET /v1/offers/latest` zgodnie z zamkniętym schematem `RadarOffersFeedSchema` (`src/lib/radar/offersFeedSchema.ts`), wymagaj aktywnego uprawnienia, zwracaj `x-omniroute-feed-tier: live` i podpisuj dokładne bajty tym samym kluczem. Fork, który pomija ten punkt końcowy, zachowuje niezmienione działanie katalogu i poleceń; odświeżenie ofert kończy się niepowodzeniem bez utraty danych, a ostatnia zweryfikowana lokalna pamięć podręczna ofert pozostaje dostępna.
+Promocje korzystają z opcjonalnego artefaktu `GET /v1/promotions/latest`. Udostępnij strukturę
+akceptowaną przez `parseRadarPromotionsFeed()` w `src/lib/radar/promotionsSchema.ts`.
+Ustaw nagłówek odpowiedzi `x-omniroute-feed-tier` na `live` i podpisz dokładne bajty
+tym samym kluczem.
 
-Dane Intel są opcjonalne w taki sam sposób. Osoba samodzielnie hostująca usługę może udostępnić `GET /v1/intel/latest` zgodny z `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), wymagać aktywnego uprawnienia, zwracać `x-omniroute-feed-tier: live` i podpisywać dokładne bajty współdzielonym kluczem Ed25519. Pominięcie tego punktu końcowego nie wpływa na katalog, polecenia ani oferty; odświeżenie danych Intel zachowuje ostatnią zweryfikowaną lokalną migawkę, jeśli taka istnieje.
+Intel jest opcjonalny w ten sam sposób. Operator własnego hostingu może udostępnić
+`GET /v1/intel/latest` przy użyciu `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`)
+i podpisać dokładne bajty współdzielonym kluczem Ed25519. Odpowiedź `404` z tego endpointu
+czyści lokalną pamięć podręczną Intel.
 
 ---
 

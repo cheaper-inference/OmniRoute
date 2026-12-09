@@ -1,0 +1,1 @@
+- **fix(resilience):** A request waiting on a saturated account no longer holds the shared global / provider concurrency queue shut; requests for other accounts that have room are admitted at once instead of waiting until that waiter is served or times out ([#21820](https://github.com/cheaper-inference/OmniRoute/pull/21820)) — thanks @abhisheksharma2411
