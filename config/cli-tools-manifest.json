@@ -82,6 +82,26 @@
         "providerAlias": "aider"
       }
     },
+    "agy": {
+      "displayName": "Antigravity CLI",
+      "aliases": [],
+      "binaries": ["agy"],
+      "surfaces": {
+        "catalog": false,
+        "detect": false,
+        "run": false,
+        "configure": false,
+        "generate": false,
+        "launch": false
+      },
+      "agentBackend": {
+        "mode": "acp",
+        "binary": "agy",
+        "versionArgs": ["--version"],
+        "spawnArgs": ["acp"],
+        "providerAlias": "agy"
+      }
+    },
     "amazon-q": {
       "displayName": "Amazon Q Developer",
       "aliases": [],

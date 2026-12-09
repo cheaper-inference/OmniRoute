@@ -238,6 +238,8 @@ export type ExecuteInput = {
   upstreamExtraHeaders?: Record<string, string> | null;
   /** Original client request headers (read-only). Executors may forward select headers upstream. */
   clientHeaders?: Record<string, string> | null;
+  /** Caller-scoped Antigravity conversation from the authenticated router. */
+  agyConversationId?: string;
   /** Response format the end client expects (e.g. "openai-responses"). Executors
    * that do their own Claude→OpenAI stream translation (GLM, zed-hosted) use
    * this to apply client-format-aware policies such as `</think>` close-marker

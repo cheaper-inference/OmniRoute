@@ -103,3 +103,18 @@ test("isShellSafeCommand only admits plain binary names and paths", () => {
   assert.equal(isShellSafeCommand("a;b"), false);
   assert.equal(isShellSafeCommand(""), false);
 });
+
+test("ACP inventory lists the official Antigravity CLI separately from the IDE and Gemini CLI", () => {
+  const agy = getAgentById("agy");
+  assert.ok(agy);
+  assert.equal(agy.name, "Antigravity CLI");
+  assert.equal(agy.binary, "agy");
+  assert.deepEqual(resolveVersionProbe(agy.binary, agy.versionCommand), {
+    command: "agy",
+    args: ["--version"],
+  });
+  assert.deepEqual(agy.spawnArgs, ["acp"]);
+  assert.equal(agy.backendMode, "acp");
+  assert.equal(getAgentById("antigravity"), undefined);
+  assert.deepEqual(getAgentById("gemini")?.spawnArgs, ["--acp"]);
+});

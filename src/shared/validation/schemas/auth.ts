@@ -102,6 +102,21 @@ export const applyLocalAgyAuthSchema = z.object({
   overwriteExisting: z.boolean().optional(),
 });
 
+// ──── Antigravity CLI (`agy`) ACP sign-in Schemas ────
+// The ACP transport has no token to import: `agy acp --login` signs in and the
+// CLI keeps the token. `start` opens the sign-in, `complete` hands back the code
+// the page shows.
+
+export const startAgyAcpLoginSchema = z.object({
+  name: z.string().min(1).max(200).optional(),
+});
+
+export const completeAgyAcpLoginSchema = z.object({
+  loginId: z.string().uuid("loginId must be a session id"),
+  code: z.string().min(1, "The code is required").max(4096, "The code is too long"),
+  name: z.string().min(1).max(200).optional(),
+});
+
 // ──── Antigravity CLI (`agy`) Auth Import Bulk Schema ────
 
 export const importAgyAuthBulkSchema = z.object({

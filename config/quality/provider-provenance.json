@@ -399,6 +399,19 @@
   ],
   "added": [
     {
+      "providerId": "agy-acp",
+      "addedOn": "2026-12-08",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+      "checkedAt": "2026-12-08",
+      "checkedExcerpt": "Antigravity is available through the Agent Client Protocol as a registered CLI launcher; the same account entitlement serves the CLI session.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://antigravity.google/docs/ide/extensions/acp/",
+        "checkedAt": "2026-12-08"
+      }
+    },
+    {
       "providerId": "cheapllm-shop",
       "addedOn": "2026-11-27",
       "discoveredVia": "provider-page",
@@ -5489,37 +5502,57 @@
     "inferbase": {
       "evidence": [
         {
-          "fact": { "scope": "provider", "field": "terms" },
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
           "source": "official-doc",
           "sourceUrl": "https://inferbase.ai/terms",
           "checkedAt": "2026-12-06"
         },
         {
-          "fact": { "scope": "provider", "field": "baseUrl" },
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
           "source": "official-doc",
           "sourceUrl": "https://inferbase.ai/docs/gateway/client-compatibility",
           "checkedAt": "2026-12-06"
         },
         {
-          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
           "source": "official-doc",
           "sourceUrl": "https://api.inferbase.ai/v1/models",
           "checkedAt": "2026-12-06"
         },
         {
-          "fact": { "scope": "provider", "field": "authType" },
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
           "source": "official-doc",
           "sourceUrl": "https://inferbase.ai/docs/getting-started/quickstart",
           "checkedAt": "2026-12-06"
         },
         {
-          "fact": { "scope": "model", "modelId": "auto", "field": "id" },
+          "fact": {
+            "scope": "model",
+            "modelId": "auto",
+            "field": "id"
+          },
           "source": "official-doc",
           "sourceUrl": "https://api.inferbase.ai/v1/models",
           "checkedAt": "2026-12-06"
         },
         {
-          "fact": { "scope": "model", "modelId": "auto", "field": "freeEligibility" },
+          "fact": {
+            "scope": "model",
+            "modelId": "auto",
+            "field": "freeEligibility"
+          },
           "source": "official-doc",
           "sourceUrl": "https://inferbase.ai/docs/organization-and-account/billing#the-free-plan",
           "checkedAt": "2026-12-06"
@@ -6762,30 +6795,705 @@
       ],
       "historicalGaps": []
     },
-    "sensenova": {
+    "agy-acp": {
       "evidence": [
         {
           "fact": {
             "scope": "provider",
-            "field": "baseUrl"
+            "field": "terms"
           },
           "source": "official-doc",
-          "sourceUrl": "https://github.com/OpenSenseNova/SenseNova-Skills/blob/main/INSTALL.md",
-          "checkedAt": "2026-12-04"
-        }
-      ],
-      "historicalGaps": []
-    },
-    "tencent": {
-      "evidence": [
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
         {
           "fact": {
             "scope": "provider",
-            "field": "baseUrl"
+            "field": "authType"
           },
           "source": "official-doc",
-          "sourceUrl": "https://cloud.tencent.com/announce/detail/2287",
-          "checkedAt": "2026-12-04"
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-high",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-high",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-high",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-high",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-medium",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-medium",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-medium",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-medium",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-low",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-low",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-low",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-carbon-low",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-xhigh",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-xhigh",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-xhigh",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-xhigh",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-high",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-high",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-high",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-high",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-medium",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-medium",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-medium",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-medium",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-low",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-low",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-low",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-neon-low",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-xhigh",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-xhigh",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-xhigh",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-xhigh",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-high",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-high",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-high",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-high",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-medium",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-medium",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-medium",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-medium",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-low",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-low",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-low",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini-4-hydrogen-low",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-high",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-high",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-high",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-high",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-medium",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-medium",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-medium",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-medium",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-low",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-low",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-low",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-opus-5-5-low",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-high",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-high",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-high",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-high",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-medium",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-medium",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-medium",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-medium",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-low",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-low",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-low",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "claude-sonnet-5-5-low",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://antigravity.google/docs/ide/extensions/acp/",
+          "checkedAt": "2026-12-08"
         }
       ],
       "historicalGaps": []
