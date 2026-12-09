@@ -418,6 +418,29 @@ function catalogAuthDimension(apiKey: string, launchCredential?: string): string
 export function getModelCatalogCacheVersion(): string {
   return `${getDatabaseCatalogVersion()}:${getCopilotRejectionCatalogVersion()}`;
 }
+// Per-key cache keys (the pre-sharing form) already answered since the last invalidation. A shared
+// entry is served stale only to these; a key never answered waits for a rebuild once the TTL has
+// elapsed, as it did when every key had its own entry.
+// shortcut: cleared at 1024 entries, so one rebuild wave without stale-while-revalidate; use an LRU if that shows up.
+const catalogKeysAnswered = new Set<string>();
+/** True when `ownKey` was answered before; records it. */
+function markCatalogKeyAnswered(ownKey: string): boolean {
+  const answeredBefore = catalogKeysAnswered.has(ownKey);
+  if (catalogKeysAnswered.size >= 1024) catalogKeysAnswered.clear();
+  catalogKeysAnswered.add(ownKey);
+  return answeredBefore;
+}
+
+/** An expired 200 inside the stale window, for a key that was answered before. */
+function canServeStale(
+  cached: CachedCatalog | undefined,
+  now: number,
+  staleWindowMs: number,
+  answeredBefore: boolean
+): cached is CachedCatalog {
+  return answeredBefore && cached?.status === 200 && now - cached.expiresAt <= staleWindowMs;
+}
+
 let lastSeenCatalogCacheVersion = getModelCatalogCacheVersion();
 function dropCatalogCacheIfStateChanged(): void {
   const currentVersion = getModelCatalogCacheVersion();
@@ -425,6 +448,7 @@ function dropCatalogCacheIfStateChanged(): void {
   lastSeenCatalogCacheVersion = currentVersion;
   catalogCache.clear();
   catalogLastGood.clear();
+  catalogKeysAnswered.clear();
   // Deliberately NOT clearing catalogInFlight: an in-flight build bound to the
   // previous generation is left to finish for its original caller, but the
   // generation check in the join path (below) keeps new requests from joining
@@ -494,7 +518,8 @@ function storePayload(
     status: payload.status,
     expiresAt: Date.now() + payload.cacheTTL,
   };
-  if (buildGeneration === getModelCatalogCacheVersion()) {
+  // cacheTTL <= 0: a degraded build (settings unreadable) is for its own caller only, never replayed.
+  if (payload.cacheTTL > 0 && buildGeneration === getModelCatalogCacheVersion()) {
     catalogCache.set(cacheKey, entry);
     if (entry.status === 200) catalogLastGood.set(cacheKey, entry);
   }
@@ -673,6 +698,9 @@ export async function resolveCachedCatalogResponse(
   // A launch session shares its parent's entry, so a build it triggers must still be its
   // parent's catalog when it lands: refused (not stored, not joined) if the session changed.
   buildPayload = guardLaunchCatalogBuild(buildPayload, launch);
+  const answeredBefore = markCatalogKeyAnswered(
+    buildCatalogCacheKey(request, catalogSettings, launch)
+  );
   const now = Date.now();
   const staleWindowMs =
     catalogSettings?.getStaleWhileRevalidateMs?.() ?? CATALOG_STALE_WHILE_REVALIDATE_MS;
@@ -693,7 +721,7 @@ export async function resolveCachedCatalogResponse(
   // intermittent failure behind a fake success forever — and (b) it is within the
   // staleness window, so a refresh that keeps failing eventually falls through to the
   // cold-path wait instead of pinning ancient data.
-  if (cached && cached.status === 200 && now - cached.expiresAt <= staleWindowMs) {
+  if (canServeStale(cached, now, staleWindowMs, answeredBefore)) {
     catalogLastGood.get(cacheKey);
     startBackgroundRefresh(
       cacheKey,
@@ -749,6 +777,7 @@ export function __resetCatalogBuilderRunsForTest(): void {
   catalogCache.clear();
   catalogInFlight.clear();
   catalogLastGood.clear();
+  catalogKeysAnswered.clear();
   lastSeenCatalogCacheVersion = getModelCatalogCacheVersion();
 }
 

@@ -95,6 +95,39 @@ test("the environment key never shares with a database key of equal fields", asy
   assert.equal(cache.__getCatalogBuilderRunsForTest(), 2);
 });
 
+test("a payload built with cacheTTL 0 is returned to its caller and never replayed to an equal key", async () => {
+  const a = await newKey("degraded-a", restricted);
+  const b = await newKey("degraded-b", restricted);
+  const degraded = await cache.resolveCachedCatalogResponse(request(a), headers, async () => ({
+    body: "degraded",
+    headers: {},
+    status: 200,
+    cacheTTL: 0,
+  }));
+  assert.equal(await degraded.text(), "degraded");
+  assert.notEqual(await resolve(b), "degraded", "an equal key must not read a degraded build");
+  assert.equal(cache.__getCatalogBuilderRunsForTest(), 2);
+});
+
+test("after the TTL only the key that built the entry is served stale; an equal key waits for a rebuild", async () => {
+  const a = await newKey("stale-a", restricted);
+  const c = await newKey("stale-c", restricted);
+  const first = await resolve(a);
+  cache.__expireCatalogCacheForTest();
+  const rebuilt = await resolve(c);
+  assert.notEqual(rebuilt, first, "a key that did not build the entry must not be served it stale");
+  assert.equal(cache.__getCatalogBuilderRunsForTest(), 2);
+
+  cache.__expireCatalogCacheForTest();
+  assert.equal(
+    await resolve(c),
+    rebuilt,
+    "the key that built the entry keeps stale-while-revalidate"
+  );
+  await cache.__flushCatalogBackgroundRefreshForTest();
+  assert.equal(cache.__getCatalogBuilderRunsForTest(), 3);
+});
+
 test("an unknown key stays isolated and no cache key holds a raw secret", async () => {
   const unknownA = ["unknown", "a", Math.random().toString(36).slice(2)].join("-");
   const unknownB = ["unknown", "b", Math.random().toString(36).slice(2)].join("-");
