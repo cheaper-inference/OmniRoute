@@ -1,3 +1,4 @@
+import { readOrchestrationOutputLimit } from "../../services/orchestration/wireOutputLimit.ts";
 import { capMaxOutputTokens } from "../../services/modelCapabilities.ts";
 import {
   currentOrchestrationPhase,
@@ -13,15 +14,6 @@ function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
-}
-
-function explicitOutputTokens(body: Record<string, unknown>): number | undefined {
-  const formatLimit = record(body.generationConfig).maxOutputTokens;
-  const value =
-    body.max_output_tokens ?? body.max_completion_tokens ?? body.max_tokens ?? formatLimit;
-  return typeof value === "number" && Number.isFinite(value) && value > 0
-    ? Math.ceil(value)
-    : undefined;
 }
 
 export type OrchestrationPricing = {
@@ -72,12 +64,15 @@ export function dispatchOrchestrationProvider<T extends Response | { response: R
   const serviceTier =
     target.apiKeyServiceTier ??
     resolveEffectiveServiceTier(provider, target.providerSpecificData, body, model);
-  const estimate = (destination: Pick<typeof target, "provider" | "model">) =>
+  const estimate = (
+    destination: Pick<typeof target, "provider" | "model"> & { wireMaxOutputTokens?: number }
+  ) =>
     pricing.estimate(
       destination.provider,
       destination.model,
       body,
-      capMaxOutputTokens(destination, explicitOutputTokens(body)),
+      destination.wireMaxOutputTokens ??
+        capMaxOutputTokens(destination, readOrchestrationOutputLimit(body)),
       serviceTier
     );
   const phase = currentOrchestrationPhase();

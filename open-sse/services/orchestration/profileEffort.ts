@@ -36,6 +36,7 @@ export type ProfileEffortResolution = Readonly<{
   effectiveEffort: string | null;
   effortSource: EffortSource;
   encodedInTarget: boolean;
+  preserveNativeThinkingDisabled: boolean;
   policyAdjustment: Readonly<{
     requested: string | null;
     effective: string;
@@ -136,14 +137,22 @@ export class ProfileEffortConflict extends OrchestrationLimitError {
   }
 }
 
-export function readProfileCallerEffort(body: unknown): string | null {
+export function readProfileCallerReasoning(body: unknown) {
   const value = effortRecord(body);
   const wire = readSerializedProfileEffort("", "", value);
   const scalar = wire?.parameter === "thinking.type" ? undefined : wire?.value;
-  return (
-    normalizeEffort(scalar ?? value.reasoningEffort ?? value.thinkingLevel) ??
-    (effortRecord(value.thinking).type === "disabled" || value.thinking === false ? "none" : null)
-  );
+  return {
+    effort:
+      normalizeEffort(scalar ?? value.reasoningEffort ?? value.thinkingLevel) ??
+      (effortRecord(value.thinking).type === "disabled" || value.thinking === false
+        ? "none"
+        : null),
+    nativeThinkingDisabled: wire?.parameter === "thinking.type" && wire.value === "disabled",
+  };
+}
+
+export function readProfileCallerEffort(body: unknown): string | null {
+  return readProfileCallerReasoning(body).effort;
 }
 
 function profileEffortIntent(role: OrchestrationReasoning | null, callerEffort: string | null) {
@@ -214,23 +223,31 @@ export function resolveProfileEffort(
   target: ModelTarget,
   role: OrchestrationReasoning | null,
   callerEffort: string | null,
-  policyEffort?: unknown
+  policyEffort?: unknown,
+  nativeThinkingDisabled = false
 ): ProfileEffortResolution {
   const capability = targetCapability(target);
-  const intent = profileEffortIntent(role, callerEffort);
+  const scalarCallerEffort = nativeThinkingDisabled ? null : callerEffort;
+  const intent = profileEffortIntent(role, scalarCallerEffort);
   const policy = normalizeEffort(policyEffort);
-  const { selected, effective } = validateProfileEffort(capability, intent, policy);
+  const preserveNativeThinkingDisabled =
+    nativeThinkingDisabled && !policy && (role?.mode ?? "inherit") === "inherit";
+  const effectiveCapability = preserveNativeThinkingDisabled
+    ? { ...capability, defaultEffort: capability.preset }
+    : capability;
+  const { selected, effective } = validateProfileEffort(effectiveCapability, intent, policy);
   const policyAdjustment =
     policy && policy !== selected
       ? { requested: selected, effective: policy, reason: "server_reasoning_rule" as const }
       : null;
   return Object.freeze({
-    callerEffort,
+    callerEffort: scalarCallerEffort,
     roleMode: role?.mode ?? null,
     requestedEffort: intent.requestedEffort,
     effectiveEffort: effective,
     effortSource: profileEffortSource(intent, capability.preset, selected),
     encodedInTarget: capability.encodedInTarget,
+    preserveNativeThinkingDisabled,
     policyAdjustment,
   });
 }
@@ -286,6 +303,19 @@ function withoutProfileReasoning(source: Record<string, unknown>): Record<string
   return body;
 }
 
+function writeClaudeProfileEffort(
+  body: Record<string, unknown>,
+  source: Record<string, unknown>,
+  effort: string,
+  preserveNativeThinkingDisabled: boolean
+) {
+  return {
+    ...body,
+    ...(preserveNativeThinkingDisabled ? { thinking: source.thinking } : {}),
+    output_config: { ...effortRecord(body.output_config), effort },
+  };
+}
+
 /** Apply a resolved preference exactly once using the caller protocol's own reasoning carrier. */
 export function applyProfileEffort(
   source: Record<string, unknown>,
@@ -313,7 +343,12 @@ export function applyProfileEffort(
   )
     return body;
   if (format === FORMATS.CLAUDE)
-    return { ...body, output_config: { ...effortRecord(body.output_config), effort } };
+    return writeClaudeProfileEffort(
+      body,
+      source,
+      effort,
+      resolution.preserveNativeThinkingDisabled
+    );
   if (format === FORMATS.OPENAI_RESPONSES) return { ...body, reasoning: { effort } };
   if (format === FORMATS.GEMINI || format === FORMATS.ANTIGRAVITY) {
     return {

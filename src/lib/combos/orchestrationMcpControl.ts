@@ -2,6 +2,7 @@ import {
   McpOrchestrationControlError,
   type McpOrchestrationControl,
 } from "@omniroute/open-sse/mcp-server/orchestrationProfileControl.ts";
+import { toSafeMcpErrorMessage } from "@omniroute/open-sse/mcp-server/errorMessage.ts";
 import type { McpOrchestrationProfile } from "@omniroute/open-sse/mcp-server/schemas/orchestrationProfiles.ts";
 import { normalizeNativeAgentIdentifier } from "@omniroute/open-sse/services/agentRequestContext.ts";
 import { getRequiredApiKeyMetadata } from "@/lib/db/apiKeys";
@@ -145,6 +146,20 @@ function resolveProfilePatchBase(
   return { current, ownerMode, baseComboId, compatibleCurrent };
 }
 
+function mergeNativeRoleAliases(
+  ownerMode: OrchestrationProfileRevision["ownerMode"],
+  childRouting: OrchestrationProfileRevision["childRouting"],
+  current: OrchestrationProfileRevision | undefined,
+  patch: Patch["patch"]["nativeRoleAliases"]
+): OrchestrationProfileRevision["nativeRoleAliases"] {
+  if (ownerMode !== "native" && childRouting.mode !== "explicit-role-aliases") return {};
+  const { reviewer, ...remaining } = patch ?? {};
+  const aliases = { ...current?.nativeRoleAliases, ...remaining };
+  if (reviewer === null) delete aliases.reviewer;
+  else if (reviewer) aliases.reviewer = reviewer;
+  return aliases;
+}
+
 async function patchProfile(request: Patch, caller: Caller) {
   const key = await authorize(caller, "write:orchestration-profile");
   const { profileId, expectedRevision, patch } = request;
@@ -166,7 +181,12 @@ async function patchProfile(request: Patch, caller: Caller) {
       ...(compatibleCurrent && { reviewer: null, ...compatibleCurrent.roles }),
       ...patch.roles,
     },
-    nativeRoleAliases: { ...current?.nativeRoleAliases, ...patch.nativeRoleAliases },
+    nativeRoleAliases: mergeNativeRoleAliases(
+      ownerMode,
+      childRouting,
+      current,
+      patch.nativeRoleAliases
+    ),
     childRouting,
     budget: patch.budget ?? current?.budget ?? { mode: "off" },
   });
@@ -181,19 +201,39 @@ async function patchProfile(request: Patch, caller: Caller) {
   }
 }
 
+async function readLiveCapabilities(
+  key: Awaited<ReturnType<typeof authorize>>,
+  combo: string | undefined,
+  selected?: OrchestrationProfileRevision
+) {
+  if (!combo) return { availability: "not-selected", roles: {} } as const;
+  try {
+    const roles = await getOrchestrationPlanCapabilities(
+      key,
+      await readOrchestrationPlanSource(),
+      combo,
+      selected
+    );
+    return { availability: "available", roles } as const;
+  } catch (error) {
+    const fallback = "Live profile capabilities are unavailable.";
+    return {
+      availability: "unavailable",
+      unavailableReason:
+        error instanceof McpOrchestrationControlError
+          ? toSafeMcpErrorMessage(error, fallback)
+          : fallback,
+      roles: {},
+    } as const;
+  }
+}
+
 export const orchestrationMcpControl: McpOrchestrationControl = {
   async getProfile({ profileId, baseComboId }, caller) {
     const key = await authorize(caller, "read:orchestration-profile");
     const selected = profileId ? requireOwnedProfile(key.owner, profileId) : undefined;
     const combo = selected?.baseComboId ?? baseComboId;
-    const roles = combo
-      ? await getOrchestrationPlanCapabilities(
-          key,
-          await readOrchestrationPlanSource(),
-          combo,
-          selected
-        )
-      : {};
+    const live = await readLiveCapabilities(key, combo, selected);
     const budgetModes: Array<"off" | "observe" | "native-prompt-enforcement"> = ["off"];
     if (supportsSharedOrchestrationDatabase(getDbInstance())) {
       budgetModes.push("observe", "native-prompt-enforcement");
@@ -216,7 +256,7 @@ export const orchestrationMcpControl: McpOrchestrationControl = {
         modes: ["native", "gateway"],
         budgetModes,
         sameInferenceCredentialRequired: true,
-        roles,
+        ...live,
       },
     };
   },
@@ -240,12 +280,21 @@ export const orchestrationMcpControl: McpOrchestrationControl = {
         "Choose one session, binding, or request."
       );
     }
-    if (sessionId)
-      return listObservedOrchestrationSessionBindings(
+    if (sessionId) {
+      const page = listObservedOrchestrationSessionBindings(
         owner,
         normalizeSession(sessionId),
-        limit ?? 20
+        limit ?? 20,
+        cursor
       );
+      if (!page) {
+        throw new McpOrchestrationControlError(
+          "invalid_activity_cursor",
+          "The session page cursor is invalid."
+        );
+      }
+      return page;
+    }
     const snapshot = readOwnedOrchestrationActivity(owner.principalId, {
       bindingId,
       requestId,

@@ -378,6 +378,30 @@ function repriceAttempt(
   return true;
 }
 
+function beginAttemptSend(
+  db: SqliteAdapter,
+  scope: BudgetScope,
+  row: AttemptRow,
+  time: number
+): true | SharedOrchestrationLimitError {
+  if (scope.max_estimated_cost_nanos !== null) {
+    // Another worker can settle above its estimate after this lease was reserved.
+    // Check the committed totals at both the adapter and HTTP send checkpoints.
+    const usage = totals(db, scope, time);
+    const error = budgetLimit(
+      scope.max_estimated_cost_nanos,
+      usage.known_cost_nanos + usage.outstanding_estimate_nanos,
+      0
+    );
+    if (error) return error;
+  }
+  db.prepare(
+    `UPDATE orchestration_task_attempts SET state = 'dispatching', dispatched_at = ?
+     WHERE attempt_id = ? AND state = 'reserved'`
+  ).run(time, row.attempt_id);
+  return true;
+}
+
 function finishAttempt(
   db: SqliteAdapter,
   bindingId: string,
@@ -387,12 +411,15 @@ function finishAttempt(
 ): true {
   db.prepare(
     `UPDATE orchestration_task_attempts
-     SET state = CASE WHEN state = 'reserved' AND ? THEN 'refunded' ELSE 'finished' END,
-         finished_at = ?, outcome = ?, http_status = ?
+     SET state = CASE
+       WHEN (state = 'reserved' AND ?) OR (? AND actual_cost_nanos IS NULL) THEN 'refunded'
+       ELSE 'finished'
+     END, finished_at = ?, outcome = ?, http_status = ?
      WHERE binding_id = ? AND attempt_id = ? AND fence = ?
        AND state IN ('reserved', 'dispatching')`
   ).run(
     result.definitelyUnsent ? 1 : 0,
+    result.trustedLocalRefusal === true ? 1 : 0,
     time,
     result.outcome,
     result.status ?? null,
@@ -536,14 +563,7 @@ export function createSharedOrchestrationAdmission(
       store.active((db, scope, time) =>
         reserveAttempt(db, scope, time, metadata.id, metadata.estimatedCostUsd)
       ),
-    beginSend: (lease) =>
-      store.withLiveLease(lease, (db, _scope, row, time) => {
-        db.prepare(
-          `UPDATE orchestration_task_attempts SET state = 'dispatching', dispatched_at = ?
-         WHERE attempt_id = ? AND state = 'reserved'`
-        ).run(time, row.attempt_id);
-        return true;
-      }),
+    beginSend: (lease) => store.withLiveLease(lease, beginAttemptSend),
     reprice: (lease, estimatedCostUsd) =>
       store.withLiveLease(lease, (db, scope, row, time) =>
         repriceAttempt(db, scope, row, time, estimatedCostUsd)

@@ -14,6 +14,9 @@ const databaseSettingsRoute = await import("../../src/app/api/settings/database/
 const cacheConfigRoute = await import("../../src/app/api/settings/cache-config/route.ts");
 const purgeRequestHistoryRoute =
   await import("../../src/app/api/settings/purge-request-history/route.ts");
+const purgeUsageHistoryRoute =
+  await import("../../src/app/api/settings/purge-usage-history/route.ts");
+const orchestrationTasks = await import("../../src/lib/db/orchestrationTasks.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const cleanup = await import("../../src/lib/db/cleanup.ts");
 const aggregateHistory = await import("../../src/lib/usage/aggregateHistory.ts");
@@ -504,6 +507,35 @@ test("purgeCallLogs deletes summary rows and local request artifacts", async () 
   assert.equal(fs.existsSync(path.join(TEST_DATA_DIR, "call_logs")), false);
 });
 
+test("purgeCallLogs preserves request artifacts when activity deletion rolls back", async () => {
+  const db = core.getDbInstance();
+  const relativePath = "2026-06-01/request-rollback.json";
+  const artifactPath = writeCallLogArtifact(relativePath);
+  const artifact = fs.readFileSync(artifactPath, "utf8");
+  insertCallLog("call-rollback", relativePath);
+  db.prepare(
+    `INSERT INTO orchestration_activity_requests
+      (request_id, owner_id, started_at, updated_at, metadata_json) VALUES (?, ?, ?, ?, ?)`
+  ).run("activity-rollback", "owner-rollback", 1, 1, "{}");
+  db.exec(`
+    CREATE TRIGGER reject_activity_purge BEFORE DELETE ON orchestration_activity_requests
+    BEGIN
+      SELECT RAISE(ABORT, 'Fixture rejects activity deletion');
+    END;
+  `);
+
+  const result = await cleanup.purgeCallLogs();
+
+  assert.equal((db.prepare("SELECT COUNT(*) AS count FROM call_logs").get() as CountRow).count, 1);
+  assert.equal(
+    (db.prepare("SELECT COUNT(*) AS count FROM orchestration_activity_requests").get() as CountRow)
+      .count,
+    1
+  );
+  assert.deepEqual(result, { deleted: 0, deletedArtifacts: 0, errors: 1 });
+  assert.equal(fs.readFileSync(artifactPath, "utf8"), artifact);
+});
+
 test("purge request history route clears call logs, artifacts, and legacy detail rows", async () => {
   const db = core.getDbInstance();
   const artifactPath = writeCallLogArtifact("2026-06-01/request-route.json");
@@ -530,6 +562,76 @@ test("purge request history route clears call logs, artifacts, and legacy detail
     0
   );
   assert.equal(fs.existsSync(artifactPath), false);
+});
+
+test("Reset Usage Data clears activity for the selected period and preserves shared admission", async () => {
+  const db = core.getDbInstance();
+  const now = Date.now();
+  const boundAt = new Date(now).toISOString();
+  const ownerId = "reset-activity-owner";
+  const bindingId = "reset-activity-binding";
+  db.prepare("INSERT INTO orchestration_profiles VALUES (?, 'profile', 1)").run(ownerId);
+  db.prepare("INSERT INTO orchestration_profile_revisions VALUES (?, 'profile', 1, '{}')").run(
+    ownerId
+  );
+  db.prepare(
+    "INSERT INTO orchestration_prompt_bindings VALUES (?, '', 'session', 'prompt', ?, 'profile', 1, ?)"
+  ).run(ownerId, bindingId, boundAt);
+  const budget = orchestrationTasks.createSharedOrchestrationAdmission({
+    bindingId,
+    ownerId,
+    boundAt,
+    budgetPolicy: { mode: "native-prompt-enforcement" },
+  });
+  assert.ok(budget);
+  const lease = budget.reserve({
+    id: "admission-attempt-retained",
+    requestId: "request-older",
+    provider: "fixture",
+    model: "fixture-model",
+    estimatedCostUsd: null,
+  });
+  budget.beginSend(lease);
+  budget.finish(lease, { outcome: "completed", status: 200 });
+  const canceled = orchestrationTasks.cancelOwnedOrchestrationTask(ownerId, bindingId);
+  assert.equal(canceled?.state, "cancelled");
+  assert.equal(canceled?.attemptsConsumed, 1);
+
+  const insertRequest = db.prepare(
+    `INSERT INTO orchestration_activity_requests
+      (request_id, owner_id, binding_id, started_at, updated_at, metadata_json) VALUES (?, ?, ?, ?, ?, '{}')`
+  );
+  const insertAttempt = db.prepare(
+    `INSERT INTO orchestration_activity_attempts
+      (attempt_id, request_id, started_at, updated_at, metadata_json) VALUES (?, ?, ?, ?, '{}')`
+  );
+  const old = now - 2 * 24 * 60 * 60 * 1_000;
+  insertRequest.run("request-older", ownerId, bindingId, old, now);
+  insertRequest.run("request-recent", ownerId, bindingId, now, now);
+  insertAttempt.run("display-attempt-older", "request-older", old, now);
+  insertAttempt.run("display-attempt-recent", "request-recent", now, now);
+
+  const reset = (period: "1d" | "all") =>
+    purgeUsageHistoryRoute.POST(
+      new Request("http://localhost/api/settings/purge-usage-history", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ period }),
+      })
+    );
+  const requests = () => db.prepare("SELECT request_id FROM orchestration_activity_requests").all();
+  const attempts = () => db.prepare("SELECT attempt_id FROM orchestration_activity_attempts").all();
+
+  assert.equal((await reset("1d")).status, 200);
+  assert.deepEqual(requests(), [{ request_id: "request-recent" }]);
+  assert.deepEqual(attempts(), [{ attempt_id: "display-attempt-recent" }]);
+  assert.equal((await reset("all")).status, 200);
+  assert.deepEqual(requests(), []);
+  assert.deepEqual(attempts(), []);
+  assert.deepEqual(
+    orchestrationTasks.readOwnedOrchestrationTaskBudget(ownerId, bindingId),
+    canceled
+  );
 });
 
 test("usage aggregation upserts replace recomputed totals instead of adding them twice", async () => {

@@ -132,6 +132,28 @@ test("native thinking mechanics remain distinct from scalar caller effort", () =
   );
 });
 
+test("inheriting native Claude thinking disabled needs no none scalar capability", () => {
+  const native = { thinking: { type: "disabled" } };
+  const target = { ...claude, defaultThinkingEffort: "medium" };
+  const inherited = resolveProfileEffort(target, { mode: "inherit" }, "none", undefined, true);
+  assert.equal(inherited.callerEffort, null);
+  assert.equal(inherited.effectiveEffort, null);
+  assert.deepEqual(applyProfileEffort(native, inherited, FORMATS.CLAUDE), native);
+  assert.deepEqual(readSerializedProfileEffort(target.provider, target.model, native), {
+    parameter: "thinking.type",
+    value: "disabled",
+  });
+  assert.throws(
+    () =>
+      resolveProfileEffort(target, { mode: "explicit", effort: "none" }, "none", undefined, true),
+    ProfileEffortConflict
+  );
+  assert.throws(
+    () => resolveProfileEffort(target, { mode: "inherit" }, "none"),
+    ProfileEffortConflict
+  );
+});
+
 const hints = {
   sessionId: "session-id",
   agentId: "child-a",
@@ -297,4 +319,51 @@ test("compacted tool history keeps stable Claude system blocks and adjacent acti
   assert.deepEqual((compacted.body.messages as unknown[]).slice(-2), active);
   assert.match(JSON.stringify(compacted.body.messages), /Earlier history compacted/);
   assert.ok((compacted.body.messages as { role: string }[]).every(({ role }) => role !== "system"));
+});
+
+test("profile compaction bounds structured Claude tool-result text without replacing its blocks", () => {
+  const text = {
+    type: "text",
+    text: "large evidence ".repeat(300),
+    cache_control: { type: "ephemeral" },
+  };
+  const image = {
+    type: "image",
+    source: { type: "base64", media_type: "image/png", data: "aW1hZ2U=" },
+  };
+  const result = {
+    type: "tool_result",
+    tool_use_id: "read-call",
+    is_error: false,
+    content: [text, image, { ...text, text: "second evidence ".repeat(260) }],
+  };
+  const call = { type: "tool_use", id: "read-call", name: "read", input: {} };
+  const body = {
+    messages: [
+      { role: "user", content: "Review evidence." },
+      { role: "assistant", content: [call] },
+      { role: "user", content: [result] },
+    ],
+  };
+  const original = structuredClone(body);
+  const config = { enabled: true, defaultMaxChars: 1900, toolResultMaxChars: 1000 };
+  const compacted = compactAgenticBody(body, claude.model, config, true, FORMATS.CLAUDE);
+  assert.equal(compacted.compacted, true);
+  assert.equal(compacted.overLimit, false);
+  const turns = compacted.body.messages as typeof body.messages;
+  assert.deepEqual(turns.at(-2)?.content, [call]);
+  const [toolResult] = turns.at(-1)?.content as (typeof result)[];
+  assert.equal(toolResult.tool_use_id, result.tool_use_id);
+  assert.equal(toolResult.is_error, false);
+  assert.deepEqual(
+    toolResult.content.map(({ type }) => type),
+    ["text", "image", "text"]
+  );
+  assert.deepEqual(toolResult.content[1], image);
+  const retainedText = toolResult.content.flatMap((block) => ("text" in block ? [block] : []));
+  assert.ok(retainedText.every((block) => /sha256=/.test(block.text)));
+  assert.ok(retainedText.reduce((count, block) => count + block.text.length, 0) <= 1000);
+  assert.ok(retainedText.every((block) => block.cache_control.type === "ephemeral"));
+  assert.deepEqual(body, original);
+  assert.deepEqual(compactAgenticBody(body, claude.model, config, true, FORMATS.CLAUDE), compacted);
 });

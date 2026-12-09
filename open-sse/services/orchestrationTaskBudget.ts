@@ -54,6 +54,8 @@ export type SharedAttemptFinish = {
   outcome: "completed" | "failed" | "canceled" | "deadline";
   status?: number | null;
   definitelyUnsent?: boolean;
+  /** Server-owned evidence that the adapter refused before sending inference. */
+  trustedLocalRefusal?: boolean;
 };
 
 export type SharedAttemptReconciliation = {

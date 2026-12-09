@@ -52,7 +52,7 @@ const eslintConfig = [
   },
   // Claude Code evaluates saved workflows inside a function body and reads the exported metadata.
   {
-    files: ["packages/claude-code-orchestrator/workflows/*.js"],
+    files: ["@omniroute/claude-code-orchestrator/workflows/*.js"],
     languageOptions: {
       globals: { agent: "readonly", args: "readonly", parallel: "readonly" },
       parserOptions: { ecmaFeatures: { globalReturn: true } },

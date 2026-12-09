@@ -356,30 +356,77 @@ export function getOrBindOrchestrationPrompt(
   return binding;
 }
 
+type SessionBindingPosition = {
+  bound_at: string;
+  binding_id: string;
+};
+
+function decodeSessionBindingCursor(cursor: string): SessionBindingPosition | null {
+  try {
+    const encoded = Buffer.from(cursor, "base64url");
+    if (encoded.toString("base64url") !== cursor) return null;
+    const pair: unknown = JSON.parse(encoded.toString("utf8"));
+    if (!Array.isArray(pair) || pair.length !== 2) return null;
+    const [boundAt, bindingId] = pair as unknown[];
+    if (typeof boundAt !== "string" || typeof bindingId !== "string") return null;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(bindingId))
+      return null;
+    if (new Date(boundAt).toISOString() !== boundAt) return null;
+    return { bound_at: boundAt, binding_id: bindingId };
+  } catch {
+    return null;
+  }
+}
+
+function encodeSessionBindingCursor(row: SessionBindingPosition): string {
+  return Buffer.from(JSON.stringify([row.bound_at, row.binding_id]), "utf8").toString("base64url");
+}
+
 export function listObservedOrchestrationSessionBindings(
   owner: OrchestrationPrincipal,
   sessionId: string,
-  limit: number
+  limit: number,
+  cursor?: string
 ): {
   observed: boolean;
   profileId: string | null;
   bindings: Array<{ bindingId: string; boundAt: string }>;
-} {
+  nextCursor: string | null;
+} | null {
+  const since = cursor ? decodeSessionBindingCursor(cursor) : null;
+  if (cursor && !since) return null;
+  const pageSize = Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : 20;
   const db = getDbInstance();
   const key = sessionKey(owner, sessionId);
-  const session = readSession(db, owner, key);
-  const rows = db
-    .prepare<{ binding_id: string; bound_at: string }>(
-      `
-    SELECT binding_id, bound_at FROM orchestration_prompt_bindings
-    WHERE owner_id = ? AND launch_namespace = ? AND session_key = ?
-    ORDER BY bound_at DESC, binding_id DESC LIMIT ?
-  `
-    )
-    .all(owner.principalId, namespace(owner), key, limit);
-  return {
-    observed: Boolean(session?.observed_at),
-    profileId: session?.profile_id ?? null,
-    bindings: rows.map((row) => ({ bindingId: row.binding_id, boundAt: row.bound_at })),
-  };
+  return db.transaction(() => {
+    const session = readSession(db, owner, key);
+    const boundAt = since?.bound_at ?? null;
+    const rows = db
+      .prepare<SessionBindingPosition>(
+        `SELECT binding_id, bound_at FROM orchestration_prompt_bindings
+        WHERE owner_id = ? AND launch_namespace = ? AND session_key = ?
+        AND (? IS NULL OR (bound_at, binding_id) < (?, ?))
+        ORDER BY bound_at DESC, binding_id DESC LIMIT ?`
+      )
+      .all(
+        owner.principalId,
+        namespace(owner),
+        key,
+        boundAt,
+        boundAt,
+        since?.binding_id ?? null,
+        pageSize + 1
+      );
+    const page = rows.slice(0, pageSize);
+    return {
+      observed: Boolean(session?.observed_at),
+      profileId: session?.profile_id ?? null,
+      bindings: page.map(({ binding_id, bound_at }) => ({
+        bindingId: binding_id,
+        boundAt: bound_at,
+      })),
+      nextCursor:
+        rows.length > page.length ? encodeSessionBindingCursor(page[page.length - 1]) : null,
+    };
+  })();
 }

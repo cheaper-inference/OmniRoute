@@ -1,6 +1,7 @@
 import { OrchestrationLimitError } from "../services/orchestrationRequest.ts";
 import { currentAgentRequestContext } from "../services/agentRequestContext.ts";
 import { readSerializedProfileEffort } from "../services/orchestration/profileEffortWire.ts";
+import { readOrchestrationOutputLimit } from "../services/orchestration/wireOutputLimit.ts";
 import type { ModelAvailabilityDispatch } from "../utils/modelAvailabilityTypes.ts";
 import {
   observeProviderHttpSend,
@@ -1100,6 +1101,7 @@ export class BaseExecutor {
                       connectionId: requestCredentials?.connectionId ?? null,
                       endpoint: "unknown",
                       ...(profile && {
+                        wireMaxOutputTokens: readOrchestrationOutputLimit(observedBody),
                         serializedEffort: readSerializedProfileEffort(
                           this.provider,
                           model,

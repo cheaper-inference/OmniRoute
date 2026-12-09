@@ -432,7 +432,20 @@ async function handleChatImplementation(...args: Parameters<typeof handleAdmitte
   const peerRejection = rejectPeerRequest(request?.headers, log.warn, errorResponse);
   if (peerRejection) return peerRejection;
 
-  return runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log);
+  return runWithConnectionSlot(
+    signal,
+    () =>
+      runWithAgentRequestContext(async () => {
+        try {
+          return finishProfileResponse(await handleAdmittedChat(...args));
+        } catch (error) {
+          const rejection = profileIngressRejection(error);
+          if (rejection) return finishProfileResponse(rejection);
+          throw error;
+        }
+      }),
+    log
+  );
 }
 
 async function handleAdmittedChat(
@@ -891,6 +904,7 @@ async function handleAdmittedChat(
     modelStr = boundProfile.childAlias;
     body = RoutingModelOps.align(body, modelStr, log);
   }
+  const pinnedProfileRoute = boundProfile?.pinnedRoute ? modelStr : null;
   if (profiledRequest) {
     sessionId = profiledRequest.conversationRef;
     sessionAffinityKey = profiledRequest.actorRef;
@@ -1085,6 +1099,12 @@ async function handleAdmittedChat(
       apiKeyId: apiKeyInfo?.id ?? null,
       apiKeyName: apiKeyInfo?.name ?? null,
       correlationId: reqId,
+    });
+  }
+
+  if (pinnedProfileRoute && modelStr !== pinnedProfileRoute) {
+    return errorResponse(422, "A hook routing rule conflicts with the pinned profile route.", {
+      code: "orchestration_profile_route_conflict",
     });
   }
 
@@ -1621,17 +1641,7 @@ async function handleAdmittedChat(
 export const handleChat = chatAdmission.withChatAdmission(
   (...args: Parameters<typeof handleChatImplementation>) =>
     runWithRequestTokenVault(() =>
-      runWithTurnExecutionOwnership(() =>
-        runWithAgentRequestContext(async () => {
-          try {
-            return finishProfileResponse(await handleChatImplementation(...args));
-          } catch (error) {
-            const rejection = profileIngressRejection(error);
-            if (rejection) return finishProfileResponse(rejection);
-            throw error;
-          }
-        })
-      )
+      runWithTurnExecutionOwnership(() => handleChatImplementation(...args))
     )
 );
 

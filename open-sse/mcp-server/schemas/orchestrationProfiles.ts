@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { comboStepIdSchema } from "../../services/combo/orchestrationRoles.ts";
 import type { McpToolDefinition } from "./toolDefinition.ts";
 
 const opaqueId = z
@@ -9,8 +10,8 @@ const opaqueId = z
 const alias = z.string().trim().min(1).max(200);
 const revision = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const role = z.strictObject({
-  primaryStepId: opaqueId,
-  fallbackStepIds: z.array(opaqueId).max(15),
+  primaryStepId: comboStepIdSchema,
+  fallbackStepIds: z.array(comboStepIdSchema).max(15),
   reasoningMode: z.enum(["inherit", "provider-default", "explicit"]),
   reasoningEffort: z.string().trim().min(1).max(64).optional(),
 });
@@ -54,7 +55,9 @@ export const orchestrationPatchProfileInput = z.strictObject({
     ownerMode: z.enum(["native", "gateway"]).optional(),
     baseComboId: opaqueId.optional(),
     roles: roles.extend({ reviewer: role.nullable().optional() }).optional(),
-    nativeRoleAliases: nativeRoleAliases.optional(),
+    nativeRoleAliases: nativeRoleAliases
+      .extend({ reviewer: alias.nullable().optional() })
+      .optional(),
     childRouting: childRouting.optional(),
     budget: budget.optional(),
   }),
@@ -90,8 +93,9 @@ const roleCapabilities = z.strictObject({
   reasoningModes: z.array(z.enum(["inherit", "provider-default", "explicit"])),
   targets: z.array(
     z.strictObject({
-      stepId: opaqueId,
+      stepId: comboStepIdSchema,
       route: z.string(),
+      resolvedModelId: z.string().min(1).max(300).nullable(),
       efforts: z.array(z.string()),
       connectionIds: z.array(opaqueId),
     })
@@ -102,6 +106,8 @@ export const orchestrationProfileCapabilitiesOutput = z.strictObject({
   profiles: z.array(profileSummary).optional(),
   capabilities: z.strictObject({
     transport: z.literal("authenticated-http"),
+    availability: z.enum(["available", "unavailable", "not-selected"]),
+    unavailableReason: z.string().optional(),
     modes: z.array(z.enum(["native", "gateway"])),
     budgetModes: z.array(z.enum(["off", "observe", "native-prompt-enforcement"])),
     sameInferenceCredentialRequired: z.literal(true),

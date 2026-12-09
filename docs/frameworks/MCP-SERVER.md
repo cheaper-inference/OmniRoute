@@ -538,6 +538,12 @@ pending until authenticated inference presents the matching session ID. A new
 prompt receives the current profile revision. A prompt already bound keeps the
 revision it started with, subject to the key's current authorization.
 
+A profile read keeps the saved revision visible if a required target is
+unavailable. The capability status explains the problem. Removing a native
+reviewer uses `nativeRoleAliases.reviewer: null`. Session activity lists
+accept the previous page's `nextCursor` to continue through that session's
+bindings.
+
 ## Environment Variables
 
 | Variable                                | Default                            | Purpose                                                                                                                                                                                                                 |

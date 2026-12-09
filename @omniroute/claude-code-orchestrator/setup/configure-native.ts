@@ -23,7 +23,6 @@ const outputs = new Set([...Object.values(agentPaths), settingsPath]);
 type NativeRole = {
   name: Role;
   alias: string;
-  route: string;
   pin: string;
   effort: string;
   behavesAs?: string;
@@ -68,7 +67,7 @@ function nativeRoles(report: Record<string, unknown>, verifiedAliases: boolean):
     if (
       !identifier(alias) ||
       !alias.startsWith("combo/") ||
-      !identifier(candidate?.route) ||
+      candidate?.route !== alias ||
       !identifier(pin) ||
       list(candidate?.connectionIds).length !== 1 ||
       list(role.fallbackStepIds).length
@@ -92,7 +91,7 @@ function nativeRoles(report: Record<string, unknown>, verifiedAliases: boolean):
       (!verifiedAliases ||
         typeof behavesAs !== "string" ||
         !/^claude-(?:opus|sonnet|haiku|fable)-[a-z0-9-]+$/.test(behavesAs) ||
-        candidate.route.split("/").at(-1) !== behavesAs)
+        candidate.resolvedModelId !== behavesAs)
     ) {
       throw new Error(
         `The ${name} alias needs the exact Claude model ID from its target and a verified compatibility check.`
@@ -107,7 +106,6 @@ function nativeRoles(report: Record<string, unknown>, verifiedAliases: boolean):
     return {
       name,
       alias,
-      route: candidate.route,
       pin,
       effort,
       ...(typeof behavesAs === "string" && { behavesAs }),
@@ -269,6 +267,7 @@ function generatedFiles(native: NativeRole[], gateway: string) {
     }));
   const overlay = {
     env: { ANTHROPIC_BASE_URL: gateway, CLAUDE_CODE_GATEWAY_HINT_HEADERS: "1" },
+    worktree: { baseRef: "head" },
     ...(picker.length ? { modelPicker: { options: picker } } : {}),
   };
   return new Map([...entries, [settingsPath, `${JSON.stringify(overlay, null, 2)}\n`]]);

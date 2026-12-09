@@ -1,3 +1,4 @@
+import { markDefinitelyUnsentProviderResponse } from "../../open-sse/services/providerDispatchEvidence.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -21,6 +22,7 @@ function harness() {
   const reserved: string[] = [];
   const finished: Array<[string, string]> = [];
   const settled: Array<[string, number | null]> = [];
+  const provenUnsent: string[] = [];
   let canceled = false;
   let confirmations = 0;
   const admission: SharedOrchestrationAdmission = {
@@ -32,10 +34,19 @@ function harness() {
       reserved.push(attempt.id);
       return { attemptId: attempt.id, fence: 0, expiresAt: 1000 };
     },
-    reprice() {},
+    reprice(_lease, estimate) {
+      if (estimate !== null && estimate > 4) {
+        throw new SharedOrchestrationLimitError(
+          429,
+          "shared_orchestration_cost_limit",
+          "Cost cap exceeded"
+        );
+      }
+    },
     beginSend() {},
     finish(lease, result) {
       finished.push([lease.attemptId, result.outcome]);
+      if (result.trustedLocalRefusal) provenUnsent.push(lease.attemptId);
     },
     reconcile(lease, result) {
       settled.push([lease.attemptId, result.costUsd]);
@@ -50,8 +61,8 @@ function harness() {
     },
   };
   const pricing = {
-    async estimate() {
-      return 1;
+    async estimate(destination: { wireMaxOutputTokens?: number }) {
+      return destination.wireMaxOutputTokens === 512 ? 5 : 1;
     },
     async reconcile() {
       confirmations++;
@@ -62,6 +73,7 @@ function harness() {
     reserved,
     finished,
     settled,
+    provenUnsent,
     get confirmations() {
       return confirmations;
     },
@@ -159,4 +171,41 @@ test("missing usage conserves an unconfirmed reservation", async () => {
   });
   assert.equal(h.confirmations, 0);
   assert.deepEqual(h.settled, [[h.reserved[0], null]]);
+});
+
+test("final wire output increases reprice the same lease before its first send", async () => {
+  const h = harness();
+  let sent = false;
+  await h.run(async () => {
+    await assert.rejects(
+      h.dispatch(() =>
+        observeSharedOrchestrationSend({ ...target, wireMaxOutputTokens: 512 }, async () => {
+          sent = true;
+          return new Response("should not send");
+        })
+      ),
+      /Cost cap exceeded/
+    );
+  });
+  assert.equal(sent, false);
+  assert.equal(h.reserved.length, 1);
+});
+
+test("only server-owned local refusal evidence with zero observed sends releases a marked lease", async () => {
+  const h = harness();
+  await h.run(async () => {
+    await h.dispatch(async () =>
+      markDefinitelyUnsentProviderResponse(new Response(null, { status: 403 }))
+    );
+    await h.dispatch(async () => new Response(null, { status: 403 }));
+    await h.dispatch(async () => {
+      const response = await observeSharedOrchestrationSend(
+        target,
+        async () => new Response(null, { status: 403 })
+      );
+      return markDefinitelyUnsentProviderResponse(response);
+    });
+  });
+  assert.equal(h.reserved.length, 3);
+  assert.deepEqual(h.provenUnsent, [h.reserved[0]]);
 });

@@ -28,26 +28,61 @@ function evidence(value: unknown, max: number): unknown {
   return `${text.slice(0, edge)}${marker}${text.slice(-edge)}`;
 }
 
-function compactResultEvidence(value: unknown, max: number, preserveStructure: boolean): unknown {
-  if (preserveStructure && value && typeof value === "object") return value;
-  return evidence(value, max);
+type ResultEvidencePolicy = {
+  max: number;
+  preserveStructure: boolean;
+  compactStructuredText: boolean;
+};
+
+function plainBlockText(value: unknown): string {
+  const block = record(value);
+  const text = block.text;
+  if (typeof text !== "string") return "";
+  return block.type === "text" || block.type === "input_text" || block.type === "output_text"
+    ? text
+    : "";
 }
 
-function trimResult(value: unknown, max: number, preserveStructure: boolean): unknown {
+function compactTextEvidenceBlocks(blocks: unknown[], max: number): unknown[] {
+  const text = blocks.map(plainBlockText);
+  const total = text.reduce((count, entry) => count + entry.length, 0);
+  if (total <= max) return blocks;
+  let remaining = max;
+  let textLeaves = text.filter(Boolean).length;
+  return blocks.map((block, index) => {
+    const value = text[index];
+    if (!value) return block;
+    // Keep each text block valid while allocating the remaining result budget.
+    const limit = Math.max(1, Math.floor(remaining / textLeaves--));
+    const bounded = String(evidence(value, limit)).slice(0, limit);
+    remaining -= bounded.length;
+    return bounded === value ? block : { ...record(block), text: bounded };
+  });
+}
+
+function compactResultEvidence(value: unknown, policy: ResultEvidencePolicy): unknown {
+  if (!policy.preserveStructure || !value || typeof value !== "object")
+    return evidence(value, policy.max);
+  if (policy.compactStructuredText && Array.isArray(value))
+    return compactTextEvidenceBlocks(value, policy.max);
+  return value;
+}
+
+function trimResult(value: unknown, policy: ResultEvidencePolicy): unknown {
   const item = record(value);
   // Native computer outputs carry structured screenshots, not text evidence.
   // Replacing them with a digest string corrupts both the payload and its schema.
   if (item.type === "computer_call_output" && typeof item.output === "object") return item;
   if (item.role === "tool")
-    return { ...item, content: compactResultEvidence(item.content, max, preserveStructure) };
+    return { ...item, content: compactResultEvidence(item.content, policy) };
   if (resultTypes.has(String(item.type))) {
     const key = "output" in item ? "output" : "content";
-    return { ...item, [key]: compactResultEvidence(item[key], max, preserveStructure) };
+    return { ...item, [key]: compactResultEvidence(item[key], policy) };
   }
   if (item.functionResponse || item.function_response) {
     const key = item.functionResponse ? "functionResponse" : "function_response";
     const response = record(item[key]);
-    const trimmed = compactResultEvidence(response.response, max, preserveStructure);
+    const trimmed = compactResultEvidence(response.response, policy);
     return trimmed === response.response
       ? item
       : { ...item, [key]: { ...response, response: { result: trimmed } } };
@@ -84,8 +119,7 @@ function isCall(value: unknown): boolean {
 
 function prepareHistory(
   body: Body,
-  maxEvidence: number,
-  preserveStructure: boolean
+  policy: ResultEvidencePolicy
 ): { key: string; trimmed: Body[]; groups: Body[][] } {
   // Only remove byte-identical definitions: name collisions can have different schemas.
   if (Array.isArray(body.tools)) {
@@ -104,12 +138,10 @@ function prepareHistory(
       : "messages";
   const entries = Array.isArray(body[key]) ? (body[key] as unknown[]) : [];
   const trimmed = entries.map((entry) => {
-    const item = record(trimResult(entry, maxEvidence, preserveStructure));
+    const item = record(trimResult(entry, policy));
     for (const field of ["content", "parts"])
       if (Array.isArray(item[field]))
-        item[field] = (item[field] as unknown[]).map((part) =>
-          trimResult(part, maxEvidence, preserveStructure)
-        );
+        item[field] = (item[field] as unknown[]).map((part) => trimResult(part, policy));
     return item;
   });
 
@@ -222,8 +254,11 @@ export function compactAgenticBody(
     return { body: source, compacted: false, before, after: before, limit, overLimit: false };
   const body = structuredClone(source);
   const target = Math.floor(limit * (config?.targetRatio ?? 0.72));
-  const maxEvidence = config?.toolResultMaxChars ?? 24_000;
-  const { key, trimmed, groups } = prepareHistory(body, maxEvidence, preserveOrchestrationContext);
+  const { key, trimmed, groups } = prepareHistory(body, {
+    max: config?.toolResultMaxChars ?? 24_000,
+    preserveStructure: preserveOrchestrationContext,
+    compactStructuredText: profileFormat !== undefined,
+  });
   const pinnedUsers = new Set(
     trimmed
       .filter((item) => item.role === "user" && !isResult(item))

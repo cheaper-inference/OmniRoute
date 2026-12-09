@@ -69,7 +69,6 @@
     ".scratch",
     ".agents",
     ".slim",
-    "packages/browser-pool",
-    "packages/claude-code-orchestrator"
+    "packages/browser-pool"
   ]
 }

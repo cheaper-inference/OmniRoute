@@ -3,15 +3,17 @@ import test from "node:test";
 import { ensureDbInitialized, getDbInstance, resetDbInstance } from "../../../src/lib/db/core";
 import { extractUsage } from "../../../open-sse/utils/usageTracking";
 import {
-  activityRetentionCutoff,
   finishOrchestrationActivityRequest,
-  getCallLogOrchestrationActivityId,
-  linkOrchestrationActivityCallLog,
   readOrchestrationActivityForLog,
   readOwnedOrchestrationActivity,
   recordOrchestrationActivityAttempt,
   recordOrchestrationActivityRequest,
 } from "../../../src/lib/db/orchestrationActivity";
+import {
+  activityRetentionCutoff,
+  getCallLogOrchestrationActivityId,
+  linkOrchestrationActivityCallLog,
+} from "../../../src/lib/db/orchestrationActivityLinks";
 import { readActivityUsage } from "../../../src/lib/db/orchestrationActivityUsage";
 
 const ownerId = "activity-owner-a";

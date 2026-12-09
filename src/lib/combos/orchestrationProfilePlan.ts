@@ -18,6 +18,7 @@ import type {
 import { getActiveOrchestrationConnections } from "@/lib/db/providers";
 import { getModelInfo } from "@/sse/services/model";
 import { comboTargetPassesKeyModelPolicy } from "@/sse/handlers/chat/comboTargetKeyPolicy";
+import { comboCheckProvider } from "@/sse/handlers/chat/githubLiveCatalogFilter";
 import { isModelAllowedForKey } from "@/lib/db/apiKeys";
 import { getAdvertisedAntigravityClientEfforts } from "@/sse/services/antigravityClientEffortRouting";
 import {
@@ -171,13 +172,16 @@ function loadPlan(plan: PlanSource, baseComboId: string, aliases: string[]) {
   const names = new Set(byName.keys());
   const combos = new Map<string, ComboView>();
   function visit(name: string, path: string[]) {
-    if (path.includes(name) || path.length > 10 || combos.size >= MAX_CAPTURED_COMBOS) {
+    if (path.includes(name) || path.length > 10) {
+      invalidProfile("The profile plan exceeds the supported Combo nesting or size.");
+    }
+    if (combos.has(name)) return;
+    if (combos.size >= MAX_CAPTURED_COMBOS) {
       invalidProfile("The profile plan exceeds the supported Combo nesting or size.");
     }
     const combo = byName.get(name);
     if (!combo || combo.isActive === false)
       invalidProfile("The plan references an unavailable Combo.");
-    if (combos.has(name)) return;
     const view = projectChatCombo(combo, names);
     combos.set(name, view);
     for (const step of view.models) {
@@ -218,11 +222,26 @@ async function allowedRoute(key: AuthenticatedKey, route: string): Promise<boole
   return !(await validateApiKeyRoutingTarget(ROUTING_REQUEST, key.token, key.metadata, route));
 }
 
-async function resolveLeaf(
+type ModelStep = Extract<ComboStep, { kind: "model" }>;
+
+async function listEligibleLeafConnections(
   key: AuthenticatedKey,
-  step: Extract<ComboStep, { kind: "model" }>,
-  requestedModelStr: string
-) {
+  step: ModelStep,
+  provider: string,
+  advertisedIds?: readonly string[]
+): Promise<string[]> {
+  const restrictions = await resolveScopedConnectionRestrictions(
+    resolveConnectionRestrictions(key.metadata, step, true),
+    key.metadata.allowedQuotas
+  );
+  const available = advertisedIds ?? getActiveOrchestrationConnections(provider);
+  const allowed = restrictions.allowedConnections;
+  return [...new Set(available)].filter(
+    (id) => (!allowed || allowed.includes(id)) && (!step.connectionId || id === step.connectionId)
+  );
+}
+
+async function resolveLeaf(key: AuthenticatedKey, step: ModelStep, requestedModelStr: string) {
   if (
     !(await comboTargetPassesKeyModelPolicy({
       apiKey: key.token,
@@ -240,26 +259,27 @@ async function resolveLeaf(
     model?: string | null;
     resolvedThinkingEffort?: string | null;
   } = await getModelInfo(step.model);
-  const provider = advertised ? "antigravity" : step.providerId || info.provider;
+  const provider = advertised
+    ? "antigravity"
+    : comboCheckProvider(step.model, { provider: info.provider ?? undefined }, step.providerId);
   const model = advertised ? step.model.slice(step.model.indexOf("/") + 1) : info.model;
   if (!provider || !model) return null;
-  const restrictions = await resolveScopedConnectionRestrictions(
-    resolveConnectionRestrictions(key.metadata, step, true),
-    key.metadata.allowedQuotas
+  const connectionIds = await listEligibleLeafConnections(
+    key,
+    step,
+    provider,
+    advertised?.connectionIds
   );
-  const available = advertised?.connectionIds ?? getActiveOrchestrationConnections(provider);
-  const allowed = restrictions.allowedConnections;
-  const connectionIds = [...new Set(available)].filter((id) => !allowed || allowed.includes(id));
   if (!connectionIds.length) return null;
-  const efforts =
-    advertised?.efforts ??
-    profileModelEffortCapabilities({
-      provider,
-      model,
-      resolvedThinkingEffort: info.resolvedThinkingEffort,
-    }).supported ??
-    [];
-  return { provider, model, efforts: [...efforts], connectionIds };
+  const efforts = advertised
+    ? advertised.efforts
+    : (profileModelEffortCapabilities({
+        provider,
+        model,
+        resolvedThinkingEffort: info.resolvedThinkingEffort,
+      }).supported ?? []);
+  const resolvedModelId = !advertised && provider === info.provider ? model : null;
+  return { provider, model, resolvedModelId, efforts: [...efforts], connectionIds };
 }
 
 function commonEfforts(choices: readonly string[][]): string[] {
@@ -280,6 +300,7 @@ async function describeTarget(
       leaf && {
         stepId: step.id,
         route: step.model,
+        resolvedModelId: leaf.resolvedModelId,
         efforts: leaf.efforts,
         connectionIds: leaf.connectionIds,
       }
@@ -296,6 +317,7 @@ async function describeTarget(
   return {
     stepId: step.id,
     route: childRoute,
+    resolvedModelId: null,
     efforts: commonEfforts(available.map((candidate) => candidate.efforts)),
     connectionIds: [...new Set(available.flatMap((candidate) => candidate.connectionIds))],
   };
@@ -370,15 +392,16 @@ function assertRoleAllowed(
 async function readPinnedAlias(key: AuthenticatedKey, plan: CompiledPlan, alias: string) {
   const combo = alias.startsWith("combo/") && plan.combos.get(alias.slice("combo/".length));
   const step = combo && combo.models[0];
-  const orchestration =
-    combo && agenticOrchestrationSchema.safeParse(combo.config?.agenticOrchestration);
+  const orchestration = agenticOrchestrationSchema.safeParse(
+    combo ? combo.config?.agenticOrchestration : undefined
+  );
   if (
     !combo ||
     combo.models.length !== 1 ||
     !step ||
     step.kind !== "model" ||
     !step.connectionId ||
-    (orchestration && orchestration.success && orchestration.data.enabled) ||
+    (orchestration.success && orchestration.data.enabled) ||
     !(await allowedRoute(key, alias))
   ) {
     invalidProfile(
@@ -386,7 +409,9 @@ async function readPinnedAlias(key: AuthenticatedKey, plan: CompiledPlan, alias:
     );
   }
   const leaf = await resolveLeaf(key, step, alias);
-  if (!leaf) invalidProfile("The leaf Combo's pinned account is unavailable.");
+  if (!leaf?.connectionIds.includes(step.connectionId)) {
+    invalidProfile("The leaf Combo's pinned account is unavailable.");
+  }
   return { ...leaf, pin: step.connectionId, stepId: step.id };
 }
 
@@ -416,7 +441,13 @@ async function nativeRoleSettings(
       efforts: leaf.efforts,
       reasoningModes: ["inherit"],
       targets: [
-        { stepId: leaf.stepId, route: alias, efforts: leaf.efforts, connectionIds: [leaf.pin] },
+        {
+          stepId: leaf.stepId,
+          route: alias,
+          resolvedModelId: leaf.resolvedModelId,
+          efforts: leaf.efforts,
+          connectionIds: [leaf.pin],
+        },
       ],
     };
   }
@@ -450,11 +481,7 @@ async function compileGatewayRoles(
   if (reviewer === null) delete roles.reviewer;
   else if (reviewer) roles.reviewer = reviewer;
   const capabilities = await roleCapabilities(key, plan, roles);
-  for (const role of ORCHESTRATION_ROLES) {
-    const configured = roles[role];
-    const choices = capabilities[role];
-    if (configured && choices) assertRoleAllowed(configured, choices);
-  }
+  assertConfiguredRoles(roles, capabilities);
   await assertGatewayChildRoutes(key, plan, settings, roles);
   return roles;
 }
@@ -483,9 +510,21 @@ async function compileNativeRoles(
 }
 
 function collectAliases(settings?: Partial<Settings>): string[] {
-  const aliases = Object.values(settings?.nativeRoleAliases ?? {});
-  if (settings?.childRouting?.mode === "configured-leaf") aliases.push(settings.childRouting.alias);
-  return aliases;
+  if (
+    settings?.ownerMode === "native" ||
+    settings?.childRouting?.mode === "explicit-role-aliases"
+  ) {
+    return Object.values(settings.nativeRoleAliases ?? {});
+  }
+  return settings?.childRouting?.mode === "configured-leaf" ? [settings.childRouting.alias] : [];
+}
+
+function assertConfiguredRoles(roles: Settings["roles"], capabilities: ProfileCapabilities): void {
+  for (const role of ORCHESTRATION_ROLES) {
+    const configured = roles[role];
+    const choices = capabilities[role];
+    if (configured && choices) assertRoleAllowed(configured, choices);
+  }
 }
 
 export async function getOrchestrationPlanCapabilities(
@@ -500,7 +539,10 @@ export async function getOrchestrationPlanCapabilities(
   if (current?.ownerMode === "native") {
     return (await nativeRoleSettings(key, plan, current.nativeRoleAliases)).capabilities;
   }
-  return roleCapabilities(key, plan, current?.roles ?? getConfiguredRoles(plan.root));
+  const roles = current?.roles ?? getConfiguredRoles(plan.root);
+  const capabilities = await roleCapabilities(key, plan, roles);
+  if (current) assertConfiguredRoles(roles, capabilities);
+  return capabilities;
 }
 
 export async function compileOrchestrationProfile(

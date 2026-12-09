@@ -293,11 +293,10 @@ export function replacePinnedProfileReferences(
     return current;
   const { root, nested } = bound.profile.comboSnapshot;
   const pinned = new Map([root, ...nested].map((combo) => [combo.id, combo]));
-  return current.map((combo) => {
+  return current.flatMap((combo) => {
     const snapshot = combo.id ? pinned.get(combo.id) : undefined;
-    return snapshot && combo.isActive !== false
-      ? { ...combo, ...snapshot, routes: undefined }
-      : combo;
+    if (!snapshot) return [combo];
+    return combo.isActive === false ? [] : [{ ...combo, ...snapshot, routes: undefined }];
   });
 }
 

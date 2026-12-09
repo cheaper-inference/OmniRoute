@@ -24,6 +24,7 @@ import { jevInstructionsSchema } from "@omniroute/open-sse/services/combo/jevIns
 import { decisionRoutingConfigSchema } from "@omniroute/open-sse/services/decision/schema.ts";
 import {
   agenticOrchestrationSchema,
+  comboStepIdSchema,
   getOrchestrationPlanIssue,
   hasExplicitOrchestration,
 } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
@@ -31,7 +32,7 @@ import {
 // ──── Combo Schemas ────
 
 export const comboStepMetaSchema = {
-  id: z.string().trim().min(1).max(200).optional(),
+  id: comboStepIdSchema.optional(),
   weight: z.number().min(0).max(100).optional().default(0),
   label: z.string().trim().min(1).max(200).optional(),
   fallbackOnlyOnQuotaExhaustion: z.boolean().optional(),

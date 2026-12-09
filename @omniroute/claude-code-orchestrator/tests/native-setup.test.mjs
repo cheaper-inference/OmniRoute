@@ -38,7 +38,8 @@ function fixture(t) {
               targets: [
                 {
                   stepId: `step-${role}`,
-                  route: "antigravity/claude-opus-4-6",
+                  route: `combo/cc-${role}`,
+                  resolvedModelId: "claude-opus-4-6",
                   connectionIds: [`account-${role}`],
                   efforts: ["medium", "high"],
                 },
@@ -74,7 +75,7 @@ function fixture(t) {
       env: { PATH: process.env.PATH, CLAUDE_CONFIG_DIR: config, ...overrides },
       timeout: 10_000,
     });
-  return { project, managed, run };
+  return { project, managed, profile, run };
 }
 
 test("writes three separately routed role definitions and owns only the overlay and agent files", (t) => {
@@ -89,6 +90,7 @@ test("writes three separately routed role definitions and owns only the overlay 
   assert.equal(installed.status, 0, installed.stderr);
   assert.equal(readFileSync(setting, "utf8"), '{"model":"another-project-route"}\n');
   const overlay = JSON.parse(readFileSync(join(path, "omniroute-native", "settings.json"), "utf8"));
+  assert.equal(overlay.worktree.baseRef, "head");
   assert.deepEqual(
     overlay.modelPicker.options.map(({ model, behavesAs }) => [model, behavesAs]),
     roles.map((role) => [`combo/cc-${role}`, "claude-opus-4-6"])
@@ -135,4 +137,28 @@ test("refuses to overwrite an existing agent definition", (t) => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /existing or edited/);
   assert.equal(readFileSync(path, "utf8"), "user definition\n");
+});
+
+test("requires a trusted resolved model for an exact native alias capability mapping", (t) => {
+  const { project, profile, run } = fixture(t);
+  const report = JSON.parse(readFileSync(profile, "utf8"));
+  const planner = report.capabilities.roles.planner.targets[0];
+  const options = ["--verified-alias-capabilities"];
+  planner.resolvedModelId = "claude-sonnet-4-6";
+  writeFileSync(profile, JSON.stringify(report));
+  const mismatch = run("install", options);
+  assert.equal(mismatch.status, 1);
+  assert.match(mismatch.stderr, /exact Claude model ID/);
+  planner.resolvedModelId = null;
+  writeFileSync(profile, JSON.stringify(report));
+  const unresolved = run("install", options);
+  assert.equal(unresolved.status, 1);
+  assert.match(unresolved.stderr, /exact Claude model ID/);
+  planner.resolvedModelId = "claude-opus-4-6";
+  planner.route = "combo/unrelated";
+  writeFileSync(profile, JSON.stringify(report));
+  const wrongRoute = run("install", options);
+  assert.equal(wrongRoute.status, 1);
+  assert.match(wrongRoute.stderr, /authorized pinned target/);
+  assert(!existsSync(join(project, ".claude", "agents")));
 });

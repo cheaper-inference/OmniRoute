@@ -1,5 +1,6 @@
 import { OrchestrationLimitError } from "../services/orchestrationLimitError.ts";
-import { selectHttpResponse } from "../utils/providerHttpAttempts.ts";
+import { markDefinitelyUnsentProviderResponse } from "../services/providerDispatchEvidence.ts";
+import { retainHttpResponse, selectHttpResponse } from "../utils/providerHttpAttempts.ts";
 import crypto, { randomUUID } from "crypto";
 import { isAntigravityPreResponseTimeout } from "../services/antigravityTimeout.ts";
 import {
@@ -1386,6 +1387,7 @@ export class AntigravityExecutor extends BaseExecutor {
         headers: [["Content-Type", "application/json"]],
       });
 
+      retainHttpResponse(response, syntheticResponse);
       return {
         response: syntheticResponse,
         upstreamHttpSelection: selectHttpResponse(response),
@@ -1581,8 +1583,10 @@ export class AntigravityExecutor extends BaseExecutor {
             "AG_429_BUDGET",
             `Not resending a request Antigravity refused with 429 (repeat ${activeRefusal.strikes}, ${Math.ceil(activeRefusal.remainingMs / 1000)}s left) — answered locally`
           );
+          const response = buildAntigravityRefusalReplayResponse(activeRefusal);
+          if (physicalSendCounter.value === 0) markDefinitelyUnsentProviderResponse(response);
           return {
-            response: buildAntigravityRefusalReplayResponse(activeRefusal),
+            response,
             url,
             headers,
             transformedBody,

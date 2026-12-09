@@ -1,7 +1,7 @@
 import { validateBuyerCostMicro } from "@omniroute/open-sse/utils/buyerCostMicro.ts";
 import { currentOrchestrationInvocationId } from "@omniroute/open-sse/services/orchestrationRequest.ts";
 import { recordOrchestrationCallLog } from "@omniroute/open-sse/services/combo/orchestrationLogLink.ts";
-import { linkOrchestrationActivityCallLog } from "../db/orchestrationActivity";
+import { linkOrchestrationActivityCallLog } from "../db/orchestrationActivityLinks";
 import * as usageEvidence from "./storedUsageEvidence";
 import {
   parseUpstreamHttp,

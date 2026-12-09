@@ -730,6 +730,7 @@ export async function tryEmbedLongRetryAfter(
       status: response.status,
       headers: response.headers,
     });
+    retainHttpResponse(response, modifiedResponse);
     return {
       response: modifiedResponse,
       upstreamHttpSelection: selectHttpResponse(response),
@@ -761,12 +762,14 @@ async function buildUpstreamErrorResult(
     response.headers
   );
   const upstreamDiagnostic = projectAntigravityValidationDiagnostic(response.status, rawBody);
+  const sanitizedResponse = new Response(JSON.stringify(errorBody), {
+    status: response.status,
+    headers: { "Content-Type": "application/json" },
+  });
+  retainHttpResponse(response, sanitizedResponse);
   return {
     upstreamHttpSelection: selectHttpResponse(response),
-    response: new Response(JSON.stringify(errorBody), {
-      status: response.status,
-      headers: { "Content-Type": "application/json" },
-    }),
+    response: sanitizedResponse,
     url,
     headers: finalHeaders,
     transformedBody,
@@ -890,6 +893,7 @@ async function buildStreamingExecuteOnceResult(
       statusText: response.statusText,
       headers: response.headers,
     });
+    retainHttpResponse(response, tappedResponse);
     return {
       response: tappedResponse,
       upstreamHttpSelection: selectHttpResponse(response),

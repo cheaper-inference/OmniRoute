@@ -6,8 +6,8 @@ import type {
   OrchestrationActivityQuery,
   OrchestrationActivitySnapshot,
 } from "@omniroute/open-sse/services/orchestrationActivityTypes.ts";
-import { resolveCallLogRetentionDays } from "@/lib/usage/callLogRetention";
 import { getDbInstance, isBuildPhase, isCloud } from "./core";
+import { activityRetentionCutoff } from "./orchestrationActivityLinks";
 import {
   activityRef,
   createActivityRequest,
@@ -40,11 +40,6 @@ type ActivitySelection = {
 
 const MAX_REQUEST_PAGE = 30;
 const MAX_ATTEMPT_PAGE = 200;
-const DAY_MS = 86_400_000;
-
-export function activityRetentionCutoff(now: number): number {
-  return now - resolveCallLogRetentionDays() * DAY_MS;
-}
 
 export function recordOrchestrationActivityRequest(input: ActivityRequestStart): void {
   if (isCloud || isBuildPhase || input.noLog) return;
@@ -124,39 +119,6 @@ export function recordOrchestrationActivityAttempt(input: ActivityAttemptObserva
       JSON.stringify(attempt)
     );
   })();
-}
-
-export function linkOrchestrationActivityCallLog(
-  callLogId: string,
-  requestId: string,
-  ownerId: string
-): void {
-  if (isCloud || isBuildPhase) return;
-  getDbInstance()
-    .prepare(
-      `INSERT OR IGNORE INTO orchestration_activity_call_logs (call_log_id, request_id)
-       SELECT logs.id, activity.request_id FROM orchestration_activity_requests AS activity
-       JOIN call_logs AS logs ON logs.id = ?
-       WHERE activity.request_id = ? AND activity.owner_id = ?`
-    )
-    .run(callLogId, requestId, ownerId);
-}
-
-export function getCallLogOrchestrationActivityId(callLogId: string): string | undefined {
-  if (isCloud || isBuildPhase) return undefined;
-  try {
-    const row = getDbInstance()
-      .prepare(
-        `SELECT a.request_id FROM orchestration_activity_call_logs l
-       JOIN orchestration_activity_requests a ON a.request_id = l.request_id
-       WHERE l.call_log_id = ? AND a.started_at >= ?`
-      )
-      .get(callLogId, activityRetentionCutoff(Date.now())) as
-      Pick<RequestRow, "request_id"> | undefined;
-    return row?.request_id;
-  } catch {
-    return undefined;
-  }
 }
 
 function readRequest(db: ActivityDb, requestId: string, oldest: number): RequestRow | undefined {

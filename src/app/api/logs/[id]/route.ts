@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { getCallLogOrchestrationTraceId } from "@omniroute/open-sse/services/combo/orchestrationLogLink.ts";
-import { getCallLogOrchestrationActivityId } from "@/lib/db/orchestrationActivity";
+import { getCallLogOrchestrationActivityId } from "@/lib/db/orchestrationActivityLinks";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { sanitizeErrorFramesFromLogChunks } from "@/lib/logPayloads";
 import { getCallLogById } from "@/lib/usageDb";

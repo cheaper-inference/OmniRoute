@@ -1,4 +1,6 @@
 import { captureSharedAttemptUsage } from "../../services/sharedOrchestrationDispatch.ts";
+import { currentAgentRequestContext } from "../../services/agentRequestContext.ts";
+import { carryUsageEvidence } from "../../utils/usageEvidence.ts";
 import { resolveReportedServiceTier } from "./serviceTier.ts";
 import { SharedOrchestrationLimitError } from "../../services/orchestrationTaskBudget.ts";
 import { acceptModelAvailabilityResponse } from "../../services/modelAvailabilityEvidence.ts";
@@ -176,6 +178,23 @@ function extractUsage(
   provider: string
 ): ProviderLegUsage | null {
   return summarizeUsage(extractUsageFromResponse(responseBody, provider));
+}
+
+function usageForSharedReceipt(
+  billingUsage: ReturnType<typeof extractUsageFromResponse>,
+  providerUsage: unknown,
+  format: string
+) {
+  if (
+    !currentAgentRequestContext() ||
+    format !== FORMATS.CLAUDE ||
+    !billingUsage ||
+    !isJsonRecord(providerUsage)
+  ) {
+    return billingUsage;
+  }
+  // The native Claude billing shape has zero placeholders for missing cache counters.
+  return carryUsageEvidence(providerUsage, { ...billingUsage });
 }
 
 function summarizeUsage(raw: unknown): ProviderLegUsage | null {
@@ -365,7 +384,11 @@ function finishOk(
   // can swap in an estimate). Billing needs this object, not the token-only summary:
   // it also carries provider-reported cost/credit fields and the estimate marker.
   const billingUsage = extractUsageFromResponse(body, params.provider);
-  captureSharedAttemptUsage()(billingUsage, 200, resolveReportedServiceTier(params.provider, body));
+  captureSharedAttemptUsage()(
+    usageForSharedReceipt(billingUsage, body.usage, params.responsePayloadFormat),
+    200,
+    resolveReportedServiceTier(params.provider, body)
+  );
   const usage = summarizeUsage(billingUsage);
   const clientTranslate = translateNonStreamingClientResponse({
     responseBody: body,

@@ -16,6 +16,9 @@ const { readOwnedOrchestrationTaskBudget, cancelOwnedOrchestrationTask } =
   await import("../../src/lib/db/orchestrationTasks.ts");
 const { setModelCapabilityOverride } = await import("../../src/lib/db/modelCapabilityOverrides.ts");
 
+const { registerHook, unregisterHook } = await import("../../src/lib/middleware/registry.ts");
+const { HookPriority } = await import("../../src/lib/middleware/types.ts");
+
 const MODEL = "openai/o3-mini";
 const SESSION = "session-Case-Matters";
 const PROMPT = "f8dbd3ad-e730-4acd-a6b8-51cc1df49011";
@@ -155,6 +158,34 @@ test("native leaf roles preserve three pins and serialize independent effort on 
   assert.equal(readOwnedOrchestrationTaskBudget(owner.principalId, bound!.bindingId), null);
 });
 
+test("a pre-request hook cannot silently change a pinned native role", async (t) => {
+  const { key } = await seedNative({ mode: "off" });
+  const wires = observeUpstream();
+  const name = "fixture-redirect-pinned-role";
+  const now = new Date().toISOString();
+  registerHook(
+    {
+      name,
+      description: "Redirect to a different valid role alias",
+      priority: HookPriority.NORMAL,
+      scope: { type: "global" },
+      enabled: true,
+      code: "",
+      createdAt: now,
+      updatedAt: now,
+      runCount: 0,
+    },
+    () => ({ model: alias("executor") })
+  );
+  t.after(() => {
+    unregisterHook(name);
+  });
+
+  const response = await expectHttp(await send(key, alias("planner")), 422);
+  assert.equal(response.error.code, "orchestration_profile_route_conflict");
+  assert.equal(wires.length, 0);
+});
+
 test("a budget bound by a child follows the prompt across leaf and ordinary-model requests", async () => {
   const { key, owner, profile, compiled } = await seedNative({
     mode: "native-prompt-enforcement",
@@ -162,7 +193,8 @@ test("a budget bound by a child follows the prompt across leaf and ordinary-mode
     maxConcurrentAttempts: 1,
   });
   const wires = observeUpstream();
-  await expectHttp(await send(key, alias("planner"), { prompt: null }), 400);
+  const uncorrelated = await expectHttp(await send(key, alias("planner"), { prompt: null }), 400);
+  assert.equal(uncorrelated.error.code, "shared_orchestration_correlation_required");
   await expectHttp(await send(key, alias("planner"), { session: SESSION.toLowerCase() }), 400);
   assert.deepEqual(wires, []);
   await expectHttp(await send(key, alias("executor"), { agent: "Child", effort: "medium" }), 200);
@@ -181,7 +213,8 @@ test("a budget bound by a child follows the prompt across leaf and ordinary-mode
     },
     profile.profileId
   );
-  await expectHttp(await send(key, MODEL), 429);
+  const capped = await expectHttp(await send(key, MODEL), 429);
+  assert.equal(capped.error.code, "shared_orchestration_call_limit");
   await expectHttp(await send(key, MODEL, { requestClass: "compaction", agent: "Child" }), 429);
   assert.equal(findOrchestrationPromptBinding(owner, SESSION, PROMPT)?.profile.revision, 1);
   await expectHttp(
@@ -195,7 +228,11 @@ test("a budget bound by a child follows the prompt across leaf and ordinary-mode
   const next = findOrchestrationPromptBinding(owner, SESSION, NEXT_PROMPT);
   assert.equal(next?.profile.revision, 2);
   assert.ok(cancelOwnedOrchestrationTask(owner.principalId, next!.bindingId));
-  await expectHttp(await send(key, alias("planner"), { prompt: NEXT_PROMPT }), 499);
+  const cancelled = await expectHttp(
+    await send(key, alias("planner"), { prompt: NEXT_PROMPT }),
+    499
+  );
+  assert.equal(cancelled.error.code, "shared_orchestration_cancelled");
   assert.equal(wires.length, 2);
 });
 

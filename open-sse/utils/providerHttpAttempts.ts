@@ -17,6 +17,7 @@ export type HttpAttemptMetadata = Pick<
 > & {
   retryReason?: HttpAttemptRecord["retryReason"];
   serializedEffort?: SerializedProfileEffort | null;
+  wireMaxOutputTokens?: number;
 };
 export type HttpAttemptRef = Readonly<{ groupId: string; record: Readonly<HttpAttemptRecord> }>;
 export type HttpAttemptSelection = { current: HttpAttemptRef | null };

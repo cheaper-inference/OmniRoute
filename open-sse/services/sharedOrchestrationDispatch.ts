@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { deriveUsageEvidence, usableTokenCounter } from "../utils/usageEvidence.ts";
 import { inheritModelAvailabilityEvidence } from "./modelAvailabilityResponse.ts";
+import { isDefinitelyUnsentProviderResponse } from "./providerDispatchEvidence.ts";
 import { randomUUID } from "node:crypto";
 import {
   currentAgentRequestContext,
@@ -20,6 +21,7 @@ type Destination = {
   model: string;
   connectionId?: string | null;
   serializedEffort?: SerializedProfileEffort | null;
+  wireMaxOutputTokens?: number;
 };
 
 type DispatchMetadata = Destination & {
@@ -189,7 +191,8 @@ function finish(
   scope: Scope,
   attempt: Attempt,
   outcome: "completed" | "failed" | "canceled" | "deadline",
-  status?: number
+  status?: number,
+  trustedLocalRefusal = false
 ): void {
   if (attempt.ended) return;
   attempt.ended = true;
@@ -201,6 +204,7 @@ function finish(
         outcome,
         status,
         definitelyUnsent: !attempt.marked,
+        trustedLocalRefusal,
       });
     }
   } catch (error) {
@@ -211,7 +215,7 @@ function finish(
     endedAt: Date.now(),
     status: status ?? null,
     outcome,
-    reservationState: attempt.marked ? "settled" : "released-unsent",
+    reservationState: attempt.marked && !trustedLocalRefusal ? "settled" : "released-unsent",
   });
 }
 
@@ -290,6 +294,10 @@ function resolveDispatchedResponse<T extends Response | { response: Response }>(
   result: T
 ): T {
   const response = result instanceof Response ? result : result.response;
+  if (scope.observedSends === 0 && isDefinitelyUnsentProviderResponse(response)) {
+    finish(scope, scope.initial, "failed", response.status, true);
+    return result;
+  }
   const tracked = byResponse.get(response);
   const selected =
     tracked ?? (scope.observedSends <= 1 ? (scope.latest ?? scope.initial) : undefined);
@@ -356,7 +364,11 @@ async function prepareWireAttempt(scope: Scope, destination: Destination): Promi
   const changed =
     destination.provider !== attempt.destination.provider ||
     destination.model !== attempt.destination.model;
-  if (changed && admission && admission.maxEstimatedCostUsd !== null) {
+  if (
+    admission &&
+    admission.maxEstimatedCostUsd !== null &&
+    (changed || destination.wireMaxOutputTokens !== undefined)
+  ) {
     const estimate = await scope.pricing.estimate(destination);
     if (attempt.lease) admission.reprice(attempt.lease, estimate);
     if (estimate !== null)

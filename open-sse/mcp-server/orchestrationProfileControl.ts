@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { z } from "zod";
 import { hasMcpHttpAuthContext } from "./httpAuthContext.ts";
 import { logToolCall } from "./audit.ts";
+import { toSafeMcpErrorMessage } from "./errorMessage.ts";
 import { recordToolScopes } from "./scopeToolsList.ts";
 import {
   orchestrationBindSessionTool,
@@ -54,13 +55,15 @@ function denied(extra: Extra, requiredScope: string): boolean {
 }
 
 function errorResult(error: unknown) {
+  const fallback = "The orchestration control operation is unavailable.";
   const safe =
     error instanceof McpOrchestrationControlError
-      ? { code: error.code, message: error.message, currentRevision: error.currentRevision }
-      : {
-          code: "orchestration_control_unavailable",
-          message: "The orchestration control operation is unavailable.",
-        };
+      ? {
+          code: error.code,
+          message: toSafeMcpErrorMessage(error, fallback),
+          currentRevision: error.currentRevision,
+        }
+      : { code: "orchestration_control_unavailable", message: fallback };
   return {
     isError: true,
     content: [{ type: "text" as const, text: JSON.stringify(safe) }],

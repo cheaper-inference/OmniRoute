@@ -2,6 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { OrchestrationLimitError } from "../../open-sse/services/orchestrationLimitError.ts";
 import {
+  createPreparedRequestLogger,
+  runWithCapture,
+} from "../../open-sse/utils/providerRequestLogging.ts";
+import {
+  observeProviderHttpSend,
+  selectHttpResponse,
+} from "../../open-sse/utils/providerHttpAttempts.ts";
+import {
   bindAgentRequestContext,
   runWithAgentRequestContext,
 } from "../../open-sse/services/agentRequestContext.ts";
@@ -277,4 +285,56 @@ test("a gateway admission failure during a credit retry is not reported as exhau
     ),
     (error) => error === failure
   );
+});
+
+test("the credits retry’s replacement Response retains the selected physical send", async (t) => {
+  const capture = createPreparedRequestLogger(
+    { logTargetRequest() {} },
+    {
+      id: "credit-selection-fixture",
+      model: "gemini-4-neon-low",
+      provider: "antigravity",
+      connectionId: "fixture-account",
+    }
+  );
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(
+        'data: {"response":{"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}]}}\n\n',
+        { status: 200, headers: { "Content-Type": "text/event-stream" } }
+      )
+  );
+
+  await runWithCapture(capture, async () => {
+    await observeProviderHttpSend(
+      {
+        provider: "antigravity",
+        model: "gemini-4-neon-low",
+        connectionId: "fixture-account",
+        endpoint: "antigravity_generate",
+      },
+      async () => new Response(null, { status: 429 })
+    );
+    const retry = await tryCreditsRetry(
+      "antigravity",
+      "https://cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse",
+      { "Content-Type": "application/json" },
+      { model: "gemini-4-neon-low", request: { contents: [] } },
+      { projectId: "fixture-project", connectionId: "fixture-account" },
+      false,
+      null,
+      { debug() {}, info() {}, warn() {}, error() {} },
+      "fixture-account",
+      () => {},
+      { value: 1 },
+      "credit-selection-fixture"
+    );
+    assert.ok(retry);
+    const selection = selectHttpResponse(retry.response);
+    assert.equal(selection?.current?.record.ordinal, 2);
+    assert.equal(selection?.current?.record.id, retry.upstreamHttpSelection?.current?.record.id);
+    assert.match(await retry.response.text(), /"text":"ok"/);
+  });
 });

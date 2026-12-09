@@ -18,9 +18,11 @@ const reasoningSchema = z.discriminatedUnion("mode", [
 
 export type OrchestrationReasoning = z.infer<typeof reasoningSchema>;
 
+export const comboStepIdSchema = z.string().trim().min(1).max(200);
+
 const roleSchema = z.strictObject({
   targetStepIds: z
-    .array(z.string().trim().min(1).max(200))
+    .array(comboStepIdSchema)
     .min(1)
     .max(16)
     .refine((ids) => new Set(ids).size === ids.length, "A role cannot reference a step twice"),

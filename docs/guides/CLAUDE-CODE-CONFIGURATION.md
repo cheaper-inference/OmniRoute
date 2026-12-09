@@ -49,8 +49,8 @@ orchestration scopes you need.
 | `cancel:orchestration-scope`  | Cancel an explicitly chosen scope you own           |
 
 Add an entry to your [Claude Code MCP configuration](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json).
-Keep existing server entries and use an environment variable supplied by your
-normal secret store.
+Keep existing server entries. The example uses a shell-provided key for this
+MCP entry.
 
 ```json
 {
@@ -66,20 +66,24 @@ normal secret store.
 }
 ```
 
-The same `OMNIROUTE_PROFILE_KEY` value goes into `ANTHROPIC_AUTH_TOKEN` for
-inference. Claude Code deliberately does not expand `ANTHROPIC_AUTH_TOKEN`
-itself into a remote MCP header. Keep both values out of profile exports,
-launch arguments, settings files, and logs. Check the connection in `/mcp`.
+Use the same key for both transports. The launch example below uses one
+value for the MCP entry and for `ANTHROPIC_AUTH_TOKEN`. Claude Code keeps its
+inference credential out of remote MCP header expansion. Keep the key out of
+profile exports, launch arguments, settings files, and logs. Check the
+connection in `/mcp`.
 
 Launch from your project in PowerShell 7 with the checkout path and gateway root
 set for your machine.
 
 ```powershell
 $Repo = 'G:\Program Files\Portable\Scripts\OmniRoute'
-$Plugin = Join-Path $Repo 'packages/claude-code-orchestrator'
+$Plugin = Join-Path $Repo '@omniroute/claude-code-orchestrator'
 $env:OMNIROUTE_GATEWAY_ROOT = 'https://gateway.example.com:20128'
 $env:ANTHROPIC_BASE_URL = $env:OMNIROUTE_GATEWAY_ROOT
-$env:ANTHROPIC_AUTH_TOKEN = $env:OMNIROUTE_PROFILE_KEY
+$ProfileKey = Read-Host -Prompt 'OmniRoute profile key' -MaskInput
+$env:OMNIROUTE_PROFILE_KEY = $ProfileKey
+$env:ANTHROPIC_AUTH_TOKEN = $ProfileKey
+Remove-Variable -Name ProfileKey
 $env:CLAUDE_CODE_GATEWAY_HINT_HEADERS = '1'
 claude --plugin-dir $Plugin
 ```
@@ -119,9 +123,9 @@ Add a `nativeSetup` object to the report, with one entry for each role. Each
 entry needs an `effort` that the selected target advertises. Use `high`,
 `medium`, and `high` only if they are supported for your planner, executor,
 and reviewer. Optionally set `behavesAs` to the exact official Claude model
-ID the route actually serves. Check the model's context limit, thinking,
-tools, structured output and effort through the deployed translation path
-before supplying the mapping. The config keeps each Combo alias on the wire.
+ID shown in the selected target’s `resolvedModelId` field. Check the model's
+context limit, thinking, tools, structured output, and effort through the
+deployed translation path before supplying the mapping. The config keeps each Combo alias on the wire.
 A route without a verified compatible model mapping can omit native effort.
 Use a gateway effort profile when that route supports effort only through the
 gateway.
@@ -157,8 +161,8 @@ In Claude Code, select the planner alias with `/model` and set its effort with
 `/effort`. Run `/omni-orchestrator mode native <profile-id>` to associate this
 session with the profile, then `/omniroute:native-orchestrator` with your task.
 The workflow plans up to three disjoint scopes, launches workers in separate
-worktrees, collects their checks, and lets a read-only reviewer request one
-correction pass. It leaves the worktree changes for you to inspect and merge.
+worktrees at the current checkout’s committed HEAD, collects their checks,
+and lets a read-only reviewer request one correction pass. It leaves the worktree changes for you to inspect and merge.
 The reviewer receives only Read, Grep, and Glob. Agent definitions use the
 existing Claude Code sandbox and permissions.
 

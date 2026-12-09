@@ -287,6 +287,88 @@ test("reservation repricing, lease release and cumulative settlement are indepen
   assert.throws(() => shared.reserve(attempt("third", 0)), failsWith("call_limit"));
 });
 
+test("only a trusted local refusal can release a marked attempt", (t) => {
+  const store = fixture(t);
+  const shared = createSharedOrchestrationAdmission(
+    store.input({ ...POLICY, maxUpstreamCalls: 1, maxEstimatedCostUsd: 0.1 }),
+    store.options
+  );
+  assert.ok(shared);
+
+  const refused = shared.reserve(attempt("local-refusal", 0.04));
+  shared.beginSend(refused);
+  shared.finish(refused, { outcome: "failed", status: 429, trustedLocalRefusal: true });
+  assert.equal(store.summary()?.attemptsConsumed, 0);
+  assert.equal(store.summary()?.outstandingEstimateUsd, 0);
+  assert.equal(store.summary()?.activeLeases, 0);
+  shared.finish(refused, { outcome: "failed" });
+  shared.reconcile(refused, { costUsd: 0.09 });
+  assert.equal(store.summary()?.knownCostUsd, 0);
+  assert.throws(() => shared.beginSend(refused), failsWith("stale_lease"));
+
+  const unproven = shared.reserve(attempt("unproven", 0.04));
+  shared.beginSend(unproven);
+  shared.finish(unproven, { outcome: "failed", status: 429, definitelyUnsent: true });
+  shared.finish(unproven, { outcome: "failed", trustedLocalRefusal: true });
+  assert.equal(store.summary()?.attemptsConsumed, 1);
+  assert.equal(store.summary()?.outstandingEstimateUsd, 0.04);
+  assert.equal(store.summary()?.activeLeases, 0);
+  assert.throws(() => shared.reserve(attempt("replay", 0)), failsWith("call_limit"));
+});
+
+test("a local refusal cannot refund an attempt with recorded provider cost", (t) => {
+  const store = fixture(t);
+  const shared = createSharedOrchestrationAdmission(store.input(), store.options);
+  assert.ok(shared);
+  const billed = shared.reserve(attempt("billed", 0.04));
+  shared.beginSend(billed);
+  shared.reconcile(billed, { costUsd: 0.05 });
+  shared.finish(billed, { outcome: "failed", status: 429, trustedLocalRefusal: true });
+  assert.equal(store.summary()?.attemptsConsumed, 1);
+  assert.equal(store.summary()?.knownCostUsd, 0.05);
+  assert.equal(store.summary()?.activeLeases, 0);
+});
+
+for (const alreadyMarked of [false, true]) {
+  const checkpoint = alreadyMarked ? "first HTTP observation" : "adapter checkpoint";
+  test(`higher settled cost blocks the ${checkpoint}`, (t) => {
+    const store = fixture(t);
+    const input = store.input({ ...POLICY, maxEstimatedCostUsd: 0.1 });
+    const firstWorker = createSharedOrchestrationAdmission(input, store.options);
+    const peerDb = openDb(store.filename);
+    t.after(() => {
+      if (peerDb.open) peerDb.close();
+    });
+    const secondWorker = createSharedOrchestrationAdmission(input, {
+      ...store.options,
+      database: () => peerDb,
+    });
+    assert.ok(firstWorker && secondWorker);
+
+    const first = firstWorker.reserve(attempt("first", 0.02));
+    firstWorker.beginSend(first);
+    const queued = secondWorker.reserve(attempt("queued", 0.04));
+    if (alreadyMarked) secondWorker.beginSend(queued);
+
+    firstWorker.finish(first, { outcome: "completed", status: 200 });
+    firstWorker.reconcile(first, { costUsd: 0.07 });
+    assert.throws(() => secondWorker.beginSend(queued), failsWith("cost_limit"));
+    secondWorker.finish(queued, { outcome: "failed", definitelyUnsent: true });
+
+    assert.equal(store.summary()?.attemptsConsumed, alreadyMarked ? 2 : 1);
+    assert.equal(store.summary()?.attemptsReserved, 0);
+    assert.equal(store.summary()?.activeLeases, 0);
+    assert.equal(store.summary()?.knownCostUsd, 0.07);
+    assert.equal(store.summary()?.outstandingEstimateUsd, alreadyMarked ? 0.04 : 0);
+    if (alreadyMarked) {
+      assert.throws(() => secondWorker.reserve(attempt("next", 0)), failsWith("cost_limit"));
+    } else {
+      const next = secondWorker.reserve(attempt("next", 0.03));
+      secondWorker.beginSend(next);
+    }
+  });
+}
+
 test("owner-scoped cancellation fences another connection and survives reinitialization", (t) => {
   const store = fixture(t);
   const input = store.input();

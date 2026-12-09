@@ -555,3 +555,69 @@ test("restatement without an upstream Retry-After applies its synthetic delay in
   assert.equal(waits.internalMs, 60_000, "the rule's synthetic delay replaces the internal wait");
   assert.equal(waits.clientHeader, "60");
 });
+
+test("a credential refresh cannot send again after the shared scope refuses admission", async () => {
+  const { bindAgentRequestContext, runWithAgentRequestContext } =
+    await import("../../open-sse/services/agentRequestContext.ts");
+  const { SharedOrchestrationLimitError } =
+    await import("../../open-sse/services/orchestrationTaskBudget.ts");
+  const f = await fixture();
+  let replayed = false;
+  try {
+    await assert.rejects(
+      runWithAgentRequestContext(() => {
+        bindAgentRequestContext({
+          profileId: "profile",
+          profileRevision: 1,
+          ownerMode: "gateway",
+          scopeId: "binding",
+          namespaceRef: "namespace",
+          conversationRef: "conversation",
+          actorRef: "actor",
+          parentActorRef: null,
+          requestId: "request",
+          requestedRoute: "route",
+          requestClass: "main",
+          admission: {
+            scopeId: "binding",
+            mode: "native-prompt-enforcement",
+            deadlineAt: null,
+            maxEstimatedCostUsd: null,
+            reserve() {
+              throw new SharedOrchestrationLimitError(
+                429,
+                "shared_orchestration_call_limit",
+                "Prompt cap reached"
+              );
+            },
+            reprice() {},
+            beginSend() {},
+            finish() {},
+            reconcile() {},
+            checkAndRenew() {},
+          },
+        });
+        return runStreamingResponse({
+          ...f.deps,
+          executeProviderRequest: () =>
+            runWithCapture(f.capture, () => f.send("expired", new Response(null, { status: 403 }))),
+          getExecutionCredentials: () => f.deps.credentials,
+          getExecutorClientHeaders: () => ({}),
+          buildUpstreamHeadersForExecute: () => ({}),
+          resilienceSettings: { tokenRefreshBreaker: { scope: "connection" } },
+          executor: {
+            refreshCredentials: async () => ({ accessToken: "refreshed-token" }),
+            execute: async () => {
+              replayed = true;
+              return f.send("unexpected", jsonResponse(200));
+            },
+          },
+        });
+      }),
+      /Prompt cap reached/
+    );
+    assert.equal(replayed, false);
+  } finally {
+    f.cleanup();
+  }
+});

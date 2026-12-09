@@ -11,7 +11,7 @@ import { currentAgentRequestContext } from "../services/agentRequestContext.ts";
 import {
   applyProfileEffort,
   ProfileEffortConflict,
-  readProfileCallerEffort,
+  readProfileCallerReasoning,
   resolveProfileEffort,
   type ProfileEffortResolution,
 } from "../services/orchestration/profileEffort.ts";
@@ -621,7 +621,7 @@ async function handleChatCoreInner({
   const orchestrationScope = orchestrationCacheScope();
   const agentProfile = currentAgentRequestContext();
   const profilePhase = agentProfile ? currentOrchestrationPhase() : undefined;
-  const profileCallerEffort = agentProfile ? readProfileCallerEffort(body) : null;
+  const profileCaller = agentProfile ? readProfileCallerReasoning(body) : null;
   let profileEffort: ProfileEffortResolution | undefined;
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
@@ -1025,8 +1025,10 @@ async function handleChatCoreInner({
           defaultThinkingEffort,
         },
         profilePhase?.profileReasoning ?? null,
-        profileCallerEffort,
-        policyEffort
+        profileCaller?.effort ?? null,
+        policyEffort,
+        profileCaller?.nativeThinkingDisabled &&
+          sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
       );
       const resolvedBody = { ...body };
       delete resolvedBody._omnirouteReasoningRule;

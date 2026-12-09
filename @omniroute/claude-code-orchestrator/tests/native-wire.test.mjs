@@ -224,7 +224,8 @@ const fixtureProfile = {
           targets: [
             {
               stepId: `target-${role}`,
-              route: `anthropic/${model}`,
+              route: modelAlias(role),
+              resolvedModelId: model,
               efforts: ["medium", "high"],
               connectionIds: [`fixture-${role}`],
             },
@@ -246,7 +247,15 @@ async function runFixture(t, runWorkflow = false) {
   const binary = resolve(process.env.CLAUDE_CODE_TEST_BINARY);
   const root = mkdtempSync(join(tmpdir(), "omniroute-claude-wire-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const { server, requests } = gateway(t, runWorkflow ? workflowFixture() : nativeReply);
+  const workflow = runWorkflow ? workflowFixture() : null;
+  const workerBases = [];
+  let worktreeHeads;
+  const { server, requests } = gateway(t, (body, request, first) => {
+    if (request.requestClass === "workflow" && request.model === modelAlias("executor")) {
+      workerBases.push(worktreeHeads());
+    }
+    return (workflow ?? nativeReply)(body, request, first);
+  });
   await once(server, "listening");
   const location = `http://127.0.0.1:${server.address().port}`;
   const config = join(root, "claude");
@@ -264,21 +273,39 @@ async function runFixture(t, runWorkflow = false) {
     HTTPS_PROXY: "http://127.0.0.1:9",
     NO_PROXY: "127.0.0.1",
   };
-  const run = (command, args) =>
-    execFileSync(command, args, { cwd: root, env, stdio: "pipe", timeout: 5_000 });
-  run("git", ["init", "-q"]);
-  writeFileSync(join(root, "fixture.txt"), "Offline route fixture.\n");
-  writeFileSync(join(root, "notes.txt"), "Offline notes.\n");
-  run("git", ["add", "fixture.txt", "notes.txt"]);
-  run("git", [
-    "-c",
-    "user.name=Test",
-    "-c",
-    "user.email=test@example.invalid",
-    "commit",
-    "-qm",
-    "Add fixture",
-  ]);
+  const project = join(root, "project");
+  const upstream = join(root, "upstream");
+  mkdirSync(upstream);
+  const run = (command, args, cwd = project) =>
+    execFileSync(command, args, { cwd, env, stdio: "pipe", timeout: 5_000 });
+  const commit = (cwd, title) =>
+    run(
+      "git",
+      ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", title],
+      cwd
+    );
+  run("git", ["init", "-q", "-b", "main"], upstream);
+  writeFileSync(join(upstream, "fixture.txt"), "Default branch route fixture.\n");
+  writeFileSync(join(upstream, "notes.txt"), "Offline notes.\n");
+  run("git", ["add", "fixture.txt", "notes.txt"], upstream);
+  commit(upstream, "Add fixture");
+  run("git", ["clone", "-q", upstream, project], root);
+  run("git", ["switch", "-q", "-c", "feature"]);
+  writeFileSync(join(project, "fixture.txt"), "Feature branch route fixture.\n");
+  run("git", ["add", "fixture.txt"]);
+  commit(project, "Update fixture on feature");
+  const featureHead = run("git", ["rev-parse", "HEAD"]).toString().trim();
+  const defaultHead = run("git", ["rev-parse", "origin/HEAD"]).toString().trim();
+  worktreeHeads = () =>
+    run("git", ["worktree", "list", "--porcelain", "-z"])
+      .toString()
+      .split("\0\0")
+      .flatMap((record) => {
+        const [worktree, ...fields] = record.split("\0");
+        if (!worktree.startsWith("worktree ") || resolve(worktree.slice(9)) === project) return [];
+        const head = fields.find((field) => field.startsWith("HEAD "));
+        return head ? [head.slice(5)] : [];
+      });
   const profile = join(root, "capabilities.json");
   const managed = join(root, "local-policy.json");
   writeFileSync(profile, JSON.stringify(fixtureProfile));
@@ -287,7 +314,7 @@ async function runFixture(t, runWorkflow = false) {
     setupPath,
     "install",
     "--project",
-    root,
+    project,
     "--profile",
     profile,
     "--gateway",
@@ -298,7 +325,7 @@ async function runFixture(t, runWorkflow = false) {
   ]);
 
   if (runWorkflow) {
-    const folder = join(root, ".claude", "workflows");
+    const folder = join(project, ".claude", "workflows");
     mkdirSync(folder);
     copyFileSync(
       new URL("../workflows/native-orchestrator.js", import.meta.url),
@@ -310,7 +337,7 @@ async function runFixture(t, runWorkflow = false) {
     binary,
     [
       "--settings",
-      join(root, ".claude", "omniroute-native", "settings.json"),
+      join(project, ".claude", "omniroute-native", "settings.json"),
       "--model",
       modelAlias("planner"),
       "--effort",
@@ -325,7 +352,7 @@ async function runFixture(t, runWorkflow = false) {
       runWorkflow ? "Workflow" : "Agent",
       "--no-session-persistence",
     ],
-    { cwd: root, env, stdio: ["ignore", "ignore", "ignore"] }
+    { cwd: project, env, stdio: ["ignore", "ignore", "ignore"] }
   );
   const timer = setTimeout(() => child.kill("SIGKILL"), 20_000);
   try {
@@ -336,7 +363,7 @@ async function runFixture(t, runWorkflow = false) {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
   }
 
-  return { requests, config };
+  return { requests, config, workerBases, featureHead, defaultHead };
 }
 
 test(
@@ -371,7 +398,17 @@ test(
   "installed Claude Code runs the saved workflow with one bounded correction round",
   { timeout: 30_000 },
   async (t) => {
-    const { requests, config } = await runFixture(t, true);
+    const { requests, config, workerBases, featureHead, defaultHead } = await runFixture(t, true);
+    assert.notEqual(featureHead, defaultHead);
+    assert.equal(workerBases.length, 4);
+    for (const bases of workerBases) {
+      assert(bases.length > 0, "Each executor request should have an isolated worktree");
+      assert.deepEqual(
+        new Set(bases),
+        new Set([featureHead]),
+        "The worker must branch from the feature checkout's HEAD."
+      );
+    }
     const workflowSends = requests.filter((request) => request.requestClass === "workflow");
     assert.equal(workflowSends.length, 7);
     assert.deepEqual(
