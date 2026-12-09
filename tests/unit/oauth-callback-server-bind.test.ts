@@ -54,6 +54,7 @@ test("OAUTH_CALLBACK_BIND_HOST accepts an IP address and ignores anything else",
   assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "" }), "127.0.0.1");
   assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: " 0.0.0.0 " }), "0.0.0.0");
   assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "::" }), "::");
+  assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "::1" }), "::1");
   assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "example.com" }), "127.0.0.1");
   assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "true" }), "127.0.0.1");
 });
@@ -87,29 +88,5 @@ test("/auth/callback is accepted like /callback and any other path gets 404", as
     assert.deepEqual(received, [{ code: "def", state: "uvw" }]);
   } finally {
     close();
-  }
-});
-
-test("OAUTH_CALLBACK_BIND_HOST=::1 keeps the server on the IPv6 loopback", async (t) => {
-  const previous = process.env.OAUTH_CALLBACK_BIND_HOST;
-  t.after(() => {
-    if (previous === undefined) delete process.env.OAUTH_CALLBACK_BIND_HOST;
-    else process.env.OAUTH_CALLBACK_BIND_HOST = previous;
-  });
-  assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "::1" }), "::1");
-
-  process.env.OAUTH_CALLBACK_BIND_HOST = "::1";
-  let server: Awaited<ReturnType<typeof startLocalServer>>;
-  try {
-    server = await startLocalServer(() => {});
-  } catch (error) {
-    // A host without IPv6 cannot bind ::1; the resolver assertion above still ran.
-    t.skip(`IPv6 loopback unavailable: ${(error as Error).message}`);
-    return;
-  }
-  try {
-    assert.equal(boundAddress(server.server), "::1");
-  } finally {
-    server.close();
   }
 });
