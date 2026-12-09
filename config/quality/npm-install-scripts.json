@@ -65,6 +65,17 @@
         "reason": "Use the optional platform executable and verify both the JS API and the executable in build smoke tests."
       },
       {
+        "path": "node_modules/fsevents",
+        "name": "fsevents",
+        "version": "2.3.3",
+        "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
+        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+        "decision": "deny",
+        "profiles": ["all"],
+        "platforms": ["darwin"],
+        "reason": "The integrity-checked tarball ships fsevents.node and omits install hooks and binding.gyp. Validate loading on macOS."
+      },
+      {
         "path": "node_modules/keytar",
         "name": "keytar",
         "version": "7.9.0",
@@ -119,17 +130,6 @@
         "reason": "The hook checks the consumer's version declaration and only emits a warning."
       },
       {
-        "path": "node_modules/tsx/node_modules/fsevents",
-        "name": "fsevents",
-        "version": "2.3.3",
-        "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
-        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
-        "decision": "deny",
-        "profiles": ["all"],
-        "platforms": ["darwin"],
-        "reason": "The integrity-checked tarball ships fsevents.node and omits install hooks and binding.gyp. Validate loading on macOS."
-      },
-      {
         "path": "node_modules/unrs-resolver",
         "name": "unrs-resolver",
         "version": "1.11.1",
@@ -138,17 +138,6 @@
         "decision": "deny",
         "profiles": ["all"],
         "reason": "Use the packaged optional native binding for ESLint resolution."
-      },
-      {
-        "path": "node_modules/vite/node_modules/fsevents",
-        "name": "fsevents",
-        "version": "2.3.3",
-        "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
-        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
-        "decision": "deny",
-        "profiles": ["all"],
-        "platforms": ["darwin"],
-        "reason": "The integrity-checked tarball ships fsevents.node and omits install hooks and binding.gyp. Validate loading on macOS."
       }
     ],
     "@omniroute/opencode-plugin-v2/package-lock.json": [
