@@ -553,6 +553,11 @@ export default function CostOverviewTab() {
     );
   }
 
+  // Nothing was spent and nothing was requested in the window: one empty state replaces four
+  // zeroed metric cards, a zeroed request summary, a Cost Explorer with no rows and a zeroed
+  // token card.
+  const isEmpty = !summaryLoading && summary.totalCost <= 0 && summary.totalRequests <= 0;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -617,283 +622,7 @@ export default function CostOverviewTab() {
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <MetricCard
-          stat={spendStat(
-            locale,
-            t("spendToday"),
-            presetCosts["1d"],
-            "[&_.ci-stat__value]:text-chart-4-ink"
-          )}
-          state={summaryLoading ? "loading" : "ready"}
-          loadingLabel={tc("loading")}
-        />
-        <MetricCard
-          stat={spendStat(
-            locale,
-            t("spend7d"),
-            presetCosts["7d"],
-            "[&_.ci-stat__value]:text-chart-2-ink"
-          )}
-          state={summaryLoading ? "loading" : "ready"}
-          loadingLabel={tc("loading")}
-        />
-        <MetricCard
-          stat={spendStat(
-            locale,
-            t("spend30d"),
-            presetCosts["30d"],
-            "[&_.ci-stat__value]:text-chart-3-ink"
-          )}
-          state={summaryLoading ? "loading" : "ready"}
-          loadingLabel={tc("loading")}
-        />
-        <MetricCard
-          stat={spendStat(
-            locale,
-            t("selectedWindow"),
-            summary.totalCost,
-            "[&_.ci-stat__value]:text-chart-5-ink",
-            selectedRangeLabel
-          )}
-        />
-      </div>
-
-      {includesFlatRateEstimates && (
-        <div className="flex items-start gap-2 rounded-lg border border-warning/20 bg-warning-bg px-4 py-3">
-          <Icon name="info" size={16} className="mt-0.5 text-warning" />
-          <p className="text-xs text-warning">{t("flatRateEstimateNotice")}</p>
-        </div>
-      )}
-
-      {selectedApiKeyId && (
-        <ApiKeyUsageLimitCard
-          payload={apiKeyUsageLimits}
-          loading={apiKeyUsageLimitsLoading}
-          locale={locale}
-          onSave={saveApiKeyUsageLimits}
-        />
-      )}
-
-      <Card className="p-5">
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          <CompactMetric
-            label={t("requestsInWindow")}
-            value={new Intl.NumberFormat(locale).format(summary.totalRequests || 0)}
-          />
-          <CompactMetric
-            label={t("activeProviders")}
-            value={new Intl.NumberFormat(locale).format(providersByCost.length)}
-          />
-          <CompactMetric
-            label={t("activeModels")}
-            value={new Intl.NumberFormat(locale).format(summary.uniqueModels || 0)}
-          />
-          <CompactMetric
-            label={t("avgCostPerRequest")}
-            value={formatCurrencyCost(locale, avgCostPerRequest)}
-          />
-        </div>
-      </Card>
-
-      <CostExplorerCard
-        rows={explorerVisibleRows}
-        totalRows={explorerRows.length}
-        groupBy={explorerGroupBy}
-        groupOptions={EXPLORER_GROUP_OPTIONS.map((option) => ({
-          value: option.value,
-          label: t(option.labelKey),
-        }))}
-        searchQuery={explorerSearch}
-        sortKey={explorerSortKey}
-        sortDirection={explorerSortDirection}
-        locale={locale}
-        hasCostData={hasCostData}
-        onGroupByChange={setExplorerGroupBy}
-        onSearchChange={setExplorerSearch}
-        onSort={handleExplorerSort}
-      />
-
-      <Card className="p-5">
-        <h3 className="ci-eyebrow mb-4" data-weight="medium">
-          {t("tokenUsage")}
-        </h3>
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          <CompactMetric
-            label={t("totalTokens")}
-            value={new Intl.NumberFormat(locale, { notation: "compact" }).format(
-              summary.totalTokens || 0
-            )}
-          />
-          <CompactMetric
-            label={t("inputTokens")}
-            value={new Intl.NumberFormat(locale, { notation: "compact" }).format(
-              summary.promptTokens || 0
-            )}
-          />
-          <CompactMetric
-            label={t("outputTokens")}
-            value={new Intl.NumberFormat(locale, { notation: "compact" }).format(
-              summary.completionTokens || 0
-            )}
-          />
-          <CompactMetric
-            label={t("inputOutputRatio")}
-            value={
-              summary.completionTokens > 0
-                ? `${(summary.promptTokens / summary.completionTokens).toFixed(1)}:1`
-                : "-"
-            }
-          />
-        </div>
-      </Card>
-
-      {summary.totalRequests > 0 && (
-        <Card className="p-5">
-          <h3 className="ci-eyebrow mb-4" data-weight="medium">
-            {t("routingEfficiency")}
-          </h3>
-          <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
-            <Card.Section>
-              <p className="ci-eyebrow" data-weight="medium">
-                {t("fallbackCount")}
-              </p>
-              <p className="text-lg font-semibold text-text-main mt-1">
-                {new Intl.NumberFormat(locale).format(summary.fallbackCount || 0)}
-              </p>
-              <p className="text-xs text-text-muted mt-1">
-                {t("outOfRequests", {
-                  total: new Intl.NumberFormat(locale).format(summary.totalRequests),
-                })}
-              </p>
-            </Card.Section>
-            <Card.Section>
-              <p className="ci-eyebrow" data-weight="medium">
-                {t("fallbackRate")}
-              </p>
-              <div className="flex items-center gap-2 mt-1">
-                <p
-                  className={`text-lg font-semibold ${
-                    (summary.fallbackRatePct || 0) > 10
-                      ? "text-error"
-                      : (summary.fallbackRatePct || 0) > 5
-                        ? "text-warning"
-                        : "text-success"
-                  }`}
-                >
-                  {(summary.fallbackRatePct || 0).toFixed(1)}%
-                </p>
-                <Icon
-                  name={(summary.fallbackRatePct || 0) > 5 ? "warning" : "check_circle"}
-                  size={16}
-                  className={
-                    (summary.fallbackRatePct || 0) > 10
-                      ? "text-error"
-                      : (summary.fallbackRatePct || 0) > 5
-                        ? "text-warning"
-                        : "text-success"
-                  }
-                />
-              </div>
-            </Card.Section>
-            <Card.Section>
-              <p className="ci-eyebrow" data-weight="medium">
-                {t("modelCoverage")}
-              </p>
-              <p className="text-lg font-semibold text-text-main mt-1">
-                {(summary.requestedModelCoveragePct || 0).toFixed(1)}%
-              </p>
-              <p className="text-xs text-text-muted mt-1">{t("modelCoverageDesc")}</p>
-            </Card.Section>
-          </div>
-        </Card>
-      )}
-
-      {summary.totalCost > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Card className="p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <Icon name="trending_up" size={18} className="text-info" />
-              <h3 className="ci-eyebrow" data-weight="medium">
-                {t("monthlyForecast")}
-              </h3>
-            </div>
-            <div className="flex items-end gap-3">
-              <p className="text-3xl font-semibold text-info">
-                {currencyFormatter.format(projectedMonthEnd)}
-              </p>
-              <p className="text-xs text-text-muted pb-1">
-                {t("forecastBasis", { days: recentDays.length })}
-              </p>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-text-muted">
-              <span>{t("avgDailyCost")}:</span>
-              <span className="font-mono">{currencyFormatter.format(avgDailyCost)}</span>
-              <span>/</span>
-              <span>{t("daysRemaining", { days: daysRemainingInMonth })}</span>
-            </div>
-            {includesFlatRateEstimates && (
-              <p className="mt-2 text-xs text-warning">{t("flatRateEstimateForecast")}</p>
-            )}
-          </Card>
-
-          <Card className="p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <Icon name="compare_arrows" size={18} className="text-chart-3" />
-              <h3 className="ci-eyebrow" data-weight="medium">
-                {t("periodComparison")}
-              </h3>
-            </div>
-            <div className="flex items-end gap-3">
-              <p
-                className={`text-3xl font-semibold ${
-                  costChangePct > 0
-                    ? "text-error"
-                    : costChangePct < 0
-                      ? "text-success"
-                      : "text-text-main"
-                }`}
-              >
-                {costChangePct > 0 ? "+" : ""}
-                {costChangePct.toFixed(1)}%
-              </p>
-              <Icon
-                name={
-                  costChangePct > 0
-                    ? "arrow_upward"
-                    : costChangePct < 0
-                      ? "arrow_downward"
-                      : "remove"
-                }
-                size={18}
-                className={`mb-1 ${
-                  costChangePct > 0
-                    ? "text-error"
-                    : costChangePct < 0
-                      ? "text-success"
-                      : "text-text-muted"
-                }`}
-              />
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-              <div className="text-text-muted">
-                <p>{t("previousPeriod")}</p>
-                <p className="font-mono text-text-main">
-                  {currencyFormatter.format(firstHalfCost)}
-                </p>
-              </div>
-              <div className="text-text-muted">
-                <p>{t("currentPeriod")}</p>
-                <p className="font-mono text-text-main">
-                  {currencyFormatter.format(secondHalfCost)}
-                </p>
-              </div>
-            </div>
-          </Card>
-        </div>
-      )}
-
-      {summary.totalCost <= 0 && summary.totalRequests <= 0 ? (
+      {isEmpty ? (
         <Card className="p-6">
           <EmptyState
             icon="payments"
@@ -903,6 +632,282 @@ export default function CostOverviewTab() {
         </Card>
       ) : (
         <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <MetricCard
+              stat={spendStat(
+                locale,
+                t("spendToday"),
+                presetCosts["1d"],
+                "[&_.ci-stat__value]:text-chart-4-ink"
+              )}
+              state={summaryLoading ? "loading" : "ready"}
+              loadingLabel={tc("loading")}
+            />
+            <MetricCard
+              stat={spendStat(
+                locale,
+                t("spend7d"),
+                presetCosts["7d"],
+                "[&_.ci-stat__value]:text-chart-2-ink"
+              )}
+              state={summaryLoading ? "loading" : "ready"}
+              loadingLabel={tc("loading")}
+            />
+            <MetricCard
+              stat={spendStat(
+                locale,
+                t("spend30d"),
+                presetCosts["30d"],
+                "[&_.ci-stat__value]:text-chart-3-ink"
+              )}
+              state={summaryLoading ? "loading" : "ready"}
+              loadingLabel={tc("loading")}
+            />
+            <MetricCard
+              stat={spendStat(
+                locale,
+                t("selectedWindow"),
+                summary.totalCost,
+                "[&_.ci-stat__value]:text-chart-5-ink",
+                selectedRangeLabel
+              )}
+            />
+          </div>
+
+          {includesFlatRateEstimates && (
+            <div className="flex items-start gap-2 rounded-lg border border-warning/20 bg-warning-bg px-4 py-3">
+              <Icon name="info" size={16} className="mt-0.5 text-warning" />
+              <p className="text-xs text-warning">{t("flatRateEstimateNotice")}</p>
+            </div>
+          )}
+
+          {selectedApiKeyId && (
+            <ApiKeyUsageLimitCard
+              payload={apiKeyUsageLimits}
+              loading={apiKeyUsageLimitsLoading}
+              locale={locale}
+              onSave={saveApiKeyUsageLimits}
+            />
+          )}
+
+          <Card className="p-5">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+              <CompactMetric
+                label={t("requestsInWindow")}
+                value={new Intl.NumberFormat(locale).format(summary.totalRequests || 0)}
+              />
+              <CompactMetric
+                label={t("activeProviders")}
+                value={new Intl.NumberFormat(locale).format(providersByCost.length)}
+              />
+              <CompactMetric
+                label={t("activeModels")}
+                value={new Intl.NumberFormat(locale).format(summary.uniqueModels || 0)}
+              />
+              <CompactMetric
+                label={t("avgCostPerRequest")}
+                value={formatCurrencyCost(locale, avgCostPerRequest)}
+              />
+            </div>
+          </Card>
+
+          <CostExplorerCard
+            rows={explorerVisibleRows}
+            totalRows={explorerRows.length}
+            groupBy={explorerGroupBy}
+            groupOptions={EXPLORER_GROUP_OPTIONS.map((option) => ({
+              value: option.value,
+              label: t(option.labelKey),
+            }))}
+            searchQuery={explorerSearch}
+            sortKey={explorerSortKey}
+            sortDirection={explorerSortDirection}
+            locale={locale}
+            hasCostData={hasCostData}
+            onGroupByChange={setExplorerGroupBy}
+            onSearchChange={setExplorerSearch}
+            onSort={handleExplorerSort}
+          />
+
+          <Card className="p-5">
+            <h3 className="ci-eyebrow mb-4" data-weight="medium">
+              {t("tokenUsage")}
+            </h3>
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+              <CompactMetric
+                label={t("totalTokens")}
+                value={new Intl.NumberFormat(locale, { notation: "compact" }).format(
+                  summary.totalTokens || 0
+                )}
+              />
+              <CompactMetric
+                label={t("inputTokens")}
+                value={new Intl.NumberFormat(locale, { notation: "compact" }).format(
+                  summary.promptTokens || 0
+                )}
+              />
+              <CompactMetric
+                label={t("outputTokens")}
+                value={new Intl.NumberFormat(locale, { notation: "compact" }).format(
+                  summary.completionTokens || 0
+                )}
+              />
+              <CompactMetric
+                label={t("inputOutputRatio")}
+                value={
+                  summary.completionTokens > 0
+                    ? `${(summary.promptTokens / summary.completionTokens).toFixed(1)}:1`
+                    : "-"
+                }
+              />
+            </div>
+          </Card>
+
+          {summary.totalRequests > 0 && (
+            <Card className="p-5">
+              <h3 className="ci-eyebrow mb-4" data-weight="medium">
+                {t("routingEfficiency")}
+              </h3>
+              <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
+                <Card.Section>
+                  <p className="ci-eyebrow" data-weight="medium">
+                    {t("fallbackCount")}
+                  </p>
+                  <p className="text-lg font-semibold text-text-main mt-1">
+                    {new Intl.NumberFormat(locale).format(summary.fallbackCount || 0)}
+                  </p>
+                  <p className="text-xs text-text-muted mt-1">
+                    {t("outOfRequests", {
+                      total: new Intl.NumberFormat(locale).format(summary.totalRequests),
+                    })}
+                  </p>
+                </Card.Section>
+                <Card.Section>
+                  <p className="ci-eyebrow" data-weight="medium">
+                    {t("fallbackRate")}
+                  </p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <p
+                      className={`text-lg font-semibold ${
+                        (summary.fallbackRatePct || 0) > 10
+                          ? "text-error"
+                          : (summary.fallbackRatePct || 0) > 5
+                            ? "text-warning"
+                            : "text-success"
+                      }`}
+                    >
+                      {(summary.fallbackRatePct || 0).toFixed(1)}%
+                    </p>
+                    <Icon
+                      name={(summary.fallbackRatePct || 0) > 5 ? "warning" : "check_circle"}
+                      size={16}
+                      className={
+                        (summary.fallbackRatePct || 0) > 10
+                          ? "text-error"
+                          : (summary.fallbackRatePct || 0) > 5
+                            ? "text-warning"
+                            : "text-success"
+                      }
+                    />
+                  </div>
+                </Card.Section>
+                <Card.Section>
+                  <p className="ci-eyebrow" data-weight="medium">
+                    {t("modelCoverage")}
+                  </p>
+                  <p className="text-lg font-semibold text-text-main mt-1">
+                    {(summary.requestedModelCoveragePct || 0).toFixed(1)}%
+                  </p>
+                  <p className="text-xs text-text-muted mt-1">{t("modelCoverageDesc")}</p>
+                </Card.Section>
+              </div>
+            </Card>
+          )}
+
+          {summary.totalCost > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card className="p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Icon name="trending_up" size={18} className="text-info" />
+                  <h3 className="ci-eyebrow" data-weight="medium">
+                    {t("monthlyForecast")}
+                  </h3>
+                </div>
+                <div className="flex items-end gap-3">
+                  <p className="text-3xl font-semibold text-info">
+                    {currencyFormatter.format(projectedMonthEnd)}
+                  </p>
+                  <p className="text-xs text-text-muted pb-1">
+                    {t("forecastBasis", { days: recentDays.length })}
+                  </p>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                  <span>{t("avgDailyCost")}:</span>
+                  <span className="font-mono">{currencyFormatter.format(avgDailyCost)}</span>
+                  <span>/</span>
+                  <span>{t("daysRemaining", { days: daysRemainingInMonth })}</span>
+                </div>
+                {includesFlatRateEstimates && (
+                  <p className="mt-2 text-xs text-warning">{t("flatRateEstimateForecast")}</p>
+                )}
+              </Card>
+
+              <Card className="p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Icon name="compare_arrows" size={18} className="text-chart-3" />
+                  <h3 className="ci-eyebrow" data-weight="medium">
+                    {t("periodComparison")}
+                  </h3>
+                </div>
+                <div className="flex items-end gap-3">
+                  <p
+                    className={`text-3xl font-semibold ${
+                      costChangePct > 0
+                        ? "text-error"
+                        : costChangePct < 0
+                          ? "text-success"
+                          : "text-text-main"
+                    }`}
+                  >
+                    {costChangePct > 0 ? "+" : ""}
+                    {costChangePct.toFixed(1)}%
+                  </p>
+                  <Icon
+                    name={
+                      costChangePct > 0
+                        ? "arrow_upward"
+                        : costChangePct < 0
+                          ? "arrow_downward"
+                          : "remove"
+                    }
+                    size={18}
+                    className={`mb-1 ${
+                      costChangePct > 0
+                        ? "text-error"
+                        : costChangePct < 0
+                          ? "text-success"
+                          : "text-text-muted"
+                    }`}
+                  />
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                  <div className="text-text-muted">
+                    <p>{t("previousPeriod")}</p>
+                    <p className="font-mono text-text-main">
+                      {currencyFormatter.format(firstHalfCost)}
+                    </p>
+                  </div>
+                  <div className="text-text-muted">
+                    <p>{t("currentPeriod")}</p>
+                    <p className="font-mono text-text-main">
+                      {currencyFormatter.format(secondHalfCost)}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          )}
+
           {analytics?.hasUtcRollups && (
             <p className="text-xs text-text-muted">{tc("usageEvidence.utcRollupDates")}</p>
           )}

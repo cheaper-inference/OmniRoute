@@ -731,7 +731,11 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
                 open={isExpanded}
                 onOpenChange={() => toggleSection(sectionId)}
               >
-                <SidebarGroupLabel>{section.title}</SidebarGroupLabel>
+                {/* A touch quieter and denser than the kit default (12px / 2rem): the label is a
+                    divider, not an item. */}
+                <SidebarGroupLabel className="h-7 text-[0.6875rem] tracking-[0.08em]">
+                  {section.title}
+                </SidebarGroupLabel>
                 {sectionId !== "pinned" && (
                   <SidebarGroupAction
                     showOnHover
@@ -760,9 +764,10 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
         }}
       >
         {!isE2EMode && <CloudSyncStatus collapsed={collapsed} />}
-        {/* One full-width row per action: side by side, "Shutdown" truncated at the 16 rem width
-            (and longer locales truncate both). */}
-        <div className="flex flex-col gap-1">
+        {/* Restart and Shutdown share one compact action bar (the icon rail stacks them), so the
+            footer ends on one row instead of two. Longer locales truncate inside their half; the
+            tooltip keeps the full label. */}
+        <div className={cn("flex gap-1", collapsed ? "flex-col" : "flex-row")}>
           <Button
             variant="ghost"
             size="sm"
@@ -770,9 +775,9 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
             onClick={() => setShowRestartModal(true)}
             title={t("restart")}
             aria-label={t("restart")}
-            className={cn("w-full", collapsed ? "px-0" : "justify-start")}
+            className={cn(collapsed ? "w-full px-0" : "min-w-0 flex-1 justify-center px-2")}
           >
-            {!collapsed && t("restart")}
+            {!collapsed && <span className="truncate">{t("restart")}</span>}
           </Button>
           <Button
             variant="ghost"
@@ -781,9 +786,12 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
             onClick={() => setShowShutdownModal(true)}
             title={t("shutdown")}
             aria-label={t("shutdown")}
-            className={cn("w-full hover:text-error", collapsed ? "px-0" : "justify-start")}
+            className={cn(
+              "hover:text-error",
+              collapsed ? "w-full px-0" : "min-w-0 flex-1 justify-center px-2"
+            )}
           >
-            {!collapsed && t("shutdown")}
+            {!collapsed && <span className="truncate">{t("shutdown")}</span>}
           </Button>
         </div>
       </SidebarFooter>
