@@ -8,11 +8,11 @@
 
 ---
 
-## 1. samm: installi OmniRoute
+## 1. samm: installige OmniRoute
 
-Vali eelistatud meetod:
+Valige eelistatud meetod:
 
-### Variant A: npm (soovitatav)
+### Valik A: npm (soovitatav)
 
 ```bash
 npm install -g omniroute
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Variant B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` viitab uusimale **avaldatud** stabiilsele SemVer-versioonile. See **ei** järgi giti haru `main`. GitOpsi jaoks fikseeri versioon kujul `diegosouzapw/omniroute:X.Y.Z`. Vaata jaotist [Tõmmise sildid / väljalaskekanalid](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` on kõrgeim** avaldatud** stabiilne SemVer. On küll** mitte** jälgi git `main`. Kinnitage `cheaperinference/omniroute:X.Y.Z` GitOps jaoks. Vt [Pildisildid / Väljalaskekanalid](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Variant C: lähtekoodist
+### Valik C: allikast
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ Peaksid nägema oma ühendatud mudelite loendit.
 
 ---
 
-## 5. samm: suuna oma IDE või CLI OmniRoute'i kasutama
+## 5. samm: suunake oma IDE või CLI punktile OmniRoute
 
-Määra oma IDE-s või CLI-tööriistas järgmised väärtused:
+Seadistage IDE või CLI tööriistas:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-See ongi kõik! Sinu IDE kasutab nüüd OmniRoute'i koos automaatse teenusepakkuja valikuga.
+See on kõik! Teie IDE kasutab nüüd OmniRoute automaatse pakkuja valikuga.
 
-### IDE näide: VSCode/Continue.dev
+### IDE Näide: VSCode/Continue.dev
 
-1. Installi VSCode'is laiendus [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Lisa oma faili `~/.continue/config.yaml` järgmised read:
+1. Installige VSCode laiendus [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+2. Värskendage oma `~/.continue/config.yaml`, et lisada järgmised read:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ See ongi kõik! Sinu IDE kasutab nüüd OmniRoute'i koos automaatse teenusepakku
     apiKey: <YOUR_KEY>
 ```
 
-3. Vali Continue.devi vestluspaanil `OmniRoute - Auto` ja sinu päringud saadetakse OmniRoute'ile.
-4. (Valikuline) Ülesanne lugejale: lase oma IDE-l lisada faili `config.yaml` ka kõik muud valmis konfiguratsioonid 😊
+3. Valige Continue.dev vestluspaanil `OmniRoute - Auto` ja teete päringud OmniRoute.
+4. (Valikuline) Harjutus lugejale – laske oma IDE värskendada `config.yaml` kõigi teiste eelehitatud konfiguratsioonidega 😊
 
-### CLI näide: Codex CLI
+### CLI Näide: Codex CLI
 
-1. Määra oma operatsioonisüsteemis keskkonnamuutuja püsivalt.
-   macOS-i/Linuxi puhul (lisa faili `~/.bashrc` või `~/.zshrc`):
+1. Seadistage oma operatsioonisüsteemis keskkonnamuutuja püsivalt. macOS/Linux jaoks (lisage oma `~/.bashrc` või `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Windowsi puhul (käsuviip):
+Windows (käsuviip):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Nüüd käivitame Codexi OmniRoute'i jaoks seadistatuna. Käivita:
+2. Nüüd käivitame Codex, kuid konfigureeritud OmniRoute jaoks. Jookse:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Saad seda teha käsitsi käsu `codex` ja käsureaparameetrite abil, määrates lõpp-punkti ning API-võtme, kuid ülaltoodud käsu kasutamisel hoolitseb OmniRoute kõige eest sinu eest.
+Saate seda teha käsitsi `codex` ja käsurea parameetrite kaudu, et määrata lõpp-punkt ja api võti, kuid ülaltoodud käsuga hoolitseb OmniRoute teie eest kõige eest.
 
-Sama ühe käsuga käivitamine töötab üldise käiviti kaudu ka teiste CLI-dega — `omniroute run <target>` toetab sihtmärke `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` ja `gemini` (vaata [CLI-integratsioonid](../guides/CLI-INTEGRATIONS.md)).
+Sama ühe käsuga käivitamine töötab ka teiste CLIs puhul üldise kanderaketti — kaudu. `omniroute run <target>` toetab `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` ja `gemini` (vt [CLI Integratsioonid](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI peaks nüüd saatma päringud OmniRoute'ile.
+3. CLI peaks nüüd OmniRoute -le päringuid saatma.
 
-### Veendu, et sinu tööriist suunab päringud OmniRoute'ile
+### Veenduge, et teie tööriist suunab OmniRoute
 
-Päringu üksikasju saad vaadata, klõpsates vasakul külgribal valikut [Jälgimine/logid](http://localhost:20128/dashboard/logs). Edasi klõpsates näed rohkem üksikasju. Lisaks saad vaadata, millist teavet sinu eelistatud tööriist edastab. See on kasulik nii õppimiseks kui ka silumiseks.
+Taotluse üksikasju näete, kui klõpsate vasakpoolsel külgribal [Monitoring/Logs](http://localhost:20128/dashboard/logs). Läbi klõpsates näete rohkem üksikasju. Vahemärkusena näete, millist teavet teie lemmikrakmed saadavad. See on kasulik hariduse ja silumise seisukohast.
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute jätab tõrkunud teenusepakkujad automaatselt vahele ja proovib järgm
 
 ---
 
-## Vajad abi?
+## Kas vajate abi?
 
-- **[Tõrkeotsing](../guides/TROUBLESHOOTING.md)** — levinud probleemid ja lahendused
-- **[Discord](https://discord.gg/U47eFqAXCn)** — kogukonna tugi
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — teata vigadest
+- **[Veaotsing](../guides/TROUBLESHOOTING.md)** — Levinud probleemid ja parandused
+- **[Discord](https://discord.gg/U47eFqAXCn)** — kogukonna toetus
+- **[GitHub probleemid](https://github.com/cheaper-inference/OmniRoute/issues)** — Teatage vigadest

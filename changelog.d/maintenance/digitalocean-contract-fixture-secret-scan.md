@@ -1,0 +1,1 @@
+- **test:** Build the key-shaped fixture of the DigitalOcean Messages error test at runtime, so the staged secret scan no longer blocks merge commits that bring that test file in.

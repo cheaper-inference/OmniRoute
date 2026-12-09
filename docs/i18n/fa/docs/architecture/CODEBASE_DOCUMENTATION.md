@@ -5,17 +5,15 @@
 ---
 
 > **نسخه:** v3.8.51
-> **آخرین بهروزرسانی:** 2026-06-28
-> **مخاطبان:** مهندسانی که در توسعه OmniRoute مشارکت میکنند یا یکپارچهسازیهایی را بر بستر آن میسازند.
+> **مخاطبان:** مهندسانی که در OmniRoute مشارکت میکنند یا بر پایهٔ آن یکپارچهسازی میسازند.
 >
-> برای نمودارهای سطحبالای معماری و منطق پشت هر زیرسیستم، فایل
-> [ARCHITECTURE.md](./ARCHITECTURE.md) را مطالعه کنید. برای بررسی عمیق زیرسیستمهای مجزا
+> برای نمودارهای معماری سطحبالا و دلایل پشت هر زیرسامانه، [ARCHITECTURE.md](./ARCHITECTURE.md) را مطالعه کنید. برای بررسی عمیق زیرسامانههای منفرد
 > (Auto Combo، سرور MCP، سرور A2A، Skills، Memory، Cloud Agents، Resilience،
-> Compression و غیره)، فایلهای اختصاصی آنها را در این پوشه `docs/` ببینید.
+> Compression و غیره)، فایلهای اختصاصی آنها را در این پوشهٔ `docs/` ببینید.
 
-این فایل **آنچه امروز در مخزن وجود دارد** را شرح میدهد تا یک مهندس جدید
-بتواند در ساختار درختی پیمایش کند، لایهبندی زمان اجرا را درک کند و بداند کد را کجا اضافه کند،
-بدون آنکه ماژولهای جدیدی ابداع کند.
+این فایل توضیح میدهد که **امروز چه چیزهایی در مخزن وجود دارد** تا یک مهندس جدید
+بتواند درخت پروژه را پیمایش کند، لایهبندی زمان اجرا را درک کند و بداند کجا باید کد
+اضافه کند، بدون اینکه ماژولهای جدیدی را از خود ابداع کند.
 
 ---
 
@@ -456,96 +454,96 @@ server/
 
 ## 4. `open-sse/` — فضای کاری موتور جریانی
 
-فضای کاری جداگانهای از npm که با نام `@omniroute/open-sse` منتشر میشود. مسئول پردازش
-درخواستها، اجراکنندهها، مترجمها، سرویسها، تبدیلکننده و سرور MCP است.
+فضای کاری جداگانهای از npm که با نام `@omniroute/open-sse` منتشر میشود. مسئول پردازش درخواست،
+اجراکنندهها، مترجمها، سرویسها، تبدیلکننده و سرور MCP است.
 
 ```
 open-sse/
-├── index.ts                خروجیهای عمومی
-├── package.json            مانیفست فضای کاری
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 رجیستریهای ارائهدهنده، پروفایلهای header، هویت، …
-├── handlers/               مدیریتکنندههای درخواست (گفتوگو، embedding، صوت، تصویر، …)
-├── executors/              170 ماژول اجراکننده ارائهدهنده (کلاسهای اجراکننده + دستیارهای هر ارائهدهنده)
-├── translator/             تبدیل قالب (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            تبدیلکننده جریان Responses API ↔ Chat Completions
-├── services/               بیش از 80 ماژول سرویس (ترکیبها، بازگشت جایگزین، سهمیهها، هویت، …)
-├── utils/                  دستیارهای جریانی، کلاینت TLS، AWS SigV4، دریافت از طریق پروکسی، …
-└── mcp-server/             سرور MCP (3 انتقال، 33 حوزه، 110 ابزار)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Handler                 | Purpose                                                                    |
-| ----------------------- | -------------------------------------------------------------------------- |
-| `chatCore.ts`           | خط لوله اصلی گفتوگو (کش، محدودیت نرخ، مسیریابی ترکیبی، ارسال به اجراکننده) |
-| `responsesHandler.ts`   | نقطه ورود OpenAI Responses API                                             |
-| `embeddings.ts`         | embeddingها                                                                |
-| `imageGeneration.ts`    | تولید تصویر                                                                |
-| `audioSpeech.ts`        | تبدیل متن به گفتار                                                         |
-| `audioTranscription.ts` | تبدیل گفتار به متن                                                         |
-| `videoGeneration.ts`    | تولید ویدئو                                                                |
-| `musicGeneration.ts`    | تولید موسیقی                                                               |
-| `rerank.ts`             | رتبهبندی مجدد                                                              |
-| `moderations.ts`        | تعدیل                                                                      |
-| `search.ts`             | جستوجوی وب                                                                 |
-| `sseParser.ts`          | تجزیهکننده رویداد SSE                                                      |
-| `usageExtractor.ts`     | استخراج تعداد توکنها از جریانهای بالادستی                                  |
-| `responseSanitizer.ts`  | حذف نویزهای خاص ارائهدهنده                                                 |
-| `responseTranslator.ts` | اتصال میان پاسخ ارائهدهنده و لایه مترجم                                    |
+| Handler                 | Purpose                                                             |
+| ----------------------- | ------------------------------------------------------------------- |
+| `chatCore.ts`           | خط لوله اصلی چت (کش، محدودیت نرخ، مسیریابی ترکیبی، اعزام اجراکننده) |
+| `responsesHandler.ts`   | نقطه ورود API پاسخهای OpenAI                                        |
+| `embeddings.ts`         | تع嵌یهها                                                            |
+| `imageGeneration.ts`    | تولید تصویر                                                         |
+| `audioSpeech.ts`        | تبدیل متن به گفتار                                                  |
+| `audioTranscription.ts` | تبدیل گفتار به متن                                                  |
+| `videoGeneration.ts`    | تولید ویدئو                                                         |
+| `musicGeneration.ts`    | تولید موسیقی                                                        |
+| `rerank.ts`             | رتبهبندی مجدد                                                       |
+| `moderations.ts`        | تعدیل                                                               |
+| `search.ts`             | جستوجوی وب                                                          |
+| `sseParser.ts`          | تجزیهگر رویداد SSE                                                  |
+| `usageExtractor.ts`     | استخراج تعداد توکنها از جریانهای بالادستی                           |
+| `responseSanitizer.ts`  | حذف نویز اختصاصی ارائهدهنده                                         |
+| `responseTranslator.ts` | اتصال میان پاسخ ارائهدهنده و لایه مترجم                             |
 
 ### 4.2 `open-sse/executors/`
 
-170 ماژول اجراکننده سطح بالا (`*.ts` بهجز `base.ts`، `index.ts` و آزمونها — تعداد را
-`npm run check:docs-counts` اندازهگیری میکند). هر کلاس اجراکننده مستقیماً یا از طریق
+۱۷۰ ماژول اجراکننده سطح بالا (`*.ts`، بهجز `base.ts`، `index.ts` و آزمونها — تعداد آن را
+`npm run check:docs-counts` اندازهگیری میکند). هر کلاس اجراکننده، مستقیماً یا از طریق
 `DefaultExecutor` یا اجراکنندهای دیگر، از `BaseExecutor` (`base.ts`) ارثبری میکند؛ ماژولهای
-باقیمانده دستیارهای هر ارائهدهنده هستند (طرحوارههای ابزار، آداپتورهای fetch/TTS و مدیریتکنندههای
-رفتارهای خاص). اجراکنندهها شامل موارد زیر هستند:
+باقیمانده، ابزارهای کمکی هر ارائهدهنده هستند (طرحوارههای ابزار، آداپتورهای fetch/TTS و
+مدیریتکنندههای ناسازگاری). اجراکنندهها شامل موارد زیر هستند:
 
 `antigravity`، `azure-openai`، `blackbox-web`، `cliproxyapi`،
 `chatgpt-web-codex`، `cloudflare-ai`، `codex`، `commandCode`، `cursor`، `default`، `devin-cli`،
 `muse-spark-web`، `nlpcloud`، `opencode`، `perplexity-web`، `petals`،
 `pollinations`، `qoder`، `vertex`، `devin-desktop`، بهعلاوه `claudeIdentity.ts`
-(دستیار هویت مشترک) و `index.ts` (رجیستری).
+(ابزار کمکی هویت مشترک) و `index.ts` (رجیستری).
 
-> توجه: ارائهدهندههایی که در اینجا فهرست نشدهاند، توسط `default.ts` و با استفاده از
-> اجراکننده عمومی سازگار با OpenAI ارائه میشوند. فهرست کامل ارائهدهندهها (394 ارائهدهنده) در
+> توجه: ارائهدهندگانی که در اینجا فهرست نشدهاند، توسط `default.ts` و با استفاده از اجراکننده عمومی
+> سازگار با OpenAI ارائه میشوند. فهرست کامل ارائهدهندگان (۴۱۲ ارائهدهنده) در
 > `src/shared/constants/providers.ts` قرار دارد.
 
 ### 4.3 `open-sse/translator/`
 
-ترجمه به شیوه هاب و پرهای (OpenAI هاب است).
+ترجمه بهصورت هاب و پره انجام میشود (OpenAI هاب است).
 
-- **9 مترجم درخواست** (`translator/request/`):
+- **۹ مترجم درخواست** (`translator/request/`):
   `antigravity-to-openai`، `claude-to-gemini`، `claude-to-openai`،
   `gemini-to-openai`، `openai-responses`، `openai-to-claude`،
   `openai-to-cursor`، `openai-to-gemini`، `openai-to-kiro`.
-- **9 مترجم پاسخ** (`translator/response/`):
+- **۹ مترجم پاسخ** (`translator/response/`):
   `claude-to-openai`، `cursor-to-openai`، `gemini-to-claude`، `gemini-to-openai`،
   `kiro-to-openai`، `openai-responses`، `openai-to-antigravity`،
   `openai-to-claude`.
-- **9 دستیار** (`translator/helpers/`):
+- **۹ ابزار کمکی** (`translator/helpers/`):
   `claudeHelper`، `geminiHelper`، `geminiToolsSanitizer`، `maxTokensHelper`،
   `openaiHelper`، `responsesApiHelper`، `schemaCoercion`، `toolCallHelper`، بهعلاوه
-  آزمونهای دستیارها.
-- **دستیارهای تصویر** (`translator/image/sizeMapper.ts`).
+  آزمونهای ابزارهای کمکی.
+- **ابزارهای کمکی تصویر** (`translator/image/sizeMapper.ts`).
 - سطح بالا: `bootstrap.ts`، `formats.ts`، `registry.ts`، `index.ts`.
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — تبدیلکننده مبتنی بر `TransformStream` برای تبدیل Responses API ↔ Chat
-  Completions (که توسط catch-all مسیر `responses/` استفاده میشود).
+- `responsesTransformer.ts` — مبدل مبتنی بر `TransformStream` برای Responses API ↔ Chat
+  Completions (توسط مسیر catch-all مربوط به `responses/` استفاده میشود).
 
 ### 4.5 `open-sse/services/`
 
 موارد برجسته (فهرست کامل در `open-sse/services/`):
 
-| نگرانی             | فایلها                                                                                                                                                                                                                                                   |
+| ملاحظه             | فایلها                                                                                                                                                                                                                                                   |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | مسیریابی ترکیبی    | `combo.ts` (۲۲ راهبرد)، `comboConfig.ts`، `comboMetrics.ts`، `comboManifestMetrics.ts`، `comboAgentMiddleware.ts`                                                                                                                                        |
 | موتور ترکیب خودکار | `autoCombo/` — `engine.ts`، `scoring.ts`، `taskFitness.ts`، `virtualFactory.ts`، `modePacks.ts`، `autoPrefix.ts`، `persistence.ts`، `providerDiversity.ts`، `providerRegistryAccessor.ts`، `routerStrategy.ts`، `selfHealing.ts`، `index.ts`             |
-| تابآوری            | `accountFallback.ts` (دوره خنکسازی + قفل)، `errorClassifier.ts`، `requestRejectedStreak.ts`، `emergencyFallback.ts`، `rateLimitManager.ts`، `rateLimitSemaphore.ts`، `accountSemaphore.ts`، `accountSelector.ts`                                         |
+| تابآوری            | `accountFallback.ts` (دوره سردشدن + قفلشدن)، `errorClassifier.ts`، `requestRejectedStreak.ts`، `emergencyFallback.ts`، `rateLimitManager.ts`، `rateLimitSemaphore.ts`، `accountSemaphore.ts`، `accountSelector.ts`                                       |
 | سهمیهها            | `quotaMonitor.ts`، `quotaPreflight.ts`، `bailianQuotaFetcher.ts`، `codexQuotaFetcher.ts`، `deepseekQuotaFetcher.ts`، `openrouterQuotaFetcher.ts`، `openrouterFreeWindow.ts`، `llmgatewayQuotaFetcher.ts`، `crofUsageFetcher.ts`، `antigravityCredits.ts` |
 | کشگذاری            | `reasoningCache.ts`، `searchCache.ts`، `signatureCache.ts`، `requestDedup.ts`                                                                                                                                                                            |
 | هوشمندی مسیریابی   | `intentClassifier.ts`، `taskAwareRouter.ts`، `backgroundTaskDetector.ts`، `volumeDetector.ts`، `wildcardRouter.ts`، `workflowFSM.ts`، `specificityDetector.ts`، `specificityRules.ts`، `specificityTypes.ts`                                             |
@@ -555,43 +553,43 @@ open-sse/
 | سطح / مانیفست      | `tierResolver.ts`، `tierConfig.ts`، `tierDefaults.json`، `tierTypes.ts`، `manifestAdapter.ts`                                                                                                                                                            |
 | IP / شبکه          | `ipFilter.ts`، `webSearchFallback.ts`                                                                                                                                                                                                                    |
 | دستهها             | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| میزان استفاده      | `usage.ts`                                                                                                                                                                                                                                               |
+| استفاده            | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **۱۱۰ ابزار منحصربهفرد** که در `server.ts` متصل شدهاند (۴۵ ابزار متعارف در `schemas/tools.ts` +
+- **۱۱۰ ابزار منحصربهفرد** که در `server.ts` متصل شدهاند (۴۵ ابزار اصلی در `schemas/tools.ts` +
   ماژولهای حافظه، مهارتها، مهارتهای GitHub، استخر، بازیوارسازی، افزونه، Notion، Obsidian،
   پیکره محلی و فشردهسازی — اتحاد آنها با استفاده از `countUniqueMcpTools` شمارش میشود).
 - **۳ انتقال**: stdio، HTTP Streamable، SSE.
 - **۳۳ محدوده دسترسی** در زمان اجرا اعمال میشوند — فهرست پایه در `src/shared/constants/mcpScopes.ts` قرار دارد و مجموعه کامل، اتحاد محدودههای اعلامشده توسط هر ماژول ابزار است.
-- جدول ممیزی: `mcp_tool_audit` (با `audit.ts` پر میشود).
+- جدول حسابرسی: `mcp_tool_audit` (توسط `audit.ts` پر میشود).
 - فایلها: `server.ts`، `index.ts`، `httpTransport.ts`، `audit.ts`، `scopeEnforcement.ts`،
   `runtimeHeartbeat.ts`، `descriptionCompressor.ts`، `schemas/{tools, a2a, audit, index}.ts`،
   `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`،
   بهعلاوه آزمونهای موجود در `__tests__/`.
-- برای فهرست کامل ابزارها به [MCP-SERVER.md](../frameworks/MCP-SERVER.md) مراجعه کنید.
+- برای مشاهده فهرست کامل ابزارها، به [MCP-SERVER.md](../frameworks/MCP-SERVER.md) مراجعه کنید.
 
 ### 4.7 `open-sse/config/`
 
 رجیستریهای ارائهدهندگان (`providerRegistry.ts`، `providerModels.ts`،
-`providerHeaderProfiles.ts`)، رجیستریهای مدل برای هر قالب (`audioRegistry.ts`،
+`providerHeaderProfiles.ts`)، رجیستریهای مدل بر اساس قالب (`audioRegistry.ts`،
 `embeddingRegistry.ts`، `imageRegistry.ts`، `moderationRegistry.ts`،
 `musicRegistry.ts`، `rerankRegistry.ts`، `searchRegistry.ts`، `videoRegistry.ts`)،
-دستیارهای هویت (`codexIdentity.ts`، `codexInstructions.ts`،
+کمککنندههای هویت (`codexIdentity.ts`، `codexInstructions.ts`،
 `anthropicHeaders.ts`، `antigravityUpstream.ts`، `antigravityModelAliases.ts`،
 `cliFingerprints.ts`، `toolCloaking.ts`، `defaultThinkingSignature.ts`)،
-دستیارهای اعتبارنامه (`credentialLoader.ts`، `codexClient.ts`) و سازگارکنندههای
+کمککنندههای اعتبارنامه (`credentialLoader.ts`، `codexClient.ts`) و سازگارکنندههای
 ابری (`azureAi.ts`، `bedrock.ts`، `datarobot.ts`، `glmProvider.ts`،
 `maritalk.ts`، `oci.ts`، `petals.ts`، `runway.ts`، `sap.ts`، `watsonx.ts`،
 `ollamaModels.ts`، `errorConfig.ts`، `constants.ts`، `registryUtils.ts`).
 
 ### 4.8 `open-sse/utils/`
 
-بدیهیات استریم و ابزارهای کمکی ارائهدهنده: `stream.ts`، `streamHandler.ts`،
+بدویهای استریم و ابزارهای کمکی ارائهدهنده: `stream.ts`، `streamHandler.ts`،
 `streamHelpers.ts`، `streamPayloadCollector.ts`، `streamReadiness.ts`،
 `sseHeartbeat.ts`، `proxyFetch.ts`، `proxyDispatcher.ts`، `tlsClient.ts`،
 `networkProxy.ts`، `awsSigV4.ts`، `cacheControlPolicy.ts`،
-`cursorChecksum.ts`، `cursorAgentProtobuf.ts`، `cursorVersionDetector.ts`،
+`cursorAgentProtobuf.ts`، `cursorVersionDetector.ts`،
 `comfyuiClient.ts`، `kieTask.ts`، `bypassHandler.ts`، `aiSdkCompat.ts`،
 `thinkTagParser.ts`، `urlSanitize.ts`، `usageTracking.ts`، `requestLogger.ts`،
 `progressTracker.ts`، `cors.ts`، `error.ts`، `logger.ts`، `sleep.ts`،
@@ -678,9 +676,9 @@ bin/
 
 ---
 
-## ۸. `scripts/`
+## 8. `scripts/`
 
-بر اساس کاربرد در ۶ زیرپوشه سازماندهی شده است.
+بر اساس هدف، در ۶ زیرپوشه سازماندهی شده است.
 
 - **`scripts/build/`** — `build-next-isolated.mjs`، `prepublish.ts`،
   `prepare-electron-standalone.mjs`، `pack-artifact-policy.ts`،
@@ -692,24 +690,26 @@ bin/
   `v1-ws-bridge.mjs`، `smoke-electron-packaged.mjs`،
   `run-playwright-tests.mjs`، `run-ecosystem-tests.mjs`،
   `run-protocol-clients-tests.mjs`، `sync-env.mjs`، `healthcheck.mjs`،
-  `system-info.mjs`، بهعلاوه ابزارهای کمکی فقطخواندنی برای پایش PR:
-  `ci-discriminate.sh` (امضاهای بررسیهای ناموفق یک PR را نسبت به یک PR مرجع یا
-  مسئلهٔ قرمزبودن شاخهٔ پایه، به دستههای خودی / موروثی / ناشناخته تفکیک میکند) و
-  `audit-worktree.sh` (فایلهای تغییرکرده، بخشهای محافظتشده، assertهای حذفشده،
-  تعداد موارد سرکوب، tsconfigهای موقت باقیمانده، headِ PR در مقایسه با HEAD محلی —
-  پیش از پذیرفتهشدن PR یک عامل).
+  `system-info.mjs`، بههمراه ابزارهای کمکی فقطخواندنی برای پایش PR،
+  یعنی `ci-discriminate.sh` (امضاهای بررسیهای ناموفق یک PR را در برابر یک PR مرجع یا
+  مسئلهٔ قرمز پایه، در دستههای خودی / موروثی /
+  ناشناخته مرتب میکند) و `audit-worktree.sh`
+  (فایلهای تغییرکرده، سطوح محافظتشده، assertهای حذفشده، تعداد سرکوبها، tsconfigهای موقت
+  باقیمانده، سرشاخهٔ PR در برابر HEAD محلی — پیش از پذیرفتهشدن PR یک worker).
 - **`scripts/check/`** — `check-cycles.mjs`، `check-docs-sync.mjs`،
   `check-docs-counts-sync.mjs`، `check-env-doc-sync.mjs`،
   `check-deprecated-versions.mjs`، `check-route-validation.mjs`،
   `check-t11-any-budget.mjs`، `check-pr-test-policy.mjs`،
   `check-supported-node-runtime.ts`، `test-report-summary.mjs`.
+  `check-deprecated-versions.mjs` نسخههایی را که صراحتاً به OmniRoute نسبت داده شدهاند
+  (3.6.x و نسخههای پیش از آن) علامتگذاری میکند. این بررسی تاریخها را نادیده میگیرد.
 - **`scripts/docs/`** — `generate-docs-index.mjs`، `gen-provider-reference.ts`.
 - **`scripts/i18n/`** — `generate-multilang.mjs`، `run-visual-qa.mjs`،
   `generate-qa-checklist.mjs`، `apply-priority-overrides.mjs`،
-  `validate_translation.py`، `check_translations.py`، `i18n_autotranslate.py`،
+  `validate_translation.py`، `check_translations.py`،
   `untranslatable-keys.json`.
 - **`scripts/ad-hoc/`** — `cursor-tap.cjs`، `sync-cursor-models.mjs`،
-  `migrate-env.mjs`، `dbsetup.js`.
+  `dbsetup.js`.
 
 ---
 
