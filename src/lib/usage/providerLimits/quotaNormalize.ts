@@ -35,7 +35,7 @@ export function isUsageQuotaKeyAllowed(
   liveModelIds?: ReadonlySet<string>
 ): boolean {
   if (quotaKey === "credits" || quotaKey === "models" || quotaKey.endsWith("_weekly")) return true;
-  if (provider !== "antigravity" && provider !== "agy") return true;
+  if (provider !== "antigravity" && provider !== "agy" && provider !== "agy-acp") return true;
   if (ANTIGRAVITY_FAMILY_QUOTA_KEYS.has(quotaKey)) return true;
   if (liveModelIds?.has(quotaKey)) return true;
   if (provider === "antigravity") return isUserCallableAntigravityModelId(quotaKey);
@@ -51,12 +51,12 @@ export function normalizeUsageQuotaKey(
     return quotaKey;
   }
   if (
-    (provider === "antigravity" || provider === "agy") &&
+    (provider === "antigravity" || provider === "agy" || provider === "agy-acp") &&
     ANTIGRAVITY_FAMILY_QUOTA_KEYS.has(quotaKey)
   ) {
     return quotaKey;
   }
-  if (provider === "antigravity" || provider === "agy") {
+  if (provider === "antigravity" || provider === "agy" || provider === "agy-acp") {
     const clientKey = toClientAntigravityModelId(quotaKey);
     return isUsageQuotaKeyAllowed(provider, clientKey, liveModelIds) ? clientKey : null;
   }
@@ -88,6 +88,10 @@ export function normalizeUsageQuotasForProvider(
         fetchAvailableModels: 0,
         localUsageHistory: 1,
         retrieveUserQuota: 2,
+        // The CLI is the account's own reading on the ACP transport; it must
+        // never be displaced by a catalog-derived `fetchAvailableModels` value
+        // left in the cache from before the connection moved off HTTP.
+        agyUsage: 2,
       };
       if ((sourceRank[existingSource] ?? 0) > (sourceRank[nextSource] ?? 0)) {
         continue;

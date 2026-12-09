@@ -68,6 +68,8 @@ import {
   fetchGheCopilotModels,
 } from "@omniroute/open-sse/services/githubCopilotModels.ts";
 import { fetchKiroAvailableModels } from "@omniroute/open-sse/services/kiroModels.ts";
+import { readAgyCliModels, toDiscoveryModels } from "@omniroute/open-sse/services/agyCliModels.ts";
+import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
 import { resolveClineModels } from "@omniroute/open-sse/services/clinepassModels.ts";
 import {
   buildGlmCodingHeaders,
@@ -1894,7 +1896,7 @@ export async function GET(
       return buildApiDiscoveryResponse(models);
     }
 
-    if (provider === "antigravity" || provider === "agy") {
+    if (provider === "antigravity" || provider === "agy" || provider === "agy-acp") {
       const cachedResponse = maybeReturnCachedDiscovery();
       if (cachedResponse) return cachedResponse;
 
@@ -1902,6 +1904,29 @@ export async function GET(
       if (autoFetchDisabledResponse) return autoFetchDisabledResponse;
 
       const staticModels = getStaticModelsForProvider(provider) || [];
+
+      // The ACP transport holds no token, so neither `fetchAvailableModels` nor
+      // a bootstrap can run: the catalog is what the CLI offers, read through
+      // the CLI and cached per connection (never in the provider-wide live-model
+      // cache, which HTTP users share).
+      if (isAgyAcpConnection(connection)) {
+        const cliModels = await readAgyCliModels({
+          connectionId,
+          providerSpecificData: connection.providerSpecificData,
+          forceRefresh: refresh,
+        });
+        if (cliModels.models.length > 0) {
+          return buildApiDiscoveryResponse(toDiscoveryModels(cliModels.models));
+        }
+        return buildResponse({
+          provider,
+          connectionId,
+          models: staticModels,
+          source: "local_catalog",
+          warning: "agy models unavailable — using local catalog",
+          failure: { code: "AGY_ACP_CLI_UNAVAILABLE" },
+        });
+      }
 
       if (!accessToken) {
         const fallback = buildDiscoveryFallbackResponse({

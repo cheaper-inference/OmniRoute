@@ -46,7 +46,7 @@ export function poolIds(account: HealthAccount): string[] {
 }
 function applicableModel(model: string, id: string, account: HealthAccount) {
   if (account.quotaPools?.find((g) => g.id === id)?.models?.includes(model)) return true;
-  if (["agy", "antigravity"].includes(account.connection.provider)) {
+  if (["agy", "antigravity", "agy-acp"].includes(account.connection.provider)) {
     if (/^gemini/i.test(model)) return id === "gemini";
     if (/^(claude|gpt)/i.test(model)) return id === "claude_gpt";
   }

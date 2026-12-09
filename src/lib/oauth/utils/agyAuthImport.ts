@@ -9,10 +9,12 @@ import {
   getAntigravityLoadCodeAssistMetadata,
 } from "@omniroute/open-sse/services/antigravityHeaders.ts";
 import { extractCodeAssistOnboardTierId } from "@omniroute/open-sse/services/codeAssistSubscription.ts";
+import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
 import {
   antigravityDegradedProjectState,
   antigravityPersistStatus,
 } from "@/lib/oauth/antigravityProjectGate";
+import { createAntigravityCliFetch } from "@omniroute/open-sse/utils/antigravityGoFetch.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -125,10 +127,11 @@ export async function enrichWithAntigravityBackend(
   let projectId: string | null = null;
   let tier: string | null = null;
 
+  const cliFetch = createAntigravityCliFetch("cli", { provider: "agy" });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const userInfoRes = await fetch(`${AGY_CONFIG.userInfoUrl}?alt=json`, {
+    const userInfoRes = await cliFetch(`${AGY_CONFIG.userInfoUrl}?alt=json`, {
       headers: { Authorization: `Bearer ${parsed.accessToken}` },
       signal: controller.signal,
     });
@@ -148,7 +151,7 @@ export async function enrichWithAntigravityBackend(
     const metadata = getAntigravityLoadCodeAssistMetadata("cli");
     for (const endpoint of AGY_CONFIG.loadCodeAssistEndpoints) {
       try {
-        const res = await fetch(endpoint, {
+        const res = await cliFetch(endpoint, {
           method: "POST",
           headers,
           body: JSON.stringify({ metadata }),
@@ -178,7 +181,10 @@ export async function enrichWithAntigravityBackend(
 // ──── Find existing connection ────────────────────────────────────────────────
 
 export async function findExistingAgyConnection(email: string): Promise<JsonRecord | null> {
-  const connections = await getProviderConnections({ provider: "agy" });
+  const connections = [
+    ...(await getProviderConnections({ provider: "agy" })),
+    ...(await getProviderConnections({ provider: "agy-acp" })),
+  ];
   const lowerEmail = email.toLowerCase();
   return (
     (connections.find((c) => {
@@ -190,15 +196,44 @@ export async function findExistingAgyConnection(email: string): Promise<JsonReco
 
 // ──── Create / update connection ──────────────────────────────────────────────
 
+/**
+ * Refuse a token import aimed at a connection the agy CLI signs in.
+ *
+ * An ACP connection is signed in by the CLI, not by OmniRoute. The merge in
+ * `createConnectionFromAgyToken` spreads `existing.providerSpecificData`, so the
+ * transport marker would survive and the row would hold a token nobody uses
+ * while still routing through the CLI — an import that looks like it worked and
+ * changed nothing. Moving the connection back to HTTP is the operator's
+ * explicit step (services/agyTransport.ts).
+ */
+function refuseAgyAcpImport(existing: JsonRecord): void {
+  if (
+    isAgyAcpConnection({
+      provider: String(existing.provider || "agy"),
+      providerSpecificData: toRecord(existing.providerSpecificData),
+    })
+  ) {
+    throw new AgyAuthFileError(
+      "This connection runs on the ACP transport: the agy CLI owns its sign-in. Switch it to HTTP before importing a token.",
+      409,
+      "agy_acp_uses_cli_signin"
+    );
+  }
+}
+
 export async function createConnectionFromAgyToken(
   enriched: EnrichedAgyAuth,
   options: CreateAgyConnectionOptions
 ): Promise<{ connection: JsonRecord; created: boolean }> {
   const resolvedEmail = options.email || enriched.email;
-
+  const degradedProject = antigravityDegradedProjectState("agy", {
+    projectId: enriched.projectId ?? "",
+    providerSpecificData: { projectId: enriched.projectId ?? "", clientProfile: "cli" },
+  });
   if (resolvedEmail) {
     const existing = await findExistingAgyConnection(resolvedEmail);
     if (existing) {
+      refuseAgyAcpImport(existing);
       if (!options.overwriteExisting) {
         throw new AgyAuthFileError(
           "An Antigravity CLI connection for this account already exists. Pass overwriteExisting: true to replace it.",
@@ -206,11 +241,6 @@ export async function createConnectionFromAgyToken(
           "duplicate_account"
         );
       }
-
-      const degradedProject = antigravityDegradedProjectState("agy", {
-        projectId: enriched.projectId ?? "",
-        providerSpecificData: { projectId: enriched.projectId ?? "", clientProfile: "cli" },
-      });
 
       const updated = await updateProviderConnection(existing.id as string, {
         accessToken: enriched.accessToken,
@@ -256,10 +286,6 @@ export async function createConnectionFromAgyToken(
   }
 
   const name = options.name || resolvedEmail || "Antigravity CLI (imported)";
-  const degradedProject = antigravityDegradedProjectState("agy", {
-    projectId: enriched.projectId ?? "",
-    providerSpecificData: { projectId: enriched.projectId ?? "", clientProfile: "cli" },
-  });
 
   const connection = await createProviderConnection({
     provider: "agy",

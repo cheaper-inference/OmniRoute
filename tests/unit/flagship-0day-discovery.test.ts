@@ -97,7 +97,7 @@ test("test 6: CATALOG_SIBLING_IDS stays agy/antigravity and never keys the xai f
   const keys = [...uncommented.matchAll(/^\s*(?:"([^"]+)"|([A-Za-z_][\w-]*))\s*:/gm)]
     .map((match) => match[1] ?? match[2])
     .sort();
-  assert.deepEqual(keys, ["agy", "antigravity"]);
+  assert.deepEqual(keys, ["agy", "agy-acp", "antigravity"]);
   assert.doesNotMatch(literal, /["']xai["']|["']xai-oauth["']|["']xao["']/);
 });
 
