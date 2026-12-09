@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b121",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b121-b090769d42d5",
+    "candidateSha": "b090769d42d516559636a7ec6df10e9fd984f4d1",
+    "baseSha": "208be54b1928d529514770d3e3ebbf31583efd76",
+    "treeSha": "f08742bac29c3baf547fd841409f3a408db970cc",
+    "prs": [
+      {
+        "n": 22572,
+        "head": "7c6bfaa656f040e24c770b5eb46beeebeadb5453",
+        "title": "fix(security): allowlist the cloud-agent test fixtures in the staged secret scan",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-09T13:42:16Z"
+      },
+      {
+        "n": 22556,
+        "head": "1eee4098cb47e017c9737be1e877bce54c0c01d6",
+        "title": "docs(oauth): name the IPv6 bind addresses and test /auth/callback on the callback server",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-09T13:42:23Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-09T13:52:25.802Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "208be54b1928d529514770d3e3ebbf31583efd76",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 120,
-    "ciRuns": 121,
+    "batchSeq": 121,
+    "ciRuns": 122,
     "landedPrs": 217,
     "landedBatches": 116,
     "redBatches": 11,
@@ -88,17 +115,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T16:47:13.672Z",
-      "type": "land-blessed",
-      "batchId": "b72",
-      "prs": [
-        22336
-      ],
-      "sha": "3fd6a4204c788fca23b46a7fff29098ec7a5a4f0",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47870585219"
-    },
     {
       "at": "2026-12-07T16:47:16.627Z",
       "type": "landed",
@@ -2745,8 +2761,26 @@
       ],
       "sha": "208be54b1928d529514770d3e3ebbf31583efd76",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48290962712"
+    },
+    {
+      "at": "2026-12-09T13:52:31.192Z",
+      "type": "batch-started",
+      "batchId": "b121",
+      "prs": [
+        22572,
+        22556
+      ],
+      "sha": "b090769d42d516559636a7ec6df10e9fd984f4d1",
+      "detail": "2 PR(s) on 208be54b1928; window 9",
+      "labeledAt": {
+        "22556": "2026-12-09T13:42:23Z",
+        "22572": "2026-12-09T13:42:16Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48317029540"
     }
   ],
-  "updatedAt": "2026-12-09T13:43:05.991Z",
+  "updatedAt": "2026-12-09T13:52:33.191Z",
   "batchWindow": 9
 }
