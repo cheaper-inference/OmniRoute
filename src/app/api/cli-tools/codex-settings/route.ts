@@ -334,6 +334,22 @@ const CODEX_RELOAD_HINT = {
 const isCodexReloadHintEnabled = () =>
   /^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_CODEX_RELOAD_HINT?.trim() ?? "");
 
+const unsafeEnvKeyResponse = () =>
+  NextResponse.json(
+    { error: "API key has characters that cannot be stored in ~/.codex/.env" },
+    { status: 400 }
+  );
+
+function catalogResponseDetails(catalog: Awaited<ReturnType<typeof applyCatalogSettings>>) {
+  if (!catalog) return {};
+  if (!catalog.catalogPath) return { catalogWarning: catalog.warning };
+  return {
+    catalogPath: catalog.catalogPath,
+    catalogModelCount: catalog.count,
+    ...(isCodexReloadHintEnabled() ? CODEX_RELOAD_HINT : {}),
+  };
+}
+
 export async function POST(request: Request) {
   const authError = await requireCliToolsAuth(request);
   if (authError) return authError;
@@ -377,12 +393,7 @@ async function applySettings(request: Request) {
     // Canonical key resolution (#13563): by keyId -> submitted apiKey -> sk_omniroute.
     // Matches cline/forge/openclaw/grok-build/jcode-settings.
     const apiKey = await resolveApiKey(keyId, validation.data.apiKey);
-    if (!SAFE_ENV_VALUE.test(apiKey)) {
-      return NextResponse.json(
-        { error: "API key has characters that cannot be stored in ~/.codex/.env" },
-        { status: 400 }
-      );
-    }
+    if (!SAFE_ENV_VALUE.test(apiKey)) return unsafeEnvKeyResponse();
 
     const codexDir = getCodexDir();
     const configPath = getCodexConfigPath();
@@ -432,18 +443,11 @@ async function applySettings(request: Request) {
       : {};
     recordCodexConfigured();
 
-    const catalogDetails =
-      catalog &&
-      (catalog.catalogPath
-        ? { catalogPath: catalog.catalogPath, catalogModelCount: catalog.count }
-        : { catalogWarning: catalog.warning });
-
     return NextResponse.json({
       success: true,
       message: "Codex settings applied successfully!",
       configPath,
-      ...catalogDetails,
-      ...(catalog?.catalogPath && isCodexReloadHintEnabled() ? CODEX_RELOAD_HINT : {}),
+      ...catalogResponseDetails(catalog),
       ...daemonReload,
     });
   } catch (error) {
