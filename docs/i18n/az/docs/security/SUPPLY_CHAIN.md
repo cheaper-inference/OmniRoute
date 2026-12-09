@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute npm + Docker artefaktlarını dərc edir. Bu qapılar mənşə, inventar (SBOM) və CVE skanlamasını təmin edir, hamısı Açıq Mənbədir (OSS), buraxılış iş axınlarına inteqrasiya olunmuşdur. **Məsləhət-əsaslı** yanaşma — onlar indi hesabat verir, ilk uğurlu buraxılışdan sonra bloklama səviyyəsinə yüksəldilir.
+OmniRoute npm + Docker artefaktlarını dərc edir. Bu qapılar buraxılış iş axınlarına OSS mənbə, inventar (SBOM) və CVE skanını təmin edir.** Məsləhət - ilk** duruş — indi hesabat verirlər, 1-ci yaşıl buraxılışdan sonra bloklanmağa təşviq edirlər.
 
-| Qapı                | Alət                                           | Harada                        | Bloklayır?                       | Çıxış                                         |
-| ------------------- | ---------------------------------------------- | ----------------------------- | -------------------------------- | --------------------------------------------- |
-| SLSA mənşəyi (npm)  | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | yalnız dərc uğursuz olarsa       | badge npmjs / `npm audit signatures`          |
-| SBOM npm            | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | yalnız generasiya uğursuz olarsa | Release asset + artifact                      |
-| SBOM image          | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | məsləhət xarakterli              | CycloneDX artifact                            |
-| Trivy CVE (SARIF)   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | məsləhət xarakterli              | SARIF (HIGH+CRITICAL) → Security tab          |
-| Trivy CRITICAL qapı | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **bloklayıcı**                   | `exit-code: '1'` on fixable CRITICAL          |
-| osv vulnCount       | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **bloklayıcı**                   | ratchets `metrics.vulnCount` (direction:down) |
-| OpenSSF Scorecard   | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | məsləhət xarakterli              | SARIF → Security + badge                      |
+| Qapı                   | Alət                                                                                           | Harada                                             | Bloklar?                      | Çıxış                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------- | --------------------------------------------------------- |
+| SLSA mənşəsi (npm)     | `npm --provenance` (OIDC)                                                                      | `npm-publish.yml`                                  | yalnız dərc uğursuz olarsa    | nişan npmjs / `npm audit signatures`                      |
+| SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                                     | `npm-publish.yml`                                  | yalnız nəsil uğursuz olarsa   | Aktiv + artefaktını buraxın                               |
+| SBOM şəkli             | `anchore/sbom-action` (syft)                                                                   | `docker-publish.yml` (birləşmə)                    | məsləhət                      | CycloneDX artefaktı                                       |
+| SBOM şəkil sertifikatı | `docker/build-push-action` vasitəsilə BuildKit (`sbom: generator=…`, bərkidilmiş syft skaneri) | `docker-publish.yml` (quraşdırma, bütün 4 variant) | yalnız tikinti uğursuz olarsa | SPDX SBOM reyestrdəki şəkil indeksinə əlavə olunur        |
+| Mənbə şəklinin təsdiqi | BuildKit vasitəsilə `docker/build-push-action` (`provenance: mode=max`)                        | `docker-publish.yml` (quraşdırma, bütün 4 variant) | yalnız tikinti uğursuz olarsa | SLSA mənşəyi reyestrdəki şəkil indeksinə əlavə edilmişdir |
+| Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (birləşmə)                    | məsləhət                      | SARIF (HIGH+CRITICAL) → Təhlükəsizlik nişanı              |
+| Trivy CRITICAL qapısı  | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (birləşmə)                    | **bloklama**                  | `exit-code: '1'` düzəldilə bilən CRITICAL                 |
+| osv vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                 | `ci.yml` (`quality-extended`)                      | **bloklama**                  | ratchets `metrics.vulnCount` (istiqamət:aşağı)            |
+| OpenSSF Hesab Kartı    | `ossf/scorecard-action`                                                                        | `scorecard.yml` (cron)                             | məsləhət                      | SARIF → Təhlükəsizlik + nişanı                            |
 
-Şəkil CVE ratçeti `docker-publish.yml` faylında **iki addımdan** istifadə edir: SARIF addımı (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL səviyyələrini Təhlükəsizlik tabında bloklamadan görünən saxlayır; _KRİTİK qapı_ addımı (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) **mövcud düzəlişi olan** KRİTİK CVE-də buraxılışı uğursuz edir. `ignore-unfixed` yuxarı axın yaması olmayan əsas şəkil CVE-si üçün buraxılışın bloklanmasının qarşısını alır.
+Həm `audit:deps`, həm də `check:vuln-ratchet`, `config/quality/dependency-audit-exceptions.json` -də nəzərdən keçirilən, müddəti bitən girişin əhatə etdiyi tövsiyələri ötür (yalnız inkişaf yolları, siyahıya alınmış və kritik olmayan məsləhətlər). `docs/architecture/QUALITY_GATES.md` → "Asılılıq üzrə məsləhət istisnaları"na baxın.
+
+Şəkil CVE ratchet istifadə edir** iki addım** `docker-publish.yml` də: SARIF addımı (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL bloklamadan Təhlükəsizlik tabında görünən saxlayır; _CRITICAL gate_ addımı (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) CRITICAL CVE -də buraxılışda uğursuz olur** mövcud bir düzeltme ilə** . `ignore-unfixed` yuxarı yamaq olmadan əsas təsvir CVE üçün buraxılışın bloklanmasının qarşısını alır.
+
+## Şəkil sertifikatlarının yoxlanılması
+
+Təsdiqlənmiş SPDX SBOM BuildKit defolt olan son təsvir mərhələsini əhatə edir. `merge` işi hələ də `main` dan başqa versiyalar üçün iş axınının icrası artefaktı kimi tamamlayıcı CycloneDX SBOM dərc etmək üçün `anchore/sbom-action` istifadə edir.
+
+`<version>` sertifikatları ehtiva edən nəşr edilmiş versiya ilə əvəz edin və bu əmrləri yerinə yetirin.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Eyni əmrlər `-web`, `-bun` və `-web-bun` teq şəkilçiləri və Docker Hub-da `diegosouzapw/omniroute` şəkli ilə işləyir.
 
 ## ⚠️ CVE Fərqliliyi (osv/Trivy qapılarını bloklayır)
 

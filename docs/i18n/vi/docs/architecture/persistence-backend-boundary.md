@@ -4,9 +4,9 @@
 
 ---
 
-- **Trạng thái:** Đề xuất — cần được người bảo trì phê duyệt trước khi bắt đầu công việc runtime
-- **Vấn đề theo dõi:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Phạm vi:** Chỉ kiến trúc lưu trữ bền vững; quyết định này không bổ sung hoặc lựa chọn cơ sở dữ liệu bên ngoài
+- **Trạng thái:** — được đề xuất yêu cầu sự chấp thuận của người bảo trì trước khi bắt đầu công việc thời gian chạy
+- **Vấn đề theo dõi:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **phạm vi:** Chỉ kiến trúc bền vững; quyết định này không thêm hoặc chọn cơ sở dữ liệu bên ngoài
 
 ## Bối cảnh
 

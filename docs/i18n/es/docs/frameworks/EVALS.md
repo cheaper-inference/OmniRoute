@@ -4,18 +4,17 @@
 
 ---
 
-> **Fuente de referencia:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Última actualización:** 2026-06-28 — v3.8.40
+> **Fuente de la verdad:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute incluye un framework de evaluación genérico que puede utilizar para comparar configuraciones de enrutamiento, proveedores/modelos individuales o las suites de referencia «golden set» incluidas. Úselo para verificar cambios de enrutamiento, validar nuevos proveedores y establecer controles de calidad para las versiones antes de desplegarlas en el tráfico de producción.
+OmniRoute incluye un marco de evaluación genérico que puede utilizar para comparar configuraciones de enrutamiento, providers/models único o las suites "golden set" incluidas. Úselo para verificar los cambios de ruta, validar nuevos proveedores y liberar lanzamientos antes de promocionarlos al tráfico de producción.
 
-El framework está implementado mediante:
+El marco se implementa como:
 
-- Un ejecutor puro (`src/lib/evals/evalRunner.ts`) que registra en memoria las suites integradas, evalúa los resultados según los criterios esperados y agrega las tarjetas de puntuación.
-- Una capa de persistencia (`src/lib/db/evals.ts`) para las suites personalizadas (definidas por el usuario) y las ejecuciones históricas en SQLite.
-- Una capa de orquestación (`src/lib/evals/runtime.ts`) que ejecuta cada caso enviando llamadas reales a `POST /v1/chat/completions`, captura la latencia y los resultados, y conserva la ejecución.
-- Endpoints REST en `/api/evals/*` (solo con autenticación de administración).
-- Una sección del panel en `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Un corredor puro (`src/lib/evals/evalRunner.ts`) que registra conjuntos integrados en memoria, evalúa los resultados según los criterios esperados y agrega cuadros de mando.
+- Una capa de persistencia (`src/lib/db/evals.ts`) para suites personalizadas (definidas por el usuario) y ejecuciones históricas en SQLite.
+- Una capa de orquestación (`src/lib/evals/runtime.ts`) que ejecuta cada caso enviando llamadas reales a `POST /v1/chat/completions`, captura la latencia y las salidas, y persiste la ejecución.
+- puntos finales REST bajo `/api/evals/*` (solo autenticación de administración).
+- Una superficie del tablero en `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Conceptos
 

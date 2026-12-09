@@ -1,0 +1,1 @@
+- **CLI:** Run `omniroute runtime update-agy` to update an installed Antigravity CLI through Google's native updater.

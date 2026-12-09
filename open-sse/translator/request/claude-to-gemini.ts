@@ -7,6 +7,7 @@ import {
   geminiModelRejectsThinkingConfig,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
+import { inferMediaMimeTypeFromUrl } from "../helpers/mediaMime.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
@@ -15,6 +16,8 @@ import {
   isClaudeServerWebSearchTool,
   isSoleClaudeServerWebSearchTool,
 } from "../helpers/claudeServerWebSearch.ts";
+import { readClaudeOutputSchema } from "../helpers/claudeOutputFormat.ts";
+import { createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
   buildGeminiThoughtSignatureKey,
   resolveGeminiThoughtSignature,
@@ -55,11 +58,12 @@ function isUrlImageBlock(block) {
 /**
  * Gemini cannot take a remote image as inlineData, which is base64-only, but its Part schema
  * accepts `fileData: { fileUri }` and fetches the asset itself — the same mapping
- * `helpers/geminiHelper.ts` uses for an OpenAI `image_url` that is a URL (#2807), including its
- * `image/*` MIME placeholder, since a Claude URL source carries no media type.
+ * `helpers/geminiHelper.ts` uses for an OpenAI `image_url` that is a URL (#2807). A Claude URL
+ * source carries no media type, and Gemini rejects the `image/*` wildcard with
+ * `400 Unsupported mime type` (#22148), so the concrete type is inferred from the URL path.
  */
 function urlImagePart(url) {
-  return { fileData: { fileUri: url, mimeType: "image/*" } };
+  return { fileData: { fileUri: url, mimeType: inferMediaMimeTypeFromUrl(url) } };
 }
 
 /**
@@ -510,11 +514,23 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
       ? [{ type: "web_search" }]
       : body.tools.filter((tool) => !isClaudeServerWebSearchTool(tool))
     : body.tools;
+  const schemaBudget = createSchemaBudget();
   const geminiTools = buildGeminiTools(geminiToolsInput, {
     toolNameMap,
+    schemaBudget,
   });
   if (geminiTools) {
     result.tools = geminiTools;
+  }
+
+  const outputSchema = readClaudeOutputSchema(body);
+  if (outputSchema) {
+    result.generationConfig.responseMimeType = "application/json";
+    result.generationConfig.responseSchema = cleanJSONSchemaForAntigravity(outputSchema, {
+      preserveNullable: true,
+      budget: schemaBudget,
+      location: "output_config.format",
+    });
   }
 
   // ── Tool choice ────────────────────────────────────────────────
