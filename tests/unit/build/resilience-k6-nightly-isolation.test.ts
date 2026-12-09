@@ -52,7 +52,7 @@ const stepNamed = (name: string) => steps.find((step) => step.name === name);
 const prepare = stepNamed(PREPARE_STEP);
 const start = stepNamed(START_STEP);
 const soak = stepNamed(SOAK_STEP);
-const npmCi = steps.find((step) => step.run?.trim() === "npm ci");
+const npmCi = steps.find((step) => step.uses === "./.github/actions/npm-ci-retry");
 
 function fixture(t: test.TestContext, { serverComesUp }: { serverComesUp: boolean }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "resilience-k6-nightly-"));

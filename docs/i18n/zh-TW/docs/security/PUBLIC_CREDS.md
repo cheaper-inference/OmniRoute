@@ -4,28 +4,24 @@
 
 ---
 
-> **權威來源：** `open-sse/utils/publicCreds.ts`
-> **測試：** `tests/unit/publicCreds.test.ts`
-> **最後更新：** 2026-08-07 — v3.8.50
-> **適用對象：** 整合提供者的工程師；這些提供者會在其公開 CLI 中隨附公開的 OAuth client_id / client_secret / Firebase Web API 金鑰。
-> **狀態：** 所有嵌入上游識別碼的新程式碼都**必須**遵守。
+> **事實來源：** `open-sse/utils/publicCreds.ts`**測試：** `tests/unit/publicCreds.test.ts`**觀眾：**工程師整合在其公共CLIs中提供公共OAuth client_id / client_secret / Firebase Web API密鑰的提供者。**地位：\****MANDATORY**對於嵌入上游識別碼的所有新程式碼。
 
-## 為何需要此機制
+## 為什麼存在這個
 
-- [原生應用程式的 OAuth 2.0（PKCE）](https://developers.google.com/identity/protocols/oauth2/native-app) — 已安裝應用程式的 OAuth client_id / client_secret 是公開的；實際安全性由 PKCE 提供。
-- [Firebase API 金鑰](https://firebase.google.com/docs/projects/api-keys) — Web 用戶端識別碼依設計即為公開資訊。
+- [OAuth 2.0 對於本機應用程式 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret 對於已安裝的應用程式是公開的； PKCE提供了實際的安全性。
+- [Firebase API密鑰](https://firebase.google.com/docs/projects/api-keys)— Web 用戶端識別碼在設計上是公開的。
 
-OmniRoute 必須嵌入這些值，讓未設定 `.env` 的使用者仍能立即獲得可正常運作的 OAuth 流程。如果沒有嵌入的備援值，任何遵循「直接複製並執行」流程的使用者都無法使用 Gemini / Antigravity 提供者。
+OmniRoute必須嵌入這些值，以便未配置`.env`的使用者仍然可以獲得開箱即用的工作OAuth流程。如果沒有嵌入式回退， Gemini / Antigravity提供者將停止為任何遵循「僅複製並運行」路徑的使用者工作。
 
-然而，像 `AIzaSy…`、`GOCSPX-…`、`…apps.googleusercontent.com` 這類常值會被 **GitHub Secret Scanning**、**Semgrep** 及類似的模式掃描器比對到。每次發行都會產生大量擾人的誤報，推送保護會封鎖合法的提交，而維運人員也會逐漸不再信任警示資訊流。
+但是，像`AIzaSy…`、 `GOCSPX-…`、 `…apps.googleusercontent.com`這樣的文字值會被匹配**GitHub秘密掃描**,**塞姆格雷普**，以及類似的圖案掃描器。每次發布都會變成嘈雜的誤報流，推送保護會阻止合法提交，並且操作員不再信任警報來源。
 
-`open-sse/utils/publicCreds.ts` 輔助工具可同時滿足這兩項限制：
+`open-sse/utils/publicCreds.ts`助手同時解決了這兩個限制：
 
-- 將公開識別碼嵌入為**經 XOR 遮罩的位元組序列**（原始碼中不存在可供掃描器比對的模式）。
-- 透過 `decodePublicCred` / `resolvePublicCred` 在執行階段解碼。
-- 偵測已符合已知前綴的原始值（`AIza`、`GOCSPX-`、`<digits>-<32hex>.apps.googleusercontent.com`、`Iv1.<hex>`），並原封不動地傳遞這些值，因此現有 `.env` 中使用原始值的使用者可以繼續正常運作，**完全不必遷移**。
+- 將公共識別碼嵌入為**異或屏蔽位元組序列**（源中沒有掃描器模式）。
+- 在運行時透過`decodePublicCred` / `resolvePublicCred`進行解碼。
+- 檢測已經遵循眾所周知的前綴（`AIza`、 `GOCSPX-`、 `<digits>-<32hex>.apps.googleusercontent.com`、 `Iv1.<hex>`）的原始值並將它們原樣傳遞，因此現有`.env`中具有原始值的使用者可以繼續使用**零遷移**。
 
-這是**混淆，而非加密。**任何閱讀原始碼的人都可以復原該值——這沒有問題，因為依設計該值本來就是公開的。唯一目的只是避免符合掃描器的正規表示式。
+這是**混淆，而不是加密。**任何閱讀原始碼的人都可以恢復—值，這很好，因為該值在設計上是公開的。唯一的目標是避免掃描器正規表示式匹配。
 
 ## 強制模式
 

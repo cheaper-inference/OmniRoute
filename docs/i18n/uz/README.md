@@ -6,55 +6,55 @@
 
 <div align="center">
 
-<img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute boshqaruv paneli" width="820"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute boshqaruv paneli" width="820"/>
+</picture>
 
 <br/>
 <br/>
 
-# 🚀 OmniRoute — Bepul AI shlyuzi
+# OmniRoute — Bepul AI shlyuzi
 
 **[Diego Souza](https://github.com/diegosouzapw) tomonidan yaratilgan**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Kod yozishni hech qachon toʻxtatmang. Har bir AI vositasi → 394 ta provayder — 150+ tasi bepul — bitta endpoint orqali. Claude Code, Codex, Cursor, Cline, Copilot va Antigravity → bepul Claude / GPT / Geminiʼga avtomatik zaxira yoʻnaltirish bilan. RTK + Cavemanʼning birgalikdagi siqishi tokenlarning 15–95% ini (~89% oʻrtacha) tejaydi — limitlarga hech qachon yetib bormang. 394 ta AI provayderi · 150+ ta bepul tarif · oyiga ~1.62B bepul token · 22 ta yoʻnaltirish strategiyasi · Boshlash uchun $0."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Kod yozishni hech qachon to‘xtatmang. Har bir AI vositasi → 412 ta provayder — 130+ tasida bepul taklif mavjud — bitta endpoint orqali. Claude Code, Codex, Cursor, Cline, Copilot va Antigravity → bepul Claude / GPT / Gemini’ga avtomatik zaxira yo‘naltirish bilan. RTK + Caveman’ning qatlamli siqishi tokenlarning 15–95% ini (~89% o‘rtacha) tejaydi — limitlarga hech qachon yetib bormang. 412 ta AI provayder · 130+ tasida bepul taklif mavjud · 22 ta yo‘naltirish strategiyasi · boshlash uchun $0. Har oy ~11.7B bepul token — katalogdagi har bir qator, tugagan takliflar ham qo‘shilgan; har bir umumiy kvota bir marta hisoblanganda oyiga ~111M."/>
 
 </div>
 
+<a id="free-tokens"></a>
 <div align="center">
 
-## 💰 Uchinchi tomonning bepul tariflarida oyiga ~1,62 mlrd token
+## Uchinchi tomon bepul tariflari bo‘yicha oyiga ~11.7B\* bepul token
 
 </div>
 
-> **Oʻz provayder hisoblaringizdan foydalaning.** Bu alohida muvofiq uchinchi tomon bepul tariflari bo‘yicha taxminiy jami ko‘rsatkich bo‘lib, OmniRoute tomonidan beriladigan token granti emas. Ro‘yxatdan o‘ting, zarur joylarda hisob ma’lumotlarini oling va foydalanishingiz mumkin bo‘lgan provayderlarni ulang; har bir provayder o‘z limitlari, mavjudligi va shartlarini belgilaydi.
->
-> Bepul tariflarni qo‘lda jamlash juda mashaqqatli — o‘nlab SDK, o‘nlab tezlik limitlari va amalda qancha imkoniyatingiz borligi haqida hech qanday tasavvur yo‘q. OmniRoute **34 ta takrorlanuvchi havza kaliti bo‘yicha 465 ta bepul tarif yozuvini** kataloglaydi hamda token sarlavhasini **ijobiy oylik budjeti e’lon qilingan 17 ta havza va model bo‘yicha beshta Groq limiti** asosida, umumiy havzalarni ikki marta hisoblamagan holda hisoblaydi. Faqat mintaqaviy shaxsni tasdiqlashdan keyin ochiladigan kvotalar (bugungi kunda: ModelScope) alohida ko‘rsatiladi — mintaqaviy shaxsni tasdiqlashdan keyin +~6 mln — va sarlavha hisobiga hech qachon qo‘shilmaydi. Natija boshqaruv panelida (`/dashboard/free-tiers`) doimo ko‘rinib turadi.
+> **Bu yerdagi hamma narsa bepul. Hech qanday to‘lov devori yo‘q.**<br/>
+> ★ [Yoqdimi? GitHub’da bizga yulduzcha bosing](https://github.com/cheaper-inference/OmniRoute)
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute bepul tariflar budjeti kartasi: oyiga doimiy ~1,62 mlrd bepul token, ro‘yxatdan o‘tish bonuslari bilan birinchi oyda ~2,22 mlrd gacha; bitta endpoint ortida 34 ta hujjatlashtirilgan takrorlanuvchi havza kaliti 465 ta kataloglangan bepul tarif yozuvini qamrab oladi. Halol, havzalar bo‘yicha dublikatlar olib tashlangan hisob-kitob — har bir umumiy havza bir marta hisoblangan, jumladan ijobiy oylik token budjeti e’lon qilingan 17 ta takrorlanuvchi havza va model bo‘yicha beshta Groq limiti; shartlar xavfi katalogida 12 ta provayder foydalanmaslik uchun belgilangan, qarorni esa siz qabul qilasiz. Budjet panelida Mistral 1 mlrd, Nara 210 mln, LLM7 150 mln, xKiro 150 mln, Groq 30 mln (model bo‘yicha beshta limit) va kichikroq havzalar, shuningdek birinchi oy ro‘yxatdan o‘tish bonuslari hamda token limiti doimiy ravishda mavjud bo‘lgan, bepul provayderlar alohida ko‘rsatiladi, shuning uchun ular sarlavha qiymatini sun’iy oshirmaydi. /dashboard/free-tiers sahifasida real vaqtdagi sarflangan/qolgan miqdor."/>
+Boshqa kataloglar jonli ma’lumotlarga kirish uchun yiliga US$ 19 dan umrbod foydalanish uchun US$ 49 gacha haq oladi. Bu yerda esa hamma narsa bepul. <sub>Narxlar 2026-11-18 sanasida tekshirilgan.</sub>
 
-> Jonli `/dashboard/free-tiers` sahifasining animatsiyali qisqacha mazmuni. To‘liq metodologiya (havzalarni takroriy hisoblashdan chiqarish, kredit darajalari, provayder shartlari): **[docs/reference/FREE_TIERS.md](docs/reference/FREE_TIERS.md)**.
+> **O‘z provayder hisoblaringizdan foydalaning.** Bular uchinchi tomonlarning bepul tariflari, OmniRoute tomonidan beriladigan token granti emas. Ro‘yxatdan o‘ting, provayder so‘ragan joylarda hisob ma’lumotlarini oling va foydalana oladiganlaringizni ulang. Har bir provayder o‘z limitlari, mavjudligi va shartlarini belgilaydi.
 >
-> <sub>Bu raqamlar har ikki haftada bir marta jonli katalog asosida qayta tekshiriladi va **har ikki tomonga ham o‘zgarishi mumkin** — provayder bepul tarifni tugatsa, raqam kamayadi; yangisi paydo bo‘lsa, u oshadi. Biz katalog amalda hisoblaydigan qiymatni e’lon qilamiz, hech qachon yuqoriga yaxlitlangan eng yaxshi holatni emas.</sub>
+> Bepul tariflarni qo‘lda jamlash o‘nlab SDK, o‘nlab tezlik limitlari va qancha resursingiz qolganini aniq bilmaslikni anglatadi. OmniRoute bepul foydalanish imkoniga ega 296 ta katalog qatorini saqlaydi va haqiqiy ko‘rsatkichni e’lon qilingan kvotaga ega 26 ta havzadan hisoblaydi; har bir umumiy havza bir marta hisoblanadi. Faqat mintaqaviy shaxsni tasdiqlashdan keyin ochiladigan kvotalar (bugungi kunda ModelScope) alohida ko‘rsatiladi, mintaqaviy shaxsni tasdiqlash ortida +~7M mavjud va hech qachon haqiqiy ko‘rsatkichga qo‘shilmaydi. Qolgan ma’lumotlar boshqaruv panelida (`/dashboard/free-tiers`) ko‘rinadi.
+
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute bepul tarif byudjeti kartasi. Har oy ~11.7B bepul token — katalogdagi har bir qator, tugagan takliflar ham qo‘shilgan; har bir umumiy kvota bir marta hisoblanganda oyiga ~111M. 26 ta e’lon qilingan kvotaga ega havza va bepul foydalanish imkoniga ega 296 ta katalog qatori bitta endpoint ortida, katalog 2026-12-04 sanasida tekshirilgan. Diagramma haqiqiy ko‘rsatkich qayerdan kelishini ko‘rsatadi, har bir havza uchun bittadan segment. Ro‘yxatdan o‘tish kreditlari va token limiti ko‘rsatilmagan bepul provayderlar alohida sanab o‘tiladi va hech qachon unga qo‘shilmaydi. /dashboard/free-tiers sahifasida real vaqtdagi ishlatilgan hamda qolgan tokenlar."/>
+
+<sub>\* Katalogdagi har bir qatorning yig‘indisi, tugagan takliflar ham qo‘shilgan — bepul tarif kataloglari hisoblaydigan usulda. Har bir umumiy kvota bir marta hisoblanganda, bugungi kunda har bir provayderdan bittadan hisob bilan oyiga taxminan ~111M ga erishish mumkin. [Qanday hisoblaymiz →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+> `/dashboard/free-tiers` sahifasining jonli animatsion qisqacha ko‘rinishi. Har bir ko‘rsatkich qanday hisoblanishi: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+>
+> <sub>Katalog oxirgi marta 2026-12-04 sanasida tekshirilgan. Ko‘rsatkichlar har ikki tomonga ham o‘zgaradi. Provayder bepul tarifni tugatsa, haqiqiy raqam kamayadi. Yangisi qo‘shilsa, raqam oshadi. Biz katalog hisoblagan ma’lumotni e’lon qilamiz, yuqoriga yaxlitlangan eng yaxshi holatni emas.</sub>
 
 <br/>
 
 <div align="center">
 
-<h3>
+### Hamjamiyatga qo‘shiling
 
-⭐ OMNIROUTE pul tejashingizga va ishingizni osonlashtirishingizga yordam bergan bo‘lsa, repoga yulduzcha bosing.
+**👋 Loyihani yurituvchiga obuna bo‘ling — yangi provayderlar, relizlar va maslahatlarni birinchi bo‘lib oling:**
 
-</h3>
-
-[![Yulduzchalar](https://img.shields.io/github/stars/diegosouzapw/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw/OmniRoute)
-<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="diegosouzapw%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Yulduzchalar tarixi reytingi](https://api.star-history.com/badge?repo=diegosouzapw/OmniRoute&theme=dark)](https://www.star-history.com/diegosouzapw/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-
-### 💬 Hamjamiyatga qo‘shiling
-
-**👋 Loyiha boshqaruvchisini kuzating — yangi provayderlar, relizlar va maslahatlarni birinchi bo‘lib oling:**
-
-[![Diegoni LinkedIn’da kuzatish](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
+[![Diego’ni LinkedIn’da kuzatish](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
 [![GitHub’da @diegosouzapw’ni kuzatish](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
 
 [![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
@@ -65,207 +65,185 @@
 
 **Savollar, provayderlar bo‘yicha maslahatlar, yo‘l xaritasi va yordam → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Rasmiy kanal](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-<br/>
+[![Yulduzlar](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+[![Yulduzlar tarixi reytingi](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
+[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
+[![GitHub reytingi](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Ochiq manbali LLM shlyuzlari](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
 
-## 📈 Gateway o‘sishda davom etmoqda
-
-<div align="center">
-
-|                                           |          v3.8.50           | **v3.8.51** |      `v3.8.55+`       |
-| ----------------------------------------- | :------------------------: | :---------: | :-------------------: |
-| 🌐 Provayderlar                           |            352             |   **358**   |          394          |
-| 🧠 Noyob chat model ID'lari               |            1320            |  **1374**   |         1491          |
-| 🖼️ Modallik ko‘prigi                      | 🆕 ko‘rish + audio + video |      ✓      |           ✓           |
-| 📡 Radar bepul katalogi                   |        🆕 ixtiyoriy        |      ✓      |           ✓           |
-| ⚖️ Kvotani hisobga oluvchi rejalashtirish |       🆕 Quota-Share       |      ✓      |           ✓           |
-| 📊 Kvota telemetriyasi                    |          🆕 jonli          |      ✓      |           ✓           |
-| 🧰 Headless rejim                         |             —              |      —      | 🆕 `serve --headless` |
-| 🛤️ LTS rail infratuzilmasi                |             —              |      —      |  🆕 reliz kanallari   |
-| 🔎 Modelni aniqlash API'si                |             —              |      —      | 🆕 `/v1/models/query` |
-
-**→ [Yo‘l xaritasi](ROADMAP.md) — `v3.9.0 LTS` sari rail bo‘ylab**
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="GitHub yulduzlariga koʻra eng yaxshi beshta ochiq manbali LLM shlyuzi reytingi; faqat OmniRoute nomi keltirilgan. GitHub API orqali har kuni yangilanadi."/></a>
 
 </div>
 
 <br/>
 
-## 🧩 Mavjud
+## Gateway Oʻsishda Davom Etmoqda
 
-[![npm version](https://img.shields.io/npm/v/omniroute?color=cb3837&logo=npm)](https://www.npmjs.com/package/omniroute)
-![NPM Monthly](https://img.shields.io/npm/dm/omniroute?label=npm/month&color=cb3837&logo=npm)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-![Docker Pulls](https://img.shields.io/docker/pulls/diegosouzapw/omniroute?label=docker%20pulls&logo=docker&color=2496ED)
-![Electron Downloads](https://img.shields.io/github/downloads/diegosouzapw/omniroute/total?style=flat&label=electron%20downloads&logo=electron&color=47848F)
+<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute reliz yoʻli. Tayyorlash oynasi: v3.8.50 dan v3.8.53 gacha (reyestr, dekompozitsiya, headless rejim) va v3.8.54 (reliz infratuzilmasi, tayyorlash relizlarining oxirgisi). Tekshirish oynasida faqat tuzatishlar, hujjatlar, tarjimalar va provayder yangilanishlari: v3.8.55 xarakterlash testlari va chegaralar, v3.8.56 kanareyka va unumdorlik bazaviy koʻrsatkichi, v3.8.57 xavfsizlik va muvofiqlik tekshiruvi, v3.8.58 3.9.0 versiyasini chiqarishning sinov ishga tushirilishi, v3.8.59 yakuniy muzlatish va GO/NO-GO. Keyin v3.9.0 LTS: barqaror/v3 liniyasi, v4 esa develop tarmogʻida ochiladi. v3.8.60 mavjud emas."/>
 
 <table>
   <tr>
-    <td align="right"><b>🚀 Boshlash</b></td>
-    <td align="center"><a href="#-quick-start">🚀 Tezkor boshlash</a></td>
-    <td align="center"><a href="#-more-install-methods--docker-source-pnpm-arch">📦 Oʻrnatish</a></td>
-    <td align="center"><a href="#first-run">🆓 Provayderni ulash</a></td>
+    <td align="center" width="25%"><b>412</b><br/><sub>provayderlar</sub></td>
+    <td align="center" width="25%"><b>1,614</b><br/><sub>noyob chat modeli ID’lari</sub></td>
+    <td align="center" width="25%"><b>130+</b><br/><sub>bepul taklif bilan belgilangan provayderlar</sub></td>
+    <td align="center" width="25%"><b>22</b><br/><sub>ommaviy marshrutlash strategiyalari</sub></td>
   </tr>
   <tr>
-    <td align="right"><b>💡 Oʻrganish</b></td>
-    <td align="center"><a href="#-the-promise">💥 Va’da</a></td>
-    <td align="center"><a href="#-why-omniroute">🤔 Nega OmniRoute</a></td>
-    <td align="center"><a href="#-what-sets-omniroute-apart">🏆 Uni ajratib turadigan jihatlar</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>⚙️ Imkoniyatlar</b></td>
-    <td align="center"><a href="#-combos--the-flagship">🎯 Kombinatsiyalar</a></td>
-    <td align="center"><a href="#-394-ai-providers--153-catalog-marked-free">🌐 Provayderlar</a></td>
-    <td align="center"><a href="#-full-cli--a2a--mcp">🔌 CLI va MCP</a></td>
-  </tr>
-  <tr>
-    <td align="right"></td>
-    <td align="center"><a href="#%EF%B8%8F-save-1595-tokens--automatically">🗜️ Siqish</a></td>
-    <td align="center"><a href="#%EF%B8%8F-where-omniroute-runs--anywhere">🖥️ Qayerda ishlaydi</a></td>
-    <td align="center"><a href="#-private--local-first">🔒 Maxfiylik</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>👀 Koʻring</b></td>
-    <td align="center"><a href="#-omniroute-in-action">🎬 Amalda</a></td>
-    <td align="center"><a href="#-whats-new">✨ Nima yangilik</a></td>
-    <td align="center"><a href="#-compatible-clis--coding-agents">🤖 Mos keluvchi CLI'lar</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>💚 Qoʻllab-quvvatlash</b></td>
-    <td align="center"><a href="#-support-omniroute">💚 Qoʻllab-quvvatlash / Xayriya</a></td>
-    <td align="center"><a href="#-community--help">💬 Hamjamiyat</a></td>
-    <td align="center"><a href="#-sponsors">💖 Homiylar</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>📦 Loyiha</b></td>
-    <td align="center"><a href="#%EF%B8%8F-tech-stack">🛠️ Texnologiyalar toʻplami</a></td>
-    <td align="center"><a href="#-documentation">📖 Hujjatlar</a></td>
-    <td align="center"><a href="#-1000-contributors">👥 Hissa qoʻshuvchilar</a></td>
+    <td colspan="4" align="center"><sub>Chat hisoblari v3.8.55 versiyasida (2026-yil 5-dekabr) oʻlchangan: 3 335 ta provayder/model juftligida 1 614 ta ID. Bepul taklif yorligʻi quyidagi katalog auditiga asoslanadi.</sub></td>
   </tr>
 </table>
 
+v3.8.55 dan v3.8.59 gacha boʻlgan versiyalar uchun provayder va model jami koʻrsatkichlari har bir reliz chiqarilganda oʻlchanadi. Hech qanday maqsadli koʻrsatkichlar mavjud emas.
+
+<p align="center"><b><a href="ROADMAP.md">Yoʻl xaritasi</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Reliz strategiyasi</a> · <a href="docs/ops/LTS_GO_NO_GO.md">LTS GO/NO-GO tekshiruv roʻyxati</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS qoʻllab-quvvatlash oynasi</a></p>
+
+<br/>
+
+## Mavjud
+
+<div align="center">
+
+[![npm versiyasi](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![oyiga npm yuklab olishlar soni](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Eng soʻnggi reliz](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Docker yuklab olishlari](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Reliz aktivlarini yuklab olishlar soni](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Litsenziya: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
+
 </div>
+
+Ushbu README’ning har bir boʻlimi siz bajarmoqchi boʻlgan ishlar boʻyicha guruhlangan.
+
+| Maqsad                               | Bo‘limlar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Boshlash**                         | [O‘rnatish, ulash, birinchi so‘rov](#install-connect-a-provider-then-route-through-one-endpoint) · [Tezkor boshlash](#quick-start) · [O‘rnatishning boshqa usullari](#more-install-methods--docker-source-pnpm-arch) · [Bepul tarif tokenlari byudjeti](#free-tokens) · [Tillar](#languages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Tushunish**                        | [Va’da](#the-promise) · [Nega OmniRoute?](#why-omniroute) · [OmniRoute’ni nimasi ajratib turadi](#what-sets-omniroute-apart) · [Gateway rivojlanishda davom etadi](#the-gateway-keeps-growing) · [Yangiliklar](#whats-new)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Yo‘naltirish**                     | [Kombinatsiyalar](#combos-the-flagship) · [Nol sozlamali `auto`](#zero-config-just-use-auto) · [22 ta yo‘naltirish strategiyasi](#routing-strategies) · [Barqarorlik qatlamlari](#resilience-is-built-in-3-independent-layers) · [OmniRoute Radar](#omniroute-radar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Provayderlar va vositalar**        | [AI provayderlari](#ai-providers) · [Barcha yirik laboratoriyalar](#every-major-lab--through-one-endpoint) · [Har kuni yoki har oy bepul](#free-every-day-or-month) · [Sinov versiyalari va ro‘yxatdan o‘tish kreditlari](#trial-and-signup-credits) · [Mos keluvchi CLI va kodlash agentlari](#compatible-clis--coding-agents)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Uni ishga tushiring**              | [OmniRoute qayerda ishlaydi](#where-omniroute-runs) · [VS Code uchun OmniCopilot](#omnicopilot-omniroute-inside-vs-codes-native-copilot-chat) · [macOS uchun OmniRouteTray](#omniroutetray-omniroute-in-the-macos-menu-bar) · [Maxfiylik va avvalo lokal](#private--local-first)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **CLI va protokollar**               | [To‘liq CLI, MCP va A2A](#full-cli-mcp-and-a2a) · [Haqiqiy CLI, shunchaki start emas](#a-real-cli-not-just-start) · [Masofaviy rejim (noutbukdagi CLI, serverdagi OmniRoute)](#remote-mode-the-cli-on-your-laptop-omniroute-on-a-server) · [Agentni ulash](#connect-an-agent)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Tokenlarni tejang**                | [Siqish haqida umumiy ma’lumot](#save-1595-tokens--automatically) · [Bu qanday ishlaydi](#how-it-works--pipeline-architecture--savings-math) · [13 dvigatelli stek](#engine-stack) · [Chiqish uslublari va har bir so‘rovni boshqarish](#beyond-the-engines--output-styles-the-adaptive-dial--per-request-control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Ko‘ring**                          | [OmniRoute amalda](#omniroute-in-action) · [Video qo‘llanmalar](#video-guides)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Ma’lumotnoma**                     | [Texnologik stek](#tech-stack) · [Hujjatlar](#documentation) · [Yangi foydalanuvchilar](#if-you-are-new-to-omniroute) · [Operatorlar](#if-you-are-deploying-or-operating-a-server) · [Yo‘naltirish hujjatlari](#if-you-want-to-control-how-requests-are-routed) · [Sarflar va kvotalar](#if-you-want-to-track-spend-and-quota) · [Provayderlar bo‘yicha qo‘llanmalar](#if-you-are-connecting-a-specific-provider) · [Tokenlar va kontekst](#if-you-want-to-save-tokens-or-add-context) · [Kodlash vositalari va CLI](#if-you-use-a-coding-tool-or-the-omniroute-cli) · [API](#if-you-are-building-against-the-api) · [Kengaytmalar va trafik](#if-you-want-to-extend-omniroute-or-watch-its-traffic) · [Yuqori oqim proksilari](#if-you-route-upstream-traffic-through-proxies) · [Xavfsizlik auditi](#if-you-are-reviewing-security) · [Kod](#if-you-want-to-understand-the-code) · [Hissa qo‘shish](#if-you-want-to-contribute) · [Aktivlar haqidagi qaydlar](#if-you-are-looking-for-asset-notes) |
+| **Hamjamiyat**                       | [Hamjamiyat va yordam](#community--help) · [Hamjamiyatga qo‘shiling](#join-the-community) · [Asosiy hissa qo‘shuvchilar](#top-contributors) · [Birlashtirilgan pull requestlar bo‘yicha](#external-contributors-by-merged-pull-requests) · [GitHub’ga nisbat berilgan commitlar bo‘yicha](#github-attributed-commits) · [Barcha hissa qo‘shuvchilar](#1200-contributors) · [Qanday hissa qo‘shish kerak](#how-to-contribute) · [Yangi versiyani chiqarish](#releasing-a-new-version) · [Yulduzlar](#stars) · [StarMapper](#starmapper)                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Qoʻllab-quvvatlash va mualliflar** | [OmniRoute’ni qoʻllab-quvvatlash](#support-omniroute) · [Homiylar](#sponsors) · [Ochiq manba doʻstlari](#supported-by-our-open-source-friends) · [Litsenziya](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Minnatdorchiliklar**               | [Umumiy koʻrinish](#acknowledgments) · [Kelib chiqish va gateway](#lineage--gateway) · [Siqish mexanizmlari](#context--token-compression--engines) · [Ixcham formatlar va kodni anglaydigan vositalar](#compact-formats-token-research--code-aware-tooling) · [Xotira va RAG](#memory--rag) · [Trafikni tekshirish va MITM](#traffic-inspection-mitm--transparent-proxy) · [Modellar maʼlumotlari, kuzatuvchanlik va UI](#model-data-observability--ui) · [Xavfsizlik](#security) · [Qoʻshimcha vositalar](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+
+<a id="languages"></a>
 
 <div align="center">
   <b>🌐 67 ta tilda</b>
   <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Français (fr)" title="Français (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Italiano (it)" title="Italiano (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Deutsch (de)" title="Deutsch (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Nederlands (nl)" title="Nederlands (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Русский (ru)" title="Русский (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Українська (uk-UA)" title="Українська (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Polski (pl)" title="Polski (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Čeština (cs)" title="Čeština (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slovenčina (sk)" title="Slovenčina (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Magyar (hu)" title="Magyar (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Български (bg)" title="Български (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Dansk (da)" title="Dansk (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Suomi (fi)" title="Suomi (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norsk (no)" title="Norsk (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Svenska (sv)" title="Svenska (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="中文 — 简体 (zh-CN)" title="中文 — 简体 (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="中文 — 繁體 (zh-TW)" title="中文 — 繁體 (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="日本語 (ja)" title="日本語 (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="한국어 (ko)" title="한국어 (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="ไทย (th)" title="ไทย (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Tiếng Việt (vi)" title="Tiếng Việt (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Bahasa Indonesia (id)" title="Bahasa Indonesia (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Bahasa Melayu (ms)" title="Bahasa Melayu (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filipino (phi)" title="Filipino (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="हिन्दी (hi)" title="हिन्दी (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ગુજરાતી (gu)" title="ગુજરાતી (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="मराठी (mr)" title="मराठी (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="தமிழ் (ta)" title="தமிழ் (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="తెలుగు (te)" title="తెలుగు (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="বাংলা (bn)" title="বাংলা (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="اردو (ur)" title="اردو (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="فارسی (fa)" title="فارسی (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="العربية (ar)" title="العربية (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="עברית (he)" title="עברית (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Türkçe (tr)" title="Türkçe (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Azərbaycan (az)" title="Azərbaycan (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Kiswahili (sw)" title="Kiswahili (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Ελληνικά (el)" title="Ελληνικά (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Hrvatski (hr)" title="Hrvatski (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Српски (sr)" title="Српски (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Latviešu (lv)" title="Latviešu (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Slovenščina (sl)" title="Slovenščina (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Gaeilge (ga)" title="Gaeilge (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ಕನ್ನಡ (kn)" title="ಕನ್ನಡ (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="മലയാളം (ml)" title="മലയാളം (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ଓଡ଼ିଆ (or)" title="ଓଡ଼ିଆ (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="नेपाली (ne)" title="नेपाली (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="සිංහල (si)" title="සිංහල (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="ខ្មែរ (km)" title="ខ្មែរ (km)"></a>
+  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Inglizcha (en)" title="Inglizcha (en)"></a>
+  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Portugalcha — Braziliya (pt-BR)" title="Portugalcha — Braziliya (pt-BR)"></a>
+  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Portugalcha (pt)" title="Portugalcha (pt)"></a>
+  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Ispancha (es)" title="Ispancha (es)"></a>
+  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Fransuzcha (fr)" title="Fransuzcha (fr)"></a>
+  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Italyancha (it)" title="Italyancha (it)"></a>
+  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Nemischa (de)" title="Nemischa (de)"></a>
+  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Niderlandcha (nl)" title="Niderlandcha (nl)"></a>
+  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Ruscha (ru)" title="Ruscha (ru)"></a>
+  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Ukraincha (uk-UA)" title="Ukraincha (uk-UA)"></a>
+  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Polyakcha (pl)" title="Polyakcha (pl)"></a>
+  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Chexcha (cs)" title="Chexcha (cs)"></a>
+  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slovakcha (sk)" title="Slovakcha (sk)"></a>
+  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Rumincha (ro)" title="Rumincha (ro)"></a>
+  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Vengercha (hu)" title="Vengercha (hu)"></a>
+  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Bolgarcha (bg)" title="Bolgarcha (bg)"></a>
+  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Daniyacha (da)" title="Daniyacha (da)"></a>
+  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Fincha (fi)" title="Fincha (fi)"></a>
+  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norvegcha (no)" title="Norvegcha (no)"></a>
+  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Shvedcha (sv)" title="Shvedcha (sv)"></a>
+  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Xitoycha — soddalashtirilgan (zh-CN)" title="Xitoycha — soddalashtirilgan (zh-CN)"></a>
+  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Xitoycha — an’anaviy (zh-TW)" title="Xitoycha — an’anaviy (zh-TW)"></a>
+  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="Yaponcha (ja)" title="Yaponcha (ja)"></a>
+  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="Koreyscha (ko)" title="Koreyscha (ko)"></a>
+  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="Taycha (th)" title="Taycha (th)"></a>
+  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Vyetnamcha (vi)" title="Vyetnamcha (vi)"></a>
+  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Indonezcha (id)" title="Indonezcha (id)"></a>
+  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Malaycha (ms)" title="Malaycha (ms)"></a>
+  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filippincha (phi)" title="Filippincha (phi)"></a>
+  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Hindcha (hi)" title="Hindcha (hi)"></a>
+  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Gujaratiycha (gu)" title="Gujaratiycha (gu)"></a>
+  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Marathicha (mr)" title="Marathicha (mr)"></a>
+  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Tamilcha (ta)" title="Tamilcha (ta)"></a>
+  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Telugucha (te)" title="Telugucha (te)"></a>
+  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="Bengalcha (bn)" title="Bengalcha (bn)"></a>
+  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="Urducha (ur)" title="Urducha (ur)"></a>
+  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="Forscha (fa)" title="Forscha (fa)"></a>
+  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="Arabcha (ar)" title="Arabcha (ar)"></a>
+  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="Ibroniycha (he)" title="Ibroniycha (he)"></a>
+  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Turkcha (tr)" title="Turkcha (tr)"></a>
+  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Ozarbayjoncha (az)" title="Ozarbayjoncha (az)"></a>
+  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Suahili (sw)" title="Suahili (sw)"></a>
+  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Yunoncha (el)" title="Yunoncha (el)"></a>
+  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Xorvatcha (hr)" title="Xorvatcha (hr)"></a>
+  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Serbcha (sr)" title="Serbcha (sr)"></a>
+  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Litvacha (lt)" title="Litvacha (lt)"></a>
+  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Estoncha (et)" title="Estoncha (et)"></a>
+  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Latishcha (lv)" title="Latishcha (lv)"></a>
+  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Slovencha (sl)" title="Slovencha (sl)"></a>
+  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Malta tili (mt)" title="Malta tili (mt)"></a>
+  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Irlandcha (ga)" title="Irlandcha (ga)"></a>
+  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Kannadacha (kn)" title="Kannadacha (kn)"></a>
+  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Malayalamcha (ml)" title="Malayalamcha (ml)"></a>
+  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Oriyacha (or)" title="Oriyacha (or)"></a>
+  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Panjobcha (pa)" title="Panjobcha (pa)"></a>
+  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="Nepalcha (ne)" title="Nepalcha (ne)"></a>
+  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="Sinhalcha (si)" title="Sinhalcha (si)"></a>
+  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="Birmacha (my)" title="Birmacha (my)"></a>
+  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="Kxmercha (km)" title="Kxmercha (km)"></a>
   <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
+  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Yorubacha (yo)" title="Yorubacha (yo)"></a>
+  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbocha (ig)" title="Igbocha (ig)"></a>
+  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="Amxarcha (am)" title="Amxarcha (am)"></a>
   <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Oʻzbekcha (uz)" title="Oʻzbekcha (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="ქართული (ka)" title="ქართული (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Հայերեն (hy)" title="Հայերեն (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosanski (bs)" title="Bosanski (bs)"></a>
+  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="Gruzincha (ka)" title="Gruzincha (ka)"></a>
+  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Armancha (hy)" title="Armancha (hy)"></a>
+  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosniyacha (bs)" title="Bosniyacha (bs)"></a>
 </div>
 
 <br/>
 <br/>
-
-<div align="center">
 
 <a id="first-run"></a>
 
-## 🆓 Oʻrnating, provayderni ulang, soʻngra bitta endpoint orqali yoʻnaltiring
+## Provayderni o‘rnating, ulang, so‘ng bitta endpoint orqali yo‘naltiring
 
-</div>
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Uch qadam: OmniRouteʼni oʻrnating va ishga tushiring, oʻz hisobingiz yoki API kalitingiz bilan mos provayderni ulang, soʻngra vositangizni OmniRoute API kaliti va model auto yordamida localhost:20128/v1 manziliga yoʻnaltiring. Yoʻnaltirish mavjud mos ulanishlar va provayder cheklovlariga bogʻliq."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRoute’dan foydalanishning to‘rt bosqichi. npm install -g omniroute buyrug‘i bilan o‘rnating, omniroute’ni ishga tushiring, boshqaruv panelida provayderni ulang va API kalitini yarating, so‘ng model auto bilan http://localhost:20128/v1 manziliga murojaat qiling."/>
 
 ```bash
-# Provayderni ulagandan so‘ng, OmniRoute kalitingizni Dashboard → Endpoints bo‘limidan nusxalang:
+# Provayderni ulagandan so‘ng, boshqaruv panelidagi API Keys → bo‘limida OmniRoute kalitingizni yarating:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` mos yoʻnalishni talab qiladi. Yangi oʻrnatishda kalitsiz mos nishonlar boʻlmasligi mumkin, kalitsiz provayder esa uchinchi tomon mijozlarini rad etishi mumkin. `tos: avoid` bilan belgilangan provayderlar, jumladan Kiro, sukut boʻyicha avtomatik yoʻnaltirishdan chiqarib tashlanadi; hisobni ulash bu sozlamani bekor qilmaydi. Provayder tanlashdan oldin [Bepul tariflar qoʻllanmasi](docs/getting-started/FREE-TIERS-GUIDE.md) bilan tanishing.</sub>
+<sub>`auto` uchun mos yo‘nalish kerak. Yangi o‘rnatishda mos kalitsiz maqsadlar bo‘lmasligi mumkin, kalitsiz provayder esa uchinchi tomon mijozlarini rad etishi mumkin. Kiro kabi `tos: avoid` belgisi qo‘yilgan provayderlar sukut bo‘yicha avtomatik yo‘naltirishdan chiqarib tashlanadi; hisobni ulash bu sozlamani o‘zgartirmaydi. Provayder tanlashdan oldin [Bepul tariflar qo‘llanmasi](docs/getting-started/FREE-TIERS-GUIDE.md) bilan tanishing.</sub>
 
-<sub>📦 **Python, Node.js, PHP va cURL** uchun nusxalab qoʻyish mumkin boʻlgan tezkor ishga tushirish skriptlari → [`examples/quickstart/`](examples/quickstart/)</sub>
+<sub>**Python, Node.js, PHP va cURL** uchun nusxalab joylashtirishga tayyor tezkor ishga tushirish skriptlari: [`examples/quickstart/`](examples/quickstart/). Bosqichma-bosqich versiya: [Tezkor boshlash](#quick-start).</sub>
 
 <br/>
 
-<div align="center">
+<br/>
 
-# 💥 Vaʼda
+# Va’da
 
-</div>
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Vaʼda — Bitta endpoint va 394 ta provayder. Avtomatik zaxira yoʻnaltirish boshqa sogʻlom nishon mavjud boʻlganida yoʻnaltirishni davom ettiradi. Oltita ustun: 394 ta provayder boʻylab barqaror zaxira yoʻnaltirish · mos ish yuklamalarida tokenlarni 95% gacha tejash · boshlash uchun $0, 150+ ta bepul tarif va doimiy bepul ishlaydigan 40 ta takroriy/kalitsiz provayder · bitta konfiguratsiya orqali 39 ta CLI/agent integratsiyasi · /v1 manzilida OpenAI, Claude, Gemini va Responses API bilan moslik · production boshqaruvlari, jumladan avtomatik uzgichlar, TLS yashirinligi, MCPʼning 110 ta vositasi, A2A, xotira, himoya qoidalari, baholashlar va 7 800+ ta kuzatiladigan test faylidagi 56 000+ ta statik test deklaratsiyasi."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Va’da — Bitta endpoint va 412 ta provayder. Boshqa sog‘lom maqsad mavjud bo‘lsa, avtomatik zaxira yo‘naltirish ishlashda davom etadi. Oltita ustun: 412 ta provayder bo‘ylab barqaror zaxira yo‘naltirish · mos ish yuklarida tokenlar sarfini 95% gacha tejash · boshlash uchun $0, bepul taklifga ega 130 dan ortiq provayder hamda doimiy/kalitsiz bepul 40 ta provayder · bitta konfiguratsiya orqali CLI/agentlar bilan 39 ta integratsiya · /v1 manzilida OpenAI, Claude, Gemini va Responses API bilan moslik · circuit breaker’lar, TLS yashirinligi, 110 ta MCP vositasi, A2A, xotira, himoya qoidalari, eval’lar hamda 9 500 dan ortiq kuzatiladigan test fayllaridagi 65 000 dan ortiq statik test deklaratsiyalarini o‘z ichiga olgan ishlab chiqarish boshqaruv vositalari."/>
 
 <br/>
 <br/>
 
-<div align="center">
+# Nega OmniRoute?
 
-# 🤔 Nega OmniRoute?
-
-</div>
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Nega OmniRoute — 10 ta boshqaruv paneli, ishlamaydigan API kalitlari va kutilmagan toʻlovlar bilan ovora boʻlishni toʻxtating. Har kungi 10 ta muammo va yechimlar: foydalanilmay qolgan kvotaning muddati tugashi → obunalarni maksimal darajada ishlatish; kod yozish paytida tezlik cheklovlariga duch kelish → 4 pogʻonali avtomatik zaxira yoʻnaltirish (Obuna → API → Arzon → Bepul); vosita chiqishlari tokenlarni sarflashi → RTK + Caveman siqishi (15–95%); qimmat APIʼlar → xarajatga moslashtirilgan yoʻnaltirish; har bir vosita uchun alohida sozlash → bitta endpoint, bitta boshqaruv paneli; AIʼning bloklanishi → 3 darajali proksi + TLS yashirinligi; ishlamaydigan kalitlar → 3 qatlamli barqarorlik (avtomatik uzgichlar, kalitni vaqtincha bloklash, modelni bloklash); jamoaning bitta obunani boʻlishib ishlatishi → adolatli ulashiladigan kvotalarga ega kalitlar havzalari; promptlarning kimningdir buluti orqali oʻtishi → AES-256-GCM bilan shifrlangan kalitlar yordamida mahalliy tizimni ustuvor qoʻyish; sarf-xarajatlar koʻrinmasligi → jonli tahlil (foydalanish, kvota, tejash, p95 kechikish)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Nega OmniRoute — 10 ta boshqaruv paneli, ishlamaydigan API kalitlari va kutilmagan to‘lovlar bilan ovora bo‘lishni to‘xtating. Har kungi o‘nta muammo va yechimlar: ishlatilmay qolgan kvota muddati tugashi → obunalarni maksimal darajada ishlatish; kod yozish o‘rtasida tezlik cheklovlariga duch kelish → 4 pog‘onali avtomatik zaxira yo‘naltirish (Obuna → API → Arzon → Bepul); vosita chiqishlari tokenlarni sarflashi → RTK + Caveman siqishi (15–95%); qimmat API’lar → avval kiritish tokenlari narxi pastroq bo‘lgan yo‘nalishlarni sinab ko‘ruvchi xarajatga optimallashtirilgan yo‘naltirish; har bir vosita uchun alohida sozlash → bitta endpoint, bitta boshqaruv paneli; AI bloklanishi → 3 pog‘onali proksi + TLS yashirinligi; ishlamaydigan kalitlar → 3 qatlamli barqarorlik (circuit breaker’lar, kalitni sovitish, modelni bloklash); jamoaning bitta obunani bo‘lishib ishlatishi → adolatli ulush kvotalariga ega kalitlar havzalari; promptlarning kimningdir buluti orqali o‘tishi → AES-256-GCM bilan shifrlangan kalitlar yordamida lokal ustuvorlik; xarajatlar ko‘rinmasligi → jonli tahlil (foydalanish, kvota, tejash, p95 kechikish)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute soʻrovi oqimi: IDE yoki CLIʼngiz (Claude Code, Cursor, Cline…) bitta mahalliy endpointʼga (http://localhost:20128/v1) murojaat qiladi; OmniRoute Smart Router (RTK + Caveman siqishi, 22 ta yoʻnaltirish strategiyasi, avtomatik uzgichlar, TLS yashirinligi, MCP, A2A, himoya qoidalari) mos va sogʻlom nishon mavjud boʻlib turganida 4 ta provayder pogʻonasi boʻylab zaxira yoʻnaltirishi mumkin — 1-pogʻona Obuna, 2-pogʻona API kaliti, 3-pogʻona Arzon va 4-pogʻona Bepul."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute so‘rovi oqimi: IDE yoki CLI’ingiz (Claude Code, Cursor, Cline…) bitta lokal endpoint’ga (http://localhost:20128/v1) murojaat qiladi; OmniRoute Smart Router (RTK + Caveman siqishi, 22 ta yo‘naltirish strategiyasi, circuit breaker’lar, TLS yashirinligi, MCP, A2A, himoya qoidalari) 4 ta provayder pog‘onasi bo‘ylab zaxira yo‘naltirishni amalga oshirishi mumkin, toki mos va sog‘lom maqsad mavjud bo‘lsa — 1-pog‘ona Obuna, 2-pog‘ona API kaliti, 3-pog‘ona Arzon va 4-pog‘ona Bepul."/>
 
 </div>
 
@@ -273,17 +251,17 @@ curl http://localhost:20128/v1/chat/completions \
 
 <div align="center">
 
-## 🤝 Ochiq manbali doʻstlarimiz tomonidan qoʻllab-quvvatlanadi
+## Ochiq manba do‘stlarimiz tomonidan qo‘llab-quvvatlanadi
 
 </div>
 
 <p align="center">
   <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Ochiq chegara intellekti · 2.8T parametrlar · 1M-token kontekst"/>
+    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Ochiq chegara intellekti · 2.8T parametr · 1M-token kontekst"/>
   </a>
 </p>
 
-> **Ochiq manbali doʻst sifatida qoʻshilishni xohlaysizmi?** Bular ochiq manbani qoʻllab-quvvatlaydigan va OmniRoute-ni harakatda ushlab turishga yordam beradigan kompaniyalar — va biz ularning bizga bergan har bir tokeni qayerga ketishini ochiq aytamiz. Bogʻlaning: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+> **Ochiq manba do‘sti sifatida qo‘shilishni xohlaysizmi?** Bular ochiq manbani qo‘llab-quvvatlaydigan va OmniRoute rivojini davom ettirishga yordam beradigan kompaniyalardir — biz ular bizga bergan har bir token qayerga sarflanishini ochiq e’lon qilamiz. Bog‘laning: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
 
 <table>
   <tr>
@@ -295,38 +273,38 @@ curl http://localhost:20128/v1/chat/completions \
         </picture>
       </a>
       <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Taʼsischi Ochiq manbali doʻst"/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Asoschi ochiq manba do‘sti"/>
     </td>
     <td>
-      Ushbu loyihani qoʻllab-quvvatlagani uchun bizning taʼsischi Ochiq manbali doʻstimiz <b>Kimi (Moonshot AI)</b>ga rahmat! Kimi ochiq ogʻirlikdagi K2 va K3 model oilalari ortidagi AI laboratoriyasidir — <b>Kimi K3</b> 1M-token kontekst oynasini, mahalliy koʻrish va chegara darajasidagi kodlashni yopiq modellar narxining bir qismida taqdim etadi va Claude Code, Codex va OmniRoute xizmat koʻrsatadigan har bir kodlash vositasi bilan qutidan tashqarida ishlaydi.
+      Ushbu loyihani qo‘llab-quvvatlagani uchun ochiq manbadagi ilk do‘stimiz <b>Kimi (Moonshot AI)</b> kompaniyasiga rahmat! Kimi — ochiq vaznli K2 va K3 modellar oilasi ortida turgan AI laboratoriyasi. <b>Kimi K3</b> 1M-tokenli kontekst oynasi, o‘rnatilgan ko‘rish qobiliyati va yopiq modellar narxining kichik bir qismiga frontier darajasidagi kodlash imkoniyatini taqdim etadi hamda Claude Code, Codex va OmniRoute xizmat ko‘rsatadigan barcha kodlash vositalari bilan darhol ishlaydi.
       <br/><br/>
-      <b>Kimi qoʻllab-quvvatlashi nimani quvvatlaydi:</b> Kimi API kreditlari OmniRoute-ning AI tomonidan tasdiqlangan chiqarish quvurini quvvatlaydi — har bir tortish soʻrovini joʻnatishdan oldin koʻrib chiqadigan <i>Kimi K3 tomonidan quvvatlanadigan birlashishni tasdiqlash</i> bosqichi — shuningdek, kundalik xususiyatlarni ishlab chiqish. Birinchi darajali Kimi qoʻllab-quvvatlashi ikkala yoʻnalishda ham mavjud: toʻgʻridan-toʻgʻri <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) va <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code kodlash rejasi</a> (OAuth va API kaliti). OmniRoute, shuningdek, Kimi qoʻllab-quvvatlash dasturidagi birinchi Braziliya ochiq manbali loyihasidir. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>15% qoʻshimcha kreditlar bilan Kimi API kalitini oling →</b></a>
+      <b>Kimi ko‘magi nimalarni ta’minlaydi:</b> Kimi API kreditlari OmniRoute’ning AI tomonidan tasdiqlanadigan relizlar jarayonini — jo‘natilishidan oldin har bir pull request’ni ko‘rib chiqadigan <i>Kimi K3 tomonidan ta’minlanadigan birlashtirishni tekshirish</i> bosqichini — hamda kundalik funksiyalarni ishlab chiqishni moliyalashtiradi. Kimi’ni to‘liq qo‘llab-quvvatlash ikkala yo‘nalishda ham mavjud: to‘g‘ridan-to‘g‘ri <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) va <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code kodlash rejasi</a> (OAuth va API key). OmniRoute, shuningdek, Kimi’ning qo‘llab-quvvatlash dasturidagi Braziliyadagi ilk ochiq manbali loyihadir. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>15% qo‘shimcha kredit bilan Kimi API key oling →</b></a>
     </td>
   </tr>
   <tr>
     <td align="center" width="150">
       <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Arzonroq xulosa"/>
+        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
       </a>
-      <br/><b>Arzonroq xulosa</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Ochiq manbali doʻst"/>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Ochiq manba do‘sti"/>
     </td>
     <td>
-      Ushbu loyihani qoʻllab-quvvatlagani uchun OmniRoute Ochiq manbali doʻsti <b>Cheaper Inference</b>ga rahmat! Cheaper Inference — bu 42 ta chegara modelini — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok va MiniMax — bitta OpenAI-mos keluvchi nuqta orqasida qayta sotadigan, har bir soʻrovni eng arzon mos keluvchi provayderga yoʻnaltiradigan, model ishlab chiqaruvchining roʻyxat narxidan yuqori narxda hech qachon haq olmaydigan narx boʻyicha tartiblangan shlyuzdir.
+      Ushbu loyihani qo‘llab-quvvatlagani uchun OmniRoute’ning ochiq manbadagi do‘sti <b>Cheaper Inference</b> kompaniyasiga rahmat! Cheaper Inference — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok va MiniMax kabi 42 ta frontier modelini qayta sotadigan, narx bo‘yicha saralangan gateway bo‘lib, barchasini bitta OpenAI bilan mos endpoint ortida taqdim etadi va har bir so‘rovni model ishlab chiqaruvchining rasmiy narxidan hech qachon yuqori haq olmaydigan eng arzon mos provayderga yo‘naltiradi.
       <br/><br/>
-      <b>OmniRoute-da birinchi darajali qoʻllab-quvvatlash:</b> Chat Completions, mahalliy <code>/v1/responses</code> nuqtasi, koʻrish, asbob chaqiruvi va 3 ta tasvir modeli (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, <code>cheaperinference/&lt;model&gt;</code> sifatida erishish mumkin). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>API kalitini oling →</b></a>
+      <b>OmniRoute’da to‘liq qo‘llab-quvvatlash:</b> Chat Completions, mahalliy <code>/v1/responses</code> endpoint’i, ko‘rish, vositalarni chaqirish va 3 ta rasm modeli (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, <code>cheaperinference/&lt;model&gt;</code> sifatida foydalanish mumkin). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>API key oling →</b></a>
     </td>
   </tr>
 </table>
 
-<sub><code>aff=omniroute</code> bilan belgilangan havolalar hamkorlik havolalaridir. Ular sizga qoʻshimcha xarajatlarsiz loyihani moliyalashtiradi.</sub>
+<sub><code>aff=omniroute</code> bilan belgilangan havolalar hamkorlik havolalaridir. Ular siz uchun qo‘shimcha xarajatlarsiz loyihani moliyalashtiradi.</sub>
 
 <br/>
 
 <details open>
-<summary><sub><b>🎟️ Hamkorlar aksiyasi</b> — biz homiylik qilmaydigan provayderlardan bepul roʻyxatdan oʻtish kuponlari (ochish uchun bosing)</sub></summary>
+<summary><sub><b>🎟️ Hamkorlik aksiyalari</b> — bizga homiylik qilmaydigan provayderlardan bepul ro‘yxatdan o‘tish kuponlari (ochish uchun bosing)</sub></summary>
 
-<sub><i>Ushbu boʻlim faqat yoʻnaltirish/kupon kodlari uchun. Homiylik qilingan hamkorliklar yuqoridagi <b>🤝 Ochiq manbali doʻstlarimiz tomonidan qoʻllab-quvvatlanadi</b> boʻlimida joylashgan. OmniRoute bu yerda koʻrsatilgan provayderlar bilan homiylik yoki hamkorlik qilmaydi — bular har kim foydalana oladigan ochiq kuponlardir.</i></sub>
+<sub><i>Bu bo‘lim faqat tavsiya/kupon kodlari uchun mo‘ljallangan. Homiylik hamkorliklari yuqoridagi <b>🤝 Ochiq manba do‘stlarimiz tomonidan qo‘llab-quvvatlanadi</b> bo‘limida keltirilgan. OmniRoute’ning bu yerda ro‘yxatlangan provayderlar bilan hech qanday homiylik yoki hamkorlik aloqasi yo‘q — bular istalgan kishi foydalanishi mumkin bo‘lgan ommaviy kuponlardir.</i></sub>
 
 <table>
   <tr>
@@ -337,216 +315,160 @@ curl http://localhost:20128/v1/chat/completions \
       <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
     </td>
     <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — hamkorlik roʻyxatdan oʻtish · roʻyxatdan oʻtishda <b>$100 bepul kreditlar</b> (bepul server, yuqori kechikishni kuting — sinov uchun eng yaxshi, ishlab chiqarish uchun emas). OmniRoute-da <b>v3.8.50</b> dan beri birinchi darajali qoʻllab-quvvatlash: Chat Completions, Anthropic-mos keluvchi sim format va OpenAI-mos keluvchi yoʻl. Mavjud modellar orasida <code>claude-opus-4-8</code>, <code>claude-opus-5</code>, <code>gpt-5.6-sol</code> va boshqalar mavjud. <b><a href="https://agentrouter.org/register?aff=70LM">Sizning $100 ni oling →</a></b></sub>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — tavsiya havolasi (rasmiy sayt: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>har kuni $25 miqdoridagi check-in krediti</b>, taklif kodi bilan ro‘yxatdan o‘tganlar esa yana $50 oladi (2026-11-28 holatiga ko‘ra tekshirilgan; bepul server, yuqoriroq kechikishni kuting — ishlab chiqarish uchun emas, sinov uchun eng ma’qul). OmniRoute’da <b>v3.8.50</b> versiyasidan boshlab to‘liq qo‘llab-quvvatlanadi: Chat Completions, Anthropic bilan mos wire format va OpenAI bilan mos yo‘l. Uning ommaviy modellar ro‘yxatida hozirda <code>gpt-6.1-sol</code> va <code>gpt-5.6-sol</code> ko‘rsatilgan. <b><a href="https://agentrouter.org/register?aff=70LM">Ro‘yxatdan o‘ting →</a></b></sub>
       <br/><br/>
-      <sub>⚠️ <i>Hamkorlik havolasi — OmniRoute ushbu provayder bilan homiylik yoki hamkorlik qilmaydi.</i></sub>
+      <sub>⚠️ <i>Hamkorlik havolasi — OmniRoute’ning bu provayder bilan hech qanday homiylik yoki hamkorlik aloqasi yo‘q.</i></sub>
     </td>
   </tr>
 </table>
 
-<sub>OmniRoute foydalanuvchilariga foyda keltiradigan saxiy bepul roʻyxatdan oʻtish kuponiga ega boshqa provayderni bilasizmi? Muammoni oching va biz uni shu yerga qoʻshamiz.</sub>
+<sub>OmniRoute foydalanuvchilariga foyda keltiradigan saxiy bepul ro‘yxatdan o‘tish kuponiga ega boshqa provayderni bilasizmi? Muammo oching, biz uni shu yerga qo‘shamiz.</sub>
 
 </details>
 
 <br/>
 
-<div align="center">
+## Kombolar: asosiy imkoniyat
 
-## 🎯 Kombolar — asosiy imkoniyat
+1. **`auto` bilan boshlang.** OpenAI bilan mos klientingizda modelni belgilang. OmniRoute ulangan provayderlardan virtual kombo yaratadi va nomzodlarni real vaqtda baholaydi.
+2. **Ko‘proq nazorat uchun kombo saqlang.** Nom, nishonlar ro‘yxati va strategiyani tanlang, so‘ng model sifatida shu nomdan foydalaning. Strategiya qaysi nishon birinchi bo‘lishini va qolganlari qanday sinab ko‘rilishini belgilaydi.
 
-</div>
+Kombo modellar bo‘ylab avtomatik yo‘naltiradi. Kvota tugaganda, provayder ishlamay qolganda yoki model bloklanganda, u keyingi mos va sog‘lom nishonni sinab ko‘radi.
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="22 ta combo marshrutlash strategiyasidan 18 tasi uchun animatsiyalangan misollar — har bir strategiya uchun bittadan katak: priority, fill-first, weighted, round-robin, p2c, least-used, random, strict-random, cost-optimized, headroom, reset-window, reset-aware, context-relay, context-optimized, lkgp, auto, fusion, pipeline. cache-optimized, quota-weighted, expiry-first va jev animatsiyalanmagan; quyidagi jadvalda barcha 22 tasi tasvirlangan."/>
+### Nol konfiguratsiya: shunchaki `auto` dan foydalaning
 
-> **combo** — OmniRoute **avtomatik ravishda** yo‘naltiradigan modellar zanjiri. Kvota tugasa, provayder ishlamay qolsa yoki xarajatlar oshib ketsa, combo keyingi mos va sog‘lom modelga o‘tishi mumkin. 🛡️
+```bash
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer <your-omniroute-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "auto", "messages": [{"role": "user", "content": "Hello"}]}'
+```
 
-### ⚡ Nol konfiguratsiya — shunchaki `auto` dan foydalaning
+Variantlar og‘irliklarni moslaydi. Oxirgi ma’lum muvaffaqiyatli yo‘naltirish oxirgi muvaffaqiyatli provayderdan foydalanishda davom etadi va u ishlamay qolganda qayta baholaydi. `auto/fast` va `auto/cheap` eng tez yoki eng arzon modelni kafolatlamagan holda, tegishli afzalliklarni bildiradi.
 
-Combo yaratish shart emas. Modelingizni `auto` (yoki uning variantlaridan biri) qilib belgilang — OmniRoute ulangan provayderlaringizdan jonli baholash asosida virtual combo yaratadi:
+| Model ID            | Xatti-harakat                                                                                                                                                                                                                                                                                                                                                                                       |
+| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Muvozanatlangan standart og‘irliklar.                                                                                                                                                                                                                                                                                                                                                               |
+| `auto/fast`         | Past kechikish va provayder sog‘lig‘iga ustunlik beradi.                                                                                                                                                                                                                                                                                                                                            |
+| `auto/cheap`        | Katalogdagi pastroq narxlarga ustunlik beradi.                                                                                                                                                                                                                                                                                                                                                      |
+| `auto/coding`       | Kod yaratish uchun sifatga ustuvorlik beruvchi og‘irliklar.                                                                                                                                                                                                                                                                                                                                         |
+| `auto/smart`        | 10% tadqiq qilish ulushiga ega sifatga ustuvorlik beruvchi og‘irliklar (standart qiymat 5%).                                                                                                                                                                                                                                                                                                        |
+| `auto/lkgp`         | `auto` bilan bir xil og‘irliklardan foydalangan holda oxirgi ma’lum muvaffaqiyatli yo‘naltirish.                                                                                                                                                                                                                                                                                                    |
+| `auto/subscription` | Faqat real vaqtda tasdiqlangan tarif kvotasidan foydalanadi. Hech biri mavjud bo‘lmaganda HTTP 503 qaytaradi va haq olinadigan zaxira yo‘naltirishdan qochadi.                                                                                                                                                                                                                                      |
+| `auto/thrifty`      | Tarif → kalitsiz → bepul → arzon → premium. Haq olinadigan modellarga yetib borishi va kvota hamda kutish vaqti imkon berganda tarifga qaytishi mumkin.                                                                                                                                                                                                                                             |
+| `auto/offline`      | Kvota va tezlik cheklovi bo‘yicha bo‘sh imkoniyatga ustunlik beradi. So‘rovlar baribir provayderlaringizga yuboriladi.                                                                                                                                                                                                                                                                              |
+| `auto/chaos`        | Har bir provayderdan bittadan modelni parallel ravishda ishga tushiradi: odatda beshtagacha yoki sozlanganda o‘ntagacha. Har bir model uchun bitta upstream chaqiruvi amalga oshiriladi. Eng yuqori reytingli javobni yoki eng yuqori reytingli model ishlamay qolganda paneldagi oxirgi muvaffaqiyatli javobni qaytaradi. Javoblarni hakam yordamida sintez qilish uchun `fusion` dan foydalaning. |
 
-<table>
-  <tr><th align="left">Model ID</th><th align="left">Nima uchun optimallashtiriladi</th></tr>
-  <tr><td align="left" nowrap><code>auto</code></td><td align="left">🎯 Muvozanatlangan standart (LKGP — oxirgi yaxshi provayderingizdan foydalanishda davom etadi)</td></tr>
-  <tr><td align="left" nowrap><code>auto/coding</code></td><td align="left">🧑💻 Kod generatsiyasi uchun sifatga ustuvorlik beruvchi og‘irliklar</td></tr>
-  <tr><td align="left" nowrap><code>auto/fast</code></td><td align="left">⚡ Avval eng past kechikish</td></tr>
-  <tr><td align="left" nowrap><code>auto/cheap</code></td><td align="left">💰 Avval token uchun eng arzon variant</td></tr>
-  <tr><td align="left" nowrap><code>auto/subscription</code></td><td align="left">🎟️ Faqat siz allaqachon to‘layotgan obuna kvotasi — xatolik yuz berganda yopiq holatda ishlaydi, hech qachon hisoblanadigan zaxira variantdan foydalanmaydi (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">qo‘llanma</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/thrifty</code></td><td align="left">🪜 Avval reja kvotasi, so‘ng eng arzon pullik variantlarga bir pog‘onadan o‘tadi — kvota qayta tiklangach rejaga qaytadi (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">qo‘llanma</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/offline</code></td><td align="left">🔋 Avval eng katta kvota / tezlik cheklovi zaxirasi</td></tr>
-  <tr><td align="left" nowrap><code>auto/smart</code></td><td align="left">🔭 Sifatga ustuvorlik + yaxshiroq modellarni aniqlash uchun 10% tadqiqot</td></tr>
-  <tr><td align="left" nowrap><code>auto/lkgp</code></td><td align="left">📌 Oxirgi ma’lum yaxshi provayderdan foydalanishga aniq ustuvorlik</td></tr>
-  <tr><td align="left" nowrap><code>auto/chaos</code></td><td align="left">🧪 Modellar paneliga parallel fan-out (standart bo‘yicha har bir provayderdan bittadan, jami 5 ta), bitta javob qaytaradi; har bir panel modeli uchun bittadan upstream chaqiruvi amalga oshiriladi, bu xatolik kiritish emas</td></tr>
-</table>
+Kategoriya va ixtiyoriy daraja misollariga `auto/coding:fast`, `auto/coding:free`, `auto/reasoning:pro` va `auto/vision` kiradi. Hech bir ulangan nomzod mos kelmasa, so‘rov HTTP 503 qaytaradi va havza torligicha qoladi. [Auto-Combo qo‘llanmasi](./docs/routing/AUTO-COMBO.md) · [Obunaga ustuvorlik beruvchi yo‘naltirish](./docs/routing/SUBSCRIPTION_LADDER.md)
 
-##
+<a id="routing-strategies"></a>
 
-### 🔀 Yoki o‘zingiz yarating — 22 ta marshrutlash strategiyasi
+### Yoki o‘zingiz yarating: 22 ta yo‘naltirish strategiyasi
 
-Barcha **22** ta strategiyani combo bosqichlari bo‘yicha aralashtirib, moslashtiring:
+```bash
+omniroute combo create my-pool --strategy fill-first \
+  --models "provider-a/model-1,provider-b/model-2"
+```
 
-<table>
-  <tr>
-    <th>#</th>
-    <th align="left">Strategiya</th>
-    <th align="left">Vazifasi</th>
-  </tr>
-  <tr>
-    <td align="center">1</td>
-    <td nowrap><code>priority</code></td>
-    <td>Birinchi nishonlar tartiblangan roʻyxati — keyingisiga oʻtishdan oldin har birini tugatadi 🥇</td>
-  </tr>
-  <tr>
-    <td align="center">2</td>
-    <td nowrap><code>fill-first</code></td>
-    <td>Keyingisiga oʻtishdan oldin har bir nishon kvotasini toʻliq toʻldiradi</td>
-  </tr>
-  <tr>
-    <td align="center">3</td>
-    <td nowrap><code>weighted</code></td>
-    <td>Har bir nishon ogʻirligiga asoslangan vaznli tasodifiy tanlash</td>
-  </tr>
-  <tr>
-    <td align="center">4</td>
-    <td nowrap><code>round-robin</code></td>
-    <td>Nishonlarni tartib boʻyicha navbatma-navbat aylanib chiqadi</td>
-  </tr>
-  <tr>
-    <td align="center">5</td>
-    <td nowrap><code>p2c</code></td>
-    <td>Ikki tanlov kuchiga asoslangan tasodifiy yuklamani muvozanatlash</td>
-  </tr>
-  <tr>
-    <td align="center">6</td>
-    <td nowrap><code>least-used</code></td>
-    <td>Joriy yuklamasi eng past nishonni tanlaydi</td>
-  </tr>
-  <tr>
-    <td align="center">7</td>
-    <td nowrap><code>random</code></td>
-    <td>Bir tekis tasodifiy tanlash (takroriy elementlar olib tashlanadi)</td>
-  </tr>
-  <tr>
-    <td align="center">8</td>
-    <td nowrap><code>strict-random</code></td>
-    <td>Takroriy elementlarni olib tashlamasdan tasodifiy tanlash 🎲</td>
-  </tr>
-  <tr>
-    <td align="center">9</td>
-    <td nowrap><code>cost-optimized</code></td>
-    <td>Jonli katalog narxlari asosida har bir soʻrov uchun $ xarajatni minimallashtiradi 💸</td>
-  </tr>
-  <tr>
-    <td align="center">10</td>
-    <td nowrap><code>headroom</code></td>
-    <td>Qolgan kvotasi eng koʻp boʻlgan nishonni tanlaydi</td>
-  </tr>
-  <tr>
-    <td align="center">11</td>
-    <td nowrap><code>quota-weighted</code></td>
-    <td>Kvotasi tugagan hisoblarni oʻtkazib yuboradi, soʻngra qolgan kvota ÷ bajarilayotgan yuklamaga mutanosib ravishda tanlaydi — mavjud suhbatlar biriktirilgan holda qoladi ⚖️</td>
-  </tr>
-  <tr>
-    <td align="center">12</td>
-    <td nowrap><code>reset-window</code></td>
-    <td>Kvota oynasi eng tez orada tiklanadigan nishonga ustunlik beradi</td>
-  </tr>
-  <tr>
-    <td align="center">13</td>
-    <td nowrap><code>reset-aware</code></td>
-    <td>Kvotani tiklash vaqtiga koʻra saralaydi — qisqa oynalar birinchi oʻrinda 📊</td>
-  </tr>
-  <tr>
-    <td align="center">14</td>
-    <td nowrap><code>context-relay</code></td>
-    <td>Uzoq suhbatlar uchun kontekstni nishonlar oʻrtasida uzatadi 🧠</td>
-  </tr>
-  <tr>
-    <td align="center">15</td>
-    <td nowrap><code>context-optimized</code></td>
-    <td>Joriy kontekst hajmiga eng mos variantni tanlaydi</td>
-  </tr>
-  <tr>
-    <td align="center">16</td>
-    <td nowrap><code>cache-optimized</code></td>
-    <td>Har bir qayta foydalaniladigan prompt prefiksini bir xil hisobga biriktiradi — prompt keshi mos kelishlarini maksimal darajaga yetkazadi 🎯</td>
-  </tr>
-  <tr>
-    <td align="center">17</td>
-    <td nowrap><code>lkgp</code></td>
-    <td>Oxirgi maʼlum muvaffaqiyatli yoʻl — oxirgi muvaffaqiyatli provayderga biriktiradi, soʻngra qoidalarga qaytadi</td>
-  </tr>
-  <tr>
-    <td align="center">18</td>
-    <td nowrap><code>auto</code></td>
-    <td>Har bir ulanish boʻyicha 16 omil asosida jonli baholash 🤖</td>
-  </tr>
-  <tr>
-    <td align="center">19</td>
-    <td nowrap><code>fusion</code></td>
-    <td>Modellar paneliga parallel yuboradi + hakam bitta javobni sintez qiladi 🧬</td>
-  </tr>
-  <tr>
-    <td align="center">20</td>
-    <td nowrap><code>pipeline</code></td>
-    <td>Qadamlarni zanjirlaydi — har bir nishon chiqishi keyingisiga uzatiladi 🔗</td>
-  </tr>
-  <tr>
-    <td align="center">21</td>
-    <td nowrap><code>expiry-first</code></td>
-    <td>Kvotasi foydalanilmay qolgan holda eng avval tugaydigan hisobdan foydalanadi — tiklanish vaqti eng yaqin, qolgan kvotasi eng koʻp boʻlgan hisob yutadi ⏳</td>
-  </tr>
-  <tr>
-    <td align="center">22</td>
-    <td nowrap><code>jev</code></td>
-    <td>Sizning saralangan roʻyxatingiz; TypeSafe Jev har bir soʻrov uchun qaysi elementlar ishga tushishini tanlaydi va tanlov boʻlmasa, siz belgilagan tartibga qaytadi (ixtiyoriy bayroq) ⚖️</td>
-  </tr>
-</table>
+CLI 22 ta strategiyadan 15 tasini qabul qiladi. Boshqaruv paneli va kombolar API’si barcha 22 tasini qabul qiladi.
 
-<sub>Auto-Combo mexanizmi har bir nomzodni **16 omil** (holat, kvota, xarajat, kechikish, vazifaga moslik, sifat, sessiya mavjudligi…) boʻyicha baholaydi — [`docs/routing/AUTO-COMBO.md`](docs/routing/AUTO-COMBO.md) sahifasiga qarang.</sub>
+| Strategy            | Behavior                                                                                                                                                                                                                                                                  |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`              | Nomzodlarni 16 omilli Auto-Combo baholagichi yordamida real vaqtda tartiblang.                                                                                                                                                                                            |
+| `cache-optimized`   | Prompt prefiksini keshda saqlashi ehtimoli yuqori bo‘lgan akkauntni afzal ko‘ring.                                                                                                                                                                                        |
+| `context-optimized` | Avval ma’lum bo‘lgan eng katta kontekst oynasidan foydalanishga harakat qiling.                                                                                                                                                                                           |
+| `context-relay`     | Tartibingizni saqlang va akkauntlarni almashtirganda suhbat xulosasini uzating.                                                                                                                                                                                           |
+| `cost-optimized`    | Katalogdagi kirish tokeni narxi bo‘yicha tartiblang, noma’lumlarini oxiriga qo‘ying. Yakuniy so‘rov narxi farq qilishi mumkin.                                                                                                                                            |
+| `expiry-first`      | Sarflanmay qolgan kvotasi qayta tiklanishigacha soatiga eng yuqori bo‘lgan, tez orada tugashi ehtimoli bor kvotani avval sarflang.                                                                                                                                        |
+| `fill-first`        | Birinchi mavjud nishonda u tugaguncha yoki xatolik yuz berguncha qoling, so‘ng keyingisiga o‘ting.                                                                                                                                                                        |
+| `fusion`            | Panelga parallel ravishda so‘rov yuboring va hakamga bitta javobni sintez qildiring.                                                                                                                                                                                      |
+| `headroom`          | 5 soatlik va haftalik oynalar bo‘yicha eng katta bo‘sh sig‘imni tanlang.                                                                                                                                                                                                  |
+| `jev`               | TypeSafe Jev reytinglangan ro‘yxatingizdagi qaysi yozuvlar ishga tushishini tanlaydi. Har bir so‘rov uchun parcha yuborish va pullik TypeSafe chaqiruvlaridan foydalanish uchun `COMBO_JEV_STRATEGY_ENABLED` ni yoqing. U o‘chirilganida, sizning tartibingiz qo‘llanadi. |
+| `least-used`        | Ushbu kombodagi qayd etilgan so‘rovlar soni eng kam bo‘lgan nishonni tanlang.                                                                                                                                                                                             |
+| `lkgp`              | Avval oxirgi muvaffaqiyatli provayderdan foydalanishga harakat qiling, aks holda tartibingizni saqlang.                                                                                                                                                                   |
+| `p2c`               | Ikkita nishonni tanlab oling va muvaffaqiyat darajasi hamda kechikish bo‘yicha birini tanlang.                                                                                                                                                                            |
+| `pipeline`          | Har bir bosqich chiqishini ketma-ketlikdagi keyingi nishonga uzating va faqat yakuniy javobni qaytaring.                                                                                                                                                                  |
+| `priority`          | Nishonlarni siz belgilagan tartibda sinab ko‘ring. Sessiya yopishqoqligi bu tartibni saqlaydi.                                                                                                                                                                            |
+| `quota-weighted`    | Kvotasi tugagan akkauntlarni o‘tkazib yuboring va qolgan kvota hamda bajarilayotgan yuklama asosida tanlang.                                                                                                                                                              |
+| `random`            | Har bir so‘rov uchun aralashtiring. Birinchi nishon yana takrorlanishi mumkin.                                                                                                                                                                                            |
+| `reset-aware`       | Sessiya va haftalik oynalar bo‘yicha qolgan kvota hamda qayta tiklanishgacha bo‘lgan vaqtni baholang.                                                                                                                                                                     |
+| `reset-window`      | Kvota oynasi eng tez qayta tiklanadigan akkauntni sinab ko‘ring.                                                                                                                                                                                                          |
+| `round-robin`       | Tartib bo‘yicha navbatma-navbat aylaning, sukut bo‘yicha har bir nishon uchun uchta muvaffaqiyatdan foydalaning.                                                                                                                                                          |
+| `strict-random`     | Aralashtirilgan dastadan tanlang, shunda har bir nishon takrorlanishidan oldin bir marta yetakchi bo‘ladi.                                                                                                                                                                |
+| `weighted`          | Birinchi nishonni og‘irlik bo‘yicha tanlang va qolganlarini zaxira sifatida saqlang. Taqsimot statistik xususiyatga ega. Qat’iy navbatma-navbatlik uchun `round-robin` dan foydalaning.                                                                                   |
 
-##
+Kvota strategiyalari provayderlar taqdim etgan joylarda real ma’lumotlardan, jumladan 5 soatlik va haftalik obuna oynalaridan foydalanadi. `fusion` va `pipeline` har bir so‘rov uchun bir nechta yuqori darajadagi chaqiruvlarni amalga oshiradi.
 
-### 🧱 Barqarorlik oʻrnatilgan (3 ta mustaqil qatlam)
+16 omilli baholagich kvota, holat, narx, kechikish, vazifaga moslik, barqarorlik, daraja ustuvorligi, daraja yaqinligi, spetsifiklik mosligi, kontekst yaqinligi, kesh yaqinligi, sessiya mavjudligi, qayta tiklash oynasi yaqinligi, ulanish zichligi, sifat va ishonchlilikdan foydalanadi. Og‘irliklar profilga qarab o‘zgaradi. Kesh yaqinligi, qayta tiklash oynasi yaqinligi va ishonchlilik sukut bo‘yicha nol og‘irlikka ega. [Baholash omillari](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="OmniRoute barqarorligi — 3 ta mustaqil, oʻzini tiklovchi qatlam; har bir nosozlik uchun mos qatlam. 1-qatlam provayder avtomatik uzgichi (butun provayder): faqat 408/5xx holatlarida ishga tushadi, chegaralar OAuth 8× / API-key 12× / local 2×, 60s/30s/15s dan soʻng HALF-OPEN tekshiruviga oʻtadi, tiklanish kechiktirib amalga oshiriladi; OPEN holatida kombinatsiya keyingi provayderga yoʻnaltiriladi. 2-qatlam ulanishni sovitish (bitta kalit/hisob): boshlangʻich qiymat OAuth uchun 5s / API-key uchun 3s, haddan tashqari koʻp soʻrovlarning oldini olish himoyasi bilan eksponensial ×2 kutish, 429 Retry-After qiymatiga amal qiladi, muvaffaqiyat barcha xato holatlarini tozalaydi; sovitilayotgan bitta kalit oʻtkazib yuboriladi, boshqa kalitlar xizmat koʻrsatishda davom etadi. 3-qatlam modelni bloklash (bitta model): har bir modelga tegishli 429, local 404 yoki rejimni rad etishlar faqat shu modelni bloklaydi — butun ulanishni hech qachon bloklamaydi. Terminal holatlar (ban qilingan, muddati tugagan, kreditlari tugagan) operator uchun moʻljallangan, sovitish uchun emas."/>
+<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Barcha 22 ta ommaviy OmniRoute kombinatsion marshrutlash strategiyasi nishonlarni qanday tanlashi, tartiblashi yoki zanjirlashi ko‘rsatilgan animatsiyali to‘r."/>
 
-<sub>📖 [Auto-Combo mexanizmi](docs/routing/AUTO-COMBO.md) · [Barqarorlik boʻyicha qoʻllanma](docs/architecture/RESILIENCE_GUIDE.md)</sub>
+`strategy: "auto"` bo‘lgan saqlangan combo’da `config.routerStrategy` `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` yoki `decision` strategiyalarini tanlaydi. [Avtomatik router strategiyalari](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
+
+<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Misol tariqasidagi tanlovlar va taxalluslar guruhlangan sakkizta avtomatik router strategiyasi. Ularning decider'lari mavjud bo‘lmaganda, nadir va decision rules strategiyasiga qaytadi."/>
+
+### Ishonchlilik o‘rnatilgan: 3 ta mustaqil qatlam
+
+Xatolar uch xil ko‘lamda boshqariladi: bitta nosoz model uning hisobini, bitta nosoz hisob esa provayderini ishdan chiqarmaydi.
+
+<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="OmniRoute ishonchliligi: 3 ta mustaqil, o‘zini tiklovchi qatlam — har bir xato uchun mos qatlam. 1-qavat, provayder circuit breaker'i (butun provayder): faqat 408/500/502/503/504 holatlarida ishga tushadi, OAuth provayderlari uchun 8 ta yoki API-key provayderlari uchun 12 ta xatodan keyin ochiladi, 60 yoki 30 soniyadan keyin HALF-OPEN sinoviga o‘tadi va lazy recovery ishlaydi; OPEN holatida combo keyingi provayderga qayta yo‘naltiriladi. 2-qavat, ulanish cooldown'i (bitta kalit yoki hisob): OAuth uchun asosiy 5 soniya yoki API-key uchun 3 soniya, anti-thundering-herd himoyasi bilan eksponensial backoff, muvaffaqiyat xato holatini tozalaydi; soviyotgan bitta kalit o‘tkazib yuboriladi, qo‘shni kalitlar esa xizmat ko‘rsatishda davom etadi. 3-qavat, model lockout'i (bitta model): har bir model uchun 429, 404 yoki kirish rad etilishi faqat o‘sha modelni bloklaydi, butun ulanishni hech qachon bloklamaydi. Terminal holatlar (banned, expired, credits exhausted) operatorni kutadi; ular cooldown emas."/>
+
+#### Butun provayder ishlamay qolsa
+
+**Provayder circuit breaker'i** 408, 500, 502, 503 yoki 504 holatlari bilan bog‘liq 8 ta (OAuth) yoki 12 ta (API key) xatodan keyin ochiladi. Combo’lar u ochiq turgan paytda ushbu provayderni o‘tkazib yuboradi. 60 yoki 30 soniyadan keyin bitta sinov so‘rovi uning yopilish-yopilmasligini aniqlaydi.
+
+#### Bitta kalit yoki hisobga tezlik cheklovi qo‘yilsa
+
+**Ulanish cooldown'i** faqat o‘sha ulanishni vaqtincha chetlatadi va 5 soniyadan (OAuth) yoki 3 soniyadan (API key) boshlab eksponensial backoff qo‘llaydi. Xuddi shu provayder uchun boshqa kalitlar xizmat ko‘rsatishda davom etadi.
+
+#### Bitta model rad etilsa
+
+**Model lockout'i** har bir model uchun 429, 404 yoki kirish rad etilishidan keyin faqat o‘sha ulanishdagi modelni bloklaydi. Xuddi shu ulanishdagi boshqa modellar xizmat ko‘rsatishda davom etadi.
+
+Banned, expired va out-of-credit ulanishlar cooldown emas, balki terminal holatlardir: ularni tuzatishingizni kutadi.
+
+<sub>[Auto-Combo mexanizmi](docs/routing/AUTO-COMBO.md) · [Ishonchlilik bo‘yicha qo‘llanma](docs/architecture/RESILIENCE_GUIDE.md)</sub>
 
 <br/>
 
-<div align="center">
+## OmniRoute’ni ajratib turadigan jihatlar
 
-## 🏆 OmniRoute’ni ajratib turadigan jihatlar
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRoute’ni ajratib turadigan jihatlar — 9router, OpenRouter, CLIProxyAPI va LiteLLM bilan 13 ta imkoniyat bo‘yicha sanasi ko‘rsatilgan xususiyatlar taqqoslamasi. OmniRoute: 412 ta provayder, bepul taklifga ega 130+ ta provayder, 22 ta marshrutlash strategiyasi, tokenlarni siqish uchun 13 ta dvigatel, 110 ta vositaga ega ichki MCP serveri, A2A agent protokoli, doimiy xotira, himoya qoidalari, bulut agentlari, TLS fingerprint yashirinligi, Desktop/Termux/PWA va 67 ta i18n UI lokal sozlamasi. OmniRoute MIT litsenziyasiga ega va o‘zingiz joylashtirishingiz mumkin. Raqobatchilarning imkoniyatlari va soni o‘zgarishi mumkin; havoladagi metodologiyaga qarang."/>
 
-</div>
-
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRoute’ni ajratib turadigan jihatlar — 13 ta imkoniyat bo‘yicha 9router, OpenRouter, CLIProxyAPI va LiteLLM bilan taqqoslangan, sana ko‘rsatilgan imkoniyatlar snapshoti. OmniRoute: 394 ta provayder, ichki o‘rnatilgan 150+ ta bepul tarif, 22 ta yo‘naltirish strategiyasi, tokenlarni siqish uchun 12 ta dvigatel, 110 ta vositaga ega ichki MCP serveri, A2A agent protokoli, doimiy xotira, himoya cheklovlari, bulut agentlari, TLS fingerprint stealth, Desktop/Termux/PWA va 67 ta i18n UI lokali. OmniRoute MIT litsenziyasiga ega va o‘z serveringizda joylashtirilishi mumkin. Raqobatchilarning imkoniyatlari va soni o‘zgarishi mumkin; havoladagi metodologiyaga qarang."/>
-
-<sub>📊 9router, OpenRouter, CLIProxyAPI va LiteLLM’ga nisbatan to‘liq metodologiya va har bir imkoniyat tafsilotlari → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 To‘liq metodologiya va 9router, OpenRouter, CLIProxyAPI hamda LiteLLM bilan har bir xususiyat bo‘yicha batafsil taqqoslash → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
-## 💚 OmniRoute’ni qo‘llab-quvvatlang
+<a id="-support-omniroute"></a>
+<a id="support"></a>
 
-OmniRoute MIT litsenziyasiga ega va ochiq tarzda yuritiladi. Agar u vaqtingiz yoki pulingizni tejasa, uning mustaqilligini saqlab qolishga quyidagicha yordam berishingiz mumkin — o‘zingizga mos usulni tanlang. Homiylik hech qachon marshrutlash ustuvorligiga ta’sir qilmaydi; u reytingni emas, ko‘rinuvchanlikni oshiradi.
+## OmniRoute’ni qo‘llab-quvvatlang
+
+OmniRoute MIT litsenziyasiga ega va ochiq tarzda qo‘llab-quvvatlanadi. Agar u vaqtingiz yoki mablag‘ingizni tejasa, uning mustaqilligini saqlab qolishga yordam berishning quyidagi usullari mavjud. Homiylik marshrutlashga hech qachon ta’sir qilmaydi: u reytingni emas, ko‘rinuvchanlikni ta’minlaydi.
 
 <table>
-  <tr><td nowrap>⭐ <b>Repoga yulduz qo‘ying</b></td><td>Bepul — ko‘rinuvchanlikka chindan ham yordam beradi</td><td><a href="https://github.com/diegosouzapw/OmniRoute">OmniRoute’ga yulduz qo‘ying</a></td></tr>
-  <tr><td nowrap>🐙 <b>GitHub Sponsors</b></td><td>Bir martalik yoki oylik · platforma to‘lovi yo‘q</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
-  <tr><td nowrap>☕ <b>Ko-fi</b></td><td>Tezkor bir martalik xayriya, homiy ro‘yxatdan o‘tishi shart emas</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🧋 <b>Buy Me a Coffee</b></td><td>Kichik, norasmiy minnatdorchilik</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🖐 <b>Liberapay</b></td><td>Takroriy · notijorat · ochiq kodli</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🇧🇷 <b>PIX</b> (Braziliya)</td><td>Darhol, komissiyasiz</td><td>kalit va QR quyida</td></tr>
-  <tr><td nowrap>₿ <b>Kriptovalyuta</b></td><td>BTC · ETH · USDT-TRC20 · USDC-Solana</td><td>manzillar quyida</td></tr>
+  <tr><th align="left">Usul</th><th align="left">Kimlar uchun mos</th><th align="left">Havola</th></tr>
+  <tr><td nowrap><b>Repozitoriyaga yulduzcha bosing</b></td><td>Bepul va ko‘rinuvchanlikni oshirishga yordam beradi</td><td><a href="https://github.com/cheaper-inference/OmniRoute">OmniRoute’ga yulduzcha bosing</a></td></tr>
+  <tr><td nowrap><b>GitHub Sponsors</b></td><td>Bir martalik yoki oylik. Shaxsiy akkauntlardan berilgan homiylik uchun platforma haqi olinmaydi</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Ko-fi</b></td><td>Tezkor bir martalik xayriya, xayriya qiluvchi ro‘yxatdan o‘tishi shart emas</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Buy Me a Coffee</b></td><td>Kichik, norasmiy yordam</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Liberapay</b></td><td>Doimiy to‘lovlar, notijorat tashkilot tomonidan boshqariladi</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Open Collective</b><br/><sub>kompaniyalar, hisob-fakturalar</sub></td><td>Tez orada ishga tushadi: jamoa fiskal xost tasdig‘ini kutmoqda va hozircha hissa qo‘shishlarni qabul qilmaydi</td><td><a href="https://opencollective.com/omniroute">opencollective.com/omniroute</a></td></tr>
+  <tr><td nowrap><b>PIX</b> (Braziliya)</td><td>Tezkor, komissiyasiz</td><td>Kalit va QR-kod quyida</td></tr>
+  <tr><td nowrap><b>Kriptovalyuta</b></td><td>BTC, ETH, USDT-TRC20, USDC-Solana (Monero tez orada qo‘shiladi)</td><td>Manzillar quyida</td></tr>
 </table>
 
-**🇧🇷 PIX** — darhol, komissiyasiz (Braziliya)
+### Kompaniya sifatida homiylik qilish
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="OmniRoute PIX QR kodi"/>
+Kompaniyalar bugunoq GitHub Sponsors orqali GitHub tashkiloti akkauntidan homiylik qilishi mumkin; bu xizmat tashkilotlar uchun hisob-faktura asosidagi to‘lovni taklif etadi. [Open Collective sahifasi](https://opencollective.com/omniroute) hisob-faktura va ochiq moliyaviy hisobotga muhtoj kompaniyalar uchun tayyorlangan, biroq u fiskal xost tasdiqlaganidan keyingina ishga tushadi. Soliq masalalaridagi tartib ushbu xostga va mamlakatingizga bog‘liq bo‘ladi. OmniRoute hissa qo‘shish soliqdan chegirilishiga kafolat bermaydi.
+
+### PIX (Braziliya)
+
+<img src="docs/assets/pix-qr.png" width="140" align="right" alt="OmniRoute PIX QR-kodi"/>
 
 Kalit (tasodifiy): `5d865059-bc44-483a-962d-43ceb80126eb`
 
-Pix’dan nusxalash va joylash:
+Pix nusxalash va joylash:
 
 ```
 00020101021126580014br.gov.bcb.pix01365d865059-bc44-483a-962d-43ceb80126eb5204000053039865802BR5922OMNIROUTE CONTRIBUICAO6006BRASIL62070503***630475DD
@@ -554,160 +476,236 @@ Pix’dan nusxalash va joylash:
 
 <br clear="right"/>
 
-<details>
-<summary><b>₿ Kriptovalyuta</b> — BTC · ETH · USDT-TRC20 · USDC-Solana (kengaytirish uchun bosing)</summary>
+### Kriptovalyuta
 
 <table>
-  <tr><td nowrap><b>₿ BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
-  <tr><td nowrap><b>Ξ ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
-  <tr><td nowrap><b>₮ USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
-  <tr><td nowrap><b>$ USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><th align="left">Tanga</th><th align="left">Tarmoq</th><th align="left"><img width="2000" height="0" alt=""> Manzil</th></tr>
+  <tr><td nowrap><b>BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
+  <tr><td nowrap><b>ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
+  <tr><td nowrap><b>USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
+  <tr><td nowrap><b>USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><td nowrap><b>XMR</b></td><td nowrap>Monero</td><td>Manzil tez orada taqdim etiladi</td></tr>
 </table>
 
-<sub>⚠️ Har bir tangani faqat ko‘rsatilgan tarmoq orqali yuboring — noto‘g‘ri tarmoqdan yuborish mablag‘larning yo‘qolishiga olib kelishi mumkin.</sub>
+> [!IMPORTANT]
+> Har bir tangani faqat ko‘rsatilgan tarmoq orqali yuboring. Noto‘g‘ri tarmoq orqali amalga oshirilgan o‘tkazma mablag‘larning yo‘qolishiga olib kelishi mumkin.
 
-</details>
-
-🐛 Xato topdingizmi yoki fikr-mulohazangiz bormi? [Muhokama](https://github.com/diegosouzapw/OmniRoute/discussions) oching.
-
-<br/>
-
-<p><strong>Dasturchilar uchun eslatmalar:</strong> Dasturchilarga qulaylik yaratish maqsadida loyiha npm install/postinstall jarayonida mahalliy <code>.env</code> faylini yaratishi mumkin. Bu fayl <code>.gitignore</code> orqali ataylab e’tiborsiz qoldiriladi (<code>.gitignore</code> fayliga qarang) va hech qachon commit qilinmasligi kerak — agar u tasodifan commit qilinsa, oshkor bo‘lgan barcha maxfiy ma’lumotlarni almashtiring va faylni tarixdan olib tashlang. Mahalliy muhit fayllari va maxfiy ma’lumotlarni boshqarish bo‘yicha ko‘rsatmalar uchun <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a> fayliga qarang.</p>
-
-## 📡 OmniRoute Radar
-
-Asosiy bepul tarif ko‘rsatkichi yuqoridagi hujjatlashtirilgan, umumiy havzalar bo‘yicha takrorlari olib tashlangan katalog asosida **oyiga ~1.62B token** bo‘lib qoladi. Provayderlarning vaqtinchalik ro‘yxatdan o‘tish kreditlari birinchi oy uchun bu miqdorni alohida ravishda **~2.22B** gacha oshirishi mumkin. Radar — OmniRoute relizlari oralig‘ida bepul modellarning mavjudligi haqida yangiroq ma’lumot olishni istaganlar uchun ixtiyoriy, imzolangan katalog ustqurmasidir; hamjamiyat katalogi va mavjud barcha bepul funksiyalar bepul bo‘lib qoladi.
-
-Qo‘llab-quvvatlovchilar jonli katalog va provayderlarning qo‘shimcha imkoniyatlaridan foydalanishlari mumkin. Uning alohida, o‘zgaruvchan yuqori chegarasi provayderlar mavjudligiga qarab **ko‘pi bilan oyiga taxminan 3B token**ni tashkil etadi. Bu yuqori chegara kafolat emas: provayderlar istalgan vaqtda kvotalar, muvofiqlik talablari, modellar yoki hududlarni o‘zgartirishi mumkin.
-
-Radar ixtiyoriy ravishda yoqiladi va faqat GET so‘rovlaridan foydalanadi. OmniRoute mijozi promptlar, trafik, provayder konfiguratsiyasi, foydalanish telemetriyasi yoki e’lonlarni mahalliy rad etish holatini yuklamaydi. Muvofiqlik talablari va joriy katalog haqida **[radar.omniroute.online/planos](https://radar.omniroute.online/planos)** manzilida bilib oling.
+Xatolik topdingizmi yoki fikr-mulohazangiz bormi? [Muhokama](https://github.com/cheaper-inference/OmniRoute/discussions) oching.
 
 <br/>
 
-<div align="center">
+<p><strong>Dasturchilar uchun eslatmalar:</strong> Loyiha dasturchilar uchun qulaylik maqsadida npm install/postinstall jarayonida mahalliy <code>.env</code> faylini yaratishi mumkin. Bu fayl <code>.gitignore</code> orqali ataylab e’tibordan chetda qoldirilgan va hech qachon commit qilinmasligi kerak. Agar u tasodifan commit qilingan bo‘lsa, oshkor bo‘lgan maxfiy ma’lumotlarni yangilang va faylni tarixdan olib tashlang. Mahalliy muhit fayllari va maxfiy ma’lumotlarni boshqarish bo‘yicha ko‘rsatmalar uchun <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a> sahifasiga qarang.</p>
 
-## ✨ Yangiliklar
+## OmniRoute Radar
 
-</div>
+Radar yuqoridagi bepul tarif katalogining jonli, imzolangan nusxasi bo‘lib, u hamma uchun bepul. Hech qanday to‘lov devori yoki kutish muddati yo‘q. U ixtiyoriy va faqat GET so‘rovlarini qabul qiladi. OmniRoute klienti Radar’ga hech narsa yubormaydi: na promptlar, na trafik, na provayder konfiguratsiyasi, na foydalanish telemetriyasi.
 
-> **v3.8.20 → v3.8.55** versiyalari oralig‘idagi so‘nggi muhim yangiliklar. To‘liq tarix [`CHANGELOG.md`](CHANGELOG.md) faylida.
+Yuqoridagi raqamlar ushbu reliz bilan birga yetkazilgan katalogdan olingan. Radar relizlar oralig‘ida yangiroq ma’lumotlarni ko‘rsatishi mumkin. Har hafta yangi bepul takliflar va aksiyalar qo‘shiladi. Radar’dagi haqiqiy raqamning o‘sishini kuzating.
 
-- **⚖️ `quota-weighted` yo‘naltirish** — 20-kombinatsiya strategiyasi kvotasi tugagan hisoblarni chetlab o‘tadi, so‘ng qolganlari orasidan qolgan kvota ÷ jarayondagi yuklama nisbatiga muvofiq tanlaydi va mavjud suhbatlarni biriktirilgan holda saqlaydi. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **🧰 Headless rejim** — `omniroute serve --headless` (yoki `OMNIROUTE_HEADLESS=1`) faqat `/v1/*` proksi mexanizmini ishga tushiradi, dashboard va faqat dashboard uchun mo‘ljallangan quyi tizimlarni o‘chiradi. → [Headless Mode](docs/guides/HEADLESS.md)
-- **🔎 Modellarni aniqlash** — `/v1/models` imkoniyat, kontekst, tur va matn bo‘yicha filtrlaydi, `POST /v1/models/query` esa har bir kalit uchun bir xil ko‘rinish qoidalari asosida qisqa, deterministik saralangan ro‘yxatni qaytaradi. → [API Reference](docs/reference/API_REFERENCE.md)
-- **🔑 Har bir kalit uchun yo‘naltirishni boshqarish** — API kalitini `forcedModel` orqali bitta model yoki kombinatsiyaga biriktiring hamda kalitning modellari va kombinatsiyalarini atomik tarzda qo‘shing yoki olib tashlang (`/api/keys/{id}/access`). → [API Reference](docs/reference/API_REFERENCE.md) · [OpenAPI](docs/openapi.yaml)
-- **🛡️ Yanada nozik PII boshqaruvi** — tur bo‘yicha tanlash, 20 tagacha tekshirilgan maxsus niqoblash andozalari va tur bo‘yicha aniqlash hisoblagichlari; niqoblashning o‘zi esa ixtiyoriyligicha qoladi. → [Guardrails](docs/security/GUARDRAILS.md)
-- **🌍 67 ta til** — dashboard, hujjatlar nusxalari va CLI uchun; `npm run i18n:add-locale` esa bitta buyruq bilan tilni barcha joyga qo‘shadi. → [i18n Guide](docs/guides/I18N.md)
-- **🎛️ OmniConductor** — agentlar parkingizga kiruvchi A2A delegatsiyasi, Agent Card ichidagi Conductor ko‘nikmalari va Faro push-to-talk ovozli chatiga ega dashboard paneli. → [A2A Server](docs/frameworks/A2A-SERVER.md)
-- **🛂 Moslashuvchan qabul qilish va ortiqcha yuklanishdan himoya** — og‘ir chat so‘rovlari 503 xatosi bilan rad etilish o‘rniga navbatga qo‘yiladi, har bir ulanish uchun RPM bo‘yicha atomik aylanuvchi ijara mexanizmi ishlaydi. → [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)
-- **🗂️ Kanonik `/v1/models` tartibi** — har bir provayder uchun provayder bo‘yicha guruhlangan bitta uzluksiz blok (kombinatsiyalar avval) va bu tartib har bir katalog manbasida barqaror saqlanadi. → [API Reference](docs/reference/API_REFERENCE.md)
-- **🗜️ Siqishni kuchaytirish** — sukut bo‘yicha yoqilgan kengayishdan himoya, DE / FR / JA + xitoy tili (wényán) uchun Caveman paketlari, Gradle va .NET uchun RTK filtrlari. → [Compression](docs/compression/COMPRESSION_ENGINES.md)
-- **💸 Halol bir tekis tarifli xarajat** — obuna / coding-plan provayderlari xarajatlar tahlilida **$0** sifatida ko‘rsatiladi; budjet, kvota va yo‘naltirish hisob-kitobni davom ettiradi. → [API Reference](docs/reference/API_REFERENCE.md)
-- **⚖️ Quota-Share yo‘naltirishi** — umumiy hisob kvotasini birlashtirilgan kalitlar orasida adolatli taqsimlaydi va bo‘sh turgan ulushlarni qarzga berib, resurslardan samarali foydalanishni ta’minlaydi. → [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)
-- **🤖 CLI/agentni bitta buyruq bilan sozlash** — 15 ta ro‘yxatdan o‘tgan `setup-*` buyrug‘i; `omniroute run` 7 ta CLI'ni (Claude Code, Codex, Aider, Goose, OpenCode, Qwen Code, Gemini CLI) ishga tushiradi; `omniroute configure` esa interaktiv provayder+model tanlagichi va har bir kontekst uchun sevimlilar bilan 11 ta nishonni qo‘llab-quvvatlaydi. → [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)
-- **🛰️ Masofaviy rejim** — chegaralangan tokenlar (`connect` / `contexts` / `tokens`) yordamida masofadagi OmniRoute’ni boshqaring; VPS o‘rnatmalari uchun `antigravity` OAuth yordamchisi ham mavjud. → [Remote Mode](docs/guides/REMOTE-MODE.md)
-- **🧭 Aqlliroq avtomatik yo‘naltirish** — `auto/<category>:<tier>` kombinatsiyalari, **Fusion** (model paneli + baholovchi), vazifaga mos yo‘naltirish, har bir so‘rov uchun model / rejim / USD-budjetni qayta belgilash. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **🗜️ Plaginli siqish** — 12 ta birlashtiriladigan mexanizm va Compression Studios: LLMLingua-2, ikki darajali Ultra, omniglyph, har bir qadam uchun fidelity gate, GCF v3.2, sudrab qayta tartiblash muharriri. → [Compression](docs/compression/COMPRESSION_ENGINES.md)
-- **🕵️ Shaffof MITM deshifrlash (TPROXY)** — proksi muhit o‘zgaruvchilarini e’tiborsiz qoldiradigan CLI'larni tutib olish, har bir SNI uchun CA va trust-store o‘rnatuvchisi bilan. → [MITM/TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)
-- **💸 Har yerda xarajat telemetriyasi** — har bir endpoint’da `X-OmniRoute-*` xarajat/foydalanish sarlavhalari, kesh HIT tejalishi sarlavhasi, har bir kalit uchun USD xarajat kvotalari. → [API Reference](docs/reference/API_REFERENCE.md)
-- **🧠 O‘zingiz boshqaradigan xotira** — sukut bo‘yicha o‘chiq, ixtiyoriy int8 vektor kvantlash + tiplashtirilgan so‘nish, har bir so‘rov uchun `x-omniroute-no-memory`. → [Memory](docs/frameworks/MEMORY.md)
-- **🛡️ Xavfsizlik** — har bir LLM yo‘nalishida prompt-injection himoyasi (red-team to‘plami), ixtiyoriy credential-masking himoya qoidasi (sizib chiqqan API kalitlari/maxfiy ma’lumotlarni ikki yo‘nalishda ham yashiradi), bepul DuckDuckGo so‘nggi chora sifatidagi veb-qidiruvi va dashboard uchun ixtiyoriy OIDC kirish cheklovi (parol orqali kirish har doim mavjud bo‘lib qoladi). → [Guardrails](docs/security/GUARDRAILS.md)
-- **🖼️ Yangi endpoint'lar** — `/v1/ocr` (Mistral OCR) va `/v1/audio/translations` (Whisper uslubida) media imkoniyatlarini to‘ldiradi. → [API Reference](docs/reference/API_REFERENCE.md)
-- **🎨 Rasm / video / audio yaratish** — media uchun yagona API: xAI Grok Imagine va Novita AI video, ComfyUI, Magnific, Adobe Firefly, Segmind hamda ElevenLabs kabi nutq provayderlari. → [API Reference](docs/reference/API_REFERENCE.md)
-- **🌍 Joylashtirish va operatsiyalar** — teskari proksi `basePath`, brauzer tilini avtomatik aniqlash, har bir kalit uchun qurilma kuzatuvi, root'siz MITM ishonchi, zh-TW lokalizatsiyasi. → [Environment](docs/reference/ENVIRONMENT.md)
-- **🤝 Ko‘proq provayderlar va agentlar** — bulut agentlari (Codex Cloud, Cursor, Devin, Jules), brauzer + OAuth orqali kirishga ega Grok Build (xAI), birinchi darajali karta sifatidagi Ollama, Claude Opus 5 va Sonnet 5, Kimi bilan rasmiy hamkorlik (Code/Web/Moonshot), Zed, Requesty, SenseNova, Yuanbao, Agnes AI… va yangilangan **394 ta provayder katalogi**. → [Providers](docs/reference/PROVIDER_REFERENCE.md)
-- **📡 Yo‘naltirish shaffofligi** — har bir javobda unga xizmat ko‘rsatgan strategiya/provayder/kechikishni ko‘rsatuvchi `X-OmniRoute-Decision` sarlavhasi mavjud; yangi `cache-optimized` kombinatsiya strategiyasi + Auto-Combo `cacheAffinity` omili takroriy so‘rovlarni keshlangan prefiksni saqlayotgan ulanishga qayta yo‘naltiradi; faqat o‘qish uchun mo‘ljallangan `/v1/auto-combo/{channel}/candidates` endpoint’i esa `auto/*` kanalining real vaqt rejimidagi nomzodlar havzasini ochib beradi. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **⚡ Mahalliy unumdorlik va infratuzilma** — bir bosishda ishga tushiriladigan mahalliy Redis, Cloudflare Workers / Deno Deploy relay deployerlari, nazorat qilinadigan o‘rnatilgan xizmatlar sifatida Bifrost va Mux. → [O‘rnatilgan xizmatlar](docs/frameworks/EMBEDDED-SERVICES.md)
-- **🧩 Qutining ichida yana** — plaginlar frameworki va marketplace, Omni/Agent/GitHub ko‘nikmalar frameworklari, Obsidian vault integratsiyasi (22 ta MCP vositasi), OpenAI bilan mos Batch va Files API’lari, semantik javob keshi, reyting jadvallari bilan gamifikatsiya, ACP agentlarini aniqlash (15 ta o‘rnatilgan agent), BigQuery’ga rejalashtirilgan log eksporti, `auto/chaos` parallel ko‘p model­li fan-out, Telegram bot ko‘prigi, ilova ichidagi versiya menejeri va LMArena-ELO bepul provayderlar reytinglari. → [Hujjatlar](docs/README.md)
+**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
-<div align="center">
+## Yangiliklar
 
-## 🤖 Mos keluvchi CLI va Kod yozuvchi Agentlar
+<a id="v3854"></a>
 
-> Bitta konfiguratsiya — `http://localhost:20128/v1` — va **har qanday** AI IDE yoki CLI bepul va arzon modellar bilan ishlaydi.
+### v3.8.54 (2026-11-17)
 
-<div align="center">
+So‘nggi reliz. [Reliz qaydlari](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
+
+- **Hisob qaydnomalari bo‘yicha yo‘naltirish.** Auto kombinatsiyadagi hisob qaydnomalarini Preferred, Normal, Reserve yoki Excluded deb belgilang. Afzal hisob qaydnomasi javob berishda sekin bo‘lsa, qo‘shni hisob qaydnomasiga o‘tishni yoqing. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
+- **Yangi kombinatsiya strategiyalari.** `expiry-first` muddati tugashiga yaqin kvotaga ustuvorlik beradi. `jev` nishonni va uning zaxira variantlarini tanlash uchun System One’dan foydalanadi. [Auto-Combo](docs/routing/AUTO-COMBO.md)
+- **Endpointlar bo‘yicha kombinatsiyalar.** Chat, qidiruv va olish, embeddinglar, qayta saralash, tasvirlar, video, musiqa, OCR va audio uchun alohida nishonlar va strategiyalarni belgilang. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
+- **Agentli pipeline’lar.** O‘zgarmagan natijalar bilan takroriy vosita bosqichlari yoki ketma-ket xatolar boshqaruvni rejalashtiruvchiga qaytaradi. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
+- **API kalitlarini boshqarish.** Maxfiy ma’lumotlarsiz qayta foydalaniladigan siyosatlarni saqlang va har bir kalit uchun besh soatlik siljiydigan xarajat limitlarini belgilang. [Key Templates](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
+- **Provayderga kirish.** Ommaviy Responses API uchun ChatGPT orqali kirishdan foydalaning yoki ish yoki maktab hisob qaydnomasi bilan Microsoft 365 Copilot’ga kiring. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
+- **Yangi provayderlar.** Replicate chatni qo‘llab-quvvatlaydi, shuningdek Cerebrium, Hetzner Inference va Grokified uchun yangi ulagichlar qo‘shildi. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+
+<a id="v3853"></a>
+
+### v3.8.53 (2026-11-06)
+
+Yangilangan boshqaruv paneli, jamoa xarajat markazlari, API orqali kirish uchun Entra ID, boshqaruv paneliga ikki bosqichli kirish va Kubernetes manifestlari. [Reliz qaydlari](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.53).
+
+<a id="v3852"></a>
+
+### v3.8.52 (2026-10-19)
+
+Headless rejim, modelni aniqlash filtrlari, har bir kalit uchun modelni mahkamlash, Nadir routeri va LLMLingua siqish sidecar’i. [Reliz qaydlari](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.52).
+
+<a id="v3851"></a>
+
+### v3.8.51 (2026-09-30)
+
+Obunaga ustuvorlik beruvchi yo‘naltirish, `quota-weighted` strategiyasi, orkestratsiya boshqaruv paneli, kengaytirilgan til qo‘llab-quvvatlashi va OpenCode v2 plagini. [Reliz qaydlari](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.51).
+
+<a id="v3850"></a>
+
+### v3.8.50 (2026-08-26)
+
+Modality Bridge, ixtiyoriy Radar katalogi, OmniConductor flot delegatsiyasi va ishga tushirilgan serverga desktop ilovasini ulashni qo‘llab-quvvatlash. [Reliz qaydlari](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
+
+Barcha o‘zgarishlar uchun [CHANGELOG.md](CHANGELOG.md) va rejalashtirilgan ishlar uchun [ROADMAP.md](ROADMAP.md) fayllariga qarang.
+
+<br/>
+
+## Mos keluvchi CLI'lar va kodlash agentlari
+
+Dashboard katalogida **39 ta integratsiya** (28 ta kodlash vositasi va 11 ta agent) roʻyxatlangan. CLI manifestiga `omniroute run` buyrugʻi bilan ishga tushadigan Gemini CLI va faqat aniqlashi mumkin boʻlgan yana toʻrtta vosita qoʻshiladi. Ularning barchasidan **8 tasi** `omniroute run` bilan ishga tushadi, **12 tasini** `omniroute configure` bilan sozlash mumkin va **16 tasi** uchun maxsus `setup-*` buyrugʻi mavjud. Istagingizga mos yoʻlni tanlang.
+
+### Agar vositani bitta buyruq bilan ishga tushirmoqchi boʻlsangiz
+
+`omniroute run` vositani OmniRoute URL manzili va kalitini muhitiga oʻrnatgan holda ishga tushiradi. Diskka hech narsa yozilmaydi.
+
 <table>
   <tr>
-    <td align="center" width="76"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/Kilo-Org/kilocode"><img src="./public/providers/cli-generic.svg" width="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./public/providers/cli-generic.svg" width="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><img src="./public/providers/continue.svg" width="40" alt="Continue"/><br/><sub><b>Continue</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Aider"/><br/><sub><b>Aider</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="jcode"/><br/><sub><b>jcode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/deepseek.svg" width="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/anomalyco/opencode"><img src="./public/providers/cli-generic.svg" width="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub><br/><sub>                           </sub></a></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/copilot.svg" width="40" alt="GitHub Copilot CLI"/><br/><sub><b>Copilot CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cursor.svg" width="40" alt="Cursor CLI"/><br/><sub><b>Cursor CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Pi (pi-coding-agent)"/><br/><sub><b>Pi</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/grok.svg" width="40" alt="Grok Build (xAI)"/><br/><sub><b>Grok Build</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" alt="Hermes Agent (Nous Research)"/></picture><br/><sub><b>Hermes Agent</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/openclaw.svg" width="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub><br/><sub>                           </sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
-</div>
-
-<div align="center">
-<b>＋ bundan tashqari quyidagilar bilan ham ishlaydi</b> · Agent Deck · Kiro · Command Code · Antigravity · Windsurf · AMP · <b>har qanday OpenAI-mos vosita</b>
-</div>
-
-<sub>📖 Har bir 39 ta vosita uchun alohida sozlash (28 ta CLI Code'lar + 11 ta CLI Agentlar) → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · 🧩 OpenCode plagin → [`@omniroute/opencode-provider`](https://www.npmjs.com/package/@omniroute/opencode-provider)</sub>
-
-</div>
-
-<br/>
-
-**OmniRoute orqali istalgan qo‘llab-quvvatlanadigan CLI ni bitta buyruq bilan ishga tushiring** — hech qanday konfiguratsion fayllar yozilmaydi,
-har bir jarayon uchun maxfiy ma’lumotlar kiritiladi, Qwen/Gemini uchun vaqtinchalik izolyatsiyalangan home:
 
 ```bash
 omniroute run claude   --model openai/gpt-5.4          # Claude Code
-omniroute run codex    --model glm/glm-5.2             # OpenAI Codex CLI
+omniroute run codex    --model glm/glm-5.2             # Codex CLI
 omniroute run aider    --model glm/glm-5.2 -- --message "reply OK"
 omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
-# Yoki provayder+modelni interaktiv tanlang va vositaning o‘z konfiguratsiyasini yozing:
-omniroute configure codex          # shuningdek: claude opencode qwen aider goose gemini cline continue kilo 5dive
+# Yoki provayder va modelni interaktiv tarzda tanlab, vositaning oʻz konfiguratsiyasini yozing:
+omniroute configure codex   # shuningdek: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
 ```
 
-Har bir buyruq faol masofaviy kontekstni hisobga oladi (`omniroute connect <host>`), `--dry-run`
-aniq muhit/argumentlarni bajarilmasdan oldindan ko‘rsatadi, va `--api-key-env NAME` maxfiy ma’lumotlarni
-shell tarixidan tashqarida saqlaydi. → [CLI Integratsiyalari](docs/guides/CLI-INTEGRATIONS.md)
+Har bir buyruq faol masofaviy kontekstni (`omniroute connect <host>`) hisobga oladi. `--dry-run` hech narsani ishga tushirmasdan aniq muhit va argumentlarni chiqaradi, `--api-key-env NAME` esa kalitni shell tarixida saqlamaslik imkonini beradi. Qwen Code va Gemini CLI chiqishda oʻchiriladigan vaqtinchalik home katalogida ishlaydi. WhyCodes provayderini faqat `config.toml` faylidan oʻqiydi, shuning uchun `run whycodes` buyrugʻidan oldin `setup-whycodes` buyrugʻini bir marta ishga tushiring. → [CLI integratsiyalari](docs/guides/CLI-INTEGRATIONS.md)
 
-<br/>
+### Agar OmniRoute vositaning konfiguratsiyasini yozishini istasangiz
+
+`omniroute configure <tool>` provayder va modelni tanlash imkonini beradi, soʻngra vositaning oʻz konfiguratsiya faylini yozadi. Barcha sakkizta ishga tushirish nishoni va quyidagi toʻrtta vosita buni qoʻllab-quvvatlaydi. Yana toʻrtta vosita uchun esa buning oʻrniga maxsus `setup-*` buyrugʻi mavjud.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+  </tr>
+</table>
+
+| <img width="2000" height="0" alt=""> Vosita                                                  | Buyruq                         | Nima yozadi                                                       |
+| -------------------------------------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------- |
+| [Claude Code](https://github.com/anthropics/claude-code)                                     | `omniroute configure claude`   | ~/.claude/settings.json                                           |
+| [Codex CLI](https://github.com/openai/codex)                                                 | `omniroute configure codex`    | ~/.codex/config.toml                                              |
+| Gemini CLI                                                                                   | `omniroute configure gemini`   | ~/.gemini/settings.json                                           |
+| [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/) | `omniroute configure qwen`     | ~/.qwen/settings.json                                             |
+| [OpenCode](https://github.com/anomalyco/opencode)                                            | `omniroute configure opencode` | ~/.config/opencode/opencode.json                                  |
+| [Aider](https://aider.chat/docs/config/options.html)                                         | `omniroute configure aider`    | ~/.aider.conf.yml                                                 |
+| [Goose](https://block.github.io/goose/)                                                      | `omniroute configure goose`    | ~/.config/goose/config.yaml                                       |
+| [WhyCodes](https://github.com/whycorporation/whycodes)                                       | `omniroute configure whycodes` | ~/.whycodes/config.toml                                           |
+| [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json                                    |
+| [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml                                           |
+| [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json                                     |
+| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive autentifikatsiya profili                                    |
+| [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | Hech narsa; Cursor sozlamalarini bajarish bosqichlarini chiqaradi |
+| [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | Roo import JSON fayli va autoImport ko‘rsatkichi                  |
+| [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json                                        |
+| [Zed](https://zed.dev/docs/ai/llm-providers#openai-api-compatible)                           | `omniroute setup-zed`          | Zed settings.json                                                 |
+
+### Agar vositangiz faqat bazaviy URL manzilini qabul qilsa
+
+Ushbu katalog yozuvlari boshqaruv panelida har bir vosita uchun qo‘llanmaga ega. Vositaning OpenAI yoki Anthropic bilan mos bazaviy URL manzilini `http://localhost:20128/v1` ga o‘rnating va OmniRoute API kalitidan foydalaning. Ulardan uchtasi (Factory Droid, Cursor Agent CLI va Warp AI) maxsus bazaviy URL manzilini faqat qisman qo‘llab-quvvatlaydi.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+  </tr>
+</table>
+
+```bash
+export OPENAI_BASE_URL=http://localhost:20128/v1
+export OPENAI_API_KEY=<your OmniRoute API key>
+```
+
+### Agar vositangizda bazaviy URL sozlamasi bo‘lmasa yoki u faqat aniqlansa
+
+Bu vositalar maxsus bazaviy URL manzilini qabul qilmaydi. ZCode mahalliy ilova serveri orqali, Antigravity va Kiro esa OmniRoute’ning MITM targetlari orqali ulanadi, Hermes uchun esa faqat qo‘llanma ko‘rinishidagi yozuv mavjud (bazaviy URL sozlamasi uchun Hermes Agent’dan foydalaning). Amp, Devin CLI, Qoder CLI va Windsurf kompyuteringizda aniqlanadi, ammo katalogga kiritilmagan.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+  </tr>
+</table>
+
+### Ishlayotgani haqida xabar berilganlar
+
+deyin.ai va Zoo Code katalogda yoki CLI manifestida mavjud emas. Ularni umumiy OpenAI bilan mos mijozlar sifatida sozlang.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+  </tr>
+</table>
+
+<sub>Kulrang matnli katakchalar ikonchasi ushbu repozitoriyda saqlanmagan vositalarni bildiradi; ular loyihalarning logotiplari emas, balki o‘rnini bosuvchi belgilar hisoblanadi. Har bir vositani sozlash → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · OpenCode paketlari: [`@omniroute/opencode-plugin`](https://www.npmjs.com/package/@omniroute/opencode-plugin) (`omniroute setup opencode` orqali o‘rnatiladigan OpenCode v1) va [`@omniroute/opencode-plugin-v2`](https://www.npmjs.com/package/@omniroute/opencode-plugin-v2) (OpenCode v2). Eski `@omniroute/opencode-provider` eskirgan.</sub>
+
+<a id="ai-providers"></a>
+
+## 412 ta AI provayderi, 50 tasi bepul foydalanish imkoniyati bilan
+
+Har bir raqam boshqa narsani hisoblaydi. Ularning hech biri boshqasiga qoʻshilmaydi.
+
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Har bir raqam nimani hisoblaydi. 412 ta roʻyxatdan oʻtgan provayder. 130+ tasi bepul taklif bilan belgilangan. 50 tasi bepul foydalanish imkoniyati bilan: 47 tasi API kaliti bilan, 2 tasi kalitsiz, 1 tasi vosita hisobi orqali va 0 tasi veb-chat orqali. Bepul foydalanish imkoniyatiga ega 296 ta katalog qatori, 262 ta alohida bepul model, 40 ta takrorlanuvchi yoki kalitsiz provayder va eʼlon qilingan kvotaga ega 26 ta hovuz. Har bir katalog qatorini qoʻshib hisoblaganda oyiga ~11,7 mlrd bepul token; har bir umumiy kvotani bir marta hisoblaganda oyiga ~111 mln."/>
+
+<sub>Chat katalogi: provayderlarning 255 tasidan olingan statik modellar roʻyxati, 3 335 ta provayder/model juftligi, 1 614 ta alohida xom model IDsi.</sub>
+
+### Barcha yirik laboratoriyalar — bitta endpoint orqali
 
 <div align="center">
-
-## 🌐 394 ta AI provayderi — 153 tasi katalogda bepul deb belgilangan
-
-</div>
-
-> **394 ta roʻyxatdan oʻtgan provayder** kanonik chat, media, qidiruv, lokal, bulut-agent va tizim toʻplamlari boʻylab mavjud, ulardan **153 tasida `hasFree: true` aniqlash metamaʼlumotlari mavjud**. Chat modellari reyestri **239 ta provayder / 3,059 ta alohida provayder-model juftligi / 1,475 ta xom model ID**ni qamrab oladi; alohida bepul byudjet katalogida esa **har bir model uchun 465 ta qator**, **34 ta takrorlanuvchi havza** va **40 ta takrorlanuvchi/kalitsiz abadiy bepul provayder** mavjud. Bular ataylab turli maxrajlardir; taʼriflar va havzalar bo‘yicha takrorlanishlar olib tashlangan hisob-kitoblar [Provayder maʼlumotnomasi](docs/reference/PROVIDER_REFERENCE.md) va [Bepul tariflar](docs/reference/FREE_TIERS.md)da keltirilgan.
-
-<div align="center">
-
-### 🏢 Barcha yirik laboratoriyalar — bitta endpoint orqali
 
 <table>
   <tr>
@@ -736,216 +734,268 @@ shell tarixidan tashqarida saqlaydi. → [CLI Integratsiyalari](docs/guides/CLI-
   </tr>
 </table>
 
-<sub>…va yana 350+ ta — har bir ikonka boshqaruv panelidagi provayderlar katalogidan jonli tarzda yuklanadi. 📖 [Provayder maʼlumotnomasi](docs/reference/PROVIDER_REFERENCE.md)</sub>
+<sub>Roʻyxatdan oʻtgan 412 ta provayderdan 18 tasi koʻrsatilgan. Ularning barchasini [Provayderlar maʼlumotnomasida](docs/reference/PROVIDER_REFERENCE.md) koʻring.</sub>
 
-<br/>
+</div>
 
-### 🆓 Abadiy bepul — $0, karta kerak emas
+### Har kuni yoki har oy bepul
+
+Bu provayderlar takrorlanuvchi yoki kalitsiz bepul foydalanish imkoniyatini taklif qiladi.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="OpenCode Zen"/><br/><b>OpenCode Zen</b><br/><sub>DeepSeek V4, Nemotron 3<br/>Token cheklovi yoʻq</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="Kilo Code"/><br/><b>Kilo Code</b><br/><sub>Avtomatik yoʻnaltirgich, Tencent Hy3<br/>Doimo bepul</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>GPT-OSS 120B, Nemotron<br/>Doimo bepul</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>DeepSeek V3.2 / R1<br/>Bepul tarif</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>GLM-4.7 / 4.5-Flash<br/>Doimo bepul</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ERNIE 4.0<br/>Doimo bepul</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Takrorlanuvchi<br/>Kilo Auto Free, Tencent Hy3<br/>12 ta bepul model, e’lon qilingan token limiti yo‘q</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Takrorlanuvchi<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Kuniga taxminan 200 ta so‘rov</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Takrorlanuvchi<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>E’lon qilingan token limiti yo‘q</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Takrorlanuvchi<br/>ERNIE 4.0 8K<br/>E’lon qilingan token limiti yo‘q</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Kalitsiz<br/>24 ta model, kalit talab qilinmaydi<br/>Anonim foydalanish imkon qadar ta’minlanadi</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Kundalik<br/>9 ta model<br/>Kuniga 10K Neuron</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder AI"/><br/><b>Qoder AI</b><br/><sub>Qwen3-Max, Kimi-K2<br/>Cheksiz BEPUL</sub></td>
-    <td align="center" width="150"><img src="./public/providers/pollinations.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>GPT, Llama, Claude<br/>Kalit kerak emas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare AI"/><br/><b>Cloudflare AI</b><br/><sub>50+ ta model<br/>Kuniga 10K neyron</sub></td>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>GLM, MiniMax<br/>~40 RPM bepul</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS<br/>Bir martalik $5 krediti; karta talab qilinadi</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>:free modellar<br/>+$10 → yuqoriroq RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Takrorlanuvchi<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Taxminan 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kundalik<br/><code>:free</code> modellar<br/>Bir martalik $10 to‘ldirish limitni kuniga 1 000 ta so‘rovgacha oshiradi</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Takrorlanuvchi<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>So‘rovlar tezligi cheklangan, e’lon qilingan token limiti yo‘q</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kundalik<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Har bir model uchun kunlik limit</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Oylik<br/>Command A oilasi<br/>Oyiga taxminan 800 ming token</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Oylik<br/>morph-v3-large, morph-v3-fast<br/>Oyiga 200 ta so‘rov</sub></td>
   </tr>
 </table>
 
-📖 Toʻliq mashinada oʻqiladigan katalog → [`docs/reference/PROVIDER_REFERENCE.md`](docs/reference/PROVIDER_REFERENCE.md)
+### Sinov va ro‘yxatdan o‘tish kreditlari
 
-<br/>
-</div>
-
-<div align="center">
-
-## 🖥️ OmniRoute qayerda ishlaydi — istalgan joyda
-
-</div>
-
-> Xuddi shu ilova, sizning kompyuteringiz, sizning qoidalaringiz. Global npm o‘rnatishdan tortib **telefoningizgacha** — Termux orqali.
+Bu sinovlar va ro‘yxatdan o‘tish kreditlari tugaydigan yoki muddati o‘tadigan bir martalik takliflardir.
 
 <table>
-  <tr><th align="left">Platforma</th><th align="left">O‘rnatish</th><th align="left">Asosiy jihatlar</th></tr>
-  <tr><td align="left" nowrap>📦 <b>npm (global)</b></td><td align="left" nowrap><code>npm install -g omniroute</code></td><td align="left">Bitta buyruq, istalgan OS</td></tr>
-  <tr><td align="left" nowrap>⚡ <b>Bun (global)</b></td><td align="left" nowrap><code>bun add -g omniroute</code></td><td align="left">Xuddi shu registr tarballi, tezroq o‘rnatish</td></tr>
-  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … cheaperinference/omniroute</code></td><td align="left">Ko‘p arxitekturali <b>AMD64 + ARM64</b></td></tr>
-  <tr><td align="left" nowrap>🖥️ <b>Desktop (Electron)</b></td><td align="left" nowrap><code>npm run electron:build</code></td><td align="left">Mahalliy oyna + tizim treyi — <b>Windows / macOS / Linux</b></td></tr>
-  <tr><td align="left" nowrap>🎩 <b>Menyu paneli (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Serverni nazorat qiladi va avtomatik yangilaydi — <b>macOS</b></td></tr>
-  <tr><td align="left" nowrap>💪 <b>ARM</b></td><td align="left" nowrap>native <code>arm64</code></td><td align="left">Raspberry Pi, ARM serverlari, Apple Silicon</td></tr>
-  <tr><td align="left" nowrap>📱 <b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs && npx -y omniroute</code></td><td align="left"><b>Telefoningizda</b> 24/7 ishlaydi, root talab qilinmaydi</td></tr>
-  <tr><td align="left" nowrap>📲 <b>PWA</b></td><td align="left" nowrap>"Bosh ekranga qo‘shish"</td><td align="left">To‘liq ekran, oflayn, brauzerdan o‘rnatish mumkin</td></tr>
-  <tr><td align="left" nowrap>🧩 <b>OpenCode plagini</b></td><td align="left" nowrap><code>@omniroute/opencode-provider</code></td><td align="left">OpenCode bilan mahalliy integratsiya</td></tr>
-  <tr><td align="left" nowrap>🤖 <b>VS Code Copilot Chat</b></td><td align="left" nowrap><b>OmniCopilot</b> kengaytmasini o‘rnating</td><td align="left">Har bir OmniRoute modeli mahalliy Copilot Chat tanlov oynasida — stable va Insiders</td></tr>
-  <tr><td align="left" nowrap>🛠️ <b>Manba kodidan</b></td><td align="left" nowrap><code>npm install && npm run dev</code></td><td align="left">Unga o‘zgartirish kiriting, hissa qo‘shing</td></tr>
+  <tr>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Bir martalik $5 kredit, 30 kun amal qiladi. Karta talab qilinadi.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>9 ta model uchun ro‘yxatdan o‘tish krediti</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow ro‘yxatidagi $0 modellar<br/>Shaxsni tasdiqlagandan keyin $1 kredit va $0 modellar</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Ro‘yxatdan o‘tishda 5M token, karta talab qilinmaydi</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 boshlang‘ich krediti</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 sinov krediti</sub></td>
+  </tr>
 </table>
 
-<sub>📖 [Docker qo‘llanmasi](docs/guides/DOCKER_GUIDE.md) · [Desktop](electron/README.md) · [Menyu paneli treyi](https://github.com/zoispag/omniroute-tray) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md)</sub>
+Provayder limitlari va foydalanish huquqi o‘zgarishi mumkin; kvotaga tayanishdan oldin provayderni tekshiring. To‘liq katalog → [Provayder ma’lumotnomasi](docs/reference/PROVIDER_REFERENCE.md) · Limitlar, havzalar va byudjet hisobi → [Bepul tariflar](docs/reference/FREE_TIERS.md) · Joriy foydalanish → <code>/dashboard/free-tiers</code>
 
-<br/>
+## OmniRoute qayerda ishlaydi
 
-<div align="center">
+> Bitta server, ko‘plab muhitlar: global npm o‘rnatmasi, konteyner, desktop ilova, macOS menyu paneli yoki Android telefoni. Keyin mijozlar unga brauzer, VS Code yoki OpenCode orqali ulanadi.
 
-### 🧩 Yangi: OmniRoute VS Code’ning mahalliy Copilot Chat ichida
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="oylik npm yuklab olishlar soni"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="diegosouzapw/omniroute va cheaperinference/omniroute uchun birlashtirilgan Docker yuklab olishlari"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub reliz aktivlarini yuklab olishlar soni"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="Open VSX dagi OmniCopilot versiyasi"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG yuklab olishlari"/></a>
+</p>
 
-</div>
-
-> Yangi yon panel ham, yangi chat interfeysi ham yo‘q — OmniRoute taqdim etadigan har bir model siz
-> **allaqachon foydalanayotgan Copilot Chat model tanlov oynasida** darhol ko‘rinadi. VS Code 1.122 versiyasidan
-> boshlab provayder modellari GitHub hisobiga kirish yoki Copilot obunasisiz ishlaydi — agent rejimi,
-> vositalarni chaqirish va tasvirlar bilan ishlash, bepul.
-
-**[OmniCopilot](https://github.com/diegosouzapw/OmniCopilot)** kengaytmasini o‘rnating, uni
-OmniRoute serveringizga ulang (standart qiymat `localhost:20128`), so‘ng Copilot Chat → model tanlov oynasi
-→ **Modellarni boshqarish…** → **OmniRoute** bo‘limini oching.
+### Serverni ishga tushirish
 
 <table>
-  <tr><th align="left">Do‘kon</th><th align="left">Havola</th><th align="left">Mos keladi</th></tr>
-  <tr><td align="left" nowrap>🧩 <b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">O‘rnatish →</a></td><td align="left">VS Code — stable va Insiders</td></tr>
-  <tr><td align="left" nowrap>🔓 <b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">O‘rnatish →</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro…</td></tr>
+  <tr><th align="left">Platforma</th><th align="left">O‘rnatish</th><th align="left">Izohlar</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS va Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> yoki <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> va <code>linux/arm64</code>. Avvalgi obrazlar va <code>next</code> kanali <code>diegosouzapw/omniroute</code> da qoladi</td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> yoki Quadlet</td><td align="left">Tayyor birliklar <a href="contrib/podman/README.md"><code>contrib/podman</code></a> ichida</td></tr>
+  <tr><td align="left" nowrap><b>Grafik interfeyssiz server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Faqat API, boshqaruv paneli o‘chirilgan. Kuchaytirilgan Compose to‘plami <a href="contrib/vps/README.md"><code>contrib/vps</code></a> ichida</td></tr>
+  <tr><td align="left" nowrap><b>Desktop ilova (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Relizlardan yuklab olish</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel va Apple Silicon), Linux <code>.AppImage</code> va <code>.deb</code> (x64 va arm64)</td></tr>
+  <tr><td align="left" nowrap><b>CLI orqali tizim treyi</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows va grafik Linux. Tizim treyi menyusi boshqaruv paneli va jurnallarni ochadi, avtomatik ishga tushirishni yoqadi yoki o‘chiradi, serverni to‘xtatadi</td></tr>
+  <tr><td align="left" nowrap><b>macOS menyu paneli (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Hamjamiyat ilovasi. Serverni nazorat qiladi va avtomatik yangilaydi. Apple Silicon, macOS 13+. <a href="#omniroutetray">Batafsil quyida</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Root talab qilinmaydi. Node 22.x yoki 24.x+ hamda native modullar uchun build vositalari kerak. Ishlab turishi uchun batareya optimallashtirilishini o‘chiring</td></tr>
+  <tr><td align="left" nowrap><b>Manba koddan</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Uni o‘zgartiring va hissa qo‘shing</td></tr>
 </table>
 
-Tahrirlovchi ichidan: **Kengaytmalar** ko‘rinishini oching, **"OmniRoute"** deb qidiring, **O‘rnatish**
-tugmasini bosing — ikkala do‘konda ham bir xil ishlaydi. Manba kodi, muammolar va nashr qilish
-qo‘llanmasi [diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) manzilida mavjud.
+> [!NOTE]
+> **Node.js qo‘llab-quvvatlanadigan runtime hisoblanadi.** Imkon qadar moslik yo‘li `bun install -g omniroute` buyrug‘i `bun:sqlite` da ishga tushishiga imkon beradi, ammo xuddi shunday qo‘llab-quvvatlash kafolati berilmaydi.
 
-<sub>📖 [VS Code Copilot Chat qo‘llanmasi](docs/guides/VSCODE-COPILOT.md) — sozlash, tanlov oynasida nimalar ko‘rinishi, bitta tabdagi boshqaruv paneli, muammolarni bartaraf etish</sub>
+### Ishlayotgan serverga ulanish
+
+<table>
+  <tr><th align="left">Mijoz</th><th align="left">Qanday</th><th align="left">Izohlar</th></tr>
+  <tr><td align="left" nowrap><b>Brauzer / PWA</b></td><td align="left" nowrap>Boshqaruv panelini oching → "Bosh ekranga qo‘shish" / "Ilovani o‘rnatish"</td><td align="left">Android, iOS va desktop Chrome/Edge. To‘liq ekran rejimida ishlaydi va statik aktivlarni keshlaydi; marshrutlash uchun serverga ulanish saqlanib turishi kerak</td></tr>
+  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap><b>OmniCopilot</b> kengaytmasini o‘rnating</td><td align="left">OmniRoute modellari Copilot Chat’ning native model tanlagichida ko‘rinadi. <a href="#omnicopilot">Batafsil quyida</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> yoki <code>@omniroute/opencode-provider</code></td><td align="left">Gateway’ingiz uchun OpenCode provayder konfiguratsiyasini yozadi</td></tr>
+</table>
+
+### Tarqatish holati
+
+2026-12-04 kuni to‘plangan.
+
+| Ko‘rsatkich                                    |       Soni | Qamrov                                                                                                              |
+| ---------------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------------- |
+| npm yuklamalari, so‘nggi 30 kun                |   312,000+ | `omniroute`, yig‘ish sanasidan oldingi 30 kun                                                                       |
+| Docker tortib olishlari, ikkala image          | 2,284,000+ | `diegosouzapw/omniroute` va `cheaperinference/omniroute`, 2026-yil fevralidan beri                                  |
+| GitHub’dagi barcha reliz assetlari yuklamalari |   668,000+ | Installerlar va yangilanish manifestlari, manba arxivlari, SBOM’lar hamda ixtiyoriy paketlar                        |
+| Birinchi nashrdan beri npm yuklamalari         | 1,450,000+ | `omniroute`, 14-fevral – 15-noyabr 2026                                                                             |
+| Docker tortib olishlari, tarixiy image         |  2,167,893 | `diegosouzapw/omniroute`, fevral – 29-noyabr 2026                                                                   |
+| Docker tortib olishlari, tashkilot image’i     |      7,906 | `cheaperinference/omniroute`, rasmiy image, 16 – 29-noyabr 2026                                                     |
+| Desktop installer yuklamalari                  |   201,000+ | `.exe`, `.dmg`, `.AppImage` yoki `.deb` bilan tugaydigan reliz assetlari, 283 ta reliz, 2026-yil 16-noyabr holatiga |
+| OmniCopilot, VS Code Marketplace               |    54,400+ | Marketplace’dagi `install` statistikasi, 2026-yil 2-dekabr holatiga                                                 |
+| OmniCopilot, Open VSX                          |    23,800+ | Open VSX’dagi `downloadCount`, 2026-yil 2-dekabr holatiga                                                           |
+| OmniRouteTray DMG yuklamalari                  |     1,600+ | `zoispag/omniroute-tray` dagi barcha relizlar, 2026-yil 16-noyabr holatiga                                          |
+
+<sub>Yig‘uvchi dastlabki uchta qatorni har kuni yangilaydi, qolgan har bir qator esa Scope katagida ko‘rsatilgan sanaga tegishli qo‘lda o‘tkazilgan so‘rovdir. Yuklamalar, o‘rnatishlar va tortib olishlar noyob foydalanuvchilarni anglatmaydi, har bir qator o‘z qamrovini saqlaydi, shu sababli qatorlar qo‘shilmaydi. Manbalar: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. Yuqoridagi badge’lar jonli ravishda yangilanadi.</sub>
+
+<sub>Qo‘llanmalar: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless rejim](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menyu paneli tray’i](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
-<div align="center">
+<a id="omnicopilot"></a>
 
-### 🎩 Yangi: OmniRouteTray — menyu panelida yashovchi shlyuzingiz
+### OmniCopilot: VS Code’ning mahalliy Copilot Chat’i ichidagi OmniRoute
 
-</div>
+> Yangi yon panel ham, yangi chat interfeysi ham yo‘q. OmniRoute xizmat ko‘rsatadigan har bir chat modeli siz allaqachon foydalanadigan **Copilot Chat model tanlagichida** ko‘rinadi, Copilot’ning agent rejimi, vositalarni chaqirish, MCP serverlari va maxsus ko‘rsatmalari esa siz tanlagan modelda ishlashda davom etadi.
 
-> `omniroute serve` doimo yoqilgan holatda eng yaxshi ishlaydi. **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**
-> buni macOS uchun o‘rnatib, unutib qo‘yiladigan menyu paneli ilovasiga aylantiradi: u serverni ishga tushiradi, uni
-> qayta yuklanishlar davomida faol saqlaydi, joyida yangilaydi va joriy token byudjetingizni bir marta bosish
-> orqali ko‘rsatadi — **ochiq terminal oynasi ham, `npm install -g omniroute` bilan ovora bo‘lish ham shart emas.**
-
-[Tauri v2](https://v2.tauri.app/) (o‘lchami yaxlitlash xatosidek kichik Rust yadrosi) asosida yaratilgan bo‘lib, u
-o‘z imzolangan Node 24 muhitini taqdim etadi va ilovaga tegishli OmniRoute o‘rnatilishini boshqaradi, shuning uchun
-global `node`/`bun` bilan hech qachon to‘qnashmaydi. U sizning mavjud `~/.omniroute/` konfiguratsiyangiz va
-ma’lumotlar bazangizdan **foydalanadi** — ya’ni bu siz allaqachon ishlatayotgan xuddi shu OmniRoute, faqat
-boshida shlyapasi bor. 🎩
+**OmniCopilot**ni o‘rnating, OmniRoute serveringizni ishga tushiring (kengaytma sukut bo‘yicha `http://localhost:20128` manzilidan foydalanadi), so‘ng Copilot Chat → model tanlagich → **Modellarni boshqarish…** → **OmniRoute** bo‘limini ochib, kerakli modellarni belgilang. Tahrirlovchida **Extensions** ko‘rinishini ham ochib, **"OmniRoute"** deb qidiring va **Install** tugmasini bosing.
 
 <table>
-  <tr><th align="left">Nima qiladi</th><th align="left">Qanday</th></tr>
-  <tr><td align="left" nowrap>🟢 <b>Serverni nazorat qiladi</b></td><td align="left"><code>omniroute serve</code> ni ishga tushiradi, nusxasini yaratish o‘rniga allaqachon ishlayotgan nusxani o‘z boshqaruviga oladi</td></tr>
-  <tr><td align="left" nowrap>📊 <b>Foydalanishni bir qarashda ko‘rish</b></td><td align="left">Provayder kvotasi panellari, qayta tiklanish hisoblagichlari bilan Claude sessiya/haftalik limitlari, 30 kunlik xarajatlar tafsiloti</td></tr>
-  <tr><td align="left" nowrap>🔄 <b>Joyida avtomatik yangilanadi</b></td><td align="left">Tayyorlangan o‘rnatish, atomar almashtirish, xatolik yuz berganda orqaga qaytarish — har doim eng yangi relizdan foydalanadi</td></tr>
-  <tr><td align="left" nowrap>🚀 <b>Tizimga kirishda ishga tushirish</b></td><td align="left">Tizimga kirishda ixtiyoriy ishga tushirish; faqat treyda, dock belgisisiz</td></tr>
-  <tr><td align="left" nowrap>🩺 <b>Diagnostika &amp; jurnallar</b></td><td align="left">Bir marta bosish orqali diagnostika va server jurnallariga kirish</td></tr>
+  <tr><th align="left">Do‘kon</th><th align="left">O‘rnatish</th><th align="left">Tahrirlovchilar</th><th align="right">Holat, 2-dekabr 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable va Insiders</td><td align="right">54,400+ ta o‘rnatish</td></tr>
+  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ ta yuklama</td></tr>
+</table>
+
+<sub>Ikkala do‘kondagi joriy reliz: <b>1.5.3</b> (2026-yil 29-noyabrda nashr etilgan). Marketplace o‘rnatishlari va Open VSX yuklamalari turli ko‘rsatkichlar bo‘lib, ular qo‘shilmaydi. Modellarning ko‘rinishi uchun fork VS Code’ning chat-provider API’sini amalga oshirishi kerak.</sub>
+
+<table>
+  <tr><th align="left">Imkoniyat</th><th align="left">Sizga taqdim etiladi</th></tr>
+  <tr><td align="left" nowrap><b>Agent rejimi va vositalarni chaqirish</b></td><td align="left">VS Code’ning mahalliy til modeli provayderi API’sida ishlaydi, shuning uchun Copilot’ning agent rejimi, vositalari, MCP serverlari va ko‘rsatmalari o‘zgarishsiz ishlaydi. 64 belgidan uzun MCP vosita nomlari uzatish vaqtida qisqartiriladi va qayta tiklanadi</td></tr>
+  <tr><td align="left" nowrap><b>Ko‘rish qobiliyati</b></td><td align="left">OmniRoute katalogida ko‘rish qobiliyatiga ega deb belgilangan modellar chatdagi rasm biriktirmalarini qabul qiladi</td></tr>
+  <tr><td align="left" nowrap><b>Oqimli mantiqiy fikrlash</b></td><td align="left">Fikrlaydigan modellar javob uzatilishi davomida o‘z mantiqiy fikrlash jarayonini javob ustida ko‘rsatadi. VS Code 1.120+ versiyasida <b>Fikrlash darajasi</b> menyusi <code>reasoning_effort</code> parametrini yuboradi</td></tr>
+  <tr><td align="left" nowrap><b>Tanlagichdagi narxlar va kombinatsiyalar</b></td><td align="left">Har bir model o‘z narxi va kontekst oynasini ko‘rsatadi. OmniRoute kombinatsiyalari strategiyasi va bosqichlari bilan modellar sifatida ko‘rinadi</td></tr>
+  <tr><td align="left" nowrap><b>Ulanish va foydalanish</b></td><td align="left">Holat satridagi nuqta, kunlik limit foizi va kalitingiz sarfi hamda provayder kvotalari ko‘rsatiladigan Activity Bar paneli (OmniRoute serveri v3.8.50 yoki undan keyingi versiyada bo‘lishi kerak)</td></tr>
+  <tr><td align="left" nowrap><b>Kalitlar xavfsiz saqlanadi</b></td><td align="left">VS Code SecretStorage’da (OS kalitlar omborida) saqlanadigan API kaliti u saqlangan serverga bog‘lanadi. Har bir ish sohasi uchun alohida kalitdan foydalanish mumkin</td></tr>
+  <tr><td align="left" nowrap><b>Kod yozish CLI’lari</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode va boshqa vositalar uchun OmniRoute profillarini yozadi</td></tr>
+  <tr><td align="left" nowrap><b>Vkladkadagi boshqaruv paneli</b></td><td align="left">Server <code>DASHBOARD_ALLOW_EMBED=vscode</code> bilan qurilgan bo‘lsa, OmniRoute boshqaruv panelini muharrir vkladkasida ochadi; aks holda brauzerga o‘tadi</td></tr>
+  <tr><td align="left" nowrap><b>42 ta til</b></td><td align="left">Kengaytma interfeysi VS Code’da tanlangan ko‘rsatish tiliga amal qiladi</td></tr>
+</table>
+
+> [!NOTE]
+> **Talablar.** OmniCopilot uchun **VS Code 1.104+** kerak. **VS Code 1.122** versiyasidan boshlab provayder modellari GitHub hisobiga kirish yoki Copilot tarif rejasisiz ishlaydi; eski versiyalarda esa Copilot tarif rejasiga kirilgan bo‘lishi ham kerak. Qator ichidagi yakunlashlar va embedding’ga asoslangan funksiyalar provayder API’sidan tashqarida qoladi va hanuz GitHub Copilot’ni talab qiladi. Copilot Business/Enterprise’da administratorlar uchinchi tomon model provayderlarini o‘chirib qo‘yishi mumkin. Yuqori oqimdagi foydalanish har bir provayderning o‘z narxlari va kvotalariga muvofiq amalga oshiriladi.
+
+<sub>Manba, muammolar va relizlar: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). O‘rnatish, tanlagichdagi hisoblar, boshqaruv paneli vkladkasi va muammolarni bartaraf etish: [VS Code Copilot Chat qo‘llanmasi](docs/guides/VSCODE-COPILOT.md).</sub>
+
+<br/>
+
+<a id="omniroutetray"></a>
+
+### OmniRouteTray: macOS menyu satridagi OmniRoute
+
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** menyu satridan `omniroute serve` ishlashini ta’minlaydi: serverni ishga tushiradi, qayta yuklanishlar davomida uni faol saqlaydi va terminalni ochiq qoldirmagan holda joyida yangilaydi. [Tauri v2](https://v2.tauri.app/) yordamida yaratilgan bo‘lib, o‘zining imzolangan Node 24 runtime’i va ilovaga tegishli OmniRoute o‘rnatmasi bilan birga keladi hamda mavjud `~/.omniroute/` konfiguratsiyasi va ma’lumotlar bazasidan foydalanadi.
+
+<table>
+  <tr><th align="left">Funksiya</th><th align="left">Nima qiladi</th></tr>
+  <tr><td align="left" nowrap><b>Server nazorati</b></td><td align="left"><code>omniroute serve</code> buyrug‘ini ishga tushiradi yoki allaqachon ishlayotgan nusxani qabul qiladi; bir marta bosish orqali qayta ishga tushirish</td></tr>
+  <tr><td align="left" nowrap><b>Gateway holati</b></td><td align="left">Faol provayderlar, p95 kechikish, prompt-kesh darajasi va ochiq circuit breaker’larni bitta holat satrida ko‘rsatadi</td></tr>
+  <tr><td align="left" nowrap><b>Kvotalar</b></td><td align="left">Provayder kvota satrlari hamda Claude sessiyasi/haftalik limitlarini qayta tiklanish hisoblagichlari bilan ko‘rsatadi; ular qolgan foiz yoki ishlatilgan foiz sifatida aks ettiriladi. Kerak bo‘lmagan hisoblarni yashirish mumkin</td></tr>
+  <tr><td align="left" nowrap><b>Xarajat va tendensiya</b></td><td align="left">Bugun, kecha, 1 kun, 7 kun yoki 30 kun uchun sarflangan mablag‘ni dollar yoki tokenlarda ko‘rsatadi, shuningdek 30 kunlik foydalanish sparkline’ini taqdim etadi</td></tr>
+  <tr><td align="left" nowrap><b>Avtomatik yangilash</b></td><td align="left">Yangi OmniRoute relizlarini joyida o‘rnatadi: bosqichma-bosqich o‘rnatish, atomik almashtirish, xatolik yuz berganda orqaga qaytarish. Yangi tray relizi mavjudligini ham bildiradi</td></tr>
+  <tr><td align="left" nowrap><b>Doctor, jurnallar, boshqaruv paneli</b></td><td align="left">Bir marta bosish orqali diagnostika, server jurnallari va port havolasi orqali boshqaruv panelini taqdim etadi</td></tr>
+  <tr><td align="left" nowrap><b>Faqat tray’da, tizimga kirishda ishga tushirish</b></td><td align="left">Dock belgisi yo‘q; faol ish sohasi, jumladan to‘liq ekranli ilovalarga amal qiladi; tizimga kirishda ixtiyoriy ishga tushirish</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Yuklab olishni afzal ko‘rasizmi? Eng so‘nggi <code>.dmg</code> faylini
-<a href="https://github.com/zoispag/omniroute-tray/releases">Relizlar</a> sahifasidan oling. Manba kodi, muammolar va build
-hujjatlari <a href="https://github.com/zoispag/omniroute-tray">zoispag/omniroute-tray</a> sahifasida.
-<br/>💛 <a href="https://github.com/zoispag">@zoispag</a> tomonidan yaratilgan hamjamiyat loyihasi — rasmiy OmniRoute relizi emas.</sub>
+<sub>Apple Silicon, macOS 13 Ventura yoki undan yangiroq. Eng so‘nggi reliz <b>v0.1.22</b>; 2026-yil 16-noyabr holatiga ko‘ra barcha relizlar bo‘yicha <b>1,600+ DMG yuklab olish</b>. Yuklab olishni afzal ko‘rasizmi? <a href="https://github.com/zoispag/omniroute-tray/releases">Relizlar</a> sahifasidan <code>.dmg</code> faylini oling; build ad-hoc imzolangan, shuning uchun <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> buyrug‘ini bir marta ishga tushiring (Homebrew buni siz uchun bajaradi).<br/>Bu <a href="https://github.com/zoispag">@zoispag</a> tomonidan yaratilgan hamjamiyat loyihasi (MIT), rasmiy OmniRoute relizi emas.</sub>
 
 <br/>
 
-<div align="center">
+## Maxfiylik va Local-First
 
-## 🔒 Maxfiy va Local-First
+<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Maxfiy va local-first — OmniRoute gateway va boshqaruv tekisligi kompyuteringizda ishlaydi. Promptlar har bir so‘rov uchun tanlangan upstream provayderga yuboriladi; OmniRoute hech qanday host qilinadigan promptni qayta ishlash bosqichini qo‘shmaydi va telemetriya sukut bo‘yicha o‘chirilgan. Hisob ma’lumotlari AES-256-GCM yordamida saqlanganda shifrlanadi; boshqaruv vositalariga API-kalitlarini qamrab olish, IP filtrlash, tezlik cheklovlari, prompt-inyeksiya himoyalari, upstream sarlavhalarini tozalash, tanlov asosidagi PII ni tahrirlash, tozalangan xatolar va lokal SQLite audit jurnali kiradi. OmniRoute MIT litsenziyasiga ega va o‘zingiz host qilishingiz mumkin."/>
 
-</div>
-
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Maxfiy va local-first — OmniRoute shlyuzi va boshqaruv qatlami qurilmangizda ishlaydi. Promptlar har bir soʻrov uchun tanlangan yuqori oqim provayderiga yuboriladi; OmniRoute promptlarni qayta ishlash uchun qoʻshimcha hosting bosqichini kiritmaydi va telemetriya standart holatda oʻchirilgan. Hisob maʼlumotlari saqlash vaqtida AES-256-GCM bilan shifrlanadi; boshqaruv vositalariga API kalitlari doirasini belgilash, IP filtrlash, tezlik cheklovlari, prompt-inʼeksiya himoyasi, yuqori oqim sarlavhalarini tozalash, ixtiyoriy PII tahrirlash, tozalangan xatolar va mahalliy SQLite audit jurnali kiradi. OmniRoute MIT litsenziyasiga ega va mustaqil hosting qilish mumkin."/>
-
-<sub>📖 [Avtorizatsiya](docs/architecture/AUTHZ_GUIDE.md) · [Himoya cheklovlari](docs/security/GUARDRAILS.md) · [Muvofiqlik](docs/security/COMPLIANCE.md)</sub>
+<sub>📖 [Avtorizatsiya](docs/architecture/AUTHZ_GUIDE.md) · [Himoya choralari](docs/security/GUARDRAILS.md) · [Muvofiqlik](docs/security/COMPLIANCE.md)</sub>
 
 <br/>
 
-<div align="center">
+<a id="-full-cli--a2a--mcp"></a>
+<a id="cli-protocols"></a>
 
-## 🔌 Toʻliq CLI + A2A va MCP
+## To‘liq CLI, MCP va A2A
 
-</div>
+> OmniRoute tarkibida **91 ta yuqori darajadagi buyruq va buyruq guruhi** (quyi buyruqlar hisobga olinganda 754 ta buyruq), **110 ta vosita va 33 ta qamrovga ega MCP serveri**, shuningdek **6 ta ko‘nikmaga ega A2A agenti** mavjud. Skriptlar, terminallar va AI agentlar bir xil gateway bilan ishlashi mumkin.
 
-> Serverdan tashqari, OmniRoute **80 dan ortiq buyruqqa ega toʻliq buyruq qatori boshqaruv paneli** va AI agenti uni **mustaqil ravishda boshqarishi** uchun ochiq agent protokollarini taqdim etadi.
-
-### ⌨️ Haqiqiy CLI (`start` emas, xolos)
-
-```bash
-omniroute               # gateway + dashboardʼni ishga tushirish (20128-port)
-omniroute chat          # interaktiv TUI chat mijoz (slash: /model /combo /skill /memory)
-omniroute setup         # birinchi ishga tushirish uchun yoʻnaltirilgan sozlash ustasi
-omniroute doctor        # provayderlar, portlar va native bogʻliqliklarni diagnostika qilish
-```
-
-### 🛰️ Masofaviy rejim — CLIʼni shu yerda ishga tushiring, OmniRoute esa VPSʼda ishlasin
-
-OmniRoute serverdami? Uni noutbukingizdan **oʻsha CLI** yordamida boshqaring. Cheklangan kirish tokeni bilan bir marta kiring; shundan keyin har bir buyruq masofaviy serverga yoʻnaltiriladi.
+### Shunchaki `start` emas, haqiqiy CLI
 
 ```bash
-omniroute connect 192.168.0.15            # parol → cheklangan token, kontekst sifatida saqlanadi
-omniroute models                         # ← MASOFAVIY serverda bajariladi
-omniroute configure codex                 # ← masofaviy modelni tanlaydi, mahalliy Codex profilini yozadi
-omniroute tokens create --name ci --scope read   # boshqa mashinalar uchun torroq tokenlar yaratadi
-omniroute contexts use default            # ← mahalliy serverga qaytadi
+omniroute                 # gateway va dashboardni ishga tushirish (20128-port)
+omniroute setup           # dastlabki ishga tushirish bo‘yicha yo‘riqnoma
+omniroute repl            # terminaldagi interaktiv chat (/model /combo /skill /memory)
+omniroute chat "hello"    # bir martalik prompt; shuningdek --file yoki --stdin ni o‘qiydi
+omniroute doctor          # konfiguratsiya, ma’lumotlar bazasi, portlar, Node runtime va native bog‘liqliklarni tekshirish
 ```
 
-Tokenlar `read` / `write` / `admin` doiralari bilan cheklanadi; jarayonlarni ishga tushiruvchi marshrutlar faqat loopback bilan cheklangan.
-<sub>📖 [Masofaviy rejim](docs/guides/REMOTE-MODE.md)</sub>
+Global `--output table|json|jsonl|csv` bayrog‘i bir xil buyruqlardan skriptlar va CI muhitida foydalanish imkonini beradi.
+
+### Masofaviy rejim: CLI noutbukingizda, OmniRoute esa serverda
+
+Masofaviy serverga bir marta kiring. CLI uni **kontekst** sifatida saqlaydi va keyingi buyruqlar siz qayta almashtirmaguningizcha shu serverda bajariladi.
+
+```bash
+omniroute connect omniroute.example.com          # parolni so‘raydi, qamrovi cheklangan tokenni kontekst sifatida saqlaydi
+omniroute models                                 # masofaviy serverda bajariladi
+omniroute configure codex                        # masofaviy modelni tanlaydi, lokal Codex profilini yozadi
+omniroute tokens create --name ci --scope read   # boshqa qurilma uchun torroq token yaratadi
+omniroute contexts use default                   # lokal serverga qaytadi
+```
+
+| Token qamrovi | <img width="2000" height="0" alt=""> U ruxsat beradigan amallar                              |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| `read`        | Ro‘yxatlash va tekshirish: modellar, holat, jurnallar, foydalanish                           |
+| `write`       | `read` va qo‘shimcha ravishda sozlash va qo‘llash: mijozni sozlash, kalitlar, konfiguratsiya |
+| `admin`       | `write` va qo‘shimcha ravishda boshqarish: tokenlar, provayderlar, xizmatlar, siyosat        |
+
+Oddiy xost uchun `http://` va 20128-port ishlatiladi; server TLS ortida joylashgan bo‘lsa, to‘liq `https://` URL manzilini yuboring. Jarayonlarni ishga tushirishi mumkin bo‘lgan yo‘nalishlar token qanday bo‘lishidan qat’i nazar, faqat loopback orqali ishlaydi.
+<sub>[Masofaviy rejim bo‘yicha qo‘llanma](docs/guides/REMOTE-MODE.md)</sub>
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="OmniRoute CLIʼni namoyish qiluvchi animatsiyalangan terminal — omniroute providers list, omniroute combo list va omniroute health buyruqlari 89 ta yuqori darajadagi buyruq yuzasi boʻylab navbatma-navbat ishlaydi: providers · oauth · keys · combo · nodes · models · cache · compression · cost · usage · quota · health · resilience · telemetry · logs · audit · mcp · a2a · cloud · memory · skills · eval · tunnel · backup · sync · webhooks · policy · pricing · translator · simulate …"/>
+<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Namuna ma’lumotlari bilan omniroute providers list, omniroute combo list va omniroute health buyruqlarini ishga tushirayotgan OmniRoute CLI animatsion terminal demosi; u 91 ta yuqori darajadagi buyruq va guruhlar: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate va boshqalar ketma-ketligi fonida namoyish etiladi."/>
 
 </div>
 
-### 🤝 Agentni ulang — u OmniRouteʼni oʻzi boshqarsin
+### Agentni ulash
 
-OmniRouteʼni **MCP**, **A2A**, **REST API**, **webhooklar** yoki **masofaviy CLI** orqali oching — har qanday qobiliyatli agent (yoki oʻzingizning kodingiz) butun gateway: marshrutlash, provayderlar, kombinatsiyalar, kesh, siqish va xotirani avtonom boshqarish imkoniga ega boʻladi. Quyidagi HTTP endpointlar `http://localhost:20128` ostida xizmat koʻrsatadi.
+Agent yoki o‘zingiz yozgan kod ushbu interfeyslarning istalgan biri orqali marshrutlash, provayderlar, kombinatsiyalar, kesh, siqish va xotirani boshqarishi mumkin. HTTP yo‘llari gateway tomonidan taqdim etiladi, sukut bo‘yicha `http://localhost:20128` manzilida.
 
-<table>
-  <tr><th align="left">Interfeys</th><th align="left">Endpoint / buyruq</th><th align="left">Undan foydalanish maqsadi</th></tr>
-  <tr><td align="left" nowrap>🧰 <b>MCP (stdio)</b></td><td align="left" nowrap><code>omniroute --mcp</code></td><td align="left">Claude Desktop, Cursor yoki istalgan MCP mijoziga ulash</td></tr>
-  <tr><td align="left" nowrap>🌊 <b>MCP (HTTP)</b></td><td align="left" nowrap><code>/api/mcp/stream</code></td><td align="left">Masofaviy MCP — <b>110 ta vosita</b>, 33 ta doira (majburiy qoʻllash ixtiyoriy), toʻliq audit izi</td></tr>
-  <tr><td align="left" nowrap>📡 <b>MCP (SSE)</b></td><td align="left" nowrap><code>/api/mcp/sse</code></td><td align="left">Oqimli MCP transporti</td></tr>
-  <tr><td align="left" nowrap>🤝 <b>A2A</b></td><td align="left" nowrap><code>/.well-known/agent.json</code></td><td align="left">Agentdan agentga aloqa, <b>JSON-RPC 2.0</b> + SSE, 6 ta koʻnikma</td></tr>
-  <tr><td align="left" nowrap>🌐 <b>REST API</b></td><td align="left" nowrap><code>/v1/*</code></td><td align="left">OpenAI bilan mos — chat, embeddinglar, tasvirlar, audio, OCR</td></tr>
-  <tr><td align="left" nowrap>🔔 <b>Webhooklar</b></td><td align="left" nowrap><code>/api/webhooks</code></td><td align="left">Soʻrov / kvota hodisalarini Slack, Discord, Telegram yoki istalgan URLʼga yuborish</td></tr>
-  <tr><td align="left" nowrap>🛰️ <b>Masofaviy CLI</b></td><td align="left" nowrap><code>omniroute connect <host></code></td><td align="left">Cheklangan kirish tokenlari bilan masofaviy nusxani boshqarish</td></tr>
-</table>
+| Interfeys                | Endpoint yoki buyruq       | Undan foydalanish maqsadi                                                                       |
+| ------------------------ | -------------------------- | ----------------------------------------------------------------------------------------------- |
+| MCP over stdio           | `omniroute --mcp`          | Claude Desktop, Cursor va boshqa lokal MCP mijozlari                                            |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | Masofaviy MCP mijozlari: 110 ta vosita, 33 ta qamrov, har bir chaqiruv audit jurnaliga yoziladi |
+| MCP over SSE             | `/api/mcp/sse`             | Hali ham SSE transportidan foydalanadigan mijozlar                                              |
+| A2A discovery            | `/.well-known/agent.json`  | Agent Card: boshqa agentlarga OmniRoute nimalarga qodirligini bildiradi                         |
+| A2A execution            | `POST /a2a`                | 6 ta ko‘nikma bo‘ylab JSON-RPC 2.0 vazifalari, sinxron yoki SSE orqali oqimli                   |
+| REST API                 | `/v1/*`                    | OpenAI bilan mos chat, Responses, embeddinglar, tasvirlar, audio va OCR                         |
+| Webhooks                 | `/api/webhooks`            | Slack, Discord, Telegram yoki HMAC imzosi bilan istalgan URL manzilga hodisalar                 |
+| Remote CLI               | `omniroute connect <host>` | Qamrovi cheklangan kirish tokenlari bilan masofaviy instansiyani boshqarish                     |
+
+Oltita A2A ko‘nikmasi: `smart-routing`, `quota-management`, `provider-discovery`, `cost-analysis`, `health-report` va `list-capabilities`.
+
+**Ulanishdan oldin:**
+
+- **HTTP orqali MCP o‘chirilgan holda ishga tushadi.** Uni `omniroute mcp enable --transport streamable-http` buyrug‘i yoki dashboardning Endpoints sahifasi orqali yoqing. Bir vaqtning o‘zida faqat bitta HTTP transporti faol bo‘ladi: `streamable-http` `/api/mcp/stream` yo‘lini, `sse` esa `/api/mcp/sse` yo‘lini taqdim etadi.
+- **A2A o‘chirilgan holda ishga tushadi.** Uni dashboardning Endpoints sahifasida yoqing. Shundan so‘ng `POST /a2a` `/v1` bilan bir xil API-kalit qoidalariga amal qiladi.
+- **Masofaviy MCP uchun mos kalit kerak.** `/api/mcp/*` sukut bo‘yicha faqat loopback so‘rovlariga javob beradi. Boshqa xostdan `manage` yoki `admin` qamroviga ega kalitni (barcha vositalar uchun), yoxud kerakli vositalar qamrovlari bilan birga `mcp:connect` huquqiga ega kalitni yuboring. `manage`/`admin` huquqiga ega bo‘lmagan kalitlar uchun vosita qamrovlari har doim majburiy tekshiriladi.
 
 ```bash
-# Claude Codeʼga MCP orqali toʻliq OmniRoute vositalar toʻplamini bering:
+# Claude Code’ga MCP orqali OmniRoute vositalar to‘plamini bering:
 omniroute mcp enable --transport streamable-http
 claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
   --header "Authorization: Bearer <api-key-with-manage-scope>"
 ```
 
-<sub>📖 [MCP serveri](docs/frameworks/MCP-SERVER.md) · [A2A serveri](docs/frameworks/A2A-SERVER.md) · [Agent protokollari](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)</sub>
+<sub>[MCP serveri](docs/frameworks/MCP-SERVER.md) · [A2A serveri](docs/frameworks/A2A-SERVER.md) · [Agent protokollari](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) · [Veb-huklar](docs/frameworks/WEBHOOKS.md) · [Yo‘nalish himoyasi darajalari](docs/security/ROUTE_GUARD_TIERS.md)</sub>
 
 <br/>
 
-<div align="center">
+## 15–95% tokenni avtomatik tejlang
 
-## 🗜️ Tokenlarni 15–95% tejang — avtomatik tarzda
+### Bu qanday ishlaydi — konveyer, arxitektura va tejamkorlik hisobi
 
-</div>
+<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute siqish konveyeri: tasviriy 10 000 tokenli mijoz so‘rovi 13 ta kompozitsiyalanadigan dvigateldan — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra va OmniGlyph — o‘tadi va hujjatlashtirilgan ketma-ket misolda provayderga taxminan 1 080 token bilan yetib borishi mumkin. Strukturaviy kontent saqlash himoyalari va har bir bosqichdagi aniqlik nazorati bilan himoyalanadi; aniq yo‘qotishli yoki eksperimental rejimlar mos keladigan kontentni o‘zgartirishi mumkin."/>
 
-### 📖 Bu qanday ishlaydi — pipeline, arxitektura va tejamkorlik hisobi
-
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute compression pipeline: 10 000 tokenli mijoz so‘rovi 12 ta birlashtiriladigan dvigatel — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra va OmniGlyph — orqali o‘tadi va hujjatlashtirilgan ketma-ket misolda provayderga taxminan 1 080 token bilan yetib borishi mumkin. Strukturali kontent saqlash himoyalari va har bir bosqichdagi aniqlik nazoratlari bilan himoyalanadi; aniq yo‘qotishli yoki eksperimental rejimlar mos kontentni o‘zgartirishi mumkin."/>
-
-Standart ketma-ket kombinatsiya `RTK → Caveman` ni ishga tushiradi. Ikkalasi bir xil vosita/kontekst foydali yukida ishlaganda, tejamkorlik jamlanadi:
+Standart ketma-ket kombinatsiya `RTK → Caveman` ni ishga tushiradi. Ikkalasi bir xil vosita/kontekst yuklamasida ishlaganda, tejamkorlik jamlanadi:
 
 ```txt
 combined = 1 − (1 − RTK) × (1 − Caveman_input)
@@ -953,147 +1003,193 @@ average  = 1 − (1 − 0.80) × (1 − 0.46) = 89.2%
 range    = 78.4 – 94.6%
 ```
 
-Kod bloklari, URL manzillar, JSON va strukturali ma’lumotlar **har doim** saqlash mexanizmi tomonidan himoyalanadi.
+Kod bloklari, URL manzillar, JSON va strukturaviy ma’lumotlar saqlash mexanizmi tomonidan **har doim himoyalanadi**.
 
-> **Kam token bilan ish bitganda, nega ko‘p token ishlatish kerak?** Har bir so‘rov OmniRoute’ning siqish pipeline’idan **shaffof tarzda** o‘tadi — mijozni o‘zgartirish shart emas. Endi bu tartib bilan ishlaydigan va har bir routing kombinatsiyasi uchun turlicha aralashtirilishi va moslashtirilishi mumkin bo‘lgan **12 ta birlashtiriladigan dvigateldan iborat stack** — [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua) va [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR) g‘oyalariga asoslangan.
+> **Kam token bilan ishni bajarish mumkin bo‘lsa, nega ko‘p token ishlatish kerak?** Har bir so‘rov OmniRoute’ning siqish konveyeridan **shaffof tarzda** o‘tadi — mijoz tomonida hech qanday o‘zgarish talab qilinmaydi. Endi bu tartib bilan ishlaydigan va har bir yo‘naltirish kombinatsiyasi bo‘yicha aralashtirib moslashtiriladigan **13 ta kompozitsiyalanadigan dvigateldan iborat stek** — [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua) va [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR) g‘oyalariga asoslangan.
 
-### 🧱 12 dvigatelli stack
+<a id="engine-stack"></a>
 
-Dvigatellar pipeline tartibida ishlaydi; har biri alohida yoqilishi/o‘chirilishi va har bir kombinatsiya uchun sozlanishi mumkin:
+### 13 dvigatelli stek
+
+Dvigatellar konveyer tartibida ishlaydi; har biri alohida yoqilishi va har bir kombinatsiya uchun sozlanishi mumkin:
 
 <table>
   <tr><th align="center">#</th><th align="left">Dvigatel</th><th align="left">Vazifasi</th></tr>
   <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">Burilishlar bo‘ylab takrorlangan kontentni olib tashlaydi (kontent manziliga asoslangan, burilishlararo)</td></tr>
-  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Katta bloklarni olish markerlari ortida arxivlaydi, zarur bo‘lganda olib keladi</td></tr>
-  <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">Bo‘sh joylar va rasm URL manzillarini qisqartiradi (kechikishi past bazaviy rejim)</td></tr>
-  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Vosita natijalarini aqlli filtrlash, dublikatlarni olib tashlash va qisqartirish (buyruqlarni anglaydi)</td></tr>
-  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">Shell/patch/search/build natijalari uchun yo‘qotishsiz yondashuvga ustuvorlik berilgan JSON va chegaralangan diagnostik siqish (Responses API)</td></tr>
-  <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Vendorga kiritilgan <b>GCF</b> kodeki orqali JSON massivlarini yo‘qotishsiz jadval ko‘rinishida ixchamlashtirish (~30%)</td></tr>
-  <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Oxirgi foydalanuvchi so‘roviga nisbatan gaplarni ajratib oluvchi baholash</td></tr>
+  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Katta bloklarni olish markerlari ortida arxivlaydi, zarur bo‘lganda yuklab oladi</td></tr>
+  <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">Bo‘sh joylar va rasm URL manzillarini qisqartiradi (kechikishi kam bazaviy rejim)</td></tr>
+  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Vosita natijalarini aqlli filtrlash, takrorlarni olib tashlash va qisqartirish (buyruqlarni anglaydi)</td></tr>
+  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">Shell/patch/search/build natijalari uchun yo‘qotishsiz yondashuvga asoslangan JSON + chegaralangan diagnostik siqish (Responses API)</td></tr>
+  <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Vendor qilingan <b>GCF</b> kodeki orqali JSON massivlarini yo‘qotishsiz jadval ko‘rinishida ixchamlashtirish (~30%)</td></tr>
+  <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Oxirgi foydalanuvchi so‘roviga nisbatan gaplarni ekstraktiv baholash</td></tr>
   <tr><td align="center" nowrap>8</td><td align="left" nowrap><b>Caveman</b></td><td align="left">Qoidalarga asoslangan nasriy siqish (chiqishda ~65–75%)</td></tr>
-  <tr><td align="center" nowrap>9</td><td align="left" nowrap><b>Aggressive</b></td><td align="left">Eski burilishlarni umumlashtirish va bosqichma-bosqich eskirtirish</td></tr>
-  <tr><td align="center" nowrap>10</td><td align="left" nowrap><b>LLMLingua-2</b></td><td align="left">MobileBERT ONNX orqali ML semantik qisqartirish — kod uchun xavfsiz, asinxron</td></tr>
+  <tr><td align="center" nowrap>9</td><td align="left" nowrap><b>Aggressive</b></td><td align="left">Eski burilishlarni umumlashtirish + ularning bosqichma-bosqich eskirishi</td></tr>
+  <tr><td align="center" nowrap>10</td><td align="left" nowrap><b>LLMLingua-2</b></td><td align="left">MobileBERT ONNX orqali ML semantik qisqartirish — kod xavfsiz, asinxron</td></tr>
   <tr><td align="center" nowrap>11</td><td align="left" nowrap><b>Ultra</b></td><td align="left">Ixtiyoriy kichik model (SLM) darajasiga ega evristik token qisqartirish</td></tr>
-  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Anthropic’ning to‘g‘ridan-to‘g‘ri wire’ida o‘lchangan Claude Fable 5 uchun kontekstni tasvir sifatida kodlashning eksperimental usuli; GPT 5.6 transformer’lari provayder kvitansiyalari kutilayotgani sababli xatolik yuz berganda yopiq qoladi. To‘rtta siqish profili (agressiv — standart, muvozanatli, kodlash uchun xavfsiz, passthrough) (eng agressiv; ixtiyoriy)</td></tr>
+  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">To‘g‘ridan-to‘g‘ri Anthropic kanalida o‘lchangan Claude Fable 5 uchun kontekstni tasvir sifatida kodlash bo‘yicha eksperimental mexanizm; GPT 5.6 transformerlari provayder tasdiqlari kutilayotgani sababli ishlamay qolganda xavfsiz tarzda to‘xtaydi. To‘rtta siqish profili (standart — agressiv, muvozanatli, kodlash uchun xavfsiz, o‘tkazish) (eng agressiv; ixtiyoriy)</td></tr>
 </table>
 
-Kod bloklari, URL manzillar va strukturali ma’lumotlar **har doim** baytma-bayt saqlanadi. **Bir marta bosiladigan presetlar** dvigatellarni birlashtiradi:
+Kod bloklari, URL manzillar va strukturaviy ma’lumotlar **har doim bayt darajasida aynan saqlanadi**. **Bir marta bosiladigan presetlar** dvigatellarni birlashtiradi:
 
 <table>
-  <tr><th align="left">Rejim</th><th align="left">Tejamkorlik</th><th align="left">Eng mos</th></tr>
-  <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15%</td><td align="left">Har doim yoqilgan xavfsiz standart rejim</td></tr>
-  <tr><td align="left" nowrap>🪨 <b>Standard (Caveman)</b></td><td align="left" nowrap>~30%</td><td align="left">Kundalik dasturlash</td></tr>
-  <tr><td align="left" nowrap>⚡ <b>Aggressive</b></td><td align="left" nowrap>~50%</td><td align="left">Vositalar ko‘p ishlatiladigan uzun seanslar</td></tr>
+  <tr><th align="left">Rejim</th><th align="left">Tejamkorlik</th><th align="left"><img width="2000" height="0" alt=""> Eng mos keladi</th></tr>
+  <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15%</td><td align="left">Har doim yoqilgan xavfsiz standart</td></tr>
+  <tr><td align="left" nowrap>🪨 <b>Standard (Caveman)</b></td><td align="left" nowrap>~30%</td><td align="left">Kundalik kodlash</td></tr>
+  <tr><td align="left" nowrap>⚡ <b>Aggressive</b></td><td align="left" nowrap>~50%</td><td align="left">Vositalar ko‘p ishlatiladigan uzun sessiyalar</td></tr>
   <tr><td align="left" nowrap>🔥 <b>Ultra</b></td><td align="left" nowrap>~75%</td><td align="left">Maksimal tejamkorlik</td></tr>
-  <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>60–90%</td><td align="left">Shell/test/build/git natijalari</td></tr>
-  <tr><td align="left" nowrap>🔗 <b>Stacked (RTK → Caveman)</b></td><td align="left" nowrap><b>78–95%</b></td><td align="left">Aralash promptlar va vosita jurnallari</td></tr>
+  <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>60–90%</td><td align="left">Shell/test/build/git chiqishi</td></tr>
+  <tr><td align="left" nowrap>🔗 <b>Stacked (RTK → Caveman)</b></td><td align="left" nowrap><b>78–95%</b></td><td align="left">Aralash promptlar + vosita jurnallari</td></tr>
 </table>
 
 **Haqiqiy misol — Standard rejimi:**
 
-> **Oldin (69 token):** _"React komponentingiz qayta render bo‘layotganining ehtimoliy sababi — har bir render siklida yangi obyekt havolasini yaratayotganingiz. Inline obyektni prop sifatida uzatganingizda, React’ning yuzaki taqqoslashi uni har safar boshqa obyekt deb ko‘radi va bu qayta renderni ishga tushiradi. Obyektni memoizatsiya qilish uchun useMemo dan foydalanishni tavsiya qilaman."_
+> **Oldin (69 token):** _"React komponentingiz qayta render qilinishining sababi har bir render siklida yangi obyekt havolasini yaratishingiz bo‘lishi mumkin. Inline obyektni prop sifatida uzatganingizda, React’ning yuzaki taqqoslashi uni har safar boshqa obyekt deb ko‘radi va bu qayta renderni ishga tushiradi. Obyektni memoizatsiya qilish uchun useMemo dan foydalanishni tavsiya qilaman."_
 >
 > **Keyin (19 token):** _"Har bir renderda yangi obyekt havolasi. Inline obyekt prop = yangi havola = qayta render. useMemo bilan o‘rang."_
 >
-> **Bir xil javob. 72% kamroq token. Aniqlik yo‘qolmaydi.** ✅
+> **Bir xil javob. 72% kam token. Aniqlik yo‘qolmaydi.** ✅
 
 **PT-BR misoli — [Troglodita](https://github.com/leninejunior/troglodita) rejimi:**
 
-> **Avval (42 token):** _"Muammo shundaki, komponent qayta render qilinyapti, chunki har bir render siklida obyektning yangi referensi yaratilmoqda. `useMemo` dan foydalanishni tavsiya qilaman."_
+> **Avval (42 token):** _"Muammo shundaki, komponent har bir render siklida yangi obyekt referenceʼi yaratilayotgani sababli qayta renderlanmoqda. `useMemo` dan foydalanishni tavsiya qilaman."_
 >
-> **Keyin (12 token):** _"Qayta render: har bir siklda yangi ref (inline obyekt qayta yaratiladi). `useMemo` dan foydalaning."_
+> **Keyin (12 token):** _"Qayta render: har siklda yangi ref (inline obyekt qayta yaratiladi). `useMemo` dan foydalaning."_
 >
 > **Bir xil javob. ~70% kamroq token. Texnik aniqlik saqlanib qoldi.** ✅
 
 <br/>
 
-### 🎚️ Dvigatellardan tashqari — chiqish uslublari, moslashuvchan sozlagich va har bir soʻrov uchun boshqaruv
+### Dvigatellardan tashqari — chiqish uslublari, moslashuvchan terish va har bir so‘rov uchun boshqaruv
 
-Yuqoridagi 12 ta dvigatel **kiritiladigan** maʼlumotni qisqartiradi. Yana uchta qatlam **qanday**, **qachon** va nimalar **chiqishini** belgilaydi:
+Javobni shakllantiring, modelning kontekst oynasini nishonga oling yoki har bir so‘rov uchun siqish rejasini tanlang.
 
-- **🪄 Chiqish uslublari** _(chiqish oʻqini boshqarish)_ — javob shaklini deterministik va keshga xavfsiz tarzda oʻzgartiruvchi koʻrsatmalarni qoʻshadi; ularni birlashtirish mumkin, har biri `lite` / `full` / `ultra` intensivlik darajasida ishlaydi. Uslub qoʻshish uchun registrga bir qator kiritish kifoya:
-  - **Ixcham nasr** — toʻldiruvchi soʻzlar / artikllar / noaniq iboralarni olib tashlash; texnik mazmunni aniq saqlash.
-  - **Kamroq kod** — YAGNI tamoyiliga amal qiluvchi “dangasa senior dasturchi”: ishlaydigan eng kichik oʻzgarish, soʻralmagan qoʻshimcha tayanch kodlarsiz.
-  - **Dumli soch (dangasa senior dasturchi)** — YAGNI zinapoyasidan yuqorilash, asosiy sababni tuzatish, ishlaydigan eng kichik diff.
-  - **Menda ADHD bor (harakat birinchi oʻrinda)** — keyingi harakatdan boshlash, qadamlarni raqamlash, bitta aniq keyingi qadam, kirish soʻzlarisiz.
-  - **Ixcham CJK (文言)** — klassik xitoy tilidagi oʻta ixcham uslub (`zh` lokaliga bogʻlangan).
-- **🎯 Moslashuvchan kontekst budjeti** _(sozlagich)_ — yoqilgan/oʻchirilgan bitta token chegarasi oʻrniga, model kontekst oynasiga **sigʻishi** uchun eng arzon va eng kam yoʻqotishli dvigatellarni faqat kerak boʻlgan darajagacha bosqichma-bosqich ishga tushiradi. Siyosat: `reserve-output` (standart, modelga mos) · `percentage` · `absolute`. Rejim: `floor` (sigʻishni kafolatlash) · `replace-autotrigger` (aniq tanlovingiz ustun) · `off` (eski chegara).
-- **🎛️ Siqish qayerda belgilanadi** _(ustuvorlik, yuqoridan pastga)_ — har bir soʻrovdagi `x-omniroute-compression` sarlavhasi › routing-combo override › faol nomlangan profil › adaptive / auto-trigger › panel standarti › off. Qoʻllangan reja `X-OmniRoute-Compression: <mode>; source=<source>` javob sarlavhasida qaytariladi.
+#### Chiqish uslublari
 
-Token chegarasi boʻyicha avtomatik ishga tushiring, moslashuvchan sozlagichni yoqing, nomlangan profilni biriktiring, har bir soʻrov uchun bir martalik sozlamani belgilang yoki har bir routing kombinatsiyasi uchun pipeline tayinlang — ish yuklamangizga mos keladigan usulni tanlang. Ixtiyoriy oflayn **baholash harnessi** (`npm run eval:compression`) oʻzgarishni joriy qilishdan oldin biriktirilgan korpusda aniqlik va tejamkorlikni baholaydi.
+| Uslub                              | <img width="2000" height="0" alt=""> Vazifasi                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Ixcham nasr                        | Texnik tafsilotlarni saqlagan holda ortiqcha so‘zlar va ehtiyotkor iboralarni qisqartiradi.                                |
+| Kamroq kod                         | Eng kichik ishlaydigan o‘zgarishni so‘raydi va mavjud koddan qayta foydalanadi.                                            |
+| Ponytail (dangasa katta dasturchi) | Qayta foydalanish yoki olib tashlash mumkin bo‘lgan narsalarni tekshiradi va sababni bartaraf etuvchi tuzatishni so‘raydi. |
+| Menda ADHD bor (avval harakat)     | Avval harakatni ko‘rsatadi, qadamlarni raqamlaydi va bitta aniq keyingi qadam bilan yakunlaydi.                            |
+| Ixcham CJK (文言)                  | Qisqa klassik xitoy tilidan foydalanadi. `zh` uchun mavjud.                                                                |
 
-📖 [`COMPRESSION_GUIDE.md`](docs/compression/COMPRESSION_GUIDE.md) · [`RTK_COMPRESSION.md`](docs/compression/RTK_COMPRESSION.md) · [`COMPRESSION_ENGINES.md`](docs/compression/COMPRESSION_ENGINES.md)
+Har bir uslub `lite`, `full` va `ultra` intensivliklariga ega. Chiqish uslublari reyestriga yozuv qo‘shish orqali uslub qo‘shing.
+
+#### Moslashuvchan kontekst budjeti
+
+| Sozlama | Variantlar                                                                                                                                                                                                                       |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Siyosat | `reserve-output` (standart) javob va xavfsizlik chegarasi uchun joy ajratadi. `percentage` kontekst oynasining ulushidan foydalanadi. `absolute` belgilangan token maqsadini o‘rnatadi.                                          |
+| Rejim   | `floor` kontekst oynasiga sig‘dirish uchun tanlangan rejani kuchaytirishi mumkin. `replace-autotrigger` budjetdan avtomatik kuchaytirish uchun foydalanadi. `off` token chegarasidagi avtomatik ishga tushirishni saqlab qoladi. |
+
+#### Siqish qayerda hal qilinadi
+
+| Tartib | <img width="2000" height="0" alt=""> Manba                                        |
+| ------ | --------------------------------------------------------------------------------- |
+| 1      | Tan olingan `x-omniroute-compression` so‘rov sarlavhasi                           |
+| 2      | Marshrutlash kombinatsiyasi ustuvorligi                                           |
+| 3      | Faol nomlangan profil                                                             |
+| 4      | Moslashuvchan kontekst budjeti yoki token chegarasidagi avtomatik ishga tushirish |
+| 5      | Siqish panelining standarti                                                       |
+| 6      | Hech qanday reja qo‘llanmaganda o‘chiriladi                                       |
+
+Global siqish tugmasi ushbu jadvaldan ustun turadi. `X-OmniRoute-Compression` javob sarlavhasi `<mode>; source=<source>` ni bildiradi.
+
+[Siqish qo‘llanmasi](docs/compression/COMPRESSION_GUIDE.md) · [RTK siqishi](docs/compression/RTK_COMPRESSION.md) · [Siqish dvigatellari](docs/compression/COMPRESSION_ENGINES.md)
+
+Ixtiyoriy eval harness (`npm run eval:compression`) belgilangan korpusda javobning sodiqligi va tejalgan tokenlar sonini taqqoslaydi.
 
 <br/>
 
-<div align="center">
+<a id="quick-start"></a>
 
-# ⚡ Tezkor boshlash
+# Tezkor boshlash
 
-</div>
+<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="OmniRouteʼni olti qadamda tezkor boshlash. 22.22.2 yoki undan keyingi Node.js versiyasi uchun 22.x, yoxud 24.x, 25.x yoki 26.x versiyalarida node --version bilan tekshiring. npm install -g omniroute ni ishga tushiring, so‘ng omniroute ni ishga tushiring. http://localhost:20128 manzilida boshqaruv panelini oching, parol o‘rnating va provayderni ulang. API Keys bo‘limida OmniRoute kalitini yarating va ko‘rsatilganda uni saqlang. auto modeli bilan /v1/chat/completions manziliga POST yuboring. GET /v1/models kalitingiz foydalana oladigan narsalarni ko‘rsatadi. Kodlash vositangizni ulash uchun omniroute configure codex yoki omniroute run claude --model auto ni ishga tushiring.">
 
-**1) Oʻrnating va ishga tushiring**
+<sub><a href="package.json">package.json</a> dagi <code>engines.node</code> dan olinadigan Node.js diapazoni. Boshqaruv paneli parolisiz sozlash vaqtida provayderlarni qo‘sha olmaysiz. Vositalarni qo‘lda sozlash: <a href="docs/guides/CLI-INTEGRATIONS.md">CLI integratsiyalari</a>.</sub>
+
+**Birinchi so‘rov**
 
 ```bash
-npm install -g omniroute
-omniroute
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-> 💡 `npm warn ERESOLVE` yoki peer-dep ogohlantirishlarini koʻryapsizmi? [Ular zararsiz](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
-> **npm 11 yoki undan keyingi versiyadan foydalanyapsizmi?** npm paket lifecycle skriptlarini ruxsat berilmaguncha bloklashi mumkin. OmniRouteʼning `postinstall` (`node scripts/build/postinstall.mjs`) skripti uning native runtime fayllarini tayyorlash uchun zarur. Global oʻrnatishda npm ogohlantirishida nomlari keltirilgan paketlarga ruxsat bering. OmniRoute 3.8.55 xabar bergan paketlar toʻplami uchun:
->
-> ```bash
-> npm install -g --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute
-> ```
->
-> Ushbu ruxsatlar roʻyxatidan kelajakdagi global oʻrnatishlarda qayta foydalanish uchun uni bir marta sozlang, keyin odatdagidek oʻrnating:
->
-> ```bash
-> npm config set allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-> npm install -g omniroute
-> ```
->
-> Bogʻliqliklar roʻyxati versiyalar orasida oʻzgarishi mumkin; agar npm boshqa roʻyxat haqida xabar bersa, oʻsha ogohlantirishdagi paket nomlaridan foydalaning. Paketga ruxsat berish uning oʻrnatish skriptlarini ishga tushirishga imkon beradi.
-> **Gemini Web yoki boshqa web-cookie provayderidan foydalanyapsizmi?** npm paketi Playwrightʼni oʻz ichiga oladi, ammo uning Chromium binar faylini emas. Birinchi web-provayder soʻrovini yuborishdan oldin [Playwright Chromiumʼni sozlash](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium) haqidagi eslatmani koʻring.
+**Kalitingiz qaysi modellarga yeta olishini tekshirish**
 
-Boshqaruv paneli: `http://localhost:20128` · API: `http://localhost:20128/v1`.
+```bash
+curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_OMNIROUTE_KEY"
+```
 
-**2) Oʻz hisobingizdan foydalanib, mos provayderni ulang**
-
-Boshqaruv paneli → **Provayderlar** → joriy shartlari va kvotasi foydalanish holatingizga mos keladigan provayderni tanlang → uning API kalitini qoʻshing yoki hisob jarayonini yakunlang. Bepul tariflar roʻyxatdan oʻtish, tasdiqlash yoki toʻlov usulini talab qilishi mumkin. [Bepul tariflar qoʻllanmasi](docs/getting-started/FREE-TIERS-GUIDE.md)ni koʻrib chiqing; kalitsiz foydalanish kafolatlanmaydi va `tos: avoid` bilan belgilangan provayderlar sukut boʻyicha `auto` dan chiqarib tashlanadi.
-
-**3) Kod yozish vositangizni yoʻnaltiring**
+**Vosita sozlamalarini qo‘lda kiritish**
 
 ```txt
 Asosiy URL: http://localhost:20128/v1
-API kaliti:  [Boshqaruv paneli → Endpointlar bo‘limidan nusxalang]
-Model:    auto            (mos ulanishlar orasida yoʻnaltiradi — yoki provayder/modelni tanlang)
+API kaliti:  [Boshqaruv paneli → API Keys bo‘limidagi kalit]
+Model:       auto            (mos ulanishlar orasida marshrutlaydi — yoki provayder/modelni tanlang)
 ```
 
-**4) Ishlayotganini tekshiring**
+> [!IMPORTANT]
+> **Provayder tanlash.** Joriy shartlari va kvotasi foydalanish holatingizga mos keladigan provayderni tanlang. Bepul tariflar ro‘yxatdan o‘tish, tasdiqlash yoki to‘lov usulini talab qilishi mumkin. [Bepul tariflar qo‘llanmasi](docs/getting-started/FREE-TIERS-GUIDE.md)ni ko‘rib chiqing; kalitsiz foydalanish kafolatlanmaydi va `tos: avoid` belgisi qo‘yilgan provayderlar sukut bo‘yicha `auto`dan chiqarib tashlanadi.
 
-```bash
-curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
-```
+> [!TIP]
+> **O‘rnatishdagi ogohlantirishlar.** `npm warn ERESOLVE` va peer-dependency ogohlantirishlari [zararsizdir](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+>
+> **Lifecycle hook'lari bloklangan holda o‘rnating.**
+>
+> ```bash
+> npm install -g --ignore-scripts --include=optional omniroute
+> omniroute
+> ```
+>
+> npm consumer daraxti SQLite prebuild'ini, platformaga xos wreq binding'ini
+> va ixtiyoriy ONNX CPU runtime'ini ta’minlaydi. Agar siz CLI hisob ma’lumotlarini
+> tizim keychain'ida allaqachon saqlayotgan bo‘lsangiz, ushbu binding'ni aniq tayyorlash uchun
+> `omniroute runtime repair --keytar` buyrug‘ini ishga tushiring. [npm o‘rnatilishini
+> muammolarini bartaraf etish](docs/guides/TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install) bo‘limiga qarang.
+>
+> **Gemini Web va boshqa web-cookie provayderlari.** npm paketi Playwright'ni o‘z ichiga oladi,
+> ammo uning Chromium binar faylini o‘z ichiga olmaydi. Birinchi web-provayder so‘rovini yuborishdan oldin
+> [Playwright Chromium sozlamalari](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium) bo‘yicha eslatmaga qarang.
 
-Ulangan modellaringiz roʻyxatini koʻrishingiz kerak. 🎉 Boʻldi — kod yozishni boshlang, OmniRoute esa siz uchun avtomatik yoʻnaltiradi va zaxira variantga oʻtkazadi.
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <b>Boshqa o‘rnatish usullari</b><br/>
+      Docker, manba kodi, pnpm, Arch Linux va desktop ilovasi.<br/>
+      <sub><a href="docs/guides/SETUP_GUIDE.md#install-methods">Sozlash qo‘llanmasi → O‘rnatish usullari</a> · <a href="docs/guides/DOCKER_GUIDE.md">Docker qo‘llanmasi</a></sub>
+    </td>
+    <td valign="top" width="50%">
+      <b>Biror narsa ishlamayaptimi?</b><br/>
+      <code>omniroute doctor</code> ma’lumotlar bazasi va server health endpoint'ini tekshiradi.<br/>
+      <sub><a href="docs/guides/TROUBLESHOOTING.md">Muammolarni bartaraf etish</a></sub>
+    </td>
+  </tr>
+</table>
 
-Agar mijozingiz maxsus sarlavhalarni yubora olmasa, OmniRoute tokenlashtirilgan moslik aliaslarini ham taqdim etadi:
+**Maxsus sarlavhalarni yubora olmaydigan mijozlar**
+
+OmniRoute tokenli moslik taxalluslarini ham taqdim etadi:
 
 ```txt
-OpenAI katalogi:   http://localhost:20128/vscode/YOUR_KEY/
-OpenAI modellari:    http://localhost:20128/vscode/YOUR_KEY/models
+OpenAI catalog:   http://localhost:20128/vscode/YOUR_KEY/
+OpenAI models:    http://localhost:20128/vscode/YOUR_KEY/models
 OpenAI chat:      http://localhost:20128/vscode/YOUR_KEY/chat/completions
-OpenAI javoblari: http://localhost:20128/vscode/YOUR_KEY/responses
+OpenAI responses: http://localhost:20128/vscode/YOUR_KEY/responses
 Ollama chat:      http://localhost:20128/vscode/YOUR_KEY/api/chat
-Ollama teglar:      http://localhost:20128/vscode/YOUR_KEY/api/tags
+Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
 ```
 
-Ulardan faqat `Authorization: Bearer ...` ni biriktira olmaydigan mijozlar uchun foydalaning. Sarlavha orqali autentifikatsiya qilish afzal qilingan rejim boʻlib qoladi.
+Ulardan faqat `Authorization: Bearer ...` sarlavhasini biriktira olmaydigan mijozlar uchun foydalaning. Sarlavha orqali autentifikatsiya qilish hanuz afzal usul hisoblanadi.
 
 <br/>
 
-## 📦 Oʻrnatishning boshqa usullari — Docker, manba kodi, pnpm, Arch
+<br/>
+
+## Oʻrnatishning qoʻshimcha usullari — Docker, manba kodi, pnpm, Arch
 
 **🐳 Docker**
 
@@ -1102,13 +1198,13 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-`:latest` eng yuqori **nashr qilingan** barqaror SemVer versiyasini kuzatadi. U git `main` tarmogʻini kuzatmaydi. GitOps uchun `:X.Y.Z` versiyasini aniq belgilang. [Docker versiya kanallari](docs/guides/DOCKER_GUIDE.md#release-channels)ga qarang. Image **`OMNIROUTE_MEMORY_MB=1024`** qiymatini belgilaydi. Bu dashboard va yengil chat uchun yetarli. **Kod yozuvchi agentlar** (Claude Code, Codex, Grok va boshqalardan `POST /v1/responses`) ancha kattaroq V8 heapʼini talab qiladi; aks holda ikkita ustma-ust keluvchi uzun kontekst ostida jarayon ~12 GiB da `FATAL ERROR` bilan toʻxtaydi. Konteyner hajmini heapʼdan kattaroq belgilang (native buferlar V8 tashqarisida joylashadi):
+`:latest` eng yuqori **nashr qilingan** barqaror SemVer versiyasidan foydalanadi. U git `main` versiyasini kuzatmaydi. GitOps uchun `:X.Y.Z` versiyasini aniq belgilang. [Docker Release Channels](docs/guides/DOCKER_GUIDE.md#release-channels) sahifasiga qarang. Image **`OMNIROUTE_MEMORY_MB=1024`** qiymatini belgilaydi. Bu dashboard va yengil chat uchun yetarli. **Kodlash agentlari** (Claude Code, Codex, Grok va boshqalardan `POST /v1/responses`) ancha kattaroq V8 heap’ini talab qiladi, aks holda ikkita ustma-ust keluvchi uzun kontekst ostida jarayon taxminan 12 GiB da `FATAL ERROR` bilan toʻxtaydi. Konteyner hajmini heap’dan kattaroq qilib belgilang (native buferlar V8 tashqarisida joylashadi):
 
-| Ish yuklamasi                            | Heap (`-e OMNIROUTE_MEMORY_MB`) | Konteyner (`--memory`) |
-| ---------------------------------------- | ------------------------------- | ---------------------- |
-| Dashboard / yengil chat                  | `1024` (image standart qiymati) | ≥2 g                   |
-| Bitta kod yozuvchi agent                 | `8192`                          | ≥10 g                  |
-| Ikkita bir vaqtdagi uzun `/v1/responses` | `10240`–`12288`                 | ≥12–16 g               |
+| <img width="2000" height="0" alt=""> Ish yuklamasi | Heap (`-e OMNIROUTE_MEMORY_MB`) | Konteyner (`--memory`) |
+| -------------------------------------------------- | ------------------------------- | ---------------------- |
+| Dashboard / yengil chat                            | `1024` (image standart qiymati) | ≥2 g                   |
+| Bitta kodlash agenti                               | `8192`                          | ≥10 g                  |
+| Ikkita bir vaqtdagi uzun `/v1/responses`           | `10240`–`12288`                 | ≥12–16 g               |
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -1116,20 +1212,20 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-Toʻliq jadval: [Docker qoʻllanmasi — ish vaqtidagi RAM](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
+Toʻliq jadval: [Docker Guide — runtime RAM](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
 
-> **Dockerʼning oldindan nashr versiyalari kanali:** `diegosouzapw/omniroute:next` va
+> **Docker’ning oldindan chiqarilgan kanali:** `diegosouzapw/omniroute:next` va
 > `diegosouzapw/omniroute:next-web` joriy standart `release/v*`
-> tarmogʻini kuzatadi. Bu oʻzgaruvchan teglar faqat hali nashr qilinmagan tuzatishlarni
-> sinash uchun moʻljallangan va **production uchun qoʻllab-quvvatlanmaydi**. [Docker versiya kanallari](docs/guides/DOCKER_GUIDE.md#release-channels)ga qarang.
+> branch’ini kuzatadi. Ushbu oʻzgaruvchan teglar faqat chiqarilmagan tuzatishlarni
+> sinash uchun moʻljallangan va **production uchun qoʻllab-quvvatlanmaydi**. [Docker Release Channels](docs/guides/DOCKER_GUIDE.md#release-channels) sahifasiga qarang.
 
 **🥟 Bun**
 
-Standart `bun install` va global oʻrnatish (`bun install -g omniroute`) Bun runtimeʼini aniqlash orqali qoʻllab-quvvatlanadi:
+Standart `bun install` va global oʻrnatish (`bun install -g omniroute`) Bun runtime aniqlash orqali qoʻllab-quvvatlanadi:
 
-- **Oʻrnatilgan `bun:sqlite`**: OmniRoute Bun ostida ishlaganda Bunʼning oʻrnatilgan `bun:sqlite` drayveridan foydalanadi, Node.js ostida esa `better-sqlite3` yoki `sql.js`ga qaytadi.
-- **Dev rejimida Webpack bundlerini avtomatik tanlash**: Ishlab chiqish (`bun run dev`) Bunʼni avtomatik aniqlaydi va native V8 bogʻlanishlari mos kelmasligining oldini olish uchun Turbopackʼni oʻchirib, uning oʻrniga Webpackʼdan foydalanadi. Production buildʼlar (`bun run build`) Nodeʼdagi kabi `OMNIROUTE_USE_TURBOPACK`ga aynan amal qiladi: sukut boʻyicha Turbopack, Webpack bilan build qilish uchun `OMNIROUTE_USE_TURBOPACK=0` (`Dockerfile.bun` uni `--build-arg` sifatida taqdim etadi).
-- **Bun uchun maxsus Dockerfile**: Native Bun production deployʼlari uchun koʻp bosqichli `Dockerfile.bun` (`docker build -f Dockerfile.bun -t omniroute:bun .`).
+- **Oʻrnatilgan `bun:sqlite`**: OmniRoute Bun ostida ishlaganda Bun’ning oʻrnatilgan `bun:sqlite` drayveridan foydalanadi, Node.js ostida esa `better-sqlite3` yoki `sql.js` ga oʻtadi.
+- **Dev muhitida Webpack bundler’ini avtomatik tanlash**: Ishlab chiqish (`bun run dev`) Bun’ni avtomatik aniqlaydi va native V8 binding’laridagi nomuvofiqliklarning oldini olish uchun Turbopack’ni oʻchirib, Webpack’dan foydalanadi. Production build’lari (`bun run build`) `OMNIROUTE_USE_TURBOPACK` sozlamasiga Node’dagi kabi aynan amal qiladi: sukut boʻyicha Turbopack, Webpack bilan build qilish uchun `OMNIROUTE_USE_TURBOPACK=0` (`Dockerfile.bun` uni `--build-arg` sifatida ochib beradi).
+- **Bun uchun maxsus Dockerfile**: Native Bun production deployment’lari uchun koʻp bosqichli `Dockerfile.bun` (`docker build -f Dockerfile.bun -t omniroute:bun .`).
 
 ```bash
 # Bun bilan oʻrnating va ishga tushiring
@@ -1159,287 +1255,581 @@ yay -S omniroute-bin && systemctl --user enable --now omniroute.service
 **🔧 Nix (Flake)**
 
 ```bash
-# Nix flakesʼdan foydalanish
+# Nix flakes’dan foydalanish
 nix develop
 npm run dev
 
-# Yoki devboxʼdan foydalanish
+# Yoki devbox’dan foydalanish
 devbox run npm run dev
 ```
 
-📖 [Docker qoʻllanmasi](docs/guides/DOCKER_GUIDE.md) — Compose profillari, Caddy HTTPS, Cloudflare tunnellari.
+📖 [Docker Guide](docs/guides/DOCKER_GUIDE.md) — Compose profillari, Caddy HTTPS, Cloudflare tunnellari.
 
 **🦭 Podman**
 
 ```bash
-# 1. Bind orqali ulanadigan maʼlumotlar katalogini tayyorlang
+# 1. Bind-mounted maʼlumotlar katalogini tayyorlang
 mkdir -p data
 
-# 2. Faqat Linux + lokal rootless Podman uchun (masofaviy Podman Machine mijozidan hech qachon foydalanmang):
+# 2. Faqat Linux + lokal rootless Podman uchun (hech qachon masofaviy Podman Machine mijozidan foydalanmang):
 podman unshare chown 1000:1000 ./data
 
-# 3. Runtime maslahatini belgilang, lokal Compose imageʼini build qiling va ishga tushiring
+# 3. Runtime hint’ini belgilang, lokal Compose image’ini build qiling va ishga tushiring
 echo "CONTAINER_HOST=podman" >> .env
 podman compose --profile base up -d --build
 ```
 
-macOS yoki Windowsʼda Podman masofaviy Podman Machineʼdan foydalanadi: `podman unshare`ni oʻtkazib yuboring va [topologiyaga xos maʼlumotlar katalogi boʻyicha koʻrsatmalar](contrib/podman/README.md#data-directory-permissions-by-topology)ga amal qiling.
+macOS yoki Windows’da Podman masofaviy Podman Machine’dan foydalanadi: `podman unshare` buyrugʻini oʻtkazib yuboring va [topologiyaga xos maʼlumotlar katalogi boʻyicha koʻrsatmalar](contrib/podman/README.md#data-directory-permissions-by-topology)ga amal qiling.
 
-📖 [Podman qoʻllanmasi](contrib/podman/README.md) — Compose buildʼlari, Podman Machine va Linux/systemd Quadlet sozlamalari.
+📖 [Podman Guide](contrib/podman/README.md) — Compose build’lari, Podman Machine va
+Linux/systemd Quadlet sozlamalari.
 
-**⚡ Tezroq / ixchamroq oʻrnatish (native buildʼni oʻtkazib yuborish)**
+**Lokal ishlab chiqish**
 
-Native SQLite engine (`better-sqlite3`) **ixtiyoriy** bogʻliqlikdir, shuning uchun global oʻrnatish manba kodidan kompilyatsiyaga hech qachon bogʻlanib qolmaydi: platformangiz/Nodeʼingizga mos keladigan prebuilt binary mavjud boʻlsa, undan foydalanadi, aks holda sof JavaScript engineʼiga (`node:sqlite` Node 22+da, aks holda birga kiritilgan `sql.js` WASM) shaffof tarzda qaytadi — build vositalari talab qilinmaydi.
+Manba checkout’ida `npm ci` va undan keyin `npm run setup:dev` buyrugʻini bajaring. Setup buyrugʻi tekshirilgan dev vositalarini tayyorlaydi, native bogʻliqliklarni tekshiradi, `.env` faylini yaratadi yoki yangilaydi hamda Husky hook’larini oʻrnatadi. Ilovani `npm run dev` bilan ishga tushiring.
 
-Post-install **native warm-up** bosqichini butunlay oʻtkazib yuborish uchun (CI, headless yoki sekin kompyuterlar).
-Eslatma: bu faqat native SQLite warm-up bosqichini (`scripts/postinstall.mjs`) oʻtkazib yuboradi; binary nusxalash/tiklash hookʼi (`scripts/build/postinstall.mjs`) odatdagidek ishlashda davom etadi:
-
-```bash
-OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 ham uni oʻtkazib yuboradi
-```
-
-Eng tez oʻrnatishlar uchun **pnpm**ni afzal koʻring (content-addressed store + hard linkʼlar — yuqoriga qarang).
-Dashboardʼsiz, headless runtime uchun Dockerʼning `base` profilidan (yuqoriga qarang) yoki [Termux qoʻllanmasidan](docs/guides/TERMUX_GUIDE.md) foydalaning. CLI va web dashboard bir portda bitta jarayon orqali taqdim etiladi, shuning uchun hozircha alohida CLI-only package mavjud emas.
+Dashboard’siz, headless runtime uchun yuqoridagi Docker `base` profilidan yoki [Termux guide](docs/guides/TERMUX_GUIDE.md)dan foydalaning. CLI va web dashboard bitta portda bir xil jarayon tomonidan taqdim etiladi, shuning uchun hozircha faqat CLI uchun alohida package mavjud emas.
 
 <br/>
 
-<div align="center">
+# OmniRoute amalda
 
-# 🎬 OmniRoute amalda
+## Video qoʻllanmalar
 
-</div>
+Hamjamiyat ijodkorlari OmniRoute haqida minglab videolarni nashr etgan. Sizga kerakli mavzuga mos roʻyxatdan foydalaning.
 
-## 📹 Video qoʻllanmalar
+### Agar kimdir uni sozlayotganini koʻrmoqchi boʻlsangiz
 
-<div align="center">
-
-<sub>2026-10-18 holatidagi panel · Xom katalog: YT 1.352 | TT 334 | IG 290 · Yangilik darajasi (kun): YT 5 | TT 48 | IG 49</sub>
+Soʻnggi bosqichma-bosqich qoʻllanmalar. Har bir havola 2026-11-16 sanasida YouTube'ning oEmbed endpointʼi orqali tekshirildi.
 
 <table>
   <tr>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Da8ZthUPK98/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram Reels — nick_saraev" width="300"/>
-      </a><br/>
-      <b>🎬 #1 — Instagram</b><br/>
-      <sub>nick_saraev — 3,042,474 marta koʻrilgan</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Dbp7wv_CIO0/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram Reels — nnapier7" width="300"/>
-      </a><br/>
-      <b>🎬 #2 — Instagram</b><br/>
-      <sub>nnapier7 — 1,454,535 marta koʻrilgan</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY">
-        <img src="https://img.youtube.com/vi/NJ0TQ-pyMDY/maxresdefault.jpg" alt="YouTube — Amidia AI & Tech" width="300"/>
-      </a><br/>
-      <b>🎬 #3 — YouTube</b><br/>
-      <sub>Amidia AI & Tech — 794,974 marta koʻrilgan</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/DaSs65mMrHk/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram Reels — theopenstack" width="300"/>
-      </a><br/>
-      <b>🎬 #4 — Instagram</b><br/>
-      <sub>theopenstack — 692,419 marta koʻrilgan</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="300"/>
-      </a><br/>
-      <b>🎬 #5 — TikTok</b><br/>
-      <sub>migue.baena — 685,788 marta koʻrilgan</sub>
-    </td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-</div>
+| Ijodkor                                                           | Unda nimalar yoritilgan                                                      | Nashr qilingan | Koʻrishlar (snapshot vaqtida) |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------- | ----------------------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude Code uchun bepul LLM API'lari bilan OmniRoute'ni oʻrnatish va sozlash | 2026-11-04     |                        55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT va Gemini'ni OmniRoute'ga ulash                                  | 2026-10-23     |                         1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Hermes Agent'ni OmniRoute orqali ishga tushirish (arab tilida)               | 2026-11-05     |                        12,711 |
 
-**Toʻliq reyting (takrorlari olib tashlangan kanonik URL manzillar, `v > 0`, eng katta qamrov):**
+### Agar eng koʻp koʻrilgan videolarni istasangiz
 
-| #1                                                                                     | #2                                                                                  | #3                                                                                      | #4                                                                                    | #5                                                                                                  |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [nick_saraev — Instagram](https://www.instagram.com/reel/Da8ZthUPK98/) — **3,042,474** | [nnapier7 — Instagram](https://www.instagram.com/reel/Dbp7wv_CIO0/) — **1,454,535** | [Amidia AI & Tech — YouTube](https://www.youtube.com/watch?v=NJ0TQ-pyMDY) — **794,974** | [theopenstack — Instagram](https://www.instagram.com/reel/DaSs65mMrHk/) — **692,419** | [migue.baena — TikTok](https://www.tiktok.com/@migue.baena/video/7670919268216622358) — **685,788** |
+<table>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+  </tr>
+</table>
 
-| #6                                                                                                      | #7                                                                                                  | #8                                                                                     | #9                                                                                        | #10                                                                                 |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [milesreevesai — TikTok](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) — **620,400** | [nikothetech — TikTok](https://www.tiktok.com/@nikothetech/video/7671890769665477918) — **610,803** | [Vaibhav Sisinty — YouTube](https://www.youtube.com/watch?v=QucgvbO5gsM) — **509,281** | [buildwithai.club — Instagram](https://www.instagram.com/reel/DbIt9AjK7-U/) — **347,652** | [nivedan.ai — Instagram](https://www.instagram.com/reel/DbIrCksJiqq/) — **331,973** |
+|   # | <img width="2000" height="0" alt=""> Yaratuvchi                                  | Platforma      | Nashr etilgan | Maʼlum ko‘rishlar |
+| --: | -------------------------------------------------------------------------------- | -------------- | ------------- | ----------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18    |         3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05    |         1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21    |         1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26    |           785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02    |           692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06    |           685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29    |           620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09    |           610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22    |           547,609 |
+|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18    |           426,596 |
 
-2026-10-18 holatidagi kanonik koʻrsatkichlar: **1.976 ta noyob video** · **20.220.289 ta maʼlum koʻrish** (`v > 0`) · **tarmoqlar boʻyicha 1.210 ta kanal/profil**. Xom panel 1.976 ta qatorni oʻz ichiga oladi (YouTube 1.352 = 740 ta uzun video + 612 ta Shorts · TikTok 334 · Instagram 290); kanonik URL boʻyicha normallashtirishdan soʻng hech qanday takror qolmadi, bunda har bir video uchun eng katta koʻrishlar soni saqlanadi. YouTube maʼlumotlarini yigʻish 2026-10-13 sanasida muzlatilgan (14 dan 18/10 gacha API kvotasi tugagan), TikTok/Instagram uchun esa 2026-09-02 sanasidan beri muzlatilgan (maʼlumot yigʻish kreditlari yoʻq); 76 ta videoda hali koʻrishlar soni mavjud emas.
+Yaratuvchi nomlari va sarlavhalari ularning o‘ziga tegishli. Ayrimlari OmniRoute kafolatlaydigandan ko‘prog‘ini vaʼda qiladi; amalda oladigan natijangizni provayder kvotalari va shartlari belgilaydi.
 
-> 🎬 **OmniRoute haqida video tayyorladingizmi?** Havola bilan [muammo](https://github.com/diegosouzapw/OmniRoute/issues/new) yoki [muhokama](https://github.com/diegosouzapw/OmniRoute/discussions) oching — biz uni shu yerda namoyish qilamiz.
+### Agar raqamlar kerak bo‘lsa
+
+| <img width="2000" height="0" alt=""> Platforma |  Videolar | Maʼlum ko‘rishlar |
+| ---------------------------------------------- | --------: | ----------------: |
+| YouTube                                        |     2,221 |        15,629,909 |
+| Instagram                                      |       613 |        17,481,636 |
+| TikTok                                         |       687 |        11,554,438 |
+| **Jami**                                       | **3,521** |    **44,665,983** |
+
+2026-12-04 holatidagi surat: **3,521 ta noyob video** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 ta maʼlum ko‘rish**, **2,129 ta kanal va profil**. Dublikatlar kanonik URL bo‘yicha birlashtirilib, eng yuqori hisob saqlanadi; hali ko‘rishlar soni mavjud bo‘lmagan videolar hisobga olinmaydi. To‘plash vaqtlari platformaga qarab farq qiladi.
+
+### Agar video yaratgan bo‘lsangiz
+
+**OmniRoute haqida video yaratdingizmi?** Havolasi bilan [muammo](https://github.com/cheaper-inference/OmniRoute/issues/new) yoki [muhokama](https://github.com/cheaper-inference/OmniRoute/discussions) oching — biz uni shu yerga qo‘shamiz.
+
+<br/>
 
 <br/>
 
 <div align="center">
 
-# 📧 Hamjamiyat va yordam
+# Hamjamiyat va yordam
 
-> Hammasi bir joyda — loyiha kuzatuvchisiga obuna boʻling, hamjamiyat bilan suhbatlashing yoki muammo oching.
+> Hammasi bir joyda — loyiha yurituvchisiga ergashing, hamjamiyat bilan suhbatlashing yoki muammo oching.
 
-| Kanal                                                  | Qayerda / qanday                                                                                                                |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — loyiha boshqaruvchisini kuzating     | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                       |
-| 🐙 **GitHub** — relizlar va maslahatlar uchun kuzating | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                |
-| 💬 **Discord**                                         | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                          |
-| ✈️ **Telegram**                                        | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                          |
-| 🟢 **WhatsApp — 🌍 Global**                            | [guruhga qoʻshiling](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                           |
-| 🟢 **WhatsApp — 🇧🇷 Braziliya**                         | [guruhga qoʻshiling](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                           |
-| 🌍 **Veb-sayt**                                        | [omniroute.online](https://omniroute.online)                                                                                    |
-| 🌍 **🌍StHub OmniRoute hamjamiyati (bepul)**           | [StHub portali](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                          |
-| 📦 **Manba kodi**                                      | [github.com/diegosouzapw/OmniRoute](https://github.com/diegosouzapw/OmniRoute)                                                  |
-| 🐛 **Xato haqida xabar berish**                        | [muammo oching](https://github.com/diegosouzapw/OmniRoute/issues) — `npm run system-info` chiqishini ilova qiling               |
-| 🤝 **Hissa qoʻshish**                                  | [CONTRIBUTING.md](CONTRIBUTING.md) · [Tarmoqlanish va reliz modeli](docs/ops/BRANCHING_MODEL.md) · `good first issue`ni tanlang |
-| 💚 **Loyihani qoʻllab-quvvatlash**                     | [Qoʻllab-quvvatlash usullari ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)              |
+| Kanal                                                   | Qayerda / qanday                                                                                                                                    |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 💼 **LinkedIn** — loyiha yurituvchisiga ergashing       | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                                           |
+| 🐙 **GitHub** — relizlar va maslahatlar uchun ergashing | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                                    |
+| 💬 **Discord**                                          | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                                              |
+| ✈️ **Telegram**                                         | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                                              |
+| 🟢 **WhatsApp — 🌍 Global**                             | [guruhga qo‘shiling](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                                               |
+| 🟢 **WhatsApp — 🇧🇷 Braziliya**                          | [guruhga kiring](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                                                   |
+| 🌍 **Veb-sayt**                                         | [omniroute.online](https://omniroute.online)                                                                                                        |
+| 🌍 **🌍StHub OmniRoute hamjamiyati (bepul)**            | [sthube portali](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                                             |
+| 📦 **Manba kodi**                                       | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                                            |
+| 🐛 **Xato haqida xabar berish**                         | [muammo oching](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` chiqishini biriktiring                               |
+| 🤝 **Hissa qo‘shish**                                   | [CONTRIBUTING.md](CONTRIBUTING.md) · [Tarmoqlash va reliz modeli](docs/ops/BRANCHING_MODEL.md) · `good first issue` yorlig‘iga ega muammoni tanlang |
+| 💚 **Loyihani qo‘llab-quvvatlash**                      | [Qo‘llab-quvvatlash usullari ↑](#-support-omniroute) · [GitHub homiylari](https://github.com/sponsors/diegosouzapw)                                 |
 
 </div>
 
 ---
 
 <br/>
-<div align="center">
+<br/>
 
-## 🛠️ Texnologiyalar steki
+## Texnologiyalar steki
 
-</div>
+OmniRoute [`package.json`](package.json) faylida `release/v3.8.55` uchun e’lon qilinganidek, quyidagi texnologiyalar asosida yaratilgan.
 
 <table>
   <tr><th align="left">Qatlam</th><th align="left">Texnologiya</th></tr>
-  <tr><td nowrap><b>Ishlash muhiti</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
-  <tr><td nowrap><b>Dasturlash tili</b></td><td>TypeScript 6.0 — <code>src/</code> va <code>open-sse/</code> bo‘ylab <b>100% TypeScript</b> (<code>any</code> v2.0 dan beri yadroda mavjud emas)</td></tr>
-  <tr><td nowrap><b>Freymvork</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Ma’lumotlar bazasi</b></td><td>better-sqlite3 (SQLite, WAL jurnallash) + LowDB (JSON legacy) — 147 ta domen moduli, 252 ta migratsiya</td></tr>
-  <tr><td nowrap><b>Xotira</b></td><td>SQLite FTS5 to‘liq matnli qidiruvi + int8-kvantlangan vektorli embeddinglar, tiplashtirilgan so‘nish</td></tr>
-  <tr><td nowrap><b>Sxemalar</b></td><td>Zod 4 — MCP vositalari I/O validatsiyasi + API shartnomalari</td></tr>
-  <tr><td nowrap><b>Protokollar</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
-  <tr><td nowrap><b>Oqim uzatish</b></td><td>Server tomonidan yuboriladigan hodisalar (SSE) + WebSocket ko‘prigi (<code>/v1/ws</code>)</td></tr>
-  <tr><td nowrap><b>Siqish</b></td><td>12 ta dvigateldan iborat pipeline — RTK, Caveman, LLMLingua-2 (MobileBERT ONNX), GCF, OmniGlyph</td></tr>
-  <tr><td nowrap><b>Autentifikatsiya va xavfsizlik</b></td><td>OAuth 2.0 (PKCE) + JWT + API Keys + MCP ko‘lamli autentifikatsiyasi · AES-256-GCM saqlanayotgan holatda · DOMPurify</td></tr>
-  <tr><td nowrap><b>Yashirinlik</b></td><td>wreq-js — JA3 / JA4 TLS fingerprint impersonation, 3 darajali proksi</td></tr>
-  <tr><td nowrap><b>Barqarorlik</b></td><td>Circuit breaker, eksponensial backoff, anti-thundering-herd, auto-combo o‘z-o‘zini tiklash</td></tr>
+  <tr><td nowrap><b>Ishlash muhiti</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x — 22.22.2 dan boshlab, 24.x — 26.x gacha). Bun 1.4.2 faqat ayrim build skriptlarini ishga tushirish va imkon qadar moslik yo‘lini ta’minlash uchun mahkamlangan; u qo‘llab-quvvatlanadigan ishlash muhiti emas</td></tr>
+  <tr><td nowrap><b>Til</b></td><td>Ilova va oqimlash dvigateli uchun TypeScript 6 (<code>src/</code> va <code>open-sse/</code>); <code>omniroute</code> CLI dasturi <code>bin/</code> ichida ES-modul JavaScript tilida yozilgan</td></tr>
+  <tr><td nowrap><b>Freymvork</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendorga kiritilgan Keak CI UI Kit (<code>packages/ui-kit</code>) bilan</td></tr>
+  <tr><td nowrap><b>Ma’lumotlar bazasi</b></td><td>better-sqlite3 orqali WAL jurnallashdan foydalanadigan SQLite, drayverlarning zaxira ketma-ketligi bilan — <code>src/lib/db/</code> ichida 178 ta modul, 269 ta migratsiya</td></tr>
+  <tr><td nowrap><b>Xotira</b></td><td>SQLite FTS5 to‘liq matnli qidiruvi + tiplangan so‘nishga ega int8-kvantlangan vektorli embeddinglar; ixtiyoriy Qdrant</td></tr>
+  <tr><td nowrap><b>Sxemalar</b></td><td>Zod 4 — API shartnomalari hamda MCP vositalari kirish/chiqishini tekshirish</td></tr>
+  <tr><td nowrap><b>Protokollar</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 ta vosita) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 mijoz mosligi bilan</td></tr>
+  <tr><td nowrap><b>Oqimlash</b></td><td>Server tomonidan yuboriladigan hodisalar (SSE) + WebSocket ko‘prigi (<code>/v1/ws</code>)</td></tr>
+  <tr><td nowrap><b>Siqish</b></td><td>RTK, Caveman, LLMLingua-2 (ONNX, sukut bo‘yicha TinyBERT), headroom va OmniGlyph kabi 15 ta o‘rnatilgan dvigatel</td></tr>
+  <tr><td nowrap><b>Autentifikatsiya &amp; xavfsizlik</b></td><td>OAuth 2.0 (PKCE) + JWT + API kalitlari + MCP doirasidagi autentifikatsiya · ixtiyoriy Entra ID, OIDC va TOTP orqali kirish · saqlangan holatda AES-256-GCM · DOMPurify</td></tr>
+  <tr><td nowrap><b>Yashirinlik</b></td><td>wreq-js — JA3 / JA4 TLS fingerprint taqlidi, 3 darajali proksi</td></tr>
+  <tr><td nowrap><b>Barqarorlik</b></td><td>Provayder uchun circuit breaker, ulanishning kutish davri, modelni bloklash, eksponensial kechikish, moslashuvchan qabul qilish</td></tr>
   <tr><td nowrap><b>Jurnallash</b></td><td>pino — so‘rov konteksti bilan tuzilgan JSON jurnallari</td></tr>
-  <tr><td nowrap><b>Testlash</b></td><td>Node.js test runner + Vitest — 8 400 dan ortiq kuzatiladigan test fayllari bo‘ylab <b>60 000 dan ortiq statik test deklaratsiyalari</b> (unit, integratsion, E2E, xavfsizlik, ekotizim)</td></tr>
-  <tr><td nowrap><b>Platformalar</b></td><td>Desktop (Electron) · Android (Termux) · PWA (istalgan brauzer)</td></tr>
-  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — reliz vaqtida avtomatik npm publish + Docker Hub</td></tr>
+  <tr><td nowrap><b>Testlash</b></td><td>Node.js test runner + Vitest + Playwright — <code>tests/</code> ichida 9 500 dan ortiq test fayli (unit, integratsion, E2E, xavfsizlik, ekotizim)</td></tr>
+  <tr><td nowrap><b>Platformalar</b></td><td>npm (Windows / macOS / Linux) · Docker (linux/amd64, linux/arm64) · Kubernetes (Kustomize + Helm) · Desktop (Electron) · Android (Termux) · PWA</td></tr>
+  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — Trusted Publishing (OIDC) orqali npm nashri va reliz paytida Docker Hub obrazlari</td></tr>
   <tr><td nowrap><b>Havolalar</b></td><td><a href="https://omniroute.online">Veb-sayt</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/cheaperinference/omniroute">Docker Hub</a></td></tr>
 </table>
 
-<div align="center">
+<br/>
+
+## Hujjatlar
+
+[`docs/`](docs/) ichidagi tarjimalardan tashqari barcha Markdown fayllari, shuningdek repozitoriyda boshqa joylarda joylashgan hujjatlar (hissa qo‘shish bo‘yicha qo‘llanma, o‘zgarishlar jurnali, paket README fayllari, OpenAPI fayli) quyida havola qilingan. Qidiriladigan indeks — [`docs/README.md`](docs/README.md). 66 tilga tarjimalar [`docs/i18n/`](docs/i18n/README.md) ichida joylashgan.
+
+| Agar siz…                                                                | <img width="2000" height="0" alt=""> Avval o‘qing                  | Keyin ko‘rib chiqing              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------ | --------------------------------- |
+| OmniRoute’dan endi foydalanayotgan bo‘lsangiz                            | [Hujjatlar indeksi](docs/README.md)                                | [13 ta hujjat](#docs-start)       |
+| serverni joylashtirayotgan yoki boshqarayotgan bo‘lsangiz                | [Docker qo‘llanmasi](docs/guides/DOCKER_GUIDE.md)                  | [24 ta hujjat](#docs-deploy)      |
+| so‘rovlar qanday yo‘naltirilishini boshqarmoqchi bo‘lsangiz              | [Auto-Combo mexanizmi](docs/routing/AUTO-COMBO.md)                 | [20 ta hujjat](#docs-routing)     |
+| xarajatlar va kvotani kuzatmoqchi bo‘lsangiz                             | [Xarajatlar va sarfni kuzatish](docs/guides/COST_TRACKING.md)      | [10 ta hujjat](#docs-usage)       |
+| muayyan provayderni ulayotgan bo‘lsangiz                                 | [Provayder ma’lumotnomasi](docs/reference/PROVIDER_REFERENCE.md)   | [33 ta hujjat](#docs-providers)   |
+| tokenlarni tejamoqchi yoki kontekst qo‘shmoqchi bo‘lsangiz               | [Siqish bo‘yicha qo‘llanma](docs/compression/COMPRESSION_GUIDE.md) | [11 ta hujjat](#docs-compression) |
+| kod yozish vositasi yoki omniroute CLI’dan foydalansangiz                | [CLI integratsiyalari](docs/guides/CLI-INTEGRATIONS.md)            | [17 ta hujjat](#docs-cli)         |
+| API asosida dastur yaratayotgan bo‘lsangiz                               | [API ma’lumotnomasi](docs/reference/API_REFERENCE.md)              | [17 ta hujjat](#docs-api)         |
+| OmniRoute’ni kengaytirmoqchi yoki uning trafigini kuzatmoqchi bo‘lsangiz | [Plaginlar bozori](docs/frameworks/PLUGIN_MARKETPLACE.md)          | [16 ta hujjat](#docs-extend)      |
+| yuqori oqim trafigini proksi serverlar orqali yo‘naltirsangiz            | [Proksi bo‘yicha qo‘llanma](docs/ops/PROXY_GUIDE.md)               | [6 ta hujjat](#docs-network)      |
+| xavfsizlikni ko‘rib chiqayotgan bo‘lsangiz                               | [Xavfsizlik siyosati](SECURITY.md)                                 | [17 ta hujjat](#docs-security)    |
+| kodni tushunmoqchi bo‘lsangiz                                            | [Arxitektura](docs/architecture/ARCHITECTURE.md)                   | [10 ta hujjat](#docs-internals)   |
+| hissa qo‘shmoqchi bo‘lsangiz                                             | [Hissa qo‘shish](CONTRIBUTING.md)                                  | [25 ta hujjat](#docs-project)     |
+| aktivlar haqidagi qaydlarni izlayotgan bo‘lsangiz                        | [Bayroq ikonkalari](docs/assets/flags/README.md)                   | [1 ta hujjat](#docs-records)      |
+
+<a id="docs-start"></a>
+
+### Agar siz OmniRoute’dan endi foydalanayotgan bo‘lsangiz
+
+O‘rnating, birinchi provayderni ulang va boshqaruv paneli bilan tanishing. Mavzu: **Ishni boshlash**.
+
+| Hujjat                                                                        | <img width="2000" height="0" alt=""> U nimaga javob beradi                                                        | Fayl                                       |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Hujjatlar indeksi](docs/README.md)                                           | Maqsadlar bo‘yicha guruhlangan butun hujjatlar to‘plamining navigatsiya qilinadigan indeksi                       | `docs/README.md`                           |
+| [Tezkor boshlash qo‘llanmasi](docs/getting-started/QUICK-START.md)            | O‘rnatish, mos provayderni ulash va IDE’ni OmniRoute’ga yo‘naltirish                                              | `docs/getting-started/QUICK-START.md`      |
+| [Provayderlar qo‘llanmasi](docs/getting-started/PROVIDERS-GUIDE.md)           | Provayder nima va AI modellarini OmniRoute’ga qanday ulash mumkin                                                 | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Bepul tariflar qo‘llanmasi](docs/getting-started/FREE-TIERS-GUIDE.md)        | Provayderlarning bepul foydalanish imkoniyati qanday ishlashi va uni mas’uliyat bilan qanday birlashtirish mumkin | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Auto-Combo qo‘llanmasi](docs/getting-started/AUTO-COMBO-GUIDE.md)            | OmniRoute’ga har bir so‘rov uchun modelni tanlash imkonini berish bo‘yicha boshlang‘ich ma’lumot                  | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Veb-cookie provayderlari](docs/getting-started/WEB-COOKIE-GUIDE.md)          | API kaliti o‘rniga mavjud brauzer seansingiz orqali AI xizmatidan foydalanish                                     | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Mustaqil joylashtirish qo‘llanmasi](docs/getting-started/SELF_HOST_GUIDE.md) | Docker Compose yordamida besh daqiqada mustaqil joylashtirish                                                     | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Foydalanuvchi qo‘llanmasi](docs/guides/USER_GUIDE.md)                        | Provayderlar, kombinatsiyalar, CLI integratsiyasi va joylashtirish                                                | `docs/guides/USER_GUIDE.md`                |
+| [Sozlash qo‘llanmasi](docs/guides/SETUP_GUIDE.md)                             | Har bir o‘rnatish usuli, CLI vositasini sozlash, MCP/A2A sozlamalari va kutish vaqtini moslashtirish              | `docs/guides/SETUP_GUIDE.md`               |
+| [Imkoniyatlar galereyasi](docs/guides/FEATURES.md)                            | Boshqaruv panelining har bir bo‘limi bo‘yicha vizual sayohat                                                      | `docs/guides/FEATURES.md`                  |
+| [Tariflar](docs/guides/TIERS.md)                                              | Provayderlar yo‘naltirish uchun uchta iqtisodiy darajaga qanday guruhlanishi                                      | `docs/guides/TIERS.md`                     |
+| [Muammolarni bartaraf etish](docs/guides/TROUBLESHOOTING.md)                  | O‘rnatish haqidagi ogohlantirishlarni ham o‘z ichiga olgan keng tarqalgan muammolar va ularning yechimlari        | `docs/guides/TROUBLESHOOTING.md`           |
+| [O‘chirish qo‘llanmasi](docs/guides/UNINSTALL.md)                             | Har bir o‘rnatish usuli uchun to‘liq olib tashlash                                                                | `docs/guides/UNINSTALL.md`                 |
+
+<a id="docs-deploy"></a>
+
+### Agar serverni joylashtirayotgan yoki boshqarayotgan bo‘lsangiz
+
+OmniRoute’ni noutbuk, VPS, konteyner platformasi yoki telefonda ishga tushiring va uni sozlang. Mavzu: **Oʻrnatish, joylashtirish va sozlash**.
+
+| <img width="2000" height="0" alt=""> Hujjat                                   | Qaysi savolga javob beradi                                                                      | Fayl                                      |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker qoʻllanmasi](docs/guides/DOCKER_GUIDE.md)                             | Docker’ni ishga tushirish, Compose profillari, Caddy HTTPS, tunnellar va image teglari          | `docs/guides/DOCKER_GUIDE.md`             |
+| [Podman qoʻllanmasi](contrib/podman/README.md)                                | Podman compose va Quadlet systemd integratsiyasi, SELinux qaydlari                              | `contrib/podman/README.md`                |
+| [Headless Linux VPS toʻplami](contrib/vps/README.md)                          | Nashr qilingan server image’ini desktop’siz Linux VPS’da ishga tushirish                        | `contrib/vps/README.md`                   |
+| [Windows yordamchi vositalari](contrib/windows/README.md)                     | Windows manba checkout’idan OmniRoute’ni ishga tushirish uchun ikki marta bosiladigan skriptlar | `contrib/windows/README.md`               |
+| [VM’ga joylashtirish](docs/ops/VM_DEPLOYMENT_GUIDE.md)                        | VM + nginx + Cloudflare orqali boshidan oxirigacha joylashtirish                                | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io’ga joylashtirish](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                | Doimiy xotira bilan Fly.io’ga joylashtirish                                                     | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes’ga joylashtirish](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)        | k3s va k8s uchun Kustomize overlay’lari hamda Helm chart’i                                      | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Headless rejim](docs/guides/HEADLESS.md)                                     | Dashboard’siz faqat `/v1/*` proksisini ishga tushirish                                          | `docs/guides/HEADLESS.md`                 |
+| [Electron desktop qoʻllanmasi](docs/guides/ELECTRON_GUIDE.md)                 | Windows, macOS va Linux uchun desktop ilovasi                                                   | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron ilovasi manba kodi](electron/README.md)                             | Desktop wrapper qanday tuzilishi va paketlanishi                                                | `electron/README.md`                      |
+| [Termux qoʻllanmasi](docs/guides/TERMUX_GUIDE.md)                             | OmniRoute’ni Android’da headless server sifatida ishga tushirish                                | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA qoʻllanmasi](docs/guides/PWA_GUIDE.md)                                   | Dashboard’ni Progressive Web App sifatida oʻrnatish                                             | `docs/guides/PWA_GUIDE.md`                |
+| [Local Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)                   | Host’da ishlayotgan Ollama bilan OmniRoute’ni Docker’da ishga tushirish                         | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                     | Docker Model Runner’dan lokal provayder sifatida foydalanish                                    | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Brauzer orqali kirish konteyneri](docker/vnc-browser/README.md)              | Interaktiv veb-kirishni talab qiladigan provayderlar uchun izolyatsiyalangan brauzer            | `docker/vnc-browser/README.md`            |
+| [Masofaviy rejim](docs/guides/REMOTE-MODE.md)                                 | Scope’langan tokenlar yordamida noutbuk CLI’sidan masofaviy OmniRoute’ni boshqarish             | `docs/guides/REMOTE-MODE.md`              |
+| [Tunnellar qoʻllanmasi](docs/ops/TUNNELS_GUIDE.md)                            | Lokal serverni tunnellar orqali ommaga ochish                                                   | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis’ning production konfiguratsiyasi](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Keshlar, affinity va bir nechta instansiya sozlamalari uchun ixtiyoriy Redis                    | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Maʼlumotlar bazasi qoʻllanmasi](docs/ops/DATABASE_GUIDE.md)                  | Sxema, migratsiyalar va maʼlumotlar bazasi operatsiyalari                                       | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite runtime’i](docs/ops/SQLITE_RUNTIME.md)                                | SQLite drayveri ishga tushirish vaqtida qanday aniqlanishi                                      | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Muhit oʻzgaruvchilari](docs/reference/ENVIRONMENT.md)                        | Barcha `.env` oʻzgaruvchilari va ularning standart qiymatlari                                   | `docs/reference/ENVIRONMENT.md`           |
+| [Feature flag’lar](docs/reference/FEATURE_FLAGS.md)                           | Runtime almashtirgichlari va ularni qanday oʻzgartirish                                         | `docs/reference/FEATURE_FLAGS.md`         |
+| [Boshqaruv autentifikatsiyasi](docs/guides/MANAGEMENT-AUTH.md)                | Boshqaruv route’larini avtorizatsiya qila oladigan toʻrtta credential oilasi                    | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n qoʻllanmasi](docs/guides/I18N.md)                                       | 67 ta tilni qoʻllab-quvvatlash, tarjima jarayoni va RTL                                         | `docs/guides/I18N.md`                     |
+
+<a id="docs-routing"></a>
+
+### Agar soʻrovlar qanday yoʻnaltirilishini boshqarmoqchi boʻlsangiz
+
+Kombinatsiyalar, strategiyalar, fallback’lar va chidamlilikning uchta mexanizmi. Mavzu: **Routing, kombinatsiyalar va chidamlilik**.
+
+| <img width="2000" height="0" alt=""> Hujjat                                                         | U nimaga javob beradi                                                                                   | Fayl                                            |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Avto-kombinatsiya mexanizmi](docs/routing/AUTO-COMBO.md)                                           | Baholash omillari, strategiyalar, rejim to‘plamlari va o‘zini tiklash                                   | `docs/routing/AUTO-COMBO.md`                    |
+| [Obunaga ustuvor yo‘naltirish](docs/routing/SUBSCRIPTION_LADDER.md)                                 | Pulli ulanishlardan oldin tarifga kiritilgan ulanishlarni afzal ko‘rish                                 | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                                | Bepul ekani tasdiqlanmagan har qanday maqsadni rad etish                                                | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Kvotani taqsimlash mexanizmi](docs/routing/QUOTA_SHARE.md)                                         | Umumiy hisobning vaqtga asoslangan kvotasini kalitlar o‘rtasida taqsimlash                              | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-kalit ulanishi afzalligi](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)                       | Har bir loyihani zaxira ulanishi bilan o‘zining asosiy hisobiga yo‘naltirish                            | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Modellarni ko‘rsatishga ruxsat/taqiq ro‘yxati](docs/routing/MODEL_EXPOSURE_LIST.md)                | `/v1/models` e’lon qiladigan modellarni saralash                                                        | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Model intellekti](docs/routing/MODEL_INTELLIGENCE.md)                                              | Yo‘naltirishda ishlatiladigan ommaviy ELO sifat signali                                                 | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Mulohazalarga asoslangan yo‘naltirish](docs/routing/REASONING_ROUTING.md)                          | Mulohaza yuritish ehtiyojlariga ko‘ra yo‘naltiradigan qoidalar                                          | `docs/routing/REASONING_ROUTING.md`             |
+| [Mulohazalarni qayta ijro etish](docs/routing/REASONING_REPLAY.md)                                  | Keyingi murojaatlarda mulohaza mazmunini talab qiladigan provayderlarga qayta yuborish                  | `docs/routing/REASONING_REPLAY.md`              |
+| [Deterministik yo‘naltirish](docs/routing/DETERMINISTIC_ROUTING.md)                                 | O‘z serveringizda joylashtirilgan kirish nuqtasi uchun deterministik strategiyalar                      | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [O‘z serveringizda joylashtirilgan OpenAI kirish nuqtasi](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | `/v1/chat/completions` so‘rovlarini OpenAI bilan mos keluvchi o‘z serverlaringizga yo‘naltirish         | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Yaroqli bo‘sh navbatlar](docs/routing/EMPTY_TURNS.md)                                              | Ko‘rinadigan matnsiz yordamchi navbatlari qanday saqlanishi                                             | `docs/routing/EMPTY_TURNS.md`                   |
+| [Xaos rejimi](docs/guides/CHAOS-MODE.md)                                                            | Bitta vazifani bir vaqtning o‘zida bir nechta provayderga yuborish                                      | `docs/guides/CHAOS-MODE.md`                     |
+| [Fikrlash budjeti](docs/guides/THINKING_BUDGET.md)                                                  | Klientning fikrlash va mulohaza yuritish parametrlarini provayderlarga yuborish jarayonida qayta yozish | `docs/guides/THINKING_BUDGET.md`                |
+| [Barqarorlik bo‘yicha qo‘llanma](docs/architecture/RESILIENCE_GUIDE.md)                             | O‘chirgich, ulanishni sovitish va modelni bloklash                                                      | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Moslashuvchan yo‘naltirish](docs/architecture/ADAPTIVE_ROUTING.md)                                 | Yo‘naltirish hodisalari, sifat haqidagi fikr-mulohaza va tushuntiriluvchanlik                           | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Qabul qilish yo‘laklari](docs/architecture/admission-lanes.md)                                     | Ikki yo‘lak tizimi, har birini nima boshqarishi va ular qayerga hisobot berishi                         | `docs/architecture/admission-lanes.md`          |
+| [Yo‘naltirish siyosati](docs/OMNIROUTE_ROUTING_POLICY.md)                                           | Taqsimlash, holat, kvota va kechikish qoidalari qo‘llanadigan tartib                                    | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Provayderlar o‘rtasida uzatib yuborish](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | Qayta urinish qarorlaridan oldin xatolar qanday tasniflanishi                                           | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Taqsimlashni topshirish](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                                     | Taqsimlash va provayder kvotasi o‘rtasidagi farq                                                        | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+
+<a id="docs-usage"></a>
+
+### Agar sarf-xarajat va kvotani kuzatmoqchi bo‘lsangiz
+
+Xarajatlarni baholash, kvotani kuzatish, jamoa budjetlari va bepul tarif ma’lumotlari. Mavzu: **Foydalanish, kvota va xarajatlar**.
+
+| <img width="2000" height="0" alt=""> Hujjat                                                         | U nimaga javob beradi                                                                             | Fayl                                       |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Xarajat va sarfni kuzatish](docs/guides/COST_TRACKING.md)                                          | So‘rov xarajati qanday baholanishi, qayd etilishi va hisobot qilinishi                            | `docs/guides/COST_TRACKING.md`             |
+| [Foydalanish, kvota va sarf](docs/guides/USAGE_QUOTA_GUIDE.md)                                      | Foydalanish tahlili, kvota kartalari va har bir kalit uchun cheklovlar                            | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Jamoa xarajat markazlari](docs/guides/TEAM_COST_CENTERS.md)                                        | Umumiy budjetlar bilan kalitlarni bitta hisob-kitob egasi ostida guruhlash                        | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Kalit shablonlari](docs/guides/KEY-TEMPLATES.md)                                                   | API kaliti sozlamalarining qayta foydalaniladigan, maxfiy ma’lumotlarsiz nusxalari                | `docs/guides/KEY-TEMPLATES.md`             |
+| [Keshlangan kiritmalar haqida hisobot](docs/ops/CACHED_INPUT_REPORTING.md)                          | Keshdan o‘qilgan tokenlar tahlilda qanday ko‘rsatilishi                                           | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Kvota telemetriyasi](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                                            | Provayder kvotasi telemetriyasi va hisob-kitob o‘rtasidagi farq                                   | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Bepul darajalar va bepul tokenlar budjeti](docs/reference/FREE_TIERS.md)                           | E’lon qilingan kvotaga ega 26 ta havza va bepul foydalanish imkoniga ega katalogdagi 296 ta qator | `docs/reference/FREE_TIERS.md`             |
+| [Bepul provayderlar reytingi](docs/guides/FREE_PROVIDER_RANKINGS.md)                                | Arena ELO reytinglari va bepul provayderlar uchun haqiqiy trafikdagi ishonchlilik                 | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Monitoring va kuzatuvchanlik](docs/ops/MONITORING_GUIDE.md)                                        | Holat endpointlari, metrikalar va jurnallar                                                       | `docs/ops/MONITORING_GUIDE.md`             |
+| [Monitoring va xarajatlar bo‘limlari bo‘ylab navigatsiya](docs/architecture/MONITORING_SECTIONS.md) | Monitoring va xarajatlar sahifalarining tuzilishi                                                 | `docs/architecture/MONITORING_SECTIONS.md` |
+
+<a id="docs-providers"></a>
+
+### Agar ma’lum bir provayderni ulayotgan bo‘lsangiz
+
+Provayderlar katalogi va maxsus sozlashni talab qiladigan provayderlar uchun qo‘llanmalar. Mavzu: **Provayderlar**.
+
+| <img width="2000" height="0" alt=""> Hujjat                                    | Qaysi savolga javob beradi                                                                | Fayl                                               |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                     | Roʻyxatdan oʻtkazilgan har bir providerning generatsiya qilingan katalogi                 | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Olib tashlangan providerlar](docs/reference/REMOVED_PROVIDERS.md)             | Operatorining soʻroviga koʻra olib tashlangan providerlar                                 | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)         | JSON uchun xavfsiz provider imkoniyatlari manifesti                                       | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                           | Claude modellarini Claude Code akkaunti orqali taqdim etish                               | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Code setup tokeni](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)          | `claude setup-token` tokeni bilan ulanish                                                 | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                     | Autentifikatsiyadan oʻtgan claude.ai sessiyasi orqali OpenAI formatidagi soʻrovlar        | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                           | Codex Responses almashinuvlarini ChatGPT Web orqali yoʻnaltirish                          | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web doimiy CDP profili](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)    | Doimiy Chrome DevTools profilidan qayta foydalanish                                       | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server provideri](docs/guides/CODEX-APP-SERVER-PROVIDER.md)         | OpenAI Codexʼdan OmniRoute orqali foydalanishning ikki usuli                              | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                             | Eksperimental Copilot provideri va uning siyosatga oid cheklovlari                        | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                        | Microsoft 365 Copilot orqali OpenAI formatidagi soʻrovlar                                 | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API kaliti va CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)           | IDE sessiyasisiz Cursordan OmniRoute orqali foydalanish                                   | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Dockerʼdagi Cursor](docs/providers/CURSOR-DOCKER.md)                          | OmniRoute konteynerda ishlaganda Cursor providerini sozlash                               | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor tasvir generatsiyasi](docs/providers/CURSOR_IMAGE.md)                  | `/v1/images/generations` orqali Cursor rejasi tasvirlari                                  | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Dockerʼdagi Zed](docs/providers/ZED-DOCKER.md)                                | OmniRoute konteynerda ishlaganda Zed akkauntini import qilish                             | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravityʼni ishga tushirish](docs/guides/ANTIGRAVITY-ONBOARDING.md)        | Google One AI (Antigravity) akkauntlarini ulash                                           | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiroʼni sozlash](docs/guides/KIRO_SETUP.md)                                   | Kiro (AWSʼda joylashtirilgan kodlash yordamchisi) akkauntlarini qoʻshish                  | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                   | AgentRouterʼning Anthropicʼga mos relayʼini sozlash                                       | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba va Qwen oilalari](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)   | Alibaba va Qwen provider oilalari qanday ajratilgani                                      | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                             | ChatPlaygroundʼning Azure, LMSYS va Perplexity endpointlari orqali yoʻnaltirish           | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](docs/providers/DEMON_ROUTE.md)                                   | Tashqarida joylashtirilgan, OpenAIʼga mos gateway                                         | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                 | Chatni boshqariladigan MiniMax obuna gatewayʼi orqali yoʻnaltirish                        | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate va Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Free-LLM katalogidan qoʻshilgan chat providerlari                                         | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Build OAuth media](docs/providers/grok-cli-media.md)                     | Grok Build ulanishi orqali tasvirlar, video va nutq                                       | `docs/providers/grok-cli-media.md`                 |
+| [Grok tasvir generatsiyasi](docs/guides/GROK_IMAGES.md)                        | `/v1/images/generations` orqali Grok tasvirlari                                           | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode tasvir kiritishi](docs/ops/ZCODE_IMAGES.md)                             | ZCode executor uchun native tasvir bloklari                                               | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                             | Haqiqiy Claude Code runtime'ini OmniRoute'ning Anthropic endpointi orqali ishga tushirish | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal native API'lari](docs/integrations/FAL_NATIVE.md)                         | Ixtiyoriy fal multimodal model API'lari                                                   | `docs/integrations/FAL_NATIVE.md`                  |
+| [Maxsus JSON API tugunlari](docs/guides/CUSTOM_JSON_API.md)                    | OpenAI formatida ishlamaydigan JSON endpointlarini ulash                                  | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Provayderlarni CSV yoki JSON'dan import qilish](docs/providers/CSV-IMPORT.md) | Bitta fayldan ko‘plab API-key ulanishlarini yaratish                                      | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync kengaytmasi](docs/guides/SESSION-SYNC-EXTENSION.md)      | Veb-provayder sessiyalarini sinxron saqlash                                               | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync kengaytmasi manba kodi](contrib/session-sync/README.md)          | Sessiya cookie'larini sinxronlaydigan Chrome kengaytmasi va loopback ko‘prigi             | `contrib/session-sync/README.md`                   |
+| [Maxsus modelni tekshirish](docs/guides/MODEL-VALIDATION.md)                   | Model qo‘shishdan oldin `omniroute models test-add` buyrug‘idan foydalanish               | `docs/guides/MODEL-VALIDATION.md`                  |
+
+<a id="docs-compression"></a>
+
+### Tokenlarni tejash yoki kontekst qo‘shishni istasangiz
+
+Promptni siqish mexanizmlari, kontekst manbalari va doimiy xotira. Mavzu: **Siqish, kontekst va xotira**.
+
+| <img width="2000" height="0" alt=""> Hujjat                                       | Qaysi savolga javob beradi                                                      | Fayl                                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Siqish bo‘yicha qo‘llanma](docs/compression/COMPRESSION_GUIDE.md)                | Rejimlar, triggerlar va proaktiv siqish pipeline'i                              | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Siqish mexanizmlari](docs/compression/COMPRESSION_ENGINES.md)                    | Mexanizm kontraktlari, qatlamli pipeline'lar va dashboard/API/MCP interfeyslari | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK siqishi](docs/compression/RTK_COMPRESSION.md)                                | Buyruq chiqishini siqish, filtrlar va xom chiqishni tiklash                     | `docs/compression/RTK_COMPRESSION.md`            |
+| [Siqish qoidalari formati](docs/compression/COMPRESSION_RULES_FORMAT.md)          | Caveman va RTK uchun JSON qoidalar to‘plami sxemalari                           | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Siqish til paketlari](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)            | Tillarni aniqlash va Caveman qoidalar to‘plamini yaratish                       | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Siqishni kengaytirish](docs/compression/EXTENDING_COMPRESSION.md)                | Pipeline'ga o‘zingizning mexanizmingiz yoki bosqichingizni qo‘shish             | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Delegatsiya qilingan kontekstni tahrirlash](docs/compression/CONTEXT_EDITING.md) | Faqat Claude uchun kontekst boshqaruvini Anthropic'ga delegatsiya qilish        | `docs/compression/CONTEXT_EDITING.md`            |
+| [Xotira](docs/frameworks/MEMORY.md)                                               | FTS5 va vektorlar yordamida doimiy suhbat xotirasi                              | `docs/frameworks/MEMORY.md`                      |
+| [Mahalliy korpus konteksti](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | Tasdiqlangan bitta matnli fayllar katalogini kontekst sifatida taqdim etish     | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion konteksti](docs/frameworks/NOTION_CONTEXT.md)                             | Notion ish maydonidan kontekst manbasi sifatida foydalanish                     | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian konteksti](docs/frameworks/OBSIDIAN_CONTEXT.md)                         | Obsidian omboridan kontekst manbasi sifatida foydalanish                        | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+
+<a id="docs-cli"></a>
+
+### Kodlash vositasi yoki omniroute CLI'dan foydalansangiz
+
+Kodlash CLI'lari va muharrirlarini sozlang hamda `omniroute` buyrug‘idan foydalaning. Mavzu: **CLI vositalari va kodlash agentlari**.
+
+| <img width="2000" height="0" alt=""> Hujjat                              | Nimaga javob beradi                                                                     | Fayl                                          |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                      | Har bir qoʻllab-quvvatlanadigan vosita uchun `setup-*`, `configure` va `run`            | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools reference](docs/reference/CLI-TOOLS.md)                       | Kod yozish CLI dasturlari va muharrirlar uchun har bir vositaga oid sozlash eslatmalari | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude Code configuration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | Claude Codeʼni mahalliy yoki masofaviy OmniRouteʼga yoʻnaltirish                        | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI configuration](docs/guides/CODEX-CLI-CONFIGURATION.md)        | Codex CLIʼdan OmniRouteʼni backend sifatida foydalanish                                 | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode integration](docs/frameworks/OPENCODE.md)                      | OpenCode OmniRoute katalogini qanday oʻqishi                                            | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                  | `@omniroute/opencode-plugin-v2`ni oʻrnatish va sozlash                                  | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 package](@omniroute/opencode-plugin-v2/README.md)    | OpenCode v2 plagini uchun paket README fayli                                            | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin package](@omniroute/opencode-plugin/README.md)          | OpenCode v1 plagini uchun paket README fayli                                            | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider package](@omniroute/opencode-provider/README.md)      | OpenCode uchun eski konfiguratsiya generatori                                           | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode session identity](docs/reference/OPENCODE-SESSION-IDENTITY.md) | OpenCode suhbat identifikatorlarini sessiyalar davomida qanday saqlashi                 | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)      | VS Codeʼning mahalliy Copilot Chat tanlagichidagi OmniRoute modellari                   | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Companion](docs/guides/CLI-COMPANION.md)                            | CLI uchun faqat nusxalashga moʻljallangan boshqaruv paneli hamrohi                      | `docs/guides/CLI-COMPANION.md`                |
+| [CLI model catalog](docs/guides/CLI-MANUAL-MODELS.md)                    | Katalogni oʻqish va CLI orqali model metamaʼlumotlarini qoʻlda boshqarish               | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI launch contracts](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | CLI identifikatorlari, ishga tushirish va konfiguratsiya uchun umumiy manifest          | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI smoke tests](docs/guides/CLI-SMOKE-TESTS.md)                        | Oʻrnatilgan kod yozish CLI dasturlari uchun izolyatsiyalangan harness                   | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI configuration previews](docs/security/CLI-CONFIGURATION.md)         | Konfiguratsiya koʻrib chiqishlari va yozishlariga qanday ruxsat berilishi               | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI machine-ID token](docs/security/CLI_TOKEN.md)                       | CLI buyruqlari mahalliy boshqaruv APIʼsida qanday autentifikatsiyadan oʻtishi           | `docs/security/CLI_TOKEN.md`                  |
+
+<a id="docs-api"></a>
+
+### Agar API asosida dastur yaratayotgan boʻlsangiz
+
+HTTP API, OpenAPI, MCP, A2A, ACP va bulut agentlari. Mavzu: **APIʼlar va agent protokollari**.
+
+| <img width="2000" height="0" alt=""> Hujjat                                  | U nimaga javob beradi                                                      | Fayl                                       |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------ |
+| [API maʼlumotnomasi](docs/reference/API_REFERENCE.md)                        | Ommaviy `/v1` interfeysi va eng ko‘p ishlatiladigan boshqaruv endpointlari | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI spetsifikatsiyasi](docs/openapi.yaml)                               | Mashina o‘qiy oladigan OpenAPI 3.1 spetsifikatsiyasi                       | `docs/openapi.yaml`                        |
+| [OpenAI bilan moslik](docs/reference/OPENAI_COMPATIBILITY.md)                | `/v1` dagi OpenAI shaklidagi mijoz APIʼsi                                  | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Embeddings qo‘llanmasi](docs/reference/EMBEDDINGS.md)                       | `POST /v1/embeddings` uchun operator qaydlari                              | `docs/reference/EMBEDDINGS.md`             |
+| [Tezkor boshlash kod namunalari](examples/quickstart/README.md)              | Nusxalab joylashtirishga tayyor Python, Node.js, PHP va cURL skriptlari    | `examples/quickstart/README.md`            |
+| [Relay backend strategiyasi](docs/reference/RELAY_BACKEND_STRATEGY.md)       | `/api/v1/relay/chat/completions` uchun uchta relay rejimi                  | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Relay muammolarini bartaraf etish](docs/reference/RELAY_TROUBLESHOOTING.md) | Vercel, Deno va Cloudflare relay muammolari                                | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP Server qo‘llanmasi](docs/frameworks/MCP-SERVER.md)                      | O‘rnatish, transportlar va 110 ta vosita maʼlumotnomasi                    | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server READMEʼsi](open-sse/mcp-server/README.md)                        | 110 ta MCP vositasi, IDE konfiguratsiyalari, Python/TS/Go mijozlari        | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                        | Hujjatni Markdownʼga aylantiruvchi MCP server integratsiyasi               | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Integratsiyalar indeksi](docs/integrations/README.md)                       | OmniRoute bilan integratsiyalashadigan tashqi xizmatlar va vositalar       | `docs/integrations/README.md`              |
+| [A2A Server qo‘llanmasi](docs/frameworks/A2A-SERVER.md)                      | Agent kartasi, vazifalar, ko‘nikmalar va oqimli uzatish                    | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A Server READMEʼsi](src/lib/a2a/README.md)                                | JSON-RPC 2.0 protokoli, ko‘nikmalar va vazifalarni boshqarish              | `src/lib/a2a/README.md`                    |
+| [Agent protokollari qo‘llanmasi](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)   | A2A, ACP yoki bulut agentlaridan qachon foydalanish kerak                  | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                                | Agent Client Protocol reyestri va CLI ishga tushirgichlari                 | `docs/frameworks/ACP.md`                   |
+| [Bulut agentlari](docs/frameworks/CLOUD_AGENT.md)                            | Codex Cloud, Cursor, Devin va Julesʼni orkestratsiya qilish                | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                | IDE agentlarining HTTPS trafigini OmniRoute orqali qayta yo‘naltirish      | `docs/frameworks/AGENTBRIDGE.md`           |
+
+<a id="docs-extend"></a>
+
+### Agar OmniRouteʼni kengaytirmoqchi yoki uning trafigini kuzatmoqchi bo‘lsangiz
+
+Plaginlar, ko‘nikmalar, o‘rnatilgan xizmatlar, webhooklar, eksportlar va studiyalar. Mavzu: **Kengaytirish va kuzatish**.
+
+| <img width="2000" height="0" alt=""> Hujjat                      | Qaysi savolga javob beradi                                               | Fayl                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------- |
+| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)      | Mustaqil server plaginlari va ularni o‘rnatish usuli                     | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI Plugin System](docs/frameworks/PLUGINS.md)                  | `omniroute` CLIʼni `omniroute-cmd-*` plaginlari bilan kengaytirish       | `docs/frameworks/PLUGINS.md`             |
+| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                      | Plagin API ma’lumotnomasi                                                | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse plagini namunasi](examples/plugins/langfuse/README.md) | Har bir yo‘naltirilgan yakunlanish uchun Langfuse treyslarini yuborish   | `examples/plugins/langfuse/README.md`    |
+| [Skills Framework](docs/frameworks/SKILLS.md)                    | Modellar va operatorlar uchun qayta foydalaniladigan imkoniyatlar        | `docs/frameworks/SKILLS.md`              |
+| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)          | Agentlarga OmniRoute’dan foydalanishni o‘rgatuvchi SKILL.md fayllari     | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)        | OmniRoute o‘rnatadigan va nazorat qiladigan yonma-yon vositalar          | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Router backends](docs/architecture/ROUTER_BACKENDS.md)          | Native, Bifrost, CLIProxy va boshqa backendlar uchun shartnoma           | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                          | Platforma hodisalaridagi HTTP webhook’lar                                | `docs/frameworks/WEBHOOKS.md`            |
+| [Log Export](docs/frameworks/LOG-EXPORT.md)                      | Qo‘ng‘iroqlar jurnallarini analitika omborlariga uzluksiz eksport qilish | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                | Yo‘naltirish va model sifatini taqqoslash                                | `docs/frameworks/EVALS.md`               |
+| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)        | LLM’larni hisobga oluvchi HTTPS trafik tuzatuvchisi                      | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)        | Boshqaruv panelidagi playground                                          | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)    | Bitta studiodagi veb-qidiruv va ma’lumot olish provayderlari             | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                | Ixtiyoriy yoqiladigan, imzolangan bepul modellar katalogi qatlami        | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                  | Mahalliy XP, seriyalar va yetakchilar jadvali                            | `docs/frameworks/GAMIFICATION.md`        |
+
+<a id="docs-network"></a>
+
+### Agar yuqori oqim trafigini proksi serverlar orqali yo‘naltirsangiz
+
+Chiquvchi proksi serverlar, proksi hovuzlari va chiqish nazorati. Mavzu: **Proksi serverlar va tarmoq**.
+
+| <img width="2000" height="0" alt=""> Hujjat                         | Qaysi savolga javob beradi                                                   | Fayl                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------ |
+| [Proxy Guide](docs/ops/PROXY_GUIDE.md)                              | Yuqori oqim trafigi uchun HTTP, HTTPS va SOCKS5 proksi serverlari            | `docs/ops/PROXY_GUIDE.md`            |
+| [Named bulk proxy import](docs/ops/PROXY_BULK_IMPORT.md)            | Bir vaqtning o‘zida ko‘plab nomlangan proksi serverlarni joylashtirish       | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Proxy payload traffic](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | Har bir proksi bo‘yicha yuklash va yuklab olish ma’lumotlari hisoblagichlari | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Local proxy-core configuration](docs/routing/PROXY_CORE_CONFIG.md) | Obunadan mahalliy core konfiguratsiyasini yaratish                           | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)              | Saralangan bepul proksi hovuzi va uning APIʼsi                               | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP family policy](docs/security/EGRESS_POLICY.md)           | Har bir proksi uchun IPv4 yoki IPv6ʼni majburlash                            | `docs/security/EGRESS_POLICY.md`     |
+
+<a id="docs-security"></a>
+
+### Agar xavfsizlikni ko‘rib chiqayotgan bo‘lsangiz
+
+Autentifikatsiya, himoya choralari, mustahkamlash va ta’minot zanjiri. Mavzu: **Xavfsizlik va muvofiqlik**.
+
+| <img width="2000" height="0" alt=""> Hujjat                                    | Qaysi savolga javob beradi                                                          | Fayl                                      |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Xavfsizlik siyosati](SECURITY.md)                                             | Zaifliklar haqida xabar berish va qo‘llab-quvvatlanadigan versiyalar                | `SECURITY.md`                             |
+| [Himoya choralari](docs/security/GUARDRAILS.md)                                | PII, prompt-injection va modallik himoya choralari                                  | `docs/security/GUARDRAILS.md`             |
+| [Inference autentifikatsiyasi holati](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` va inference endpointlari qanday himoyalanishi                         | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Avtorizatsiya qo‘llanmasi](docs/architecture/AUTHZ_GUIDE.md)                  | Marshrutni hisobga oluvchi, yopilish holatida rad etuvchi avtorizatsiya pipeline’i  | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Marshrut himoyasi darajalari](docs/security/ROUTE_GUARD_TIERS.md)             | Boshqaruv marshrutlari uchun uchta himoya darajasi                                  | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                     | Client API uchun Microsoft Entra ID tokenlari                                       | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                                  | Qaysi brauzer origin’lari javoblarni o‘qishi mumkin                                 | `docs/security/CORS.md`                   |
+| [Muvofiqlik va audit](docs/security/COMPLIANCE.md)                             | Ma’muriy va provayder amallari uchun audit yozuvlari                                | `docs/security/COMPLIANCE.md`             |
+| [Yashirinlik qo‘llanmasi](docs/security/STEALTH_GUIDE.md)                      | TLS va header fingerprint’larini boshqarish                                         | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)                    | Proksi sozlamalarini e’tiborsiz qoldiradigan CLI’lar uchun shaffof trafikni ushlash | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Ban aniqlash](docs/security/BAN_DETECTION.md)                                 | Upstream xatolaridan akkaunt bloklanganini aniqlash                                 | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                            | agentrouter upstream’dagi kalit so‘zlarga asoslangan kontent filtri                 | `docs/security/AGENTROUTER_WAF.md`        |
+| [Xatolarni sanitizatsiya qilish](docs/security/ERROR_SANITIZATION.md)          | Stack trace’lar javoblarga tushib qolishining oldini olish                          | `docs/security/ERROR_SANITIZATION.md`     |
+| [Ommaviy credential’lar](docs/security/PUBLIC_CREDS.md)                        | Ommaviy upstream OAuth qiymatlari qanday joylashtirilishi                           | `docs/security/PUBLIC_CREDS.md`           |
+| [Ta’minot zanjiri](docs/security/SUPPLY_CHAIN.md)                              | npm va Docker uchun kelib chiqish hamda yaxlitlik himoya tekshiruvlari              | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev topilmalari](docs/security/SOCKET_DEV_FINDINGS.md)                 | Ta’minot zanjiri topilmalari bo‘yicha maintainer tasdig‘i                           | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS xavfsizlik bazaviy darajasi](docs/security/LTS_SECURITY_BASELINE.md)      | v3.9.x LTS liniyasi uchun xavfsizlikka tayyorgarlik                                 | `docs/security/LTS_SECURITY_BASELINE.md`  |
+
+<a id="docs-internals"></a>
+
+### Agar kodni tushunmoqchi bo‘lsangiz
+
+Tizim qanday tuzilgani va uni qanday o‘zgartirish mumkinligi. Mavzu: **Arxitektura va ichki tuzilma**.
+
+| <img width="2000" height="0" alt=""> Hujjat                                    | Qaysi savolga javob beradi                                               | Fayl                                                |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------- |
+| [Arxitektura](docs/architecture/ARCHITECTURE.md)                               | Tizim arxitekturasi, ma’lumotlar oqimi va ichki tuzilma                  | `docs/architecture/ARCHITECTURE.md`                 |
+| [Kod bazasi hujjatlari](docs/architecture/CODEBASE_DOCUMENTATION.md)           | Repozitoriyda nimalar mavjudligining bosqichma-bosqich ko‘rib chiqilishi | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Repozitoriy xaritasi](docs/architecture/REPOSITORY_MAP.md)                    | Kodning har bir qismi qayerda joylashgani                                | `docs/architecture/REPOSITORY_MAP.md`               |
+| [open-sse arxitekturasi](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)             | Oqim uzatish mexanizmi ish maydoni                                       | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [O‘zgartirish ssenariylari](docs/architecture/MODIFICATION_SCENARIOS.md)       | Odatdagi o‘zgartirishlar uchun bosqichma-bosqich retseptlar              | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Dizayn tizimi](docs/architecture/DESIGN_SYSTEM.md)                            | Vizual identifikatsiya va vendor qilingan UI to‘plami                    | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [Persistence chegarasi ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/` ortidagi plaginli persistence                              | `docs/architecture/persistence-backend-boundary.md` |
+| [Klaster bo‘yicha qarorlar](docs/architecture/cluster-decisions.md)            | Ixtiyoriy sidecar profillari bo‘yicha taklif                             | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute va muqobillar](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)        | Boshqa ochiq manbali router’lar bilan funksional taqqoslash              | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Diagrammalar](docs/diagrams/README.md)                                        | Mermaid manbalari va eksport qilingan SVG’lar                            | `docs/diagrams/README.md`                           |
+
+<a id="docs-project"></a>
+
+### Agar hissa qo‘shmoqchi bo‘lsangiz
+
+Ishlar loyihaga qanday kiritilishi va relizlar qanday tayyorlanishi. Mavzu: **Hissa qo‘shish, sifat va relizlar**.
+
+| <img width="2000" height="0" alt=""> Hujjat                                   | U nimaga javob beradi                                                               | Fayl                                             |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Hissa qo‘shish](CONTRIBUTING.md)                                             | Ishlab chiqish muhiti sozlamalari va yo‘riqnomalar                                  | `CONTRIBUTING.md`                                |
+| [Xulq-atvor kodeksi](CODE_OF_CONDUCT.md)                                      | Hissa qo‘shuvchilar kelishuvi                                                       | `CODE_OF_CONDUCT.md`                             |
+| [O‘zgarishlar jurnali](CHANGELOG.md)                                          | Versiyalar bo‘yicha relizlar tarixi                                                 | `CHANGELOG.md`                                   |
+| [Yo‘l xaritasi](ROADMAP.md)                                                   | v3.9.0 LTS va undan keyingi rejalashtirilgan bosqichlar                             | `ROADMAP.md`                                     |
+| [Ishlab chiquvchi muhiti](docs/DEVELOPER-ENVIRONMENT.md)                      | Ishlab chiqish vaqtida lokal `.env` xatti-harakati va maxfiy ma’lumotlar            | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Hissa qo‘shishning oltin yo‘li](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)        | PR uchun eng kichik ishonchli ishlab chiqish sikli                                  | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Branchlash va reliz modeli](docs/ops/BRANCHING_MODEL.md)                     | PRlar qayerga yo‘naltirilishi va `main` hamda teglar nimani anglatishi              | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Worktree izolyatsiyasi](docs/ops/WORKTREE_ISOLATION.md)                      | Har bir vazifa uchun bittadan worktree va branch                                    | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Qat’iy qoidalar](docs/ops/HARD_RULES_DETAIL.md)                              | Loyihaning qat’iy qoidalari to‘liq matni va asoslari                                | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [main uchun branch himoyasi](docs/ops/BRANCH_PROTECTION_MAIN.md)              | Talab qilinadigan himoya sozlamalari                                                | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                          | Loyihaning o‘z merge navbati                                                        | `docs/ops/OMNI_QUEUE.md`                         |
+| [Merge train qo‘llanmasi](docs/ops/MERGE_TRAIN.md)                            | Merge navbati va qo‘lda merge-train bajarish tartibi                                | `docs/ops/MERGE_TRAIN.md`                        |
+| [Relay integratsiya navbati](docs/ops/RELAY_INTEGRATION_QUEUE.md)             | Oldindan tuzilgan integratsiyalar uchun ixtiyoriy navbat qoidasi                    | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Sifat darvozalari](docs/architecture/QUALITY_GATES.md)                       | Har bir CI sifat darvozasi                                                          | `docs/architecture/QUALITY_GATES.md`             |
+| [Sifat darvozasi qo‘llanmasi](docs/ops/QUALITY_GATE_PLAYBOOK.md)              | Darvozalar tizimini baholash va takrorlash bo‘yicha qo‘llanma                       | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Sifat dalillari shartnomasi](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Relizni qabul qilish hisobotining versiyalangan formati                             | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Qamrov rejasi](docs/ops/COVERAGE_PLAN.md)                                    | Test qamrovi strategiyasi                                                           | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Build ogohlantirishlari](docs/ops/BUILD_WARNINGS.md)                         | Kutiladigan build ogohlantirishlari va Bun bilan bog‘liq muammolarni bartaraf etish | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Reliz tekshiruv ro‘yxati](docs/ops/RELEASE_CHECKLIST.md)                     | Relizdan oldingi tekshirish bosqichlari                                             | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                    | Navbat va reliz branchini yashil holatda saqlash                                    | `docs/ops/RELEASE_GREEN.md`                      |
+| [Reliz strategiyasi](docs/ops/RELEASE_STRATEGY.md)                            | LTS yo‘nalishi, kanallar va yorliqlar                                               | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                | v3.8.59 yakunidagi texnik xizmat ko‘rsatuvchining qarorlar tekshiruv ro‘yxati       | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Unumdorlik bazaviy ko‘rsatkichi](docs/ops/PERF_BASELINE.md)                  | LTS yo‘nalishi uchun qayta ishlab bo‘ladigan unumdorlik bazaviy ko‘rsatkichi        | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologatsiya to‘plami](docs/ops/HOMOLOGATION.md)                            | Haqiqiy muhitda E2E tekshiruvi                                                      | `docs/ops/HOMOLOGATION.md`                       |
+| [Runner box amaliyotlari](docs/ops/RUNNER_BOX.md)                             | O‘z serverida joylashtirilgan CI runner amaliyotlari                                | `docs/ops/RUNNER_BOX.md`                         |
+
+<a id="docs-records"></a>
+
+### Agar asset qaydlarini izlayotgan bo‘lsangiz
+
+`docs/` ichida saqlanadigan tasvir assetlari haqidagi qaydlar. Mavzu: **Ishchi yozuvlar**.
+
+| Hujjat                                           | <img width="2000" height="0" alt=""> U nimaga javob beradi | Fayl                          |
+| ------------------------------------------------ | ---------------------------------------------------------- | ----------------------------- |
+| [Bayroq ikonkalari](docs/assets/flags/README.md) | Til tanlagichda ishlatiladigan mamlakat bayroqlari         | `docs/assets/flags/README.md` |
 
 <br/>
 
-## 📖 Hujjatlar
-
-</div>
-
-### 📘 Ishni boshlash
-
-<table>
-  <tr><th align="left">Hujjat</th><th align="left">Tavsif</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/USER_GUIDE.md">Foydalanuvchi qoʻllanmasi</a></b></td><td>Providerlar, kombinatsiyalar, CLI integratsiyasi, deploy qilish</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/SETUP_GUIDE.md">Sozlash qoʻllanmasi</a></b></td><td>Oʻrnatish usullarining toʻliq tavsifi, CLI vositalari konfiguratsiyasi, protokolni sozlash, timeoutni moslash</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/CLI-TOOLS.md">CLI vositalari qoʻllanmasi</a></b></td><td>Claude Code, Codex, Cursor, Cline, OpenClaw, Kilo, Copilot uchun har bir vosita boʻyicha sozlash</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/REMOTE-MODE.md">Masofaviy rejim</a></b></td><td>Cheklangan kirish tokenlari orqali noutbukdagi CLI yordamida masofaviy OmniRoute (VPS) ni boshqarish</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/CLAUDE-CODE-CONFIGURATION.md">Claude Code konfiguratsiyasi</a></b></td><td>Claude Codeʼni <code>launch</code> va har bir model uchun profillar yordamida OmniRouteʼga (mahalliy/masofaviy) ulash</td></tr>
-  <tr><td nowrap><b><a href="README.md#-quick-start">Tezkor boshlash</a></b></td><td>3 bosqichda oʻrnatish → ulanish → sozlash</td></tr>
-</table>
-
-### 🔧 Operatsiyalar va deploy qilish
-
-<table>
-  <tr><th align="left">Hujjat</th><th align="left">Tavsif</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/DOCKER_GUIDE.md">Docker qoʻllanmasi</a></b></td><td>Dockerʼni ishga tushirish, Compose profillari, Caddy HTTPS, tunnellar, image teglari</td></tr>
-  <tr><td nowrap><b><a href="contrib/podman/README.md">Podman qoʻllanmasi</a></b></td><td>Quadlet systemd integratsiyasi, podman-compose, SELinux</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/VM_DEPLOYMENT_GUIDE.md">VMʼga deploy qilish</a></b></td><td>Toʻliq qoʻllanma: VM + nginx + Cloudflareʼni sozlash</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md">Fly.ioʼga deploy qilish</a></b></td><td>Doimiy xotira bilan Fly.ioʼga deploy qilish</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/TERMUX_GUIDE.md">Termux qoʻllanmasi</a></b></td><td>OmniRouteʼni Androidʼda Termux orqali ishga tushirish</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/PWA_GUIDE.md">PWA qoʻllanmasi</a></b></td><td>Progressiv veb-ilovani oʻrnatish, keshlash, arxitektura</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/UNINSTALL.md">Oʻchirish qoʻllanmasi</a></b></td><td>Barcha oʻrnatish usullari uchun toza oʻchirish</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/ENVIRONMENT.md">Muhit konfiguratsiyasi</a></b></td><td><code>.env</code> oʻzgaruvchilari va havolalarining toʻliq tavsifi</td></tr>
-</table>
-
-### 🧠 Imkoniyatlar va arxitektura
-
-<table>
-  <tr><th align="left">Hujjat</th><th align="left">Tavsif</th></tr>
-  <tr><td nowrap><b><a href="docs/architecture/ARCHITECTURE.md">Arxitektura</a></b></td><td>Tizim arxitekturasi, maʼlumotlar oqimi va ichki mexanizmlar</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_GUIDE.md">Siqish qoʻllanmasi</a></b></td><td>7 variantli pipeline: off / lite / standard / aggressive / ultra / RTK / stacked</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/RTK_COMPRESSION.md">RTK siqishi</a></b></td><td>Buyruq chiqishini siqish, filtrlar, ishonch, tekshirish, xom chiqishni tiklash</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_ENGINES.md">Siqish mexanizmlari</a></b></td><td>Caveman, RTK, stacked pipelineʼlar, dashboard/API/MCP interfeyslari</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_RULES_FORMAT.md">Siqish qoidalari formati</a></b></td><td>Caveman va RTK filtrlari uchun JSON qoidalar toʻplami sxemalari</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_LANGUAGE_PACKS.md">Siqish tillari toʻplamlari</a></b></td><td>Tillarni aniqlash va Caveman qoidalar toʻplamini yaratish</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/RESILIENCE_GUIDE.md">Barqarorlik qoʻllanmasi</a></b></td><td>Oʻchirgichlar, kutish davrlari, navbat, anti-thundering herd, TLS spoofing</td></tr>
-  <tr><td nowrap><b><a href="docs/routing/AUTO-COMBO.md">Auto-Combo mexanizmi</a></b></td><td>16 omilli baholash, rejim toʻplamlari, oʻzini oʻzi tiklash</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/PROXY_GUIDE.md">Proxy qoʻllanmasi</a></b></td><td>3 darajali proxy tizimi, 1proxy marketplace, registr CRUD amallari</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/FREE_TIERS.md">Bepul tariflar</a></b></td><td>Birlashtirilgan katalog: hujjatlashtirilgan 34 ta takroriy pool / kataloglashtirilgan 465 ta bepul tarif yozuvi</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/FEATURES.md">Imkoniyatlar galereyasi</a></b></td><td>Skrinshotlar bilan vizual dashboard boʻylab sayohat</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/CODEBASE_DOCUMENTATION.md">Kod bazasi hujjatlari</a></b></td><td>Yangi boshlovchilar uchun kod bazasi boʻylab qoʻllanma</td></tr>
-</table>
-
-### 🤖 Protokollar va APIʼlar
-
-<table>
-  <tr><th align="left">Hujjat</th><th align="left">Tavsif</th></tr>
-  <tr><td nowrap><b><a href="docs/reference/API_REFERENCE.md">API maʼlumotnomasi</a></b></td><td>Barcha endpointlar misollar bilan</td></tr>
-  <tr><td nowrap><b><a href="docs/openapi.yaml">OpenAPI spetsifikatsiyasi</a></b></td><td>OpenAPI 3.0 spetsifikatsiyasi</td></tr>
-  <tr><td nowrap><b><a href="open-sse/mcp-server/README.md">MCP serveri</a></b></td><td>110 ta MCP vositasi, IDE konfiguratsiyalari, Python/TS/Go mijozlari</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/MCP-SERVER.md">MCP serveri qoʻllanmasi</a></b></td><td>MCPʼni oʻrnatish, transportlar va vositalar maʼlumotnomasi</td></tr>
-  <tr><td nowrap><b><a href="src/lib/a2a/README.md">A2A serveri</a></b></td><td>JSON-RPC 2.0 protokoli, koʻnikmalar, oqimli uzatish, vazifalarni boshqarish</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/A2A-SERVER.md">A2A serveri qoʻllanmasi</a></b></td><td>A2A agent kartasi, vazifalar, koʻnikmalar va oqimli uzatish</td></tr>
-</table>
-
-### 📋 Loyiha va sifat
-
-<table>
-  <tr><th align="left">Hujjat</th><th align="left">Tavsif</th></tr>
-  <tr><td nowrap><b><a href="CONTRIBUTING.md">Hissa qoʻshish</a></b></td><td>Ishlab chiqish muhiti sozlamalari va yoʻriqnomalar</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/BRANCHING_MODEL.md">Tarmoqlash va relizlar modeli</a></b></td><td>PRlar qayerga yoʻnaltirilishi (<code>release/*</code>), <code>main</code> va teglar nimani anglatishi</td></tr>
-  <tr><td nowrap><b><a href="CHANGELOG.md">Oʻzgarishlar jurnali</a></b></td><td>Har bir versiya boʻyicha toʻliq relizlar tarixi</td></tr>
-  <tr><td nowrap><b><a href="SECURITY.md">Xavfsizlik siyosati</a></b></td><td>Zaifliklar haqida xabar berish va xavfsizlik amaliyotlari</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/I18N.md">i18n qoʻllanmasi</a></b></td><td>67 tilni qoʻllab-quvvatlash, tarjima jarayoni, RTL</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/RELEASE_CHECKLIST.md">Reliz nazorat roʻyxati</a></b></td><td>Relizdan oldingi tekshiruv bosqichlari</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/COVERAGE_PLAN.md">Qamrov rejasi</a></b></td><td>8,400 dan ortiq kuzatiladigan test fayllaridagi 60,000 dan ortiq statik test deklaratsiyalari uchun test qamrovi strategiyasi</td></tr>
-</table>
-
 <br/>
 
 <div align="center">
 
-# ⭐ Eng faol hissa qoʻshuvchilar
+# Eng faol hissa qo‘shuvchilar
 
-> OmniRoute ishtiyoqli ochiq kodli hamjamiyat tomonidan shakllantirilmoqda. Bu shaxslar loyihaning sifati, barqarorligi va qamroviga bevosita taʼsir koʻrsatadigan ajoyib hissalarni qoʻshdilar. **Rahmat.**
+> OmniRoute fidoyi ochiq manbali hamjamiyat tomonidan shakllantiriladi. Bu insonlar loyihaning sifati, barqarorligi va qamroviga bevosita ta’sir ko‘rsatadigan ajoyib hissalarni qo‘shdilar. **Rahmat.**
 
-### Birlashtirilgan pull requestlar boʻyicha tashqi hissa qoʻshuvchilar
+### Birlashtirilgan pull requestlar bo‘yicha tashqi ishtirokchilar
 
 <table>
-  <tr><th align="center">Oʻrin</th><th align="left">Hissa qoʻshuvchi</th><th align="center">Birlashtirilgan PRlar</th><th align="right">~Oʻzgartirilgan qatorlar</th></tr>
-  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">418</td><td align="right">25,367,739</td></tr>
-  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">295</td><td align="right">13,557,796</td></tr>
+  <tr><th align="center">O‘rin</th><th align="left">Ishtirokchi</th><th align="center">Birlashtirilgan PRlar</th><th align="right">~O‘zgartirilgan qatorlar</th></tr>
+  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
+  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
-  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">198</td><td align="right">3,570,623</td></tr>
-  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">190</td><td align="right">411,243</td></tr>
+  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
+  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
   <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
-  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">123</td><td align="right">500,065</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">88</td><td align="right">230,872</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">85</td><td align="right">2,849,623</td></tr>
-  <tr><td align="center">12</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>
+  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
+  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Roʻyxat 2026-11-03 03:01:19 UTC va <code>release/v3.8.53</code> dagi joriy <code>05bc048d6c</code> holat bilan tuzildi. Sahifalangan GitHub GraphQL roʻyxati 9,947 ta birlashtirilgan PRni oʻz ichiga oladi: 4,130 tasi repozitoriy egasi tomonidan, 240 tasi Dependabot tomonidan, 6 tasi boshqa botlar/ilovalar tomonidan va <b>883 nafar turli hissa qoʻshuvchidan 5,571 ta tashqi PR</b>. “Oʻzgartirilgan qatorlar” GitHub qoʻshishlari + oʻchirishlari boʻlib, generatsiya qilingan fayllar, lockfilelar, kataloglar, tarjimalar va hujjatlarni ham oʻz ichiga oladi; bu mualliflik qilingan LOC emas, balki oʻzgarishlar hajmidir. 53 ta PR GitHub difflarida 500,000 qatordan ortiq oʻzgarish borligini bildiradi (masalan, bitta provayder qoʻshilgan #13399 PRida 2,347 ta oʻzgartirilgan fayl koʻrsatilgan), bu yuqoridagi ayrim jami qiymatlarni oshirib yuboradi. Bir xil natijaga ega ishtirokchilar birgalikda reytinglanadi.</sub>
+<sub>Ro‘yxat 2026-11-16 15:55:12 UTC da <code>release/v3.8.54</code> versiyasida tuzildi va 2026-11-17 00:12 UTC da keyinroq birlashtirilganlar uchun qayta tekshirildi. Sahifalarga ajratilgan GitHub GraphQL ro‘yxati 10,685 ta birlashtirilgan PRni o‘z ichiga oladi: 4,399 tasi repozitoriy egasiga, 249 tasi Dependabot’ga, 6 tasi boshqa botlar/ilovalarga tegishli, <b>6,031 tasi esa 922 nafar alohida ishtirokchidan kelgan tashqi PRlar</b>. “O‘zgartirilgan qatorlar” — GitHub’dagi qo‘shilgan qatorlar + o‘chirilgan qatorlar soni bo‘lib, ushbu jadvalda hisobga olingan har bir PR uchun 2026-11-17 kuni o‘qilgan; unga generatsiya qilingan fayllar, lock fayllari, kataloglar, tarjimalar va hujjatlar ham kiradi — bu mualliflik qilingan LOC emas, balki o‘zgarishlar hajmidir. Ushbu jadvaldagi 2,716 ta PRning 46 tasi GitHub diff’larida 500,000 qatordan ortiq o‘zgarish haqida xabar beradi (masalan, bitta provayder qo‘shilgan #13399 PRida 2,347 ta o‘zgartirilgan fayl ko‘rsatilgan), bu yuqoridagi ayrim jami ko‘rsatkichlarni oshirib yuboradi. Teng natijalar bir xil o‘rin bilan ko‘rsatilgan.</sub>
 
-### GitHubga tegishli commitlar
+### GitHub tomonidan bog‘langan kommitlar
 
 <table>
   <tr>
@@ -1448,42 +1838,42 @@ Dashboardʼsiz, headless runtime uchun Dockerʼning `base` profilidan (yuqoriga 
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
         <b>Dizzle</b>
       </a><br/>
-      <sub>🥇 GitHub tomonidan qayd etilgan 418 ta kommit</sub>
+      <sub>🥇 GitHubga tegishli 429 ta commit</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
-        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Bob.Hou"/><br/>
-        <b>Bob.Hou</b>
+        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
+        <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 GitHub tomonidan qayd etilgan 294 ta kommit</sub>
+      <sub>🥈 GitHubga tegishli 345 ta commit</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 GitHub tomonidan qayd etilgan 229 ta kommit</sub>
+      <sub>🥉 GitHubga tegishli 230 ta commit</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>🏅 GitHub tomonidan qayd etilgan 222 ta kommit</sub>
+      <sub>🏅 GitHubga tegishli 222 ta commit</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 GitHub tomonidan qayd etilgan 202 ta kommit</sub>
+      <sub>🏅 GitHubga tegishli 202 ta commit</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 GitHub tomonidan qayd etilgan 134 ta kommit</sub>
+      <sub>🏅 GitHubga tegishli 137 ta commit</sub>
     </td>
   </tr>
   <tr>
@@ -1492,49 +1882,93 @@ Dashboardʼsiz, headless runtime uchun Dockerʼning `base` profilidan (yuqoriga 
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
         <b>Ravi Tharuma</b>
       </a><br/>
-      <sub>🏅 GitHub tomonidan qayd etilgan 126 ta kommit</sub>
+      <sub>🏅 GitHubga tegishli 128 ta commit</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
         <b>Markus Hartung</b>
       </a><br/>
-      <sub>🏅 GitHub tomonidan qayd etilgan 115 ta kommit</sub>
+      <sub>🏅 GitHubga tegishli 117 ta commit</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
         <b>Randi</b>
       </a><br/>
-      <sub>🏅 GitHub tomonidan qayd etilgan 108 ta kommit</sub>
+      <sub>🏅 GitHubga tegishli 108 ta commit</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xiaoyaner0201">
+        <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
+        <b>小妍儿</b>
+      </a><br/>
+      <sub>🏅 GitHubga tegishli 75 ta commit</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
         <b>Chris</b>
       </a><br/>
-      <sub>🏅 GitHub tomonidan qayd etilgan 70 ta kommit</sub>
+      <sub>🏅 GitHubga tegishli 70 ta commit</sub>
     </td>
+    <td align="center" width="160">
+      <a href="https://github.com/serenity-X">
+        <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
+        <b>serenity</b>
+      </a><br/>
+      <sub>🏅 GitHubga tegishli 69 ta commit</sub>
+    </td>
+  </tr>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/jonlwheat2-gif">
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 GitHub tomonidan qayd etilgan 68 ta kommit</sub>
+      <sub>🏅 GitHubga tegishli 68 ta commit</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 GitHub tomonidan qayd etilgan 68 ta kommit</sub>
+      <sub>🏅 GitHubga tegishli 68 ta commit</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/zen0bit">
+        <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
+        <b>zenobit</b>
+      </a><br/>
+      <sub>🏅 GitHubga tegishli 62 ta commit</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xz-dev">
+        <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
+        <b>Xiangzhe</b>
+      </a><br/>
+      <sub>🏅 GitHubga tegishli 51 ta commit</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/woodsonl">
+        <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
+        <b>Lance Woodson</b>
+      </a><br/>
+      <sub>🏅 GitHubga tegishli 49 ta commit</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/Bl0ck154">
+        <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
+        <b>Bl0ck</b>
+      </a><br/>
+      <sub>🏅 GitHubga tegishli 49 ta commit</sub>
     </td>
   </tr>
 </table>
 
-<sub>2026-11-03 02:09:16 UTC da qayta tekshirildi: GitHub tomonidan qayd etilgan kommitlar repozitoriyning Contributors API interfeysi orqali <code>release/v3.8.53</code> standart tarmog‘i uchun taqdim etildi. API 903 ta identifikatorni qaytardi (429 ta foydalanuvchi, 2 ta bot, 472 ta anonim); ushbu jadvalda texnik xizmat ko‘rsatuvchi, botlar va anonim identifikatorlar chiqarib tashlangan hamda tanlovdagi teng natijalar saqlab qolingan. U yuqoridagi birlashtirilgan PR reytingidan ham, quyidagi Git metama’lumotlari ro‘yxatidan ham alohidadir.</sub>
+<sub>2026-11-17 00:12:50 UTC da qayta tekshirildi: GitHubga tegishli commitlar repozitoriy Contributors API tomonidan <code>release/v3.8.54</code> standart tarmog‘i uchun qayd etilgan. API 944 ta identifikatorni qaytardi (430 ta foydalanuvchi, 2 ta bot, 512 ta anonim); ushbu jadvalda texnik xizmat ko‘rsatuvchi, botlar va anonim identifikatorlar chiqarib tashlangan hamda teng natijalar saqlab qolingan. U yuqoridagi birlashtirilgan PR reytingidan ham, quyidagi Git metama’lumotlari ro‘yxatidan ham farq qiladi.</sub>
 
-> 🙏 Ushbu hissa qo‘shuvchilarning funksiyalari, xatolarni tuzatishlari va infratuzilmadagi yaxshilanishlari OmniRoute’ni ishonchli va imkoniyatlarga boy qiladigan **asosiy qism**dir. Har bir pull request, har bir test holati va har bir i18n tarjima fayli muhim. Ochiq manbali dasturiy ta’minot ular kabi insonlar tomonidan yaratiladi.
+> 🙏 Ushbu hissa qoʻshuvchilarning funksiyalari, xatolarni tuzatishlari va infratuzilmani yaxshilashlari OmniRoute’ni ishonchli va imkoniyatlarga boy qiladigan narsalarning **asosiy qismidir**. Har bir pull request, har bir test holati va har bir i18n tarjima fayli muhim. Ochiq manba bunday insonlar tomonidan yaratiladi.
 
 </div>
 
@@ -1542,21 +1976,14 @@ Dashboardʼsiz, headless runtime uchun Dockerʼning `base` profilidan (yuqoriga 
 
 <br/>
 
-## 💖 Homiylar
+## Homiylar
 
 <div align="center">
 
-OmniRoute loyihasini o‘z mablag‘lari hisobidan moliyalashtirayotgan insonlarga chin yurakdan minnatdorchilik bildiramiz — har bir hissa loyihaning bepul, mustaqil va rivojlanishda davom etishini ta’minlaydi.
+OmniRoute’ni oʻz mablagʻlari hisobidan moliyalashtirayotgan insonlarga chin dildan tashakkur — har bir hissa loyihani bepul, mustaqil va rivojlanishda davom etishiga yordam beradi.
 
 <table>
   <tr>
-    <td align="center" width="160">
-      <a href="https://github.com/drewbitt">
-        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
-        <b>Andrew</b>
-      </a><br/>
-      <sub>💛 Faol oylik homiy</sub>
-    </td>
     <td align="center" width="160">
       <a href="https://github.com/psylligent">
         <img src="https://github.com/psylligent.png?size=140" width="72" style="border-radius:50%" alt="Vlad I"/><br/>
@@ -1572,71 +1999,97 @@ OmniRoute loyihasini o‘z mablag‘lari hisobidan moliyalashtirayotgan insonlar
       <sub>💛 Faol oylik homiy</sub>
     </td>
     <td align="center" width="160">
+      <a href="https://github.com/lak-is-law">
+        <img src="https://github.com/lak-is-law.png?size=140" width="72" style="border-radius:50%" alt="Lakshya Agarwal"/><br/>
+        <b>Lakshya Agarwal</b>
+      </a><br/>
+      <sub>💛 Faol bir martalik homiy</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/rafacpti23">
+        <img src="https://github.com/rafacpti23.png?size=140" width="72" style="border-radius:50%" alt="Rafa Martins"/><br/>
+        <b>Rafa Martins</b>
+      </a><br/>
+      <sub>💛 Faol bir martalik homiy</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/drewbitt">
+        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
+        <b>Andrew</b>
+      </a><br/>
+      <sub>💛 Avvalgi oylik qoʻllab-quvvatlovchi</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="160">
       <a href="https://github.com/Guilsc">
         <img src="https://github.com/Guilsc.png?size=140" width="72" style="border-radius:50%" alt="Guilherme Costa"/><br/>
         <b>Guilherme Costa</b>
       </a><br/>
-      <sub>💛 Faol bir martalik homiy</sub>
+      <sub>💛 Avvalgi bir martalik qoʻllab-quvvatlovchi</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/TheVingance">
         <img src="https://github.com/TheVingance.png?size=140" width="72" style="border-radius:50%" alt="Henrique Triches Iurkiv"/><br/>
         <b>Henrique Iurkiv</b>
       </a><br/>
-      <sub>💛 Faol bir martalik homiy</sub>
+      <sub>💛 Avvalgi bir martalik qoʻllab-quvvatlovchi</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/somesh-ghaturle">
         <img src="https://github.com/somesh-ghaturle.png?size=140" width="72" style="border-radius:50%" alt="Somesh Ghaturle"/><br/>
         <b>Somesh Ghaturle</b>
       </a><br/>
-      <sub>💛 Faol bir martalik homiy</sub>
+      <sub>💛 Avvalgi bir martalik qoʻllab-quvvatlovchi</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="160">
       <a href="https://github.com/Kolonie-AI">
         <img src="https://github.com/Kolonie-AI.png?size=140" width="72" style="border-radius:50%" alt="Kolonie AI"/><br/>
         <b>Kolonie AI</b>
       </a><br/>
-      <sub>💛 Avvalgi bir martalik qo‘llab-quvvatlovchi</sub>
+      <sub>💛 Avvalgi bir martalik qoʻllab-quvvatlovchi</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/igormorais123">
         <img src="https://github.com/igormorais123.png?size=140" width="72" style="border-radius:50%" alt="Professor Igor Morais Vasconcelos"/><br/>
         <b>Prof. Igor Morais</b>
       </a><br/>
-      <sub>💛 Avvalgi bir martalik qo‘llab-quvvatlovchi</sub>
+      <sub>💛 Avvalgi bir martalik qoʻllab-quvvatlovchi</sub>
     </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/PixmaNts">
         <img src="https://github.com/PixmaNts.png?size=140" width="72" style="border-radius:50%" alt="Pixma"/><br/>
         <b>Pixma</b>
       </a><br/>
-      <sub>💛 Avvalgi bir martalik qo‘llab-quvvatlovchi</sub>
+      <sub>💛 Avvalgi bir martalik qoʻllab-quvvatlovchi</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png?size=140" width="72" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>💛 Avvalgi bir martalik qo‘llab-quvvatlovchi</sub>
+      <sub>💛 Avvalgi bir martalik qoʻllab-quvvatlovchi</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/longtao77">
         <img src="https://github.com/longtao77.png?size=140" width="72" style="border-radius:50%" alt="longtao"/><br/>
         <b>longtao</b>
       </a><br/>
-      <sub>💛 Avvalgi bir martalik qo‘llab-quvvatlovchi</sub>
+      <sub>💛 Avvalgi bir martalik qoʻllab-quvvatlovchi</sub>
     </td>
   </tr>
 </table>
 
-<sub>… va maxfiy qolishni afzal ko‘rgan boshqalar 💛</sub>
+<sub>… va maxfiy qolishni afzal koʻradigan boshqa insonlar 💛</sub>
 
-<sub>Ommaviy GitHub Sponsors ma’lumotlari 2026-10-18 kuni GitHub Sponsors GraphQL API orqali qayta tekshirildi: jami 14 ta homiylikdan 11 tasi ommaviy (6 tasi faol, 5 tasi avvalgi). Yuqoridagi faol belgilar GitHub’ning <code>isActive</code> holati asosida belgilanadi; avvalgi ommaviy bir martalik qo‘llab-quvvatlovchilarga minnatdorchilik bildirishda davom etiladi, maxfiy homiylar esa anonimligicha qoladi. Ko-fi, Buy Me a Coffee, Liberapay, PIX va kriptovalyutadagi xayriyalar ommaviy homiylik qaydiga ega bo‘lmagani sababli ro‘yxatga kiritilmagan.</sub>
+<sub>Ommaviy GitHub Sponsors homiyliklari 2026-11-17 kuni GitHub Sponsors GraphQL API orqali qayta tasdiqlandi: jami 17 ta homiylikdan 13 tasi ommaviy (4 tasi faol, 9 tasi avvalgi). Yuqoridagi faol yorliqlarni GitHub’ning <code>isActive</code> holati belgilaydi; avvalgi ommaviy bir martalik qoʻllab-quvvatlovchilarga minnatdorchilik bildirishda davom etamiz, maxfiy homiylar esa anonimligicha qoladi. Ko-fi, Buy Me a Coffee, Liberapay, PIX va kriptovalyuta xayriyalari roʻyxatga kiritilmagan, chunki ular uchun ommaviy homiylik qaydi mavjud emas.</sub>
 
-<b><a href="https://github.com/sponsors/diegosouzapw">💖 Homiy bo‘ling →</a></b> — har bir dollar OmniRoute’ning bepul va mustaqil bo‘lib qolishiga yordam beradi.
+<b><a href="https://github.com/sponsors/diegosouzapw">💖 Homiy boʻling →</a></b> — har bir dollar OmniRoute’ni bepul va mustaqil saqlashga yordam beradi.
 
 </div>
 
@@ -1644,29 +2097,29 @@ OmniRoute loyihasini o‘z mablag‘lari hisobidan moliyalashtirayotgan insonlar
 
 <div align="center">
 
-## 👥 1,000+ hissa qoʻshuvchilar
+## 1 200 dan ortiq hissa qoʻshuvchilar
 
 </div>
 
-[![Contributors](https://contrib.rocks/image?repo=diegosouzapw/OmniRoute&max=1074&columns=20&anon=1)](https://github.com/diegosouzapw/OmniRoute/graphs/contributors)
+[![Hissa qoʻshuvchilar](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
-<sub>2026-11-02 kuni faol <code>release/v3.8.53</code> versiyasining <code>1c7135e0fb</code> commitida (7,972 ta commit) tekshirildi: <b>1,074 ta normallashtirilgan inson Git identifikatori</b> — 759 tasi commit muallifi sifatida (shu jumladan, loyihani qoʻllab-quvvatlovchi) va 315 tasi faqat aniq <code>Co-authored-by</code> treylerlarida koʻrinadi. Ushbu roʻyxatga olishda <code>.mailmap</code> qoʻllanadi, elektron pochta manzillari katta-kichik harflardan qatʼi nazar taqqoslanadi, raqamli va oddiy GitHub noreply manzillari faqat ular bir xil handleʼni ifodalaganda birlashtiriladi, 29 ta bot/agent/xizmat/placeholder identifikatori chiqarib tashlanadi va oddiy elektron pochta manzillari faqat ko‘rsatilgan nomlari mos kelgani uchun birlashtirilmaydi. 2026-08-24 kungi tekshiruvda 639 ta ko‘rsatilgan; ushbu usulni o‘sha tekshiruvning bazaviy <code>ac02c5b42f</code> commitida qayta qo‘llash 619 ta natija berdi, shuning uchun o‘sish usulning yumshatilgani emas, balki yangi hissa qo‘shuvchilar hisobiga yuz bergan.</sub>
+<sub>2026-11-17 kuni <code>release/v3.8.54</code> commit <code>a9539085bd</code> da tekshirildi (13 520 ta commit, toʻliq tarix): <b>1 317 ta normallashtirilgan inson Git identifikatori</b> — 943 tasi commit muallifi sifatida (jumladan, texnik xizmat koʻrsatuvchi) ko‘rinadi va 374 tasi faqat aniq <code>Co-authored-by</code> treylerlarida mavjud. Hisoblashda <code>.mailmap</code> qoʻllanadi, e-pochta manzillari registrga bogʻliq boʻlmagan holda taqqoslanadi, raqamli va oddiy GitHub noreply manzillari faqat ular bir xil handleʼni ifodalagan taqdirda birlashtiriladi, 138 ta bot/agent/xizmat/joylashtiruvchi identifikatorlar hamda e-pochta manzili boʻlmagan treyler qiymatlari chiqarib tashlanadi va oddiy e-pochta manzillari faqat koʻrsatiladigan nomlari mos kelgani uchun birlashtirilmaydi. Avvalgi koʻrsatkich (<code>1c7135e0fb</code> da 1 074 ta) ushbu commitning 12 041 ta commitidan faqat 7 972 tasi mavjud boʻlgan tarix asosida oʻlchangan; <code>1c7135e0fb</code> ning toʻliq tarixida ushbu usulni qayta qoʻllash 1 235 ta natija beradi, shuning uchun oʻshandan beri koʻpayish usulning yumshatilgani emas, balki yangi hissa qoʻshuvchilar hisobiga yuz bergan. Yuqoridagi rasm GitHub Contributors APIʼdan olingan (944 ta identifikator) va Git hisoblagichiga qaraganda kamroq yuzni koʻrsatadi.</sub>
 
 ### Qanday hissa qoʻshish mumkin
 
-1. Repozitoriyani fork qiling
-2. **Faol** `release/vX.Y.Z` versiyasining soʻnggi commitidan (`main`dan emas) branch yarating — [Branch yaratish va reliz modeli](docs/ops/BRANCHING_MODEL.md) ga qarang
-3. Funksiyangiz uchun branch yarating (`git checkout -b feat/amazing-feature`)
+1. Repozitoriyni fork qiling
+2. **Faol** `release/vX.Y.Z` uchidan ( `main` dan emas) shoxcha yarating — [Branching & Release Model](docs/ops/BRANCHING_MODEL.md) ga qarang
+3. Funksional shoxchangizni yarating (`git checkout -b feat/amazing-feature`)
 4. Oʻzgarishlaringizni commit qiling (`git commit -m 'feat: add amazing feature'`)
-5. Branchga yuboring (`git push origin feat/amazing-feature`)
-6. **base = shu `release/vX.Y.Z` branchi** bilan Pull Request oching
+5. Shoxchaga yuboring (`git push origin feat/amazing-feature`)
+6. **base = oʻsha `release/vX.Y.Z` shoxchasi** boʻlgan Pull Request oching
 
-Batafsil koʻrsatmalar uchun [CONTRIBUTING.md](CONTRIBUTING.md) ga qarang.
+Batafsil yoʻriqnomalar uchun [CONTRIBUTING.md](CONTRIBUTING.md) ga qarang.
 
 ### Yangi versiyani chiqarish
 
 ```bash
-# Reliz yarating — npm publish avtomatik ravishda bajariladi
+# Versiyani chiqaring — npm publish avtomatik ravishda amalga oshiriladi
 VERSION=x.y.z
 gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 ```
@@ -1675,21 +2128,23 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <div align="center">
 
-## 📊 Yulduzlar
+## Yulduzlar
 
-<a href="https://www.star-history.com/?repos=diegosouzapw%2FOmniRoute&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=cheaper-inference%2FOmniRoute&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&theme=dark&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <img alt="Yulduzlar tarixi diagrammasi" src="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
+   <img alt="Yulduzlar tarixi grafigi" src="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
  </picture>
 </a>
+
+</div>
 
 <br/>
 
 <div align="center">
 
-## 🌍 StarMapper
+## StarMapper
 
 <a href="https://starmapper.bruniaux.com/diegosouzapw/omniroute">
   <picture>
@@ -1702,128 +2157,124 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
-<div align="center">
+## Minnatdorchilik
 
-## 🙏 Minnatdorchilik
+OmniRoute buyuk loyihalar yelkasida turibdi. U **[9router](https://github.com/decolua/9router)** loyihasining fork’i va Go’da yozilgan **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** loyihasining TypeScript porti sifatida boshlangan — shundan so‘ng quyida keltirilgan har bir quyi tizim undan avval yo‘l ochgan ochiq kodli loyihadan ilhom oldi. Ularning har biri OmniRoute’ning muayyan qismini shakllantirdi. Bu — barchasiga bildirgan minnatdorchiligimiz. 🙏
 
-</div>
+> ⭐ yulduzlar soni GitHub REST API orqali 2026-yil 16-noyabrda tasdiqlangan — borib, bu loyihalarga yulduzcha bering. Ko‘rsatilgan sonlar muayyan sanaga tegishli aniq nusxa bo‘lib, tabiiy ravishda o‘zgaradi. O‘sha sanada GrokBridge HTTP 404 qaytardi; unga berilgan havola saqlab qolindi.
 
-OmniRoute buyuk loyihalar yelkasida qurilgan. U **[9router](https://github.com/decolua/9router)** loyihasining fork’i va Go tilida yozilgan **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** loyihasining TypeScript porti sifatida boshlangan — shundan so‘ng quyida keltirilgan har bir quyi tizimga undan avval yo‘l ochgan ochiq kodli loyiha ilhom berdi. Ularning har biri OmniRoute’ning muayyan qismini shakllantirdi. Bu — barchasiga bildirayotgan minnatdorchiligimiz. 🙏
-
-> ⭐ yulduzlar soni GitHub REST API orqali 2026-yil 3-noyabrda tekshirildi — bu loyihalarga yulduzcha qo‘yib qo‘ying. Ko‘rsatilgan sonlar aniq sana bo‘yicha olingan holat bo‘lib, tabiiy ravishda o‘zgarib turadi.
-
-### 🧬 Kelib chiqish va shlyuz
+### Kelib chiqish va gateway
 
 <table>
-  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRoute’ga qanday ilhom berdi</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">31,861</td><td>Ushbu fork asos qilib qurilgan original loyiha — bu yerda multimodal API’lar va to‘liq TypeScript qayta yozuvi bilan kengaytirilgan.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">57,329</td><td>Ushbu JavaScript / TypeScript portiga ilhom bergan Go tilidagi implementatsiya.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">62,580</td><td>Ommaviy narxlash ma’lumotlar to‘plami xarajatlarni kuzatish sinxronizatsiyamizni ta’minlaydigan va provayderlarni normallashtirish modeli marshrutlashimizga asos bo‘lgan AI shlyuzi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,435</td><td>Vendored ChatGPT Web → Codex Responses ko‘prigiga moslashtirilgan MIT manbasi, jumladan brauzer sessiyasi, javoblarni ramkalash, foydalanish va veb-qidiruv adapterlari.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">65,966</td><td>Oqimni tiklash, fikrlashsiz taxalluslar, zaxira veb-qidiruvi, sirpanma oyna limitlari, loglarni tahrirlash va mustahkamlangan ishga tushirish oqimlariga ko‘chirilgan andozalar.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">347</td><td>Cursor Composer vosita tanlovi, chiqish cheklovlari va vositani tasdiqlash andozalari native Cursor executor’iga moslashtirildi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">561</td><td>Yangi kirish va refresh-token rotatsiyasi andozalari Codex OAuth’ni qayta autentifikatsiya qilishga ko‘chirildi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">562</td><td>Claude Code bilan mos transformatsiya standartlari va billing-header xatti-harakati OmniRoute’ning konfiguratsiyaga asoslangan ko‘prigiga umumlashtirildi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>Uning Grok model mapping’lari, soxta-TypeError Statsig generatori, so‘rov va qurilma standartlari hamda NDJSON javob protsessori OmniRoute’ning Grok Web executor’iga sezilarli darajada moslashtirildi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">707</td><td>grok2api-merged ortidagi asosiy tranzitiv kod manbasi; uning model, header, payload, Statsig va protsessor implementatsiyalari Grok Web kelib chiqishida saqlab qolingan.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,874</td><td>TQZHR va grok2api-merged orqali davom etgan Grok payload va qurilma standartlari, Statsig generatori hamda <code>result.response</code> protsessorining asosidagi MIT manbasi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Proxy-pool qatlamining manbasi sifatida grok2api-merged tomonidan ko‘rsatilgan tranzitiv manba; OmniRoute ushbu kelib chiqish haqidagi eslatmani saqlab qoladi, biroq chegaralangan Grok Web executor’ida proxy-pool portini da’vo qilmaydi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">52</td><td>Uning cookie orqali autentifikatsiyalangan Grok proxy’si va <code>result.response.token</code> oqim andozasi OmniRoute’ning Grok Web transportiga asos bo‘ldi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">5</td><td>Uning original Grok Web implementatsiyasi HTTP/brauzer upstream dizaynini o‘rganishda foydalanildi; uning bevosita HTTP yo‘li GrokProxy’dan kelib chiqqani sababli mustaqil kod porti da’vo qilinmaydi.</td></tr>
+  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRoute’ga bergan ilhomi</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">32,509</td><td>Ushbu fork asos qilib qurilgan dastlabki loyiha — bu yerda multi-modal API’lar va to‘liq TypeScript qayta yozuvi bilan kengaytirilgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">58,717</td><td>Ushbu JavaScript / TypeScript portiga ilhom bergan Go implementatsiyasi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">63,346</td><td>Ommaviy narxlar ma’lumotlar to‘plami xarajatlarni kuzatish sinxronlashuvimizni ta’minlaydigan va provayderlarni normallashtirish modeli marshrutlashimizga asos bo‘lgan AI gateway.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,747</td><td>Vendored ChatGPT Web → Codex Responses bridge’iga moslashtirilgan MIT manbasi; bunga brauzer sessiyasi, javoblarni ramkalash, foydalanish va web-qidiruv adapterlari ham kiradi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">70,769</td><td>Oqimni tiklash, no-thinking alias’lar, zaxira web-qidiruvi, sirpanuvchi oyna limitlari, loglarni redaktalash va mustahkamlangan ishga tushirish oqimlariga ko‘chirilgan andozalar.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">350</td><td>Cursor Composer’dagi vosita tanlovi, chiqish cheklovi va vositani tasdiqlash andozalari native Cursor executor’iga moslashtirilgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">565</td><td>Yangi kirish va refresh-token rotatsiyasi andozalari Codex OAuth qayta autentifikatsiyasiga ko‘chirilgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">563</td><td>Claude Code bilan mos transformatsiya standartlari va billing-header xatti-harakati OmniRoute’ning konfiguratsiyaga asoslangan bridge’ida umumlashtirilgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>Uning Grok model mapping’lari, soxta-TypeError Statsig generatori, so‘rov va qurilma standartlari hamda NDJSON javob protsessori OmniRoute’ning Grok Web executor’iga sezilarli darajada moslashtirilgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">703</td><td>grok2api-merged ortidagi asosiy tranzitiv kod manbasi; uning model, header, payload, Statsig va protsessor implementatsiyalari Grok Web kelib chiqish zanjirida saqlab qolingan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,902</td><td>TQZHR va grok2api-merged orqali o‘tgan Grok payload va qurilma standartlari, Statsig generatori hamda <code>result.response</code> protsessorining asosidagi MIT manbasi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>grok2api-merged o‘zining proxy-pool qatlami uchun ushbu tranzitiv manbaga havola beradi; OmniRoute bu kelib chiqish qaydini saqlaydi, ammo chegaralangan Grok Web executor’ida proxy-pool porti mavjudligini da’vo qilmaydi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">53</td><td>Uning cookie orqali autentifikatsiyalangan Grok proxy’si va <code>result.response.token</code> oqimli uzatish andozasi OmniRoute’ning Grok Web transportiga asos bo‘lgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>Grok Web’ning dastlabki implementatsiyasi uning HTTP/brauzer upstream dizaynini o‘rganishda foydalanilgan; uning bevosita HTTP yo‘li GrokProxy’dan kelib chiqadi, shu sababli alohida kod porti da’vo qilinmaydi.</td></tr>
 </table>
 
-### 🗜️ Kontekst va tokenlarni siqish — mexanizmlar
+### Kontekst va tokenlarni siqish — engine’lar
 
 <table>
-  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRoute’ni qanday ilhomlantirdi</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">116,957</td><td>Virusli “why use many token when few token do trick” loyihasi — uning g‘orodamcha so‘zlash falsafasi standart siqish rejimimiz va 30 dan ortiq to‘ldiruvchi/kondensatsiya qoidalarimiz asosini tashkil etadi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">85,350</td><td>Buyruq chiqishlarini yuqori unumdorlikda siqish — RTK dvigatelimiz, JSON filtri DSL’i, xom chiqishni tiklash va RTK → Caveman zanjirli pipeline’imizga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">78,672</td><td>Qaytariladigan kontekst siqishi (SmartCrusher) — <code>headroom</code> dvigatelimiz va <code>ccr</code> qayta olish markeri andozasiga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,797</td><td>Prompt siqish bo‘yicha tadqiqotlar (LLMLingua / LLMLingua-2) — asinxron, kodga xavfsiz, xatoda ochiq ishlaydigan <code>llmlingua</code> dvigatelimizga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/atjsh/llmlingua-2-js">llmlingua-2-js</a></b></td><td align="center">33</td><td>LLMLingua dvigatelimiz uchun worker-thread backend sifatida ishlatiladigan JS/ONNX porti (MobileBERT / XLM-RoBERTa).</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">50</td><td>PT-BR tokenlarini siqish — pt-BR til paketimizni quvvatlaydi: Braziliya portugal tili grammatikasiga moslashtirilgan pleonazmni kamaytirish va to‘ldiruvchilarni olib tashlash.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">182,929</td><td>Virusli “dangasa katta dasturchi” YAGNI-koder ko‘nikmasi — <b>less-code</b> Output Style’imizga ilhom berdi: Caveman’ning qisqa bayonotiga chiqish o‘qi bo‘yicha tengdosh bo‘lgan, _yaratilgan_ kodni kamaytiradigan eng kichik ishlaydigan o‘zgarishni yo‘naltirish.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">59,838</td><td>Uning avval harakatga yo‘naltirilgan, ADHD uchun qulay javob uslubi OmniRoute’ning besh tildagi ixcham chiqish uslubiga moslashtirildi.</td></tr>
+  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">U OmniRoute uchun qanday ilhom manbai bo‘lgan</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">120,680</td><td>Virusdek tarqalgan «ko‘p token ishlatish nega, kam token ishni qilsa» loyihasi — uning g‘or odami uslubidagi falsafasi standart siqish rejimimiz va 30 dan ortiq ortiqcha so‘zlarni olib tashlash/qisqartirish qoidalariga asos bo‘lgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">86,744</td><td>Buyruq chiqishini yuqori unumdorlikda siqish — RTK mexanizmimiz, JSON filtrlash DSL’i, xom chiqishni tiklash va ketma-ket RTK → Caveman konveyeriga ilhom bergan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">79,813</td><td>Qaytariladigan kontekst siqishi (SmartCrusher) — <code>headroom</code> mexanizmimiz va <code>ccr</code> olish-marker andozasiga ilhom bergan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,823</td><td>Promptlarni siqish bo‘yicha tadqiqot (LLMLingua / LLMLingua-2) — asinxron, kod uchun xavfsiz va xatolik yuz bersa asl holatga qaytuvchi <code>llmlingua</code> mexanizmimizga ilhom bergan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/atjsh/llmlingua-2-js">llmlingua-2-js</a></b></td><td align="center">33</td><td>LLMLingua mexanizmimiz uchun ishchi oqimdagi backend sifatida ishlatiladigan JS/ONNX porti (MobileBERT / XLM-RoBERTa).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">51</td><td>PT-BR tokenlarini siqish — pt-BR til paketimizning asosi: Braziliya portugal tili grammatikasiga moslangan pleonazmlarni qisqartirish va ortiqcha so‘zlarni olib tashlash.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>Virusdek tarqalgan «dangasa katta dasturchi» YAGNI-koder ko‘nikmasi — <b>kamroq-kod</b> chiqish uslubimizga ilhom bergan: _yaratiladigan_ kod miqdorini kamaytiruvchi, ishlaydigan eng kichik o‘zgarishga yo‘naltirish (Caveman’ning qisqa nasriga chiqish yo‘nalishidagi qardosh yondashuv).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Uning avvalo harakatga yo‘naltirilgan, ADHD uchun qulay javob uslubi OmniRoute’ning besh tildagi ixcham chiqish uslubiga moslashtirilgan.</td></tr>
 </table>
 
-### 🧩 Ixcham formatlar, token tadqiqotlari va kodni hisobga oluvchi vositalar
+### Ixcham formatlar, token tadqiqotlari va kodni hisobga oluvchi vositalar
 
 <table>
-  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRoute’ni qanday ilhomlantirdi</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,602</td><td>Token-Oriented Object Notation — uning ustunli, sarlavha va qatorlardan iborat modeli jadvalni ixchamlashtirish bosqichimiz shakllanishiga ta’sir ko‘rsatdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">61</td><td>Uning ixcham grafik formati va umumiy profil dizayni OmniRoute’ning jadvalni ixchamlashtirish hamda Headroom kodek formatini ishlab chiqishga asos bo‘ldi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">4</td><td>Headroom umumiy profil kodeki sifatida bevosita vendorga qo‘shilgan va kengaytirilgan MIT TypeScript implementatsiyasi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">566</td><td>Brotli/SQLite keshi va har bir sessiya uchun kontekst deltasi — <code>session-dedup</code> dvigatelimizga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,203</td><td>Bash chiqishini ixchamlashtirish va MCP profillari — siqishdan voz kechish intizomimiz hamda MCP vositalari manifestini qisqartirishga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">162</td><td>Kontentni hisobga oluvchi, har bir fayl turi uchun xatodan xabardor chiqish siqishi — har bir tur bo‘yicha yo‘naltirishimiz va minimal yutuqda o‘tkazib yuborish mexanizmimizni tasdiqladi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,853</td><td>“Arvoh tokenlarni toping” — uning tashqariga chiqarish va tiklanadigan handle andozasi CCR’ni tashqariga chiqarish haqidagi yondashuvimizga asos bo‘ldi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">34</td><td>Sessiya grafigi va burilishlararo qatorlarni deduplikatsiya qilish loyihasi session-dedup dizaynimizga asos bo‘ldi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>Rust ustunli JSON’i, kontent manziliga asoslangan qayta olish va xabarlararo deduplikatsiya — <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code> dvigatellari dizaynimizni hamda keshga barqaror “siqilgan shakl pozitsiyaga bog‘liq emas” invariantini tasdiqladi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">140</td><td>MCP vositalari sxemasi va tavsiflarini siqish — MCP vositalari manifestidagi elementlar sonini kamaytirish yondashuvimizga asos bo‘ldi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">218</td><td>Aider uslubidagi repo-map reytingi — repo-map va qayta olish reytingini o‘rganishimizga asos bo‘ldi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>MCP orqali deklarativ shell chiqishini kamaytirish — deklarativ bash chiqishini ixchamlashtirishimizni tasdiqladi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,222</td><td>TypeScript Compiler API vositalar to‘plami — string, template va regex literallarini saqlagan holda parser asosida izohlarni olib tashlashimizga ilhom berdi.</td></tr>
+  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">U OmniRoute uchun qanday ilhom manbai bo‘lgan</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,634</td><td>Tokenlarga yo‘naltirilgan obyekt yozuvi — uning ustunli, sarlavha va qatorlardan iborat modeli jadvalli ixchamlashtirish bosqichimizni shakllantirgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">62</td><td>Uning ixcham grafik formati va umumiy profil dizayni OmniRoute’ning jadvalli ixchamlashtirishi hamda Headroom kodek formatiga ta’sir ko‘rsatgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">5</td><td>To‘g‘ridan-to‘g‘ri loyihaga kiritilib, Headroom umumiy profil kodegi sifatida kengaytirilgan MIT litsenziyali TypeScript implementatsiyasi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">585</td><td>Brotli/SQLite keshi + har bir seans uchun kontekst farqi — <code>session-dedup</code> mexanizmimizga ilhom bergan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,222</td><td>Bash chiqishini ixchamlashtirish + MCP profillari — siqishni o‘z vaqtida to‘xtatish intizomimiz va MCP vositalari manifestini qisqartirishga ilhom bergan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">166</td><td>Kontentni hisobga olgan, har bir fayl turi uchun alohida va xatoliklarda to‘xtay oladigan chiqish siqishi — tur bo‘yicha yo‘naltirishimiz va minimal yutuq bo‘lmasa tashlab ketish yondashuvimizni tasdiqlagan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,998</td><td>«Arvoh tokenlarni topish» — uning tashqi saqlash + tiklanadigan identifikator andozasi CCR tashqi saqlash yondashuvimizga ta’sir ko‘rsatgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">35</td><td>Seans grafigi + almashinuvlararo satr deduplikatsiyasi andozasi session-dedup dizaynimizga ta’sir ko‘rsatgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>Rust’dagi ustunli JSON + kontent bo‘yicha manzillanadigan olish + xabarlararo deduplikatsiya — <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code> mexanizmlarimiz dizaynini va kesh barqarorligini ta’minlovchi «siqilgan shakl joylashuvga bog‘liq emas» invariantini tasdiqlagan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">143</td><td>MCP vosita sxemasi/tavsifini siqish — MCP vositalari manifestining elementlar sonini kamaytirishimizga ta’sir ko‘rsatgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">219</td><td>Aider uslubidagi repozitoriy xaritasini reytinglash — repozitoriy xaritasi / qidiruv reytingi bo‘yicha izlanishlarimizga ta’sir ko‘rsatgan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>MCP orqali deklarativ shell chiqishini qisqartirish — deklarativ bash chiqishini ixchamlashtirishimizni tasdiqlagan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>TypeScript Compiler API vositalar to‘plami — satr, shablon va muntazam ifoda literallarini saqlab qoluvchi parserga asoslangan izohlarni olib tashlash usulimizga ilhom bergan.</td></tr>
 </table>
 
-### 🧠 Xotira va RAG
+### Xotira va RAG
 
 <table>
-  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRouteʼni qanday ilhomlantirdi</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">68,294</td><td>Universal xotira qatlami — uning proksi-yozish/oʻqish-chegarasi modeli xotira arxitekturamizni shakllantirdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,321</td><td>Darajalangan xotiraga ega holatli agentlar — Context Control & Recovery (CCR) darajali modelimizga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,804</td><td>Takrorlanuvchi 16 ta RAG/LLM nosozlik rejimidan iborat ProblemMap taksonomiyasi — nosozliklarni bartaraf etish qoʻllanmamizdagi umumiy lugʻat.</td></tr>
+  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRoute'ni qanday ilhomlantirdi</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">69,065</td><td>Universal xotira qatlami — uning proksi orqali yozish/o‘qish chegarasi modeli xotira arxitekturamizni shakllantirdi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,463</td><td>Qatlamli xotiraga ega holatni saqlovchi agentlar — Context Control & Recovery (CCR) qatlamli modelimizga ilhom berdi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>Takrorlanuvchi 16 ta RAG/LLM nosozlik holatidan iborat ProblemMap taksonomiyasi — muammolarni bartaraf etish qo‘llanmamizdagi umumiy atamalar lug‘ati.</td></tr>
 </table>
 
-### 🛰️ Trafikni tekshirish, MITM va shaffof proksi
+### Trafikni tekshirish, MITM va shaffof proksi
 
 <table>
-  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRouteʼni qanday ilhomlantirdi</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">81</td><td>Kodlash yordamchisi ↔ LLM trafigini MITM orqali tutib qolish/tahlil qilish Traffic Inspectorʼning dastlabki talablarini shakllantirdi. Avval hosil qilingan toʻrtta modul — SSE birlashtirish, suhbatni normallashtirish, maxfiy maʼlumotlarni niqoblash va sarlavhalarni sanitarizatsiya qilish — ommaviy protokol standartlariga asoslangan, mustaqil va clean-room usulidagi yangi realizatsiyalar bilan almashtirildi. Xost orqali oʻtkazishning ikkita yuzasi (<code>passthrough.ts</code> va <code>_internal/bypass.cjs</code>) OmniRouteʼning ichki realizatsiyalari boʻlib, mustaqil ravishda tasniflangan; ular ushbu almashtirish doirasida qayta yozilmagan.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">6,978</td><td>Har bir jarayon uchun shaffof proksi yoʻnaltirish — ishdan chiqishga chidamli MITM yakunlash, soketlarning idle-timeoutlari, <code>/proc</code> orqali jarayonni aniqlash va TPROXY orqali tutib olish imkoniyatlarimizga ilhom berdi.</td></tr>
+  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRoute'ni qanday ilhomlantirdi</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>Kodlash yordamchisi ↔ LLM trafigini MITM orqali ushlab qolish/tahlil qilish dastlabki Traffic Inspector talablariga asos bo‘ldi. Avval olingan to‘rtta modul — SSE birlashtirish, suhbatni normallashtirish, maxfiy ma’lumotlarni maskalash va sarlavhalarni sanitarizatsiya qilish — ommaviy protokol standartlariga asoslangan mustaqil, clean-room implementatsiyalar bilan almashtirildi. Xost orqali o‘tkazishning ikkita yuzasi (<code>passthrough.ts</code> va <code>_internal/bypass.cjs</code>) OmniRoute’ning ichki implementatsiyalari bo‘lib, mustaqil tasniflangan; ular ushbu almashtirish doirasida qayta yozilmagan.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Har bir jarayon uchun shaffof proksi yo‘naltirish — avariya holatida xavfsiz MITM yakunlash, soketlarning bo‘sh turish taymautlari, <code>/proc</code> jarayonlarini aniqlash va TPROXY orqali ushlash imkoniyatlarimizga ilhom berdi.</td></tr>
 </table>
 
-### 📚 Model maʼlumotlari, kuzatuvchanlik va UI
+### Model ma’lumotlari, kuzatuvchanlik va UI
 
 <table>
-  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRouteʼni qanday ilhomlantirdi</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,486</td><td>AI modellari spetsifikatsiyalari, narxlari va imkoniyatlarining ochiq maʼlumotlar bazasi — model katalogimizga mahalliy tarzda sinxronlanadi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">38,874</td><td>Real vaqt rejimidagi Compression Studio va Combo/Routing Studioʼlarimizni quvvatlovchi tugunlarga asoslangan grafik kutubxonasi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">44,349</td><td>LangGraph Studioʼning ish jarayoni grafigini jonli vizuallashtirishi Studioʼlarimizdagi real vaqt rejimidagi kaskad koʻrinishiga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">36,907</td><td>Uning trace → span → generation kuzatuvchanlik modeli Compression Studioʼdagi waterfall koʻrinishimizni shakllantirdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,647</td><td>Istio servis-mesh kuzatuvchanligi — Routing/Combo Studioʼdagi circuit-breaker nishonchalari va xato qirralari vizuallarimizga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,666</td><td>Boshqaruv panelimiz boʻylab provayder ikonalarini aks ettiruvchi AI/LLM brend logotiplari.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,499</td><td>README til tanlagichida ishlatiladigan MIT litsenziyasidagi SVG bayroqlarni taqdim etadi.</td></tr>
+  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRoute'ni qanday ilhomlantirdi</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,657</td><td>AI modellari spetsifikatsiyalari, narxlari va imkoniyatlarining ochiq ma’lumotlar bazasi — model katalogimizga bevosita sinxronlanadi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">39,037</td><td>Real vaqt rejimidagi Compression Studio va Combo/Routing Studio'larimizni ta’minlovchi tugunlarga asoslangan grafik kutubxonasi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">45,027</td><td>LangGraph Studio'ning jonli ish jarayoni grafigini vizuallashtirishi Studio'larimizdagi real vaqt rejimidagi kaskad ko‘rinishiga ilhom berdi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">37,494</td><td>Uning trace → span → generation kuzatuvchanlik modeli Compression Studio'dagi waterfall ko‘rinishimizni shakllantirdi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,649</td><td>Istio servis-mesh kuzatuvchanligi — Routing/Combo Studio'dagi circuit-breaker nishonchalari va xato qirralari vizuallariga ilhom berdi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,705</td><td>Boshqaruv panelimiz bo‘ylab provayder ikonalarini aks ettiruvchi AI/LLM brend logotiplari.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>README til tanlagichida ishlatiladigan MIT litsenziyasiga ega SVG bayroqlarni taqdim etadi.</td></tr>
 </table>
 
-### 🛡️ Xavfsizlik
+### Xavfsizlik
 
 <table>
-  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRouteʼni qanday ilhomlantirdi</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">723</td><td>Xavfsiz standartlar asosida ishlaydigan kutubxonalarning saralangan roʻyxati xavfsizlik tanlovlarimizga yoʻl-yoʻriq beradi (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
+  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRoute'ni qanday ilhomlantirdi</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Xavfsiz standartlar asosida ishlaydigan kutubxonalarning saralangan ro‘yxati xavfsizlik bo‘yicha tanlovlarimizga (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink) yo‘l-yo‘riq beradi.</td></tr>
 </table>
 
-### 🧭 Qoʻshimcha vositalar
+### Qo‘shimcha vositalar
 
 <table>
-  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRouteʼni qanday ilhomlantirdi</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,649</td><td>Soʻrovlarni deduplikatsiya qilish, favqulodda nol xarajatli qayta zaxiralash, plagin sifatida ulanadigan Auto-Combo strategiyalari va koʻp tilli maqsadni tasniflashga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">32,785</td><td>Uning hisobga mos modelni qayta xaritalashi, bajariladigan fayl yoʻlini tekshirishi va tarif yorligʻi xatti-harakati OmniRouteʼning Antigravity runtimeʼiga asos boʻldi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>Uning ixcham kvota tiklanishigacha boʻlgan ortga sanash formati OmniRouteʼdagi tegishli provayder cheklovi koʻrinishiga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">33,996</td><td>Uning ACP integratsiyalari OmniRouteʼning oʻrnatilgan CLI agentlarini avtomatik aniqlashiga ilhom berdi.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">22,955</td><td>Grok Build kvota yuzasini aniqladi; keyin OmniRoute jonli wire formatni mustaqil ravishda tekshirdi va tuzatdi.</td></tr>
+  <tr><th align="left">Loyiha</th><th align="center">⭐</th><th align="left">OmniRoute'ni qanday ilhomlantirdi</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,666</td><td>So‘rovlarni deduplikatsiya qilish, favqulodda nol xarajatli zaxira yo‘li, plagin sifatida ulanadigan Auto-Combo strategiyalari va ko‘p tilli intent tasniflashga ilhom berdi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">33,173</td><td>Uning hisobni hisobga oluvchi model remapping'i, bajariladigan fayl yo‘lini tekshirish va reja yorlig‘i xatti-harakati OmniRoute'ning Antigravity runtime'iga asos bo‘ldi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>Uning ixcham kvota tiklanishi sanagichi formati OmniRoute'dagi tegishli provayder limiti ko‘rinishiga ilhom berdi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">34,320</td><td>Uning ACP integratsiyalari OmniRoute'ning o‘rnatilgan CLI agentlarini avtomatik aniqlashiga ilhom berdi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Grok Build kvota yuzasini aniqladi; OmniRoute esa keyin jonli wire formatini mustaqil ravishda tekshirdi va tuzatdi.</td></tr>
 </table>
 
-## 📄 Litsenziya
+## Litsenziya
 
-MIT litsenziyasi — batafsil ma’lumot uchun [LICENSE](LICENSE) fayliga qarang.
+MIT litsenziyasi — tafsilotlar uchun [LICENSE](LICENSE) fayliga qarang.
 
 ---
 
 <div align="center">
 
-**[⬆ Yuqoriga qaytish](#-omniroute)** · Ochiq kodli AI hamjamiyati uchun ❤️ bilan yaratildi.
+**[⬆ Yuqoriga qaytish](#omniroute--the-free-ai-gateway)** · Ochiq kodli AI hamjamiyati uchun ❤️ bilan yaratildi.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> tomonidan yaratildi · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT litsenziyasi · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> tomonidan yaratildi · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT litsenziyasi · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- Hamjamiyat savol-javoblari uchun GitHub Discussions yoqilgan -->
+<!-- GitHub Discussions hamjamiyat savol-javoblari uchun yoqilgan -->
