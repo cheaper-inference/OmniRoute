@@ -591,7 +591,10 @@ export async function cleanupExpiredLogs() {
   } catch {
     /* settings table unavailable (e.g. very early startup) — keep env fallback */
   }
-  const usageHistoryRetentionDays = callOverride ?? dbRetention?.usageHistory ?? callRetentionDays;
+  const { getEffectiveUsageHistoryRetentionDays } = await import("../usage/usageHistoryRetention");
+  const usageHistoryRetentionDays = getEffectiveUsageHistoryRetentionDays(
+    callOverride ?? dbRetention?.usageHistory ?? callRetentionDays
+  );
   const callLogRetentionDays = callOverride ?? dbRetention?.callLogs ?? callRetentionDays;
   const mcpAuditRetentionDays = appOverride ?? dbRetention?.mcpAudit ?? appRetentionDays;
 

@@ -12,6 +12,7 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { serveAnalyticsCached } from "@/lib/usage/analyticsResponseCache";
 import { getApiKeys } from "@/lib/db/apiKeys";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
+import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 import {
   buildUnifiedSource,
   buildPresetUnifiedSource,
@@ -127,7 +128,9 @@ async function computeAnalyticsResponse(
     // Raw-data cutoff: must match cleanupUsageHistory's rollup/delete boundary —
     // retention.usageHistory (src/lib/db/cleanup.ts), NOT aggregation.rawDataRetentionDays.
     const dbSettings = getUserDatabaseSettings();
-    const rawRetentionDays = dbSettings.retention?.usageHistory ?? 30;
+    const rawRetentionDays = getEffectiveUsageHistoryRetentionDays(
+      dbSettings.retention?.usageHistory ?? 30
+    );
     const rawCutoff = new Date();
     rawCutoff.setDate(rawCutoff.getDate() - rawRetentionDays);
     const rawCutoffIso = rawCutoff.toISOString();

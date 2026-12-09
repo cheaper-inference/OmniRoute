@@ -57,9 +57,13 @@ function resolveDateWindow(
 
 async function resolveRawCutoffDate(): Promise<string> {
   const { getUserDatabaseSettings } = await import("@/lib/db/databaseSettings");
+  const { getEffectiveUsageHistoryRetentionDays } =
+    await import("@/lib/usage/usageHistoryRetention");
   const dbSettings = getUserDatabaseSettings();
   // Same boundary as cleanupUsageHistory's rollup/delete: retention.usageHistory.
-  const rawRetentionDays = dbSettings.retention?.usageHistory ?? 30;
+  const rawRetentionDays = getEffectiveUsageHistoryRetentionDays(
+    dbSettings.retention?.usageHistory ?? 30
+  );
   const rawCutoff = new Date();
   rawCutoff.setDate(rawCutoff.getDate() - rawRetentionDays);
   return rawCutoff.toISOString().split("T")[0];

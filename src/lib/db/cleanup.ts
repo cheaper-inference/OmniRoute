@@ -9,6 +9,7 @@ import path from "path";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import { rollupUsageHistoryBeforeDate } from "@/lib/usage/aggregateHistory";
 import { purgeCallLogArtifactDirectory } from "@/lib/usage/callLogArtifacts";
+import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
@@ -152,7 +153,8 @@ export async function cleanupAgentSessionMessages(): Promise<CleanupResult> {
 export async function cleanupUsageHistory(): Promise<CleanupResult> {
   const retention = getRetentionSettings();
 
-  const retentionDays = retention.usageHistory;
+  // Never inside a running usage limit window (see usageHistoryRetention.ts).
+  const retentionDays = getEffectiveUsageHistoryRetentionDays(retention.usageHistory);
   const cutoffDateStr = usageHistoryCutoffDay(retentionDays);
 
   const result: CleanupResult = { deleted: 0, errors: 0 };
