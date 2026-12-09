@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b130",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b130-aa065384297c",
-    "candidateSha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
-    "baseSha": "648457c0b33ad70ebbca4f371ab1764f08c9c0f5",
-    "treeSha": "ec71cb614ec3ab917b1ca5b8f15fffe79a2ecc10",
-    "prs": [
-      {
-        "n": 21086,
-        "head": "0ad07c4dff44436e7a58ddf9fa5cc650671cabb8",
-        "title": "fix(dashboard): keep named combos when saving an API key with All combos on",
-        "author": "fouadSalkini",
-        "labeledAt": "2026-12-09T16:45:33Z"
-      },
-      {
-        "n": 22290,
-        "head": "5bcf8ad22a2ddf01926c0edbb928fef1d459b45a",
-        "title": "fix(security): fail closed when API key encryption falls back to plaintext",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-09T16:45:39Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-09T16:54:08.154Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
+      "ref": "omni-queue/release-v3.8.56/b130-aa065384297c",
+      "status": "green",
+      "startedAt": "2026-12-09T16:54:08.154Z",
+      "signatures": []
+    },
     {
       "baseSha": "648457c0b33ad70ebbca4f371ab1764f08c9c0f5",
       "ref": "omni-queue/release-v3.8.56/b129-648457c0b33a",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-09T05:44:15.714Z",
       "signatures": []
-    },
-    {
-      "baseSha": "55cf509574a2c8862955e95b8c839da658da76cc",
-      "ref": "omni-queue/release-v3.8.56/b116-55cf509574a2",
-      "status": "green",
-      "startedAt": "2026-12-09T05:32:03.826Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,40 +81,13 @@
   "counters": {
     "batchSeq": 130,
     "ciRuns": 131,
-    "landedPrs": 236,
-    "landedBatches": 121,
+    "landedPrs": 238,
+    "landedBatches": 122,
     "redBatches": 13,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-07T22:46:04.577Z",
-      "type": "batch-started",
-      "batchId": "b82",
-      "prs": [
-        22436
-      ],
-      "sha": "ada47d06637606ea847282a8ee599bda2e5ab0f0",
-      "detail": "1 PR(s) on d9a8af820866; window 8; stacked on b81, compared with e2d923ad7f9e",
-      "labeledAt": {
-        "22436": "2026-12-07T22:44:54Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47937321399"
-    },
-    {
-      "at": "2026-12-07T22:50:40.723Z",
-      "type": "checks-green",
-      "batchId": "b81",
-      "prs": [
-        22455,
-        22464
-      ],
-      "sha": "d9a8af8208660f39a37566c3ca75988ef930c3fe",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47938254683"
-    },
     {
       "at": "2026-12-07T22:50:59.950Z",
       "type": "land-blessed",
@@ -2967,13 +2912,31 @@
       ],
       "sha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48359597572"
+    },
+    {
+      "at": "2026-12-09T17:17:13.772Z",
+      "type": "land-blessed",
+      "batchId": "b130",
+      "prs": [
+        21086,
+        22290
+      ],
+      "sha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48359597572"
+    },
+    {
+      "at": "2026-12-09T17:17:17.589Z",
+      "type": "landed",
+      "batchId": "b130",
+      "prs": [
+        21086,
+        22290
+      ],
+      "sha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48359597572"
     }
   ],
-  "updatedAt": "2026-12-09T17:17:10.829Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-09T17:02:50.119Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-09T17:17:10.829Z"
-  }
+  "updatedAt": "2026-12-09T17:17:31.207Z",
+  "batchWindow": 9
 }
