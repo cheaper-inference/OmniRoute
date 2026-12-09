@@ -3,6 +3,10 @@ import test from "node:test";
 
 import { countCompletedToolRounds } from "../../open-sse/services/agenticLoopGuard.ts";
 import {
+  captureOrchestrationResponse,
+  FINAL_RESPONSE_BYTES,
+} from "../../open-sse/services/orchestration/response.ts";
+import {
   handleVersionTwoOrchestration,
   type OrchestrationTarget,
 } from "../../open-sse/services/orchestration/runtime.ts";
@@ -437,6 +441,216 @@ test("review holds complete streaming content and replays exactly the approved c
   const response = await pending;
   assert.equal(response.headers.get("content-type"), "text/event-stream");
   assert.equal(await response.text(), finalFrames);
+});
+
+function captureCandidate(response: Response, format: string) {
+  return captureOrchestrationResponse(response, {
+    format,
+    model: "fixture",
+    limit: FINAL_RESPONSE_BYTES,
+    signal: AbortSignal.timeout(1_000),
+    review: true,
+  });
+}
+
+function nativeAnswer(format: string, text: string): Response {
+  if (format === "claude") return Response.json({ content: [{ type: "text", text }] });
+  if (format === "gemini")
+    return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
+  if (format === "openai-responses") {
+    return Response.json({
+      output: [{ type: "message", content: [{ type: "output_text", text }] }],
+    });
+  }
+  return answer(text);
+}
+
+const invalidCandidates = [
+  {
+    label: "Chat length truncation",
+    format: "openai",
+    candidate: { choices: [{ message: { content: '{"result":' }, finish_reason: "length" }] },
+  },
+  {
+    label: "Claude max_tokens truncation",
+    format: "claude",
+    candidate: { content: [{ type: "text", text: '{"result":' }], stop_reason: "max_tokens" },
+  },
+  {
+    label: "Gemini MAX_TOKENS truncation",
+    format: "gemini",
+    candidate: {
+      candidates: [{ content: { parts: [{ text: '{"result":' }] }, finishReason: "MAX_TOKENS" }],
+    },
+  },
+  {
+    label: "Responses in progress",
+    format: "openai-responses",
+    candidate: {
+      status: "in_progress",
+      output: [{ type: "message", content: [{ type: "output_text", text: '{"result":' }] }],
+    },
+  },
+  {
+    label: "Responses queued",
+    format: "openai-responses",
+    candidate: {
+      status: "queued",
+      output: [{ type: "message", content: [{ type: "output_text", text: "Result." }] }],
+    },
+  },
+  {
+    label: "unrelated object",
+    format: "openai",
+    candidate: { unrelated: "not a completion" },
+  },
+];
+
+test("capture rejects malformed, truncated and nonfinal answers for review", async (t) => {
+  for (const { label, format, candidate } of invalidCandidates) {
+    await t.test(label, async () =>
+      assert.rejects(() => captureCandidate(Response.json(candidate), format), {
+        code: "orchestration_invalid_response",
+      })
+    );
+  }
+});
+
+test("an always-approve reviewer cannot authorize an incomplete or invalid candidate", async (t) => {
+  for (const { label, format, candidate } of invalidCandidates) {
+    await t.test(label, async () => {
+      let reviewerCalled = false;
+      const response = await run(
+        async (_body, target) => {
+          if (target === planner) return Response.json(candidate);
+          reviewerCalled = true;
+          return nativeAnswer(format, JSON.stringify({ verdict: "approve", reason: "" }));
+        },
+        { sourceFormat: format, roles: reviewedRoles }
+      );
+      assert.equal(response.status, 502);
+      assert.equal(await errorCode(response), "orchestration_invalid_response");
+      assert.equal(reviewerCalled, false);
+    });
+  }
+});
+
+test("review replays valid native completions with optional metadata omitted", async () => {
+  for (const format of ["openai", "claude", "gemini", "openai-responses"]) {
+    const expected = await nativeAnswer(format, "Final answer").text();
+    let reviewerCalled = false;
+    const response = await run(
+      async (_body, target) => {
+        if (target === planner) return nativeAnswer(format, "Final answer");
+        reviewerCalled = true;
+        return nativeAnswer(format, JSON.stringify({ verdict: "approve", reason: "" }));
+      },
+      { sourceFormat: format, roles: reviewedRoles }
+    );
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), expected);
+    assert.equal(reviewerCalled, true);
+  }
+});
+
+test("review can approve and replay native refusals", async () => {
+  const refusals = [
+    {
+      format: "openai",
+      candidate: { choices: [{ message: { content: null, refusal: "Cannot answer." } }] },
+    },
+    { format: "claude", candidate: { content: [], stop_reason: "refusal" } },
+    { format: "gemini", candidate: { promptFeedback: { blockReason: "SAFETY" } } },
+    {
+      format: "openai-responses",
+      candidate: {
+        status: "completed",
+        output: [{ type: "message", content: [{ type: "refusal", refusal: "Cannot answer." }] }],
+      },
+    },
+  ];
+  for (const { format, candidate } of refusals) {
+    const response = await run(
+      async (_body, target) =>
+        target === planner
+          ? Response.json(candidate)
+          : nativeAnswer(format, JSON.stringify({ verdict: "approve", reason: "" })),
+      { sourceFormat: format, roles: reviewedRoles }
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), candidate);
+  }
+});
+
+test("review preserves valid streamed Claude, Gemini and Responses candidates", async () => {
+  const candidates = [
+    {
+      format: "claude",
+      stream: responsesStream(
+        { type: "content_block_start", index: 0, content_block: { type: "text", text: "Result." } },
+        { type: "message_delta", delta: { stop_reason: "end_turn" } },
+        { type: "message_stop" }
+      ),
+    },
+    {
+      format: "gemini",
+      stream:
+        'data: {"candidates":[{"content":{"parts":[{"text":"Result."}]},"finishReason":"STOP"}]}\n\n',
+    },
+    {
+      format: "openai-responses",
+      stream: responsesStream(
+        { type: "response.output_text.delta", delta: "Result." },
+        { type: "response.completed", response: { status: "completed", output: [] } }
+      ),
+    },
+  ];
+  for (const { format, stream } of candidates) {
+    const response = await run(
+      async (_body, target) =>
+        target === planner
+          ? eventResponse(stream)
+          : nativeAnswer(format, JSON.stringify({ verdict: "approve", reason: "" })),
+      { sourceFormat: format, roles: reviewedRoles }
+    );
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), stream);
+  }
+});
+
+test("review preserves a Gemini stream that ends with a native prompt block", async () => {
+  const stream = 'data: {"promptFeedback":{"blockReason":"SAFETY"}}\n\n';
+  const response = await run(
+    async (_body, target) =>
+      target === planner
+        ? eventResponse(stream)
+        : nativeAnswer("gemini", JSON.stringify({ verdict: "approve", reason: "" })),
+    { sourceFormat: "gemini", roles: reviewedRoles }
+  );
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), stream);
+});
+
+test("streamed completion markers cannot turn truncation or arbitrary data into an answer", async () => {
+  const invalidStreams = [
+    {
+      format: "openai",
+      stream: finalFrames.replace('"finish_reason":"stop"', '"finish_reason":"length"'),
+    },
+    { format: "openai", stream: 'data: {"unrelated":true}\n\ndata: [DONE]\n\n' },
+    {
+      format: "openai-responses",
+      stream: responsesStream(
+        { type: "response.output_text.delta", delta: "Partial result." },
+        { type: "response.incomplete", response: { status: "incomplete", output: [] } }
+      ),
+    },
+  ];
+  for (const { format, stream } of invalidStreams) {
+    await assert.rejects(() => captureCandidate(eventResponse(stream), format), {
+      code: "orchestration_invalid_response",
+    });
+  }
 });
 
 test("review revision returns the re-reviewed candidate with no new tool execution", async () => {

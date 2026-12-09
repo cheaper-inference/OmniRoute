@@ -397,7 +397,8 @@ export const orchestrationPricing = {
     provider: string,
     model: string,
     body: Record<string, unknown>,
-    boundedOutputTokens: number | null
+    boundedOutputTokens: number | null,
+    serviceTier: string
   ): Promise<number | null> {
     if (isCreditMeteredProvider(provider)) return null;
     try {
@@ -417,18 +418,18 @@ export const orchestrationPricing = {
       return computeCostFromPricing(
         rates,
         { input_tokens: inputTokens, output_tokens: boundedOutputTokens ?? tokens.outputTokens },
-        { provider, model }
+        { provider, model, serviceTier }
       );
     } catch {
       return null;
     }
   },
 
-  async reconcile(provider: string, model: string, usage: CostTokenUsage) {
+  async reconcile(provider: string, model: string, usage: CostTokenUsage, serviceTier: string) {
     const exact = extractExactCostUsd(usage);
     if (exact !== null) return { costUsd: exact, source: "provider-reported" as const };
     if (isCreditMeteredProvider(provider)) return null;
-    const cost = await calculateCostDetailed(provider, model, usage);
+    const cost = await calculateCostDetailed(provider, model, usage, { serviceTier });
     return cost.priced ? { costUsd: cost.costUsd, source: "catalog-usage" as const } : null;
   },
 };

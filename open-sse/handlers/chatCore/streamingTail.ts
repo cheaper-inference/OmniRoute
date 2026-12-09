@@ -495,6 +495,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     }
     let cacheUsageLogMeta: ReturnType<typeof buildCacheUsageLogMeta>;
     let streamConnectionId = pendingConnId ?? connectionId;
+    const reportedServiceTier = resolveReportedServiceTier(streamResponseBody);
     try {
       cacheUsageLogMeta = buildCacheUsageLogMeta(
         streamUsage,
@@ -539,7 +540,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
           videoTranscriptSensitive: videoBridgeObserved,
         });
       }
-      effectiveServiceTier = resolveReportedServiceTier(streamResponseBody) ?? effectiveServiceTier;
+      effectiveServiceTier = reportedServiceTier ?? effectiveServiceTier;
 
       // Context Editing telemetry (streaming): the reconstructed stream body now carries
       // context_management.applied_edits from the final message_delta snapshot. Mirror the
@@ -593,7 +594,11 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       streamUsage
     );
     const roleUsage = streamUsage ?? streamPartialUsage;
-    recordRoleUsage(isEstimatedUsage(roleUsage) ? null : roleUsage, normalizedStreamStatus);
+    recordRoleUsage(
+      isEstimatedUsage(roleUsage) ? null : roleUsage,
+      normalizedStreamStatus,
+      reportedServiceTier
+    );
     recordStreamingUsageStats(streamUsage, {
       provider,
       model: billingModel,

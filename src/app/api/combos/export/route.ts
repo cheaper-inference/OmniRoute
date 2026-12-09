@@ -3,7 +3,7 @@ import { getCombos } from "@/lib/db/combos";
 import { getSettings } from "@/lib/db/settings";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { buildCombosExport } from "@/lib/combos/portable";
-import { filterPaidComboSteps } from "@/app/api/settings/export-json/route";
+import { filterPaidComboSteps } from "@/lib/combos/paidModelExport";
 
 /**
  * GET /api/combos/export
@@ -19,11 +19,17 @@ export async function GET(request: Request) {
     const settings = await getSettings();
     const stored = await getCombos();
     // #6328: never re-materialise paid targets the operator asked to hide.
-    const combos = settings.hidePaidModels === true ? filterPaidComboSteps(stored) : stored;
-    const exportData = buildCombosExport(combos);
-    const stamp = exportData._meta.exportedAt.replace(/[:.]/g, "-");
+    const warnings: string[] = [];
+    const combos =
+      settings.hidePaidModels === true ? filterPaidComboSteps(stored, warnings) : stored;
+    const { _meta, ...exportData } = buildCombosExport(combos);
+    const stamp = _meta.exportedAt.replace(/[:.]/g, "-");
+    const body = {
+      _meta: { ..._meta, ...(warnings.length > 0 ? { warnings } : {}) },
+      ...exportData,
+    };
 
-    return new NextResponse(JSON.stringify(exportData, null, 2), {
+    return new NextResponse(JSON.stringify(body, null, 2), {
       status: 200,
       headers: {
         "Content-Type": "application/json",

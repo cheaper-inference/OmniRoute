@@ -855,6 +855,7 @@ export async function handleComboChat(
 
 async function handleComboChatInner({
   body,
+  orchestrationToolHistory,
   combo,
   handleSingleModel: dispatchSingleModel,
   isModelAvailable,
@@ -934,6 +935,7 @@ async function handleComboChatInner({
   const dispatchPipeline = () =>
     tryPipelineDispatch({
       body,
+      orchestrationToolHistory,
       combo,
       config,
       strategy,

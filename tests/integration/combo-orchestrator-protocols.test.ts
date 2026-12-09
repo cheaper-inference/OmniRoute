@@ -85,6 +85,21 @@ function geminiParts(body: JsonRecord): JsonRecord[] {
   return records(record(records(body.candidates)[0].content).parts);
 }
 
+function sendGemini(key: string, contents: JsonRecord[]): Promise<Response> {
+  const modelAction = `${COMBO}:generateContent`;
+  return postGemini(
+    harness.buildRequest({
+      url: `http://localhost/v1beta/models/${modelAction}`,
+      authKey: key,
+      body: {
+        contents,
+        tools: [{ functionDeclarations: [{ name: TOOL_NAME, parameters: PARAMETERS }] }],
+      },
+    }),
+    { params: Promise.resolve({ path: [modelAction] }) }
+  );
+}
+
 const clients: Record<ClientName, Client> = {
   chat: {
     send(key, continuation) {
@@ -214,18 +229,7 @@ const clients: Record<ClientName, Client> = {
           })),
         });
       }
-      const modelAction = `${COMBO}:generateContent`;
-      return postGemini(
-        harness.buildRequest({
-          url: `http://localhost/v1beta/models/${modelAction}`,
-          authKey: key,
-          body: {
-            contents,
-            tools: [{ functionDeclarations: [{ name: TOOL_NAME, parameters: PARAMETERS }] }],
-          },
-        }),
-        { params: Promise.resolve({ path: [modelAction] }) }
-      );
+      return sendGemini(key, contents);
     },
     readTools(body) {
       return geminiParts(body)
@@ -265,7 +269,7 @@ async function json(response: Response, status = 200): Promise<JsonRecord> {
   return record(JSON.parse(body));
 }
 
-async function seedCombo(plannerModel = PLAN_MODEL): Promise<string> {
+async function seedCombo(plannerModel = PLAN_MODEL, maxToolRounds?: number): Promise<string> {
   const planner = await harness.seedConnection("openai", {
     name: "Orchestration planner",
     apiKey: PLAN_KEY,
@@ -291,6 +295,7 @@ async function seedCombo(plannerModel = PLAN_MODEL): Promise<string> {
       agenticOrchestration: {
         version: 2,
         enabled: true,
+        maxToolRounds,
         roles: {
           planner: {
             targetStepIds: ["plan"],
@@ -333,13 +338,13 @@ async function seedRestrictedPlanner(
   return asString(key.key);
 }
 
-function trackUpstream(respond: (model: string, attempt: number) => Response) {
+function trackUpstream(respond: (model: string, attempt: number, body: JsonRecord) => Response) {
   const calls: Array<{ authorization: string | null; body: JsonRecord }> = [];
   globalThis.fetch = async (url, init) => {
     assert.equal(new URL(String(url)).hostname, "api.openai.com");
     const body = record(JSON.parse(asString(init?.body)));
     calls.push({ authorization: new Headers(init?.headers).get("authorization"), body });
-    return respond(asString(body.model), calls.length);
+    return respond(asString(body.model), calls.length, body);
   };
   return calls;
 }
@@ -467,6 +472,72 @@ for (const [format, client] of Object.entries(clients)) {
     }
   });
 }
+
+test("A32 Gemini stops the executor when one completed idless batch reaches the round limit", async () => {
+  const key = await seedCombo(PLAN_MODEL, 1);
+  const limit = /limit on observed completed tool rounds/;
+  const final = "Inventory is available for the blue item.";
+  const calls = trackUpstream((model, _attempt, body) => {
+    if (limit.test(JSON.stringify(body.messages))) return completion(model, final);
+    if (model === "o3-mini") return completion(model, planningResponse("execute"));
+    return completion(model, null, FOLLOW_UP);
+  });
+  const result = await json(
+    await sendGemini(key, [
+      { role: "user", parts: [{ text: REQUEST }] },
+      {
+        role: "model",
+        parts: [{ functionCall: { name: TOOL_NAME, args: CALLS[0].args } }],
+      },
+      {
+        role: "user",
+        parts: [{ functionResponse: { name: TOOL_NAME, response: { available: true } } }],
+      },
+    ])
+  );
+
+  assert.deepEqual(geminiParts(result), [{ text: final }]);
+  assert.deepEqual(
+    calls.map(({ authorization, body }) => [authorization, body.model]),
+    [[`Bearer ${PLAN_KEY}`, "o3-mini"]]
+  );
+  assert.match(JSON.stringify(calls[0].body.messages), limit);
+  assert.equal(calls[0].body.tools, undefined);
+});
+
+test("A32 Gemini does not count ambiguous same-name idless calls as a completed batch", async () => {
+  const key = await seedCombo(PLAN_MODEL, 1);
+  const limit = /limit on observed completed tool rounds/;
+  const calls = trackUpstream((model, _attempt, body) => {
+    if (limit.test(JSON.stringify(body.messages))) {
+      return completion(model, "The session stopped before another tool turn.");
+    }
+    if (model === "o3-mini") return completion(model, planningResponse("execute"));
+    return completion(model, null, FOLLOW_UP);
+  });
+  const result = await json(
+    await sendGemini(key, [
+      { role: "user", parts: [{ text: REQUEST }] },
+      {
+        role: "model",
+        parts: CALLS.map(({ name, args }) => ({ functionCall: { name, args } })),
+      },
+      {
+        role: "user",
+        parts: ["available", "unavailable"].map((status) => ({
+          functionResponse: { name: TOOL_NAME, response: { status } },
+        })),
+      },
+    ])
+  );
+
+  assert.deepEqual(clients.gemini.readTools(result), FOLLOW_UP);
+  assert.deepEqual(
+    calls.map(({ body }) => body.model),
+    ["o3-mini", "o4-mini"]
+  );
+  assert.doesNotMatch(JSON.stringify(calls[0].body.messages), limit);
+});
 
 const NAMED_TOOL = { type: "function", function: { name: TOOL_NAME } };
 

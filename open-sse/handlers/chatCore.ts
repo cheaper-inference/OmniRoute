@@ -307,6 +307,7 @@ import { indexModelRequestDefaults } from "../config/modelRequestDefaults.ts";
 import { resolveToolDisclosureConfig } from "../utils/toolDisclosure.ts";
 import {
   applyApiKeyCodexServiceMode,
+  getApiKeyCodexServiceTier,
   withApiKeyCodexServiceMode,
 } from "@/lib/providers/codexApiKeyServiceMode";
 import { applyCodexGlobalFastServiceTier } from "@/lib/providers/codexFastTier";
@@ -2952,6 +2953,7 @@ async function handleChatCoreInner({
   const executeProviderRequestDeps = {
     cachePrincipalId,
     orchestrationPricing,
+    getApiKeyCodexServiceTier,
     agentGoalPolicy,
     assertManagedLeaseFence,
     buildUpstreamHeadersForExecute,

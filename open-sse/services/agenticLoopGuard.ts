@@ -37,11 +37,9 @@ function collectCall(block: RecordValue, round: Round): void {
   if (block.type === "tool_use") calls.push(call(reference(block.id), block.name, block.input));
   else if (block.type === "function_call")
     calls.push(call(reference(block.call_id), block.name, parseArguments(block.arguments)));
-  else if (
-    ["computer_call", "local_shell_call", "shell_call", "custom_tool_call"].includes(
-      String(block.type)
-    )
-  )
+  else if (block.type === "custom_tool_call")
+    calls.push(call(reference(block.call_id), block.name, block.input));
+  else if (["computer_call", "local_shell_call", "shell_call"].includes(String(block.type)))
     calls.push(call(reference(block.call_id), block.type, block.action));
   else if (block.functionCall || block.function_call)
     calls.push(call(geminiReference(fn), fn.name, fn.args));
@@ -129,15 +127,19 @@ function isExactId(key: string | null): key is string {
 
 function completeResults(round: Round): Result[] | null {
   const keys = new Set(round.calls.map((item) => item.key));
-  if (keys.size === 0 || ![...keys].every(isExactId) || keys.size !== round.calls.length)
-    return null;
+  if (keys.size === 0 || keys.has(null) || keys.size !== round.calls.length) return null;
   const unique = new Map<string, Result>();
   for (const result of round.results) {
-    if (!isExactId(result.key) || !keys.has(result.key)) continue;
-    const previous = unique.get(result.key);
-    if (previous && (previous.value !== result.value || previous.error !== result.error))
+    const key = result.key;
+    if (key === null || !keys.has(key)) continue;
+    const previous = unique.get(key);
+    // Duplicate name-only results cannot establish an unambiguous Gemini pairing.
+    if (
+      previous &&
+      (!isExactId(key) || previous.value !== result.value || previous.error !== result.error)
+    )
       return null;
-    unique.set(result.key, result);
+    unique.set(key, result);
   }
   return unique.size === keys.size ? [...unique.values()] : null;
 }
@@ -150,9 +152,13 @@ export function countCompletedToolRounds(body: RecordValue): number {
   let pending: Round = { calls: [], results: [] };
   const commit = () => {
     const results = completeResults(pending);
-    if (results && !results.some((result) => completedIds.has(result.key ?? ""))) {
-      count++;
-      for (const result of results) if (result.key) completedIds.add(result.key);
+    if (results) {
+      // Gemini names identify calls only inside the batch where they were emitted.
+      const ids = results.map(({ key }) => key).filter(isExactId);
+      if (!ids.some((id) => completedIds.has(id))) {
+        count++;
+        for (const id of ids) completedIds.add(id);
+      }
     }
     pending = { calls: [], results: [] };
   };

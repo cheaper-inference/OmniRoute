@@ -801,7 +801,8 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       providerResponse.headers,
       looksLikeSSE ? { _streamed: true, _format: "sse-json", summary: responseBody } : responseBody
     );
-    effectiveServiceTier = resolveReportedServiceTier(responseBody) ?? effectiveServiceTier;
+    const reportedServiceTier = resolveReportedServiceTier(responseBody);
+    effectiveServiceTier = reportedServiceTier ?? effectiveServiceTier;
     const accountRefusedReplyAsFailure = isRegisteredFeatureFlagEnabled(
       "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED"
     );
@@ -883,7 +884,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         tokens: usage,
         status: "200 OK",
       }).catch(() => {});
-      recordRoleUsage(isEstimatedUsage(usage) ? null : usage, 200);
+      recordRoleUsage(isEstimatedUsage(usage) ? null : usage, 200, reportedServiceTier);
       recordNonStreamingUsageStats(usage, {
         traceEnabled,
         provider,

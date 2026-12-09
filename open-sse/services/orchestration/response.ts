@@ -4,6 +4,11 @@ import { parseSSEDataLines, parseSSEDataPayload } from "../../utils/streamHelper
 import { buildStreamSummaryFromEvents } from "../../utils/streamPayloadCollector.ts";
 import { extractPanelText } from "../fusion.ts";
 import { asArray, asRecord, type OrchestrationBody } from "./bodies.ts";
+import {
+  hasGeminiPromptBlock,
+  isCompletedReviewCandidate,
+  RESPONSES_CLIENT_TOOL_TYPES,
+} from "./reviewCandidate.ts";
 
 export const INTERNAL_RESPONSE_BYTES = 64 * 1024;
 export const FINAL_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -170,6 +175,8 @@ function terminalFrame(frame: OrchestrationBody, format: string): boolean {
     return terminalResponses.has(String(frame.type)) || terminalStatuses.has(responseStatus(frame));
   }
   if (frame.done === true || frame.type === "message_stop") return true;
+  if ((format === FORMATS.GEMINI || format === FORMATS.ANTIGRAVITY) && hasGeminiPromptBlock(frame))
+    return true;
   if (frame.type === "message_delta") return Boolean(asRecord(frame.delta).stop_reason);
   const candidates = frame.candidates ?? asRecord(frame.response).candidates;
   const gemini = asRecord(asArray(candidates)[0]);
@@ -227,14 +234,6 @@ function nameFromTool(value: unknown): string {
   return typeof name === "string" ? name : "";
 }
 
-const responsesClientTools = new Set([
-  "function_call",
-  "computer_call",
-  "local_shell_call",
-  "shell_call",
-  "custom_tool_call",
-]);
-
 function readToolNames(body: OrchestrationBody): string[] {
   return [
     ...asArray(body.choices).flatMap((choice) =>
@@ -244,7 +243,7 @@ function readToolNames(body: OrchestrationBody): string[] {
       .filter((part) => asRecord(part).type === "tool_use")
       .map(nameFromTool),
     ...asArray(body.output)
-      .filter((part) => responsesClientTools.has(String(asRecord(part).type)))
+      .filter((part) => RESPONSES_CLIENT_TOOL_TYPES.has(String(asRecord(part).type)))
       .map(nameFromTool),
     ...readGeminiToolNames(body),
   ];
@@ -349,7 +348,7 @@ function streamToolNames(
   // Some compatible servers finalize without repeating earlier output items.
   return frames
     .map((frame) => asRecord(frame.item))
-    .filter((item) => responsesClientTools.has(String(item.type)))
+    .filter((item) => RESPONSES_CLIENT_TOOL_TYPES.has(String(item.type)))
     .map(nameFromTool);
 }
 
@@ -380,6 +379,12 @@ export async function captureOrchestrationResponse(
   const stream = streamed ? decodeStream(text, contentType, format, model) : undefined;
   const body = stream?.body ?? asRecord(readDecisionJson(text));
   assertSuccessfulBody(body);
+  if (review && !isCompletedReviewCandidate(body, format, stream?.frames)) {
+    throw new OrchestrationOutputError(
+      "orchestration_invalid_response",
+      "The upstream returned an invalid or incomplete review candidate"
+    );
+  }
   return {
     body,
     toolNames: stream ? streamToolNames(body, stream.frames, format) : readToolNames(body),

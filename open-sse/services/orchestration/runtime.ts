@@ -43,6 +43,7 @@ export type OrchestrationTarget = {
 
 type RuntimeOptions = {
   body: OrchestrationBody;
+  orchestrationToolHistory?: () => OrchestrationBody;
   roles: OrchestrationRoleTargets<OrchestrationTarget>;
   config: AgenticOrchestrationConfig;
   signal: AbortSignal;
@@ -442,10 +443,11 @@ async function execute(
 }
 
 function toolLoopStop(ctx: RuntimeOptions): string | null {
-  const observedRounds = countCompletedToolRounds(ctx.body);
+  const history = ctx.orchestrationToolHistory?.() ?? ctx.body;
+  const observedRounds = countCompletedToolRounds(history);
   return observedRounds >= (ctx.config.maxToolRounds ?? 8)
     ? "The configured limit on observed completed tool rounds was reached."
-    : stalledToolLoopReason(ctx.body);
+    : stalledToolLoopReason(history);
 }
 
 async function orchestrate(ctx: RuntimeOptions): Promise<Response> {

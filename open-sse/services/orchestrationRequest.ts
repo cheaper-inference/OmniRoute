@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 
 import { recordOrchestrationAttempt } from "./combo/decisionTrace.ts";
+import { withinUniversalOrchestration } from "./universalOrchestrationScope.ts";
 
 export type OrchestrationLimits = {
   maxUpstreamCalls?: number;
@@ -58,9 +59,14 @@ type RequestBudget = {
   reconciliations: Set<Promise<void>>;
 };
 
+type PriceOrchestrationUsage = (
+  usage: Record<string, unknown>,
+  reportedServiceTier?: string | null
+) => Promise<PricedUsage | null>;
+
 type CallReceipt = {
   attempt?: OrchestrationAttempt;
-  priceUsage?: (usage: Record<string, unknown>) => Promise<PricedUsage | null>;
+  priceUsage?: PriceOrchestrationUsage;
 };
 
 type Scope = { budget: RequestBudget; phase?: OrchestrationPhase; call?: CallReceipt };
@@ -147,7 +153,7 @@ export function runWithOrchestrationRequest<T>(
         reconciliations: new Set(),
       },
     },
-    () => work(signal)
+    () => withinUniversalOrchestration(() => work(signal))
   );
 }
 
@@ -261,7 +267,7 @@ function executorResponse(value: unknown): Response | null {
 export async function runWithOrchestrationProvider<T>(
   metadata: AttemptIdentity,
   estimateCost: () => Promise<number | null>,
-  priceUsage: (usage: Record<string, unknown>) => Promise<PricedUsage | null>,
+  priceUsage: PriceOrchestrationUsage,
   execute: () => Promise<T>
 ): Promise<T> {
   const scope = requests.getStore();
@@ -325,9 +331,13 @@ const USAGE_FIELDS = [
 ] as const;
 
 /** Capture within the logical call so delayed stream callbacks update its selected send. */
-export function captureOrchestrationUsage(): (usage: unknown, status: number) => void {
+export function captureOrchestrationUsage(): (
+  usage: unknown,
+  status: number,
+  reportedServiceTier?: string | null
+) => void {
   const scope = requests.getStore();
-  return (value, status) => {
+  return (value, status, reportedServiceTier) => {
     const attempt = scope?.call?.attempt;
     if (!scope || !attempt || attempt.reportedUsage !== null) return;
     attempt.status = status;
@@ -344,7 +354,7 @@ export function captureOrchestrationUsage(): (usage: unknown, status: number) =>
     attempt.reportedUsage = counts;
     const priceUsage = scope.call?.priceUsage;
     if (!priceUsage) return;
-    const pending = priceUsage(usage)
+    const pending = priceUsage(usage, reportedServiceTier)
       .then((price) => {
         if (!price || !Number.isFinite(price.costUsd) || price.costUsd < 0) return;
         const { costUsd, source } = price;

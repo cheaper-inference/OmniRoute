@@ -3,6 +3,7 @@ import {
   orchestrationRequestActive,
   runWithOrchestrationProvider,
 } from "../../services/orchestrationRequest.ts";
+import { resolveEffectiveServiceTier, type EffectiveServiceTier } from "./serviceTier.ts";
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -24,12 +25,14 @@ export type OrchestrationPricing = {
     provider: string,
     model: string,
     body: Record<string, unknown>,
-    boundedOutputTokens: number | null
+    boundedOutputTokens: number | null,
+    serviceTier: EffectiveServiceTier
   ) => Promise<number | null>;
   reconcile: (
     provider: string,
     model: string,
-    usage: Record<string, unknown>
+    usage: Record<string, unknown>,
+    serviceTier: string
   ) => Promise<{ costUsd: number; source: "provider-reported" | "catalog-usage" } | null>;
 };
 
@@ -44,22 +47,34 @@ function reasoningEffort(body: Record<string, unknown>): string | null {
 }
 
 export function dispatchOrchestrationProvider<T>(
-  target: { provider: string; model: string; connectionId?: string | null; body: unknown },
+  target: {
+    provider: string;
+    model: string;
+    connectionId?: string | null;
+    body: unknown;
+    providerSpecificData?: unknown;
+    apiKeyServiceTier?: EffectiveServiceTier | null;
+  },
   pricing: OrchestrationPricing,
   execute: () => Promise<T>
 ): Promise<T> {
   if (!orchestrationRequestActive()) return execute();
+  const { provider, model, connectionId } = target;
   const body = record(target.body);
+  const serviceTier =
+    target.apiKeyServiceTier ??
+    resolveEffectiveServiceTier(provider, target.providerSpecificData, body, model);
   return runWithOrchestrationProvider(
-    { ...target, effectiveEffort: reasoningEffort(body) },
+    { provider, model, connectionId, effectiveEffort: reasoningEffort(body) },
     () =>
       pricing.estimate(
-        target.provider,
-        target.model,
+        provider,
+        model,
         body,
-        capMaxOutputTokens(target, explicitOutputTokens(body))
+        capMaxOutputTokens(target, explicitOutputTokens(body)),
+        serviceTier
       ),
-    (usage) => pricing.reconcile(target.provider, target.model, usage),
+    (usage, reportedTier) => pricing.reconcile(provider, model, usage, reportedTier ?? serviceTier),
     execute
   );
 }

@@ -12,6 +12,10 @@ import {
   runWithOrchestrationRequest,
 } from "../../open-sse/services/orchestrationRequest.ts";
 import { getComboTrace, startComboTrace } from "../../open-sse/services/combo/decisionTrace.ts";
+import { dispatchOrchestrationProvider } from "../../open-sse/handlers/chatCore/orchestrationDispatch.ts";
+import { resolveReportedServiceTier } from "../../open-sse/handlers/chatCore/serviceTier.ts";
+import { updatePricing } from "../../src/lib/db/settings/pricing.ts";
+import { calculateCostDetailed, orchestrationPricing } from "../../src/lib/usage/costCalculator.ts";
 
 const metadata = { provider: "openai", model: "test-model", connectionId: "test-account" };
 const phase = { role: "planner", phase: "plan", target: "openai/test-model" } as const;
@@ -142,4 +146,124 @@ test("cache scopes distinguish role and revision without exposing configuration"
   assert.notEqual(scope("one", "planner"), scope("one", "reviewer"));
   assert.notEqual(scope("one", "planner"), scope("two", "planner"));
   assert.equal(orchestrationCacheScope(), null);
+});
+
+const billedModel = "gpt-5.5";
+const billedUsage = { input_tokens: 0, output_tokens: 400 };
+
+type TierFixture = {
+  bodyTier?: string;
+  defaultTier?: string;
+  reportedTier?: string;
+  exactCost?: number;
+};
+
+function dispatchPricedRole(fixture: TierFixture, send: () => void) {
+  return runWithOrchestrationPhase(phase, () =>
+    runWithOrchestrationCall(async () => {
+      const recordUsage = captureOrchestrationUsage();
+      await dispatchOrchestrationProvider(
+        {
+          provider: "codex",
+          model: billedModel,
+          body: { max_output_tokens: 400, service_tier: fixture.bodyTier },
+          providerSpecificData: { requestDefaults: { serviceTier: fixture.defaultTier } },
+        },
+        orchestrationPricing,
+        async () => {
+          send();
+          return new Response(null);
+        }
+      );
+      const reportedTier = resolveReportedServiceTier("codex", {
+        response: { service_tier: fixture.reportedTier },
+      });
+      const usage =
+        fixture.exactCost === undefined
+          ? billedUsage
+          : { ...billedUsage, cost_usd: fixture.exactCost };
+      recordUsage(usage, 200, reportedTier);
+    })
+  );
+}
+
+test("priority admission and reconciliation both charge the ordinary Codex price", async () => {
+  await updatePricing({ codex: { [billedModel]: { input: 0, output: 1000 } } });
+  let sends = 0;
+  const dispatch = () => dispatchPricedRole({ bodyTier: "priority" }, () => sends++);
+  const invocationId = "combo-priority-orchestration-budget";
+  startComboTrace(invocationId, { strategy: "pipeline" });
+
+  await runWithOrchestrationRequest(
+    { maxEstimatedCostUsd: 1 },
+    null,
+    async () => {
+      await dispatch();
+      await assert.rejects(dispatch, hasLimit("orchestration_cost_limit"));
+    },
+    { invocationId }
+  );
+
+  assert.equal(sends, 1);
+  const attempts = getComboTrace(invocationId)?.orchestrationAttempts;
+  assert.equal(attempts?.length, 1);
+  assert.equal(attempts[0].estimatedCostUsd, 1);
+  assert.equal(attempts[0].costUsd, 1);
+});
+
+test("orchestration pricing follows outbound defaults, reported tiers and exact provider cost", async () => {
+  await updatePricing({ codex: { [billedModel]: { input: 0, output: 1000 } } });
+  const fixtures = [
+    { outbound: "standard", billed: "standard" },
+    { bodyTier: "flex", outbound: "flex", billed: "flex" },
+    { defaultTier: "priority", outbound: "priority", billed: "priority" },
+    {
+      defaultTier: "flex",
+      bodyTier: "priority",
+      reportedTier: "flex",
+      outbound: "priority",
+      billed: "flex",
+    },
+    {
+      bodyTier: "priority",
+      reportedTier: "flex",
+      exactCost: 0.09,
+      outbound: "priority",
+      billed: "flex",
+    },
+  ];
+  const invocationId = "combo-orchestration-tier-precedence";
+  startComboTrace(invocationId, { strategy: "pipeline" });
+  await runWithOrchestrationRequest(
+    { maxEstimatedCostUsd: 10, maxUpstreamCalls: fixtures.length },
+    null,
+    async () => {
+      for (const fixture of fixtures) await dispatchPricedRole(fixture, () => undefined);
+      await assert.rejects(
+        dispatchPricedRole({}, () => assert.fail("extra provider dispatch")),
+        hasLimit("orchestration_call_limit")
+      );
+    },
+    { invocationId }
+  );
+  const attempts = getComboTrace(invocationId)?.orchestrationAttempts;
+  assert.equal(attempts?.length, fixtures.length);
+  for (const [index, fixture] of fixtures.entries()) {
+    const { costUsd: estimated } = await calculateCostDetailed("codex", billedModel, billedUsage, {
+      serviceTier: fixture.outbound,
+    });
+    const usage =
+      fixture.exactCost === undefined
+        ? billedUsage
+        : { ...billedUsage, cost_usd: fixture.exactCost };
+    const { costUsd: charged } = await calculateCostDetailed("codex", billedModel, usage, {
+      serviceTier: fixture.billed,
+    });
+    assert.equal(attempts[index].estimatedCostUsd, estimated);
+    assert.equal(attempts[index].costUsd, charged);
+    assert.equal(
+      attempts[index].pricingSource,
+      fixture.exactCost === undefined ? "catalog-usage" : "provider-reported"
+    );
+  }
 });

@@ -335,6 +335,7 @@ export async function dispatchConfiguredOrchestration(
           return await abortable(
             handleVersionTwoOrchestration({
               body: args.body,
+              orchestrationToolHistory: args.orchestrationToolHistory,
               roles,
               config,
               signal,

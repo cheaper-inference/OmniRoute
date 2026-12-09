@@ -1261,6 +1261,7 @@ async function handleAdmittedChat(
     let response = await (handleComboChat as any)({
       body,
       combo,
+      orchestrationToolHistory: clientRawRequest?.orchestrationToolHistory,
       ...comboCompression,
       // #10503: same request-shape facts chatCore.ts resolves for itself
       // (resolveChatCoreRequestFormat), so getKnownContextOverflow's target-aware

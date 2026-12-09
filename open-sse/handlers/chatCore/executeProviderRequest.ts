@@ -21,6 +21,7 @@ import {
 } from "./orchestrationDispatch.ts";
 import { orchestrationRequestActive } from "../../services/orchestrationRequest.ts";
 import { getExecutionConnectionId } from "./executionCredentials.ts";
+import type { EffectiveServiceTier } from "./serviceTier.ts";
 import {
   resolveAccountSemaphoreKey,
   resolveAccountSemaphoreMaxConcurrency,
@@ -140,6 +141,7 @@ type ChatLog =
 export type ExecuteProviderRequestDeps = {
   cachePrincipalId?: string | null;
   orchestrationPricing: OrchestrationPricing;
+  getApiKeyCodexServiceTier: (credentials: unknown) => EffectiveServiceTier | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
@@ -481,6 +483,8 @@ export async function executeProviderRequest(
                           provider,
                           model: modelToCall,
                           connectionId: attemptConnectionId,
+                          providerSpecificData: execCreds?.providerSpecificData,
+                          apiKeyServiceTier: deps.getApiKeyCodexServiceTier(execCreds),
                           body: bodyToSend,
                         },
                         deps.orchestrationPricing,
@@ -717,6 +721,8 @@ export async function executeProviderRequest(
                             provider,
                             model: modelToCall,
                             connectionId: attemptConnectionId,
+                            providerSpecificData: execCreds?.providerSpecificData,
+                            apiKeyServiceTier: deps.getApiKeyCodexServiceTier(execCreds),
                             body,
                           },
                           deps.orchestrationPricing,
