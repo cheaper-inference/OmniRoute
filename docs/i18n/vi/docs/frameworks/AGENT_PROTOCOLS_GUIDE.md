@@ -5,9 +5,8 @@
 ---
 
 > **Nguồn:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Cập nhật lần cuối:** 2026-06-28 — v3.8.40
 
-OmniRoute cung cấp ba giao diện khác nhau liên quan đến agent. Thoạt nhìn, chúng có vẻ giống nhau nhưng giải quyết các vấn đề khác nhau. Hãy sử dụng trang này để chọn giao diện phù hợp.
+OmniRoute bộc lộ ba bề mặt liên quan đến tác nhân khác nhau. Thoạt nhìn chúng trông giống nhau nhưng giải quyết các vấn đề khác nhau. Sử dụng trang này để chọn đúng.
 
 ## Tóm tắt nhanh
 

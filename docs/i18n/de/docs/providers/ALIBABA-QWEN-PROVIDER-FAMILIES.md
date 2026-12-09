@@ -4,9 +4,7 @@
 
 ---
 
-Dieses Dokument hält die Implementierungsentscheidung für
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) fest. Die öffentlichen Produkte werden
-als vier Anbieterfamilien dargestellt. Die Region gehört zu den Verbindungsdaten und ist kein eigenständiges Produkt.
+Dieses Dokument dokumentiert die Implementierungsentscheidung für [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Die öffentlichen Produkte werden als vier Anbieterfamilien dargestellt. Bei der Region handelt es sich um Verbindungsdaten, nicht um ein separates Produkt.
 
 ## Entscheidung
 
@@ -28,15 +26,14 @@ unterschiedliche Endpunktfamilien, weshalb alle vier Produkte separate Anbieter-
 
 ## Endpunktmatrix
 
-| Anbieterfamilie         | `global-sg`                                                              | `china-beijing`                                                      | Übertragungsformat |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------ |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI             |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic          |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI             |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI             |
+| Anbieterfamilie         | `global-sg`                                                              | `china-beijing`                                                      | Drahtformat |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-Der API-Schlüssel und der Endpunkt müssen zum selben Produkt und zur selben Region gehören. Durch die Auswahl einer Region wird
-der voreingestellte Endpunkt geändert, der für die Validierung und normale Anfragen verwendet wird.
+Der API -Schlüssel und der Endpunkt müssen zum selben Produkt und zur gleichen Region gehören. Durch die Auswahl einer Region wird der voreingestellte Endpunkt geändert, der von der Validierung und normalen Anfragen verwendet wird.
 
 ## Verbindungsvertrag
 

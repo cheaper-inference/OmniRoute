@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Checkbox, CheckboxGroup } from "@omniroute/ui-kit/checkbox";
 import { Card, Collapsible, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 import {
   CLAUDE_FAST_MODE_DEFAULT_MODELS,
   getClaudeFastModeSupportedModels,
@@ -14,6 +15,7 @@ import {
 const SUPPORTED_MODEL_CHOICES = [...CLAUDE_FAST_MODE_DEFAULT_MODELS];
 
 export default function ClaudeFastModeTab() {
+  const { schedule } = useResetTimeout();
   const [enabled, setEnabled] = useState(false);
   const [selectedModels, setSelectedModels] = useState<string[]>([
     ...CLAUDE_FAST_MODE_DEFAULT_MODELS,
@@ -59,7 +61,7 @@ export default function ClaudeFastModeTab() {
       });
       if (res.ok) {
         setStatus("saved");
-        setTimeout(() => setStatus(""), 2000);
+        schedule(() => setStatus(""), 2000);
       } else {
         setStatus("error");
         return false;
