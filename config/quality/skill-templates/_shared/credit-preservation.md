@@ -8,8 +8,10 @@ close that contribution.
 
 Resolve ownership and write permission before changing a contributor branch.
 An active worktree owned by another session remains off limits. With authorized
-access, make the adjustment in the original branch and preserve the contributor
-as commit author, with the human maintainer as co-author for the adjustment.
+access, make the adjustment in the original branch as a new commit on top of the
+contributor's commits, which keep their authorship. The human maintainer who
+wrote the adjustment is its commit author, and the contributor is its co-author
+through a `Co-authored-by` trailer with the name and e-mail of their own commit.
 Do not add assistant or bot attribution.
 
 Validate and admit the original PR through merge-gates.md. Permission to prepare

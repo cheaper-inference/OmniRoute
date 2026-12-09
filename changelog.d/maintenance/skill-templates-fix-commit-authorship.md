@@ -1,0 +1,1 @@
+- **chore(quality):** The credit-preservation and merge-prs skill templates say that a repair commit on a contributor branch is authored by the maintainer, with the contributor as co-author, which is how those repairs are already made.

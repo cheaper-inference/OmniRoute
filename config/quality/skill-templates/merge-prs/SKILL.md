@@ -38,7 +38,8 @@ reported as delivered. Age alone does not establish that a claim is abandoned.
 Create an isolated worktree at the observed contributor head. Verify identity
 before changing anything and recheck the remote predecessor before every push.
 Implement only the approved mandatory items, with RED-to-GREEN proof and affected
-suites. Preserve original authorship and appropriate maintainer co-authorship.
+suites. Keep the contributor's commits and their authorship; each repair commit is
+authored by the maintainer, with the contributor as co-author.
 Do not stash, reset a contributor branch, overwrite unrelated edits or force-push
 over concurrent work. Reconstruct only in a separate recovery branch after owner
 review; locked forks follow the credit-preservation protocol and stay open.
