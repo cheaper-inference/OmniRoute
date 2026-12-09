@@ -1,0 +1,1 @@
+- **fix(relay):** a provider whose base URL has a `{placeholder}` (Snowflake) is no longer marked sidecar-eligible, so the relay route in `auto` mode keeps it on the TypeScript path instead of a failed Bifrost hop and a cooldown ([#22241](https://github.com/cheaper-inference/OmniRoute/pull/22241))
