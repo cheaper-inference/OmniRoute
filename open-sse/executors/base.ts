@@ -1,3 +1,4 @@
+import type { ModelAvailabilityDispatch } from "../utils/modelAvailabilityTypes.ts";
 import {
   observeProviderHttpSend,
   selectHttpResponse,
@@ -8,6 +9,7 @@ import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeySe
 import { resolveProviderUserAgentOverride } from "./providerUserAgentOverride.ts";
 import { getRegistryEntry, requireCompatibleBaseUrl } from "../config/providerRegistry.ts";
 import { resolveFetchStartTimeout } from "../utils/fetchStartTimeoutPolicy.ts";
+import { waitForRetry } from "../utils/sleep.ts";
 import {
   resolveAlternateFormat,
   type AlternateFormat,
@@ -18,6 +20,7 @@ import {
   mergeCcHeaders,
   mergeClientAnthropicBeta,
   normalizeAnthropicHeaderVariants,
+  stripClaudeCodeIdentityHeaders,
   maybeAppendSkillsBeta,
   syncSkillsBeta,
 } from "../config/anthropicHeaders.ts";
@@ -150,12 +153,17 @@ import { sanitizeReasoningEffortForProvider } from "./base/reasoningEffort.ts";
 // importers (mimoThinking service + tests) that import it from "./base.ts".
 export { sanitizeReasoningEffortForProvider } from "./base/reasoningEffort.ts";
 import { mergeAbortSignals } from "./base/mergeAbortSignals.ts";
+import {
+  isOfficialAnthropicApiKeyRequest,
+  stripClaudeCodeSystemIdentity,
+} from "./base/anthropicApiKeyIdentity.ts";
 export { mergeAbortSignals } from "./base/mergeAbortSignals.ts";
 import { assertValidationCredentials, validationFetch } from "./base/validationDispatch.ts";
 import type { ProviderCredentials, StrictValidationDispatch } from "./base/validationDispatch.ts";
 export type { ProviderCredentials, StrictValidationDispatch } from "./base/validationDispatch.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyMaxTokensRecovery } from "./base/maxTokensRecovery.ts";
+import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
   clampTopLevelMaxTokens,
   getLearnedMaxTokensCap,
@@ -236,6 +244,7 @@ export type ExecuteInput = {
    * this to apply client-format-aware policies such as `</think>` close-marker
    * suppression. */
   clientResponseFormat?: string | null;
+  observeModelAvailability?: ModelAvailabilityDispatch;
   /** Callback to persist tokens that are proactively refreshed during execution.
    * Accepts a partial credentials patch (e.g. `{ accessToken, refreshToken }` or
    * `{ testStatus: "expired", isActive: false }`); the caller merges into the
@@ -336,30 +345,6 @@ export type ExecutorExecuteResult =
        */
       upstreamDiagnostic?: Record<string, unknown>;
     };
-/**
- * Wait before a same-URL retry. Release the discarded response body first, and reject as
- * soon as the client aborts so a disconnected request never sits out the whole delay.
- */
-async function waitBeforeRetry(
-  delayMs: number,
-  signal: AbortSignal | null | undefined,
-  discarded: Response
-): Promise<void> {
-  discarded.body?.cancel().catch(() => {});
-  await new Promise<void>((resolve, reject) => {
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
-    };
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, delayMs);
-    if (signal?.aborted) return onAbort();
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
 export class BaseExecutor {
   provider: string;
   config: ProviderConfig;
@@ -813,6 +798,7 @@ export class BaseExecutor {
       onCredentialsRefreshed,
       contextEditing,
     } = input;
+    signal?.throwIfAborted();
     assertValidationCredentials(input.validationDispatch, credentials);
     const fallbackCount = this.getFallbackCount();
     let lastError: unknown = null;
@@ -937,6 +923,7 @@ export class BaseExecutor {
     let thinkingBudgetClampedMax: number | null = null;
     let reasoningEffortClamped = false; // reasoning_effort 4xx clamp-and-retry below.
     let maxTokensCeilingRecovered = false; // max_tokens ceiling 400 clamp-and-retry below.
+    const azureTokenLimit = createAzureTokenLimitRecovery(this.provider, model, signal);
     let advisorResultsReplaced = false;
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
 
@@ -954,6 +941,12 @@ export class BaseExecutor {
         model,
         undefined,
         body
+      );
+      const sanitizeAnthropicApiKeyIdentity = isOfficialAnthropicApiKeyRequest(
+        this.provider,
+        url,
+        headers["x-api-key"],
+        requestCredentials?.accessToken
       );
       applyConfiguredUserAgent(headers, requestCredentials?.providerSpecificData);
       if (this.provider === "huggingface") {
@@ -1002,7 +995,11 @@ export class BaseExecutor {
       // one): pre-clamp with zero extra round-trips. No-op when nothing was
       // learned for this provider/model.
       {
-        const learnedMaxTokensCap = getLearnedMaxTokensCap(this.provider, model);
+        const learnedMaxTokensCap = getLearnedMaxTokensCap(
+          this.provider,
+          model,
+          requestCredentials?.connectionId
+        );
         if (learnedMaxTokensCap !== null) {
           clampTopLevelMaxTokens(transformedBody, learnedMaxTokensCap);
         }
@@ -1056,6 +1053,7 @@ export class BaseExecutor {
       try {
         /** Bound connection startup while using the provider-specific wire transport. */
         const fetchWithStartTimeout = async (requestUrl: string, requestOptions: RequestInit) => {
+          signal?.throwIfAborted();
           // GHSA-4f49: guard here (not only next to the first buildUrl) so retries
           // and fallback URLs are validated too, before any bytes leave the host.
           this.assertOutboundUrlAllowed(requestUrl);
@@ -1101,7 +1099,13 @@ export class BaseExecutor {
                       connectionId: requestCredentials?.connectionId ?? null,
                       endpoint: "unknown",
                     },
-                    () => this.dispatchRequest(gzipUrl, gzipInit, requestCredentials)
+                    () => {
+                      const dispatch = () =>
+                        this.dispatchRequest(gzipUrl, gzipInit, requestCredentials);
+                      return (
+                        input.observeModelAvailability?.(gzipUrl, gzipInit, dispatch) ?? dispatch()
+                      );
+                    }
                   )
                 )
             )(requestUrl, optionsWithSignal);
@@ -1232,6 +1236,10 @@ export class BaseExecutor {
             // Generic OpenAI-compatible clients that route through native Claude OAuth
             // must opt in with x-omniroute-thinking; force-injecting adaptive thinking
             // leaks non-standard reasoning replay fields back into those clients.
+            const outputFormat =
+              this.provider === "claude"
+                ? (tb.output_config as Record<string, unknown> | undefined)?.format
+                : undefined;
             const isHaiku = typeof tb.model === "string" && tb.model.includes("haiku");
             // #5312 RC-B: honor the operator's proxy-level Thinking-Budget mode.
             // `auto` means "strip — let the provider decide", so suppress the default
@@ -1266,6 +1274,13 @@ export class BaseExecutor {
                 effort: b <= 1024 ? "low" : b <= 10240 ? "medium" : b >= 131072 ? "max" : "high",
               };
               tb.context_management = { edits: [{ type: "clear_thinking_20251015", keep: "all" }] };
+            }
+            // Thinking defaults can replace output_config, so restore the independent format.
+            if (outputFormat !== undefined) {
+              tb.output_config = {
+                ...(tb.output_config as Record<string, unknown> | undefined),
+                format: outputFormat,
+              };
             }
           }
 
@@ -1565,7 +1580,9 @@ export class BaseExecutor {
           claudeOAuth: this.provider === "claude" && hasClaudeOAuthToken,
         });
         reapplyStrippedFields(transformedBody, strippedFields);
+        if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
+        const azureTokenLimitAttempt = azureTokenLimit?.prepare(url, transformedBody);
 
         const shouldFingerprint =
           isCliCompatEnabled(fingerprintProvider) ||
@@ -1588,6 +1605,7 @@ export class BaseExecutor {
         }
 
         mergeUpstreamExtraHeaders(finalHeaders, upstreamExtraHeaders);
+        if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeIdentityHeaders(finalHeaders);
         if (this.provider === "cline" || this.provider === "clinepass") {
           applyClineProtocolHeaders(finalHeaders, {
             taskId: headers["X-Task-ID"],
@@ -1603,7 +1621,7 @@ export class BaseExecutor {
         // content (and its _toolNameMap); a parse-back would only copy it per attempt.
         const wireIsLiveJson =
           !shouldFingerprint && !(usesClaudeCodeProtocol || this.provider === "claude");
-        const serializedBody = wireIsLiveJson ? transformedBody : parseSerializedBody(bodyString);
+        let serializedBody = wireIsLiveJson ? transformedBody : parseSerializedBody(bodyString);
         // #4307 — Preserve the non-enumerable tool-name cloak/remap reverse map
         // (`_toolNameMap`, set on the live `transformedBody` by
         // remapToolNamesInRequest / cloakThirdPartyToolNames) that the JSON
@@ -1796,6 +1814,7 @@ export class BaseExecutor {
             url,
             provider: this.provider,
             model,
+            connectionId: requestCredentials?.connectionId,
             body: transformedBody,
             fetchOptions,
             fetchFn: fetchWithStartTimeout,
@@ -1805,6 +1824,19 @@ export class BaseExecutor {
           if (recovery.attempted) maxTokensCeilingRecovered = true;
           response = recovery.response;
           transformedBody = recovery.body;
+        }
+
+        const tokenLimitRetry = await azureTokenLimitAttempt?.retry(
+          response,
+          (body) => fetchWithStartTimeout(url, { ...fetchOptions, body }),
+          serializeRetryBody
+        );
+        if (tokenLimitRetry) {
+          response = tokenLimitRetry.response;
+          transformedBody = tokenLimitRetry.body;
+          serializedBody = wireIsLiveJson
+            ? transformedBody
+            : parseSerializedBody(tokenLimitRetry.bodyString);
         }
 
         // Generic reactive 400 field-downgrade; each field is stripped at most once.
@@ -1818,7 +1850,9 @@ export class BaseExecutor {
           fetchFn: fetchWithStartTimeout,
           serializeBody: serializeRetryBody,
           strippedFields,
-          protectedFields: forcedCodexTier ? ["service_tier"] : undefined,
+          protectedFields: forcedCodexTier
+            ? ["service_tier"]
+            : azureTokenLimitAttempt?.protectedFields,
           log,
         });
 
@@ -1876,7 +1910,9 @@ export class BaseExecutor {
               "WAF_RETRY",
               `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${url} — waiting ${wafBackoff}ms`
             );
-            await waitBeforeRetry(wafBackoff, signal, response);
+            // Release the discarded body while the backoff runs, as the 429 retry below does.
+            void response.body?.cancel().catch(() => undefined);
+            await waitForRetry(wafBackoff, signal);
             urlIndex--; // re-run this urlIndex on the next loop iteration
             continue;
           }
@@ -1907,7 +1943,9 @@ export class BaseExecutor {
             "RETRY",
             `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${url} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
           );
-          await waitBeforeRetry(waitMs, signal, response);
+          // Cancelling the discarded body can take time, so start cleanup in parallel with backoff.
+          void response.body?.cancel().catch(() => undefined);
+          await waitForRetry(waitMs, signal);
           urlIndex--; // re-run this urlIndex on the next loop iteration
           continue;
         }
@@ -1932,7 +1970,8 @@ export class BaseExecutor {
           model: (serializedBody as Record<string, unknown> | null)?.model,
         };
       } catch (error) {
-        // Distinguish timeout errors from other abort errors
+        // The request signal ends this execution. The per-attempt timeout can still fail over.
+        signal?.throwIfAborted();
         const err = error instanceof Error ? error : new Error(String(error));
         if (err.name === "TimeoutError") {
           log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${url}`);

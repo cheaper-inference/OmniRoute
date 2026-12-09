@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { StackedBarDatum } from "@omniroute/ui-kit/reporting-charts";
 import Card from "../Card";
 import { CHART_SERIES, getSeriesColor } from "./chartColors";
@@ -44,6 +44,7 @@ interface DailyTrendRow {
 
 export function DailyTrendChart({ dailyTrend }: { dailyTrend?: DailyTrendRow[] | null }) {
   const t = useTranslations("analytics");
+  const locale = useLocale();
   const labels = useChartLabels();
   const data = useMemo<StackedBarDatum[]>(
     () =>
@@ -84,8 +85,13 @@ export function DailyTrendChart({ dailyTrend }: { dailyTrend?: DailyTrendRow[] |
                 key: "cost",
                 label: t("chartCost"),
                 color: CHART_SERIES.cost,
-                valueFormatter: fmtCost,
-                yTickFormatter: (value) => `$${value.toFixed(2)}`,
+                valueFormatter: (value) => fmtCost(value, locale),
+                yTickFormatter: (value) =>
+                  fmtCost(value, locale, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                    useGrouping: false,
+                  }),
               }
             : undefined
         }
