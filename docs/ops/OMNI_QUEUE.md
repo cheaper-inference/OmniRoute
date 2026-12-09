@@ -3061,10 +3061,20 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    (`chain-conflict`); anything else, including the exit 1 git gives for an unknown commit, is
    `chain-error`, never a conflict.
 2. Scope. By default only our own PRs: the author is in `approvers`, or the head is a branch of
-   this repository (not a fork) and the author is not a bot (dependabot is never ours). `--external` lists the others, and only those whose review plan
-   `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only) says
-   `verdict: merge-ready`, with the verdict and stars on the line. When the chosen plan is marked
-   `unanalyzed` or has no verdict, the PR counts as unreviewed, as described below.
+   this repository (not a fork) and the author is not a bot (dependabot is never ours).
+   `--external` lists the others, and only those whose review plan says `verdict: merge-ready`,
+   with the verdict and stars on the line. When the chosen plan is marked `unanalyzed` or has
+   no verdict, the PR counts as unreviewed, as described below.
+   With `--external` and no `--plans`, the command fetches `refs/heads/main` from `origin` in the
+   main checkout's `_tasks` repository with a 60-second timeout. It reads
+   `pipeline/prs/1-analyzed/<N>-*.plan.md` from `origin/main`. Local files and commits count only
+   once they are in that ref.
+   If the fetch fails and the plan tree is readable, the command uses the existing ref and
+   warns once with its 12-character SHA and commit date (`YYYY-MM-DD`).
+   If `_tasks` is missing or is not a Git repository, `origin/main` is missing or symbolic,
+   or the commit or plan tree is unreadable, the command warns once and counts external PRs
+   under `Without a review`.
+   Pass `--plans <dir>` to read an explicit directory on disk and skip the fetch.
    A plan with any other real verdict
    (`fix-in-place`, `close-recommended`, `defer` and the rest) puts the PR under `Not ready`
    with the reason `review-verdict: review <verdict>`, before any REST request is spent on it.
