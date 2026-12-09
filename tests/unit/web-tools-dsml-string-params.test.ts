@@ -71,6 +71,18 @@ describe("webTools — DSML string parameters", () => {
     });
   });
 
+  for (const attributes of [' string="TRUE"', " string='True'", 'string="true"']) {
+    test(`normalizes a numeric-looking value as text with the attribute ${attributes.trim()}`, () => {
+      const normalized = normalizeDsmlToolCalls(
+        browserCall("12345678", dsmlParameter("action", "123", attributes))
+      );
+      assert.deepEqual(JSON.parse(normalized.slice("<tool>".length, -"</tool>".length)), {
+        name: "browser",
+        arguments: { _nonce: "12345678", action: "123" },
+      });
+    });
+  }
+
   test("still parses JSON and falls back to text without string=true", () => {
     const tools = [BROWSER_TOOL];
     const text =
@@ -106,6 +118,18 @@ for (const { dialect, marker, readParameters } of [
         assert.deepEqual(readParameters(body), { value });
       });
     }
+
+    for (const attributes of [' string="TRUE"', " string='True'", 'string="true"']) {
+      test(`reads 123 as text with the attribute ${attributes.trim()}`, () => {
+        const body = dsmlParameter("value", "123", attributes, marker);
+        assert.deepEqual(readParameters(body), { value: "123" });
+      });
+    }
+
+    test("does not treat a data-string attribute as string=true", () => {
+      const body = dsmlParameter("value", "123", ' data-string="true"', marker);
+      assert.deepEqual(readParameters(body), { value: 123 });
+    });
 
     test("still reads numbers and plain text with string=false or no attribute", () => {
       const body =
@@ -150,6 +174,10 @@ describe("getToolNonce", () => {
     t.mock.method(Math, "random", () => 0.029387755102126614, { times: 1 });
     const nonce = getToolNonce([BROWSER_TOOL]);
     assert.throws(() => JSON.parse(nonce), SyntaxError);
+  });
+
+  test("issues short bindings: an n followed by 12 hex digits", () => {
+    assert.match(getToolNonce([BROWSER_TOOL]), /^n[0-9a-f]{12}$/);
   });
 
   test("issues distinct fixed-length non-JSON bindings for 5,000 tool arrays", () => {

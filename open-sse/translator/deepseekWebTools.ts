@@ -31,6 +31,7 @@ import {
   toArgumentsString,
   stripRanges,
   getToolNonce,
+  isDsmlStringParameter,
   type OpenAIToolCall,
   type RequestedToolName,
 } from "./webTools.ts";
@@ -801,8 +802,7 @@ export function collectDsmlInvokeParameters(body: string): {
     const parameterName = getAttr(attributes, "name");
     if (!parameterName) continue;
     const raw = value.trim();
-    args[parameterName] =
-      getAttr(attributes, "string") === "true" ? raw : (parseJsonOrNull(raw) ?? raw);
+    args[parameterName] = isDsmlStringParameter(attributes) ? raw : (parseJsonOrNull(raw) ?? raw);
     found = true;
   }
   return { args, found };
@@ -1074,8 +1074,7 @@ export function extractFullWidthDsmlArgs(body: string): Record<string, unknown> 
   while ((param = paramRe.exec(body)) !== null) {
     const [, parameterName, attributes, value] = param;
     const raw = value.trim();
-    args[parameterName] =
-      getAttr(attributes, "string") === "true" ? raw : (parseJsonOrNull(raw) ?? raw);
+    args[parameterName] = isDsmlStringParameter(attributes) ? raw : (parseJsonOrNull(raw) ?? raw);
   }
   if (Object.keys(args).length > 0) return args;
 
