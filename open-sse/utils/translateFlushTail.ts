@@ -41,6 +41,7 @@ export type TranslateFlushTailContext = {
   isDuplicateSequence: (value: unknown) => boolean;
   shouldDropCommentary: (parsed: JsonRecord) => boolean;
   pushProviderPayload: (payload: unknown) => void;
+  noteProviderDone: () => void;
   /**
    * Fold the held delta into the call-log snapshot. The transform loop does this before
    * translation; a held tail line reaches the translator only here, so without this the
@@ -123,7 +124,9 @@ function isSkippedTailLine(parsed: unknown, context: TranslateFlushTailContext):
   }
   context.noteReasoning(parsed, context.now());
   if (context.shouldDropCommentary(record)) return true;
-  return record.done === true && markUpstreamDone(record, context.state);
+  if (record.done !== true || !markUpstreamDone(record, context.state)) return false;
+  context.noteProviderDone();
+  return true;
 }
 
 function trackTailToolTiming(record: JsonRecord, context: TranslateFlushTailContext): void {
