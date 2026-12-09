@@ -285,12 +285,13 @@ test("chat completions streams Codex Responses reasoning through real route HTTP
     const chunks = parseSse(raw);
     assert.equal(chunks.at(-1), "[DONE]");
     const payloads = chunks.slice(0, -1).map((chunk) => JSON.parse(chunk));
-    // #7243 forbids fabricated reasoning placeholders for encrypted state.
-    // #21234 surfaces plaintext reasoning that first appears in response.completed.
+    // #7243 forbids fabricated reasoning placeholders for encrypted state. Recovering plaintext
+    // reasoning that first appears in response.completed (#21234) is opt-in through
+    // TERMINAL_REASONING_RECOVERY_ENABLED, off by default, so this stream carries none.
     const reasoningContentDeltas = payloads
       .map((payload) => payload.choices?.[0]?.delta?.reasoning_content)
       .filter((content): content is string => Boolean(content));
-    assert.deepEqual(reasoningContentDeltas, ["I checked the contract. "]);
+    assert.equal(reasoningContentDeltas.length, 0);
     const reasoningContent = reasoningContentDeltas.join("");
     assert.doesNotMatch(reasoningContent, /encrypted (?:state|private reasoning)/i);
     assert.doesNotMatch(raw, /OmniRoute cannot recover|Codex is reasoning/i);

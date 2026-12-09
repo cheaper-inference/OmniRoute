@@ -233,7 +233,14 @@ test("openai-to-claude: a normal-size stream is unchanged", async () => {
 
 for (const requestedThinking of [true, false]) {
   const mode = requestedThinking ? "deferred" : "opt-out";
-  test(`openai-to-claude: over-budget ${mode} reasoning leaves tool arguments intact`, async () => {
+  test(`openai-to-claude: over-budget ${mode} reasoning leaves tool arguments intact`, async (t) => {
+    if (requestedThinking) {
+      // Deferring thinking past open tool calls is opt-in (#21234).
+      process.env.TERMINAL_REASONING_RECOVERY_ENABLED = "true";
+      t.after(() => {
+        delete process.env.TERMINAL_REASONING_RECOVERY_ENABLED;
+      });
+    }
     const chunk = (delta: object, finishReason: string | null = null) => ({
       id: "chatcmpl_budget_fixture",
       model: "m",

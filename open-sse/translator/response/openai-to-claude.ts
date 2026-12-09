@@ -12,6 +12,7 @@ import {
 } from "../helpers/toolCallShim.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
+import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
 import { openAIFinishReasonToClaudeStopReason } from "../../utils/finishReason.ts";
 import {
   isInternalReasoningPlaceholder,
@@ -546,7 +547,7 @@ export function openaiToClaudeResponse(chunk, state) {
       if (chargeRetained(state, reasoningContent.length, { optional: true })) {
         state._reasoningAccum = (state._reasoningAccum || "") + reasoningContent;
       }
-    } else if (state.toolCalls?.size) {
+    } else if (state.toolCalls?.size && isTerminalReasoningRecoveryEnabled()) {
       // A terminal summary may arrive before the open tool blocks finish.
       // Claude SDKs dispatch a block when it stops, so defer thinking until
       // after the tool's final input delta and stop.

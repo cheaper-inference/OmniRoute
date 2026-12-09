@@ -5,6 +5,19 @@ import { initState, translateResponse } from "@omniroute/open-sse/translator/ind
 import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "@omniroute/open-sse/utils/reasoningPlaceholder.ts";
 import { resetDbInstance } from "@/lib/db/core.ts";
 
+const RECOVERY_FLAG = "TERMINAL_REASONING_RECOVERY_ENABLED";
+// The recovery is opt-in (off by default). These tests run with it on, except where noted.
+process.env[RECOVERY_FLAG] = "true";
+
+function withRecoveryOff<T>(fn: () => T): T {
+  delete process.env[RECOVERY_FLAG];
+  try {
+    return fn();
+  } finally {
+    process.env[RECOVERY_FLAG] = "true";
+  }
+}
+
 test.after(() => resetDbInstance());
 
 const summaryText = "The constraints agree.";
@@ -131,6 +144,22 @@ test("does not repeat a reasoning summary already recovered from output_item.don
 
 test("does not invent a reasoning summary for encrypted-only state with reasoning token usage", () => {
   assert.deepEqual(translateFixture("encrypted-only"), []);
+});
+
+test("with TERMINAL_REASONING_RECOVERY_ENABLED off, a summary seen only in response.completed is not streamed", () => {
+  assert.deepEqual(
+    withRecoveryOff(() => translateFixture("completed-only")),
+    []
+  );
+  // Summaries the stream itself carried still go out once.
+  assert.deepEqual(
+    withRecoveryOff(() => translateFixture("streamed")),
+    [summaryText]
+  );
+  assert.deepEqual(
+    withRecoveryOff(() => translateFixture("item-done")),
+    [summaryText]
+  );
 });
 
 test("recovers an unseen item while deduplicating a streamed summary with a rotated ID", () => {

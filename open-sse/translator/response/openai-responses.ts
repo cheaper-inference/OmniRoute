@@ -47,6 +47,7 @@ import {
 import { logger } from "../../utils/logger.ts";
 import { plaintextCollaborationFields } from "./openai-responses/collaborationPlaintextMarker.ts";
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
+import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
 import { firstReportedCounter, positiveReportedTotal } from "../../utils/reportedCounter.ts";
 import {
   drainOpenToolCallArgs,
@@ -1759,7 +1760,9 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
     closeResponsesTextSnapshots(state);
     if (state.finishReasonSent) return null;
     // A call without output_item.done is still open: send its arguments before the terminal,
-    // and report a cut (not tool_calls) when the turn ended on a limit.
+    // and report a cut (not tool_calls) when the turn ended on a limit. Drain open calls first so
+    // downstream translators retain required arguments before reserving space for optional
+    // reasoning from the same snapshot.
     const cutByLimit =
       state.incompleteReason === "max_output_tokens" || state.incompleteReason === "content_filter";
     state.toolCallCut =
@@ -1768,7 +1771,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
     closeAnonymousReasoningRun(state);
     const recovered = output.flatMap((item, index) => {
       const reasoning =
-        eventType === "response.completed"
+        eventType === "response.completed" && isTerminalReasoningRecoveryEnabled()
           ? synthesizeResponsesReasoningSnapshot(state, item, index, { fromCompleted: true })
           : null;
       return [
