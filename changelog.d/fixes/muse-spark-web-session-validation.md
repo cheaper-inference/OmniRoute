@@ -1,0 +1,1 @@
+- **fix(providers):** muse-spark-web rejects a GraphQL-error session during validation instead of reporting it healthy, and names the missing Playwright Chromium instead of a generic token-refresh failure ([#22524](https://github.com/cheaper-inference/OmniRoute/issues/22524)).

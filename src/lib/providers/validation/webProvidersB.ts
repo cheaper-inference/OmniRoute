@@ -34,6 +34,35 @@ import {
   buildMetaAiValidationBody,
 } from "./metaAi";
 
+/**
+ * GraphQL answers errors with HTTP 200. Meta AI returns the session rejection there (the
+ * executor already parses this shape in `graphqlPost`), and the response may be plain JSON or
+ * `text/event-stream` frames. Messages are collected only to distinguish a rejected request
+ * from a healthy one — they are never echoed back to the caller.
+ */
+function collectMetaAiGraphqlErrors(responseText: string): string[] {
+  const messages: string[] = [];
+  const candidates = [responseText.trim()];
+  for (const line of responseText.split(/\r?\n/)) {
+    const match = /^\s*data:\s*(.+)$/.exec(line);
+    if (match?.[1]) candidates.push(match[1].trim());
+  }
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const parsed = JSON.parse(candidate) as { errors?: unknown };
+      if (!Array.isArray(parsed.errors)) continue;
+      for (const entry of parsed.errors) {
+        const message = (entry as { message?: unknown } | null)?.message;
+        if (typeof message === "string" && message.trim()) messages.push(message.trim());
+      }
+    } catch {
+      // Not a JSON frame — the login/rate-limit text checks above already covered it.
+    }
+  }
+  return [...new Set(messages)];
+}
+
 export async function validateMuseSparkWebProvider({ apiKey, providerSpecificData = {} }: any) {
   try {
     const cookieHeader = normalizeSessionCookieHeader(apiKey, "ecto_1_sess");
@@ -82,6 +111,17 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
       return {
         valid: false,
         error: "Meta AI rate limited (429) — wait before retrying",
+      };
+    }
+
+    // A rejected session often answers 200 with a GraphQL `errors` payload (expired
+    // `ecto_1_sess`, missing conversation, upstream refusal). Treating that as healthy made
+    // the connection test pass while every chat then failed before the WebSocket opened
+    // (#22524). The executor already fails on this same shape.
+    if (collectMetaAiGraphqlErrors(responseText).length > 0) {
+      return {
+        valid: false,
+        error: "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai",
       };
     }
 
