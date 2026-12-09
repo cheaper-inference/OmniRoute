@@ -24,6 +24,7 @@ import {
   parseRetryAfterMs,
 } from "./pollRetry.ts";
 import { abortedVideoResult } from "./abort.ts";
+import { APP_USER_AGENT } from "@/shared/constants/appConfig";
 
 interface LogLike {
   info?: (tag: string, msg: string, meta?: unknown) => void;
@@ -86,6 +87,8 @@ export type VideoJobPreset = {
   authHeaderName: "x-api-key" | "Authorization";
   authScheme: "bearer" | "raw";
   baseUrlFallback: string;
+  /** Static headers sent with every submit/poll/result call (e.g. a client User-Agent). */
+  extraHeaders?: Readonly<Record<string, string>>;
   submit: {
     method: "POST";
     /** may contain {model} — substituted before POST */
@@ -331,6 +334,7 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     authHeaderName: "Authorization",
     authScheme: "bearer",
     baseUrlFallback: "https://gateway.yir.ai/openai",
+    extraHeaders: { "User-Agent": APP_USER_AGENT },
     submit: {
       method: "POST",
       path: "/v1/videos",
@@ -664,7 +668,10 @@ function buildJobHeaders(preset: VideoJobPreset, credentials?: unknown): Record<
       : typeof creds?.accessToken === "string" && creds.accessToken
         ? creds.accessToken
         : "";
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...preset.extraHeaders,
+  };
   if (!apiKey) return headers;
   if (preset.authScheme === "raw") {
     headers[preset.authHeaderName] = apiKey;

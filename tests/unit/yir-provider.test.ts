@@ -28,6 +28,8 @@ const { APIKEY_PROVIDERS_SPECIALTY } =
   await import("../../src/shared/constants/providers/apikey/specialty-media.ts");
 const { IMAGE_ONLY_PROVIDER_IDS, VIDEO_PROVIDER_IDS } =
   await import("../../src/shared/constants/providers.ts");
+const { APP_CONFIG } = await import("../../src/shared/constants/appConfig.ts");
+const CLIENT_UA = `OmniRoute/${APP_CONFIG.version}`;
 
 const GATEWAY = "https://gateway.yir.ai/openai/v1";
 const API_KEY = "yir_sk_test";
@@ -85,12 +87,18 @@ test("yir/<vendor>/<model> resolves to Yir with the vendor-prefixed id intact", 
 
 test("yir image generation sends the catalog id and parses a response after keep-alive newlines", async () => {
   const originalFetch = globalThis.fetch;
-  const calls: Array<{ url: string; auth: string | null; body: Record<string, unknown> }> = [];
+  const calls: Array<{
+    url: string;
+    auth: string | null;
+    ua: string | null;
+    body: Record<string, unknown>;
+  }> = [];
   globalThis.fetch = async (input, init) => {
     const headers = new Headers(init?.headers);
     calls.push({
       url: String(input),
       auth: headers.get("authorization"),
+      ua: headers.get("user-agent"),
       body: JSON.parse(String(init?.body ?? "{}")),
     });
     // The gateway holds the connection open with a newline every 10 s until the image is ready.
@@ -110,6 +118,7 @@ test("yir image generation sends the catalog id and parses a response after keep
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, `${GATEWAY}/images/generations`);
     assert.equal(calls[0].auth, `Bearer ${API_KEY}`);
+    assert.equal(calls[0].ua, CLIENT_UA);
     assert.equal(calls[0].body.model, "openai/gpt-image-2");
     assert.equal(calls[0].body.size, "1024x1024");
   } finally {
@@ -119,14 +128,26 @@ test("yir image generation sends the catalog id and parses a response after keep
 
 test("yir video preset submits, polls and downloads the key-gated /content result", async () => {
   const originalFetch = globalThis.fetch;
-  const calls: Array<{ url: string; method: string; body: string; auth: string | null }> = [];
+  const calls: Array<{
+    url: string;
+    method: string;
+    body: string;
+    auth: string | null;
+    ua: string | null;
+  }> = [];
   const videoBytes = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50]);
   let polls = 0;
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     const method = String(init?.method ?? "GET");
     const headers = new Headers(init?.headers);
-    calls.push({ url, method, body: String(init?.body ?? ""), auth: headers.get("authorization") });
+    calls.push({
+      url,
+      method,
+      body: String(init?.body ?? ""),
+      auth: headers.get("authorization"),
+      ua: headers.get("user-agent"),
+    });
     if (method === "POST") {
       return jsonResponse({ id: "123", object: "video", status: "queued", progress: 0 });
     }
@@ -172,7 +193,10 @@ test("yir video preset submits, polls and downloads the key-gated /content resul
         `GET ${GATEWAY}/videos/123/content`,
       ]
     );
-    for (const call of calls) assert.equal(call.auth, `Bearer ${API_KEY}`);
+    for (const call of calls) {
+      assert.equal(call.auth, `Bearer ${API_KEY}`);
+      assert.equal(call.ua, CLIENT_UA);
+    }
 
     // `seconds` is a string in the Sora contract; size and the first frame pass through.
     const submitBody = JSON.parse(calls[0].body);

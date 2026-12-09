@@ -1474,6 +1474,7 @@ async function handleOpenAIImageGeneration({
   // Build headers
   let headers: Record<string, string> = {
     "Content-Type": "application/json",
+    ...providerConfig.extraHeaders,
   };
 
   const token = credentials.apiKey || credentials.accessToken;

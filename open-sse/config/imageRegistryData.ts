@@ -25,6 +25,7 @@ import { COPILOT_M365_IMAGE_PROVIDER } from "./providers/registry/copilot-m365-w
 import { CODEX_IMAGE_PROVIDER } from "./providers/registry/codex/imageModels.ts";
 import { QODER_IMAGE_PROVIDER } from "./providers/registry/qoder/imageModels.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuildEndpoints.ts";
+import { APP_USER_AGENT } from "@/shared/constants/appConfig";
 
 export interface ImageModelEntry {
   id: string;
@@ -54,6 +55,8 @@ export interface ImageProviderConfig {
   models: ImageModelEntry[];
   routingAliases?: readonly string[];
   supportedSizes: string[];
+  /** Static headers sent with every request (e.g. a client User-Agent); auth headers win. */
+  extraHeaders?: Readonly<Record<string, string>>;
 }
 
 export interface ImageModelAliasEntry {
@@ -730,6 +733,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     authType: "apikey",
     authHeader: "bearer",
     format: "openai",
+    extraHeaders: { "User-Agent": APP_USER_AGENT },
     models: [
       { id: "openai/gpt-image-2", name: "GPT Image 2 (Yir)" },
       { id: "openai/gpt-image-1.5", name: "GPT Image 1.5 (Yir)" },
