@@ -66,7 +66,7 @@ import {
   resolveResilienceSettings,
   type ResilienceSettings,
 } from "../../../src/lib/resilience/settings";
-import { resolveReasoningBufferedMaxTokens, toPositiveInteger } from "../reasoningTokenBuffer.ts";
+import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import type {
   ComboLike,
   ComboRetryAfter,
@@ -814,22 +814,14 @@ export async function handleRoundRobinCombo({
           let attemptBody = { ...(body as Record<string, unknown>) } as typeof body;
           {
             const bodyRecord = attemptBody as Record<string, unknown>;
-            const currentMaxTokens = toPositiveInteger(bodyRecord.max_tokens);
-            const bufferedMaxTokens = resolveReasoningBufferedMaxTokens(
-              modelStr,
-              bodyRecord.max_tokens,
-              { enabled: reasoningTokenBufferEnabled }
-            );
-            if (
-              currentMaxTokens !== null &&
-              bufferedMaxTokens !== null &&
-              bufferedMaxTokens !== currentMaxTokens
-            ) {
-              // Safe to write in place: bodyRecord is the per-attempt copy above, not the caller's.
-              bodyRecord.max_tokens = bufferedMaxTokens;
+            const buffered = applyReasoningBufferToBody(bodyRecord, modelStr, {
+              enabled: reasoningTokenBufferEnabled,
+            });
+            if (buffered && buffered.buffered !== buffered.current) {
+              // Safe to have written in place: bodyRecord is the per-attempt copy above.
               log.info(
                 "COMBO-RR",
-                `Reasoning model ${modelStr}: adjusted max_tokens ${currentMaxTokens} -> ${bufferedMaxTokens}`
+                `Reasoning model ${modelStr}: adjusted ${buffered.field} ${buffered.current} -> ${buffered.buffered}`
               );
             }
           }
