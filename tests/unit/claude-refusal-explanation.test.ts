@@ -6,6 +6,8 @@ const { claudeToOpenAIResponse } =
 const { translateNonStreamingResponse } =
   await import("../../open-sse/handlers/responseTranslator.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+const { FEATURE_FLAG_DEFINITIONS } =
+  await import("../../src/shared/constants/featureFlagDefinitions.ts");
 
 const FLAG = "CLAUDE_REFUSAL_EXPLANATION_ENABLED";
 
@@ -100,4 +102,13 @@ test("refusal explanation: non-stream flag off keeps empty content", () => {
     assert.equal(result.choices[0].message.content, "");
     assert.equal(result.choices[0].finish_reason, "content_filter");
   });
+});
+
+test("refusal explanation: the flag is registered as a default-off runtime boolean", () => {
+  const def = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === FLAG);
+  assert.ok(def, `${FLAG} must have a definition in src/shared/constants/featureFlags/`);
+  assert.equal(def.defaultValue, "false");
+  assert.equal(def.type, "boolean");
+  assert.equal(def.category, "runtime");
+  assert.equal(def.requiresRestart, false);
 });
