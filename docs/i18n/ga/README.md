@@ -6,53 +6,53 @@
 
 <div align="center">
 
-<img src="./docs/screenshots/MainOmniRoute.png" alt="Painéal OmniRoute" width="820"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="Painéal OmniRoute" width="820"/>
+</picture>
 
 <br/>
 <br/>
 
-# 🚀 OmniRoute — An Geata Saor AI
+# OmniRoute — An Geata Saor AI
 
 **Cruthaithe ag [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Ná stop den chódú riamh. Gach uirlis AI → 394 soláthraí — 150+ saor in aisce — trí chríochphointe amháin. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity isteach i Claude / GPT / Gemini SAOR IN AISCE le cúltaca uathoibríoch. Sábhálann comhbhrú cruachta RTK + Caveman 15–95% de na comharthaí (~89% ar an meán) — ná sroich teorainneacha riamh. 394 soláthraí AI · 150+ sraith saor in aisce · ~1.62B comhartha saor in aisce/mí · 22 straitéis ródúcháin · $0 le tosú."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Ná stop den chódú riamh. Gach uirlis AI → 412 soláthraí — 130+ le tairiscint saor in aisce — trí chríochphointe amháin. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity isteach i Claude / GPT / Gemini SAOR le cúltaca uathoibríoch. Sábhálann comhbhrú cruachta RTK + Caveman 15–95% de na comharthaí (~89% ar an meán) — ná sroich na teorainneacha riamh. 412 soláthraí AI · 130+ le tairiscint saor in aisce · 22 straitéis ródaithe · $0 le tosú. ~11.7B comhartha saor in aisce in aghaidh na míosa, gach sraith sa chatalóg san áireamh, tairiscintí críochnaithe san áireamh; ~111M in aghaidh na míosa nuair a áirítear gach cuóta comhroinnte uair amháin."/>
 
 </div>
 
+<a id="free-tokens"></a>
 <div align="center">
 
-## 💰 ~1.62B Comharthaí / Mí Ar fud Sraitheanna Saor In Aisce Tríú Páirtithe
+## ~11.7B\* Comhartha Saor in Aisce / Mí ar fud Sraitheanna Saora Tríú Páirtí
 
 </div>
 
-> **Tabhair do chuntais soláthraithe féin leat.** Is comhiomlán measta é seo ar fud sraitheanna saor in aisce tríú páirtithe atá incháilithe ar leithligh, ní deontas comharthaí ó OmniRoute. Cláraigh, faigh dintiúir nuair is gá, agus ceangail na soláthraithe is féidir leat a úsáid; is é gach soláthraí a rialaíonn a theorainneacha, a infhaighteacht agus a théarmaí.
->
-> Is pianmhar sraitheanna saor in aisce a chruachadh de láimh — mórán SDKanna, mórán teorainneacha ráta, agus gan aon tuairim cé mhéad atá agat i ndáiríre. Déanann OmniRoute catalógú ar **465 iontráil saor in aisce thar 34 eochair linn athfhillteach** agus ríomhann sé an ceannlíne comharthaí ó na **17 linn a bhfuil buiséad míosúil dearfach foilsithe acu, móide cúig chaip Groq in aghaidh na samhla**, agus déantar iad a dhúbailt de réir na linne comhroinnte. Taispeántar leithligh na cuótaí nach n-osclaítear ach tar éis seiceáil aitheantais réigiúnaí (ModelScope inniu), +~6M taobh thiar de fhíorú aitheantais réigiúnaí, agus ní chuirtear san áireamh sa cheannlíne iad choíche. Fanann an toradh le feiceáil ar an deais (`/dashboard/free-tiers`).
+> **Tá gach rud anseo saor in aisce. Gan balla íocaíochta.**<br/>
+> ★ [Is maith leat é? Tabhair réalta dúinn ar GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Cárta buiséid sraithe saor in aisce OmniRoute: ~1.62B comhartha saor in aisce in aghaidh na míosa go seasta, suas le ~2.22B sa chéad mhí le creidmheasanna clárúcháin, ó 34 eochair linn athfhillteach doiciméadaithe a chlúdaíonn 465 iontráil saor in aisce sa chatalóg taobh thiar d’fhoirceann amháin. Matamaitic ionraic arna dúbailt de réir na linne — gach linn chomhroinnte san áireamh uair amháin, lena n-áirítear 17 linn athfhillteach a bhfuil buiséad míosúil comharthaí dearfach foilsithe acu, móide cúig chaip Groq in aghaidh na samhla; tá 12 soláthraí marcáilte mar sheachaint sa chatalóg riosca téarmaí ionas gur féidir leatsa an cinneadh a dhéanamh. Áirítear sa bharra buiséid Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (cúig chaip in aghaidh na samhla) agus linnte níos lú, móide creidmheasanna clárúcháin na chéad mhíosa agus soláthraithe atá saor in aisce go buan gan chaip comharthaí, a thaispeántar ar leithligh ionas nach méadóidh siad an ceannlíne choíche. Úsáidte/fágtha beo ar /dashboard/free-tiers."/>
+Gearrann catalóga eile ó US$ 19 sa bhliain go dtí US$ 49 ar rochtain ar shonraí beo ar feadh an tsaoil. Anseo tá gach rud saor in aisce. <sub>Seiceáladh na praghsanna ar 2026-11-18.</sub>
 
-> Achoimre bheo bheoite ar an leathanach `/dashboard/free-tiers`. Modheolaíocht iomlán (dúbailt linnte, sraitheanna creidmheasa, téarmaí soláthraithe): **[docs/reference/FREE_TIERS.md](docs/reference/FREE_TIERS.md)**.
+> **Tabhair do chuntais soláthraithe féin leat.** Sraitheanna saora tríú páirtí iad seo, ní deontas comharthaí ó OmniRoute. Cláraigh, faigh dintiúir nuair a iarrann soláthraí iad, agus ceangail na cinn is féidir leat a úsáid. Socraíonn gach soláthraí a theorainneacha, a infhaighteacht agus a théarmaí féin.
 >
-> <sub>Ath-iniúchtar na figiúirí seo gach coicís i gcoinne na catalóige beo agus **bogann siad sa dá threo** — má chuireann soláthraí deireadh le sraith saor in aisce, titeann an uimhir; má thagann ceann nua i láthair, ardaíonn sí. Foilsímid an méid a ríomhann an chatalóg i ndáiríre, agus ní cás is fearr slánaithe suas choíche.</sub>
+> Nuair a chruachann tú sraitheanna saora de láimh, ciallaíonn sé sin mórán SDKanna, mórán teorainneacha ráta agus gan aon tuairim shoiléir agat faoin méid atá fágtha agat. Coinníonn OmniRoute 296 sraith chatalóige a bhfuil rochtain shaor in aisce aici agus ríomhann sé an fíorfhigiúr ó 26 linn le cuóta foilsithe, agus gach linn chomhroinnte á háireamh uair amháin. Taispeántar cuótaí nach n-osclaíonn ach tar éis seiceáil aitheantais réigiúnaí (ModelScope inniu) ar leithligh, +~7M taobh thiar de fhíorú aitheantais réigiúnaí, agus ní chuirtear isteach sa bhfíorfhigiúr iad riamh. Taispeántar an méid atá fágtha ar an bpainéal (`/dashboard/free-tiers`).
+
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Cárta bhuiséid sraithe saoire OmniRoute. ~11.7B comhartha saor in aisce in aghaidh na míosa, gach sraith sa chatalóg san áireamh, tairiscintí críochnaithe san áireamh; ~111M in aghaidh na míosa nuair a áirítear gach cuóta comhroinnte uair amháin. 26 linn le cuóta foilsithe agus 296 sraith chatalóige le rochtain shaor in aisce taobh thiar de chríochphointe amháin, an chatalóg iniúchta ar 2026-12-04. Taispeánann an barra cá as a dtagann an fíorfhigiúr, deighleog amháin in aghaidh na linne. Liostaítear creidmheasanna clárúcháin agus soláthraithe saora gan uasteorainn comharthaí ar leithligh agus ní chuirtear isteach sa fhigiúr iad riamh. Comharthaí beo úsáidte agus fágtha ar /dashboard/free-tiers."/>
+
+<sub>\* Suim gach sraithe sa chatalóg, tairiscintí críochnaithe san áireamh, ar an mbealach a áiríonn catalóga sraitheanna saora iad. Nuair a áirítear gach cuóta comhroinnte uair amháin, sroicheann cuntas amháin in aghaidh an tsoláthraí thart ar ~111M in aghaidh na míosa inniu. [Conas a dhéanaimid an comhaireamh →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+> Achoimre bheo bheoite den leathanach `/dashboard/free-tiers`. Conas a áirítear gach figiúr: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+>
+> <sub>Iniúchadh deireanach ar an gcatalóg ar 2026-12-04. Athraíonn na figiúirí sa dá threo. Cuireann soláthraí deireadh le sraith shaor agus titeann an fíoruimhir. Tagann ceann nua agus ardaíonn sí. Foilsímid an méid a ríomhann an chatalóg, ní an cás is fearr atá slánaithe suas.</sub>
 
 <br/>
 
 <div align="center">
 
-<h3>
+### Bí páirteach sa phobal
 
-⭐ Cuir réalta leis an stór má chuidigh OMNIROUTE leat airgead a shábháil agus do chuid oibre a dhéanamh níos éasca.
-
-</h3>
-
-[![Réaltaí](https://img.shields.io/github/stars/diegosouzapw/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw/OmniRoute)
-<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="diegosouzapw%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Rang Stairse Réalta](https://api.star-history.com/badge?repo=diegosouzapw/OmniRoute&theme=dark)](https://www.star-history.com/diegosouzapw/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-
-### 💬 Bí páirteach sa phobal
-
-**👋 Lean an cothaitheoir — faigh soláthraithe nua, eisiúintí agus leideanna ar dtús:**
+**👋 Lean an cothaitheoir — faigh eolas faoi sholáthraithe nua, eisiúintí & leideanna ar dtús:**
 
 [![Lean Diego ar LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
 [![Lean @diegosouzapw ar GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
@@ -63,90 +63,78 @@
 [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
 [![Suíomh Gréasáin](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
 
-**Ceisteanna, leideanna faoi sholáthraithe, treochlár agus tacaíocht → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Domhanda](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Cainéal Oifigiúil](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Tairseach](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Ceisteanna, leideanna faoi sholáthraithe, treochlár & tacaíocht → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Domhanda](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Cainéal Oifigiúil](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Tairseach](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-<br/>
+[![Réaltaí](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+[![Rang Stair na Réaltaí](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
+[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
+[![Rang GitHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Geataí LLM foinse oscailte](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
 
-## 📈 Tá an Geata ag Fás i gcónaí
-
-<div align="center">
-
-|                                          |         v3.8.50         | **v3.8.51** |      `v3.8.55+`       |
-| ---------------------------------------- | :---------------------: | :---------: | :-------------------: |
-| 🌐 Soláthraithe                          |           352           |   **358**   |          394          |
-| 🧠 Aitheantóirí uathúla samhlacha comhrá |          1320           |  **1374**   |         1491          |
-| 🖼️ Droichead módúlachta                  | 🆕 fís + fuaim + físeán |      ✓      |           ✓           |
-| 📡 Catalóg saor in aisce Radar           |    🆕 rogha isteach     |      ✓      |           ✓           |
-| ⚖️ Sceidealú feasach ar chuóta           |     🆕 Quota-Share      |      ✓      |           ✓           |
-| 📊 Teileaiméadracht chuóta               |         🆕 beo          |      ✓      |           ✓           |
-| 🧰 Mód gan cheann                        |            —            |      —      | 🆕 `serve --headless` |
-| 🛤️ Bonneagar ráille LTS                  |            —            |      —      |   🆕 bealaí eisiúna   |
-| 🔎 API fionnachtana samhlacha            |            —            |      —      | 🆕 `/v1/models/query` |
-
-**→ [Treochlár](ROADMAP.md) — ag taisteal ar an ráille chuig `v3.9.0 LTS`**
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="Rang réaltaí OmniRoute: na cúig gheata LLM foinse oscailte is fearr de réir réaltaí GitHub, agus OmniRoute amháin ainmnithe. Nuashonraítear go laethúil é ó API GitHub."/></a>
 
 </div>
 
 <br/>
 
-## 🧩 Ar fáil
+## Tá an Geata ag Fás i gCónaí
 
-[![Leagan npm](https://img.shields.io/npm/v/omniroute?color=cb3837&logo=npm)](https://www.npmjs.com/package/omniroute)
-![NPM Míosúil](https://img.shields.io/npm/dm/omniroute?label=npm/month&color=cb3837&logo=npm)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/cheaperinference/omniroute)
-![Ceadúnas: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-![Íoslódálacha Docker](https://img.shields.io/docker/pulls/diegosouzapw/omniroute?label=docker%20pulls&logo=docker&color=2496ED)
-![Íoslódálacha Electron](https://img.shields.io/github/downloads/diegosouzapw/omniroute/total?style=flat&label=electron%20downloads&logo=electron&color=47848F)
+<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="Iarnród eisiúna OmniRoute. Fuinneog ullmhúcháin: v3.8.50 go v3.8.53 (clárlann, dianscaoileadh, mód gan cheann) agus v3.8.54 (bonneagar eisiúna, an eisiúint dheireanach ullmhúcháin). Fuinneog bhailíochtaithe, réitigh, doiciméid, aistriúcháin agus nuashonruithe soláthraithe amháin: tástálacha saintréithrithe agus teorainneacha v3.8.55, canáraí agus bonnlíne feidhmíochta v3.8.56, scuabadh slándála agus comhlíonta v3.8.57, rith thirim den ghearradh 3.9.0 v3.8.58, reo deiridh agus GO/NO-GO v3.8.59. Ansin v3.9.0 LTS: an líne stable/v3, agus v4 á hoscailt ar develop. Níl aon v3.8.60 ann."/>
 
 <table>
   <tr>
-    <td align="right"><b>🚀 Tosaigh</b></td>
-    <td align="center"><a href="#-quick-start">🚀 Tús tapa</a></td>
-    <td align="center"><a href="#-more-install-methods--docker-source-pnpm-arch">📦 Suiteáil</a></td>
-    <td align="center"><a href="#first-run">🆓 Ceangail soláthraí</a></td>
+    <td align="center" width="25%"><b>412</b><br/><sub>soláthraithe</sub></td>
+    <td align="center" width="25%"><b>1,614</b><br/><sub>aitheantóirí samhlacha comhrá uathúla</sub></td>
+    <td align="center" width="25%"><b>130+</b><br/><sub>soláthraithe a bhfuil tairiscint saor in aisce marcáilte orthu</sub></td>
+    <td align="center" width="25%"><b>22</b><br/><sub>straitéisí ródaithe poiblí</sub></td>
   </tr>
   <tr>
-    <td align="right"><b>💡 Foghlaim</b></td>
-    <td align="center"><a href="#-the-promise">💥 An Gealltanas</a></td>
-    <td align="center"><a href="#-why-omniroute">🤔 Cén fáth OmniRoute</a></td>
-    <td align="center"><a href="#-what-sets-omniroute-apart">🏆 Cad a chuireann as an áireamh é</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>⚙️ Gnéithe</b></td>
-    <td align="center"><a href="#-combos--the-flagship">🎯 Teaglamaí</a></td>
-    <td align="center"><a href="#-394-ai-providers--153-catalog-marked-free">🌐 Soláthraithe</a></td>
-    <td align="center"><a href="#-full-cli--a2a--mcp">🔌 CLI &amp; MCP</a></td>
-  </tr>
-  <tr>
-    <td align="right"></td>
-    <td align="center"><a href="#%EF%B8%8F-save-1595-tokens--automatically">🗜️ Comhbhrú</a></td>
-    <td align="center"><a href="#%EF%B8%8F-where-omniroute-runs--anywhere">🖥️ Cá ritheann sé</a></td>
-    <td align="center"><a href="#-private--local-first">🔒 Príobháideach</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>👀 Féach air</b></td>
-    <td align="center"><a href="#-omniroute-in-action">🎬 I mbun gnímh</a></td>
-    <td align="center"><a href="#-whats-new">✨ Cad atá nua</a></td>
-    <td align="center"><a href="#-compatible-clis--coding-agents">🤖 CLIanna comhoiriúnacha</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>💚 Tacaíocht</b></td>
-    <td align="center"><a href="#-support-omniroute">💚 Tacaigh le / Deonaigh do OmniRoute</a></td>
-    <td align="center"><a href="#-community--help">💬 Pobal</a></td>
-    <td align="center"><a href="#-sponsors">💖 Urraitheoirí</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>📦 Tionscadal</b></td>
-    <td align="center"><a href="#%EF%B8%8F-tech-stack">🛠️ Cruach theicneolaíochta</a></td>
-    <td align="center"><a href="#-documentation">📖 Doiciméadú</a></td>
-    <td align="center"><a href="#-1000-contributors">👥 Rannpháirtithe</a></td>
+    <td colspan="4" align="center"><sub>Tomhais na gcomhráite i v3.8.55 (5 Nollaig 2026): 1,614 aitheantóir thar 3,335 péire soláthraí/samhail. Leanann an lipéad tairisceana saor in aisce an t-iniúchadh catalóige thíos.</sub></td>
   </tr>
 </table>
 
-</div>
+Déantar iomláin na soláthraithe agus na samhlacha do v3.8.55 go v3.8.59 a thomhas nuair a eisítear gach eisiúint. Níl aon spriocanna ann.
+
+<p align="center"><b><a href="ROADMAP.md">Treochlár</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Straitéis eisiúna</a> · <a href="docs/ops/LTS_GO_NO_GO.md">Seicliosta GO/NO-GO LTS</a> · <a href="SECURITY.md#lts-support-window-v39x">Fuinneog tacaíochta LTS</a></p>
+
+<br/>
+
+## Ar fáil
 
 <div align="center">
-  <b>🌐 I 67 dteanga</b>
+
+[![leagan npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![íoslódálacha npm in aghaidh na míosa](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![An eisiúint is déanaí](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![tarraingtí Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![íoslódálacha sócmhainní eisiúna](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Ceadúnas: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
+
+</div>
+
+Gach rannán den README seo, grúpáilte de réir an rud is mian leat a dhéanamh.
+
+| Sprioc                         | Ranna                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tús**                        | [Suiteáil, ceangail soláthraí, ansin ródáil trí chríochphointe amháin](#install-connect-a-provider-then-route-through-one-endpoint) · [Tús Tapa](#quick-start) · [Tuilleadh modhanna suiteála](#more-install-methods--docker-source-pnpm-arch) · [Buiséad comharthaí na sraithe saor in aisce](#free-tokens) · [Teangacha](#languages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Tuiscint**                   | [An Gealltanas](#the-promise) · [Cén fáth OmniRoute?](#why-omniroute) · [Cad a dhéanann OmniRoute éagsúil](#what-sets-omniroute-apart) · [Leanann an geata ag fás](#the-gateway-keeps-growing) · [Cad atá nua](#whats-new)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Ródáil**                     | [Teaglamaí](#combos-the-flagship) · [`auto` gan chumraíocht](#zero-config-just-use-auto) · [22 straitéis ródaithe](#routing-strategies) · [Sraitheanna athléimneachta](#resilience-is-built-in-3-independent-layers) · [Radar OmniRoute](#omniroute-radar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Soláthraithe agus uirlisí**  | [Soláthraithe AI](#ai-providers) · [Gach mórshaotharlann](#every-major-lab--through-one-endpoint) · [Saor in aisce gach lá nó gach mí](#free-every-day-or-month) · [Trialacha agus creidmheasanna clárúcháin](#trial-and-signup-credits) · [CLIanna agus gníomhairí códaithe comhoiriúnacha](#compatible-clis--coding-agents)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Rith é**                     | [An áit a ritheann OmniRoute](#where-omniroute-runs) · [OmniCopilot le haghaidh VS Code](#omnicopilot-omniroute-inside-vs-codes-native-copilot-chat) · [OmniRouteTray i mbarra roghchláir macOS](#omniroutetray-omniroute-in-the-macos-menu-bar) · [Príobháideach agus áitiúil ar dtús](#private--local-first)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **CLI agus prótacail**         | [CLI, MCP agus A2A iomlán](#full-cli-mcp-and-a2a) · [An CLI](#a-real-cli-not-just-start) · [Mód cianda](#remote-mode-the-cli-on-your-laptop-omniroute-on-a-server) · [Gníomhaire a nascadh](#connect-an-agent)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Sábháil comharthaí**         | [Forbhreathnú ar chomhbhrú](#save-1595-tokens--automatically) · [Conas a oibríonn sé](#how-it-works--pipeline-architecture--savings-math) · [An staca 13 inneall](#engine-stack) · [Stíleanna aschuir agus rialú in aghaidh na hiarrata](#beyond-the-engines--output-styles-the-adaptive-dial--per-request-control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Féach air**                  | [OmniRoute i mbun gnímh](#omniroute-in-action) · [Treoracha físe](#video-guides)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Tagairt**                    | [Staca teicneolaíochta](#tech-stack) · [Doiciméadú](#documentation) · [Úsáideoirí nua](#if-you-are-new-to-omniroute) · [Oibreoirí](#if-you-are-deploying-or-operating-a-server) · [Doiciméid ródaithe](#if-you-want-to-control-how-requests-are-routed) · [Caiteachas agus cuóta](#if-you-want-to-track-spend-and-quota) · [Treoracha soláthraithe](#if-you-are-connecting-a-specific-provider) · [Comharthaí agus comhthéacs](#if-you-want-to-save-tokens-or-add-context) · [Uirlisí códúcháin agus CLI](#if-you-use-a-coding-tool-or-the-omniroute-cli) · [API](#if-you-are-building-against-the-api) · [Eisínteachtaí agus trácht](#if-you-want-to-extend-omniroute-or-watch-its-traffic) · [Seachfhreastalaithe réamhtheachtacha](#if-you-route-upstream-traffic-through-proxies) · [Athbhreithniú slándála](#if-you-are-reviewing-security) · [Cód](#if-you-want-to-understand-the-code) · [Rannchuidiú](#if-you-want-to-contribute) · [Nótaí sócmhainní](#if-you-are-looking-for-asset-notes) |
+| **Pobal**                      | [Pobal agus cabhair](#community--help) · [Bí páirteach sa phobal](#join-the-community) · [Na rannchuiditheoirí is fearr](#top-contributors) · [De réir iarratas tarraingthe cumaiscthe](#external-contributors-by-merged-pull-requests) · [De réir coimit GitHub-curtha i leith](#github-attributed-commits) · [Gach rannchuiditheoir](#1200-contributors) · [Conas rannchuidiú](#how-to-contribute) · [Leagan nua a scaoileadh](#releasing-a-new-version) · [Réaltaí](#stars) · [StarMapper](#starmapper)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Tacaíocht agus creidiúintí** | [Tabhair tacaíocht do OmniRoute](#support-omniroute) · [Urraitheoirí](#sponsors) · [Cairde Foinse Oscailte](#supported-by-our-open-source-friends) · [Ceadúnas](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Buíochas**                   | [Forléargas](#acknowledgments) · [Bunús agus geata](#lineage--gateway) · [Innill chomhbhrúite](#context--token-compression--engines) · [Formáidí dlútha agus uirlisí a thuigeann cód](#compact-formats-token-research--code-aware-tooling) · [Cuimhne agus RAG](#memory--rag) · [Iniúchadh tráchta agus MITM](#traffic-inspection-mitm--transparent-proxy) · [Sonraí samhlacha, inbhraiteacht agus comhéadan úsáideora](#model-data-observability--ui) · [Slándáil](#security) · [Uirlisí comhlántacha](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 I 67 teanga</b>
   <br/><br/>
   <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Béarla (en)" title="Béarla (en)"></a>
   <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Portaingéilis — an Bhrasaíl (pt-BR)" title="Portaingéilis — an Bhrasaíl (pt-BR)"></a>
@@ -168,15 +156,15 @@
   <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Fionlainnis (fi)" title="Fionlainnis (fi)"></a>
   <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Ioruais (no)" title="Ioruais (no)"></a>
   <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Sualainnis (sv)" title="Sualainnis (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Sínis — simplithe (zh-CN)" title="Sínis — simplithe (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Sínis — traidisiúnta (zh-TW)" title="Sínis — traidisiúnta (zh-TW)"></a>
+  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Sínis — Simplithe (zh-CN)" title="Sínis — Simplithe (zh-CN)"></a>
+  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Sínis — Traidisiúnta (zh-TW)" title="Sínis — Traidisiúnta (zh-TW)"></a>
   <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="Seapáinis (ja)" title="Seapáinis (ja)"></a>
   <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="Cóiréis (ko)" title="Cóiréis (ko)"></a>
   <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="Téalainnis (th)" title="Téalainnis (th)"></a>
   <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Vítneaimis (vi)" title="Vítneaimis (vi)"></a>
   <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Indinéisis (id)" title="Indinéisis (id)"></a>
   <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Malaeis (ms)" title="Malaeis (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Tagálaigis (phi)" title="Tagálaigis (phi)"></a>
+  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filipínis (phi)" title="Filipínis (phi)"></a>
   <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Hiondúis (hi)" title="Hiondúis (hi)"></a>
   <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Gúisearáitis (gu)" title="Gúisearáitis (gu)"></a>
   <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Maraitis (mr)" title="Maraitis (mr)"></a>
@@ -201,8 +189,8 @@
   <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Gaeilge (ga)" title="Gaeilge (ga)"></a>
   <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Cannadais (kn)" title="Cannadais (kn)"></a>
   <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Mailéalaimis (ml)" title="Mailéalaimis (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Oiríis (or)" title="Oiríis (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Puijibis (pa)" title="Puijibis (pa)"></a>
+  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Oiríais (or)" title="Oiríais (or)"></a>
+  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Puinseáibis (pa)" title="Puinseáibis (pa)"></a>
   <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="Neipeailis (ne)" title="Neipeailis (ne)"></a>
   <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="Sioloinis (si)" title="Sioloinis (si)"></a>
   <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="Burmais (my)" title="Burmais (my)"></a>
@@ -220,52 +208,42 @@
 <br/>
 <br/>
 
-<div align="center">
-
 <a id="first-run"></a>
 
-## 🆓 Suiteáil, ceangail soláthraí, ansin rith trí chríochphointe amháin
+## Suiteáil, ceangail soláthraí, ansin ródáil trí chríochphointe amháin
 
-</div>
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Trí chéim: suiteáil agus tosaigh OmniRoute, ceangail soláthraí incháilithe le do chuntas féin nó le d'eochair API, ansin cuir do uirlis in iúl do localhost:20128/v1 ag úsáid eochair API OmniRoute agus samhail auto. Braitheann an ródú ar na naisc incháilithe atá ar fáil agus ar theorainneacha an tsoláthraí."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Ceithre chéim chun OmniRoute a úsáid. Suiteáil le npm install -g omniroute, rith omniroute, ceangail soláthraí agus cruthaigh eochair API sa deais, ansin glaoigh ar http://localhost:20128/v1 leis an tsamhail auto."/>
 
 ```bash
-# Tar éis soláthraí a cheangal, cóipeáil d'eochair OmniRoute ó Dashboard → Endpoints:
+# Tar éis soláthraí a cheangal, cruthaigh d'eochair OmniRoute sa Deais → Eochracha API:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>Teastaíonn bealach incháilithe ó `auto`. D'fhéadfadh sé nach mbeadh aon sprioc incháilithe gan eochair ag suiteáil úr, agus d'fhéadfadh soláthraí gan eochair cliaint tríú páirtí a dhiúltú. Ní áirítear soláthraithe atá marcáilte le `tos: avoid`, Kiro san áireamh, sa ródú uathoibríoch de réir réamhshocraithe; ní sháraíonn cuntas ceangailte an socrú sin. Féach ar an [Treoir maidir le Sraitheanna Saora](docs/getting-started/FREE-TIERS-GUIDE.md) sula roghnaíonn tú soláthraí.</sub>
+<sub>Teastaíonn bealach incháilithe ó `auto`. D’fhéadfadh nach mbeadh aon spriocanna incháilithe gan eochair ag suiteáil úr, agus d’fhéadfadh soláthraí gan eochair cliaint tríú páirtí a dhiúltú. Fágtar soláthraithe a bhfuil `tos: avoid` marcáilte orthu, Kiro san áireamh, as an ródáil uathoibríoch de réir réamhshocraithe; ní sháraíonn cuntas a cheangal an socrú sin. Féach ar an [Treoir maidir le Sraitheanna Saora](docs/getting-started/FREE-TIERS-GUIDE.md) sula roghnaíonn tú soláthraí.</sub>
 
-<sub>📦 Scripteanna mear-thosaithe le cóipeáil agus a ghreamú do **Python, Node.js, PHP, agus cURL** → [`examples/quickstart/`](examples/quickstart/)</sub>
+<sub>Scriptanna mearthosaithe le cóipeáil agus a ghreamú do **Python, Node.js, PHP agus cURL**: [`examples/quickstart/`](examples/quickstart/). Leagan céim ar chéim: [Mearthosú](#quick-start).</sub>
 
 <br/>
 
-<div align="center">
+<br/>
 
-# 💥 An Gealltanas
+# An Gealltanas
 
-</div>
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="An Gealltanas — Críochphointe amháin agus 394 soláthraí. Coinníonn cúltaca uathoibríoch an ródú ar siúl fad a bhíonn sprioc shláintiúil eile ar fáil. Sé cholún: cúltaca athléimneach ar fud 394 soláthraí · suas le 95% de choigilteas comharthaí ar ualaí oibre incháilithe · $0 le tosú le breis agus 150 sraith saor agus 40 soláthraí saor in aisce go deo, athfhillteach/gan eochair · 39 gcomhtháthú CLI/gníomhaire trí chumraíocht amháin · comhoiriúnacht le OpenAI, Claude, Gemini agus Responses API ag /v1 · rialuithe táirgeachta lena n-áirítear scoradáin chiorcaid, stealth TLS, 110 uirlis MCP, A2A, cuimhne, ráillí cosanta, meastóireachtaí agus breis agus 56,000 dearbhú tástála statacha ar fud breis agus 7,800 comhad tástála rianaithe."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="An Gealltanas — Críochphointe amháin agus 412 soláthraí. Coinníonn cúltaca uathoibríoch an ródáil ar bun fad is atá sprioc shláintiúil eile ar fáil. Sé philéar: cúltaca athléimneach thar 412 soláthraí · suas le 95% de shábháil chomharthaí ar ualaí oibre incháilithe · $0 le tosú le 130+ soláthraí a bhfuil tairiscint shaor acu agus 40 soláthraí saor in aisce go deo ar bhonn athfhillteach/gan eochair · 39 gcomhtháthú CLI/gníomhaire trí chumraíocht amháin · comhoiriúnacht le OpenAI, Claude, Gemini agus an Responses API ag /v1 · rialuithe táirgeachta lena n-áirítear scoradáin chiorcaid, stealth TLS, 110 uirlis MCP, A2A, cuimhne, ráillí cosanta, meastóireachtaí agus 65,000+ dearbhú tástála statacha thar 9,500+ comhad tástála a ndéantar rianú orthu."/>
 
 <br/>
 <br/>
 
-<div align="center">
+# Cén fáth OmniRoute?
 
-# 🤔 Cén fáth OmniRoute?
-
-</div>
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Cén fáth OmniRoute — stop ag déileáil le 10 ndeaischláir, eochracha API marbha agus billí gan choinne. Deich bpian laethúla i gcomparáid le réitigh: cuóta ag dul in éag gan úsáid → síntiúis a uasmhéadú; teorainneacha ráta i lár na códála → cúltaca uathoibríoch 4 shraith (Síntiús → API → Saor → In aisce); aschuir uirlisí ag ídiú comharthaí → comhbhrú RTK + Caveman (15–95%); APIanna costasacha → ródú optamaithe ó thaobh costais de; a shocrú féin ag gach uirlis → críochphointe amháin, deaischlár amháin; AI blocáilte → seachfhreastalaí 3 leibhéal + stealth TLS; eochracha marbha → athléimneacht 3 shraith (scoradáin chiorcaid, fuarú eochrach, glasáil samhla); foireann ag roinnt síntiúis amháin → linnte eochracha le cuótaí cothroma comhroinnte; leideanna ag dul trí néal duine eile → cur chuige áitiúil ar dtús le heochracha criptithe AES-256-GCM; gan léargas ar chaiteachas → anailísíocht bheo (úsáid, cuóta, coigilteas, latency p95)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Cén fáth OmniRoute — stop ag bainistiú 10 ndeais, eochracha API marbha agus billí gan choinne. Deich bpian laethúla i gcomparáid le réitigh: cuóta ag dul in éag gan úsáid → síntiúis a uasmhéadú; teorainneacha ráta i lár an chódaithe → cúltaca uathoibríoch 4 shraith (Síntiús → API → Saor → Saor in aisce); aschuir uirlisí ag ídiú comharthaí → comhbhrú RTK + Caveman (15–95%); APIanna costasacha → ródáil optamaithe ó thaobh costais de a dhéanann iarracht ar dtús ar phraghsanna níos ísle le haghaidh comharthaí ionchuir; a shocrú féin do gach uirlis → críochphointe amháin, deais amháin; AI bactha → seachfhreastalaí 3 leibhéal + stealth TLS; eochracha marbha → athléimneacht 3 shraith (scoradáin chiorcaid, fuarú eochrach, glasáil samhla); foireann ag roinnt síntiúis amháin → linnte eochracha le cuótaí cothroma roinnte; leideanna ag dul trí néal duine éigin → áitiúil ar dtús le heochracha criptithe AES-256-GCM; gan léargas ar chaiteachas → anailísíocht bheo (úsáid, cuóta, coigilteas, foighne p95)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Sreabhadh iarratais OmniRoute: glaonn d'IDE nó CLI (Claude Code, Cursor, Cline…) ar chríochphointe áitiúil amháin (http://localhost:20128/v1); is féidir le Ródaire Cliste OmniRoute (comhbhrú RTK + Caveman, 22 straitéis ródaithe, scoradáin chiorcaid, stealth TLS, MCP, A2A, ráillí cosanta) cúltaca a dhéanamh ar fud 4 shraith soláthraithe fad a fhanann sprioc incháilithe shláintiúil ar fáil — Sraith 1 Síntiús, Sraith 2 Eochair API, Sraith 3 Saor agus Sraith 4 In aisce."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Sreabhadh iarratais OmniRoute: glaonn do IDE nó CLI (Claude Code, Cursor, Cline…) ar chríochphointe áitiúil amháin (http://localhost:20128/v1); is féidir le Ródaire Cliste OmniRoute (comhbhrú RTK + Caveman, 22 straitéis ródála, scoradáin chiorcaid, stealth TLS, MCP, A2A, ráillí cosanta) cúltaca a dhéanamh thar 4 shraith soláthraithe fad is atá sprioc shláintiúil incháilithe ar fáil — Sraith 1 Síntiús, Sraith 2 Eochair API, Sraith 3 Saor agus Sraith 4 Saor in aisce."/>
 
 </div>
 
@@ -273,17 +251,17 @@ curl http://localhost:20128/v1/chat/completions \
 
 <div align="center">
 
-## 🤝 Le tacaíocht ónár gCairde Foinse Oscailte
+## Tacaithe ag ár gCairde Foinse Oscailte
 
 </div>
 
 <p align="center">
   <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Intleacht ar Thús Cadhnaíochta Oscailte · 2.8T paraiméadar · comhthéacs 1M comhartha"/>
+    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Faisnéis Oscailte Ardtosaigh · 2.8T paraiméadar · comhthéacs 1M chomhartha"/>
   </a>
 </p>
 
-> **Ar mhaith leat a bheith i do Chara Foinse Oscailte?** Seo iad na cuideachtaí a thacaíonn le foinse oscailte agus a chabhraíonn le OmniRoute leanúint ar aghaidh — agus deirimid go poiblí cá dtéann gach comhartha a thugann siad dúinn. Déan teagmháil linn: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+> **Ar mhaith leat páirt a ghlacadh mar Chara Foinse Oscailte?** Seo iad na cuideachtaí a thacaíonn le foinse oscailte agus a chabhraíonn le OmniRoute a choinneáil ag gluaiseacht — agus deirimid go poiblí cén úsáid a bhainimid as gach comhartha a thugann siad dúinn. Déan teagmháil linn: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
 
 <table>
   <tr>
@@ -295,12 +273,12 @@ curl http://localhost:20128/v1/chat/completions \
         </picture>
       </a>
       <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Cara Bunaidh Foinse Oscailte"/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Cara Bunaithe Foinse Oscailte"/>
     </td>
     <td>
-      Gabhaimid buíochas le <b>Kimi (Moonshot AI)</b>, ár gCara Bunaidh Foinse Oscailte, as tacú leis an tionscadal seo! Is é Kimi an tsaotharlann IS atá taobh thiar de theaghlaigh samhlacha oscailte-ualaigh K2 agus K3 — soláthraíonn <b>Kimi K3</b> fuinneog chomhthéacs 1M comhartha, fís dhúchasach agus códú ar thús cadhnaíochta ar chodán de phraghsanna samhlacha dúnta, agus oibríonn sé láithreach le Claude Code, Codex agus gach uirlis chódaithe a bhfreastalaíonn OmniRoute uirthi.
+      Buíochas le <b>Kimi (Moonshot AI)</b>, ár gCara Bunaithe Foinse Oscailte, as tacú leis an tionscadal seo! Is é Kimi an tsaotharlann AI atá taobh thiar de theaghlaigh mhúnlaí K2 agus K3 a bhfuil a meáchain oscailte — soláthraíonn <b>Kimi K3</b> fuinneog chomhthéacs 1M chomhartha, fís dhúchasach agus códú ar leibhéal na dteorainneacha ar chodán de phraghsanna na samhlacha dúnta, agus oibríonn sé as an mbosca le Claude Code, Codex agus gach uirlis códaithe a bhfreastalaíonn OmniRoute uirthi.
       <br/><br/>
-      <b>An méid a chumasaíonn tacaíocht Kimi:</b> Cumasaíonn creidmheasanna API Kimi píblíne eisiúna OmniRoute atá bailíochtaithe ag IS — an chéim <i>bailíochtú cumaisc faoi thiomáint Kimi K3</i> a dhéanann athbhreithniú ar gach iarratas tarraingthe sula seoltar é — chomh maith le forbairt gnéithe ó lá go lá. Seoltar tacaíocht den chéad scoth do Kimi ar an dá bhealach: an <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> díreach (<code>kimi-k3</code>) agus an <a href="https://www.kimi.ai/code?aff=omniroute">plean códaithe Kimi Code</a> (OAuth agus eochair API). Is é OmniRoute an chéad tionscadal foinse oscailte Brasaíleach i gclár tacaíochta Kimi freisin. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Faigh eochair Kimi API le 15% de chreidmheasanna breise →</b></a>
+      <b>An méid a chumasaíonn tacaíocht Kimi:</b> Cumhachtaíonn creidmheasanna API Kimi píblíne eisiúna OmniRoute atá bailíochtaithe ag AI — an chéim <i>bailíochtú cumaisc faoi chumhacht Kimi K3</i> a dhéanann athbhreithniú ar gach iarratas tarraingthe sula seoltar é — chomh maith le forbairt gnéithe ó lá go lá. Tá tacaíocht den chéad scoth do Kimi ar fáil ar an dá bhealach: an <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> díreach (<code>kimi-k3</code>) agus an <a href="https://www.kimi.ai/code?aff=omniroute">plean códaithe Kimi Code</a> (OAuth agus eochair API). Is é OmniRoute an chéad tionscadal foinse oscailte Brasaíleach i gclár tacaíochta Kimi freisin. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Faigh eochair Kimi API le 15% breise creidmheasanna →</b></a>
     </td>
   </tr>
   <tr>
@@ -312,21 +290,21 @@ curl http://localhost:20128/v1/chat/completions \
       <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Cara Foinse Oscailte"/>
     </td>
     <td>
-      Gabhaimid buíochas le <b>Cheaper Inference</b>, Cara Foinse Oscailte OmniRoute, as tacú leis an tionscadal seo! Is geata rangaithe de réir costais é Cheaper Inference a athdhíolann 42 samhail ar thús cadhnaíochta — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok agus MiniMax — taobh thiar d'aon chríochphointe amháin atá comhoiriúnach le OpenAI, agus a sheolann gach iarratas chuig an soláthraí incháilithe is saoire gan táille níos airde ná praghas liosta chruthaitheoir na samhla a ghearradh riamh.
+      Buíochas le <b>Cheaper Inference</b>, Cara Foinse Oscailte de chuid OmniRoute, as tacú leis an tionscadal seo! Is geata rangaithe de réir costais é Cheaper Inference a athdhíolann 42 mhúnla cheannródaíocha — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok agus MiniMax — taobh thiar de chríochphointe amháin atá comhoiriúnach le OpenAI, ag ródú gach iarratais chuig an soláthraí incháilithe is saoire gan táille níos airde ná praghas liostaithe déantóir an mhúnla a ghearradh riamh.
       <br/><br/>
-      <b>Tacaíocht den chéad scoth in OmniRoute:</b> Comhlánuithe Comhrá, an críochphointe dúchasach <code>/v1/responses</code>, fís, glaoch uirlisí agus 3 shamhail íomhá (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, ar fáil mar <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Faigh eochair API →</b></a>
+      <b>Tacaíocht den chéad scoth in OmniRoute:</b> Comhlánuithe Comhrá, an críochphointe dúchasach <code>/v1/responses</code>, fís, glaonna uirlisí agus 3 mhúnla íomhá (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, ar féidir teacht orthu mar <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Faigh eochair API →</b></a>
     </td>
   </tr>
 </table>
 
-<sub>Is naisc chomhpháirtíochta iad na naisc a bhfuil <code>aff=omniroute</code> orthu. Maoiníonn siad an tionscadal gan aon chostas breise ort.</sub>
+<sub>Is naisc chomhpháirtíochta iad na naisc a bhfuil an chlib <code>aff=omniroute</code> orthu. Maoiníonn siad an tionscadal gan aon chostas breise ortsa.</sub>
 
 <br/>
 
 <details open>
-<summary><sub><b>🎟️ Cur Chun Cinn Cleamhnaithe</b> — cúpóin saor in aisce le clárú ó sholáthraithe nach ndéanaimid urraíocht orthu (cliceáil lena leathnú)</sub></summary>
+<summary><sub><b>🎟️ Promóisin Chomhpháirtithe</b> — cúpóin chlárúcháin saor in aisce ó sholáthraithe nach ndéanann urraíocht orainn (cliceáil chun leathnú)</sub></summary>
 
-<sub><i>Is le haghaidh cóid atreoraithe/cúpóin amháin atá an rannán seo. Tá comhpháirtíochtaí urraithe sa rannán <b>🤝 Le tacaíocht ónár gCairde Foinse Oscailte</b> thuas. Níl aon urraíocht ná comhpháirtíocht ag OmniRoute leis na soláthraithe atá liostaithe anseo — is cúpóin phoiblí iad seo is féidir le duine ar bith a úsáid.</i></sub>
+<sub><i>Níl sa rannán seo ach cóid atreoraithe/cúpóin. Tá na comhpháirtíochtaí urraithe sa <b>🤝 Tacaithe ag ár gCairde Foinse Oscailte</b> thuas. Níl aon urraíocht ná comhpháirtíocht ag OmniRoute leis na soláthraithe atá liostaithe anseo — is cúpóin phoiblí iad seo ar féidir le duine ar bith úsáid a bhaint astu.</i></sub>
 
 <table>
   <tr>
@@ -337,216 +315,160 @@ curl http://localhost:20128/v1/chat/completions \
       <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
     </td>
     <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — clárú cleamhnaithe · <b>$100 de chreidmheasanna saor in aisce</b> nuair a chláraíonn tú (freastalaí saor in aisce, bí ag súil le foighne níos airde — is fearr é le haghaidh tástála, ní táirgthe). Tacaíocht den chéad scoth in OmniRoute ó <b>v3.8.50</b>: Comhlánuithe Comhrá, an fhormáid sreinge atá comhoiriúnach le Anthropic agus an chonair atá comhoiriúnach le OpenAI. I measc na samhlacha atá ar fáil tá <code>claude-opus-4-8</code>, <code>claude-opus-5</code>, <code>gpt-5.6-sol</code> agus tuilleadh. <b><a href="https://agentrouter.org/register?aff=70LM">Faigh do $100 →</a></b></sub>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Nasc atreoraithe (suíomh oifigiúil: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>creidmheas seiceála isteach laethúil $25</b>, agus faigheann clárúcháin le cód cuiridh $50 eile (seiceáilte 2026-11-28; freastalaí saor in aisce, bí ag súil le foighne níos airde — is fearr don tástáil, ní don táirgeadh). Tacaíocht den chéad scoth in OmniRoute ó <b>v3.8.50</b>: Comhlánuithe Comhrá, formáid sreinge atá comhoiriúnach le Anthropic agus an cosán atá comhoiriúnach le OpenAI. Taispeánann a liosta samhlacha poiblí faoi láthair <code>gpt-6.1-sol</code> agus <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Cláraigh →</a></b></sub>
       <br/><br/>
       <sub>⚠️ <i>Nasc cleamhnaithe — níl aon urraíocht ná comhpháirtíocht ag OmniRoute leis an soláthraí seo.</i></sub>
     </td>
   </tr>
 </table>
 
-<sub>An bhfuil eolas agat ar sholáthraí eile a bhfuil cúpón flaithiúil saor in aisce aige le clárú, a théann chun tairbhe úsáideoirí OmniRoute? Oscail saincheist agus cuirfimid anseo é.</sub>
+<sub>An bhfuil aithne agat ar sholáthraí eile a bhfuil cúpón flaithiúil saor in aisce aige do chlárúchán a rachadh chun tairbhe úsáideoirí OmniRoute? Oscail saincheist agus cuirfimid leis anseo é.</sub>
 
 </details>
 
 <br/>
 
-<div align="center">
+## Combos: an phríomhghné
 
-## 🎯 Combos — An Suaitheantas
+1. **Tosaigh le `auto`.** Socraigh an tsamhail i do chliant atá comhoiriúnach le OpenAI. Tógann OmniRoute combo fíorúil ó na soláthraithe nasctha agus rátálann sé na hiarrthóirí beo.
+2. **Sábháil combo le haghaidh tuilleadh smachta.** Roghnaigh ainm, liosta spriocanna agus straitéis, ansin úsáid an t-ainm sin mar an tsamhail. Socraíonn an straitéis cén sprioc a théann ar dtús agus conas a thriailtear an chuid eile.
 
-</div>
+Déanann combo ródú trasna samhlacha go huathoibríoch. Nuair a ídítear cuóta, nuair a theipeann ar sholáthraí nó nuair a ghlasáiltear samhail amach, baintear triail as an gcéad sprioc incháilithe shláintiúil eile.
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Samplaí beoite do 18 de na 22 straitéis ródaithe combo — tíl amháin in aghaidh na straitéise: priority, fill-first, weighted, round-robin, p2c, least-used, random, strict-random, cost-optimized, headroom, reset-window, reset-aware, context-relay, context-optimized, lkgp, auto, fusion, pipeline. Níl cache-optimized, quota-weighted, expiry-first ná jev beoite; déantar cur síos sa tábla thíos ar na 22 ar fad."/>
+### Gan chumraíocht: bain úsáid as `auto`
 
-> Is slabhra samhlacha é **combo** a ródálann OmniRoute trasna **go huathoibríoch**. Má ritheann an cuóta amach, má theipeann ar sholáthraí, nó má ardaíonn na costais go tobann, is féidir leis an combo bogadh chuig an gcéad mhúnla incháilithe sláintiúil eile. 🛡️
+```bash
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer <your-omniroute-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "auto", "messages": [{"role": "user", "content": "Hello"}]}'
+```
 
-### ⚡ Gan chumraíocht — bain úsáid as `auto`
+Athraíonn na leaganacha na meáchain. Fanann ródú an tsoláthraí dheireanaigh a d’éirigh leis leis an soláthraí deireanach rathúil go dtí go dteipeann air, agus ansin déantar na scóir a ríomh arís. Léiríonn `auto/fast` agus `auto/cheap` roghanna tosaíochta gan an tsamhail is tapúla nó is saoire a ráthú.
 
-Níl aon combo le cruthú. Socraigh do mhúnla go `auto` (nó malairt de) agus tógann OmniRoute combo fíorúil ó do sholáthraithe nasctha, bunaithe ar scóráil bheo:
+| ID na samhla        | Iompar                                                                                                                                                                                                                                                                                                                                                                                                   |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Meáchain réamhshocraithe chothromaithe.                                                                                                                                                                                                                                                                                                                                                                  |
+| `auto/fast`         | Tugann sé tús áite do latency íseal agus do shláinte an tsoláthraí.                                                                                                                                                                                                                                                                                                                                      |
+| `auto/cheap`        | Tugann sé tús áite do phraghsanna catalóige níos ísle.                                                                                                                                                                                                                                                                                                                                                   |
+| `auto/coding`       | Meáchain atá dírithe ar cháilíocht chun cód a ghiniúint.                                                                                                                                                                                                                                                                                                                                                 |
+| `auto/smart`        | Meáchain atá dírithe ar cháilíocht le taiscéalaíocht 10% (5% de réir réamhshocraithe).                                                                                                                                                                                                                                                                                                                   |
+| `auto/lkgp`         | Ródú sainráite chuig an soláthraí deireanach ar éirigh leis, leis na meáchain chéanna le `auto`.                                                                                                                                                                                                                                                                                                         |
+| `auto/subscription` | Ní úsáideann sé ach cuóta an phlean atá fíoraithe beo. Seolann sé HTTP 503 nuair nach bhfuil aon cheann ar fáil agus seachnaíonn sé cúltaca inmhuirearaithe.                                                                                                                                                                                                                                             |
+| `auto/thrifty`      | Plean → gan eochair → saor in aisce → saor → préimhe. D’fhéadfadh sé samhlacha inmhuirearaithe a bhaint amach agus filleann sé ar an bplean nuair a cheadaíonn an cuóta agus an tréimhse fhuaraithe é.                                                                                                                                                                                                   |
+| `auto/offline`      | Tugann sé tús áite don spás atá fágtha sa chuóta agus sa teorainn ráta. Seoltar na hiarratais fós chuig do sholáthraithe.                                                                                                                                                                                                                                                                                |
+| `auto/chaos`        | Samhail amháin in aghaidh an tsoláthraí i gcomhthráth, suas le cúig cinn de réir réamhshocraithe nó deich gcinn nuair a bhíonn sé cumraithe. Glao amháin in aghaidh na samhla chuig an soláthraí réamhtheachtach. Seolann sé an freagra is airde rangú nó an freagra deireanach rathúil ón bpainéal má theipeann ar an tsamhail is airde rangú. Úsáid `fusion` chun freagraí a shintéisiú le breitheamh. |
 
-<table>
-  <tr><th align="left">Aitheantas an Mhúnla</th><th align="left">An rud a ndéanann sé barrfheabhsú air</th></tr>
-  <tr><td align="left" nowrap><code>auto</code></td><td align="left">🎯 Réamhshocrú cothrom (LKGP — cloíonn sé le do sholáthraí maith is déanaí)</td></tr>
-  <tr><td align="left" nowrap><code>auto/coding</code></td><td align="left">🧑💻 Meáchain atá dírithe ar cháilíocht chun cód a ghiniúint</td></tr>
-  <tr><td align="left" nowrap><code>auto/fast</code></td><td align="left">⚡ An fhoighne is ísle ar dtús</td></tr>
-  <tr><td align="left" nowrap><code>auto/cheap</code></td><td align="left">💰 An costas is saoire in aghaidh an chomhartha ar dtús</td></tr>
-  <tr><td align="left" nowrap><code>auto/subscription</code></td><td align="left">🎟️ An cuóta síntiúis a n-íocann tú as cheana amháin — teipeann go dúnta, agus ní úsáidtear cúltaca inmhuirearaithe riamh (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">treoir</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/thrifty</code></td><td align="left">🪜 Cuóta an phlean ar dtús, ansin roghanna íoctha níos saoire céim amháin ag an am — ar ais ar an bplean tar éis é a athshocrú (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">treoir</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/offline</code></td><td align="left">🔋 An spás fágtha is mó sa chuóta / sa teorainn ráta ar dtús</td></tr>
-  <tr><td align="left" nowrap><code>auto/smart</code></td><td align="left">🔭 Cáilíocht ar dtús + taiscéalaíocht 10% chun samhlacha níos fearr a aimsiú</td></tr>
-  <tr><td align="left" nowrap><code>auto/lkgp</code></td><td align="left">📌 Cloí follasach leis an soláthraí maith is déanaí aitheanta</td></tr>
-  <tr><td align="left" nowrap><code>auto/chaos</code></td><td align="left">🧪 Scaipeadh comhthreomhar chuig painéal samhlacha (ceann amháin in aghaidh an tsoláthraí, 5 de réir réamhshocraithe), agus freagra amháin mar thoradh air; glao upstream amháin in aghaidh na samhla painéil, ní instealladh teipeanna</td></tr>
-</table>
+I measc samplaí de chatagóirí agus de shraitheanna roghnacha tá `auto/coding:fast`, `auto/coding:free`, `auto/reasoning:pro` agus `auto/vision`. Mura n-oireann aon iarrthóir nasctha, seolann an t-iarratas HTTP 503 agus fanann an linn cúng. [Treoir Auto-Combo](./docs/routing/AUTO-COMBO.md) · [Ródú a chuireann síntiúis chun tosaigh](./docs/routing/SUBSCRIPTION_LADDER.md)
 
-##
+<a id="routing-strategies"></a>
 
-### 🔀 Nó tóg do cheann féin — 22 straitéis ródaithe
+### Nó tóg do cheann féin: 22 straitéis ródaithe
 
-Na **22** straitéis ar fad — measc agus meaitseáil iad do gach céim den combo:
+```bash
+omniroute combo create my-pool --strategy fill-first \
+  --models "provider-a/model-1,provider-b/model-2"
+```
 
-<table>
-  <tr>
-    <th>#</th>
-    <th align="left">Straitéis</th>
-    <th align="left">A bhfuil sí á dhéanamh aici</th>
-  </tr>
-  <tr>
-    <td align="center">1</td>
-    <td nowrap><code>priority</code></td>
-    <td>Liosta ordaithe de réir na sprice tosaigh — ídigh gach ceann sula dtéann tú ar aghaidh go dtí an chéad cheann eile 🥇</td>
-  </tr>
-  <tr>
-    <td align="center">2</td>
-    <td nowrap><code>fill-first</code></td>
-    <td>Líon cuóta gach sprice go hiomlán sula dtéann tú ar aghaidh</td>
-  </tr>
-  <tr>
-    <td align="center">3</td>
-    <td nowrap><code>weighted</code></td>
-    <td>Roghnú randamach ualaithe de réir mheáchan gach sprice</td>
-  </tr>
-  <tr>
-    <td align="center">4</td>
-    <td nowrap><code>round-robin</code></td>
-    <td>Rothaigh trí na spriocanna in ord</td>
-  </tr>
-  <tr>
-    <td align="center">5</td>
-    <td nowrap><code>p2c</code></td>
-    <td>Cothromú randamach ualaigh de réir roghanna cumhachta a dó</td>
-  </tr>
-  <tr>
-    <td align="center">6</td>
-    <td nowrap><code>least-used</code></td>
-    <td>Roghnaigh an sprioc leis an ualach reatha is ísle</td>
-  </tr>
-  <tr>
-    <td align="center">7</td>
-    <td nowrap><code>random</code></td>
-    <td>Rogha randamach aonfhoirmeach (gan dúblaigh)</td>
-  </tr>
-  <tr>
-    <td align="center">8</td>
-    <td nowrap><code>strict-random</code></td>
-    <td>Randamach gan athrá a bhaint 🎲</td>
-  </tr>
-  <tr>
-    <td align="center">9</td>
-    <td nowrap><code>cost-optimized</code></td>
-    <td>Íoslaghdaigh $ in aghaidh na hiarrata ó phraghsáil bheo na catalóige 💸</td>
-  </tr>
-  <tr>
-    <td align="center">10</td>
-    <td nowrap><code>headroom</code></td>
-    <td>Roghnaigh an sprioc leis an gcuóta is mó fágtha</td>
-  </tr>
-  <tr>
-    <td align="center">11</td>
-    <td nowrap><code>quota-weighted</code></td>
-    <td>Scipeáil cuntais ídithe, ansin roghnaigh i gcomhréir le cuóta fágtha ÷ ualach eitilte — fanann comhráite atá ann cheana ceangailte leis an sprioc chéanna ⚖️</td>
-  </tr>
-  <tr>
-    <td align="center">12</td>
-    <td nowrap><code>reset-window</code></td>
-    <td>Tabhair tosaíocht don sprioc a n-athshocraíonn a fhuinneog chuóta is luaithe</td>
-  </tr>
-  <tr>
-    <td align="center">13</td>
-    <td nowrap><code>reset-aware</code></td>
-    <td>Rangaigh de réir am athshocraithe an chuóta — fuinneoga gearra ar dtús 📊</td>
-  </tr>
-  <tr>
-    <td align="center">14</td>
-    <td nowrap><code>context-relay</code></td>
-    <td>Aistrigh an comhthéacs idir spriocanna le haghaidh comhráite fada 🧠</td>
-  </tr>
-  <tr>
-    <td align="center">15</td>
-    <td nowrap><code>context-optimized</code></td>
-    <td>Roghnaigh an ceann is oiriúnaí do mhéid reatha an chomhthéacs</td>
-  </tr>
-  <tr>
-    <td align="center">16</td>
-    <td nowrap><code>cache-optimized</code></td>
-    <td>Ceangail gach réimír pras in-athúsáidte leis an gcuntas céanna — uasmhéadaigh amas taisce na bprasanna 🎯</td>
-  </tr>
-  <tr>
-    <td align="center">17</td>
-    <td nowrap><code>lkgp</code></td>
-    <td>Conair Dheireanach Aitheanta Mhaith — ceanglaíonn sé leis an soláthraí deireanach a d’éirigh leis, ansin filleann sé ar na rialacha</td>
-  </tr>
-  <tr>
-    <td align="center">18</td>
-    <td nowrap><code>auto</code></td>
-    <td>Scóráil bheo 16 fhachtóir thar gach nasc 🤖</td>
-  </tr>
-  <tr>
-    <td align="center">19</td>
-    <td nowrap><code>fusion</code></td>
-    <td>Seol chuig painéal samhlacha + déanann moltóir freagra amháin a shintéisiú 🧬</td>
-  </tr>
-  <tr>
-    <td align="center">20</td>
-    <td nowrap><code>pipeline</code></td>
-    <td>Ceangail na céimeanna — cuireann aschur gach sprice an chéad chéim eile chun cinn 🔗</td>
-  </tr>
-  <tr>
-    <td align="center">21</td>
-    <td nowrap><code>expiry-first</code></td>
-    <td>Caith ó chuntas a mbeadh a chuóta imithe in éag gan úsáid ar dtús — is é an ceann leis an méid is mó fágtha agus an t-athshocrú is gaire a bhuann ⏳</td>
-  </tr>
-  <tr>
-    <td align="center">22</td>
-    <td nowrap><code>jev</code></td>
-    <td>Do liosta rangaithe; roghnaíonn TypeSafe Jev na hiontrálacha a reáchtáiltear in aghaidh na hiarrata, agus filleann sé ar d’ord féin (bratach roghnach) ⚖️</td>
-  </tr>
-</table>
+Glacann an CLI le 15 as na 22 straitéis. Glacann an painéal agus API na combos leis na 22 straitéis ar fad.
 
-<sub>Scórálann an t-inneall Auto-Combo gach iarrthóir ar **16 fhachtóir** (sláinte, cuóta, costas, foighne, oiriúnacht don tasc, cáilíocht, infhaighteacht an tseisiúin…) — féach [`docs/routing/AUTO-COMBO.md`](docs/routing/AUTO-COMBO.md).</sub>
+| Strategy            | Iompar                                                                                                                                                                                                                                                     |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Rangaigh na hiarrthóirí beo leis an scórálaí Auto-Combo 16-fhachtóir.                                                                                                                                                                                      |
+| `cache-optimized`   | Tabhair tosaíocht don chuntas is dóichí a mbeidh réimír na leid aige sa taisce.                                                                                                                                                                            |
+| `context-optimized` | Bain triail as an bhfuinneog chomhthéacs is mó atá ar eolas ar dtús.                                                                                                                                                                                       |
+| `context-relay`     | Coinnigh d’ord agus tabhair achoimre ar an gcomhrá agus cuntais á n-athrú.                                                                                                                                                                                 |
+| `cost-optimized`    | Sórtáil de réir phraghas na gcomharthaí ionchuir sa chatalóg, agus na cinn anaithnide ag an deireadh. D’fhéadfadh costas na hiarrata deiridh a bheith difriúil.                                                                                            |
+| `expiry-first`      | Caith an cuóta ar dóichí go rachaidh sé in éag, agus an fuílleach is airde in aghaidh na huaire go dtí an t-athshocrú ar dtús.                                                                                                                             |
+| `fill-first`        | Fan ar an gcéad sprioc atá ar fáil go dtí go n-éireoidh sé as acmhainn nó go dteipfidh air, ansin bog ar aghaidh.                                                                                                                                          |
+| `fusion`            | Ceistigh painéal go comhthreomhar agus iarr ar bhreitheamh freagra amháin a shintéisiú.                                                                                                                                                                    |
+| `headroom`          | Roghnaigh an acmhainn is mó atá saor thar fhuinneoga 5 huaire an chloig agus seachtainiúla.                                                                                                                                                                |
+| `jev`               | Roghnaíonn TypeSafe Jev cé na hiontrálacha i do liosta rangaithe a reáchtálfar. Cuir `COMBO_JEV_STRATEGY_ENABLED` ar siúl chun sliocht a sheoladh in aghaidh na hiarrata agus glaonna TypeSafe íoctha a úsáid. Nuair atá sé múchta, beidh feidhm ag d’ord. |
+| `least-used`        | Roghnaigh an sprioc leis an líon is lú iarratas taifeadta sa teaglaim seo.                                                                                                                                                                                 |
+| `lkgp`              | Bain triail as an soláthraí deireanach ar éirigh leis ar dtús; murach sin, coinnigh d’ord.                                                                                                                                                                 |
+| `p2c`               | Samplaigh dhá sprioc agus roghnaigh de réir ráta ratha agus foighne.                                                                                                                                                                                       |
+| `pipeline`          | Cuir aschur gach céime isteach sa chéad sprioc eile in ord agus ná tabhair ar ais ach an freagra deiridh.                                                                                                                                                  |
+| `priority`          | Bain triail as na spriocanna san ord atá roghnaithe agat. Caomhnaíonn greamaitheacht an tseisiúin é.                                                                                                                                                       |
+| `quota-weighted`    | Scipeáil cuntais ídithe agus roghnaigh de réir an chuóta atá fágtha agus an ualaigh atá ar siúl.                                                                                                                                                           |
+| `random`            | Measc an t-ord do gach iarratas. Is féidir leis an sprioc chéanna a bheith ar an gcéad dul síos arís.                                                                                                                                                      |
+| `reset-aware`       | Scóráil an cuóta atá fágtha agus an t-am go dtí an t-athshocrú thar fhuinneoga an tseisiúin agus na seachtaine.                                                                                                                                            |
+| `reset-window`      | Bain triail as an gcuntas a n-athshocraíonn a fhuinneog chuóta is túisce.                                                                                                                                                                                  |
+| `round-robin`       | Rothlaigh in ord, agus trí rath in aghaidh na sprice de réir réamhshocraithe.                                                                                                                                                                              |
+| `strict-random`     | Dáileadh ó dheic mheasctha ionas go mbeidh gach sprioc chun tosaigh uair amháin sula ndéantar athrá.                                                                                                                                                       |
+| `weighted`          | Roghnaigh an chéad sprioc de réir meáchain agus coinnigh an chuid eile mar chúltacaí. Is staitistiúil an deighilt. Úsáid `round-robin` le haghaidh rothlú docht.                                                                                           |
 
-##
+Úsáideann straitéisí cuóta sonraí beo nuair a thuairiscíonn soláthraithe iad, lena n-áirítear fuinneoga síntiúis 5 huaire an chloig agus seachtainiúla. Déanann `fusion` agus `pipeline` glaonna iomadúla in aghaidh na hiarrata chuig foinsí réamhtheachtacha.
 
-### 🧱 Tá athléimneacht ionsuite (3 shraith neamhspleácha)
+Úsáideann an scórálaí 16-fhachtóir cuóta, sláinte, costas, foighne, oiriúnacht don tasc, cobhsaíocht, tosaíocht sraithe, cleamhnas sraithe, meaitseáil sainiúlachta, cleamhnas comhthéacs, cleamhnas taisce, infhaighteacht seisiúin, cleamhnas fuinneoige athshocraithe, dlús naisc, cáilíocht agus iontaofacht. Athraíonn na meáchain de réir próifíle. Tá meáchan nialasach ag cleamhnas taisce, cleamhnas fuinneoige athshocraithe agus iontaofacht de réir réamhshocraithe. [Fachtóirí scórála](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Athléimneacht OmniRoute — 3 shraith neamhspleácha féin-leighis, an tsraith cheart don teip cheart. Sraith 1: scoradán ciorcaid an tsoláthraí (an soláthraí iomlán): gníomhachtaítear é ar 408/5xx amháin, le tairseacha OAuth 8× / API-key 12× / local 2×, agus athshocraítear é tar éis 60s/30s/15s go tóireadóir HALF-OPEN; téarnamh leisciúil; fad atá sé OPEN, athródóidh an teaglaim chuig an gcéad soláthraí eile. Sraith 2: tréimhse fhuaraithe an naisc (eochair/cuntas amháin): bonn 5s OAuth / 3s API-key, cúltaca easpónantúil ×2 le cosaint in aghaidh na tréada toirní, tugann 429 urraim do Retry-After, agus glanann rath staid na n-earráidí go léir; scipeáiltear eochair amháin atá ag fuarú agus leanann eochracha deirfiúracha orthu ag freastal. Sraith 3: glasáil na samhla (samhail amháin): glasálann 429 in aghaidh na samhla, 404 local nó diúltuithe mód an tsamhail sin amháin — ní ghlasáiltear an nasc iomlán riamh. Is faoin oibreoir na stáit teirminéalacha (cosctha, imithe in éag, creidmheasanna ídithe), ní faoi na tréimhsí fuaraithe."/>
+<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Greille bheoite a thaispeánann conas a roghnaíonn, a ordaíonn nó a nascann na 22 straitéis phoiblí uile um ródú teaglaim OmniRoute spriocanna."/>
 
-<sub>📖 [Inneall Auto-Combo](docs/routing/AUTO-COMBO.md) · [Treoir Athléimneachta](docs/architecture/RESILIENCE_GUIDE.md)</sub>
+I dteaglaim shábháilte le `strategy: "auto"`, roghnaíonn `config.routerStrategy` `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` nó `decision`. [Straitéisí uathoibríocha an ródaire](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
+
+<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Ocht straitéis uathoibríocha ródaire le roghanna samplacha agus ailiasanna grúpáilte. Titeann nadir agus decision siar ar rules nuair nach mbíonn a gcinnteoirí ar fáil."/>
+
+### Tá athléimneacht ionsuite: 3 shraith neamhspleácha
+
+Láimhseáiltear teipeanna ag trí scóip, ionas nach gcuirfidh samhail lochtach amháin a cuntas as feidhm, agus nach gcuirfidh cuntas lochtach amháin a sholáthraí as feidhm.
+
+<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Athléimneacht OmniRoute: 3 shraith neamhspleácha féinleighis, an tsraith cheart don teip cheart. Sraith 1, scoradán ciorcaid an tsoláthraí (an soláthraí iomlán): spreagtar é le 408/500/502/503/504 amháin, osclaítear é tar éis 8 dteip do sholáthraithe OAuth nó 12 do sholáthraithe eochrach API, athshocraítear é tar éis 60s nó 30s go taiscéalaí HALF-OPEN, aisghabháil leisciúil; agus é OPEN atreoraíonn an teaglaim chuig an gcéad soláthraí eile. Sraith 2, fuarú naisc (eochair nó cuntas amháin): buntréimhse 5s do OAuth nó 3s d’eochair API, cúlú easpónantúil le garda in aghaidh tréada róchúraim, glanann rath staid na hearráide; scipeáiltear eochair atá ag fuarú agus leanann eochracha deartháracha ag freastal. Sraith 3, glasáil samhla (samhail amháin): glasálann 429, 404 nó diúltuithe rochtana in aghaidh na samhla an tsamhail sin amháin, ní an nasc iomlán riamh. Fanann stáit chríochnaitheacha (cosctha, imithe in éag, creidmheasanna ídithe) leis an oibreoir; ní tréimhsí fuaraithe iad."/>
+
+#### Má tá soláthraí iomlán as feidhm
+
+Osclaítear **scoradán ciorcaid an tsoláthraí** tar éis 8 dteip (OAuth) nó 12 theip (eochair API) le stádas 408, 500, 502, 503 nó 504. Scipeálann teaglaim an soláthraí sin fad is atá sé oscailte. Tar éis 60 s nó 30 s, cinneann iarratas taiscéalach amháin an ndúnfar é.
+
+#### Má tá eochair nó cuntas amháin teoranta de bharr ráta
+
+Cuireann **fuarú naisc** an nasc sin amháin ar fionraí, le cúlú easpónantúil ó 5 s (OAuth) nó 3 s (eochair API). Leanann eochracha eile don soláthraí céanna ag freastal.
+
+#### Má dhiúltaítear do shamhail amháin
+
+Cuireann **glasáil samhla** an tsamhail sin amháin ar an nasc sin ar fionraí tar éis 429, 404 nó diúltú rochtana in aghaidh na samhla. Leanann samhlacha eile ar an nasc céanna ag freastal.
+
+Is stáit chríochnaitheacha iad naisc atá cosctha, imithe in éag nó gan chreidmheasanna, ní tréimhsí fuaraithe iad: fanann siad go socróidh tú iad.
+
+<sub>[Inneall Auto-Combo](docs/routing/AUTO-COMBO.md) · [Treoir athléimneachta](docs/architecture/RESILIENCE_GUIDE.md)</sub>
 
 <br/>
 
-<div align="center">
+## Cad a Dhéanann OmniRoute Éagsúil
 
-## 🏆 Na Rud a Leagann OmniRoute Amach
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Cad a dhéanann OmniRoute éagsúil — léargas dátaithe ar ghnéithe i gcomparáid le 9router, OpenRouter, CLIProxyAPI agus LiteLLM thar 13 chumas. OmniRoute: 412 soláthraí, 130+ soláthraí a bhfuil tairiscint saor in aisce acu, 22 straitéis ródaithe, comhbhrú comharthaí le 13 inneall, freastalaí MCP ionsuite le 110 uirlis, prótacal gníomhairí A2A, cuimhne bhuan, ráillí cosanta, gníomhairí scamall, ceilteacht méarlorg TLS, Desktop/Termux/PWA agus 67 logánú UI i18n. Tá ceadúnas MIT ag OmniRoute agus is féidir é a óstáil féin. D’fhéadfadh cumais agus comhaireamh na n-iomaitheoirí athrú; féach an mhodheolaíocht nasctha."/>
 
-</div>
-
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Na rudaí a leagann OmniRoute amach — léargas dátaithe ar ghnéithe i gcomparáid le 9router, OpenRouter, CLIProxyAPI agus LiteLLM thar 13 chumas. OmniRoute: 394 soláthraí, breis agus 150 sraith saor in aisce ionsuite, 22 straitéis ródaithe, comhbhrú comharthaí le 12 inneall, freastalaí MCP ionsuite le 110 uirlis, prótacal gníomhairí A2A, cuimhne bhuan, ráillí cosanta, gníomhairí néil, ceilteacht méarlorg TLS, Desktop/Termux/PWA agus 67 logánú Chomhéadain i18n. Tá OmniRoute ceadúnaithe faoin MIT agus is féidir é a óstáil féin. D’fhéadfadh cumais agus comhairimh na n-iomaitheoirí athrú; féach ar an modheolaíocht nasctha."/>
-
-<sub>📊 Modheolaíocht iomlán &amp; sonraí in aghaidh na gné i gcomparáid le 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Modheolaíocht iomlán &amp; sonraí de réir gné i gcomparáid le 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
-## 💚 Tacaigh le OmniRoute
+<a id="-support-omniroute"></a>
+<a id="support"></a>
 
-Tá OmniRoute ceadúnaithe faoi MIT agus á chothabháil go hoscailte. Má shábhálann sé am nó airgead duit, seo mar is féidir cabhrú leis fanacht neamhspleách — roghnaigh cibé rud a oireann duit. Ní théann urraíocht i bhfeidhm riamh ar thosaíocht ródaithe; ceannaíonn sí infheictheacht, ní rangú.
+## Tacaigh le OmniRoute
+
+Tá ceadúnas MIT ag OmniRoute agus déantar é a chothabháil go hoscailte. Má shábhálann sé am nó airgead duit, seo iad na bealaí chun cabhrú lena neamhspleáchas a choinneáil. Ní bhíonn tionchar ar bith ag urraíocht ar an ródú: ceannaíonn sí infheictheacht, ní rangú.
 
 <table>
-  <tr><td nowrap>⭐ <b>Cuir réalta leis an stór</b></td><td>Saor in aisce — cuidíonn sé go mór leis an infheictheacht</td><td><a href="https://github.com/diegosouzapw/OmniRoute">Cuir réalta le OmniRoute</a></td></tr>
-  <tr><td nowrap>🐙 <b>GitHub Sponsors</b></td><td>Aonuaire nó míosúil · gan aon táille ardáin</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
-  <tr><td nowrap>☕ <b>Ko-fi</b></td><td>Síntiús tapa aonuaire, ní gá don deontóir clárú</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🧋 <b>Buy Me a Coffee</b></td><td>Comhartha beag neamhfhoirmiúil</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🖐 <b>Liberapay</b></td><td>Athfhillteach · neamhbhrabúsach · foinse oscailte</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🇧🇷 <b>PIX</b> (an Bhrasaíl)</td><td>Láithreach, gan táillí</td><td>eochair &amp; cód QR thíos</td></tr>
-  <tr><td nowrap>₿ <b>Criptea-airgeadra</b></td><td>BTC · ETH · USDT-TRC20 · USDC-Solana</td><td>seoltaí thíos</td></tr>
+  <tr><th align="left">Modh</th><th align="left">Oiriúnach do</th><th align="left">Nasc</th></tr>
+  <tr><td nowrap><b>Tabhair réalta don stór</b></td><td>Saor in aisce, agus cabhraíonn sé le hinfheictheacht</td><td><a href="https://github.com/cheaper-inference/OmniRoute">Tabhair réalta do OmniRoute</a></td></tr>
+  <tr><td nowrap><b>Urraitheoirí GitHub</b></td><td>Íocaíocht aonuaire nó mhíosúil. Gan táille ardáin ar urraíochtaí ó chuntais phearsanta</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Ko-fi</b></td><td>Leid thapa aonuaire, gan chlárú don deontóir</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Buy Me a Coffee</b></td><td>Gotha beag neamhfhoirmiúil</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Liberapay</b></td><td>Athfhillteach, á reáchtáil ag eagraíocht neamhbhrabúsach</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Open Collective</b><br/><sub>cuideachtaí, sonraisc</sub></td><td>Ag oscailt go luath: tá an comhchoiteann ag fanacht le faomhadh ó óstach fioscach agus ní ghlacann sé le ranníocaíochtaí fós</td><td><a href="https://opencollective.com/omniroute">opencollective.com/omniroute</a></td></tr>
+  <tr><td nowrap><b>PIX</b> (an Bhrasaíl)</td><td>Meandarach, gan táillí</td><td>Eochair agus cód QR thíos</td></tr>
+  <tr><td nowrap><b>Crypto</b></td><td>BTC, ETH, USDT-TRC20, USDC-Solana (Monero ag teacht go luath)</td><td>Seoltaí thíos</td></tr>
 </table>
 
-**🇧🇷 PIX** — láithreach, gan táillí (an Bhrasaíl)
+### Urraíocht mar chuideachta
+
+Is féidir le cuideachtaí urraíocht a dhéanamh inniu ó chuntas eagraíochta GitHub trí GitHub Sponsors, a thairgeann billeáil le sonrasc d’eagraíochtaí. Tá an [leathanach Open Collective](https://opencollective.com/omniroute) socraithe do chuideachtaí a bhfuil sonraisc agus cuntasaíocht phoiblí de dhíth orthu, ach ní osclaítear é go dtí go bhfaigheann sé faomhadh ó óstach fioscach. Braithfidh an chaoi a láimhseáiltear cánacha ar an óstach sin agus ar do thír. Ní gheallann OmniRoute go bhfuil ranníocaíocht inasbhainte ó thaobh cánach de.
+
+### PIX (an Bhrasaíl)
 
 <img src="docs/assets/pix-qr.png" width="140" align="right" alt="Cód QR PIX OmniRoute"/>
 
 Eochair (randamach): `5d865059-bc44-483a-962d-43ceb80126eb`
 
-PIX le cóipeáil agus greamú:
+Pix copia-e-cola:
 
 ```
 00020101021126580014br.gov.bcb.pix01365d865059-bc44-483a-962d-43ceb80126eb5204000053039865802BR5922OMNIROUTE CONTRIBUICAO6006BRASIL62070503***630475DD
@@ -554,168 +476,236 @@ PIX le cóipeáil agus greamú:
 
 <br clear="right"/>
 
-<details>
-<summary><b>₿ Criptea-airgeadra</b> — BTC · ETH · USDT-TRC20 · USDC-Solana (cliceáil lena leathnú)</summary>
+### Crypto
 
 <table>
-  <tr><td nowrap><b>₿ BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
-  <tr><td nowrap><b>Ξ ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
-  <tr><td nowrap><b>₮ USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
-  <tr><td nowrap><b>$ USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><th align="left">Bonn</th><th align="left">Líonra</th><th align="left"><img width="2000" height="0" alt=""> Seoladh</th></tr>
+  <tr><td nowrap><b>BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
+  <tr><td nowrap><b>ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
+  <tr><td nowrap><b>USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
+  <tr><td nowrap><b>USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><td nowrap><b>XMR</b></td><td nowrap>Monero</td><td>Seoladh ag teacht go luath</td></tr>
 </table>
 
-<sub>⚠️ Ná seol gach bonn ach ar an líonra a thaispeántar — má sheoltar ar an líonra mícheart é, d’fhéadfaí na cistí a chailleadh.</sub>
+> [!IMPORTANT]
+> Seol gach bonn ar an líonra a thaispeántar dó amháin. Is féidir go gcaillfear na cistí má dhéantar aistriú ar an líonra mícheart.
 
-</details>
-
-🐛 Ar aimsigh tú fabht nó an bhfuil aiseolas agat? Oscail [Plé](https://github.com/diegosouzapw/OmniRoute/discussions).
-
-<br/>
-
-<p><strong>Nótaí d’fhorbróirí:</strong> Féadfaidh an tionscadal comhad áitiúil <code>.env</code> a ghiniúint le linn npm install/postinstall ar mhaithe le háisiúlacht na bhforbróirí. Déantar neamhaird d’aon ghnó den chomhad seo trí <code>.gitignore</code> (féach <code>.gitignore</code>) agus níor cheart é a chur faoi rialú leaganacha choíche — má chuirtear faoi rialú leaganacha é de thaisme, rothlaigh aon rúin a nochtadh agus bain an comhad den stair. Féach <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a> le haghaidh treorach maidir le comhaid timpeallachta áitiúla agus rúin a bhainistiú.</p>
-
-## 📡 Radar OmniRoute
-
-Is é **~1.62B tóicín/mí** ón gcatalóg dhoiciméadaithe thuas, a bhfuil dúbláil bainte aisti
-ar fud na linnte, príomhfhigiúr na sraithe saor in aisce fós. Is féidir le creidmheasanna sealadacha clárúcháin soláthraithe an chéad
-mhí a ardú go **~2.22B** ar leithligh. Is forleagan catalóige roghnach sínithe é Radar do dhaoine ar mian leo
-infhaighteacht níos úire samhlacha saor in aisce idir eisiúintí OmniRoute; fanann catalóg an phobail agus gach
-gné shaor in aisce atá ann cheana saor in aisce.
-
-Is féidir le lucht tacaíochta an chatalóg bheo agus deiseanna breise soláthraithe a fháil. Is é
-**thart ar 3B tóicín/mí ar a mhéad** a uasteorainn ar leith inathraithe, ag brath ar infhaighteacht soláthraithe.
-Ní ráthaíocht í an uasteorainn sin: is féidir le soláthraithe cuótaí, incháilitheacht, samhlacha nó réigiúin a athrú
-am ar bith.
-
-Tá Radar roghnach agus is le GET amháin a oibríonn sé. Ní uaslódálann cliant OmniRoute leideanna, trácht, cumraíocht
-soláthraithe, teiliméadracht úsáide ná staid áitiúil dhíbhe na bhfógraí. Faigh eolas faoin incháilitheacht agus
-faoin gcatalóg reatha ag **[radar.omniroute.online/planos](https://radar.omniroute.online/planos)**.
+An bhfuil fabht aimsithe agat nó aiseolas agat? Oscail [Plé](https://github.com/cheaper-inference/OmniRoute/discussions).
 
 <br/>
 
-<div align="center">
+<p><strong>Nótaí d’fhorbróirí:</strong> Féadfaidh an tionscadal comhad áitiúil <code>.env</code> a ghiniúint le linn npm install/postinstall ar mhaithe le háisiúlacht na bhforbróirí. Déantar neamhaird d’aon ghnó den chomhad seo trí <code>.gitignore</code> agus ní mór é a chur isteach riamh. Má chuirtear isteach trí thimpiste é, athraigh aon rúin a nochtadh agus bain an comhad den stair. Féach <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a> le haghaidh treoracha maidir le comhaid timpeallachta áitiúla agus rúin a bhainistiú.</p>
 
-## ✨ Cad atá Nua
+## OmniRoute Radar
 
-</div>
+Is é Radar an chóip bheo shínithe den chatalóg sraithe saor in aisce thuas, agus tá sé saor in aisce do chách. Níl aon bhalla íocaíochta ná tréimhse feithimh ann. Is rogha isteach é agus GET amháin. Ní sheolann cliant OmniRoute aon rud chuig Radar: gan leideanna, trácht, cumraíocht soláthraithe ná teiliméadracht úsáide.
 
-> Na buaicphointí is déanaí ó **v3.8.20 → v3.8.55**. An stair iomlán in [`CHANGELOG.md`](CHANGELOG.md).
+Tagann na huimhreacha thuas ón gcatalóg a seoladh leis an eisiúint seo. Is féidir le Radar sonraí níos nuaí a thaispeáint idir eisiúintí. Cuirtear tairiscintí agus promóisin nua saor in aisce leis gach seachtain. Féach ar an bhfíoruimhir ag fás ar Radar.
 
-- **⚖️ Ródú `quota-weighted`** — seachnaíonn an 20ú straitéis teaglaim cuntais ídithe, ansin roghnaíonn sí as na cinn eile i gcomhréir le cuóta fágtha ÷ ualach atá ar eitilt, agus coinníonn sí comhráite atá ann cheana ceangailte. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **🧰 Mód gan cheann** — ritheann `omniroute serve --headless` (nó `OMNIROUTE_HEADLESS=1`) inneall seachfhreastalaí `/v1/*` amháin, agus an painéal agus na fochórais atá sonrach don phainéal múchta. → [Mód Gan Cheann](docs/guides/HEADLESS.md)
-- **🔎 Aimsitheoireacht samhlacha** — déanann `/v1/models` scagadh de réir cumais, comhthéacs, cineáil agus téacs, agus tugann `POST /v1/models/query` gearrliosta gearr cinntitheach ar ais leis an infheictheacht chéanna in aghaidh na heochrach. → [Tagairt API](docs/reference/API_REFERENCE.md)
-- **🔑 Rialú ródaithe in aghaidh na heochrach** — ceangail eochair API le samhail amháin nó le teaglaim amháin le `forcedModel`, agus cuir samhlacha agus teaglamaí eochrach leis nó bain díobh go hadamhach (`/api/keys/{id}/access`). → [Tagairt API](docs/reference/API_REFERENCE.md) · [OpenAPI](docs/openapi.yaml)
-- **🛡️ Rialuithe PII níos míne** — roghnú in aghaidh an chineáil, suas le 20 patrún saincheaptha bailíochtaithe le haghaidh folaithe agus cuntair braite in aghaidh an chineáil; fanann an folú féin roghnach. → [Cosaintí](docs/security/GUARDRAILS.md)
-- **🌍 67 teanga** — an painéal, scátháin na ndoiciméad agus an CLI, agus cuireann `npm run i18n:add-locale` teanga leis i ngach áit le hordú amháin. → [Treoir i18n](docs/guides/I18N.md)
-- **🎛️ OmniConductor** — tarmligean A2A isteach chuig do chabhlach gníomhairí, scileanna Conductor ar an gCárta Gníomhaire, agus painéal le comhrá gutha brú-chun-labhairt Faro. → [Freastalaí A2A](docs/frameworks/A2A-SERVER.md)
-- **🛂 Iontráil oiriúnaitheach agus cosaint ar ró-ualach** — cuirtear iarratais chomhrá thromchúiseacha i scuaine in áit 503 a thabhairt, le léasanna rollta RPM adamhacha in aghaidh an naisc. → [Treoir Athléimneachta](docs/architecture/RESILIENCE_GUIDE.md)
-- **🗂️ Ordú canónach `/v1/models`** — bloc aonair comhleanúnach grúpáilte de réir soláthraí in aghaidh an tsoláthraí (teaglamaí ar dtús), cobhsaí thar gach foinse catalóige. → [Tagairt API](docs/reference/API_REFERENCE.md)
-- **🗜️ Daingniú comhbhrúite** — garda boilscithe cumasaithe de réir réamhshocraithe, pacáistí Caveman do DE / FR / JA agus Sínis (wényán), scagairí RTK do Gradle agus .NET. → [Comhbhrú](docs/compression/COMPRESSION_ENGINES.md)
-- **💸 Costas cothrom macánta** — léann soláthraithe síntiúis / pleananna códaithe **$0** in anailísíocht costais; leanann buiséad, cuóta agus ródú den mheastachán. → [Tagairt API](docs/reference/API_REFERENCE.md)
-- **⚖️ Ródú Quota-Share** — roinneann sé cuóta cuntais chomhroinnte go cothrom idir eochracha comhthiomsaithe, agus é ag baint úsáid éifeachtúil as na hacmhainní ionas go dtugtar na codanna díomhaoin ar iasacht. → [Treoir Athléimneachta](docs/architecture/RESILIENCE_GUIDE.md)
-- **🤖 Socrú CLI/gníomhaire le hordú amháin** — 15 ordú `setup-*` cláraithe; seolann `omniroute run` 7 CLI (Claude Code, Codex, Aider, Goose, OpenCode, Qwen Code, Gemini CLI); tacaíonn `omniroute configure` le 11 sprioc le roghnóir idirghníomhach soláthraí+múnla agus ceanáin in aghaidh an chomhthéacs. → [Comhtháthaithe CLI](docs/guides/CLI-INTEGRATIONS.md)
-- **🛰️ Mód cianda** — rialú OmniRoute cianda le comharthaí raon-theoranta (`connect` / `contexts` / `tokens`) + cúntóir OAuth `antigravity` le haghaidh suiteálacha VPS. → [Mód Cianda](docs/guides/REMOTE-MODE.md)
-- **🧭 Uathródú níos cliste** — teaglamaí `auto/<category>:<tier>`, **Fusion** (painéal samhlacha + moltóir), ródú feasach ar thascanna, sáruithe samhla / móid / buiséid USD in aghaidh na hiarrata. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **🗜️ Comhbhrú inphlugáilte** — 12 inneall in-chomhshuite + Compression Studios: LLMLingua-2, Ultra dhá shraith, omniglyph, geata dílseachta in aghaidh na céime, GCF v3.2, eagarthóir tarraing-agus-athordaithe. → [Comhbhrú](docs/compression/COMPRESSION_ENGINES.md)
-- **🕵️ Díchriptiú trédhearcach MITM (TPROXY)** — CLIanna gabhála a dhéanann neamhaird d’athróga timpeallachta seachfhreastalaí, le CA in aghaidh an SNI + suiteálaí stór iontaoibhe. → [MITM/TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)
-- **💸 Teiliméadracht costais i ngach áit** — ceanntásca costais/úsáide `X-OmniRoute-*` ar gach críochphointe, ceanntásc coigiltis le haghaidh cache-HIT, cuótaí caiteachais USD in aghaidh na heochrach. → [Tagairt API](docs/reference/API_REFERENCE.md)
-- **🧠 Cuimhne atá faoi do smacht** — múchta de réir réamhshocraithe, cainníochtú veicteora int8 roghnach + meath clóscríofa, `x-omniroute-no-memory` in aghaidh na hiarrata. → [Cuimhne](docs/frameworks/MEMORY.md)
-- **🛡️ Slándáil** — garda in aghaidh instealladh leideanna ar gach bealach LLM (sraith red-team), cosaint roghnach folaithe dintiúr (déanann sé eochracha API/rúin sceite a cheilt sa dá threo), cuardach gréasáin DuckDuckGo saor in aisce mar rogha dheireanach, agus geata roghnach logála isteach OIDC don phainéal (bíonn logáil isteach le pasfhocal ar fáil i gcónaí). → [Cosaintí](docs/security/GUARDRAILS.md)
-- **🖼️ Críochphointí nua** — comhlánaíonn `/v1/ocr` (Mistral OCR) agus `/v1/audio/translations` (stíl Whisper) dromchla na meán. → [Tagairt API](docs/reference/API_REFERENCE.md)
-- **🎨 Giniúint íomhánna / físe / fuaime** — API amháin do na meáin: físeán xAI Grok Imagine agus Novita AI, ComfyUI, Magnific, Adobe Firefly, Segmind, agus soláthraithe cainte ar nós ElevenLabs. → [Tagairt API](docs/reference/API_REFERENCE.md)
-- **🌍 Imscaradh agus oibríochtaí** — `basePath` seachfhreastalaí droim ar ais, uathbhrath teanga an bhrabhsálaí, rianú gléis in aghaidh na heochrach, muinín MITM gan fhréamh, logánú zh-TW. → [Timpeallacht](docs/reference/ENVIRONMENT.md)
-- **🤝 Tuilleadh soláthraithe agus gníomhairí** — gníomhairí néil (Codex Cloud, Cursor, Devin, Jules), Grok Build (xAI) le brabhsálaí + logáil isteach OAuth, cárta Ollama den chéad scoth, Claude Opus 5 agus Sonnet 5, comhpháirtíocht oifigiúil Kimi (Code/Web/Moonshot), Zed, Requesty, SenseNova, Yuanbao, Agnes AI… agus **catalóg 394 soláthraí** athnuachana. → [Soláthraithe](docs/reference/PROVIDER_REFERENCE.md)
-- **📡 Trédhearcacht ródaithe** — iompraíonn gach freagra ceanntásc `X-OmniRoute-Decision` a ainmníonn an straitéis/soláthraí/latency a sheol é, straitéis teaglaim nua `cache-optimized` + déanann fachtóir bealaigh `cacheAffinity` Auto-Combo iarratais athdhéanta a threorú ar ais chuig an nasc a bhfuil an réimír i dtaisce aige, agus nochtann críochphointe inléite amháin `/v1/auto-combo/{channel}/candidates` linn bheo iarrthóirí cainéil `auto/*`. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **⚡ Feidhmíocht áitiúil & bonneagar** — Redis áitiúil aon-cliceáil, imlonnóirí sealaíochta Cloudflare Workers / Deno Deploy, Bifrost & Mux mar sheirbhísí leabaithe maoirsithe. → [Seirbhísí Leabaithe](docs/frameworks/EMBEDDED-SERVICES.md)
-- **🧩 Sa bhosca freisin** — creat breiseán + margadh, creataí scileanna Omni/Agent/GitHub, comhtháthú cruinneacháin Obsidian (22 uirlis MCP), APIs Baisc & Comhad atá comhoiriúnach le OpenAI, taisce freagartha shéimeantaigh, cearrbhachas le cláir cheannaireachta, aimsiú gníomhairí ACP (15 ghníomhaire ionsuite), onnmhairiú sceidealaithe logaí chuig BigQuery, scaipeadh comhthreomhar ilmhúnla `auto/chaos`, droichead bot Telegram, bainisteoir leaganacha in-aip agus ranguithe soláthraithe saor in aisce LMArena-ELO. → [Doiciméadacht](docs/README.md)
+**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
-<div align="center">
+## Céard atá Nua
 
-## 🤖 CLIs & Gníomhairí Cóid Comhoiriúnacha
+<a id="v3854"></a>
 
-> Aon chumraíocht amháin — `http://localhost:20128/v1` — agus ritheann **gach** IDE AI nó CLI ar mhúnlaí saor in aisce & ar chostas íseal.
+### v3.8.54 (2026-11-17)
 
-<div align="center">
+An eisiúint is déanaí. [Nótaí eisiúna](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
+
+- **Ródú cuntas.** Marcáil cuntais Auto combo mar Is fearr, Gnáth, Cúltaca nó Eisiata. Cumasaigh teip-aistriú chuig cuntas deartháireach nuair a bhíonn an cuntas is fearr mall ag freagairt. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
+- **Straitéisí nua teaglama.** Tugann `expiry-first` tosaíocht do chuóta atá gar dá dhul in éag. Úsáideann `jev` System One chun sprioc agus a roghanna cúltaca a roghnú. [Auto-Combo](docs/routing/AUTO-COMBO.md)
+- **Teaglamaí de réir críochphointe.** Socraigh spriocanna agus straitéisí ar leithligh le haghaidh comhrá, cuardaigh agus fáil, leabuithe, athrangaithe, íomhánna, físeáin, ceoil, OCR agus fuaime. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
+- **Píblínte gníomhaireacha.** Tugann babhtaí uirlisí athfhillteacha a bhfuil torthaí gan athrú acu, nó teipeanna comhleanúnacha, smacht ar ais don phleanálaí. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
+- **Rialuithe eochracha API.** Sábháil beartais in-athúsáidte gan rúin agus socraigh teorainneacha caiteachais rollta cúig huaire an chloig in aghaidh na heochrach. [Teimpléid Eochracha](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
+- **Logáil isteach soláthraithe.** Úsáid Sign in with ChatGPT don Responses API poiblí nó logáil isteach i Microsoft 365 Copilot le cuntas oibre nó scoile. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
+- **Soláthraithe nua.** Cuireann Replicate comhrá leis, chomh maith le nascóirí nua do Cerebrium, Hetzner Inference agus Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+
+<a id="v3853"></a>
+
+### v3.8.53 (2026-11-06)
+
+Painéal athdheartha, ionaid chostais foirne, Entra ID le haghaidh rochtain API, logáil isteach dhá fhachtóir sa phainéal agus manifestanna Kubernetes. [Nótaí eisiúna](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.53).
+
+<a id="v3852"></a>
+
+### v3.8.52 (2026-10-19)
+
+Mód gan cheann, scagairí aimsithe samhlacha, pionnáil samhlacha in aghaidh na heochrach, an ródaire Nadir agus an taobhcharr comhbhrúite LLMLingua. [Nótaí eisiúna](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.52).
+
+<a id="v3851"></a>
+
+### v3.8.51 (2026-09-30)
+
+Ródú síntiús-ar-tús, an straitéis `quota-weighted`, an painéal ceolfhoirne, tacaíocht teanga leathnaithe agus an breiseán OpenCode v2. [Nótaí eisiúna](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.51).
+
+<a id="v3850"></a>
+
+### v3.8.50 (2026-08-26)
+
+Modality Bridge, catalóg Radar roghnach, tarmligean cabhlaigh OmniConductor agus tacaíocht chun an aip deisce a nascadh le freastalaí atá ag rith. [Nótaí eisiúna](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
+
+Féach ar [CHANGELOG.md](CHANGELOG.md) le haghaidh na n-athruithe go léir agus ar [ROADMAP.md](ROADMAP.md) le haghaidh na hoibre beartaithe.
+
+<br/>
+
+## CLIanna Comhoiriúnacha agus Gníomhairí Códaithe
+
+Liostaíonn catalóg an deais **39 gcomhtháthú** (28 n-uirlis chódaithe agus 11 ghníomhaire). Cuireann an léiriú CLI Gemini CLI leis, a sheoltar le `omniroute run`, agus ceithre uirlis ar féidir leis a bhrath amháin. Díobh ar fad, seoltar **8** le `omniroute run`, is féidir **12** a chumrú le `omniroute configure`, agus tá ordú tiomnaithe `setup-*` ag **16** acu. Roghnaigh an bealach a oireann don rud atá uait.
+
+### Más mian leat uirlis a sheoladh in aon ordú amháin
+
+Seolann `omniroute run` an uirlis le URL agus eochair OmniRoute ina timpeallacht. Ní scríobhtar aon rud ar an diosca.
+
 <table>
   <tr>
-    <td align="center" width="76"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/Kilo-Org/kilocode"><img src="./public/providers/cli-generic.svg" width="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./public/providers/cli-generic.svg" width="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><img src="./public/providers/continue.svg" width="40" alt="Continue"/><br/><sub><b>Continue</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Aider"/><br/><sub><b>Aider</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="jcode"/><br/><sub><b>jcode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/deepseek.svg" width="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/anomalyco/opencode"><img src="./public/providers/cli-generic.svg" width="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub><br/><sub>                           </sub></a></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/copilot.svg" width="40" alt="GitHub Copilot CLI"/><br/><sub><b>Copilot CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cursor.svg" width="40" alt="Cursor CLI"/><br/><sub><b>Cursor CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Pi (pi-coding-agent)"/><br/><sub><b>Pi</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/grok.svg" width="40" alt="Grok Build (xAI)"/><br/><sub><b>Grok Build</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" alt="Hermes Agent (Nous Research)"/></picture><br/><sub><b>Hermes Agent</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/openclaw.svg" width="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub><br/><sub>                           </sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
-</div>
-
-<div align="center">
-<b>＋ oibríonn sé freisin le</b> · Agent Deck · Kiro · Command Code · Antigravity · Windsurf · AMP · <b>aon uirlis atá comhoiriúnach le OpenAI</b>
-</div>
-
-<sub>📖 Socrú in aghaidh uirlis do gach ceann de na 39 uirlisí (28 CLI Code's + 11 CLI Agents) → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · 🧩 Breiseán OpenCode → [`@omniroute/opencode-provider`](https://www.npmjs.com/package/@omniroute/opencode-provider)</sub>
-
-</div>
-
-<br/>
-
-**Tosaigh aon CLI tacaíochta trí OmniRoute le haon ordú amháin** — gan aon chomhaid chumraíochta scríofa,
-dintiúir insteallta in aghaidh próisis, faigheann Qwen/Gemini baile scoite sealadach:
 
 ```bash
 omniroute run claude   --model openai/gpt-5.4          # Claude Code
-omniroute run codex    --model glm/glm-5.2             # OpenAI Codex CLI
+omniroute run codex    --model glm/glm-5.2             # Codex CLI
 omniroute run aider    --model glm/glm-5.2 -- --message "reply OK"
 omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
-# Nó roghnaigh soláthraí+múnla go hidirghníomhach agus scríobh cumraíocht uirlise féin:
-omniroute configure codex          # freisin: claude opencode qwen aider goose gemini cline continue kilo 5dive
+# Nó roghnaigh soláthraí agus samhail go hidirghníomhach agus scríobh cumraíocht na huirlise féin:
+omniroute configure codex   # freisin: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
 ```
 
-Géilleann gach ordú don chomhthéacs cianda gníomhach (`omniroute connect <host>`), taispeánann `--dry-run`
-an timpeallacht/args cruinn gan é a rith, agus coimeádann `--api-key-env NAME` rúin as do stair bhlaosc. → [Comhtháthuithe CLI](docs/guides/CLI-INTEGRATIONS.md)
+Cloíonn gach ordú leis an gcomhthéacs cianda gníomhach (`omniroute connect <host>`). Priontálann `--dry-run` an timpeallacht agus na hargóintí cruinne gan aon rud a rith, agus coinníonn `--api-key-env NAME` an eochair amach as stair do bhlaoisce. Ritheann Qwen Code agus Gemini CLI i mbaile sealadach a scriostar ar an imeacht. Léann WhyCodes a sholáthraí ó `config.toml` amháin, mar sin rith `setup-whycodes` uair amháin roimh `run whycodes`. → [Comhtháthuithe CLI](docs/guides/CLI-INTEGRATIONS.md)
 
-<br/>
+### Más mian leat go scríobhfadh OmniRoute cumraíocht na huirlise
+
+Ligeann `omniroute configure <tool>` duit soláthraí agus samhail a roghnú, agus ansin scríobhann sé comhad cumraíochta na huirlise féin. Tacaíonn na hocht sprioc seolta leis, chomh maith leis na ceithre uirlis thíos. Tá ordú tiomnaithe `setup-*` ag ceithre uirlis eile ina áit sin.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+  </tr>
+</table>
+
+| <img width="2000" height="0" alt=""> Uirlis                                                  | Ordú                           | An méid a scríobhann sí                                          |
+| -------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------- |
+| [Claude Code](https://github.com/anthropics/claude-code)                                     | `omniroute configure claude`   | ~/.claude/settings.json                                          |
+| [Codex CLI](https://github.com/openai/codex)                                                 | `omniroute configure codex`    | ~/.codex/config.toml                                             |
+| Gemini CLI                                                                                   | `omniroute configure gemini`   | ~/.gemini/settings.json                                          |
+| [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/) | `omniroute configure qwen`     | ~/.qwen/settings.json                                            |
+| [OpenCode](https://github.com/anomalyco/opencode)                                            | `omniroute configure opencode` | ~/.config/opencode/opencode.json                                 |
+| [Aider](https://aider.chat/docs/config/options.html)                                         | `omniroute configure aider`    | ~/.aider.conf.yml                                                |
+| [Goose](https://block.github.io/goose/)                                                      | `omniroute configure goose`    | ~/.config/goose/config.yaml                                      |
+| [WhyCodes](https://github.com/whycorporation/whycodes)                                       | `omniroute configure whycodes` | ~/.whycodes/config.toml                                          |
+| [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json                                   |
+| [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml                                          |
+| [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json                                    |
+| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | Próifíl fíordheimhnithe 5dive                                    |
+| [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | Ní scríobhann sé tada; taispeánann sé céimeanna socraithe Cursor |
+| [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | JSON iompórtála Roo agus pointeoir autoImport                    |
+| [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json                                       |
+| [Zed](https://zed.dev/docs/ai/llm-providers#openai-api-compatible)                           | `omniroute setup-zed`          | settings.json Zed                                                |
+
+### Mura nglacann d’uirlis ach le URL bunúsach
+
+Tá treoir shonrach do gach uirlis sna hiontrálacha seo sa phainéal. Socraigh URL bunúsach na huirlise, atá comhoiriúnach le OpenAI nó Anthropic, mar `http://localhost:20128/v1` agus bain úsáid as eochair API OmniRoute. Tacaíonn trí cinn acu (Factory Droid, Cursor Agent CLI agus Warp AI) le URL bunúsach saincheaptha ar bhealach páirteach amháin.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="CLI Saincheaptha"/><br/><sub><b>CLI Saincheaptha</b></sub></td>
+  </tr>
+</table>
+
+```bash
+export OPENAI_BASE_URL=http://localhost:20128/v1
+export OPENAI_API_KEY=<your OmniRoute API key>
+```
+
+### Mura bhfuil socrú URL bhunúsach ag d’uirlis, nó mura n-aimsítear í ach
+
+Ní ghlacann na huirlisí seo le URL bonn saincheaptha. Nascann ZCode trína fhreastalaí aip áitiúil, nascann Antigravity agus Kiro trí spriocanna MITM OmniRoute, agus tá iontráil treorach amháin ag Hermes (úsáid Hermes Agent chun an URL bonn a shocrú). Aimsítear Amp, Devin CLI, Qoder CLI agus Windsurf ar do mheaisín, ach níl siad sa chatalóg.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+  </tr>
+</table>
+
+### Tuairiscíodh go n-oibríonn siad freisin
+
+Níl deyin.ai ná Zoo Code sa chatalóg ná i léiriú an CLI. Cumraigh iad mar chliaint chineálacha atá comhoiriúnach le OpenAI.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+  </tr>
+</table>
+
+<sub>Léiríonn tíleanna le téacs liath uirlisí nach bhfuil a ndeilbhín stóráilte sa stór seo; is ionadchoinneálaithe iad, ní lógónna na dtionscadal. Socrú de réir na huirlise → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · Pacáistí OpenCode: [`@omniroute/opencode-plugin`](https://www.npmjs.com/package/@omniroute/opencode-plugin) (OpenCode v1, suiteáilte le `omniroute setup opencode`) agus [`@omniroute/opencode-plugin-v2`](https://www.npmjs.com/package/@omniroute/opencode-plugin-v2) (OpenCode v2). Tá an seanphacáiste `@omniroute/opencode-provider` dímholta.</sub>
+
+<a id="ai-providers"></a>
+
+## 412 Soláthraí AI, 50 Le Rochtain Shaor in Aisce
+
+Áiríonn gach uimhir rud difriúil. Ní chuirtear aon cheann acu le ceann eile.
+
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="An rud a áiríonn gach uimhir. 412 soláthraí cláraithe. 130+ marcáilte le tairiscint shaor in aisce. 50 le rochtain shaor in aisce: 47 le heochair API, 2 gan eochair, 1 trí chuntas uirlise agus 0 trí chomhrá gréasáin. 296 ró sa chatalóg le rochtain shaor in aisce, 262 samhail shaor éagsúil, 40 soláthraí athfhillteacha nó gan eochair, agus 26 linn le cuóta foilsithe. ~11.7B comhartha saor in aisce in aghaidh na míosa, ag suimiú gach ró sa chatalóg, tairiscintí críochnaithe san áireamh; ~111M in aghaidh na míosa agus gach cuóta comhroinnte á áireamh uair amháin."/>
+
+<sub>Is catalóg chomhrá é: liostaí statacha samhlacha ó 255 de na soláthraithe, 3,335 péire soláthraí/samhail, 1,614 ID samhla amh éagsúil.</sub>
+
+### Gach saotharlann mhór — trí chríochphointe amháin
 
 <div align="center">
-
-## 🌐 394 Soláthraí AI — 153 Marcáilte Sa Chatalóg mar Shaor in Aisce
-
-</div>
-
-> **394 soláthraí cláraithe** sna bailiúcháin chanónacha comhrá, meán, cuardaigh, áitiúla, gníomhaire scamall agus chórais, lena n-áirítear **153 a bhfuil meiteashonraí fionnachtana `hasFree: true` acu**. Clúdaíonn clárlann na samhlacha comhrá **239 soláthraí / 3,059 péire soláthraí-samhail ar leith / 1,475 aitheantóir amh samhlacha**; tá **465 ró in aghaidh na samhla**, **34 linn athfhillteach** agus **40 soláthraí saor in aisce go deo athfhillteach/gan eochair** sa chatalóg ar leith um bhuiséad saor in aisce. Is de réir dearaidh atá na hainmneoirí seo éagsúil; tá na sainmhínithe agus na ríomhanna atá bainte de dhúblaigh na linnte le fáil sa [Tagairt Soláthraithe](docs/reference/PROVIDER_REFERENCE.md) agus sna [Sraitheanna Saor in Aisce](docs/reference/FREE_TIERS.md).
-
-<div align="center">
-
-### 🏢 Gach saotharlann mhór — trí chríochphointe amháin
 
 <table>
   <tr>
@@ -744,215 +734,268 @@ an timpeallacht/args cruinn gan é a rith, agus coimeádann `--api-key-env NAME`
   </tr>
 </table>
 
-<sub>…agus breis agus 350 eile — réitíonn gach íocón go beo ó chatalóg soláthraithe an phainéil rialaithe. 📖 [Tagairt Soláthraithe](docs/reference/PROVIDER_REFERENCE.md)</sub>
+<sub>Taispeántar 18 de na 412 soláthraí cláraithe. Féach orthu go léir sa [Tagairt Soláthraithe](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
-<br/>
+</div>
 
-### 🆓 Saor in Aisce go Deo — $0, gan cárta
+### Saor in aisce gach lá nó gach mí
+
+Cuireann na soláthraithe seo rochtain shaor in aisce athfhillteach nó gan eochair ar fáil.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="OpenCode Zen"/><br/><b>OpenCode Zen</b><br/><sub>DeepSeek V4, Nemotron 3<br/>Gan teorainn comharthaí</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="Kilo Code"/><br/><b>Kilo Code</b><br/><sub>Ródaire uathoibríoch, Tencent Hy3<br/>Saor in aisce go deo</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>GPT-OSS 120B, Nemotron<br/>Saor in aisce go deo</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>DeepSeek V3.2 / R1<br/>Sraith saor in aisce</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>GLM-4.7 / 4.5-Flash<br/>Saor in aisce go deo</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ERNIE 4.0<br/>Saor in aisce go deo</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Athfhillteach<br/>Kilo Auto Free, Tencent Hy3<br/>12 mhúnla saor in aisce, gan teorainn chomharthaí foilsithe</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Athfhillteach<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Thart ar 200 iarratas/lá</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Athfhillteach<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Gan teorainn chomharthaí foilsithe</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Athfhillteach<br/>ERNIE 4.0 8K<br/>Gan teorainn chomharthaí foilsithe</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Gan eochair<br/>24 mhúnla, gan eochair<br/>Is ar do phriacal féin atá rochtain gan ainm</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Laethúil<br/>9 múnla<br/>10K Néarón/lá</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder AI"/><br/><b>Qoder AI</b><br/><sub>Qwen3-Max, Kimi-K2<br/>SAOR IN AISCE gan teorainn</sub></td>
-    <td align="center" width="150"><img src="./public/providers/pollinations.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>GPT, Llama, Claude<br/>Níl eochair riachtanach</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare AI"/><br/><b>Cloudflare AI</b><br/><sub>50+ samhail<br/>10K néarón/lá</sub></td>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>GLM, MiniMax<br/>~40 RPM saor in aisce</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS<br/>Creidmheas $5 aonuaire; cárta riachtanach</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Múnlaí :free<br/>+$10 → RPM níos airde</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Athfhillteach<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Thart ar 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Laethúil<br/>múnlaí <code>:free</code><br/>Ardaíonn breisiú aonuaire $10 an teorainn go 1,000 iarratas/lá</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Athfhillteach<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Teoranta de réir an ráta, gan teorainn chomharthaí foilsithe</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Laethúil<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Teorainn laethúil in aghaidh an mhúnla</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Míosúil<br/>Teaghlach Command A<br/>Thart ar 800K comhartha/mí</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Míosúil<br/>morph-v3-large, morph-v3-fast<br/>200 iarratas/mí</sub></td>
   </tr>
 </table>
 
-📖 Catalóg iomlán inléite ag meaisíní → [`docs/reference/PROVIDER_REFERENCE.md`](docs/reference/PROVIDER_REFERENCE.md)
+### Creidmheasanna trialach agus clárúcháin
 
-<br/>
-</div>
-
-<div align="center">
-
-## 🖥️ Cá Ritheann OmniRoute — Áit ar Bith
-
-</div>
-
-> An aip chéanna, do mheaisín, do rialacha. Ó shuiteáil npm dhomhanda go dtí **do ghuthán** trí Termux.
+Is tairiscintí aonuaire iad na trialacha agus na creidmheasanna clárúcháin seo a ídítear nó a théann in éag.
 
 <table>
-  <tr><th align="left">Ardán</th><th align="left">Suiteáil</th><th align="left">Buaicphointí</th></tr>
-  <tr><td align="left" nowrap>📦 <b>npm (domhanda)</b></td><td align="left" nowrap><code>npm install -g omniroute</code></td><td align="left">Ordú amháin, aon chóras oibriúcháin</td></tr>
-  <tr><td align="left" nowrap>⚡ <b>Bun (domhanda)</b></td><td align="left" nowrap><code>bun add -g omniroute</code></td><td align="left">An tarball céanna ón gclárlann, suiteálacha níos tapúla</td></tr>
-  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … cheaperinference/omniroute</code></td><td align="left">Il-ailtireacht <b>AMD64 + ARM64</b></td></tr>
-  <tr><td align="left" nowrap>🖥️ <b>Deasc (Electron)</b></td><td align="left" nowrap><code>npm run electron:build</code></td><td align="left">Fuinneog dhúchasach + tráidire córais — <b>Windows / macOS / Linux</b></td></tr>
-  <tr><td align="left" nowrap>🎩 <b>Barra roghchláir (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Déanann sé monatóireacht ar an bhfreastalaí agus nuashonraíonn sé go huathoibríoch — <b>macOS</b></td></tr>
-  <tr><td align="left" nowrap>💪 <b>ARM</b></td><td align="left" nowrap>native <code>arm64</code></td><td align="left">Raspberry Pi, freastalaithe ARM, Apple Silicon</td></tr>
-  <tr><td align="left" nowrap>📱 <b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs && npx -y omniroute</code></td><td align="left">Ritheann sé <b>ar do ghuthán</b>, 24/7, gan rochtain fhréimhe</td></tr>
-  <tr><td align="left" nowrap>📲 <b>PWA</b></td><td align="left" nowrap>"Cuir leis an Scáileán Baile"</td><td align="left">Lánscáileán, as líne, suiteáilte ón mbrabhsálaí</td></tr>
-  <tr><td align="left" nowrap>🧩 <b>Breiseán OpenCode</b></td><td align="left" nowrap><code>@omniroute/opencode-provider</code></td><td align="left">Comhtháthú dúchasach le OpenCode</td></tr>
-  <tr><td align="left" nowrap>🤖 <b>Comhrá Copilot de chuid VS Code</b></td><td align="left" nowrap>suiteáil an síneadh <b>OmniCopilot</b></td><td align="left">Gach samhail OmniRoute sa roghnóir dúchasach Copilot Chat — cobhsaí agus Insiders</td></tr>
-  <tr><td align="left" nowrap>🛠️ <b>Ón gcód foinseach</b></td><td align="left" nowrap><code>npm install && npm run dev</code></td><td align="left">Déan athruithe air, glac páirt sa tionscadal</td></tr>
+  <tr>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Creidmheas aonuaire $5, bailí ar feadh 30 lá. Cárta riachtanach.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Creidmheasanna clárúcháin ar 9 múnla</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Múnlaí $0 atá liostaithe ag SiliconFlow<br/>Creidmheas $1, móide múnlaí $0 tar éis fíorú aitheantais</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M comhartha ar chlárú, gan chárta</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Creidmheas tosaithe $1</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Creidmheas trialach $1–5</sub></td>
+  </tr>
 </table>
 
-<sub>📖 [Treoir Docker](docs/guides/DOCKER_GUIDE.md) · [Deasc](electron/README.md) · [Tráidire an bharra roghchláir](https://github.com/zoispag/omniroute-tray) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md)</sub>
+Athraíonn teorainneacha agus incháilitheacht na soláthraithe; seiceáil an soláthraí sula mbraitheann tú ar chuóta. Catalóg iomlán → [Tagairt Soláthraithe](docs/reference/PROVIDER_REFERENCE.md) · Teorainneacha, linnte agus matamaitic an bhuiséid → [Sraitheanna Saor in Aisce](docs/reference/FREE_TIERS.md) · Úsáid bheo → <code>/dashboard/free-tiers</code>
 
-<br/>
+## Cá Ritheann OmniRoute
 
-<div align="center">
+> Freastalaí amháin, go leor áiteanna: suiteáil dhomhanda npm, coimeádán, aip deisce, barra roghchláir macOS nó fón Android. Ansin nascann cliaint leis ón mbrabhsálaí, ó VS Code nó ó OpenCode.
 
-### 🧩 Nua: OmniRoute taobh istigh de Chomhrá Copilot dúchasach VS Code
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="íoslódálacha npm in aghaidh na míosa"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="tarraingtí Docker de diegosouzapw/omniroute agus cheaperinference/omniroute le chéile"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="íoslódálacha sócmhainní eisiúna GitHub"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="leagan OmniCopilot ar Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="íoslódálacha DMG OmniRouteTray"/></a>
+</p>
 
-</div>
-
-> Níl aon bharra taoibh nua ná aon chomhéadan comhrá nua ann — taispeántar gach samhail a bhfreastalaíonn OmniRoute orthu díreach sa
-> **roghnóir samhlacha Copilot Chat a úsáideann tú cheana**. Ó VS Code 1.122 ar aghaidh, oibríonn samhlacha soláthraithe
-> gan síniú isteach le GitHub ná síntiús Copilot — mód gníomhaire, glaoch uirlisí agus fís, saor in aisce.
-
-Suiteáil an síneadh **[OmniCopilot](https://github.com/diegosouzapw/OmniCopilot)**, dírigh é
-ar do fhreastalaí OmniRoute (is é `localhost:20128` an réamhshocrú), ansin oscail Copilot Chat → roghnóir na samhlacha
-→ **Bainistigh Samhlacha…** → **OmniRoute**.
+### Rith an freastalaí
 
 <table>
-  <tr><th align="left">Stór</th><th align="left">Nasc</th><th align="left">Oibríonn le</th></tr>
-  <tr><td align="left" nowrap>🧩 <b>Margadh VS Code</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">Suiteáil →</a></td><td align="left">VS Code — cobhsaí agus Insiders</td></tr>
-  <tr><td align="left" nowrap>🔓 <b>Clárlann Open VSX</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">Suiteáil →</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro…</td></tr>
+  <tr><th align="left">Ardán</th><th align="left">Suiteáil</th><th align="left">Nótaí</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS agus Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> nó <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> agus <code>linux/arm64</code>. Fanann íomhánna níos luaithe agus an cainéal <code>next</code> ar <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> nó Quadlet</td><td align="left">Aonaid réamhullmhaithe in <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Freastalaí gan chomhéadan / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API amháin, painéal díchumasaithe. Beart Compose daingnithe in <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Aip deisce (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Íoslódáil ó Releases</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel agus Apple Silicon), Linux <code>.AppImage</code> agus <code>.deb</code> (x64 agus arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Tráidire córais ón CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows agus Linux grafach. Osclaíonn roghchlár an tráidire an painéal agus na logaí, scoránaíonn sé uath-thosú agus stopann sé an freastalaí</td></tr>
+  <tr><td align="left" nowrap><b>Barra roghchláir macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Aip pobail. Déanann sé maoirseacht ar an bhfreastalaí agus nuashonraíonn sé go huathoibríoch é. Apple Silicon, macOS 13+. <a href="#omniroutetray">Sonraí thíos</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Gan fhréamh. Teastaíonn Node 22.x nó 24.x+ agus uirlisí tógála do mhodúil dhúchasacha. Díchumasaigh barrfheabhsú ceallraí chun é a choinneáil ag rith</td></tr>
+  <tr><td align="left" nowrap><b>Ón bhfoinse</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Déan athruithe air agus rannchuidigh</td></tr>
 </table>
 
-Laistigh den eagarthóir: oscail amharc na **Síntí**, cuardaigh **"OmniRoute"**, cliceáil **Suiteáil**
-— oibríonn sé ar an dá stór ar an mbealach céanna. Tá an cód foinseach, na saincheisteanna agus an treoir foilsitheoireachta le fáil ag
-[diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot).
+> [!NOTE]
+> **Is é Node.js an timpeallacht rite a dtacaítear léi.** Ligeann conair chomhoiriúnachta ar mhaithe le hiarracht do `bun install -g omniroute` tosú ar `bun:sqlite`, gan an ráthaíocht tacaíochta chéanna.
 
-<sub>📖 [Treoir Copilot Chat do VS Code](docs/guides/VSCODE-COPILOT.md) — socrú, an méid a thaispeánann an roghnóir, painéal i gcluaisín, fabhtcheartú</sub>
+### Ceangail le freastalaí atá ag rith
+
+<table>
+  <tr><th align="left">Cliant</th><th align="left">Conas</th><th align="left">Nótaí</th></tr>
+  <tr><td align="left" nowrap><b>Brabhsálaí / PWA</b></td><td align="left" nowrap>Oscail an painéal → "Cuir leis an Scáileán Baile" / "Suiteáil aip"</td><td align="left">Android, iOS agus Chrome/Edge deisce. Ritheann sé lánscáileáin agus cuireann sé sócmhainní statacha i dtaisce; caithfidh an freastalaí a bheith insroichte i gcónaí don ródú</td></tr>
+  <tr><td align="left" nowrap><b>Comhrá Copilot VS Code</b></td><td align="left" nowrap>Suiteáil an síneadh <b>OmniCopilot</b></td><td align="left">Múnlaí OmniRoute sa roghnóir dúchasach Copilot Chat. <a href="#omnicopilot">Sonraí thíos</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> nó <code>@omniroute/opencode-provider</code></td><td align="left">Scríobhann sé cumraíocht sholáthraí OpenCode do do gheata</td></tr>
+</table>
+
+### Léargas ar an dáileadh
+
+Bailithe ar 2026-12-04.
+
+| Tomhas                                   |       Líon | Scóip                                                                                                                |
+| ---------------------------------------- | ---------: | -------------------------------------------------------------------------------------------------------------------- |
+| Íoslódálacha npm, na 30 lá seo caite     |   312,000+ | `omniroute`, na 30 lá roimh dháta an bhailiúcháin                                                                    |
+| Tarraingtí Docker, an dá íomhá           | 2,284,000+ | `diegosouzapw/omniroute` agus `cheaperinference/omniroute`, ó mhí Feabhra 2026                                       |
+| Gach íoslódáil sócmhainne eisiúna GitHub |   668,000+ | Suiteálaithe móide forléargais nuashonraithe, cartlanna foinseachóid, SBOManna agus pacáistí roghnacha               |
+| Íoslódálacha npm ón gcéad fhoilsiú       | 1,450,000+ | `omniroute`, 14 Feabhra – 15 Samhain 2026                                                                            |
+| Tarraingtí Docker, íomhá stairiúil       |  2,167,893 | `diegosouzapw/omniroute`, Feabhra – 29 Samhain 2026                                                                  |
+| Tarraingtí Docker, íomhá na heagraíochta |      7,906 | `cheaperinference/omniroute`, an íomhá oifigiúil, 16 – 29 Samhain 2026                                               |
+| Íoslódálacha suiteálaí deisce            |   201,000+ | Sócmhainní eisiúna a chríochnaíonn le `.exe`, `.dmg`, `.AppImage` nó `.deb`, 283 eisiúint, amhail an 16 Samhain 2026 |
+| OmniCopilot, Margadh VS Code             |    54,400+ | Staitistic `install` an mhargaidh, amhail an 2 Nollaig 2026                                                          |
+| OmniCopilot, Open VSX                    |    23,800+ | `downloadCount` Open VSX, amhail an 2 Nollaig 2026                                                                   |
+| Íoslódálacha DMG OmniRouteTray           |     1,600+ | Gach eisiúint de chuid `zoispag/omniroute-tray`, amhail an 16 Samhain 2026                                           |
+
+<sub>Déanann an bailitheoir na chéad trí shraith a nuashonrú go laethúil, agus is suirbhé láimhe é gach sraith eile a bhfuil dáta aici ina cill Scóipe. Ní úsáideoirí uathúla iad íoslódálacha, suiteálacha ná tarraingtí, agus coinníonn gach sraith a scóip féin, mar sin ní chuirtear na sraitheanna le chéile. Foinsí: API íoslódálacha npm, API Docker Hub, API GitHub Releases, API gailearaí Visual Studio Marketplace, API Open VSX. Déantar na suaitheantais thuas a nuashonrú beo.</sub>
+
+<sub>Treoracha: [Docker](docs/guides/DOCKER_GUIDE.md) · [Mód gan cheann](docs/guides/HEADLESS.md) · [Deasc](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tráidire an bharra roghchláir](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
-<div align="center">
+<a id="omnicopilot"></a>
 
-### 🎩 Nua: OmniRouteTray — do gheata, ina chónaí sa bharra roghchláir
+### OmniCopilot: OmniRoute taobh istigh de Chomhrá Copilot dúchasach VS Code
 
-</div>
+> Gan barra taoibh nua ná comhéadan comhrá nua. Beidh gach samhail chomhrá a chuireann do OmniRoute ar fáil le feiceáil sa **roghnóir samhlacha Copilot Chat a úsáideann tú cheana**, agus leanfaidh mód gníomhaire Copilot, glaonna uirlisí, freastalaithe MCP agus treoracha saincheaptha ag obair ar an tsamhail a roghnaíonn tú.
 
-> Bíonn `omniroute serve` níos sona nuair a bhíonn sé ar siúl i gcónaí. **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**
-> déanann sé aip bharra roghchláir socraigh-agus-dearmad de do macOS: tosaíonn sé an freastalaí, coinníonn sé beo é
-> tar éis atosuithe, nuashonraíonn sé in áit é, agus cuireann sé buiséad do chomharthaí beo aon chliceáil uait — **gan
-> fuinneog teirminéil a fhágáil ar oscailt, gan `npm install -g omniroute` a bheith le cothabháil.**
-
-Tógtha le [Tauri v2](https://v2.tauri.app/) (croí Rust chomh beag le hearráid shlánaithe), seolann sé
-a rith-am Node 24 sínithe féin agus bainistíonn sé suiteáil OmniRoute ar leis an aip é, mar sin ní bhíonn sé in iomaíocht le do
-`node`/`bun` domhanda. **Roinneann sé do chumraíocht agus do bhunachar sonraí `~/.omniroute/` atá ann cheana** — mar sin
-is é an OmniRoute céanna é a ritheann tú cheana, díreach le hata air. 🎩
+Suiteáil **OmniCopilot**, cuir tús le do fhreastalaí OmniRoute (úsáideann an síneadh `http://localhost:20128` de réir réamhshocraithe), ansin oscail Copilot Chat → roghnóir samhlacha → **Manage Models…** → **OmniRoute** agus cuir tic leis na samhlacha atá uait. San eagarthóir is féidir leat an t-amharc **Extensions** a oscailt freisin, cuardach a dhéanamh ar **"OmniRoute"** agus cliceáil ar **Install**.
 
 <table>
-  <tr><th align="left">Cad a dhéanann sé</th><th align="left">Conas</th></tr>
-  <tr><td align="left" nowrap>🟢 <b>Déanann sé maoirseacht ar an bhfreastalaí</b></td><td align="left">Seolann sé <code>omniroute serve</code>, agus glacann sé seilbh ar ásc atá ag rith cheana féin in ionad é a dhúbailt</td></tr>
-  <tr><td align="left" nowrap>📊 <b>Úsáid bheo le sracfhéachaint</b></td><td align="left">Barraí cuóta na soláthraithe, teorainneacha seisiúin/seachtainiúla Claude le comhaireamh síos go dtí an athshocrú, miondealú costais 30 lá</td></tr>
-  <tr><td align="left" nowrap>🔄 <b>Déanann sé nuashonrú uathoibríoch san áit chéanna</b></td><td align="left">Suiteáil chéimnithe, malartú adamhach, filleadh siar i gcás teipe — i gcónaí ar an eisiúint is nuaí</td></tr>
-  <tr><td align="left" nowrap>🚀 <b>Tosaigh nuair a logáiltear isteach</b></td><td align="left">Seoladh roghnach nuair a logáiltear isteach; sa tráidire amháin, gan deilbhín duga</td></tr>
-  <tr><td align="left" nowrap>🩺 <b>Dochtúir agus logaí</b></td><td align="left">Diagnóisic aonchlic agus rochtain ar loga an fhreastalaí</td></tr>
+  <tr><th align="left">Stór</th><th align="left">Suiteáil</th><th align="left">Eagarthóirí</th><th align="right">Léargas, 2 Nollaig 2026</th></tr>
+  <tr><td align="left" nowrap><b>Margadh VS Code</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code cobhsaí agus Insiders</td><td align="right">54,400+ suiteáil</td></tr>
+  <tr><td align="left" nowrap><b>Clárlann Open VSX</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ íoslódáil</td></tr>
+</table>
+
+<sub>Eisiúint reatha sa dá stór: <b>1.5.3</b> (foilsithe an 29 Samhain 2026). Is méadrachtaí difriúla iad suiteálacha Marketplace agus íoslódálacha Open VSX agus ní chuirtear le chéile iad. Ní mór do fhorc API soláthraí comhrá VS Code a chur i bhfeidhm chun go mbeidh na samhlacha le feiceáil.</sub>
+
+<table>
+  <tr><th align="left">Cumas</th><th align="left">An méid a gheobhaidh tú</th></tr>
+  <tr><td align="left" nowrap><b>Mód gníomhaire agus glaoch uirlisí</b></td><td align="left">Ritheann sé ar API dúchasach soláthraí samhlacha teanga VS Code, mar sin oibríonn mód gníomhaire Copilot, uirlisí, freastalaithe MCP agus treoracha gan athrú. Giorraítear ainmneacha uirlisí MCP atá níos faide ná 64 carachtar agus athchóirítear iad</td></tr>
+  <tr><td align="left" nowrap><b>Fís</b></td><td align="left">Glacann samhlacha atá marcáilte mar mhúnlaí cumasaithe don fhís i gcatalóg OmniRoute le ceangaltáin íomhá sa chomhrá</td></tr>
+  <tr><td align="left" nowrap><b>Réasúnú sruthaithe</b></td><td align="left">Taispeánann samhlacha smaointeoireachta a réasúnú os cionn an fhreagra de réir mar a shruthaítear é. Ar VS Code 1.120+, seolann roghchlár <b>Iarracht smaointeoireachta</b> <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Praghsanna agus teaglamaí sa roghnóir</b></td><td align="left">Taispeánann gach samhail a praghas agus a fuinneog chomhthéacs. Taispeántar teaglamaí OmniRoute mar shamhlacha, lena straitéis agus lena gcéimeanna</td></tr>
+  <tr><td align="left" nowrap><b>Nasc agus úsáid</b></td><td align="left">Ponc sa bharra stádais, céatadán na teorann laethúla agus painéal sa Bharra Gníomhaíochtaí le caiteachas d’eochrach agus cuótaí soláthraithe (teastaíonn freastalaí OmniRoute ar v3.8.50 nó níos déanaí)</td></tr>
+  <tr><td align="left" nowrap><b>Eochracha coinnithe slán</b></td><td align="left">Eochair API i SecretStorage VS Code (eochairshlabhra an chórais oibriúcháin), bainteach leis an bhfreastalaí ar sábháladh di í. Eochair roghnach in aghaidh an spáis oibre</td></tr>
+  <tr><td align="left" nowrap><b>CLIanna códaithe</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> scríobhann sé próifílí OmniRoute do Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode agus tuilleadh</td></tr>
+  <tr><td align="left" nowrap><b>Painéal i gcluaisín</b></td><td align="left">Osclaíonn sé painéal OmniRoute i gcluaisín eagarthóra nuair a tógadh an freastalaí le <code>DASHBOARD_ALLOW_EMBED=vscode</code>; murach sin, úsáideann sé an brabhsálaí</td></tr>
+  <tr><td align="left" nowrap><b>42 teanga</b></td><td align="left">Leanann comhéadan úsáideora na síntí teanga taispeána atá agat in VS Code</td></tr>
+</table>
+
+> [!NOTE]
+> **Riachtanais.** Teastaíonn **VS Code 1.104+** ó OmniCopilot. Ó **VS Code 1.122**, oibríonn samhlacha soláthraithe gan síniú isteach i GitHub ná plean Copilot; teastaíonn plean Copilot sínithe isteach ó leaganacha níos sine freisin. Fanann comhlánuithe inlíne agus gnéithe atá bunaithe ar leabuithe lasmuigh de API an tsoláthraí agus teastaíonn GitHub Copilot uathu fós. Ar Copilot Business/Enterprise, is féidir le riarthóirí soláthraithe samhlacha tríú páirtí a dhíchumasú. Leanann úsáid réamhtheachtach praghsáil agus cuótaí an tsoláthraí faoi seach.
+
+<sub>Foinse, saincheisteanna agus eisiúintí: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Socrú, comhaireamh sa roghnóir, cluaisín an phainéil agus fabhtcheartú: [treoir VS Code Copilot Chat](docs/guides/VSCODE-COPILOT.md).</sub>
+
+<br/>
+
+<a id="omniroutetray"></a>
+
+### OmniRouteTray: OmniRoute i mbarra roghchláir macOS
+
+> Coinníonn **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** `omniroute serve` ar siúl ón mbarra roghchláir: tosaíonn sé an freastalaí, coinníonn sé beo é tar éis atosuithe agus nuashonraíonn sé é ina áit, gan teirminéal a bheith oscailte. Tógtha le [Tauri v2](https://v2.tauri.app/), seolann sé a runtime Node 24 sínithe féin agus suiteáil OmniRoute ar leis an aip é, agus roinneann sé do chumraíocht agus do bhunachar sonraí atá ann cheana in `~/.omniroute/`.
+
+<table>
+  <tr><th align="left">Gné</th><th align="left">A ndéanann sí</th></tr>
+  <tr><td align="left" nowrap><b>Maoirseacht freastalaí</b></td><td align="left">Seolann sé <code>omniroute serve</code> nó glacann sé le sampla atá ar siúl cheana; atosú le clic amháin</td></tr>
+  <tr><td align="left" nowrap><b>Sláinte an gheata</b></td><td align="left">Soláthraithe gníomhacha, latency p95, ráta taisce prasanna agus scoradáin chiorcaid oscailte i líne stádais amháin</td></tr>
+  <tr><td align="left" nowrap><b>Cuótaí</b></td><td align="left">Barraí cuótaí soláthraithe agus teorainneacha seisiúin/seachtainiúla Claude le comhaireamh síos go dtí an t-athshocrú, léirithe mar % fágtha nó % úsáidte; folaigh cuntais nach bhfuil de dhíth ort</td></tr>
+  <tr><td align="left" nowrap><b>Costas agus treocht</b></td><td align="left">Caiteachas don Lá Inniu, Inné, 1L, 7L nó 30L, i ndollair nó i dtóicíní, chomh maith le spréachlíne úsáide 30 lá</td></tr>
+  <tr><td align="left" nowrap><b>Nuashonrú uathoibríoch</b></td><td align="left">Suiteálann sé eisiúintí nua OmniRoute ina n-áit: suiteáil chéimnithe, malartú adamhach, rolladh siar i gcás teipe. Cuireann sé eisiúint níos nuaí den tráidire in iúl freisin</td></tr>
+  <tr><td align="left" nowrap><b>Diagnóisic, logaí, painéal</b></td><td align="left">Diagnóisic le clic amháin, logaí an fhreastalaí agus an painéal ón nasc poirt</td></tr>
+  <tr><td align="left" nowrap><b>Barra roghchláir amháin, tosú ag logáil isteach</b></td><td align="left">Gan deilbhín sa Duga; leanann sé an spás gníomhach, aipeanna lánscáileáin san áireamh; seoladh roghnach ag logáil isteach</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>An fearr leat íoslódáil? Faigh an <code>.dmg</code> is déanaí ó
-<a href="https://github.com/zoispag/omniroute-tray/releases">Eisiúintí</a>. Tá an fhoinse, na saincheisteanna agus na doiciméid tógála ar fáil ag
-<a href="https://github.com/zoispag/omniroute-tray">zoispag/omniroute-tray</a>.
-<br/>💛 Tionscadal pobail le <a href="https://github.com/zoispag">@zoispag</a> — ní eisiúint oifigiúil OmniRoute é.</sub>
+<sub>Apple Silicon, macOS 13 Ventura nó níos nuaí. An eisiúint is déanaí <b>v0.1.22</b>; <b>íoslódálacha 1,600+ DMG</b> trasna na n-eisiúintí amhail an 16 Samhain 2026. Ar fearr leat íoslódáil? Faigh an <code>.dmg</code> ó <a href="https://github.com/zoispag/omniroute-tray/releases">Eisiúintí</a>; tá an leagan sínithe ad-hoc, mar sin rith <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> uair amháin (déanann Homebrew é seo duit).<br>Tionscadal pobail le <a href="https://github.com/zoispag">@zoispag</a> (MIT), ní eisiúint oifigiúil OmniRoute é.</sub>
 
 <br/>
 
-<div align="center">
+## Príobháideach agus Áitiúil ar dtús
 
-## 🔒 Príobháideach & Áitiúil ar dTús
+<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Príobháideach agus áitiúil ar dtús — ritheann geata agus eitleán rialaithe OmniRoute ar do mheaisín. Seoltar leideanna chuig an soláthraí réamhtheachtach a roghnaítear do gach iarratas; ní chuireann OmniRoute aon léim óstáilte phróiseála leideanna leis agus tá an teiliméadracht díchumasaithe de réir réamhshocraithe. Tá na dintiúir criptithe ar fos le AES-256-GCM; áirítear leis na rialuithe raon feidhme eochracha API, scagadh IP, teorainneacha rátaí, cosaintí ar instealladh leideanna, glanadh ceanntásca réamhtheachtacha, ceilt roghnach PII, earráidí sláintithe agus rian iniúchta SQLite áitiúil. Tá OmniRoute ceadúnaithe faoin MIT agus is féidir é a óstáil tú féin."/>
 
-</div>
-
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Príobháideach agus áitiúil ar dtús — ritheann geata agus plána rialaithe OmniRoute ar do ríomhaire. Seoltar leideanna chuig an soláthraí réamhtheachtach a roghnaítear do gach iarratas; ní chuireann OmniRoute aon chéim óstáilte próiseála leideanna leis agus tá teiliméadracht díchumasaithe de réir réamhshocraithe. Criptítear dintiúir ar fos le AES-256-GCM; áirítear leis na rialuithe scópáil eochracha API, scagadh IP, teorainneacha ráta, cosaintí ar instealladh leideanna, glanadh ceanntásca réamhtheachtacha, folú PII ar bhonn roghnach, earráidí sláintithe agus rian iniúchóireachta áitiúil SQLite. Tá OmniRoute ceadúnaithe faoi MIT agus is féidir é a fhéinnostáil."/>
-
-<sub>📖 [Údarú](docs/architecture/AUTHZ_GUIDE.md) · [Ráillí Cosanta](docs/security/GUARDRAILS.md) · [Comhlíonadh](docs/security/COMPLIANCE.md)</sub>
+<sub>📖 [Údarú](docs/architecture/AUTHZ_GUIDE.md) · [Cosaintí](docs/security/GUARDRAILS.md) · [Comhlíonadh](docs/security/COMPLIANCE.md)</sub>
 
 <br/>
 
-<div align="center">
+<a id="-full-cli--a2a--mcp"></a>
+<a id="cli-protocols"></a>
 
-## 🔌 CLI Iomlán + A2A & MCP
+## CLI Iomlán, MCP agus A2A
 
-</div>
+> Seoltar OmniRoute le cliant líne ordaithe ina bhfuil **91 ordú agus grúpa orduithe ardleibhéil** (754 ordú agus na fo-orduithe á gcomhaireamh), **freastalaí MCP le 110 uirlis agus 33 raon feidhme**, agus **gníomhaire A2A le 6 scil**. Is féidir le scripteanna, teirminéil agus gníomhairí IS an geata céanna a oibriú.
 
-> Taobh amuigh den fhreastalaí, is **deais iomlán líne ordaithe** é OmniRoute le **80+ ordú**, chomh maith le prótacail oscailte gníomhairí ionas gur féidir le gníomhaire AI é a rialú **as féin**.
-
-### ⌨️ CLI ceart (ní `start` amháin)
-
-```bash
-omniroute               # freastalaí geata + painéal (port 20128)
-omniroute chat          # cliant comhrá idirghníomhach TUI (slais: /model /combo /skill /memory)
-omniroute setup         # draoi treoraithe don chéad rith
-omniroute doctor        # soláthraithe, poirt agus spleáchais dhúchasacha a dhiagnóisiú
-```
-
-### 🛰️ Mód cianda — rith an CLI anseo, OmniRoute ar VPS
-
-OmniRoute ar fhreastalaí? Rialú é ó do ríomhaire glúine leis an **CLI céanna**. Logáil isteach uair amháin
-le comhartha rochtana teoranta; díreoidh gach ordú ina dhiaidh sin ar an gcianfhreastalaí.
+### CLI ceart, ní `start` amháin
 
 ```bash
-omniroute connect 192.168.0.15            # pasfhocal → comhartha teoranta, sábháilte mar chomhthéacs
-omniroute models                         # ← ritheann sé i gcoinne an fhreastalaí CIANDA
-omniroute configure codex                 # ← roghnaíonn sé samhail chianda, scríobhann sé próifíl Codex áitiúil
-omniroute tokens create --name ci --scope read   # comharthaí níos teoranta a chruthú do mheaisíní eile
-omniroute contexts use default            # ← athraigh ar ais chuig an bhfreastalaí áitiúil
+omniroute                 # cuir tús leis an ngeata agus leis an deais (port 20128)
+omniroute setup           # treoraí socraithe céaduaire
+omniroute repl            # comhrá idirghníomhach sa teirminéal (/model /combo /skill /memory)
+omniroute chat "hello"    # leid aonuaire; léann sé --file nó --stdin freisin
+omniroute doctor          # seiceáil cumraíochta, bunachar sonraí, poirt, am rite Node agus spleáchais dhúchasacha
 ```
 
-Tá raonta feidhme ag na comharthaí: `read` / `write` / `admin`; ní fhanann bealaí a sheolann próisis ach ar loopback.
-<sub>📖 [Mód cianda](docs/guides/REMOTE-MODE.md)</sub>
+Leis an mbratach dhomhanda `--output table|json|jsonl|csv` is féidir na horduithe céanna a úsáid ó scripteanna agus ó CI.
+
+### Mód cianda: an CLI ar do ríomhaire glúine, OmniRoute ar fhreastalaí
+
+Logáil isteach ar fhreastalaí cianda uair amháin. Sábhálann an CLI é mar **chomhthéacs**, agus rithfidh orduithe ina dhiaidh sin i gcoinne an fhreastalaí sin go dtí go n-athróidh tú ar ais.
+
+```bash
+omniroute connect omniroute.example.com          # iarrann an focal faire, sábhálann sé comhartha raonaithe mar chomhthéacs
+omniroute models                                 # ritheann sé i gcoinne an fhreastalaí chianda
+omniroute configure codex                        # roghnaíonn sé samhail chianda, scríobhann sé próifíl Codex áitiúil
+omniroute tokens create --name ci --scope read   # cruthaíonn sé comhartha níos teoranta do mheaisín eile
+omniroute contexts use default                   # athraíonn sé ar ais chuig an bhfreastalaí áitiúil
+```
+
+| Raon feidhme an chomhartha | <img width="2000" height="0" alt=""> An méid a cheadaíonn sé                 |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `read`                     | Liostú agus iniúchadh: samhlacha, stádas, logaí, úsáid                       |
+| `write`                    | `read` móide cumrú agus cur i bhfeidhm: socrú cliaint, eochracha, cumraíocht |
+| `admin`                    | `write` móide bainistiú: comharthaí, soláthraithe, seirbhísí, beartas        |
+
+Faigheann óstach lom `http://` agus port 20128; cuir URL iomlán `https://` ar aghaidh nuair atá an freastalaí taobh thiar de TLS. Fanann bealaí ar féidir leo próisis a sceitheadh teoranta do loopback, is cuma cén comhartha atá in úsáid.
+<sub>[Treoir an Mhóid Chianda](docs/guides/REMOTE-MODE.md)</sub>
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Taispeántas teirminéil beoite den CLI OmniRoute — omniroute providers list, omniroute combo list agus omniroute health — ag rothlú thar dhromchla ardleibhéil 89 n-ordú: providers · oauth · keys · combo · nodes · models · cache · compression · cost · usage · quota · health · resilience · telemetry · logs · audit · mcp · a2a · cloud · memory · skills · eval · tunnel · backup · sync · webhooks · policy · pricing · translator · simulate …"/>
+<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Taispeántas teirminéil beoite den CLI OmniRoute ag rith omniroute providers list, omniroute combo list agus omniroute health le sonraí samplacha, os cionn ticker de na 91 ordú agus grúpa ardleibhéil: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate agus tuilleadh."/>
 
 </div>
 
-### 🤝 Ceangail gníomhaire — agus rialaíonn sé OmniRoute féin
+### Gníomhaire a nascadh
 
-Nocht OmniRoute trí **MCP**, **A2A**, **API REST**, **webhooks** nó **CLI cianda** — faigheann aon ghníomhaire cumasach (nó do chód féin) na heochracha chuig an ngeata iomlán: ródú, soláthraithe, teaglamaí, taisce, comhbhrú agus cuimhne — go neamhspleách. Freastalaítear ar chríochphointí HTTP thíos faoi `http://localhost:20128`.
+Is féidir le gníomhaire, nó le do chód féin, ródú, soláthraithe, teaglamaí, taisce, comhbhrú agus cuimhne a rialú trí aon cheann de na comhéadain seo. Freastalaíonn an geata ar chosáin HTTP, de réir réamhshocraithe ag `http://localhost:20128`.
 
-<table>
-  <tr><th align="left">Comhéadan</th><th align="left">Críochphointe / ordú</th><th align="left">Úsáid é le haghaidh</th></tr>
-  <tr><td align="left" nowrap>🧰 <b>MCP (stdio)</b></td><td align="left" nowrap><code>omniroute --mcp</code></td><td align="left">Ceangail le Claude Desktop, Cursor nó aon chliant MCP</td></tr>
-  <tr><td align="left" nowrap>🌊 <b>MCP (HTTP)</b></td><td align="left" nowrap><code>/api/mcp/stream</code></td><td align="left">MCP cianda — <b>110 uirlis</b>, 33 raon feidhme (cur i bhfeidhm roghnach), rian iniúchta iomlán</td></tr>
-  <tr><td align="left" nowrap>📡 <b>MCP (SSE)</b></td><td align="left" nowrap><code>/api/mcp/sse</code></td><td align="left">Iompar MCP sruthaithe</td></tr>
-  <tr><td align="left" nowrap>🤝 <b>A2A</b></td><td align="left" nowrap><code>/.well-known/agent.json</code></td><td align="left">Gníomhaire-go-gníomhaire, <b>JSON-RPC 2.0</b> + SSE, 6 scil</td></tr>
-  <tr><td align="left" nowrap>🌐 <b>API REST</b></td><td align="left" nowrap><code>/v1/*</code></td><td align="left">Comhoiriúnach le OpenAI — comhrá, leabaithe, íomhánna, fuaim, OCR</td></tr>
-  <tr><td align="left" nowrap>🔔 <b>Webhooks</b></td><td align="left" nowrap><code>/api/webhooks</code></td><td align="left">Imeachtaí iarratais / cuóta a bhrú chuig Slack, Discord, Telegram nó aon URL</td></tr>
-  <tr><td align="left" nowrap>🛰️ <b>CLI cianda</b></td><td align="left" nowrap><code>omniroute connect <host></code></td><td align="left">Rialú a dhéanamh ar ásc cianda le comharthaí rochtana teoranta</td></tr>
-</table>
+| Comhéadan                | Críochphointe nó ordú      | Úsáid dó                                                                                   |
+| ------------------------ | -------------------------- | ------------------------------------------------------------------------------------------ |
+| MCP thar stdio           | `omniroute --mcp`          | Claude Desktop, Cursor agus cliaint MCP áitiúla eile                                       |
+| MCP thar Streamable HTTP | `/api/mcp/stream`          | Cliaint MCP chianda: 110 uirlis, 33 raon feidhme, gach glao scríofa chuig loga an iniúchta |
+| MCP thar SSE             | `/api/mcp/sse`             | Cliaint a úsáideann iompar SSE fós                                                         |
+| Fionnachtain A2A         | `/.well-known/agent.json`  | Cárta Gníomhaire: insíonn sé do ghníomhairí eile cad is féidir le OmniRoute a dhéanamh     |
+| Forghníomhú A2A          | `POST /a2a`                | Tascanna JSON-RPC 2.0, sioncronach nó sruthaithe thar SSE, thar 6 scil                     |
+| REST API                 | `/v1/*`                    | Comhrá, Freagraí, leabuithe, íomhánna, fuaim agus OCR atá comhoiriúnach le OpenAI          |
+| Webhooks                 | `/api/webhooks`            | Imeachtaí chuig Slack, Discord, Telegram, nó aon URL le síniú HMAC                         |
+| CLI cianda               | `omniroute connect <host>` | Tiomáin cás cianda le comharthaí rochtana a bhfuil raon feidhme leo                        |
+
+Is iad na sé scil A2A ná `smart-routing`, `quota-management`, `provider-discovery`, `cost-analysis`, `health-report` agus `list-capabilities`.
+
+**Sula nascann tú:**
+
+- **Tosaíonn MCP thar HTTP díchumasaithe.** Cuir ar siúl é le `omniroute mcp enable --transport streamable-http` nó ó leathanach Endpoints na deise. Ní bhíonn ach iompar HTTP amháin gníomhach ag aon am amháin: freastalaíonn `streamable-http` ar `/api/mcp/stream`, agus freastalaíonn `sse` ar `/api/mcp/sse`.
+- **Tosaíonn A2A díchumasaithe.** Cumasaigh é ar leathanach Endpoints na deise. Leanann `POST /a2a` na rialacha eochrach API céanna le `/v1` ansin.
+- **Tá eochair oiriúnach de dhíth ar MCP cianda.** Freagraíonn `/api/mcp/*` do loopback amháin de réir réamhshocraithe. Ó óstach eile, seol eochair le `manage` nó `admin` (gach uirlis), nó le `mcp:connect` móide raonta feidhme na n-uirlisí atá uait. I gcás eochracha gan `manage`/`admin`, cuirtear raonta feidhme na n-uirlisí i bhfeidhm i gcónaí.
 
 ```bash
-# Tabhair an tacar uirlisí iomlán OmniRoute do Claude Code trí MCP:
+# Tabhair tacar uirlisí OmniRoute do Claude Code trí MCP:
 omniroute mcp enable --transport streamable-http
 claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
   --header "Authorization: Bearer <api-key-with-manage-scope>"
 ```
 
-<sub>📖 [Freastalaí MCP](docs/frameworks/MCP-SERVER.md) · [Freastalaí A2A](docs/frameworks/A2A-SERVER.md) · [Treoir maidir le Prótacail Ghníomhairí](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)</sub>
+<sub>[Freastalaí MCP](docs/frameworks/MCP-SERVER.md) · [Freastalaí A2A](docs/frameworks/A2A-SERVER.md) · [Prótacail Gníomhairí](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) · [Webhooks](docs/frameworks/WEBHOOKS.md) · [Sraitheanna cosanta bealaigh](docs/security/ROUTE_GUARD_TIERS.md)</sub>
 
 <br/>
 
-<div align="center">
+## Sábháil 15–95% de na Tóicini — Go huathoibríoch
 
-## 🗜️ Sábháil 15–95% de na Tóicíní — Go huathoibríoch
+### Conas a oibríonn sé — píblíne, ailtireacht & matamaitic na sábhála
 
-</div>
+<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Píblíne chomhbhrúite OmniRoute: téann iarratas cliaint léiritheach le 10,000 tóicín trí 13 inneall in-chumraithe — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra agus OmniGlyph — agus féadann sé an soláthraí a bhaint amach le thart ar 1,080 tóicín sa sampla cruachta doiciméadaithe. Cosnaítear ábhar struchtúrtha le gardaí caomhnaithe agus geataí dílseachta in aghaidh na céime; féadfaidh modhanna sainráite caillteach nó turgnamhach ábhar incháilithe a athrú."/>
 
-### 📖 Conas a oibríonn sé — píblíne, ailtireacht agus matamaitic na sábhála
-
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Píblíne comhbhrúite OmniRoute: téann iarratas cliaint léiritheach le 10,000 tóicín trí 12 inneall in-chumraithe — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra agus OmniGlyph — agus féadfaidh sé an soláthraí a bhaint amach le thart ar 1,080 tóicín sa sampla cruachta doiciméadaithe. Cosnaítear ábhar struchtúrtha le gardaí caomhnaithe agus geataí dílseachta in aghaidh na céime; féadfaidh modhanna sainráite caillteacha nó turgnamhacha ábhar incháilithe a athrú."/>
-
-Ritheann an teaglaim chruachta réamhshocraithe `RTK → Caveman`. Nuair a ghníomhaíonn an dá cheann ar an ualach pála uirlise/comhthéacs céanna, cruachtaíonn na sábhálacha:
+Ritheann an teaglaim chruachta réamhshocraithe `RTK → Caveman`. Nuair a ghníomhaíonn an dá cheann ar an bpálasta uirlise/comhthéacs céanna, carnann na sábhálacha:
 
 ```txt
 combined = 1 − (1 − RTK) × (1 − Caveman_input)
@@ -962,148 +1005,187 @@ range    = 78.4 – 94.6%
 
 Bíonn bloic chóid, URLanna, JSON agus sonraí struchtúrtha **cosanta i gcónaí** ag an inneall caomhnaithe.
 
-> **Cén fáth an oiread sin tóicíní a úsáid nuair is leor cúpla ceann?** Téann gach iarratas trí phíblíne comhbhrúite OmniRoute **go trédhearcach** — gan aon athruithe ar an gcliant. Is **cruach de 12 inneall in-chumraithe** atá ann anois a ritheann in ord agus a mheascann agus a mheaitseálann de réir teaglaim ródaithe — bunaithe ar smaointe ó [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua), agus [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
+> **Cén fáth an oiread sin tóicíní a úsáid nuair is leor cúpla tóicín chun an beart a dhéanamh?** Téann gach iarratas trí phíblíne chomhbhrúite OmniRoute **go trédhearcach** — gan aon athruithe ar an gcliant. Is **cruach de 13 inneall in-chumraithe** atá ann anois a ritheann in ord agus a mheasctar agus a mheaitseáiltear de réir teaglaim ródaithe — ag tógáil ar smaointe ó [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua), agus [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
 
-### 🧱 An chruach 12 inneall
+<a id="engine-stack"></a>
+
+### An chruach 13 inneall
 
 Ritheann na hinnill in ord na píblíne; is féidir gach ceann acu a scoránú agus a chumrú go neamhspleách de réir teaglaim:
 
 <table>
-  <tr><th align="center">#</th><th align="left">Inneall</th><th align="left">A bhfeidhm</th></tr>
-  <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">Scaoileann sé ábhar a athdhéantar idir sealanna (seoladh ábhair, tras-sealanna)</td></tr>
-  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Cuireann sé bloic mhóra i gcartlann taobh thiar de mharcóirí aisghabhála, agus faightear iad ar éileamh</td></tr>
-  <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">Bearradh spás bán + URLanna íomhánna (bunlíne éadrom ó thaobh na moille de)</td></tr>
-  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Scagadh cliste ar thorthaí uirlisí, dedup agus teascadh (feasach ar orduithe)</td></tr>
-  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">JSON caillteanas-neamhbhunaithe ar dtús + comhbhrú diagnóiseach teoranta d’aschuir shell/patch/search/build (Responses API)</td></tr>
-  <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Comhdhlúthú táblach gan chaillteanas d’eagair JSON (~30%) trí chóideach <b>GCF</b> arna chuachadh isteach</td></tr>
-  <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Scóráil eastósctha abairtí i gcomparáid leis an bhfiosrúchán úsáideora is deireanaí</td></tr>
+  <tr><th align="center">#</th><th align="left">Inneall</th><th align="left">A bhfuil á dhéanamh aige</th></tr>
+  <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">Baintear ábhar a dhéantar arís thar shealanna (bunaithe ar sheoladh an ábhair, tras-shealanna)</td></tr>
+  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Cartlannaítear bloic mhóra taobh thiar de mharcóirí aisghabhála, agus faightear iad ar éileamh</td></tr>
+  <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">Bearradh spás bán + URLanna íomhánna (bunlíne éadrom ó thaobh folaigh de)</td></tr>
+  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Scagadh cliste ar thorthaí uirlisí, dí-dúbailt agus teasciú (feasach ar orduithe)</td></tr>
+  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">JSON gan chaillteanas ar dtús + comhbhrú diagnóiseach teoranta d'aschuir bhlaosc/phaistí/cuardaigh/tógála (Responses API)</td></tr>
+  <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Dlúthú tábla-bhunaithe gan chaillteanas ar eagair JSON (~30%) trí chódóir <b>GCF</b> cuachta</td></tr>
+  <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Scóráil abairtí eastractha i gcoinne na ceiste úsáideora is deireanaí</td></tr>
   <tr><td align="center" nowrap>8</td><td align="left" nowrap><b>Caveman</b></td><td align="left">Comhbhrú próis bunaithe ar rialacha (~65–75% ar an aschur)</td></tr>
-  <tr><td align="center" nowrap>9</td><td align="left" nowrap><b>Aggressive</b></td><td align="left">Achoimriú + aosú forásach sean-sealanna</td></tr>
-  <tr><td align="center" nowrap>10</td><td align="left" nowrap><b>LLMLingua-2</b></td><td align="left">Bearradh séimeantach ML trí MobileBERT ONNX — sábháilte ó thaobh cóid de, asincrónach</td></tr>
-  <tr><td align="center" nowrap>11</td><td align="left" nowrap><b>Ultra</b></td><td align="left">Bearradh heorastúil tóicíní le sraith roghnach samhla bhig (SLM)</td></tr>
-  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Ionchódú turgnamhach comhthéacs-mar-íomhá le haghaidh Claude Fable 5 tomhaiste ar an sreang dhíreach Anthropic; fanann trasfhoirmeoirí GPT 5.6 i mód teipe-dúnta go dtí go bhfaightear admhálacha ón soláthraí. Ceithre phróifíl chomhbhrúite (réamhshocrú ionsaitheach, cothrom, sábháilte ó thaobh códaithe de, pas-tríd) (is ionsaithí; roghnach)</td></tr>
+  <tr><td align="center" nowrap>9</td><td align="left" nowrap><b>Aggressive</b></td><td align="left">Achoimriú + aosú forásach ar shealanna níos sine</td></tr>
+  <tr><td align="center" nowrap>10</td><td align="left" nowrap><b>LLMLingua-2</b></td><td align="left">Bearradh séimeantach ML trí MobileBERT ONNX — sábháilte do chód, asincrónach</td></tr>
+  <tr><td align="center" nowrap>11</td><td align="left" nowrap><b>Ultra</b></td><td align="left">Bearradh heoraíoch tóicíní le sraith roghnach samhla bhig (SLM)</td></tr>
+  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Ionchódú turgnamhach comhthéacs-mar-íomhá le haghaidh Claude Fable 5 tomhaiste ar an sreang dhíreach Anthropic; fanann claochladáin GPT 5.6 i mód teipe-dúnta go dtí go bhfaightear admhálacha ón soláthraí. Ceithre phróifíl chomhbhrúite (réamhshocrú ionsaitheach, cothromaithe, sábháilte do chódú, seachsheoladh) (is ionsaithí; le roghnú)</td></tr>
 </table>
 
-Caomhnaítear bloic chóid, URLanna agus sonraí struchtúrtha **go foirfe beart ar bheart i gcónaí**. Comhcheanglaíonn **réamhshocruithe aon-chliceála** na hinnill:
+Caomhnaítear bloic chóid, URLanna agus sonraí struchtúrtha i gcónaí **go foirfe de réir na mbeart**. Comhcheanglaíonn **réamhshocruithe aonchliceála** na hinnill:
 
 <table>
-  <tr><th align="left">Mód</th><th align="left">Sábhálacha</th><th align="left">Oiriúnach do</th></tr>
-  <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15%</td><td align="left">Réamhshocrú sábháilte a bhíonn ar siúl i gcónaí</td></tr>
+  <tr><th align="left">Mód</th><th align="left">Sábháil</th><th align="left"><img width="2000" height="0" alt=""> Is fearr le haghaidh</th></tr>
+  <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15%</td><td align="left">Réamhshocrú sábháilte a bhíonn gníomhach i gcónaí</td></tr>
   <tr><td align="left" nowrap>🪨 <b>Standard (Caveman)</b></td><td align="left" nowrap>~30%</td><td align="left">Códú laethúil</td></tr>
-  <tr><td align="left" nowrap>⚡ <b>Aggressive</b></td><td align="left" nowrap>~50%</td><td align="left">Seisiúin fhada le neart uirlisí</td></tr>
-  <tr><td align="left" nowrap>🔥 <b>Ultra</b></td><td align="left" nowrap>~75%</td><td align="left">Uasmhéid sábhálacha</td></tr>
-  <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>60–90%</td><td align="left">Aschur shell/test/build/git</td></tr>
+  <tr><td align="left" nowrap>⚡ <b>Aggressive</b></td><td align="left" nowrap>~50%</td><td align="left">Seisiúin fhada atá trom le huirlisí</td></tr>
+  <tr><td align="left" nowrap>🔥 <b>Ultra</b></td><td align="left" nowrap>~75%</td><td align="left">Uasmhéid sábhála</td></tr>
+  <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>60–90%</td><td align="left">Aschur shell/tástála/tógála/git</td></tr>
   <tr><td align="left" nowrap>🔗 <b>Stacked (RTK → Caveman)</b></td><td align="left" nowrap><b>78–95%</b></td><td align="left">Leideanna measctha + logaí uirlisí</td></tr>
 </table>
 
 **Sampla fíor — mód Standard:**
 
-> **Roimhe seo (69 tóicín):** _"Is dócha gurb é an chúis a bhfuil do chomhpháirt React á athrindreáil ná go bhfuil tú ag cruthú tagairt réada nua i ngach timthriall rindreála. Nuair a chuireann tú réad inlíne ar aghaidh mar prop, feiceann comparáid éadomhain React é mar réad difriúil gach uair, rud a spreagann athrindreáil. Mholfainn useMemo a úsáid chun an réad a mheamramhú."_
+> **Roimhe seo (69 tóicín):** _"Is dócha gurb é an chúis a bhfuil do chomhpháirt React á hathrindreáil ná go bhfuil tagairt réada nua á cruthú agat ar gach timthriall rindreála. Nuair a chuireann tú réad inlíne ar aghaidh mar phrop, feiceann comparáid éadomhain React é mar réad difriúil gach uair, rud a spreagann athrindreáil. Mholfainn useMemo a úsáid chun an réad a mheamóiriú."_
 >
-> **Ina dhiaidh sin (19 tóicín):** _"Tagairt réada nua i ngach rindreáil. Prop réada inlíne = tagairt nua = athrindreáil. Clúdaigh le useMemo."_
+> **Ina dhiaidh sin (19 tóicín):** _"Tagairt réada nua ag gach rindreáil. Réad inlíne mar phrop = tagairt nua = athrindreáil. Clúdaigh le useMemo."_
 >
-> **An freagra céanna. 72% níos lú tóicíní. Gan aon chaillteanas cruinnis.** ✅
+> **An freagra céanna. 72% níos lú tóicíní. Gan aon chailliúint cruinnis.** ✅
 
 **Sampla PT-BR — mód [Troglodita](https://github.com/leninejunior/troglodita):**
 
-> **Roimhe seo (42 chomhartha):** _"Is í an fhadhb ná go bhfuil an chomhpháirt á hathrindreáil toisc go bhfuil tagairt nua réada á cruthú i ngach timthriall rindreála. Mholfainn `useMemo` a úsáid."_
+> **Roimhe seo (42 comhartha):** _"Is í an fhadhb ná go bhfuil an chomhpháirt á hathrindreáil toisc go bhfuil tagairt nua oibiachta á cruthú i ngach timthriall rindreála. Mholfainn `useMemo` a úsáid."_
 >
-> **Ina dhiaidh sin (12 chomhartha):** _"Athrindreáil: tagairt nua i ngach timthriall (réad inlíne athchruthaithe). Úsáid `useMemo`."_
+> **Ina dhiaidh sin (12 chomhartha):** _"Athrindreáil: tagairt nua gach timthriall (oibiacht inlíne athchruthaithe). Úsáid `useMemo`."_
 >
-> **An freagra céanna. ~70% níos lú comharthaí. Beachtas teicniúil slán.** ✅
+> **An freagra céanna. ~70% níos lú comharthaí. Cruinneas teicniúil slán.** ✅
 
 <br/>
 
-### 🎚️ Taobh amuigh de na hinnill — stíleanna aschuir, an diail oiriúnaitheach agus rialú in aghaidh iarratais
+### Taobh amuigh de na hinnill — stíleanna aschuir, an diail oiriúnaitheach agus rialú in aghaidh iarratais
 
-Laghdaíonn na 12 inneall thuas an méid a théann **isteach**. Múnlaíonn trí shraith eile **conas**, **cathain**, agus cad a thagann **amach**:
+Múnlaigh an freagra, dírigh ar fhuinneog chomhthéacs an mhúnla, nó roghnaigh plean comhbhrúite in aghaidh iarratais.
 
-- **🪄 Stíleanna Aschuir** _(stiúradh ar ais an aschuir)_ — insteallann siad treoracha cinntitheacha, sábháilte ó thaobh taisce de, chun freagraí a mhúnlú; is féidir iad a chomhcheangal, agus tá gach ceann acu ar fáil ag déine `lite` / `full` / `ultra`. Is iontráil aonlíne sa chlár ná stíl a chur leis:
-  - **Prós gonta** — bain líontóirí / ailt / maoluithe; coinnigh an tsubstaint theicniúil cruinn.
-  - **Lúide cód** — YAGNI an “fhorbróra shinsearaigh leisciúil”: an t-athrú oibre is lú, gan bonneagar nach bhfuil iarrtha.
-  - **Eireaball capaill (forbróir sinsearach leisciúil)** — téigh suas dréimire YAGNI, réitigh bunchúis na faidhbe, agus déan an difríocht oibre is lú.
-  - **Tá ADHD orm (gníomh ar dtús)** — cuir an chéad ghníomh chun tosaigh, uimhreachaigh na céimeanna, tabhair chéad chéim nithiúil amháin, gan réamhrá.
-  - **CJK gonta (文言)** — stíl ultra-ghonta na Sínise clasaicí (teoranta de réir locale do `zh`).
-- **🎯 Buiséad comhthéacs oiriúnaitheach** _(an diail)_ — in áit tairsí comharthaí amháin a bheith ann, bíodh sé air/as, méadaigh na hinnill is saoire agus is lú caillteanais de réir mar is gá chun **fuinneog chomhthéacs an mhúnla a bhaint amach**. Polasaí: `reserve-output` (réamhshocrú, feasach ar an múnla) · `percentage` · `absolute`. Mód: `floor` (ráthaigh go n-oireann) · `replace-autotrigger` (bíonn tosaíocht ag do rogha shonrach) · `off` (tairseach oidhreachta).
-- **🎛️ An áit a gcinntítear comhbhrú** _(tosaíocht, ard → íseal)_ — ceanntásc iarratais `x-omniroute-compression` › sárú teaglaim ródaithe › próifíl ainmnithe ghníomhach › truicear oiriúnaitheach / uathoibríoch › réamhshocrú an phainéil › as. Macallaíonn an plean feidhmithe é féin sa cheanntásc freagartha `X-OmniRoute-Compression: <mode>; source=<source>`.
+#### Stíleanna aschuir
 
-Spreag go huathoibríoch é de réir tairsí comharthaí, smeach an diail oiriúnaitheach air, pionnaigh próifíl ainmnithe, socraigh é uair amháin in aghaidh iarratais, nó sann píblíne in aghaidh teaglaim ródaithe — cibé acu is fearr don ualach oibre. Déanann **úim mheasúnaithe** roghnach as líne (`npm run eval:compression`) dílseacht i gcoinne coigiltis a scóráil ar chorpais phionnaithe sula gcuireann tú athrú chun cinn.
+| Stíl                                     | <img width="2000" height="0" alt=""> A bhfuil ar siúl aige                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Prós gonta                               | Gearrann sé an líonadh agus an fálú amach agus coinníonn sé na sonraí teicniúla.                                    |
+| Níos lú cóid                             | Iarrann sé an t-athrú oibre is lú agus athúsáideann sé an cód atá ann cheana.                                       |
+| Ponytail (forbróir sinsearach leisciúil) | Seiceálann sé cad is féidir a athúsáid nó a bhaint agus iarrann sé réiteach ar bhunchúis na faidhbe.                |
+| Tá ADHD orm (gníomh ar dtús)             | Cuireann sé an gníomh chun tosaigh, uimhreacha sé na céimeanna agus críochnaíonn sé le chéad chéim nithiúil amháin. |
+| CJK gonta (文言)                         | Úsáideann sé Sínis chlasaiceach ghonta. Ar fáil do `zh`.                                                            |
 
-📖 [`COMPRESSION_GUIDE.md`](docs/compression/COMPRESSION_GUIDE.md) · [`RTK_COMPRESSION.md`](docs/compression/RTK_COMPRESSION.md) · [`COMPRESSION_ENGINES.md`](docs/compression/COMPRESSION_ENGINES.md)
+Tá déine `lite`, `full` agus `ultra` ag gach stíl. Cuir stíl leis trí iontráil a chur i gclárlann na stíleanna aschuir.
+
+#### Buiséad comhthéacs oiriúnaitheach
+
+| Socrú   | Roghanna                                                                                                                                                                                                                                        |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Polasaí | Cuireann `reserve-output` (réamhshocrú) spás ar leataobh don fhreagra agus do chorrlach sábháilteachta. Úsáideann `percentage` sciar d’fhuinneog an chomhthéacs. Socraíonn `absolute` sprioc chomharthaí sheasta.                               |
+| Mód     | Is féidir le `floor` an plean roghnaithe a ardú chun luí i bhfuinneog an chomhthéacs. Úsáideann `replace-autotrigger` an buiséad le haghaidh ardú uathoibríoch. Coinníonn `off` an truicear uathoibríoch bunaithe ar thairseach na gcomharthaí. |
+
+#### An áit a gcinntear comhbhrú
+
+| Ordú | <img width="2000" height="0" alt=""> Foinse                                                      |
+| ---- | ------------------------------------------------------------------------------------------------ |
+| 1    | Ceanntásc iarratais aitheanta `x-omniroute-compression`                                          |
+| 2    | Sárú teaglaim ródaithe                                                                           |
+| 3    | Próifíl ainmnithe ghníomhach                                                                     |
+| 4    | Buiséad comhthéacs oiriúnaitheach nó truicear uathoibríoch bunaithe ar thairseach na gcomharthaí |
+| 5    | Réamhshocrú an phainéil chomhbhrúite                                                             |
+| 6    | Múchta nuair nach mbaineann aon phlean leis                                                      |
+
+Tá tosaíocht ag an lasc comhbhrúite domhanda ar an tábla seo. Tuairiscíonn ceanntásc freagartha `X-OmniRoute-Compression` `<mode>; source=<source>`.
+
+[Treoir chomhbhrúite](docs/compression/COMPRESSION_GUIDE.md) · [Comhbhrú RTK](docs/compression/RTK_COMPRESSION.md) · [Innill chomhbhrúite](docs/compression/COMPRESSION_ENGINES.md)
+
+Déanann an úim mheasúnaithe roghnach (`npm run eval:compression`) dílseacht na bhfreagraí agus na sábhálacha comharthaí a chur i gcomparáid ar chorpas seasta.
 
 <br/>
 
-<div align="center">
+<a id="quick-start"></a>
 
-# ⚡ Tús Tapa
+# Tús Tapa
 
-</div>
+<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Tús Tapa OmniRoute i sé chéim. Seiceáil le node --version an bhfuil Node.js 22.22.2 nó níos déanaí agat i 22.x, nó 24.x, 25.x nó 26.x. Rith npm install -g omniroute, ansin omniroute. Oscail an painéal ag http://localhost:20128, socraigh pasfhocal agus ceangail soláthraí. In Eochracha API, cruthaigh eochair OmniRoute agus sábháil í nuair a thaispeántar í. Seol POST chuig /v1/chat/completions le model auto. Liostaíonn GET /v1/models na rudaí is féidir le d’eochair a bhaint amach. Rith omniroute configure codex nó omniroute run claude --model auto chun d’uirlis chóidithe a cheangal.">
 
-**1) Suiteáil agus rith**
+<sub>Raon Node.js ó <code>engines.node</code> in <a href="package.json">package.json</a>. Gan pasfhocal painéil ní féidir leat soláthraithe a chur leis le linn an tsocraithe. Socrú uirlise de láimh: <a href="docs/guides/CLI-INTEGRATIONS.md">Comhtháthuithe CLI</a>.</sub>
+
+**An chéad iarratas**
 
 ```bash
-npm install -g omniroute
-omniroute
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-> 💡 An bhfeiceann tú `npm warn ERESOLVE` nó rabhaidh faoi spleáchais chomhghleacaithe? [Tá siad neamhdhíobhálach](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
-> **An bhfuil npm 11 nó níos nuaí á úsáid agat?** Féadfaidh npm scripteanna shaolré na bpacáistí a bhlocáil mura gceadaítear iad. Tá `postinstall` OmniRoute (`node scripts/build/postinstall.mjs`) riachtanach chun a chomhaid dhúchasacha ama rite a ullmhú. Ceadaigh na pacáistí atá ainmnithe i rabhadh npm agus tú á suiteáil go domhanda. Maidir leis an tacar pacáistí a thuairiscigh OmniRoute 3.8.55:
->
-> ```bash
-> npm install -g --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute
-> ```
->
-> Chun an liosta ceadaithe seo a athúsáid le haghaidh suiteálacha domhanda amach anseo, cumraigh é uair amháin, ansin suiteáil de ghnáth:
->
-> ```bash
-> npm config set allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-> npm install -g omniroute
-> ```
->
-> Féadfaidh liosta na spleáchas athrú idir eisiúintí; má thuairiscíonn npm liosta difriúil, bain úsáid as ainmneacha na bpacáistí ón rabhadh sin. Má cheadaítear pacáiste, ceadaítear a scripteanna suiteála a rith.
-> **An bhfuil Gemini Web nó soláthraí eile bunaithe ar fhianáin ghréasáin á úsáid agat?** Áirítear sa phacáiste npm
-> Playwright ach ní áirítear a dhénártha Chromium ann. Féach an nóta
-> [Socrú Chromium do Playwright](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium)
-> sula ndéanann tú an chéad iarratas chuig soláthraí gréasáin.
-
-Painéal ag `http://localhost:20128` · API ag `http://localhost:20128/v1`.
-
-**2) Ceangail soláthraí incháilithe le do chuntas féin**
-
-Painéal → **Soláthraithe** → roghnaigh soláthraí a bhfuil a théarmaí reatha agus a chuóta oiriúnach do do chás úsáide → cuir a eochair API leis nó comhlánaigh próiseas a chuntais. D’fhéadfadh clárú, ceadú nó modh íocaíochta a bheith riachtanach do shraitheanna saor in aisce. Déan athbhreithniú ar an [Treoir maidir le Sraitheanna Saor in Aisce](docs/getting-started/FREE-TIERS-GUIDE.md); ní ráthaítear infhaighteacht gan eochair, agus fágtar soláthraithe a bhfuil `tos: avoid` marcáilte orthu as `auto` de réir réamhshocraithe.
-
-**3) Díriú ar d’uirlis chódúcháin**
-
-```txt
-BunURL: http://localhost:20128/v1
-Eochair API:  [cóipeáil ón bPainéal → Críochphointí]
-Múnla:    auto            (ródú idir naisc incháilithe — nó roghnaigh soláthraí/múnla)
-```
-
-**4) Deimhnigh go bhfuil sé ag obair**
+**Seiceáil cé na samhlacha is féidir le d’eochair a bhaint amach**
 
 ```bash
-curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
+curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_OMNIROUTE_KEY"
 ```
 
-Ba cheart duit do mhúnlaí ceangailte a fheiceáil sa liosta. 🎉 Sin é — tosaigh ag códú, agus déanann OmniRoute ródú agus cúltaca uathoibríoch duit.
-
-Mura féidir le do chliant ceanntásca saincheaptha a sheoladh, soláthraíonn OmniRoute ailiasanna comhoiriúnachta comharthaíochta freisin:
+**Socruithe uirlise de láimh**
 
 ```txt
-Catalóg OpenAI:   http://localhost:20128/vscode/YOUR_KEY/
-Múnlaí OpenAI:    http://localhost:20128/vscode/YOUR_KEY/models
-Comhrá OpenAI:      http://localhost:20128/vscode/YOUR_KEY/chat/completions
-Freagraí OpenAI: http://localhost:20128/vscode/YOUR_KEY/responses
-Comhrá Ollama:      http://localhost:20128/vscode/YOUR_KEY/api/chat
-Clibeanna Ollama:      http://localhost:20128/vscode/YOUR_KEY/api/tags
+URL bhunúsach: http://localhost:20128/v1
+Eochair API:   [an eochair ón bPainéal → Eochracha API]
+Múnla:         auto            (ródálann sé i measc na nasc incháilithe — nó roghnaigh soláthraí/múnla)
 ```
 
-Bain úsáid astu seo amháin le haghaidh cliant nach féidir leo `Authorization: Bearer ...` a cheangal. Is é fíordheimhniú ceanntásca an mód is fearr fós.
+> [!IMPORTANT]
+> **Soláthraí a roghnú.** Roghnaigh ceann a n-oireann a théarmaí reatha agus a chuóta do do chás úsáide. D’fhéadfadh go mbeadh clárú, ceadú nó modh íocaíochta de dhíth ar shraitheanna saor in aisce. Féach ar an [Treoir maidir le Sraitheanna Saor in Aisce](docs/getting-started/FREE-TIERS-GUIDE.md); ní ráthaítear infhaighteacht gan eochair, agus fágtar soláthraithe a bhfuil `tos: avoid` marcáilte orthu as `auto` de réir réamhshocraithe.
+
+> [!TIP]
+> **Rabhaidh suiteála.** Tá `npm warn ERESOLVE` agus rabhaidh spleáchais phiaraí [neamhdhíobhálach](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+>
+> **Suiteáil agus crúcaí shaolré blocáilte.**
+>
+> ```bash
+> npm install -g --ignore-scripts --include=optional omniroute
+> omniroute
+> ```
+>
+> Soláthraíonn crann tomhaltóra npm an réamhthógáil SQLite, an ceangal wreq a bhaineann go sonrach leis an ardán,
+> agus rith-am roghnach ONNX CPU. Má stórálann tú dintiúir CLI i slabhra eochracha an chórais cheana féin,
+> rith `omniroute runtime repair --keytar` chun an ceangal sin a ullmhú go sainráite. Féach ar [fabhtcheartú suiteála npm](docs/guides/TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+>
+> **Gemini Web agus soláthraithe eile a úsáideann fianáin ghréasáin.** Áirítear Playwright sa phacáiste npm ach ní áirítear a dhénártha Chromium. Féach ar an nóta [cumraíocht Chromium Playwright](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium) sula ndéanann tú an chéad iarratas chuig soláthraí gréasáin.
+
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <b>Modhanna suiteála eile</b><br/>
+      Docker, cód foinse, pnpm, Arch Linux agus an aip deisce.<br/>
+      <sub><a href="docs/guides/SETUP_GUIDE.md#install-methods">Treoir Chumraíochta → Modhanna Suiteála</a> · <a href="docs/guides/DOCKER_GUIDE.md">Treoir Docker</a></sub>
+    </td>
+    <td valign="top" width="50%">
+      <b>Rud éigin nach bhfuil ag obair?</b><br/>
+      Seiceálann <code>omniroute doctor</code> an bunachar sonraí agus críochphointe sláinte an fhreastalaí.<br/>
+      <sub><a href="docs/guides/TROUBLESHOOTING.md">Fabhtcheartú</a></sub>
+    </td>
+  </tr>
+</table>
+
+**Cliaint nach féidir leo ceanntásca saincheaptha a sheoladh**
+
+Nochtann OmniRoute ailiasanna comhoiriúnachta comhartha-shainithe freisin:
+
+```txt
+OpenAI catalog:   http://localhost:20128/vscode/YOUR_KEY/
+OpenAI models:    http://localhost:20128/vscode/YOUR_KEY/models
+OpenAI chat:      http://localhost:20128/vscode/YOUR_KEY/chat/completions
+OpenAI responses: http://localhost:20128/vscode/YOUR_KEY/responses
+Ollama chat:      http://localhost:20128/vscode/YOUR_KEY/api/chat
+Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
+```
+
+Ná húsáid iad seo ach le haghaidh cliant nach féidir leo `Authorization: Bearer ...` a cheangal. Is é fíordheimhniú ceanntásca an modh is fearr fós.
 
 <br/>
 
-## 📦 Tuilleadh modhanna suiteála — Docker, cód foinseach, pnpm, Arch
+<br/>
+
+## Tuilleadh modhanna suiteála — Docker, cód foinseach, pnpm, Arch
 
 **🐳 Docker**
 
@@ -1112,13 +1194,13 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-Leanann `:latest` an SemVer cobhsaí **foilsithe** is airde. Ní leanann sé git `main`. Pionnáil `:X.Y.Z` le haghaidh GitOps. Féach [Cainéil Eisiúna Docker](docs/guides/DOCKER_GUIDE.md#release-channels). Pionnálann an íomhá **`OMNIROUTE_MEMORY_MB=1024`**. Is leor é sin don deais agus do chomhrá éadrom. Teastaíonn carn V8 i bhfad níos mó ó **ghníomhairí códaithe** (`POST /v1/responses` ó Claude Code, Codex, Grok, …), nó faigheann an próiseas `FATAL ERROR` ag thart ar 12 GiB le linn dhá chomhthéacs fhada atá ag forluí. Socraigh méid an choimeádáin os cionn mhéid an chairn (bíonn maoláin dhúchasacha lasmuigh de V8):
+Leanann `:latest` an SemVer cobhsaí is airde atá **foilsithe**. Ní leanann sé git `main`. Úsáid `:X.Y.Z` le haghaidh GitOps. Féach [Cainéil Eisiúna Docker](docs/guides/DOCKER_GUIDE.md#release-channels).Socraítear **`OMNIROUTE_MEMORY_MB=1024`** san íomhá. Is leor sin don deais agus do chomhrá éadrom. Teastaíonn carn V8 i bhfad níos mó ó **ghníomhairí códaithe** (`POST /v1/responses` ó Claude Code, Codex, Grok, …), nó gineann an próiseas `FATAL ERROR` ag thart ar 12 GiB faoi dhá chomhthéacs fhada fhorluiteacha. Socraigh méid an choimeádáin os cionn mhéid an charnadh (bíonn maoláin dhúchasacha lasmuigh de V8):
 
-| Ualach oibre                             | Carn (`-e OMNIROUTE_MEMORY_MB`) | Coimeádán (`--memory`) |
-| ---------------------------------------- | ------------------------------- | ---------------------- |
-| Deais / comhrá éadrom                    | `1024` (réamhshocrú na híomhá)  | ≥2 g                   |
-| Gníomhaire códaithe amháin               | `8192`                          | ≥10 g                  |
-| Dhá `/v1/responses` fhada chomhuaineacha | `10240`–`12288`                 | ≥12–16 g               |
+| <img width="2000" height="0" alt=""> Ualach oibre | Carn (`-e OMNIROUTE_MEMORY_MB`) | Coimeádán (`--memory`) |
+| ------------------------------------------------- | ------------------------------- | ---------------------- |
+| Deais / comhrá éadrom                             | `1024` (réamhshocrú na híomhá)  | ≥2 g                   |
+| Gníomhaire códaithe amháin                        | `8192`                          | ≥10 g                  |
+| Dhá `/v1/responses` fhada chomhuaineacha          | `10240`–`12288`                 | ≥12–16 g               |
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -1126,21 +1208,21 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-An tábla iomlán: [Treoir Docker — RAM ag am rite](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
+Tábla iomlán: [Treoir Docker — RAM le linn rite](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
 
-> **Cainéal réamheisiúna Docker:** leanann `diegosouzapw/omniroute:next` agus
+> **Cainéal Docker réamh-eisiúna:** Leanann `diegosouzapw/omniroute:next` agus
 > `diegosouzapw/omniroute:next-web` an brainse réamhshocraithe reatha `release/v*`.
-> Níl na clibeanna inathraithe seo beartaithe ach amháin chun ceartúcháin neamheisithe a thástáil agus
-> **ní thacaítear leo le haghaidh táirgeachta**. Féach
+> Tá na clibeanna so-athraithe seo ceaptha le haghaidh tástála ar dheisiúcháin neamh-eisithe amháin agus
+> **ní dtacaítear leo le haghaidh táirgthe**. Féach
 > [Cainéil Eisiúna Docker](docs/guides/DOCKER_GUIDE.md#release-channels).
 
 **🥟 Bun**
 
-Tacaítear le `bun install` caighdeánach agus suiteáil dhomhanda (`bun install -g omniroute`) trí bhrath am rite Bun:
+Tacaítear le `bun install` caighdeánach agus le suiteáil dhomhanda (`bun install -g omniroute`) trí bhrath rithim Bun:
 
-- **`bun:sqlite` ionsuite**: Úsáideann OmniRoute tiománaí ionsuite Bun, `bun:sqlite`, agus é ag rith faoi Bun, agus téann sé siar chuig `better-sqlite3` ar Node.js nó `sql.js`.
-- **Roghnú uathoibríoch cuachta Webpack i bhforbairt**: Braitheann an fhorbairt (`bun run dev`) Bun go huathoibríoch agus díchumasaíonn sí Turbopack i bhfabhar Webpack chun neamh-chomhoiriúnachtaí ceangailteacha dúchasacha V8 a chosc. Leanann leaganacha táirgeachta (`bun run build`) `OMNIROUTE_USE_TURBOPACK` go díreach mar a dhéantar ar Node: Turbopack de réir réamhshocraithe, `OMNIROUTE_USE_TURBOPACK=0` chun tógáil le Webpack (nochtann `Dockerfile.bun` é mar `--build-arg`).
-- **Dockerfile tiomnaithe do Bun**: `Dockerfile.bun` ilchéime le haghaidh imscaradh táirgeachta dúchasach Bun (`docker build -f Dockerfile.bun -t omniroute:bun .`).
+- **`bun:sqlite` ionsuite**: Úsáideann OmniRoute tiománaí ionsuite `bun:sqlite` Bun agus é ag rith faoi Bun, agus filleann sé ar `better-sqlite3` ar Node.js nó ar `sql.js`.
+- **Roghnú uathoibríoch Webpack i bhforbairt**: Aimsíonn an fhorbairt (`bun run dev`) Bun go huathoibríoch agus díchumasaíonn sí Turbopack i bhfabhar Webpack chun neamh-chomhoiriúnachtaí ceangailteacha dúchasacha V8 a sheachaint. Leanann foirgnimh táirgthe (`bun run build`) `OMNIROUTE_USE_TURBOPACK` go beacht mar a dhéantar ar Node: Turbopack de réir réamhshocraithe, agus `OMNIROUTE_USE_TURBOPACK=0` chun tógáil le Webpack (`Dockerfile.bun` nochtaíonn sé mar `--build-arg` é).
+- **Dockerfile tiomnaithe do Bun**: `Dockerfile.bun` ilchéime le haghaidh imlonnuithe táirgthe dúchasacha Bun (`docker build -f Dockerfile.bun -t omniroute:bun .`).
 
 ```bash
 # Suiteáil agus rith le Bun
@@ -1170,295 +1252,586 @@ yay -S omniroute-bin && systemctl --user enable --now omniroute.service
 **🔧 Nix (Flake)**
 
 ```bash
-# Ag úsáid calóga Nix
+# Flakes Nix á n-úsáid
 nix develop
 npm run dev
 
-# Nó ag úsáid devbox
+# Nó devbox á úsáid
 devbox run npm run dev
 ```
 
-📖 [Treoir Docker](docs/guides/DOCKER_GUIDE.md) — Próifílí Compose, Caddy HTTPS, tolláin Cloudflare.
+📖 [Treoir Docker](docs/guides/DOCKER_GUIDE.md) — próifílí Compose, HTTPS Caddy, tolláin Cloudflare.
 
 **🦭 Podman**
 
 ```bash
-# 1. Ullmhaigh an t-eolaire sonraí gléasta le ceangal
+# 1. Ullmhaigh an chomhadlann sonraí atá suite mar bind mount
 mkdir -p data
 
-# 2. Linux + Podman logánta gan fhréamh amháin (ná húsáid cliant cianda Podman Machine riamh):
+# 2. Linux + Podman rootless áitiúil amháin (ná húsáid cliant iargúlta Podman Machine riamh):
 podman unshare chown 1000:1000 ./data
 
-# 3. Socraigh an leid ama rite, tóg an íomhá áitiúil Compose, agus tosaigh í
+# 3. Socraigh an leid rite, tóg an íomhá Compose áitiúil, agus tosaigh í
 echo "CONTAINER_HOST=podman" >> .env
 podman compose --profile base up -d --build
 ```
 
-Ar macOS nó Windows, úsáideann Podman Podman Machine cianda: fág `podman unshare` ar lár agus
-lean an [treoir don eolaire sonraí a bhaineann go sonrach leis an toipeolaíocht](contrib/podman/README.md#data-directory-permissions-by-topology).
+Ar macOS nó Windows, úsáideann Podman Podman Machine iargúlta: ná húsáid `podman unshare` agus
+lean [treoir na comhadlainne sonraí a bhaineann go sonrach leis an topolaíocht](contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Treoir Podman](contrib/podman/README.md) — Leaganacha Compose, Podman Machine, agus
-socrú Quadlet Linux/systemd.
+📖 [Treoir Podman](contrib/podman/README.md) — foirgnimh Compose, Podman Machine, agus
+socrú Linux/systemd Quadlet.
 
-**⚡ Suiteáil níos tapúla / níos éadroime (scipeáil an leagan dúchasach)**
+**Forbairt áitiúil**
 
-Is spleáchas **roghnach** é inneall dúchasach SQLite (`better-sqlite3`), mar sin ní chuirtear bac
-riamh ar shuiteáil dhomhanda de bharr tiomsú ón gcód foinseach: úsáideann sé dénártha réamhthógtha nuair a mheaitseálann ceann
-d’ardán/Node, agus murach sin téann sé siar go trédhearcach chuig inneall JavaScript íon
-(`node:sqlite` ar Node 22+, nó an WASM `sql.js` cuachta) — níl aon uirlisí tógála ag teastáil.
+Rith `npm ci` agus ansin `npm run setup:dev` sa tseiceáil amach den chód foinseach. Ullmhaíonn an t-ordú socraithe
+na huirlisí forbartha athbhreithnithe, seiceálann sé spleáchais dhúchasacha, cruthaíonn nó nuashonraíonn sé
+`.env`, agus suiteálann sé na crúcaí Husky. Tosaigh an aip le `npm run dev`.
 
-Chun an **réamhthéamh dúchasach** iarshuiteála a scipeáil go hiomlán (CI, córas gan chomhéadan grafach, nó ríomhairí malla).
-Nóta: ní dhéanann sé seo ach céim réamhthéimh dhúchasach SQLite (`scripts/postinstall.mjs`) a scipeáil; ritheann an
-crúca cóipeála/deisiúcháin dhénártha (`scripts/build/postinstall.mjs`) mar is gnách fós:
-
-```bash
-OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # Scipeálann CI=1 é freisin
-```
-
-Le haghaidh na suiteálacha is tapúla, roghnaigh **pnpm** (stóras a bhfuil seoltaí ábhair aige + naisc chrua — féach thuas).
-Le haghaidh am rite gan deais agus gan chomhéadan grafach, úsáid próifíl Docker `base` (thuas) nó an
-[treoir Termux](docs/guides/TERMUX_GUIDE.md). Freastalaíonn an próiseas céanna ar an CLI agus ar an deais ghréasáin
-ar phort amháin, mar sin níl aon phacáiste ar leith don CLI amháin ann faoi láthair.
+Le haghaidh rite gan deais agus gan chomhéadan grafach, úsáid próifíl Docker `base` (thuas) nó an
+[Treoir Termux](docs/guides/TERMUX_GUIDE.md). Freastalaíonn an próiseas céanna ar an CLI agus ar an deais ghréasáin
+ar phort amháin, mar sin níl pacáiste ar leith don CLI amháin ann faoi láthair.
 
 <br/>
 
-<div align="center">
+# OmniRoute i mbun gnímh
 
-# 🎬 OmniRoute i bhFeidhm
+## Treoracha físeáin
 
-</div>
+Tá na mílte físeán faoi OmniRoute foilsithe ag cruthaitheoirí ón bpobal. Bain úsáid as an liosta a oireann don rud atá uait.
 
-## 📹 Treoracha Físe
+### Más mian leat féachaint ar dhuine á shocrú
 
-<div align="center">
-
-<sub>Léargas den phainéal ar 2026-10-18 · Catalóg amh: YT 1.352 | TT 334 | IG 290 · Úire (laethanta): YT 5 | TT 48 | IG 49</sub>
+Treoracha céim ar chéim le déanaí. Seiceáladh gach nasc in aghaidh chríochphointe oEmbed YouTube ar 2026-11-16.
 
 <table>
   <tr>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Da8ZthUPK98/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Físeán Reel Instagram — nick_saraev" width="300"/>
-      </a><br/>
-      <b>🎬 #1 — Instagram</b><br/>
-      <sub>nick_saraev — 3,042,474 amharc</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Dbp7wv_CIO0/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Físeán Reel Instagram — nnapier7" width="300"/>
-      </a><br/>
-      <b>🎬 #2 — Instagram</b><br/>
-      <sub>nnapier7 — 1,454,535 amharc</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY">
-        <img src="https://img.youtube.com/vi/NJ0TQ-pyMDY/maxresdefault.jpg" alt="YouTube — Amidia AI & Tech" width="300"/>
-      </a><br/>
-      <b>🎬 #3 — YouTube</b><br/>
-      <sub>Amidia AI & Tech — 794,974 amharc</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/DaSs65mMrHk/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Físeán Reel Instagram — theopenstack" width="300"/>
-      </a><br/>
-      <b>🎬 #4 — Instagram</b><br/>
-      <sub>theopenstack — 692,419 amharc</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="300"/>
-      </a><br/>
-      <b>🎬 #5 — TikTok</b><br/>
-      <sub>migue.baena — 685,788 amharc</sub>
-    </td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-</div>
+| Cruthaitheoir                                                     | An méid a chlúdaíonn sé                                                         | Foilsithe  | Amharcanna tráth an tsleachta |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------- | ----------------------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | OmniRoute a shuiteáil agus a chumrú le APIanna LLM saor in aisce do Claude Code | 2026-11-04 |                        55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT agus Gemini a nascadh le OmniRoute                                  | 2026-10-23 |                         1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Hermes Agent a rith trí OmniRoute (in Araibis)                                  | 2026-11-05 |                        12,711 |
 
-**Rangú iomlán (URLanna canónacha dí-dhúbláilte, `v > 0`, an teacht is mó):**
+### Más mian leat féachaint ar na físeáin is mó a breathnaíodh orthu
 
-| #1                                                                                     | #2                                                                                  | #3                                                                                      | #4                                                                                    | #5                                                                                                  |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [nick_saraev — Instagram](https://www.instagram.com/reel/Da8ZthUPK98/) — **3,042,474** | [nnapier7 — Instagram](https://www.instagram.com/reel/Dbp7wv_CIO0/) — **1,454,535** | [Amidia AI & Tech — YouTube](https://www.youtube.com/watch?v=NJ0TQ-pyMDY) — **794,974** | [theopenstack — Instagram](https://www.instagram.com/reel/DaSs65mMrHk/) — **692,419** | [migue.baena — TikTok](https://www.tiktok.com/@migue.baena/video/7670919268216622358) — **685,788** |
+<table>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+  </tr>
+</table>
 
-| #6                                                                                                      | #7                                                                                                  | #8                                                                                     | #9                                                                                        | #10                                                                                 |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [milesreevesai — TikTok](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) — **620,400** | [nikothetech — TikTok](https://www.tiktok.com/@nikothetech/video/7671890769665477918) — **610,803** | [Vaibhav Sisinty — YouTube](https://www.youtube.com/watch?v=QucgvbO5gsM) — **509,281** | [buildwithai.club — Instagram](https://www.instagram.com/reel/DbIt9AjK7-U/) — **347,652** | [nivedan.ai — Instagram](https://www.instagram.com/reel/DbIrCksJiqq/) — **331,973** |
+|   # | <img width="2000" height="0" alt=""> Cruthaitheoir                               | Ardán          | Foilsithe  | Amhairc aitheanta |
+| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | ----------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |         3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |         1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |         1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |           785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |           692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |           685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |           620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |           610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |           547,609 |
+|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |           426,596 |
 
-Méadrachtaí canónacha ar 2026-10-18: **1.976 físeán uathúil** · **20.220.289 amharc aitheanta** (`v > 0`) · **1.210 cainéal/próifíl de réir líonra**. Tá 1.976 líne sa phainéal amh (YouTube 1.352 = 740 físeán fada + 612 Shorts · TikTok 334 · Instagram 290); níor fágadh aon dúblach tar éis normalú de réir an URL chanónaigh, a choinníonn an líon is airde do gach físeán. Tá bailiú sonraí YouTube reoite ag 2026-10-13 (cóta an API ídithe ón 14 go dtí an 18/10) agus tá bailiú sonraí TikTok/Instagram reoite ó 2026-09-02 (gan creidmheasanna bailithe); níl comhaireamh amharc fós ag 76 físeán.
+Is leo féin teidil agus fotheidil na gcruthaitheoirí. Geallann cuid acu níos mó ná mar a ráthaíonn OmniRoute; is iad cuótaí agus téarmaí na soláthraithe a chinneann an méid a gheobhaidh tú i ndáiríre.
 
-> 🎬 **An ndearna tú físeán faoi OmniRoute?** Oscail [saincheist](https://github.com/diegosouzapw/OmniRoute/issues/new) nó [plé](https://github.com/diegosouzapw/OmniRoute/discussions) leis an nasc — cuirfimid chun suntais anseo é.
+### Más mian leat na huimhreacha
+
+| <img width="2000" height="0" alt=""> Ardán |   Físeáin | Amhairc aitheanta |
+| ------------------------------------------ | --------: | ----------------: |
+| YouTube                                    |     2,221 |        15,629,909 |
+| Instagram                                  |       613 |        17,481,636 |
+| TikTok                                     |       687 |        11,554,438 |
+| **Iomlán**                                 | **3,521** |    **44,665,983** |
+
+Pictiúr den 2026-12-04: **3,521 físeán uathúil** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 amharc aitheanta**, **2,129 cainéal agus próifíl**. Cuirtear dúblaigh le chéile de réir URL canónach, agus coinnítear an líon is airde; ní áirítear físeáin nach bhfuil líon amharc acu fós. Athraíonn amanna bailithe de réir an ardáin.
+
+### Más tusa a rinne físeán
+
+**An ndearna tú físeán faoi OmniRoute?** Oscail [tuairisc](https://github.com/cheaper-inference/OmniRoute/issues/new) nó [plé](https://github.com/cheaper-inference/OmniRoute/discussions) leis an nasc agus cuirfimid leis anseo é.
+
+<br/>
 
 <br/>
 
 <div align="center">
 
-# 📧 Pobal & Cabhair
+# Pobal agus Cabhair
 
-> Gach rud in aon áit amháin — lean an cothabhálaí, déan comhrá leis an bpobal, nó oscail saincheist.
+> Gach rud in aon áit amháin — lean an cothaitheoir, labhair leis an bpobal, nó oscail tuairisc.
 
-| Cainéal                                                     | Cá háit / conas                                                                                                                    |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — lean an cothabhálaí                       | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                          |
-| 🐙 **GitHub** — lean é le haghaidh eisiúintí agus leideanna | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                   |
-| 💬 **Discord**                                              | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                             |
-| ✈️ **Telegram**                                             | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                             |
-| 🟢 **WhatsApp — 🌍 Domhanda**                               | [glac páirt sa ghrúpa](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                            |
-| 🟢 **WhatsApp — 🇧🇷 An Bhrasaíl**                            | [glac páirt sa ghrúpa](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                            |
-| 🌍 **Suíomh gréasáin**                                      | [omniroute.online](https://omniroute.online)                                                                                       |
-| 🌍 **🌍Pobal StHub OmniRoute (saor in aisce)**              | [tairseach StHub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                           |
-| 📦 **Cód foinseach**                                        | [github.com/diegosouzapw/OmniRoute](https://github.com/diegosouzapw/OmniRoute)                                                     |
-| 🐛 **Tuairiscigh fabht**                                    | [oscail saincheist](https://github.com/diegosouzapw/OmniRoute/issues) — ceangail aschur `npm run system-info` leis                 |
-| 🤝 **Rannchuidigh**                                         | [CONTRIBUTING.md](CONTRIBUTING.md) · [Samhail Brainseála agus Eisiúna](docs/ops/BRANCHING_MODEL.md) · roghnaigh `good first issue` |
-| 💚 **Tacaigh leis an tionscadal**                           | [Bealaí chun tacú ↑](#-support-omniroute) · [Urraitheoirí GitHub](https://github.com/sponsors/diegosouzapw)                        |
+| Cainéal                                                   | Cá háit / conas                                                                                                                    |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 💼 **LinkedIn** — lean an cothaitheoir                    | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                          |
+| 🐙 **GitHub** — lean le haghaidh eisiúintí agus leideanna | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                   |
+| 💬 **Discord**                                            | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                             |
+| ✈️ **Telegram**                                           | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                             |
+| 🟢 **WhatsApp — 🌍 Domhanda**                             | [glac páirt sa ghrúpa](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                            |
+| 🟢 **WhatsApp — 🇧🇷 Brasil**                               | [tar isteach sa ghrúpa](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                           |
+| 🌍 **Suíomh gréasáin**                                    | [omniroute.online](https://omniroute.online)                                                                                       |
+| 🌍 **🌍StHub Pobal OmniRoute (saor in aisce)**            | [tairseach sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                           |
+| 📦 **Cód foinseach**                                      | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                           |
+| 🐛 **Tuairiscigh fabht**                                  | [oscail tuairisc](https://github.com/cheaper-inference/OmniRoute/issues) — ceangail aschur `npm run system-info`                   |
+| 🤝 **Glac páirt**                                         | [CONTRIBUTING.md](CONTRIBUTING.md) · [Samhail Brainseála agus Eisiúna](docs/ops/BRANCHING_MODEL.md) · roghnaigh `good first issue` |
+| 💚 **Tacaigh leis an tionscadal**                         | [Bealaí chun tacú ↑](#-support-omniroute) · [Urraitheoirí GitHub](https://github.com/sponsors/diegosouzapw)                        |
 
 </div>
 
 ---
 
 <br/>
-<div align="center">
+<br/>
 
-## 🛠️ Cruach Teicneolaíochta
+## Cruach Teicneolaíochta
 
-</div>
+An méid a tógadh OmniRoute leis, mar atá dearbhaithe in [`package.json`](package.json) ar `release/v3.8.55`.
 
 <table>
   <tr><th align="left">Ciseal</th><th align="left">Teicneolaíocht</th></tr>
-  <tr><td nowrap><b>Am rite</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
-  <tr><td nowrap><b>Teanga</b></td><td>TypeScript 6.0 — <b>100% TypeScript</b> ar fud <code>src/</code> agus <code>open-sse/</code> (<code>any</code> nialasach sa chroílár ó v2.0)</td></tr>
-  <tr><td nowrap><b>Creat</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Bunachar sonraí</b></td><td>better-sqlite3 (SQLite, iriseoireacht WAL) + LowDB (JSON oidhreachtúil) — 147 modúl fearainn, 259 imirce</td></tr>
-  <tr><td nowrap><b>Cuimhne</b></td><td>Téacs iomlán SQLite FTS5 + leabuithe veicteora cainníochtaithe int8, meath clóscríofa</td></tr>
-  <tr><td nowrap><b>Scéimeanna</b></td><td>Zod 4 — bailíochtú I/O uirlisí MCP + conarthaí API</td></tr>
-  <tr><td nowrap><b>Prótacail</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
+  <tr><td nowrap><b>Amrite</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ó 22.22.2, agus 24.x go 26.x). Tá Bun 1.4.2 pionnáilte chun cúpla script tógála a rith agus cosán comhoiriúnachta ar an iarracht is fearr amháin; ní amrite tacaithe é</td></tr>
+  <tr><td nowrap><b>Teanga</b></td><td>TypeScript 6 don aip agus don inneall sruthaithe (<code>src/</code> agus <code>open-sse/</code>); is JavaScript modúl ES é an CLI <code>omniroute</code> in <code>bin/</code></td></tr>
+  <tr><td nowrap><b>Creat</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, le Keak CI UI Kit a cuireadh isteach sa stór (<code>packages/ui-kit</code>)</td></tr>
+  <tr><td nowrap><b>Bunachar sonraí</b></td><td>SQLite le dialannú WAL trí better-sqlite3, le slabhra cúltaca tiománaithe — 178 modúl in <code>src/lib/db/</code>, 269 imirce</td></tr>
+  <tr><td nowrap><b>Cuimhne</b></td><td>Cuardach téacs iomlán SQLite FTS5 + leabuithe veicteora cainníochtaithe int8 le meath clóscríofa; Qdrant roghnach</td></tr>
+  <tr><td nowrap><b>Scéimeanna</b></td><td>Zod 4 — conarthaí API agus bailíochtú ionchuir/aschuir uirlisí MCP</td></tr>
+  <tr><td nowrap><b>Prótacail</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 uirlis) + A2A v0.3 (JSON-RPC 2.0 + SSE) le comhoiriúnacht cliaint A2A v1.0</td></tr>
   <tr><td nowrap><b>Sruthú</b></td><td>Imeachtaí Seolta ag an bhFreastalaí (SSE) + droichead WebSocket (<code>/v1/ws</code>)</td></tr>
-  <tr><td nowrap><b>Comhbhrú</b></td><td>Píblíne 12 inneall — RTK, Caveman, LLMLingua-2 (MobileBERT ONNX), GCF, OmniGlyph</td></tr>
-  <tr><td nowrap><b>Fíordheimhniú &amp; slándáil</b></td><td>OAuth 2.0 (PKCE) + JWT + Eochracha API + fíordheimhniú scóipeáilte MCP · AES-256-GCM agus iad ar fos · DOMPurify</td></tr>
-  <tr><td nowrap><b>Dofheictheacht</b></td><td>wreq-js — pearsanú méarloirg JA3 / JA4 TLS, seachfhreastalaí 3 leibhéal</td></tr>
-  <tr><td nowrap><b>Athléimneacht</b></td><td>Briseadh ciorcaid, cúltaca easpónantúil, frith-thrúdáil slua, féinleigheas uathoibríoch teaglamaí</td></tr>
+  <tr><td nowrap><b>Comhbhrú</b></td><td>15 inneall ionsuite, lena n-áirítear RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT de réir réamhshocraithe), headroom agus OmniGlyph</td></tr>
+  <tr><td nowrap><b>Fíordheimhniú &amp; slándáil</b></td><td>OAuth 2.0 (PKCE) + JWT + eochracha API + fíordheimhniú raoin MCP · Entra ID, OIDC agus logáil isteach TOTP roghnach · AES-256-GCM ar fos · DOMPurify</td></tr>
+  <tr><td nowrap><b>Brath</b></td><td>wreq-js — pearsanú méarlorg TLS JA3 / JA4, seachfhreastalaí 3 leibhéal</td></tr>
+  <tr><td nowrap><b>Athléimneacht</b></td><td>Scoradán ciorcaid soláthraí, fuarú naisc, glasáil samhlacha, cúltaca easpónantúil, ligean isteach oiriúnaitheach</td></tr>
   <tr><td nowrap><b>Logáil</b></td><td>pino — logaí struchtúrtha JSON le comhthéacs iarratais</td></tr>
-  <tr><td nowrap><b>Tástáil</b></td><td>Reáchtálaí tástálacha Node.js + Vitest — <b>os cionn 60,000 dearbhú tástála statach</b> thar níos mó ná 8,400 comhad tástála rianaithe (aonaid, comhtháthú, E2E, slándáil, éiceachóras)</td></tr>
-  <tr><td nowrap><b>Ardáin</b></td><td>Deasc (Electron) · Android (Termux) · PWA (brabhsálaí ar bith)</td></tr>
-  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — foilsiú uathoibríoch npm + Docker Hub nuair a scaoiltear leagan</td></tr>
+  <tr><td nowrap><b>Tástáil</b></td><td>Rithitheoir tástála Node.js + Vitest + Playwright — 9,500+ comhad tástála faoi <code>tests/</code> (aonaid, comhtháthú, E2E, slándáil, éiceachóras)</td></tr>
+  <tr><td nowrap><b>Ardáin</b></td><td>npm (Windows / macOS / Linux) · Docker (linux/amd64, linux/arm64) · Kubernetes (Kustomize + Helm) · Deasc (Electron) · Android (Termux) · PWA</td></tr>
+  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — foilsiú npm trí Trusted Publishing (OIDC) agus íomhánna Docker Hub ar scaoileadh</td></tr>
   <tr><td nowrap><b>Naisc</b></td><td><a href="https://omniroute.online">Suíomh gréasáin</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/cheaperinference/omniroute">Docker Hub</a></td></tr>
 </table>
 
-<div align="center">
+<br/>
+
+## Doiciméadú
+
+Tá gach comhad Markdown in [`docs/`](docs/) lasmuigh de na haistriúcháin nasctha thíos, chomh maith leis na doiciméid atá lonnaithe in áiteanna eile sa stór (treoir rannchuidithe, loga athruithe, READMEanna na bpacáistí, agus an comhad OpenAPI). Tá an t-innéacs inchuardaithe in [`docs/README.md`](docs/README.md). Tá aistriúcháin go 66 teanga in [`docs/i18n/`](docs/i18n/README.md).
+
+| Má tá tú…                                                         | <img width="2000" height="0" alt=""> Léigh ar dtús             | Ansin brabhsáil                   |
+| ----------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------- |
+| nua do OmniRoute                                                  | [Innéacs na cáipéisíochta](docs/README.md)                     | [13 doiciméad](#docs-start)       |
+| ag imscaradh nó ag oibriú freastalaí                              | [Treoir Docker](docs/guides/DOCKER_GUIDE.md)                   | [24 doiciméad](#docs-deploy)      |
+| ag iarraidh rialú a dhéanamh ar an mbealach a seoltar iarratais   | [Inneall Auto-Combo](docs/routing/AUTO-COMBO.md)               | [20 doiciméad](#docs-routing)     |
+| ag iarraidh caiteachas agus cuóta a rianú                         | [Rianú Costais agus Caiteachais](docs/guides/COST_TRACKING.md) | [10 ndoiciméad](#docs-usage)      |
+| ag nascadh soláthraí ar leith                                     | [Tagairt Soláthraithe](docs/reference/PROVIDER_REFERENCE.md)   | [33 doiciméad](#docs-providers)   |
+| ag iarraidh comharthaí a shábháil nó comhthéacs a chur leis       | [Treoir Chomhbhrúite](docs/compression/COMPRESSION_GUIDE.md)   | [11 doiciméad](#docs-compression) |
+| ag úsáid uirlis códúcháin nó an CLI omniroute                     | [Comhtháthuithe CLI](docs/guides/CLI-INTEGRATIONS.md)          | [17 doiciméad](#docs-cli)         |
+| ag tógáil in aghaidh an API                                       | [Tagairt API](docs/reference/API_REFERENCE.md)                 | [17 doiciméad](#docs-api)         |
+| ag iarraidh OmniRoute a leathnú nó a thrácht a fhaire             | [Margadh Breiseán](docs/frameworks/PLUGIN_MARKETPLACE.md)      | [16 doiciméad](#docs-extend)      |
+| ag seoladh tráchta in aghaidh an tsrutha trí sheachfhreastalaithe | [Treoir Seachfhreastalaí](docs/ops/PROXY_GUIDE.md)             | [6 dhoiciméad](#docs-network)     |
+| ag athbhreithniú na slándála                                      | [Beartas Slándála](SECURITY.md)                                | [17 ndoiciméad](#docs-security)   |
+| ag iarraidh an cód a thuiscint                                    | [Ailtireacht](docs/architecture/ARCHITECTURE.md)               | [10 ndoiciméad](#docs-internals)  |
+| ag iarraidh rannchuidiú                                           | [Rannchuidiú](CONTRIBUTING.md)                                 | [25 doiciméad](#docs-project)     |
+| ag lorg nótaí faoi shócmhainní                                    | [Deilbhíní brataí](docs/assets/flags/README.md)                | [1 doiciméad](#docs-records)      |
+
+<a id="docs-start"></a>
+
+### Má tá tú nua do OmniRoute
+
+Suiteáil, ceangail an chéad soláthraí agus foghlaim faoin deais. Ábhar: **Tús maith**.
+
+| Doiciméad                                                                | <img width="2000" height="0" alt=""> Cad a fhreagraíonn sé                                   | Comhad                                     |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Innéacs na cáipéisíochta](docs/README.md)                               | Innéacs inseolta den tacar iomlán cáipéisíochta, grúpáilte de réir intinne                   | `docs/README.md`                           |
+| [Treoir Thapa Tosaigh](docs/getting-started/QUICK-START.md)              | Suiteáil, ceangail soláthraí incháilithe agus dírigh d’IDE ar OmniRoute                      | `docs/getting-started/QUICK-START.md`      |
+| [Treoir Soláthraithe](docs/getting-started/PROVIDERS-GUIDE.md)           | Cad is soláthraí ann agus conas samhlacha AI a nascadh le OmniRoute                          | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Treoir na Sraitheanna Saora](docs/getting-started/FREE-TIERS-GUIDE.md)  | Conas a oibríonn rochtain shaor soláthraithe agus conas í a chomhcheangal go freagrach       | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Treoir Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)            | Réamhrá do thosaitheoirí ar ligean do OmniRoute an tsamhail a roghnú in aghaidh an iarratais | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Soláthraithe Fianán Gréasáin](docs/getting-started/WEB-COOKIE-GUIDE.md) | Úsáid seirbhís AI trí do sheisiún brabhsálaí reatha in ionad eochair API                     | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Treoir Féinóstála](docs/getting-started/SELF_HOST_GUIDE.md)             | Imscaradh féinoisithe cúig nóiméad le Docker Compose                                         | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Treoir Úsáideora](docs/guides/USER_GUIDE.md)                            | Soláthraithe, teaglamaí, comhtháthú CLI agus imscaradh                                       | `docs/guides/USER_GUIDE.md`                |
+| [Treoir Socraithe](docs/guides/SETUP_GUIDE.md)                           | Gach modh suiteála, cumraíocht uirlisí CLI, socrú MCP/A2A agus coigeartú teorainneacha ama   | `docs/guides/SETUP_GUIDE.md`               |
+| [Gailearaí Gnéithe](docs/guides/FEATURES.md)                             | Turas amhairc ar gach rannán den deais                                                       | `docs/guides/FEATURES.md`                  |
+| [Sraitheanna](docs/guides/TIERS.md)                                      | Conas a ghrúpáiltear soláthraithe i dtrí shraith eacnamaíocha le haghaidh ródaithe           | `docs/guides/TIERS.md`                     |
+| [Fabhtcheartú](docs/guides/TROUBLESHOOTING.md)                           | Fadhbanna coitianta agus a réitigh, rabhaidh suiteála san áireamh                            | `docs/guides/TROUBLESHOOTING.md`           |
+| [Treoir Díshuiteála](docs/guides/UNINSTALL.md)                           | Baint ghlan do gach modh suiteála                                                            | `docs/guides/UNINSTALL.md`                 |
+
+<a id="docs-deploy"></a>
+
+### Má tá tú ag imscaradh nó ag oibriú freastalaí
+
+Rith OmniRoute ar ríomhaire glúine, VPS, ardán coimeádáin nó fón, agus cumraigh é. Ábhar: **Suiteáil, imscaradh agus cumraigh**.
+
+| <img width="2000" height="0" alt=""> Doiciméad                      | Cad a fhreagraíonn sé                                                                                       | Comhad                                    |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Treoir Docker](docs/guides/DOCKER_GUIDE.md)                        | Rith Docker, próifílí Compose, HTTPS Caddy, tolláin agus clibeanna íomhánna                                 | `docs/guides/DOCKER_GUIDE.md`             |
+| [Treoir Podman](contrib/podman/README.md)                           | Compose Podman agus comhtháthú Quadlet le systemd, nótaí SELinux                                            | `contrib/podman/README.md`                |
+| [Beart VPS Linux gan chomhéadan](contrib/vps/README.md)             | Rith íomhá an fhreastalaí fhoilsithe ar VPS Linux gan an deasc                                              | `contrib/vps/README.md`                   |
+| [Uirlisí cúnta Windows](contrib/windows/README.md)                  | Scripteanna a ritheann le cliceáil dúbailte chun OmniRoute a rith ó chóip oibre Windows                     | `contrib/windows/README.md`               |
+| [Imscaradh VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                     | Imscaradh VM + nginx + Cloudflare, ó thús go deireadh                                                       | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Imscaradh Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)             | Imscaradh chuig Fly.io le stóras seasmhach                                                                  | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Imscaradh Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)     | Forleaganacha Kustomize le haghaidh k3s agus k8s, chomh maith le cairt Helm                                 | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Mód gan chomhéadan](docs/guides/HEADLESS.md)                       | Ná rith ach an seachfhreastalaí `/v1/*` gan an deais                                                        | `docs/guides/HEADLESS.md`                 |
+| [Treoir Deisce Electron](docs/guides/ELECTRON_GUIDE.md)             | Aip deisce le haghaidh Windows, macOS agus Linux                                                            | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Foinse aip Electron](electron/README.md)                           | Conas a thógtar agus a phacáistítear an clúdach deisce                                                      | `electron/README.md`                      |
+| [Treoir Termux](docs/guides/TERMUX_GUIDE.md)                        | Rith OmniRoute mar fhreastalaí gan chomhéadan ar Android                                                    | `docs/guides/TERMUX_GUIDE.md`             |
+| [Treoir PWA](docs/guides/PWA_GUIDE.md)                              | Suiteáil an deais mar Aip Ghréasáin Fhorásach                                                               | `docs/guides/PWA_GUIDE.md`                |
+| [Ollama Áitiúil + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)       | OmniRoute in Docker agus Ollama ag rith ar an óstach                                                        | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)           | Úsáid Docker Model Runner mar sholáthraí áitiúil                                                            | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Coimeádán logála isteach brabhsálaí](docker/vnc-browser/README.md) | Brabhsálaí leithlisithe le haghaidh soláthraithe a dteastaíonn logáil isteach idirghníomhach gréasáin uathu | `docker/vnc-browser/README.md`            |
+| [Mód cianda](docs/guides/REMOTE-MODE.md)                            | Tiomáin OmniRoute cianda ó CLI do ríomhaire glúine le comharthaí teoranta                                   | `docs/guides/REMOTE-MODE.md`              |
+| [Treoir Tollán](docs/ops/TUNNELS_GUIDE.md)                          | Cuir an freastalaí áitiúil ar fáil go poiblí trí tholláin                                                   | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Cumraíocht Táirgthe Redis](docs/ops/REDIS_PRODUCTION_CONFIG.md)    | Redis roghnach le haghaidh taisceanna, cleamhnú agus socruithe ilchásanna                                   | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Treoir Bunachair Sonraí](docs/ops/DATABASE_GUIDE.md)               | Scéimre, ascnaimh agus oibríochtaí bunachair sonraí                                                         | `docs/ops/DATABASE_GUIDE.md`              |
+| [Am Rite SQLite](docs/ops/SQLITE_RUNTIME.md)                        | Conas a réitítear tiománaí SQLite ag an am tosaithe                                                         | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Athróga Timpeallachta](docs/reference/ENVIRONMENT.md)              | Gach athróg `.env` agus a réamhshocrú                                                                       | `docs/reference/ENVIRONMENT.md`           |
+| [Bratacha Gnéithe](docs/reference/FEATURE_FLAGS.md)                 | Scoránaithe am rite agus conas iad a athrú                                                                  | `docs/reference/FEATURE_FLAGS.md`         |
+| [Fíordheimhniú Bainistíochta](docs/guides/MANAGEMENT-AUTH.md)       | Na ceithre theaghlach dintiúr ar féidir leo bealaí bainistíochta a údarú                                    | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [Treoir i18n](docs/guides/I18N.md)                                  | Tacaíocht do 67 teanga, sreabhadh oibre aistriúcháin agus RTL                                               | `docs/guides/I18N.md`                     |
+
+<a id="docs-routing"></a>
+
+### Más mian leat rialú a dhéanamh ar an gcaoi a seoltar iarratais
+
+Teaglamaí, straitéisí, cúltacaí agus na trí mheicníocht athléimneachta. Ábhar: **Ródú, teaglamaí agus athléimneacht**.
+
+| <img width="2000" height="0" alt=""> Doiciméad                                    | Na ceisteanna a bhfreagraíonn sé                                                                                | Comhad                                          |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Inneall Auto-Combo](docs/routing/AUTO-COMBO.md)                                  | Fachtóirí scórála, straitéisí, pacáistí mód agus féinleigheas                                                   | `docs/routing/AUTO-COMBO.md`                    |
+| [Ródú síntiús ar dtús](docs/routing/SUBSCRIPTION_LADDER.md)                       | Naisc atá san áireamh sa phlean a chur chun tosaigh ar na cinn íoctha                                           | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                              | Aon sprioc nach bhfuil saor in aisce ar bhealach infhíoraithe a dhiúltú                                         | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Inneall comhroinnte cuótaí](docs/routing/QUOTA_SHARE.md)                         | Cuóta ama cuntais chomhroinnte a roinnt idir eochracha                                                          | `docs/routing/QUOTA_SHARE.md`                   |
+| [Sainrogha nasc API-key](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)           | Gach tionscadal a ródú chuig a phríomhchuntas féin le cúltaca                                                   | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Liosta nochta samhlacha ceadaithe/coiscthe](docs/routing/MODEL_EXPOSURE_LIST.md) | Na samhlacha a fhógraíonn `/v1/models` a choimeád                                                               | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Faisnéis faoi mhúnlaí](docs/routing/MODEL_INTELLIGENCE.md)                       | Comhartha cáilíochta ELO ó fhoinsí slua a úsáideann an ródú                                                     | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Ródú réasúnaíochta](docs/routing/REASONING_ROUTING.md)                           | Rialacha a dhéanann ródú de réir riachtanais réasúnaíochta                                                      | `docs/routing/REASONING_ROUTING.md`             |
+| [Athsheinm réasúnaíochta](docs/routing/REASONING_REPLAY.md)                       | Ábhar réasúnaíochta a athsheinm chuig soláthraithe a éilíonn é ar shealanna leantacha                           | `docs/routing/REASONING_REPLAY.md`              |
+| [Ródú cinntitheach](docs/routing/DETERMINISTIC_ROUTING.md)                        | Straitéisí cinntitheacha don iontráil féinóstáilte                                                              | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Iontráil OpenAI féinóstáilte](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)          | `/v1/chat/completions` a ródú chuig do fhreastalaithe féin atá comhoiriúnach le OpenAI                          | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Seala folmha bailí](docs/routing/EMPTY_TURNS.md)                                 | An chaoi a gcaomhnaítear sealaí cúntóra gan téacs infheicthe                                                    | `docs/routing/EMPTY_TURNS.md`                   |
+| [Mód Chaos](docs/guides/CHAOS-MODE.md)                                            | Tasc amháin a sheoladh chuig roinnt soláthraithe ag an am céanna                                                | `docs/guides/CHAOS-MODE.md`                     |
+| [Buiséad smaointeoireachta](docs/guides/THINKING_BUDGET.md)                       | Paraiméadair smaointeoireachta agus réasúnaíochta an chliaint a athscríobh ar an mbealach chuig na soláthraithe | `docs/guides/THINKING_BUDGET.md`                |
+| [Treoir athléimneachta](docs/architecture/RESILIENCE_GUIDE.md)                    | Scoradán ciorcaid, fuarú naisc agus glasáil samhlacha                                                           | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Ródú oiriúnaitheach](docs/architecture/ADAPTIVE_ROUTING.md)                      | Imeachtaí ródaithe, aiseolas cáilíochta agus míniúchán                                                          | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Lánaí iontrála](docs/architecture/admission-lanes.md)                            | An dá chóras lánaí, cad a rialaíonn gach ceann acu agus cá dtuairiscíonn siad                                   | `docs/architecture/admission-lanes.md`          |
+| [Polasaí ródaithe](docs/OMNIROUTE_ROUTING_POLICY.md)                              | An t-ord ina gcuirtear rialacha leithdháilte, sláinte, cuóta agus folaigh i bhfeidhm                            | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Teipghabháil soláthraithe](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                  | An chaoi a n-aicmítear teipeanna roimh chinntí atrialacháin                                                     | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Aistriú leithdháilte](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                      | Leithdháileadh i gcomparáid le cuóta soláthraí                                                                  | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+
+<a id="docs-usage"></a>
+
+### Más mian leat caiteachas agus cuóta a rianú
+
+Meastachán costais, rianú cuótaí, buiséid foirne agus sonraí sraithe saor in aisce. Ábhar: **Úsáid, cuóta agus costas**.
+
+| <img width="2000" height="0" alt=""> Doiciméad                                    | Cad a bhfreagraíonn sé dó                                                       | Comhad                                     |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Rianú Costais & Caiteachais](docs/guides/COST_TRACKING.md)                       | An chaoi a ndéantar costas iarratais a mheas, a thaifeadadh agus a thuairisciú  | `docs/guides/COST_TRACKING.md`             |
+| [Úsáid, Cuóta & Caiteachas](docs/guides/USAGE_QUOTA_GUIDE.md)                     | Anailísíocht úsáide, cártaí cuóta agus teorainneacha in aghaidh na heochrach    | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Lárionaid Chostais Foirne](docs/guides/TEAM_COST_CENTERS.md)                     | Eochracha a ghrúpáil faoi úinéir billeála amháin le buiséid chomhroinnte        | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Teimpléid Eochracha](docs/guides/KEY-TEMPLATES.md)                               | Leaganacha in-athúsáidte, gan rúin, de shocruithe eochracha API                 | `docs/guides/KEY-TEMPLATES.md`             |
+| [Tuairisciú ar Ionchur i dTaisce](docs/ops/CACHED_INPUT_REPORTING.md)             | An chaoi a léirítear comharthaí léite ón taisce san anailísíocht                | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Teiliméadracht Cuóta](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                         | Teiliméadracht chuóta soláthraithe i gcomparáid le cuntasaíocht                 | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Sraitheanna Saora & Buiséad Saor-Chomharthaí](docs/reference/FREE_TIERS.md)      | 26 linn le cuóta foilsithe agus 296 ró chatalóige a bhfuil rochtain shaor orthu | `docs/reference/FREE_TIERS.md`             |
+| [Ranguithe Soláthraithe Saora](docs/guides/FREE_PROVIDER_RANKINGS.md)             | Ranguithe ELO an Arena agus iontaofacht tráchta fhíor do sholáthraithe saora    | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Monatóireacht & Inbhraiteacht](docs/ops/MONITORING_GUIDE.md)                     | Críochphointí sláinte, méadrachtaí agus logaí                                   | `docs/ops/MONITORING_GUIDE.md`             |
+| [Nascleanúint Mhonatóireachta & Costas](docs/architecture/MONITORING_SECTIONS.md) | Struchtúr na leathanach monatóireachta agus costais                             | `docs/architecture/MONITORING_SECTIONS.md` |
+
+<a id="docs-providers"></a>
+
+### Má tá soláthraí sonrach á nascadh agat
+
+Catalóg soláthraithe agus treoracha do sholáthraithe a bhfuil socrú speisialta de dhíth orthu. Ábhar: **Soláthraithe**.
+
+| <img width="2000" height="0" alt=""> Doiciméad                                     | Cad a bhfreagraíonn sé dó                                                        | Comhad                                             |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Tagairt Soláthraithe](docs/reference/PROVIDER_REFERENCE.md)                       | Catalóg ghinte de gach soláthraí cláraithe                                       | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Soláthraithe bainte](docs/reference/REMOVED_PROVIDERS.md)                         | Soláthraithe a baineadh ar iarratas a n-oibreoirí                                | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Forléiriú Breiseáin Soláthraí](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)        | Forléiriú cumais soláthraithe atá sábháilte do JSON                              | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                               | Freastalaigh ar mhúnlaí Claude trí chuntas Claude Code                           | `docs/providers/CLAUDE_CODE.md`                    |
+| [Comhartha socraithe Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)       | Ceangail le comhartha `claude setup-token`                                       | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                         | Iarratais i bhformáid OpenAI trí sheisiún fíordheimhnithe claude.ai              | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                               | Casadh Codex Responses a chur ar aghaidh trí ChatGPT Web                         | `docs/providers/CHATGPT_WEB.md`                    |
+| [Próifíl CDP bhuan ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)         | Athúsáid próifíl bhuan Chrome DevTools                                           | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Soláthraí Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)             | An dá bhealach chun OpenAI Codex a úsáid trí OmniRoute                           | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                 | Soláthraí Copilot turgnamhach agus a chúinsí beartais                            | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                            | Iarratais i bhformáid OpenAI trí Microsoft 365 Copilot                           | `docs/providers/COPILOT-M365.md`                   |
+| [Eochair API agus CLI Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)            | Cuir Cursor taobh thiar de OmniRoute gan seisiún IDE                             | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                                | Socrú soláthraí Cursor nuair a ritheann OmniRoute i gcoimeádán                   | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Giniúint íomhánna Cursor](docs/providers/CURSOR_IMAGE.md)                         | Íomhánna phlean Cursor ar `/v1/images/generations`                               | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                      | Iompórtáil chuntas Zed nuair a ritheann OmniRoute i gcoimeádán                   | `docs/providers/ZED-DOCKER.md`                     |
+| [Bunú Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                          | Ceangail cuntais Google One AI (Antigravity)                                     | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Socrú Kiro](docs/guides/KIRO_SETUP.md)                                            | Cuir cuntais Kiro (cúntóir códúcháin arna óstáil ag AWS) leis                    | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                       | Socraigh an t-athsheachadán AgentRouter atá comhoiriúnach le Anthropic           | `docs/providers/AGENTROUTER.md`                    |
+| [Teaghlaigh Alibaba agus Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)   | An chaoi a roinntear teaghlaigh soláthraithe Alibaba agus Qwen                   | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                 | Rianaigh trí chríochphointí Azure, LMSYS agus Perplexity de chuid ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](docs/providers/DEMON_ROUTE.md)                                       | Geata comhoiriúnach le OpenAI arna óstáil go seachtrach                          | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                     | Rianaigh comhrá trí gheata síntiúis bainistithe MiniMax                          | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate agus Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                  | Soláthraithe comhrá a cuireadh leis ó eolaire Free-LLM                           | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Meáin OAuth Grok Build](docs/providers/grok-cli-media.md)                         | Íomhánna, físeán agus urlabhra trí nasc Grok Build                               | `docs/providers/grok-cli-media.md`                 |
+| [Giniúint íomhánna Grok](docs/guides/GROK_IMAGES.md)                               | Íomhánna Grok ar `/v1/images/generations`                                        | `docs/guides/GROK_IMAGES.md`                       |
+| [Ionchur íomhá ZCode](docs/ops/ZCODE_IMAGES.md)                                    | Bloic íomhánna dhúchasacha don fhorghníomhaí ZCode                               | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Droichead Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                              | Rith fíor-am rite Claude Code trí chríochphointe Anthropic de chuid OmniRoute    | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [APIanna dúchasacha fal](docs/integrations/FAL_NATIVE.md)                          | APIanna samhlacha ilmhódacha fal a roghnaítear go sainráite                      | `docs/integrations/FAL_NATIVE.md`                  |
+| [Nóid JSON API shaincheaptha](docs/guides/CUSTOM_JSON_API.md)                      | Ceangail críochphointí JSON nach labhraíonn formáid OpenAI                       | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Soláthraithe a allmhairiú ó CSV nó JSON](docs/providers/CSV-IMPORT.md)            | Cruthaigh go leor nasc eochracha API ó chomhad amháin                            | `docs/providers/CSV-IMPORT.md`                     |
+| [Síneadh Sioncrónaithe Seisiúin Brabhsálaí](docs/guides/SESSION-SYNC-EXTENSION.md) | Coinnigh seisiúin soláthraithe gréasáin sioncronaithe                            | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Foinse an tsínidh Sioncrónaithe Seisiúin](contrib/session-sync/README.md)         | Síneadh Chrome agus droichead loopback a shioncrónaíonn fianáin seisiúin         | `contrib/session-sync/README.md`                   |
+| [Samhail shaincheaptha a bhailíochtú](docs/guides/MODEL-VALIDATION.md)             | `omniroute models test-add` sula gcuirtear samhail leis                          | `docs/guides/MODEL-VALIDATION.md`                  |
+
+<a id="docs-compression"></a>
+
+### Más mian leat comharthaí a shábháil nó comhthéacs a chur leis
+
+Innill chomhbhrúite pras, foinsí comhthéacs agus cuimhne bhuan. Ábhar: **Comhbhrú, comhthéacs agus cuimhne**.
+
+| <img width="2000" height="0" alt=""> Doiciméad                                 | An cheist a bhfreagraíonn sé                                            | Comhad                                           |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------ |
+| [Treoir Chomhbhrúite](docs/compression/COMPRESSION_GUIDE.md)                   | Modhanna, truicear agus píblíne chomhbhrúite réamhghníomhaí             | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Innill Chomhbhrúite](docs/compression/COMPRESSION_ENGINES.md)                 | Conarthaí innill, píblínte cruachta agus dromchlaí deais/API/MCP        | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [Comhbhrú RTK](docs/compression/RTK_COMPRESSION.md)                            | Comhbhrú aschur na n-orduithe, scagairí agus aisghabháil amh-aschuir    | `docs/compression/RTK_COMPRESSION.md`            |
+| [Formáid Rialacha Comhbhrúite](docs/compression/COMPRESSION_RULES_FORMAT.md)   | Scéimeanna pacáistí rialacha JSON do Caveman agus RTK                   | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Pacáistí Teanga Comhbhrúite](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)  | Brath teanga agus pacáistí rialacha Caveman a scríobh                   | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Comhbhrú a Fhairsingiú](docs/compression/EXTENDING_COMPRESSION.md)            | Cuir d’inneall nó do chéim féin leis an bpíblíne                        | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Eagarthóireacht Chomhthéacs Tharmligthe](docs/compression/CONTEXT_EDITING.md) | Bainistíocht comhthéacs Claude amháin arna tarmligean chuig Anthropic   | `docs/compression/CONTEXT_EDITING.md`            |
+| [Cuimhne](docs/frameworks/MEMORY.md)                                           | Cuimhne chomhrá bhuan le FTS5 agus veicteoirí                           | `docs/frameworks/MEMORY.md`                      |
+| [Comhthéacs Corpas Áitiúil](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)           | Cuir eolaire ceadaithe amháin de chomhaid téacs ar fáil mar chomhthéacs | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Comhthéacs Notion](docs/frameworks/NOTION_CONTEXT.md)                         | Úsáid spás oibre Notion mar fhoinse chomhthéacs                         | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Comhthéacs Obsidian](docs/frameworks/OBSIDIAN_CONTEXT.md)                     | Úsáid cruinneachán Obsidian mar fhoinse chomhthéacs                     | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+
+<a id="docs-cli"></a>
+
+### Má úsáideann tú uirlis códúcháin nó an CLI omniroute
+
+Cumraigh CLIanna códúcháin agus eagarthóirí, agus úsáid an t-ordú `omniroute`. Ábhar: **Uirlisí CLI agus gníomhairí códúcháin**.
+
+| <img width="2000" height="0" alt=""> Cáipéis                             | Cad a bhfreagraíonn sí dó                                                     | Comhad                                        |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                      | `setup-*`, `configure` agus `run` do gach uirlis a dtacaítear léi             | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools reference](docs/reference/CLI-TOOLS.md)                       | Nótaí socraithe in aghaidh na huirlise do CLIanna códaithe agus d’eagarthóirí | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude Code configuration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | Claude Code a dhíriú chuig OmniRoute logánta nó cianda                        | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI configuration](docs/guides/CODEX-CLI-CONFIGURATION.md)        | An Codex CLI a úsáid le OmniRoute mar inneall cúil                            | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode integration](docs/frameworks/OPENCODE.md)                      | An chaoi a léann OpenCode catalóg OmniRoute                                   | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                  | `@omniroute/opencode-plugin-v2` a shuiteáil agus a chumrú                     | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 package](@omniroute/opencode-plugin-v2/README.md)    | README an phacáiste don bhreiseán OpenCode v2                                 | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin package](@omniroute/opencode-plugin/README.md)          | README an phacáiste don bhreiseán OpenCode v1                                 | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider package](@omniroute/opencode-provider/README.md)      | Gineadóir cumraíochta oidhreachta do OpenCode                                 | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode session identity](docs/reference/OPENCODE-SESSION-IDENTITY.md) | An chaoi a gcoinnítear aitheantóirí comhrá OpenCode idir casadh               | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)      | Samhlacha OmniRoute i roghnóir dúchais Copilot Chat de chuid VS Code          | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Companion](docs/guides/CLI-COMPANION.md)                            | Compánach painéil don CLI nach ndéanann ach cóipeáil                          | `docs/guides/CLI-COMPANION.md`                |
+| [CLI model catalog](docs/guides/CLI-MANUAL-MODELS.md)                    | An chatalóg a léamh agus meiteashonraí samhlacha láimhe a bhainistiú ón CLI   | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI launch contracts](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | Forógra comhroinnte d’aitheantóirí CLI, do sheoladh agus do chumraíocht       | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI smoke tests](docs/guides/CLI-SMOKE-TESTS.md)                        | Harness leithlisithe do CLIanna códaithe suiteáilte                           | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI configuration previews](docs/security/CLI-CONFIGURATION.md)         | An chaoi a n-údaraítear réamhamhairc agus scríbhinní cumraíochta              | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI machine-ID token](docs/security/CLI_TOKEN.md)                       | An chaoi a bhfíordheimhníonn orduithe CLI chuig an API bainistíochta logánta  | `docs/security/CLI_TOKEN.md`                  |
+
+<a id="docs-api"></a>
+
+### Má tá tú ag tógáil in aghaidh an API
+
+HTTP API, OpenAPI, MCP, A2A, ACP agus gníomhairí néil. Ábhar: **APIanna agus prótacail ghníomhairí**.
+
+| <img width="2000" height="0" alt=""> Cáipéis                           | An méid a fhreagraíonn sí                                             | Comhad                                     |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------ |
+| [Tagairt API](docs/reference/API_REFERENCE.md)                         | Dromchla poiblí `/v1` agus na críochphointí bainistíochta is mó úsáid | `docs/reference/API_REFERENCE.md`          |
+| [Sonraíocht OpenAPI](docs/openapi.yaml)                                | Sonraíocht OpenAPI 3.1 atá inléite ag meaisín                         | `docs/openapi.yaml`                        |
+| [Comhoiriúnacht OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)        | API cliaint ar chruth OpenAI ag `/v1`                                 | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Treoir oibríochta Embeddings](docs/reference/EMBEDDINGS.md)           | Nótaí don oibreoir maidir le `POST /v1/embeddings`                    | `docs/reference/EMBEDDINGS.md`             |
+| [Samplaí cód mear-thosaithe](examples/quickstart/README.md)            | Scripteanna Python, Node.js, PHP agus cURL le cóipeáil agus a ghreamú | `examples/quickstart/README.md`            |
+| [Straitéis inneall Relay](docs/reference/RELAY_BACKEND_STRATEGY.md)    | Na trí mhód Relay le haghaidh `/api/v1/relay/chat/completions`        | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Fabhtcheartú Relay](docs/reference/RELAY_TROUBLESHOOTING.md)          | Fadhbanna Relay le Vercel, Deno agus Cloudflare                       | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [Treoir Freastalaí MCP](docs/frameworks/MCP-SERVER.md)                 | Suiteáil, iompar agus tagairt na 110 uirlis                           | `docs/frameworks/MCP-SERVER.md`            |
+| [README Freastalaí MCP](open-sse/mcp-server/README.md)                 | 110 uirlis MCP, cumraíochtaí IDE, cliaint Python/TS/Go                | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                  | Comhtháthú freastalaí MCP chun cáipéisí a thiontú go Markdown         | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Innéacs comhtháthaithe](docs/integrations/README.md)                  | Seirbhísí agus uirlisí seachtracha a chomhtháthaíonn le OmniRoute     | `docs/integrations/README.md`              |
+| [Treoir Freastalaí A2A](docs/frameworks/A2A-SERVER.md)                 | Cárta gníomhaire, tascanna, scileanna agus sruthú                     | `docs/frameworks/A2A-SERVER.md`            |
+| [README Freastalaí A2A](src/lib/a2a/README.md)                         | Prótacal JSON-RPC 2.0, scileanna agus bainistíocht tascanna           | `src/lib/a2a/README.md`                    |
+| [Treoir Prótacal Gníomhaire](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Cathain is ceart A2A, ACP nó gníomhairí néil a úsáid                  | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                          | Clárlann Prótacail Cliant Gníomhaire agus lainseálaithe CLI           | `docs/frameworks/ACP.md`                   |
+| [Gníomhairí Néal](docs/frameworks/CLOUD_AGENT.md)                      | Codex Cloud, Cursor, Devin agus Jules a chomhordú                     | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                          | Trácht HTTPS gníomhairí IDE a athródú trí OmniRoute                   | `docs/frameworks/AGENTBRIDGE.md`           |
+
+<a id="docs-extend"></a>
+
+### Más mian leat OmniRoute a leathnú nó monatóireacht a dhéanamh ar a thrácht
+
+Breiseáin, scileanna, seirbhísí leabaithe, crúcaí gréasáin, easpórtálacha agus stiúideonna. Ábhar: **Leathnú agus breathnóireacht**.
+
+| <img width="2000" height="0" alt=""> Doiciméad                       | Cad a bhfreagraíonn sé                                                     | Comhad                                   |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------- |
+| [Margadh Breiseán](docs/frameworks/PLUGIN_MARKETPLACE.md)            | Breiseáin fhreastalaí féinchuimsitheacha agus conas iad a shuiteáil        | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [Córas Breiseán CLI](docs/frameworks/PLUGINS.md)                     | An CLI `omniroute` a leathnú le breiseáin `omniroute-cmd-*`                | `docs/frameworks/PLUGINS.md`             |
+| [SDK Breiseán](docs/frameworks/PLUGIN_SDK.md)                        | Tagairt API na mbreiseán                                                   | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Sampla breiseáin Langfuse](examples/plugins/langfuse/README.md)     | Rianta Langfuse a ghiniúint do gach críochnú a ródáiltear                  | `examples/plugins/langfuse/README.md`    |
+| [Creat Scileanna](docs/frameworks/SKILLS.md)                         | Cumais in-athúsáidte do mhúnlaí agus d'oibreoirí                           | `docs/frameworks/SKILLS.md`              |
+| [Catalóg Scileanna Gníomhairí](docs/frameworks/AGENT-SKILLS.md)      | Comhaid SKILL.md a mhúineann do ghníomhairí conas OmniRoute a úsáid        | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Seirbhísí Leabaithe](docs/frameworks/EMBEDDED-SERVICES.md)          | Uirlisí taobhcharr a shuiteálann agus a mhaoirsíonn OmniRoute              | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Cúlchríocha ródaire](docs/architecture/ROUTER_BACKENDS.md)          | Conradh do chúlchórais dhúchasacha, Bifrost, CLIProxy agus cúlchórais eile | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Crúcaí gréasáin](docs/frameworks/WEBHOOKS.md)                       | Crúcaí gréasáin HTTP ar imeachtaí ardáin                                   | `docs/frameworks/WEBHOOKS.md`            |
+| [Easpórtáil Logaí](docs/frameworks/LOG-EXPORT.md)                    | Easpórtáil leanúnach logaí glaonna chuig stórtha anailísíochta             | `docs/frameworks/LOG-EXPORT.md`          |
+| [Meastóireachtaí](docs/frameworks/EVALS.md)                          | Ródú tagarmharcála agus cáilíocht samhlacha                                | `docs/frameworks/EVALS.md`               |
+| [Cigire Tráchta](docs/frameworks/TRAFFIC_INSPECTOR.md)               | Dífhabhtóir tráchta HTTPS atá feasach ar LLM                               | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Stiúideo Clós Súgartha](docs/frameworks/PLAYGROUND_STUDIO.md)       | Clós súgartha an deais                                                     | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Stiúideo Uirlisí Cuardaigh](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | Soláthraithe cuardaigh agus aisghabhála gréasáin in aon stiúideo           | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                    | Forleagan roghnach de chatalóg shínithe de shamhlacha saor in aisce        | `docs/frameworks/RADAR.md`               |
+| [Cluichíocht](docs/frameworks/GAMIFICATION.md)                       | XP áitiúil, sraitheanna agus cláir cheannaireachta                         | `docs/frameworks/GAMIFICATION.md`        |
+
+<a id="docs-network"></a>
+
+### Má ródálann tú trácht réamhtheachtach trí sheachvótálaithe
+
+Seachvótálaithe amach, linnte seachvótálaithe agus rialuithe eis-sreafa. Ábhar: **Seachvótálaithe agus líonra**.
+
+| <img width="2000" height="0" alt=""> Doiciméad                            | Cad a bhfreagraíonn sé                                                   | Comhad                               |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------ |
+| [Treoir Seachvótálaithe](docs/ops/PROXY_GUIDE.md)                         | Seachvótálaithe HTTP, HTTPS agus SOCKS5 do thrácht réamhtheachtach       | `docs/ops/PROXY_GUIDE.md`            |
+| [Iompórtáil mórsheachvótálaithe ainmnithe](docs/ops/PROXY_BULK_IMPORT.md) | Greamaigh go leor seachvótálaithe ainmnithe ag an am céanna              | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Trácht pálasta seachvótálaithe](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)       | Áiritheoirí pálasta uaslódála agus íoslódála in aghaidh an tseachvótálaí | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Cumraíocht áitiúil proxy-core](docs/routing/PROXY_CORE_CONFIG.md)        | Gin cumraíocht croí-áitiúil ó shíntiús                                   | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [API Seachvótálaithe Saor in Aisce](docs/reference/FREE_PROXIES_API.md)   | Linn choimeádta na seachvótálaithe saor in aisce agus a API              | `docs/reference/FREE_PROXIES_API.md` |
+| [Beartas teaghlaigh IP eis-sreafa](docs/security/EGRESS_POLICY.md)        | Cuir IPv4 nó IPv6 i bhfeidhm in aghaidh an tseachvótálaí                 | `docs/security/EGRESS_POLICY.md`     |
+
+<a id="docs-security"></a>
+
+### Má tá slándáil á hathbhreithniú agat
+
+Fíordheimhniú, ráillí cosanta, daingniú agus slabhra soláthair. Ábhar: **Slándáil agus comhlíonadh**.
+
+| <img width="2000" height="0" alt=""> Cáipéis                                   | Cad a bhfreagraíonn sí dó                                                            | Comhad                                    |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ----------------------------------------- |
+| [Beartas Slándála](SECURITY.md)                                                | Tuairisciú leochaileachtaí agus leaganacha tacaithe                                  | `SECURITY.md`                             |
+| [Treoirlínte Cosanta](docs/security/GUARDRAILS.md)                             | PII, instealladh pras agus treoirlínte cosanta módúlachta                            | `docs/security/GUARDRAILS.md`             |
+| [Staidiúir fíordheimhnithe Inference](docs/security/INFERENCE_AUTH_POSTURE.md) | An chaoi a gcuirtear geataí ar `/v1/models` agus ar chríochphointí inference         | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Treoir Údaraithe](docs/architecture/AUTHZ_GUIDE.md)                           | Píblíne údaraithe a thuigeann bealaí agus a theipeann dúnta                          | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Sraitheanna cosanta bealaí](docs/security/ROUTE_GUARD_TIERS.md)               | Na trí shraith chosanta do bhealaí bhainistíochta                                    | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                     | Comharthaí Microsoft Entra ID don API cliaint                                        | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                                  | Cé na bunáiteanna brabhsálaí a fhéadfaidh freagraí a léamh                           | `docs/security/CORS.md`                   |
+| [Comhlíonadh agus Iniúchadh](docs/security/COMPLIANCE.md)                      | Taifid iniúchta do ghníomhartha riaracháin agus soláthraithe                         | `docs/security/COMPLIANCE.md`             |
+| [Treoir Stealth](docs/security/STEALTH_GUIDE.md)                               | Láimhseáil méarloirg TLS agus ceanntásc                                              | `docs/security/STEALTH_GUIDE.md`          |
+| [Díchriptiú MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)                 | Gabháil thrédhearcach do CLIanna a dhéanann neamhaird de shocruithe seachfhreastalaí | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Brath toirmisc](docs/security/BAN_DETECTION.md)                               | Toirmisc cuntais a bhrath ó earráidí réamhtheachtacha                                | `docs/security/BAN_DETECTION.md`          |
+| [WAF AgentRouter](docs/security/AGENTROUTER_WAF.md)                            | An scagaire ábhair bunaithe ar eochairfhocail ar an réamhtheachtaí agentrouter       | `docs/security/AGENTROUTER_WAF.md`        |
+| [Glanadh earráidí](docs/security/ERROR_SANITIZATION.md)                        | Rianta cruachta a choinneáil amach as na freagraí                                    | `docs/security/ERROR_SANITIZATION.md`     |
+| [Dintiúir phoiblí](docs/security/PUBLIC_CREDS.md)                              | An chaoi a leabítear luachanna OAuth poiblí réamhtheachtacha                         | `docs/security/PUBLIC_CREDS.md`           |
+| [Slabhra soláthair](docs/security/SUPPLY_CHAIN.md)                             | Geataí tionscnaimh agus sláine do npm agus Docker                                    | `docs/security/SUPPLY_CHAIN.md`           |
+| [Torthaí Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)                     | Fianú cothabhálaithe do thorthaí an tslabhra soláthair                               | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [Bunlíne slándála LTS](docs/security/LTS_SECURITY_BASELINE.md)                 | Ullmhúchán slándála don líne LTS v3.9.x                                              | `docs/security/LTS_SECURITY_BASELINE.md`  |
+
+<a id="docs-internals"></a>
+
+### Más mian leat an cód a thuiscint
+
+An chaoi a gcuirtear an córas le chéile agus an chaoi lena athrú. Ábhar: **Ailtireacht agus inmheánachtaí**.
+
+| <img width="2000" height="0" alt=""> Cáipéis                                            | Cad a bhfreagraíonn sí dó                                   | Comhad                                              |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------- |
+| [Ailtireacht](docs/architecture/ARCHITECTURE.md)                                        | Ailtireacht an chórais, sreabhadh sonraí agus inmheánachtaí | `docs/architecture/ARCHITECTURE.md`                 |
+| [Doiciméadú an Bhunachóid](docs/architecture/CODEBASE_DOCUMENTATION.md)                 | Léargas céim ar chéim ar a bhfuil sa stór                   | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Mapa an Stóir](docs/architecture/REPOSITORY_MAP.md)                                    | An áit a bhfuil gach cuid den chód ina cónaí                | `docs/architecture/REPOSITORY_MAP.md`               |
+| [ailtireacht open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                        | Spás oibre an innill sruthaithe                             | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Cásanna modhnaithe](docs/architecture/MODIFICATION_SCENARIOS.md)                       | Oidis céim ar chéim le haghaidh athruithe coitianta         | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Córas Deartha](docs/architecture/DESIGN_SYSTEM.md)                                     | Féiniúlacht amhairc agus an trealamh UI díoltóra            | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [ADR teorainn bhuanseasmhachta](docs/architecture/persistence-backend-boundary.md)      | Buanseasmhacht inphlugáilte taobh thiar de `src/lib/db/`    | `docs/architecture/persistence-backend-boundary.md` |
+| [Cinntí braisle](docs/architecture/cluster-decisions.md)                                | Togra do phróifílí roghnacha sidecar                        | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute i gcomparáid le roghanna eile](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Comparáid gnéithe le ródairí foinse oscailte eile           | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Léaráidí](docs/diagrams/README.md)                                                     | Foinsí Mermaid agus SVGanna easpórtáilte                    | `docs/diagrams/README.md`                           |
+
+<a id="docs-project"></a>
+
+### Más mian leat rannchuidiú
+
+An chaoi a gcuirtear obair isteach sa tionscadal agus an chaoi a ngearrtar eisiúintí. Ábhar: **Rannchuidiú, cáilíocht agus eisiúintí**.
+
+| <img width="2000" height="0" alt=""> Cáipéis                                  | Na ceisteanna a bhfreagraíonn sé                                    | Comhad                                           |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ |
+| [Rannchuidiú](CONTRIBUTING.md)                                                | Socrú forbartha agus treoirlínte                                    | `CONTRIBUTING.md`                                |
+| [Cód Iompair](CODE_OF_CONDUCT.md)                                             | Cúnant na Rannchuiditheoirí                                         | `CODE_OF_CONDUCT.md`                             |
+| [Log Athruithe](CHANGELOG.md)                                                 | Stair eisiúna de réir leagain                                       | `CHANGELOG.md`                                   |
+| [Treochlár](ROADMAP.md)                                                       | Clocha míle pleanáilte suas go dtí v3.9.0 LTS agus níos faide anonn | `ROADMAP.md`                                     |
+| [Timpeallacht fhorbróra](docs/DEVELOPER-ENVIRONMENT.md)                       | Iompar áitiúil `.env` agus rúin le linn na forbartha                | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [An bealach órga rannchuidithe](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)         | An lúb forbartha is lú agus is iontaofa do PR                       | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Samhail brainseála & eisiúna](docs/ops/BRANCHING_MODEL.md)                   | Cá ndírítear PRanna agus cad a chiallaíonn `main` agus clibeanna    | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Aonrú worktree](docs/ops/WORKTREE_ISOLATION.md)                              | Worktree agus brainse amháin in aghaidh an taisc                    | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Rialacha dochta](docs/ops/HARD_RULES_DETAIL.md)                              | Téacs iomlán agus réasúnaíocht rialacha dochta an tionscadail       | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Cosaint brainse do main](docs/ops/BRANCH_PROTECTION_MAIN.md)                 | Socruithe cosanta riachtanacha                                      | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                          | Scuaine chumaisc an tionscadail féin                                | `docs/ops/OMNI_QUEUE.md`                         |
+| [Treoir oibríochta an traein chumaisc](docs/ops/MERGE_TRAIN.md)               | Scuaine chumaisc agus nós imeachta láimhe na traenach cumaisc       | `docs/ops/MERGE_TRAIN.md`                        |
+| [Scuaine chomhtháthaithe Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)          | Riail scuaine roghnach do chomhtháthuithe réamhchumtha              | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Geataí Cáilíochta](docs/architecture/QUALITY_GATES.md)                       | Gach geata cáilíochta CI                                            | `docs/architecture/QUALITY_GATES.md`             |
+| [Leabhar imeartha na ngeataí cáilíochta](docs/ops/QUALITY_GATE_PLAYBOOK.md)   | Treoir mheasúnaithe agus mhacasamhlaithe do chóras na ngeataí       | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Conradh fianaise cáilíochta](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Formáid leaganaithe na tuarascála glactha eisiúna                   | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Plean Clúdaigh](docs/ops/COVERAGE_PLAN.md)                                   | Straitéis chlúdaigh tástála                                         | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Rabhaidh tógála](docs/ops/BUILD_WARNINGS.md)                                 | Rabhaidh tógála ionchais agus fabhtcheartú Bun                      | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Seicliosta Eisiúna](docs/ops/RELEASE_CHECKLIST.md)                           | Céimeanna bailíochtaithe réamheisiúna                               | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                    | An scuaine agus an brainse eisiúna a choinneáil glas                | `docs/ops/RELEASE_GREEN.md`                      |
+| [Straitéis eisiúna](docs/ops/RELEASE_STRATEGY.md)                             | Iarnród LTS, cainéil agus lipéid                                    | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                | Seicliosta cinnidh an chothaitheora ag deireadh v3.8.59             | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Bunlíne feidhmíochta](docs/ops/PERF_BASELINE.md)                             | Bunlíne feidhmíochta in-atáirgthe don iarnród LTS                   | `docs/ops/PERF_BASELINE.md`                      |
+| [Sraith homologála](docs/ops/HOMOLOGATION.md)                                 | Bailíochtú E2E i bhfíorthimpeallacht                                | `docs/ops/HOMOLOGATION.md`                       |
+| [Oibríochtaí bhosca Runner](docs/ops/RUNNER_BOX.md)                           | Oibríochtaí runner CI féinóstáilte                                  | `docs/ops/RUNNER_BOX.md`                         |
+
+<a id="docs-records"></a>
+
+### Má tá nótaí sócmhainní á lorg agat
+
+Nótaí faoi na sócmhainní íomhá atá coinnithe in `docs/`. Ábhar: **Taifid oibre**.
+
+| Cáipéis                                         | <img width="2000" height="0" alt=""> Na ceisteanna a bhfreagraíonn sé | Comhad                        |
+| ----------------------------------------------- | --------------------------------------------------------------------- | ----------------------------- |
+| [Deilbhíní brataí](docs/assets/flags/README.md) | Bratacha tíortha a úsáideann an roghnóir teanga                       | `docs/assets/flags/README.md` |
 
 <br/>
 
-## 📖 Doiciméadú
-
-</div>
-
-### 📘 Tús a Chur Leis
-
-<table>
-  <tr><th align="left">Doiciméad</th><th align="left">Cur Síos</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/USER_GUIDE.md">Treoir Úsáideora</a></b></td><td>Soláthraithe, teaglamaí, comhtháthú CLI, imscaradh</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/SETUP_GUIDE.md">Treoir Socraithe</a></b></td><td>Modhanna iomlána suiteála, cumraíochtaí uirlisí CLI, socrú prótacail, mionchoigeartú teorainneacha ama</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/CLI-TOOLS.md">Treoir Uirlisí CLI</a></b></td><td>Socrú de réir uirlise do Claude Code, Codex, Cursor, Cline, OpenClaw, Kilo, Copilot</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/REMOTE-MODE.md">Mód Cianda</a></b></td><td>OmniRoute cianda (VPS) a rialú ó CLI do ríomhaire glúine trí chomharthaí rochtana teoranta</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/CLAUDE-CODE-CONFIGURATION.md">Cumraíocht Claude Code</a></b></td><td>Claude Code a dhíriú ar OmniRoute (áitiúil/cianda) le <code>launch</code> + próifílí de réir samhla</td></tr>
-  <tr><td nowrap><b><a href="README.md#-quick-start">Tús Tapa</a></b></td><td>Suiteáil → ceangail → cumraigh i 3 chéim</td></tr>
-</table>
-
-### 🔧 Oibríochtaí agus Imscaradh
-
-<table>
-  <tr><th align="left">Doiciméad</th><th align="left">Cur Síos</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/DOCKER_GUIDE.md">Treoir Docker</a></b></td><td>Docker run, próifílí Compose, Caddy HTTPS, tolláin, clibeanna íomhá</td></tr>
-  <tr><td nowrap><b><a href="contrib/podman/README.md">Treoir Podman</a></b></td><td>Comhtháthú Quadlet systemd, podman-compose, SELinux</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/VM_DEPLOYMENT_GUIDE.md">Imscaradh VM</a></b></td><td>Treoir iomlán: socrú VM + nginx + Cloudflare</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md">Imscaradh Fly.io</a></b></td><td>Imscaradh chuig Fly.io le stóráil bhuan</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/TERMUX_GUIDE.md">Treoir Termux</a></b></td><td>OmniRoute a rith ar Android trí Termux</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/PWA_GUIDE.md">Treoir PWA</a></b></td><td>Suiteáil Aip Ghréasáin Fhorásach, taisceadh, ailtireacht</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/UNINSTALL.md">Treoir Díshuiteála</a></b></td><td>Baint ghlan do gach modh suiteála</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/ENVIRONMENT.md">Cumraíocht Timpeallachta</a></b></td><td>Athróga agus tagairtí iomlána <code>.env</code></td></tr>
-</table>
-
-### 🧠 Gnéithe agus Ailtireacht
-
-<table>
-  <tr><th align="left">Doiciméad</th><th align="left">Cur Síos</th></tr>
-  <tr><td nowrap><b><a href="docs/architecture/ARCHITECTURE.md">Ailtireacht</a></b></td><td>Ailtireacht an chórais, sreabhadh sonraí agus inmheánacha</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_GUIDE.md">Treoir Chomhbhrúite</a></b></td><td>Píblíne 7 rogha: as / éadrom / caighdeánach / ionsaitheach / ultra / RTK / cruachta</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/RTK_COMPRESSION.md">Comhbhrú RTK</a></b></td><td>Comhbhrú aschur na n-orduithe, scagairí, iontaoibh, fíorú, aisghabháil aschuir amh</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_ENGINES.md">Innill Chomhbhrúite</a></b></td><td>Caveman, RTK, píblínte cruachta, dromchlaí painéil/API/MCP</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_RULES_FORMAT.md">Formáid Rialacha Comhbhrúite</a></b></td><td>Scéimeanna pacáistí rialacha JSON do scagairí Caveman agus RTK</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_LANGUAGE_PACKS.md">Pacáistí Teanga Comhbhrúite</a></b></td><td>Brath teanga agus údarú pacáistí rialacha Caveman</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/RESILIENCE_GUIDE.md">Treoir Athléimneachta</a></b></td><td>Briseoirí ciorcaid, tréimhsí fuaraithe, scuaine, cosc ar threoigeadán na n-iarratas, spoofáil TLS</td></tr>
-  <tr><td nowrap><b><a href="docs/routing/AUTO-COMBO.md">Inneall Uath-Teaglama</a></b></td><td>Scóráil 16 fhachtóir, pacáistí mód, féinleigheas</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/PROXY_GUIDE.md">Treoir Proxy</a></b></td><td>Córas proxy 3 leibhéal, margadh 1proxy, CRUD clárlainne</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/FREE_TIERS.md">Sraitheanna Saora</a></b></td><td>Comhadlann chomhdhlúite: 34 chomhthiomsú athfhillteach doiciméadaithe / 465 iontráil chatalógaithe ar shraitheanna saor</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/FEATURES.md">Gailearaí Gnéithe</a></b></td><td>Turas amhairc ar an bpainéal le scáileáin den scoth</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/CODEBASE_DOCUMENTATION.md">Doiciméadú an Bhunachóid</a></b></td><td>Siúlóid ar an mbunachar cód atá soláimhsithe do thosaitheoirí</td></tr>
-</table>
-
-### 🤖 Prótacail agus APIanna
-
-<table>
-  <tr><th align="left">Doiciméad</th><th align="left">Cur Síos</th></tr>
-  <tr><td nowrap><b><a href="docs/reference/API_REFERENCE.md">Tagairt API</a></b></td><td>Gach críochphointe le samplaí</td></tr>
-  <tr><td nowrap><b><a href="docs/openapi.yaml">Sonraíocht OpenAPI</a></b></td><td>Sonraíocht OpenAPI 3.0</td></tr>
-  <tr><td nowrap><b><a href="open-sse/mcp-server/README.md">Freastalaí MCP</a></b></td><td>110 uirlis MCP, cumraíochtaí IDE, cliaint Python/TS/Go</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/MCP-SERVER.md">Treoir Freastalaí MCP</a></b></td><td>Suiteáil MCP, iompar agus tagairt uirlisí</td></tr>
-  <tr><td nowrap><b><a href="src/lib/a2a/README.md">Freastalaí A2A</a></b></td><td>Prótacal JSON-RPC 2.0, scileanna, sruthú, bainistíocht tascanna</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/A2A-SERVER.md">Treoir Freastalaí A2A</a></b></td><td>Cárta gníomhaire A2A, tascanna, scileanna agus sruthú</td></tr>
-</table>
-
-### 📋 Tionscadal agus Cáilíocht
-
-<table>
-  <tr><th align="left">Doiciméad</th><th align="left">Cur síos</th></tr>
-  <tr><td nowrap><b><a href="CONTRIBUTING.md">Rannchuidiú</a></b></td><td>Socrú agus treoirlínte forbartha</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/BRANCHING_MODEL.md">Múnla Brainseála & Eisiúna</a></b></td><td>Cá ndírítear PRanna (<code>release/*</code>), agus cad is brí le <code>main</code> agus clibeanna</td></tr>
-  <tr><td nowrap><b><a href="CHANGELOG.md">Log Athruithe</a></b></td><td>Stair iomlán na n-eisiúintí de réir leagain</td></tr>
-  <tr><td nowrap><b><a href="SECURITY.md">Polasaí Slándála</a></b></td><td>Tuairisciú leochaileachtaí agus cleachtais slándála</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/I18N.md">Treoir i18n</a></b></td><td>Tacaíocht do 67 teanga, sreabhadh oibre aistriúcháin, RTL</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/RELEASE_CHECKLIST.md">Seicliosta Eisiúna</a></b></td><td>Céimeanna bailíochtaithe roimh eisiúint</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/COVERAGE_PLAN.md">Plean Clúdaigh</a></b></td><td>Straitéis clúdaigh tástála do bhreis agus 60,000 dearbhú tástála statach thar bhreis agus 8,400 comhad tástála a rianaítear</td></tr>
-</table>
-
 <br/>
 
 <div align="center">
 
-# ⭐ Na Rannchuiditheoirí is Fearr
+# Na Rannchuiditheoirí is Fearr
 
-> Is pobal paiseanta foinse oscailte a mhúnlaíonn OmniRoute. Tá rannchuidithe eisceachtúla déanta ag na daoine seo a mbíonn tionchar díreach acu ar cháilíocht, chobhsaíocht agus raon an tionscadail. **Go raibh maith agaibh.**
+> Tá OmniRoute múnlaithe ag pobal paiseanta foinse oscailte. Tá rannchuidithe eisceachtúla déanta ag na daoine seo a mbíonn tionchar díreach acu ar cháilíocht, chobhsaíocht agus raon an tionscadail. **Go raibh maith agaibh.**
 
-### Rannchuiditheoirí seachtracha de réir iarratas tarraingthe cumaiscthe
+### Rannpháirtithe seachtracha de réir iarratas tarraingthe cumaiscthe
 
 <table>
-  <tr><th align="center">Rang</th><th align="left">Rannchuiditheoir</th><th align="center">PRanna cumaiscthe</th><th align="right">Línte athraithe ~</th></tr>
-  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">418</td><td align="right">25,367,739</td></tr>
-  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">295</td><td align="right">13,557,796</td></tr>
+  <tr><th align="center">Rang</th><th align="left">Rannpháirtí</th><th align="center">PRanna cumaiscthe</th><th align="right">~Línte athraithe</th></tr>
+  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
+  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
-  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">198</td><td align="right">3,570,623</td></tr>
-  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">190</td><td align="right">411,243</td></tr>
+  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
+  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
   <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
-  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">123</td><td align="right">500,065</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">88</td><td align="right">230,872</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">85</td><td align="right">2,849,623</td></tr>
-  <tr><td align="center">12</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>
+  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
+  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Rinneadh an daonáireamh an 2026-11-03 03:01:19 UTC le barr beo <code>release/v3.8.53</code> ag <code>05bc048d6c</code>. Tá 9,947 PR cumaiscthe sa daonáireamh GitHub GraphQL le leathanachú: 4,130 ón úinéir stórtha, 240 ó Dependabot, 6 ó róbait/aip eile, agus <b>5,571 PR seachtrach ó 883 rannchuiditheoir ar leith</b>. Is éard atá i gceist le “Línte athraithe” ná breiseanna + scriosadh GitHub agus áirítear leo comhaid ghinte, comhaid ghlais, catalóga, aistriúcháin agus doiciméadacht; is athrú é, ní LOC údaraithe. Tuairiscíonn 53 PR difríochtaí GitHub os cionn 500,000 líne (mar shampla #13399, breisiú aonair soláthraí, ina liostaítear 2,347 comhad athraithe), rud a ardaíonn roinnt de na hiomláin thuas. Rangaítear comhscóir le chéile.</sub>
+<sub>Rinneadh an daonáireamh an 2026-11-16 15:55:12 UTC ar <code>release/v3.8.54</code> agus seiceáladh é arís le haghaidh cumaisc níos déanaí an 2026-11-17 00:12 UTC. Tá 10,685 PR cumaiscthe i ndaonáireamh GitHub GraphQL le leathanachú: 4,399 ón úinéir stórtha, 249 ó Dependabot, 6 ó róbait/aip eile, agus <b>6,031 PR sheachtrach ó 922 rannpháirtí ar leith</b>. Is éard atá i gceist le “Línte athraithe” ná suimiú + scriosadh GitHub, arna léamh an 2026-11-17 do gach PR a áirítear sa tábla seo, agus áirítear leis comhaid ghinte, comhaid ghlais, catalóga, aistriúcháin agus doiciméadacht; is athrú carntha é, ní LOC údaraithe. Tuairiscíonn 46 de na 2,716 PR sa tábla seo difríochtaí GitHub os cionn 500,000 líne (mar shampla #13399, breisiú aonair soláthraí, ina liostaítear 2,347 comhad athraithe), rud a mhéadaíonn roinnt de na hiomláin thuas. Rangaítear comhscóir le chéile.</sub>
 
-### Coistí arna gcur i leith GitHub
+### Coimití curtha i leith GitHub
 
 <table>
   <tr>
@@ -1467,42 +1840,42 @@ Méadrachtaí canónacha ar 2026-10-18: **1.976 físeán uathúil** · **20.220.
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
         <b>Dizzle</b>
       </a><br/>
-      <sub>🥇 418 coimití a chuirtear i leith GitHub</sub>
+      <sub>🥇 429 tiomantas a cuireadh i leith GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
-        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Bob.Hou"/><br/>
-        <b>Bob.Hou</b>
+        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
+        <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 294 coimití a chuirtear i leith GitHub</sub>
+      <sub>🥈 345 tiomantas a cuireadh i leith GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 229 coimití a chuirtear i leith GitHub</sub>
+      <sub>🥉 230 tiomantas a cuireadh i leith GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>🏅 222 coimití a chuirtear i leith GitHub</sub>
+      <sub>🏅 222 tiomantas a cuireadh i leith GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 202 coimití a chuirtear i leith GitHub</sub>
+      <sub>🏅 202 tiomantas a cuireadh i leith GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 134 coimití a chuirtear i leith GitHub</sub>
+      <sub>🏅 137 tiomantas a cuireadh i leith GitHub</sub>
     </td>
   </tr>
   <tr>
@@ -1511,49 +1884,93 @@ Méadrachtaí canónacha ar 2026-10-18: **1.976 físeán uathúil** · **20.220.
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
         <b>Ravi Tharuma</b>
       </a><br/>
-      <sub>🏅 126 coimití a chuirtear i leith GitHub</sub>
+      <sub>🏅 128 tiomantas a cuireadh i leith GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
         <b>Markus Hartung</b>
       </a><br/>
-      <sub>🏅 115 coimití a chuirtear i leith GitHub</sub>
+      <sub>🏅 117 tiomantas a cuireadh i leith GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
         <b>Randi</b>
       </a><br/>
-      <sub>🏅 108 coimití a chuirtear i leith GitHub</sub>
+      <sub>🏅 108 tiomantas a cuireadh i leith GitHub</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xiaoyaner0201">
+        <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
+        <b>小妍儿</b>
+      </a><br/>
+      <sub>🏅 75 tiomantas a cuireadh i leith GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
         <b>Chris</b>
       </a><br/>
-      <sub>🏅 70 coimití a chuirtear i leith GitHub</sub>
+      <sub>🏅 70 tiomantas a cuireadh i leith GitHub</sub>
     </td>
+    <td align="center" width="160">
+      <a href="https://github.com/serenity-X">
+        <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
+        <b>serenity</b>
+      </a><br/>
+      <sub>🏅 69 tiomantas a cuireadh i leith GitHub</sub>
+    </td>
+  </tr>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/jonlwheat2-gif">
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 68 coimití a chuirtear i leith GitHub</sub>
+      <sub>🏅 68 tiomantas a cuireadh i leith GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 68 coimití a chuirtear i leith GitHub</sub>
+      <sub>🏅 68 tiomantas a cuireadh i leith GitHub</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/zen0bit">
+        <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
+        <b>zenobit</b>
+      </a><br/>
+      <sub>🏅 62 tiomantas a cuireadh i leith GitHub</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xz-dev">
+        <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
+        <b>Xiangzhe</b>
+      </a><br/>
+      <sub>🏅 51 tiomantas a cuireadh i leith GitHub</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/woodsonl">
+        <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
+        <b>Lance Woodson</b>
+      </a><br/>
+      <sub>🏅 49 tiomantas a cuireadh i leith GitHub</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/Bl0ck154">
+        <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
+        <b>Bl0ck</b>
+      </a><br/>
+      <sub>🏅 49 tiomantas a cuireadh i leith GitHub</sub>
     </td>
   </tr>
 </table>
 
-<sub>Athsheiceáilte ag 2026-11-03 02:09:16 UTC: coimití a chuirtear i leith GitHub agus a thuairiscíonn API Contributors na stórtha don bhrainse réamhshocraithe <code>release/v3.8.53</code>. D’fhill an API 903 aitheantas (429 úsáideoir, 2 róbat, 472 gan ainm); fágann an tábla seo an cothaitheoir, na róbait agus na haitheantais gan ainm ar lár agus coinníonn sé comhscóir sa chomórtas. Tá sé éagsúil ón rangú PRanna cumaiscthe thuas agus ó dhaonáireamh meiteashonraí Git thíos.</sub>
+<sub>Seiceáladh arís an 2026-11-17 00:12:50 UTC: na tiomantais a cuireadh i leith GitHub agus a thuairiscigh API Rannpháirtithe na stórtha don bhrainse réamhshocraithe <code>release/v3.8.54</code>. D’aischuir an API 944 aitheantas (430 úsáideoir, 2 bhota, 512 aitheantas anaithnid); ní áirítear sa tábla seo an cothaitheoir, na róbónna ná na haitheantais anaithnid, agus coinnítear comhscóir. Tá sé éagsúil ó rangú na PRanna cumaiscthe thuas agus ó dhaonáireamh mheiteashonraí Git thíos.</sub>
 
-> 🙏 Is **cuid lárnach** de na rudaí a fhágann go bhfuil OmniRoute iontaofa agus lán le gnéithe iad gnéithe, réitigh fabhtanna agus feabhsuithe bonneagair na rannpháirtithe seo. Tá tábhacht le gach iarratas tarraingthe, gach cás tástála agus gach comhad aistriúcháin i18n. Tógtar foinse oscailte ag daoine cosúil leo.
+> 🙏 Is cuid lárnach den mhéid a fhágann go bhfuil OmniRoute iontaofa agus lán le gnéithe iad gnéithe, réitigh fabhtanna agus feabhsuithe bonneagair na rannpháirtithe seo. Tá tábhacht le gach iarratas tarraingthe, gach cás tástála agus gach comhad aistriúcháin i18n. Is iad daoine cosúil leo a thógann bogearraí foinse oscailte.
 
 </div>
 
@@ -1561,58 +1978,72 @@ Méadrachtaí canónacha ar 2026-10-18: **1.976 físeán uathúil** · **20.220.
 
 <br/>
 
-## 💖 Urraitheoirí
+## Urraitheoirí
 
 <div align="center">
 
-Buíochas ó chroí leis na daoine a mhaoiníonn OmniRoute as a bpóca féin — coimeádann gach ranníocaíocht an tionscadal saor in aisce, neamhspleách agus ag dul ar aghaidh.
+Buíochas ó chroí leis na daoine a mhaoiníonn OmniRoute as a bpóca féin — coinníonn gach ranníocaíocht an tionscadal saor in aisce, neamhspleách agus ag dul chun cinn.
 
 <table>
   <tr>
-    <td align="center" width="160">
-      <a href="https://github.com/drewbitt">
-        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
-        <b>Andrew</b>
-      </a><br/>
-      <sub>💛 Urraitheoir míosúil gníomhach</sub>
-    </td>
     <td align="center" width="160">
       <a href="https://github.com/psylligent">
         <img src="https://github.com/psylligent.png?size=140" width="72" style="border-radius:50%" alt="Vlad I"/><br/>
         <b>Vlad I</b>
       </a><br/>
-      <sub>💛 Urraitheoir míosúil gníomhach</sub>
+      <sub>💛 Urraitheoir gníomhach míosúil</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png?size=140" width="72" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>💛 Urraitheoir míosúil gníomhach</sub>
+      <sub>💛 Urraitheoir gníomhach míosúil</sub>
     </td>
+    <td align="center" width="160">
+      <a href="https://github.com/lak-is-law">
+        <img src="https://github.com/lak-is-law.png?size=140" width="72" style="border-radius:50%" alt="Lakshya Agarwal"/><br/>
+        <b>Lakshya Agarwal</b>
+      </a><br/>
+      <sub>💛 Urraitheoir gníomhach aonuaire</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/rafacpti23">
+        <img src="https://github.com/rafacpti23.png?size=140" width="72" style="border-radius:50%" alt="Rafa Martins"/><br/>
+        <b>Rafa Martins</b>
+      </a><br/>
+      <sub>💛 Urraitheoir gníomhach aonuaire</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/drewbitt">
+        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
+        <b>Andrew</b>
+      </a><br/>
+      <sub>💛 Tacadóir míosúil roimhe seo</sub>
+    </td>
+  </tr>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/Guilsc">
         <img src="https://github.com/Guilsc.png?size=140" width="72" style="border-radius:50%" alt="Guilherme Costa"/><br/>
         <b>Guilherme Costa</b>
       </a><br/>
-      <sub>💛 Urraitheoir aonuaire gníomhach</sub>
+      <sub>💛 Tacadóir aonuaire roimhe seo</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/TheVingance">
         <img src="https://github.com/TheVingance.png?size=140" width="72" style="border-radius:50%" alt="Henrique Triches Iurkiv"/><br/>
         <b>Henrique Iurkiv</b>
       </a><br/>
-      <sub>💛 Urraitheoir aonuaire gníomhach</sub>
+      <sub>💛 Tacadóir aonuaire roimhe seo</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/somesh-ghaturle">
         <img src="https://github.com/somesh-ghaturle.png?size=140" width="72" style="border-radius:50%" alt="Somesh Ghaturle"/><br/>
         <b>Somesh Ghaturle</b>
       </a><br/>
-      <sub>💛 Urraitheoir aonuaire gníomhach</sub>
+      <sub>💛 Tacadóir aonuaire roimhe seo</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="160">
       <a href="https://github.com/Kolonie-AI">
         <img src="https://github.com/Kolonie-AI.png?size=140" width="72" style="border-radius:50%" alt="Kolonie AI"/><br/>
@@ -1627,6 +2058,11 @@ Buíochas ó chroí leis na daoine a mhaoiníonn OmniRoute as a bpóca féin —
       </a><br/>
       <sub>💛 Tacadóir aonuaire roimhe seo</sub>
     </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/PixmaNts">
         <img src="https://github.com/PixmaNts.png?size=140" width="72" style="border-radius:50%" alt="Pixma"/><br/>
@@ -1653,9 +2089,9 @@ Buíochas ó chroí leis na daoine a mhaoiníonn OmniRoute as a bpóca féin —
 
 <sub>… agus daoine eile ar fearr leo fanacht príobháideach 💛</sub>
 
-<sub>Athfhíoraíodh Urraitheoirí poiblí GitHub an 2026-10-18 trí GitHub Sponsors GraphQL API: 11 urraíocht phoiblí (6 ghníomhacha, 5 roimhe seo) as 14 san iomlán. Is é stádas <code>isActive</code> GitHub a chinneann na lipéid ghníomhacha thuas; tugtar buíochas i gcónaí do thacadóirí poiblí aonuaire roimhe seo, agus fanann urraitheoirí príobháideacha gan ainm. Ní liostaítear síntiúis trí Ko-fi, Buy Me a Coffee, Liberapay, PIX ná criptea-airgeadra toisc nach bhfuil aon taifead poiblí urraitheora acu.</sub>
+<sub>Rinneadh athbhailíochtú ar Urraitheoirí Poiblí GitHub an 2026-11-17 tríd an GitHub Sponsors GraphQL API: 13 urraíocht phoiblí (4 ghníomhach, 9 roimhe seo) as 17 san iomlán. Is é stádas <code>isActive</code> GitHub a chinneann na lipéid ghníomhacha thuas; tugtar buíochas fós do thacadóirí poiblí aonuaire ón am atá thart, agus fanann urraitheoirí príobháideacha gan ainm. Níl síntiúis Ko-fi, Buy Me a Coffee, Liberapay, PIX ná criptea-airgeadra liostaithe toisc nach bhfuil aon taifead urraitheora poiblí acu.</sub>
 
-<b><a href="https://github.com/sponsors/diegosouzapw">💖 Bí i d’urraitheoir →</a></b> — coimeádann gach dollar OmniRoute saor in aisce agus neamhspleách.
+<b><a href="https://github.com/sponsors/diegosouzapw">💖 Bí i d’urraitheoir →</a></b> — coinníonn gach dollar OmniRoute saor in aisce agus neamhspleách.
 
 </div>
 
@@ -1663,21 +2099,21 @@ Buíochas ó chroí leis na daoine a mhaoiníonn OmniRoute as a bpóca féin —
 
 <div align="center">
 
-## 👥 1,000+ Rannpháirtithe
+## 1,200+ Rannpháirtí
 
 </div>
 
-[![Contributors](https://contrib.rocks/image?repo=diegosouzapw/OmniRoute&max=1074&columns=20&anon=1)](https://github.com/diegosouzapw/OmniRoute/graphs/contributors)
+[![Rannpháirtithe](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
-<sub>Iniúchadh déanta an 2026-11-02 ar an leid bheo <code>release/v3.8.53</code> <code>1c7135e0fb</code> (7,972 coimit): <b>1,074 aitheantas daonna normalaithe Git</b> — tá 759 le feiceáil mar údair choimit (an cothaitheoir san áireamh) agus níl 315 eile le feiceáil ach i dtrailéirí sainráite <code>Co-authored-by</code>. Cuirtear <code>.mailmap</code> i bhfeidhm sa daonáireamh, cuirtear seoltaí ríomhphoist i gcomparáid gan idirdhealú idir cásanna, ceanglaítear seoltaí uimhriúla agus simplí GitHub noreply ach amháin nuair a ionchódaíonn siad an láimhseáil chéanna, fágtar 29 aitheantas róbó, gníomhaire, seirbhíse agus ionadchoinneálaí ar lár, agus ní dhéantar gnáthsheoltaí ríomhphoist a chumasc díreach toisc go bhfuil a n-ainmneacha taispeána mar an gcéanna. D’fhoilsigh iniúchadh 2026-08-24 639; tugann an modh seo, nuair a reáchtáiltear arís é ar bhunús an iniúchta sin <code>ac02c5b42f</code>, 619, mar sin is ó rannpháirtithe nua a thagann an méadú, ní ó mhodh níos scaoilte.</sub>
+<sub>Iniúchadh déanta an 2026-11-17 ag an gcoimit <code>release/v3.8.54</code> <code>a9539085bd</code> (13,520 coimit, stair iomlán): <b>1,317 aitheantas Git daonna normalaithe</b> — feictear 943 díobh mar údair choimit (an cothaitheoir san áireamh) agus 374 díobh sna leantóirí follasacha <code>Co-authored-by</code> amháin. Cuireann an daonáireamh <code>.mailmap</code> i bhfeidhm, déanann sé comparáid idir seoltaí ríomhphoist gan aird ar chás na litreacha, ceanglaíonn sé seoltaí uimhriúla agus simplí GitHub noreply amháin nuair a ionchódaíonn siad an láimhseálaí céanna, fágann sé 138 aitheantas róbait/gníomhaire/seirbhíse/áitsealbhóra agus luachanna leantóra nach seoltaí ríomhphoist iad as an áireamh, agus ní chumascann sé gnáthsheoltaí ríomhphoist díreach toisc go bhfuil a n-ainmneacha taispeána ar aon dul. Tomhaiseadh an figiúr roimhe seo (1,074 ag <code>1c7135e0fb</code>) ar stair nach raibh inti ach 7,972 de 12,041 coimit an choimit sin; tugann an modh seo, nuair a athrithtear é ar stair iomlán <code>1c7135e0fb</code>, 1,235, mar sin is ó rannpháirtithe nua a thagann an méadú ó shin, seachas ó mhodh níos scaoilte. Tarraingítear an íomhá thuas ó API Rannpháirtithe GitHub (944 aitheantas) agus taispeánann sí níos lú aghaidheanna ná daonáireamh Git.</sub>
 
 ### Conas Rannchuidiú
 
 1. Déan forc den stór
-2. Déan brainse ón leid ghníomhach `release/vX.Y.Z` (ní ó `main`) — féach [Samhail Brainseála agus Eisiúna](docs/ops/BRANCHING_MODEL.md)
+2. Cruthaigh brainse ó bharr **gníomhach** `release/vX.Y.Z` (seachas `main`) — féach [Samhail Bhrainseála & Eisiúna](docs/ops/BRANCHING_MODEL.md)
 3. Cruthaigh do bhrainse gné (`git checkout -b feat/amazing-feature`)
-4. Déan coimit ar do chuid athruithe (`git commit -m 'feat: add amazing feature'`)
-5. Brúigh chuig an mbrainse (`git push origin feat/amazing-feature`)
+4. Déan coiméad de do chuid athruithe (`git commit -m 'feat: add amazing feature'`)
+5. Brúigh chuig an mbrainse é (`git push origin feat/amazing-feature`)
 6. Oscail Iarratas Tarraingthe le **base = an brainse `release/vX.Y.Z` sin**
 
 Féach [CONTRIBUTING.md](CONTRIBUTING.md) le haghaidh treoirlínte mionsonraithe.
@@ -1685,7 +2121,7 @@ Féach [CONTRIBUTING.md](CONTRIBUTING.md) le haghaidh treoirlínte mionsonraithe
 ### Leagan Nua a Eisiúint
 
 ```bash
-# Cruthaigh eisiúint — tarlaíonn npm publish go huathoibríoch
+# Cruthaigh eisiúint — déantar npm publish go huathoibríoch
 VERSION=x.y.z
 gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 ```
@@ -1694,21 +2130,23 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <div align="center">
 
-## 📊 Réaltaí
+## Réaltaí
 
-<a href="https://www.star-history.com/?repos=diegosouzapw%2FOmniRoute&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=cheaper-inference%2FOmniRoute&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&theme=dark&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <img alt="Cairt Stair na Réaltaí" src="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
+   <img alt="Cairt Stair na Réaltaí" src="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
  </picture>
 </a>
+
+</div>
 
 <br/>
 
 <div align="center">
 
-## 🌍 StarMapper
+## StarMapper
 
 <a href="https://starmapper.bruniaux.com/diegosouzapw/omniroute">
   <picture>
@@ -1721,118 +2159,114 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
-<div align="center">
+## Buíochas
 
-## 🙏 Admhálacha
+Seasann OmniRoute ar ghuaillí fathach. Cuireadh tús leis mar fhorc de **[9router](https://github.com/decolua/9router)** agus mar phort TypeScript den tionscadal Go **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — agus as sin amach, ba thionscadal foinse oscailte a tháinig ann ar dtús a spreag gach fochóras thíos. Mhúnlaigh gach ceann acu píosa nithiúil de OmniRoute. Seo ár mbuíochas leo go léir. 🙏
 
-</div>
+> ⭐ fíoraíodh na comhaireamh réaltaí ó API REST GitHub an 16 Samhain, 2026 — téigh agus tabhair réalta do na tionscadail seo. Is léargas cruinn dátaithe iad na comhaireamh agus athróidh siad go nádúrtha. D’fhill GrokBridge HTTP 404 an dáta sin; coimeádtar a lua.
 
-Seasann OmniRoute ar ghuaillí fathach. Thosaigh sé mar fhorc de **[9router](https://github.com/decolua/9router)** agus mar phort TypeScript den tionscadal Go **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — agus uaidh sin amach, ba é tionscadal foinse oscailte a bhí ann romhainn a spreag gach fochóras thíos. Mhúnlaigh gach ceann acu cuid nithiúil de OmniRoute. Seo ár mbuíochas leo go léir. 🙏
-
-> ⭐ Fíoraíodh líon na réaltaí ó API REST GitHub an 3 Samhain 2026 — téigh agus tabhair réalta do na tionscadail seo. Is seat cruinn dátaithe iad na huimhreacha agus athróidh siad go nádúrtha.
-
-### 🧬 Línse & geata
+### Líneáil & geata
 
 <table>
   <tr><th align="left">Tionscadal</th><th align="center">⭐</th><th align="left">An chaoi ar spreag sé OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">31,861</td><td>An tionscadal bunaidh ar a bhfuil an forcsheasamh seo tógtha — leathnaíodh anseo é le APIanna ilmhódacha agus athscríobh iomlán TypeScript.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">57,329</td><td>An cur i bhfeidhm Go a spreag an port JavaScript / TypeScript seo.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">62,580</td><td>An geata AI a sholáthraíonn a thacar sonraí poiblí praghsála don sioncronú rianaithe costais againn, agus ar chuir a mhúnla normalaithe soláthraithe bonn eolais faoinár ródú.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,435</td><td>Cód MIT oiriúnaithe sa droichead vendored ChatGPT Web → Codex Responses, lena n-áirítear oiriúnaitheoirí seisiúin bhrabhsálaí, frámaithe freagartha, úsáide agus cuardaigh ghréasáin.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">65,966</td><td>Patrúin a portáladh isteach in aisghabháil srutha, ailiasanna gan smaoineamh, cuardach gréasáin cúltaca, teorainneacha fuinneoige sleamhnáin, athscriosadh logaí agus sreafaí lainseála níos daingne.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">347</td><td>Patrúin roghnúcháin uirlise, srianta aschuir agus tiomantais uirlise Cursor Composer curtha in oiriúint don fheidhmitheoir dúchasach Cursor.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">561</td><td>Patrúin logála isteach úr agus rothlaithe comharthaí athnuachana portálta isteach in athfhíordheimhniú OAuth Codex.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">562</td><td>Rinneadh réamhshocruithe claochlaithe atá comhoiriúnach le Claude Code agus iompar ceanntásca billeála a ghinearálú isteach i ndroichead OmniRoute atá tiomáinte ag cumraíocht.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>Cuireadh a mhapálacha samhlacha Grok, a ghineadóir Statsig fake-TypeError, a réamhshocruithe iarratais agus gléis, agus a phróiseálaí freagartha NDJSON in oiriúint go hábhartha d’fheidhmitheoir Grok Web de chuid OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">707</td><td>An phríomhfhoinse chóid thrasdultach taobh thiar de grok2api-merged; coimeádtar a fheidhmithe samhla, ceanntáisc, pálasta, Statsig agus próiseálaí i línse Grok Web.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,874</td><td>An bhunfhoinse MIT do réamhshocruithe pálasta agus gléis Grok, don ghineadóir Statsig, agus don phróiseálaí <code>result.response</code> a tugadh ar aghaidh trí TQZHR agus grok2api-merged.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Foinse thrasdultach a dtugann grok2api-merged creidiúint di as a shraith linnte seachfhreastalaí; coimeádann OmniRoute an fógra línse sin, ach ní mhaíonn sé go bhfuil port linnte seachfhreastalaí ann ina fheidhmitheoir teoranta Grok Web.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">52</td><td>Chuir a sheachfhreastalaí Grok fíordheimhnithe le fianáin agus a phatrún sruthaithe <code>result.response.token</code> bonn eolais faoi iompar Grok Web de chuid OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">5</td><td>Rinneadh comhairliúchán le cur i bhfeidhm bunaidh Grok Web maidir le dearadh a réamhsrutha HTTP/brabhsálaí; eascraíonn a chonair dhíreach HTTP ó GrokProxy, mar sin ní mhaítear aon phort neamhspleách cóid.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">32,509</td><td>An tionscadal bunaidh ar a bhfuil an forc seo tógtha — leathnaithe anseo le APIanna ilmhódacha agus athscríobh iomlán TypeScript.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">58,717</td><td>An cur i bhfeidhm Go a spreag an port JavaScript / TypeScript seo.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">63,346</td><td>An geata AI a sholáthraíonn a thacar sonraí praghsála poiblí dár sioncronú rianaithe costais, agus ar chuir a mhúnla normalaithe soláthraithe eolas faoinár ródú.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,747</td><td>Foinse MIT oiriúnaithe sa droichead díoltóra ChatGPT Web → Codex Responses, lena n-áirítear oiriúnaitheoirí seisiúin bhrabhsálaí, frámaithe freagartha, úsáide agus cuardaigh ghréasáin.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">70,769</td><td>Patrúin a cuireadh i bhfeidhm i dtéarnamh srutha, ailiasanna gan smaoineamh, cuardach gréasáin cúltaca, teorainneacha fuinneoige sleamhnáin, ceilt logaí agus sreafaí lainseála níos daingne.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">350</td><td>Patrúin rogha uirlise, srianta aschuir agus tiomantais uirlise Cursor Composer oiriúnaithe sa fhorghníomhaitheoir dúchais Cursor.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">565</td><td>Patrúin logála isteach úr agus rothlaithe comharthaí athnuachana curtha i bhfeidhm in athfhíordheimhniú OAuth Codex.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">563</td><td>Réamhshocruithe claochlaithe atá comhoiriúnach le Claude Code agus iompar ceanntásca billeála ginearálaithe i ndroichead OmniRoute atá tiomáinte ag chumraíocht.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>Cuireadh a mhapálacha samhlacha Grok, a ghineadóir Statsig bréagach-TypeError, a réamhshocruithe iarratais agus gléis, agus a phróiseálaí freagartha NDJSON in oiriúint go hábhartha i bhforghníomhaitheoir Grok Web de chuid OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">703</td><td>An phríomhfhoinse chóid thrasithigh taobh thiar de grok2api-merged; coimeádtar a chur i bhfeidhm samhla, ceanntásca, pálasta, Statsig agus próiseálaí i líneáil Grok Web.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,902</td><td>An bhunfhoinse MIT do réamhshocruithe pálasta agus gléis Grok, don ghineadóir Statsig, agus don phróiseálaí <code>result.response</code> a tugadh ar aghaidh trí TQZHR agus grok2api-merged.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Foinse thrasach a dtugann grok2api-merged creidiúint di as a chiseal linn-seachfhreastalaí; coimeádann OmniRoute an fógra líneála sin ach ní mhaíonn sé port linn-seachfhreastalaí i bhforghníomhaitheoir teoranta Grok Web.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">53</td><td>Chuir a sheachfhreastalaí Grok fíordheimhnithe le fianáin agus patrún sruthaithe <code>result.response.token</code> eolas faoi iompar Grok Web de chuid OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>Rinneadh comhairliúchán lena dhearadh HTTP/brabhsálaí réamhtheachtach don bhunfheidhmiú Grok Web; díorthaítear a chosán HTTP díreach ó GrokProxy, mar sin ní mhaítear aon phort cód neamhspleách.</td></tr>
 </table>
 
-### 🗜️ Comhbhrú comhthéacs & comharthaí — innill
+### Comhthéacs & comhbhrú comharthaí — innill
 
 <table>
   <tr><th align="left">Tionscadal</th><th align="center">⭐</th><th align="left">An chaoi ar spreag sé OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">116,957</td><td>Tionscadal víreasach “why use many token when few token do trick” — cumhachtaíonn a fhealsúnacht chainte uaimh ár mód comhbhrúite chaighdeánach agus os cionn 30 riail líonta/comhdhlúthaithe.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">85,350</td><td>Comhbhrú aschuir orduithe ardfheidhmíochta — spreag sé ár n-inneall RTK, DSL scagaire JSON, aisghabháil aschuir amh agus an píblíne cruachta RTK → Caveman.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">78,672</td><td>Comhbhrú comhthéacs inchúlaithe (SmartCrusher) — spreag sé ár n-inneall <code>headroom</code> agus patrún marcóra aisghabhála <code>ccr</code>.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,797</td><td>Taighde ar chomhbhrú leideanna (LLMLingua / LLMLingua-2) — spreag sé ár n-inneall <code>llmlingua</code> asincrónach, sábháilte do chód agus a osclaíonn ar theip.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">120,680</td><td>An tionscadal víreasach “cén fáth a n-úsáidfí go leor tóicíní nuair is leor cúpla tóicín chun an cleas a dhéanamh” — cuireann a fhealsúnacht chainte uaimh-bhíogaí cumhacht ar fáil dár mód comhbhrúite caighdeánach agus do bhreis is 30 riail líonta/comhdhlúthaithe.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">86,744</td><td>Comhbhrú ardfheidhmíochta d’aschur orduithe — spreag sé ár n-inneall RTK, ár DSL scagaire JSON, aisghabháil amh-aschuir agus an píblíne cruachta RTK → Caveman.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">79,813</td><td>Comhbhrú inchúlaithe comhthéacs (SmartCrusher) — spreag sé ár n-inneall <code>headroom</code> agus patrún marcóra aisghabhála <code>ccr</code>.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,823</td><td>Taighde ar chomhbhrú prasanna (LLMLingua / LLMLingua-2) — spreag sé ár n-inneall asincrónach, sábháilte ó thaobh cóid de agus a osclaíonn ar theip, <code>llmlingua</code>.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/atjsh/llmlingua-2-js">llmlingua-2-js</a></b></td><td align="center">33</td><td>An port JS/ONNX (MobileBERT / XLM-RoBERTa) a úsáidtear mar inneall cúil snáithe oibre dár n-inneall LLMLingua.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">50</td><td>Comhbhrú comharthaí PT-BR — cumhachtaíonn sé ár bpacáiste teanga pt-BR: laghdú ar phléonasmaí agus baint líontóirí arna mionchoigeartú do ghramadach na Portaingéilise Brasaíle.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">182,929</td><td>Scil YAGNI an “fhorbróra sinsearaigh leisciúil” a chuaigh víreasach — spreag sí ár Stíl Aschuir <b>less-code</b>: treoir don athrú is lú a oibríonn, a laghdaíonn an cód _ginte_ (an comhpháirt aschuir de phrós gonta Caveman).</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">59,838</td><td>Cuireadh a stíl freagartha atá dírithe ar ghníomh agus oiriúnach do ADHD in oiriúint do stíl aschuir achomair OmniRoute i gcúig theanga.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">51</td><td>Comhbhrú tóicíní PT-BR — cuireann sé cumhacht ar fáil dár bpacáiste teanga pt-BR: laghdú ar phléonasmaí agus baint líontóirí arna oiriúnú do ghramadach na Portaingéilise Brasaíle.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>An scil YAGNI-chódóra víreasach “forbróir sinsearach leisciúil” — spreag sí ár Stíl Aschuir <b>less-code</b>: stiúradh leis an athrú is lú a oibríonn, rud a ghearrann an cód _ginte_ (an comhchéile ar ais-aschur do phrós gonta Caveman).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Cuireadh a stíl freagartha a chuireann gníomhartha chun tosaigh agus atá cairdiúil do ADHD in oiriúint do stíl aschuir ghonta OmniRoute i gcúig theanga.</td></tr>
 </table>
 
-### 🧩 Formáidí dlútha, taighde ar chomharthaí agus uirlisí atá feasach ar chód
+### Formáidí dlútha, taighde ar thóicíní & uirlisí atá feasach ar chód
 
 <table>
   <tr><th align="left">Tionscadal</th><th align="center">⭐</th><th align="left">An chaoi ar spreag sé OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,602</td><td>Token-Oriented Object Notation — mhúnla a cholúnach, le ceanntásc agus sraitheanna, ár gcéim chomhbhrúite tháblaigh.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">61</td><td>Chuir a fhormáid dhlúth ghraif agus a dhearadh próifíl chineálach eolas ar fáil do chomhbhrú táblaí OmniRoute agus d’fhormáid chódóra Headroom.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">4</td><td>An cur i bhfeidhm MIT TypeScript a cuireadh isteach go díreach agus a leathnaíodh mar chódóir próifíle chineálaigh Headroom.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">566</td><td>Taisce Brotli/SQLite + deilte comhthéacs in aghaidh an tseisiúin — spreag sé ár n-inneall <code>session-dedup</code>.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,203</td><td>Comhbhrú aschuir Bash + próifílí MCP — spreag sé ár smacht ar scor an chomhbhrúite agus laghdú léiriú uirlisí MCP.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">162</td><td>Comhbhrú aschuir atá feasach ar ábhar agus in aghaidh an chineáil comhaid, le scor feasach ar theipeanna — dheimhnigh sé ár seoladh in aghaidh an chineáil agus ár scipeáil nuair nach mbaintear an gnóthachan íosta amach.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,853</td><td>“Aimsigh na comharthaí taibhsiúla” — chuir a phatrún seachfhoinsithe agus láimhseála in-aisghabhála eolas ar fáil dár smaointeoireacht maidir le seachfhoinsiú CCR.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">34</td><td>Treoirphlean seisiúin-ghraif + dedupliú línte tras-uaire a chuir eolas ar fáil do dhearadh ár session-dedup.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>JSON colúnach Rust + aisghabháil bunaithe ar ábhar + dedupliú trasna teachtaireachtaí — dheimhnigh sé dearadh ár n-inneall <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code> agus an t-athraitheas cobhsaí ó thaobh taisce de: tá an “fhoirm chomhbhrúite neamhspleách ar shuíomh”.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">140</td><td>Comhbhrú scéimre/tuairiscí uirlisí MCP — chuir sé eolas ar fáil dár laghdú ar chairdinéalacht léiriú uirlisí MCP.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">218</td><td>Rangú léarscáile stórtha ar nós Aider — chuir sé eolas ar fáil dár n-iniúchadh ar rangú léarscáile stórtha / aisghabhála.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>Laghdú dearbhaitheach ar aschur sliogáin thar MCP — dheimhnigh sé ár gcomhbhrú dearbhaitheach ar aschur bash.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,222</td><td>Foireann uirlisí API Tiomsaitheora TypeScript — spreag sé ár mbaint tuairimí bunaithe ar pharsálaí, a chaomhnaíonn literálacha teaghráin, teimpléid agus nathanna rialta.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,634</td><td>Token-Oriented Object Notation — mhúnla a cholúnach, le ceanntásc agus sraitheanna, ár gcéim chomhbhrúite tháblaigh.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">62</td><td>Chuir a fhormáid ghraif dhlúth agus a dhearadh próifíle cineálaí eolas ar fáil do chomhbhrú táblaí OmniRoute agus d’fhormáid chóideice Headroom.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">5</td><td>An cur chun feidhme TypeScript MIT a cuireadh isteach go díreach agus a leathnaíodh mar chóideic phróifíle chineálaí Headroom.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">585</td><td>Maolán Brotli/SQLite + deilt comhthéacs in aghaidh an tseisiúin — spreag sé ár n-inneall <code>session-dedup</code>.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,222</td><td>Comhbhrú aschuir Bash + próifílí MCP — spreag sé ár smacht ar scor ón gcomhbhrú agus laghdú ar mhaindéis uirlisí MCP.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">166</td><td>Comhbhrú aschuir atá feasach ar ábhar agus in aghaidh an chineáil comhaid, le scor feasach ar theip — dheimhnigh sé ár seoladh in aghaidh an chineáil agus ár scipeáil nuair nach mbaintear amach an gnóthachan íosta.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,998</td><td>“Aimsigh na tóicíní taibhsiúla” — chuir a phatrún díluchtaithe + láimhseála in-aisghabhála eolas ar fáil dár smaointeoireacht maidir le díluchtú CCR.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">35</td><td>Dréachtphlean seisiúin-ghraif + dí-údú línte tras-sealanna a chuir eolas ar fáil dár ndearadh session-dedup.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>JSON colúnach Rust + aisghabháil seolta bunaithe ar ábhar + dí-údú tras-theachtaireachtaí — dheimhnigh sé dearadh ár n-inneall <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code> agus an t-athraitheach cobhsaí don mhaolán “tá an fhoirm chomhbhrúite neamhspleách ar an suíomh”.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">143</td><td>Comhbhrú scéime/síntí uirlisí MCP — chuir sé eolas ar fáil dár laghdú ar chairdineáltacht mhaindéis uirlisí MCP.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">219</td><td>Rangú léarscáile stórtha ar nós Aider — chuir sé eolas ar fáil dár n-iniúchadh ar léarscáileanna stórtha / rangú aisghabhála.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>Laghdú dearbhaitheach ar aschur blaosc trí MCP — dheimhnigh sé ár gcomhbhrú dearbhaitheach ar aschur Bash.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Foireann uirlisí API tiomsaitheora TypeScript — spreag sé ár mbaint tráchtaireachtaí bunaithe ar pharsálaí, a chaomhnaíonn litrigh teaghráin, teimpléid agus slonn rialta.</td></tr>
 </table>
 
-### 🧠 Cuimhne agus RAG
+### Cuimhne & RAG
 
 <table>
   <tr><th align="left">Tionscadal</th><th align="center">⭐</th><th align="left">An chaoi ar spreag sé OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">68,294</td><td>Ciseal cuimhne uilíoch — mhúnlaigh a shamhail seachfhreastalaí mar theorainn scríofa/léite ár n-ailtireacht chuimhne.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,321</td><td>Gníomhairí stáit le cuimhne shraitheach — spreag sé ár samhail shraitheach Context Control & Recovery (CCR).</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,804</td><td>Tacsanomaíocht ProblemMap de 16 mhodh teipe athfhillteach RAG/LLM — an stór focal comhroinnte inár dtreoir fabhtcheartaithe.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">69,065</td><td>Ciseal cuimhne uilíoch — mhúnlaigh a shamhail seachfhreastalaí-mar-theorainn-scríofa/léite ailtireacht ár gcuimhne.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,463</td><td>Gníomhairí stáit le cuimhne shraitheach — spreag sé ár samhail shraitheach Context Control & Recovery (CCR).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>Tacsanomaíocht ProblemMap ina bhfuil 16 mhodh theipe athfhillteach RAG/LLM — an stór focal comhroinnte inár dtreoir fabhtcheartaithe.</td></tr>
 </table>
 
-### 🛰️ Iniúchadh tráchta, MITM agus seachfhreastalaí trédhearcach
+### Iniúchadh tráchta, MITM & seachfhreastalaí trédhearcach
 
 <table>
   <tr><th align="left">Tionscadal</th><th align="center">⭐</th><th align="left">An chaoi ar spreag sé OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">81</td><td>Chuir idircheapadh/anailís MITM ar thrácht idir cúntóirí códaithe ↔ LLM eolas ar fáil do riachtanais luatha Traffic Inspector. Tá ceithre mhodúl a díorthaíodh roimhe seo — cumasc SSE, normalú comhrá, mascadh rúin agus sláintíocht ceanntásca — curtha in ionad cur chun feidhme neamhspleách glan-seomra atá bunaithe ar chaighdeáin phrótacail phoiblí. Fanann an dá dhromchla pasáiste óstach (<code>passthrough.ts</code> agus <code>_internal/bypass.cjs</code>) ina gcur chun feidhme inmheánacha de chuid OmniRoute, a aicmítear go neamhspleách; níor athscríobhadh iad mar chuid den athsholáthar sin.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">6,978</td><td>Ródú trédhearcach seachfhreastalaí in aghaidh an phróisis — spreag sé ár ndíshuiteáil MITM atá sábháilte i gcás tuairteála, teorainneacha ama neamhghníomhaíochta soicéid, sannadh próiseas <code>/proc</code> agus gabháil TPROXY.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>Chuir idircheapadh/anailís MITM ar thrácht idir cúntóir códaithe agus LLM bonn eolais faoi riachtanais tosaigh an Traffic Inspector. Cuireadh neamhspleách agus i dtimpeallacht ghlan in ionad ceithre mhodúl a díorthaíodh roimhe seo — cumasc SSE, normalú comhrá, cumhdach rúin agus sláintíocht ceanntásca — bunaithe ar chaighdeáin phrótacail phoiblí. Fanann an dá dhromchla passthrough óstaigh (<code>passthrough.ts</code> agus <code>_internal/bypass.cjs</code>) ina gcur chun feidhme inmheánacha de chuid OmniRoute, rangaithe go neamhspleách; níor athscríobhadh iad mar chuid den ionadú sin.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Ródú seachfhreastalaí trédhearcach in aghaidh an phróisis — spreag sé ár múchadh MITM sábháilte i gcás tuairteála, amanna díomhaoin soicéid, sannadh próiseas <code>/proc</code> agus gabháil TPROXY.</td></tr>
 </table>
 
-### 📚 Sonraí samhlacha, inbhraiteacht agus comhéadan úsáideora
+### Sonraí samhlacha, inbhraiteacht & comhéadan úsáideora
 
 <table>
   <tr><th align="left">Tionscadal</th><th align="center">⭐</th><th align="left">An chaoi ar spreag sé OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,486</td><td>Bunachar sonraí oscailte de shonraíochtaí, phraghsáil agus chumais samhlacha AI — sioncronaithe go dúchasach inár gcatalóg samhlacha.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">38,874</td><td>An leabharlann ghraif nód-bhunaithe a chumhachtaíonn ár Compression Studio agus Combo/Routing Studio fíorama.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">44,349</td><td>Spreag léirshamhlú beo ghraf sreafa oibre LangGraph Studio amharc cascáide fíorama ár Studios.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">36,907</td><td>Mhúnlaigh a shamhail inbhraiteachta trace → span → generation ár n-eas uisce i Compression Studio.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,647</td><td>Inbhraiteacht mhogalra seirbhíse Istio — spreag sé ár suaitheantais scoradáin chiorcaid agus ár n-amharcanna ar imill earráide in Routing/Combo Studio.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,666</td><td>Lógónna branda AI/LLM a thaispeánann deilbhíní na soláthraithe ar fud ár ndeais.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,499</td><td>Soláthraíonn sé na bratacha SVG atá ceadúnaithe faoin MIT a úsáideann roghnóir teanga an README.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,657</td><td>Bunachar sonraí oscailte de shonraíochtaí, phraghsáil agus chumais samhlacha AI — sioncrónaithe go dúchasach lenár gcatalóg samhlacha.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">39,037</td><td>An leabharlann ghraif nód-bhunaithe a chumhachtaíonn ár Compression Studio agus Combo/Routing Studio fíor-ama.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">45,027</td><td>Spreag léirshamhlú beo ghraif sreafa oibre LangGraph Studio an radharc cascáide fíor-ama inár Studios.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">37,494</td><td>Mhúnlaigh a shamhail inbhraiteachta rian → span → giniúint eas ár Compression Studio.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,649</td><td>Inbhraiteacht mhogalra seirbhísí Istio — spreag sé ár suaitheantais scoradáin chiorcaid agus ár n-amharcléirithe d’imill earráide sa Routing/Combo Studio.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,705</td><td>Lógónna branda AI/LLM a rindreáil deilbhíní na soláthraithe ar fud ár ndeais.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Soláthraíonn sé na bratacha SVG faoi cheadúnas MIT a úsáideann roghnóir teanga an README.</td></tr>
 </table>
 
-### 🛡️ Slándáil
+### Slándáil
 
 <table>
   <tr><th align="left">Tionscadal</th><th align="center">⭐</th><th align="left">An chaoi ar spreag sé OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">723</td><td>Liosta coimeádta de leabharlanna atá slán de réir réamhshocraithe a threoraíonn ár roghanna slándála (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Liosta coimeádta de leabharlanna slána de réir réamhshocraithe a threoraíonn ár roghanna slándála (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
 
-### 🧭 Uirlisí comhlántacha
+### Uirlisí comhlántacha
 
 <table>
   <tr><th align="left">Tionscadal</th><th align="center">⭐</th><th align="left">An chaoi ar spreag sé OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,649</td><td>Spreag sé dí-dúbláil iarratas, cúltaca éigeandála ar chostas nialasach, straitéisí Auto-Combo inphlugáilte agus aicmiú intinne ilteangach.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">32,785</td><td>Chuir a athmapáil samhlacha a thuigeann cuntais, a bhailíochtú cosán inrite agus a iompar lipéad plean eolas ar fáil do runtime Antigravity de chuid OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>Spreag a fhormáid dhlúth comhaireamh síos athshocraithe cuóta an taispeáint chomhfhreagrach ar theorainn an tsoláthraí in OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">33,996</td><td>Spreag a chomhtháthuithe ACP braiteadh uathoibríoch OmniRoute ar ghníomhairí CLI suiteáilte.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">22,955</td><td>D’aithin sé dromchla cuóta Grok Build; rinne OmniRoute formáid bheo na sreinge a fhíorú agus a cheartú go neamhspleách ina dhiaidh sin.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,666</td><td>Spreag sé dí-umarlú iarratas, cúltaca éigeandála ar chostas nialasach, straitéisí inphlugáilte Auto-Combo agus rangú intinne ilteangach.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">33,173</td><td>Chuir a athmhapáil samhlacha atá feasach ar chuntais, a bhailíochtú cosán inrite agus a iompar maidir le lipéid phleananna bonn eolais faoi runtime Antigravity de chuid OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>Spreag a fhormáid dhlúth chomhaireamh síos athshocraithe cuóta an taispeáint chomhfhreagrach de theorainn an tsoláthraí in OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">34,320</td><td>Spreag a chomhtháthuithe ACP braite uathoibríoch OmniRoute ar ghníomhairí CLI suiteáilte.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>D’aithin sé dromchla cuóta Grok Build; dheimhnigh agus cheartaigh OmniRoute formáid na sreinge beo go neamhspleách ina dhiaidh sin.</td></tr>
 </table>
 
-## 📄 Ceadúnas
+## Ceadúnas
 
 Ceadúnas MIT - féach ar [LICENSE](LICENSE) le haghaidh sonraí.
 
@@ -1840,9 +2274,9 @@ Ceadúnas MIT - féach ar [LICENSE](LICENSE) le haghaidh sonraí.
 
 <div align="center">
 
-**[⬆ Ar ais go dtí an barr](#-omniroute)** · Tógtha le ❤️ don phobal AI foinse oscailte.
+**[⬆ Ar ais go dtí an barr](#omniroute--the-free-ai-gateway)** · Tógtha le ❤️ don phobal AI foinse oscailte.
 
-<sub>Cruthaithe ag <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · Ceadúnas MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Cruthaithe ag <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Ceadúnas MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Tá GitHub Discussions cumasaithe le haghaidh Ceisteanna agus Freagraí an phobail -->

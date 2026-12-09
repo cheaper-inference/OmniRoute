@@ -104,7 +104,12 @@ function useImportPreview({ connectionId, provider, onClose, onModelsChanged, t 
     } finally {
       if (imported.size > 0) {
         setModels((previous) => previous.filter((model) => !imported.has(model.id)));
-        onModelsChanged?.();
+        void (async () => onModelsChanged?.())().catch((cause: unknown) => {
+          console.error(
+            "Failed to refresh imported models",
+            cause instanceof Error ? cause.name : "UnknownError"
+          );
+        });
       }
       setAction(null);
     }

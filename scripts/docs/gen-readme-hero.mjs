@@ -8,7 +8,7 @@
 // outlining step shapes (scripts/docs/readme-outline.mjs). Numbers stay in
 // <text> nodes because scripts/check/check-docs-counts-sync.mjs reads them from the raw file.
 // The derived stats come from the facts snapshot through ./readmeFacts.mjs.
-// The starred total is drawn in the stats grid, with its definition in the card footer.
+// The starred total is drawn in the stats grid, with its definition below the stats card.
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { outlineSvg } from "./readme-outline.mjs";
@@ -50,17 +50,16 @@ export const HERO_COPY = {
 
 export async function renderReadmeHero() {
   const C = HERO_COPY;
-  // Six stats in two columns, with the full-width footnote inside the card.
-  const cardX = 744;
+  // Six stats in two columns, with the footnote aligned to the left footer baseline.
+  const cardX = 760;
   const cardY = 96;
-  const cardW = 396;
+  const cardW = 380;
   const cardH = 356;
-  const noteX = cardX + 24;
-  const noteMax = cardW - 40;
-  const noteWidth = roleWidth("lbl", C.tokenNote[0]);
-  if (noteWidth > noteMax) {
+  const footerY = 490;
+  const noteWidth = roleWidth("foot", C.tokenNote[0]);
+  if (noteWidth > cardW) {
     throw new Error(
-      `readme-hero: the free-token footnote is ${Math.ceil(noteWidth)} px wide and exceeds the ${noteMax} px available in the card`
+      `readme-hero: the free-token footnote is ${Math.ceil(noteWidth)} px wide and exceeds the ${cardW} px available below the stats card`
     );
   }
   const stats = [];
@@ -68,7 +67,11 @@ export async function renderReadmeHero() {
     const col = (i / 2) % 2;
     const row = Math.floor(i / 4);
     const x = cardX + 32 + col * 180;
-    const y = cardY + 64 + row * 84;
+    const y = cardY + 72 + row * 104;
+    const maxWidth = col === 0 ? 180 - 16 : cardX + cardW - x - 20;
+    if (roleWidth("num", C.stats[i]) > maxWidth || roleWidth("lbl", C.stats[i + 1]) > maxWidth) {
+      throw new Error(`readme-hero: stat "${C.stats[i + 1]}" exceeds its ${maxWidth} px column`);
+    }
     stats.push(
       `  <text x="${x}" y="${y}" class="num">${esc(C.stats[i])}</text>\n` +
         `  <text x="${x}" y="${y + 24}" class="lbl">${esc(C.stats[i + 1])}</text>`
@@ -79,7 +82,7 @@ export async function renderReadmeHero() {
     svgOpen({
       viewBox: "0 0 1200 548",
       title: `OmniRoute — Never stop coding. Every AI tool to ${RF.providers} providers, ${RF.hasFreeLabel} with a free offer, through one endpoint. ${TOKEN_DESCRIPTION}`,
-      desc: `Hero card in the Cheaper Inference UI Kit style: Switzer drawn as outlines, IBM Plex Mono for the install command. Claims: ${RF.providers} AI providers, ${RF.hasFreeLabel} providers with a free offer, 15–95% token savings, ${RF.routingStrategies} routing strategies, $0 to start. ${TOKEN_DESCRIPTION} Light and dark follow the viewer's color scheme.`,
+      desc: `Hero card in the Cheaper Inference UI Kit style: Inter drawn as outlines, IBM Plex Mono for the install command. Claims: ${RF.providers} AI providers, ${RF.hasFreeLabel} providers with a free offer, 15–95% token savings, ${RF.routingStrategies} routing strategies, $0 to start. ${TOKEN_DESCRIPTION} Light and dark follow the viewer's color scheme.`,
     }) +
       gridDefs("heroGrid") +
       `  <rect class="bg" x="0" y="0" width="1200" height="548"/>\n` +
@@ -94,12 +97,11 @@ export async function renderReadmeHero() {
       `  <text x="60" y="350" class="body">${esc(C.tools[0])}</text>\n` +
       `  <rect x="60" y="392" width="262" height="44" rx="8" class="accent"/>\n` +
       `  <text x="80" y="420" class="cmd">${esc(C.cmd[0])}</text>\n` +
-      `  <text x="60" y="490" class="foot">${esc(C.foot[0])}</text>\n` +
+      `  <text x="60" y="${footerY}" class="foot">${esc(C.foot[0])}</text>\n` +
       `  <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" rx="12" class="surface" stroke-width="1"/>\n` +
       `  <rect x="${cardX}" y="${cardY}" width="6" height="${cardH}" rx="3" class="accent"/>\n` +
       stats.join("\n") +
-      `\n  <line x1="${noteX}" y1="384" x2="${noteX + noteMax}" y2="384" class="rule" stroke-width="1"/>\n` +
-      `  <text x="${noteX}" y="412" class="lbl">${esc(C.tokenNote[0])}</text>\n` +
+      `\n  <text x="${cardX}" y="${footerY}" class="foot">${esc(C.tokenNote[0])}</text>\n` +
       "</svg>\n"
   );
 }

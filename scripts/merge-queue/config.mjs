@@ -56,28 +56,66 @@ const OPTIONAL_CONFIG_KEYS = [
   "flakyReruns",
   "deterministicChecks",
   "confirmedRetryChecks",
+  "confirmedRetryProof",
   "prChecksRequired",
   "lanes",
   "voice",
   "parkedLabel",
   "protectedSurfaceFromBase",
+  "landingProtectedCheck",
   "reuse",
   "dependsOn",
   "parallel",
   "snapshotConcurrency",
   "inFlightSnapshot",
+  "localConflictCheck",
+  "preflight",
+  "approvalClasses",
 ];
 /** Keys of `reuse` (validation reuse, tick reuseValidation): both required when it is present. */
 const REUSE_KEYS = ["enabled", "maxAgeMinutes"];
+const APPROVAL_CLASS_KEYS = ["enabled", "classes", "maxPerRun"];
 /** Longest age of a green verdict that `reuse.maxAgeMinutes` accepts: one day. */
 export const REUSE_MAX_AGE_LIMIT_MINUTES = 24 * 60;
+/**
+ * Keys of the optional `preflight` block (the pre-admission, preflight.mjs): only `enabled` is
+ * required when it is present, the others have the defaults of PREFLIGHT_DEFAULTS.
+ */
+const PREFLIGHT_KEYS = ["enabled", "checks", "maxAgeMinutes", "maxPendingMinutes", "concurrency"];
+/**
+ * `preflight.enabled`: off; "shadow" (the runs happen and are recorded, no eligibility changes);
+ * or on.
+ */
+export const PREFLIGHT_ENABLED = Object.freeze([false, "shadow", true]);
+/**
+ * Most preflight runs at once that `preflight.concurrency` accepts: below
+ * contracts.ABANDONED_LIMIT (20), so the runs of a tick that abandons every one are all cancelled.
+ */
+export const PREFLIGHT_CONCURRENCY_MAX = 16;
+/** Longest wait for a verdict that `preflight.maxPendingMinutes` accepts: four hours. */
+const PREFLIGHT_MAX_PENDING_LIMIT_MINUTES = 240;
+/** What the keys of `preflight` other than `enabled` are when the block leaves them out. */
+export const PREFLIGHT_DEFAULTS = Object.freeze({
+  checks: Object.freeze(["Lint", "Candidate Pre-flight (static)"]),
+  maxAgeMinutes: 60,
+  maxPendingMinutes: 30,
+  concurrency: 4,
+});
 const DEFAULT_VOICE = "app";
 /** Label keys of `lanes` (both required when `lanes` is present). */
 const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
 /** Optional key of `lanes`: the most hotfix batches in a row (left out: no cap). */
 const LANE_CAP_KEY = "maxConsecutive";
 /** Keys of the optional `parallel` block (left out: one candidate in flight, serial halves). */
-const PARALLEL_KEYS = ["prefixes", "stacked", "secondSignal", "elimination", "suspectFirst"];
+const PARALLEL_KEYS = [
+  "prefixes",
+  "stacked",
+  "secondSignal",
+  "elimination",
+  "suspectFirst",
+  "rootHint",
+  "stackReadMinutes",
+];
 /** Most candidates one chain of stacked batches holds (tick MAX_STACK_DEPTH). */
 const MAX_STACKED = 4;
 /** Most prefixes a parallel bisection round may hold (bisect.MAX_PARALLEL_PREFIXES). */
@@ -271,6 +309,11 @@ function validateLanes(raw, errors) {
  * @property {{enabled: boolean, maxAgeMinutes: number}} [reuse]  validation reuse (tick
  *   reuseValidation); absent or not enabled: off
  * @property {boolean} [dependsOn]  honour "Depends-On: #N" lines (depends-on.mjs); absent: off
+ * @property {{enabled: false|"shadow"|true, checks: string[], maxAgeMinutes: number,
+ *             maxPendingMinutes: number, concurrency: number}} [preflight]  the pre-admission
+ *   (preflight.mjs): one PR composed on the base tip and tested by the jobs of `checks` before
+ *   it may enter a batch; absent or `enabled: false`: off; "shadow": the runs are recorded and
+ *   no eligibility changes. The other keys carry their defaults (PREFLIGHT_DEFAULTS)
  * @property {string[]} advisoryChecks         check names whose failure is tolerated
  * @property {string[]} aggregateChecks        always() gate checks that fail whenever a job they
  *                                             need fails; ignored by classify next to other failures
@@ -291,6 +334,13 @@ function validateLanes(raw, errors) {
  *                                             of one whose log carries the verdict
  *                                             `confirmed` (every failed test failed twice) is
  *                                             classified like a deterministic one (M11)
+ * @property {boolean} [confirmedRetryProof]   optional, default false: such a confirmed failure
+ *                                             is also a proof like a deterministicChecks one: a
+ *                                             bisection's redProof (parallel.elimination), and a
+ *                                             candidate of one PR (not a lane batch) is dequeued
+ *                                             without the re-run of its failed jobs. Both runs
+ *                                             of the verdict shared one runner: a fault of that
+ *                                             runner can blame an innocent PR
  * @property {boolean} preferGreenPrChecks
  * @property {string} prGreenCheck             PR-level check preferred when selecting a batch
  * @property {string[]} prChecksRequired       optional, default []: PR-level checks that must be
@@ -301,6 +351,11 @@ function validateLanes(raw, errors) {
  *                                             the PR head (what landing changes) instead of the
  *                                             PR's file list; a diff GitHub cuts short or a
  *                                             failed read falls back to the file list
+ * @property {boolean} [landingProtectedCheck] optional, default false: right before a green
+ *                                             candidate lands, list what each PR merge commit
+ *                                             changes in it (land.landingChangedPaths) and keep
+ *                                             out a PR that changes a protectedPaths file without
+ *                                             protectedApprovalLabel bound to the tested head
  * @property {{hotfixLabel: string, baseRepairLabel: string, maxConsecutive?: number}|null} lanes
  *                                             optional, default null
  *                                             (no lanes): the label of each lane (eligibility
@@ -312,7 +367,7 @@ function validateLanes(raw, errors) {
  *                                             (state.laneStreak) a FIFO batch that can start goes
  *                                             before the next hotfix (tick startBatch); a base
  *                                             repair is neither held nor promoted
- * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean}} [parallel] optional, absent by default (= prefixes 1): how
+ * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean, rootHint?: false|"shadow"|true, stackReadMinutes?: number}} [parallel] optional, absent by default (= prefixes 1): how
  *                                             many cumulative prefixes of a known-red segment
  *                                             one bisection round tests at the same time (tick
  *                                             startRound), 1 to 4; 1 = serial halves.
@@ -325,12 +380,26 @@ function validateLanes(raw, errors) {
  *                                             is dequeued without a run (M6c).
  *                                             suspectFirst (optional, default false): a known-red
  *                                             range of 2-3 PRs tests the PRs the suspects do not
- *                                             name first (M6c)
+ *                                             name first (M6c).
+ *                                             stackReadMinutes (optional, default none): with
+ *                                             inFlightSnapshot "batch", a tick whose chain can
+ *                                             take one more link reads every labeled PR once
+ *                                             that many minutes passed since the last full
+ *                                             read (tick leanSnapshot), at least 1
  * @property {"shadow"|"live"} mode
+ * @property {{enabled: boolean, classes: ("L0"|"L1")[], maxPerRun: number}} [approvalClasses]
+ *                                             opt-in policy for CLI approve --class
  * @property {number} [snapshotConcurrency]    optional, default 4 (pool.mjs), at most 10: labeled
  *                                             PRs the tick reads at once (1 = one at a time)
  * @property {"full"|"batch"} [inFlightSnapshot] optional, default "full": with a candidate in
  *                                             flight, read every labeled PR or only the batch's
+ * @property {boolean} [localConflictCheck]   optional, default false: a conflict GitHub reports
+ *                                             (mergeable false / dirty) is confirmed with git
+ *                                             merge-tree of the base tip and the head before
+ *                                             the PR leaves the queue (tick confirmConflict), and
+ *                                             it never withdraws a PR of a composed candidate
+ *                                             (tick revalidate: the composition decides). Needs
+ *                                             landing.mode "merge-ff"
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues
  */
@@ -386,6 +455,107 @@ function validateReuse(raw, errors) {
   });
 }
 
+/** Optional CLI policy. An older engine must reject the unknown key, even when disabled. */
+function validateApprovalClasses(raw, errors) {
+  const block = raw.approvalClasses;
+  if (block === undefined) return;
+  if (!isRecord(block)) {
+    errors.push("approvalClasses: expected object");
+    return;
+  }
+  for (const key of Object.keys(block)) {
+    if (!APPROVAL_CLASS_KEYS.includes(key)) errors.push(`approvalClasses.${key}: unknown key`);
+  }
+  if (typeof block.enabled !== "boolean") errors.push("approvalClasses.enabled: expected boolean");
+  if (
+    !Array.isArray(block.classes) ||
+    block.classes.length === 0 ||
+    [...block.classes].some((tier) => tier !== "L0" && tier !== "L1")
+  ) {
+    errors.push("approvalClasses.classes: expected a non-empty list of L0 or L1");
+  }
+  positiveInt(block.maxPerRun, "approvalClasses.maxPerRun", errors, { max: 50 });
+}
+
+/**
+ * `preflight` (optional; left out or `enabled: false`: no pre-admission, a labeled PR is admitted
+ * as without it): {enabled, checks?, maxAgeMinutes?, maxPendingMinutes?, concurrency?}. Every
+ * problem goes to `errors`; returns the block with its defaults applied (PREFLIGHT_DEFAULTS), or
+ * undefined when it is left out or is not an object.
+ *  - `enabled`: required, one of PREFLIGHT_ENABLED; only `false` together with `dependsOn: true`:
+ *    a preflight composes a PR alone on the base tip, so a PR that needs a "Depends-On" PR the
+ *    queue would compose before it could fail its static jobs there and be read as red;
+ *  - `checks`: the jobs whose verdict a preflight reads: not empty, no empty name, no duplicate,
+ *    and every name one of deterministicChecks. So none is a required, aggregate or advisory
+ *    check (classifiedCheckList), and its failure is one the queue already takes as proof;
+ *  - `maxAgeMinutes`: how long a green verdict admits a PR once the base tip has moved, 5 to
+ *    REUSE_MAX_AGE_LIMIT_MINUTES;
+ *  - `maxPendingMinutes`: the longest a PR waits for a verdict before it is admitted without
+ *    one, 10 to PREFLIGHT_MAX_PENDING_LIMIT_MINUTES;
+ *  - `concurrency`: preflight runs at once, 1 to PREFLIGHT_CONCURRENCY_MAX.
+ * Absence is `raw.preflight === undefined`, so the runbook's key probe (a Proxy that owns no key)
+ * still sees every key read.
+ */
+function validatePreflight(raw, errors) {
+  const block = raw.preflight;
+  if (block === undefined) return undefined;
+  if (!isRecord(block)) {
+    errors.push("preflight: expected object");
+    return undefined;
+  }
+  for (const key of Object.keys(block)) {
+    if (!PREFLIGHT_KEYS.includes(key)) errors.push(`preflight.${key}: unknown key`);
+  }
+  if (!PREFLIGHT_ENABLED.includes(block.enabled))
+    errors.push('preflight.enabled: expected false, "shadow" or true');
+  else if (block.enabled !== false && Object.hasOwn(raw, "dependsOn") && raw.dependsOn === true)
+    errors.push(
+      "preflight.enabled: must be false while dependsOn is true " +
+        "(a preflight tests a PR alone, without the PRs it depends on)"
+    );
+  const valueOf = (key) => (Object.hasOwn(block, key) ? block[key] : PREFLIGHT_DEFAULTS[key]);
+  const checks = valueOf("checks");
+  if (!Array.isArray(checks) || checks.length === 0) {
+    errors.push("preflight.checks: expected a non-empty array of check names");
+  } else {
+    const deterministic =
+      Object.hasOwn(raw, "deterministicChecks") && Array.isArray(raw.deterministicChecks)
+        ? raw.deterministicChecks
+        : [];
+    checks.forEach((name, i) => {
+      if (!nonEmptyString(name))
+        errors.push(`preflight.checks[${i}]: expected a non-empty check name`);
+      else if (!deterministic.includes(name))
+        errors.push(
+          `preflight.checks[${i}]: ${JSON.stringify(name)} must be one of deterministicChecks`
+        );
+    });
+    if (new Set(checks).size !== checks.length)
+      errors.push("preflight.checks: duplicate check names");
+  }
+  const maxAgeMinutes = valueOf("maxAgeMinutes");
+  positiveInt(maxAgeMinutes, "preflight.maxAgeMinutes", errors, {
+    min: 5,
+    max: REUSE_MAX_AGE_LIMIT_MINUTES,
+  });
+  const maxPendingMinutes = valueOf("maxPendingMinutes");
+  positiveInt(maxPendingMinutes, "preflight.maxPendingMinutes", errors, {
+    min: 10,
+    max: PREFLIGHT_MAX_PENDING_LIMIT_MINUTES,
+  });
+  const concurrency = valueOf("concurrency");
+  positiveInt(concurrency, "preflight.concurrency", errors, {
+    max: PREFLIGHT_CONCURRENCY_MAX,
+  });
+  return {
+    ...block,
+    checks: Array.isArray(checks) ? [...checks] : checks,
+    maxAgeMinutes,
+    maxPendingMinutes,
+    concurrency,
+  };
+}
+
 /**
  * Validate the optional `parallel` block of `raw`: `prefixes` = how many cumulative prefixes of
  * a known-red segment one bisection round tests at the same time (tick startRound), an integer
@@ -399,6 +569,11 @@ function validateReuse(raw, errors) {
  * deterministic and whose other PRs all landed green on that chain is dequeued without a run of
  * its own (bisect.eliminates). `suspectFirst` (optional boolean, default false) = a known-red
  * range of 2 or 3 PRs with one PR named by the suspects (M14) tests the other PRs first.
+ * `rootHint` (optional, default false) records deterministic root attribution in shadow,
+ * and with true tests the named PRs last. Both enabled values need rounds.
+ * `stackReadMinutes` (optional integer of at least 1, no default) = with inFlightSnapshot "batch",
+ * the minutes after a full read at which a tick whose chain can take one more link reads every
+ * labeled PR again (tick leanSnapshot). Left out, the key stays absent and no tick does.
  */
 function validateParallel(raw, errors) {
   const parallel = raw.parallel;
@@ -414,10 +589,19 @@ function validateParallel(raw, errors) {
   if (parallel.stacked !== undefined) {
     positiveInt(parallel.stacked, "parallel.stacked", errors, { max: MAX_STACKED });
   }
+  if (parallel.stackReadMinutes !== undefined) {
+    positiveInt(parallel.stackReadMinutes, "parallel.stackReadMinutes", errors);
+  }
   for (const key of ["secondSignal", "elimination", "suspectFirst"]) {
     if (parallel[key] !== undefined && typeof parallel[key] !== "boolean") {
       errors.push(`parallel.${key}: expected boolean`);
     }
+  }
+  const { rootHint } = parallel;
+  if (rootHint !== undefined && ![false, "shadow", true].includes(rootHint)) {
+    errors.push('parallel.rootHint: expected false, "shadow" or true');
+  } else if (rootHint && !(parallel.prefixes > 1)) {
+    errors.push("parallel.rootHint: requires parallel.prefixes above 1");
   }
 }
 
@@ -540,6 +724,9 @@ export function validateConfig(raw) {
     errors.push("flakyReruns: expected 0 (off) or 1 (re-run a red candidate's failed jobs once)");
   const deterministicChecks = classifiedCheckList(raw, "deterministicChecks", errors);
   const confirmedRetryChecks = classifiedCheckList(raw, "confirmedRetryChecks", errors);
+  // Left out = false (a confirmed retry is no proof), and the key stays absent from the config.
+  if (Object.hasOwn(raw, "confirmedRetryProof") && typeof raw.confirmedRetryProof !== "boolean")
+    errors.push("confirmedRetryProof: expected boolean");
   if (typeof raw.preferGreenPrChecks !== "boolean")
     errors.push("preferGreenPrChecks: expected boolean");
   if (!nonEmptyString(raw.prGreenCheck)) errors.push("prGreenCheck: invalid");
@@ -561,8 +748,14 @@ export function validateConfig(raw) {
     typeof raw.protectedSurfaceFromBase !== "boolean"
   )
     errors.push("protectedSurfaceFromBase: expected boolean");
+  // Left out = false (no landing-time check), and the key stays absent from the config.
+  if (Object.hasOwn(raw, "landingProtectedCheck") && typeof raw.landingProtectedCheck !== "boolean")
+    errors.push("landingProtectedCheck: expected boolean");
   const lanes = validateLanes(raw, errors);
   validateParallel(raw, errors);
+  if (raw.parallel?.elimination === true && landing?.mode !== "merge-ff") {
+    errors.push('parallel.elimination: needs landing.mode "merge-ff"');
+  }
   const parkedLabel = raw.parkedLabel === undefined ? "omni-queue-parked" : raw.parkedLabel;
   if (typeof parkedLabel !== "string" || !LABEL_RE.test(parkedLabel)) {
     errors.push("parkedLabel: invalid");
@@ -587,6 +780,8 @@ export function validateConfig(raw) {
   if (!QUEUE_MODES.includes(raw.mode))
     errors.push(`mode: expected one of ${QUEUE_MODES.join(", ")}`);
   validateReuse(raw, errors);
+  validateApprovalClasses(raw, errors);
+  const preflight = validatePreflight(raw, errors);
   if (Object.hasOwn(raw, "dependsOn") && typeof raw.dependsOn !== "boolean") {
     errors.push("dependsOn: expected boolean");
   }
@@ -602,6 +797,15 @@ export function validateConfig(raw) {
     !IN_FLIGHT_SNAPSHOTS.includes(raw.inFlightSnapshot)
   ) {
     errors.push(`inFlightSnapshot: expected one of ${IN_FLIGHT_SNAPSHOTS.join(", ")}`);
+  }
+  // Left out = false: GitHub's mergeability decides. squash-api lands through GitHub's own merge,
+  // which refuses a PR it reports as conflicting, so only merge-ff can rely on the local check.
+  if (Object.hasOwn(raw, "localConflictCheck")) {
+    if (typeof raw.localConflictCheck !== "boolean") {
+      errors.push("localConflictCheck: expected boolean");
+    } else if (raw.localConflictCheck && landing?.mode !== "merge-ff") {
+      errors.push('localConflictCheck: needs landing.mode "merge-ff"');
+    }
   }
   const voice = Object.hasOwn(raw, "voice") ? raw.voice : DEFAULT_VOICE;
   if (!VOICES.includes(voice)) errors.push(`voice: expected one of ${VOICES.join(", ")}`);
@@ -620,6 +824,8 @@ export function validateConfig(raw) {
           lanes,
           voice,
           parkedLabel,
+          // Left out = no pre-admission, and the key stays absent from the config.
+          ...(preflight ? { preflight } : {}),
         }),
         errors: [],
       };

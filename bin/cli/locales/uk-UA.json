@@ -13,7 +13,8 @@
     "cancelled": "Скасовано.",
     "jsonOpt": "Вивести у форматі JSON",
     "yesOpt": "Пропустити підтвердження",
-    "positiveIntegerRequired": "Ліміт має бути додатним цілим числом."
+    "positiveIntegerRequired": "Ліміт має бути додатним цілим числом.",
+    "starHint": "★ OmniRoute безкоштовний. Якщо це допомогло, зірка допоможе іншим знайти її: {url}"
   },
   "setup": {
     "title": "Налаштування OmniRoute",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "Перевіряти та синхронізувати локальні канали каталогу Radar",
     "status": "Показувати локальні налаштування Radar і стан кешу каналів",
-    "sync": "Синхронізувати каталог, реферальні дані, пропозиції та Intel через локальний сервер"
+    "sync": "Синхронізувати каталог, реферальні дані, пропозиції та Intel через локальний сервер",
+    "star": {
+      "description": "Розблокувати за допомогою GitHub",
+      "statusOption": "Показати зірковий статус локального радара",
+      "forgetOption": "Очистити збережену авторизацію Radar star",
+      "recheckOption": "Перевірте наявність зірочки за допомогою збереженого логіна GitHub",
+      "jsonOption": "Вивести результат як JSON",
+      "prompt": "Розблокувати за допомогою GitHub. Введіть {userCode} у {verificationUri}.",
+      "unlocked": "Розблоковано як @{login}. Дякую за зірку.",
+      "unlockedStatus": "Радар розблоковано.",
+      "locked": "Радар заблокований. Запустіть omniroute radar star, щоб розблокувати його.",
+      "announced": "Радару знадобиться зірка GitHub від {enforceAfter}.",
+      "notRequired": "Радар наразі не потребує зірки GitHub.",
+      "forgotten": "Авторизацію Radar Star скасовано.",
+      "not_starred": "Нам ще не вдалося знайти вашу зірку. Позначте сховище зірочкою, а потім перевірте ще раз.",
+      "recheckHint": "Відвідайте https://github.com/cheaper-inference/OmniRoute, а потім запустіть omniroute radar star --recheck.",
+      "expired": "Термін дії авторизації GitHub минув. Виконайте команду ще раз.",
+      "denied": "У авторизації GitHub відмовлено.",
+      "tryLater": "Перевірка зоряним радаром тимчасово недоступна. Повторіть спробу пізніше.",
+      "tokenInvalid": "Повторно авторизуйте GitHub за допомогою omniroute radar star.",
+      "notConfigured": "вхід через GitHub не налаштовано на локальному сервері.",
+      "loginRequired": "Запустіть omniroute radar star, щоб авторизувати GitHub.",
+      "conflictingOptions": "Виберіть лише один із --status, --forget або --recheck.",
+      "error": "Не вдалося розблокувати Radar Star."
+    }
   },
   "resilience": {
     "description": "Перевіряти механізми відмовостійкості та керувати ними",
@@ -1282,7 +1307,7 @@
     "scaffold": "Створити каркас нового плагіна"
   },
   "launch": {
-    "description": "Запустити Claude Code, спрямований на OmniRoute (локальний або віддалений, із --profile)",
+    "description": "Запустіть інструмент ШІ для програмування, спрямований на OmniRoute: omniroute launch <tool> (Claude Code, якщо інструмент не вказано)",
     "token": "Токен, який має надсилати клієнт Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute недоступний на порту {port}. Запустіть його командою 'omniroute serve'.",
     "notFound": "CLI 'claude' не знайдено в PATH.",

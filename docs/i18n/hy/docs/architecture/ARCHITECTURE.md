@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Լեզուներ՝** 🇺🇸 [Անգլերեն](./ARCHITECTURE.md) | 🇪🇹 [Ամհարերեն](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Արաբերեն](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Ադրբեջաներեն](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Բուլղարերեն](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Բենգալերեն](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Բոսնիերեն](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Չեխերեն](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Դանիերեն](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Գերմաներեն](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Հունարեն](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Իսպաներեն](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Էստոներեն](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Պարսկերեն](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Ֆիններեն](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Ֆրանսերեն](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Իռլանդերեն](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Գուջարաթերեն](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Հաուսա](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Եբրայերեն](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Հինդի](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Խորվաթերեն](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Հունգարերեն](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Ինդոնեզերեն](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Իգբո](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Իտալերեն](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Ճապոներեն](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Վրացերեն](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Քմերերեն](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Կաննադա](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Կորեերեն](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Լիտվերեն](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Լատվիերեն](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Մալայալամ](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Մարաթի](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Մալայերեն](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Մալթերեն](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Բիրմայերեն](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Նեպալերեն](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Հոլանդերեն](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Նորվեգերեն](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Օդիա](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Փենջաբերեն](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Ֆիլիպիներեն](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Լեհերեն](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Պորտուգալերեն (Պորտուգալիա)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Պորտուգալերեն (Բրազիլիա)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Ռումիներեն](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Ռուսերեն](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Սինհալերեն](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Սլովակերեն](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Սլովեներեն](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Սերբերեն](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Շվեդերեն](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Սուահիլի](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Թամիլերեն](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Թելուգու](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Թայերեն](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Թուրքերեն](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ուկրաիներեն](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Ուրդու](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Ուզբեկերեն](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Վիետնամերեն](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Յորուբա](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Չինարեն (պարզեցված)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Չինարեն (ավանդական)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Վերջին թարմացումը՝ 2026-06-28_
+## Գործադիր ամփոփում
 
-## Գործադիր ամփոփագիր
+OmniRoute-ը Next.js-ի վրա կառուցված տեղական AI երթուղավորման gateway և վահանակ է։
+Այն տրամադրում է OpenAI-ի հետ համատեղելի մեկ endpoint (`/v1/*`) և երթուղավորում է տրաֆիկը բազմաթիվ upstream մատակարարների միջև՝ թարգմանությամբ, պահուստային տարբերակով, token-ների թարմացմամբ և օգտագործման հաշվառմամբ։
 
-OmniRoute տեղական AI երթուղային դարպաս է և վահանակ, որը կառուցված է Next.js վրա: Այն ապահովում է OpenAI-ի հետ համատեղելի մեկ վերջնական կետ (`/v1/*`) և ուղղորդում է երթևեկությունը մի քանի վերին հոսքի մատակարարների միջոցով՝ թարգմանության, հետադարձ կապի, նշանների թարմացման և օգտագործման հետագծման միջոցով:
+Հիմնական հնարավորությունները՝
 
-Հիմնական հնարավորություններ.
+- OpenAI-ի հետ համատեղելի API մակերես CLI-ի/գործիքների համար (423 մատակարար, 159 executor մոդուլ)
+- Հարցումների/պատասխանների թարգմանություն մատակարարների ձևաչափերի միջև
+- Մոդելների combo fallback (բազմամոդելային հաջորդականություն)
+- Կառուցվածքային combo քայլեր (`provider + model + connection`)՝ կատարման ժամանակ դասավորությամբ ըստ `compositeTiers`
+- Հաշվի մակարդակի fallback (յուրաքանչյուր մատակարարի համար բազմաթիվ հաշիվներ)
+- Quota-ի նախնական ստուգում և quota-ին համապատասխան P2C հաշվի ընտրություն հիմնական chat հոսքում
+- OAuth + API բանալիով մատակարարի կապերի կառավարում (27 OAuth մատակարարի մոդուլ)
+- Embedding-ների ստեղծում `/v1/embeddings`-ի միջոցով (18 մատակարար)
+- Պատկերների ստեղծում `/v1/images/generations`-ի միջոցով (10+ մատակարար, 20+ մոդել)
+- Աուդիոյի տրանսկրիպցիա `/v1/audio/transcriptions`-ի միջոցով (18 մատակարար)
+- Տեքստի վերածում խոսքի `/v1/audio/speech`-ի միջոցով (24 ներկառուցված մատակարար)
+- Տեսանյութերի ստեղծում `/v1/videos/generations`-ի միջոցով (ComfyUI + SD WebUI)
+- Երաժշտության ստեղծում `/v1/music/generations`-ի միջոցով (ComfyUI)
+- Վեբ որոնում `/v1/search`-ի միջոցով (20 մատակարար)
+- Մոդերացիաներ `/v1/moderations`-ի միջոցով
+- Վերադասավորում `/v1/rerank`-ի միջոցով
+- Think թեգերի վերլուծություն (`<think>...</think>`) reasoning մոդելների համար
+- Պատասխանների մաքրում՝ OpenAI SDK-ի խիստ համատեղելիության համար
+- Դերերի նորմալացում (developer→system, system→user)՝ մատակարարների միջև համատեղելիության համար
+- Կառուցվածքային ելքի փոխակերպում (json_schema → Gemini responseSchema)
+- Մատակարարների, բանալիների, alias-ների, combo-ների, կարգավորումների և գնագոյացման տեղական պահպանում (122 DB մոդուլ)
+- Օգտագործման/արժեքի հաշվառում և հարցումների գրանցում
+- Ընտրովի ամպային համաժամացում՝ բազմասարք/վիճակի համաժամացման համար
+- IP-ների allowlist/blocklist՝ API մուտքի վերահսկման համար
+- Thinking բյուջեի կառավարում (passthrough/auto/custom/adaptive)
+- Գլոբալ system prompt-ի ներարկում
+- Սեսիաների հետևում և fingerprinting
+- Յուրաքանչյուր հաշվի համար ընդլայնված rate limiting՝ մատակարարին հատուկ պրոֆիլներով
+- Circuit breaker օրինաչափություն՝ մատակարարների կայունության համար
+- Anti-thundering herd պաշտպանություն՝ mutex կողպմամբ
+- Ստորագրության վրա հիմնված հարցումների deduplication cache
+- Դոմենային շերտ՝ արժեքի կանոններ, fallback-ի քաղաքականություն, կողպման քաղաքականություն
+- Context Relay՝ հաշիվների ռոտացիայի շարունակականության համար սեսիայի փոխանցման ամփոփումներ
+- Դոմենային վիճակի պահպանում (SQLite write-through cache՝ fallback-ների, բյուջեների, lockout-ների և circuit breaker-ների համար)
+- Քաղաքականությունների շարժիչ՝ հարցումների կենտրոնացված գնահատման համար (lockout → budget → fallback)
+- Հարցումների telemetry՝ p50/p95/p99 ուշացման ագրեգացմամբ
+- Combo թիրախների telemetry և combo թիրախների պատմական առողջական վիճակ՝ `combo_execution_key` / `combo_step_id`-ի միջոցով
+- Correlation ID (X-Request-Id)՝ վերջից վերջ tracing-ի համար
+- Համապատասխանության audit logging՝ յուրաքանչյուր API բանալիի համար opt-out հնարավորությամբ
+- Eval framework՝ LLM-ի որակի ապահովման համար
+- Առողջության վահանակ՝ մատակարարների circuit breaker-ների իրական ժամանակի կարգավիճակով
+- MCP սերվեր (110 գործիք)՝ 3 տրանսպորտով (stdio/SSE/Streamable HTTP)
+- A2A սերվեր (JSON-RPC 2.0 + SSE)՝ skills-ով և առաջադրանքների կյանքի ցիկլով
+- Հիշողության համակարգ (արտածում, ներարկում, որոնում, ամփոփում)
+- Skills համակարգ (registry, executor, sandbox, ներկառուցված skills)
+- MITM proxy՝ վկայագրերի կառավարմամբ և DNS-ի մշակմամբ
+- Prompt injection guard middleware
+- Prompt compression pipeline՝ Caveman-ով, RTK-ով, stacked pipeline-ներով, compression combo-ներով, լեզվային փաթեթներով և analytics-ով
+- ACP (Agent Communication Protocol) registry
+- Մոդուլային OAuth մատակարարներ (22 առանձին մոդուլ `src/lib/oauth/providers/`-ի ներքո)
+- Uninstall/full-uninstall սկրիպտեր
+- OAuth միջավայրի վերականգնման գործողություն
+- WebSocket bridge OpenAI-ի հետ համատեղելի WS հաճախորդների համար (`/v1/ws`)
+- Sync token-ների կառավարում (թողարկում/չեղարկում, ETag-տարբերակավորված config bundle-ի ներբեռնում)
+- GLM Thinking (`glmt`) առաջին կարգի մատակարարի preset
+- Token-ների հիբրիդային հաշվարկ (մատակարարի կողմից `/messages/count_tokens`՝ գնահատման fallback-ով)
+- Մոդելների alias-ների ավտոմատ սկզբնական լրացում (գործարկման պահին 30+ cross-proxy dialect նորմալացում)
+- Անվտանգ outbound fetch՝ SSRF guard-ով, մասնավոր URL-ների արգելափակմամբ և կարգավորվող retry-ով
+- Cooldown-ին համապատասխան chat retry-ներ՝ կարգավորվող `requestRetry` և `maxRetryIntervalSec`-ով
+- Կատարման ժամանակ միջավայրի վավերացում Zod-ով՝ գործարկման պահին
+- Համապատասխանության audit v2՝ pagination-ով, մատակարարների CRUD իրադարձություններով և SSRF-ով արգելափակված վավերացման գրանցմամբ
 
-- OpenAI-ի հետ համատեղելի API մակերես CLI/tools համար (395 մատակարար, 159 կատարող մոդուլ)
-- Request/response թարգմանություն մատակարարների ձևաչափերով
-- Մոդելի համակցված վերադարձ (բազմ մոդելային հաջորդականություն)
-- Կառուցվածքային համակցված քայլեր (`provider + model + connection`)՝ գործարկման ժամանակի դասակարգմամբ `compositeTiers` ով
-- Հաշվի մակարդակի հետադարձ կապ (մի քանի հաշիվ յուրաքանչյուր մատակարարի համար)
-- Քվոտաների նախնական թռիչքը և քվոտաներին ծանոթ P2C հաշվի ընտրությունը հիմնական զրույցի ուղու վրա
-- OAuth + API-բանալին մատակարարի կապի կառավարում (27 OAuth մատակարարի մոդուլ)
-- Ներկառուցում `/v1/embeddings` միջոցով (18 մատակարար)
-- Պատկերի ստեղծում `/v1/images/generations` միջոցով (10 + մատակարար, 20 + մոդել)
-- Աուդիո տառադարձում `/v1/audio/transcriptions` միջոցով (18 մատակարար)
-- Տեքստից խոսք `/v1/audio/speech` միջոցով (24 ներկառուցված մատակարար)
-- Տեսանյութերի ստեղծում `/v1/videos/generations` միջոցով (ComfyUI + SD WebUI)
-- Երաժշտության սերունդ `/v1/music/generations` միջոցով (ComfyUI)
-- Վեբ որոնում `/v1/search` միջոցով (20 մատակարար)
-- Մոդերացիա `/v1/moderations` միջոցով
-- Վերադասակարգում `/v1/rerank` միջոցով
-- Մտածեք թեգերի վերլուծությունը (`<think>...</think>`) հիմնավորման մոդելների համար
-- Արձագանքման ախտահանում խիստ OpenAI SDK համատեղելիության համար
-- Դերերի նորմալացում (մշակողի → համակարգ, համակարգի → օգտվող) խաչաձեւ մատակարարների համատեղելիության համար
-- Կառուցվածքային ելքային փոխակերպում (json_schema → Gemini responseSchema)
-- Տեղական կայունություն պրովայդերների, բանալիների, կեղծանունների, կոմբինացիաների, պարամետրերի, գնագոյացման համար (122 DB մոդուլ)
-- Usage/cost ի հետևում և հարցումների գրանցում
-- Կամընտիր ամպային համաժամացում multi-device/state համաժամացման համար
-- IP allowlist/blocklist API մուտքի վերահսկման համար
-- Մտածողության բյուջեի կառավարում (passthrough/auto/custom/adaptive)
-- Համաշխարհային համակարգի արագ ներարկում
-- Նիստի հետևում և մատնահետքեր
-- Մեկ հաշվի ընդլայնված տոկոսադրույքի սահմանափակում՝ հատուկ մատակարարի պրոֆիլներով
-- Անջատիչի օրինակը մատակարարի ճկունության համար
-- Հոտի ամպրոպի դեմ պաշտպանություն մութեքս կողպման միջոցով
-- Ստորագրության վրա հիմնված հարցումների կրկնօրինակման քեշ
-- Դոմենի շերտ. ծախսերի կանոններ, հետադարձ քաղաքականություն, արգելափակման քաղաքականություն
-- Համատեքստային ռելե. նստաշրջանի փոխանցման ամփոփագրեր՝ հաշվի ռոտացիայի շարունակականության համար
-- Դոմենի վիճակի հաստատակամություն (SQLite քեշի մուտքագրում հետադարձ կապի, բյուջեների, կողպեքների, անջատիչների համար)
-- Կենտրոնացված հարցումների գնահատման քաղաքականության շարժիչ (lockout → budget → backback)
-- Հայցեք հեռաչափություն p50/p95/p99 latency ագրեգացմամբ
-- Համակցված թիրախային հեռաչափություն և պատմական համակցված թիրախային առողջություն `combo_execution_key` / `combo_step_id` ի միջոցով
-- Հարաբերակցություն ID (X-Request-Id) ծայրից ծայր հետագծման համար
-- Համապատասխանության աուդիտի գրանցում՝ հրաժարվելով մեկ API բանալիով
-- Eval շրջանակ LLM որակի ապահովման համար
-- Առողջապահական վահանակ իրական ժամանակում մատակարարի անջատիչի կարգավիճակով
-- MCP սերվեր (110 գործիքներ) 3 փոխադրումներով (stdio/SSE/Streamable HTTP)
-- A2A սերվեր (JSON-RPC 2.0 + SSE) հմտություններով և առաջադրանքի կյանքի ցիկլով
-- Հիշողության համակարգ (հանում, ներարկում, որոնում, ամփոփում)
-- Հմտությունների համակարգ (ռեգիստր, կատարող, ավազատուփ, ներկառուցված հմտություններ)
-- MITM վստահված անձ վկայագրի կառավարմամբ և DNS կառավարմամբ
-- Օպերատիվ ներարկման պաշտպանիչ միջնակարգ սարք
-- Արագ սեղմման խողովակաշար Caveman-ի, RTK, կուտակված խողովակաշարերի, սեղմման կոմպոզիցիաների, լեզվական փաթեթների և վերլուծականի միջոցով
-- ACP (Գործակալի հաղորդակցման արձանագրություն) գրանցամատյան
-- Մոդուլային OAuth մատակարարներ (22 անհատական մոդուլներ `src/lib/oauth/providers/` ի տակ)
-- Uninstall/full-uninstall սցենարներ
-- OAuth միջավայրի վերանորոգման գործողություն
-- WebSocket կամուրջ OpenAI-ի հետ համատեղելի WS հաճախորդների համար (`/v1/ws`)
-- Համաժամեցրեք նշանների կառավարումը (issue/revoke, ETag տարբերակով կազմաձևման փաթեթի ներբեռնում)
-- GLM Thinking (`glmt`) առաջին կարգի մատակարարի նախադրված
-- Հիբրիդային նշանների հաշվարկ (մատակարարի կողմի `/messages/count_tokens` հետադարձ գնահատմամբ)
-- Model alias auto-seeding (30 + cross-proxy բարբառի նորմալացում գործարկման ժամանակ)
-- Անվտանգ ելքային բեռնում SSRF պահակով, մասնավոր URL արգելափակմամբ և կարգավորելի կրկնակի փորձով
-- Cooldown-ի տեղեկացված զրույցը կրկնում է կարգավորելի `requestRetry` և `maxRetryIntervalSec` միջոցով
-- Գործարկման միջավայրի վավերացում Zod հետ գործարկման ժամանակ
-- Համապատասխանության աուդիտ v2 էջադրման, մատակարարի CRUD իրադարձությունների և SSRF-ով արգելափակված վավերացման գրանցման հետ
+Գործարկման հիմնական մոդելը՝
 
-Գործարկման ժամանակի հիմնական մոդելը.
-
-- Next.js հավելվածի երթուղիները `src/app/api/*` ներքո իրականացնում են ինչպես APIs վահանակի, այնպես էլ APIs համատեղելիությունը
-- `src/sse/*` + `open-sse/*` ում ընդհանուր SSE/routing միջուկը կարգավորում է մատակարարի կատարումը, թարգմանությունը, հոսքը, հետադարձ կապը և օգտագործումը
+- Next.js հավելվածի երթուղիները `src/app/api/*`-ի ներքո իրականացնում են ինչպես վահանակի API-ները, այնպես էլ համատեղելիության API-ները
+- Համօգտագործվող SSE/երթուղավորման միջուկը `src/sse/*` + `open-sse/*`-ում մշակում է մատակարարների կատարումը, թարգմանությունը, streaming-ը, fallback-ը և օգտագործումը
 
 ## Տեղեկատու դիագրամներ
 
@@ -511,11 +510,12 @@ FSM անցումները սնվում են Auto Combo-ի միավորների մ
 - WebSocket-ի սկզբնական կապի նույնականացում՝ `src/lib/ws/handshake.ts` — վավերացնում է WS-ի արդիականացման հարցումները՝ API բանալու կամ աշխատաշրջանի cookie-ի միջոցով
 - Իրական ժամանակում գործող վահանակի WebSocket նույնականացում՝ `src/server/ws/liveServer.ts` — օժանդակ ծառայությունը (`LIVE_WS_PORT` պորտ) ընդունում է վահանակի աշխատաշրջանի cookie կամ կառավարման գործողության տիրույթ (`manage`/`admin`) ունեցող Bearer API բանալի․ միայն ինֆերենցիայի համար նախատեսված բանալիները մերժվում են։ Դրա ներքին `POST /__omniroute_event` հրապարակման վերջնակետն ընդունում է loopback հանգույցները միայն այն դեպքում, երբ բացակայում է պրոքսի անցման վերնագիրը (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Ամպային համաժամացում
+## 5) Ամպային համաժամեցում
 
-- Պլանավորիչի սկզբնավորում՝ `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Scheduler-ի սկզբնավորում՝ `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Պարբերական առաջադրանք՝ `src/shared/services/cloudSyncScheduler.ts`
 - Պարբերական առաջադրանք՝ `src/shared/services/modelSyncScheduler.ts`
+- Պարբերական առաջադրանք (յուրաքանչյուր կապի համար՝ միացման ընտրանքով)՝ `src/shared/services/modelHealthCheckScheduler.ts` — ստուգում է կապի մոդելները, ինքնաբերաբար թաքցնում է ձախողվածները և վերականգնում է միայն այն մոդելները, որոնք ինքն է թաքցրել (`src/lib/db/modelHealthAutoHidden.ts`)
 - Կառավարման երթուղի՝ `src/app/api/sync/cloud/route.ts`
 
 ## Հարցման կենսացիկլ (`/v1/chat/completions`)
