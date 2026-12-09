@@ -48,6 +48,286 @@ const ASYNC_MODELS = new Set(["creative"]);
 const RESULT_POLL_INTERVAL_MS = 3000;
 const DEFAULT_RESULT_TIMEOUT_MS = 300_000;
 const ALLOWED_OUTPUT_FORMATS = ["png", "jpeg", "webp"];
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+type StabilityOutputFormat = "png" | "jpeg" | "webp";
+
+/**
+ * Stability image base64, checked in one forward pass before `Buffer.from`:
+ * - whitespace ignored: TAB, LF, CR and space only; NBSP and every other
+ *   non-alphabet code point is rejected
+ * - unpadded input is accepted when the data length modulo 4 is 0, 2 or 3
+ * - "=" padding, if any, sits only at the end and is exactly the one or two
+ *   characters that finish a 4-character group
+ */
+function isBase64Whitespace(code: number): boolean {
+  return code === 0x09 || code === 0x0a || code === 0x0d || code === 0x20;
+}
+
+function isBase64Alphabet(code: number): boolean {
+  return (
+    (code >= 0x41 && code <= 0x5a) ||
+    (code >= 0x61 && code <= 0x7a) ||
+    (code >= 0x30 && code <= 0x39) ||
+    code === 0x2b ||
+    code === 0x2f
+  );
+}
+
+function base64ShapeIsValid(dataLen: number, padLen: number): boolean {
+  if (dataLen === 0) return false;
+  if (padLen === 0) return dataLen % 4 !== 1;
+  if ((dataLen + padLen) % 4 !== 0) return false;
+  return padLen === (4 - (dataLen % 4)) % 4;
+}
+
+/** O(n) structure check. Returns null without allocating a decoded buffer. */
+function scanStabilityBase64(input: string): { sawWhitespace: boolean } | null {
+  let dataLen = 0;
+  let padLen = 0;
+  let sawWhitespace = false;
+  let padding = false;
+  for (let i = 0; i < input.length; i++) {
+    const code = input.charCodeAt(i);
+    if (isBase64Whitespace(code)) {
+      sawWhitespace = true;
+      continue;
+    }
+    if (code === 0x3d) {
+      padding = true;
+      padLen += 1;
+      if (padLen > 2) return null;
+      continue;
+    }
+    if (padding || !isBase64Alphabet(code)) return null;
+    dataLen += 1;
+  }
+  if (!base64ShapeIsValid(dataLen, padLen)) return null;
+  return { sawWhitespace };
+}
+
+function stripBase64Whitespace(input: string): string {
+  const chars: string[] = [];
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i]!;
+    if (!isBase64Whitespace(char.charCodeAt(0))) chars.push(char);
+  }
+  return chars.join("");
+}
+
+function decodeStabilityImageBase64(input: string): Buffer | null {
+  const shape = scanStabilityBase64(input);
+  if (!shape) return null;
+  const canonical = shape.sawWhitespace ? stripBase64Whitespace(input) : input;
+  return Buffer.from(canonical, "base64");
+}
+
+function pngIhdrHasSize(buffer: Buffer, offset: number, length: number): boolean {
+  if (length !== 13) return false;
+  return buffer.readUInt32BE(offset + 8) > 0 && buffer.readUInt32BE(offset + 12) > 0;
+}
+
+/** Full signature plus a chunk walk that reaches IEND exactly at the last byte. */
+function isCompletePng(buffer: Buffer): boolean {
+  if (buffer.length < PNG_SIGNATURE.length || !buffer.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    return false;
+  }
+  let offset = 8;
+  let seenIhdr = false;
+  while (offset + 12 <= buffer.length) {
+    const length = buffer.readUInt32BE(offset);
+    if (length > buffer.length - offset - 12) return false;
+    const type = buffer.toString("ascii", offset + 4, offset + 8);
+    const next = offset + 12 + length;
+    if (!seenIhdr) {
+      if (type !== "IHDR" || !pngIhdrHasSize(buffer, offset, length)) return false;
+      seenIhdr = true;
+    } else if (type === "IEND") {
+      return length === 0 && next === buffer.length;
+    }
+    offset = next;
+  }
+  return false;
+}
+
+function nextJpegMarker(buffer: Buffer, offset: number): { code: number; next: number } | null {
+  if (offset >= buffer.length || buffer[offset] !== 0xff) return null;
+  let cursor = offset;
+  while (cursor < buffer.length && buffer[cursor] === 0xff) cursor += 1;
+  if (cursor >= buffer.length) return null;
+  return { code: buffer[cursor]!, next: cursor + 1 };
+}
+
+function isStandaloneJpegMarker(code: number): boolean {
+  return code === 0x01 || (code >= 0xd0 && code <= 0xd7);
+}
+
+function isJpegStartOfFrame(code: number): boolean {
+  return code >= 0xc0 && code <= 0xcf && code !== 0xc4 && code !== 0xc8 && code !== 0xcc;
+}
+
+function jpegSegmentEnd(buffer: Buffer, offset: number): number | null {
+  if (offset + 2 > buffer.length) return null;
+  const length = buffer.readUInt16BE(offset);
+  if (length < 2 || offset + length > buffer.length) return null;
+  return offset + length;
+}
+
+function jpegSofHasSize(buffer: Buffer, lengthOffset: number): boolean {
+  const length = buffer.readUInt16BE(lengthOffset);
+  if (length < 8) return false;
+  return buffer.readUInt16BE(lengthOffset + 3) > 0 && buffer.readUInt16BE(lengthOffset + 5) > 0;
+}
+
+/**
+ * Skips the entropy-coded data after an SOS header and returns the offset of the next real
+ * marker (not a stuffed 0xFF00 or an RST). A progressive JPEG has more DHT/SOS segments
+ * after the first scan, so the walk continues from there until EOI.
+ */
+function jpegScanEnd(buffer: Buffer, offset: number): number | null {
+  let cursor = offset;
+  while (cursor + 1 < buffer.length) {
+    if (buffer[cursor] !== 0xff) {
+      cursor += 1;
+      continue;
+    }
+    const markerStart = cursor;
+    while (cursor < buffer.length && buffer[cursor] === 0xff) cursor += 1;
+    if (cursor >= buffer.length) return null;
+    const code = buffer[cursor]!;
+    cursor += 1;
+    if (code === 0x00 || (code >= 0xd0 && code <= 0xd7)) continue;
+    return markerStart;
+  }
+  return null;
+}
+
+function acceptJpegMarker(
+  buffer: Buffer,
+  marker: { code: number; next: number },
+  sawFrame: boolean
+): { offset: number; sawFrame: boolean; done: boolean } | null {
+  if (isStandaloneJpegMarker(marker.code)) {
+    return { offset: marker.next, sawFrame, done: false };
+  }
+  const segmentEnd = jpegSegmentEnd(buffer, marker.next);
+  if (!segmentEnd) return null;
+  let frame = sawFrame;
+  if (isJpegStartOfFrame(marker.code)) {
+    if (!jpegSofHasSize(buffer, marker.next)) return null;
+    frame = true;
+  }
+  if (marker.code === 0xda) {
+    if (!frame) return null;
+    const scanEnd = jpegScanEnd(buffer, segmentEnd);
+    if (scanEnd === null) return null;
+    return { offset: scanEnd, sawFrame: frame, done: false };
+  }
+  return { offset: segmentEnd, sawFrame: frame, done: false };
+}
+
+/** SOI, a sized SOF, and an entropy scan that ends on EOI at the last byte. */
+function isCompleteJpeg(buffer: Buffer): boolean {
+  if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) return false;
+  let offset = 2;
+  let sawFrame = false;
+  while (offset < buffer.length) {
+    const marker = nextJpegMarker(buffer, offset);
+    if (!marker) return false;
+    if (marker.code === 0xd9) return sawFrame && marker.next === buffer.length;
+    const step = acceptJpegMarker(buffer, marker, sawFrame);
+    if (!step) return false;
+    if (step.done) return true;
+    offset = step.offset;
+    sawFrame = step.sawFrame;
+  }
+  return false;
+}
+
+function webpRiffHeaderFits(buffer: Buffer): boolean {
+  if (buffer.length < 12) return false;
+  if (buffer.toString("ascii", 0, 4) !== "RIFF") return false;
+  if (buffer.toString("ascii", 8, 12) !== "WEBP") return false;
+  return buffer.readUInt32LE(4) === buffer.length - 8;
+}
+
+function vp8lChunkHasFrame(buffer: Buffer, dataStart: number, size: number): boolean {
+  if (size < 5 || dataStart + 5 > buffer.length) return false;
+  if (buffer[dataStart] !== 0x2f) return false;
+  return buffer.readUInt32LE(dataStart + 1) >>> 29 === 0;
+}
+
+function vp8ChunkHasFrame(buffer: Buffer, dataStart: number, size: number): boolean {
+  if (size < 10 || dataStart + 10 > buffer.length) return false;
+  if (
+    buffer[dataStart + 3] !== 0x9d ||
+    buffer[dataStart + 4] !== 0x01 ||
+    buffer[dataStart + 5] !== 0x2a
+  ) {
+    return false;
+  }
+  const width = buffer.readUInt16LE(dataStart + 6) & 0x3fff;
+  const height = buffer.readUInt16LE(dataStart + 8) & 0x3fff;
+  return width > 0 && height > 0;
+}
+
+function vp8xChunkHasCanvas(buffer: Buffer, dataStart: number, size: number): boolean {
+  if (size < 10 || dataStart + 10 > buffer.length) return false;
+  const width =
+    1 + (buffer[dataStart + 4]! | (buffer[dataStart + 5]! << 8) | (buffer[dataStart + 6]! << 16));
+  const height =
+    1 + (buffer[dataStart + 7]! | (buffer[dataStart + 8]! << 8) | (buffer[dataStart + 9]! << 16));
+  return width > 0 && height > 0;
+}
+
+function webpChunkPayloadFits(
+  buffer: Buffer,
+  type: string,
+  dataStart: number,
+  size: number
+): boolean {
+  if (type === "VP8L") return vp8lChunkHasFrame(buffer, dataStart, size);
+  if (type === "VP8 ") return vp8ChunkHasFrame(buffer, dataStart, size);
+  if (type === "VP8X") return vp8xChunkHasCanvas(buffer, dataStart, size);
+  return true;
+}
+
+/** RIFF size equals the file, every chunk fits, and a VP8 or VP8L frame is present. */
+function isCompleteWebp(buffer: Buffer): boolean {
+  if (!webpRiffHeaderFits(buffer)) return false;
+  let offset = 12;
+  let sawFrame = false;
+  while (offset + 8 <= buffer.length) {
+    const type = buffer.toString("ascii", offset, offset + 4);
+    const size = buffer.readUInt32LE(offset + 4);
+    const dataStart = offset + 8;
+    if (size > buffer.length - dataStart) return false;
+    const next = dataStart + size + (size & 1);
+    if (next > buffer.length) return false;
+    if (!webpChunkPayloadFits(buffer, type, dataStart, size)) return false;
+    if (type === "VP8 " || type === "VP8L") sawFrame = true;
+    offset = next;
+  }
+  return sawFrame && offset === buffer.length;
+}
+
+function classifyCompleteUpscaleImage(buffer: Buffer): StabilityOutputFormat | null {
+  if (isCompletePng(buffer)) return "png";
+  if (isCompleteJpeg(buffer)) return "jpeg";
+  if (isCompleteWebp(buffer)) return "webp";
+  return null;
+}
+
+function takeValidStabilityImage(
+  base64: string,
+  outputFormat: string
+): { buffer: Buffer; contentType: string } | null {
+  const buffer = decodeStabilityImageBase64(base64);
+  if (!buffer) return null;
+  const detected = classifyCompleteUpscaleImage(buffer);
+  if (!detected || detected !== outputFormat) return null;
+  return { buffer, contentType: `image/${detected}` };
+}
 
 export async function handleStabilityImageUpscale({
   model,
@@ -212,7 +492,20 @@ export async function handleStabilityImageUpscale({
       });
     }
 
-    const buffer = Buffer.from(base64, "base64");
+    // Validate the base64 shape before allocating the decoded buffer, then require a
+    // complete container of the requested output_format. The url mime comes from that
+    // detection, so a truncated prefix or another format is not billed as an image.
+    const image = takeValidStabilityImage(base64, outputFormat);
+    if (!image) {
+      return saveUpscaleErrorResult({
+        provider,
+        model,
+        status: 502,
+        startTime,
+        error: "Stability AI upscale returned an image that is not valid",
+        requestBody: requestSummary,
+      });
+    }
     return saveUpscaleSuccessResult({
       provider,
       model,
@@ -220,8 +513,8 @@ export async function handleStabilityImageUpscale({
       requestBody: requestSummary,
       images: [
         buildUpscaleImageEntry({
-          buffer,
-          contentType: `image/${outputFormat === "jpeg" ? "jpeg" : outputFormat}`,
+          buffer: image.buffer,
+          contentType: image.contentType,
           responseFormat: body.response_format,
         }),
       ],
@@ -293,7 +586,9 @@ async function pollStabilityResult(opts: {
 }
 
 function normalizeOutputFormat(value: unknown): string {
-  const raw = String(value ?? "").trim().toLowerCase();
+  const raw = String(value ?? "")
+    .trim()
+    .toLowerCase();
   if (raw === "jpg") return "jpeg";
   return ALLOWED_OUTPUT_FORMATS.includes(raw) ? raw : "png";
 }

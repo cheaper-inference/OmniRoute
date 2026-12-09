@@ -62,16 +62,11 @@ esindajana tegutsemist veebi- või füüsilisel üritusel.
 
 ## Jõustamine
 
-Kuritarvitava, ahistava või muul viisil vastuvõetamatu käitumise juhtumitest võib
-teatada jõustamise eest vastutavatele kogukonna juhtidele, avades
-privaatse turvanõuande aadressil
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-või saates hooldajale e-kirja aadressil diegosouza.pw@outlook.com.
-Turvalisust mõjutavate juhtumite puhul vaadake faili [`SECURITY.md`](SECURITY.md).
-Kõik kaebused vaadatakse läbi ning neid uuritakse kiiresti ja õiglaselt.
+Kuritarvitamise, ahistamise või muul viisil vastuvõetamatu käitumise juhtudest võidakse teavitada jõustamise eest vastutavaid kogukonna juhte, avades privaatse turvateatise aadressil
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+või saates hooldajale meili aadressil diegosouza.pw@outlook.com. Turvatundlike vahejuhtumite kohta vt [`SECURITY.md`](SECURITY.md). Kõik kaebused vaadatakse läbi ja uuritakse kiiresti ja õiglaselt.
 
-Kõik kogukonna juhid on kohustatud austama igast juhtumist teataja
-privaatsust ja turvalisust.
+Kõik kogukonna juhid on kohustatud austama iga intsidendi reporteri privaatsust ja turvalisust.
 
 ## Jõustamissuunised
 

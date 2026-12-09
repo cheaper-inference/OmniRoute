@@ -46,33 +46,29 @@ laptopul dvs.                            OmniRoute la distanță (VPS)
 
 ## Conectare
 
-### Cu parola de administrare (bootstrap)
+### Cu parola de management (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Parola de administrare pentru http://192.168.0.15:20128: ********
-# ✔ Conectat la http://192.168.0.15:20128 — context „192.168.0.15” (domeniu: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Fluxul bazat pe parolă generează implicit un token **admin** (dețineți parola, așadar aveți deja control deplin). Restrângeți domeniul de aplicare cu `--scope`:
+Fluxul de parole menționează an** admin** simbol în mod implicit (dețineți parola, deci aveți deja controlul total). Downscope cu `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opțiuni: `--port <p>` (când gazda nu are unul), `--name <ctx>` (numele contextului),
-`--scope read|write|admin`. Un URL complet este utilizat ca atare:
-`omniroute connect https://omni.example.com`.
+Opțiuni: `--port <p>` (când gazda nu are niciuna), `--name <ctx>` (nume context), `--scope read|write|admin`. Un URL complet este onorat așa cum este: `omniroute connect https://omni.example.com`.
 
-Când autentificarea dashboardului cu doi factori este activată (Setări →
-Securitate), parola singură este refuzată: CLI vă solicită apoi codul din aplicația
-de autentificare (sau un cod de recuperare). Transmiteți-l în avans cu `--totp <code>` pentru utilizare
-non-interactivă.
+Când serverul are activată autentificarea cu doi factori de bord (Setări → Security), doar parola este refuzată: CLI cere apoi codul din aplicația de autentificare (sau un cod de recuperare). Transmiteți-l în față cu `--totp <code>` pentru utilizare non-interactivă.
 
-### Cu un token generat în prealabil
+Fluxul de parole urmează politica de conectare a tabloului de bord. Când OIDC este singura cale de conectare sau autentificarea numai cu cheie de acces este activată, `omniroute connect` este refuzat cu `403` în același mod în care este autentificarea cu parola de la tabloul de bord; în modul doar cu cheie de acces, încă funcționează de la gazdă în sine. Folosiți în schimb un simbol pregenerat (secțiunea următoare).
 
-Generați un token cu domeniu de aplicare în dashboard (sau cu `omniroute tokens create`) și
-inserați-l — nu este necesară nicio parolă:
+### Cu un token pregenerat
+
+Generați un token cu scop în tabloul de bord (sau cu `omniroute tokens create`) și inserați-l — fără a fi nevoie de parolă:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
@@ -192,51 +188,36 @@ port specific furnizorului care să trebuiască redirecționat prin tunel.
 
 ---
 
-## Conectarea Codex / Grok la o instalare la distanță (furnizori cu loopback fix)
+## Conectarea Codex / Grok la o instalare de la distanță (furnizori de loopback fix)
 
-Codex, xAI (`xai-oauth`) și Grok CLI (`grok-cli`) înregistrează un **`redirect_uri` fix** de loopback
-în aplicația OAuth din amonte. OmniRoute nu îl poate modifica — furnizorul
-trimite întotdeauna browserul înapoi la aceeași adresă codificată direct:
+Codex, xAI (`xai-oauth`) și Grok CLI (`grok-cli`) înregistrează a** fix** loopback `redirect_uri` cu aplicația lor OAuth în amonte. OmniRoute nu îl poate schimba — furnizorul trimite întotdeauna browserul înapoi la aceeași adresă codificată:
 
-| Furnizor    | Callback fix către care redirecționează furnizorul |
-| ----------- | -------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`              |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                  |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                  |
+| Furnizor    | S-a soluționat apel invers către care furnizorul redirecționează |
+| ----------- | ---------------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                            |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                                |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                                |
 
-Acolo, `localhost` înseamnă **mașina pe care rulează browserul**, în timp ce serverul
-de callback PKCE al OmniRoute ascultă pe interfața de loopback a **serverului**. Dacă deschideți panoul de control la o
-adresă LAN precum `http://192.168.0.15:20128`, cele două nu se întâlnesc niciodată: codul de autorizare
-este livrat către `localhost:1455` al propriului laptop, unde nu ascultă nimic,
-iar furnizorul nu reușește să finalizeze autentificarea fără să afișeze vreo eroare.
+`localhost` înseamnă** mașina care rulează browserul** , în timp ce serverul de apel invers PKCE al lui OmniRoute ascultă pe** ale serverului** loopback. Deschideți tabloul de bord la o adresă LAN precum `http://192.168.0.15:20128` și cele două nu se întâlnesc niciodată: codul de autorizare este livrat la propriul laptop `localhost:1455`, unde nu ascultă nimic, iar furnizorul nu reușește conectarea fără să apară o eroare.
 
-Panoul de control detectează această situație înainte de a deschide fereastra pop-up și afișează comanda pentru tunel
-în loc să permită autentificării să eșueze fără niciun mesaj (#8046).
+Tabloul de bord detectează acest lucru înainte de a deschide fereastra pop-up și arată comanda tunel în loc să lase autentificarea să eșueze în tăcere (#8046).
 
-### Remediere — redirecționați **ambele** porturi
+### Remediați — înainte** ambele** porturi
 
 ```bash
-# Pe mașina pe care rulează BROWSERUL:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# apoi accesați http://localhost:20128 și conectați Codex de acolo
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Sunt necesare două redirecționări, iar redirecționarea doar a uneia tot va eșua:
+Sunt necesare două redirecționări, iar redirecționarea doar una nu reușește în continuare:
 
-- **`20128`** (portul panoului de control) face ca originea să fie cu adevărat localhost, ceea ce
-  determină OmniRoute să pornească serverul de callback PKCE — o origine LAN nu
-  ajunge niciodată la acea ramură.
-- **`1455`** (portul de callback fix al furnizorului) este locul către care este trimis înapoi browserul;
-  acesta trebuie să treacă prin tunel până la interfața de loopback a serverului.
+- **`20128`** (portul tabloului de bord) face ca originea să fie true-localhost, ceea ce face ca OmniRoute să pornească serverul de apel PKCE — o origine LAN nu ajunge niciodată la acea ramură.
+- **`1455`** (portul fix de apel invers al furnizorului) este locul unde browserul este trimis înapoi; trebuie să treacă prin tunel până la loopback-ul serverului.
 
-Înlocuiți `1455` cu `56121`/`56122` atunci când conectați xAI sau Grok CLI și `20128` cu
-portul real al panoului de control. Păstrați tunelul deschis până când conexiunea apare ca
-activă.
+Schimbați `1455` cu `56121`/`56122` atunci când conectați xAI sau Grok CLI și `20128` pentru portul real al tabloului de bord. Păstrați tunelul deschis până când conexiunea este activă.
 
-> **Nu aveți acces SSH?** Codex și Grok CLI acceptă și un token lipit — fila **Lipiți cheia API
-> ** / **Importați auth.json** din dialogul de conectare. Această metodă nu are callback de loopback,
-> deci funcționează de la orice origine. În plus, Codex acceptă un token de acces simplu
-> sau un blob de sesiune `~/.codex/auth.json`.
+> **Fără acces SSH ?** Codex și Grok CLI acceptă, de asemenea, un simbol lipit — the** Lipiți cheia API** /** Import auth.json** fila din dialogul de conectare. Acea cale nu are apel invers, așa că funcționează de la orice origine. Codex acceptă, în plus, un token de acces complet sau un blob de sesiune `~/.codex/auth.json`. Un token de acces personal Codex opac (`at-...`) merge în** Jeton de acces** fila. Contul este verificat înainte ca tokenul să fie salvat. Tokenul are o durată de viață limitată și ar trebui să fie rotit, chiar și atunci când emitentul nu oferă nicio expirare. Ștergerea conexiunii locale nu revocă jetonul din amonte. Revocați-l la https://chatgpt.com/admin/access-tokens. Aceasta este compatibilitatea cu o acreditare oficială pentru o implementare privată de încredere, nu o aprobare. Pagina dedicată token-ului de acces descrie în prezent spațiile de lucru Business și Enterprise; documentele generice de autentificare Codex încă descriu Enterprise.
 
 ---
 

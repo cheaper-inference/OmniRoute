@@ -1,0 +1,1 @@
+- **oauth:** The temporary OAuth callback server now listens on `127.0.0.1` instead of all interfaces and answers 400 to a malformed request target. A container that publishes the callback port (for example `1455` for Codex) sets `OAUTH_CALLBACK_BIND_HOST=0.0.0.0`.
