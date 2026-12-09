@@ -14,6 +14,7 @@ import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
+import { activityRetentionCutoff } from "./orchestrationActivity";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
 import {
   describeReclaim,
@@ -111,6 +112,10 @@ export async function cleanupCallLogs(): Promise<CleanupResult> {
     await deleteFromTableBeforeInBatches(
       { table: "call_logs_v1_legacy", column: "timestamp", cutoff: "iso" },
       cutoffISO
+    );
+    await deleteFromTableBeforeInBatches(
+      { table: "orchestration_activity_requests", column: "started_at", cutoff: "epochMs" },
+      new Date(activityRetentionCutoff(Date.now())).toISOString()
     );
 
     console.log(`[Cleanup] Deleted ${result.deleted} call_logs older than ${retentionDays} days`);
@@ -863,8 +868,11 @@ export async function purgeCallLogs(): Promise<CleanupResult> {
   const result: CleanupResult = { deleted: 0, deletedArtifacts: 0, errors: 0 };
 
   try {
-    const runResult = db.prepare("DELETE FROM call_logs").run();
-    result.deleted = runResult.changes;
+    result.deleted = db.transaction(() => {
+      const removed = db.prepare("DELETE FROM call_logs").run().changes;
+      deleteAllFromTable("orchestration_activity_requests");
+      return removed;
+    })();
 
     console.log(`[Cleanup] Purged ${result.deleted} call_logs`);
   } catch (err: unknown) {

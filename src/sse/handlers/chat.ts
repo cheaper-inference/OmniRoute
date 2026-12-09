@@ -227,7 +227,20 @@ import { RequestTelemetry, recordTelemetry } from "../../shared/utils/requestTel
 import { generateRequestId } from "../../shared/utils/requestId";
 import { logAuditEvent } from "../../lib/compliance/index";
 import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
-import { enforceApiKeyPolicy } from "../../shared/utils/apiKeyPolicy";
+import { enforceApiKeyPolicy, validateApiKeyRoutingTarget } from "../../shared/utils/apiKeyPolicy";
+import {
+  bindOrchestrationProfileIngress,
+  finishProfileResponse,
+  profileIngressRejection,
+  replacePinnedProfileReferences,
+  resolvePinnedProfileCombo,
+} from "../services/orchestrationProfileIngress";
+import {
+  currentAgentRequestContext,
+  opaqueAgentRef,
+  runWithAgentRequestContext,
+} from "@omniroute/open-sse/services/agentRequestContext.ts";
+import { runWithSharedAttemptCall } from "@omniroute/open-sse/services/sharedOrchestrationDispatch.ts";
 import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
 import { cloneBoundedForLog } from "@omniroute/open-sse/utils/requestLogger.ts";
@@ -752,13 +765,9 @@ async function handleAdmittedChat(
 
   // T04: client-provided external session header has priority over generated fingerprint.
   const externalSessionId = extractExternalSessionId(request.headers);
-  const sessionId = externalSessionId || generateStableSessionId(body);
-  const sessionAffinityKey = extractSessionAffinityKey(body, request.headers) || sessionId;
+  let sessionId = externalSessionId || generateStableSessionId(body);
+  let sessionAffinityKey = extractSessionAffinityKey(body, request.headers) || sessionId;
   const requestedConnectionId = request.headers.get("x-omniroute-connection")?.trim() || null;
-  if (sessionId) {
-    touchSession(sessionId);
-  }
-
   // Pipeline: API key policy enforcement (model restrictions + budget limits)
   telemetry.startPhase("policy");
   const tierModifier = parseModelServiceTier(modelStr);
@@ -854,6 +863,39 @@ async function handleAdmittedChat(
       true;
   }
 
+  const boundProfile = await bindOrchestrationProfileIngress({ request, apiKeyInfo, modelStr });
+  const profiledRequest = currentAgentRequestContext();
+  if (boundProfile?.childAlias && boundProfile.childAlias !== modelStr) {
+    if (apiKeyInfo?.forcedModel) {
+      return errorResponse(
+        422,
+        "The enforced API-key model conflicts with the profile's explicit child route.",
+        {
+          code: "orchestration_profile_route_conflict",
+        }
+      );
+    }
+    const childRejection = await validateApiKeyRoutingTarget(
+      request,
+      apiKey,
+      apiKeyInfo,
+      boundProfile.childAlias
+    );
+    if (childRejection) return childRejection;
+    const childCombo = await getCombo(boundProfile.childAlias);
+    if (!childCombo || childCombo.isActive === false) {
+      return errorResponse(422, "The configured child leaf route is unavailable.", {
+        code: "orchestration_profile_route_unavailable",
+      });
+    }
+    modelStr = boundProfile.childAlias;
+    body = RoutingModelOps.align(body, modelStr, log);
+  }
+  if (profiledRequest) {
+    sessionId = profiledRequest.conversationRef;
+    sessionAffinityKey = profiledRequest.actorRef;
+  }
+  if (sessionId) touchSession(sessionId);
   const admissionRejection = await admissionContext.acquire(apiKeyInfo?.id, { signal }, body);
   if (admissionRejection) {
     void logAdmissionRejection(admissionRejection, {
@@ -946,6 +988,11 @@ async function handleAdmittedChat(
     isModelAllowedForKey,
     log,
   }));
+  if (boundProfile?.pinnedRoute && modelStr !== modelBeforeGuardrails) {
+    return errorResponse(422, "A guardrail routing rule conflicts with the pinned profile route.", {
+      code: "orchestration_profile_route_conflict",
+    });
+  }
   // Modality Bridge transparency (Task 9): non-null only when a pre-call bridge
   // guardrail transformed the payload (describe path) — stamped on the main
   // success exits below via withModalityBridgeHeader().
@@ -960,7 +1007,9 @@ async function handleAdmittedChat(
   // incoming HTTP request, before combo dispatch / credential retries, so
   // every attempt for this request shares the same id and the
   // agentic_conversations row is only touched once.
-  const clientConversationHeader = request.headers.get("x-omniroute-session-id")?.trim() || null;
+  const clientConversationHeader = profiledRequest
+    ? opaqueAgentRef(profiledRequest.conversationRef, profiledRequest.actorRef)
+    : request.headers.get("x-omniroute-session-id")?.trim() || null;
   let conversationId: string | null = null;
   try {
     ({ conversationId } = await resolveConversationId({
@@ -968,7 +1017,7 @@ async function handleAdmittedChat(
       model: modelStr,
       apiKeyId: apiKeyInfo?.id ?? null,
       clientSessionIdHeader: clientConversationHeader,
-      clientSessionId: resolveClientSessionId(request.headers, body),
+      clientSessionId: profiledRequest?.actorRef ?? resolveClientSessionId(request.headers, body),
       correlationId: reqId,
     }));
   } catch (error) {
@@ -1043,7 +1092,7 @@ async function handleAdmittedChat(
   // Detect the semantic task type and optionally route to the optimal model
   let resolvedModelStr = modelStr;
   let taskRouteInfo: { taskType: string; wasRouted: boolean } | null = null;
-  if (getTaskRoutingConfig().enabled) {
+  if (!boundProfile?.pinnedRoute && getTaskRoutingConfig().enabled) {
     telemetry.startPhase("task-route");
     const tr = applyTaskAwareRouting(modelStr, body);
     if (tr.wasRouted) {
@@ -1065,7 +1114,7 @@ async function handleAdmittedChat(
   // model (some providers don't implement Anthropic's web_search_20250305 server tool).
   // Settings are read only when a web-search tool is present; the override lands before
   // auto/combo resolution and the layer-1 fallback so the target's own handling applies.
-  if (hasNativeWebSearchTool(body)) {
+  if (!boundProfile?.pinnedRoute && hasNativeWebSearchTool(body)) {
     const wsSettings = await getCachedSettings().catch(() => ({}) as Record<string, unknown>);
     const wsRoute = resolveWebSearchRouteOverride(resolvedModelStr, body, wsSettings);
     if (wsRoute.wasRouted) {
@@ -1091,6 +1140,11 @@ async function handleAdmittedChat(
     reasoningIntent,
   });
   if (reasoningRouting.response) return reasoningRouting.response;
+  if (boundProfile?.pinnedRoute && reasoningRouting.modelStr !== resolvedModelStr) {
+    return errorResponse(422, "A reasoning routing rule conflicts with the pinned profile route.", {
+      code: "orchestration_profile_route_conflict",
+    });
+  }
   body = reasoningRouting.body;
   resolvedModelStr = reasoningRouting.modelStr;
   reasoningDecision = reasoningRouting.reasoningDecision;
@@ -1105,16 +1159,18 @@ async function handleAdmittedChat(
   if (comboRouting instanceof Response) return comboRouting;
   let { combo } = comboRouting;
   if (combo) {
+    combo = resolvePinnedProfileCombo(combo, boundProfile);
     const { comboPolicyName, isVirtualAutoCombo } = comboRouting;
     if (reasoningDecision) {
       const filtered = filterReasoningCombo(combo, reasoningDecision);
       if (filtered instanceof Response) return filtered;
       combo = filtered;
     }
-    const [settings, allCombos] = await Promise.all([
+    const [settings, currentCombos] = await Promise.all([
       getCachedSettings().catch(() => ({})),
       getCombosCachedForChat(),
     ]);
+    const allCombos = replacePinnedProfileReferences(currentCombos, combo, boundProfile);
     if (managedLease && isManagedComboUnsupported(combo, settings, allCombos))
       return managedComboRejection();
     // A configured fusion judge the agent guard refuses fails before the panel fans out.
@@ -1565,7 +1621,17 @@ async function handleAdmittedChat(
 export const handleChat = chatAdmission.withChatAdmission(
   (...args: Parameters<typeof handleChatImplementation>) =>
     runWithRequestTokenVault(() =>
-      runWithTurnExecutionOwnership(() => handleChatImplementation(...args))
+      runWithTurnExecutionOwnership(() =>
+        runWithAgentRequestContext(async () => {
+          try {
+            return finishProfileResponse(await handleChatImplementation(...args));
+          } catch (error) {
+            const rejection = profileIngressRejection(error);
+            if (rejection) return finishProfileResponse(rejection);
+            throw error;
+          }
+        })
+      )
     )
 );
 
@@ -1577,8 +1643,12 @@ function readEmptyStreamSiblingRecoveryFlag(): boolean {
   }
 }
 
+function handleSingleModelChat(...args: Parameters<typeof handleSingleModelWithProfile>) {
+  return runWithSharedAttemptCall(() => handleSingleModelWithProfile(...args));
+}
+
 /** Handle one resolved model through gates, credentials, and retry/fallback. */
-async function handleSingleModelChat(
+async function handleSingleModelWithProfile(
   body: any,
   modelStr: string,
   clientRawRequest: any = null,

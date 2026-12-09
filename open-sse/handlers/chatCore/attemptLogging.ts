@@ -308,6 +308,7 @@ export type PersistAttemptLogsContext = {
   traceId: string;
   /** Captured at dispatch so a stream can log after leaving the role context. */
   orchestrationInvocationId?: string;
+  orchestrationActivityRequestId?: string;
   provider: string | null | undefined;
   connectionId: string | null | undefined;
   model: string | null | undefined;
@@ -683,6 +684,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     pendingRequestId: ctx.pendingRequestId,
     pendingRequestGeneration: ctx.pendingRequestGeneration,
     orchestrationInvocationId: ctx.orchestrationInvocationId,
+    orchestrationActivityRequestId: noLogEnabled ? undefined : ctx.orchestrationActivityRequestId,
     method: "POST",
     path: clientRawRequest?.endpoint || "/v1/chat/completions",
     status,

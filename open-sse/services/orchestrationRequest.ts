@@ -2,7 +2,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 
 import { recordOrchestrationAttempt } from "./combo/decisionTrace.ts";
+import type { OrchestrationReasoning } from "./combo/orchestrationRoles.ts";
+import { OrchestrationLimitError } from "./orchestrationLimitError.ts";
+import { captureSharedAttemptUsage } from "./sharedOrchestrationDispatch.ts";
 import { withinUniversalOrchestration } from "./universalOrchestrationScope.ts";
+
+export { OrchestrationLimitError };
 
 export type OrchestrationLimits = {
   maxUpstreamCalls?: number;
@@ -15,6 +20,7 @@ export type OrchestrationPhase = {
   phase: "plan" | "execute" | "finalize" | "review" | "revise";
   target: string;
   requestedEffort?: string;
+  profileReasoning?: OrchestrationReasoning;
   fallbackReason?: string;
 };
 
@@ -82,17 +88,6 @@ const requests = new AsyncLocalStorage<Scope>();
 const providers = new AsyncLocalStorage<ProviderScope>();
 const responseAttempts = new WeakMap<Response, OrchestrationAttempt>();
 
-export class OrchestrationLimitError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string
-  ) {
-    super(message);
-    this.name = "OrchestrationLimitError";
-  }
-}
-
 function opaqueRef(value?: string | null): string | null {
   return value ? createHash("sha256").update(value).digest("hex").slice(0, 20) : null;
 }
@@ -103,6 +98,10 @@ function safeField(value: string): string {
 
 export function orchestrationRequestActive(): boolean {
   return requests.getStore() !== undefined;
+}
+
+export function currentOrchestrationPhase(): OrchestrationPhase | undefined {
+  return requests.getStore()?.phase;
 }
 
 export function currentOrchestrationInvocationId(): string | undefined {
@@ -337,7 +336,9 @@ export function captureOrchestrationUsage(): (
   reportedServiceTier?: string | null
 ) => void {
   const scope = requests.getStore();
+  const recordSharedUsage = captureSharedAttemptUsage();
   return (value, status, reportedServiceTier) => {
+    recordSharedUsage(value, status, reportedServiceTier);
     const attempt = scope?.call?.attempt;
     if (!scope || !attempt || attempt.reportedUsage !== null) return;
     attempt.status = status;

@@ -16,6 +16,8 @@ const coreDb = await import("../../src/lib/db/core.ts");
 const { prepareUpstreamBody } = await import("../../open-sse/handlers/chatCore/upstreamBody.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+const { applyProfileEffort, readSerializedProfileEffort, resolveProfileEffort } =
+  await import("../../open-sse/services/orchestration/profileEffort.ts");
 const { setParamFilterConfig, deleteParamFilterConfig } =
   await import("../../src/lib/db/paramFilters.ts");
 
@@ -1176,4 +1178,64 @@ test("#18912 OpenAI Responses targets keep the reasoning object", async () => {
     credentials: { apiKey: "x" },
   });
   assert.deepEqual(out.reasoning, { effort: "high" });
+});
+
+test("actual Claude serialization preserves role effort and native cache markers for both response modes", async () => {
+  const target = { provider: "anthropic", model: "claude-opus-4-7" };
+  const system = [
+    {
+      type: "text",
+      text: "Cachable role instructions",
+      cache_control: { type: "ephemeral", ttl: "1h" },
+    },
+  ];
+  const client = {
+    system,
+    model: target.model,
+    max_tokens: 1000,
+    output_config: { effort: "low" },
+    messages: [{ role: "user", content: "Inspect the fixture." }],
+  };
+  const decision = resolveProfileEffort(target, { mode: "explicit", effort: "high" }, "low");
+  const applied = applyProfileEffort(client, decision, FORMATS.CLAUDE);
+  for (const stream of [false, true]) {
+    const translated = translateRequest(
+      FORMATS.CLAUDE,
+      FORMATS.CLAUDE,
+      target.model,
+      applied,
+      stream,
+      null,
+      target.provider,
+      null,
+      { preserveCacheControl: true }
+    );
+    const sent = await prepareUpstreamBody({
+      translatedBody: translated,
+      modelToCall: target.model,
+      originModel: target.model,
+      provider: target.provider,
+      targetFormat: FORMATS.CLAUDE,
+      credentials: null,
+      profileEffort: decision,
+    });
+    assert.deepEqual(sent.system, system);
+    assert.deepEqual(readSerializedProfileEffort(target.provider, target.model, sent), {
+      parameter: "output_config.effort",
+      value: "high",
+    });
+  }
+
+  await assert.rejects(
+    prepareUpstreamBody({
+      translatedBody: applied,
+      modelToCall: "claude-haiku-4-5",
+      originModel: target.model,
+      provider: target.provider,
+      targetFormat: FORMATS.CLAUDE,
+      credentials: null,
+      profileEffort: decision,
+    }),
+    { code: "orchestration_unsupported_effort", statusCode: 422 }
+  );
 });

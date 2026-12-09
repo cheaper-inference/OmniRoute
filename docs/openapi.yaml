@@ -16203,6 +16203,39 @@ paths:
       responses:
         "200":
           description: OK
+  /api/usage/orchestration-activity/{requestId}:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        description: Request reference from a logged orchestration activity record.
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{1,128}$"
+      - name: cursor
+        in: query
+        description: Optional nextCursor from the previous activity page.
+        schema:
+          type: string
+          maxLength: 150
+    get:
+      tags:
+        - Usage
+      summary: Read recorded orchestration activity
+      description: Management read of a bounded request or shared scope activity page, with usage coverage and the next cursor when present.
+      responses:
+        "200":
+          description: Activity metadata and coverage
+        "400":
+          description: Invalid request reference or oversized cursor
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient management scope
+        "404":
+          description: Activity is missing or expired
+        "503":
+          description: Activity storage is temporarily unavailable
   /api/usage/om-usage:
     get:
       tags:

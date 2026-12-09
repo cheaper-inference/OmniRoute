@@ -562,6 +562,24 @@ accepts the response’s `X-OmniRoute-Combo-Trace` ID. Traces are short-lived an
 to the process that handled the request. Public response usage describes the selected
 provider response.
 
+Requests that opt in to an orchestration profile can also show **Orchestration activity** in
+request details. The activity view groups recorded requests by actor, links parent references
+when provided by the client, and lists each provider attempt. Parent references from native
+Claude Code are observed hints. A missed or unrecorded request can leave a parent reference
+without a matching actor in the view. Request limits and the shared allowance appear separately.
+The existing Combo trace and its response header are available independently of this view.
+
+The activity view counts reported usage for the attempts it can attribute. A provider-reported
+zero cache read means zero cached input. An unreported counter remains unknown. Cache writes,
+provider cache controls, and gateway response-cache hits are separate fields. Known input
+already includes any cache reads or writes counted in the provider’s input total. Compare the
+reported-usage and cost coverage with the total attempt count and outstanding reservations.
+
+Activity stores routing and accounting metadata when request logging allows it. The activity
+record follows the configured call-log retention period and is removed by a call-log purge.
+Shared admission records are separate so activity expiration, a purge, or the no-log option
+cannot grant a new allowance to a previously bound prompt.
+
 Keep local account restrictions when duplicating a Combo. Portable exports map role
 bindings to file-local step IDs and omit local account pins. Review account choices
 after importing a portable configuration. When an explicit `routes.chat` plan is

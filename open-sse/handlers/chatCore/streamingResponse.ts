@@ -1,3 +1,4 @@
+import { SharedOrchestrationLimitError } from "../../services/orchestrationTaskBudget.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -477,6 +478,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           providerUrl,
         },
       };
+    if (error instanceof SharedOrchestrationLimitError) throw error;
     // isSemaphoreCapacityError already reads the code through getSafeErrorMetadata,
     // so a hostile rejection cannot escape this classification.
     if (isSemaphoreCapacityError(error)) {

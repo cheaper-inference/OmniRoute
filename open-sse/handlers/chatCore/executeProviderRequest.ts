@@ -20,6 +20,9 @@ import {
   type OrchestrationPricing,
 } from "./orchestrationDispatch.ts";
 import { orchestrationRequestActive } from "../../services/orchestrationRequest.ts";
+import { currentAgentRequestContext } from "../../services/agentRequestContext.ts";
+import { markSharedAttemptUsageAmbiguous } from "../../services/sharedOrchestrationDispatch.ts";
+import type { ProfileEffortResolution } from "../../services/orchestration/profileEffort.ts";
 import { getExecutionConnectionId } from "./executionCredentials.ts";
 import type { EffectiveServiceTier } from "./serviceTier.ts";
 import {
@@ -120,6 +123,7 @@ export type ChatCoreExecutorResult = {
 };
 
 export type TrustedEffortContext = {
+  profileEffort?: ProfileEffortResolution;
   modelRequestDefaultsOutputLimit?: number;
   modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
@@ -234,6 +238,7 @@ export async function executeProviderRequest(
   rejection?: HttpAttemptRejectionSlot
 ): Promise<ChatCoreExecutorResult> {
   const orchestrationTurn = orchestrationRequestActive();
+  const profiledTurn = Boolean(currentAgentRequestContext());
   const {
     agentGoalPolicy,
     assertManagedLeaseFence,
@@ -484,20 +489,22 @@ export async function executeProviderRequest(
                           model: modelToCall,
                           connectionId: attemptConnectionId,
                           providerSpecificData: execCreds?.providerSpecificData,
-                          apiKeyServiceTier: orchestrationTurn
-                            ? deps.getApiKeyCodexServiceTier?.(execCreds)
-                            : undefined,
+                          apiKeyServiceTier:
+                            orchestrationTurn || profiledTurn
+                              ? deps.getApiKeyCodexServiceTier?.(execCreds)
+                              : undefined,
                           body: bodyToSend,
+                          effort: trustedEffortContext?.profileEffort,
                         },
                         deps.orchestrationPricing,
-                        () => {
+                        (scopedSignal) => {
                           noteUpstreamDispatch();
                           return executor.execute({
                             model: modelToCall,
                             body: bodyToSend,
                             stream: upstreamStream,
                             credentials: execCreds,
-                            signal,
+                            signal: scopedSignal ?? signal,
                             log,
                             extendedContext,
                             upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
@@ -516,7 +523,8 @@ export async function executeProviderRequest(
                             contextEditing: { enabled: contextEditingEnabled },
                             correlationId,
                           });
-                        }
+                        },
+                        signal
                       )
                     ),
                 });
@@ -724,20 +732,22 @@ export async function executeProviderRequest(
                             model: modelToCall,
                             connectionId: attemptConnectionId,
                             providerSpecificData: execCreds?.providerSpecificData,
-                            apiKeyServiceTier: orchestrationTurn
-                              ? deps.getApiKeyCodexServiceTier?.(execCreds)
-                              : undefined,
+                            apiKeyServiceTier:
+                              orchestrationTurn || profiledTurn
+                                ? deps.getApiKeyCodexServiceTier?.(execCreds)
+                                : undefined,
                             body,
+                            effort: trustedEffortContext?.profileEffort,
                           },
                           deps.orchestrationPricing,
-                          () => {
+                          (scopedSignal) => {
                             noteUpstreamDispatch();
                             return executor.execute({
                               model: modelToCall,
                               body,
                               stream: upstreamStream,
                               credentials: execCreds,
-                              signal,
+                              signal: scopedSignal ?? signal,
                               log,
                               extendedContext,
                               upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
@@ -749,13 +759,15 @@ export async function executeProviderRequest(
                               contextEditing: { enabled: contextEditingEnabled },
                               correlationId,
                             });
-                          }
+                          },
+                          signal
                         )
                       ),
                   });
                   const retryRes = normalizeExecutorResult(retryRaw);
                   const retryOk = retryRes.response.status >= 200 && retryRes.response.status < 300;
                   if (retryOk && retryRes.response.body) {
+                    markSharedAttemptUsageAmbiguous();
                     if (res.upstreamHttpSelection)
                       res.upstreamHttpSelection.current = continuation
                         ? null
@@ -952,7 +964,7 @@ export async function executeProviderRequest(
     }
   };
 
-  if (allowDedup && dedupEnabled && dedupHash) {
+  if (!profiledTurn && allowDedup && dedupEnabled && dedupHash) {
     // The shared call is tied to the FIRST caller's client signal. When that client leaves, the
     // shared promise rejects with its abort. A joiner whose own client is still connected must
     // not inherit it: it runs its own call once, outside the dedup map.

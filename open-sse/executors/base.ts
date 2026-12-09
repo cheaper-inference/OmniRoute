@@ -1,4 +1,6 @@
 import { OrchestrationLimitError } from "../services/orchestrationRequest.ts";
+import { currentAgentRequestContext } from "../services/agentRequestContext.ts";
+import { readSerializedProfileEffort } from "../services/orchestration/profileEffortWire.ts";
 import type { ModelAvailabilityDispatch } from "../utils/modelAvailabilityTypes.ts";
 import {
   observeProviderHttpSend,
@@ -1073,6 +1075,11 @@ export class BaseExecutor {
             ? { ...requestOptions, signal: combinedSignal }
             : requestOptions;
 
+          const profile = currentAgentRequestContext();
+          const observedBody =
+            profile && typeof requestOptions.body === "string"
+              ? parseSerializedBody(requestOptions.body)
+              : serializedBody;
           try {
             // Strict-validation fence (tip) first, then the connect-time DNS-rebinding guard
             // for operator-supplied base URLs (#13330) as the transport.
@@ -1087,12 +1094,18 @@ export class BaseExecutor {
                     {
                       provider: this.provider,
                       model:
-                        typeof (serializedBody as Record<string, unknown> | null)?.model ===
-                        "string"
-                          ? String((serializedBody as Record<string, unknown>).model)
+                        typeof (observedBody as Record<string, unknown> | null)?.model === "string"
+                          ? String((observedBody as Record<string, unknown>).model)
                           : model,
                       connectionId: requestCredentials?.connectionId ?? null,
                       endpoint: "unknown",
+                      ...(profile && {
+                        serializedEffort: readSerializedProfileEffort(
+                          this.provider,
+                          model,
+                          observedBody
+                        ),
+                      }),
                     },
                     () => {
                       const dispatch = () =>

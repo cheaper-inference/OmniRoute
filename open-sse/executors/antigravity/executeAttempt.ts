@@ -12,6 +12,11 @@ import {
 // (file-size cap), mirroring the existing antigravity/streamingPassthrough.ts and
 // antigravity/sseCollect.ts submodule pattern.
 import { mergeAbortSignals, type ExecutorLog } from "../base.ts";
+import { currentAgentRequestContext } from "../../services/agentRequestContext.ts";
+import { currentOrchestrationPhase } from "../../services/orchestrationRequest.ts";
+import { OrchestrationLimitError } from "../../services/orchestrationLimitError.ts";
+import { scopeAntigravityProfileEnvelope } from "../../services/orchestration/profileCacheScope.ts";
+import { readSerializedProfileEffort } from "../../services/orchestration/profileEffortWire.ts";
 import {
   PROXY_FETCH_NO_REPLAY,
   type FetchWithDispatcherOptions,
@@ -330,6 +335,30 @@ function getRequestTargetModel(body: Record<string, unknown>): string {
   return typeof target === "string" && target.length > 0 ? target : "unknown";
 }
 
+function applyProfileSessionIdentity(
+  provider: string,
+  body: Record<string, unknown>,
+  credentials: AntigravityCredentials
+): Record<string, unknown> {
+  const agent = currentAgentRequestContext();
+  if (!agent) return body;
+  const scoped = scopeAntigravityProfileEnvelope(
+    body,
+    credentials,
+    provider,
+    agent,
+    currentOrchestrationPhase()
+  );
+  return scoped === body ? body : attachToolNameMap(scoped, getToolNameMap(body));
+}
+
+function profileEffortObservation(provider: string, body: Record<string, unknown>) {
+  if (!currentAgentRequestContext()) return {};
+  return {
+    serializedEffort: readSerializedProfileEffort(provider, getRequestTargetModel(body), body),
+  };
+}
+
 /** Sanitize unsupported schema metadata, then apply credits-first injection for one attempt. */
 export function finalizeAntigravityRequestBody(
   transformed: Record<string, unknown>,
@@ -405,7 +434,8 @@ export async function sendAntigravityRequest(
   finalHeaders: Record<string, string>;
   upstreamHttpSelection: HttpAttemptSelection | null;
 }> {
-  const serializedRequest = serializeAntigravityRequest(provider, headers, transformedBody);
+  const scopedBody = applyProfileSessionIdentity(provider, transformedBody, credentials);
+  const serializedRequest = serializeAntigravityRequest(provider, headers, scopedBody);
   let finalHeaders = serializedRequest.headers;
   const clientProfile = applyAntigravityClientProfileHeaders(finalHeaders, credentials);
 
@@ -414,7 +444,7 @@ export async function sendAntigravityRequest(
     `[Antigravity] Execute - URL: ${url}, Model: ${model}, Target: ${getRequestTargetModel(transformedBody)}, RetryAttempt: ${retryAttempt}`
   );
 
-  dumpAntigravityRequestDebug(finalHeaders, transformedBody, clientProfile, log);
+  dumpAntigravityRequestDebug(finalHeaders, scopedBody, clientProfile, log);
 
   await prl.captureCurrentProviderBody(url, finalHeaders, serializedRequest.bodyString, log);
   const physicalSendOrdinal = ++physicalSendCounter.value;
@@ -437,9 +467,10 @@ export async function sendAntigravityRequest(
     FETCH_TIMEOUT_MS,
     {
       provider,
-      model: getRequestTargetModel(transformedBody),
+      model: getRequestTargetModel(scopedBody),
       connectionId: credentials.connectionId ?? null,
       endpoint: "antigravity_generate",
+      ...profileEffortObservation(provider, scopedBody),
     },
     { correlationId, ordinal: physicalSendOrdinal }
   );
@@ -473,11 +504,11 @@ export async function sendAntigravityRequest(
             provider,
             credentials.connectionId
           );
-          const retryBody: Record<string, unknown> = {
-            ...transformedBody,
-            model: reResolvedModel,
-            requestId: generateAntigravityRequestId(),
-          };
+          const retryBody = applyProfileSessionIdentity(
+            provider,
+            { ...scopedBody, model: reResolvedModel, requestId: generateAntigravityRequestId() },
+            credentials
+          );
           const reSerialized = serializeAntigravityRequest(provider, headers, retryBody);
           const retryHeaders = reSerialized.headers;
           applyAntigravityClientProfileHeaders(retryHeaders, credentials);
@@ -507,6 +538,7 @@ export async function sendAntigravityRequest(
               model: reResolvedModel,
               connectionId: credentials.connectionId ?? null,
               endpoint: "antigravity_generate",
+              ...profileEffortObservation(provider, retryBody),
             },
             { correlationId, ordinal: syncRetryPhysicalSendOrdinal }
           );
@@ -523,8 +555,13 @@ export async function sendAntigravityRequest(
   return { response, finalHeaders, upstreamHttpSelection: selectHttpResponse(response) };
 }
 
-function isCreditsRetryAborted(signal: AbortSignal | null | undefined, error: unknown): boolean {
-  return Boolean(signal?.aborted || isAbortError(error));
+function shouldPropagateCreditsRetryError(
+  signal: AbortSignal | null | undefined,
+  error: unknown
+): boolean {
+  return Boolean(
+    signal?.aborted || isAbortError(error) || error instanceof OrchestrationLimitError
+  );
 }
 
 async function rememberVerificationLink(
@@ -577,9 +614,10 @@ export async function tryCreditsRetry(
   correlationId: string | null
 ): Promise<SsePassthroughResult | null> {
   log.info("AG_CREDITS", "Retrying with Google One AI credits");
-  const creditsBody = attachToolNameMap(
-    injectCreditsField(transformedBody),
-    getToolNameMap(transformedBody)
+  const creditsBody = applyProfileSessionIdentity(
+    provider,
+    attachToolNameMap(injectCreditsField(transformedBody), getToolNameMap(transformedBody)),
+    credentials
   );
   const serializedCreditsRequest = serializeAntigravityRequest(provider, headers, creditsBody);
   const finalCreditsHeaders = serializedCreditsRequest.headers;
@@ -610,6 +648,7 @@ export async function tryCreditsRetry(
         model: getRequestTargetModel(creditsBody),
         connectionId: credentials.connectionId ?? null,
         endpoint: "antigravity_generate",
+        ...profileEffortObservation(provider, creditsBody),
       },
       { correlationId, ordinal: creditsPhysicalSendOrdinal }
     );
@@ -647,7 +686,7 @@ export async function tryCreditsRetry(
     markCreditsExhausted(accountId);
     return null;
   } catch (creditsErr) {
-    if (isCreditsRetryAborted(signal, creditsErr)) {
+    if (shouldPropagateCreditsRetryError(signal, creditsErr)) {
       throw signal?.reason ?? creditsErr;
     }
     handleCreditsFailure(credentials?.accessToken || "");

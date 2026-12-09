@@ -4,8 +4,11 @@ import type {
   OrchestrationRole,
   OrchestrationRoleTargets,
 } from "../combo/orchestrationRoles.ts";
+import { isAntigravityClientEffortModel } from "../../config/antigravityClientEffort.ts";
+import { isAntigravityProvider } from "../../utils/antigravityLiteralModelIds.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
 import { errorResponse } from "../../utils/error.ts";
+import { currentAgentRequestContext } from "../agentRequestContext.ts";
 import { checkFallbackError } from "../accountFallback.ts";
 import { compactAgenticBody } from "../agenticCompaction.ts";
 import { countCompletedToolRounds, stalledToolLoopReason } from "../agenticLoopGuard.ts";
@@ -24,6 +27,7 @@ import {
   type Phase,
   type ToolRequirement,
 } from "./bodies.ts";
+import { profileModelEffortCapabilities } from "./profileEffort.ts";
 import {
   captureOrchestrationResponse,
   FINAL_RESPONSE_BYTES,
@@ -129,10 +133,23 @@ function effortSupported(
   return fixedTier ? fixedTier === effort : supported?.includes(effort) === true;
 }
 
+function profileEffortSupported(model: string, effort: string): boolean {
+  const slash = model.indexOf("/");
+  // The live alias picks its concrete tier using the current account's offers during dispatch.
+  if (
+    slash > 0 &&
+    isAntigravityProvider(model.slice(0, slash)) &&
+    isAntigravityClientEffortModel(model.slice(slash + 1))
+  )
+    return true;
+  return profileModelEffortCapabilities({ model }).supported?.includes(effort) === true;
+}
+
 function assessCandidate(
   target: OrchestrationTarget,
   role: OrchestrationRole,
-  reasoning: OrchestrationReasoning
+  reasoning: OrchestrationReasoning,
+  profileActive: boolean
 ): { skip?: string; structured: boolean } {
   const members = target.members.map((member) => ({
     model: member.modelStr,
@@ -148,7 +165,9 @@ function assessCandidate(
     reasoning.mode === "explicit" &&
     members.some(
       ({ model, capabilities }) =>
-        !effortSupported(model, reasoning.effort, capabilities.supportedThinkingEfforts)
+        !(profileActive
+          ? profileEffortSupported(model, reasoning.effort)
+          : effortSupported(model, reasoning.effort, capabilities.supportedThinkingEfforts))
     )
   )
     return { skip: "unsupported_effort", structured };
@@ -169,7 +188,10 @@ function compactRole(
     (smallest, leaf) => (limit(leaf.modelStr) < limit(smallest) ? leaf.modelStr : smallest),
     target.members[0]?.modelStr ?? targetName(target)
   );
-  return compactAgenticBody(body, conservative, config, true);
+  const profileFormat = currentAgentRequestContext()
+    ? inferOrchestrationFormat(options.body, options.sourceFormat)
+    : undefined;
+  return compactAgenticBody(body, conservative, config, true, profileFormat);
 }
 
 function phaseReceipt(
@@ -183,6 +205,7 @@ function phaseReceipt(
     phase: pass.phase,
     target: targetName(target),
     ...(reasoning.mode === "explicit" ? { requestedEffort: reasoning.effort } : {}),
+    ...(currentAgentRequestContext() ? { profileReasoning: reasoning } : {}),
     ...(fallbackReason ? { fallbackReason } : {}),
   };
 }
@@ -200,7 +223,7 @@ function prepareCandidate(
     format: inferOrchestrationFormat(ctx.body, ctx.sourceFormat),
     prompt: target.unit.kind === "model" ? target.unit.prompt : undefined,
     model: target.members[0]?.modelStr ?? targetName(target),
-    reasoning,
+    reasoning: currentAgentRequestContext() ? { mode: "inherit" } : reasoning,
     structured,
   });
   return compactRole(ctx, target, phaseBody);
@@ -218,6 +241,8 @@ async function roleFallbackReason(
   if (!RETRYABLE_ROLE_STATUSES.has(status) && status !== 422) return;
   const failure = await inspectOrchestrationError(response, signal);
   if (failure.code === "orchestration_price_unavailable") return "price_unavailable";
+  if (currentAgentRequestContext() && failure.code === "orchestration_unsupported_effort")
+    return "unsupported_effort";
   if (status === 422 || isContentPolicyRefusal(failure)) return;
   const provider = target.unit.kind === "model" ? target.unit.provider : null;
   if (
@@ -247,7 +272,11 @@ async function dispatchRoleCandidate(
   } catch (error) {
     if (ctx.signal.aborted) throw error;
     if (error instanceof OrchestrationLimitError) {
-      if (error.code !== "orchestration_price_unavailable") throw error;
+      if (
+        error.code !== "orchestration_price_unavailable" &&
+        !(currentAgentRequestContext() && error.code === "orchestration_unsupported_effort")
+      )
+        throw error;
       return invalid(error.status, error.code, error.message);
     }
     return invalid(
@@ -265,7 +294,12 @@ async function runRole(ctx: RuntimeOptions, pass: Pass): Promise<Response> {
   let lastError: Response | undefined;
   for (const [index, target] of route.targets.entries()) {
     ctx.signal.throwIfAborted();
-    const eligibility = assessCandidate(target, pass.role, route.reasoning);
+    const eligibility = assessCandidate(
+      target,
+      pass.role,
+      route.reasoning,
+      !!currentAgentRequestContext()
+    );
     if (eligibility.skip) {
       fallbackReason = eligibility.skip;
       ctx.log.warn("ORCHESTRATION", `Skipped ${pass.role} target: ${fallbackReason}`);

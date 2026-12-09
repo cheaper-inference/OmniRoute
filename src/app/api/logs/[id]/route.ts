@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { getCallLogOrchestrationTraceId } from "@omniroute/open-sse/services/combo/orchestrationLogLink.ts";
+import { getCallLogOrchestrationActivityId } from "@/lib/db/orchestrationActivity";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { sanitizeErrorFramesFromLogChunks } from "@/lib/logPayloads";
 import { getCallLogById } from "@/lib/usageDb";
@@ -227,11 +228,13 @@ export async function GET(
       : null;
 
     const comboTraceInvocationId = getCallLogOrchestrationTraceId(id);
+    const orchestrationActivityRequestId = getCallLogOrchestrationActivityId(id);
     return NextResponse.json({
       ...persistedRequest,
       previousResponseId,
       parentLogId,
       ...(comboTraceInvocationId ? { comboTraceInvocationId } : {}),
+      ...(orchestrationActivityRequestId ? { orchestrationActivityRequestId } : {}),
     });
   } catch (err) {
     console.error("[API ERROR] /api/logs/[id] failed:", err);

@@ -1,3 +1,4 @@
+import { markSharedAttemptUsageAmbiguous } from "../../services/sharedOrchestrationDispatch.ts";
 import { captureOrchestrationUsage } from "../../services/orchestrationRequest.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
@@ -757,6 +758,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     // so no cast is involved.
     let okLeg: NonStreamingProviderLegResult & { kind: "ok" } = legResult;
     if (loopApply.kind === "ok") {
+      markSharedAttemptUsageAmbiguous();
       toolLoopRan = true;
       toolLoopUsage = loopApply.usage;
       okLeg = loopApply.leg;

@@ -1,6 +1,7 @@
 import { validateBuyerCostMicro } from "@omniroute/open-sse/utils/buyerCostMicro.ts";
 import { currentOrchestrationInvocationId } from "@omniroute/open-sse/services/orchestrationRequest.ts";
 import { recordOrchestrationCallLog } from "@omniroute/open-sse/services/combo/orchestrationLogLink.ts";
+import { linkOrchestrationActivityCallLog } from "../db/orchestrationActivity";
 import * as usageEvidence from "./storedUsageEvidence";
 import {
   parseUpstreamHttp,
@@ -535,6 +536,15 @@ function mapSummaryRow(row: CallLogSummaryRow) {
   };
 }
 
+function tryLinkCallLogActivity(callLogId: string, requestId: unknown, ownerId: unknown): void {
+  if (typeof requestId !== "string" || typeof ownerId !== "string") return;
+  try {
+    linkOrchestrationActivityCallLog(callLogId, requestId, ownerId);
+  } catch {
+    // A missing activity link should leave the saved log readable.
+  }
+}
+
 async function saveCallLogOperation(
   entry: any,
   metadataOnly: boolean,
@@ -572,6 +582,13 @@ async function saveCallLogOperation(
     const callLogId = String(prepared.logEntry.id);
     if (orchestrationInvocationId && !prepared.noLogEnabled) {
       recordOrchestrationCallLog(callLogId, orchestrationInvocationId);
+    }
+    if (!metadataOnly && !prepared.noLogEnabled) {
+      tryLinkCallLogActivity(
+        callLogId,
+        entry.orchestrationActivityRequestId,
+        prepared.logEntry.apiKeyId
+      );
     }
     markRequestPersistedById(entry.pendingRequestId, entry.pendingRequestGeneration, callLogId);
     try {

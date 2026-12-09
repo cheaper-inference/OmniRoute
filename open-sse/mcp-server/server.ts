@@ -119,6 +119,10 @@ import { isMcpScopeEnforcementEnabled } from "../../src/shared/utils/featureFlag
 import { toSafeMcpErrorMessage } from "./errorMessage.ts";
 import { registerRadarCatalogTool } from "./radarCatalog.ts";
 import { installScopeFilteredToolsList, recordToolScopes } from "./scopeToolsList.ts";
+import {
+  registerOrchestrationProfileControl,
+  type McpOrchestrationControl,
+} from "./orchestrationProfileControl.ts";
 import type { TextToolResult } from "./toolResult.ts";
 export { getMcpModelsCatalog } from "./catalog.ts";
 
@@ -237,6 +241,7 @@ function withScopeEnforcement(
 
 export interface CreateMcpServerOptions {
   blockedProviders?: string[] | (() => string[]);
+  orchestrationControl?: McpOrchestrationControl;
 }
 
 export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
@@ -1040,6 +1045,10 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
     }
   } catch {
     // Skills not loaded yet — skip dynamic registration until next reconnect
+  }
+
+  if (options?.orchestrationControl) {
+    registerOrchestrationProfileControl(server, options.orchestrationControl);
   }
 
   installScopeFilteredToolsList(server, Array.from(MCP_ALLOWED_SCOPES));

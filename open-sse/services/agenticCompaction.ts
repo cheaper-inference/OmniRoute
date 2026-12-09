@@ -130,11 +130,11 @@ function groupHistory(trimmed: Body[]): Body[][] {
   return groups;
 }
 
-function compactionLedger(key: string, omitted: number): Body {
+function compactionLedger(key: string, omitted: number, profileFormat?: string): Body {
   const text = `[Earlier history compacted: ${omitted} entries omitted. Do not infer missing evidence.]`;
   return key === "contents"
     ? { role: "user", parts: [{ text }] }
-    : { role: "system", content: text };
+    : { role: profileFormat ? "user" : "system", content: text };
 }
 
 const isInstruction = (item: Body): boolean => item.role === "system" || item.role === "developer";
@@ -160,7 +160,8 @@ function pruneHistory(
   key: string,
   groups: Body[][],
   pinned: Set<Body[]>,
-  target: number
+  target: number,
+  profileFormat?: string
 ): void {
   // Account for each entry once. JSON array size is the sum of serialized entries
   // plus commas; the empty-array body already includes its brackets and field key.
@@ -183,12 +184,18 @@ function pruneHistory(
     retainedChars -= groupChars[index];
     retainedEntries -= group.length;
     omitted += group.length;
-    ledger = compactionLedger(key, omitted);
+    ledger = compactionLedger(key, omitted, profileFormat);
   }
   if (removed.size > 0) omitted += dropLeadingReplies(groups, pinned, removed);
-  if (omitted > 0) ledger = compactionLedger(key, omitted);
+  if (omitted > 0) ledger = compactionLedger(key, omitted, profileFormat);
   const kept = groups.filter((group) => !removed.has(group)).flat();
-  body[key] = ledger ? [ledger, ...kept] : kept;
+  if (!ledger || !profileFormat) {
+    body[key] = ledger ? [ledger, ...kept] : kept;
+    return;
+  }
+  const firstTurn = kept.findIndex((entry) => !isInstruction(entry));
+  const prefix = firstTurn === -1 ? kept.length : firstTurn;
+  body[key] = [...kept.slice(0, prefix), ledger, ...kept.slice(prefix)];
 }
 
 /** Character budgets are payload thresholds, not model token-window claims. */
@@ -196,7 +203,8 @@ export function compactAgenticBody(
   source: Body,
   model: string,
   config?: AgenticCompactionConfig | null,
-  preserveOrchestrationContext = false
+  preserveOrchestrationContext = false,
+  profileFormat?: string
 ): {
   body: Body;
   compacted: boolean;
@@ -234,7 +242,7 @@ export function compactAgenticBody(
         index === groups.length - 1
     )
   );
-  pruneHistory(body, key, groups, pinned, target);
+  pruneHistory(body, key, groups, pinned, target, profileFormat);
   const after = chars(body);
   return { body, compacted: after < before, before, after, limit, overLimit: after > limit };
 }

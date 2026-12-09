@@ -1,3 +1,6 @@
+import { captureSharedAttemptUsage } from "../../services/sharedOrchestrationDispatch.ts";
+import { resolveReportedServiceTier } from "./serviceTier.ts";
+import { SharedOrchestrationLimitError } from "../../services/orchestrationTaskBudget.ts";
 import { acceptModelAvailabilityResponse } from "../../services/modelAvailabilityEvidence.ts";
 import type {
   HttpAttemptSelection,
@@ -196,6 +199,7 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
 
 // Errors chatCore maps itself (lease fence 409, semaphore 429). Every send must surface them as is.
 function rethrowIfOwnedByCaller(error: unknown): void {
+  if (error instanceof SharedOrchestrationLimitError) throw error;
   const code = (error as { code?: unknown } | null)?.code;
   if (
     code === "SEMAPHORE_TIMEOUT" ||
@@ -361,6 +365,7 @@ function finishOk(
   // can swap in an estimate). Billing needs this object, not the token-only summary:
   // it also carries provider-reported cost/credit fields and the estimate marker.
   const billingUsage = extractUsageFromResponse(body, params.provider);
+  captureSharedAttemptUsage()(billingUsage, 200, resolveReportedServiceTier(params.provider, body));
   const usage = summarizeUsage(billingUsage);
   const clientTranslate = translateNonStreamingClientResponse({
     responseBody: body,

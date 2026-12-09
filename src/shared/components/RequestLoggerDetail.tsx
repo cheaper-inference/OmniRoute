@@ -36,6 +36,7 @@ import { cn } from "@/shared/utils/cn";
 import { computeLogTps, formatLogRate } from "@/shared/utils/logTps";
 import Badge from "./Badge";
 import RequestLoggerOrchestration from "./RequestLoggerOrchestration";
+import RequestLoggerActivity from "./RequestLoggerActivity";
 import Button from "./Button";
 import Icon from "./Icon";
 import { computeBarRange, type TimelineLog } from "./RequestTimeline.utils";
@@ -1089,9 +1090,11 @@ export function RequestLoggerDetailPanel({
           </div>
         )}
 
-        {typeof detail?.comboTraceInvocationId === "string" && (
+        {typeof detail?.orchestrationActivityRequestId === "string" ? (
+          <RequestLoggerActivity requestId={detail.orchestrationActivityRequestId} />
+        ) : typeof detail?.comboTraceInvocationId === "string" ? (
           <RequestLoggerOrchestration invocationId={detail.comboTraceInvocationId} />
-        )}
+        ) : null}
 
         {/* Error Message */}
         {(detail?.error || log.error) && (
