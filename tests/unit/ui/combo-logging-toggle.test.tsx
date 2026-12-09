@@ -15,6 +15,7 @@ describe("ComboLoggingToggle", () => {
     const setConfig = vi.fn();
     const { getByTestId } = render(
       <ComboLoggingToggle
+        activeEndpoint="chat"
         config={{}}
         setConfig={setConfig}
         t={Object.assign(t, { has: () => false })}
@@ -32,6 +33,7 @@ describe("ComboLoggingToggle", () => {
     const setConfig = vi.fn();
     const { getByTestId } = render(
       <ComboLoggingToggle
+        activeEndpoint="chat"
         config={{ noLog: true }}
         setConfig={setConfig}
         t={Object.assign(t, { has: () => false })}
@@ -44,4 +46,31 @@ describe("ComboLoggingToggle", () => {
     fireEvent.click(checkbox);
     expect(setConfig).toHaveBeenCalledWith({ noLog: false });
   });
+
+  it("renders the switch on the chat capability tab", () => {
+    const { queryByTestId } = render(
+      <ComboLoggingToggle
+        activeEndpoint="chat"
+        config={{}}
+        setConfig={vi.fn()}
+        t={Object.assign(t, { has: () => false })}
+      />
+    );
+    expect(queryByTestId("combo-logging-enabled")).not.toBeNull();
+  });
+
+  it.each(["embeddings", "images", "audio-transcriptions", "search"])(
+    "does not render the switch on the %s capability tab",
+    (endpoint) => {
+      const { queryByTestId } = render(
+        <ComboLoggingToggle
+          activeEndpoint={endpoint}
+          config={{}}
+          setConfig={vi.fn()}
+          t={Object.assign(t, { has: () => false })}
+        />
+      );
+      expect(queryByTestId("combo-logging-enabled")).toBeNull();
+    }
+  );
 });
