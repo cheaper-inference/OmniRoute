@@ -106,12 +106,14 @@ function quotaWindowSnapshotIsCurrent(
 /** Interpretation-only snapshot metadata; the Codex owner epoch is opaque, never credentials. */
 function quotaSnapshotMetadata(
   codexOwnerEpoch: string | null,
-  fractionReported: boolean
+  fractionReported: boolean,
+  museConsoleAuthority: boolean
 ): string | null {
-  if (!codexOwnerEpoch && fractionReported) return null;
+  if (!codexOwnerEpoch && fractionReported && !museConsoleAuthority) return null;
   return JSON.stringify({
     ...(!fractionReported ? { fractionReported: false } : {}),
     ...(codexOwnerEpoch ? { codexOwnerEpoch } : {}),
+    ...(museConsoleAuthority ? { museConsoleAuthority: true } : {}),
   });
 }
 
@@ -154,6 +156,10 @@ function persistOneQuotaWindow(
   // windows previously never flagged that window's row as exhausted.
   const windowExhausted = fractionReported && remainingPercentage <= 0;
   if (
+    !(
+      provider === "muse-code" &&
+      Boolean(entry.museConsoleAuthority) !== Boolean(prior?.museConsoleAuthority)
+    ) &&
     quotaWindowSnapshotIsCurrent(
       connectionId,
       provider,
@@ -178,7 +184,11 @@ function persistOneQuotaWindow(
       next_reset_at: normalized.resetAt,
       window_duration_ms: entry.windowDurationMs ?? null,
       // Persist only the interpretation, never the raw provider payload.
-      raw_data: quotaSnapshotMetadata(codexOwnerEpoch, fractionReported),
+      raw_data: quotaSnapshotMetadata(
+        codexOwnerEpoch,
+        fractionReported,
+        provider === "muse-code" && entry.museConsoleAuthority === true
+      ),
     });
   } catch (error) {
     console.error("[quotaCache] Failed to save snapshot:", error);

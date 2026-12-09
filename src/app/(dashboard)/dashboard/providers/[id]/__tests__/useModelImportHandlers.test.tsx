@@ -509,12 +509,14 @@ describe("useModelImportHandlers — no-auth listing import", () => {
         await hook.get().handleImportModels();
       });
 
-      const createCall = vi
-        .mocked(fetch)
-        .mock.calls.find(
-          ([url, init]) => url === "/api/provider-models" && init?.method === "POST"
-        );
+      const fetchMock = vi.mocked(fetch);
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        "/api/providers/aihorde/models?refresh=true",
+        "/api/provider-models",
+      ]);
+      const createCall = fetchMock.mock.calls[1];
       expect(createCall).toBeDefined();
+      expect(createCall?.[1]?.method).toBe("POST");
       expect(JSON.parse(String(createCall?.[1]?.body))).toEqual(
         expect.objectContaining({
           provider: "aihorde",
@@ -523,6 +525,8 @@ describe("useModelImportHandlers — no-auth listing import", () => {
           max_output_tokens: 4096,
         })
       );
+      expect(hook.get().importProgress.phase).toBe("done");
+      expect(hook.get().importProgress.importedCount).toBe(1);
     }
   );
 

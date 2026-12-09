@@ -273,6 +273,8 @@ export function convertUsageToQuotaInfo(
 ): QuotaInfo | null {
   const usageRecord = quotaUsageRecord(usage, context.provider);
   if (!usageRecord) return null;
+  // A passive stream sample is historical display evidence, not quota admission authority.
+  if (context.provider === "muse-code" && usageRecord.source !== "console") return null;
   if (
     typeof usageRecord.message === "string" &&
     (!usageRecord.quotas || typeof usageRecord.quotas !== "object")

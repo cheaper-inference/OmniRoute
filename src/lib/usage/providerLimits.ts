@@ -26,7 +26,7 @@ import {
   type ProviderLimitsCacheEntry,
 } from "@/lib/db/providerLimits";
 import { syncToCloud } from "@/lib/cloudSync";
-import { setQuotaCache } from "@/domain/quotaCache";
+import { getQuotaCache, setQuotaCache } from "@/domain/quotaCache";
 import { trackCapAndBuildClaudeExtraUsageUpdate } from "@/domain/claudeExtraUsageCap";
 import { clearRecoveredProviderState } from "@/sse/services/auth";
 import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
@@ -1047,6 +1047,7 @@ async function fetchLiveProviderLimitsWithOptions(
     throw withStatus(new Error("Connection not found"), 404);
   }
 
+  const museCacheAtStart = connection.provider === "muse-code" ? getQuotaCache(connectionId) : null;
   if (!isSupportedUsageConnection(connection)) {
     throw withStatus(new Error("Usage not available for this connection"), 400);
   }
@@ -1066,13 +1067,25 @@ async function fetchLiveProviderLimitsWithOptions(
     // A key edit during the fetch makes this reading the old key's: it must not refill the quota
     // cache or write a snapshot for the new key. The write follows the check with no I/O between.
     const keyUnchanged = await apiKeyUnchangedSinceRead(connection);
-    if (keyUnchanged && isRecord(usage.quotas)) {
+    if (
+      keyUnchanged &&
+      isRecord(usage.quotas) &&
+      !(
+        connection.provider === "muse-code" &&
+        (usage.source !== "console" || getQuotaCache(connectionId) !== museCacheAtStart)
+      )
+    ) {
       setQuotaCache(
         connectionId,
         connection.provider,
         usage.quotas,
         isRecord(usage.modelQuotas) ? usage.modelQuotas : {},
-        { complete: isCompleteUsageReading(usage) }
+        {
+          complete: isCompleteUsageReading(usage),
+          ...(connection.provider === "muse-code" && usage.source === "console"
+            ? { source: "console" as const }
+            : {}),
+        }
       );
     }
     connection = await syncExpiredStatusIfNeeded(connection, usage);
@@ -1232,13 +1245,24 @@ async function fetchLiveProviderLimitsWithOptions(
         return mergeConnectionProviderSpecificData(id, fields);
       });
     }
-    if (isRecord(result.usage.quotas)) {
+    if (
+      isRecord(result.usage.quotas) &&
+      !(
+        connection.provider === "muse-code" &&
+        (result.usage.source !== "console" || getQuotaCache(connectionId) !== museCacheAtStart)
+      )
+    ) {
       setQuotaCache(
         connectionId,
         connection.provider,
         result.usage.quotas,
         isRecord(result.usage.modelQuotas) ? result.usage.modelQuotas : {},
-        { complete: isCompleteUsageReading(result.usage) }
+        {
+          complete: isCompleteUsageReading(result.usage),
+          ...(connection.provider === "muse-code" && result.usage.source === "console"
+            ? { source: "console" as const }
+            : {}),
+        }
       );
     }
     connection = await syncExpiredStatusIfNeeded(connection, result.usage);
